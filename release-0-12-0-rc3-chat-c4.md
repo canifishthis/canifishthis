@@ -34,3 +34,11 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
 - 01:28 t1564-proof3: layout right (rail under Layers, i alone in corner) but "no credit words after a tap on the i":
   the words fold back after CREDITS_FOLD_MS 5 s, faster than flow + screen read. Fix 2ee248f22 (local, not pushed):
   flow tap-id-then (i, then words, one flow). proof4 queued lock 4 (out/p4), --allow-stale (APK from 9fc4efe9e).
+- 01:4x service19 (#894): ALL service steps PASS incl. notifications REFUSED. The refused step asserts serviceUp()
+  (dumpsys: CorridorDownloadService isForeground=true) after Home + swipe, with the process alive; then it ended and was
+  kept, no notice shown. So refused DOES run the FGS: no code fix. service18's "no foreground service" = too fast.
+  Allowed run: shade "Downloading Pitt River 75% · 82 of 110 MB", then "is saved" with the app closed, Offline maps
+  lists "Pitt River · 19 km part: 69.3 MB".
+  CorridorDL decision: keep, as Log.d (diag reads them; no assertion does; only water name + percent). Do in the rebase.
+- t1564-proof4: named water PASS (gap 27 px under Layers, edges level, clear of the i; rail opens window; i → words →
+  card). Unnamed step pending.
