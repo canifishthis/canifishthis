@@ -12,6 +12,7 @@ import { sectionNames } from "@app/data/release/node";
 import { loadRegsInputs, RegsInputsError, targetFor, type RegsStore } from "@app/data/regs";
 import { openReleaseDir } from "../fixtureRelease";
 import { absentHandle, baseUnnamedStream, inputsOf, paritySkip, regsStore, releasePairing, requestOf, taps } from "./golden";
+import { vedder515Display } from "./oracles";
 
 const T = taps();
 const ids = Object.keys(T.states);
@@ -53,8 +54,7 @@ describe.skipIf(pairing.skip)(`T09 loadRegsInputs on the live release (${at.path
     expect([inp.key!.akey, inp.s, inp.cell]).toEqual([tapOf("vedder_515").akey, 1, cellOf("vedder_515")]);
     expect([inp.year!.cells.length, inp.year!.segStarts]).toEqual([4, [1, 122, 153, 183]]);
     // (T1563) the frame names the stamp the whole Salmon group needs on the Vedder (stamps.py `salmon_stamps`)
-    expect(inp.frames!.display).toEqual({ status: "own", closing: [], strip: 20, salmon_stamps: [
-      { act: "retaining", doc: "salmon_stamp", name: "Conservation Surcharge Stamp for salmon", when: "Only if you keep salmon (not kokanee)" }] });
+    expect(inp.frames!.display).toEqual(vedder515Display(at.path!));
     expect(inp.year!.displayByDay[166]!.status).toBe("closed");              // day 167, Jun 15
     const r = inp.rules.get(await rixOf(st, VEDDER_JUNE));
     expect([r.rank, r.via]).toEqual([0, "reach"]);
