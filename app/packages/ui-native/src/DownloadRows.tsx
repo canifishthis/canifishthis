@@ -16,7 +16,7 @@ export function DownloadRows({ vm, palette, header }: { vm: DownloadsVM; palette
         const tone = r.view === "failed" ? palette.closed : r.view === "done" ? palette.open : r.view === "waiting" ? palette.sub : palette.accent;
         return (
           <View key={r.id} testID="download-row" accessible accessibilityLabel={r.label}
-                style={{ gap: SPACE.s1, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line, borderLeftWidth: 4, borderLeftColor: tone,
+                style={{ gap: SPACE.s1, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line, borderLeftWidth: SPACE.s1, borderLeftColor: tone,
                          backgroundColor: palette.card }}>
             <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{r.tag}</Text>
             <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.water}</Text>

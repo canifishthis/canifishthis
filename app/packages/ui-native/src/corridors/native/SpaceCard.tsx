@@ -4,8 +4,8 @@
  * save marked, and a warning when it is nearly full. When the save does not fit, the reason is said first (Download stays
  * off). Draws `corridorSpaceVM` and `corridorFit`; decides nothing.
  */
-import { CORRIDOR_SPACE_WORDS as SW, type CorridorSpaceVM } from "@app/core/corridor-download";
-import { CORRIDOR_ROOM_WORDS, type CorridorFit } from "@app/core/corridor-save";
+import { spaceCardLines, type CorridorSpaceVM } from "@app/core/corridor-download";
+import type { CorridorFit } from "@app/core/corridor-save";
 import { View } from "react-native";
 import { Card } from "../../Card";
 import { Icon } from "../../icons";
@@ -16,18 +16,19 @@ import { MarkBar } from "./Meter";
 
 export function SpaceCard({ vm, fit, palette }: { vm: CorridorSpaceVM; fit: CorridorFit; palette: Palette }) {
   const k = vm.keys;
+  const lines = spaceCardLines(vm, fit);
   const key = (colour: string, text: string, id: string) => text === "" ? null : (
     <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
-      <View style={{ width: 12, height: 12, backgroundColor: colour, borderWidth: 1, borderColor: palette.ink }} />
+      <View style={{ width: SPACE.s3, height: SPACE.s3, backgroundColor: colour, borderWidth: 1, borderColor: palette.ink }} />
       <Text testID={id} style={{ ...TYPE.small, color: palette.ink, flexShrink: 1 }}>{text}</Text>
     </View>);
   return (
     <Card palette={palette} testID="corridor-save-space">
       <View style={{ gap: SPACE.s2 }}>
-        {fit.fits === false && fit.line && (
+        {lines.refusal && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s1 }}>
             <Icon name="close" colour={palette.closed} size={16} />
-            <Text testID="corridor-save-fits" style={{ ...TYPE.small, flexShrink: 1, color: palette.closed }}>{fit.line}</Text>
+            <Text testID="corridor-save-fits" style={{ ...TYPE.small, flexShrink: 1, color: palette.closed }}>{lines.refusal}</Text>
           </View>
         )}
         {vm.phone && k && <>
@@ -42,11 +43,11 @@ export function SpaceCard({ vm, fit, palette }: { vm: CorridorSpaceVM; fit: Corr
                    parts={[{ share: vm.packs.before, colour: palette.sub }, { share: Math.max(0, vm.packs.after - vm.packs.before), colour: palette.accent, mark: true }]} />
           <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.packs.line}</Text>
         </View>
-        {vm.packs.near && (
+        {lines.warn && (
           <View testID="corridor-space-near" style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2, padding: SPACE.s2,
                                                        borderWidth: 2, borderColor: palette.warning, backgroundColor: palette.card }}>
             <Icon name="close" colour={palette.warning} size={20} />
-            <Text style={{ ...TYPE.small, color: palette.ink, flex: 1 }}>{vm.packs.past ? SW.past : CORRIDOR_ROOM_WORDS.near}</Text>
+            <Text style={{ ...TYPE.small, color: palette.ink, flex: 1 }}>{lines.warn}</Text>
           </View>
         )}
       </View>

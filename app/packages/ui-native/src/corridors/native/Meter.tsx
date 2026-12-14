@@ -1,6 +1,6 @@
 /** (T1502, T1505) A thin bar for a share, 0-1: the download's progress, the satellite space used, this save of the phone's free space. Its key words sit under it. */
 import { View } from "react-native";
-import type { Palette } from "../../theme";
+import { SPACE, type Palette } from "../../theme";
 
 export function Meter({ value, palette, testID }: { value: number; palette: Palette; testID: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -18,10 +18,10 @@ export function MarkBar({ parts, palette, testID, height = 10 }: {
   parts: readonly { share: number; colour: string; mark?: boolean }[]; palette: Palette; testID: string; height?: number;
 }) {
   return (
-    <View testID={testID} accessibilityRole="progressbar" style={{ flexDirection: "row", alignItems: "center", height: height + 8 }}>
+    <View testID={testID} accessibilityRole="progressbar" style={{ flexDirection: "row", alignItems: "center", height: height + SPACE.s2 }}>
       <View style={{ position: "absolute", left: 0, right: 0, height, backgroundColor: palette.line }} />
       {parts.map((p, i) => p.mark
-        ? <View key={i} style={{ width: `${Math.max(0, p.share) * 100}%`, minWidth: 6, height: height + 8, backgroundColor: p.colour,
+        ? <View key={i} style={{ width: `${Math.max(0, p.share) * 100}%`, minWidth: 6, height: height + SPACE.s2, backgroundColor: p.colour,
                                  borderWidth: 1, borderColor: palette.ink }} />
         : <View key={i} style={{ width: `${Math.max(0, p.share) * 100}%`, height, backgroundColor: p.colour }} />)}
     </View>

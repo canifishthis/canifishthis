@@ -5,7 +5,7 @@
  * save marked on it. Core decides; the native files draw. A phone's only (corridors never ship on the web).
  */
 import type { Corridor } from "./corridors";
-import { corridorRoom, corridorRoomWords, sizeWords, type CorridorEstimate } from "./corridorSave";
+import { CORRIDOR_FIT_WORDS, CORRIDOR_ROOM_WORDS, corridorRoom, corridorRoomWords, sizeWords, type CorridorEstimate } from "./corridorSave";
 
 export type DownloadView = "running" | "waiting" | "done" | "failed";
 
@@ -81,7 +81,13 @@ export function corridorDownloadVM(c: Corridor, o: { ios: boolean; failure?: str
   const total = c.of !== null && c.of > 0 ? c.of : null;
   // done bytes: the engine's own count, never past the estimate (the estimate is ours, and the engine's total may differ)
   const doneB = c.bytes ?? 0;
-  const ofSize = total === null ? W.soFar(sizeWords(doneB)) : ofWords(Math.min(doneB, total), total);
+  // the total reads "43 of 43 MB" only when the bar agrees; else (or with no total) the plain so-far size, never a false "complete"
+  const ofText = total === null ? null : ofWords(Math.min(doneB, total), total);
+  const [ofDone = "", ofAll = ""] = ofText === null ? [] : ofText.split(" of ");
+  const reads = ofText !== null && !(parseFloat(ofDone) === parseFloat(ofAll) && pct < 100);
+  const ofSize = reads ? ofText! : W.soFar(sizeWords(doneB));
+  // no progress yet but bytes already came: say the bytes, never a "0%" beside them
+  const lineText = c.progress === null && doneB > 0 ? W.soFar(sizeWords(doneB)) : W.line(pct, ofSize);
   const going = c.state === "downloading" || c.state === "waiting-wifi";
   if (c.state === "failed")
     return { view: "failed", head: W.failed, line: null, share, pct, note: downloadFailWords(o.failure), small: [W.failedNote],
@@ -90,7 +96,7 @@ export function corridorDownloadVM(c: Corridor, o: { ios: boolean; failure?: str
     return { view: "done", head: W.done(c.name), line: W.doneLine(sizeWords(c.bytes ?? total ?? 0)), share: 1, pct: 100, note: W.doneNote,
              small: [], cancel: null, close: W.done_ };
   const waiting = c.state === "waiting-wifi";
-  return { view: waiting ? "waiting" : "running", head: waiting ? W.waiting : W.running(c.name), line: W.line(pct, ofSize), share, pct,
+  return { view: waiting ? "waiting" : "running", head: waiting ? W.waiting : W.running(c.name), line: lineText, share, pct,
            note: waiting ? W.waitingNote : W.stay,
            small: [...(total === null || !going ? [] : [W.estimate]), ...(o.ios ? [W.ios] : [])],
            cancel: W.cancel, close: W.close };
@@ -132,6 +138,16 @@ export function corridorSpaceVM(o: { total: number | null; free: number | null; 
   const phone = o.total === null || o.total <= 0 ? null
     : { used: Math.max(0, o.total - o.free) / o.total, save: Math.min(1, bytes / o.total), free: Math.max(0, o.free - bytes) / o.total };
   return { phone, keys, packs };
+}
+
+/**
+ * What the space card says when the save is refused and when it only warns: ONE refusal line (the satellite limit gets its own
+ * plain line), and the "almost full" box only when nothing is refused.
+ */
+export function spaceCardLines(vm: CorridorSpaceVM, fit: { fits: boolean | null; line: string | null }): { refusal: string | null; warn: string | null } {
+  const refused = fit.fits === false && !!fit.line;
+  const refusal = !refused ? null : vm.packs.past && fit.line === CORRIDOR_FIT_WORDS.noRoom ? CORRIDOR_SPACE_WORDS.past : fit.line;
+  return { refusal, warn: refused || !vm.packs.near ? null : CORRIDOR_ROOM_WORDS.near };
 }
 
 // ---- the bell's download rows (owner 2026-12-13: "also show in the bell inbox in app as it is happening") ------------------

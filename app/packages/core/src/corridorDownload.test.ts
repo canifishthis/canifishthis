@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { corridorShape, type Corridor, type LonLat } from "./corridors";
-import { corridorDownloadVM, corridorSpaceVM, downloadFailWords, downloadRows, ofWords } from "./corridorDownload";
+import { corridorDownloadVM, corridorSpaceVM, spaceCardLines, downloadFailWords, downloadRows, ofWords } from "./corridorDownload";
 
 const line: LonLat[] = [[-123.3, 49.1], [-123.1, 49.1]];
 const river = (over: Partial<Corridor> = {}): Corridor => ({
@@ -37,8 +37,17 @@ describe("(T1549) the download view's words", () => {
     const vm = corridorDownloadVM(river({ of: null }), { ios: false });
     expect([vm.line, vm.small]).toEqual(["42% · 18.4 MB so far", []]);
   });
-  it("the bytes never pass the estimate", () => {
-    expect(corridorDownloadVM(river({ bytes: 60_000_000 }), { ios: false }).line).toBe("42% · 43 of 43 MB");
+  it("the bytes never pass the estimate, and never read complete beside a lower percent", () => {
+    expect(corridorDownloadVM(river({ bytes: 60_000_000 }), { ios: false }).line).toBe("42% · 60.0 MB so far");
+  });
+  it("no progress yet but bytes came: no 0%", () => {
+    expect(corridorDownloadVM(river({ progress: null }), { ios: false }).line).toBe("18.4 MB so far");
+  });
+  it("progress 60% with a total that would read as complete: the so-far form", () => {
+    expect(corridorDownloadVM(river({ bytes: 42_900_000, progress: 0.6 }), { ios: false }).line).toBe("60% · 42.9 MB so far");
+  });
+  it("the normal case: percent and both sizes", () => {
+    expect(corridorDownloadVM(river({ bytes: 25_800_000, progress: 0.6 }), { ios: false }).line).toBe("60% · 26 of 43 MB");
   });
 });
 
@@ -78,6 +87,23 @@ describe("(T1549) the space bar", () => {
   it("near the limit warns; past it is refused", () => {
     expect(corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 700) }).packs).toMatchObject({ near: true, past: false });
     expect(corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 751, true) }).packs).toMatchObject({ near: true, past: true });
+  });
+});
+
+describe("(T1549) the space card's lines", () => {
+  const packs = (near: boolean, past: boolean) => ({ phone: null, keys: null, packs: { before: 0.5, after: 0.9, line: "", near, past } });
+  it("over the satellite limit: one refusal line, no second box", () => {
+    const fit = { fits: false, line: "It does not fit: remove some saved satellite first." };
+    expect(spaceCardLines(packs(true, true), fit)).toEqual({
+      refusal: "This save is more than the satellite space left. Remove some satellite first.", warn: null });
+  });
+  it("over the phone's room: its own one line", () => {
+    const fit = { fits: false, line: "It does not fit: free some space on this phone." };
+    expect(spaceCardLines(packs(false, false), fit)).toEqual({ refusal: "It does not fit: free some space on this phone.", warn: null });
+  });
+  it("it fits but is nearly full: only the warning", () => {
+    expect(spaceCardLines(packs(true, false), { fits: true, line: "It fits." })).toEqual({
+      refusal: null, warn: "Almost full. To save more, remove some satellite in More, Offline maps." });
   });
 });
 
