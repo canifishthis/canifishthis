@@ -181,3 +181,8 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   (3) 10 golden pages, every key change `salmonStamps` → --accept-fixtures ed3f6e55c1ff (token re-checked in rehearsal 3).
   (4) candidate app rc=1: 12296 tests passed, only a vitest "Timeout calling onTaskUpdate" (load ~19) → noise; the real
   run re-runs it.
+- 16:07Z #909 merged (release/0.12.0 at fd5c9fcf1). Rehearsal 3: fast-fail clear; stops = atlas, 10 golden pages
+  (token ed3f6e55c1ff unchanged), app rc=1 again = only vitest `Timeout calling "onTaskUpdate"` (12296 passed, free mem
+  76%): the known flake, T1493 gates.md "rerun once, not FAIL". Real run 1 started (--staging --push
+  --ship-stale-atlas "owner 2026-12-13 ...") → scratchpad/rc3-real1.log; expect a stop on the golden pages: read the diff,
+  rerun the same command + --accept-fixtures ed3f6e55c1ff (a stop on the app flake alone = the one rerun).
