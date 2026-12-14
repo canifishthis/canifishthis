@@ -33,16 +33,19 @@ export const storeShots = {
     const want = process.env.STORE_SCENES?.split(',');
     // the status bar in demo mode (12:00, full battery and bars), as the store pictures have it; put back at the end
     const demo = (cmd, extra = '') => d.sh(`am broadcast -a com.android.systemui.demo -e command ${cmd} ${extra} >/dev/null`);
+    // (T1567) the whole bar each scene: the emulator's own network icons came back between scenes (3G on some frames, none on others)
+    const demoBar = () => { demo('enter'); demo('clock', '-e hhmm 1200'); demo('battery', '-e level 100 -e plugged false');
+      demo('network', '-e wifi show -e level 4 -e fully true'); demo('network', '-e mobile show -e datatype none -e level 4 -e fully true');
+      demo('notifications', '-e visible false'); };
     await ctx.step('the app up, light theme, status bar in demo mode', async () => {
-      d.sh('settings put global sysui_demo_allowed 1'); demo('enter'); demo('clock', '-e hhmm 1200'); demo('battery', '-e level 100 -e plugged false');
-      demo('network', '-e wifi show -e level 4 -e mobile show -e datatype none -e level 4'); demo('notifications', '-e visible false');
+      d.sh('settings put global sysui_demo_allowed 1'); demoBar();
       d.sh('cmd uimode night no'); await coldStart(ctx, { ms: 120_000 });
     });
     for (const [name, fn] of Object.entries(SCENES)) {
       if (want && !want.includes(name) && !want.includes(name.slice(0, 2))) continue;
       // a scene that fails is a failed step in the report; the others still run (a set with a hole is said, never silently short)
       // (T1567) the status bar again before each scene: sent once right after a cold boot it did not take (12:42 on 12-14)
-      demo('enter'); demo('clock', '-e hhmm 1200'); demo('notifications', '-e visible false'); await d.sleep(500);
+      demoBar(); await d.sleep(500);
       try { await ctx.step(name, async () => { const r = await fn(h); return `${r.file} credits ${JSON.stringify(r.credits)}`; }); } catch (e) { ctx.finding(`${name}: ${e.message}`); await h.toMap().catch(() => {}); }
     }
     await ctx.step('status bar put back', async () => { demo('exit'); return 'exited'; });
