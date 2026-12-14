@@ -408,7 +408,6 @@ if [[ -n $CONTINUE_KEPT ]]; then
   TRACK=$KTRACK
   echo "build-apk --continue-kept: $NAME (versionCode $CODE) built from ${SHA_FULL:0:12}; soft check: $SOFT_DETAIL; reason: $SOFT_REASON"
   if [[ -n $DRY ]]; then echo "[dry-run] hard checks (signature, map library), commit the versionCode $CODE bump, upload $NAME to Play track $TRACK with R8's mapping, version files, email"; exit 0; fi
-  fgs_check || { echo "build-apk: the merged manifest has a foreground service (above); nothing was committed or uploaded" >&2; exit 1; }
   play_hard_checks "$AAB" || exit 1
   play_finish
 fi
@@ -553,6 +552,7 @@ if [[ -n $PLAY ]]; then
   echo "$R8_SCORES"
   SOFT_DETAIL=$(sed -n 's/^r8-report: //p' "$R8_ERR" | paste -sd';' - | sed 's/;/; /g'); rm -f "$R8_ERR"
   # the hard checks always run: a soft failure never excuses them
+  fgs_check || { echo "build-apk: the merged manifest has a foreground service (above); nothing was committed or uploaded" >&2; exit 1; }
   play_hard_checks "$AAB" || exit 1
   OUT=$REPO/app/dist/aab
   if (( r8_rc == 3 )); then
