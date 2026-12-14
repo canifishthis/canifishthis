@@ -1,10 +1,10 @@
 # T1563 — Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon
 
-Status: IN PROGRESS — pick A built (not pushed: the Mac cannot reach GitHub); left (Claude): push, check, Pixel + iPhone proof; owner: two asks in ## Owner
+Status: IN PROGRESS — pick A built, the salmon line only when keepable (owner 12-14); left (Claude): check, PR, Pixel + iPhone proof, enqueue
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | IN PROGRESS | feat/T1563-stamp-lines | the main chat: review, `before_pr.sh --enqueue`, merge |
+| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | IN PROGRESS | feat/T1563-stamp-lines | check, PR, Pixel + iPhone proof, enqueue |
 
 Source: owner 2026-12-13 (rc.3 batch B chat), verbatim: "Also can you do you think we should add license line to each fish type
 that needs stamp (like how we have white sturgeon with it?)". After the pictures (below): "Yes and start it". This reopens T1551 Q2
@@ -55,8 +55,14 @@ Fixtures: `python -m pipeline.deliver.answers.model` (generated TS), `python -m 
 
 - [x] 2026-12-13 — which stamp-line look (dialog, web picture A-D): "A Sub-line on each row (Rec.)" (sturgeon sub-line under
   each stamp row and under the Salmon head; a stamp shared by two rows said once)
-- [ ] 2026-12-13 — salmon stamp line on a Salmon card that is closed / release only today (W69 review): A hide it where DFO
-  lets no salmon be kept that day (Rec.; the line says "only if you keep salmon") / B show it always (built). Default: B.
-- [ ] 2026-12-13 — one fish split over two boxes (Vedder: hatchery steelhead in Keep, wild steelhead in Release): A say the
-  steelhead stamp under each box's row (Rec.; it applies "even to release them") / B once per table, under the first
-  row (built). Default: B.
+- [x] 2026-12-13 — salmon stamp line on a Salmon card that is closed / release only today (W69 review; dialog 2026-12-14 with
+  the web picture Vedder Jan 15, Salmon CLOSED TODAY + the line): A only on days some salmon may be kept / B always → "A Only
+  when keepable (Rec.)" (2026-12-14) → core `salmonStampsFor` (keep.ts): a row open, varies or check
+
+## Notes (main chat 2026-12-14)
+
+- The split-row ask (hatchery steelhead in Keep, wild in Release: stamp under each box or once) was taken out: the owner's
+  12-13 pick A already says "a stamp shared by two rows said once"; built that way (core `troutOf`, keyed on the document id).
+- trout-refresh on today's side release moves trout limit words in the goldens (skeena-sedan-mill-jul15 "counts toward the
+  5 · 1 total from these 4" → "counts toward the 1", ~20 hunks): not this ticket's; left out, filed T1566. Stamps on the trout
+  rows are covered by unit tests (trout.test.ts, StampLines.test.tsx, Python test_t1563…).
