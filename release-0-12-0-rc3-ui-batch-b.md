@@ -112,3 +112,5 @@ Other leftovers for the next chat:
 - Cleanup after checking each is clean: worktrees wt-b-regs (branch lane-a-licence-rows), wt-b-header, wt-b-facts, wt-b-map,
   wt-t1563 (merged), ~/dev/personal/wt-b-map-proof.
 - Lessons: test-bed SCENARIOS / run-ios conflicts: take the UNION. isInMergeQueue=true clears autoMergeRequest (not a drop).
+
+- CLEANUP DONE 2026-12-13: all wt-b-* worktrees, wt-t1563, wt-b-map-proof and the merged local branches removed. Only wt-t1563-build stays (T1563 work).
