@@ -34,3 +34,10 @@ after prod, Play FGS declaration (T1549).
 - Lane U phase 2 running (A/A, bell inbox; Corridor.failure line in saver.failed AFTER #894 merges). Lane N: PR #894
   (FGS) code+tests done, proof re-queued. Both told: n1_pixel_mapbox runs only on lock 1 (~/.claude/heavy-job.lock).
 - Then: one Sonnet review round over #894 + U's PR (W69: store answers / large) → enqueue → T1564 options → cut.
+
+## Update 2026-12-13 late
+- Lane U phase 2 BUILT on feat/T1549-download-window (A/A, window stays, bell Downloads rows, 750 warning, iPhone line);
+  not pushed; iOS proof running, Android proof queued on lock 1; then full check, PR (no enqueue). saver.failed
+  line waits for #894.
+- Lane N #894: swipe-from-recents still kills the process (service7 FAILED, after the startForeground fix). service8
+  with diag queued on lock 1. Asked for root cause (FGS must start while app is in front; check isForeground before swipe).
