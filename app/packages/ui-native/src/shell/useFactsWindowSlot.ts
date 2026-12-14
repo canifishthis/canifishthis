@@ -26,8 +26,9 @@ export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: Fa
     if (!store || !ask || y === null) return;
     if (openProbe.on()) openProbe.stamp("window ask");   // test bed only (the open probe)
     store.set({ ...ask, windowY: y, height });
+    // (T1570) `look` is a new object each render: only its being there is part of the ask (a slot that gains or loses its look asks again)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `ask` is its parts: a new object each render is no new ask
-  }, [store, on, ask?.key, ask?.box, ask?.maxZoom, ask?.room, ask?.info, y, height]);
+  }, [store, on, ask?.key, ask?.box, ask?.maxZoom, ask?.room, ask?.info, !!ask?.look, y, height]);
   useEffect(() => () => { store?.set(null); }, [store]);
   return { ref, onLayout, on };
 }

@@ -2,9 +2,9 @@
  * (T1362, owner 2026-12-04 "A: all four ideas") A LAKE'S FACTS MAP, ON A PHONE: the name is a framed chip on the map (the page's
  * heading) and the title row above the map is gone; an expand button (44 px, "Open the big map") opens this water's Map tab; the
  * map's height is the lake's shape (core `factsMapFrame`, 160-320) and its camera the frame's; the map is handed the lake as the
- * lit water (`highlight`, the ring) and the veil, and the © is lifted above the button. The wide split keeps its two columns and
- * its title row, with the veil and the framing on the right-hand map. A stream keeps its map card. The map renderer is a stub
- * (the veil's paint on both engines is `packages/map/src/veil.test.ts`; the props reach them in `web/WebMap.tsx` / `native/PhoneMap.tsx` of `@app/map`).
+ * lit water (`highlight`, the ring) and the other waters grey (T1570: `focus`, as the Map tab), and the © is lifted above the button. The wide split keeps its two columns and
+ * its title row, with the grey others and the framing on the right-hand map. A stream keeps its map card. The map renderer is a stub
+ * (the focus paint on both engines is `packages/map` `focus` tests; the props reach them in `web/WebMap.tsx` / `native/PhoneMap.tsx` of `@app/map`).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -16,10 +16,10 @@ import { LayoutWidthContext } from "@app/ui";
 import { LIGHT, MAP_EDGE } from "./theme";
 import { WaterViewsContext } from "./ViewSwipe";
 
-type Stub = { camera?: unknown; height?: number; highlight?: readonly number[]; veil?: boolean };
+type Stub = { camera?: unknown; height?: number; highlight?: readonly number[]; focus?: boolean; selection?: string };
 vi.mock("./MiniMap", () => ({
   MiniMap: (p: Stub) => (
-    <View><Text testID="mini-map-props">{JSON.stringify({ camera: p.camera, height: p.height, highlight: p.highlight, veil: p.veil })}</Text></View>
+    <View><Text testID="mini-map-props">{JSON.stringify({ camera: p.camera, height: p.height, highlight: p.highlight, focus: p.focus, selection: p.selection })}</Text></View>
   ),
 }));
 vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()),
@@ -68,11 +68,11 @@ describe("(T1362) the Facts map on a phone", () => {
     expect(screen.queryByTestId("info-depth-map-open")).toBeNull();
   });
 
-  it("the map is handed the lake lit and the veil, the frame's height and camera, and the © lifted over the button", async () => {
+  it("the map is handed the lake lit and the others grey, the frame's height and camera, and the © lifted over the button", async () => {
     open(390);
     const p = await handed();
     const frame = factsMapFrame(TALL, { width: 390, edge: MAP_EDGE, maxZoom: 15 });
-    expect(p).toEqual({ camera: frame.camera, height: frame.height, highlight: [12], veil: true });
+    expect(p).toEqual({ camera: frame.camera, height: frame.height, highlight: [12], focus: true, selection: "dim" });
   });
 
   it("a tall lake gets a tall map, a long one the least, 160", async () => {
@@ -93,14 +93,14 @@ describe("(T1362) the Facts map on a phone", () => {
 });
 
 describe("(T1362) the wide split", () => {
-  it("keeps its two columns and its title row, no chip or expand button; the right-hand map is veiled and lit", async () => {
+  it("keeps its two columns and its title row, no chip or expand button; the right-hand map is grey and lit", async () => {
     open(1280);
     await screen.findByTestId("water-info-split");
     expect(screen.getByTestId("water-title")).not.toBeNull();
     expect(screen.queryByTestId("info-depth-map-name")).toBeNull();
     expect(screen.queryByTestId("info-depth-map-open")).toBeNull();
     const p = await handed();
-    expect([p.veil, p.highlight]).toEqual([true, [12]]);
+    expect([p.focus, p.highlight]).toEqual([true, [12]]);
     expect(p.camera).toMatchObject({ zoom: expect.any(Number) });
   });
 });

@@ -24,6 +24,7 @@ import { MapLayersMini } from "./shell/MapLayersMini";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
 import { SmallMapKey } from "./info/SmallMapKey";
+import { KEY_TARGET } from "./shell/MapKey";
 import { LegendRow } from "./Legend";
 
 const card = (palette: Palette) => ({ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box,
@@ -104,6 +105,11 @@ const DEPTH_CARD_LOOK = mapModes({ tab: "runs", flowParam: "discharge", horizon:
 export const DEPTH_CARD_MODES = DEPTH_CARD_LOOK.modes;
 export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
 export const DEPTH_MAP_HEIGHT = 168;
+/** (T1570 proposal) a STREAM'S Facts look: the Info map's runs tab with no Depth, so every water draws plain and the stream's own reach line is the colour */
+const STREAM_CARD_LOOK = mapModes({ tab: "runs", flowParam: "discharge", horizon: 0, zoomedOut: false, paired: true, statusOk: false,
+                                    water: "regulations", basemap: "map", imageryUp: true, groups: { ownership: false } });
+export const STREAM_CARD_MODES = STREAM_CARD_LOOK.modes;
+export const STREAM_CARD_GROUPS = STREAM_CARD_LOOK.activeGroups;
 
 export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false,
                           height = DEPTH_MAP_HEIGHT, name = null, onMap = null }: {
@@ -150,34 +156,14 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   const onError = (e: Error) => { mapError(e); setFailed(true); };
   // (T1506) a window onto the browse map: this slot draws no map of its own, it asks the Shell for one
   const store = useContext(FactsWindowContext);
+  // (T1570, owner 2026-12-14 "A: grey others") a lake's chart is always on and the other waters are grey, as the Map tab draws them
   const slot = useFactsWindowSlot(store, store && onMap && !fill ? { key: onMap.key, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
     look: { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS, sections } } : null, height);
-  return (
-    <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
-      <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} accessibilityLabel={label} pointerEvents={slot.on ? "box-none" : undefined}
-            style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
-        {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
-        {!slot.on && (
-        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
-                 basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
-                 waterLine={{ sections }} highlight={sections} veil info={info} onError={onError} lockTo={lockTo} />
-        )}
-        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
-        {framed && name !== "" && (
-          // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
-          // map cards' hard shadow; the page's heading for a screen reader
-          <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
-            <View testID={`${testID}-name`} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
-                                                    borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
-              <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
-                    style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
-            </View>
-          </View>
-        )}
-        {/* (T1536 A, owner 2026-12-11) the access marks' key is ON the map, behind the Key button (the one key pattern), never a strip
-            under it. (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
-        {(key.length > 0 || privateKey) && (
-          <SmallMapKey palette={palette} testID={`${testID}-map-key`} rows={
+  // (T1571, owner 2026-12-14 "under the name") the Key stands under the name box; without a name box (the wide split) it keeps the bottom
+  const keyPlace = framed && name !== "" ? "inline" : "bottom";
+  const keyRoom = Math.max(KEY_TARGET, height - 2 * MAP_EDGE - 40 * lines - KEY_TARGET - 2 * SPACE.s2);
+  const keyEl = (
+    <SmallMapKey palette={palette} testID={`${testID}-map-key`} place={keyPlace} room={keyRoom} rows={
             <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)} style={{ rowGap: SPACE.s1 }}>
               {key.map((k) => (
                 <LegendRow key={k.kind} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
@@ -191,7 +177,34 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
               )}
             </View>
           } />
+  );
+  return (
+    <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+      <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} accessibilityLabel={label} pointerEvents={slot.on ? "box-none" : undefined}
+            style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
+        {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
+        {!slot.on && (
+        <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
+                 basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
+                 waterLine={{ sections }} highlight={sections} focus selection="dim"
+                 info={info} onError={onError} lockTo={lockTo} />
         )}
+        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
+        {framed && name !== "" && (
+          // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
+          // map cards' hard shadow; the page's heading for a screen reader
+          <View pointerEvents="box-none" style={{ position: "absolute", left: MAP_EDGE, right: MAP_EDGE, top: MAP_EDGE, alignItems: "flex-start" }}>
+            <View testID={`${testID}-name`} style={{ maxWidth: "100%", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.ink,
+                                                    borderRadius: palette.r.box, paddingHorizontal: SPACE.s2, paddingVertical: SPACE.s1, ...palette.lift }}>
+              <Text accessibilityRole="header" numberOfLines={lines} maxFontSizeMultiplier={CAPPED_SCALE}
+                    style={[TYPE.headerName, { color: palette.ink }]}>{name}</Text>
+            </View>
+            {keyPlace === "inline" && (key.length > 0 || privateKey) && keyEl}
+          </View>
+        )}
+        {/* (T1536 A, owner 2026-12-11) the access marks' key is ON the map, behind the Key button (the one key pattern), never a strip
+            under it. (T1354 review) the brown line alone is a key too: a lake whose only marks may be private */}
+        {keyPlace !== "inline" && (key.length > 0 || privateKey) && keyEl}
       </View>
       {failed && <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.mapFailed} testID={`${testID}-failed`} />}
     </View>
