@@ -2,7 +2,8 @@
 // start a real corridor download, press Home, swipe the app away from the recent apps, and the notification shade still
 // shows the bar growing; the download finishes ("... is saved") and Offline maps lists it after the app is opened again.
 // Then the same with notifications refused: no notice, but the service runs and the download ends.
-//   Pictures: out/<run>/T1549-service-*.png. Put back at the end: Wi-Fi, full link, notifications allowed, corridor removed.
+//   Pictures: out/<run>/T1549-service-*.png. Put back at the end: Wi-Fi, full link, notifications allowed, corridor removed,
+//   Wi-Fi only on (it is OFF during the run: the emulator's Wi-Fi can read as metered, and a held download stops the service).
 //   node app/tools/testbed/run.mjs corridor-service     (session.sh --engine mapbox: the Mapbox AVD only; reinstall only)
 //   CORRIDOR_Q / CORRIDOR_ROW: the water (default Mamquam River). Not in `all`.
 import fs from 'node:fs';
@@ -48,6 +49,13 @@ export const corridorService = {
       for (let i = 0; i < 5 && ctx.hasId('offline-imagery'); i++) { ctx.flow('tap-text', { TEXT: 'Remove' }); await d.sleep(2500); }
       if (ctx.hasId('offline-imagery')) throw new Error('a corridor could not be removed');
     };
+    /** (on the Offline maps page) "Download large updates on Wi-Fi only": OFF for the run, so a metered emulator link
+     *  never holds the download ("waiting-wifi" ends the service by design); ON again at the put-back */
+    const setWifiOnly = async (on) => {
+      ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000);
+      if (text().includes('On') !== on) { ctx.flow('tap-id', { ID: 'offline-wifi' }); await d.sleep(1500); }
+      if (text().includes('On') !== on) throw new Error(`Wi-Fi only did not turn ${on ? 'on' : 'off'}`);
+    };
     /** a download of the whole river, from the water's Map tab (slow link: the bar is seen moving) */
     const startDownload = async () => {
       await toMap(ctx);
@@ -78,8 +86,9 @@ export const corridorService = {
       await coldStart(ctx);
       await appUp(ctx);                                                  // (a permission change can restart the app)
       await removeAll();
+      await setWifiOnly(false);
       await toMap(ctx); await d.sleep(3000);
-      return 'ready';
+      return 'ready (Wi-Fi only off)';
     }, { stop: true });
 
     await ctx.step('download, Home, swipe the app away: the service runs and the shade shows the bar', async () => {
@@ -128,9 +137,10 @@ export const corridorService = {
       return `notices while refused: ${/Downloading|saved/.test(notes()) ? 'SHOWN (wrong)' : 'none'}`;
     });
 
-    await ctx.step('put back: notifications allowed, the corridor removed, the link full', async () => {
+    await ctx.step('put back: notifications allowed, the corridor removed, the link full, Wi-Fi only on', async () => {
       d.sh(`pm grant ${app} ${PERM}`); d.link('full', 'none'); await d.net('wifi');
       await removeAll();
+      await setWifiOnly(true);
       return 'put back';
     });
   },
