@@ -23,12 +23,15 @@
  *   REPLACE              (owner 2026-12-06) a part chosen again from the Map tab's card (`Corridor.replaces`): the old
  *                        part is removed once the new one is kept, never before (a failed or stopped new part leaves the
  *                        old one as it was). It is in the record, so a new part kept after a restart still removes it.
- *   BACKGROUND           (T1549, owner 2026-12-13 "android full, iphone resume") while a corridor downloads, `service` keeps
- *                        the download alive: on Android a foreground service holds the process after the reader leaves or
- *                        swipes the app away, with a bar in the notification shade, then a done or failed notice. It is read
+ *   BACKGROUND           (T1549, owner 2026-12-13 "android full, iphone resume"; 2026-12-14 "lets switch it please. older
+ *                        phones can just have the download resume when phone opens") while a corridor downloads, `service`
+ *                        keeps the download alive: on Android 14+ a user-initiated data transfer job holds the process after
+ *                        the reader leaves the app, with a bar in the notification shade, then a done or failed notice
+ *                        (no foreground service). Android 13 and older have no service: like the iPhone, an unfinished
+ *                        download goes on while the app is open and resumes when it is opened (the `start()` below). It is read
  *                        from the store (the one truth), so every path (save, resume after a restart, Stop, a Wi-Fi hold)
  *                        moves it the same way. It never blocks a download: a refused notification only hides the notice,
- *                        and a service call that throws is reported (W46). The iPhone has no service: it resumes on open.
+ *                        and a service call that throws is reported (W46). The iPhone and Android 13 and older have no service: they resume on open.
  */
 import { reportFailure } from "@app/core";
 import { CORRIDOR_NOTICE_WORDS as NOTICE } from "@app/core/corridor-notice-words";

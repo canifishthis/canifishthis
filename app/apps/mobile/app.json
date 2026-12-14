@@ -34,7 +34,8 @@
       "./plugins/with-gradle-memory",
       "./plugins/with-backup-rules",
       "./plugins/with-optional-portrait",
-      "./plugins/with-map-queries"
+      "./plugins/with-map-queries",
+      "./plugins/with-no-foreground-services"
     ],
     "ios": {
       "bundleIdentifier": "ca.canifishthis.app",

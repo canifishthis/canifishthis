@@ -1,6 +1,6 @@
 # T1549 — Download keeps the save window open and shows a progress bar
 
-Status: IN REVIEW — rc.3; the window, bar, bell and space card merged (#899); the Android foreground service in #894 (merge queue); owner: see ## Owner
+Status: IN REVIEW — rc.3 (2026-12-14: the Android foreground service is replaced by a user-initiated data transfer job, PR for feat/T1549-uidt); the window, bar, bell and space card merged (#899); the Android foreground service in #894 (merge queue); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -36,6 +36,12 @@ Proof: kept devices, a real download (light, dark, text 1.3), offline after it, 
 - #894 review (W69, one Sonnet round): fixed a retried save told "did not finish", service calls out of order, a bar left
   after an end (Kotlin lock), Play words (Wi-Fi hold, background start, 6-hour notice). Left: after Android's 6-hour
   `onTimeout` JS is not told (later updates do nothing; the end still posts its notice).
+
+- 2026-12-14, owner verbatim, after Play refused versionCode 55 over the foreground-service permissions: "lets switch it please.
+  older phones can just have the download resume when phone opens." Built: `CorridorDownloadJob` (JobScheduler user-initiated
+  data transfer job, Android 14+; `setNotification` shows the same bar; Stop / end cancels it; no job on Android 13 and older:
+  the download goes on while the app is open and `saver.start()` resumes it on open); the manifest has no foreground-service
+  permission or service type (plugin `with-no-foreground-services`); `play-fgs-declaration.md` retired. Proof: see the PR.
 
 ## Owner
 

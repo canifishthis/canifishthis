@@ -1,9 +1,11 @@
-// (T1549) A SATELLITE DOWNLOAD KEPT GOING AFTER THE APP IS CLOSED (Android's foreground service, modules/bg-download):
+// (T1549) A SATELLITE DOWNLOAD KEPT GOING AFTER THE APP IS CLOSED (Android 14+'s user-initiated data transfer job, modules/bg-download;
+// no foreground service: the job's state is read with `cmd jobscheduler get-job-state`, "active" while it runs):
 // start a real corridor download, press Home, swipe the app away from the recent apps, and the notification shade still
 // shows the bar growing; the download finishes ("... is saved") and Offline maps lists it after the app is opened again.
-// Then the same with notifications refused: no notice, but the service runs and the download ends.
-//   Pictures: out/<run>/T1549-service-*.png. Put back at the end: Wi-Fi, full link, notifications allowed, corridor removed,
-//   Wi-Fi only on (it is OFF during the run: the emulator's Wi-Fi can read as metered, and a held download stops the service).
+// Then the same with notifications refused: no notice; the scenario records whether the job still runs (it is what UIDT does with
+// notifications denied) and, if the process ended, that the download resumes when the app is opened again.
+//   Pictures: out/<run>/T1549-service-*.png (kept out of git). Put back at the end: Wi-Fi, full link, notifications allowed, corridor removed,
+//   Wi-Fi only on (it is OFF during the run: the emulator's Wi-Fi can read as metered, and a held download stops the job).
 //   node app/tools/testbed/run.mjs corridor-service     (session.sh --engine mapbox: the Mapbox AVD only; reinstall only)
 //   CORRIDOR_Q / CORRIDOR_ROW (default Cheakamus River), CORRIDOR_Q2 / CORRIDOR_ROW2 for the refused part (Seymour River). Not in `all`.
 import fs from 'node:fs';
@@ -28,8 +30,13 @@ export const corridorService = {
     const app = d.APP_ID;
     const shot = (n) => d.screenshot(path.join(ctx.dir, `T1549-service-${n}.png`));
     const text = () => d.screenText();
-    const services = () => d.sh(`dumpsys activity services ${app}`);
-    const serviceUp = () => /CorridorDownloadService/.test(services()) && /isForeground=true/.test(services());
+    const JOB_ID = 7491;
+    /** the user-initiated job: "active" while it runs (waiting / ready / unknown otherwise) */
+    const jobState = () => d.sh(`cmd jobscheduler get-job-state ${app} ${JOB_ID}`).trim().split('\n').pop();
+    const services = () => `job ${JOB_ID}: ${jobState()}\n${d.sh(`dumpsys jobscheduler | grep -B1 -A6 CorridorDownloadJob | head -40`)}`;
+    const serviceUp = () => /active/i.test(jobState());
+    /** no foreground service of ours at all (the merged manifest has none; this is the running phone's word) */
+    const noFgs = () => !/CorridorDownload|isForeground=true/.test(d.sh(`dumpsys activity services ${app}`));
     /** what the phone says about the service and the process now (kept in the run's folder, named by the moment) */
     const diag = (n) => {
       const log = d.sh(`logcat -d | grep -E "CorridorDL|FGS|CorridorDownload|am_proc_died|am_kill|Killing|FATAL|AndroidRuntime|ForegroundService|corridor" | grep -v Maestro | tail -60`);
@@ -109,10 +116,11 @@ export const corridorService = {
       await leave('away'); diag('3-after-swipe');
       const pid = d.pidOf();
       if (!pid) throw new Error('the app process ended when it was swiped away: the service did not hold it');
-      if (!serviceUp()) throw new Error(`no foreground CorridorDownloadService after the swipe:\n${services().slice(0, 600)}`);
+      if (!serviceUp()) throw new Error(`no active CorridorDownloadJob after the swipe:\n${services().slice(0, 600)}`);
+      if (!noFgs()) throw new Error('a foreground service is up: there must be none');
       await shade('shade-1');
       // the tile fetch is barely slowed by the emulator's link (service15: 323 MB in ~25 s), so the bar or, already, this
-      // water's done notice: either proves the service carried the download past the swipe
+      // water's done notice: either proves the job carried the download past the swipe
       const n = notes();
       const bar = /Downloading/.test(n) && /%/.test(n);
       if (!bar && !savedNote(Q).test(n)) throw new Error(`the shade has neither the bar nor "${Q} … is saved":\n${n.slice(0, 800)}`);
@@ -124,7 +132,7 @@ export const corridorService = {
       d.link('full', 'none');
       await done('the done notice');
       await shade('shade-done');
-      if (serviceUp()) throw new Error('the service is still up after the download ended');
+      if (serviceUp()) throw new Error('the job is still active after the download ended');
       await coldStart(ctx);                                              // (the kept process resumes on the water page)
       await offlinePage();
       await ctx.until(() => text().some((w) => /^Kept on this device · /.test(w)), { ms: 60_000, what: 'the kept row' });
@@ -132,23 +140,32 @@ export const corridorService = {
       return text().filter((w) => /Kept on this device|Mamquam/.test(w)).join(' | ');
     });
 
-    await ctx.step('notifications REFUSED: no notice, the download still runs with the app swiped away and ends', async () => {
+    await ctx.step('notifications REFUSED: no notice; the download goes on with the job, or resumes when the app opens', async () => {
       await removeAll();
       d.sh(`pm revoke ${app} ${PERM}`); await d.sleep(1500);
       await coldStart(ctx);
       await startDownload(Q2, ROW2);
       shot('refused-started');
+      diag('refused-1-started');
+      const jobAtStart = jobState();
       await leave('refused-away');
-      if (!d.pidOf()) throw new Error('refused: the app process ended');
-      if (!serviceUp()) throw new Error('refused: no foreground service');
+      diag('refused-2-after-swipe');
+      const alive = !!d.pidOf();
+      const job = jobState();
       await shade('refused-shade');
       d.link('full', 'none');
-      await ctx.until(() => !serviceUp(), { ms: 20 * 60_000, every: 5000, what: 'the service to end' });
+      let how;
+      if (alive && serviceUp()) {
+        how = 'the job kept the process and ran with notifications refused';
+        await ctx.until(() => !serviceUp(), { ms: 20 * 60_000, every: 5000, what: 'the job to end' });
+      } else {
+        how = `the job did not hold the app with notifications refused (process ${alive ? 'alive' : 'ended'}, job ${job}, at start ${jobAtStart}): it resumes when the app opens`;
+      }
       await coldStart(ctx);
       await offlinePage();
-      await ctx.until(() => text().some((w) => /^Kept on this device · /.test(w)), { ms: 60_000, what: 'the kept row (refused)' });
+      await ctx.until(() => text().some((w) => /^Kept on this device · /.test(w)), { ms: 20 * 60_000, every: 5000, what: 'the kept row (refused)' });
       shot('refused-kept');
-      return `notices while refused: ${/Downloading|saved/.test(notes()) ? 'SHOWN (wrong)' : 'none'}`;
+      return `${how} · notices while refused: ${/Downloading|saved/.test(notes()) ? 'SHOWN (wrong)' : 'none'}`;
     });
 
     await ctx.step('put back: notifications allowed, the corridor removed, the link full, Wi-Fi only on', async () => {
