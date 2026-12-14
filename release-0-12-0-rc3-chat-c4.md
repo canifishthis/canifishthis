@@ -186,3 +186,8 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   76%): the known flake, T1493 gates.md "rerun once, not FAIL". Real run 1 started (--staging --push
   --ship-stale-atlas "owner 2026-12-13 ...") → scratchpad/rc3-real1.log; expect a stop on the golden pages: read the diff,
   rerun the same command + --accept-fixtures ed3f6e55c1ff (a stop on the app flake alone = the one rerun).
+- 16:2xZ Real run 1 STOPPED at follows on the 10 golden pages, as expected. Read them as JSON vs HEAD: every page adds
+  only `keep.salmonStamps` ("You need Conservation Surcharge Stamp for salmon › only if you keep salmon (not kokanee)");
+  edge_unnamed, vedder_1010, vedder_515 also give the Steelhead row "You need Steelhead Conservation Surcharge Stamp ›
+  only if you fish for steelhead, even to release them". All T1563, right by the rules. Real run 2 = same command
+  + --accept-fixtures ed3f6e55c1ff → scratchpad/rc3-real2.log.
