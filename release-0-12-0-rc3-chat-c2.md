@@ -1,0 +1,18 @@
+# 0.12.0-rc.3 — chat C2 restart page (takes over from chat C; see release-0-12-0-rc3-chat-c.md)
+
+## State (2026-12-13 ~18:15 MST)
+- #891 T1561 used-only list: MERGED 2026-12-14 01:03 UTC. Step 1 done.
+- T1545 merged (#887), so T1549 started. Two Sonnet lanes, disjoint files:
+  - lane U (`ui` agent): worktree via `make lane NAME=t1549-window`, branch feat/T1549-download-window. Save window
+    stays + progress bar, free-space bar with selection, 750-pack cap (core), iPhone line, bell inbox progress.
+    Phase 1 = 34d proposals (Q1 bar look, Q2 free-space bar), then STOP for owner picks; phase 2 builds the picks.
+  - lane N (`claude` agent): branch feat/T1549-download-service. Android foreground service (dataSync) in
+    apps/mobile/modules/bg-download + saver.ts hookup; writes tickets/T1549-files/play-fgs-declaration.md.
+  - Neither enqueues; C2 runs one Sonnet review round then before_pr.sh --enqueue.
+- Next: owner picks on Q1/Q2 → lane U phase 2 → proofs (n1_pixel_mapbox, n1_iphone_mapbox) → review → merge →
+  cut rc.3 (staging incl. T1478 deploy + smoke-staging, Play internal, TestFlight internal) → release notes + phone list.
+
+## Owner phone-check list for rc.3 (draft)
+T1373 T1423 T1485 T1486 T1487 T1494 T1495 T1496 T1499 T1512 T1513 T1514 T1536 T1548 T1553 T1554 T1558 T1516 T1560
+T1561 T1549. Non-phone: T1467 Play verdict, T1518 prod feeds deploy, T1386 privacy page signing, T1477 Search Console
+after prod, Play FGS declaration (T1549).
