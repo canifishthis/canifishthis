@@ -18,13 +18,17 @@
  * (`holdViews`); the web builds a map only once it is seen (`firstSeen`), so a held map there could never draw: the web
  * holds the Regulations view only.
  */
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 /** How long the map is held over a pane still building: past it, the pane shows its own waiting state. */
 export const PANE_HOLD_MS = 1200;
 
-/** A held pane's waits: `wait()` is one part of the pane still coming; calling what it returns says that part is in. */
-export interface PaneHold { wait(): () => void }
+/**
+ * A held pane's waits: `wait()` is one part of the pane still coming; calling what it returns says that part is in.
+ * (T1569) `skip`, a part that may not need waiting for (a map below the first screen): asked only once every other part
+ * is in (the page above it final), and only then; true lets the pane go without it.
+ */
+export interface PaneHold { wait(skip?: () => Promise<boolean>): () => void }
 
 /** The hold over the pane being built (null: no pane is being held, nothing waits). */
 export const PaneReadyContext = createContext<PaneHold | null>(null);
@@ -42,13 +46,16 @@ export function usePaneReady(ready: boolean): void {
  * (T508) A LIVE MAP IN A HELD PANE: the pane waits from the map's mount until it has drawn. Returns the map's
  * `onDrawn` once `armed` (the map has been handed what it is to draw: its lit sections and its fit), else undefined —
  * so a map's first draw of nothing (still loading its part) never counts. Undefined, too, when no pane is held.
+ * (T1569) `skip`: whether the map may be left to draw in place (below the first screen); asked once every other part is in.
  */
-export function usePaneMap(armed = true): (() => void) | undefined {
+export function usePaneMap(armed = true, skip?: () => Promise<boolean>): (() => void) | undefined {
   const hold = useContext(PaneReadyContext);
   const [done, setDone] = useState<{ f: () => void } | null>(null);
+  const skipNow = useRef(skip);
+  skipNow.current = skip;
   useEffect(() => {
     if (!hold) { setDone(null); return; }
-    const d = hold.wait();
+    const d = hold.wait(skipNow.current ? () => skipNow.current!() : undefined);
     setDone({ f: d });
     return d;
   }, [hold]);
@@ -92,6 +99,8 @@ export function usePaneHold(open: boolean, overMap: boolean, holdMs = PANE_HOLD_
   const [h] = useState(() => {
     // `gen`: the hold a wait belongs to — a part of the last pane that says it is in late counts for nothing now
     let waiting = 0, seq = 0, gen = 0;
+    /** (T1569) the waits that may be skipped, by their release; asked once each per hold, when only they are left */
+    const soft = new Map<() => void, { skip: () => Promise<boolean>; asked: boolean }>();
     // (test bed only, the open probe's build) how the hold ended: every part in, or the time ran out with some waiting
     const said = (how: string) => {
       if ((globalThis as { __openProbe?: boolean }).__openProbe) console.log(`[hold] ${JSON.stringify({ how, waiting })}`);
@@ -100,16 +109,29 @@ export function usePaneHold(open: boolean, overMap: boolean, holdMs = PANE_HOLD_
     const timeout = () => setS((x) => { if (x.holding) said("timeout"); return x.holding ? { ...x, holding: false } : x; });
     // checked after the effects of the commit that changed it have all run: one part's "in" (an effect's clean-up) is
     // never read before a part mounted in the same commit has said it waits
-    const check = () => { const at = seq; queueMicrotask(() => { if (at === seq && waiting === 0) { said("whole"); release(); } }); };
+    const check = () => {
+      const at = seq;
+      queueMicrotask(() => {
+        if (at !== seq) return;
+        if (waiting === 0) { said("whole"); release(); return; }
+        // (T1569) only skippable parts left: each is asked now, once (the page above it is final); a yes lets it go
+        if (soft.size === waiting)
+          for (const [done, s] of soft) if (!s.asked) { s.asked = true; void s.skip().then((yes) => { if (yes) done(); }); }
+      });
+    };
     const hold: PaneHold = {
-      wait() {
+      wait(skip) {
         waiting += 1; seq += 1;
         const mine = gen;
         let open = true;
-        return () => { if (!open || mine !== gen) return; open = false; waiting -= 1; seq += 1; check(); };
+        const done = () => { if (!open || mine !== gen) return; open = false; soft.delete(done); waiting -= 1; seq += 1; check(); };
+        // (T1569) a skippable part that arrives in the very commit the last other part said it is in (the route map mounts with
+        // the panel's answer) moved `seq` past that check: it asks for its own, or it would wait for its draw after all
+        if (skip) { soft.set(done, { skip, asked: false }); check(); }
+        return done;
       },
     };
-    return { hold, check, timeout, reset: () => { waiting = 0; seq += 1; gen += 1; } };
+    return { hold, check, timeout, reset: () => { waiting = 0; seq += 1; gen += 1; soft.clear(); } };
   });
   if (cur !== s && cur.holding) h.reset();             // a new hold: nothing of the last pane waits in it
   useEffect(() => {
