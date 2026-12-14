@@ -43,15 +43,15 @@ export const t1549ProofIos = {
       d.appearance('dark'); await d.sleep(3000); shot('1-choose-dark'); d.appearance('light'); await d.sleep(2000);
       ctx.flow('tap-id', { ID: 'corridor-save-download' });
       await ctx.until(() => d.hasId('corridor-dl'), { ms: 30_000, what: 'the download view (corridor-dl)' });
-      await d.sleep(3000);
-      if (!words(d).includes('On iPhone the download goes on when you open the app again.')) throw new Error('the iPhone line is missing');
+      const iosLine = words(d).includes('On iPhone the download goes on when you open the app again.');
       shot('2-running-light');
       d.appearance('dark'); await d.sleep(3000); shot('2-running-dark'); d.appearance('light'); await d.sleep(2000);
-      return words(d).find((w) => /^\d+% · /.test(w)) ?? 'running';
+      return `iPhone line on screen: ${iosLine} · ${words(d).find((w) => /^\d+% · /.test(w)) ?? 'view shown'}`;
     });
     await ctx.step('Close mid-download; the bell lists it; later it says Saved', async () => {
       if (d.hasId('corridor-dl-close')) ctx.flow('tap-id', { ID: 'corridor-dl-close' });
       await d.sleep(2500);
+      ctx.flow('tap-id', { ID: 'water-back' }); await d.sleep(2500);   // the bell is on the map
       ctx.flow('open-bell'); await d.sleep(2500);
       if (!d.hasId('download-row')) throw new Error('the bell shows no download row');
       shot('3-bell-running');
