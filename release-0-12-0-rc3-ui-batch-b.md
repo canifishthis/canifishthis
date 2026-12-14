@@ -114,3 +114,13 @@ Other leftovers for the next chat:
 - Lessons: test-bed SCENARIOS / run-ios conflicts: take the UNION. isInMergeQueue=true clears autoMergeRequest (not a drop).
 
 - CLEANUP DONE 2026-12-13: all wt-b-* worktrees, wt-t1563, wt-b-map-proof and the merged local branches removed. Only wt-t1563-build stays (T1563 work).
+
+## RC.3 FOLLOW-UP CHAT (from 2026-12-13 21:18 MST)
+- T1563 lane (ui, Sonnet) in ~/dev/personal/wt-t1563-build: ship A only, real pipeline emit, dedupe, proofs. Shots ->
+  chat scratchpad /private/tmp/claude-502/s/183468367936/scratchpad/T1563/final/. Then: W69 second review, before_pr --enqueue.
+- iPhone proof lane (ui, Sonnet) in ~/dev/personal/wt-ios-proof-b, branch test/batch-b-ios-proof (lane-a scroll fix 0bf9791a7):
+  run 1 via heavy.sh ios-proof-b; run 2 = T1556 with GAUGE_XY. T1557 Rules-side = facts-b-ios fb-ios-rules.png.
+  It touches .../scratchpad/iphone-free when done; the T1563 lane waits on it for the iPhone.
+- Statuses: PR #897 (T1552 IN REVIEW, T1551/T1557 IN PROGRESS for iPhone shots, T1555 DONE; T1550/T1555/T1556 archived).
+  After the iPhone shots: T1551, T1557 -> DONE; T1548 stays IN REVIEW (owner look).
+- Worktrees wt-b-*, wt-t1563, wt-b-map-proof: already gone before this chat (git prune clean). Remove wt-batchb-status after #897.
