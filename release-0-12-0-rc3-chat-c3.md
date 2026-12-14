@@ -19,3 +19,14 @@
   testbed flag railPlace. Recommend A (rail above the credits row, smallKeyBottom; only WaterMapView.tsx). B: "i" tap box
   overlaps rail ~8 dp + changes the shared credits row; C: rail off its usual corner. Ask owner in the MORNING.
 - Morning questions (dialog + push, picture in chat first): Q1 T1564 A/B/C (only question so far).
+
+## 2026-12-13 23:47 — staging cross-talk (lesson)
+paused-map (T1565 proof) sets the STAGING map guard to step 3 for ~12 min: EVERY device reading staging shows "The map
+is paused", on every lock. It broke t1549-proof2 (setup: no Layers) and would have broken service16 (stopped by C3).
+Another chat's ios-proof-b2 (lock 2, from 23:36) ran under it too: its map steps 23:41-~23:53 are not evidence.
+Rule for this chat: run paused-map ALONE (no other staging device run at the same time).
+Chained: scratchpad/after-t1565.sh waits for t1565-proof2, checks step 0, then t1549-proof3 (#899, out/p3c3) and
+t1549-service17 (#894, Coquitlam + Seymour, out/s17) on lock 1. T1564 option D (lane, t1564d) queued on lock 4.
+service15 PROVED the hold (process alive + FGS "Downloading Cheakamus 35%" after swipe, "is saved" with app closed);
+s16/s17 scenario: bar OR this water's done notice after the swipe, coldStart to reopen (f61c1c12c).
+Owner 23:40 on T1564 A/B/C: "maybe under layer button instead?" → D being built; show Today/A/D, then build the pick.
