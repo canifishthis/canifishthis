@@ -12,6 +12,7 @@ const LINKS = {
   "v3": "https://canifishthis.ca/spot/#v1.NZBNb4QgEIb_ymTOrgG_qh7tpYc2aXpoD5s9sAWViNAArjFN_3tHN8skhBnmed-BX7TYYic8XJVxK8RRwdVrOShM0AhsiyZlTZVR4rA98YynTVXyBOkK34WfQMQDGkRU4Cx8KimVhw-ZwpcwE5Qwa7tEFUC61R6tcptUCp0KcYd31562lAwliWYsq8jnxAsqrNiecbA6tDmrMio85PVNeUpZ_fbCGMdLgjdqPfOnit1XwinwlcS_jaLnrTSfTyCHXodxH1RAmIUxYLf5Z0xJ4YBLXhcEZxT47IyE2Xmr7ZCAdXGkAyw2aqKcsw-Is7yqCcopsFvC1kLvFg_CDkb5sJsd3yo8EZe_fw",
   "v10": "https://canifishthis.ca/spot/#v1.lVC9boMwEH6V080E2QY7gTFdOrRS1aEdogxO7QCKsSsDQVHVd-8BSmfikyz_3Hffzw96LHGvI5ysCyP0tYVTbExlMUGnscyLlBVK0CVgueGCp4WSPEH6wjcdL6D7GVTp3kLw8GGNsRHeTQqf2l1AQtv4obcdmDD6udXcLjaFve36CTyxnmlLidDQUMGEIp4Nz-lhxPKAlW-6MmNK0MN9fHO1ka5s9_rMGMdjgldqPfCtYstKOBW-0PAvZ8neSPpiAhmcm66ehGroWu0c-Fv7Xac0YQZLvssJLKjwKTgDbYi-8VUCPvQ1HWDwfUOoEPwdxFmmdgTKqHA_dLcSzmGIoH3lbOwmsjlWHf8RUkpBiJzqYY2CbTNymcjJ4FqNQhZEOKVCxlZpzDhnSxTk6lGNmRK7JRIyuFZjzvPtkgoZW6UxV0ouUZCrBzQef_8A"
 };
+const LONG_ID = "https://canifishthis.ca/spot/#v1.HY6xDsIwDER_JfLcVHZaEpyNnYmBBTEUEtFKVSu1FRkQ_86V6eTz3bM_NFGk8zy9zJDMo1uoorGj2GrNGgTDTNGKk1p9cBVhRSdTui0vpgxbbzoz7uW_s_Y5AVODkZBz7DyqVloYheKNyvqMwmxZ1OvRHrxIUAtwgCnBM6RxSEDEN7toq8zoX3NKuHkZ3nn_ke7fHw";
 const TITLE = 'Bar below the bridge';
 
 export const spotLink = {
@@ -38,6 +39,11 @@ export const spotLink = {
       if (!has(/You already have a spot with this name at this place\./) || !has(/Add anyway/)) throw new Error('the twin is not said');
     });
     await ctx.step('Not now', async () => { ctx.flow('tap-text', { TEXT: 'Not now' }); await d.sleep(1500); }, { shot: false });
+    await ctx.step('A link with a long water id (wsc:, 52 characters) is read, not refused', async () => {
+      fire(LONG_ID); await asked(); await d.sleep(2500);
+      if (!has(/Long id bar/) || !has(/Vedder River/)) throw new Error('the long-id link did not show its spot and water');
+    });
+    await ctx.step('Add it, then delete it', async () => { await add(); await del(); await d.sleep(1500); }, { shot: false });
     await ctx.step('A link with 10 visits: listed, with the refill line', async () => {
       fire(LINKS.v10); await asked(); await d.sleep(2500);
       if (!has(/Visits \(10\)/) || !has(/The app fills in the flow and weather/)) throw new Error('the visits are not listed');
@@ -45,6 +51,18 @@ export const spotLink = {
     await ctx.step('Add anyway: the spot with its 10 visits', async () => { await add('Add anyway'); if (!has(/10 visits/)) throw new Error('the visits are not on the spot'); }, { stop: true });
     await ctx.step('Share on a spot with visits: Include my visits (10)', async () => {
       ctx.flow('tap-text', { TEXT: 'Share' }); await ctx.waitText(/Include my visits \(10\)/, 15_000); await d.sleep(1000);
+    });
+    await ctx.step('The visits switch reopens off', async () => {
+      const chip = () => { const x = d.sh('uiautomator dump /sdcard/tb-ui.xml >/dev/null 2>&1; cat /sdcard/tb-ui.xml'); const m = /<node[^>]*(?:text|content-desc)="Include my visits \(10\)"[^>]*>/.exec(x); return m ? (/checkable="true"/.test(m[0]) ? /checked="true"/.test(m[0]) : null) : undefined; };
+      ctx.flow('tap-text', { TEXT: 'Include my visits (10)' }); await d.sleep(800);
+      const on = chip();
+      ctx.flow('tap-text', { TEXT: 'Cancel' }); await d.sleep(1200);
+      ctx.flow('tap-text', { TEXT: 'Share' }); await ctx.waitText(/Include my visits \(10\)/, 15_000); await d.sleep(800);
+      const again = chip();
+      console.log('[switch] after turning on: ' + on + ', after reopening: ' + again);
+      if (on === undefined || again === undefined) throw new Error('the switch was not found on screen');
+      if (on === true && again !== false) throw new Error('the visits switch kept its last answer');
+      if (on !== true) console.log('[switch] the node reports no checked state: only the reopening was seen');
     });
     await ctx.step('Turn it on and share: the system share sheet opens', async () => {
       ctx.flow('tap-text', { TEXT: 'Include my visits (10)' }); await d.sleep(500);
