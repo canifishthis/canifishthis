@@ -74,10 +74,10 @@ export function metricsOf(speed, tabs, cond = null) {
     const cases = [...new Set(cond.map((r) => r.case))].sort();
     for (const c of cases) {
       const rows = cond.filter((r) => r.case === c);
-      const drawn = (r) => (typeof r.drawn === 'number' ? r.drawn : NaN);
+      const drawn = (r) => (typeof r.seen === 'number' ? r.seen : NaN);   // the reading and chart on screen (cond-open's `seen`)
       const first = rows.filter((r) => r.tap === 1), warm = rows.filter((r) => r.tap > 1);
-      if (first.length) out.push(metric(`cond.${c}.first`, `Conditions from a map tap, ${c}, first open: tap to reading and chart drawn`, 'ms', 'lower', first.map(drawn), [1, 60_000]));
-      if (warm.length) out.push(metric(`cond.${c}.warm`, `Conditions from a map tap, ${c}, warm: tap to reading and chart drawn`, 'ms', 'lower', warm.map(drawn), [1, 60_000]));
+      if (first.length) out.push(metric(`cond.${c}.first`, `Conditions from a map tap, ${c}, first open: tap to reading and chart on screen`, 'ms', 'lower', first.map(drawn), [1, 60_000]));
+      if (warm.length) out.push(metric(`cond.${c}.warm`, `Conditions from a map tap, ${c}, warm: tap to reading and chart on screen`, 'ms', 'lower', warm.map(drawn), [1, 60_000]));
     }
   }
   return out;

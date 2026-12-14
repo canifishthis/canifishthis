@@ -73,26 +73,26 @@ describe("speed report (T1524)", () => {
   });
 
   it("(T1569) the Conditions open from a map tap: a metric per water, first and warm, and a tap that never drew is nonsense", () => {
-    const COND = [{ case: "chehalis", tap: 1, drawn: 2400 }, { case: "chehalis", tap: 2, drawn: 900 }, { case: "chehalis", tap: 3, drawn: 920 },
-                  { case: "norrish", tap: 1, drawn: 700 }];
+    const COND = [{ case: "chehalis", tap: 1, seen: 2400 }, { case: "chehalis", tap: 2, seen: 900 }, { case: "chehalis", tap: 3, seen: 920 },
+                  { case: "norrish", tap: 1, seen: 700 }];
     const m = metricsOf(bench(), null, COND);
     const by = (id: string) => m.find((x: { id: string }) => x.id === id);
     expect(m.filter((x: { id: string }) => x.id.startsWith("cond.")).map((x: { id: string }) => x.id))
       .toEqual(["cond.chehalis.first", "cond.chehalis.warm", "cond.norrish.first"]);
     expect([by("cond.chehalis.first").value, by("cond.chehalis.warm").value, by("cond.norrish.first").value]).toEqual([2400, 910, 700]);
     expect(sanity(m)).toEqual([]);
-    // MUTATION: twice as slow is flagged; a tap with no `cond:drawn` (null) fails the sanity check, never dropped
-    const slow = report({ tag: "v0.12.1-rc.1", previousTag: "v0.12.0-rc.1" }, metricsOf(bench(), null, COND.map((r) => ({ ...r, drawn: r.drawn * 2 }))),
+    // MUTATION: twice as slow is flagged; a tap never drawn (`seen` null) fails the sanity check, never dropped
+    const slow = report({ tag: "v0.12.1-rc.1", previousTag: "v0.12.0-rc.1" }, metricsOf(bench(), null, COND.map((r) => ({ ...r, seen: r.seen * 2 }))),
                         report({ tag: "v0.12.0-rc.1" }, m, null).json);
     expect(slow.slower.map((s: { id: string }) => s.id).sort()).toEqual(["cond.chehalis.first", "cond.chehalis.warm", "cond.norrish.first"]);
-    const none = metricsOf(bench(), null, [...COND.slice(0, 2), { case: "chehalis", tap: 3, drawn: null }, COND[3]]);
+    const none = metricsOf(bench(), null, [...COND.slice(0, 2), { case: "chehalis", tap: 3, seen: null }, COND[3]]);
     expect(sanity(none).map((n: { id: string }) => n.id)).toEqual(["cond.chehalis.warm"]);
     // and the CLI reads cond-open.json beside speed.json
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "speed-test-"));
     fs.writeFileSync(path.join(dir, "speed.json"), JSON.stringify(bench()));
     fs.writeFileSync(path.join(dir, "cond-open.json"), JSON.stringify(COND));
     expect(main(["--run", dir, "--tag", "v0.12.1-rc.1", "--no-previous"], { gh: () => "", log: () => {}, err: () => {} })).toBe(0);
-    expect(fs.readFileSync(path.join(dir, "speed-report.md"), "utf8")).toMatch(/\| Conditions from a map tap, chehalis, first open: tap to reading and chart drawn \| 2400 ms \|/);
+    expect(fs.readFileSync(path.join(dir, "speed-report.md"), "utf8")).toMatch(/\| Conditions from a map tap, chehalis, first open: tap to reading and chart on screen \| 2400 ms \|/);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 

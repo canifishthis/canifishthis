@@ -4,7 +4,8 @@
 // taps there (the first = the first Conditions open of that water on this process, then warm), each closed by Back. Timed on the
 // device clock from the injected tap: the held pane shown (`[shown]`, T716) and each step of the Conditions view (`[info]
 // cond:*`, test-bed build only: `WaterConditions` and `ConditionsPanel` stamp them; `cond:drawn` = the frame after the panel says
-// it is whole: its reading and its chart in, the same `usePaneReady` condition the pane hold waits on). The lead gauge the panel
+// it is whole: its reading and its chart in, the same `usePaneReady` condition the pane hold waits on; `seen` = the later of
+// that and the pane shown, what the reader waits for). The lead gauge the panel
 // charted is named (`station`; null: no gauge speaks for the reach). A benchmark: numbers in the step lines and `cond-open.json`
 // beside the report, which the speed report reads (`lib/speed.mjs`). Nothing on screen is read (the Mapbox screen never goes idle
 // for uiautomator), except the coach marks a first visit to the Conditions tab may show.
@@ -37,6 +38,17 @@ export function tapTimes(js, tappedAt) {
     render: at('render'), section: at('section'), measures: at('measures'), place: at('place'), parts: at('parts'), days: at('days'),
     panel: at('panel'), view: at('view'), settled: at('settled'), reading: at('reading'), known: at('known'), chart: at('chart'),
     drawn: at('drawn'), station: drawn ? drawn.station ?? null : undefined,
+    // WHAT THE READER WAITS FOR: the reading and chart on screen, the later of the panel drawn whole and the pane shown (a held
+    // pane is drawn behind the map); a pane opened with no hold shows at once (no `[shown]`): its draw is the time
+    seen: drawn ? Math.max(Math.round(drawn.at - tappedAt), shown ? Math.round(shown.wall - tappedAt) : 0) : null,
+    // the map tap's own trace (`[open]`, written ~1.5 s after the pane shows): how long the tap took to reach JS (`press`), and
+    // each stage after that (ms since the press: hit test, opener, shown)
+    ...(() => {
+      const o = parse(js, 'open').at(-1);
+      if (!o) return { press: null, open: null };
+      const marks = Object.fromEntries(Object.entries(o.marks ?? {}).map(([k, v]) => [k, v[0]]));
+      return { press: o.wall ? Math.round(o.wall - tappedAt) : null, open: { ...marks, sql: o.sql, sqlWait: o.sqlWait, lagMax: o.lagMax } };
+    })(),
     hold: parse(js, 'hold').map((h) => h.how),
     stalls: parse(js, 'stall').map((s) => s.ms).filter((m) => m >= 50),
     work: js.split('\n').filter((l) => l.includes('[work] ')).map((l) => l.slice(l.indexOf('[work] ') + 7).trim()),
@@ -86,11 +98,12 @@ export const condOpen = {
           await ctx.until(() => parse(d.logcatJs(), 'info').some((e) => e.ev === 'cond:drawn' || e.ev === 'cond:render'), { ms: 20_000, what: 'the Conditions view opened (cond:render)' });
           opened = true;
           await ctx.until(() => parse(d.logcatJs(), 'info').some((e) => e.ev === 'cond:drawn'), { ms: 30_000, what: 'the reading and chart drawn (cond:drawn)' });
+          await ctx.until(() => parse(d.logcatJs(), 'open').length > 0, { ms: 20_000, soft: true, what: 'the tap\'s [open] trace' });
           await ctx.timer(1500, 'what lands just after (stalls, work) is in the log');
           const t = tapTimes(d.logcatJs(), tappedAt);
           rows.push({ case: c.id, tap: i, ...t });
           keep();
-          return `drawn ${t.drawn} ms (station ${t.station ?? 'none'}) · shown ${t.shown} · render ${t.render}, section ${t.section}, measures ${t.measures}, place ${t.place}, parts ${t.parts}, days ${t.days}, panel ${t.panel}, view ${t.view}, settled ${t.settled}, reading ${t.reading}, known ${t.known}, chart ${t.chart} · hold ${t.hold.join(',') || '-'} · stalls ${t.stalls.join(',') || '-'} · work ${t.work.join('; ') || '-'}`;
+          return `seen ${t.seen} ms · drawn ${t.drawn} ms (station ${t.station ?? 'none'}) · shown ${t.shown} · press ${t.press} · open ${JSON.stringify(t.open)} · render ${t.render}, section ${t.section}, measures ${t.measures}, place ${t.place}, parts ${t.parts}, days ${t.days}, panel ${t.panel}, view ${t.view}, settled ${t.settled}, reading ${t.reading}, known ${t.known}, chart ${t.chart} · hold ${t.hold.join(',') || '-'} · stalls ${t.stalls.join(',') || '-'} · work ${t.work.join('; ') || '-'}`;
         });
         if (opened) { d.sh('input keyevent 4'); await ctx.timer(2500, 'Back to the map'); }
       }
