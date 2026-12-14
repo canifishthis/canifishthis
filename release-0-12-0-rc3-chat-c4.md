@@ -81,3 +81,29 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
 - check:fast for #894 green (types/lint with the review fixes).
 NEXT when #899 merges: (a) wt-t1564: rebase onto main, push -f-w-l, open PR, enqueue; (b) wt-t1549-t1549-service:
   rebase onto main, push -f-w-l, enqueue AFTER service20 passes (it builds from the review-fix commit).
+
+## rc.3 — for the owner (DRAFT until all five merge; `make rc` also writes what-to-test.txt from the commit subjects)
+### Release notes (plain words)
+- Satellite maps: after Download the save window stays open with a bar ("42% · 18 of 43 MB"), then Done. The bell lists
+  downloads. On Android the download goes on after you close the app or swipe it away (a bar in the notification shade,
+  then "… is saved"); it still goes on if notifications are off. A failed download says why.
+- A water's Map tab: the download button now stands under Layers; the map credits "i" in the corner can be tapped again.
+- Fish that need a licence or stamp (steelhead, salmon, Shuswap trout) show it on a line under the fish, like White sturgeon.
+- Gauges: one Flow / Level choice drives the headline, the map and the chart; the map and list show only the gauges used
+  for the estimate; a gauge tap lights its river; "Open in the web app" opens that gauge.
+- Unnamed streams have a Map tab; picking one opens its map.
+- A water's Facts tab map is the same map as the browse map (opens fast, keeps its place on Back).
+- The paused-map notice is not cut off on the Facts tab.
+- Rules header: one shade when it sticks. Map keys: water colours match the satellite layer; the Runs key shows passes.
+- Data: rivers are cut where a management-unit line crosses them, so each part has the right unit's rules.
+- Web: the data and feeds hosts tell Google not to list them.
+### Owner phone-check list (Pixel + iPhone, staging data)
+T1373 T1423 T1485 T1486 T1487 T1494 T1495 T1496 T1499 T1512 T1513 T1514 T1536 T1548 T1553 T1554 T1558 T1516 T1560
+T1561 T1549 (window + bar + bell; Android: close the app mid-download, the shade bar, "is saved"; notifications off)
+T1506 (Facts window) T1545 (pick on a named AND an unnamed stream) T1565 (paused card on Facts) T1564 (download button
+under Layers, "i" taps) T1563 (stamp lines).
+### Owner non-phone steps
+1. T1467: read the Play verdict. 2. T1518: prod feeds deploy. 3. T1477: Search Console after the prod deploy.
+4. T1386: Play Console Data safety: "Device or other IDs: required". 5. Play Console, App content, Foreground service
+permissions, "Data sync": paste tickets/T1549-files/play-fgs-declaration.md (updated by the #894 review) and a 60-90 s demo
+video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.md).
