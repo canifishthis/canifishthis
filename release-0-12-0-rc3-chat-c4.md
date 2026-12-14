@@ -72,3 +72,12 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
   hold/resume, background start not retried, 6 h notice). Queued: service20 (--build, Harrison Riv / Stave Riv, lock 1
   after proof9, out/s20) since native code changed; check:fast (out/fast.log).
     cd ~/dev/personal/wt-t1549-t1549-service && CORRIDOR_Q='Harrison Riv' CORRIDOR_ROW='.*Harrison River.*' CORRIDOR_Q2='Stave Riv' CORRIDOR_ROW2='.*Stave River.*' HEAVY_LOCK=$HOME/.claude/heavy-job.lock scripts/heavy.sh t1549-service20 30 -- bash app/tools/testbed/session.sh --build --max-min 70 -- node app/tools/testbed/run.mjs corridor-service --no-r2 --out $PWD/out/s20 > out/s20.log 2>&1
+- 02:23 proof9 (#899, Indian Riv) PASS 6/6: window stays, bar "33% · 6 of 17 MB" on slowed cellular, bell lists the
+  running download, bell Saved, offline map, airplane mid-download → "The download stopped" in words, then Done.
+  #899 ENQUEUED 02:25 at caa32a7e9 (out/ moved to scratchpad/t1549-window-out: out/ is not ignored, it blocks the gate).
+- 02:21 t1564-ios1 PASS 3/3 (9 pt under Layers, edges level, clear of the i; both open). Told T1563 chat iOS is free.
+  T1564 ticket: IN PROGRESS (ledger: only Claude's step left), proofs in words, pushed (head on origin).
+- #901 (T1565 DONE) MERGED 08:22Z. #898 MERGED. Waiting: #899 (queue), #900 (T1563 chat: after both phones pass).
+- check:fast for #894 green (types/lint with the review fixes).
+NEXT when #899 merges: (a) wt-t1564: rebase onto main, push -f-w-l, open PR, enqueue; (b) wt-t1549-t1549-service:
+  rebase onto main, push -f-w-l, enqueue AFTER service20 passes (it builds from the review-fix commit).
