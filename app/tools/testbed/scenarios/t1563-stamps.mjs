@@ -50,7 +50,7 @@ export const t1563Stamps = {
       for (let t = 0; t < 60 && !has(/^Gear$/); t++) await d.sleep(1000);
       if (!has(/^Gear$/)) throw new Error(`the Rules page of ${w.q} never came`);
       await d.sleep(3000);
-      ctx.flow('tap-text', { TEXT: 'Keep' }); await d.sleep(2500);
+      try { ctx.flow('tap-text', { TEXT: 'Keep' }); } catch { /* the link already opens the Keep tab */ } await d.sleep(2500);
     };
     try {
       await ctx.step(`font scale ${SCALE}: cold start`, async () => {
