@@ -23,11 +23,19 @@
  *   REPLACE              (owner 2026-12-06) a part chosen again from the Map tab's card (`Corridor.replaces`): the old
  *                        part is removed once the new one is kept, never before (a failed or stopped new part leaves the
  *                        old one as it was). It is in the record, so a new part kept after a restart still removes it.
+ *   BACKGROUND           (T1549, owner 2026-12-13 "android full, iphone resume") while a corridor downloads, `service` keeps
+ *                        the download alive: on Android a foreground service holds the process after the reader leaves or
+ *                        swipes the app away, with a bar in the notification shade, then a done or failed notice. It is read
+ *                        from the store (the one truth), so every path (save, resume after a restart, Stop, a Wi-Fi hold)
+ *                        moves it the same way. It never blocks a download: a refused notification only hides the notice,
+ *                        and a service call that throws is reported (W46). The iPhone has no service: it resumes on open.
  */
 import { reportFailure } from "@app/core";
+import { CORRIDOR_NOTICE_WORDS as NOTICE } from "@app/core/corridor-notice-words";
 import { CORRIDOR_ZOOMS, type Corridor, type CorridorStore } from "@app/core/corridors";
 import { corridorFromRecord, corridorRecord, corridorUnread } from "@app/core/corridor-save";
 import type { CorridorPacks, PackStatus } from "@app/map/corridor-packs";
+import type { DownloadService, ServiceNotice } from "../corridorService";
 
 /** At most one store write per corridor in this long while it downloads. */
 export const TICK_MS = 500;
@@ -51,7 +59,7 @@ export interface CorridorSaver {
 }
 
 export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; net: SaverNet; report?: (e: unknown) => void;
-                                   tick?: number }): CorridorSaver {
+                                   tick?: number; service?: () => DownloadService | null }): CorridorSaver {
   const report = d.report ?? reportFailure;
   const tick = d.tick ?? TICK_MS;
   let wifiOnly: boolean | null = null;
@@ -91,7 +99,8 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     const c = find(id);
     if (!c || stopping.has(id) || c.state === "waiting-wifi") return;   // removed, stopping or held: the pause's cancel
     pending.delete(id);
-    d.store.put({ ...c, state: "failed" });
+    // (T1549) the engine's words kept, so the save window says why in plain words (`downloadFailWords`)
+    d.store.put({ ...c, state: "failed", failure: message });
     report(new Error(`corridor ${id} (${c.name}): the download failed: ${message}`));
   };
 
@@ -100,7 +109,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     await d.packs.pause(c.id).catch(report);
   };
   const resume = async (c: Corridor) => {
-    d.store.put({ ...c, state: "downloading" });
+    d.store.put({ ...c, state: "downloading", failure: null });
     await d.packs.resume(c.id).catch((e) => failed(c.id, e instanceof Error ? e.message : String(e)));
   };
   /** the Wi-Fi rule, again: hold every download on a metered connection, let every held one go otherwise */
@@ -110,6 +119,64 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     if (waits()) await Promise.all(go.filter((c) => c.state === "downloading").map(pause));
     else await Promise.all(go.filter((c) => c.state === "waiting-wifi").map(resume));
   };
+
+  // ---- the foreground service (T1549): follows the store, so it is the same whatever way a download starts or ends ----
+  const seen = new Map<string, Corridor["state"]>();
+  const endedDone: Corridor[] = [];
+  const endedFailed: Corridor[] = [];
+  let serving = false;
+  // one chain: the native module runs each call on its own thread, so a stop and the start after it could swap places
+  let calls: Promise<void> = Promise.resolve();
+  const call = (f: (s: DownloadService) => Promise<void>) => {
+    const s = d.service?.();
+    if (s) calls = calls.then(() => f(s)).catch((e) => report(e));
+  };
+  const notice = (active: readonly Corridor[]): ServiceNotice => {
+    const total = active.reduce((a, c) => a + (c.of ?? 0), 0);
+    const done = active.reduce((a, c) => a + (c.of ?? 0) * Math.min(1, c.progress ?? 0), 0);
+    const share = total > 0 ? done / total : active.reduce((a, c) => a + Math.min(1, c.progress ?? 0), 0) / active.length;
+    const known = active.some((c) => c.progress !== null);
+    const percent = Math.min(100, Math.round(share * 100));
+    return { title: NOTICE.title(active.map((c) => c.name)),
+             text: known ? NOTICE.progress(percent, done, total > 0 ? total : null) : NOTICE.starting,
+             percent: known ? percent : null, timeoutTitle: NOTICE.timeoutTitle, timeoutText: NOTICE.timeoutText };
+  };
+  const followService = () => {
+    const now = d.store.get().corridors;
+    // an id is in one ended list at most, and in none once it downloads again or is gone (a failed one retried and
+    // kept is a saved one, never "did not finish")
+    const forget = (id: string) => {
+      for (const l of [endedDone, endedFailed]) { const i = l.findIndex((c) => c.id === id); if (i >= 0) l.splice(i, 1); }
+    };
+    for (const id of seen.keys()) if (!now.some((c) => c.id === id)) forget(id);
+    for (const c of now) {
+      if (c.state === "downloading") forget(c.id);
+      else if (seen.get(c.id) === "downloading") {
+        forget(c.id);
+        if (c.state === "kept") endedDone.push(c);
+        else if (c.state === "failed") endedFailed.push(c);
+      }
+    }
+    seen.clear();
+    for (const c of now) seen.set(c.id, c.state);
+    const active = now.filter((c) => c.state === "downloading");
+    if (active.length > 0) {
+      const n = notice(active);
+      const running = serving;
+      serving = true;
+      call((s) => (running ? s.update(n) : s.start(n)));
+      return;
+    }
+    if (!serving) return;
+    serving = false;
+    const failedNow = endedFailed.splice(0), doneNow = endedDone.splice(0);
+    if (failedNow.length > 0) call((s) => s.fail({ title: NOTICE.failTitle, text: NOTICE.failText }));
+    else if (doneNow.length > 0) {
+      const names = doneNow.map((c) => c.name);
+      call((s) => s.finish({ title: NOTICE.doneTitle(names), text: NOTICE.doneText }));
+    } else call((s) => s.stop());
+  };
+  d.store.subscribe(followService);
 
   const self: CorridorSaver = {
     start: () => started ??= (async () => {
@@ -132,8 +199,9 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
       if (!waits()) await Promise.all(kept.filter((c) => c.state === "waiting-wifi").map(resume));
     })().catch((e) => { started = null; report(e); }),
     save: (c) => {
+      call((s) => s.askNotifications());   // Android 13+: once, never waited on
       const run = (async () => {
-        d.store.put({ ...c, state: "downloading", bytes: 0, progress: 0 });
+        d.store.put({ ...c, state: "downloading", bytes: 0, progress: 0, failure: null });
         try {
           await d.packs.create(c.id, c.shape, CORRIDOR_ZOOMS[c.detail], corridorRecord(c));
         } catch (e) {

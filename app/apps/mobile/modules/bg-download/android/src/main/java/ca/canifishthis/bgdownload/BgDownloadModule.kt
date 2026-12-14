@@ -19,7 +19,9 @@ import java.security.MessageDigest
  * book are handed to the system (`DownloadManager`), which downloads them in its own process — on after the app is
  * swiped away or the screen is off, with its own progress notification, resuming dropped lines, and holding a job
  * "Wi-Fi only" (`setAllowedOverMetered(false)`) until an unmetered network is up. No foreground service, no
- * notification permission (the notification is the download provider's), nothing to declare to Play.
+ * notification permission (the notification is the download provider's), nothing to declare to Play for THESE files.
+ * (T1549) The satellite corridors are a separate path: the Maps SDK downloads in the app's own process, so
+ * `CorridorDownloadService` (a dataSync foreground service, declared to Play) keeps that process alive.
  *
  * JS (`@app/data` install.native.ts) owns the policy: it enqueues, polls `jobs()`, and once a job is done `claim`s its
  * file into the install root (a rename, or a copy across file systems) and checks it with `sha256` (native: ~1 s for
@@ -105,6 +107,27 @@ class BgDownloadModule : Module() {
     AsyncFunction("askNotifications") { promise: Promise ->
       val perms = appContext.permissions
       if (Build.VERSION.SDK_INT < 33 || perms == null) { promise.resolve(Build.VERSION.SDK_INT < 33); return@AsyncFunction }
+      perms.askForPermissions({ r -> promise.resolve(r[Manifest.permission.POST_NOTIFICATIONS]?.status == PermissionsStatus.GRANTED) },
+                              Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    // (T1549) the foreground service that keeps a satellite download alive after the app is closed (see CorridorDownloadService)
+    AsyncFunction("fgStart") { channel: String, title: String, text: String, percent: Int, timeoutTitle: String, timeoutText: String ->
+      CorridorDownloadService.start(ctx, channel, title, text, percent, timeoutTitle, timeoutText)
+    }
+    AsyncFunction("fgUpdate") { title: String, text: String, percent: Int -> CorridorDownloadService.update(ctx, title, text, percent) }
+    AsyncFunction("fgFinish") { title: String, text: String -> CorridorDownloadService.end(ctx, title, text, true) }
+    AsyncFunction("fgFail") { title: String, text: String -> CorridorDownloadService.end(ctx, title, text, false) }
+    AsyncFunction("fgStop") { CorridorDownloadService.end(ctx, null, null, true) }
+    // asked once, at the first satellite download: never again (Android also stops showing it after two refusals); a refusal is no error
+    AsyncFunction("askNotificationsOnce") { promise: Promise ->
+      val perms = appContext.permissions
+      val asked = prefs.getBoolean("fg:asked", false)
+      if (Build.VERSION.SDK_INT < 33 || perms == null) { promise.resolve(Build.VERSION.SDK_INT < 33); return@AsyncFunction }
+      if (asked || perms.hasGrantedPermissions(Manifest.permission.POST_NOTIFICATIONS)) {
+        promise.resolve(perms.hasGrantedPermissions(Manifest.permission.POST_NOTIFICATIONS)); return@AsyncFunction
+      }
+      prefs.edit().putBoolean("fg:asked", true).apply()
       perms.askForPermissions({ r -> promise.resolve(r[Manifest.permission.POST_NOTIFICATIONS]?.status == PermissionsStatus.GRANTED) },
                               Manifest.permission.POST_NOTIFICATIONS)
     }

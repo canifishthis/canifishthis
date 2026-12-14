@@ -1,10 +1,14 @@
 # T1549 — Download keeps the save window open and shows a progress bar
 
-Status: IN PROGRESS — rc.3; T1545 merged; looks picked 2026-12-13 (Q1 A, Q2 A); lanes feat/T1549-download-window + feat/T1549-download-service (#894)
+Status: IN REVIEW — rc.3; the window, bar, bell and space card merged (#899); the Android foreground service in #894 (merge queue); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1549 | After Download the save window stays (no jump back to the map view) and a bar shows the download going | IN PROGRESS | — | build the picks (Q1 A, Q2 A); proofs; review |
+| T1549 | After Download the save window stays (no jump back to the map view) and a bar shows the download going | IN REVIEW | dd0f876d0 (#899) 33acd2ac9 56e372080 (#894) | #894 merge; owner: the Wi-Fi wait notice |
+
+Lane N (Android keeps the download going, built): `modules/bg-download` CorridorDownloadService (dataSync foreground service) + `saver.ts` hookup +
+words `CORRIDOR_NOTICE_WORDS` (proposals); Play declaration words in `tickets/T1549-files/play-fgs-declaration.md`; proof scenario
+`corridor-service`. Left: the in-app bell inbox rows, the save window's bar and words (lane U), the free-space bar and Mapbox limits.
 
 Source: owner 2026-12-13 ~02:30 UTC (rc.2, internal), verbatim: "also when you click download it currently goes back to map
 view. but it should stay on the download page and show a bar showing the download happening. so user gets proper feedback."
@@ -18,6 +22,20 @@ stops it. Failed: says so and reports (W46). Words and the bar's look are a prop
 shared parts only: is there a progress bar part? if not, file it with T1395).
 
 Proof: kept devices, a real download (light, dark, text 1.3), offline after it, and a failed one (airplane mode mid-download).
+
+## Proof (in words; no pictures in git)
+- #899, Android `n1_pixel_mapbox`, scenario `t1549-proof`, run t1549-proof9 2026-12-14 (Indian River): PASS 6/6. The window
+  stays after Download with its bar ("33% · 6 of 17 MB" on slowed mobile data); the bell lists the running download, then
+  Saved; the water map works in airplane mode after; airplane mode mid-download says "The download stopped" in words, and
+  online again it ends with Done. (Earlier runs failed only on the test bed: the emulator slows mobile data, never Wi-Fi.)
+- #894, Android `n1_pixel_mapbox`, scenario `corridor-service`, run t1549-service20 2026-12-14 (Harrison River, Stave
+  River), on the build with the review fixes: PASS 5/5. After Home and a swipe from recent apps the process lives and the
+  service is foreground; the shade shows "Downloading Harrison River 50% · 55 of 110 MB", then "… is saved" with the app
+  closed; Offline maps lists it. With notifications refused the service still runs foreground (checked in `dumpsys`), no
+  notice shows, the download ends and is kept.
+- #894 review (W69, one Sonnet round): fixed a retried save told "did not finish", service calls out of order, a bar left
+  after an end (Kotlin lock), Play words (Wi-Fi hold, background start, 6-hour notice). Left: after Android's 6-hour
+  `onTimeout` JS is not told (later updates do nothing; the end still posts its notice).
 
 ## Owner
 
@@ -41,3 +59,6 @@ Proof: kept devices, a real download (light, dark, text 1.3), offline after it, 
 - [x] 2026-12-13 — Android, the reader says NO to notifications: keep downloading (only the shade notice is hidden) or resume like iPhone? Owner first asked "if the user doesnt approve notifications for android then it should just do resume like iphone?"; told that Android still runs it without the notice, he picked → "Keep downloading (Recommended)" (2026-12-13). One path: the download keeps going; bell inbox and More > Offline maps show it.
 - [x] 2026-12-13 — Q1, the download view in the save window (pictures: A thin bar / B big percent / C ten blocks / D coloured frame / Today; same words in each; the Android notification words "Downloading Fraser River" / "42% · 18 of 43 MB" / "Fraser River is saved" + "You can use the satellite map with no connection." / "The download did not finish" + "Open the app to try again." stand unless noted) → "A thin bar (Recommended)" (2026-12-13; no change noted to the notification words).
 - [x] 2026-12-13 — Q2, the space card with this save marked (A whole storage / B free space only / C two headed bars / D figures first / Today; near-limit warning at 92 %; Download refused past the 750-pack limit) → "A whole storage (Recommended)" (2026-12-13).
+- [ ] 2026-12-14 — A download held for Wi-Fi (the "Wi-Fi only" setting on mobile data) stops the foreground service, so the
+  shade shows no "Waiting for Wi-Fi" notice; the bell and More > Offline maps say it waits. Add a shade notice? Default (built):
+  no shade notice. Also seen: ended rows stay in the bell until the app restarts (default: leave as is).
