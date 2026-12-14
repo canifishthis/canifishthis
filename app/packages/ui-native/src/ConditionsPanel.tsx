@@ -18,7 +18,7 @@ import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, pathPieces, soleModel } from "@app/core";
-import type { Parameter, WaterSource, SectionId, StationId } from "@app/data";
+import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
 import { changeView, currentFigure, memberMap, useConditionsView, useForecastAttribution, useStationChart,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
@@ -178,7 +178,23 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T508) DRAWN WHOLE: every first answer in (who speaks, the panel and its routes, the reading), and the chart's —
   // its quantities known, its record drawn (not loading, not the last chart dimmed while the next loads). What a pane
   // held over the browse map waits for (`shell/paneReveal.ts`), beside the route map's own draw (`MiniMap`).
-  usePaneReady(!holding && vm.settled && (station === null || (known && (silent || (chart.state !== "loading" && !(chart.state === "ready" && chart.value?.pending))))));
+  const whole = !holding && vm.settled && (station === null || (known && (silent || (chart.state !== "loading" && !(chart.state === "ready" && chart.value?.pending)))));
+  usePaneReady(whole);
+  // (T1569) test bed only: each step of a Conditions open, once per reach, as it is first true (`cond:drawn` on the frame after `whole`)
+  const stamped = useRef<{ at: string | null; seen: Set<string> }>({ at: null, seen: new Set() });
+  if (openProbe.on()) {
+    if (stamped.current.at !== String(section)) stamped.current = { at: String(section), seen: new Set() };
+    const stamp = (ev: string, yes: unknown, more?: Record<string, unknown>) => {
+      if (yes && !stamped.current.seen.has(ev)) { stamped.current.seen.add(ev); openProbe.stamp(`cond:${ev}`, more); }
+    };
+    stamp("panel", true, { section });
+    stamp("view", !vm.loading);
+    stamp("settled", vm.settled, { station });
+    stamp("reading", !!vm.reading);
+    stamp("known", known);
+    stamp("chart", chart.state === "ready" && !chart.value?.pending);
+    if (whole && !stamped.current.seen.has("whole")) { stamped.current.seen.add("whole"); openProbe.stampOnFrame("cond:drawn", { station }); }
+  }
 
   // (T584, T580 F11) A PART STEP KEEPS THE LAST BODY, DIMMED, while who speaks for the new part is looked up: this panel
   // stays mounted across a step on one water, and its body (estimate, chart, day strip, scroll place) is not swapped for a

@@ -102,6 +102,12 @@ export const openProbe = {
   stamp(ev: string, more: Record<string, unknown> = {}): void {
     if (g.__openProbe) console.log(`[info] ${JSON.stringify({ at: clockNow(), ev, ...more })}`);
   },
+  /** (T1569) `stamp(ev)` on the next drawn frame: the commit that made the step true has reached the screen. */
+  stampOnFrame(ev: string, more: Record<string, unknown> = {}): void {
+    if (!g.__openProbe) return;
+    const raf = (globalThis as { requestAnimationFrame?: (f: () => void) => unknown }).requestAnimationFrame;
+    if (raf) raf(() => openProbe.stamp(ev, more)); else setTimeout(() => openProbe.stamp(ev, more), 0);
+  },
   /** (T1535) a map says it drew (the Facts open's last step). */
   drawn(): void { openProbe.stamp("map drawn"); },
   /** (T716) `[<tag>] {wall}` on the next drawn frame: an instant (epoch ms) the test bed sets beside the device clock. */
