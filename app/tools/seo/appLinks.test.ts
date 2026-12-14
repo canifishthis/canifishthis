@@ -42,7 +42,7 @@ describe("T625 assetlinks.json", () => {
     const data = f.data as { scheme: string; host: string; pathPrefix?: string; path?: string }[];
     expect([...new Set(data.map((d) => d.host))].sort()).toEqual([...APP_LINK_HOSTS].sort());
     for (const h of APP_LINK_HOSTS) {
-      expect(data.filter((d) => d.host === h).map((d) => d.pathPrefix ?? d.path).sort()).toEqual(["/", "/spot", "/water/"]);
+      expect(data.filter((d) => d.host === h).map((d) => d.pathPrefix ?? d.path).sort()).toEqual(["/", "/spot", "/spot/", "/water/"]);
     }
     expect(data.every((d) => d.scheme === "https")).toBe(true);
   });

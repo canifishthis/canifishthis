@@ -55,7 +55,10 @@ export type SpotLinkReading =
 /** Why a link was refused (a code, for the tests; the reader sees `SPOT_LINK_WORDS.bad`). */
 export type SpotLinkProblem = "empty" | "too long" | "version" | "encoding" | "size" | "json" | "place" | "name" | "note" | "date" | "text" | "visits" | "water";
 
-const ITEM = /^[a-z]{2,12}:[A-Za-z0-9_.-]{1,40}$/;
+/** A water id's shape: `<kind>:<key>`, at most 100 characters in all (the data layer's `MAX_ITEM_ID`; the longest real `wsc:` id is 56).
+ *  The kind list is the data layer's: core keeps the shape, and the app takes the id as the water's only when `isItemId` says so. */
+const ITEM = /^[a-z]{2,12}:[A-Za-z0-9_.-]{1,95}$/;
+const itemOk = (i: string): boolean => i.length <= 100 && ITEM.test(i);
 const STATION = /^[0-9A-Za-z]{3,12}$/;
 // eslint-disable-next-line no-control-regex -- the point of the check
 const BAD_TEXT = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2069\uFEFF]/;
@@ -109,7 +112,8 @@ export function mintSpotLink(origin: string, s: SharedSpot): string {
   const o: Record<string, unknown> = { n: cut(clean(s.name, true), SPOT_LINK_LIMITS.name), la: rnd(s.lat), lo: rnd(s.lon),
                                        a: cut(clean(s.note, false), SPOT_LINK_LIMITS.note), d: isDay(s.date) ? s.date : "" };
   if (s.parking) o.p = [rnd(s.parking.lat), rnd(s.parking.lon)];
-  if (s.item || s.waterName || s.station) o.w = [s.item ?? "", cut(clean(s.waterName ?? "", true), SPOT_LINK_LIMITS.name), s.station ?? ""];
+  const item = s.item && itemOk(s.item) ? s.item : "";   // an id the reader would refuse is left out, never sent
+  if (item || s.waterName || s.station) o.w = [item, cut(clean(s.waterName ?? "", true), SPOT_LINK_LIMITS.name), s.station ?? ""];
   if (s.visits.length) {
     const newest = [...s.visits].sort((a, b) => b.at - a.at).slice(0, SPOT_LINK_LIMITS.visits).reverse();
     o.v = newest.map((v) => [Math.floor(v.at / 1000), rating(v.rating) ?? 0, rating(v.clarity) ?? 0, cut(clean(v.notes, false), SPOT_LINK_LIMITS.visitNote)]);
@@ -132,7 +136,8 @@ export function parseSpotLink(input: string): SpotLinkReading {
   if (!bytes || bytes.length === 0) return { ok: false, why: "encoding" };
   let json: string;
   try {
-    const out = inflateSync(bytes);
+    // inflate into a buffer one byte over the cap: a bomb stops there, not after it has filled memory
+    const out = inflateSync(bytes, { out: new Uint8Array(MAX_JSON + 1) });
     if (out.length > MAX_JSON) return { ok: false, why: "size" };
     json = strFromU8(out);
   } catch { return { ok: false, why: "encoding" }; }
@@ -159,7 +164,7 @@ export function parseSpotLink(input: string): SpotLinkReading {
     if (!Array.isArray(w) || w.length !== 3) return { ok: false, why: "water" };
     const [i, wn, st] = w as unknown[];
     const wname = text(wn, SPOT_LINK_LIMITS.name);
-    if (typeof i !== "string" || (i !== "" && !ITEM.test(i)) || wname === null || /[\n\t]/.test(wname) || typeof st !== "string" || (st !== "" && !STATION.test(st))) return { ok: false, why: "water" };
+    if (typeof i !== "string" || (i !== "" && !itemOk(i)) || wname === null || /[\n\t]/.test(wname) || typeof st !== "string" || (st !== "" && !STATION.test(st))) return { ok: false, why: "water" };
     spot = { ...spot, ...(i ? { item: i } : {}), ...(wname.trim() ? { waterName: wname.trim() } : {}), ...(st ? { station: st } : {}) };
   }
   if (o.v !== undefined) {
@@ -226,6 +231,8 @@ export const SPOT_LINK_WORDS = {
   /** the app: a spot with this name at this place is already saved */
   already: "You already have a spot with this name at this place.",
   addAnyway: "Add anyway",
+  /** the app: the spot could not be saved (nothing was added) */
+  addFailed: "The spot could not be saved. Please try again.",
   /** the sharer's choice (N visits) and what it sends */
   includeVisits: (n: number): string => `Include my visits (${n})`,
   includeVisitsDetail: "Sends the day, stars, water clarity and notes of each visit. Photos are never sent.",

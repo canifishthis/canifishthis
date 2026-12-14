@@ -25,9 +25,9 @@ describe("the site build's /spot/ page", () => {
     expect(built.files.get("sitemap-1.xml")!).not.toContain("/spot");
     expect(built.files.get("robots.txt")!).not.toContain("/spot");
   });
-  it("its headers are the pages' (revalidated)", () => {
-    expect(headersFile()).toMatch(/\/spot\n {2}Cache-Control: public, max-age=300, must-revalidate/);
-    expect(headersFile()).toMatch(/\/spot\/\n {2}Cache-Control: public, max-age=300, must-revalidate/);
+  it("its headers are the pages' (revalidated) plus no-transform: Cloudflare then injects no analytics beacon over a page that holds a place", () => {
+    expect(headersFile()).toMatch(/\/spot\n {2}Cache-Control: public, no-transform, max-age=300, must-revalidate/);
+    expect(headersFile()).toMatch(/\/spot\/\n {2}Cache-Control: public, no-transform, max-age=300, must-revalidate/);
   });
 });
 

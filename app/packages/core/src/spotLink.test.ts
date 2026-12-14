@@ -31,6 +31,16 @@ describe("mintSpotLink", () => {
     const bare = parseSpotLink(mintSpotLink(O, SPOT));
     expect(bare.ok && Object.keys(bare.spot).sort()).toEqual(["date", "lat", "lon", "name", "note", "visits"]);
   });
+  it("(review) a real long wsc: id (52 and 56 characters) round-trips whole; an id the reader would refuse is left out, not sent", () => {
+    for (const item of ["wsc:100-019698-561179-672700-176000-321000-316300-394900", "wsc:" + Array.from({ length: 8 }, () => "123456").join("-")]) {
+      const full: SharedSpot = { ...SPOT, item, waterName: "Long water" };
+      expect(parseSpotLink(mintSpotLink(O, full))).toEqual({ ok: true, spot: full });
+    }
+    const bad = parseSpotLink(mintSpotLink(O, { ...SPOT, item: "bad id with spaces", waterName: "Vedder River" }));
+    expect(bad).toMatchObject({ ok: true });
+    expect(bad.ok && bad.spot.item).toBeUndefined();
+    expect(bad.ok && bad.spot.waterName).toBe("Vedder River");
+  });
   it("round-trips visits, with stars and clarity or none, and keeps only what a visit is: no photos, no record", () => {
     const v = [{ at: 1_765_000_000_000, rating: 4, clarity: 2, notes: "Nice bar, 3 fish\nclear" }, { at: 1_766_000_000_000, rating: null, clarity: null, notes: "" }];
     const r = parseSpotLink(mintSpotLink(O, { ...SPOT, visits: v }));
@@ -173,6 +183,7 @@ describe("what a reader sees", () => {
     expect(SPOT_LINK_WORDS.includeVisits(3)).toBe("Include my visits (3)");
     expect(SPOT_LINK_WORDS.includeVisitsDetail).toBe("Sends the day, stars, water clarity and notes of each visit. Photos are never sent.");
     expect(SPOT_LINK_WORDS.tooLong).toBe("This link is too long to send with the visits. You can share the spot without them.");
+    expect(SPOT_LINK_WORDS.addFailed).toBe("The spot could not be saved. Please try again.");
     expect(SPOT_LINK_WORDS.already).toBe("You already have a spot with this name at this place.");
     expect(SPOT_LINK_WORDS.visitsHeading(2)).toBe("Visits (2)");
     expect(SPOT_LINK_WORDS.visitsApp).toBe("The app fills in the flow and weather for these days again.");

@@ -5,8 +5,9 @@
  * said, and the answer is "Add anyway" or "Not now". A link that could not be read (`spot` null) says so in one plain line.
  * The words are core's (`SPOT_LINK_WORDS`).
  */
+import { useEffect, useRef, useState } from "react";
 import { Modal, ScrollView, View } from "react-native";
-import { SPOT_LINK_WORDS as W, spotLinkDay, spotLinkPlace, spotLinkVisitDay, starsText, type SharedSpot } from "@app/core";
+import { SPOT_LINK_WORDS as W, reportFailure, spotLinkDay, spotLinkPlace, spotLinkVisitDay, starsText, type SharedSpot } from "@app/core";
 import { useBackLayer } from "@app/ui";
 import type { TileEndpoints } from "@app/map";
 import { Button } from "../Button";
@@ -37,8 +38,8 @@ function Facts({ spot, palette }: { spot: SharedSpot; palette: Palette }) {
       {spot.visits.length > 0 ? (
         <View style={{ gap: SPACE.s1 }} testID="spot-link-visits">
           <Text style={{ ...TYPE.small, color: palette.sub }}>{W.visitsHeading(spot.visits.length)}</Text>
-          {shown.map((v) => (
-            <Text key={v.at} style={{ ...TYPE.body, color: palette.ink }} selectable>
+          {shown.map((v, i) => (
+            <Text key={`${i}-${v.at}`} style={{ ...TYPE.body, color: palette.ink }} selectable>
               {[spotLinkVisitDay(v.at), v.rating ? starsText(v.rating) : "", v.notes].filter(Boolean).join(" · ")}
             </Text>))}
           {spot.visits.length > LISTED ? <Text style={{ ...TYPE.small, color: palette.sub }}>{W.visitsMore(spot.visits.length - LISTED)}</Text> : null}
@@ -71,6 +72,20 @@ function LinkMap({ spot, duplicate, palette, tiles, theme, onAdd, onClose }: {
   onAdd: () => void | Promise<void>; onClose: () => void;
 }) {
   const requestClose = useBackLayer(true, onClose);
+  // (review) one press saves one spot: a second tap while the save runs does nothing, and a failed save is said, not dropped
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+  const add = async () => {
+    if (busy) return;
+    setBusy(true); setFailed(false);
+    try { await onAdd(); }
+    catch (e) {
+      reportFailure(new Error(`a shared spot could not be saved (${e instanceof Error ? e.name : "error"})`));   // never the place or the text
+      if (alive.current) { setFailed(true); setBusy(false); }
+    }
+  };
   const name = spot.name || W.noName;
   return (
     <Modal visible animationType="none" onRequestClose={requestClose}>
@@ -80,9 +95,10 @@ function LinkMap({ spot, duplicate, palette, tiles, theme, onAdd, onClose }: {
           <View style={{ backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line, padding: SPACE.s4, gap: SPACE.s3, maxHeight: "62%" }}>
             <Text style={{ ...TYPE.name, color: palette.ink }} selectable testID="spot-link-name">{name}</Text>
             <Text style={{ ...TYPE.small, color: palette.sub }}>{duplicate ? W.already : W.ask}</Text>
+            {failed ? <Text style={{ ...TYPE.body, color: palette.ink }} testID="spot-link-failed">{W.addFailed}</Text> : null}
             <ScrollView style={{ flexShrink: 1 }}><Facts spot={spot} palette={palette} /></ScrollView>
             <View style={{ gap: SPACE.s2 }}>
-              <Button palette={palette} label={duplicate ? W.addAnyway : W.add} onPress={() => { void onAdd(); }} testID="spot-link-add" />
+              <Button palette={palette} label={duplicate ? W.addAnyway : W.add} onPress={() => { void add(); }} testID="spot-link-add" />
               <Button palette={palette} kind="ghost" label={W.later} onPress={onClose} testID="spot-link-later" />
             </View>
           </View>

@@ -3,7 +3,7 @@
  * link is made, "Include my visits (N)", off by default. On, the link holds each visit's day, stars, clarity and notes (never photos);
  * when that link would be long it says so plainly and the only way to send is without the visits.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { SPOT_LINK_WORDS as W } from "@app/core";
 import { Button } from "../Button";
@@ -17,6 +17,8 @@ export function SpotShareSheet({ open, visits, tooLong, palette, onSend, onClose
   open: boolean; visits: number; tooLong: boolean; palette: Palette; onSend: (withVisits: boolean) => void; onClose: () => void;
 }) {
   const [on, setOn] = useState(false);
+  // (review) the sheet stays mounted: every opening starts with the visits off
+  useEffect(() => { if (open) setOn(false); }, [open]);
   const blocked = on && tooLong;
   return (
     <Sheet open={open} onClose={onClose} title={W.shareTitle} sub={null} palette={palette} dialog>

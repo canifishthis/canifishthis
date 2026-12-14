@@ -89,6 +89,10 @@ export function appSiteAssociationFile(teamId: string): string {
 }
 
 const HTML_CACHE = "Cache-Control: public, max-age=300, must-revalidate";
+/** (T1572 review) The spot page holds a spot's place in its #fragment. `no-transform` is Cloudflare's own opt-out: with it the proxy does not
+ *  rewrite the page, so its automatic Web Analytics beacon is not injected ("the Beacon script will not be automatically injected to your
+ *  site", developers.cloudflare.com/web-analytics/get-started/). Cloudflare's docs do not say the beacon drops a fragment, so the page stays out of it. */
+const SPOT_CACHE = "Cache-Control: public, no-transform, max-age=300, must-revalidate";
 
 /** `_headers` (Cloudflare Pages / Netlify syntax). Specific groups, so a rule never merges with a broader one. */
 export function headersFile(): string {
@@ -106,7 +110,8 @@ export function headersFile(): string {
     block("/licences/*", "Content-Type: text/plain; charset=utf-8", "Cache-Control: public, max-age=86400"),
     block("/.well-known/assetlinks.json", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
     block("/.well-known/apple-app-site-association", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
-    ...["/water/*", "/region/*", "/gauge/*", "/gauges", "/spot", "/spot/", "/about", "/privacy", "/changes", "/sitemap.xml", "/sitemap-*.xml", "/robots.txt"].map((p) => block(p, HTML_CACHE)),
+    ...["/spot", "/spot/"].map((p) => block(p, SPOT_CACHE)),
+    ...["/water/*", "/region/*", "/gauge/*", "/gauges", "/about", "/privacy", "/changes", "/sitemap.xml", "/sitemap-*.xml", "/robots.txt"].map((p) => block(p, HTML_CACHE)),
   ].join("\n");
 }
 

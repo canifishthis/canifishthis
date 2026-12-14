@@ -160,10 +160,12 @@
           "autoVerify": true,
           "data": [
             { "scheme": "https", "host": "canifishthis.ca", "pathPrefix": "/water/" },
-            { "scheme": "https", "host": "canifishthis.ca", "pathPrefix": "/spot" },
+            { "scheme": "https", "host": "canifishthis.ca", "path": "/spot" },
+            { "scheme": "https", "host": "canifishthis.ca", "path": "/spot/" },
             { "scheme": "https", "host": "canifishthis.ca", "path": "/" },
             { "scheme": "https", "host": "staging.canifishthis.ca", "pathPrefix": "/water/" },
-            { "scheme": "https", "host": "staging.canifishthis.ca", "pathPrefix": "/spot" },
+            { "scheme": "https", "host": "staging.canifishthis.ca", "path": "/spot" },
+            { "scheme": "https", "host": "staging.canifishthis.ca", "path": "/spot/" },
             { "scheme": "https", "host": "staging.canifishthis.ca", "path": "/" }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
