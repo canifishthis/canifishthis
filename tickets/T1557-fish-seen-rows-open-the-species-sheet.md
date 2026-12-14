@@ -1,10 +1,10 @@
 # T1557 — A "Fish seen here" row opens that fish's Identification sheet, the Rules tab's own
 
-Status: OPEN — 0.12.1
+Status: IN PROGRESS (wt-ios-proof-b) — left (Claude): the iPhone shot of a Rules-side fish row opening the sheet (web + Pixel proven); merged #875
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1557 | Facts tab: each "Fish seen here" row opens the fish's species sheet (Identification and Sources), the same SheetHost + page.sheet the Rules table opens | OPEN | this PR | built (PR open): rows open the Rules sheet via core factsFishKey + SheetHost; phone shots left |
+| T1557 | Facts tab: each "Fish seen here" row opens the fish's species sheet (Identification and Sources), the same SheetHost + page.sheet the Rules table opens | IN PROGRESS | 5deea03f0 | proof: iPhone Rules-side fish sheet |
 
 Source: owner 2026-12-13 (rc.2, internal), verbatim: "the fish observaton rows in facts should open up each fishes
 identification page (same page as in the rules table (must be same component and code to produce it)"
