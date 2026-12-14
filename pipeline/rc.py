@@ -24,7 +24,9 @@ file only orders them:
   speed    (T1524) the speed bench on this commit's test-bed build (Mapbox, the fresh `n1_pixel` emulator, through
            scripts/heavy.sh), then app/tools/testbed/speed-report.mjs: every number checked against its sanity range, compared
            with the newest earlier release's report (10 % margin, owner 2026-12-11), speed-report.md + .json attached to the
-           rc tag's GitHub release. A slower metric is flagged in the report, not a stop; nonsense is a stop
+           rc tag's GitHub release. A slower metric is flagged in the report, not a stop; nonsense is a stop. (T1569) Between
+           the bench and the report, the Conditions open from a map tap (`cond-open`, the same build, its own session): a
+           failure there is a WARNING, never a stop (the report then lacks `cond.*`, said as MISSING vs previous)
 
 The two builds get BUILD_NUMBER, EXPO_PUBLIC_APP_RC and EXPO_PUBLIC_DATA_RID (version-stamp.js). `--dry-run` runs each
 step's own dry run and claims nothing. Never the parser (G13), never production (A7).
@@ -176,15 +178,17 @@ def push_line(branch: str, fixed_log: bool) -> str:
             + ("; docs/play-production-access/feedback-log.md changed too: commit it, same push" if fixed_log else "") + ")")
 
 
-def speed_cmds(tag: str, dry: bool) -> tuple[list[str], list[str]]:
-    """(T1524) the speed step's two commands: the bench through heavy.sh (a fresh emulator, this commit's test-bed build) into
-    app/dist/rc/<tag>/speed, then the report on it, attached to the tag's GitHub release (`--dry-run`: said, not sent)."""
+def speed_cmds(tag: str, dry: bool) -> tuple[list[str], list[str], list[str]]:
+    """(T1524) the speed step's commands: the bench through heavy.sh (a fresh emulator, this commit's test-bed build) into
+    app/dist/rc/<tag>/speed; (T1569) the Conditions open from a map tap (`cond-open`) on the same APK into the same folder;
+    then the report on it, attached to the tag's GitHub release (`--dry-run`: said, not sent)."""
     out = f"app/dist/rc/{tag}/speed"
     bench = ["bash", "scripts/heavy.sh", f"speed-{tag}", "30", "--", "bash", "app/tools/testbed/session.sh", "--build",
-             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed",
-             "cond-open", "--no-r2", "--out", out]   # (T1569) the Conditions open from a map tap
+             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed", "--no-r2", "--out", out]
+    cond = ["bash", "scripts/heavy.sh", f"speed-cond-{tag}", "30", "--", "bash", "app/tools/testbed/session.sh",
+            "--max-min", "30", "--", "node", "app/tools/testbed/run.mjs", "cond-open", "--no-r2", "--out", out]
     rep = ["node", "app/tools/testbed/speed-report.mjs", "--run", out, "--tag", tag, "--publish", *(["--dry-run"] if dry else [])]
-    return bench, rep
+    return bench, cond, rep
 
 
 def run(argv: list[str], env: dict[str, str] | None = None) -> int:
@@ -271,13 +275,21 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
             tag = tagged[1]
             if tag is None:
                 print("make rc: speed: [dry-run] no rc tag at HEAD (a dry run tags nothing): the commands below name <tag>")
-            bench, rep = speed_cmds(tag or "<tag>", dry)
+            bench, cond, rep = speed_cmds(tag or "<tag>", dry)
             if dry:
                 print(f"make rc: speed: [dry-run] would run (TESTBED_AVD=n1_pixel): {' '.join(bench)}\n"
+                      f"make rc: speed: [dry-run] then (a failure only warns): {' '.join(cond)}\n"
                       f"make rc: speed: [dry-run] then: {' '.join(rep)}")
             else:
-                for what, argv, env in (("the bench", bench, {**os.environ, "TESTBED_AVD": "n1_pixel"}), ("the report", rep, None)):
-                    if (code := runner(argv, env)) != 0:
+                phone = {**os.environ, "TESTBED_AVD": "n1_pixel"}
+                for what, argv, env in (("the bench", bench, phone), ("cond-open", cond, phone), ("the report", rep, None)):
+                    if (code := runner(argv, env)) != 0 and what == "cond-open":
+                        # (T1569 review) the Conditions open is a measurement, never a gate on the rc: said, and the report
+                        # goes on without its numbers (each `cond.*` of the last report is said MISSING there)
+                        print(f"make rc: speed: WARNING: cond-open failed (exit {code}); the lines above say why. The report "
+                              "goes on without the Conditions open (its cond.* metrics MISSING vs previous)", flush=True)
+                        continue
+                    if code != 0:
                         # (T1524 review) the builds are out by now: the push the closing line names is still owed
                         raise Stop(f"stopped at speed: {what} failed (exit {code}); the lines above say why. The builds are "
                                    f"out: push now: {push_line(branch, fixed_log)}. Fix the bench, then: make rc FROM=speed")
