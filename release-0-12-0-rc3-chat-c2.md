@@ -25,3 +25,12 @@ T1373 T1423 T1485 T1486 T1487 T1494 T1495 T1496 T1499 T1512 T1513 T1514 T1536 T1
 T1561 T1549 T1506 (Facts window, #878) T1545 (pick on a named AND an unnamed stream, #887).
 Non-phone: T1467 Play verdict, T1518 prod feeds deploy, T1386 privacy page signing, T1477 Search Console
 after prod, Play FGS declaration (T1549).
+
+## Update 2026-12-13 ~20:45 MST
+- Owner picks recorded (PR #896 enqueued): T1549 Q1 A thin bar, Q2 A whole storage, notification words as lane N wrote;
+  T1386 privacy page + data-safety SIGNED (data-safety.md: install id required; owner clicks Play form before prod);
+  T1564 in rc.3, 34d options after T1549 merges.
+- #892 #893 merged; #895 (T1565) queued, phone proof owed.
+- Lane U phase 2 running (A/A, bell inbox; Corridor.failure line in saver.failed AFTER #894 merges). Lane N: PR #894
+  (FGS) code+tests done, proof re-queued. Both told: n1_pixel_mapbox runs only on lock 1 (~/.claude/heavy-job.lock).
+- Then: one Sonnet review round over #894 + U's PR (W69: store answers / large) → enqueue → T1564 options → cut.
