@@ -17,7 +17,8 @@ export const storeShots = {
       addSpot: async (title) => { d.geo(SPOT_AT.lon, SPOT_AT.lat); await addAtMine(ctx, { title, day: 'Yesterday' }); ctx.flow('tap-id', { ID: 'add-star-4' }); await saveSpot(ctx); },
       openWater: (q, view) => openWater(ctx, { q, row: 'Stream · .*', view }),
       unfoldCredits: async () => { const n = find(await look(d), 'resource-id="map-credits-fold"'); if (n) { tap(d, n); await d.sleep(900); } },
-      creditsBox: async () => { const n = find(await look(d), 'resource-id="map-credits-line"'); return n ? n.box : null; } };
+      // (T1567) busyOk: Help's "Checking" example spins for as long as it shows (T1451), so uiautomator never goes idle there
+      creditsBox: async () => { const n = find(await look(d, { busyOk: true }), 'resource-id="map-credits-line"'); return n ? n.box : null; } };
     const want = process.env.STORE_SCENES?.split(',');
     // the status bar in demo mode (12:00, full battery and bars), as the store pictures have it; put back at the end
     const demo = (cmd, extra = '') => d.sh(`am broadcast -a com.android.systemui.demo -e command ${cmd} ${extra} >/dev/null`);
