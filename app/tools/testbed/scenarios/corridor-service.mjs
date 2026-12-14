@@ -108,9 +108,13 @@ export const corridorService = {
       const pid = d.pidOf();
       if (!pid) throw new Error('the app process ended when it was swiped away: the service did not hold it');
       if (!serviceUp()) throw new Error(`no foreground CorridorDownloadService after the swipe:\n${services().slice(0, 600)}`);
-      await shade('shade-1'); await d.sleep(20_000); await shade('shade-2');
+      await shade('shade-1');
+      // the tile fetch is barely slowed by the emulator's link (service15: 323 MB in ~25 s), so the bar or, already, this
+      // water's done notice: either proves the service carried the download past the swipe
       const n = notes();
-      if (!/Downloading/.test(n) || !/%/.test(n)) throw new Error(`the shade has no progress notice:\n${n.slice(0, 800)}`);
+      const bar = /Downloading/.test(n) && /%/.test(n);
+      if (!bar && !savedNote(Q).test(n)) throw new Error(`the shade has neither the bar nor "${Q} … is saved":\n${n.slice(0, 800)}`);
+      if (bar) { await d.sleep(10_000); await shade('shade-2'); }
       return `pid ${pid} · ${n.split('\n').filter((l) => /title=|text=|progress/.test(l)).join(' | ').slice(0, 300)}`;
     });
 
@@ -119,7 +123,7 @@ export const corridorService = {
       await done('the done notice');
       await shade('shade-done');
       if (serviceUp()) throw new Error('the service is still up after the download ended');
-      await appUp(ctx);
+      await coldStart(ctx);                                              // (the kept process resumes on the water page)
       await offlinePage();
       await ctx.until(() => text().some((w) => /^Kept on this device · /.test(w)), { ms: 60_000, what: 'the kept row' });
       shot('kept');
@@ -129,7 +133,7 @@ export const corridorService = {
     await ctx.step('notifications REFUSED: no notice, the download still runs with the app swiped away and ends', async () => {
       await removeAll();
       d.sh(`pm revoke ${app} ${PERM}`); await d.sleep(1500);
-      await appUp(ctx);
+      await coldStart(ctx);
       await startDownload(Q2, ROW2);
       shot('refused-started');
       await leave('refused-away');
@@ -138,7 +142,7 @@ export const corridorService = {
       await shade('refused-shade');
       d.link('full', 'none');
       await ctx.until(() => !serviceUp(), { ms: 20 * 60_000, every: 5000, what: 'the service to end' });
-      await appUp(ctx);
+      await coldStart(ctx);
       await offlinePage();
       await ctx.until(() => text().some((w) => /^Kept on this device · /.test(w)), { ms: 60_000, what: 'the kept row (refused)' });
       shot('refused-kept');
