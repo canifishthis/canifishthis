@@ -27,8 +27,11 @@ export const t1563StampsIos = {
     const was = 'large';
     const [Y, M, D] = DATE.split('-').map(Number);
     const has = (re) => d.screenText().some((w) => re.test(w));
+    // down the page first, then back up: a row above the screen (the Salmon fold sits above Trout and char on Vedder) is found too
+    // (T1563 ios4: a one-way search passed the Salmon fold and never came back)
     const bring = async (re, n = 16) => {
       for (let i = 0; i < n && !has(re); i++) { ctx.swipe([200, 700], [200, 250], 500); await d.sleep(700); }
+      for (let i = 0; i < n + 8 && !has(re); i++) { ctx.swipe([200, 300], [200, 750], 500); await d.sleep(700); }
       if (!has(re)) throw new Error(`${re} never came on the screen`);
       ctx.swipe([200, 500], [200, 430], 300); await d.sleep(700);
     };
@@ -83,21 +86,22 @@ export const t1563StampsIos = {
           await open(WATERS[0]);
           const out = [];
           await fold(/^Trout and char/, /^Steelhead/, 'Trout and char');
-          if (!has(/^You need Steelhead/)) throw new Error('the steelhead stamp sub-line is not on the screen');
+          // at text 1.3 the sub-line sits below the row's first screen (T1563 ios4): bring the line itself
+          await bring(/^You need Steelhead/).catch(() => { throw new Error('the steelhead stamp sub-line is not on the screen'); });
           out.push(await shot(size, 'vedder-trout'));
           await fold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
           { const bad = salmonLineOk(has(/^You need Conservation Surcharge Stamp for salmon/)); if (bad) throw new Error(bad); }
           out.push(await shot(size, 'vedder-salmon'));
           // (T1551) the white sturgeon row's licence line, as the Android scenario shoots it
           await bring(/^White sturgeon/);
-          if (!has(/^You need White Sturgeon Conservation Licence/)) throw new Error('the white sturgeon licence line is not on the screen');
+          await bring(/^You need White Sturgeon Conservation Licence/).catch(() => { throw new Error('the white sturgeon licence line is not on the screen'); });
           out.push(await shot(size, 'vedder-sturgeon'));
           return out.join(', ');
         });
         await ctx.step(`size ${NAME[size] ?? size}: Shuswap Lake`, async () => {
           await open(WATERS[1]);
           await fold(/^Trout and char/, /^Rainbow trout/, 'Trout and char');
-          if (!has(/^You need Conservation Surcharge Stamp for Shuswap rainbow trout/)) throw new Error('the rainbow stamp sub-line is not on the screen');
+          await bring(/^You need Conservation Surcharge Stamp for Shuswap rainbow trout/).catch(() => { throw new Error('the rainbow stamp sub-line is not on the screen'); });
           const out = [await shot(size, 'shuswap')];
           await bring(/^Dolly Varden/); out.push(await shot(size, 'shuswap-char'));
           return out.join(', ');
