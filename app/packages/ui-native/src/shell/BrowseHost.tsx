@@ -262,7 +262,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // view lights a gauge's route with the same feature-state and must not inherit a search)
                      // (T716) and closed, the section a tap is opening (the tap's cue), else nothing
                      highlight={winOpen && factsWin?.look ? factsWin.look.sections : searching ? session.focus?.highlight ?? NONE : tapLit}
-                     veil={winOpen && !!factsWin?.look}
+                     focus={winOpen && !!factsWin?.look}
+                     selection={winOpen && factsWin?.look ? "dim" : undefined}
                      waterLine={winOpen && factsWin?.look ? { sections: factsWin.look.sections } : undefined}
                      standing={cond.standing}
                      lakes={lakeFeed}

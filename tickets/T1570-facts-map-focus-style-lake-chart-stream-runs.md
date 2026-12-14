@@ -1,10 +1,10 @@
 # T1570 — Facts map: grey out the other waters like Conditions/Map; a lake shows its chart, a stream its runs
 
-Status: OPEN — owner 2026-12-14 (phone, Pixel, rc.3 build), for the rc.3 rebuild
+Status: IN PROGRESS — owner picked 2026-12-14; built on both engines, Pixel proof PASS; left (Claude): the PR and its merge — rc.3
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1570 | Facts map: focus style (others grey), lake → chart, stream → salmon/steelhead run | OPEN | — | ui lane: options (34d), owner picks, both engines |
+| T1570 | Facts map: focus style (others grey), lake → chart, stream → salmon/steelhead run | IN PROGRESS | 5fd72bb6b | the PR and its merge |
 
 Source: owner 2026-12-14, screenshot of Chehalis River, Facts tab: "The color of the streams in facts card map are the
 same as the map you clicked off up but instead it should be like condition or map tab where it greys out the other
