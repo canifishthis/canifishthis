@@ -18,3 +18,8 @@ A lake: the chart is always on. A stream: the salmon / steelhead run (how far fi
 list's places) is shown. Check the reading of "chart" for a lake with the owner in the options (depth chart is the
 reading taken here). ui-change skill; options built in the app; owner picks (34d). Phone and web. Keep T1506's
 one-map rule (opens fast, keeps its place on Back).
+
+## Owner
+- [x] 2026-12-14 — owner picked "A: grey others (Recommended)" for the Facts map's look, and accepted the reading as asked:
+  a lake's chart is its depth tint and depth lines, always on; a stream shows its reach line (how far salmon and steelhead
+  swim up), the key words and the "Along the river" numbers. The month-by-month Runs colouring is NOT in the card.

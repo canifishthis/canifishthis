@@ -15,3 +15,7 @@ Options: Key under the name box (owner's lean), Key under Layers top right, and 
 screen on the phone (and web if the Facts map there has a Key). Check the standing map layout rule (memory: Map UI
 layout rule, T367/T1202: floating Map key near the bottom on the browse map) and say how the Facts map differs.
 ui-change skill; owner picks (34d).
+
+## Owner
+- [x] 2026-12-14 — owner picked "Under the name (Recommended)": the Facts map's Key stands under the water's name box
+  (top left); its card opens downward. The browse map's floating "Map key" near the bottom (T367, T1202) is unchanged.
