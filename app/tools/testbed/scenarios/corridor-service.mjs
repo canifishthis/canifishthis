@@ -5,14 +5,18 @@
 //   Pictures: out/<run>/T1549-service-*.png. Put back at the end: Wi-Fi, full link, notifications allowed, corridor removed,
 //   Wi-Fi only on (it is OFF during the run: the emulator's Wi-Fi can read as metered, and a held download stops the service).
 //   node app/tools/testbed/run.mjs corridor-service     (session.sh --engine mapbox: the Mapbox AVD only; reinstall only)
-//   CORRIDOR_Q / CORRIDOR_ROW: the water (default Mamquam River). Not in `all`.
+//   CORRIDOR_Q / CORRIDOR_ROW (default Cheakamus River), CORRIDOR_Q2 / CORRIDOR_ROW2 for the refused part (Seymour River). Not in `all`.
 import fs from 'node:fs';
 import path from 'node:path';
 import { appUp, coldStart, openWater, toMap } from './common.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 
-const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
-const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
+// Two waters no other scenario saves: a corridor's tiles stay in the phone's tile store after Remove, so a water saved
+// before "downloads" in a quarter second and the service ends before Home (service14: Mamquam, 152 MB in 0.27 s).
+const Q = process.env.CORRIDOR_Q ?? 'Cheakamus';
+const ROW = process.env.CORRIDOR_ROW ?? '.*Cheakamus River.*';
+const Q2 = process.env.CORRIDOR_Q2 ?? 'Seymour';
+const ROW2 = process.env.CORRIDOR_ROW2 ?? '.*Seymour River.*';
 const PERM = 'android.permission.POST_NOTIFICATIONS';
 
 export const corridorService = {
@@ -57,18 +61,20 @@ export const corridorService = {
       if (text().includes('On') !== on) throw new Error(`Wi-Fi only did not turn ${on ? 'on' : 'off'}`);
     };
     /** a download of the whole river, from the water's Map tab (slow link: the bar is seen moving) */
-    const startDownload = async () => {
+    const startDownload = async (q = Q, row = ROW) => {
       await toMap(ctx);
-      await openWater(ctx, { q: Q, row: ROW, view: 'map' });
+      await openWater(ctx, { q, row, view: 'map' });
       await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row' });
       ctx.flow('tap-id', { ID: 'satellite-home-rail' });
       ctx.flow('tap-id', { ID: 'satellite-block-main' });
       await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
-      ctx.flow('tap-id', { ID: process.env.CORRIDOR_DETAIL ?? 'option-closeup' }); await d.sleep(4000);   // Close-up: the Standard packs are cached by earlier runs, and a cached download ends at once
+      ctx.flow('tap-id', { ID: process.env.CORRIDOR_DETAIL ?? 'option-closeup' }); await d.sleep(4000);   // Close-up: more tiles, so the bar is seen moving
       await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the size line (Close-up)' });
       d.link('hsdpa', 'none');
       ctx.flow('tap-id', { ID: 'corridor-save-download' });
       await d.sleep(4000);
+      if (savedNote(q).test(notes()))
+        throw new Error(`${q}: saved at once, its tiles are cached from an earlier run; set CORRIDOR_Q/CORRIDOR_ROW (and _Q2/_ROW2) to waters never saved on this device`);
     };
     /** Home, then the app swiped away from the recent apps; the process and the service stay */
     const leave = async (n) => {
@@ -78,7 +84,9 @@ export const corridorService = {
       d.sh('input swipe 540 1300 540 150 250'); await d.sleep(2500);
       d.sh('input keyevent KEYCODE_HOME'); await d.sleep(2000);
     };
-    const done = (what) => ctx.until(() => /is saved|are saved/.test(notes()) || /Notification.*(saved)/.test(notes()), { ms: 20 * 60_000, every: 5000, what });
+    /** the done notice of THIS water (an older run's "<water> is saved" stays in the shade) */
+    const savedNote = (q) => new RegExp(`${q}[^\\n]*(is|are) saved`);
+    const done = (what) => ctx.until(() => savedNote(Q).test(notes()), { ms: 20 * 60_000, every: 5000, what });
 
     await ctx.step('start: light slow link, the earlier corridors removed, notifications allowed', async () => {
       d.sh(`pm grant ${app} ${PERM}`);
@@ -122,7 +130,7 @@ export const corridorService = {
       await removeAll();
       d.sh(`pm revoke ${app} ${PERM}`); await d.sleep(1500);
       await appUp(ctx);
-      await startDownload();
+      await startDownload(Q2, ROW2);
       shot('refused-started');
       await leave('refused-away');
       if (!d.pidOf()) throw new Error('refused: the app process ended');
