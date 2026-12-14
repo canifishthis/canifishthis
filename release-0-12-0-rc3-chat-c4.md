@@ -25,3 +25,12 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
 - #894 plan after rebase: saver.ts failed(): `d.store.put({ ...c, state: "failed", failure: message })` (clear failure on
   resume/save); test: create rejects "DISK_FULL" → stored failure. CorridorDL: Log.i lines log the water name in release
   builds; decide after s19 shows what its diag reads.
+- 01:26 proof6 (Seymour) 5/6: only the moving-bar step failed again, the save ended (4.1 MB) before the bar was read.
+  Cause: the emulator slows only mobile data; proof was on Wi-Fi. Fix caa32a7e9 (pushed to #899): Wi-Fi only off for
+  the run (on again at end), Standard on cellular umts, Close-up airplane step on hsdpa, running line accepts
+  "x MB so far". proof7 queued (Coquitlam, lock 1, out/p7) behind service19 + t1563-pixel14:
+    cd ~/dev/personal/wt-t1549-t1549-window && T1549_Q='Coquitlam' T1549_ROW='.*Coquitlam River.*' HEAVY_LOCK=$HOME/.claude/heavy-job.lock scripts/heavy.sh t1549-proof7 30 -- bash app/tools/testbed/session.sh --allow-stale 'only the test-bed scenario changed since t1549-proof2' --max-min 60 -- node app/tools/testbed/run.mjs t1549-proof --no-r2 --out $PWD/out/p7 > out/p7.log 2>&1
+  Used waters on 5580 now also: Seymour, Coquitlam (next fresh one: pick another).
+- 01:28 t1564-proof3: layout right (rail under Layers, i alone in corner) but "no credit words after a tap on the i":
+  the words fold back after CREDITS_FOLD_MS 5 s, faster than flow + screen read. Fix 2ee248f22 (local, not pushed):
+  flow tap-id-then (i, then words, one flow). proof4 queued lock 4 (out/p4), --allow-stale (APK from 9fc4efe9e).
