@@ -116,12 +116,13 @@ describe("the donor panel", () => {
     expect(screen.getByLabelText("08MH024, downstream, 2.4 times different in size, 40% of the estimate")).toBeTruthy();
   });
 
-  it("says a reporting station with nothing to rank is quiet rather than printing a zero", () => {
+  it("a reporting station with nothing to rank is not a row (T1561: the list is the gauges used), and no zero is printed for it", () => {
     const v = answer();
-    // Reporting the evening before the chosen day: it speaks, so it stays a row.
-    draw({ value: { ...v, rows: [row("08MH001", { percentile: null,
-                                                   observedAt: new Date(2026, 8, 4, 8).toISOString() })] } });
-    expect(screen.getByText("not counted today")).toBeTruthy();
+    draw({ value: { ...v, rows: [row("08MH001"), row("08MH024", { percentile: null, weight: 0,
+                                                                  observedAt: new Date(2026, 8, 4, 8).toISOString() })] } });
+    expect(screen.getByText("08MH001")).toBeTruthy();
+    expect(screen.queryByText("08MH024")).toBeNull();
+    expect(screen.queryByText("not counted today")).toBeNull();
   });
 
   it("hides a silent station from the table and names it in one line under it (owner 2026-10-22)", () => {
@@ -259,11 +260,11 @@ describe("the donor panel", () => {
     expect(text()).not.toContain("could not be placed");
   });
 
-  it("says a gauge is quiet in the key, never that it contributed nothing", () => {
+  it("never says a gauge contributed 0% (T1561: a gauge that counts for nothing is not listed)", () => {
     const v = answer();
-    draw({ value: { ...v, rows: [row("08MH001", { percentile: null, weight: 0,
-                                                   observedAt: new Date(2026, 8, 4, 8).toISOString() })] } });
-    expect(screen.getByText("not counted today")).toBeTruthy();
+    draw({ value: { ...v, rows: [row("08MH001"), row("08MH024", { percentile: null, weight: 0,
+                                                                  observedAt: new Date(2026, 8, 4, 8).toISOString() })] } });
+    expect(screen.queryByText("not counted today")).toBeNull();
     expect(screen.queryByText("0% of the estimate comes from this gauge")).toBeNull();
   });
 

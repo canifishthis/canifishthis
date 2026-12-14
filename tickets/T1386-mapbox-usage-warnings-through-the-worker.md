@@ -1,10 +1,10 @@
 # T1386 — Mapbox usage warnings through the feeds worker, long before any charge (after the trial)
 
-Status: IN PROGRESS — left (Claude): emulator proof of the paused map at step 3 (one heavy.sh job; can run on rc.3); owner: see ## Owner (sign the privacy page 'Counting map users' and the Play data-safety answer); merged #553 #597 #819 #821 #822 #824 #840 #841, worker staging proof done 12-11
+Status: IN PROGRESS — Claude part DONE (phone proof 2026-12-13, #893); owner SIGNED the privacy page and the data-safety change 2026-12-13; left (owner): click the Play Data safety change (Device or other IDs: required) before production
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | IN PROGRESS | feat/T1386-mapbox-usage-guard | Claude: emulator proof of paused map (step 3); owner signs privacy page + store data-safety |
+| T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | IN PROGRESS | feat/T1386-mapbox-usage-guard | Claude part done (phone proof 12-13); owner signs privacy page + store data-safety |
 
 Source: owner 2026-12-03, in the T1155 chat, verbatim: "we need to make sure we build in protections for over usage
 that would notify me long before through the worker. this is an after trial task". Related: T1155 (the trial and its
@@ -32,7 +32,7 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
 
 ## Owner
 
-- [ ] 2026-12-11 — Sign the new privacy page section "Counting map users" and the store data-safety purpose (W69).
+- [x] 2026-12-11 — Sign the new privacy page section "Counting map users" and the store data-safety purpose (W69). Asked 2026-12-13 (privacy section as in app/tools/seo/html.ts "Counting map users (phone app)"; Play Device or other IDs, our copy OPTIONAL → REQUIRED, purposes App functionality + Analytics) → "Sign both (Recommended)" (2026-12-13). docs/play/data-safety.md row updated; the owner clicks it in Play Console before production.
 - [x] 2026-12-11 — How the worker counts map users (Mapbox has no usage API a program can read): ticks with no id /
   a random install id / ticks with lower marks → "Random install id". So the privacy policy and the store data-safety
   answers change (a sensitive change, W69). Marks stay at the 25 / 50 / 75 % default.
@@ -85,3 +85,12 @@ The worker takes any well-formed id from anyone, so someone can post random ids:
 - Cleaned: the 18,750 planted markers deleted; a read gives count 3 (real staging installs), step 0. The three told keys stay in the outbox ledger (harmless; they age out in a year).
 - Emulator proof of PausedMap at step 3: skipped. The heavy pool was full with other chats' jobs and had `paused-android` / `paused-ios` jobs queued from another chat for over 30 minutes; PausedMap's wiring is covered by `PausedMap.wiring.test.tsx` and `Map.guard.render.test.tsx`.
 - Note: the check only runs on the hourly cron, so a mark cannot be forced on demand; the run route reads the count only.
+
+## Phone proof (2026-12-13; staging only, no prod)
+
+- Build: origin/main 32a7bbbe4, a fresh test-bed APK reading the STAGING feeds worker, on the second emulator `n1_pixel_b` (port 5584, lock slot 4), one heavy.sh job, scenario `paused-map` (`app/tools/testbed/scenarios/paused-map.mjs`, not in `all`). The run token was read from the gitignored `app/workers/feeds/.run-token` by the scenario and never printed.
+- Step 3: `POST /run/mapguard?step=3` answered "all phone maps paused", a read gave 3; the app was cold-started and pulled it (the pull works). Every phone map showed `PausedMap` (`map-paused` found on screen), light and dark: the Map tab, a water's Facts mini map (Coquitlam River), the water's Map view.
+- Back: `?step=0` answered "everything on"; the app was cold-started again and the real Mapbox map came back on the Map tab and the Facts mini map. After the run a no-step read gave `step 0`, "everything on" (count 42, free 25000, marks none).
+- Finding (not a blocker, no change made): in the Facts mini map the paused card is clipped by the short map area: the title "The map is paused." and the first line of the reason show, the rest of the reason is cut at the map's bottom edge (`paused-facts-light.png`, `paused-facts-dark.png`). The Map tab and the water Map view show the whole card. A look fix for the mini map would go through the ui-change flow (owner picks).
+- Pictures (downsized to 540 px wide for the docs picture budget) in `tickets/T1386-files/`: `paused-map-tab-light.png`, `paused-map-tab-dark.png`, `paused-facts-light.png`, `paused-facts-dark.png`, `paused-water-map-light.png`, `paused-water-map-dark.png`, `paused-back-on-map-tab.png`, `paused-back-on-facts.png`.
+- Left for the owner: sign the privacy page 'Counting map users' and the Play data-safety answer.

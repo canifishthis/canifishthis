@@ -1,0 +1,38 @@
+# T1564 — Water page Map tab: the download button covers the credits "i"
+
+Status: OPEN — rc.3 (owner 2026-12-13); 34d options after T1549 merges, then build the pick before the cut
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1564 | Water page Map tab: the download button covers the credits "i" | OPEN | — | move the rail clear of the credits row; 2-3 placements as pictures (AGENTS 34d); proof on Pixel + iPhone |
+
+Source: owner 2026-12-13 (rc.3 chat C prompt): "the Map tab's download button covers the "i" credits button (named
+waters too)". Seen first in the T1545 phone run 2026-12-13T20-50-23, shot 9 (unnamed stream). That run's folder is gone with
+its worktree.
+
+## Why
+The folded credits "i" must stay reachable (owner T1497: "must still be able to find the licence information"). On the
+water page's Map tab the satellite download button stands on top of it, on named and unnamed waters.
+
+## Cause
+`app/packages/ui-native/src/water/WaterMapView.tsx`, the T1502 rail: `position: "absolute", right: MAP_EDGE,
+bottom: MAP_EDGE`. MapCredits (`app/packages/map/src/MapCredits.tsx`, row from `footRow` in `app/packages/map/src/chrome.ts`)
+puts the folded "i" in the same bottom-right corner. Nothing tells the map that a button stands there: compare the small map's Key
+button, which stands over the credits row (`smallKeyBottom`, T1536), and `MapProps.cornerButton` (T1464), which makes the
+words end before a corner button.
+
+## Work
+1. Build 2-3 placements in the app (AGENTS 34d, ui-change skill), e.g. A the rail stands over the credits row like the
+   small map's Key (`smallKeyBottom`); B the rail keeps its corner and the credits row ends before it (`cornerButton`);
+   C the rail moves to the map's other foot corner. Shoot each on a named and an unnamed water; the owner picks.
+2. Both engines (web MapLibre + phone Mapbox) where the rail is drawn; a test that the rail's box and the credits mark's
+   box do not overlap.
+3. Proof on n1_pixel_mapbox / n1_pixel_b and n1_iphone_mapbox (reinstall only).
+
+## Acceptance
+On a named and an unnamed water's Map tab, the "i" and the download button are both fully visible and both open on a tap,
+on Pixel and iPhone. Severity: polish (the licence words must stay reachable). Size: S.
+
+## Owner
+- [x] 2026-12-13 — Fix in rc.3 or later? (rc.3 options first / rc.3 smallest move / wait for 0.12.2) → "rc.3, options first (Recommended)" (2026-12-13).
+- [ ] 2026-12-13 — Pick the placement from the pictures (after T1549 merges).
