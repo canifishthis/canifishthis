@@ -157,7 +157,7 @@ export function Shell(p: ShellProps) {
    * anywhere in it registers with the one back (`useBackLayer`) instead of falling back to its own close, which the
    * system back would go under.
    */
-  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
+  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{linkedSpotSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
   /** The day the map's status colours answer for; null is today. */
   const [mapDay, setMapDay] = useState<Date | null>(p.initialDay ?? null);
   // (T286) the waters on screen, their regulations read while the map is still (the Map tab, zoomed in)
@@ -491,6 +491,20 @@ export function Shell(p: ShellProps) {
     <CoachContext.Provider value={coach}>
       {n}
     </CoachContext.Provider>
+  );
+  /** (T1572) a shared spot's link: "Add this spot to your spots?" — nothing is saved before the reader says yes. Drawn by `layered`, so it
+   *  shows over whatever is open (a spot's page, the add flow), not only over the maps. */
+  const linkedSpotSheet = () => (
+    linkedSpot && screen("sheet", "spot-link", (
+        <SpotLinkSheet spot={linkedSpot.spot} duplicate={linkedSpot.spot !== null && hasSameSpot(spots, linkedSpot.spot)} palette={palette} tiles={tiles} theme={theme}
+                       onClose={() => setLinkedSpot(null)}
+                       onAdd={async () => {
+                         if (!linkedSpot.spot || !onSaveSpot) return;
+                         const saved = spotFromSharedLink(linkedSpot.spot);
+                         await onSaveSpot(saved);
+                         setLinkedSpot(null);
+                         go({ type: "savedSpot", id: saved.id });
+                       }} />), () => setLinkedSpot(null))
   );
   const withGuide = (n: React.ReactNode) => coached(<View style={{ flex: 1 }}>{n}{guideCard}</View>);
 
@@ -884,17 +898,6 @@ export function Shell(p: ShellProps) {
                                     onDismiss={appUpdate.dismiss} />}
       {/* (T1330) new data downloaded: Apply now (the app restarts onto it) / Later (the bell keeps it) */}
       <DataUpdatePopup popup={dataPopup.popup} palette={palette} onApply={() => p.onApplyUpdate?.()} onDismiss={dataPopup.later} />
-      {/* (T1572) a shared spot's link: "Add this spot to your spots?" — nothing is saved before the reader says yes */}
-      {linkedSpot && screen("sheet", "spot-link", (
-        <SpotLinkSheet spot={linkedSpot.spot} duplicate={linkedSpot.spot !== null && hasSameSpot(spots, linkedSpot.spot)} palette={palette} tiles={tiles} theme={theme}
-                       onClose={() => setLinkedSpot(null)}
-                       onAdd={async () => {
-                         if (!linkedSpot.spot || !onSaveSpot) return;
-                         const saved = spotFromSharedLink(linkedSpot.spot);
-                         await onSaveSpot(saved);
-                         setLinkedSpot(null);
-                         go({ type: "savedSpot", id: saved.id });
-                       }} />), () => setLinkedSpot(null))}
       {/* (T231) the sync icon's red badge: what could not be updated, when each last succeeded, Retry */}
       <SyncErrorSheet open={syncErrorOpen && syncState.failed.length > 0} failed={syncState.failed} palette={palette}
                       checking={syncState.checking} onRetry={syncState.refresh} onClose={() => setSyncErrorOpen(false)} />
