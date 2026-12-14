@@ -140,3 +140,6 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   `.venv/bin/python -m pipeline release --staging --push --ship-stale-atlas "owner 2026-12-13: rc.3 ships no new data;
   the T1474 rebuild comes after rc.3"` then `make rc FROM=site`. Check first that the rehearsal shows no NEW r-id from
   other code (if a new r-id appears anyway, ask the owner).
+- 11:45Z (04:45) #900 MERGED (99852b2e2), #903 merged. ALL FIVE IN. Cut started: release/0.12.0 is an ancestor of main
+  (ff). PR #904 chore/0.12.0-rc3-main -> release/0.12.0 (worktree ~/dev/personal/wt-rc3-main); no merge queue on the
+  release branch: merge it by hand (`gh pr merge 904 --merge`) once checks are green. Told T1563 chat: release hold on.
