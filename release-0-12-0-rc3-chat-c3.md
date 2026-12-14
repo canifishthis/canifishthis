@@ -34,3 +34,6 @@ Owner 23:40 on T1564 A/B/C: "maybe under layer button instead?" → D being buil
 ## 2026-12-14 00:08 — T1564 PICKED D
 Owner picked D (download rail under the Layers button) from Today/A/D (options-AD.png, ~/dev/personal/t1564-pictures/). Lane builds D only on feat/T1564-rail-clear-of-credits (stacked on #899): switch removed, no-overlap test, Pixel lock 4 + iPhone proofs (no pictures). PR after #899 merges.
 T1565 proof PASSED 6/6 (t1565-proof2, staging read 0 after; T1563 chat told 23:54). Ticket to mark DONE in the next docs batch.
+
+## 2026-12-14 00:29 — tile cache + 5580 clash
+proof3 (#899): 5/6 PASS; step 2 saw "Mamquam River is saved 100% · 22.6 MB" at once = CACHED tiles (window itself right). service17 void: T1563 chat installed its APK on 5580 at 00:24:45 (it used lock 3; now lock 1 only). Waters already saved on 5580 (never reuse there): Mamquam (Std + Close-up), Cheakamus, Cowichan. Chain2: t1549-proof4 (T1549_Q=Seymour, out/p4c3) then t1549-service18 (Capilano + Alouette, out/s18) on lock 1.
