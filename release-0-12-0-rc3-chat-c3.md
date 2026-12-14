@@ -37,3 +37,6 @@ T1565 proof PASSED 6/6 (t1565-proof2, staging read 0 after; T1563 chat told 23:5
 
 ## 2026-12-14 00:29 — tile cache + 5580 clash
 proof3 (#899): 5/6 PASS; step 2 saw "Mamquam River is saved 100% · 22.6 MB" at once = CACHED tiles (window itself right). service17 void: T1563 chat installed its APK on 5580 at 00:24:45 (it used lock 3; now lock 1 only). Waters already saved on 5580 (never reuse there): Mamquam (Std + Close-up), Cheakamus, Cowichan. Chain2: t1549-proof4 (T1549_Q=Seymour, out/p4c3) then t1549-service18 (Capilano + Alouette, out/s18) on lock 1.
+
+## 2026-12-14 00:55 — the slowed link was never slow
+`adb emu network speed` shapes the emulated MOBILE radio only, not Wi-Fi: all service runs downloaded at full speed (service18 Capilano 60.8 MB < 4 s: not cache). corridor-service now downloads on cellular (hsdpa) and stays there to the put-back (486917208). service18 step 4: "refused: no foreground service" — likely the same speed issue, UNPROVEN. #899 t1549-proof stays on Wi-Fi (its saves obey Wi-Fi only); proof4 = Maestro flake at step 1; proof5 stopped (load wait) for this change; proof6 (Seymour, out/p6c3) then service19 (Pitt + Chilliwack, out/s19) on lock 1. Saved on 5580 now: Mamquam, Cheakamus, Capilano (part), Alouette (maybe), Cowichan.
