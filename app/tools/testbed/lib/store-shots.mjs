@@ -15,19 +15,21 @@ export const RAW_DIR = process.env.STORE_PHONE_RAW ?? path.join(REPO, 'docs/app-
 export const SPOT_AT = { lon: -121.9870, lat: 49.0535 };
 export const SPOT_TITLE = 'Lindell Beach';
 
-/** the printed credit card's 1-px ink border runs along its top edge in the picture (a covered card has none there): >= 90 % of the edge's sample columns have a dark pixel in its top 4 rows,
- * AND the card's own light fill sits just inside it (>= 70 % of the columns have a bright pixel 5-9 rows below the edge): a dark map is dark on both sides, so it cannot pass */
-export function borderDrawn(img, b) {
-  const x0 = Math.round(b.x0) + 12, x1 = Math.round(b.x1) - 12, y0 = Math.round(b.y0);
-  if (x1 <= x0 || y0 < 0 || y0 + 4 > img.h) return false;
+/** (T1567) the printed credit words are DRAWN in the picture: since T1497 they are bare words with a paper halo, no card (the 1-px
+ * border this used to look for is gone). Inside the row's box, >= 30 % of the sample columns hold an ink pixel (the letters) AND
+ * >= 30 % hold a light one (the halo): a sheet or the keyboard over the row has no ink there, a dark map has no light, so neither passes */
+export function wordsDrawn(img, b) {
+  const x0 = Math.round(b.x0), x1 = Math.round(b.x1), y0 = Math.max(0, Math.round(b.y0)), y1 = Math.min(img.h, Math.round(b.y1));
+  if (x1 <= x0 || y1 - y0 < 4 || y0 >= img.h) return false;
   const sum = (x, y) => { const i = (y * img.w + x) * img.ch; return img.px[i] + img.px[i + 1] + img.px[i + 2]; };
-  let hit = 0, fill = 0, n = 0;
-  for (let x = x0; x < x1; x += 2) {
+  let ink = 0, light = 0, n = 0;
+  for (let x = x0; x < Math.min(x1, img.w); x += 2) {
     n++;
-    for (let y = y0 - 1; y < y0 + 4; y++) if (sum(x, y) < 270) { hit++; break; }
-    for (let y = y0 + 5; y < Math.min(img.h, y0 + 10); y++) if (sum(x, y) >= 600) { fill++; break; }
+    let k = false, l = false;
+    for (let y = y0; y < y1 && !(k && l); y++) { const v = sum(x, y); if (v < 270) k = true; if (v >= 600) l = true; }
+    if (k) ink++; if (l) light++;
   }
-  return hit / n >= 0.9 && fill / n >= 0.7;
+  return n > 0 && ink / n >= 0.3 && light / n >= 0.3;
 }
 
 /**
@@ -72,8 +74,8 @@ export async function capture(h, scene, { map }) {
   h.d.screenshot(file);
   const img = readPng(file), [W, H] = RAW_SIZE[h.kind];
   if (img.w !== W || img.h !== H) throw new Error(`${scene}: the ${h.kind} capture is ${img.w}x${img.h}, the store set needs ${W}x${H}`);
-  // the node is in the screen reader's tree even when a sheet or the keyboard covers it: the card must be DRAWN in the picture
-  if (band && !borderDrawn(img, band)) band = null;
+  // the node is in the screen reader's tree even when a sheet or the keyboard covers it: the words must be DRAWN in the picture
+  if (band && !wordsDrawn(img, band)) band = null;
   let credits = null;
   if (map === true) {
     if (!band) throw new Error(`${scene}: a map frame, but the printed credit line (map-credits-line) is not on the screen`);
