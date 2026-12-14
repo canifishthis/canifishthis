@@ -7,6 +7,7 @@
 //   Pictures: out/<run>/T1549-service-*.png (kept out of git). Put back at the end: Wi-Fi, full link, notifications allowed, corridor removed,
 //   Wi-Fi only on (it is OFF during the run: the emulator's Wi-Fi can read as metered, and a held download stops the job).
 //   node app/tools/testbed/run.mjs corridor-service     (session.sh --engine mapbox: the Mapbox AVD only; reinstall only)
+//   CORRIDOR_TIMEOUT=1 also forces the job's allowance to run out (`cmd jobscheduler timeout`) and records what the job does.
 //   CORRIDOR_Q / CORRIDOR_ROW (default Cheakamus River), CORRIDOR_Q2 / CORRIDOR_ROW2 for the refused part (Seymour River). Not in `all`.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -136,7 +137,7 @@ export const corridorService = {
       // the system's allowance for the job forced to run out (`cmd jobscheduler timeout`): the download goes on and the job
       // comes back (STOP_REASON_TIMEOUT -> rescheduled); recorded, never a failure (the download may already be over)
       const tmo = [];
-      if (serviceUp()) {
+      if (process.env.CORRIDOR_TIMEOUT && serviceUp()) {   // off by default: the job ends, and with the app swiped away the process goes (the download resumes on open)
         d.sh(`cmd jobscheduler timeout ${app} ${JOB_ID}`);
         for (let k = 0; k < 8; k++) { await d.sleep(5000); tmo.push(serviceUp() ? 'active' : 'waiting'); if (tmo.at(-1) === 'active' && k > 0) break; }
         fs.writeFileSync(path.join(ctx.dir, 'T1549-service-diag-timeout.txt'), `${tmo.join(' ')}\n${services()}\n--- log\n${d.sh('logcat -d | grep CorridorDL | tail -20')}\n`);
