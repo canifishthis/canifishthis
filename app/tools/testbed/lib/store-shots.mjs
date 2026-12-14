@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readPng } from './png.mjs';
 import { creditsBand, phoneName, RAW_SIZE } from '../../store-shots/phone.mjs';
+import { SAVE_SIZE_LINE } from './app-words.mjs';
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../..');
 export const RAW_DIR = process.env.STORE_PHONE_RAW ?? path.join(REPO, 'docs/app-integration/store/graphics/raw-phone');
@@ -154,11 +155,19 @@ export const SCENES = {
   '25-offline-save': async (h) => {
     await h.openWater('Vedder River', 'map'); await wait(h, 6000);
     h.flow('tap-id', { ID: 'satellite-home-rail' }); await wait(h, 1500);
-    h.flow('tap-id', { ID: 'satellite-block-main' }); await wait(h, 15000);       // the window's two pictures, live from Mapbox
+    h.flow('tap-id', { ID: 'satellite-block-main' });
+    // Download stays greyed until the window has worked out the size (corridor-save waits the same way, up to 60 s)
+    const end = Date.now() + 60_000;
+    while (!h.d.screenText().some((w) => SAVE_SIZE_LINE.test(w))) {
+      if (Date.now() > end) throw new Error('25-offline-save: the save window never showed its size line, so Download stayed greyed');
+      await wait(h, 2000);
+    }
+    h.flow('tap-id', { ID: 'option-standard' }); await wait(h, 8000);             // Standard; the two pictures, live from Mapbox
     h.d.link?.('hsdpa', 'none');                                                   // slowed: the bar is seen part-way
     try {
       h.flow('tap-id', { ID: 'corridor-save-download' }); await wait(h, 4000);
-      return await capture(h, '25-offline-save', { map: 'covered' });
+      // the window's map is a map: its credit words are printed, unfolded like every map frame
+      return await capture(h, '25-offline-save', { map: true });
     } finally { h.d.link?.('full', 'none'); await h.closeWater().catch(() => {}); await h.toMap(); await streets(h); }
   },
 };
