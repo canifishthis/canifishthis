@@ -195,3 +195,7 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   8 app failures: 5 Chrome layout `spawnSync ETIMEDOUT`, 2 "Test timed out", 1 more; load avg 38 at the time (other
   chats). All 8 files alone on the candidate: 74/74 passed (scratchpad/rc3-8fails.log) → load. Real run 3 = same
   command → scratchpad/rc3-real3.log.
+- 17:21Z Real run 3 stopped at preflight (fixtures commit not on origin) → pushed d3c1c9f3f to release/0.12.0; real
+  run 4 → scratchpad/rc3-real4.log (follows from 10:15 PT). HOLD: the T1563 chat asked me to start no heavy step after
+  these follows until it sends "fseventsd done" (owner restarting fseventsd; a timeout then = the restart, rerun).
+  Builds (`make rc FROM=site`) wait for that word.
