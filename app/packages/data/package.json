@@ -29,6 +29,6 @@
   },
   "devDependencies": {
     "expo-sqlite": "58.0.14",
-    "sql.js": "^1.14.2"
+    "sql.js": "^1.17.0"
   }
 }
