@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { corridorShape, type Corridor, type LonLat } from "./corridors";
-import { corridorDownloadVM, corridorSpaceVM, downloadFailWords, ofWords } from "./corridorDownload";
+import { corridorDownloadVM, corridorSpaceVM, downloadFailWords, downloadRows, ofWords } from "./corridorDownload";
 
 const line: LonLat[] = [[-123.3, 49.1], [-123.1, 49.1]];
 const river = (over: Partial<Corridor> = {}): Corridor => ({
@@ -66,7 +66,6 @@ describe("(T1549) the space bar", () => {
   it("the phone's storage with this save marked, and its words", () => {
     const vm = corridorSpaceVM({ total: 128e9, free: 12.3e9, held: [], adding: adding(43e6) });
     expect(vm.keys).toEqual({ used: "Used: 115.7 GB", save: "This save: 43.0 MB", free: "Free after: 12.3 GB", saveSize: "43.0 MB", freeSize: "12.3 GB" });
-    expect(vm.ofFreeLine).toBe("43.0 MB of 12.3 GB free");
     expect(vm.phone!.used + vm.phone!.save + vm.phone!.free).toBeCloseTo(1, 6);
   });
   it("no size yet: no bar", () => {
@@ -79,5 +78,19 @@ describe("(T1549) the space bar", () => {
   it("near the limit warns; past it is refused", () => {
     expect(corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 700) }).packs).toMatchObject({ near: true, past: false });
     expect(corridorSpaceVM({ total: null, free: 5e9, held: [], adding: adding(1e6, 751, true) }).packs).toMatchObject({ near: true, past: true });
+  });
+});
+
+describe("(T1549) the bell's download rows", () => {
+  it("a running download, a waiting one, and one that ended this run; a kept one from before is not listed", () => {
+    const rows = downloadRows([river({ id: "k", name: "Old River", state: "kept" }), river({ id: "f", name: "Bad River", state: "failed", failure: "DISK_FULL" }),
+                               river({ id: "w", name: "Wait River", state: "waiting-wifi" }), river()], new Set(["f"]));
+    expect(rows.map((r) => r.label)).toEqual([
+      "Waiting for Wi-Fi: Wait River. 42% · 18 of 43 MB", "Downloading: Cowichan River. 42% · 18 of 43 MB",
+      "Download stopped: Bad River. The phone is full. Free some space, then try again."]);
+  });
+  it("saved while this app ran", () => {
+    expect(downloadRows([river({ state: "kept", bytes: 43_200_000, progress: 1 })], new Set(["a"]))[0]).toMatchObject(
+      { tag: "Saved", line: "100% · 43.2 MB", share: 1, label: "Saved: Cowichan River. 100% · 43.2 MB" });
   });
 });

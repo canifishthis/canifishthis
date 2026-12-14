@@ -102,14 +102,8 @@ export const CORRIDOR_SPACE_WORDS = {
   used: (size: string) => `Used: ${size}`,
   save: (size: string) => `This save: ${size}`,
   free: (size: string) => `Free after: ${size}`,
-  /** B: the bar is the free space; the mark is this save */
-  ofFree: (save: string, free: string) => `${save} of ${free} free`,
   satellite: (pct: number) => `Satellite space: ${pct}% used`,
   satelliteAfter: (pct: number) => `Satellite space after this save: ${pct}% used`,
-  phoneHead: "Phone",
-  satelliteHead: "Satellite space",
-  saveHead: "This save",
-  freeHead: "Free after",
   /** the Download button's refusal, when this save would pass Mapbox's limit */
   past: "This save is more than the satellite space left. Remove some satellite first.",
 } as const;
@@ -117,10 +111,7 @@ export const CORRIDOR_SPACE_WORDS = {
 export interface CorridorSpaceVM {
   /** shares of the phone's whole storage, 0-1: what others use, this save, the rest (null: the phone's size is unknown) */
   readonly phone: { readonly used: number; readonly save: number; readonly free: number } | null;
-  /** this save's share of what is free now (B's bar) */
-  readonly ofFree: number | null;
   readonly keys: { readonly used: string; readonly save: string; readonly free: string; readonly saveSize: string; readonly freeSize: string } | null;
-  readonly ofFreeLine: string | null;
   /** the satellite space (Mapbox's 750 tile packs): before this save, and with it */
   readonly packs: { readonly before: number; readonly after: number; readonly line: string; readonly near: boolean; readonly past: boolean };
 }
@@ -134,12 +125,54 @@ export function corridorSpaceVM(o: { total: number | null; free: number | null; 
   const near = corridorRoomWords(after).near !== null;
   const packs = { before: before.share, after: after.share, near, past: !!o.adding?.full,
                   line: W.satelliteAfter(Math.max(after.used > 0 ? 1 : 0, Math.round(after.share * 100))) };
-  if (bytes === null || o.free === null) return { phone: null, ofFree: null, keys: null, ofFreeLine: null, packs };
-  const ofFree = o.free > 0 ? Math.min(1, bytes / o.free) : 1;
+  if (bytes === null || o.free === null) return { phone: null, keys: null, packs };
   const saveSize = sizeWords(bytes), freeSize = sizeWords(Math.max(0, o.free - bytes));
   const keys = { save: W.save(saveSize), free: W.free(freeSize), saveSize, freeSize,
                  used: o.total === null ? "" : W.used(sizeWords(Math.max(0, o.total - o.free))) };
   const phone = o.total === null || o.total <= 0 ? null
     : { used: Math.max(0, o.total - o.free) / o.total, save: Math.min(1, bytes / o.total), free: Math.max(0, o.free - bytes) / o.total };
-  return { phone, ofFree, keys, ofFreeLine: W.ofFree(sizeWords(bytes), sizeWords(o.free)), packs };
+  return { phone, keys, packs };
+}
+
+// ---- the bell's download rows (owner 2026-12-13: "also show in the bell inbox in app as it is happening") ------------------
+
+export const DOWNLOAD_INBOX_WORDS = {
+  section: "Downloads",
+  running: "Downloading",
+  waiting: "Waiting for Wi-Fi",
+  done: "Saved",
+  failed: "Download stopped",
+} as const;
+
+export interface DownloadRowVM {
+  readonly id: string;
+  /** the corridor's water: "Cowichan River" */
+  readonly water: string;
+  readonly view: DownloadView;
+  readonly tag: string;
+  /** "42% · 18 of 43 MB" (running, waiting); "100% · 43.2 MB" (done); the plain reason (failed) */
+  readonly line: string;
+  /** the bar's fill, 0-1; null: no bar (failed) */
+  readonly share: number | null;
+  readonly label: string;
+}
+
+/** What the bell draws (`DownloadRows`): its section's title and the rows; the phone hands it over, the web has none. */
+export interface DownloadsVM { readonly section: string; readonly rows: readonly DownloadRowVM[] }
+
+/**
+ * The corridors the bell lists: the ones downloading or waiting now, and the ones that ENDED (saved or failed) while this app
+ * ran (`ended`: the ids the phone saw end; it never lists a corridor kept on an earlier day). Running first.
+ */
+export function downloadRows(corridors: readonly Corridor[], ended: ReadonlySet<string>): DownloadRowVM[] {
+  const W = DOWNLOAD_INBOX_WORDS;
+  const rows = corridors.filter((c) => !c.unread && (c.state === "downloading" || c.state === "waiting-wifi" || ended.has(c.id))).map((c) => {
+    const vm = corridorDownloadVM(c, { ios: false, failure: c.failure });
+    const tag = vm.view === "running" ? W.running : vm.view === "waiting" ? W.waiting : vm.view === "done" ? W.done : W.failed;
+    const line = vm.view === "failed" ? vm.note : vm.line ?? "";
+    return { id: c.id, water: c.name, view: vm.view, tag, line, share: vm.view === "failed" ? null : vm.share,
+             label: `${tag}: ${c.name}. ${line}` };
+  });
+  const rank = (v: DownloadView) => (v === "running" || v === "waiting" ? 0 : 1);
+  return rows.sort((a, b) => rank(a.view) - rank(b.view));
 }

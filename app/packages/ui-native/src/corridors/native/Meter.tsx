@@ -11,3 +11,19 @@ export function Meter({ value, palette, testID }: { value: number; palette: Pale
     </View>
   );
 }
+
+/** (T1549) A bar of parts side by side (shares of the whole, 0-1). The marked part is at least 6 px wide and stands 4 px over
+ *  the bar at each side, so a save of 0.4% of a phone is still seen. */
+export function MarkBar({ parts, palette, testID, height = 10 }: {
+  parts: readonly { share: number; colour: string; mark?: boolean }[]; palette: Palette; testID: string; height?: number;
+}) {
+  return (
+    <View testID={testID} accessibilityRole="progressbar" style={{ flexDirection: "row", alignItems: "center", height: height + 8 }}>
+      <View style={{ position: "absolute", left: 0, right: 0, height, backgroundColor: palette.line }} />
+      {parts.map((p, i) => p.mark
+        ? <View key={i} style={{ width: `${Math.max(0, p.share) * 100}%`, minWidth: 6, height: height + 8, backgroundColor: p.colour,
+                                 borderWidth: 1, borderColor: palette.ink }} />
+        : <View key={i} style={{ width: `${Math.max(0, p.share) * 100}%`, height, backgroundColor: p.colour }} />)}
+    </View>
+  );
+}

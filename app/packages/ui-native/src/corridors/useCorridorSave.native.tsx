@@ -23,8 +23,7 @@ import { SPACE, type Palette } from "../theme";
 import { MIN_HIT } from "../regs/hit";
 import { DownloadPanel } from "./native/DownloadPanel";
 import { LivePicture } from "./native/LivePicture";
-import { LOOK, useLook } from "./native/look";
-import { SpaceOptions } from "./native/SpaceOptions";
+import { SEED, useSeed } from "./native/testSeed";
 import { SatelliteBlock } from "./native/SatelliteBlock";
 import { SpaceCard } from "./native/SpaceCard";
 import { CORRIDORS, saver } from "./native/store";
@@ -82,7 +81,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const [total, setTotal] = useState<number | null>(null);
   /** (T1549) the corridor the window is showing the download of (Download keeps the window; Close or Done ends it) */
   const [dl, setDl] = useState<string | null>(null);
-  const look = useLook();
+  const seed = useSeed();
   const { height } = useWindowDimensions();
   /** (T1386) the owner's switch, step 1 up: no NEW satellite saves (the window never opens; what is saved stays: seen, stopped, removed) */
   const savesOff = !useMapGuard().view.saves;
@@ -108,7 +107,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   // what the phone has free, read each time the window opens
   useEffect(() => {
     if (!open) return;
-    try { setFree(Paths.availableDiskSpace); setTotal(Paths.totalDiskSpace); } catch (e) { reportFailure(e); setFree(null); setTotal(null); }
+    try { setFree(Paths.availableDiskSpace); setTotal(Number.isFinite(Paths.totalDiskSpace) ? Paths.totalDiskSpace : null); } catch (e) { reportFailure(e); setFree(null); setTotal(null); }
   }, [open]);
 
   // THE SCOPE'S LINES, read from the map's tiles once the window opens (once per water and scope); the river as one line,
@@ -169,7 +168,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const unread = (read !== null && read.key === readKey && "unread" in read) || (sized !== null && sized.key === sizeKey && !piece);
 
   const held = snap.corridors;
-  const dlId = dl ?? look.watch;
+  const dlId = dl ?? seed.watch;
   const dlC = dlId ? held.find((c) => c.id === dlId) ?? null : null;
   // a download cancelled or removed elsewhere: its view ends
   useEffect(() => { if (dl && !dlC && !snap.corridors.some((c) => c.id === dl)) setDl(null); }, [dl, dlC, snap.corridors]);
@@ -190,7 +189,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const saved = w ? corridorSavedVM(held, w.item) : null;
 
   // (T1549) the window's way out: Close, Done, Back. A download in it keeps going (the grey ring, More > Offline maps); only Cancel stops it
-  const leave = () => { setDl(null); LOOK.set({ watch: null }); setOpen(false); };
+  const leave = () => { setDl(null); SEED.set({ watch: null }); setOpen(false); };
   useBackLayer(open, leave);
   useBackLayer(home && !open, () => setHome(false));
   // the Layers sheet's way in, while this water is open
@@ -259,10 +258,10 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   // (T1505) whether this save fits: on the phone and in the engine's limit, for the detail chosen
   const adding0 = estimate ? estimate[detail] : null;
   // (T1549) the test bed's near-limit: some packs counted as held already
-  const adding = adding0 && look.extraPacks ? { ...adding0, packs: adding0.packs + look.extraPacks } : adding0;
+  const adding = adding0 && seed.extraPacks ? { ...adding0, packs: adding0.packs + seed.extraPacks } : adding0;
   const fit = corridorFit({ held: replaces ? held.filter((c) => c.id !== replaces) : held, free,
                             adding, bytes: adding0 ? adding0.bytes : null });
-  const space = look.q2 === "today" ? null : corridorSpaceVM({ total, free, held: replaces ? held.filter((c) => c.id !== replaces) : held, adding });
+  const space = corridorSpaceVM({ total, free, held: replaces ? held.filter((c) => c.id !== replaces) : held, adding });
   const panel = !open || !w || !vm ? null : (
     <View testID="corridor-save" style={{ backgroundColor: palette.card, borderTopWidth: 1.5, borderTopColor: palette.ink,
                                           maxHeight: height * PANEL_SHARE }}>
@@ -274,8 +273,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       </View>
       {dlC ? (
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3 }}>
-          <DownloadPanel vm={corridorDownloadVM(dlC, { ios: Platform.OS === "ios", failure: dlC.failure ?? look.failure })} look={look.q1}
-                         palette={palette} onCancel={cancelDl} onClose={leave} />
+          <DownloadPanel vm={corridorDownloadVM(dlC, { ios: Platform.OS === "ios", failure: dlC.failure ?? seed.failure })}
+                         palette={palette} onStop={cancelDl} onLeave={leave} />
         </ScrollView>
       ) : <>
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: SPACE.s3, paddingHorizontal: SPACE.s3, paddingBottom: SPACE.s2 }}>
@@ -316,7 +315,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
             })}
           </View>
         </View>
-        {space && look.q2 !== "today" ? <SpaceOptions vm={space} look={look.q2} palette={palette} /> : <SpaceCard fit={fit} palette={palette} />}
+        <SpaceCard vm={space} fit={fit} palette={palette} />
         {vm.refused && <Text style={{ ...TYPE.small, color: palette.closed }} testID="corridor-save-refused">{vm.refused}</Text>}
         <Text style={{ ...TYPE.small, color: palette.sub }}>{vm.note}</Text>
       </ScrollView>
