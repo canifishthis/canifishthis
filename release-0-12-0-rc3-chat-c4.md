@@ -202,3 +202,25 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
 - 17:31Z PAUSED: the owner's Mac was swapping (load 45, swap 11.2/12 GB); at the T1563 chat's ask I stopped real run 4
   mid-follows (release pid + 4 job groups: app vitest, site-seo, slow tier, data tier). Restart ONLY on its "go": rerun
   the same command (→ rc3-real5.log); it resumes at follows. Consider fewer parallel follows (the owner needs the Mac).
+
+## HANDOVER (C4 → C5, 2026-12-14 10:35 PT, the owner is rebooting the Mac)
+State:
+- release/0.12.0 on origin at d3c1c9f3f (#907 T1563 picks, #909 stamp pins, the fixtures re-cut commit). The main
+  checkout is ON release/0.12.0 and clean. #908 (same pins fix, main) was in the merge queue: check it merged.
+- Candidate r-cfb8e97ccdb7 built (data/release/). Live = r-84bc248084d8. Nothing promoted, nothing on staging, no tags.
+- The release run was stopped mid-follows (owner's Mac swapping). The scratchpad logs (rc3-*.log) may be gone after
+  the reboot; nothing in them is needed.
+Next, ONLY after the owner's "go" (or his own word in the new chat):
+1. `scripts/heavy.sh --status`; check the load is low and the owner is fine with the Mac being busy (~45 min of follows).
+2. From the main checkout on release/0.12.0:
+   `.venv/bin/python -m pipeline release --staging --push --ship-stale-atlas "owner 2026-12-13: rc.3 ships no new data; the T1474 rebuild comes after rc.3, inside 0.12.0, before prod" --accept-fixtures ed3f6e55c1ff`
+   It resumes at follows. A stop where every test passed and only vitest "Timeout calling onTaskUpdate" shows =
+   the known flake (T1493 gates.md: rerun once). Layout-test `spawnSync ETIMEDOUT` under load = rerun those files
+   alone on the candidate (RELEASE_DIR=data/release/r-cfb8e97ccdb7 REGS_STORE_REQUIRED=1), then rerun the release.
+3. `make rc FROM=site` (site, claim, Play internal, TestFlight internal, notes, fixedin, speed); the T1478 staging
+   deploy + `node app/tools/smoke-staging.mjs`.
+4. The printed push line; the merge-back PR release/0.12.0 → main; `git switch main && git pull --ff-only`.
+5. Tell the T1563 chat the release hold is over. Give the owner the rc.3 draft above (release notes, phone-check
+   list, non-phone steps).
+6. Later ticket: remove "r-84bc248084d8" from BEFORE_STAMPS in app/conformance/src/regs/oracles.ts once rc.3 is live.
+   Remove worktrees ../wt-t1563-pins and ../wt-rc3-fix.
