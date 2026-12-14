@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { chartReadoutLine, monthAbbr } from "@app/core";
+import { chartReadout, monthAbbr } from "@app/core";
 import type { WaterSource, Series, StationId } from "@app/data";
 import { chartBox, chartHeight, chartTicks, tickCount, useChartView } from "./chart";
 import { peekAnswer, seriesKey } from "./answers";
@@ -140,7 +140,7 @@ describe("useChartView", () => {
     const { result } = draw(584);                          // 72 h over 576 px: 8 px an hour
     const v = await ready(result);
     act(() => v().probeAt(4 + 8 * 10));                    // ten hours in
-    expect(v().readout?.line).toBe(chartReadoutLine({ t: T0 + 10 * H, value: 4.1, unit: "m³/s", quantity: "discharge", kind: "reading",
+    expect(v().readout?.said).toEqual(chartReadout({ t: T0 + 10 * H, value: 4.1, unit: "m³/s", quantity: "discharge", kind: "reading",
                                                       daily: false, median: 6 }));
     expect(v().readout?.x).toBeCloseTo(84, 6);
     act(() => v().probeAt(null));
@@ -153,7 +153,7 @@ describe("useChartView", () => {
     const { result } = renderHook(() => useChartView(lv, "08GA031" as StationId, "72h", "level", undefined, 590));
     const v = await ready(result);
     act(() => v().probeAt(40 + 7.5 * 10));
-    expect(v().readout?.line).toMatch(/ · 1\.00 m · middle level 6\.00$/);
+    expect(v().readout?.said).toMatchObject({ what: "1.00 m", norm: "middle level 6.00" });
   });
 });
 

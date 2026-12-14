@@ -62,7 +62,9 @@ const W = CONDITIONS_WORDS;
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, waterBox, alertWater, reportAbout = null,
-                                  note = null, offer = null, holding = false }: {
+                                  note = null, offer = null, holding = false, lead = null }: {
+  /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it */
+  lead?: React.ReactNode;
   source: WaterSource; section: SectionId | null; palette: Palette;
   /** The live index, for the donor panel. Absent offline — it then says so. */
   feed?: PanelFeed;
@@ -202,7 +204,11 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   const kept = useRef<ReactNode>(null);
   if ((vm.loading || holding) && kept.current === null)
     return (
-      <LoadingState palette={palette} size={110} label={W.readingWater} style={{ paddingVertical: 48, alignItems: "center" }} />
+      // (T1568) the head's blocks (place, parts line, access tags) show from the first frame, as they did when pinned
+      <View style={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s3, gap: SPACE.s4 }}>
+        {lead}
+        <LoadingState palette={palette} size={110} label={W.readingWater} style={{ paddingVertical: 48, alignItems: "center" }} />
+      </View>
     );
 
   const reading = vm.reading;
@@ -339,6 +345,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
      donors → the day strip (`footer`, T506) → the fold, last (Sources and notes: the credits, the disclaimer). */
   const body = (
     <>
+      {lead}
       {note && <Text testID="conditions-note" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{note}</Text>}
       {link && link.kind !== "today" && (
         <Text testID="conditions-day-link" style={{ ...TYPE.meta, color: palette.sub }}>{link.line}</Text>

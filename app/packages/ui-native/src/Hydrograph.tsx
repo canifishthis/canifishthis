@@ -13,7 +13,7 @@
  */
 import { useId, useMemo, useRef } from "react";
 import { useChartGestures } from "./chartGestures";
-import { CONDITIONS_WORDS, isForecastModel, wheelFactor } from "@app/core";
+import { chartReadoutLine, CONDITIONS_WORDS, isForecastModel, wheelFactor } from "@app/core";
 import { forecastDash, MARK_FONT, type ChartView, type Hydrograph as Shape } from "@app/ui";
 import { View, type ViewInstance } from "react-native";
 import { Text } from "./Text";
@@ -198,6 +198,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
   );
   return (
     <View style={{ gap: SPACE.s2 }}>
+      {view && <ReadoutRow palette={palette} view={view} />}
       {/* THE PLOT IS READ WITH A FINGER: inside a water's view swipe a drag on it is the chart's (zoom, pan, read-out;
           see ViewSwipe); the band over it and the key are controls and text, and swipe with the page */}
       <View>
@@ -267,34 +268,47 @@ export function Hydrograph({ shape, palette, colour, label, unit,
 const ZOOM = 44;
 
 /**
- * (T920) THE BAND OVER THE PLOT, inside the chart's top margin: the unit at the left; the value under the finger
- * when one is being read (else one short faint line on how to read the chart — touch and pointer each in their own
- * words); and the zoom buttons, small, in the top-right corner, for anyone who does not gesture. One line: the value is
- * cut to it rather than growing a second, so reading a value never moves the chart.
+ * (T920) THE BAND OVER THE PLOT, inside the chart's top margin: the unit at the left, and the zoom buttons, small, in the
+ * top-right corner, for anyone who does not gesture. (T1568, owner 2026-12-14: "Cant see number here. It is cut off") The value
+ * under the finger is NOT here: on a narrow phone it ran under the buttons. It has its own row over the chart (`ReadoutRow`).
  */
 function PlotBand({ palette, view, unit, height }: { palette: Palette; view?: ChartActions; unit?: string; height: number }) {
-  const W = CONDITIONS_WORDS;
-  const r = view?.readout ?? null;
   return (
     <View pointerEvents="box-none"
           style={{ position: "absolute", top: 0, left: 0, right: 0, height, flexDirection: "row", alignItems: "center",
                    gap: SPACE.s2, paddingLeft: 4 }}>
       {unit ? <Text testID="chart-unit" style={{ ...TYPE.micro, color: palette.sub }}>{unit}</Text> : null}
-      {view && !r && <View style={{ flex: 1 }} />}
-      {view && (
-        <Text numberOfLines={1} accessibilityLiveRegion="polite" testID="chart-readout"
-              style={{ ...TYPE.metaBold, flex: r ? 1 : 0, color: palette.ink }}>
-          {r ? r.line : ""}
-        </Text>
-      )}
-      {view && (
-        <View style={{ flexDirection: "row", gap: SPACE.s1, marginLeft: "auto" }} accessibilityRole="toolbar"
-              accessibilityLabel={W.zoom.group}>
-          <ZoomButton palette={palette} label={W.zoom.out} glyph="−" onPress={view.zoomed ? view.zoomOut : undefined} />
-          <ZoomButton palette={palette} label={W.zoom.in} glyph="+" onPress={view.zoomIn} />
-          <ZoomButton palette={palette} label={W.zoom.fit} glyph="⤢"
-                      onPress={view.zoomed || r ? view.fit : undefined} />
-        </View>
+      {view && <ZoomButtons palette={palette} view={view} />}
+    </View>
+  );
+}
+
+function ZoomButtons({ palette, view }: { palette: Palette; view: ChartActions }) {
+  const W = CONDITIONS_WORDS;
+  return (
+    <View style={{ flexDirection: "row", gap: SPACE.s1, marginLeft: "auto" }} accessibilityRole="toolbar"
+          accessibilityLabel={W.zoom.group}>
+      <ZoomButton palette={palette} label={W.zoom.out} glyph="−" onPress={view.zoomed ? view.zoomOut : undefined} />
+      <ZoomButton palette={palette} label={W.zoom.in} glyph="+" onPress={view.zoomIn} />
+      <ZoomButton palette={palette} label={W.zoom.fit} glyph="⤢" onPress={view.zoomed || view.readout ? view.fit : undefined} />
+    </View>
+  );
+}
+
+/**
+ * (T1568, owner 2026-12-14: option A) THE READ-OUT, on its own row over the chart: the value first, then when (core's
+ * `chartReadout`). The row is always two lines tall, so reading a value never moves the chart; each line wraps whole, never
+ * cut, at any width or text size.
+ */
+function ReadoutRow({ palette, view }: { palette: Palette; view: ChartActions }) {
+  const r = view.readout?.said ?? null;
+  return (
+    <View testID="chart-readout" accessibilityLiveRegion="polite" style={{ minHeight: 2 * (TYPE.metaBold.lineHeight ?? 18) }}>
+      {r && (
+        <>
+          <Text testID="chart-readout-value" style={{ ...TYPE.metaBold, color: palette.ink }}>{r.norm ? `${r.what} · ${r.norm}` : r.what}</Text>
+          <Text testID="chart-readout-when" style={{ ...TYPE.meta, color: palette.sub }}>{r.when}</Text>
+        </>
       )}
     </View>
   );
@@ -358,7 +372,7 @@ function Gestures({ view, plotX, box, palette, children }: {
         {r && (
           // THE DATE BAR'S HANDLE: drag it to scrub; arrows (keyboard) and increment / decrement (screen reader) step it
           <GestureDetector gesture={handle} {...OWN_TOUCH}>
-            <View testID="chart-handle" role="slider" tabIndex={0} aria-label={W.handle} aria-valuetext={r.line}
+            <View testID="chart-handle" role="slider" tabIndex={0} aria-label={W.handle} aria-valuetext={chartReadoutLine(r.said)}
                   accessibilityActions={[{ name: "increment", label: W.later }, { name: "decrement", label: W.earlier }]}
                   onAccessibilityAction={(e) => { step(e.nativeEvent.actionName === "increment" ? 1 : -1); }}
                   {...{ onKeyDown: (e: { nativeEvent: { key: string }; preventDefault?: () => void }) => {

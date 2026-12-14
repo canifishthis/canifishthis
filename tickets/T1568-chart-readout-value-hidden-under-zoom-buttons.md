@@ -15,3 +15,6 @@ private land" chip) also covers the top of the big reading line when scrolled ("
 The read-out's number is always readable whatever the date text length and phone width: the zoom buttons and the read-out
 do not share a row (or the read-out wraps). Check the sticky header does not cover the reading line. ui-change skill;
 2-4 options built in the app, shot from the real screen; owner picks (AGENTS 34d). Phone (Mapbox) and web.
+
+## Owner
+- [x] 2026-12-14 — picked A (read-out on its own row; pinned head = back, tabs, name; access chip and parts line scroll away, reversing T1358's pinned tags). Decision: docs/OWNER-RULINGS.md, "The Conditions chart read-out and the pinned head".

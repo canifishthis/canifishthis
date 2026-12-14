@@ -173,11 +173,14 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
       ) : (
         <>
           {/* (T367) where on the water, and what land, as the Regulations view heads with them */}
-          {where.place && <Place place={where.place} palette={palette} coach={null} />}
-          {/* (T1140) a part of a water of several whose other parts have other rules: the line to them */}
-          {where.others && <PartsOthers words={where.others} palette={palette} onParts={views?.onParts} />}
-          <AccessNoticeBlock access={where.access} palette={palette} />
-          <ConditionsPanel source={source} section={section} palette={palette}
+          {/* (T1568, owner 2026-12-14: option A) the pinned head is back, tabs and name; the place, the line to the other parts
+              and the access tags scroll with the page, so the chart's own band and the reading are never under a tall head
+              (this supersedes T1358's pinned tags on this view; Rules keeps its own) */}
+          <ConditionsPanel source={source} lead={(<>
+            {where.place && <Place place={where.place} palette={palette} coach={null} />}
+            {where.others && <PartsOthers words={where.others} palette={palette} onParts={views?.onParts} />}
+            <AccessNoticeBlock access={where.access} palette={palette} />
+          </>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
                            credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={line} waterBox={box}
