@@ -21,7 +21,7 @@ import { PixelRatio, View, useWindowDimensions } from "react-native";
 import { OPEN, TROUT_NAV, WORDS, type StampProposalVM, type TabSourcesVM, type TroutBoxVM, type TroutRowVM, type TroutVM } from "@app/core";
 import { Text } from "../Text";
 import { TYPE } from "../type";
-import { GUTTER, type Palette } from "../theme";
+import { GUTTER, SPACE, type Palette } from "../theme";
 import { KeepBox, ShutGroup, type KeepRowVM } from "./KeepBox";
 import type { KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
@@ -106,7 +106,7 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
         {t.boxes.map((b, i) => <Box key={i} b={b} i={i} palette={palette} actions={actions} images={images} hatch={hatchBeside && i === labelled ? t.hatchLink : null} look={look} stamps={stamps} />)}
       </View>
       {/* (T1563 PROPOSAL) B: one line per stamp under the table */}
-      {look === "B" && stamps && <View style={{ marginTop: 6 }}><StampLines lines={stamps.table} look="B" palette={palette} actions={actions} testID="stamp-table" /></View>}
+      {look === "B" && stamps && <View style={{ marginTop: SPACE.s2 }}><StampLines lines={stamps.table} look="B" palette={palette} actions={actions} testID="stamp-table" /></View>}
       {t.together && <Text selectable testID="trout-together" style={[TYPE.regsBodyBold, { color: palette.ink, marginTop: 10 }]}>{t.together.text}</Text>}
       {t.year && <TroutYearBar year={t.year} palette={palette} todayAt={todayAt} months={months} />}
       {t.elsewhereLink && (

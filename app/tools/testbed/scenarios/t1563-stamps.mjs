@@ -1,17 +1,17 @@
 // (T1563 PROPOSAL) THE STAMP LINES ON THE PHONE, shot from the real screens: Vedder River (steelhead, Salmon card, white sturgeon) and
-// Shuswap Lake (rainbow trout), each look A-D (the test-bed flags stampsA|B|C; none = D, today). Pictures are whole screens with the
-// anchor row placed high; `p<scale>-<look>-<name>.png` + `.json` (the anchor's top, for the crop). The font scale is put back in `finally`.
+// Shuswap Lake (rainbow trout), each look A-D (the test-bed flags stampsA|stampsB|stampsC; none = D, today). Whole screens, the target
+// brought mid-screen; `p<scale>-<look>-<name>.png`. The font scale is put back in `finally`.
 //
 //   T1563_LOOKS=A,B,C,D T1563_SCALE=1.0 node app/tools/testbed/run.mjs t1563-stamps --no-r2
-import fs from 'node:fs';
 import path from 'node:path';
-import { coldStart, openWater } from './common.mjs';
+import { coldStart } from './common.mjs';
 
 const LOOKS = (process.env.T1563_LOOKS ?? 'A,B,C,D').split(',');
 const SCALE = process.env.T1563_SCALE ?? '1.0';
+const HOST = process.env.T1563_HOST ?? 'staging.canifishthis.ca';
 const WATERS = [
-  { id: 'vedder', q: 'Vedder River', row: process.env.T1563_ROW_V ?? 'Stream · Region 2.*' },
-  { id: 'shuswap', q: 'Shuswap Lake', row: process.env.T1563_ROW_S ?? 'Lake · Region 3.*' },
+  { id: 'vedder', q: 'Vedder River', regs: 'gnis:3062' },
+  { id: 'shuswap', q: 'Shuswap Lake', regs: 'wbk:329518145' },
 ];
 
 export const t1563Stamps = {
@@ -19,43 +19,44 @@ export const t1563Stamps = {
   async run(ctx) {
     const d = ctx.device;
     const base = d.sh('settings get system font_scale').trim();
-    const find = (re) => d.screenNodes().find((n) => re.test(n.text)) ?? null;
-    const flag = (look) => {
+    const has = (re) => d.screenText().some((w) => re.test(w));
+    const flag = async (look) => {
       for (const k of ['A', 'B', 'C']) {
-        d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/flag?name=stamps${k}&on=${look === k ? 1 : 0}' ${d.APP_ID} >/dev/null`);
+        for (let t = 0; t < 4; t++) {
+          try { d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/flag?name=stamps${k}&on=${look === k ? 1 : 0}' ${d.APP_ID} >/dev/null`); break; }
+          catch { await d.sleep(3000); }
+        }
       }
     };
-    /** swipe until `re` is on the screen, then put its top at `y`; returns the node */
-    const place = async (re, y, tries = 16) => {
-      let n = null;
-      for (let i = 0; i < tries; i++) {
-        n = find(re);
-        if (n && n.y1 > 380 && n.y1 < 2000) break;
-        d.sh('input swipe 540 1900 540 1000 400'); await d.sleep(700);
+    /** swipe the page (down, then up) until `re` is on the screen, then sit it a little higher; returns whether it came */
+    const bring = async (re, { n = 14, firstUp = false } = {}) => {
+      for (let i = 0; i < n && !has(re); i++) {
+        const down = (i < n / 2) !== firstUp;
+        d.sh(down ? 'input swipe 540 1900 540 1000 400' : 'input swipe 540 1000 540 1900 400'); await d.sleep(700);
       }
-      for (let k = 0; k < 3; k++) {
-        n = find(re);
-        if (!n) throw new Error(`${re} never came on the screen`);
-        const delta = n.y1 - y;
-        if (Math.abs(delta) < 40) break;
-        d.sh(`input swipe 540 1300 540 ${1300 - delta} 900`); await d.sleep(900);
+      if (!has(re)) return false;
+      d.sh('input swipe 540 1500 540 1150 300'); await d.sleep(800);
+      return has(re);
+    };
+    /** a fold left open or shut by an earlier look: press it, and if its content is not found shut now, press again */
+    const openFold = async (foldRe, contentRe, what) => {
+      for (let round = 0; round < 2; round++) {
+        if (!(await bring(foldRe, { firstUp: round > 0 }))) throw new Error(`${what}: its row never came`);
+        ctx.flow('tap-text', { TEXT: `${foldRe.source.replace(/^\^/, '')}.*` }); await d.sleep(1800);
+        for (let i = 0; i < 8; i++) {
+          if (has(contentRe)) return;
+          d.sh('input swipe 540 1900 540 1100 400'); await d.sleep(700);
+        }
       }
-      n = find(re);
-      if (!n) throw new Error(`${re} lost`);
-      return n;
+      throw new Error(`${what} would not open`);
     };
-    const shot = (name, look, n) => {
-      const f = path.join(ctx.dir, `p${SCALE}-${look}-${name}.png`);
-      d.screenshot(f);
-      fs.writeFileSync(f.replace(/\.png$/, '.json'), JSON.stringify({ anchor: n.y1 }));
-      return path.basename(f);
-    };
+    const shot = (name, look) => { const f = path.join(ctx.dir, `p${SCALE}-${look}-${name}.png`); d.screenshot(f); return path.basename(f); };
     const open = async (w) => {
-      for (let i = 1; ; i++) {
-        try { await openWater(ctx, { q: w.q, row: w.row, view: 'regs' }); break; }
-        catch (e) { if (i >= 3) throw e; ctx.finding(`open ${w.q}: try ${i} failed; again`); await d.sleep(4000); }
-      }
-      await d.sleep(3500);
+      d.sh(`am start -a android.intent.action.VIEW -d 'https://${HOST}/?regs=${w.regs}&tab=keep' ${d.APP_ID} >/dev/null`);
+      for (let t = 0; t < 60 && !has(/^Gear$/); t++) await d.sleep(1000);
+      if (!has(/^Gear$/)) throw new Error(`the Rules page of ${w.q} never came`);
+      await d.sleep(3000);
+      ctx.flow('tap-text', { TEXT: 'Keep' }); await d.sleep(2500);
     };
     try {
       await ctx.step(`font scale ${SCALE}: cold start`, async () => {
@@ -64,23 +65,24 @@ export const t1563Stamps = {
       }, { shot: false, stop: true });
       for (const look of LOOKS) {
         await ctx.step(`look ${look}: Vedder River`, async () => {
-          flag(look); await d.sleep(1500);
+          await flag(look); await d.sleep(1500);
           await open(WATERS[0]);
           const out = [];
-          ctx.flow('tap-text', { TEXT: 'Trout and char.*' }); await d.sleep(1800);
-          out.push(shot('trout', look, await place(/^Steelhead/, 520)));
-          // the Salmon fold is above: scroll up to it, open it
-          for (let i = 0; i < 8 && !find(/^Salmon$|^Salmon\b.*(closed|check|a day|open)/i); i++) { d.sh('input swipe 540 1000 540 1900 400'); await d.sleep(600); }
-          ctx.flow('tap-text', { TEXT: 'Salmon.*' }); await d.sleep(2000);
-          out.push(shot('salmon-head', look, await place(/^Chinook/, 1000)));
-          out.push(shot('salmon-tail', look, await place(/^Salmon fishing in daylight|^Source \(DFO\)|^SOURCE \(DFO\)/i, 1000)));
-          out.push(shot('sturgeon', look, await place(/^White sturgeon/, 520)));
+          if (!(await bring(/^White sturgeon/))) throw new Error('the white sturgeon row never came');
+          out.push(shot('sturgeon', look));
+          await openFold(/^Trout and char/, /^Steelhead/, 'Trout and char');
+          await bring(/^Steelhead/); out.push(shot('trout', look));
+          if (look === 'B') { await bring(/You need Steelhead/); out.push(shot('trout-line', look)); }
+          await openFold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
+          await bring(/^Chinook/); out.push(shot('salmon-head', look));
+          await bring(/^Salmon fishing in daylight|SOURCE \(DFO\)/i); out.push(shot('salmon-tail', look));
           return out.join(', ');
         }, { shot: false });
         await ctx.step(`look ${look}: Shuswap Lake`, async () => {
           await open(WATERS[1]);
-          ctx.flow('tap-text', { TEXT: 'Trout and char.*' }); await d.sleep(1800);
-          return shot('shuswap', look, await place(/^Rainbow trout/, 520));
+          await openFold(/^Trout and char/, /^Rainbow trout/, 'Trout and char');
+          await bring(/^Rainbow trout/);
+          return shot('shuswap', look);
         }, { shot: false });
       }
     } finally {

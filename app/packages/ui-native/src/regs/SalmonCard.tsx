@@ -304,7 +304,7 @@ export function SalmonCard({ card, palette, actions, images, stamps = [], tag = 
         )}
         <Table card={card} palette={palette} actions={actions} images={images} />
         {/* (T1563 PROPOSAL) B: one line under the table */}
-        {look === "B" && stamps.length > 0 && <View style={{ paddingTop: 6 }}><StampLines lines={stamps} look="B" palette={palette} actions={here} testID="stamp:salmon" /></View>}
+        {look === "B" && stamps.length > 0 && <View style={{ paddingTop: SPACE.s2 }}><StampLines lines={stamps} look="B" palette={palette} actions={here} testID="stamp:salmon" /></View>}
         {card.gearProvincial && (
           <Text testID="salmon-gear-provincial" style={{ ...TYPE.metaSemi, color: palette.ink, paddingTop: 8 }}>{card.gearProvincial}</Text>
         )}

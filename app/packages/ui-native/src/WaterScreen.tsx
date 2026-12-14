@@ -25,7 +25,7 @@
 import { ErrorState } from "./ErrorState";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView } from "react-native";
-import { NET_WORDS, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
+import { stampProposalOf, NET_WORDS, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
@@ -37,6 +37,7 @@ import type { FishImages } from "./regs/types";
 import { DaySheet } from "./regs/DaySheet";
 import { RegsScreen } from "./regs/RegsScreen";
 import { regsScrollKey } from "./regs/scrollMemory";
+import { useStampsLook } from "./regs/stampsLook";
 import { SalmonCard } from "./regs/SalmonCard";
 import { GearTab } from "./regs/GearTab";
 import { LicenceTab } from "./regs/LicenceTab";
@@ -120,6 +121,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const entries = mapRead.entries;
   const regs = useRegsPage(inputs.value ?? null, who, d.today, down.value?.name ?? null, entries?.names ?? null,
                            entries?.places ?? null);
+  const stampsLook = useStampsLook();   // (T1563 PROPOSAL)
   const waterPages = useMemo(() => (inputs.value ? waterPagesOf(inputs.value) : []), [inputs.value]);   // (T474, T991: in the Source row)
   const regsError = store.error ?? found.error ?? inputs.error;
   // (T254) a refusal (a release that cannot answer) is not a dead line: no Try again for it
@@ -190,7 +192,10 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
-    const page = closedWithSalmon(salmon.value ? closeForFinfish(regs, salmon.value.finfish) : regs, salmonShown, inputs.value.rules);
+    const page0 = closedWithSalmon(salmon.value ? closeForFinfish(regs, salmon.value.finfish) : regs, salmonShown, inputs.value.rules);
+    // (T1563 PROPOSAL, removed with the choice) the stamp lines ride on the page only for looks A-C, so the shipped page (D) and its fixtures are unchanged
+    const sp = stampsLook === "D" ? null : stampProposalOf(inputs.value, page0.keep.trout?.kind === "table" ? page0.keep.trout : null);
+    const page = sp ? { ...page0, keep: { ...page0.keep, stampProposal: sp } } : page0;
     const salmonStrip = salmon.value ? salmonStripOf(salmon.value, page.keep.strip) : null;
     const tabs = gearTabsFor(page, gearAnyway, salmonStrip, salmon.value ?? null);
     const licence = licenceTabFor(page, licenceAnyway, salmonStrip);
@@ -204,7 +209,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
       { waterPages, inSeason: inSeason.length > 0, dfo: salmonShowsDfo(salmonStrip, glance && !!salmon.value), rules: inputs.value.rules });
     // (T1036) the every-source sheet ("All sources ›") lists the rules those same drawn tabs cite (core `withDrawnSources`)
     return { page: { ...page, sheet: withDrawnSources(page, drawn, inputs.value.rules, salmonBook, salmonShown) }, salmonStrip, tabs, licence, sources, trout };
-  }, [regs, inputs.value, salmon.value, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance]);
+  }, [regs, inputs.value, salmon.value, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance, stampsLook]);
   // (T45) how much room the window gives (the app shell's width; never read here): the page arranges itself for it
   const layout = useLayoutClass();
   // the sideways swipe between the water's views, anywhere on this one (see WaterViews: inside the ScrollView)

@@ -7,7 +7,7 @@ import { View } from "react-native";
 import { STAMP_WORDS, type Line } from "@app/core";
 import { Text } from "../Text";
 import { TYPE } from "../type";
-import type { Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 import { LineText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 
@@ -26,7 +26,7 @@ export function StampLines({ lines, look, palette, actions, inset = 0, testID = 
       </View>
     );
   return (
-    <View testID={testID} style={{ paddingLeft: inset, paddingBottom: 6 }}>
+    <View testID={testID} style={{ paddingLeft: inset, paddingBottom: SPACE.s1 }}>
       {lines.map((l, i) => (
         <LineText key={i} line={l} style={TYPE.meta} color={palette.sub} palette={palette} actions={actions} linkStyle={TYPE.metaBold} />
       ))}
