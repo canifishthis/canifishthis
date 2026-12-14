@@ -40,7 +40,14 @@ export const t1563Stamps = {
     const openFold = async (foldRe, contentRe, what) => {
       for (let round = 0; round < 2; round++) {
         if (!(await bring(foldRe, { firstUp: round > 0 }))) throw new Error(`${what}: its row never came`);
-        ctx.flow('tap-text', { TEXT: `${foldRe.source.replace(/^\^/, '')}.*` }); await d.sleep(1800);
+        try { ctx.flow('tap-text', { TEXT: `${foldRe.source.replace(/^\^/, '')}.*` }); } catch (e) {
+          // Maestro matches a node's whole merged label; the row's own text node (uiautomator) is tapped at its centre instead
+          const n = d.screenNodes().find((x) => foldRe.test(x.text));
+          if (!n) throw e;
+          ctx.finding(`${what}: Maestro could not match ${foldRe}; tapped "${n.text.slice(0, 40)}" at ${n.cx},${n.cy}`);
+          d.tapAt(n.cx, n.cy);
+        }
+        await d.sleep(1800);
         for (let i = 0; i < 8; i++) {
           if (has(contentRe)) return;
           d.sh('input swipe 540 1900 540 1100 400'); await d.sleep(700);
