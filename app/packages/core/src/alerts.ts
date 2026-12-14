@@ -391,6 +391,18 @@ export const NOTIFY_WORDS = {
     silent: (ms: number) => `gauge not reporting since ${localStamp(ms)}`,
     off: "off",
   },
+  /**
+   * (T1575, owner 2026-12-14, pick A) THE CROSSING NOTICE, in short sentences: what happened, the reading now, how it
+   * compares. A value line says above/below the owner's own number; a percentile line says how many of 10 days the
+   * reading beats (`daysBeaten`), so the sentence is true for the direction that was crossed.
+   */
+  notice: {
+    title: (where: string, q: AlertQuantity, d: AlertDirection) => `${where}: ${quantityWord(q)} went ${d === "above" ? "up" : "down"}`,
+    now: (reading: string, unit: string, time: string) => `Now ${reading} ${unit} (${time}).`,
+    againstValue: (d: AlertDirection, line: string, unit: string) => `That is ${d} your line of ${line} ${unit}.`,
+    againstDays: (d: AlertDirection, n: number, day: string) => `That is ${d === "above" ? "higher" : "lower"} than on ${n} of 10 days for ${day}.`,
+    gauge: (name: string) => `Gauge: ${name}.`,
+  },
   /** "Add an alert" on More → Notifications: step 1, the gauge */
   add: {
     title: "Add an alert",
@@ -558,18 +570,29 @@ export function alertContextLine(q: AlertQuantity, current: number | null, norma
 }
 
 /**
- * The notification an alert raises — only what the gauge page shows: the gauge, the line it crossed, the reading and
- * when. "Chilliwack River: flow alert" / "Cowichan R. at Lake Cowichan crossed above the level higher than 8 days in 10 for Nov 9 —
- * 41.2 m³/s at 14:05 PT."
+ * How many of 10 days a crossing reading beats, so the notice is TRUE. The line is the level that `pct` percent of days
+ * are lower than: above it, the reading is higher than `pct`/10 of 10 days; below it, lower than the other
+ * (100 - pct)/10. Whole days, rounded down (a custom 85 says 8, never more than the line proves); 10..90 gives 1..9.
+ */
+export function daysBeaten(pct: number, direction: AlertDirection): number {
+  return Math.floor((direction === "above" ? pct : 100 - pct) / 10);
+}
+
+/**
+ * The notification an alert raises (T1575) — only what the gauge page shows, in plain short sentences:
+ * "Cowichan River: flow went up" / "Now 41.2 m³/s (14:00 PT). That is higher than on 8 of 10 days for Nov 9.
+ * Gauge: Cowichan R. at Lake Cowichan." A value line: "That is above your line of 50 m³/s."
  */
 export function alertNotification(r: GaugeAlertRule, reading: AlertReading): { title: string; body: string } {
+  const W = NOTIFY_WORDS.notice;
   const where = r.water?.name ?? r.stationName;
   const u = unitOf(r.quantity);
-  const line = r.threshold.kind === "value" ? `${figureIn(r.threshold.value, r.quantity)} ${u}`
-    : `${levelName(r.threshold.pct)} for ${readingDay(reading.at)}`;
+  const against = r.threshold.kind === "value"
+    ? W.againstValue(r.direction, figureIn(r.threshold.value, r.quantity), u)
+    : W.againstDays(r.direction, daysBeaten(r.threshold.pct, r.direction), readingDay(reading.at));
   return {
-    title: `${where}: ${quantityWord(r.quantity)} alert`,
-    body: `${r.stationName} crossed ${r.direction} ${line} — ${figureIn(reading.value, r.quantity)} ${u} at ${bcClockTime(Date.parse(reading.at))}.`,
+    title: W.title(where, r.quantity, r.direction),
+    body: [W.now(figureIn(reading.value, r.quantity), u, bcClockTime(Date.parse(reading.at))), against, W.gauge(r.stationName)].join(" "),
   };
 }
 

@@ -347,14 +347,33 @@ describe("the words (whole strings, AGENTS 33)", () => {
   it("the notification: the gauge, the line, the reading and its time; a percentile names the reading's day", () => {
     const cow = { ...pct(75), stationName: "Cowichan R. at Lake Cowichan", water: { item: "w", name: "Cowichan River" } };
     expect(alertNotification(cow, { at: "2026-11-09T14:00:00-07:00", value: 41.2 })).toEqual({
-      title: "Cowichan River: flow alert",
-      body: "Cowichan R. at Lake Cowichan crossed above the level higher than 8 days in 10 for Nov 9 — 41.2 m³/s at 14:00 PT.",
+      title: "Cowichan River: flow went up",
+      body: "Now 41.2 m³/s (14:00 PT). That is higher than on 7 of 10 days for Nov 9. Gauge: Cowichan R. at Lake Cowichan.",
     });
     expect(alertNotification(rule({ direction: "below", threshold: value(12), water: null, quantity: "level" }),
                              { at: "2026-11-09T06:30:00-07:00", value: 11.94 })).toEqual({
-      title: "Chilliwack River at Vedder Crossing: level alert",
-      body: "Chilliwack River at Vedder Crossing crossed below 12.00 m — 11.94 m at 06:30 PT.",
+      title: "Chilliwack River at Vedder Crossing: level went down",
+      body: "Now 11.94 m (06:30 PT). That is below your line of 12.00 m. Gauge: Chilliwack River at Vedder Crossing.",
     });
+  });
+
+  it("(T1575) a percentile notice says a TRUE count of 10 days for the direction crossed", () => {
+    // [pct, direction] -> the sentence: above the line that pct% of days are lower than = higher than pct/10 days;
+    // below it = lower than the other (100-pct)/10 days. (mutation: swap the two, or drop the 100 - pct)
+    const table: [number, "above" | "below", string][] = [
+      [80, "above", "higher than on 8 of 10 days"], [20, "below", "lower than on 8 of 10 days"],
+      [10, "above", "higher than on 1 of 10 days"], [90, "below", "lower than on 1 of 10 days"],
+      [90, "above", "higher than on 9 of 10 days"], [10, "below", "lower than on 9 of 10 days"],
+      [50, "above", "higher than on 5 of 10 days"], [50, "below", "lower than on 5 of 10 days"],
+      [85, "above", "higher than on 8 of 10 days"], [85, "below", "lower than on 1 of 10 days"],
+    ];
+    for (const [p, dir, said] of table) {
+      const n = alertNotification({ ...pct(p, dir), stationName: "Capilano River at Canyon", water: { item: "w", name: "Capilano River" } },
+                                  { at: "2026-12-14T14:15:00-07:00", value: 12.5 });
+      expect(n.body, `${p} ${dir}`).toBe(`Now 12.5 m³/s (14:15 PT). That is ${said} for Dec 14. Gauge: Capilano River at Canyon.`);
+    }
+    expect(alertNotification({ ...pct(80), stationName: "Capilano River at Canyon", water: { item: "w", name: "Capilano River" } },
+                             { at: "2026-12-14T14:15:00-07:00", value: 12.5 }).title).toBe("Capilano River: flow went up");
   });
 
   it("the editor's one plain line: what happens, when it is ready again, a moving line, already past", () => {
