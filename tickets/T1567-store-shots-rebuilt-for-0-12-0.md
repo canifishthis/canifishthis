@@ -55,6 +55,10 @@ So: frame 6 becomes a spot with its parking (the map with both, then the spot's 
 said in frame 8's words only; scenes move off the Lower Mainland (Skeena, Nass, Vancouver Island); frame 3's lower part
 keeps the day bar under the Change map.
 
+Owner, a moment later, verbatim: "could still use some lower mainland ones but jsust want it to be diverse and headline
+should be northern ones". So: frame 1 (the headline) is the Skeena; north 1, 4, 5, 8; Vancouver Island 2, 3, 6; the Lower
+Mainland 7 (the Vedder search).
+
 ## A test that catches UI changes that break the store scripts
 Owner 2026-12-14, verbatim: "can we have tests that make sure if ui gets changed that will efffect shots the agent will know
 to update the shots script?". Built: `app/tools/store-shots/hooks.test.ts` (logic tier, every PR). It reads every test id,

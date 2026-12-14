@@ -121,8 +121,9 @@ async function ensureSpot(h) {
 /** scene name -> what it does; each ends in `capture` */
 export const SCENES = {
   '01-map': async (h) => { await h.toMap(); await streets(h); await h.camera(SKEENA); await wait(h, 10000); return capture(h, '01-map', { map: true }); },
+  // (T1567) search: the set's one Lower Mainland frame (owner: "diverse", the headline northern)
   '06-search': async (h) => { await h.toMap(); await h.camera(SKEENA); await wait(h, 6000);
-    h.flow('search', { Q: 'Cowichan' }); await wait(h, 4000); h.flow('hide-keyboard'); await wait(h, 1500); return capture(h, '06-search', { map: 'covered' }); },
+    h.flow('search', { Q: 'Vedder' }); await wait(h, 4000); h.flow('hide-keyboard'); await wait(h, 1500); return capture(h, '06-search', { map: 'covered' }); },
   '18-regs-trout': async (h) => { await h.openWater('Cowichan River', 'regs'); await wait(h, 4000);
     h.flow('tap-text', { TEXT: 'Keep' }); await wait(h, 2500);
     h.flow('scroll-to', { TEXT: 'Species and limits' }); h.flow('nudge-up'); await wait(h, 1500); return capture(h, '18-regs-trout', { map: false }); },
