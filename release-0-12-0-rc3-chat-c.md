@@ -103,3 +103,12 @@ owner checks on his phone).
   only if it joins between a and b). Opus review done: must-fix single MUs (mark_mus still old 5 m rule), + id namespace,
   touch/straddle 100 m agree, SLIVER_M joins, crossing MU group, tests. Lane fixing → side build → before_pr --enqueue
   (no further review).
+- 16:40 MERGED: #885 T1474 (option 3 + a–b straddle, single MUs too; owner runs the data rebuild after rc.3),
+  #886 T1560 (member map: used gauges sized by share, names from z9.5, title "How the estimate is made"; box opens on
+  primary gauge), #888 T1562 (later: channel half inside a–b; owner "One region but add this as a future ticket").
+- T1561 (#889, feat/T1561-level-flow): owner picked A, "it should drive all": one Flow|Level|Change strip drives
+  headline, map pins (voting members only) and box (default = primary if it reports the quantity, else heaviest member
+  that does). Owner on t1561-a2.png: "Looks good except make sure the gauge drop down also filters on level and flow..."
+  + heading "Count only used ones". Lane building picker filter + fold count, then before_pr --enqueue (approved).
+- Left: T1549 (waits T1545, chat A, no PR yet); then cut rc.3 (staging + Play internal + TestFlight internal, notes,
+  phone-check list incl. T1516, T1560, T1561, T1549).
