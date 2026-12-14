@@ -11,7 +11,8 @@
     "./regs/testing": "./src/regs/testing/index.ts",
     "./corridors": "./src/corridors.ts",
     "./corridor-ground": "./src/corridorGround.ts",
-    "./corridor-save": "./src/corridorSave.ts"
+    "./corridor-save": "./src/corridorSave.ts",
+    "./corridor-download": "./src/corridorDownload.ts"
   },
   "dependencies": {
     "polygon-clipping": "0.15.7"

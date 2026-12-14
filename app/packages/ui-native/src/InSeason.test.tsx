@@ -110,6 +110,19 @@ describe("in-season", () => {
     expect(screen.getByTestId("inseason-bell")).toBeTruthy();
     expect(screen.queryByTestId("inseason-count")).toBeNull();
   });
+  it("(T1549) <InSeasonNotice>: a satellite download shows in the bell with its bar and its line, then its end", () => {
+    const row = { id: "a", water: "Cowichan River", view: "running" as const, tag: "Downloading", line: "42% · 18 of 43 MB", share: 0.42,
+                  label: "Downloading: Cowichan River. 42% · 18 of 43 MB" };
+    render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} downloads={{ section: "Downloads", rows: [row] }} />);
+    expect(screen.getByTestId("download-row").getAttribute("aria-label")).toBe("Downloading: Cowichan River. 42% · 18 of 43 MB");
+    expect(screen.getByTestId("download-row-bar").getAttribute("aria-valuenow")).toBe("42");
+    cleanup();
+    const end = { ...row, view: "done" as const, tag: "Saved", line: "100% · 43.2 MB", share: 1, label: "Saved: Cowichan River. 100% · 43.2 MB" };
+    render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} downloads={{ section: "Downloads", rows: [end] }} />);
+    expect(screen.getByTestId("download-row-line").textContent).toBe("100% · 43.2 MB");
+    expect(screen.queryByTestId("notice-empty-sub")).toBeNull();
+  });
+
   it("<InSeasonNotice>: opened with nothing pending, it says so", () => {
     render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} sync={{ failed: [], checking: false, onRetry: () => {} }} />);
     expect(screen.getByTestId("notice-empty").textContent).toBe("No notifications");

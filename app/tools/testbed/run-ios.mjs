@@ -53,6 +53,7 @@ import { t1554HeaderIos } from './scenarios-ios/t1554-header.mjs';
 import { corridorsIos } from './scenarios-ios/corridors.mjs';
 import { t1545PickIos } from './scenarios-ios/t1545-pick.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
+import { t1549ProofIos } from './scenarios-ios/t1549-proof.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 import { storeShotsIos } from './scenarios-ios/store-shots.mjs';
@@ -731,6 +732,7 @@ const SCENARIOS = [
   t1545PickIos,
   // (T1411 PR 2) saving a corridor: the window, the download, Offline maps, a restart, Remove (Mapbox)
   corridorSaveIos,
+  t1549ProofIos,
   // (T1449) the rings' press targets follow a pan
   corridorRingsPanIos,
   // (T1431) the bottom of the map on Mapbox: logo, (i), scale in one row; the switch's fish
