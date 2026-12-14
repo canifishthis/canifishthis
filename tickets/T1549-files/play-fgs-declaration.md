@@ -13,7 +13,8 @@ manifest `foregroundServiceType="dataSync"`, `stopWithTask="false"`). If the bui
 The app lets a fishing reader save a band of satellite map along a river, to use with no phone signal. The reader picks a
 river, taps Download, and the app downloads the satellite map pictures for that area (from a few MB to a few hundred MB).
 The download is started by the reader's tap. While it runs, the app shows a progress notification. When it ends, the
-reader gets one notice: saved, or not finished.
+reader gets one notice: saved, or not finished (on Android 15, after the 6-hour limit: stopped, and it goes on when the
+app is opened).
 
 ## Why it must be a foreground service (paste)
 
@@ -36,8 +37,11 @@ cannot be used: the map library downloads inside the running app, and a deferred
 
 ## How it ends (paste)
 
-The service is started only by the reader's tap on Download (or when the reader opens the app and an unfinished download
-resumes). It stops by itself when every download has finished, failed or been cancelled. It never runs on its own
+The service is started only by the reader's tap on Download, when the reader opens the app and an unfinished download
+resumes, or when a download held for Wi-Fi goes on because Wi-Fi is back. If Android does not allow the start at that
+moment (the app is in the background), the app does not try again: the download goes on while the app is open, or the next
+time it is opened. It stops by itself when every download has finished, failed or been cancelled, or is held to wait for
+Wi-Fi (the reader's "Wi-Fi only" setting on a mobile connection). It never runs on its own
 without a download. On Android 15 the 6-hour limit for data sync services is handled: when the system calls `onTimeout`,
 the service stops at once, posts "The download stopped. Open the app and it will go on.", and the download resumes the
 next time the reader opens the app. It does not restart itself (`START_NOT_STICKY`).

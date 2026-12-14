@@ -30,7 +30,9 @@ import androidx.core.app.ServiceCompat
 class CorridorDownloadService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
-  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+  // (T1549 review) start/update/end come on the module's threads, onStartCommand and onTimeout on the main one: all take
+  // the companion's lock, so an update can never post the bar after an end took it down (an ongoing notice left behind)
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = synchronized(Companion) {
     // Android requires startForeground() after EVERY startForegroundService(), even for an intent with no extras (a
     // second start, or none): skipping it kills the app after a few seconds. So the bar is always put up first; with no
     // words given it is the last one shown.
@@ -45,14 +47,14 @@ class CorridorDownloadService : Service() {
         if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
     } catch (e: Exception) {   // not allowed to start in the foreground: the download goes on in the process
       stopSelf()
-      return START_NOT_STICKY
+      return@synchronized START_NOT_STICKY
     }
     if (cancelled) shutdown(false)   // the download ended before the service came up: do not stay
-    return START_NOT_STICKY
+    START_NOT_STICKY
   }
 
   /** Android 15: the dataSync allowance (about 6 hours) is used up */
-  override fun onTimeout(startId: Int, fgsType: Int) {
+  override fun onTimeout(startId: Int, fgsType: Int) = synchronized(Companion) {
     Notices.post(this, Notices.END_ID, Notices.end(this, Notices.timeoutTitle(this), Notices.timeoutText(this), false))
     shutdown(false)
   }
@@ -71,7 +73,7 @@ class CorridorDownloadService : Service() {
     /** an end came before the service was up (Android starts it a moment after the call) */
     @Volatile var cancelled = false
 
-    fun start(ctx: Context, channel: String, title: String, text: String, percent: Int, timeoutTitle: String, timeoutText: String) {
+    @Synchronized fun start(ctx: Context, channel: String, title: String, text: String, percent: Int, timeoutTitle: String, timeoutText: String) {
       // (T1549) debug lines the test bed's corridor-service diagnostics read (logcat -d): the water's name and the percent only
       Log.d("CorridorDL", "start: $title | $text | $percent")
       val i = Intent(ctx, CorridorDownloadService::class.java)
@@ -82,14 +84,14 @@ class CorridorDownloadService : Service() {
       try { androidx.core.content.ContextCompat.startForegroundService(ctx, i) } catch (e: Exception) { /* not allowed now: the download goes on in the process */ }
     }
 
-    fun update(ctx: Context, title: String, text: String, percent: Int) {
+    @Synchronized fun update(ctx: Context, title: String, text: String, percent: Int) {
       Log.d("CorridorDL", "update (live=${live != null}): $title | $text | $percent")
       if (live == null) return
       Notices.post(ctx, Notices.ONGOING_ID, Notices.progress(ctx, title, text, percent))
     }
 
     /** the end: the service stops, one notice stays (saved, or not finished); none if there is none to show */
-    fun end(ctx: Context, title: String?, text: String?, ok: Boolean) {
+    @Synchronized fun end(ctx: Context, title: String?, text: String?, ok: Boolean) {
       Log.d("CorridorDL", "end (live=${live != null}, ok=$ok): $title | $text")
       cancelled = live == null
       live?.shutdown(false)

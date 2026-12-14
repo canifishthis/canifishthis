@@ -125,9 +125,11 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   const endedDone: Corridor[] = [];
   const endedFailed: Corridor[] = [];
   let serving = false;
+  // one chain: the native module runs each call on its own thread, so a stop and the start after it could swap places
+  let calls: Promise<void> = Promise.resolve();
   const call = (f: (s: DownloadService) => Promise<void>) => {
     const s = d.service?.();
-    if (s) void Promise.resolve().then(() => f(s)).catch((e) => report(e));
+    if (s) calls = calls.then(() => f(s)).catch((e) => report(e));
   };
   const notice = (active: readonly Corridor[]): ServiceNotice => {
     const total = active.reduce((a, c) => a + (c.of ?? 0), 0);
@@ -141,8 +143,16 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   };
   const followService = () => {
     const now = d.store.get().corridors;
+    // an id is in one ended list at most, and in none once it downloads again or is gone (a failed one retried and
+    // kept is a saved one, never "did not finish")
+    const forget = (id: string) => {
+      for (const l of [endedDone, endedFailed]) { const i = l.findIndex((c) => c.id === id); if (i >= 0) l.splice(i, 1); }
+    };
+    for (const id of seen.keys()) if (!now.some((c) => c.id === id)) forget(id);
     for (const c of now) {
-      if (seen.get(c.id) === "downloading") {
+      if (c.state === "downloading") forget(c.id);
+      else if (seen.get(c.id) === "downloading") {
+        forget(c.id);
         if (c.state === "kept") endedDone.push(c);
         else if (c.state === "failed") endedFailed.push(c);
       }

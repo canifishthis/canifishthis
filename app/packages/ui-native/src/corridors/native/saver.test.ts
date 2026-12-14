@@ -17,7 +17,7 @@ const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
 /** `cancels`: the errors the engine sends per pause (iOS: two, its tile task's and its style pack task's, each later);
  *  `wifiOnly`: the setting as the saver is told it at the start (undefined: never told) */
 function engine(listed: { id: string; done: boolean; bytes: number; record: unknown }[] = [],
-                o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void>; service?: boolean; serviceThrows?: boolean } = {}) {
+                o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void>; service?: boolean; serviceThrows?: boolean; slowStart?: boolean } = {}) {
   const calls: string[] = [];
   let w: PackWatch | null = null;
   const packs: CorridorPacks = {
@@ -40,7 +40,9 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
   const svc: string[] = [];
   const say = (what: string) => async () => { svc.push(what); if (o.serviceThrows) throw new Error("service is down"); };
   const service: DownloadService = {
-    start: async (n) => { svc.push(`start ${n.title} | ${n.text} | ${n.percent}`); if (o.serviceThrows) throw new Error("service is down"); },
+    // slowStart: the native start takes a moment and is logged when it is done (what the service saw last)
+    start: async (n) => { if (o.slowStart) await new Promise((r) => setTimeout(r, 10));
+                          svc.push(`start ${n.title} | ${n.text} | ${n.percent}`); if (o.serviceThrows) throw new Error("service is down"); },
     update: async (n) => { svc.push(`update ${n.title} | ${n.text} | ${n.percent}`); },
     finish: async (n) => { svc.push(`finish ${n.title} | ${n.text}`); },
     fail: async (n) => { svc.push(`fail ${n.title} | ${n.text}`); },
@@ -260,6 +262,32 @@ describe("(T1549) the foreground service keeps a download going after the app is
     await new Promise((r) => setTimeout(r, 60));
     expect(e.svc.filter((x) => /^(finish|fail|stop)/.test(x))).toEqual([
       "finish 2 satellite areas are saved | You can use the satellite map with no connection."]);
+  });
+
+  it("(review) one that failed, tried again and saved while another runs ends saved, never 'did not finish'", async () => {
+    const e = svcEngine();
+    await e.saver.start();
+    await e.saver.save(river("a", { of: 10_000_000 }));
+    await e.saver.save(river("b", { of: 30_000_000 }));
+    e.fail("a", "no connection");
+    await flush();
+    await e.saver.save(river("a", { of: 10_000_000 }));
+    e.tick({ id: "a", done: true, bytes: 10_000_000, progress: 1 });
+    e.tick({ id: "b", done: true, bytes: 30_000_000, progress: 1 });
+    await new Promise((r) => setTimeout(r, 60));
+    expect(e.svc.filter((x) => /^(finish|fail|stop)/.test(x))).toEqual([
+      "finish 2 satellite areas are saved | You can use the satellite map with no connection."]);
+  });
+
+  it("(review) the service is told in the order the store changed: a stop and the start after it never swap", async () => {
+    const e = svcEngine([], { slowStart: true });
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    await e.saver.stop("a");
+    await e.saver.save(river("b"));
+    await new Promise((r) => setTimeout(r, 40));
+    expect(e.svc.filter((x) => /^(start|stop)/.test(x)).map((x) => x.split(" |")[0]))
+      .toEqual(["start Downloading River a", "stop", "start Downloading River b"]);
   });
 
   it("a download the app was closed in goes on with the service after a restart", async () => {
