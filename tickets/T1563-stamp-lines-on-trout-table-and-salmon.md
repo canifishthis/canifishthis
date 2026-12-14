@@ -1,6 +1,6 @@
 # T1563 — Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon
 
-Status: IN PROGRESS — pick A built (PR open); left (Claude): the main chat's gate + merge
+Status: IN PROGRESS — pick A built (not pushed: the Mac cannot reach GitHub); left (Claude): push, check, Pixel + iPhone proof; owner: two asks in ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -55,3 +55,8 @@ Fixtures: `python -m pipeline.deliver.answers.model` (generated TS), `python -m 
 
 - [x] 2026-12-13 — which stamp-line look (dialog, web picture A-D): "A Sub-line on each row (Rec.)" (sturgeon sub-line under
   each stamp row and under the Salmon head; a stamp shared by two rows said once)
+- [ ] 2026-12-13 — salmon stamp line on a Salmon card that is closed / release only today (W69 review): A hide it where DFO
+  lets no salmon be kept that day (Rec.; the line says "only if you keep salmon") / B show it always (built). Default: B.
+- [ ] 2026-12-13 — one fish split over two boxes (Vedder: hatchery steelhead in Keep, wild steelhead in Release): A say the
+  steelhead stamp under each box's row (Rec.; it applies "even to release them") / B once per table, under the first
+  row (built). Default: B.
