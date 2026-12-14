@@ -54,3 +54,11 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
   (push = force-push of the rebased branch; do it after #899 merges and a rebase onto main). t1549-svc-check (pnpm check,
   out/check.log) queued in the pool; ONE Sonnet review running (W69). After #899 merges: rebase onto main, push
   --force-with-lease, before_pr.sh --enqueue.
+- 02:00 proof7 FAIL at setup: search "Coquitlam" lists the cities first; Coquitlam River is below the fold (test data,
+  not app). proof8 started 02:01 with T1549_Q='Indian River' T1549_ROW='.*Indian River.*' (out/p8). AVOID city-name waters.
+- 01:5x Sonnet review of #894 (the one W69 round) DONE: nothing serious. To fix after svc-check ends (no mid-gate edits):
+  (1) saver followService: ended lists keep a retried id (A fails, retried, saved → "did not finish"): drop id on
+  re-entering downloading, dedupe; (2) Kotlin update() vs end() race leaves an ongoing notice: synchronize on Companion
+  (start/update/end + onStartCommand live/cancelled); (3) call() order: one promise chain; (5)(6) play-fgs-declaration.md
+  wording: Wi-Fi hold/resume stops/starts it, a background start refused is not retried, the 6 h notice. (4) onTimeout
+  JS not told: left (later update no-ops, end() still posts the notice) — say so in the PR.
