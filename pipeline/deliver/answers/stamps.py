@@ -1,6 +1,7 @@
 """THE LICENCE DOCUMENTS A FISH NEEDS (rows 31, owner rule 2026-10-21) — which stamp or licence add-on a kind of fish
 on the card, or a released fish, needs here, and when: `stamps` [{doc, act, name, when}] on a group tree's kind
-(`rows_row.group.tree[..]` node "kind") and on a not-kept line (`rows_row.group.not_kept[]`).
+(`rows_row.group.tree[..]` node "kind") and on a not-kept line (`rows_row.group.not_kept[]`); (T1563) on a trout table's
+row (`trout/table.py`, `trout/sheets.stamp_docs_for`) and, for the whole Salmon group, `salmon_stamps` on the display frame.
 
 "You need Conservation Surcharge Stamp for Shuswap rainbow trout › only if you keep rainbow trout over 50 cm"
 (Shuswap Lake, the rainbow trout kept up to any size); "You need Steelhead Conservation Surcharge Stamp › only if you
@@ -60,7 +61,10 @@ def when_words(when: dict) -> str:
     if when["act"] == "targeting":
         return f"Only if you fish for {_sp_words(when.get('species') or [])}, even to release them"
     if when["act"] == "retaining":
-        return f"Only if you keep {_sp_words(when.get('species') or [])}{_len_words(when.get('lengths'))}"
+        # (T1563) the salmon stamp's document names the group, never kokanee ("the book says other than kokanee"): the same
+        # words as the licence tab's record label (`licensing_labels._doing_words`)
+        koka = " (not kokanee)" if "SALMON" in (when.get("species") or []) and "KO" not in common.expand(when["species"]) else ""
+        return f"Only if you keep {_sp_words(when.get('species') or [])}{koka}{_len_words(when.get('lengths'))}"
     raise AnswersError(f"stamps: no words for a document needed to {when['act']!r}")
 
 
@@ -165,6 +169,38 @@ def row_stamps(row: dict, docs: Sequence[dict], names: Dict[str, str]) -> Option
     fish, keep = ROW_ACTS[row["kind"]]
     got = pick(docs, row.get("members") or [], fish=fish, keep=keep, max_cm=None)
     return [stamp_out(x, names) for x in got] or None
+
+
+SALMON_GROUP = "SALMON"
+
+
+def salmon_stamps(docs: Sequence[dict], names: Dict[str, str]) -> List[dict]:
+    """(T1563, owner: the Salmon head says its stamp, as a trout row does) the documents the whole Salmon group needs: those
+    naming the group itself (`when.species` holds "SALMON": "Conservation Surcharge Stamp for salmon", "Only if you keep
+    salmon (not kokanee)"). The Salmon card is DFO's and says which salmon may be kept; this is the licence answer's own
+    sentence for the group, the same on every freshwater page (a tidal licence answer carries no documents)."""
+    return [stamp_out(x, names) for x in docs if SALMON_GROUP in (x["when"].get("species") or [])]
+
+
+def stamp_salmon_group(display_frames: Sequence[dict], licence_frames: Sequence[dict], names: Dict[str, str],
+                       profile_ix: int) -> List[dict]:
+    """(T1563) One key's display frames and licence frames (one per segment, aligned) -> display frames that carry the
+    Salmon group's `salmon_stamps` where the licence answer lists one (a freshwater frame; a tidal one has none). The
+    display frame is the page's status per key and segment, which every water page reads: the Salmon card is DFO's and
+    has no frame of its own. The inputs are not changed (frames are shared between keys and segments)."""
+    if len(display_frames) != len(licence_frames):
+        raise AnswersError(f"stamps: {len(display_frames)} display frames for {len(licence_frames)} licence frames")
+    out = []
+    for f, lic in zip(display_frames, licence_frames):
+        profiles = lic.get("profiles") or []
+        if f.get("status") == "tidal" or profile_ix >= len(profiles):
+            out.append(f)
+            continue
+        sal = salmon_stamps(documents_of(profiles[profile_ix]), names)
+        if sal and "salmon_stamps" in f:
+            raise AnswersError("stamps: a display frame already carries its salmon stamps")
+        out.append({**f, "salmon_stamps": sal} if sal else f)
+    return out
 
 
 def stamp_licence_documents(rows_frames: Sequence[dict], licence_frames: Sequence[dict], names: Dict[str, str],

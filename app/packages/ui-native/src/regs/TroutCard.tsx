@@ -18,32 +18,30 @@
  */
 import { useState } from "react";
 import { PixelRatio, View, useWindowDimensions } from "react-native";
-import { OPEN, TROUT_NAV, WORDS, type StampProposalVM, type TabSourcesVM, type TroutBoxVM, type TroutRowVM, type TroutVM } from "@app/core";
+import { OPEN, TROUT_NAV, WORDS, stampLine, type TabSourcesVM, type TroutBoxVM, type TroutRowVM, type TroutVM } from "@app/core";
 import { Text } from "../Text";
 import { TYPE } from "../type";
-import { GUTTER, SPACE, type Palette } from "../theme";
+import { GUTTER, type Palette } from "../theme";
 import { KeepBox, ShutGroup, type KeepRowVM } from "./KeepBox";
 import type { KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import { TroutYearBar } from "./TroutYearBar";
 import { SourceRow } from "../SourceRow";
 import { StampLines } from "./StampLines";
-import { useStampsLook, type StampsLook } from "./stampsLook";
 import type { FishImages } from "./types";
 
 const PRESS = { w: 44, h: 44 } as const;
 /** the OS text scale from which the top line steps down a size, so a long lead wraps in words, not letters (spec 3.5) */
 const BIG_AT = 1.5;
 
-/** A table row as the keep box draws it: the payload's texts, its own date line, core's one label, the fish's picture. */
 /** the picture column's 64, the row's 4 and the gap's 6: where a row's words start (the stamp line lines up with them) */
 const WORDS_AT = 74;
 
-function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefined, palette: Palette, look: StampsLook, stamps: StampProposalVM | null): KeepRowVM {
-  const mine = stamps?.rows[r.key] ?? [];
+/** A table row as the keep box draws it: the payload's texts, its own date line, core's one label, the fish's picture. */
+function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefined, palette: Palette): KeepRowVM {
   return {
-    // (T1563 PROPOSAL) A: the stamp sentence under the row; C: the short tag under it; B and D: nothing on the row
-    ...(mine.length && (look === "A" || look === "C") ? { extra: <StampLines lines={look === "C" ? [stamps!.tag] : mine} look={look} palette={palette} actions={actions} inset={WORDS_AT} testID={`stamp:${r.key}`} /> } : {}),
+    // (T1563) the stamps the row's fish need, under the row in the White sturgeon sub-line's look (core said each once per table)
+    ...(r.stamps.length ? { extra: <StampLines lines={r.stamps.map(stampLine)} palette={palette} actions={actions} inset={WORDS_AT} testID={`stamp:${r.key}`} /> } : {}),
     key: r.key, name: r.name, label: r.label, tag: r.tag, sub: r.sub, lines: r.lines, quiet: r.quiet, date: r.date, origin: r.origin, a11y: r.a11y,
     pic: { source: images?.[r.fish]?.[0]?.thumb, more: TROUT_NAV.MORE, label: WORDS.LOOKS_LIKE(r.name), testID: `pic:${r.key}`,
            onPress: () => actions.onSheet(OPEN.troutLooks(r.key)) },
@@ -52,21 +50,18 @@ function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefin
   };
 }
 
-function Box({ b, i, palette, actions, images, hatch = null, look, stamps }: { b: TroutBoxVM; i: number; palette: Palette; actions: KeepActions; images?: FishImages;
-  look: StampsLook; stamps: StampProposalVM | null;
+function Box({ b, i, palette, actions, images, hatch = null }: { b: TroutBoxVM; i: number; palette: Palette; actions: KeepActions; images?: FishImages;
   /** (T1552) the "How to tell a hatchery fish ›" link, when it is drawn beside this box's label */
   hatch?: string | null }) {
-  const rows = b.rows.map((r) => rowOf(r, actions, images, palette, look, stamps));
+  const rows = b.rows.map((r) => rowOf(r, actions, images, palette));
   if (b.kind === "keep")
     return <KeepBox testID={`trout-box:${i}`} head={b.head} label={b.label} aside={b.label && hatch ? { text: hatch, testID: "trout-hatch", onPress: () => actions.onSheet(OPEN.hatch) } : null} strip={b.strip} possession={b.possession} tag={b.tag} date={b.date} rows={rows}
                     bands={b.bands} inner={b.inner} palette={palette} />;
   return <ShutGroup testID={`trout-${b.kind}`} kind={b.kind} head={b.head} date={b.date} rows={rows} palette={palette} />;
 }
 
-export function TroutCard({ t, palette, actions, images, kicker = false, todayAt = null, months = [], sources, stamps = null }: {
+export function TroutCard({ t, palette, actions, images, kicker = false, todayAt = null, months = [], sources }: {
   t: TroutVM; palette: Palette; actions: KeepActions; images?: FishImages;
-  /** (T1563 PROPOSAL) the stamp lines of the table's rows (core `stampProposalOf`); the look switch says how they are drawn */
-  stamps?: StampProposalVM | null;
   /** the entry's name over the table: only where no folded row heads it (the at-a-glance table off) */
   kicker?: boolean;
   /** the page strip's day marker and month initials, for the year bar */
@@ -75,7 +70,6 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
   sources: TabSourcesVM;
 }) {
   useWindowDimensions();
-  const look = useStampsLook();
   const big = (PixelRatio.getFontScale() || 1) >= BIG_AT;
   const [away, setAway] = useState(false);
   // (T1552, owner 2026-12-13: "next to the boxed in Hatchery Only") the hatchery link sits beside the first box's label; a table with
@@ -103,10 +97,8 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
       {t.top.date && <Text selectable testID="trout-top-date" style={[TYPE.meta, { color: palette.sub, marginTop: 2 }]}>{t.top.date}</Text>}
       {t.card && <Text selectable testID="trout-card-line" style={[TYPE.meta, { color: palette.sub, marginTop: 4 }]}>{t.card}</Text>}
       <View testID="trout-boxes" style={{ marginTop: 4 }}>
-        {t.boxes.map((b, i) => <Box key={i} b={b} i={i} palette={palette} actions={actions} images={images} hatch={hatchBeside && i === labelled ? t.hatchLink : null} look={look} stamps={stamps} />)}
+        {t.boxes.map((b, i) => <Box key={i} b={b} i={i} palette={palette} actions={actions} images={images} hatch={hatchBeside && i === labelled ? t.hatchLink : null} />)}
       </View>
-      {/* (T1563 PROPOSAL) B: one line per stamp under the table */}
-      {look === "B" && stamps && <View style={{ marginTop: SPACE.s2 }}><StampLines lines={stamps.table} look="B" palette={palette} actions={actions} testID="stamp-table" /></View>}
       {t.together && <Text selectable testID="trout-together" style={[TYPE.regsBodyBold, { color: palette.ink, marginTop: 10 }]}>{t.together.text}</Text>}
       {t.year && <TroutYearBar year={t.year} palette={palette} todayAt={todayAt} months={months} />}
       {t.elsewhereLink && (

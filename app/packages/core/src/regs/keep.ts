@@ -32,10 +32,11 @@ import { bookIndex, BOOK_DAYS, runOf, stripOf } from "./strip";
 import { bannerOf } from "./banner";
 import { edgeKind, outsideKeep, tidalKeep } from "./edge";
 import { MORE, moreOf, notKeptOf, workedOf } from "./tail";
-import { fishNames, onePictureEach, pictures, treeEnv, treeOf } from "./tree";
+import { fishNames, onePictureEach, pictures, stampLine, treeEnv, treeOf } from "./tree";
 import { TroutRefused, troutOf } from "./trout";
 import { troutFrom } from "./sheets/trout";
 import { reportFailure } from "../failure";
+import type { Line } from "./line";
 
 /** What the Keep composition reads besides the inputs (page.ts builds it once per page). */
 export interface KeepEnv {
@@ -134,6 +135,13 @@ function troutFromOf(t: ReturnType<typeof troutOf>, inp: RegsInputs, card: CardM
   return f ? troutFrom(t, (S) => f.fish[S] ?? null, inp.rules, inp.item?.name || inp.place?.name || "") : null;
 }
 
+/** (T1563) The Salmon head's stamp lines: "You need <stamp ›> <when>" for each document the licence answer ties to the whole
+ *  Salmon group (`display.salmon_stamps`, `stamps.py`); [] where the frame carries none (a tidal water, an older release). */
+export function salmonStampsOf(inp: RegsInputs): readonly Line[] {
+  const d = inp.frames?.display;
+  return d && "salmon_stamps" in d ? (d.salmon_stamps ?? []).map(stampLine) : [];
+}
+
 export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const edge = edgeKind(inp);                                       // (T42) the two edges with no card
   if (edge === "outside") return outsideKeep();
@@ -174,6 +182,9 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const whereNot = whereNotOf(settled);
   const order = keepOrder({ strip: !!strip, inherited: !!inherited, banner: !!banner, caveats, rows,
     otherFish: !!otherFish, possession: !!possession, whereNot: !!whereNot, ...(trout ? { trout: true } : {}) });
+  // (T1563) the Salmon head's stamp lines: the licence answer's own sentence for the group, from the stored rows frame
+  const salmonStamps = salmonStampsOf(inp);
   return { order, strip, inherited, banner, groups, plainRows, otherFish, otherFishKey: otherFishKeyOf(otherFish, inp), caveats,
-           possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}) };
+           possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}),
+           ...(salmonStamps.length ? { salmonStamps } : {}) };
 }

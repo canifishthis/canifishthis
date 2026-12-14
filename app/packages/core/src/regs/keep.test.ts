@@ -5,7 +5,7 @@
  * conformance/src/regs/keep.parity.test.ts (retired, T439).
  */
 import { describe, expect, it } from "vitest";
-import { groupOf, keepOf, keepOrder, plainRowSeams, sectionNotesOf, type KeepEnv } from "./keep";
+import { groupOf, keepOf, keepOrder, plainRowSeams, salmonStampsOf, sectionNotesOf, type KeepEnv } from "./keep";
 import { drawnRows } from "./grouphead";
 import { cardOf, INP, RIX, rv, TROUT_ROW } from "./testing/keepFixtures";
 import { closeForFinfish } from "./finfish";
@@ -147,5 +147,20 @@ describe("(T892, review 2-2) groupOf: a quota group decided by another water's t
     expect(groupWith(() => [[10, "governs", null], [1, "replaced", null]]).from).toBe("Chilliwack River’s rule for its tributaries");
     expect(groupWith(() => [[1, "governs", null]]).from).toBeUndefined();
     expect(groupWith((S) => (S === "RB" ? [[10, "governs", null]] : [[1, "governs", null]])).from).toBeUndefined();
+  });
+});
+
+describe("(T1563) salmonStampsOf: the Salmon head's stamp lines", () => {
+  const stamp = { doc: "salmon_stamp", act: "retaining" as const, name: "Conservation Surcharge Stamp for salmon", when: "Only if you keep salmon (not kokanee)" };
+  const inp = (display: object | undefined) => ({ frames: display ? { display } : null }) as unknown as RegsInputs;
+  it("one line per stored stamp, whole: You need <stamp ›> <when>", () => {
+    const [line] = salmonStampsOf(inp({ status: "base", salmon_stamps: [stamp] }));
+    expect(line!.map((r) => (r.t === "text" ? r.s : r.t === "link" ? `[${r.s}]` : "?")).join("")).toBe("You need [Conservation Surcharge Stamp for salmon ›] only if you keep salmon (not kokanee)");
+    expect(line!.find((r) => r.t === "link")).toMatchObject({ open: { tab: "licence" } });
+  });
+  it("none where the frame has none (a release from before T1563, a tidal water, no frames)", () => {
+    expect(salmonStampsOf(inp({ status: "base" }))).toEqual([]);
+    expect(salmonStampsOf(inp({ status: "tidal", tidal: true }))).toEqual([]);
+    expect(salmonStampsOf(inp(undefined))).toEqual([]);
   });
 });

@@ -69,7 +69,7 @@ export type KeepRowVM = Pick<TroutRow, "key" | "name" | "label" | "sub" | "lines
   /** (T1031) the row's own press beside its picture's: the fish's species sheet on Sources (its picture opens it on
    *  Identification, `pic.onPress`). Absent: the whole row is the picture's press, as before */
   readonly open?: () => void;
-  /** (T1563 PROPOSAL) the row's stamp line or tag, drawn under the row (a sibling of its presses, never inside them); absent: none */
+  /** (T1563) the row's stamp sub-line, drawn under the row (a sibling of its presses, never inside them); absent: none */
   readonly extra?: ReactNode;
 };
 /** One band of the right column, with its DateSet band text. */
@@ -194,7 +194,7 @@ function RowBody({ r, palette, faded, mark, first, under, band, testID }: {
   ) : <View testID={testID} style={style}>{tile}{words}</View>;
 }
 
-/** One row, and (T1563 PROPOSAL) the stamp line or tag its look draws under it. */
+/** One row, and (T1563) the stamp sub-line under it. */
 function Row(p: Parameters<typeof RowBody>[0]) {
   return p.r.extra ? <View><RowBody {...p} />{p.r.extra}</View> : <RowBody {...p} />;
 }

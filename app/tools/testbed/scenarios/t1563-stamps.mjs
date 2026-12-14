@@ -1,12 +1,14 @@
-// (T1563 PROPOSAL) THE STAMP LINES ON THE PHONE, shot from the real screens: Vedder River (steelhead, Salmon card, white sturgeon) and
-// Shuswap Lake (rainbow trout), each look A-D (the test-bed flags stampsA|stampsB|stampsC; none = D, today). Whole screens, the target
-// brought mid-screen; `p<scale>-<look>-<name>.png`. The font scale is put back in `finally`.
+// (T1563) THE STAMP SUB-LINES ON THE PHONE, shot from the real screens: Vedder River (steelhead in the trout table, the Salmon head,
+// white sturgeon) and Shuswap Lake (rainbow trout and the one Shuswap Lake char line), on an in-season day (`T1563_DATE`, a link
+// `date=`: a past day is refused, today has no trout or salmon fold on the Vedder). Whole screens, the target brought mid-screen;
+// `p<scale>-<name>.png`. The font scale is put back in `finally`. Reads this machine's release (`session.sh --local`) when the
+// stamps are not on staging yet.
 //
-//   T1563_LOOKS=A,B,C,D T1563_SCALE=1.0 node app/tools/testbed/run.mjs t1563-stamps --no-r2
+//   T1563_DATE=2027-01-15 T1563_SCALE=1.0 node app/tools/testbed/run.mjs t1563-stamps --no-r2
 import path from 'node:path';
 import { coldStart } from './common.mjs';
 
-const LOOKS = (process.env.T1563_LOOKS ?? 'A,B,C,D').split(',');
+const DATE = process.env.T1563_DATE ?? '2027-01-15';
 const SCALE = process.env.T1563_SCALE ?? '1.0';
 const HOST = process.env.T1563_HOST ?? 'staging.canifishthis.ca';
 const WATERS = [
@@ -15,19 +17,11 @@ const WATERS = [
 ];
 
 export const t1563Stamps = {
-  id: 't1563-stamps', inAll: false, title: 'T1563: the stamp lines, looks A-D, on the phone',
+  id: 't1563-stamps', inAll: false, title: 'T1563: the stamp sub-lines on the phone',
   async run(ctx) {
     const d = ctx.device;
     const base = d.sh('settings get system font_scale').trim();
     const has = (re) => d.screenText().some((w) => re.test(w));
-    const flag = async (look) => {
-      for (const k of ['A', 'B', 'C']) {
-        for (let t = 0; t < 4; t++) {
-          try { d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/flag?name=stamps${k}&on=${look === k ? 1 : 0}' ${d.APP_ID} >/dev/null`); break; }
-          catch { await d.sleep(3000); }
-        }
-      }
-    };
     /** swipe the page (down, then up) until `re` is on the screen, then sit it a little higher; returns whether it came */
     const bring = async (re, { n = 14, firstUp = false } = {}) => {
       for (let i = 0; i < n && !has(re); i++) {
@@ -50,9 +44,9 @@ export const t1563Stamps = {
       }
       throw new Error(`${what} would not open`);
     };
-    const shot = (name, look) => { const f = path.join(ctx.dir, `p${SCALE}-${look}-${name}.png`); d.screenshot(f); return path.basename(f); };
+    const shot = (name) => { const f = path.join(ctx.dir, `p${SCALE}-${name}.png`); d.screenshot(f); return path.basename(f); };
     const open = async (w) => {
-      d.sh(`am start -a android.intent.action.VIEW -d 'https://${HOST}/?regs=${w.regs}&tab=keep' ${d.APP_ID} >/dev/null`);
+      d.sh(`am start -a android.intent.action.VIEW -d 'https://${HOST}/?regs=${w.regs}&date=${DATE}&tab=keep' ${d.APP_ID} >/dev/null`);
       for (let t = 0; t < 60 && !has(/^Gear$/); t++) await d.sleep(1000);
       if (!has(/^Gear$/)) throw new Error(`the Rules page of ${w.q} never came`);
       await d.sleep(3000);
@@ -63,28 +57,28 @@ export const t1563Stamps = {
         await d.net('wifi'); d.sh(`settings put system font_scale ${SCALE}`); await d.sleep(2000);
         await coldStart(ctx);
       }, { shot: false, stop: true });
-      for (const look of LOOKS) {
-        await ctx.step(`look ${look}: Vedder River`, async () => {
-          await flag(look); await d.sleep(1500);
-          await open(WATERS[0]);
-          const out = [];
-          if (!(await bring(/^White sturgeon/))) throw new Error('the white sturgeon row never came');
-          out.push(shot('sturgeon', look));
-          await openFold(/^Trout and char/, /^Steelhead/, 'Trout and char');
-          await bring(/^Steelhead/); out.push(shot('trout', look));
-          if (look === 'B') { await bring(/You need Steelhead/); out.push(shot('trout-line', look)); }
-          await openFold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
-          await bring(/^Chinook/); out.push(shot('salmon-head', look));
-          await bring(/^Salmon fishing in daylight|SOURCE \(DFO\)/i); out.push(shot('salmon-tail', look));
-          return out.join(', ');
-        }, { shot: false });
-        await ctx.step(`look ${look}: Shuswap Lake`, async () => {
-          await open(WATERS[1]);
-          await openFold(/^Trout and char/, /^Rainbow trout/, 'Trout and char');
-          await bring(/^Rainbow trout/);
-          return shot('shuswap', look);
-        }, { shot: false });
-      }
+      await ctx.step('Vedder River', async () => {
+        await open(WATERS[0]);
+        const out = [];
+        if (!(await bring(/^White sturgeon/))) throw new Error('the white sturgeon row never came');
+        out.push(shot('sturgeon'));
+        await openFold(/^Trout and char/, /^Steelhead/, 'Trout and char');
+        await bring(/^Steelhead/); out.push(shot('trout'));
+        if (!has(/^You need Steelhead/)) throw new Error('the steelhead stamp sub-line is not on the screen');
+        await openFold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
+        await bring(/^Chinook/); out.push(shot('salmon-head'));
+        if (!has(/^You need Conservation Surcharge Stamp for salmon/)) throw new Error('the Salmon head stamp sub-line is not on the screen');
+        return out.join(', ');
+      }, { shot: false });
+      await ctx.step('Shuswap Lake', async () => {
+        await open(WATERS[1]);
+        await openFold(/^Trout and char/, /^Rainbow trout/, 'Trout and char');
+        await bring(/^Rainbow trout/);
+        const out = [shot('shuswap')];
+        if (!has(/^You need Conservation Surcharge Stamp for Shuswap rainbow trout/)) throw new Error('the rainbow stamp sub-line is not on the screen');
+        await bring(/^Dolly Varden/); out.push(shot('shuswap-char'));
+        return out.join(', ');
+      }, { shot: false });
     } finally {
       d.sh('settings put system font_scale 1.0');
       ctx.finding(`font scale put back to 1.0 (it was ${base} when this began)`);

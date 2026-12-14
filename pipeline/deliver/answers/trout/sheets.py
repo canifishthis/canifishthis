@@ -100,16 +100,17 @@ def row_stamps(frame: dict, S: str) -> List[dict]:
     return list(got.values())
 
 
-def stamps_for(frame: dict, S: str, docs: Sequence[dict]) -> List[str]:
-    """The stamp parts of fish `S`'s licence line: a stamp the row carries whose document the licence answer lists for
-    `S` (post-pass: `drop_closed_steelhead_stamp` already ran)."""
+def stamp_docs_for(frame: dict, S: str, docs: Sequence[dict]) -> List[dict]:
+    """The stamps (`stamps.stamp_out` dicts) of fish `S`: a stamp the row carries whose document the licence answer lists
+    for `S` (post-pass: `drop_closed_steelhead_stamp` already ran). The fish sheet's Licence line says them
+    (`stamps_for`), and (T1563) the table row says them under its name."""
     held = {d["doc"] for d in docs if S in d["sp"]}
-    out = []
-    for s in row_stamps(frame, S):
-        if A_STAMP_FROM_THE_POST_PASS_LICENCE and s["doc"] not in held:
-            continue
-        out.append(W.licence_stamp(s["name"], s["when"]))
-    return out
+    return [s for s in row_stamps(frame, S) if not A_STAMP_FROM_THE_POST_PASS_LICENCE or s["doc"] in held]
+
+
+def stamps_for(frame: dict, S: str, docs: Sequence[dict]) -> List[str]:
+    """The stamp parts of fish `S`'s licence line (`stamp_docs_for`), in the licence tab's words."""
+    return [W.licence_stamp(s["name"], s["when"]) for s in stamp_docs_for(frame, S, docs)]
 
 
 def licence_duties(decided: Optional[dict], lo: float, hi: float) -> List[str]:

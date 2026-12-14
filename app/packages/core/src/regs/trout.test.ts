@@ -9,7 +9,7 @@ import { keepOrder } from "./keep";
 import { listRows, looseRows, splitRows } from "./others";
 import { dayPhrase, isTodayOf } from "./strip";
 import { a11yOf, checkTrout, DAY_SLOT, TroutRefused, troutOf } from "./trout";
-import type { Band, TRow, TroutValue } from "../answers.generated";
+import type { Band, Stamp, TRow, TroutValue } from "../answers.generated";
 import type { RegsInputs } from "./inputs";
 import type { TroutVM } from "./model";
 import { TROUT_NAV } from "./words";
@@ -235,5 +235,32 @@ describe("(T1026) 'today' is a date, not a month and day: the picker now crosses
     expect(dayPhrase({ month: 7, day: 15 }, today, 2026)).toBe("today");
     // a `today` without a year (an older caller) still compares the month and day only
     expect(isTodayOf({ day: { month: 7, day: 15 }, calendarYear: 2027 }, { month: 7, day: 15 })).toBe(true);
+  });
+});
+
+describe("(T1563) a row's stamps: said under the row, once per table", () => {
+  const inputs = (f: TroutValue) => ({ trout: f, rules: { has: (i: number) => i === 0 }, frames: { rows: { rows: [{}] } } }) as unknown as RegsInputs;
+  const day = { month: 4, day: 2 };
+  const CHAR: Stamp = { doc: "shuswap_char_stamp", act: "retaining", name: "Conservation Surcharge Stamp for Shuswap Lake char", when: "Only if you keep lake trout and Dolly Varden/bull trout over 60 cm" };
+  const RB: Stamp = { doc: "shuswap_rainbow_stamp", act: "retaining", name: "Conservation Surcharge Stamp for Shuswap rainbow trout", when: "Only if you keep rainbow trout over 50 cm" };
+  const withStamps = (at: Record<number, readonly Stamp[]>): TroutValue => {
+    const f = vedder(), b = f.table.boxes[0]!;
+    return { ...f, table: { ...f.table, boxes: [{ ...b, rows: b.rows.map((r, i) => (at[i] ? { ...r, stamps: at[i] } : r)) as typeof b.rows }] } };
+  };
+  it("absent (a release from before T1563): [] on every row", () => {
+    const vm = troutOf(inputs(vedder()), day, day) as TroutVM;
+    expect(vm.boxes[0]!.rows.map((r) => r.stamps)).toEqual([[], [], [], [], []]);
+  });
+  it("a stamp one row carries is on that row", () => {
+    const vm = troutOf(inputs(withStamps({ 4: [RB] })), day, day) as TroutVM;
+    expect(vm.boxes[0]!.rows.map((r) => r.stamps.map((s) => s.doc))).toEqual([[], [], [], [], ["shuswap_rainbow_stamp"]]);
+  });
+  it("Shuswap Lake char: the stamp Dolly Varden and lake trout share is said once, under the first of them", () => {
+    const vm = troutOf(inputs(withStamps({ 2: [CHAR], 3: [CHAR], 4: [RB] })), day, day) as TroutVM;
+    expect(vm.boxes[0]!.rows.map((r) => r.stamps.map((s) => s.doc))).toEqual([[], [], ["shuswap_char_stamp"], [], ["shuswap_rainbow_stamp"]]);
+  });
+  it("a row with two stamps drops only the one an earlier row said", () => {
+    const vm = troutOf(inputs(withStamps({ 2: [CHAR], 3: [CHAR, RB] })), day, day) as TroutVM;
+    expect(vm.boxes[0]!.rows.map((r) => r.stamps.map((s) => s.doc))).toEqual([[], [], ["shuswap_char_stamp"], ["shuswap_rainbow_stamp"], []]);
   });
 });

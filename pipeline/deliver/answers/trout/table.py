@@ -1770,13 +1770,14 @@ class Body:
         for b in self.boxes:
             rows = []
             for ri, r in enumerate(b["rows"]):
+                docs = S.stamp_docs_for(self.frame, r.fish, self.docs)   # (T1563) the row says them under its name too
                 sheet = S.fish_sheet(b, ri, r, stamps=S.stamps_for(self.frame, r.fish, self.docs),
                                      duties=self._licence_duties(r) if b["kind"] == "keep" else (),
                                      together=self.together)
                 rows.append({"key": r.key, "fish": r.fish, "name": W.fish_name(r.fish), "origin": r.origin,
                              "label": r.label, "split": r.split, "sub": r.sub, "lines": tuple(r.lines),
                              "quiet": tuple(r.quiet),
-                             "src": tuple(r.src), "sheet": sheet})
+                             "src": tuple(r.src), "sheet": sheet, **({"stamps": tuple(docs)} if docs else {})})
                 src += r.src
             boxes.append({"kind": b["kind"], "head": b["head"], "label": b["label"], "strip": b["strip"],
                           "possession": b["possession"], "tag": b["tag"], "rows": tuple(rows),

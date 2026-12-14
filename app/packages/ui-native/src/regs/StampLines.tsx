@@ -1,30 +1,19 @@
 /**
- * (T1563 PROPOSAL) the stamp lines of one row or group, as the look says. A: "You need <stamp ›> <when>" in the sturgeon
- * sub-line's own face (muted); B: the same lines, drawn once under the table by the caller; C: the short tag, a 44 px press
- * that opens the Licence tab. Words are core's (`stampLine`, `STAMP_WORDS.TAG`); nothing is decided here.
+ * (T1563, owner 2026-12-13 "A Sub-line on each row") A fish's licence line under its row or under a group's head: "You need
+ * <stamp ›> <when>", the White sturgeon sub-line's own face (muted, the link bold), one line per stamp. The words are core's
+ * (`stampLine`, from the licence answer); nothing is decided here. `inset` lines it up with the row's words.
  */
 import { View } from "react-native";
-import { STAMP_WORDS, type Line } from "@app/core";
-import { Text } from "../Text";
+import type { Line } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
 import { LineText, type KeepActions } from "./LineText";
-import { RegsPress } from "./RegsPress";
 
-export function StampLines({ lines, look, palette, actions, inset = 0, testID = "stamp-lines" }: {
-  lines: readonly Line[]; look: "A" | "B" | "C"; palette: Palette; actions: KeepActions;
+export function StampLines({ lines, palette, actions, inset = 0, testID = "stamp-lines" }: {
+  lines: readonly Line[]; palette: Palette; actions: KeepActions;
   /** the left space that lines the stamp up with the row's words */
   inset?: number; testID?: string }) {
   if (!lines.length) return null;
-  if (look === "C")
-    return (
-      <View testID={`${testID}:tag`} style={{ paddingLeft: inset }}>
-        <RegsPress accessibilityRole="button" accessibilityLabel={STAMP_WORDS.TAG} box={{ w: 44, h: 44 }} onPress={() => actions.onTab("licence")}
-                   style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
-          <Text style={[TYPE.metaBold, { color: palette.accent }]}>{STAMP_WORDS.TAG}</Text>
-        </RegsPress>
-      </View>
-    );
   return (
     <View testID={testID} style={{ paddingLeft: inset, paddingBottom: SPACE.s1 }}>
       {lines.map((l, i) => (

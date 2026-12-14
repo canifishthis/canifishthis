@@ -347,7 +347,7 @@ describe("T810 N: a lone other fish beside the table stays as today (drawn in fu
  * (Here, not in core: the test reads the source, and core imports no platform.)
  */
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
-  "../answers.generated": ["Band", "Box", "DateSet", "TroutValue"],   // the trout payload's own types (generated)
+  "../answers.generated": ["Band", "Box", "DateSet", "Stamp", "TroutValue"],   // the trout payload's own types (generated)
   "../failure": ["reportFailure"],
   "./inputs": ["RegsInputs"],
   "./model": ["Day", "TroutBandVM", "TroutBoxVM", "TroutRefusedVM", "TroutRowVM", "TroutVM"],

@@ -1,10 +1,10 @@
 # T1563 — Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon
 
-Status: IN PROGRESS — left (Claude): ship the owner's pick A on web + phone (see Owner)
+Status: IN REVIEW — pick A built (PR open); left: the main chat's gate + merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | IN PROGRESS | feat/T1563-stamp-lines | Claude: ship the owner's pick A on web + phone |
+| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | IN REVIEW | feat/T1563-stamp-lines | the main chat: review, `before_pr.sh --enqueue`, merge |
 
 Source: owner 2026-12-13 (rc.3 batch B chat), verbatim: "Also can you do you think we should add license line to each fish type
 that needs stamp (like how we have white sturgeon with it?)". After the pictures (below): "Yes and start it". This reopens T1551 Q2
@@ -43,10 +43,13 @@ Rules: ui-change skill; both engines' screens (web + phone; regs view is shared)
 
 ## Left (Claude)
 
-Ship A as the only look (delete the `?stamps=` / stampsA-C switch and the B/C looks); replace the stand-in (`stampDocsOf`,
-`stampProposal.ts`) with the real pipeline emit (stamps on trout rows in `stamps.py` / `model/trout.py`, a Salmon group stamp),
-contract + generated TS + fixtures; dedupe a stamp shared by two rows; prove on web 1280 + Pixel (a dated scenario: on Dec 13
-Vedder has no trout/salmon fold) + iPhone; check, PR, enqueue.
+Built (look A only; the `?stamps=` / stampsA-C switch, looks B/C, `stampDocsOf` and `stampProposal.ts` are gone): the real emit.
+Trout rows: optional `TRow.stamps` (`trout/sheets.stamp_docs_for`, the stamps the fish sheet's Licence line says; absent where none,
+trout stays 5). Salmon head: optional `StatusFrame.salmon_stamps` on the display frame (`stamps.stamp_salmon_group`, the licence
+answer's SALMON document: "Only if you keep salmon (not kokanee)"; display stays 20). The app (core `troutOf`, `salmonStampsOf`)
+says a stamp two rows share once, under the first (Shuswap Lake char: Dolly Varden + lake trout). Same component on web and phone.
+Fixtures: `python -m pipeline.deliver.answers.model` (generated TS), `python -m pipeline.tools.mini_release --write`,
+`scripts/trout-refresh.sh` (side release, trout fixture + vectors). Left: the main chat's gate (`before_pr.sh --enqueue`), review, merge.
 
 ## Owner
 
