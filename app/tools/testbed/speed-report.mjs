@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // (T1524) EACH RELEASE BUILD'S SPEED REPORT, ON ITS GITHUB RELEASE. Owner 2026-12-11: "each release build should have in gh a
 // speed report that is stored in gh with release so we can see how it changes for a release. need to make sure our speeds
-// actually make sense too". Reads one speed bench run (`run.mjs tab-times speed --out <dir>`), checks every number makes sense,
+// actually make sense too". Reads one speed bench run (`run.mjs tab-times speed cond-open --out <dir>`), checks every number makes sense,
 // compares it with the newest earlier release that carries a report (`lib/speed.mjs`: 10 % margin, spread), writes
 // speed-report.md + speed-report.json beside the run and, with --publish, attaches both to the tag's GitHub release (made, as a
-// prerelease for an rc, when the tag has none). `make rc` runs it (pipeline/rc.py step `speed`); `release --final` carries the
+// prerelease for an rc, when the tag has none). (T1569) cond-open.json, when the run has it, adds the Conditions open. `make rc` runs it (pipeline/rc.py step `speed`); `release --final` carries the
 // rc's report onto v<x.y.z> (--carry).
 //
 //   node app/tools/testbed/speed-report.mjs --run <dir> --tag v<x.y.z>-rc.N [--publish] [--dry-run]
@@ -64,10 +64,12 @@ function readRun(dir) {
   const speed = JSON.parse(fs.readFileSync(path.join(dir, 'speed.json'), 'utf8'));
   let tabs = null;
   try { tabs = JSON.parse(fs.readFileSync(path.join(dir, 'tab-times.json'), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  let cond = null;
+  try { cond = JSON.parse(fs.readFileSync(path.join(dir, 'cond-open.json'), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   let build = null;
   try { build = JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8')).build ?? null; } catch (e) { if (e.code !== 'ENOENT') throw e; }
   const d = speed.device ?? {};
-  return { metrics: metricsOf(speed, tabs), build, device: `${d.model ?? '?'} (API ${d.sdk ?? '?'}, ${d.ramMb ?? '?'} MB, ${d.refreshHz ?? '?'} Hz, ${d.serial ?? '?'})` };
+  return { metrics: metricsOf(speed, tabs, cond), build, device: `${d.model ?? '?'} (API ${d.sdk ?? '?'}, ${d.ramMb ?? '?'} MB, ${d.refreshHz ?? '?'} Hz, ${d.serial ?? '?'})` };
 }
 
 export function main(argv, io = { gh, log: console.log, err: console.error }) {
