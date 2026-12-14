@@ -217,6 +217,24 @@ def test_a_moved_data_worker_deploys_before_the_release_and_its_failure_names_th
     assert "dataworker: [dry-run] would run npx --prefix app wrangler deploy" in capsys.readouterr().out
 
 
+
+def test_a_rerun_from_the_release_does_not_deploy_the_data_worker_again(repo):
+    """(W69 review of #910) FROM=release and later start past the deploy, even when the worker moved."""
+    _move_data_worker(repo)
+    run = Runner(fail="site")
+    with pytest.raises(rc.Stop, match="stopped at site"):
+        rc.rc(start="release", runner=run)
+    assert [n for n, _ in run.calls] == ["release", "site"]
+
+
+def test_a_first_rc_with_no_v_tag_deploys_the_data_worker(repo):
+    """(W69 review of #910) no v* tag behind HEAD: nothing to compare with, so both workers deploy."""
+    _git(repo, "tag", "-d", "v0.11.0")
+    run = Runner(fail="site")
+    with pytest.raises(rc.Stop, match="stopped at site"):
+        rc.rc(runner=run)
+    assert [n for n, _ in run.calls] == ["feeds", "dataworker", "release", "site"]
+
 def test_the_noindex_checks_run_after_the_site_deploy_not_in_the_smoke_after_the_upload():
     """caught (rc.3, 2026-12-14): the release's smoke ran before the site and worker deploys and failed the three T1477 /
     T1478 checks. The smoke after the upload leaves the `noindex` group out; site.sh's smoke (no --only) runs it."""
