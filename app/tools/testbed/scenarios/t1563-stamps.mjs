@@ -60,14 +60,14 @@ export const t1563Stamps = {
       await ctx.step('Vedder River', async () => {
         await open(WATERS[0]);
         const out = [];
-        if (!(await bring(/^White sturgeon/))) throw new Error('the white sturgeon row never came');
-        out.push(shot('sturgeon'));
         await openFold(/^Trout and char/, /^Steelhead/, 'Trout and char');
         await bring(/^Steelhead/); out.push(shot('trout'));
         if (!has(/^You need Steelhead/)) throw new Error('the steelhead stamp sub-line is not on the screen');
         await openFold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
         await bring(/^Chinook/); out.push(shot('salmon-head'));
         if (!has(/^You need Conservation Surcharge Stamp for salmon/)) throw new Error('the Salmon head stamp sub-line is not on the screen');
+        if (!(await bring(/^White sturgeon/))) throw new Error('the white sturgeon row never came');
+        out.push(shot('sturgeon'));
         return out.join(', ');
       }, { shot: false });
       await ctx.step('Shuswap Lake', async () => {

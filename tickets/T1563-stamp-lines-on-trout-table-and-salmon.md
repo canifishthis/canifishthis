@@ -1,6 +1,6 @@
 # T1563 — Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon
 
-Status: IN REVIEW — pick A built (PR open); left: the main chat's gate + merge
+Status: IN REVIEW — pick A built (PR open); left (Claude): the main chat's gate + merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
