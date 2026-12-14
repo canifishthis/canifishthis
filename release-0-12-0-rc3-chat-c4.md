@@ -143,3 +143,6 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
 - 11:45Z (04:45) #900 MERGED (99852b2e2), #903 merged. ALL FIVE IN. Cut started: release/0.12.0 is an ancestor of main
   (ff). PR #904 chore/0.12.0-rc3-main -> release/0.12.0 (worktree ~/dev/personal/wt-rc3-main); no merge queue on the
   release branch: merge it by hand (`gh pr merge 904 --merge`) once checks are green. Told T1563 chat: release hold on.
+- 04:5x #904 MERGED (ci ok green; merged by hand: no queue on release/). MAIN CHECKOUT NOW ON release/0.12.0 at
+  c2801b4a0 (switch back to main after the merge-back). pnpm install done. Rehearsal running:
+  `.venv/bin/python -m pipeline release --staging --dry-run --build --rehearse-follows` → scratchpad/rc3-rehearse.log
