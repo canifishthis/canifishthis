@@ -42,7 +42,11 @@ export const t1563Stamps = {
         if (!(await bring(foldRe, { firstUp: round > 0 }))) throw new Error(`${what}: its row never came`);
         try { ctx.flow('tap-text', { TEXT: `${foldRe.source.replace(/^\^/, '')}.*` }); } catch (e) {
           // Maestro matches a node's whole merged label; the row's own text node (uiautomator) is tapped at its centre instead
-          const n = d.screenNodes().find((x) => foldRe.test(x.text));
+          // only a node inside the visible list (below the tabs and private-land strip, above the nav bar): uiautomator also lists a
+          // row scrolled up under the header, and its centre is then the date row (pixel13 tapped "Salmon closed" at y 513)
+          const inView = () => d.screenNodes().find((x) => foldRe.test(x.text) && x.cy > 950 && x.cy < 2200);
+          let n = inView();
+          for (let i = 0; !n && i < 4; i++) { d.sh('input swipe 540 1200 540 1700 300'); await d.sleep(800); n = inView(); }
           if (!n) throw e;
           ctx.finding(`${what}: Maestro could not match ${foldRe}; tapped "${n.text.slice(0, 40)}" at ${n.cx},${n.cy}`);
           d.tapAt(n.cx, n.cy);
