@@ -154,7 +154,7 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "2 gauges nearby",
     "Now",
     "Forecast",
-    "3 gauges used for this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
+    "2 gauges used for this estimate",                      // (T920) the gauge legend's fold, opened by `draw`
     "LEAD",
     "Lead Creek near Town",
     "80% of the estimate comes from this gauge",

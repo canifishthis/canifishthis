@@ -286,7 +286,11 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
                               ...ownAt.map((p) => ({ ...p, ...gaugePx })), ...corners,
                               ...(o.from ? [{ ...o.from, px: ROUTE_MARK_PX.here }] : [])], null, o.size);
   // On a refusal no member speaks, yet the map stays: its pins are the members, each with its state.
-  const pinned = answer.ok ? shown : framed;
+  // (T1561, owner 2026-12-13: "the map shows proper gauges for both options"; "Count only used ones") THE USED MEMBERS: those that VOTE in the
+  // answer, in the quantity and day asked (counted, weight above 0). Under an answer the map pins them and the fold counts them; the rows
+  // under the fold still name the others in their own words ("counts for nothing", not reporting).
+  const used = answer.ok ? shown.filter((r) => donorState(r, { ref, ...nowOf, horizon: o.horizon }).kind === "reads" && r.weight > 0) : [];
+  const pinned = answer.ok ? used : framed;
   const placed = pinned.filter(located);
   // A gauge AT the tap absorbs "you are here" — two pins on one pixel read as one lost.
   const from = o.from;
@@ -413,7 +417,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     horizons: horizonChips(o.horizon, o.rankedIn ?? o.quantity),
     map,
     listLabel: CONDITIONS_WORDS.donorList,
-    gaugesFold: CONDITIONS_WORDS.gaugesFold(rows.length),
+    gaugesFold: CONDITIONS_WORDS.gaugesFold(used.length),
     rows: shown.map(rowVM),
     groups: sides ? groupGauges(rows, sideOf, (r) => stateAt(r, ask), { horizon: o.horizon })
       .map((g) => ({ ...g, shown: g.shown.map(rowVM), folded: g.folded.map(rowVM) })) : null,
@@ -465,10 +469,13 @@ export interface GaugeChoiceVM {
  * "quiet" for every member that did not count, so on a flow-only day under Level the switcher called every gauge quiet
  * under a sheet saying they have a flow forecast.
  */
-export function gaugeChoices(rows: readonly DonorRow[], lead: StationId | null,
+export function gaugeChoices(allRows: readonly DonorRow[], lead: StationId | null,
                              ask: DonorAsk = {}): GaugeChoiceVM[] {
-  if (rows.length < 2) return [];
-  return rows.map((r, i) => {
+  // (T1561, owner 2026-12-13: "if flow is selected then level only gauges should not be in drop down") the picker lists the gauges that
+  // report the quantity asked; the one the box shows stays (a link's gauge or a pick is never hidden)
+  const shownRows = allRows.map((r, i) => ({ r, i })).filter(({ r }) => r.station === lead || donorState(r, ask).kind !== "other-quantity");
+  if (shownRows.length < 2) return [];
+  return shownRows.map(({ r, i }) => {
     const on = r.station === lead;
     return { station: r.station, name: r.route?.name ?? null, share: donorMapLabel(r, ask),
              quiet: !donorCounted(r), on, row: i, label: gaugeChoiceLabel(r, on, ask) };

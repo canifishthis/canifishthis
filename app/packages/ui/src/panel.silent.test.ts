@@ -6,6 +6,7 @@
  * Whole values (AGENTS 33): the rows, pins, routes and keys are compared as whole lists, the line as its whole string,
  * in a fixed zone against a fixed day.
  */
+import { CONDITIONS_WORDS } from "@app/core";
 import { describe, expect, it } from "vitest";
 import type { DonorRow, Panel, PanelAnswer } from "@app/data";
 import { answerFrom, donorView, quietHead, withLastReports } from "./panel";
@@ -65,17 +66,17 @@ describe("a silent panel member", () => {
     const vm = donorView(answer(), opts());
     if (!vm.ok || !vm.map) throw new Error("expected a map");
     expect(vm.map.pins.map((p) => [p.row, p.lat, p.label])).toEqual([
-      [0, 49.2, "54%"], [1, 49.0, "46%"], [4, 49.1, "reporting, no past years to compare"]]);
-    expect(vm.map.keys.map((k) => k.label)).toEqual(["LEAD · 54%", "SECOND · 46%", "RANKLESS · reporting, no past years to compare"]);
+      [0, 49.2, "54%"], [1, 49.0, "46%"]]);   // (T1561) only the members that vote are pinned: RANKLESS speaks today but is not in the estimate
+    expect(vm.map.keys.map((k) => k.label)).toEqual(["LEAD · 54%", "SECOND · 46%"]);
     expect(vm.map.routes.map((r) => [r.row, r.path])).toEqual([
-      [0, ["LEAD:1"]], [1, ["SECOND:1"]], [4, ["RANKLESS:1"]]]);
-    expect(vm.map.keys.map((k) => k.row)).toEqual([0, 1, 4]);
-    expect(vm.map.chain).toEqual(["LEAD:1", "SECOND:1", "RANKLESS:1"]);
+      [0, ["LEAD:1"]], [1, ["SECOND:1"]]]);
+    expect(vm.map.keys.map((k) => k.row)).toEqual([0, 1]);
+    expect(vm.map.chain).toEqual(["LEAD:1", "SECOND:1"]);
     expect(vm.map.bbox).toEqual([-121.5, 49.0, -121.5, 49.2]);
     expect(vm.map.unplaced).toBeNull();
     // COLOUR MATCH: the tone index a row is drawn in is the tone index of its pin and of its route.
     const pinRow = new Map(vm.map.pins.map((p) => [p.lat, p.row]));
-    expect(vm.rows.map((r) => r.row)).toEqual(vm.rows.map((r) => pinRow.get(LAT[r.station]!)));
+    expect(vm.rows.filter((r) => r.station !== "RANKLESS").map((r) => r.row)).toEqual(vm.rows.filter((r) => r.station !== "RANKLESS").map((r) => pinRow.get(LAT[r.station]!)));
   });
 
   it("is named under the table with its last data time — one line, the whole string", () => {
@@ -148,6 +149,14 @@ describe("a silent panel member", () => {
     expect(donorView(answerFrom(undefined, INDEX), opts())).toEqual({
       ok: false, heading: "NO ESTIMATE", reason: "The app cannot show the flow here. No nearby gauge is on a river this size.",
       horizons: null, silent: null, map: null });
+  });
+
+  it("(T1561) the fold counts only the members that vote, the same set the map pins", () => {
+    const vm = donorView(answer(), opts());
+    if (!vm.ok || !vm.map) throw new Error("expected a map");
+    expect(vm.gaugesFold).toBe(CONDITIONS_WORDS.gaugesFold(2));
+    expect(vm.map.pins.filter((p) => p.kind === "gauge")).toHaveLength(2);
+    expect(vm.rows.length).toBeGreaterThan(2);           // the rows still name the others in their own words
   });
 
   it("MUTATION PIN: a silent member drawn as a row would be caught — every row speaks, every silent one is named", () => {
