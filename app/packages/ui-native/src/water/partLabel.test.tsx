@@ -29,7 +29,7 @@ vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()
 vi.mock("../ConditionsPanel", async (orig) => {
   const real = await orig<typeof import("../ConditionsPanel")>();
   const { Text } = await import("react-native");
-  return { ...real, ConditionsPanel: () => <Text testID="panel">panel</Text> };
+  return { ...real, ConditionsPanel: ({ lead }: { lead?: React.ReactNode }) => <><Text testID="panel">panel</Text>{lead}</> };
 });
 const { WaterScreen } = await import("../WaterScreen");
 const { WaterConditions } = await import("../WaterViews");

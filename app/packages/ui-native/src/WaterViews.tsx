@@ -46,7 +46,7 @@ import type { FishImages } from "./regs/types";
 import type { MapColouring } from "./shell/useMapColouring";
 import { LoadingState } from "./LoadingState";
 import { ErrorState } from "./ErrorState";
-import { MAP_EDGE, WATER_FRAME, type Palette } from "./theme";
+import { GUTTER, MAP_EDGE, WATER_FRAME, type Palette } from "./theme";
 import { SPLIT_MAP_MIN_HEIGHT, SPLIT_TEXT_WIDTH, SplitReportContext, useWaterMapSplit, WaterFrame, WaterInset, WaterSplit, WaterTitle } from "./WaterFrame";
 import { WaterReportLink } from "./menu/ReportLink";
 import { BasinDays } from "./BasinDays";
@@ -176,11 +176,13 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
           {/* (T1568, owner 2026-12-14: option A) the pinned head is back, tabs and name; the place, the line to the other parts
               and the access tags scroll with the page, so the chart's own band and the reading are never under a tall head
               (this supersedes T1358's pinned tags on this view; Rules keeps its own) */}
-          <ConditionsPanel source={source} lead={(<>
-            {where.place && <Place place={where.place} palette={palette} coach={null} />}
-            {where.others && <PartsOthers words={where.others} palette={palette} onParts={views?.onParts} />}
-            <AccessNoticeBlock access={where.access} palette={palette} />
-          </>)} section={section} palette={palette}
+          <ConditionsPanel source={source} lead={(
+            // full width, as when pinned: these blocks carry their own gutter, and the panel's body is padded by one already
+            <View style={{ marginHorizontal: -GUTTER }}>
+              {where.place && <Place place={where.place} palette={palette} coach={null} />}
+              {where.others && <PartsOthers words={where.others} palette={palette} onParts={views?.onParts} />}
+              <AccessNoticeBlock access={where.access} palette={palette} />
+            </View>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
                            credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={line} waterBox={box}

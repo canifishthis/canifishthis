@@ -205,7 +205,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   if ((vm.loading || holding) && kept.current === null)
     return (
       // (T1568) the head's blocks (place, parts line, access tags) show from the first frame, as they did when pinned
-      <View style={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s3, gap: SPACE.s4 }}>
+      <View style={{ paddingTop: SPACE.s3, gap: SPACE.s4 }}>
         {lead}
         <LoadingState palette={palette} size={110} label={W.readingWater} style={{ paddingVertical: 48, alignItems: "center" }} />
       </View>
