@@ -82,6 +82,10 @@ export const t1563StampsIos = {
           await fold(/^Salmon(?!.*DFO)/, /^Chinook/, 'the Salmon fold');
           { const bad = salmonLineOk(has(/^You need Conservation Surcharge Stamp for salmon/)); if (bad) throw new Error(bad); }
           out.push(await shot(size, 'vedder-salmon'));
+          // (T1551) the white sturgeon row's licence line, as the Android scenario shoots it
+          await bring(/^White sturgeon/);
+          if (!has(/^You need White Sturgeon Conservation Licence/)) throw new Error('the white sturgeon licence line is not on the screen');
+          out.push(await shot(size, 'vedder-sturgeon'));
           return out.join(', ');
         });
         await ctx.step(`size ${NAME[size] ?? size}: Shuswap Lake`, async () => {
