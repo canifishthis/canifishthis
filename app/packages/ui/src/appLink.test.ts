@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { WATER_VIEWS, setFailureSink } from "@app/core";
+import { WATER_VIEWS, mintSpotLink, setFailureSink } from "@app/core";
 import { itemOfWaterPage, parseAppLink, resolveAppLink } from "./appLink";
 import { parseStartLink, startForFrame } from "./startLink";
 import { HOME, waterFrame } from "./route";
@@ -229,5 +229,41 @@ describe("(T1049) a phone link to a water's Map or Conditions keeps no page star
     expect([app.page.regs, web.regs]).toEqual([null, null]);
     expect(app.problems).toEqual(["tab", "sheet", "scroll"].map((k) => `app link: ${k}= does nothing on view=${view}: dropped`));
     expect(web.dropped).toEqual(app.problems.map((p) => p.replace("app link", "start link")));
+  });
+});
+
+describe("(T1572) a shared spot's link opened by the installed app", () => {
+  const SPOT = { lat: 49.3812, lon: -121.9445, name: "Bar, below the bridge", note: "Park at the gate.", date: "2026-12-14", visits: [] };
+  const HASH = frag(mintSpotLink("https://canifishthis.ca", SPOT));
+  function frag(l: string) { return l.slice(l.indexOf("#")); }
+  const NONE = { slug: null, item: null, view: "regs", part: null, theme: null, days: D0, page: { regs: null, who: null, whole: false }, problems: [] };
+  it("reads the spot from the fragment, on both hosts, with or without the trailing slash", () => {
+    for (const u of ["https://canifishthis.ca/spot/", "https://canifishthis.ca/spot", "https://staging.canifishthis.ca/spot/"])
+      expect(parseAppLink(`${u}${HASH}`, NOW)).toEqual({ ...NONE, spot: SPOT });
+  });
+  it("carries the visits a sender included", () => {
+    const v = [{ at: 1_765_000_000_000, rating: 4, clarity: null, notes: "fish" }];
+    const l = mintSpotLink("https://canifishthis.ca", { ...SPOT, visits: v });
+    expect(parseAppLink(l, NOW)).toEqual({ ...NONE, spot: { ...SPOT, visits: v } });
+  });
+  it("a fragment that cannot be read is a bad spot link, and it throws nothing and names nothing of the place", () => {
+    for (const u of ["https://canifishthis.ca/spot/", "https://canifishthis.ca/spot/#", "https://canifishthis.ca/spot/#91,0,,,", "https://canifishthis.ca/spot/#v2.abc", "https://canifishthis.ca/spot/#v1.@@@@"])
+      expect(parseAppLink(u, NOW)).toEqual({ ...NONE, spotBad: true });
+  });
+  it("opens as a spot request: the spot, or null for a link that cannot be read; no fetch is made", async () => {
+    const fetcher = vi.fn();
+    expect(await resolveAppLink(`https://canifishthis.ca/spot/${HASH}`, fetcher, NOW)).toEqual({ spotLink: SPOT, ...D0 });
+    expect(await resolveAppLink("https://canifishthis.ca/spot/#nope", fetcher, NOW)).toEqual({ spotLink: null, ...D0 });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("a bad spot link reports nothing (the crash report would carry a place)", async () => {
+    const seen: unknown[] = [];
+    setFailureSink((r) => { seen.push(r); });
+    await resolveAppLink("https://canifishthis.ca/spot/#49.1,-123.1,x", async () => new Response(""), NOW);
+    setFailureSink(null);
+    expect(seen).toEqual([]);
+  });
+  it("other paths on our hosts are still refused", () => {
+    expect(() => parseAppLink("https://canifishthis.ca/spots/x", NOW)).toThrow(/not a water page/);
   });
 });

@@ -66,3 +66,15 @@ describe("(T1038) a link with a day and no water or box", () => {
       .toEqual([{ item: null, home: true, day: XMAS, horizon: 3, n: 3 }, 0, 0]);
   });
 });
+
+describe("(T1572) a shared spot's link in the app", () => {
+  it("is a request of its own: the spot, no day, no water, no theme and no notice", () => {
+    const spot = { lat: 49.5, lon: -123.25, name: "Bar", note: "", date: "", visits: [] };
+    const r = run({ spotLink: spot, day: null, past: false, horizon: null }, { item: "x", n: 4 });
+    expect(r.req).toEqual({ item: null, spot, n: 5 });
+    expect([r.setTheme.mock.calls.length, r.setWho.mock.calls.length, r.setNotice.mock.calls.length]).toEqual([0, 0, 0]);
+  });
+  it("a link that could not be read is a request with a null spot", () => {
+    expect(run({ spotLink: null, day: null, past: false, horizon: null }).req).toEqual({ item: null, spot: null, n: 1 });
+  });
+});

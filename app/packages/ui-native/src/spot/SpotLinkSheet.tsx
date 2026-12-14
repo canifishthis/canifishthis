@@ -1,0 +1,92 @@
+/**
+ * (T1572, owner 2026-12-14: "B: map first, full screen") A SHARED SPOT'S LINK, OPENED IN THE APP: the place drawn on the map with its
+ * pin, then the spot as the sender made it (name, note, day, and the visits when the sender included them) and the question "Add this
+ * spot to your spots?". Nothing is saved before the reader says yes. A spot with the same name at the same place already saved is
+ * said, and the answer is "Add anyway" or "Not now". A link that could not be read (`spot` null) says so in one plain line.
+ * The words are core's (`SPOT_LINK_WORDS`).
+ */
+import { Modal, ScrollView, View } from "react-native";
+import { SPOT_LINK_WORDS as W, spotLinkDay, spotLinkPlace, spotLinkVisitDay, starsText, type SharedSpot } from "@app/core";
+import { useBackLayer } from "@app/ui";
+import type { TileEndpoints } from "@app/map";
+import { Button } from "../Button";
+import { MapScreen } from "../MapScreen";
+import { ModalBack } from "../ModalBack";
+import { Sheet } from "../Sheet";
+import { Text } from "../Text";
+import { TYPE } from "../type";
+import { GUTTER, SPACE, type Palette } from "../theme";
+
+/** the visits listed before "and N more" */
+const LISTED = 5;
+
+function Facts({ spot, palette }: { spot: SharedSpot; palette: Palette }) {
+  const day = spotLinkDay(spot.date);
+  const row = (label: string, value: string, id: string) => (
+    <View key={id} style={{ gap: SPACE.s1 }} testID={`spot-link-${id}`}>
+      <Text style={{ ...TYPE.small, color: palette.sub }}>{label}</Text>
+      <Text style={{ ...TYPE.body, color: palette.ink }} selectable>{value}</Text>
+    </View>);
+  const shown = spot.visits.slice(-LISTED).reverse();
+  return (
+    <View style={{ gap: SPACE.s3 }}>
+      {row(W.placeLabel, spotLinkPlace(spot), "place")}
+      {spot.waterName ? row(W.waterLabel, spot.waterName, "water") : null}
+      {spot.note !== "" ? row(W.noteLabel, spot.note, "note") : null}
+      {day !== "" ? row(W.dayLabel, day, "day") : null}
+      {spot.visits.length > 0 ? (
+        <View style={{ gap: SPACE.s1 }} testID="spot-link-visits">
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{W.visitsHeading(spot.visits.length)}</Text>
+          {shown.map((v) => (
+            <Text key={v.at} style={{ ...TYPE.body, color: palette.ink }} selectable>
+              {[spotLinkVisitDay(v.at), v.rating ? starsText(v.rating) : "", v.notes].filter(Boolean).join(" · ")}
+            </Text>))}
+          {spot.visits.length > LISTED ? <Text style={{ ...TYPE.small, color: palette.sub }}>{W.visitsMore(spot.visits.length - LISTED)}</Text> : null}
+          <Text style={{ ...TYPE.small, color: palette.sub }}>{W.visitsApp}</Text>
+        </View>) : null}
+    </View>
+  );
+}
+
+export function SpotLinkSheet({ spot, duplicate, palette, tiles, theme, onAdd, onClose }: {
+  /** null: the link could not be read */
+  spot: SharedSpot | null; duplicate: boolean; palette: Palette; tiles?: TileEndpoints; theme: string;
+  onAdd: () => void | Promise<void>; onClose: () => void;
+}) {
+  if (spot === null) {
+    return (
+      <Sheet open onClose={onClose} title={W.pageTitle} sub={null} palette={palette} dialog>
+        <View style={{ gap: SPACE.s3, paddingHorizontal: GUTTER, paddingTop: SPACE.s2, paddingBottom: SPACE.s2 }} testID="spot-link-bad">
+          <Text style={{ ...TYPE.body, color: palette.ink }}>{W.bad}</Text>
+          <Button palette={palette} kind="ghost" label={W.ok} onPress={onClose} testID="spot-link-ok" />
+        </View>
+      </Sheet>);
+  }
+  return <LinkMap spot={spot} duplicate={duplicate} palette={palette} tiles={tiles} theme={theme} onAdd={onAdd} onClose={onClose} />;
+}
+
+/** The full-screen question; its back is the one back (`useBackLayer`), like Sheet's. */
+function LinkMap({ spot, duplicate, palette, tiles, theme, onAdd, onClose }: {
+  spot: SharedSpot; duplicate: boolean; palette: Palette; tiles?: TileEndpoints; theme: string;
+  onAdd: () => void | Promise<void>; onClose: () => void;
+}) {
+  const requestClose = useBackLayer(true, onClose);
+  const name = spot.name || W.noName;
+  return (
+    <Modal visible animationType="none" onRequestClose={requestClose}>
+      <ModalBack onBack={requestClose}>
+        <View style={{ flex: 1, backgroundColor: palette.card }} testID="spot-link-map-first">
+          {tiles ? <MapScreen at={tiles} palette={palette} theme={theme} camera={{ lat: spot.lat, lon: spot.lon, zoom: 13 }} view="plain" marker={{ lat: spot.lat, lon: spot.lon }} /> : <View style={{ flex: 1 }} />}
+          <View style={{ backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line, padding: SPACE.s4, gap: SPACE.s3, maxHeight: "62%" }}>
+            <Text style={{ ...TYPE.name, color: palette.ink }} selectable testID="spot-link-name">{name}</Text>
+            <Text style={{ ...TYPE.small, color: palette.sub }}>{duplicate ? W.already : W.ask}</Text>
+            <ScrollView style={{ flexShrink: 1 }}><Facts spot={spot} palette={palette} /></ScrollView>
+            <View style={{ gap: SPACE.s2 }}>
+              <Button palette={palette} label={duplicate ? W.addAnyway : W.add} onPress={() => { void onAdd(); }} testID="spot-link-add" />
+              <Button palette={palette} kind="ghost" label={W.later} onPress={onClose} testID="spot-link-later" />
+            </View>
+          </View>
+        </View>
+      </ModalBack>
+    </Modal>);
+}

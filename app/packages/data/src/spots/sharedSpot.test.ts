@@ -1,0 +1,43 @@
+/** (T1572) A spot from a share link: what it keeps, what it leaves null for the refresh to fill, and the duplicate check. */
+import { describe, expect, it } from "vitest";
+import { needsRefresh } from "./refresh";
+import { hasSameSpot, spotFromSharedLink } from "./sharedSpot";
+
+const S = { lat: 49.0962, lon: -121.9651, name: "Bar", note: "Park at the gate.", date: "2026-12-14", visits: [] };
+const NOW = Date.UTC(2026, 11, 14, 20);
+
+describe("spotFromSharedLink", () => {
+  it("is the reader's own spot made now: the sender's place, name and note, no folder, no visit, no photos", () => {
+    const s = spotFromSharedLink(S, NOW, () => "spot_x");
+    expect(s).toEqual({ id: "spot_x", createdAt: NOW, updatedAt: NOW, lat: 49.0962, lon: -121.9651, item: null, waterName: null, title: "Bar",
+                        about: "Park at the gate.", folder: null, visits: [], gauge: { members: null, station: null, trace: null } });
+  });
+  it("takes the water only when this app reads its id as one, with the gauge and parking", () => {
+    const s = spotFromSharedLink({ ...S, item: "gnis:3062", waterName: "Vedder River", station: "08MH001", parking: { lat: 49.1, lon: -121.9 } }, NOW);
+    expect([s.item, s.waterName, s.gauge?.station, s.parking]).toEqual(["gnis:3062", "Vedder River", "08MH001", { lat: 49.1, lon: -121.9 }]);
+    const bad = spotFromSharedLink({ ...S, item: "nonsense", waterName: "Vedder River" }, NOW);
+    expect([bad.item, bad.waterName]).toEqual([null, null]);
+  });
+  it("makes each visit from its day, stars, clarity and notes only; everything the app reads is null, so the refresh fills it", () => {
+    const s = spotFromSharedLink({ ...S, visits: [{ at: NOW, rating: 5, clarity: null, notes: "late" }, { at: NOW - 86_400_000, rating: 3, clarity: 2, notes: "" }] }, NOW);
+    expect(s.visits.map((v) => [v.visitedAt, v.rating, v.clarity, v.notes])).toEqual([[NOW - 86_400_000, 3, 2, ""], [NOW, 5, null, "late"]]);
+    for (const v of s.visits) {
+      expect([v.photos, v.reading, v.weather, v.trace, v.panel, v.createdAt]).toEqual([[], null, null, null, null, NOW]);
+      expect(v.leadUp).toBeUndefined();
+    }
+    expect(new Set(s.visits.map((v) => v.id)).size).toBe(2);
+    expect(needsRefresh(s)).toBe(true);
+  });
+});
+
+describe("hasSameSpot", () => {
+  const saved = [{ title: "bar ", lat: 49.0962, lon: -121.9651 }];
+  it("a spot with the same name at the same place (about 30 m) is a twin", () => {
+    expect(hasSameSpot(saved, { name: "Bar", lat: 49.0963, lon: -121.9652 })).toBe(true);
+  });
+  it("another name, or another place, is not", () => {
+    expect(hasSameSpot(saved, { name: "Bar 2", lat: 49.0962, lon: -121.9651 })).toBe(false);
+    expect(hasSameSpot(saved, { name: "Bar", lat: 49.0962, lon: -121.9601 })).toBe(false);
+    expect(hasSameSpot([], { name: "Bar", lat: 49, lon: -121 })).toBe(false);
+  });
+});

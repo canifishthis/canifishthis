@@ -4,7 +4,8 @@
     "packages/core": {
       "purpose": "Domain logic. Pure TypeScript.",
       "mayImport": [
-        "polygon-clipping"
+        "polygon-clipping",
+        "fflate"
       ],
       "banned": [
         "react",
@@ -16,7 +17,7 @@
         "node:fs",
         "node:path"
       ],
-      "why": "core must run identically on device, in a browser, and in a test with no platform at all. (T1411) `polygon-clipping` (deps.md) is pure JavaScript with no platform: the satellite corridors' outline and the plain ground outside them, computed once in `src/corridors.ts` (phones only)."
+      "why": "core must run identically on device, in a browser, and in a test with no platform at all. (T1411) `polygon-clipping` (deps.md) is pure JavaScript with no platform: the satellite corridors' outline and the plain ground outside them, computed once in `src/corridors.ts` (phones only). (T1572, owner 2026-12-14) `fflate` (deps.md) is pure JavaScript with no platform: `src/spotLink.ts` deflates and inflates a shared spot's link, the one reading the app and the site's /spot/ page both use (Hermes has no CompressionStream)."
     },
     "packages/data": {
       "purpose": "WaterSource interface + per-platform implementations.",

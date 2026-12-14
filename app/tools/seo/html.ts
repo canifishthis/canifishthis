@@ -71,6 +71,7 @@ ul{padding-left:1.1rem}li{margin:.25rem 0}li.sub{list-style:none;margin-left:-1.
 .mapcard .dots{display:block;width:100%;height:auto;max-height:26rem}.mapcard .dots path{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;opacity:.75}
 .mapcard .app{display:block;margin:0;border-radius:0;text-align:center;padding:.85rem 1rem}
 .find label{display:block;font-weight:600;margin-bottom:.3rem}.find input{box-sizing:border-box;width:100%;font:inherit;padding:.65rem .7rem;border:1.5px solid var(--ink);border-radius:0;background:var(--card);color:var(--ink)}
+.spot-card{margin-top:.4rem}.spot-card h1{margin-top:0}.spot-card>.spot-facts:first-child{margin-top:0}.spot-facts{margin:.8rem 0;display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1rem}.spot-facts dt{color:var(--muted);font-size:.9rem}.spot-facts dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.spot-visits{margin:.4rem 0;padding-left:1.1rem}.spot-app{margin-top:1.4rem}.spot-app h2{margin-top:0}#spot .app{display:block;text-align:center;box-sizing:border-box;min-height:44px;border-radius:0;margin:.6rem 0}.spot-app .opens .app{flex:1;min-width:9rem}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.sugg{list-style:none;margin:0;padding:0;border:0}.sugg:not(:empty){border:1px solid var(--line);border-top:0}.sugg li{margin:0;border-top:1px solid var(--line)}.sugg li:first-child{border-top:0}.sugg a{display:block;padding:.6rem .7rem;text-decoration:none;color:var(--ink)}.gres .gh{font-size:.9rem;font-weight:600;color:var(--muted);margin:1.3rem 0 .4rem}.gres .sugg a:hover,.gres .sugg a:focus-visible{background:var(--soft)}.gres .sugg a{padding:.7rem .8rem .15rem}.gres .sugg li{background:var(--card)}.find input:focus{outline:2px solid var(--accent);outline-offset:2px}.find .row{margin-bottom:.2rem}.find .said{margin:.5rem 0 0}.gres .gsep{font-size:.8rem;color:var(--muted);padding:.4rem .8rem;background:var(--soft)}.gres .sugg .tag{display:block;padding:0 .8rem .7rem;font-size:.85rem;color:var(--muted)}.mapline{margin:1rem 0 1.4rem}.mapline p{color:var(--muted)}.mapline .app{margin:0;display:block;text-align:center;flex:1}
 .yb svg{display:block;width:100%;height:auto}.yb text{font-size:10px;fill:var(--muted)}.yb .o{fill:var(--open)}.yb .c{fill:var(--closed)}.yb ul{margin:.4rem 0 0}
 .gv details{margin:.5rem 0}.gv summary{cursor:pointer;font-weight:600}.gv .wxfold,.gv .keyfold,.gv .fdfold{border-top:1px solid var(--line);padding-top:.4rem}.gv .keyfold summary,.gv .fdfold summary{font-weight:400;font-size:.9rem;color:var(--muted)}
@@ -209,6 +210,9 @@ export const PRIVACY_EMAIL = "privacy@canifishthis.ca";
 export const PRIVACY_EFFECTIVE = "2026-12-11";   // T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
 
 /** (owner 2026-10-29) THE PRIVACY POLICY. Every claim here is checked against the code (see T268): change the app, change this. */
+/** (T1572, owner 2026-12-14: "Add one line (Rec.)") what a shared spot's link holds; it names the visits because the sharer may include them */
+export const SHARE_SPOT_PRIVACY = "If you share a spot, its place, name and note go in the link you send, and its visits if you choose to include them. We do not see or keep it.";
+
 export function privacyBody(site: Site, asOf: string): string {
   const mail = `<a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>`;
   return `<nav class="crumbs"><a href="/">Home</a> › Privacy policy</nav><h1>Privacy policy</h1>` +
@@ -226,6 +230,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `The pictures stay on your device and are not uploaded.</p>` +
     `<h2>Saved spots</h2><p>Spots, notes and photos are stored only on your device, and there is no account. ` +
     `If you delete the app or clear its data, they are gone; I cannot recover them.</p>` +
+    `<h2>Sharing a spot</h2><p>${SHARE_SPOT_PRIVACY}</p>` +
     `<h2>Weather for a spot</h2><p>To show the weather at a spot you saved, the app sends that spot’s coordinates, rounded to about 1 km, and the date to ` +
     `<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>, a weather service, and shows what comes back. ` +
     `If you pinned the spot where you were standing, that is roughly where you were. ` +

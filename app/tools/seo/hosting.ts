@@ -84,7 +84,7 @@ export const IOS_TEAM_ID_RE = /^[A-Z0-9]{10}$/;
 export function appSiteAssociationFile(teamId: string): string {
   if (!IOS_TEAM_ID_RE.test(teamId)) throw new Error(`apple-app-site-association: "${teamId}" is not an Apple Team ID (10 letters/digits)`);
   return `${JSON.stringify({
-    applinks: { details: [{ appIDs: [`${teamId}.${APP_PACKAGE}`], components: [{ "/": "/water/*" }, { "/": "/" }] }] },
+    applinks: { details: [{ appIDs: [`${teamId}.${APP_PACKAGE}`], components: [{ "/": "/water/*" }, { "/": "/spot" }, { "/": "/spot/" }, { "/": "/" }] }] },
   }, null, 2)}\n`;
 }
 
@@ -106,7 +106,7 @@ export function headersFile(): string {
     block("/licences/*", "Content-Type: text/plain; charset=utf-8", "Cache-Control: public, max-age=86400"),
     block("/.well-known/assetlinks.json", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
     block("/.well-known/apple-app-site-association", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
-    ...["/water/*", "/region/*", "/gauge/*", "/gauges", "/about", "/privacy", "/changes", "/sitemap.xml", "/sitemap-*.xml", "/robots.txt"].map((p) => block(p, HTML_CACHE)),
+    ...["/water/*", "/region/*", "/gauge/*", "/gauges", "/spot", "/spot/", "/about", "/privacy", "/changes", "/sitemap.xml", "/sitemap-*.xml", "/robots.txt"].map((p) => block(p, HTML_CACHE)),
   ].join("\n");
 }
 

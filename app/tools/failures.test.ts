@@ -149,6 +149,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/core/src/failure.ts": { n: 2, why: "T1016: the report path itself — a second look that throws or rejects sends the failure AND the look's own failure to the sink (reporting cannot report itself)" },
   "packages/core/src/inseason.ts": { n: 1, why: "T517: an end display.ends cannot say becomes the cover's `whereFailure` — the notice stays, only \"Where\" goes, and ui/inseason.ts reports it" },
   "packages/core/src/layers.ts": { n: 1, why: PREF },
+  "packages/core/src/spotLink.ts": { n: 2, why: "T1572: a link that cannot be inflated or parsed is an expected untrusted input, answered as a typed problem (`ok:false`, shown as a plain bad-link line); never reported, since a report would carry a place" },
   "packages/core/src/paint.ts": { n: 1, why: "turned into the reader's typed failure (`r.fail`)" },
   "packages/core/src/recentSearches.ts": { n: 1, why: PREF },
   "packages/core/src/runTiming.ts": { n: 1, why: PREF },
