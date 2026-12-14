@@ -46,6 +46,15 @@ the video now adds its spot with the test bed's own `addAtMine` + `saveSpot`. Re
 Claude's own fixes from the same look (faults, not picks): frame 1 status bar not pinned (12:42); frame 3 chart crop
 cut half-way; frame 5 runs crop mostly the credits row; frame 6 Help scrolled to the Facts key, not Offline.
 
+## Owner on the 8-frame set (2026-12-14, verbatim)
+"no signal one should be a picture of a spot with a parking location (shown on map then the spot info (with next few
+days) on bottom.. the offline part can be mentioned in satelltie one. finally can we use skeena for some maybe or nass or
+something? or vancouver island ones. lower mainland is cheesey. the forecast one should show the bottom bar for change,
+next 10 days too"
+So: frame 6 becomes a spot with its parking (the map with both, then the spot's page with the next few days); offline is
+said in frame 8's words only; scenes move off the Lower Mainland (Skeena, Nass, Vancouver Island); frame 3's lower part
+keeps the day bar under the Change map.
+
 ## A test that catches UI changes that break the store scripts
 Owner 2026-12-14, verbatim: "can we have tests that make sure if ui gets changed that will efffect shots the agent will know
 to update the shots script?". Built: `app/tools/store-shots/hooks.test.ts` (logic tier, every PR). It reads every test id,
