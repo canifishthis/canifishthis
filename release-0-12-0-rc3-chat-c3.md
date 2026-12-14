@@ -81,3 +81,5 @@ Jobs this chat queued die if chat C3 is closed. FIRST: `scripts/heavy.sh --statu
 - Peer chat: "T1563 and batch B proofs" (SendMessage by that name). It shares 5580: it now uses lock 1 only.
 - Cleanup when merged: worktrees wt-t1549-t1549-window, wt-t1549-t1549-service, wt-t1564; ~/dev/personal/t1564-pictures;
   this chat's notes worktree /private/tmp/claude-502/s/986891768088/scratchpad/notes.
+
+C3 last word (01:14): T1564 lane STOPPED by C3 so C4 owns wt-t1564; its last commit 9fc4efe9e (proof helper uses ctx.hasId) pushed; its Pixel proof t1564-proof2 died with it: RERUN. t1549-proof6 holds lock 1, service19 queued (both from C3; they live while C3 stays open).
