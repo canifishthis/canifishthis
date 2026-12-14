@@ -41,3 +41,9 @@ after prod, Play FGS declaration (T1549).
   line waits for #894.
 - Lane N #894: swipe-from-recents still kills the process (service7 FAILED, after the startForeground fix). service8
   with diag queued on lock 1. Asked for root cause (FGS must start while app is in front; check isForeground before swipe).
+
+## Update 2026-12-13 ~22:40 MST
+- PR #899 (lane U, feat/T1549-download-window): built A/A, full check green; iOS pictures in wt-t1549-t1549-window/out/ios/.
+  OWED: Android proof (scenario t1549-proof.mjs, lock 1), saver.failed line after #894. Sonnet review of #899 running.
+- #894 (lane N): service13 on lock 1 testing the Wi-Fi-wait cause; not ready.
+- Emulator rule agreed with the T1563 chat: 5580 (n1_pixel_mapbox) = lock 1 only; 5584 (n1_pixel_b) = lock 4 only.
