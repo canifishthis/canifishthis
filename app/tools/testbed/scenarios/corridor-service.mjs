@@ -70,11 +70,13 @@ export const corridorService = {
       await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       ctx.flow('tap-id', { ID: process.env.CORRIDOR_DETAIL ?? 'option-closeup' }); await d.sleep(4000);   // Close-up: more tiles, so the bar is seen moving
       await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the size line (Close-up)' });
-      d.link('hsdpa', 'none');
+      // `adb emu network speed` shapes only the emulated mobile radio, never its Wi-Fi (service15: 323 MB in ~25 s on
+      // "hsdpa" Wi-Fi): the download runs on mobile data (Wi-Fi only is off for the run), and stays there to the put-back
+      await d.net('cellular'); d.link('hsdpa', 'none');
       ctx.flow('tap-id', { ID: 'corridor-save-download' });
       await d.sleep(4000);
       if (savedNote(q).test(notes()))
-        throw new Error(`${q}: saved at once, its tiles are cached from an earlier run; set CORRIDOR_Q/CORRIDOR_ROW (and _Q2/_ROW2) to waters never saved on this device`);
+        throw new Error(`${q}: saved within 4 s: its tiles are cached from an earlier run (set CORRIDOR_Q/_ROW, _Q2/_ROW2 to waters never saved here) or the link was not slowed`);
     };
     /** Home, then the app swiped away from the recent apps; the process and the service stay */
     const leave = async (n) => {
