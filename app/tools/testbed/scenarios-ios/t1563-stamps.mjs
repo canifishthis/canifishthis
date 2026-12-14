@@ -36,7 +36,7 @@ export const t1563StampsIos = {
     // the Map's calendar: forward by month to the target, then the day's cell
     const pickDay = async () => {
       await ctx.ios.toMap(ctx); closeSearch(ctx); await d.sleep(1000);
-      ctx.flow('tap-id', { ID: 'map-day' }); await d.sleep(1500);
+      ctx.flow('tap-id', { ID: 'map-day-pick' }); await d.sleep(1500);   // the strip is map-day; its button opens the calendar
       const now = new Date();
       const ahead = (Y - now.getFullYear()) * 12 + (M - 1 - now.getMonth());
       for (let i = 0; i < ahead; i++) { ctx.flow('tap-text', { TEXT: 'Next month' }); await d.sleep(500); }
@@ -65,6 +65,12 @@ export const t1563StampsIos = {
       await bring(contentRe);
       if (!has(contentRe)) throw new Error(`${what} would not open`);
     };
+    // A simulator that already holds a release opens it first and fetches the newer one behind (T1563 ios1: r-84bc… opened,
+    // not the lane's local release): one warm cold start, T1563_WARM_S seconds for the download, then the checks' own starts.
+    const WARM_S = Number(process.env.T1563_WARM_S ?? 90);
+    if (WARM_S > 0) await ctx.step(`warm start: the newest release downloads (${WARM_S} s)`, async () => {
+      await d.net('wifi'); await ctx.ios.coldStart(ctx, { ms: 600_000 }); await d.sleep(WARM_S * 1000); return 'ok';
+    });
     try {
       for (const size of SIZES) {
         await ctx.step(`content size ${size}: cold start, then the day ${DATE}`, async () => {
