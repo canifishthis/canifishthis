@@ -163,3 +163,9 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   After #905 merges: PR cherry-pick -x onto release/0.12.0, merge when ci ok, re-rehearse (expect only (1) and (2)),
   then the real: `.venv/bin/python -m pipeline release --staging --push --ship-stale-atlas "owner 2026-12-13: rc.3 ships
   no new data; the T1474 rebuild comes after rc.3" [--accept-fixtures <token>]`, then `make rc FROM=site`.
+- 13:40Z #905 MERGED (T1563 SEO stamps + T04 pin; 12 SEO failures). #906 enqueued (stamps.test, a11y vedder_1010, T09
+  pin). T1563 chat: with both, all 16 pass on r-cfb8e97ccdb7; page-vs-app 0 differ over 19,777 waters.
+  Worktree ~/dev/personal/wt-rc3-fix, branch chore/0.12.0-rc3-t1563-fix off release/0.12.0: #905's e78299325 picked
+  (-x) as e1ea236b9. After #906 merges: pick its commits (-x), push, PR --base release/0.12.0
+  "fix(T1563): stamp lines on the site and the pins, for 0.12.0-rc.3", merge by hand when ci ok, pull in the main
+  checkout (on release/0.12.0), re-rehearse. wt-rc3-main removed.
