@@ -1,10 +1,10 @@
 # T1572 — Share a spot: a link that shows the spot, and adds it to the app of a reader who has it
 
-Status: OPEN — owner 2026-12-14; owner question open (web page, and which release)
+Status: OPEN — owner 2026-12-14: web page yes, in the rc.3 rebuild
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1572 | Spot share mints a link: web shows the spot; the app offers to add it | OPEN | — | owner: web page yes/no, release; then build |
+| T1572 | Spot share mints a link: web shows the spot; the app offers to add it | OPEN | — | build for the rc.3 rebuild: app import + read-only /spot/ page |
 
 Source: owner 2026-12-14: "share for spots doesnt seem to share actual spo info either.... it should mint a url that is
 able to show the spot info in web or if other user has app it will download the spot to the app. (possible?)"
@@ -21,5 +21,8 @@ The app opens verified links on canifishthis.ca and staging.canifishthis.ca for 
 - No app: a read-only web page shows the spot on the map, with "Get the app" links.
 
 ## Owner
-- [ ] 2026-12-14 — the no-app web page: owner said on 12-05 "remove ... spot stuff" from web. A read-only page for a
-  shared link only (no spot list, no saving on web): yes or no? And: in the rc.3 rebuild, or 0.12.1?
+- [x] 2026-12-14 — the no-app web page and the release: owner picked "Web page yes, in rc.3" (a read-only page for a
+  shared link only; no spot list, no saving on web; the 12-05 "no spot features on web" stands otherwise).
+- [x] 2026-12-14 — owner: "coudl generate one time webpages using url ?" Answer: yes, that is the design: one static
+  `/spot/` page draws the spot from the link's fragment in the browser; nothing is stored, nothing to expire, and the
+  page carries noindex.
