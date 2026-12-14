@@ -22,7 +22,7 @@ import { useState } from "react";
 import { Divider } from "../Divider";
 import { View } from "react-native";
 import { Text } from "../Text";
-import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
+import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type Line, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
 import { TYPE } from "../type";
 import { RADIUS, SPACE, type Palette } from "../theme";
 import { WaterInset } from "../WaterFrame";
@@ -37,6 +37,7 @@ import { Icon } from "../icons";
 import { SourceRow } from "../SourceRow";
 import { salmonTone } from "@app/core";
 import { toneColour } from "../tone";
+import { StampLines } from "./StampLines";
 
 const chipColour = (p: Palette, s: SalmonRowVM["status"]): string =>
   toneColour(p, salmonTone(s));
@@ -268,8 +269,11 @@ function IssueBanners({ issues, palette }: { issues: readonly SalmonIssueVM[]; p
   );
 }
 
-export function SalmonCard({ card, palette, actions, images }: {
-  card: SalmonCardVM & { readonly checked?: string | null }; palette: Palette; actions?: KeepActions; images?: FishImages }) {
+export function SalmonCard({ card, palette, actions, images, stamps = [] }: {
+  card: SalmonCardVM & { readonly checked?: string | null }; palette: Palette; actions?: KeepActions; images?: FishImages;
+  /** (T1563) the group's licence lines (core `KeepVM.salmonStamps`): "You need <stamp ›> <when>", under the head */
+  stamps?: readonly Line[] }) {
+  const here = actions ?? NO_ACTIONS;
   // every outside picture is credited where shown (T43): the looks drawn here, once each
   const shown = [...new Set(salmonTable(card).species.flatMap((r) => { const l = spawningOf(r.code).look; return l ? [salmonCreditLine(l)] : []; }))];
   return (
@@ -283,6 +287,7 @@ export function SalmonCard({ card, palette, actions, images }: {
             <Chip status={card.headlineStatus} label={card.headline} palette={palette} />
           </View>
         </View>
+        {stamps.length > 0 && <View style={{ paddingTop: SPACE.s1 }}><StampLines lines={stamps} palette={palette} actions={here} testID="stamp:salmon" /></View>}
         <IssueBanners issues={card.issues ?? []} palette={palette} />
         {card.caveat && <CaveatBlock caveat={card.caveat} palette={palette} actions={actions ?? NO_ACTIONS} inset={false} />}
         {/* (T754) a DFO place for one bank of the river: beside the answer, the trout card's one-side caveat */}

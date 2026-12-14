@@ -179,10 +179,13 @@ const worldY = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math
 const worldLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 export function infoMapLock(box: readonly [number, number, number, number],
                             fit: { readonly maxZoom: number; readonly width: number; readonly height: number; readonly pad: number }): InfoMapLock {
-  const cam = fitCamera(box, fit.maxZoom, fit.width, fit.height, fit.pad);
+  return infoMapLockAt(fitCamera(box, fit.maxZoom, fit.width, fit.height, fit.pad), fit.height);
+}
+/** The lock for a camera already worked out (`infoMapLock`'s second half): `height` is the map's height, px. */
+export function infoMapLockAt(cam: { readonly lon: number; readonly lat: number; readonly zoom: number }, height: number): InfoMapLock {
   const perPx = 1 / (512 * 2 ** cam.zoom);                              // world (0..1) per px at the fitted zoom
   const cx = (cam.lon + 180) / 360, cy = worldY(cam.lat);
-  const hw = INFO_MAP_WIDEST * perPx, hh = fit.height * perPx;          // the widest view's half-span, doubled
+  const hw = INFO_MAP_WIDEST * perPx, hh = height * perPx;          // the widest view's half-span, doubled
   return {
     box: [(cx - hw) * 360 - 180, Math.max(worldLat(Math.min(cy + hh, 1)), -85), (cx + hw) * 360 - 180, Math.min(worldLat(Math.max(cy - hh, 0)), 85)],
     minZoom: cam.zoom - 1,
@@ -220,4 +223,23 @@ export function factsMapFrame(box: readonly [number, number, number, number],
   const wanted = inner * boxAspect(box) + room.top + room.bottom;
   const height = Math.round(Math.min(FACTS_MAP_HEIGHT.max, Math.max(FACTS_MAP_HEIGHT.min, wanted)));
   return { height, camera: fitCameraIn(box, o.maxZoom, o.width, height, room), room };
+}
+
+/**
+ * (T1506) THE FACTS MAP SEEN THROUGH A WINDOW: the browse map is shown through the card's map slot, so it is the whole screen's
+ * size and the lake is framed in the slot's part of it. Same frame as the card's own map (`factsMapFrame`: the same room
+ * kept clear, the same zoom), centred in the slot; `slot.top` and `slot.height` are the slot's place in the map, px. The lock is
+ * the card's, drawn round that camera at the map's whole height.
+ */
+export function factsWindowFit(box: readonly [number, number, number, number],
+                               o: { readonly maxZoom: number; readonly mapWidth: number; readonly mapHeight: number;
+                                    readonly slot: { readonly top: number; readonly height: number };
+                                    readonly room: FactsMapFrame["room"];
+                                    /** (T1506) the browse map's zoom now: kept when the lake fits the slot at it (a pan only), else the closest zoom that fits */
+                                    readonly keepZoom?: number }):
+    { camera: { lon: number; lat: number; zoom: number }; lock: InfoMapLock } {
+  const room = { top: o.slot.top + o.room.top, left: o.room.left, right: o.room.right,
+                 bottom: Math.max(0, o.mapHeight - o.slot.top - o.slot.height) + o.room.bottom };
+  const camera = fitCameraIn(box, o.maxZoom, o.mapWidth, o.mapHeight, room, o.keepZoom);
+  return { camera, lock: infoMapLockAt(camera, o.mapHeight) };
 }

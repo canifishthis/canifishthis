@@ -26,10 +26,10 @@
  */
 import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { openFolders, visitSpot } from "@app/data/spots";
 import { SPOTS_HERE } from "./spotParts";
@@ -42,7 +42,9 @@ import { TabBar } from "./TabBar";
 import { NavRail, NAV_RAIL } from "./NavRail";
 import { EdgeBack } from "./EdgeBack";
 import { LayersSheet } from "./LayersSheet";
+import { reachPlace } from "@app/ui/reachMap";
 import { usePickSave } from "./corridors/usePickSave";
+import { useCorridorDownloads } from "./corridors/useCorridorDownloads";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { DataUpdatePopup } from "./DataUpdatePopup";
 import { DaySheet } from "./regs/DaySheet";
@@ -64,6 +66,9 @@ import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/M
 import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
 import { holdsView } from "./shell/holdViews";
+import { FactsWindowContext } from "./shell/factsWindow";
+import { useFactsWindow } from "./shell/useFactsWindow";
+import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { afterLoadQuiet } from "./shell/settle";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
@@ -273,7 +278,9 @@ export function Shell(p: ShellProps) {
   }), [col.mm.basemap, col.imagery.tileFailed, col.corridors]);
   // (T1540, owner 2026-12-12 "B: pick on the map") the Layers sheet's "Pick a water on the map", and its card over the map
   const closeLayers = useCallback(() => setLayersOpen(false), []);
-  const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route,
+  // (T1545) the tap is found by the map's own press, no card opens; the save window opens at once (an unnamed section's on the browse map)
+  const reachOf = useMemo(() => (loader ? async (sid: SectionId) => reachPlace(await loadRegsStore(loader), loader, sid) : null), [loader]);
+  const pickSave = usePickSave({ source, opener: nav.opener, closeSheet: closeLayers, palette, route, reachOf,
                                  bottom: tabsH + (route.mode === "water" ? 0 : footH) });
   /*
    * (T566, changed by T1303 B; owner 2026-12-07 "B: key moves at once") THE KEY MOVES AT ONCE, THE BUTTON WAITS. A Trout /
@@ -374,6 +381,7 @@ export function Shell(p: ShellProps) {
     if (kind === "app") menu.show("changelog");
     else nav.toTab("more");
   }, [searching, go, nav, menu]);
+  const downloads = useCorridorDownloads();   // (T1549) the satellite downloads, in the bell
   const inbox = useInSeasonInbox(inSeason, p.inSeasonInbox ?? null, p.inSeasonSeen ?? null, inboxOpensWater, track, inboxOpensUpdate);
   // (T521) the DFO feed's rules on a water no curated binding knows: the bell's DFO section, counted with the rest
   const dfoNotice = useDfoNotice(p.salmonFeed);
@@ -418,7 +426,7 @@ export function Shell(p: ShellProps) {
       // (T1038) ...and its page start, handed to THAT water's page (`startFor`) as `regsStart` is, once the open has
       // ROUTED (a link's part is checked first: the page still on screen, another part, never takes it); a new start per
       // request, so a link to the water already open applies it again. An open overtaken or gone stale hands none.
-      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false)
+      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined)
         .then((opened) => { if (opened && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
     }
     // (T605) a region page's `/?fit=` tapped on the phone: the browse map, framed on the region's box
@@ -508,6 +516,10 @@ export function Shell(p: ShellProps) {
   const pane = usePaneHold(frame !== null && !nav.carrying, browseShown.current && !!frame && holdsView(frame.view));
   // (T717) and the browse map it was opened over stays mounted under it (hidden), so Back shows that map, drawn
   const browseKept = useBrowseKept(pageOpen, browseShown.current);
+  // (T1506) on a phone the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
+  const browseRef = useRef<ComponentRef<typeof View>>(null);
+  const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON });
+  const winOpen = factsWin.win?.open === true && pageOpen;
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
   const creditsHeld = useRef(0);
@@ -539,6 +551,9 @@ export function Shell(p: ShellProps) {
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  // (T1556) a gauge tap rings its dot; the ring goes out when the gauge page is not on top (Back / close)
+  const gaugeLit = useMemo(() => gaugeLitStore(), []);
+  useEffect(() => { if (route.mode !== "gauge") gaugeLit.drop(); }, [route.mode === "gauge", gaugeLit]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (T717) put out once the pane is shown, too: the map is kept under the page, and Back shows it as it was before the tap
   useEffect(() => { if (frame !== null && !pane.holding) tapCue.drop(); }, [frame !== null && !pane.holding, tapCue]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the pane built for a lift stays hidden until its click: one more part of the held pane still coming
@@ -663,7 +678,7 @@ export function Shell(p: ShellProps) {
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   offline={background.scheduler ? background.status : null}
                   onObstacle={setObstacle} onNotFishing={setNotFishing}
-                  lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} tap={tapOpen}
+                  lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} gaugeLit={gaugeLit} tap={tapOpen} factsWin={factsWin.win}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
                   railOver={!pageOpen ? railOverLive : lastBrowse.current?.railOver ?? railOverLive} />)
     : null;
@@ -740,24 +755,32 @@ export function Shell(p: ShellProps) {
     // (T498) while a pane is held the map stays on screen, untouchable, until the pane is shown whole. NEVER COLLAPSED
     // (Fabric): a layout-only wrapper is flattened away, and the hold's pointerEvents made it a real view — the map was
     // re-parented into it, its surface torn down: black, then grey, for every hold (emulator)
-    <View key="browse" collapsable={false} style={!pageOpen || pane.holding ? { flex: 1 } : keptStyle(lastBrowse.current?.tabs ? tabsH : 0)}
+    <View key="browse" ref={browseRef} collapsable={false}
+          style={!pageOpen || pane.holding ? { flex: 1 } : winOpen ? { ...keptStyle(lastBrowse.current?.tabs ? tabsH : 0), opacity: 1, backgroundColor: palette.tint } : keptStyle(lastBrowse.current?.tabs ? tabsH : 0)}
           // (T716) …except while a lift's open waits for its click: a second tap (a double tap: MapLibre's zoom) must
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
-          pointerEvents={!pageOpen || tapAwaiting ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding}>
+          pointerEvents={!pageOpen || tapAwaiting || winOpen ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding && !winOpen}>
       <MapTopContext.Provider value={onTop}>{browse}</MapTopContext.Provider>
     </View>
   );
   const waterView = water && (
-    <View key="water" collapsable={false} style={pane.holding ? heldStyle(held?.tabs ? tabsH : 0) : { flex: 1 }} pointerEvents={pane.holding ? "none" : "auto"}
+    <View key="water" collapsable={false} style={pane.holding ? heldStyle(held?.tabs ? tabsH : 0) : { flex: 1 }} pointerEvents={pane.holding ? "none" : winOpen ? "box-none" : "auto"}
           aria-hidden={pane.holding}>
-      <MapLayerContext.Provider value={1}><PaneReadyContext.Provider value={pane.hold}>{water}</PaneReadyContext.Provider></MapLayerContext.Provider>
+      <FactsWindowContext.Provider value={browseKept ? factsWin.store : null}>
+        <MapLayerContext.Provider value={1}><PaneReadyContext.Provider value={pane.hold}>{water}</PaneReadyContext.Provider></MapLayerContext.Provider>
+      </FactsWindowContext.Provider>
     </View>
   );
   // (T1194) a gauge's own page, over the kept Conditions map (`GaugeScreen`); Back returns to the map as it was
   const gaugeView = route.mode === "gauge" && (
     <View key="gauge" collapsable={false} style={{ flex: 1 }}>
       {screen("gauge", route.station, <GaugeScreen station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
-                onBack={back} onOpenWater={(item) => void nav.opener.item(item as ItemId, "conditions")} />, back)}
+                onBack={back} onOpenWater={(item) => void nav.opener.item(item as ItemId, "conditions")}
+                // (T1560) the water's card opened on THIS gauge (`gauge=`), the gauge page left first, so Back is the map
+                onOpenWaterOnGauge={(item) => {
+                  go({ type: "close" });
+                  void nav.opener.item(item as ItemId, "conditions", null, false, route.station);
+                }} />, back)}
     </View>
   );
   const body = <View style={{ flex: 1 }}>{browseView}{waterView}{gaugeView}</View>;
@@ -842,7 +865,7 @@ export function Shell(p: ShellProps) {
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
-                      inbox={inbox}
+                      inbox={inbox} downloads={downloads}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
                       release={releaseVM ? { vm: releaseVM, onAction: onReleaseAction } : null}

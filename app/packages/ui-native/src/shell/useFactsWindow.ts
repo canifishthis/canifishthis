@@ -1,0 +1,88 @@
+/**
+ * (T1506: `shell/factsWindow.ts`) THE SHELL'S HALF OF THE FACTS WINDOW. While the card's map slot stands over the kept browse
+ * map it works out, from the slot's ask and the browse map's own size, the camera to send (core `factsWindowFit`), the marks and the
+ * lock, for `BrowseHost`; when the slot goes (Back, another view, another water) it hands back, once, the camera the reader's map
+ * had when the window opened, sent at once (`fit.instant`: the map is shown at it as it comes back in front).
+ */
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
+import type { MutableRefObject } from "react";
+import type { View } from "react-native";
+import { factsWindowFit } from "@app/core";
+import { openProbe } from "@app/data";
+import type { Camera, MapProps } from "@app/map";
+import { factsWindowStore, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
+
+export interface FactsWindowState {
+  open: boolean;
+  /** where the credits row stands: the map's foot to the slot's foot, px (the logo and the (i) are the engine's, so they show in the window) */
+  creditsBottom: number;
+  fit: NonNullable<MapProps["fit"]>;
+  info: MapProps["info"];
+  look: FactsWindowSpec["look"] | null;
+  lockTo: MapProps["lockTo"];
+}
+
+export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObject<Camera>; browseRef: RefObject<ComponentRef<typeof View> | null>;
+  /** the window exists on a phone only (the web's map is MapLibre, no such window): the Shell says it */ on: boolean }):
+    { store: FactsWindowStore | null; win: FactsWindowState | null } {
+  const { browseKept, camera, browseRef, on } = o;
+  const store = useMemo(() => (on ? factsWindowStore() : null), [on]);
+  const spec = useFactsWindowSpec(store);
+  const [win, setWin] = useState<FactsWindowState | null>(null);
+  /** the reader's camera when the window opened, to put back */
+  const saved = useRef<{ lon: number; lat: number; zoom: number } | null>(null);
+  const back = useRef(0);
+  useEffect(() => {
+    if (!store) return;
+    if (!spec || !browseKept) {
+      const camera0 = saved.current;
+      saved.current = null;
+      if (camera0) {
+        back.current += 1;
+        setWin({ open: false, creditsBottom: 0, fit: { key: `facts-back:${back.current}`, bbox: null, camera: camera0, instant: true }, info: null, look: null, lockTo: null });
+      }
+      return;
+    }
+    const view = browseRef.current;
+    if (!view) return;
+    // the reader's camera, taken NOW (not in the async measure below: a quick Back and re-open could take the lake's). The browse map
+    // is north up with no tilt (MAP_GESTURES rotate and tilt are off), so lon, lat and zoom are the whole camera.
+    if (!saved.current) { const c = camera.current; saved.current = { lon: c.lon, lat: c.lat, zoom: c.zoom }; }
+    let alive = true;
+    view.measureInWindow((_x, y, w, h) => {
+      if (!alive || !(w > 0 && h > 0)) return;
+      const { camera: cam, lock } = factsWindowFit(spec.box, { maxZoom: spec.maxZoom, mapWidth: w, mapHeight: h,
+        slot: { top: spec.windowY - y, height: spec.height }, room: spec.room,
+        keepZoom: saved.current?.zoom });
+      // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
+      if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
+      setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
+               info: spec.info, look: spec.look ?? null, lockTo: lock });
+    });
+    return () => { alive = false; };
+  }, [store, spec, browseKept, camera, browseRef]);
+  // the restore is sent once: a while after the map is back in front the shell hands it nothing (a later fit of the shell's own wins again)
+  useEffect(() => {
+    if (!win || win.open) return;
+    const t = setTimeout(() => setWin((w) => (w && !w.open ? null : w)), 3000);
+    return () => clearTimeout(t);
+  }, [win]);
+  return { store, win };
+}
+
+/** Back's restore, held by the browse host: the camera to keep sending (so the map's fit key stays that of the restore) and the shell's own subject at the time. */
+export interface RestoreHold { fit: FactsWindowState["fit"]; shellKey: string | null }
+
+/**
+ * (T1506) WHICH FIT THE BROWSE MAP KEEPS AFTER THE WINDOW. The map re-fits whenever the fit's key differs from the last one sent, so once
+ * the window is gone the shell's own subject (`rail.fly`, a search pick, `arrive`: a key unchanged since before the card) must not take
+ * over, nor must it when the 3 s clear drops the restore. The hold starts at the restore and ends only when the shell's subject changes
+ * (a new fly, pick or arrival) or the window opens again.
+ */
+export function nextRestoreHold(prev: RestoreHold | null, o: { winOpen: boolean; win: FactsWindowState | null; shellKey: string | null }): RestoreHold | null {
+  if (o.winOpen) return null;
+  let hold = prev;
+  const w = o.win;
+  if (w && !w.open && w.fit.camera && hold?.fit.key !== w.fit.key) hold = { fit: w.fit, shellKey: o.shellKey };
+  return hold && hold.shellKey !== o.shellKey ? null : hold;
+}

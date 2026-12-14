@@ -148,6 +148,19 @@ describe("the native style", () => {
       .toEqual(["visible", "none"]);
   });
 
+  it("(T1548) the Corridors layer: the map's ground with the water painted as on the Satellite layer, nothing of the imagery shown", () => {
+    const water = ["stream", "lake", "lake__edge"];
+    const map = nativeStyle({ ...base }).style as unknown as S;
+    const sat = nativeStyle({ ...base, basemap: "satellite" }).style as unknown as S;
+    const cor = nativeStyle({ ...base, waterGround: "satellite" }).style as unknown as S;
+    for (const id of water) {
+      expect(layer(cor, id).paint, `${id}: as on the Satellite layer`).toEqual(layer(sat, id).paint);
+      expect(layer(cor, id).paint, `${id}: not as on the map`).not.toEqual(layer(map, id).paint);
+    }
+    // the ground is the map's: the imagery stays hidden
+    for (const l of cor.layers) if (l.id.startsWith("imagery")) expect(l.layout?.visibility).toBe("none");
+  });
+
   it("(T923) the drawn map's reserve and parcel edges are as before and its casings are not drawn; satellite gets the T923 paint", () => {
     for (const theme of ["light", "dark", "cvd"]) {
       const tk = resolveTheme(theme) as Record<string, unknown>;
@@ -205,7 +218,7 @@ describe("the native style", () => {
     for (const theme of ["light", "dark"]) {
       const s = nativeStyle({ ...base, theme, tracePins: pins }).style as unknown as S;
       const onPins = (s.layers as (L & { source?: string })[]).filter((l) => l.source === "trace-pins").map((l) => l.id);
-      expect([theme, onPins]).toEqual([theme, ["trace-gauge-halo", "trace-gauge", "trace-share", "trace-label", "trace-here-ring", "trace-here", "trace-here-label"]]);
+      expect([theme, onPins]).toEqual([theme, ["trace-gauge-halo", "trace-gauge", "trace-share", "trace-label", "trace-name", "trace-here-ring", "trace-here", "trace-here-label"]]);
       const here = layer(s, "trace-here").layout!["icon-image"] as string;
       expect([theme, here, here in nativeImages(theme)]).toEqual([theme, nativeImageName("trace-here", theme), true]);
       expect([theme, s.sources["trace-pins"]!.data]).toEqual([theme, { type: "FeatureCollection", features: [

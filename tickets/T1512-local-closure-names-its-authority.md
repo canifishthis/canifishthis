@@ -1,10 +1,10 @@
 # T1512 — A water closed by a local authority says who closed it (Lost Lagoon: the Vancouver Park Board, not the Synopsis)
 
-Status: IN REVIEW — 0.12.1; owner: see ## Owner
+Status: IN REVIEW — owner: see ## Owner (check the local-closure page on rc.3); merged #803 #815
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1512 | a local closure's page names its authority and quote; never "B.C. SYNOPSIS" or "The B.C. Synopsis row ... reads" | IN REVIEW | b91433dc5, 744bfe20e, 520dda72b | second-agent review (W69), then merge; owner looks in the 0.12.1 internal rc |
+| T1512 | a local closure's page names its authority and quote; never "B.C. SYNOPSIS" or "The B.C. Synopsis row ... reads" | IN REVIEW | b91433dc5, 744bfe20e, 520dda72b | owner: check the local-closure page on rc.3 |
 
 Source: owner 2026-12-09, phone screenshot of Lost Lagoon → Rules (0.12.0 Play internal, versionCode 52), verbatim:
 "Wasn't synopsis it is the municipal that has it closed."

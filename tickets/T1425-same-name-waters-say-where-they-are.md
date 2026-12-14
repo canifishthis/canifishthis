@@ -1,10 +1,10 @@
 # T1425 — Waters that share a name ("Moose Lake") say so, and say where they are
 
-Status: IN PROGRESS (b012/6-naming) — proposal A-D with web pictures (tickets/T1425-files/proposal/, 3caf29483) for the owner's pick; composer sameNameLines on proposal A (e3a4bd8b5); points in core item_place; owner pick B 2026-12-08 built: sameNameLines on B (fe52e6f71; where B still reads alike, as the two Peace Moose Lakes near one town, tellApart's km line takes the town's place), the release's map sameNameOfIndex + ui hook (b2e61e30d), web titles on it (4fbb737e6); card line and search rows in a ui lane; no badge (dropped); left: the data build
+Status: IN PROGRESS — left (Claude): confirm rc.3's data carries the shared-name lines (region + near town) and picture them on both Mapbox phones; the owner's pick B is built and merged; merged #606 #607 #624 #701 #709
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1425 | Waters that share a name ("Moose Lake") say so, and say where they are | IN PROGRESS (b012/6-naming) | 3caf29483, e3a4bd8b5 | his pick; badge UI; web titles |
+| T1425 | Waters that share a name ("Moose Lake") say so, and say where they are | IN PROGRESS | 3caf29483, e3a4bd8b5 | Claude: confirm rc.3's data carries the shared-name lines (region + near town) and picture them on both Mapbox phones; the owner's pick B is built and merged |
 
 Source: owner 2026-12-05: "we should add a warning badge for waterbodies that have a name with many options like moose
 lake that there are other waterbodies with same name. also the name should say the region in it on the card. if that

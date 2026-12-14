@@ -47,6 +47,7 @@ import { ME_SOURCE } from "../../me";
 import { TRACE_PINS_SOURCE, TRACE_SOURCE } from "../../trace-overlay";
 import { INFO_ACCESS_SOURCE, INFO_NUMBER_SOURCE, INFO_REACH_SOURCE } from "../../info-marks";
 import { STRETCH_SOURCE } from "../corridorStretch";
+import { LIT_LINE_SOURCE } from "../litLine";
 import { REGION_LABEL_DATA, REGION_LABEL_SOURCE, TOWN_DATA, TOWN_SOURCE } from "../../look-a";
 import type { ClusterSource, PressEvent, RegionEvent, MapboxViewProps } from "./types";
 import type { EngineCredits } from "../../chrome";
@@ -102,7 +103,7 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                              copy: copyData, circles: { data: circleJson, layers: circleLook },
                              me: { data: meJson, look: meLook }, pins: { data: pinJson, layer: pinLook },
                              spots: { data: spotJson, layers: spotLook }, marks: { data: markJson, layers: markLook },
-                             info, lockTo, stretch }: MapboxViewProps) {
+                             info, lockTo, stretch, lit }: MapboxViewProps) {
   const binding = bindingRefs(refs);
   const step = useFirstSteps();
   useEffect(() => { step("map mounted"); }, [step]);
@@ -148,6 +149,9 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
       onRegionDidChange(regionOf(s, u));
     }
     step("map idle");
+    // (T1506) the Facts window's fit was sent to this map: its next rest is the lake drawn in the card's slot
+    const g = globalThis as { __t1506Fit?: boolean; __openProbe?: boolean };
+    if (g.__t1506Fit && g.__openProbe) { g.__t1506Fit = false; console.log(`[info] ${JSON.stringify({ at: now(), ev: "window idle" })}`); }
     onFrameFull?.();
     onRenderedFully();
   };
@@ -261,6 +265,12 @@ export function MapboxView({ refs, atlasAttached, style, onLayout, mapStyle, ini
                    clusterProperties={info.access.cluster.clusterProperties as never}>
         {info.access.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
       </ShapeSource>
+      {/* (T1545) AN UNNAMED REACH'S OWN LINE, the highlight's colour and width */}
+      {lit && (
+        <ShapeSource id={LIT_LINE_SOURCE} shape={lit.data as never}>
+          {lit.layers.map((l) => <SpecLayer key={l.id} spec={spec(l)} />)}
+        </ShapeSource>
+      )}
       {/* (T1411) THE STRETCH OF A RIVER BEING CHOSEN TO SAVE, over everything: the river, the stretch and the two rings */}
       {stretch && (
         <ShapeSource id={STRETCH_SOURCE} shape={stretch.data as never}>

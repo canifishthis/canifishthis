@@ -12,6 +12,14 @@ from pipeline import build_counter as bc
 from pipeline import pr_build as pb
 from pipeline.tests.test_soft_gate import _tree
 
+
+# (T1493) make rc runs build-apk with EXPO_PUBLIC_APP_RC, EXPO_PUBLIC_DATA_RID and BUILD_NUMBER set, and build-apk's
+# fast-fail runs these tests: they make their own rc and PR builds, so the real run's values must not reach them
+@pytest.fixture(autouse=True)
+def _no_rc_run_env(monkeypatch):
+    for k in ("EXPO_PUBLIC_APP_RC", "EXPO_PUBLIC_DATA_RID", "BUILD_NUMBER", "DRY"):
+        monkeypatch.delenv(k, raising=False)
+
 SHA = "a" * 40
 PR = 735
 
@@ -380,7 +388,11 @@ mkdir -p "$a/Products/Applications/X.app" "$a/dSYMs"; echo plist > "$a/Products/
     shutil.copy2(Path(__file__).resolve().parents[2] / "deploy/staging/build-ios-testflight.sh", t / "deploy/staging/")
     head = _git(t, "rev-parse", "HEAD")
     env = {k: v for k, v in os.environ.items() if k not in ("CONFIRM_PROD", "HEAVY_HELD", "EXPO_PUBLIC_APP_RC")}
-    env.update(HOME=str(tmp_path / "home"), JAVA_HOME=str(tmp_path / "jdk"), ANDROID_HOME=str(tmp_path / "sdk"),
+    # (T1547) a stand-in JDK Gradle can run, and no Android Studio JDK to fall back on: the same on every machine
+    (tmp_path / "jdk").mkdir(exist_ok=True)
+    (tmp_path / "jdk/release").write_text('JAVA_VERSION="21.0.5"\n')
+    env.update(HOME=str(tmp_path / "home"), JAVA_HOME=str(tmp_path / "jdk"), JAVA_JBR=str(tmp_path / "no-jbr"),
+               ANDROID_HOME=str(tmp_path / "sdk"),
                PATH=f"{b}{os.pathsep}{env['PATH']}", TMPDIR=str(tmp_path), GRADLE_POLL_S="0.1", GRADLE_DRAIN_S="1",
                BUILD_APK_INNER="1", BUILD_IOS_INNER="1", BUILD_PRECHECK_SHA=head, BUILD_NUMBER="8")
 

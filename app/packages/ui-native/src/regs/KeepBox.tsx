@@ -21,6 +21,7 @@
  * scrolls sideways at 360 px. Every word drawn is the caller's (Python's payload, or core's words); the app joins none
  * but the shape marks ↩ / ✕. Each row reads as ONE label, its texts joined in payload order (contract 2.8).
  */
+import type { ReactNode } from "react";
 import { Image, PixelRatio, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { keepRowLabel, WORDS, type TroutBand, type TroutBox, type TroutRow } from "@app/core";
 import { Text } from "../Text";
@@ -68,6 +69,8 @@ export type KeepRowVM = Pick<TroutRow, "key" | "name" | "label" | "sub" | "lines
   /** (T1031) the row's own press beside its picture's: the fish's species sheet on Sources (its picture opens it on
    *  Identification, `pic.onPress`). Absent: the whole row is the picture's press, as before */
   readonly open?: () => void;
+  /** (T1563) the row's stamp sub-line, drawn under the row (a sibling of its presses, never inside them); absent: none */
+  readonly extra?: ReactNode;
 };
 /** One band of the right column, with its DateSet band text. */
 export type KeepBandVM = Pick<TroutBand, "from" | "to" | "text" | "kind"> & { readonly date?: string | null };
@@ -143,7 +146,7 @@ function Tile({ pic, mark, faded, palette }: { pic: KeepPic | null; mark: { s: s
  *  whose picture opens a sheet IS the press (build spec P: "Opened from a row press"), named by its one label (contract
  *  2.8, N's golden), so the label holds only the press's own words (a11y: no label over text outside a press); a row
  *  that opens nothing carries no label and its texts read one by one. */
-function Row({ r, palette, faded, mark, first, under, band, testID }: {
+function RowBody({ r, palette, faded, mark, first, under, band, testID }: {
   r: KeepRowVM; palette: Palette; faded: boolean; mark: { s: string; colour: string } | null; first: boolean;
   /** (large text) the band's words, drawn as bold lines under this row, with their date */
   under: readonly KeepBandVM[]; band: readonly string[]; testID: string }) {
@@ -189,6 +192,11 @@ function Row({ r, palette, faded, mark, first, under, band, testID }: {
     <RegsPress testID={testID} accessibilityRole="button" accessibilityLabel={r.a11y ?? rowLabel(r, band)} box={{ w: TILE.w, h: 44 }}
                onPress={r.pic.onPress} style={style}>{tile}{words}</RegsPress>
   ) : <View testID={testID} style={style}>{tile}{words}</View>;
+}
+
+/** One row, and (T1563) the stamp sub-line under it. */
+function Row(p: Parameters<typeof RowBody>[0]) {
+  return p.r.extra ? <View><RowBody {...p} />{p.r.extra}</View> : <RowBody {...p} />;
 }
 
 /** A band's words, with its date small under them. */
@@ -253,8 +261,11 @@ function stretchesOf(from: number, to: number, inner: readonly KeepBandVM[]): { 
   return out;
 }
 
-export function KeepBox({ head, label, strip, possession = null, tag, notes = [], date, rows, bands, inner = [], palette, testID = "keep-box" }:
+export function KeepBox({ head, label, aside, strip, possession = null, tag, notes = [], date, rows, bands, inner = [], palette, testID = "keep-box" }:
   Pick<TroutBox, "label" | "strip" | "tag"> & {
+    /** (T1552, owner 2026-12-13) a link that explains the label, drawn right beside it ("How to tell a hatchery fish ›"); wraps under the
+     *  label when the row is too narrow. Only with a label; absent: none */
+    readonly aside?: { readonly text: string; readonly testID: string; readonly onPress: () => void } | null;
     /** the box's head ("Keep 5 in all"; the salmon card: DFO's day total), null: no strip */
     readonly head: string | null;
     /** (T810 G2 Q4) the trout box's possession line, on its own line directly under the top line; absent: none */
@@ -277,6 +288,11 @@ export function KeepBox({ head, label, strip, possession = null, tag, notes = []
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
             {head && <Text selectable testID="keep-head" style={{ ...NOW, color: palette.ink }}>{head}</Text>}
             {label && <Label text={label} palette={palette} />}
+            {label && aside && (
+              <RegsPress testID={aside.testID} accessibilityRole="button" onPress={aside.onPress} box={{ w: 44, h: 32 }} style={{ minHeight: 32, justifyContent: "center" }}>
+                <Text style={[TYPE.metaBold, { color: palette.accent }]}>{aside.text}</Text>
+              </RegsPress>
+            )}
             {strip && <Text selectable testID="keep-strip-text" style={{ ...NOW, color: palette.ink }}>{strip}</Text>}
             {tag && <Tag text={tag} palette={palette} testID="keep-tag" />}
           </View>

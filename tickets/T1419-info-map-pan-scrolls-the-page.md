@@ -1,10 +1,10 @@
 # T1419 — On the water page's Info tab, dragging the small map scrolls the page instead of panning the map
 
-Status: IN PROGRESS — fixed for slow drags on all four cells; a fast (60 ms) flick on Android still scrolls the page: open, owner's pick (see Known gap)
+Status: DONE — 9b9cf4258 fdb02fe6e 4a229c9da 1af3498d2 42f9309bd — fast-flick on Android left as is by the owner 12-05 ("Leave it"); slow drags fixed and merged (#601 #625 #628 #630 #719)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1419 | On the water page's Info tab, dragging the small map scrolls the page instead of panning the map | IN PROGRESS | #625 | fixed for slow drags; fast vertical flick on Android open, owner's pick (native hold, see Known gap) |
+| T1419 | On the water page's Info tab, dragging the small map scrolls the page instead of panning the map | DONE | 9b9cf4258 fdb02fe6e 4a229c9da 1af3498d2 42f9309bd | — |
 
 Source: owner 2026-12-04: "also on info tab card on 0.11 bapbox version i cant pan the map around because it scrolls
 the page". The same thing came as staging report 84eb26b5df349e8a (2026-12-05, iPhone 0.11.0; feedback-log F89; owner

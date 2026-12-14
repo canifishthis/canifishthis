@@ -124,7 +124,7 @@ export interface MapAdapter {
    * map — ours and the basemap's — when `themeName` is given (the look pass always gives it). Without it only the ground
    * moves.
    */
-  setBasemap(h: MapHandle, kind: "map" | "satellite", themeName?: string, overrides?: Tokens): void;
+  setBasemap(h: MapHandle, kind: "map" | "satellite", themeName?: string, overrides?: Tokens, water?: "map" | "satellite"): void;
   /**
    * (T459) A WATER'S MAP VIEW, FOCUSED: every water but the one lit (`part` / `water`) and the one it flows into (`near`)
    * drawn grey (`focusTheOthers`). Remembered like the modes, so a later mode or day paints the same way; a change
@@ -472,7 +472,7 @@ export function baseAdapter(): MapAdapter {
       for (const [id, mode] of Object.entries(modeOf)) paint(h, id, mode, tokens);
     },
 
-    setBasemap(h, kind, themeName, overrides = {}) {
+    setBasemap(h, kind, themeName, overrides = {}, water = kind) {
       for (const [layerId, gid] of Object.entries(STYLE_META.layerGroup))
         if (gid === IMAGERY_GROUP) h.setVisibility(layerId, kind === "satellite");
       if (themeName === undefined) return;
@@ -482,9 +482,11 @@ export function baseAdapter(): MapAdapter {
        * ground change repaints every layer this map painted, in the mode it was last set to (`paint` reads `ground`). The
        * labels below are painted after, as before.
        */
-      if (kind !== ground) {
-        ground = kind;
-        if (kind === "satellite") opened = true;
+      // (T1548) `water`: the ground the WATER is painted for, when it is not the ground drawn (the Corridors layer draws the map's
+      // ground with the satellite's streams and lakes: their lines open into the same two edges, in the satellite set's colours)
+      if (water !== ground) {
+        ground = water;
+        if (water === "satellite") opened = true;
         for (const [id, mode] of Object.entries(modeOf)) if (!OWN_LABELS.includes(id)) paint(h, id, mode, tokens);
       }
       for (const id of OWN_LABELS) {

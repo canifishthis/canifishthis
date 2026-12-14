@@ -26,7 +26,7 @@ from pydantic import AfterValidator, Field, StrictBool, StrictInt, StrictStr, mo
 from typing_extensions import TypeAliasType
 
 from pipeline.deliver.answers.model.base import FishLit, Model, OriginLit, RuleIx
-from pipeline.deliver.answers.model.rows import YearRun
+from pipeline.deliver.answers.model.rows import Stamp, YearRun
 from pipeline.deliver.answers.model.steps import DecidedFlow
 
 #: the top line's one day slot (contract Q-D2): the app puts "today" or "on Jul 15" there
@@ -148,6 +148,10 @@ class _TRowFields(Model):
     #: the installed apps that draw `down` ignore it, and the release still carries `down` for them; an app from T907
     #: draws the tag and no longer the line.
     tag: Optional[Txt] = None
+    #: (T1563, owner 2026-12-13 "A Sub-line on each row": "You need <stamp ›> <when>" under the row, like the White sturgeon)
+    #: the licence documents this table row's fish need here (`trout/sheets.stamp_docs_for`, the ones its fish sheet's
+    #: Licence line says), in card order. OPTIONAL, ABSENT where none (never null), as `down`: the installed apps ignore it
+    stamps: Optional[Tuple[Stamp, ...]] = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _down(self):

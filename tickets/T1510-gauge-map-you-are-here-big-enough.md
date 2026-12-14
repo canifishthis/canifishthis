@@ -1,10 +1,10 @@
 # T1510 — The gauge map is the same small map as Facts and the map cards (one component), with a findable "you are here"
 
-Status: IN PROGRESS — left (Claude): second-agent review of the L2 PR (branch feat/T1497-map-chrome-picks), then merge and the phone pictures on the internal rc
+Status: IN PROGRESS — left (Claude): phone pictures of the small map (bigger "you are here", no +/-, credits), on rc.3; review and merge are done; merged #798 #816 #849
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1510 | one small-map component for the gauge map, Facts and the map cards; a larger "you are here"; no +/-; credits | IN PROGRESS — L2 feat/T1497-map-chrome-picks | feat/T1497-map-chrome-picks | review, merge, phone pictures on the internal rc |
+| T1510 | one small-map component for the gauge map, Facts and the map cards; a larger "you are here"; no +/-; credits | IN PROGRESS | feat/T1497-map-chrome-picks | Claude: phone pictures of the small map (bigger "you are here", no +/-, credits), on rc.3; review and merge are done |
 
 **Built (0.12.1 sweep, lane L2):** Built in the same PR: "you are here" is a pin on a ring (ring 19 px in the accent at 20 % with a 3 px edge, pin 1.45 x, words 14 px instead of 12), on both engines (the shared route-overlay style). The gauge map's "+"/"-" and its one-component unification are not in this PR.
 

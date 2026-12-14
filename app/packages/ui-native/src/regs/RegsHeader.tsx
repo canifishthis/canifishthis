@@ -49,8 +49,10 @@ export function pickPlace(place: { full: string; short: string }, measuredHeight
  * NO ACTION IN THE NAME ROW (owner call 3): T71 dropped the Map button (the view strip is the one Map entry), T150 the
  * Parts button (the water's Map view lists the parts). The place label below keeps the part's name.
  */
-export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, nameSource = null, sun = null, onParts }: {
+export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, side = false, nameSource = null, sun = null, onParts, ground }: {
   header: HeaderVM; palette: Palette;
+  /** (T1554) the pinned header's ground (T1554: `tint` on the Rules page); default the card */
+  ground?: string;
   /** (T1140) the line "Other parts of this water have different rules" pressed: the Map, its list of parts open (the
    *  water frame's `onParts`); absent, the line is said, not pressed */
   onParts?: () => void;
@@ -73,7 +75,7 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
 }) {
   // (T45) the desktop: the day and the tabs are the side column's; the header keeps the name, the class line, the part and the parts line
   if (side) return (
-    <View testID="regs-header" style={{ backgroundColor: palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
+    <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
       <WaterTitle name={h.name} palette={palette} source={nameSource} />
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
       {!!h.place && <Place place={h.place} palette={palette} />}
@@ -84,14 +86,14 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
   // ink (the two read as one title), the class line, the day as one plain line (the picker) with the sun times at its right,
   // the line to the other parts, then the four tabs on one line, the picked one underlined
   return (
-    <View testID="regs-header" style={{ backgroundColor: palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
+    <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
       <WaterTitle name={h.name} palette={palette} source={nameSource} />
       {!!h.place && <Place place={h.place} palette={palette} ink />}
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
       <DayLine h={h} palette={palette} onDate={onDate} sun={sun} />
       {/* (T1140) where other parts of the water have other rules, the line to the list of them */}
       {h.others && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
-      <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} />
+      <TabRow h={h} tabs={tabs} palette={palette} onTab={onTab} ground={ground} />
     </View>
   );
 }
@@ -323,7 +325,7 @@ export const TAB_BOX = { w: 28, h: 34 } as const;
  * closed page's Keep) keeps a quarter of the row, never the whole of it.
  */
 const TAB_SHARE = "25%";
-function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void }) {
+function TabRow({ h, tabs, palette, onTab, ground }: { h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void; ground?: string }) {
   const selected = useSyncExternalStore(tabs.subscribe, tabs.getTab, tabs.getTab);
   const coach = useCoachTarget("regs:tabs");   // (T293) the walkthrough: Gear, Methods, Licence
   return (
@@ -335,7 +337,7 @@ function TabRow({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; pal
           <RegsPress key={t.tab} testID={`regs-tab:${t.tab}`} accessibilityRole="tab" aria-selected={on} accessibilityLabel={t.label}
                      onPress={() => onTab(t.tab)} box={{ w: 44, h: 44 }}
                      style={{ ...(h.tabs.length === 1 ? { width: TAB_SHARE } : { flexGrow: 1 }), minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: SPACE.s1,
-                              borderBottomWidth: 3, borderBottomColor: on ? palette.ink : palette.card }}>
+                              borderBottomWidth: 3, borderBottomColor: on ? palette.ink : ground ?? palette.card }}>
             <Text {...LABEL_PROPS} style={[TYPE.metaHeavy, { color: on ? palette.ink : palette.sub }]}>{t.label}</Text>
           </RegsPress>
         );

@@ -20,7 +20,7 @@ import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTIT
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, pathPieces, soleModel } from "@app/core";
 import type { Parameter, WaterSource, SectionId, StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
-import { changeView, currentFigure, useConditionsView, useForecastAttribution, useStationChart,
+import { changeView, currentFigure, memberMap, useConditionsView, useForecastAttribution, useStationChart,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
          type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
@@ -38,7 +38,7 @@ import { Credits } from "./Credits";
 import { LoadingState } from "./LoadingState";
 import { usePaneReady } from "./shell/paneReveal";
 import { DonorPanel, donorTone, rampAt } from "./DonorPanel";
-import { GaugeTrace } from "./GaugeTrace";
+import { MemberMap } from "./MemberMap";
 import { StationChart } from "./StationChart";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE } from "./type";
@@ -60,7 +60,7 @@ export type Span = ChartSpan;
 const W = CONDITIONS_WORDS;
 
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
-                                  parameter, onParameter, from, feed, scroll = true,
+                                  parameter, onParameter, gauge = null, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, waterBox, alertWater, reportAbout = null,
                                   note = null, offer = null, holding = false }: {
   source: WaterSource; section: SectionId | null; palette: Palette;
@@ -75,6 +75,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * the map's Flow or Level; T728: never the map's state itself). Left undefined, the panel owns the choice itself.
    */
   parameter?: Parameter; onParameter?: (p: Parameter) => void;
+  /** (T1516) The gauge the card's picker opens on (a link's `gauge=`), when the water lists it; the reader's own pick replaces it. */
+  gauge?: StationId | null;
   /** Data credits for the foot of the screen, passed down rather than restated. */
   credits?: readonly string[];
   /** Where the reader tapped, so the route map can mark where they are standing. */
@@ -119,7 +121,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * until a pick under Temperature, which is not a hydrograph.
    */
   const vm = useConditionsView(source, section, day, horizon,
-                               { feed, quantity: parameter ?? "discharge" });
+                               { feed, quantity: parameter ?? "discharge", start: gauge });
   const station = vm.lead;
   // (T530) Share on the card: the charted gauge's public page, offered once the site is known to have one for the station
   // (a title that is only the station number is no name: the address is not made from it)
@@ -143,7 +145,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   // (T1039) THE GAUGE'S CHART, as the public gauge page charts it too (`useStationChart` + `StationChart`): its quantities,
   // span, model pick, series and drawn chart
   const sc = useStationChart(source, station, {
-    parameter, onParameter, reports: vm.reading?.reports, readingQuantity: vm.reading?.quantity, offer, horizon, width: chartW, feed,
+    parameter, onParameter, followOnly: parameter !== undefined, reports: vm.reading?.reports, readingQuantity: vm.reading?.quantity, offer, horizon, width: chartW, feed,
     // (T1047) a quantity it carries live on another zero than its record: drawn as its line alone
     offRecord: vm.reading?.offRecord,
     // (T582, T604) the horizon's own day AND the regulations day when it is inside the window: all drawn (a chosen
@@ -193,8 +195,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
 
   /*
    * THE HEADLINE'S DETAIL ROWS (P16): the lead gauge's own reading — or, where no gauge
-   * may speak, the sentence that says so — and the single-station trace where the panel
-   * could not answer (`vm.trace` is null otherwise). They used to stack under the donor
+   * may speak, the sentence that says so — and the map of every gauge of the panel where the panel
+   * could not answer (`vm.members` is null otherwise). They used to stack under the donor
    * list as two more answer-shaped blocks; here they are the working under the answer.
    */
   // (T567, owner's phone 2026-11-09) THE CARD'S FIGURE IS IN THE QUANTITY THE CHART SHOWS, OR IT IS NOT A FIGURE:
@@ -257,12 +259,11 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * picks its gauge and over the plot of the same gauge (owner 2026-10-21).
    */
   const refuse = vm.refuse;
-  const detail = refuse || vm.trace ? (
+  const memberVM = vm.members ? memberMap(vm.members, { from: from ?? null, place: waterBox ?? null, size: { width: 320, height: 260 } }) : null;
+  const detail = refuse || memberVM ? (
     <>
       {refuse && <NoneLine palette={palette} size="body">{vm.noGauge}</NoneLine>}
-      {vm.trace && (
-        <GaugeTrace trace={vm.trace} palette={palette} at={tiles} theme={theme} from={from} />
-      )}
+      {memberVM && tiles && theme && <MemberMap vm={memberVM} palette={palette} at={tiles} theme={theme} height={260} />}
     </>
   ) : undefined;
 
@@ -289,7 +290,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       {vm.smallWater && <Text testID="small-water" style={{ ...TYPE.meta, color: palette.sub }}>{vm.smallWater}</Text>}
       {change && <ChangeBlock palette={palette} change={change} colour={tint} />}
       {/* (T1039) the chart's toggles, the chart and its run's own lines: the one component the gauge page draws too */}
-      <StationChart vm={sc} palette={palette} colour={tint} hideChart={!!change} />
+      <StationChart vm={sc} palette={palette} colour={tint} hideChart={!!change || !!otherOnly} oneControl={onParameter !== undefined && onHorizon !== undefined} />
       {/* THE CARD'S FOOT: when the reading was taken (and how fresh), then the offline note. (T920, owner 2026-11-19: "we
           dont need the data release code just the last date") the data release is not said here */}
       {(foot || view?.asOf) && (

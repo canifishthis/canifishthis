@@ -1,10 +1,10 @@
 # T1530 — Data build speed, round 2: what step 13 left (T1493 step 14)
 
-Status: OPEN — 0.12.1 data build speed lane (owner 2026-12-11: data build and 0.12.1 UI side by side)
+Status: DONE — 2026-12-12 (f7e91330e, #845): N1-N7 + P2, byte parity, full build CPU −20%; follow-ups T1538, T1539
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1530 | data build speed round 2: profile main, rank what is left, build the owner's pick with byte parity | OPEN | perf/T1530-data-build-speed-2 | merge the PR (N1-N7 + P2 built; parity proven, full build CPU −20%) |
+| T1530 | data build speed round 2: profile main, rank what is left, build the owner's pick with byte parity | DONE | f7e91330e (#845) | — |
 
 Source: owner 2026-12-11, the T1493 step 14 brief: "Profile current main once (atlas + deliver, cProfile, via
 heavy.sh). Write a short ranked list of what is left, split 'no pool' (algorithm work: apply_rehomes,

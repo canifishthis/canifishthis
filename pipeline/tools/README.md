@@ -20,6 +20,7 @@ Utilities that are run on purpose and never by a build stage (apart from the che
 | `check_curated` | is any frozen match artifact out of date with its roster; are the hand-edited waters files sound (a build runs it) |
 | `build_parity` | compare two build outputs: is the registry the same after a change |
 | `answers_diff` | every answer that differs between two built releases, in plain words (T809) |
+| `boundary_waters_fixture` | cut the owner's named boundary waters (Liard, West Road, Wolverine, Campbell) from a built atlas into the T1474 test fixture |
 | `base_deltas` | a section's answer is its region base plus the named rows that reach it (RULINGS Z1) |
 | `tile_sizes` | bytes per zoom and per layer in a PMTiles archive, read only |
 | `audit_splits` | how far each curated split's resolved cut landed from its hand-verified coordinate |

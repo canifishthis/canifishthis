@@ -70,6 +70,7 @@ import { useLive, type Handlers } from "./live";
 import { MapOverlays } from "./MapOverlays";
 import { StretchRings } from "./StretchRings";
 import { stretchLayers, stretchShape } from "./corridorStretch";
+import { litLayers, litShape } from "./litLine";
 import { useMapRefs } from "./mapbox/handle";
 import { mapboxTiles } from "./mapbox/tiles";
 import type { AtlasHandle, RegionEvent } from "./mapbox/types";
@@ -109,9 +110,9 @@ type Data = NonNullable<MapProps["data"]>;
 
 export function Map({ at, theme, view, modes, groups, hide, show, initial, data, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, chrome, onError,
                       onMoved, onMapPoint, onLongPress, onOpenLab, highlight, inSeason, water, waterLine, selection = "outline", marker, style, gauges,
-                      onVisible, onDepthFine, pins, bare, creditsChip, cornerButton, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
+                      onVisible, onDepthFine, pins, bare, creditsChip, creditsWindow, cornerButton, fit, status, standing, lakes, salmon, method, issue, halves, runs, focus, veil, near,
                       basemap, marks, onPressMark, spots, me, onImageryError: _noTileErrors,
-                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, creditsBottom = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch }: MapProps) {
+                      onRegion: _noPrefetch, insetTop = 0, cornerHeight, creditsBottom = 0, zoomControls, trace, info, lockTo, onOpenLink, useBackLayer, modalBack, onDrawn, lookKey, onLookDrawn, corridors, stretch, litLine }: MapProps) {
   // (T1446) the atlas's key map in force BEFORE any effect reads or writes a feature (`tile-keys.ts`, the one boundary)
   setTileKeys(at.keys);
   // `onRegion` is accepted and never called: it feeds the WEB's prefetch, and a phone holds the release installed.
@@ -124,7 +125,8 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const { width: windowWidth } = useWindowDimensions();
   // (T1497) the credits row stands under the foot line, at the map's own foot (the line keeps `creditRow` for it): not lifted by `insetBottom`;
   // (T1532) lifted by what covers the map's foot UNDER the line (`creditsBottom`: a runs card, the day tiles), so no card hides it
-  const row = footRow(creditsBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) });
+  // (T1506) the browse map seen through the Facts window stands its row as a small map's does (`creditsWindow`): a `bare` map with the chip
+  const row = footRow(creditsBottom, MAPBOX_CREDITS.logo, { width: windowWidth, badge: badgeShown(basemap), small: !!cornerButton, corner: !!(bare && creditsChip) || !!creditsWindow });
   /** (T1154) the binding's element handles (`mapbox/handle.ts`); (T175) `copyRef`: the water copy's GeoJSON source. */
   const mapRefs = useMapRefs();
   const { map: mapRef, camera: camRef, copy: copyRef } = mapRefs;
@@ -275,6 +277,9 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
   const stretchLook = useMemo(() => stretchLayers(theme), [theme]);
   const stretchDrawn = useMemo(() => stretch ? { data: stretchShape(stretch.draw), layers: stretchLook } : null,
     [stretch?.draw, stretchLook]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // (T1545) an unnamed reach's own line, in the highlight's tokens
+  const litLook = useMemo(() => litLayers(theme), [theme]);
+  const litDrawn = useMemo(() => litLine && litLine.length ? { data: litShape(litLine), layers: litLook } : null, [litLine, litLook]);
   return (
     <>
       <MapboxView
@@ -328,6 +333,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
                 numbers: { data: infoLines.numbers, layers: infoLook.numbers, cluster: NUMBER_CLUSTER, source: numberSource },
                 access: { data: infoAccess, layers: infoLook.access, cluster: ACCESS_CLUSTER, source: accessSource } }}
         stretch={stretchDrawn}
+        lit={litDrawn}
       />
       <MapOverlays live={live} renderer={renderer} spots={spots} spotsSaid={spotsSaid} marks={marks} onPressMark={onPressMark}
                    zoomControls={zoomControls} insetTop={insetTop} furniture={furniture} callout={callout} />

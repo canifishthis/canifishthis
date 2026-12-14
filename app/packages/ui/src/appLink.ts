@@ -15,7 +15,7 @@
 import { APP_LINK_HOSTS, WATER_VIEWS, bcNow, reportFailure, type Horizon, type Who } from "@app/core";
 import { isItemId, type ItemId, type StationId } from "@app/data";
 import type { View } from "./route";
-import { fitOf, linkDay, linkPage, linkWhole, pageStartOn, type FitBox, type LinkBad, type RegsStart } from "./startLink";
+import { fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, type FitBox, type LinkBad, type RegsStart } from "./startLink";
 
 const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list, the web start link's: `info` included
 /** (T1038) the day keys: carried on every link, as the web's start link reads them on every link */
@@ -41,6 +41,8 @@ export interface AppLink {
   readonly fit?: FitBox;
   /** (T1194) `?gauge=<station>`: that gauge's own page over the Conditions map, no water. Absent: none. */
   readonly gauge?: StationId;
+  /** (T1516) `view=conditions&gauge=<station>` on a water's link: the gauge the card's picker opens on (`linkGauge`). Absent: none. */
+  readonly pick?: StationId;
   /** (T1038) the link's day and horizon (`linkDay`), on a water's link or a box's */
   readonly days: LinkDays;
   /** (T1038) where the water's Regulations page starts, who is fishing and the whole water (`linkPage`, `linkWhole`) */
@@ -60,7 +62,9 @@ export interface LinkDays { readonly day: Date | null; readonly past: boolean; r
 export interface LinkPage { readonly regs: RegsStart | null; readonly who: Who | null; readonly whole: boolean }
 
 /** What a tapped link opens: a water on a view, or (T605) the map framed on a box. */
-export type AppLinkOpen = ({ readonly item: ItemId; readonly view: View; readonly part: number | null; readonly theme: "light" | "dark" | null }
+export type AppLinkOpen = ({ readonly item: ItemId; readonly view: View; readonly part: number | null; readonly theme: "light" | "dark" | null;
+                             /** (T1516) the gauge its Conditions card opens on, when the link names one */
+                             readonly pick?: StationId | null }
                            & LinkDays & LinkPage)
   | ({ readonly fit: FitBox } & LinkDays)
   /** (T1194) a gauge's page (`/?gauge=<station>`, the web's address): the Conditions map with that gauge's page over it */
@@ -120,10 +124,15 @@ export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
   const onView = pageStartOn(view, start, (k) => q.has(k), "app link");
   if (water) problems.push(...onView.dropped);
   const page: LinkPage = { regs: onView.regs, who, whole };
-  // (T1194) a gauge's link, as the web's start link reads it: a station id; beside a water or a box it is refused by name
+  // (T1194) a gauge's link, as the web's start link reads it: a station id; beside a box it is refused by name. (T1516) Beside a
+  // water it is the gauge that water's Conditions card opens on (`linkGauge`, the web's reader); on any other view, refused
   const gaugeS = q.get("gauge");
   if (gaugeS !== undefined && !/^[0-9A-Za-z]{3,12}$/.test(gaugeS)) throw new Error(`app link: gauge=${gaugeS} is not a station id`);
-  if (gaugeS !== undefined && (water || fitS !== undefined)) throw new Error(`app link: ${url} names a gauge beside a water or a box (a link opens one place)`);
+  if (gaugeS !== undefined && fitS !== undefined) throw new Error(`app link: ${url} names a gauge beside a water or a box (a link opens one place)`);
+  if (gaugeS !== undefined && water) {
+    const pick = linkGauge(sp, view, false, bad)!;
+    return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, pick };
+  }
   if (gaugeS !== undefined) return { slug, item: null, view, part, theme, days, page, problems, gauge: gaugeS as StationId };
   if (fitS === undefined) return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems };
   const fit = fitOf(fitS);
@@ -150,7 +159,7 @@ export async function resolveAppLink(url: string, fetcher: (u: string) => Promis
   for (const p of link.problems) reportFailure(new Error(p));
   if (link.fit) return { fit: link.fit, ...link.days };
   if (link.gauge) return { gauge: link.gauge, ...link.days };
-  const opens = (item: ItemId): AppLinkOpen => ({ item, view: link.view, part: link.part, theme: link.theme, ...link.days, ...link.page });
+  const opens = (item: ItemId): AppLinkOpen => ({ item, view: link.view, part: link.part, theme: link.theme, ...(link.pick ? { pick: link.pick } : {}), ...link.days, ...link.page });
   if (link.item) return opens(link.item);
   // (T1038) no water and no box: the map on the link's day or horizon (the web's browse start); naming neither, nothing
   if (!link.slug) return link.days.day !== null || link.days.past || link.days.horizon !== null ? { home: true, ...link.days } : null;

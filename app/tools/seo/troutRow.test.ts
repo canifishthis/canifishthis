@@ -14,7 +14,7 @@ const row: TroutRowVM = {
   key: "DV", fish: "DV", name: "Dolly Varden/bull trout", origin: null, label: "Hatchery only", split: false, tag: TAG,
   sub: "a rainbow over 50 cm (20 in)", lines: ["only 1 over 50 cm (20 in)"], quiet: ["In your possession: no more than 2"],
   src: [0], sheet: { head: "Release", here: [], src: [0] }, coming: ["It reopens on Jun 1."], date: "until May 31, then release",
-  a11y: "(the row's label: not a page word)",
+  a11y: "(the row's label: not a page word)", stamps: [],
 };
 const table = (r: TroutRowVM): TroutVM => ({
   kind: "table",

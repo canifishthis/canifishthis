@@ -490,6 +490,7 @@
         3156,
         3168
        ],
+       "stamps": [],
        "sub": null
       },
       {
@@ -537,6 +538,7 @@
         3156,
         3168
        ],
+       "stamps": [],
        "sub": null
       },
       {
@@ -585,6 +587,7 @@
         3159,
         3168
        ],
+       "stamps": [],
        "sub": null
       },
       {
@@ -637,6 +640,7 @@
         3158,
         3168
        ],
+       "stamps": [],
        "sub": null
       },
       {
@@ -686,6 +690,7 @@
         3156,
         3168
        ],
+       "stamps": [],
        "sub": null
       },
       {
@@ -733,6 +738,7 @@
         3155,
         3168
        ],
+       "stamps": [],
        "sub": null
       }
      ],
@@ -779,6 +785,7 @@
         1646,
         3168
        ],
+       "stamps": [],
        "sub": null
       }
      ],
@@ -1105,19 +1112,27 @@
       {
        "mark": "✓",
        "name": "Angling (rod and line)",
-       "notes": ["With a downrigger: attached to your line by a quick-release.","With a light: submerged, attached to the line, within 1 m of the hook."],
+       "notes": [
+        "With a downrigger: attached to your line by a quick-release.",
+        "With a light: submerged, attached to the line, within 1 m of the hook."
+       ],
        "terms": []
       },
       {
        "mark": "✓",
        "name": "Spear or bow. Not for trout or other game fish.",
-       "notes": ["Not for game fish, salmon or protected species.","Burbot allowed."],
+       "notes": [
+        "Not for game fish, salmon or protected species.",
+        "Burbot allowed."
+       ],
        "terms": []
       },
       {
        "mark": "✓",
        "name": "Crayfish traps",
-       "notes": ["Release anything in the trap that isn’t a crayfish."],
+       "notes": [
+        "Release anything in the trap that isn’t a crayfish."
+       ],
        "terms": []
       }
      ]

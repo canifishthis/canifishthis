@@ -637,7 +637,7 @@ def gate_tree(tmp_path):
     FF_RC), heavy.sh (the lock: nothing past it runs), node (the changelog check, rc CL_RC), Xcode and CocoaPods."""
     t = tmp_path / "repo"
     for rel in ("deploy/staging/build-apk.sh", "deploy/staging/build-ios-testflight.sh", "deploy/lib/build-links.sh",
-                "deploy/lib/gradle-watch.sh",
+                "deploy/lib/gradle-watch.sh", "deploy/lib/java-home.sh",
                 "scripts/ci_paths.py"):
         (t / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, t / rel)
@@ -677,7 +677,11 @@ def gate_tree(tmp_path):
     env = {k: v for k, v in os.environ.items()
            if k not in ("CONFIRM_PROD", "BUILD_APK_INNER", "BUILD_IOS_INNER", "FAST_FAIL_BASE",
                         "CI_CHECK_SKIP", "CANIFISHTHIS_R8", "CANIFISHTHIS_NO_R8", "HEAVY_HELD")}
-    env.update(HOME=str(tmp_path / "home"), JAVA_HOME=str(tmp_path / "jdk"), ANDROID_HOME=str(tmp_path / "sdk"),
+    # (T1547) a stand-in JDK Gradle can run, and no Android Studio JDK to fall back on: the same on every machine
+    (tmp_path / "jdk").mkdir(exist_ok=True)
+    (tmp_path / "jdk/release").write_text('JAVA_VERSION="21.0.5"\n')
+    env.update(HOME=str(tmp_path / "home"), JAVA_HOME=str(tmp_path / "jdk"), JAVA_JBR=str(tmp_path / "no-jbr"),
+               ANDROID_HOME=str(tmp_path / "sdk"),
                PATH=f"{tmp_path / 'bin'}{os.pathsep}{env.get('PATH', '')}")
 
     def run(build: str, *extra: str, **over: str) -> tuple[subprocess.CompletedProcess, list[str]]:

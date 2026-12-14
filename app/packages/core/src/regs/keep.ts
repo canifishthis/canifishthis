@@ -15,6 +15,7 @@
  * the in-part / side / angler / timed caveats before the rows, the unplaced rules after them), rowsHtml (the drawn rows
  * in order).
  */
+import type { SalmonCardVM } from "../salmon";
 import type { CardModel } from "./card";
 import { caveatsOf, partClosedOf } from "./caveats";
 import type { FishManifest } from "./fish.generated";
@@ -32,10 +33,11 @@ import { bookIndex, BOOK_DAYS, runOf, stripOf } from "./strip";
 import { bannerOf } from "./banner";
 import { edgeKind, outsideKeep, tidalKeep } from "./edge";
 import { MORE, moreOf, notKeptOf, workedOf } from "./tail";
-import { fishNames, onePictureEach, pictures, treeEnv, treeOf } from "./tree";
+import { fishNames, onePictureEach, pictures, stampLine, treeEnv, treeOf } from "./tree";
 import { TroutRefused, troutOf } from "./trout";
 import { troutFrom } from "./sheets/trout";
 import { reportFailure } from "../failure";
+import type { Line } from "./line";
 
 /** What the Keep composition reads besides the inputs (page.ts builds it once per page). */
 export interface KeepEnv {
@@ -134,6 +136,20 @@ function troutFromOf(t: ReturnType<typeof troutOf>, inp: RegsInputs, card: CardM
   return f ? troutFrom(t, (S) => f.fish[S] ?? null, inp.rules, inp.item?.name || inp.place?.name || "") : null;
 }
 
+/** (T1563) The Salmon head's stamp lines: "You need <stamp ›> <when>" for each document the licence answer ties to the whole
+ *  Salmon group (`display.salmon_stamps`, `stamps.py`); [] where the frame carries none (a tidal water, an older release). */
+export function salmonStampsOf(inp: RegsInputs): readonly Line[] {
+  const d = inp.frames?.display;
+  return d && "salmon_stamps" in d ? (d.salmon_stamps ?? []).map(stampLine) : [];
+}
+
+/** (T1563, owner 2026-12-14 "A Only when keepable (Rec.)") the Salmon head's stamp lines as the card draws them: said only
+ *  on a day some salmon may be kept there (a row open, varying by place, or for DFO to say), as a trout row's keep stamp
+ *  is; none on a day every salmon row is closed or release only. The Licence tab lists the stamp every day. */
+export function salmonStampsFor(card: Pick<SalmonCardVM, "rows">, stamps: readonly Line[] | undefined): readonly Line[] {
+  return stamps?.length && card.rows.some((r) => r.status === "open" || r.status === "varies" || r.status === "check") ? stamps : [];
+}
+
 export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const edge = edgeKind(inp);                                       // (T42) the two edges with no card
   if (edge === "outside") return outsideKeep();
@@ -174,6 +190,9 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const whereNot = whereNotOf(settled);
   const order = keepOrder({ strip: !!strip, inherited: !!inherited, banner: !!banner, caveats, rows,
     otherFish: !!otherFish, possession: !!possession, whereNot: !!whereNot, ...(trout ? { trout: true } : {}) });
+  // (T1563) the Salmon head's stamp lines: the licence answer's own sentence for the group, from the stored display frame
+  const salmonStamps = salmonStampsOf(inp);
   return { order, strip, inherited, banner, groups, plainRows, otherFish, otherFishKey: otherFishKeyOf(otherFish, inp), caveats,
-           possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}) };
+           possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}),
+           ...(salmonStamps.length ? { salmonStamps } : {}) };
 }

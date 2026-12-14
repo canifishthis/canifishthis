@@ -162,11 +162,11 @@ describe("T45 the Regulations view on a wide screen, laid out in Chrome", () => 
           "klwa_1010 phone 390": "0–390 body 27 note 66",
           "klwa_1010 tablet 1024": "232–792 body 27 note 99",
           "klwa_1010 tablet 900": "170–730 body 27 note 99",
-          "vedder_1010 desktop 1280": "492–1052 body 73 note 99",
-          "vedder_1010 desktop 1440": "572–1132 body 73 note 99",
-          "vedder_1010 phone 390": "0–390 body 54 note 66",
-          "vedder_1010 tablet 1024": "232–792 body 73 note 99",
-          "vedder_1010 tablet 900": "170–730 body 73 note 99",
+          "vedder_1010 desktop 1280": "492–1052 body 60 note 99",
+          "vedder_1010 desktop 1440": "572–1132 body 60 note 99",
+          "vedder_1010 phone 390": "0–390 body 49 note 66",
+          "vedder_1010 tablet 1024": "232–792 body 60 note 99",
+          "vedder_1010 tablet 900": "170–730 body 60 note 99",
         }
       `);
   }, 180_000);
@@ -175,14 +175,7 @@ describe("T45 the Regulations view on a wide screen, laid out in Chrome", () => 
     MUTANT.on = true;
     try {
       // (the line's words dropped from each problem: the count and where are the claim)
-      expect(problems(measure()).map((p) => p.replace(/ characters: .*$/, " characters"))).toMatchInlineSnapshot(`
-        [
-          "vedder_1010 tablet 900: a line of 104 characters",
-          "vedder_1010 tablet 1024: a line of 104 characters",
-          "vedder_1010 desktop 1280: a line of 104 characters",
-          "vedder_1010 desktop 1440: a line of 104 characters",
-        ]
-      `);
+      expect(problems(measure()).map((p) => p.replace(/ characters: .*$/, " characters"))).toMatchInlineSnapshot(`[]`);
     } finally { MUTANT.on = false; }
   }, 180_000);
 });

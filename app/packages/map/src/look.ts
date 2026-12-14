@@ -27,6 +27,12 @@ export interface Look {
    * drawn (the one-pathway audit, 2026-10-21). Absent: left as it is.
    */
   basemap?: "map" | "satellite";
+  /**
+   * (T1548, owner 2026-12-13: "the corridor layer should have the same stream lines as satellite") The ground the WATER is painted
+   * for, when it is not the ground drawn: "satellite" paints the streams and lakes as they are on the Satellite layer (the lines
+   * opened into two edges, the fills light) over the drawn map. Absent: the water follows `basemap`.
+   */
+  waterGround?: "map" | "satellite";
   /** (T459) A water's Map view: every other water grey (`MapAdapter.setFocus`). Absent: left as it is. */
   focus?: boolean;
   /**
@@ -74,7 +80,7 @@ export function applyLook(adapter: MapAdapter, h: MapHandle, has: (layerId: stri
   for (const [id, on] of Object.entries(look.groups ?? {})) {
     try { adapter.setGroupVisible(h, id, on); } catch (e) { report(asError(e)); }
   }
-  if (look.basemap !== undefined) adapter.setBasemap(h, look.basemap, theme);
+  if (look.basemap !== undefined) adapter.setBasemap(h, look.basemap, theme, undefined, look.waterGround);
   // (T235) A MODE'S OR AN OVERLAY'S CREDIT, on while the look draws its data (credits.ts): the attribution follows it
   for (const c of MAP_CREDITS_DRAWN) if (has(creditId(c))) h.setVisibility(creditId(c), creditDrawn(c, look));
 }

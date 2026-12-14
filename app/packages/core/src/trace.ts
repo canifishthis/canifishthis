@@ -356,7 +356,8 @@ export function shareWord(t: AnyTrace): string | null {
  * route map's gauge dot, and what a missing value reads — said, never left empty ("0 %" is a claim; "not known" is not).
  */
 export const TRACE_WORDS = {
-  title: "How this spot connects to the gauge",
+  /** (T1560, owner 2026-12-13: "How the estimate is made") the members' map: the gauges the headline uses */
+  title: "How the estimate is made",
   /** `reach`: the row whose value is this spot's own stream magnitude, beside the gauge's ("at the gauge") */
   label: { distance: "distance", reach: "here", gauge: "at the gauge", share: "share", trust: "so it shows" },
   /** the gauge stands on the spot's own reach (`onTheReach`); the distance is added where it is known */

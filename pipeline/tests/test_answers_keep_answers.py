@@ -280,3 +280,33 @@ def test_5_the_model_holds_stamps_to_what_the_fish_may_do():
     _v(M.TreeKind, {**kind, "stamps": [keep, st]})
     with pytest.raises(Exception):
         _v(M.TreeKind, {**kind, "n": 0, "stamps": [keep]})
+
+
+# (T1563) the Salmon group's stamp, on the display frame ---------------------------------------------------------------
+SALMON_DOC = {"doc": "salmon_stamp", "when": {"act": "retaining", "species": ["SALMON"]}, "base": False, "prices": {}}
+SALMON_NAMES = {**NAMES, "salmon_stamp": "Conservation Surcharge Stamp for salmon"}
+
+
+def test_t1563_the_salmon_stamp_says_it_is_not_for_kokanee():
+    assert ST.when_words(SALMON_DOC["when"]) == "Only if you keep salmon (not kokanee)"
+    assert "not kokanee" not in ST.when_words({"act": "retaining", "species": ["SALMON", "KO"]})   # kokanee named: no note
+    [x] = ST.documents_of({"documents": [BASIC, SALMON_DOC]})
+    assert ST.stamp_out(x, SALMON_NAMES) == {"doc": "salmon_stamp", "act": "retaining",
+                                             "name": "Conservation Surcharge Stamp for salmon",
+                                             "when": "Only if you keep salmon (not kokanee)"}
+
+
+def test_t1563_a_display_frame_carries_the_salmon_stamp_and_a_shared_frame_is_never_changed():
+    lic = {"profiles": [{"documents": [BASIC, ST_DOC, SALMON_DOC]}, {"documents": [BASIC]}]}
+    disp = {"status": "base", "closing": [], "strip": 0}
+    before = copy.deepcopy(disp)
+    [got] = ST.stamp_salmon_group([disp], [lic], SALMON_NAMES, 0)
+    assert disp == before                                                             # the input is untouched
+    assert got["salmon_stamps"] == [{"doc": "salmon_stamp", "act": "retaining",
+                                     "name": "Conservation Surcharge Stamp for salmon",
+                                     "when": "Only if you keep salmon (not kokanee)"}]
+    assert ST.stamp_salmon_group([disp], [lic], SALMON_NAMES, 1)[0] is disp           # another angler: none, the same frame
+    tidal = {"status": "tidal", "tidal": True}
+    assert ST.stamp_salmon_group([tidal], [{"holds": {"tidal": {}}, "profiles": []}], SALMON_NAMES, 0)[0] is tidal
+    with pytest.raises(AnswersError):
+        ST.stamp_salmon_group([disp], [lic, lic], SALMON_NAMES, 0)

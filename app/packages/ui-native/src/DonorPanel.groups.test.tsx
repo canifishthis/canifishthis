@@ -91,7 +91,7 @@ describe("(T920, a tester via the owner 2026-11-19: \"this can be made into a dr
     const fold = screen.getByTestId("gauges-fold");
     const head = fold.querySelector("[role=button]")!;
     expect([head.textContent, head.getAttribute("aria-label"), head.getAttribute("aria-expanded")])
-      .toEqual(["5 gauges used for this estimate", "5 gauges used for this estimate", "false"]);
+      .toEqual(["2 gauges used for this estimate", "2 gauges used for this estimate", "false"]);   // (T1561) the count is the members that vote
     expect(screen.queryByTestId("gauge-count")).toBeNull();
     expect(screen.queryByLabelText(CONDITIONS_WORDS.donorList)).toBeNull();
     fireEvent.click(head);

@@ -11,7 +11,7 @@ import { runStateColour } from "@app/map/colours";
 import { View } from "react-native";
 import { DottedSwatch } from "../Chrome";
 import { legendColour } from "../LayersSheet";
-import { LegendRow, Swatch } from "../Legend";
+import { LegendRow, Swatch, SWATCH_CELL } from "../Legend";
 import { SPACE, unchartedColour, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { DepthBandKey } from "./DepthBandKey";
@@ -22,7 +22,10 @@ export function RunsKeyGroups({ theme, palette }: { theme: string; palette: Pale
   return (
     <View testID="runs-key-card" accessibilityRole="image" accessibilityLabel={K.describe} style={{ rowGap: SPACE.s1 }}>
       {K.rows.map((r) => (
-        <LegendRow key={r.state} testID="runs-key-row" palette={palette} swatch={<Swatch kind="line" colour={runStateColour(theme, r.state)} />}>
+        <LegendRow key={r.state} testID="runs-key-row" palette={palette} swatch={r.state === "pass"
+          // (T1553) the map draws a stream with a run passing through DASHED (`stream-runs-pass`): the key row shows the dash
+          ? <DottedSwatch colour={runStateColour(theme, r.state)} width={SWATCH_CELL} thick={4} />
+          : <Swatch kind="line" colour={runStateColour(theme, r.state)} />}>
           {r.label}
         </LegendRow>
       ))}

@@ -13,17 +13,21 @@ import { DFO_NOTICE_WORDS, INBOX_WORDS, INSEASON_WORDS, syncErrorVM, type DfoNot
          type UpdateSourceInput, now } from "@app/core";
 import { SyncFailures } from "./SyncErrorSheet";
 import { Button } from "./Button";
+import { DownloadRows } from "./DownloadRows";
 import { InSeasonInbox, InSeasonInboxDetail, type InboxProps } from "./InSeasonInbox";
 import { Sheet } from "./Sheet";
 import { TYPE } from "./type";
 import type { Palette } from "./theme";
 import { errorTone } from "@app/core";
+import type { DownloadsVM } from "@app/core/corridor-download";
 import { toneColour } from "./tone";
 
-export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = null, release = null, app = null, dfo = null }: {
+export function InSeasonNotice({ open, inbox = null, downloads = null, palette, onClose, sync = null, release = null, app = null, dfo = null }: {
   open: boolean; palette: Palette; onClose: () => void;
   /** (T700) the in-season inbox (`@app/ui` `useInSeasonInbox`); null: no section */
   inbox?: InboxProps | null;
+  /** (T1549) the satellite downloads going or just ended (`useCorridorDownloads`); none: no section */
+  downloads?: DownloadsVM | null;
   /** (T521) THE BELL'S DFO SECTION, after the in-season rows: DFO rules on a water no curated binding knows (core
    *  `dfoNoticeRows`), and a list the feed could not read. Null or nothing: no section. */
   dfo?: DfoNoticeVM | null;
@@ -49,15 +53,16 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
   const dfoOn = !!dfo && (dfo.rows.length > 0 || !!dfo.unread);
   // (T700) the inbox counts as a section while it holds a notice (read or not) or a line saying the feed failed
   const inboxOn = !!inbox && (!inbox.vm.empty || !!inbox.failure);
-  const others = inboxOn || dfoOn || !!(sync && sync.failed.length);
+  const dlOn = !!downloads;
+  const others = inboxOn || dfoOn || dlOn || !!(sync && sync.failed.length);
   const failed = sync && sync.failed.length ? syncErrorVM(sync.failed, now()) : null;
   // (owner 2026-10-29) the bell is always drawn, so it can open on nothing: "No notifications"
-  const empty = !upd && !rel && !failed && !inboxOn && !dfoOn;
+  const empty = !upd && !rel && !failed && !inboxOn && !dfoOn && !dlOn;
   const title = empty ? UPDATE_WORDS.bell.noneTitle : upd && !rel && !others ? upd.title
     : upd ? UPDATE_WORDS.bell.title : rel && !others ? rel.title
     : failed && inboxOn || rel && others ? UPDATE_WORDS.bell.title
     : failed && dfoOn || inboxOn && dfoOn ? UPDATE_WORDS.bell.title
-    : failed ? failed.title : inboxOn ? INBOX_WORDS.title : DFO_NOTICE_WORDS.title;
+    : failed ? failed.title : dlOn && !inboxOn && !dfoOn ? downloads!.section : inboxOn ? INBOX_WORDS.title : DFO_NOTICE_WORDS.title;
   // (T700) a notice opened from the list that has no one page to go to: its text, in the list's place
   if (inbox?.detail) return (
     <Sheet open={open} onClose={onClose} title={INBOX_WORDS.title} sub={null} palette={palette} scroll dialog>
@@ -131,6 +136,7 @@ export function InSeasonNotice({ open, inbox = null, palette, onClose, sync = nu
             <SyncFailures vm={failed} palette={palette} checking={sync!.checking} onRetry={sync!.onRetry} />
           </View>
         )}
+        {dlOn && <DownloadRows vm={downloads!} palette={palette} header={!!failed || !!rel || !!upd || inboxOn || dfoOn} />}
         {inboxOn && <InSeasonInbox inbox={inbox!} palette={palette} header={!!failed || !!rel || !!upd || dfoOn} />}
         {dfoOn && (
           <View testID="notice-dfo" style={{ gap: 8, paddingTop: inboxOn || failed ? 6 : 0 }}>

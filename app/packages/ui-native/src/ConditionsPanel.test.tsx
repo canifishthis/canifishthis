@@ -110,8 +110,8 @@ describe("the conditions panel", () => {
     expect(screen.queryByTestId("gauge-card-data-release")).toBeNull();
   });
 
-  it("(T971) the estimate card stays on Flow when the gauge card shows Level: same words, no \"Flow only\" on Change", async () => {
-    // owner 2026-11-10 "Flow leads, Level auxiliary": the card's Flow / Level pick is a view of the chart, never of the estimate
+  it("(T1561) the estimate follows the picker's Level where the gauge has a level estimate: its own figures, no \"Flow only\"", async () => {
+    // owner 2026-12-13 "one control driving it ... it should drive all" (was T971: the pick was a view of the chart only)
     const both = { index: async () => ({ stations: {
       LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15, level: 0.8 } } }) };
     const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
@@ -130,12 +130,45 @@ describe("the conditions panel", () => {
     };
     const flow = await read("discharge");
     const level = await read("level");
-    expect(level.estimate).toBe(flow.estimate);
+    expect(level.estimate).not.toBe(flow.estimate);   // the level estimate, not flow's
     expect(level.horizons).toBe(flow.horizons);
     expect(level.flowOnly).toBeNull();
-    // (T1043, owner 2026-11-23: "add ranked on flow at top") and the box says, at its top, that it is ranked on flow
-    expect([flow.note, level.note]).toEqual([null, rankedOnWords("discharge")]);
+    // the headline is in the quantity the card shows, so it has nothing to add; where it is not, the box says so (rankedOnWords, below)
+    expect([flow.note, level.note]).toEqual([null, null]);
     expect(rankedOnWords("discharge")).toBe("(compared by flow)");
+  });
+
+  it("(T1561) ONE control: with the strip drawn the chart has no Flow | Level of its own, and the strip's pick moves headline and chart together", async () => {
+    const both = { index: async () => ({ stations: {
+      LEAD: { percentile: 0.15, parameter: "discharge" as const, discharge: 0.15, level: 0.8 } } }) };
+    const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
+                                at: "2026-09-04T06:00:00Z", parameter: "discharge" }, PANEL);
+    const props = { source, section: SEC, palette: LIGHT, feed: both, scroll: false, day: new Date(2026, 8, 4, 12), horizon: 0 as const, onHorizon: () => {} };
+    const at = async (parameter: "discharge" | "level") => {
+      render(<ConditionsPanel {...props} parameter={parameter} onParameter={() => {}} />);
+      await waitFor(() => expect(screen.getByTestId("estimate-tile")).toBeTruthy());
+      await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+      expect(screen.queryByTestId("chart-quantity")).toBeNull();
+      expect(screen.getByTestId("card-show")).toBeTruthy();
+      const out = { estimate: screen.getByTestId("estimate-tile").textContent, figure: screen.getByTestId("reading-figure").textContent };
+      cleanup(); clearPanelCache();
+      return out;
+    };
+    const flow = await at("discharge");
+    const level = await at("level");
+    expect(level.estimate).not.toBe(flow.estimate);
+    expect(level.figure).not.toBe(flow.figure);
+  });
+
+  // no strip (no horizon control on this card): the chart keeps its own switch, there is no other
+  it("(T1561) without the strip the chart keeps its own Flow | Level", async () => {
+    const source = sourceWith({ discharge: 12.5, level: 1.2, percentile: 0.15, standing: "below",
+                                at: "2026-09-04T06:00:00Z", parameter: "discharge" }, PANEL);
+    render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} parameter="discharge" onParameter={() => {}}
+                            scroll={false} day={new Date(2026, 8, 4, 12)} horizon={0} />);
+    await waitFor(() => expect(screen.getByTestId("reading-figure")).toBeTruthy());
+    expect(screen.queryByTestId("card-show")).toBeNull();
+    expect(screen.getByTestId("chart-quantity")).toBeTruthy();
   });
 
   it("never puts one quantity's figure under the other's chart (T567)", async () => {

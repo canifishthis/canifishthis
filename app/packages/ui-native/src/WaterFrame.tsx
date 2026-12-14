@@ -45,6 +45,7 @@ import { useCappedScale } from "./textScale";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, WATER_FRAME, type Palette } from "./theme";
 import { WaterWhereContext } from "./waterWhere";
+import { useFactsWindowOpen } from "./shell/factsWindow";
 import { useWaterPlace } from "./water/waterPlace";
 
 /** The column: the frame's measure, centred. */
@@ -67,8 +68,16 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   const swipe = views?.swipe ?? null;
   // the frame's one swipe offset: the header's detector and the body's both write it; only the body follows it
   const offset = useRef(new Animated.Value(0)).current;
+  // (T1506) the Facts map slot is a window onto the browse map under this page: the frame lays no ground of its own over it
+  // (the header and the facts' scroll keep theirs) and lets touches in the slot through to that map
+  const win = useFactsWindowOpen();
+  const through = win ? ({ pointerEvents: "box-none" } as const) : {};
+  // (T1554, owner 2026-12-13 "A, tint always") the Rules page's whole stuck header is one `tint` ground: this block (back row, view strip, name row) and the
+  // regs header under it (RegsScreen) take the same one
+  const onRegs = (views?.on ?? (face === "regulations" ? "regs" : face)) === "regs";
+  const ground = onRegs ? palette.tint : win ? palette.card : undefined;
   const header = (
-    <View testID="water-frame-header">
+    <View testID="water-frame-header" style={ground ? { backgroundColor: ground } : undefined}>
       <View style={{ paddingHorizontal: WATER_FRAME.gutter, paddingTop: WATER_FRAME.headerTop,
                      paddingBottom: WATER_FRAME.headerBottom, minHeight: WATER_FRAME.headerHeight }}>
         <FaceBar palette={palette} face={face} onFace={() => {}} onBack={onBack} backLabel={backLabel} />
@@ -82,16 +91,16 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   const body = <Selectable>{swipe && !views?.bodySwipe ? <SwipeFollow>{children}</SwipeFollow> : children}</Selectable>;
   return (
     <SwipeOffsetContext.Provider value={offset}>
-      <View testID="water-frame" style={{ flex: 1, backgroundColor: palette.card }}>
+      <View testID="water-frame" {...through} style={{ flex: 1, backgroundColor: win ? undefined : palette.card }}>
         {bleed ? (
           <>
             <View style={COLUMN}>{head}</View>
-            <View style={{ flex: 1 }}>{body}</View>
+            <View {...through} style={{ flex: 1 }}>{body}</View>
           </>
         ) : (
-          <View style={[COLUMN, { flex: 1 }]}>
+          <View {...through} style={[COLUMN, { flex: 1 }]}>
             {head}
-            <View style={{ flex: 1 }}>{body}</View>
+            <View {...through} style={{ flex: 1 }}>{body}</View>
           </View>
         )}
       </View>

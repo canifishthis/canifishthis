@@ -62,12 +62,12 @@ export interface PressCueStore extends PressCue {
 export function pressCueStore(timers: Timers = TIMERS, waitMs = CUE_WAIT_MS): PressCueStore {
   let lit: readonly SectionKey[] = NONE;
   const subs = new Set<() => void>();
-  const cue = pressCue((id) => {
-    const next = id === null ? NONE : [id];
+  const set = (next: readonly SectionKey[]) => {
     if (next.length === lit.length && next.every((x, i) => x === lit[i])) return;
     lit = next;
     for (const f of [...subs]) f();
-  }, timers, waitMs);
+  };
+  const cue = pressCue((id) => set(id === null ? NONE : [id]), timers, waitMs);
   return { ...cue, lit: () => lit, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; } };
 }
 

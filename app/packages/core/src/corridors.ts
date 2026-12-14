@@ -86,6 +86,9 @@ export interface Corridor {
   readonly of: number | null;
   /** while downloading: the share done, 0-1 (the engine's own count); null: not known yet */
   readonly progress: number | null;
+  /** (T1549) a failed download's error text from the engine ("DISK_FULL ..."), kept so the window says why in plain words
+   *  (`downloadFailWords`); absent: not known */
+  readonly failure?: string | null;
   /** the corridor's box [west, south, east, north] */
   readonly box: Bbox;
   /** its outline: the river's band, joined (`corridorShape`) */

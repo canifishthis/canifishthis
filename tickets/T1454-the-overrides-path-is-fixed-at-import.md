@@ -1,10 +1,10 @@
 # T1454 — The book-name overrides path is fixed when `covered.py` is first imported
 
-Status: IN PROGRESS — found 2026-12-07 by the T1066 lane's pre-push hook; fix built; reviewed (no blockers); left (Claude): before_pr
+Status: DONE — 803fa2c4c — fix and review done, merged (#678)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1454 | The book-name overrides path is fixed when `covered.py` is first imported | IN PROGRESS | fix/T1454-overrides-path-at-call | before_pr |
+| T1454 | The book-name overrides path is fixed when `covered.py` is first imported | DONE | 803fa2c4c | — |
 
 Source: the T1066 lane (2026-12-07) could not push: its pre-push hook ran `test_dfo_closures.py` and
 `test_dfo_salmon.py` together, and two tests failed (`test_the_shared_overrides_file_is_actually_loaded`,

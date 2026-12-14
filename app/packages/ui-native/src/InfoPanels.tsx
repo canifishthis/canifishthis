@@ -3,7 +3,7 @@
  * `BasinDays` fold: a name, one summary line, a chevron; `aria-expanded`), LABELLED ROWS (a quiet label, a strong value), and the PINNED DEPTH MAP of a charted lake (the gauge page's `MiniMap`, bare, the one
  * shared style). Nothing here reads data: `WaterInfo` hands it words and numbers.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -19,8 +19,10 @@ import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
 import { accessKey, accessKeyLabel, accessPrivateIcons, accessPrivateKey, INFO_MAP_WORDS, type AccessPoint, type SectionKey } from "@app/core";
-import { AccessSwatch } from "./info/AccessSwatch";
+import { AccessSwatch, accessKeyCell } from "./info/AccessSwatch";
 import { MapLayersMini } from "./shell/MapLayersMini";
+import { FactsWindowContext } from "./shell/factsWindow";
+import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
 import { SmallMapKey } from "./info/SmallMapKey";
 import { LegendRow } from "./Legend";
 
@@ -104,7 +106,7 @@ export const DEPTH_CARD_GROUPS = DEPTH_CARD_LOOK.activeGroups;
 export const DEPTH_MAP_HEIGHT = 168;
 
 export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false,
-                          height = DEPTH_MAP_HEIGHT, name = null }: {
+                          height = DEPTH_MAP_HEIGHT, name = null, onMap = null }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
   /**
@@ -125,6 +127,11 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
    * above the map is gone on this view). Null: no chip, the frame's title row says it.
    */
   name?: string | null;
+  /**
+   * (T1506) this slot is a window onto the browse map kept under the card (`shell/factsWindow.ts`) when the Shell offers one: the
+   * lake's box, the room kept clear and the closest zoom. Null: this map draws its own (always, in the wide split).
+   */
+  onMap?: { box: readonly [number, number, number, number]; room: { top: number; right: number; bottom: number; left: number }; maxZoom: number; key: string } | null;
 }) {
   // (T1401, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
   const zoomControls = zoomButtonsShown(useLayoutClass());
@@ -134,18 +141,27 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   // (T1354, T1401 owner 2026-12-04) a possibly private mark is the same icon in brown with a "?" on the map; the key names it
   const privateKey = accessPrivateKey(access);
   const privateIcons = accessPrivateIcons(access);
+  // (T1555) every row of this key stands its swatch in the same cell: the widest mark's, so no icon is under its words
+  const keyCell = accessKeyCell(theme, [...key.map((k) => ({ icons: [k.icon] })), ...(privateKey ? [{ icons: privateIcons, maybe: true }] : [])]);
   const lines = Math.ceil(2 * useCappedScale());   // the name keeps its words at larger text, as the title row's did (T40)
   const framed = name !== null && !fill;
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its marks
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
+  // (T1506) a window onto the browse map: this slot draws no map of its own, it asks the Shell for one
+  const store = useContext(FactsWindowContext);
+  const slot = useFactsWindowSlot(store, store && onMap && !fill ? { key: onMap.key, box: onMap.box, maxZoom: onMap.maxZoom, room: onMap.room, info,
+    look: { modes: DEPTH_CARD_MODES, groups: DEPTH_CARD_GROUPS, sections } } : null, height);
   return (
-    <View testID={testID} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
-      <View accessibilityLabel={label} style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
+    <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
+      <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} accessibilityLabel={label} pointerEvents={slot.on ? "box-none" : undefined}
+            style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
         {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
+        {!slot.on && (
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
                  waterLine={{ sections }} highlight={sections} veil info={info} onError={onError} lockTo={lockTo} />
+        )}
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {framed && name !== "" && (
           // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the
@@ -164,12 +180,12 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
           <SmallMapKey palette={palette} testID={`${testID}-map-key`} rows={
             <View testID={`${testID}-access-key`} accessibilityLabel={accessKeyLabel(access)} style={{ rowGap: SPACE.s1 }}>
               {key.map((k) => (
-                <LegendRow key={k.kind} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
+                <LegendRow key={k.kind} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={[k.icon]} testID={`${testID}-access-key-${k.kind}`} />}>
                   {k.words}
                 </LegendRow>
               ))}
               {privateKey && (
-                <LegendRow testID={`${testID}-access-key-private`} palette={palette} swatch={<AccessSwatch theme={theme} icons={privateIcons} maybe />}>
+                <LegendRow testID={`${testID}-access-key-private`} cell={keyCell} palette={palette} swatch={<AccessSwatch theme={theme} icons={privateIcons} maybe />}>
                   {privateKey}
                 </LegendRow>
               )}

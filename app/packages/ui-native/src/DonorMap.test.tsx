@@ -33,11 +33,10 @@ const route = (station: string, lat: number, role: "up" | "down", path: number[]
 const VALUE: PanelAnswer = {
   answer: { ok: true, value: { percentile: 0.15, plusMinus: 12, trust: "close",
                                spread: 6, donors: 2 } },
-  // 08MH024 reports with nothing to rank (the evening before): a quiet, grey pin. 08MH099 is SILENT — no report at
-  // all — so it is not drawn, though placed (owner 2026-10-22: hidden as rows and pins).
+  // 08MH024 votes too (a second, downstream gauge). 08MH099 is SILENT — no report at all — so it is not drawn, though
+  // placed (owner 2026-10-22: hidden as rows and pins); (T1561) only members that vote in the answer are pinned.
   rows: [row("08MH001", { route: route("08MH001", 49.2, "up", [1, 2]) }),
-         row("08MH024", { weight: 0.4, role: "down", percentile: null,
-                          observedAt: new Date(2026, 8, 3, 20).toISOString(),
+         row("08MH024", { weight: 0.4, role: "down", percentile: 0.3,
                           route: route("08MH024", 49.0, "down", [1, 3, 4]) }),
          row("08MH099", { weight: 0, percentile: null, route: route("08MH099", 50.5, "up", [9]) })],
   areaKm2: 50, routesReady: true,
@@ -77,8 +76,8 @@ describe("<DonorMap>", () => {
     draw();
     expect(seen.at(-1)!.trace!.pins).toEqual([
       { lat: 49.2, lon: -121.5, kind: "gauge", tone: LIGHT.donor[0], label: "60%", rank: 0, share: 0.6 },
-      { lat: 49.0, lon: -121.5, kind: "gauge", tone: LIGHT.quiet, label: "reporting, no past years to compare",
-        rank: 1, share: null },
+      { lat: 49.0, lon: -121.5, kind: "gauge", tone: LIGHT.quiet, label: "40%",
+        rank: 1, share: 0.4 },
       { lat: 49.1, lon: -122, kind: "here", tone: LIGHT.accent, label: "you are here",
         rank: -1, share: null },
     ]);

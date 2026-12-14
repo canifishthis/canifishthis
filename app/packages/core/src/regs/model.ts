@@ -96,6 +96,9 @@ export interface KeepVM {
    *  rows carried down to their tributaries ("Bella Coola River’s rule for its tributaries", sheets/trout.ts `troutFrom`).
    *  Kept beside the table, never in it: the table's words are Python's (T810). Absent: none, or only some rows. */
   readonly troutFrom?: string;
+  /** (T1563) the licence documents the whole Salmon group needs (the display frame's `salmon_stamps`), as lines "You need <stamp ›> <when>"
+   *  for the Salmon card's head; absent: none (a tidal water, or a release before T1563) */
+  readonly salmonStamps?: readonly Line[];
 }
 export type KeepBlock = "strip" | "inherited" | "banner" | { caveat: number } | { group: number } | { plain: number } | "otherFish" | "possession" | "whereNot"
   | "outside" | "trout";
@@ -114,6 +117,9 @@ export interface TroutBandVM { readonly from: number; readonly to: number; reado
 export interface TroutRowVM {
   readonly key: string; readonly fish: string; readonly name: string; readonly origin: "hatchery" | "wild" | null;
   readonly label: string | null; readonly split: boolean; readonly tag: string | null; readonly sub: string | null; readonly lines: readonly string[]; readonly quiet: readonly string[];
+  /** (T1563) the licence documents this row's fish need, as lines "You need <stamp ›> <when>" (`tree.ts` `stampLine`), each said
+   *  under the first row that has it; a stamp an earlier row of the table already said is left out. [] where none */
+  readonly stamps: readonly Line[];
   readonly src: readonly number[]; readonly sheet: FishSheet; readonly coming: readonly string[]; readonly date: string | null;
   readonly a11y: string;
 }

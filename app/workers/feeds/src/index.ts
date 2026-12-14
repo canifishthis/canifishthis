@@ -833,8 +833,13 @@ export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | 
   return cron.startsWith("15 ") ? "dfo" : cron.startsWith("45 ") ? "inseason" : "gauges";
 }
 
-export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+/** (T1478) the one robots rule for this host: nothing here is a page; no crawler indexes or follows it. */
+export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
+export const NOINDEX = "noindex, nofollow";
+/** (T1478) `res` with X-Robots-Tag added and nothing else changed (every answer here is built in this worker: its headers can be set). */
+function noindex(res: Response): Response { res.headers.set("X-Robots-Tag", NOINDEX); return res; }
+
+async function route(req: Request, env: Env): Promise<Response> {
     setDeployId(env.CF_VERSION_METADATA?.id);
     const url = new URL(req.url);
     // (T249) every route is rate-limited per IP before anything else runs (the token routes more tightly)
@@ -1007,6 +1012,13 @@ export default {
     const limit = Number(url.searchParams.get("limit")) || undefined;
     const r = await run(job, env, { regions, limit, dryNotify: url.searchParams.has("dryNotify") });
     return Response.json(r, { status: r.ok ? 200 : 500 });
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    if (new URL(req.url).pathname === "/robots.txt" && (req.method === "GET" || req.method === "HEAD"))
+      return noindex(new Response(req.method === "HEAD" ? null : ROBOTS_TXT, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" } }));
+    return noindex(await route(req, env));
   },
   async scheduled(ev: { cron: string }, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
     setDeployId(env.CF_VERSION_METADATA?.id);

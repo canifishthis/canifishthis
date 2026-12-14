@@ -1,0 +1,7 @@
+# (T1564) Tap the element whose testID is ID, then at once the one whose testID is THEN, in one flow: for a control that
+# shows for a few seconds only (the map credits' words fold back into the "i" after CREDITS_FOLD_MS, 5 s).
+appId: ca.canifishthis.app
+---
+- tapOn: { id: "${ID}" }
+- tapOn: { id: "${THEN}" }
+- waitForAnimationToEnd: { timeout: 3000 }

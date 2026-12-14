@@ -217,10 +217,13 @@ export function boxAspect(b: readonly [number, number, number, number]): number 
  * at `maxZoom`), and the centre moved so the box sits in the middle of that free area, not of the map.
  */
 export function fitCameraIn(b: readonly [number, number, number, number], maxZoom: number, width: number, height: number,
-                            room: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }):
+                            room: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number },
+                            keep?: number):
     { lon: number; lat: number; zoom: number } {
   const freeW = Math.max(1, width - room.left - room.right), freeH = Math.max(1, height - room.top - room.bottom);
-  const zoom = Math.min(maxZoom, fitZoomOf(b, freeW, freeH, 0));
+  const fitted = Math.min(maxZoom, fitZoomOf(b, freeW, freeH, 0));
+  // (T1506) `keep`: the zoom the map already has; when the box fits the free area at it, only pan (new tiles at a new zoom are the slow part)
+  const zoom = keep !== undefined && keep <= fitted && Number.isFinite(keep) ? keep : fitted;
   const perPx = 1 / (512 * 2 ** zoom);
   // the free area's centre is (left - right) / 2 right of and (top - bottom) / 2 below the map's: the camera sits that far the other way
   const cx = ((b[0] + 180) / 360 + (b[2] + 180) / 360) / 2 - ((room.left - room.right) / 2) * perPx;

@@ -88,7 +88,7 @@ describe("donorView", () => {
   });
 
   it("gives each row its finished lines and its bar", () => {
-    // 08MH024 reported in the small hours of the chosen day with nothing to rank — quiet, but it speaks, so a row.
+    // 08MH024 reported in the small hours of the chosen day with nothing to rank: it speaks but is not in the estimate, so no row (T1561).
     // 08MH099 is silent and is not a row (owner 2026-10-22); the line names it instead.
     const early = new Date(2026, 8, 4, 8).toISOString();
     const v = value({ rows: [row("08MH001", { regulated: true }),
@@ -96,21 +96,13 @@ describe("donorView", () => {
                              row("08MH099", { percentile: null, weight: 0 })] });
     const vm = donorView(v, { ...opts, selected: "08MH024" as never, pickable: true });
     if (!vm.ok) throw new Error("expected an estimate");
-    const [a, b] = [v.rows[0]!, v.rows[1]!];
+    const a = v.rows[0]!;
     expect(vm.rows).toEqual([
       { station: "08MH001", row: 0, name: null, quiet: false, on: false, bar: "60%",
         weightLine: donorWeightLine(a), reads: donorReads(a), lastReport: null, facts: donorFacts(a), relation: null,
         // (T920) the legend's second line: the reading (its full stop dropped) and the facts
         detail: `${donorReads(a).replace(/\.$/, "")} · ${donorFacts(a)}`,
         because: donorBecause(a), label: donorRowLabel(a, true, false) },
-      // A quiet gauge says when it last reported (owner 2026-10-21).
-      { station: "08MH024", row: 1, name: null, quiet: true, on: true, bar: "1%",
-        weightLine: donorWeightLine(b), reads: "This gauge reports today. The app cannot compare the gauge's reading with past years.",
-        lastReport: donorLastReport(early), facts: donorFacts(b), relation: null,
-        detail: `This gauge reports today. The app cannot compare the gauge's reading with past years · ${donorLastReport(early)} · ${donorFacts(b)}`,
-        because: null,
-        label: "08MH024, upstream, 2.4 times different in size, reporting, but no past years to compare today, so it counts for nothing. "
-          + "Showing this gauge's chart" },
     ]);
     expect(vm.silent).toBe("Not reporting: 08MH099 (last report date unknown)");
     expect(vm.regulated).not.toBeNull();
@@ -158,7 +150,7 @@ describe("donorView", () => {
     if (!vm.ok || !vm.map) throw new Error("expected a map");
     expect(vm.map.pins).toEqual([
       { lat: 49, lon: -122, row: 0, kind: "gauge", title: donorPinTitle(v.rows[0]!, true),
-        label: "60%", rank: 0, share: 0.6 },
+        label: "60%", rank: 0, share: 0.6, name: "VEDDER" },
       { lat: 49, lon: -122, row: null, kind: "here", title: "you are here",
         label: "you are here", rank: -1, share: null },
     ]);
@@ -173,9 +165,9 @@ describe("donorView", () => {
       station: station as never, name: null, lat, lon: -121.5, role, path: path as never });
     const v = value({ rows: [
       row("08MH001", { route: route("08MH001", 49.2, "up", ["s", "a"]) }),
-      row("08MH024", { weight: 0.4, role: "down", percentile: null, observedAt: new Date(2026, 8, 4, 8).toISOString(),
+      row("08MH024", { weight: 0.4, role: "down", percentile: 0.3,
                        route: route("08MH024", 49.0, "down", ["s", "b", "c"]) }),
-      // Placed but with no walkable chain: a dot, no line, no key line for its role.
+      // (T1561) a member that stood back (weight 0) is not pinned, whatever its chain
       row("08MF005", { weight: 0, route: { ...route("08MF005", 49.1, "up", []) } }),
     ] });
     const vm = donorView(v, { ...opts, from: { lat: 49.1, lon: -122 } });
@@ -190,9 +182,9 @@ describe("donorView", () => {
       { role: "down", label: "gauge downstream: your water flows on to it" },
       { role: "up", label: "gauge upstream: its water flows down to you" },
     ]);
-    // The share on the map is the panel's: a quiet gauge says so, it never reads "0%".
+    // The share on the map is the panel's; only the members that vote are pinned (T1561)
     expect(vm.map.pins.map((p) => p.label))
-      .toEqual(["60%", "reporting, no past years to compare", "0%", "you are here"]);
+      .toEqual(["60%", "40%", "you are here"]);
     expect(vm.map.bbox).toEqual([-122, 49.0, -121.5, 49.2]);
   });
 
@@ -257,7 +249,7 @@ describe("useConditionsView", () => {
                                                 "2026-09-04T06:00:00Z"));
     expect(vm.reading?.age).toContain(`observed ${localStamp(Date.parse("2026-09-04T06:00:00Z"))} · `);
     expect(vm.noGauge).toBe(noGaugeSentence());
-    expect(vm.trace).toBeNull();          // the panel answered, so no single-station fallback
+    expect(vm.members).toBeNull();          // the panel answered: its own donor map draws the members
   });
 
   it("(T1205) a phone offline a day, on its kept index and kept station file: the card does not show the old figure as the reading; it says when the gauge last reported", async () => {
@@ -328,8 +320,8 @@ describe("useConditionsView", () => {
                         SEC, DAY, 0, { feed, quantity: "discharge" }));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect({ lead: result.current.lead, reading: result.current.reading, quiet: result.current.quiet,
-             refuse: result.current.refuse, trace: result.current.trace })
-      .toEqual({ lead: null, reading: null, quiet: null, refuse: true, trace: null });
+             refuse: result.current.refuse, members: result.current.members })
+      .toEqual({ lead: null, reading: null, quiet: null, refuse: true, members: null });
     expect(gaugeNow).not.toHaveBeenCalled();
   });
 
@@ -439,22 +431,146 @@ describe("useConditionsView", () => {
     expect(result.current.refuse).toBe(true);
   });
 
-  it("where the panel cannot answer (offline) it leads with its first member, and traces only a donor's match (T105)", async () => {
-    const own = { ...source, gaugeForSection: async () => ({ ...(await source.gaugeForSection(SEC))!, station: "LEAD" }) } as
-      unknown as WaterSource;
-    const { result } = renderHook(() =>
-      useConditionsView(own, SEC, DAY, 0, { feed: undefined, quantity: "discharge" }));
-    await waitFor(() => expect(result.current.trace?.station).toBe("LEAD"));
-    expect(result.current.lead).toBe("LEAD");
-    // matched to a station the panel does not hold: no trace to it
-    const asked = vi.fn(source.gaugeForSection);
-    const other = renderHook(() =>
-      useConditionsView({ ...source, gaugeForSection: asked } as unknown as WaterSource, SEC, DAY, 0,
-                        { feed: undefined, quantity: "discharge" }));
-    await waitFor(() => expect(other.result.current.lead).toBe("LEAD"));
-    await waitFor(() => expect(asked).toHaveBeenCalled());
-    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });   // the match has landed
-    expect(other.result.current.trace).toBeNull();
+  /*
+   * (T1560) FRASER AT MISSION: the release matches 08MF075 to the reach; the panel's heaviest donor is 08KA004 (Hansard). The
+   * headline is the whole panel's; the box opens on the PRIMARY (matched) gauge; the map lists EVERY member and never moves
+   * with the box.
+   */
+  describe("Fraser at Mission: the box opens on the matched gauge (when it reports the quantity), the map lists every member", () => {
+    const member = (station: string) => ({ ...PANEL.members[0]!, station: station as never });
+    const route = (station: string, role: "up" | "down") => ({ station, name: station, lat: 49, lon: -122, role, path: [SEC] });
+    const fraser = { ...source,
+      panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: [member("08KA004"), member("08MF075"), member("08MH999"), member("08MH998"), member("08RESERVE")] } as Panel]]),
+      panelRoutes: async () => [route("08KA004", "up"), route("08MF075", "down"), route("08MH999", "up"), route("08MH998", "up"), route("08RESERVE", "up")],
+      gaugeForSection: async () => ({ station: "08MF075", name: "Fraser River at Lower Kent", trust: "close",
+                                      reachMagnitude: 1, gaugeMagnitude: 2, lon: -122, lat: 49 }),
+    } as unknown as WaterSource;
+    const open = (extra: { start?: never } = {}) => renderHook(() =>
+      useConditionsView(fraser, SEC, DAY, 0, { feed: undefined, quantity: "discharge", ...extra }));
+
+    it("on open the box is the matched gauge and the map names every panel member", async () => {
+      const { result } = open();
+      await waitFor(() => expect(result.current.members?.length).toBe(4));
+      await waitFor(() => expect(result.current.lead).toBe("08MF075"));
+      // the headline's core (4), each with its usual share; the reserve gauge is not drawn
+      expect(result.current.members?.map((m) => m.station)).toEqual(["08KA004", "08MF075", "08MH999", "08MH998"]);
+      expect(result.current.members!.reduce((a, m) => a + m.share, 0)).toBeCloseTo(1, 9);
+    });
+
+    it("a link's gauge or a pick moves the box and leaves the map as it was", async () => {
+      const { result } = open({ start: "08KA004" as never });
+      await waitFor(() => expect(result.current.members?.length).toBe(4));
+      const before = result.current.members;
+      await waitFor(() => expect(result.current.lead).toBe("08KA004"));
+      act(() => result.current.select("08MF075" as never));
+      await waitFor(() => expect(result.current.lead).toBe("08MF075"));
+      expect(result.current.members).toBe(before);
+    });
+
+    it("a matched gauge the panel does not hold is no default: the box leads with the panel's own first member (T105)", async () => {
+      const { result } = renderHook(() =>
+        useConditionsView(source, SEC, DAY, 0, { feed: undefined, quantity: "discharge" }));   // matched: MATCH; panel: LEAD
+      await waitFor(() => expect(result.current.lead).toBe("LEAD"));
+      await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+      expect(result.current.lead).toBe("LEAD");
+    });
+  });
+});
+
+/*
+ * (T1561, owner 2026-12-13: "one control driving it ... it should drive all") THE PICKER'S LEVEL ASKS THE LEVEL ESTIMATE: the
+ * headline's quantity, its rows (the map's pins and the donor list) and the chart's quantity are the picker's, together. Where
+ * the water has no gauge ranked in level, the headline stays in flow and says so (`rankedIn`).
+ */
+describe("useConditionsView: one control drives the estimate (T1561)", () => {
+  const member = (station: string) => ({ ...PANEL.members[0]!, station: station as never });
+  const route = (station: string) => ({ station, name: station, lat: 49, lon: -122, role: "up" as const, path: [SEC] });
+  const mixed = (stations: string[]) => ({ ...source,
+    panelsFor: async () => new Map([[SEC, { areaKm2: 50, members: stations.map(member) } as Panel]]),
+    panelRoutes: async () => stations.map(route),
+  }) as unknown as WaterSource;
+  const index = (stations: Record<string, { percentile: number; parameter: "discharge" | "level" }>) =>
+    ({ index: async () => ({ stations }) });
+  const open = (src: WaterSource, f: ReturnType<typeof index>, quantity: "discharge" | "level") =>
+    renderHook(({ q }: { q: "discharge" | "level" }) => useConditionsView(src, SEC, DAY, 0, { feed: f, quantity: q }),
+               { initialProps: { q: quantity } });
+  const counted = (vm: { panel: { rows: readonly { station: string; percentile: number | null }[] } }) =>
+    vm.panel.rows.filter((r) => r.percentile !== null).map((r) => r.station);
+
+  it("Level changes the headline's quantity and its rows; back to Flow restores both", async () => {
+    const both = mixed(["FLOWM", "LEVM"]);
+    const f = index({ FLOWM: { percentile: 0.2, parameter: "discharge" }, LEVM: { percentile: 0.8, parameter: "level" } });
+    const { result, rerender } = open(both, f, "discharge");
+    await waitFor(() => expect(counted(result.current)).toEqual(["FLOWM"]));
+    expect(result.current.estimateQuantity).toBe("discharge");
+    rerender({ q: "level" });
+    await waitFor(() => expect(result.current.estimateQuantity).toBe("level"));
+    await waitFor(() => expect(counted(result.current)).toEqual(["LEVM"]));
+    rerender({ q: "discharge" });
+    await waitFor(() => expect(result.current.estimateQuantity).toBe("discharge"));
+    await waitFor(() => expect(counted(result.current)).toEqual(["FLOWM"]));
+  });
+
+  // (T1561, owner 2026-12-13: "it should drive all") THE BOX FOLLOWS THE STRIP: the primary (matched) gauge opens it only where it reports the
+  // quantity the estimate is in; else the heaviest member that does. A link's gauge or a pick still wins.
+  describe("the box's default gauge follows the strip", () => {
+    const withPrimary = (stations: string[], primary: string) => ({ ...mixed(stations),
+      gaugeForSection: async () => ({ station: primary, name: "Primary", trust: "close", reachMagnitude: 1, gaugeMagnitude: 2, lon: -122, lat: 49 }),
+    }) as unknown as WaterSource;
+    const f = index({ HEAVY: { percentile: 0.2, parameter: "discharge" }, PRIM: { percentile: 0.8, parameter: "level" } });
+    const lead = async (src: WaterSource, q: "discharge" | "level", extra: { start?: never } = {}) => {
+      const r = renderHook(() => useConditionsView(src, SEC, DAY, 0, { feed: f, quantity: q, ...extra }));
+      await waitFor(() => expect(r.result.current.settled).toBe(true));
+      return r.result.current.lead;
+    };
+    it("a level-only primary does not open the box under Flow: the heaviest flow member does; under Level the primary does", async () => {
+      const src = withPrimary(["HEAVY", "PRIM"], "PRIM");
+      expect(await lead(src, "discharge")).toBe("HEAVY");
+      expect(await lead(src, "level")).toBe("PRIM");
+    });
+    it("the gauge picker lists only the gauges that report the quantity: no level-only gauge under Flow, no flow-only under Level; the box's own gauge stays", async () => {
+      const src = withPrimary(["HEAVY", "PRIM", "FLOW2"], "PRIM");
+      const g = index({ HEAVY: { percentile: 0.2, parameter: "discharge" }, FLOW2: { percentile: 0.3, parameter: "discharge" },
+                        PRIM: { percentile: 0.8, parameter: "level" } });
+      const names = async (q: "discharge" | "level", extra: { start?: never } = {}) => {
+        const r = renderHook(() => useConditionsView(src, SEC, DAY, 0, { feed: g, quantity: q, ...extra }));
+        await waitFor(() => expect(r.result.current.settled).toBe(true));
+        return r.result.current.gauges.map((c) => c.station).sort();
+      };
+      expect(await names("discharge")).toEqual(["FLOW2", "HEAVY"]);
+      expect(await names("level")).toEqual([]);       // one level gauge is not a choice
+      // a link names the level-only gauge under Flow: it stays, shown and selected, so the link never breaks
+      expect(await names("discharge", { start: "PRIM" as never })).toEqual(["FLOW2", "HEAVY", "PRIM"]);
+    });
+    it("under Change (flow's mode) a level-only primary does not open the box either", async () => {
+      const src = withPrimary(["HEAVY", "PRIM"], "PRIM");
+      const r = renderHook(() => useConditionsView(src, SEC, DAY, "change", { feed: f, quantity: "discharge" }));
+      await waitFor(() => expect(r.result.current.settled).toBe(true));
+      expect(r.result.current.lead).toBe("HEAVY");
+    });
+    it("a primary that reports the quantity opens the box, though it is not the heaviest", async () => {
+      const src = withPrimary(["HEAVY", "OTHER"], "OTHER");
+      const g = index({ HEAVY: { percentile: 0.2, parameter: "discharge" }, OTHER: { percentile: 0.4, parameter: "discharge" } });
+      const r = renderHook(() => useConditionsView(src, SEC, DAY, 0, { feed: g, quantity: "discharge" }));
+      await waitFor(() => expect(r.result.current.settled).toBe(true));
+      expect(r.result.current.lead).toBe("OTHER");
+    });
+    it("a link's gauge wins over the strip", async () => {
+      expect(await lead(withPrimary(["HEAVY", "PRIM"], "PRIM"), "discharge", { start: "PRIM" as never })).toBe("PRIM");
+    });
+  });
+
+  it("a water with no level gauge keeps the headline in flow under Level (the card says so)", async () => {
+    const f = index({ FLOWM: { percentile: 0.2, parameter: "discharge" } });
+    const { result } = open(mixed(["FLOWM"]), f, "level");
+    await waitFor(() => expect(counted(result.current)).toEqual(["FLOWM"]));
+    expect(result.current.estimateQuantity).toBe("discharge");
+  });
+
+  it("a water whose gauges all report level only is in level whatever the picker says (T971)", async () => {
+    const f = index({ LEVM: { percentile: 0.8, parameter: "level" } });
+    const { result } = open(mixed(["LEVM"]), f, "discharge");
+    await waitFor(() => expect(result.current.estimateQuantity).toBe("level"));
   });
 });
 

@@ -630,7 +630,8 @@ SPEC = {
                     "export part's names and picker facts",
             "version": "20",
             "at": "[[frame index per segment] per key]",
-            "frames": "[{status, closing, closers?, unless_opened?, strip}] — (T1251, same shape, no new version: an "
+            "frames": "[{status, closing, closers?, unless_opened?, strip, salmon_stamps?}] — (T1563 `salmon_stamps`: the Salmon "
+                      "group's licence documents, optional, no new version) (T1251, same shape, no new version: an "
                       "older reader still reads it) `closing` in rule order with the more upstream of two rows' closures "
                       "first (`rows.evaluate.most_upstream_first`), so `closers` name the most upstream row first. `status` base | own | closed (the verdicts' "
                       "`reading.closed` at the segment's moment: closed = every game fish under a "

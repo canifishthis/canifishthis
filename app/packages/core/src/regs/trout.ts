@@ -19,11 +19,12 @@
  * import list). The one literal below, `REOPENS`, is the payload's own marker for a reopening date, read to refuse a
  * misplaced one, never drawn.
  */
-import type { Band, Box, DateSet, TroutValue } from "../answers.generated";
+import type { Band, Box, DateSet, Stamp, TroutValue } from "../answers.generated";
 import { reportFailure } from "../failure";
 import type { RegsInputs } from "./inputs";
 import type { Day, TroutBandVM, TroutBoxVM, TroutRefusedVM, TroutRowVM, TroutVM } from "./model";
 import { dayPhrase } from "./strip";
+import { stampLine } from "./tree";
 import { TROUT_NAV } from "./words";
 
 /** The top line's one day slot (contract Q-D2). */
@@ -244,15 +245,19 @@ export function troutOf(inp: RegsInputs, day: Day, today: Day): TroutVM | TroutR
     return { kind: "refused", why: e.why, covers: f.covers };
   }
   const t = f.table, d = f.dates;
+  const said = new Set<string>();   // (T1563) a stamp two rows share (Shuswap Lake char: Dolly Varden + lake trout) is said once, under the first
   const boxes = t.boxes.map((x, b): TroutBoxVM => {
     const bands = x.bands.map((y, k): TroutBandVM => ({ from: y.from, to: y.to, text: y.text, kind: y.kind, date: d?.band[`${b}:${k}`] ?? null }));
     const inner = x.inner.map((y): TroutBandVM => ({ from: y.from, to: y.to, text: y.text, kind: y.kind, date: null }));
     const rows = x.rows.map((r, i): TroutRowVM => {
       const at = (y: TroutBandVM) => y.from <= i && i <= y.to;
       const by = bands.find(at) ?? null, nest = inner.find(at) ?? null, date = d?.row[`${b}:${i}`] ?? null;
+      const fresh: readonly Stamp[] = (r.stamps ?? []).filter((s) => !said.has(s.doc));
+      for (const s of fresh) said.add(s.doc);
+      const stamps = fresh.map(stampLine);
       return {
         key: r.key, fish: r.fish, name: r.name, origin: r.origin, label: r.label, split: r.split, tag: r.tag ?? null, sub: r.sub,
-        lines: r.lines, quiet: r.quiet, src: r.src, sheet: r.sheet, coming: d?.sheet[r.key] ?? [], date,
+        lines: r.lines, quiet: r.quiet, stamps, src: r.src, sheet: r.sheet, coming: d?.sheet[r.key] ?? [], date,
         // (T907) the tributary tag where it is drawn: beside the name, after its badges, before the sub
         a11y: a11yOf([r.name, r.origin, r.label, r.tag, r.sub, ...r.lines, ...r.quiet, by?.text, nest?.text, date ?? by?.date]),
       };

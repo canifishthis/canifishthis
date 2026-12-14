@@ -40,6 +40,8 @@ describe("generic joins", () => {
 describe("the trace panel and the bell", () => {
   it("(T1343) the trace panel's own-reach word and its magnitude row's label", () => {
     expect([TRACE_WORDS.onTheReach, TRACE_WORDS.label.reach]).toEqual(["on this water", "here"]);
+    // (T1560, owner 2026-12-13) the members' map's title
+    expect(TRACE_WORDS.title).toBe("How the estimate is made");
   });
   it("the bell badge stops at 99+", () => {
     expect([bellCount(7), bellCount(99), bellCount(100)]).toEqual(["7", "99", "99+"]);

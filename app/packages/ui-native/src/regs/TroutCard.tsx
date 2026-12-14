@@ -27,15 +27,21 @@ import type { KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import { TroutYearBar } from "./TroutYearBar";
 import { SourceRow } from "../SourceRow";
+import { StampLines } from "./StampLines";
 import type { FishImages } from "./types";
 
 const PRESS = { w: 44, h: 44 } as const;
 /** the OS text scale from which the top line steps down a size, so a long lead wraps in words, not letters (spec 3.5) */
 const BIG_AT = 1.5;
 
+/** the picture column's 64, the row's 4 and the gap's 6: where a row's words start (the stamp line lines up with them) */
+const WORDS_AT = 74;
+
 /** A table row as the keep box draws it: the payload's texts, its own date line, core's one label, the fish's picture. */
-function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefined): KeepRowVM {
+function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefined, palette: Palette): KeepRowVM {
   return {
+    // (T1563) the stamps the row's fish need, under the row in the White sturgeon sub-line's look (core said each once per table)
+    ...(r.stamps.length ? { extra: <StampLines lines={r.stamps} palette={palette} actions={actions} inset={WORDS_AT} testID={`stamp:${r.key}`} /> } : {}),
     key: r.key, name: r.name, label: r.label, tag: r.tag, sub: r.sub, lines: r.lines, quiet: r.quiet, date: r.date, origin: r.origin, a11y: r.a11y,
     pic: { source: images?.[r.fish]?.[0]?.thumb, more: TROUT_NAV.MORE, label: WORDS.LOOKS_LIKE(r.name), testID: `pic:${r.key}`,
            onPress: () => actions.onSheet(OPEN.troutLooks(r.key)) },
@@ -44,10 +50,12 @@ function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefin
   };
 }
 
-function Box({ b, i, palette, actions, images }: { b: TroutBoxVM; i: number; palette: Palette; actions: KeepActions; images?: FishImages }) {
-  const rows = b.rows.map((r) => rowOf(r, actions, images));
+function Box({ b, i, palette, actions, images, hatch = null }: { b: TroutBoxVM; i: number; palette: Palette; actions: KeepActions; images?: FishImages;
+  /** (T1552) the "How to tell a hatchery fish ›" link, when it is drawn beside this box's label */
+  hatch?: string | null }) {
+  const rows = b.rows.map((r) => rowOf(r, actions, images, palette));
   if (b.kind === "keep")
-    return <KeepBox testID={`trout-box:${i}`} head={b.head} label={b.label} strip={b.strip} possession={b.possession} tag={b.tag} date={b.date} rows={rows}
+    return <KeepBox testID={`trout-box:${i}`} head={b.head} label={b.label} aside={b.label && hatch ? { text: hatch, testID: "trout-hatch", onPress: () => actions.onSheet(OPEN.hatch) } : null} strip={b.strip} possession={b.possession} tag={b.tag} date={b.date} rows={rows}
                     bands={b.bands} inner={b.inner} palette={palette} />;
   return <ShutGroup testID={`trout-${b.kind}`} kind={b.kind} head={b.head} date={b.date} rows={rows} palette={palette} />;
 }
@@ -64,6 +72,10 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
   useWindowDimensions();
   const big = (PixelRatio.getFontScale() || 1) >= BIG_AT;
   const [away, setAway] = useState(false);
+  // (T1552, owner 2026-12-13: "next to the boxed in Hatchery Only") the hatchery link sits beside the first box's label; a table with
+  // no labelled keep box keeps it above the table, as before
+  const labelled = t.boxes.findIndex((b) => b.kind === "keep" && !!b.label);
+  const hatchBeside = !!t.hatchLink && labelled >= 0;
   /** a navigation link: accent words, a 44 px press; `expanded` set: it unfolds lines in place (aria-expanded) */
   const link =(text: string, testID: string, onPress: () => void, expanded?: boolean) => (
     <RegsPress testID={testID} accessibilityRole="button" {...(expanded !== undefined ? { "aria-expanded": expanded } : {})} onPress={onPress} box={PRESS}
@@ -73,10 +85,10 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
   );
   return (
     <View testID="keep-trout" style={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 8 }}>
-      {(kicker || t.hatchLink) && (
+      {(kicker || (t.hatchLink && !hatchBeside)) && (
         <View testID="trout-kline" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12 }}>
           {kicker ? <Text testID="kicker:trout" accessibilityRole="header" style={[TYPE.kicker, { color: palette.sub }]}>{t.fold.name}</Text> : <View />}
-          {t.hatchLink && link(t.hatchLink, "trout-hatch", () => actions.onSheet(OPEN.hatch))}
+          {t.hatchLink && !hatchBeside && link(t.hatchLink, "trout-hatch", () => actions.onSheet(OPEN.hatch))}
         </View>
       )}
       <Text selectable testID="trout-top" style={[big ? TYPE.lead : TYPE.screen, { color: palette.ink, marginTop: 4 }]}>{t.top.lead}</Text>
@@ -85,7 +97,7 @@ export function TroutCard({ t, palette, actions, images, kicker = false, todayAt
       {t.top.date && <Text selectable testID="trout-top-date" style={[TYPE.meta, { color: palette.sub, marginTop: 2 }]}>{t.top.date}</Text>}
       {t.card && <Text selectable testID="trout-card-line" style={[TYPE.meta, { color: palette.sub, marginTop: 4 }]}>{t.card}</Text>}
       <View testID="trout-boxes" style={{ marginTop: 4 }}>
-        {t.boxes.map((b, i) => <Box key={i} b={b} i={i} palette={palette} actions={actions} images={images} />)}
+        {t.boxes.map((b, i) => <Box key={i} b={b} i={i} palette={palette} actions={actions} images={images} hatch={hatchBeside && i === labelled ? t.hatchLink : null} />)}
       </View>
       {t.together && <Text selectable testID="trout-together" style={[TYPE.regsBodyBold, { color: palette.ink, marginTop: 10 }]}>{t.together.text}</Text>}
       {t.year && <TroutYearBar year={t.year} palette={palette} todayAt={todayAt} months={months} />}

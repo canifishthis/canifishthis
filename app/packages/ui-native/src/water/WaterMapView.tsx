@@ -29,10 +29,12 @@ import { Icon } from "../icons";
 import { useHeldStep } from "../heldMap";
 import { useCorridorSave } from "../corridors/useCorridorSave";
 import { PICK_SAVE } from "../corridors/pickWait";
+import { reachBox, useReachGroup } from "@app/ui/reachMap";
+import { useReachLine } from "./useReachLine";
 import { useTestbedFlag } from "../testbedFlag";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
-import { MAP_EDGE, SPACE, type Palette } from "../theme";
+import { SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
@@ -57,10 +59,22 @@ const GROWN_MAP = "34%";
 /** The part's (or a tidal water's) name under the map: one style for every bar */
 const NAME = { ...TYPE.name, fontSize: 19, lineHeight: 23, marginTop: 2 };
 
-export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenWater, onShowRegs, onOtherSection,
+/** (T1545) the half-width, metres, of the frame round the tap on an unnamed reach's Map tab (about the stretch the save window reads) */
+const UNNAMED_FRAME_M = 1000;
+/** (T1545) the box with a sixth of it added on each side, so the lit line is never at the map's edge or under its buttons */
+const padBox = (b: readonly [number, number, number, number]): [number, number, number, number] => {
+  const x = (b[2] - b[0]) / 6 || 0.0005, y = (b[3] - b[1]) / 6 || 0.0005;
+  return [b[0] - x, b[1] - y, b[2] + x, b[3] + y];
+};
+/** (T1545) a part is framed no closer than z12 (`PART_FIT_MAX_ZOOM`); the device log shows the unnamed Map tab's camera sat at z12 with nothing lit, so its frame may go closer (z14) */
+const UNNAMED_FIT_MAX_ZOOM = 14;
+
+export function WaterMapView({ loader, item, part, tapSid, at = null, palette, map, onOpenWater, onShowRegs, onOtherSection,
                                onCross, onPart, whole = false, onWhole, day = null, listOpen = false }: {
   loader: ReleaseLoader | null;
-  item: ItemId;
+  /** The water; null: an UNNAMED reach (T1545), the map of its one section `tapSid`, framed round `at` (`reachMap.ts`) */
+  item: ItemId | null;
+  at?: { lat: number; lon: number } | null;
   /** The frame's part (null: the part the Regulations view opens for `tapSid`). */
   part: number | null;
   tapSid: SectionId | null;
@@ -90,18 +104,21 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   const store = useRegsStore(loader);
   // (T228, T517) parts of one run join only where salmon (the live DFO feed over the release) reads them alike
   const salmonKey = useSalmonKey(loader, store.value ?? null, item);
-  const wm = useWaterMap(store.value ?? null, item, part, tapSid, onPart, whole, salmonKey, onWhole, loader, listOpen);
+  // (T1545) an unnamed reach: its group of one part, made from the release's lines (`reachMap.ts`); a named water reads its own
+  const reach = useReachGroup(store.value ?? null, loader, tapSid, at, item === null);
+  const wm = useWaterMap(store.value ?? null, item, part, tapSid, onPart, whole, salmonKey, onWhole, loader, listOpen,
+                         item === null ? reach : null);
   const vm = wm.value?.vm ?? null;
   const act = wm.value?.act ?? (() => {});
   // (T518) the provincial in-season changes on this water today, outlined on exactly their sections (the banner's own
   // coverage, `useInSeasonCovers`: one load path)
   const lines = useReleaseLines(loader);
   // the answer names the water it is for: `useAsync` keeps the last key's answer while the next loads
-  const ordQ = useAsync(async () => ({ item, ord: await store.value!.itemOrd(item) }), `inseason-ord:${item}`,
+  const ordQ = useAsync(async () => ({ item, ord: item === null ? null : await store.value!.itemOrd(item) }), `inseason-ord:${item}`,
                         !!store.value);
   const ord = ordQ.state === "ready" && ordQ.value.item === item ? ordQ.value.ord : null;
   // (T520) on THE day the Regulations view reads (the Shell's map day): the banner and the outline agree
-  const covers = useInSeasonCovers(store.value ?? null, lines, ord === null ? null : { item, ord, pieces: null }, day);
+  const covers = useInSeasonCovers(store.value ?? null, lines, ord === null || item === null ? null : { item, ord, pieces: null }, day);
   const inSeason = useMemo(() => (vm && covers.length ? inSeasonSections(covers, [...vm.selected, ...vm.water]) : NO_NEAR),
     [covers, vm?.selected, vm?.water]);
   // (T459) the water this one flows into stays in colour (muted) while every other water is grey; the test bed's
@@ -164,22 +181,29 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
   // (T1540) none while a step's read keeps the last water's map: never this water's id on the last one's sections (a window
   // opened then read the last water's line)
   const corridorWater = useMemo(() => dv && dv.wholeBounds && !kept
-    ? { item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
-        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at } : null, [dv, item, kept, map.at]);
+    ? { item: item ?? dv.regs.item, name: dv.waterName, kind: dv.kind, sections: [...dv.selected, ...dv.water], partSids: dv.partSids, box: dv.wholeBounds,
+        selected: dv.selected, partBox: dv.partBox, lowBox: dv.lowBox, upBox: dv.upBox, mouth: dv.mouthAt, at: map.at, ...(item === null ? { tight: true } : {}) } : null, [dv, item, kept, map.at]);
   const save = useCorridorSave(corridorWater, palette);
+  // (T1545) a phone's unnamed reach: its own line, read as the save window reads it, drawn lit and framed (the web reads none)
+  const reachLine = useReachLine(item === null && !!dv && !kept, dv?.fitKey ?? "", map.at, dv?.selected ?? [], dv?.wholeBounds ?? null);
   const held = useHeldStep() !== null;   // (T1537) a held map has no download button
 
   const mapPane = (
       <View style={split ? { flex: 1, minWidth: 0, minHeight: 0 } : { flex: 1 }}>
         <MapScreen palette={palette} {...map} onDrawn={onDrawn} compact
+                   // (T1502, T1564 pick D) the satellite's own place: a download button in the map's right column, under Layers (and under
+                   // the locate button where it shows), so the credits "i" keeps the bottom-right corner alone
+                   railBelow={dv && !held && !save.panel && save.rail ? save.rail : undefined}
                    // (T1411) while a satellite corridor's stretch is chosen, the whole water is lit under it
                    highlight={save.lit ?? dv?.selected ?? []}
                    // (T1411, pick A) and the stretch is drawn on the river, its two rings dragged along it
                    stretch={save.stretch}
+                   litLine={reachLine?.lines}
                    inSeason={d.inSeason}
                    water={dv?.water ?? []}
                    // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
-                   waterLine={dv ? { sections: [...dv.selected, ...dv.water] } : undefined}
+                   // (T1545) an unnamed reach has no kept line at any zoom yet: the map steps in about the tap, a point on it, until its tiles carry it
+                   waterLine={dv ? { sections: [...dv.selected, ...dv.water], ...(item === null ? { at } : {}) } : undefined}
                    selection="dim"
                    // (T459) step mode: every other water grey, the receiving water kept
                    focus near={d.near ?? NO_NEAR}
@@ -198,21 +222,22 @@ export function WaterMapView({ loader, item, part, tapSid, palette, map, onOpenW
                    // at an end is never at the map's edge or under its buttons
                    fit={dv && save.frame ? { key: `${dv.fitKey}:save`, bbox: withLabelRoom(save.frame, true),
                                                                refine: false, maxZoom: PART_FIT_MAX_ZOOM }
-                     : dv ? { key: dv.fitKey, bbox: dv.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM }
+                     // (T1545) an unnamed reach is framed round the tap, not on its whole span: a section can run for tens of km and the
+                     // frame then opened at z8, where its line is not in the tiles (device log); the window frames the stretch it reads
+                     : dv && reachLine ? { key: `${dv.fitKey}:line`, bbox: padBox(reachLine.frame), refine: false, maxZoom: UNNAMED_FIT_MAX_ZOOM }
+                     : dv ? { key: dv.fitKey, bbox: item === null && at ? reachBox(at, UNNAMED_FRAME_M) : dv.bounds, refine: false,
+                         maxZoom: item === null ? UNNAMED_FIT_MAX_ZOOM : PART_FIT_MAX_ZOOM }
                      : dt ? { key: dt.fitKey, bbox: dt.bounds, refine: false, maxZoom: PART_FIT_MAX_ZOOM } : null}
                    onPressFeature={(_layer, id, lat, lon) => {
                      // (T731) the last water's map while the next is read: its sections are not this frame's to step on
                      if (kept) return;
                      const sid = Number(id);
-                     if (PICK_SAVE.tap(sid)) return;   // (T1540) the water to save, picked on the map
+                     // (T1545) the water to save, picked on the map: the plain tap's hit-test found it, no card opens
+                     if (PICK_SAVE.tap(sid, lat !== undefined && lon !== undefined ? { lat, lon } : null)) return;
                      if (save.tap(sid)) return;   // (T1411) the river under a satellite corridor's rings
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
-        {/* (T1502) the satellite's own place: a download button in the rail (the whole-water button is gone, T1497) */}
-        {dv && !held && !save.panel && save.rail && (
-          <View style={{ position: "absolute", right: MAP_EDGE, bottom: MAP_EDGE }}>{save.rail}</View>
-        )}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
       </View>

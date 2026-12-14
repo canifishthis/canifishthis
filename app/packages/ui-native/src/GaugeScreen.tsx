@@ -6,7 +6,7 @@
  * The app-only parts are here: Back, the waters it serves (the release, so it opens offline), the plain line for a gauge that
  * serves no water, the tide's note on Level. It decides nothing: the words are core's `GAUGE_PAGE_WORDS`, the facts `useGaugePage`.
  */
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { GAUGE_PAGE_WORDS, GAUGE_SERVES_SHOWN, conditionsSourcesOf, gaugeNotes, gaugeUrl } from "@app/core";
 import type { StationId } from "@app/data";
@@ -27,12 +27,14 @@ import { LABEL_PROPS, LABEL_SCALE, TYPE, labelMinWidth } from "./type";
 import { useScaleUpTo } from "./textScale";
 import { GUTTER, SPACE, type Palette } from "./theme";
 
-export function GaugeScreen({ station, source, loader, palette, theme, feed, onBack, onOpenWater }: {
+export function GaugeScreen({ station, source, loader, palette, theme, feed, onBack, onOpenWater, onOpenWaterOnGauge }: {
   station: StationId; source: GaugeReadingSource; loader: ReleaseLoader | null; palette: Palette; theme: string;
   feed?: React.ComponentProps<typeof GaugeReading>["feed"];
   onBack: () => void;
   /** a served water's Conditions view (the Shell's one opener) */
   onOpenWater: (item: string) => void;
+  /** (T1560, owner 2026-12-13: "opens river card") a gauge on a water goes to that water's Conditions card with THIS gauge chosen (the Shell's opener with `gauge=`, this page closed first); a gauge on no water keeps this page */
+  onOpenWaterOnGauge?: (item: string) => void;
 }) {
   const page = useGaugePage(loader, station);
   const [all, setAll] = useState(false);
@@ -41,6 +43,16 @@ export function GaugeScreen({ station, source, loader, palette, theme, feed, onB
   // the website's page for this gauge (only where the site has one: the same rule as Share) — its Open and Share
   const share = useGaugeShare(ports.port, { station, name: page.state === "ready" && page.value ? page.value.name : null }, ports.hasGaugePage);
   const facts = page.state === "ready" ? page.value : null;
+  // (T1560) the first water this gauge serves (own water first); once
+  const sent = useRef(false);
+  const first = facts?.serves[0]?.item;
+  const going = !!onOpenWaterOnGauge && ((loader !== null && page.state === "loading") || first !== undefined);
+  useEffect(() => {
+    if (sent.current || first === undefined || !onOpenWaterOnGauge) return;
+    sent.current = true;
+    onOpenWaterOnGauge(first);
+  }, [first, onOpenWaterOnGauge]);
+  if (going) return <View testID="gauge-screen" style={{ flex: 1, backgroundColor: palette.card }}><LoadingState palette={palette} size={72} label={GAUGE_PAGE_WORDS.loading} style={{ alignItems: "center", paddingVertical: SPACE.s4 }} /></View>;
   return (
     <View testID="gauge-screen" style={{ flex: 1, backgroundColor: palette.card }}>
       <View style={{ paddingHorizontal: GUTTER, paddingTop: SPACE.s3, minHeight: 56, justifyContent: "center" }}>

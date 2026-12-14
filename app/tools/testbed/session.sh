@@ -6,7 +6,7 @@
 #
 #   --build        rebuild the APK (else reuse app/tools/testbed/out/app-testbed-mapbox.apk when it exists)
 #   --max-min N    the command's wall-clock cap (default 45): past it the command is stopped and the session ends
-#   --local        (T354/T360) build/run an APK reading THIS machine's data server (`pnpm tiles`, :39217, as 10.0.2.2:
+#   --local        (T354/T360) build/run an APK reading THIS machine's data server (`pnpm tiles`, :39217 or TESTBED_LOCAL_PORT, as 10.0.2.2:
 #                  the emulator's own name for this machine) instead of staging: for a release that is promoted locally
 #                  but not uploaded (SALMON_NEEDS)
 #   --allow-stale "<reason>"  (T534) use a kept APK although its stamp says another commit than HEAD, a dirty tree, or no stamp:
@@ -60,10 +60,12 @@ APK="$OUT/app-testbed-mapbox$([[ $ENV == local ]] && echo -local)${STUB:+-stub}$
 KEPT_AVD=${TESTBED_MAPBOX_AVD:-n1_pixel_mapbox}
 if [[ $AVD == "$KEPT_AVD" ]]; then KEPT=1; else KEPT=; fi
 (( FRESH )) && [[ -n $KEPT ]] && { echo "session.sh: --fresh would uninstall the app on the kept $AVD: a NEW monthly user; refused" >&2; exit 2; }
-export JAVA_HOME=${JAVA_HOME:-"/Applications/Android Studio.app/Contents/jbr/Contents/Home"}
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.maestro/maestro/bin:$PATH"
 log() { echo "[testbed $(date +%T)] $*"; }
+# (T1547) the JDK Gradle can run: a JAVA_HOME it cannot (Temurin 27, rc.2) gives way to Android Studio's, said here
+source "$ROOT/deploy/lib/java-home.sh"
+if java_home_pick; then [[ -n $JAVA_HOME_SWITCHED ]] && log "$JAVA_HOME_NOTE"; else log "WARNING $JAVA_HOME_BAD"; fi
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.maestro/maestro/bin:$PATH"
 # (T1003) R8 is on unless --no-r8 (plugins/with-r8.js reads CANIFISHTHIS_NO_R8 at prebuild and refuses a blank one)
 if [[ -n $NO_R8 ]]; then export CANIFISHTHIS_NO_R8=$NO_R8; log "R8 OFF (--no-r8): $NO_R8"; fi
 # (T1155, T1433) the Mapbox public token, checked before the lock (mapbox-token.js; never printed)
@@ -114,7 +116,7 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
   touch "$OUT/gradle-used"
   CHANNEL=test
   # --local: the emulator's name for this machine, and no update channel (the test channel is staging's `test/` prefix)
-  if [[ $ENV == local ]]; then export EXPO_PUBLIC_DATA_BASE=http://10.0.2.2:39217; CHANNEL=; fi
+  if [[ $ENV == local ]]; then export EXPO_PUBLIC_DATA_BASE=http://${TESTBED_LOCAL_HOST:-10.0.2.2}:${TESTBED_LOCAL_PORT:-39217}; CHANNEL=; fi
   source "$ROOT/app/tools/testbed/lib/test-tag.sh"   # (T595) every test-bed build is tagged `test`
   t0=$(date +%s)
   # (T534) the build names its commit in the app (EXPO_PUBLIC_GIT_SHA, as build-apk.sh) and in a sidecar stamp below
@@ -207,8 +209,8 @@ log "installed $APK"
 if [[ -n $STUB ]]; then adb -s "$SERIAL" reverse "tcp:$STUB_PORT" "tcp:$STUB_PORT" >/dev/null && log "crash stub: phone localhost:$STUB_PORT → this machine"; fi
 export TESTBED_STUB_PORT=$STUB_PORT TESTBED_STUB=${STUB:-}
 if [[ $ENV == local ]]; then
-  curl -sf -o /dev/null http://localhost:39217/release/LATEST || { log "--local: no data server on :39217 (pnpm tiles)"; exit 1; }
-  log "local data: http://10.0.2.2:39217 (this machine)"
+  curl -sf -o /dev/null http://localhost:${TESTBED_LOCAL_PORT:-39217}/release/LATEST || { log "--local: no data server on :${TESTBED_LOCAL_PORT:-39217} (pnpm tiles)"; exit 1; }
+  log "local data: http://${TESTBED_LOCAL_HOST:-10.0.2.2}:${TESTBED_LOCAL_PORT:-39217} (this machine)"
 fi
 
 # 3. THE BATCH (capped; no command: build/boot/install only, then shut down)

@@ -82,6 +82,12 @@ export interface WaterFrame {
    * view); never in the address — a reload opens the map as a plain switch to it does.
    */
   parts?: true;
+  /**
+   * (T1516) The gauge the Conditions card opens on (a link's `gauge=`, the gauge page's "Open … in the web app"): the card's gauge
+   * picker starts on it when the water lists it. Only on the Conditions view; any other move (a view, a step) drops it, so
+   * it is a start, never a hold; never in the address.
+   */
+  gauge?: StationId;
 }
 /** A spot being added: at the point the reader gave (a long press, a tap in pick mode, their location), or none yet. */
 /** `accuracy` (metres) rides on a point that came from the phone's location: the capture says so when it is rough (T723 G5). */
@@ -143,7 +149,9 @@ export type RouteAction =
        */
       fromSearch?: boolean;
       /** (T203) The water Map opens framed on the whole water. */
-      whole?: boolean }
+      whole?: boolean;
+      /** (T1516) The Conditions card opens on this gauge (a link's `gauge=`); only with view "conditions". */
+      gauge?: StationId }
   /**
    * (T1194) A gauge dot tapped on the Conditions map (or `?gauge=`): that gauge's page. Built ONLY by `openGauge`
    * (openWater.ts). Only from browse mode.
@@ -201,9 +209,9 @@ export const STACK_CAP = 8;
 export const HOME: BrowseRoute = { mode: "browse", tab: "map", spot: null, adding: null, search: false };
 
 /**
- * The views a frame offers: all three for EVERY named water. An unnamed reach (T53) has its Regulations (the store
- * answers its section: `RegsTarget` kind "section") and its Conditions, but no water map — the map frames a named
- * water's parts.
+ * The views a frame offers: all of them for EVERY water, named or not. An unnamed reach (T53) has its Regulations (the store
+ * answers its section: `RegsTarget` kind "section"), its Conditions and Info, and (T1545) its Map: a map of its one section
+ * (`reachMap.ts`), the same view a named water has.
  *
  * (T925, a tester via the owner 2026-11-19: "make a map for every segment even if it's the only one") A water of ONE
  * part offers its Map too. T221 had taken it away (nothing to choose on that map), but the map is also where a reader
@@ -211,7 +219,8 @@ export const HOME: BrowseRoute = { mode: "browse", tab: "map", spot: null, addin
  * one gate; no frame carries a "solo" flag any more.
  */
 /** (T1189) an unnamed reach also offers Info: runs are per section (PROPOSAL: the notes leave a nameless reach open). */
-export const REACH_ONLY: readonly WaterView[] = ["regs", "conditions", "info"];
+/** (T1545, owner 2026-12-13) and its Map: the one section lit with its ends marked, the way a named water's Map shows a part. */
+export const REACH_ONLY: readonly WaterView[] = ["regs", "conditions", "info", "map"];
 export function frameViews(f: Pick<WaterFrame, "item">): readonly WaterView[] {
   return f.item === null ? REACH_ONLY : WATER_VIEWS;
 }
@@ -245,7 +254,8 @@ const opened = (a: Extract<RouteAction, { type: "openWater" }>): WaterFrame | nu
   const f: WaterFrame = { item: a.item, part: a.part ?? null, tapSid, at: tapSid !== null ? a.at ?? null : null,
                           view: a.view ?? "regs",
                           ...(a.item !== null && a.group && a.group.length > 1 ? { group: a.group } : {}),
-                          ...(a.whole && (a.view ?? "regs") === "map" ? { whole: true } : {}) };
+                          ...(a.whole && (a.view ?? "regs") === "map" ? { whole: true } : {}),
+                          ...(a.gauge && a.view === "conditions" ? { gauge: a.gauge } : {}) };
   if (f.item === null && tapSid === null) return null;
   return frameViews(f).includes(f.view) ? f : null;
 };
@@ -308,7 +318,7 @@ export function reduce(r: Route, a: RouteAction): Route {
   switch (a.type) {
     case "openSpot": return { ...r, spot: a.id };
     case "view": return frameViews(top(r)).includes(a.view)
-      ? withTop(r, { view: a.view, whole: undefined, parts: a.parts && a.view === "map" ? true : undefined }) : r;
+      ? withTop(r, { view: a.view, whole: undefined, gauge: undefined, parts: a.parts && a.view === "map" ? true : undefined }) : r;
     case "part": {
       const t = top(r);
       if (t.item === null) return r;
@@ -316,8 +326,8 @@ export function reduce(r: Route, a: RouteAction): Route {
       // the new part is that part's (its middle, the release's), exactly as a reload of its address draws it
       const tap = a.part !== t.part ? { tapSid: null, at: null } : {};
       return a.item === undefined || a.item === t.item
-        ? withTop(r, { part: a.part, whole: undefined, parts: undefined, ...tap })
-        : withTop(r, { item: a.item, part: a.part, tapSid: null, at: null, whole: undefined, parts: undefined });
+        ? withTop(r, { part: a.part, whole: undefined, parts: undefined, gauge: undefined, ...tap })
+        : withTop(r, { item: a.item, part: a.part, tapSid: null, at: null, whole: undefined, parts: undefined, gauge: undefined });
     }
     case "whole": {
       const t = top(r);

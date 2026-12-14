@@ -8,6 +8,7 @@ import { corridorStore } from "@app/core/corridors";
 import { corridorPacks } from "@app/map/corridor-packs";
 import { connectivity } from "../../connectivity";
 import { corridorSaver, type CorridorSaver } from "./saver";
+import { corridorService } from "../corridorService";
 
 export const CORRIDORS = corridorStore();
 
@@ -17,4 +18,5 @@ let one: CorridorSaver | null = null;
 export const saver = (): CorridorSaver => one ??= corridorSaver({
   packs: corridorPacks(), store: CORRIDORS,
   net: { metered: () => connectivity.metered?.() ?? false, watchMetered: (f) => connectivity.watchMetered?.(f) ?? (() => {}) },
+  service: corridorService,
 });

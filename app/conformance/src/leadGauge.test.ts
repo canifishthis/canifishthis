@@ -47,10 +47,16 @@ describe("the lead gauge of Fraser at Mission, from one feed", () => {
     const p: Panel = { areaKm2: 50, members: [member("08MH024", "down")] };
     const rows = { discharge: answerFrom(p, levelOnly as never, "discharge", 0).rows,
                    level: answerFrom(p, levelOnly as never, "level", 0).rows };
-    expect(leadOver(speakerFor(p, undefined), rows, null)).toEqual({ lead: "08MH024", levelOnly: true });
+    expect(leadOver(speakerFor(p, undefined), rows, null)).toEqual({ lead: "08MH024", levelOnly: true, ranked: "level" });
     const both = { discharge: answerFrom(PANEL, INDEX as never, "discharge", 0).rows,
                    level: answerFrom(PANEL, INDEX as never, "level", 0).rows };
     expect(leadOver(speakerFor(PANEL, undefined), both, null).levelOnly).toBe(false);
+    // (T1561) the picker's Level asks the level estimate where one answers; the lead (the box's gauge) is still chosen in flow
+    const flowAsked = leadOver(speakerFor(PANEL, undefined), both, null);
+    const levelAsked = leadOver(speakerFor(PANEL, undefined), both, null, "level");
+    expect(flowAsked.ranked).toBe("discharge");
+    expect(levelAsked.lead).toBe(flowAsked.lead);
+    expect(levelAsked.ranked).toBe(both.level.some((r) => r.percentile !== null) ? "level" : "discharge");
   });
 
   it("has one code path: no platform file forks the panel or its view", () => {

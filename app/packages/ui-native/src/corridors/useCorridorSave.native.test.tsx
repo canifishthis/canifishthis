@@ -24,12 +24,15 @@ vi.mock("@app/map/corridors", () => ({
 const reported = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: unknown) => { reported.list.push(e); } }));
 vi.mock("@app/map/corridor-picture", () => ({ CorridorPicture: () => null }));
-vi.mock("expo-file-system", () => ({ Paths: { availableDiskSpace: 12_300_000_000 } }));
+vi.mock("expo-file-system", () => ({ Paths: { availableDiskSpace: 12_300_000_000, totalDiskSpace: 128_000_000_000 } }));
 // the phone's store, a real one; its saver a spy (Download hands it the corridor)
 const saved = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock("./native/store", async () => {
   const { corridorStore } = await import("@app/core/corridors");
-  return { CORRIDORS: corridorStore(), saver: () => ({ save: async (c: unknown) => { saved.list.push(c); } }) };
+  // as the real saver: the corridor is in the store, downloading, as soon as it is asked to save
+  const CORRIDORS = corridorStore();
+  return { CORRIDORS, saver: () => ({ save: async (c: Corridor) => { saved.list.push(c); CORRIDORS.put({ ...c, state: "downloading", bytes: 0, progress: 0 }); },
+                                     stop: async () => {} }) };
 });
 import { corridorPiece, riverLine, stretchLines } from "@app/core/corridor-save";
 import type { Corridor } from "@app/core/corridors";
@@ -87,7 +90,7 @@ describe("(T1411, pick A) the save window under the map", () => {
     act(() => map!.drag(1, [at(14.6)[0], 48.997]));
     expect([text("corridor-stretch-range"), text("corridor-stretch-length")]).toEqual(["From 6 km to 15 km", "9 km of 20 km"]);
     expect(map!.draw.outside).toHaveLength(2);
-    await waitFor(() => expect(text("corridor-save-space")).toMatch(/^This save: .*It fits\./));
+    await waitFor(() => expect(text("corridor-save-space")).toMatch(/^Used: [\d.]+ GBThis save: [\d.]+ MBFree after: [\d.]+ GBSatellite space after this save: \d+% used$/));
     // a screen reader's step: the start ring a km down the river
     act(() => map!.step(0, -1));
     expect(text("corridor-stretch-range")).toBe("From 5 km to 15 km");
@@ -149,6 +152,39 @@ describe("(T1411, pick A) the save window under the map", () => {
     render(<Harness />);
     await open();
     expect([reads.asked.map((r) => r.sections), frame]).toEqual([[[1, 2]], water.box]);
+  });
+
+  it("(T1549) Download keeps the window: it shows the download, then Done closes it; a download in it goes on when the window is closed", async () => {
+    render(<Harness />);
+    await open();
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    const c = saved.list[0] as Corridor;
+    // the saver's store (not mocked here) is fed by hand: 42% of the estimate
+    act(() => CORRIDORS.put({ ...c, state: "downloading", bytes: Math.round((c.of ?? 0) * 0.42), progress: 0.42 }));
+    expect(text("corridor-dl-line")).toMatch(/^42% · [\d.]+ of [\d.]+ MB$/);
+    expect(screen.queryByTestId("corridor-save-download")).toBeNull();
+    expect(screen.getByTestId("corridor-save")).toBeTruthy();
+    act(() => CORRIDORS.put({ ...c, state: "waiting-wifi", progress: 0.42 }));
+    expect(text("corridor-dl-note")).toBe("It goes on when you are on Wi-Fi again.");
+    act(() => CORRIDORS.put({ ...c, state: "kept", bytes: c.of, progress: 1 }));
+    expect(text("corridor-dl-note")).toBe("You can use it with no internet.");
+    expect(text("corridor-dl-close")).toBe("Done");
+    fireEvent.click(screen.getByTestId("corridor-dl-close"));
+    expect(screen.queryByTestId("corridor-save")).toBeNull();
+  });
+
+  it("(T1549, W46) a failed download says why in plain words; Close leaves", async () => {
+    render(<Harness />);
+    await open();
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    act(() => CORRIDORS.put({ ...(saved.list[0] as Corridor), state: "failed", failure: "TileRegionError DISK_FULL" }));
+    expect([text("corridor-dl-note"), text("corridor-dl-close")]).toEqual(["The phone is full. Free some space, then try again.", "Close"]);
+    fireEvent.click(screen.getByTestId("corridor-dl-close"));
+    expect(screen.queryByTestId("corridor-save")).toBeNull();
   });
 
   it("Cancel closes it: no stretch on the map", async () => {

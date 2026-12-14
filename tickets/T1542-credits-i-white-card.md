@@ -1,10 +1,10 @@
 # T1542 — Map credits "i": a white card behind it on every map
 
-Status: IN PROGRESS — 0.12.1: PR fix/T1542-credits-i-card; left (Claude): merge
+Status: DONE — 843671387 — the folded credits "i" on a white card; phone and web pictures in the ticket; merged (#847)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1542 | The folded credits "i" stands on a white card (`chrome.card`) with the ink frame and ink "i", on every map and layer | IN PROGRESS | fix/T1542-credits-i-card | merge (Claude) |
+| T1542 | The folded credits "i" stands on a white card (`chrome.card`) with the ink frame and ink "i", on every map and layer | DONE | 843671387 | — |
 
 Owner 2026-12-11, on the Fraser save window picture (build 53, the "i" circled), verbatim: "Should light mode be white
 here too?". Today's "i" is one tone with no fill (ink on the map, white on satellite, T1497/T1504); on the dark grey

@@ -1,10 +1,10 @@
 # T1540 — Layers: save satellite for any creek in view, not only the open water
 
-Status: IN PROGRESS — 0.12.1. Built (PR feat/T1540-pick-on-map): B, pick on the map; the Layers sheet's "Pick a water on the map" closes the sheet, a card asks for a tap, and the tap opens that water's save window.
+Status: DONE — f4e9c315a 79d7d46c4 27fc6c453 — pick-on-the-map Layers row built and merged (#844 #854 #858); T1545 reworks the pick path
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1540 | Layers: the save row lets you pick any creek or river in the map's view, on the browse map too | IN PROGRESS | — | review, merge |
+| T1540 | Layers: the save row lets you pick any creek or river in the map's view, on the browse map too | DONE | f4e9c315a 79d7d46c4 27fc6c453 | — |
 
 Owner 2026-12-11, on the T1501 Layers picture (browse map has no save row; a water's Map tab has "Save Mashiter
 Creek for offline"), verbatim: "Should be able to select different creeks in the fov here... Idk how tho".
@@ -21,6 +21,7 @@ Words in core `*_WORDS` with whole-string tests; never-cut labels. Builds on T15
 
 ## Owner
 - [x] 2026-12-12 — T1540: how to pick a water in view to save its satellite (Today, A list in the sheet, B pick on the map, C list in its own sheet)? → "B: pick on the map". The Layers sheet gets "Pick a water on the map"; the sheet closes, a card asks for a tap, the tap opens that water's save window; Cancel or Back stops.
+- [x] 2026-12-12 — the no-name card words? → none: an unnamed stream should open its card and save a corridor, "the same way as taping on map opens card" → T1545. rc.2 now ("A: cut rc.2 now"), before a phone check.
 
 ## Built
 - Options A-C were built behind test-bed switches on `proposal/0121-t1540` (kept as reference, never merged) and shot on

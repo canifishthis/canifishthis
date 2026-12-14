@@ -48,7 +48,9 @@ case "$*" in
 esac
 """)
     gh.chmod(0o755)
-    return {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "TMPDIR": str(tmp / "t")}
+    # the caller's DRY (make rc DRY=1 exports it to every child) and GIT_* would change what front-door does here
+    env = {k: v for k, v in os.environ.items() if k != "DRY" and not k.startswith("GIT_")}
+    return {**env, "PATH": f"{bin_}:{os.environ['PATH']}", "TMPDIR": str(tmp / "t")}
 
 
 def _run(main: Path, env: dict, *args: str) -> subprocess.CompletedProcess:

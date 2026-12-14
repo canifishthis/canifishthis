@@ -34,6 +34,8 @@ export interface WaterOpen {
   fromSearch?: boolean;
   /** (T203) With view "map": the Map opens framed on the whole water. */
   whole?: boolean;
+  /** (T1516) With view "conditions": the card opens on this gauge, when the water lists it (a link's `gauge=`). */
+  gauge?: StationId;
   /** (T58) The water's split-lake areas, itself among them (`siblingItems`): another area of a lake held is that lake. */
   group?: readonly ItemId[];
 }
@@ -48,7 +50,8 @@ export function openWater(o: WaterOpen): RouteAction {
   const a: RouteAction = { type: "openWater", item: o.item, tapSid: o.tapSid ?? null, at: o.at ?? null,
                           part: o.part ?? null, view: views.includes(asked) ? asked : views[0]!,
                           ...(o.group ? { group: o.group } : {}) };
-  const w = o.whole && a.view === "map" ? { ...a, whole: true } : a;
+  const w = o.whole && a.view === "map" ? { ...a, whole: true }
+    : o.gauge && a.view === "conditions" ? { ...a, gauge: o.gauge } : a;
   return o.fromSearch ? { ...w, fromSearch: true } : w;
 }
 
@@ -105,7 +108,7 @@ export interface WaterOpener {
    * water. Resolves true once the water is routed (at once, or after a link's part check), false when the open was
    * overtaken or went stale — so a link's page start is handed over only to the page it opened.
    */
-  item(item: ItemId, view?: View, part?: number | null, whole?: boolean): Promise<boolean>;
+  item(item: ItemId, view?: View, part?: number | null, whole?: boolean, gauge?: StationId): Promise<boolean>;
   /**
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
    * opens on its Map (T203), framed on its part (T747) — (T925) a water of one part too: the map shows what it covers.
@@ -181,17 +184,17 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
                                                                         o.unnamed)),
     flow: (item, build) => settle(async (groupOf) => build(groupOf ? await groupOf(item) : undefined)).then(() => undefined),
     // nothing to wait on: at once, and any open still in flight is overtaken
-    item: (item, view = "regs", part = null, whole = false) => {
+    item: (item, view = "regs", part = null, whole = false, gauge) => {
       latest += 1; o.warm?.(item);
       const count = o.partCount;
-      if (part === null || !count) { go(openWater({ item, view, part, whole })); return Promise.resolve(true); }
+      if (part === null || !count) { go(openWater({ item, view, part, whole, gauge })); return Promise.resolve(true); }
       // (T1034) a link's part is checked against the water's own parts: a part that is not there is said (reported), the
       // water opens without it — never a throw at render, never a silently different part
       return settle(async () => {
         const n = await count(item).catch(reported(null));
-        if (n !== null && part < n) return openWater({ item, view, part });
+        if (n !== null && part < n) return openWater({ item, view, part, gauge });
         reportFailure(new Error(`app link: part=${part} but ${item} has ${n ?? "no"} part(s): opened without a part`));
-        return openWater({ item, view });
+        return openWater({ item, view, gauge });
       });
     },
     cancel: () => { latest += 1; },
