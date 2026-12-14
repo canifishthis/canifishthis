@@ -4,7 +4,7 @@ Status: IN PROGRESS — owner 2026-12-14 (phone, Pixel, rc.3 build), for the rc.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1569 | Tap on a stream → Conditions is very slow | IN PROGRESS | 4fd0c8c18, b85774872, cc2e0d647 | merge the PR; the owner tries Chehalis on the next rc |
+| T1569 | Tap on a stream → Conditions is very slow | IN PROGRESS | dd653d305, 897f846ad, a98f96a3a, c6f2aec19 | merge the PR; the owner tries Chehalis on the next rc |
 
 Source: owner 2026-12-14: "when clicking on stelream to open conditions it is super slow." (Chehalis River, Pixel.)
 
@@ -15,7 +15,7 @@ estimate, the reading and the chart, below the first screen, and its first full 
 first tap ran out the whole 1.2 s hold. So the reader looked at a map that ignored them for 1.3-1.6 s, while the reading
 and the chart had been ready (behind it) at ~0.45 s. Waters with no gauge have no route map and opened at ~0.4 s.
 
-## Fix (perf, 4fd0c8c18; after review b85774872, cc2e0d647)
+## Fix (perf, dd653d305; after review 897f846ad, a98f96a3a, c6f2aec19)
 A held pane waits only for a map on its first screen. The hold takes a skippable wait (`PaneHold.wait(skip)`), asked only
 once every other part of the pane is in (the page above the map final), and asked by a wait that arrives in the commit the
 rest finished in too. `MiniMap` then measures where it was laid out: below the window lets the pane go and its draw follows in
