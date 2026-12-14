@@ -199,3 +199,6 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   run 4 → scratchpad/rc3-real4.log (follows from 10:15 PT). HOLD: the T1563 chat asked me to start no heavy step after
   these follows until it sends "fseventsd done" (owner restarting fseventsd; a timeout then = the restart, rerun).
   Builds (`make rc FROM=site`) wait for that word.
+- 17:31Z PAUSED: the owner's Mac was swapping (load 45, swap 11.2/12 GB); at the T1563 chat's ask I stopped real run 4
+  mid-follows (release pid + 4 job groups: app vitest, site-seo, slow tier, data tier). Restart ONLY on its "go": rerun
+  the same command (→ rc3-real5.log); it resumes at follows. Consider fewer parallel follows (the owner needs the Mac).
