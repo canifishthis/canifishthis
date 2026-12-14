@@ -22,6 +22,9 @@ Open PRs (C3 owns all; worktrees ~/dev/personal/wt-t1549-t1549-window, wt-t1549-
   emulator network metered) → followService calls stop(). Fix the SCENARIO (Wi-Fi-only off / unmetered) and prove:
   Home, swipe from recents, shade shows bar, finishes, Offline maps; then notifications refused. After #899 merges:
   rebase, saver.failed() stores `failure: message` (Corridor.failure from #899) + saver test (create rejects "DISK_FULL").
+  State at handover: #894 head abc963acc has Kotlin CorridorDL logging + scenario diag (Close-up, metered flag); service13
+  died on a Maestro flake, cause still UNPROVEN. Next: one corridor-service run on lock 1 (--allow-stale reuses the logging APK),
+  read the CorridorDL lines + metered flag in diag 1-started; Maestro flakes at steps 1-2 are common, retry.
   Then ONE Sonnet review (W69: store answers + large), enqueue. Open point for owner: a "Waiting for Wi-Fi" shade notice
   would need new words; today the service stops quietly during a Wi-Fi wait.
 - #895 T1565 (paused card cut on Facts): rebased by C2 23:05 (conflict in paused-map.mjs, kept T1565's), re-enqueued.
