@@ -211,7 +211,7 @@ export const PRIVACY_EFFECTIVE = "2026-12-11";   // T1386: the phone tells my se
 
 /** (owner 2026-10-29) THE PRIVACY POLICY. Every claim here is checked against the code (see T268): change the app, change this. */
 /** (T1572, owner 2026-12-14: "Add one line (Rec.)") what a shared spot's link holds; it names the visits because the sharer may include them */
-export const SHARE_SPOT_PRIVACY = "If you share a spot, its place, name and note go in the link you send, and its visits if you choose to include them. We do not see or keep it.";
+export const SHARE_SPOT_PRIVACY = "If you share a spot, its place, name and note go in the link you send. We do not keep them. If the person you sent it to opens it on our map, our server sees the area so it can draw the map.";
 
 export function privacyBody(site: Site, asOf: string): string {
   const mail = `<a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>`;

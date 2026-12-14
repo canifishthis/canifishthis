@@ -179,7 +179,7 @@ describe("what a reader sees", () => {
   it("the words, whole", () => {
     expect(SPOT_LINK_WORDS.ask).toBe("Add this spot to your spots?");
     expect(SPOT_LINK_WORDS.bad).toBe("This link does not show a spot. It may be cut short or changed. Ask the sender to share the spot again.");
-    expect(SPOT_LINK_WORDS.privacy).toBe("The spot is in the link. We do not keep it on our servers.");
+    expect(SPOT_LINK_WORDS.privacy).toBe("The spot is in the link. We do not keep it. If you open it on our map, our server sees the area so it can draw the map.");
     expect(SPOT_LINK_WORDS.includeVisits(3)).toBe("Include my visits (3)");
     expect(SPOT_LINK_WORDS.includeVisitsDetail).toBe("Sends the day, stars, water clarity and notes of each visit. Photos are never sent.");
     expect(SPOT_LINK_WORDS.tooLong).toBe("This link is too long to send with the visits. You can share the spot without them.");

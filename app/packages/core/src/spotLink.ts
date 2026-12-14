@@ -222,7 +222,7 @@ export const SPOT_LINK_WORDS = {
   hasApp: "Have the app? Open this link on your phone. The app will ask if you want to add the spot.",
   getApp: "Get the app",
   getAppLead: "The app keeps your spots on your phone and shows the water's rules and flow.",
-  privacy: "The spot is in the link. We do not keep it on our servers.",
+  privacy: "The spot is in the link. We do not keep it. If you open it on our map, our server sees the area so it can draw the map.",
   noScript: "This page needs JavaScript to show the spot.",
   /** a link that cannot be read */
   bad: "This link does not show a spot. It may be cut short or changed. Ask the sender to share the spot again.",
