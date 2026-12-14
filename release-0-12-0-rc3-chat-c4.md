@@ -155,3 +155,11 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   (3) app conformance pin reads.release.test.ts:87 C615 lacks the new `salmon_stamps` field (T1563).
   (2)+(3) sent to the T1563 chat to fix on main by PR; then cherry-pick -x onto release/0.12.0 by PR (no queue there:
   merge by hand when ci ok), re-rehearse, then the real release with --ship-stale-atlas, then make rc FROM=site.
+- 06:2x REHEARSAL DONE: real run would STOP 3 times: (1) atlas (T1474 → --ship-stale-atlas); (2) 10 golden pages
+  change (all `salmonStamps`, T1563): the real run prints the diff; accept with --accept-fixtures <token> only if every
+  change is salmonStamps (rehearsal token ed3f6e55c1ff; same re-cut = same token); (3) 16 failures on the candidate:
+  SEO family (11 + site build), conformance reads 5-6 + inputs T09, ui-native a11y vedder_1010 runs: all T1563 →
+  #905 (T1563 chat; W69 Opus review running). Full list sent to them.
+  After #905 merges: PR cherry-pick -x onto release/0.12.0, merge when ci ok, re-rehearse (expect only (1) and (2)),
+  then the real: `.venv/bin/python -m pipeline release --staging --push --ship-stale-atlas "owner 2026-12-13: rc.3 ships
+  no new data; the T1474 rebuild comes after rc.3" [--accept-fixtures <token>]`, then `make rc FROM=site`.
