@@ -60,7 +60,8 @@ export const laneARegsIos = {
     const bring = async (re, n = 14) => {
       for (let i = 0; i < n && !has(re); i++) { ctx.swipe([200, 700], [200, 250], 500); await d.sleep(700); }
       if (!has(re)) throw new Error(`${re} never came on the screen`);
-      ctx.swipe([200, 500], [200, 420], 300); await d.sleep(700);
+      // the found line sits under the sticky header: drag the page DOWN so the fish name above it shows too
+      ctx.swipe([200, 380], [200, 620], 400); await d.sleep(900);
     };
     const open = async () => {
       // the Mac is loaded: a slow screen is tried again, from the map
