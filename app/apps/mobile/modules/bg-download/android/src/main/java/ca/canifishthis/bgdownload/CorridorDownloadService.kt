@@ -30,15 +30,19 @@ class CorridorDownloadService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    // started by the module only; a restart of a killed service has no intent and no download to keep: stop
-    val i = intent ?: run { stopSelf(); return START_NOT_STICKY }
+    // Android requires startForeground() after EVERY startForegroundService(), even for an intent with no extras (a
+    // second start, or none): skipping it kills the app after a few seconds. So the bar is always put up first; with no
+    // words given it is the last one shown.
     live = this
-    Notices.remember(this, i.getStringExtra("channel"), i.getStringExtra("timeoutTitle"), i.getStringExtra("timeoutText"))
-    val n = Notices.progress(this, i.getStringExtra("title") ?: "", i.getStringExtra("text") ?: "", i.getIntExtra("percent", -1))
+    val title = intent?.getStringExtra("title")
+    val n = if (title != null) {
+      Notices.remember(this, intent.getStringExtra("channel"), intent.getStringExtra("timeoutTitle"), intent.getStringExtra("timeoutText"))
+      Notices.progress(this, title, intent.getStringExtra("text") ?: "", intent.getIntExtra("percent", -1))
+    } else Notices.last ?: Notices.progress(this, "", "", -1)
     try {
       ServiceCompat.startForeground(this, Notices.ONGOING_ID, n,
         if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
-    } catch (e: Exception) {   // not allowed to start in the foreground (the app is in the background): the download goes on in the process
+    } catch (e: Exception) {   // not allowed to start in the foreground: the download goes on in the process
       stopSelf()
       return START_NOT_STICKY
     }
@@ -64,7 +68,7 @@ class CorridorDownloadService : Service() {
   companion object {
     @Volatile var live: CorridorDownloadService? = null
     /** an end came before the service was up (Android starts it a moment after the call) */
-    @Volatile private var cancelled = false
+    @Volatile var cancelled = false
 
     fun start(ctx: Context, channel: String, title: String, text: String, percent: Int, timeoutTitle: String, timeoutText: String) {
       val i = Intent(ctx, CorridorDownloadService::class.java)
@@ -119,14 +123,19 @@ internal object Notices {
     return PendingIntent.getActivity(ctx, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   }
 
+  /** the bar as last built: a start with no words shows it again */
+  @Volatile var last: Notification? = null
+
   fun progress(ctx: Context, title: String, text: String, percent: Int): Notification {
     channel(ctx)
-    return NotificationCompat.Builder(ctx, CHANNEL)
+    val n = NotificationCompat.Builder(ctx, CHANNEL)
       .setSmallIcon(android.R.drawable.stat_sys_download)
       .setContentTitle(title).setContentText(text)
       .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
       .setProgress(100, if (percent < 0) 0 else percent, percent < 0)
       .setContentIntent(open(ctx)).build()
+    last = n
+    return n
   }
 
   fun end(ctx: Context, title: String, text: String, ok: Boolean): Notification {
