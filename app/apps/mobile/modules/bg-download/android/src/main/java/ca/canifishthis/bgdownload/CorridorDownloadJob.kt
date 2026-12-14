@@ -45,13 +45,12 @@ class CorridorDownloadJob : JobService() {
     true   // work goes on: JS ends it with `end`
   }
 
-  /** the system stops the job (network gone, the reader stopped it, the allowance used up): the notice, if the time ran out */
+  /** the system stops the job (network gone, the reader stopped it, the allowance used up: started again while the download goes on): the notice, if the time ran out */
   override fun onStopJob(params: JobParameters): Boolean = synchronized(Companion) {
     Log.d("CorridorDL", "job stopped: reason ${params.stopReason}")
     if (liveParams === params) { live = null; liveParams = null }
-    if (params.stopReason == JobParameters.STOP_REASON_TIMEOUT)
-      Notices.post(this, Notices.END_ID, Notices.end(this, Notices.timeoutTitle(this), Notices.timeoutText(this), false))
-    false   // never rescheduled: with the process gone nothing would feed it; the download resumes when the app is opened
+    if (params.stopReason == JobParameters.STOP_REASON_TIMEOUT && wanted) return@synchronized true   // the allowance ran out while the download goes on: the system starts the job again
+    false   // never rescheduled otherwise: with the process gone nothing would feed it (a new process starts the job with `wanted` false, which ends it at once); the download resumes when the app is opened
   }
 
   companion object {
@@ -60,6 +59,9 @@ class CorridorDownloadJob : JobService() {
     @Volatile var liveParams: JobParameters? = null
     /** a download is on: `start` came and no `end` yet (a job stopped by the system is scheduled again at the next update) */
     @Volatile var wanted = false
+
+    /** the size the system is told: JS gives a percent, not bytes, so the job's progress is the percent of this (a big corridor is a few hundred MB) */
+    private const val ESTIMATE_BYTES = 512L * 1024 * 1024
 
     private fun scheduler(ctx: Context) = ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
 
@@ -70,7 +72,7 @@ class CorridorDownloadJob : JobService() {
         val job = JobInfo.Builder(JOB_ID, ComponentName(ctx, CorridorDownloadJob::class.java))
           .setUserInitiated(true)
           .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-          .setEstimatedNetworkBytes(JobInfo.NETWORK_BYTES_UNKNOWN.toLong(), JobInfo.NETWORK_BYTES_UNKNOWN.toLong())
+          .setEstimatedNetworkBytes(ESTIMATE_BYTES, 0L)
           .build()
         scheduler(ctx).schedule(job) == JobScheduler.RESULT_SUCCESS
       } catch (e: Exception) { Log.d("CorridorDL", "schedule refused: $e"); false }
@@ -92,6 +94,8 @@ class CorridorDownloadJob : JobService() {
       val p = liveParams
       if (j != null && p != null) {
         try { j.setNotification(p, Notices.ONGOING_ID, n, JobService.JOB_END_NOTIFICATION_POLICY_REMOVE) } catch (e: Exception) { /* refused */ }
+        // the system lets a transfer that is moving run past its first allowance: tell it how far this one is
+        if (percent >= 0) try { j.updateTransferredNetworkBytes(p, ESTIMATE_BYTES / 100 * percent, 0L) } catch (e: Exception) { /* not allowed now */ }
       } else if (wanted && Build.VERSION.SDK_INT >= 34 && scheduler(ctx).getPendingJob(JOB_ID) == null) {
         schedule(ctx)   // the system stopped the job and the app is open again: a new one (refused when not visible)
       }

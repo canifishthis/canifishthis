@@ -31,10 +31,18 @@ export const corridorService = {
     const shot = (n) => d.screenshot(path.join(ctx.dir, `T1549-service-${n}.png`));
     const text = () => d.screenText();
     const JOB_ID = 7491;
-    /** the user-initiated job: "active" while it runs (waiting / ready / unknown otherwise) */
-    const jobState = () => d.sh(`cmd jobscheduler get-job-state ${app} ${JOB_ID}`).trim().split('\n').pop();
+    /** the user-initiated job's line in "Active jobs:" of `dumpsys jobscheduler` (the indented lines under that heading) */
+    const activeJobs = () => {
+      const lines = d.sh('dumpsys jobscheduler').split('\n');
+      const i = lines.findIndex((l) => /^Active jobs:/.test(l));
+      if (i < 0) return '';
+      const out = [];
+      for (let k = i + 1; k < lines.length && /^\s/.test(lines[k]); k++) out.push(lines[k]);
+      return out.join('\n');
+    };
+    const jobState = () => `${/CorridorDownloadJob/.test(activeJobs()) ? 'active' : 'not active'} (${d.sh(`cmd jobscheduler get-job-state ${app} ${JOB_ID}`).trim().split('\n').pop()})`;
     const services = () => `job ${JOB_ID}: ${jobState()}\n${d.sh(`dumpsys jobscheduler | grep -B1 -A6 CorridorDownloadJob | head -40`)}`;
-    const serviceUp = () => /active/i.test(jobState());
+    const serviceUp = () => /CorridorDownloadJob/.test(activeJobs());
     /** no foreground service of ours at all (the merged manifest has none; this is the running phone's word) */
     const noFgs = () => !/CorridorDownload|isForeground=true/.test(d.sh(`dumpsys activity services ${app}`));
     /** what the phone says about the service and the process now (kept in the run's folder, named by the moment) */
@@ -125,7 +133,15 @@ export const corridorService = {
       const bar = /Downloading/.test(n) && /%/.test(n);
       if (!bar && !savedNote(Q).test(n)) throw new Error(`the shade has neither the bar nor "${Q} … is saved":\n${n.slice(0, 800)}`);
       if (bar) { await d.sleep(10_000); await shade('shade-2'); }
-      return `pid ${pid} · ${n.split('\n').filter((l) => /title=|text=|progress/.test(l)).join(' | ').slice(0, 300)}`;
+      // the system's allowance for the job forced to run out (`cmd jobscheduler timeout`): the download goes on and the job
+      // comes back (STOP_REASON_TIMEOUT -> rescheduled); recorded, never a failure (the download may already be over)
+      const tmo = [];
+      if (serviceUp()) {
+        d.sh(`cmd jobscheduler timeout ${app} ${JOB_ID}`);
+        for (let k = 0; k < 8; k++) { await d.sleep(5000); tmo.push(serviceUp() ? 'active' : 'waiting'); if (tmo.at(-1) === 'active' && k > 0) break; }
+        fs.writeFileSync(path.join(ctx.dir, 'T1549-service-diag-timeout.txt'), `${tmo.join(' ')}\n${services()}\n--- log\n${d.sh('logcat -d | grep CorridorDL | tail -20')}\n`);
+      }
+      return `after a forced timeout the job: ${tmo.join(' > ') || 'not tried (no job)'} · pid ${pid} · ${n.split('\n').filter((l) => /title=|text=|progress/.test(l)).join(' | ').slice(0, 300)}`;
     });
 
     await ctx.step('it finishes with the app closed: "... is saved" in the shade; Offline maps lists it after opening again', async () => {

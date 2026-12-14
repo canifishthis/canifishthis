@@ -39,9 +39,14 @@ describe("CorridorDownloadJob (T1549)", () => {
     expect(job).toMatch(/scheduler\(ctx\)\.cancel\(JOB_ID\)/);
     expect(job).toMatch(/jobFinished\(p, false\)/);
   });
-  it("is never rescheduled by the system and starts nothing in the foreground", () => {
+  it("is rescheduled only when its time ran out with a download on, and starts nothing in the foreground", () => {
     expect(job).not.toMatch(/startForeground|ForegroundService|ServiceCompat/);
-    expect(job).toMatch(/false {3}\/\/ never rescheduled/);
+    expect(job).toMatch(/STOP_REASON_TIMEOUT && wanted\) return@synchronized true/);
+    expect(job).toMatch(/false {3}\/\/ never rescheduled otherwise/);
+  });
+  it("tells the system how far the transfer is, so a moving download runs past the first allowance", () => {
+    expect(job).toMatch(/updateTransferredNetworkBytes\(p, /);
+    expect(job).toMatch(/setEstimatedNetworkBytes\(ESTIMATE_BYTES/);
   });
   it("no old service class is left", () => {
     expect(() => readFileSync(resolve(mod, "java/ca/canifishthis/bgdownload/CorridorDownloadService.kt"))).toThrow();
