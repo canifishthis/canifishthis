@@ -1,10 +1,10 @@
 # T1575 — Flow alert notification: the words are hard to understand
 
-Status: IN REVIEW — owner 2026-12-14 (phone, Pixel, rc.3 build); built, PR open; left (Claude): PR merge
+Status: IN PROGRESS — owner 2026-12-14 (phone, Pixel, rc.3 build); built, PR open; left (Claude): PR merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1575 | Flow alert notification words hard to understand | IN REVIEW | fafd5cadf | PR merge; phone read-back of the shade not done (no real crossing in 25 min on Capilano; owner step: none) |
+| T1575 | Flow alert notification words hard to understand | IN PROGRESS | fafd5cadf | PR merge; phone read-back of the shade not done (no real crossing in 25 min on Capilano; owner step: none) |
 
 Source: owner 2026-12-14, screenshot of an Android notification: "Capilano River: flow alert" / "Capilano River at Canyon
 crossed above the level lower than 8 days in 10 for Dec 14 — 12.5 m³/s at 14:15 PT." Owner: "This is hard to understand".
