@@ -130,3 +130,24 @@ Other leftovers for the next chat:
 - T1563 state: branch pushed at 3601e3608 (no PR yet). W69 review done: nothing blocking; also (not kokanee) added without
   the stored rule (licence.ts checks it), spec text lacks salmon_stamps / row stamps, no golden carries a real stamp
   (trout-refresh step 3: re-anchor humphrys-jul15). Pixel/iPhone proofs still owed; batch-B iPhone run 2 waits on the sim.
+
+## HANDOVER 2026-12-14 ~00:10 MST (rc.3 follow-up chat ends here)
+T1563 — PR #900 (feat/T1563-stamp-lines, head 980a317e1, worktree ~/dev/personal/wt-t1563-build). NOT enqueued yet.
+- Owner 12-14: salmon line "A Only when keepable (Rec.)" → core salmonStampsFor (keep.ts), WaterScreen passes it; tests in
+  keep.test.ts. In the ticket's ## Owner. The split-steelhead ask was taken out (pick A: "a stamp shared by two rows said once").
+- W69 review (Opus) done: nothing blocking (notes in PR body).
+- check9 (scratchpad/T1563/check9.log, heavy t1563-check9) was running at handover; check8 had 2 fails, both fixed since
+  (trout import guard; StampLines passes in the render project, 3191/3191).
+- Proofs: web 1280 done + looked at (scratchpad/T1563/final/*.png, q-*.png). Pixel: t1563-pixel9 queued on lock 1 (fresh
+  APK --local, TESTBED_LOCAL_HOST=127.0.0.1 PORT=39317 + adb reverse inside the command; T1563_DATE=2027-01-15) → final/pixel-run9.
+  iPhone: not started (needs a sim build with EXPO_PUBLIC_DATA_BASE=http://localhost:39317 and TESTBED_MAPBOX_NEW_USER=<reason>
+  — owner OK'd spending Mapbox users on tests 12-05; scenario scenarios-ios/t1563-stamps.mjs untested).
+- Local servers for the proofs (lane-started; stop when done): tiles :39317 pid in scratchpad/T1563/tiles.pid, web :39218 web.pid.
+- Then: before_pr.sh --enqueue from the PR head (clean).
+T1566 filed (trout golden drift: Skeena Sedan Mill limit words 5→1 etc. on a refresh from today's data; humphrys re-anchor
+to line 360853502). Unexplained; not in #900.
+Batch B iPhone: T1548 PROVEN, T1554 PROVEN (run1), T1557 PROVEN (run2 fb-ios-fish.png: Facts Kokanee row → species sheet).
+T1556 NOT proven on iPhone after 3 tries (no gauge dot at the camera centre); shipped on web + Pixel — stop. Vedder sturgeon
+line (lane-a): run2 hit C3's paused map (void); run3 (ios-proof-b3) was running at handover → ios-b/run3. PR #898 holds the
+scenario fixes (not enqueued). After: T1551/T1557 → DONE (+archive) in a docs PR; remove wt-ios-proof-b after #898.
+Emulator locks: 5580 = lock 1, 5584 = lock 4 (C2 12-13). C3 runs the paused-map guard only when no staging device run is on.
