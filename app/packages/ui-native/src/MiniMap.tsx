@@ -8,8 +8,8 @@
  * screen it sits under.
  */
 import type { SectionKey } from "@app/core";
-import { useCallback } from "react";
-import { Platform, View, type GestureResponderEvent } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { Platform, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
 import { Text } from "./Text";
 import { useHeldStep } from "./heldMap";
 import { PausedMap } from "./PausedMap";
@@ -19,6 +19,7 @@ import { openProbe } from "@app/data";
 import { TYPE } from "./type";
 import { useSwipeShield } from "./ViewSwipe";
 import { usePaneMap } from "./shell/paneReveal";
+import type { Measurable } from "./coachScroll";
 import { usePageScrollHold } from "./PageScroll";
 import type { Palette } from "./theme";
 
@@ -77,15 +78,31 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   // (T1419) and so is a drag in a page that scrolls: a finger on the map holds the page's scroll (see PageScroll)
   const scrollHold = usePageScrollHold();
   const shield = { ...swipeShield, onTouchStart: (e: GestureResponderEvent) => { swipeShield.onTouchStart?.(); scrollHold.onTouchStart?.(e); } };
+  // (T1569, owner 2026-12-14 on rc.3: "when clicking on stelream to open conditions it is super slow") A HELD PANE WAITS ONLY FOR
+  // A MAP ON ITS FIRST SCREEN. The Conditions view's route map sits under the reading and the chart: the pane waited ~0.9 s more for
+  // its first full draw (to the 1.2 s hold on a first tap) while the reader looked at a map that ignored them. Asked by the hold once
+  // every other part of the pane is in (the page above the map final: no placeholder left to shrink, T1569 review), the map
+  // measures where it was laid out: one that starts below the window lets the pane go and draws in place (its box is its final size:
+  // nothing moves). A map in view still holds the pane until it has drawn (T508).
+  const box = useRef<Measurable | null>(null);
+  const winH = useRef(0);
+  winH.current = useWindowDimensions().height;
+  const [laid] = useState(() => { let done = () => {}; const at = new Promise<void>((r) => { done = r; }); return { at, done }; });
+  const measured = useCallback((answer: (yes: boolean) => void) => {
+    const m = box.current?.measureInWindow;
+    if (!m) { answer(false); return; }
+    m.call(box.current, (_x: number, y: number, _w: number, h: number) => answer(h > 0 && winH.current > 0 && y >= winH.current));
+  }, []);
+  const below = useCallback(async (): Promise<boolean> => { await laid.at; return new Promise(measured); }, [laid, measured]);
   // (T508) in a held pane (a water's Conditions view opened over the map), the pane waits for this map to draw
-  const heldDrawn = usePaneMap();
+  const heldDrawn = usePaneMap(true, below);
   // (T1535) test bed only: each time the map says it drew, on the device clock
   const onDrawn = useCallback(() => { openProbe.drawn(); heldDrawn?.(); }, [heldDrawn]);
   const drawnProp = heldDrawn && openProbe.on() ? onDrawn : heldDrawn;
   // (T1386) the owner's Mapbox switch: the paused card where the map would be
   const held = useHeldStep();
   return (
-    <View {...shield} style={[style ? null : { height },
+    <View ref={(n: unknown) => { box.current = n as Measurable | null; }} collapsable={false} onLayout={laid.done} {...shield} style={[style ? null : { height },
                   { backgroundColor: palette.tint, overflow: "hidden" }, OWN_TOUCHES, style]}>
       {held ? <PausedMap palette={palette} step={held} compact /> : <Map at={at} theme={theme} view={view} initial={camera} standing={standing}
            highlight={highlight} marker={marker} pins={pins} bare={bare} groups={groups}
