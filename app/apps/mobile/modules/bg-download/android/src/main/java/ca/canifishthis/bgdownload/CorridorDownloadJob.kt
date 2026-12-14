@@ -70,7 +70,7 @@ class CorridorDownloadJob : JobService() {
         val job = JobInfo.Builder(JOB_ID, ComponentName(ctx, CorridorDownloadJob::class.java))
           .setUserInitiated(true)
           .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-          .setEstimatedNetworkBytes(JobInfo.NETWORK_BYTES_UNKNOWN, JobInfo.NETWORK_BYTES_UNKNOWN)
+          .setEstimatedNetworkBytes(JobInfo.NETWORK_BYTES_UNKNOWN.toLong(), JobInfo.NETWORK_BYTES_UNKNOWN.toLong())
           .build()
         scheduler(ctx).schedule(job) == JobScheduler.RESULT_SUCCESS
       } catch (e: Exception) { Log.d("CorridorDL", "schedule refused: $e"); false }
