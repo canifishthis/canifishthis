@@ -26,6 +26,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `check-built-plist.mjs` | the built `Info.plist` declares what the app config declares (the TestFlight build runs it) |
 | `check-store-pages.mjs` | the store-button flags match the public store pages (by hand, needs the network: `pnpm store-pages`) |
 | `r8-report.mjs` | R8's scores for an Android release build (`deploy/staging/build-apk.sh` runs it) |
+| `merged-manifest-check.mjs` | fails when the merged release manifest has a foreground-service permission or type (`build-apk.sh` runs it; T1549) |
 | `bundle-engine.mjs` | (T1411, T1433) a phone bundle carries the phone map (Mapbox) and none of the web map's files, from its source maps (CI's bundles job) |
 
 ## Builders: `X` checks, `X:build` writes (each `X` is in `pnpm check`)

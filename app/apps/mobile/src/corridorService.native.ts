@@ -1,8 +1,9 @@
 /**
- * (T1549) THE FOREGROUND SERVICE FOR A SATELLITE DOWNLOAD (modules/bg-download, Android): while a corridor downloads, a
- * service of type dataSync keeps the app's process alive after the reader leaves or swipes the app away, with a bar in
- * the notification shade (owner 2026-12-13 "android full, iphone resume"). Refused notifications hide only the notice:
- * the service, and the download, go on. `null` on the iPhone, the web and an old client (a download then resumes on open).
+ * (T1549) THE BACKGROUND JOB FOR A SATELLITE DOWNLOAD (modules/bg-download, Android 14+): while a corridor downloads, a
+ * user-initiated data transfer job (no foreground service; owner 2026-12-14 "lets switch it please. older phones can
+ * just have the download resume when phone opens") keeps the app's process alive after the reader leaves the app, with a
+ * bar in the notification shade. On Android 13 and older the module's calls do nothing: the download goes on while the
+ * app is open and resumes when it is opened. `null` on the iPhone, the web and an old client (a download then resumes on open).
  * Handed to the saver by `setCorridorService` (ui-native names no native module).
  */
 import { requireOptionalNativeModule } from "expo";
