@@ -1,14 +1,14 @@
 /**
- * (T1549) THE FOREGROUND SERVICE THE SHELL HANDS DOWN: Android's `bg-download` module keeps a satellite download going after
- * the reader leaves or closes the app (the shell wires it, `apps/mobile/src/corridorService.native.ts`: ui-native never names
- * a native module). None on the iPhone: a download resumes when the app opens. `.web.ts` holds nothing: no corridors on the
+ * (T1549) THE BACKGROUND JOB THE SHELL HANDS DOWN: Android 14+'s `bg-download` module (a user-initiated data transfer job, no
+ * foreground service) keeps a satellite download going after the reader leaves the app (the shell wires it, `apps/mobile/src/corridorService.native.ts`: ui-native never names
+ * a native module). None on the iPhone or Android 13 and older (the module takes the calls and does nothing there): a download resumes when the app opens. `.web.ts` holds nothing: no corridors on the
  * web (owner 2026-12-05), by file (AGENTS 34a).
  */
 
-/** What the shade shows while a download runs (`update` carries the same). `timeout*`: said if Android stops the service. */
+/** What the shade shows while a download runs (`update` carries the same). `timeout*`: said if Android stops the job. */
 export interface ServiceNotice { title: string; text: string; percent: number | null; timeoutTitle: string; timeoutText: string }
 
-/** (T1549) The phone's foreground service for a download (Android's `bg-download` module, handed down by the app shell;
+/** (T1549) The phone's background job for a download (Android's `bg-download` module, handed down by the app shell;
  *  none on the iPhone or the web). Calls are fire-and-forget: they never wait on the engine. */
 export interface DownloadService {
   start(n: ServiceNotice): Promise<void>;

@@ -5,12 +5,11 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- (T1310) jobs() reads the active network to name a job waiting for Wi-Fi (NetInfo declares it too: nothing new merged) -->
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-  <!-- (T1549) a satellite download goes on after the app is closed: a foreground service of type dataSync (declared to Play) -->
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <!-- (T1549) a satellite download goes on after the app is left as a user-initiated data transfer job (Android 14+; a normal permission, no Play declaration) -->
+  <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
   <application>
-    <service android:name="ca.canifishthis.bgdownload.CorridorDownloadService" android:exported="false"
-             android:foregroundServiceType="dataSync" android:stopWithTask="false" />
+    <service android:name="ca.canifishthis.bgdownload.CorridorDownloadJob" android:exported="false"
+             android:permission="android.permission.BIND_JOB_SERVICE" />
     <!-- a tap on the download's notification opens the app (the download manager sends this to our package only) -->
     <receiver android:name="ca.canifishthis.bgdownload.NotificationClickReceiver" android:exported="true">
       <intent-filter>

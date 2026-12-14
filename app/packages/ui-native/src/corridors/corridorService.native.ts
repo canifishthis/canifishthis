@@ -1,4 +1,4 @@
-/** (T1549) The phone's handed-down foreground service (the declaration is `./corridorService.d.ts`). */
+/** (T1549) The phone's handed-down background job (the declaration is `./corridorService.d.ts`). */
 import type { DownloadService } from "./corridorService";
 
 let current: DownloadService | null = null;
