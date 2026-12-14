@@ -6,6 +6,10 @@ Status: IN PROGRESS — rc.3; T1545 merged; looks picked 2026-12-13 (Q1 A, Q2 A)
 |---|---|---|---|---|
 | T1549 | After Download the save window stays (no jump back to the map view) and a bar shows the download going | IN PROGRESS | — | build the picks (Q1 A, Q2 A); proofs; review |
 
+Lane N (Android keeps the download going, built): `modules/bg-download` CorridorDownloadService (dataSync foreground service) + `saver.ts` hookup +
+words `CORRIDOR_NOTICE_WORDS` (proposals); Play declaration words in `tickets/T1549-files/play-fgs-declaration.md`; proof scenario
+`corridor-service`. Left: the in-app bell inbox rows, the save window's bar and words (lane U), the free-space bar and Mapbox limits.
+
 Source: owner 2026-12-13 ~02:30 UTC (rc.2, internal), verbatim: "also when you click download it currently goes back to map
 view. but it should stay on the download page and show a bar showing the download happening. so user gets proper feedback."
 

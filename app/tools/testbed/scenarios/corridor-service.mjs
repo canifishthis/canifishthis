@@ -1,0 +1,127 @@
+// (T1549) A SATELLITE DOWNLOAD KEPT GOING AFTER THE APP IS CLOSED (Android's foreground service, modules/bg-download):
+// start a real corridor download, press Home, swipe the app away from the recent apps, and the notification shade still
+// shows the bar growing; the download finishes ("... is saved") and Offline maps lists it after the app is opened again.
+// Then the same with notifications refused: no notice, but the service runs and the download ends.
+//   Pictures: out/<run>/T1549-service-*.png. Put back at the end: Wi-Fi, full link, notifications allowed, corridor removed.
+//   node app/tools/testbed/run.mjs corridor-service     (session.sh --engine mapbox: the Mapbox AVD only; reinstall only)
+//   CORRIDOR_Q / CORRIDOR_ROW: the water (default Mamquam River). Not in `all`.
+import path from 'node:path';
+import { appUp, coldStart, openWater, toMap } from './common.mjs';
+import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
+
+const Q = process.env.CORRIDOR_Q ?? 'Mamquam';
+const ROW = process.env.CORRIDOR_ROW ?? '.*Mamquam River.*';
+const PERM = 'android.permission.POST_NOTIFICATIONS';
+
+export const corridorService = {
+  id: 'corridor-service',
+  inAll: false,
+  title: 'T1549: a satellite download goes on after Home and swiping the app away (shade bar, done notice); notifications refused too',
+  async run(ctx) {
+    const d = ctx.device;
+    const app = d.APP_ID;
+    const shot = (n) => d.screenshot(path.join(ctx.dir, `T1549-service-${n}.png`));
+    const text = () => d.screenText();
+    const services = () => d.sh(`dumpsys activity services ${app}`);
+    const serviceUp = () => /CorridorDownloadService/.test(services()) && /isForeground=true/.test(services());
+    const notes = () => d.sh(`dumpsys notification --noredact | grep -A14 "pkg=${app}"`);
+    const shade = async (n) => { d.sh('cmd statusbar expand-notifications'); await d.sleep(2500); shot(n); d.sh('cmd statusbar collapse'); };
+    const offlinePage = async () => {
+      await toMap(ctx);
+      ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
+      ctx.flow('scroll-to', { TEXT: 'Offline maps' });
+      ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2000);
+      ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); await d.sleep(1000);
+    };
+    const removeAll = async () => {
+      ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
+      ctx.flow('scroll-to', { TEXT: 'Offline maps' });
+      ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(3000);
+      ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
+      for (let i = 0; i < 5 && ctx.hasId('offline-imagery'); i++) { ctx.flow('tap-text', { TEXT: 'Remove' }); await d.sleep(2500); }
+      if (ctx.hasId('offline-imagery')) throw new Error('a corridor could not be removed');
+    };
+    /** a download of the whole river, from the water's Map tab (slow link: the bar is seen moving) */
+    const startDownload = async () => {
+      await toMap(ctx);
+      await openWater(ctx, { q: Q, row: ROW, view: 'map' });
+      await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row' });
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-block-main' });
+      await ctx.until(() => text().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
+      d.link('hsdpa', 'none');
+      ctx.flow('tap-id', { ID: 'corridor-save-download' });
+      await d.sleep(4000);
+    };
+    /** Home, then the app swiped away from the recent apps; the process and the service stay */
+    const leave = async (n) => {
+      d.sh('input keyevent KEYCODE_HOME'); await d.sleep(2000);
+      d.sh('input keyevent KEYCODE_APP_SWITCH'); await d.sleep(2500);
+      shot(`${n}-recents`);
+      d.sh('input swipe 540 1300 540 150 250'); await d.sleep(2500);
+      d.sh('input keyevent KEYCODE_HOME'); await d.sleep(2000);
+    };
+    const done = (what) => ctx.until(() => /is saved|are saved/.test(notes()) || /Notification.*(saved)/.test(notes()), { ms: 20 * 60_000, every: 5000, what });
+
+    await ctx.step('start: light slow link, the earlier corridors removed, notifications allowed', async () => {
+      d.sh(`pm grant ${app} ${PERM}`);
+      await d.net('wifi'); d.link('full', 'none');
+      await coldStart(ctx);
+      await appUp(ctx);                                                  // (a permission change can restart the app)
+      await removeAll();
+      await toMap(ctx); await d.sleep(3000);
+      return 'ready';
+    }, { stop: true });
+
+    await ctx.step('download, Home, swipe the app away: the service runs and the shade shows the bar', async () => {
+      await startDownload();
+      if (text().some((w) => /^(Allow|While using the app)$/.test(w))) { ctx.flow('tap-text', { TEXT: 'Allow' }); await d.sleep(1500); }
+      shot('started');
+      await leave('away');
+      const pid = d.pidOf();
+      if (!pid) throw new Error('the app process ended when it was swiped away: the service did not hold it');
+      if (!serviceUp()) throw new Error(`no foreground CorridorDownloadService after the swipe:\n${services().slice(0, 600)}`);
+      await shade('shade-1'); await d.sleep(20_000); await shade('shade-2');
+      const n = notes();
+      if (!/Downloading/.test(n) || !/%/.test(n)) throw new Error(`the shade has no progress notice:\n${n.slice(0, 800)}`);
+      return `pid ${pid} · ${n.split('\n').filter((l) => /title=|text=|progress/.test(l)).join(' | ').slice(0, 300)}`;
+    });
+
+    await ctx.step('it finishes with the app closed: "... is saved" in the shade; Offline maps lists it after opening again', async () => {
+      d.link('full', 'none');
+      await done('the done notice');
+      await shade('shade-done');
+      if (serviceUp()) throw new Error('the service is still up after the download ended');
+      await appUp(ctx);
+      await offlinePage();
+      await ctx.until(() => text().some((w) => /^Kept on this device · /.test(w)), { ms: 60_000, what: 'the kept row' });
+      shot('kept');
+      return text().filter((w) => /Kept on this device|Mamquam/.test(w)).join(' | ');
+    });
+
+    await ctx.step('notifications REFUSED: no notice, the download still runs with the app swiped away and ends', async () => {
+      await removeAll();
+      d.sh(`pm revoke ${app} ${PERM}`); await d.sleep(1500);
+      await appUp(ctx);
+      await startDownload();
+      shot('refused-started');
+      await leave('refused-away');
+      if (!d.pidOf()) throw new Error('refused: the app process ended');
+      if (!serviceUp()) throw new Error('refused: no foreground service');
+      await shade('refused-shade');
+      d.link('full', 'none');
+      await ctx.until(() => !serviceUp(), { ms: 20 * 60_000, every: 5000, what: 'the service to end' });
+      await appUp(ctx);
+      await offlinePage();
+      await ctx.until(() => text().some((w) => /^Kept on this device · /.test(w)), { ms: 60_000, what: 'the kept row (refused)' });
+      shot('refused-kept');
+      return `notices while refused: ${/Downloading|saved/.test(notes()) ? 'SHOWN (wrong)' : 'none'}`;
+    });
+
+    await ctx.step('put back: notifications allowed, the corridor removed, the link full', async () => {
+      d.sh(`pm grant ${app} ${PERM}`); d.link('full', 'none'); await d.net('wifi');
+      await removeAll();
+      return 'put back';
+    });
+  },
+};

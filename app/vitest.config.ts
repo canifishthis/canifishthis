@@ -73,6 +73,7 @@ const alias = [
   { find: "@app/core/corridor-save", replacement: pkg("core", "src/corridorSave.ts") },
   { find: "@app/core/corridor-download", replacement: pkg("core", "src/corridorDownload.ts") },
   { find: "@app/core/corridor-ground", replacement: pkg("core", "src/corridorGround.ts") },
+  { find: "@app/core/corridor-notice-words", replacement: pkg("core", "src/corridorNoticeWords.ts") },
   { find: "@app/core", replacement: pkg("core") },
   { find: "@app/data/fixture", replacement: pkg("data", "src/fixture.ts") },
   // Subpath exports need their own alias: vitest resolves through these, not through the
