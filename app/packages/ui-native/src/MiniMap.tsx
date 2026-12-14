@@ -88,11 +88,12 @@ export function MiniMap({ at, palette, theme, camera, height = 190, view = "plai
   const winH = useRef(0);
   winH.current = useWindowDimensions().height;
   const [laid] = useState(() => { let done = () => {}; const at = new Promise<void>((r) => { done = r; }); return { at, done }; });
-  const below = useCallback(() => laid.at.then(() => new Promise<boolean>((answer) => {
+  const measured = useCallback((answer: (yes: boolean) => void) => {
     const m = box.current?.measureInWindow;
     if (!m) { answer(false); return; }
     m.call(box.current, (_x: number, y: number, _w: number, h: number) => answer(h > 0 && winH.current > 0 && y >= winH.current));
-  })), [laid]);
+  }, []);
+  const below = useCallback(async (): Promise<boolean> => { await laid.at; return new Promise(measured); }, [laid, measured]);
   // (T508) in a held pane (a water's Conditions view opened over the map), the pane waits for this map to draw
   const heldDrawn = usePaneMap(true, below);
   // (T1535) test bed only: each time the map says it drew, on the device clock
