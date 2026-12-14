@@ -16,6 +16,8 @@ import { useCappedScale } from "../textScale";
 import { GUTTER, SPACE, type Palette } from "../theme";
 import { LineText, TermText, type KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
+import { StampLines } from "./StampLines";
+import { useStampsLook } from "./stampsLook";
 import type { FishImages } from "./types";
 import { useCoachTarget } from "../CoachMarks";
 import { SourceRow } from "../SourceRow";
@@ -413,6 +415,7 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
   folds?: readonly GlanceFold[];
 }) {
   const tone = (t: OtherFishRowVM["tone"]) => toneColour(palette, keepTone(t));
+  const look = useStampsLook();   // (T1563 PROPOSAL) C draws the short tag in place of the sturgeon sub-line
   return (
     <View testID="species-rows">
       {/* (T1494, owner 2026-12-09 "removes the little headers in the species table") no group labels over the rows: each row
@@ -455,8 +458,9 @@ export function SpeciesRows({ rows, keys, palette, actions, images, folds = [] }
         // (T1551, owner 2026-12-13 "C sub-line") the licence line is a sub-line of the row's own text, under its last line,
         // beside the picture; a row with no picture keeps it under the row, in line with the picture column
         const STAMP_INSET = 74; // the picture column's 64 and its 10 gap
-        const sub = !!o.id && o.stamps.length > 0;
-        const stampLines = (inRow: boolean) => o.stamps.map((s, i) => (
+        const tagged = look === "C" && o.stamps.length > 0;   // (T1563 PROPOSAL) the short tag, under the row
+        const sub = !!o.id && o.stamps.length > 0 && !tagged;
+        const stampLines = (inRow: boolean) => tagged ? [<StampLines key={`${o.open}|tag`} lines={o.stamps} look="C" palette={palette} actions={actions} inset={STAMP_INSET} testID={`stamp:${o.open}`} />] : o.stamps.map((s, i) => (
           <View key={`${o.open}|s${i}`} testID="otherfish-stamp"
                 style={inRow ? null : { marginLeft: STAMP_INSET, marginTop: -SPACE.s1, marginBottom: SPACE.s1 }}>
             <LineText line={s} style={inRow ? TYPE.meta : TYPE.duty} color={inRow ? palette.sub : palette.ink} palette={palette} actions={actions} linkStyle={TYPE.metaBold} />

@@ -298,7 +298,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   inSeason={inSeason}
                   asOf={asOfLine({ release: loader.manifest ?? null, inSeasonAt, now: clockNow(),
                                    salmonAt: salmon.value ? salmon.value.feedAt ?? null : undefined })}
-                  salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} palette={palette} actions={actions} images={images} />
+                  salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} palette={palette} actions={actions} images={images} stamps={page.keep.stampProposal?.salmon} tag={page.keep.stampProposal?.tag} />
                     // (T254) the card is still coming (it waits behind the regulations on a slow line) or could not come:
                     // said in its place, never a silent gap
                     // (T387 review) a release that ships salmon draws the card or its face: a card that came back

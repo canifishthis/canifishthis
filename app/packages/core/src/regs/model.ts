@@ -96,6 +96,8 @@ export interface KeepVM {
    *  rows carried down to their tributaries ("Bella Coola River’s rule for its tributaries", sheets/trout.ts `troutFrom`).
    *  Kept beside the table, never in it: the table's words are Python's (T810). Absent: none, or only some rows. */
   readonly troutFrom?: string;
+  /** (T1563 PROPOSAL) the stamp lines for the trout table and the Salmon card, drawn by the look the switch names; absent: none */
+  readonly stampProposal?: import("./stampProposal").StampProposalVM;
 }
 export type KeepBlock = "strip" | "inherited" | "banner" | { caveat: number } | { group: number } | { plain: number } | "otherFish" | "possession" | "whereNot"
   | "outside" | "trout";

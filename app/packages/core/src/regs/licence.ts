@@ -18,7 +18,7 @@
  * An under-16's document is named with its stored alternatives (licence 7 `under_16[].buy[].or`), as the 16+ list names
  * its own.
  */
-import type { DocumentNeed, Path_, Prices, PrintedRequirement, When } from "../answers.generated";
+import type { DocumentNeed, Path_, Prices, PrintedRequirement, Stamp, When } from "../answers.generated";
 import type { Holds, LicenceValue, MayNeed, ProfileAnswer, RegsInputs } from "./inputs";
 import type { LicenceBlockVM, LicenceVM, NeedItemVM, Who } from "./model";
 import { cap, expand, join, lc, lcNames, type SpeciesBook } from "./names";
@@ -372,6 +372,39 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
     return { ...b, items: p.items.map(bare), onlyIf: p.onlyIf && { label: p.onlyIf.label, items: p.onlyIf.items.map(bare) } };
   });
   return { ...head, blocks };
+}
+
+/**
+ * (T1563 PROPOSAL STAND-IN, deleted when the owner picks and the pipeline emits) THE DOCUMENTS TIED TO SOME FISH, for the
+ * Keep tab's default angler (a B.C. resident adult, stamps.py DEFAULT_PROFILE), in the Licence tab's own words: each
+ * `{doc, act, name, when, fish}` where `name` / `when` are the Licence tab's item words for that document and `fish` the
+ * codes it names (groups expanded; the group's own code too, so "SALMON" can be asked for). It decides nothing the stored
+ * licence answer did not: which fish a document names is `when.species`, its words are `answerBlocks`' own. The shipped
+ * build reads these from the release (`stamps.py`, with a group stamp for the Salmon card), never from here.
+ */
+export function stampDocsOf(inp: RegsInputs): readonly (Stamp & { readonly fish: readonly string[] })[] {
+  if (!inp.key || !inp.frames) return [];
+  const F = inp.frames.licence;
+  if (!isHolds(F.holds)) return [];
+  const who: Who = { age: "adult", residency: "resident" };
+  const P = F.profiles[profileOf(who, inp.statics)];
+  if (!isAnswer(P)) return [];
+  const sp = inp.statics.exportSpecies;
+  const needs = answerBlocks(inp, F as LicenceValue & { holds: Holds }, who, P, new Set(), null).find((b) => b.cls === "needs");
+  const items = needs && needs.cls === "needs" ? (needs.items as readonly Item[]) : [];
+  const saysNotKokanee = (doc: string): boolean => P.requirements.some((x) => x.paths.some((p) => p.need?.includes(doc))
+    && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE));
+  const said = patchNeeds(items, (it) => (it.docs ?? []).some(saysNotKokanee));
+  const all = [...said.items, ...(said.onlyIf?.items ?? [])];
+  const out: (Stamp & { fish: readonly string[] })[] = [];
+  for (const b of P.documents) {
+    const w = b.when;
+    if ((w.act !== "targeting" && w.act !== "retaining") || !w.species?.length) continue;
+    const it = all.find((x) => x.docs[0] === b.doc);
+    if (!it) continue;
+    out.push({ doc: b.doc, act: w.act, name: it.name, when: it.when, fish: [...new Set([...w.species, ...expand(sp, w.species)])] });
+  }
+  return out;
 }
 
 // ── plain lines (the golden's blocks[].lines) ───────────────────────────────────────────────────────────────────────

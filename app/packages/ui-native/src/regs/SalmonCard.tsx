@@ -22,7 +22,7 @@ import { useState } from "react";
 import { Divider } from "../Divider";
 import { View } from "react-native";
 import { Text } from "../Text";
-import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
+import { salmonCreditLine, salmonTitleBadge, FISH, OPEN, SALMON_WORDS, WORDS, salmonBookSourcesOf, salmonDfoSourcesOf, salmonTable, type Line, type SalmonCardVM, type SalmonIssueVM, type SalmonRowVM, type SalmonSaysVM, type SalmonSourceVM, type SalmonSpecies, type SalmonTableRowVM, type SalmonWordsRowVM } from "@app/core";
 import { TYPE } from "../type";
 import { RADIUS, SPACE, type Palette } from "../theme";
 import { WaterInset } from "../WaterFrame";
@@ -31,6 +31,8 @@ import { RegionRules } from "./RegionRules";
 import { NO_ACTIONS, type KeepActions } from "./LineText";
 import { KeepBox, ShutGroup, type KeepBandVM, type KeepRowVM } from "./KeepBox";
 import { CaveatBlock } from "./KeepBlocks";
+import { StampLines } from "./StampLines";
+import { useStampsLook } from "./stampsLook";
 import type { FishImages } from "./types";
 import { CoachSpot } from "../CoachMarks";
 import { Icon } from "../icons";
@@ -268,8 +270,12 @@ function IssueBanners({ issues, palette }: { issues: readonly SalmonIssueVM[]; p
   );
 }
 
-export function SalmonCard({ card, palette, actions, images }: {
-  card: SalmonCardVM & { readonly checked?: string | null }; palette: Palette; actions?: KeepActions; images?: FishImages }) {
+export function SalmonCard({ card, palette, actions, images, stamps = [], tag = null }: {
+  card: SalmonCardVM & { readonly checked?: string | null }; palette: Palette; actions?: KeepActions; images?: FishImages;
+  /** (T1563 PROPOSAL) the card's stamp lines (core `StampProposalVM.salmon`) and the short tag; the look switch says how they are drawn */
+  stamps?: readonly Line[]; tag?: Line | null }) {
+  const look = useStampsLook();
+  const here = actions ?? NO_ACTIONS;
   // every outside picture is credited where shown (T43): the looks drawn here, once each
   const shown = [...new Set(salmonTable(card).species.flatMap((r) => { const l = spawningOf(r.code).look; return l ? [salmonCreditLine(l)] : []; }))];
   return (
@@ -283,6 +289,12 @@ export function SalmonCard({ card, palette, actions, images }: {
             <Chip status={card.headlineStatus} label={card.headline} palette={palette} />
           </View>
         </View>
+        {/* (T1563 PROPOSAL) A: the stamp sentence under the head; C: the short tag under it */}
+        {(look === "A" || look === "C") && stamps.length > 0 && (
+          <View style={{ paddingTop: 4 }}>
+            <StampLines lines={look === "C" && tag ? [tag] : stamps} look={look} palette={palette} actions={here} testID="stamp:salmon" />
+          </View>
+        )}
         <IssueBanners issues={card.issues ?? []} palette={palette} />
         {card.caveat && <CaveatBlock caveat={card.caveat} palette={palette} actions={actions ?? NO_ACTIONS} inset={false} />}
         {/* (T754) a DFO place for one bank of the river: beside the answer, the trout card's one-side caveat */}
@@ -291,6 +303,8 @@ export function SalmonCard({ card, palette, actions, images }: {
           <Words testID="salmon-wording-changed" head={card.dfoWords.changedHead} rows={card.dfoWords.changed} palette={palette} strong />
         )}
         <Table card={card} palette={palette} actions={actions} images={images} />
+        {/* (T1563 PROPOSAL) B: one line under the table */}
+        {look === "B" && stamps.length > 0 && <View style={{ paddingTop: 6 }}><StampLines lines={stamps} look="B" palette={palette} actions={here} testID="stamp:salmon" /></View>}
         {card.gearProvincial && (
           <Text testID="salmon-gear-provincial" style={{ ...TYPE.metaSemi, color: palette.ink, paddingTop: 8 }}>{card.gearProvincial}</Text>
         )}

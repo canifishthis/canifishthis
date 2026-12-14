@@ -680,3 +680,7 @@ export const SYNOPSIS_WORDS = Object.freeze({
  *  the word, so "Open" and "Closed" start at one place. It is drawn, never said: the word says it. */
 export const answerMark = (status: string): "✓" | "✕" | "" =>
   status === "open" || status === "release" ? "✓" : status === "closed" ? WORDS.CLOSED_MARK as "✕" : "";
+
+/** (T1563 PROPOSAL, a word for the owner to judge) option C: the short tag on a row (or the Salmon head) that needs a stamp or
+ *  licence; it opens the Licence tab. The full sentence ("You need …") is the Licence tab's own. */
+export const STAMP_WORDS = Object.freeze({ TAG: "Licence ›" });

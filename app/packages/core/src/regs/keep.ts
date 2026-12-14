@@ -33,6 +33,7 @@ import { bannerOf } from "./banner";
 import { edgeKind, outsideKeep, tidalKeep } from "./edge";
 import { MORE, moreOf, notKeptOf, workedOf } from "./tail";
 import { fishNames, onePictureEach, pictures, treeEnv, treeOf } from "./tree";
+import { stampProposalOf } from "./stampProposal";
 import { TroutRefused, troutOf } from "./trout";
 import { troutFrom } from "./sheets/trout";
 import { reportFailure } from "../failure";
@@ -174,6 +175,9 @@ export function keepOf(inp: RegsInputs, env: KeepEnv): KeepVM {
   const whereNot = whereNotOf(settled);
   const order = keepOrder({ strip: !!strip, inherited: !!inherited, banner: !!banner, caveats, rows,
     otherFish: !!otherFish, possession: !!possession, whereNot: !!whereNot, ...(trout ? { trout: true } : {}) });
+  // (T1563 PROPOSAL) the stamp lines of the trout table and the Salmon card, for the four looks; absent where no fish needs one
+  const stampProposal = open ? stampProposalOf(inp, trout?.kind === "table" ? trout : null) : null;
   return { order, strip, inherited, banner, groups, plainRows, otherFish, otherFishKey: otherFishKeyOf(otherFish, inp), caveats,
-           possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}) };
+           possession, whereNot, outside: null, trout, ...(foldFrom ? { troutFrom: foldFrom } : {}),
+           ...(stampProposal ? { stampProposal } : {}) };
 }

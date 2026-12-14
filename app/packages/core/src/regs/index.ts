@@ -33,6 +33,7 @@ export * from "./tree";
 export * from "./tail";
 export * from "./others";
 export * from "./keep";
+export * from "./stampProposal";
 export * from "./trout";
 export * from "./waterbook";
 export * from "./edge";
