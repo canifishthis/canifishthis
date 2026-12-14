@@ -135,3 +135,8 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   rc.3, inside 0.12.0, before prod". T1474 code (POLICY_VERSION 58) IS on main. So the rc.3 release must reuse the live
   data (no new r-id built with T1474). If the rehearsal wants an atlas rebuild: do NOT rebuild; find rc.py's no-data path
   (rc.2 era note: owner chose "PR build, no data release" once); if none, ask the owner (it blocks the cut).
+  Found: release.py stops on a code-behind atlas unless `--ship-stale-atlas REASON` (printed, every reason listed).
+  rc.py does not pass it. Route if the rehearsal says "atlas NEEDS REBUILDING" only for T1474/code reasons:
+  `.venv/bin/python -m pipeline release --staging --push --ship-stale-atlas "owner 2026-12-13: rc.3 ships no new data;
+  the T1474 rebuild comes after rc.3"` then `make rc FROM=site`. Check first that the rehearsal shows no NEW r-id from
+  other code (if a new r-id appears anyway, ask the owner).
