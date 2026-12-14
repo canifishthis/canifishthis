@@ -124,3 +124,9 @@ Other leftovers for the next chat:
 - Statuses: PR #897 (T1552 IN REVIEW, T1551/T1557 IN PROGRESS for iPhone shots, T1555 DONE; T1550/T1555/T1556 archived).
   After the iPhone shots: T1551, T1557 -> DONE; T1548 stays IN REVIEW (owner look).
 - Worktrees wt-b-*, wt-t1563, wt-b-map-proof: already gone before this chat (git prune clean). Remove wt-batchb-status after #897.
+- 2026-12-14 ~00:00 MST, T1563 owner answer (dialog, picture Vedder Jan 15 salmon CLOSED TODAY with the stamp line): salmon
+  stamp line → "A Only when keepable (Rec.)": show it under the Salmon head only on days some salmon may be kept (as trout
+  rows). To write into tickets/T1563 ## Owner once check8 ends; then build it (stamps.py salmon_stamps gate on keepable).
+- T1563 state: branch pushed at 3601e3608 (no PR yet). W69 review done: nothing blocking; also (not kokanee) added without
+  the stored rule (licence.ts checks it), spec text lacks salmon_stamps / row stamps, no golden carries a real stamp
+  (trout-refresh step 3: re-anchor humphrys-jul15). Pixel/iPhone proofs still owed; batch-B iPhone run 2 waits on the sim.
