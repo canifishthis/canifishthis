@@ -1,6 +1,6 @@
 # T1564 — Water page Map tab: the download button covers the credits "i"
 
-Status: OPEN — after T1549 merges (same rail; T1549 is in flight in chat C2)
+Status: OPEN — rc.3 (owner 2026-12-13); 34d options after T1549 merges, then build the pick before the cut
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -34,4 +34,5 @@ On a named and an unnamed water's Map tab, the "i" and the download button are b
 on Pixel and iPhone. Severity: polish (the licence words must stay reachable). Size: S.
 
 ## Owner
+- [x] 2026-12-13 — Fix in rc.3 or later? (rc.3 options first / rc.3 smallest move / wait for 0.12.2) → "rc.3, options first (Recommended)" (2026-12-13).
 - [ ] 2026-12-13 — Pick the placement from the pictures (after T1549 merges).

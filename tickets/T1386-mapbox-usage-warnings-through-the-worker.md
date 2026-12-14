@@ -1,6 +1,6 @@
 # T1386 — Mapbox usage warnings through the feeds worker, long before any charge (after the trial)
 
-Status: IN PROGRESS — Claude part DONE (emulator proof of the paused map at step 3, 2026-12-13, see ## Phone proof); owner signing still open: see ## Owner (sign the privacy page 'Counting map users' and the Play data-safety answer); merged #553 #597 #819 #821 #822 #824 #840 #841, worker staging proof done 12-11
+Status: IN PROGRESS — Claude part DONE (phone proof 2026-12-13, #893); owner SIGNED the privacy page and the data-safety change 2026-12-13; left (owner): click the Play Data safety change (Device or other IDs: required) before production
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ on a test build. Severity: cost guard. Size: M. Owner: the marks, a yes on the k
 
 ## Owner
 
-- [ ] 2026-12-11 — Sign the new privacy page section "Counting map users" and the store data-safety purpose (W69).
+- [x] 2026-12-11 — Sign the new privacy page section "Counting map users" and the store data-safety purpose (W69). Asked 2026-12-13 (privacy section as in app/tools/seo/html.ts "Counting map users (phone app)"; Play Device or other IDs, our copy OPTIONAL → REQUIRED, purposes App functionality + Analytics) → "Sign both (Recommended)" (2026-12-13). docs/play/data-safety.md row updated; the owner clicks it in Play Console before production.
 - [x] 2026-12-11 — How the worker counts map users (Mapbox has no usage API a program can read): ticks with no id /
   a random install id / ticks with lower marks → "Random install id". So the privacy policy and the store data-safety
   answers change (a sensitive change, W69). Marks stay at the 25 / 50 / 75 % default.
