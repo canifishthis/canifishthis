@@ -40,3 +40,6 @@ proof3 (#899): 5/6 PASS; step 2 saw "Mamquam River is saved 100% · 22.6 MB" at 
 
 ## 2026-12-14 00:55 — the slowed link was never slow
 `adb emu network speed` shapes the emulated MOBILE radio only, not Wi-Fi: all service runs downloaded at full speed (service18 Capilano 60.8 MB < 4 s: not cache). corridor-service now downloads on cellular (hsdpa) and stays there to the put-back (486917208). service18 step 4: "refused: no foreground service" — likely the same speed issue, UNPROVEN. #899 t1549-proof stays on Wi-Fi (its saves obey Wi-Fi only); proof4 = Maestro flake at step 1; proof5 stopped (load wait) for this change; proof6 (Seymour, out/p6c3) then service19 (Pitt + Chilliwack, out/s19) on lock 1. Saved on 5580 now: Mamquam, Cheakamus, Capilano (part), Alouette (maybe), Cowichan.
+
+## 2026-12-14 01:11 — rc.3 cut coordination (relayed by the T1563 chat, owner picks 12-14 01:1x)
+(1) T1566 trout drift does NOT block the internal rc. (2) `make rc` (staging + Play internal + TestFlight internal; prod his) once #900, #898, #899, #894 and T1564 have ALL merged; whichever chat sees the last merge runs it and TELLS the other chat first (never twice). (3) #900 waits for a passing iPhone run. Matches the owner's own C3 prompt step 4. C3 cleaned: wt-t1565-proof, wt-t1565-t1565, wt-t1386-t1386-proof removed (all in main).
