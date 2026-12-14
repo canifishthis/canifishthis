@@ -29,11 +29,13 @@ export const t1563StampsIos = {
     const has = (re) => d.screenText().some((w) => re.test(w));
     // down the page first, then back up: a row above the screen (the Salmon fold sits above Trout and char on Vedder) is found too
     // (T1563 ios4: a one-way search passed the Salmon fold and never came back)
-    const bring = async (re, n = 16) => {
-      for (let i = 0; i < n && !has(re); i++) { ctx.swipe([200, 700], [200, 250], 500); await d.sleep(700); }
-      for (let i = 0; i < n + 8 && !has(re); i++) { ctx.swipe([200, 300], [200, 750], 500); await d.sleep(700); }
-      if (!has(re)) throw new Error(`${re} never came on the screen`);
-      ctx.swipe([200, 500], [200, 430], 300); await d.sleep(700);
+    // (T1563 ios5) the accessibility tree also lists rows scrolled out of the picture: a line counts only when its whole box
+    // sits in the visible list (below the tabs and the land strip, ~335 pt, above the home bar), so the shot shows it
+    const seen = (re) => d.nodes().some((n) => (re.test(n.text) || re.test(n.desc)) && n.box.y0 >= 335 && n.box.y1 <= 845);
+    const bring = async (re, n = 24) => {
+      for (let i = 0; i < n && !seen(re); i++) { ctx.swipe([200, 700], [200, 420], 500); await d.sleep(700); }
+      for (let i = 0; i < n + 12 && !seen(re); i++) { ctx.swipe([200, 420], [200, 700], 500); await d.sleep(700); }
+      if (!seen(re)) throw new Error(`${re} never came on the screen`);
     };
     const shot = async (size, name) => { await d.sleep(900); const f = path.join(ctx.dir, `T1563-ios-${NAME[size] ?? size}-${name}.png`); d.screenshot(f); return path.basename(f); };
     // the Map's calendar: forward by month to the target, then the day's cell
@@ -103,7 +105,8 @@ export const t1563StampsIos = {
           await fold(/^Trout and char/, /^Rainbow trout/, 'Trout and char');
           await bring(/^You need Conservation Surcharge Stamp for Shuswap rainbow trout/).catch(() => { throw new Error('the rainbow stamp sub-line is not on the screen'); });
           const out = [await shot(size, 'shuswap')];
-          await bring(/^Dolly Varden/); out.push(await shot(size, 'shuswap-char'));
+          await bring(/^You need Conservation Surcharge Stamp for Shuswap Lake char/).catch(() => { throw new Error('the Shuswap char stamp sub-line is not on the screen'); });
+          out.push(await shot(size, 'shuswap-char'));
           return out.join(', ');
         });
       }
