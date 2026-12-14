@@ -146,3 +146,12 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
 - 04:5x #904 MERGED (ci ok green; merged by hand: no queue on release/). MAIN CHECKOUT NOW ON release/0.12.0 at
   c2801b4a0 (switch back to main after the merge-back). pnpm install done. Rehearsal running:
   `.venv/bin/python -m pipeline release --staging --dry-run --build --rehearse-follows` → scratchpad/rc3-rehearse.log
+- 05:1x-06:0x REHEARSAL (log scratchpad/rc3-rehearse.log; release built r-cfb8e97ccdb7 dry):
+  (1) WOULD STOP atlas NEEDS REBUILDING: 4 reasons, all T1474 code (build.py, regions.py, border.py) + curated.py
+      (16baf078b T1546 path fix, no output change) → --ship-stale-atlas per the owner's 12-13 ruling.
+  (2) site SEO build FAILS: "63762 page(s) differ from the app": T1563 stamp sub-line ("You need … Steelhead Conservation
+      Surcharge Stamp ›") in the app's trout table, not drawn by app/tools/seo pages. Log
+      data/generated/release/checks/r-cfb8e97ccdb7/tests/site-SEO-build.log.
+  (3) app conformance pin reads.release.test.ts:87 C615 lacks the new `salmon_stamps` field (T1563).
+  (2)+(3) sent to the T1563 chat to fix on main by PR; then cherry-pick -x onto release/0.12.0 by PR (no queue there:
+  merge by hand when ci ok), re-rehearse, then the real release with --ship-stale-atlas, then make rc FROM=site.
