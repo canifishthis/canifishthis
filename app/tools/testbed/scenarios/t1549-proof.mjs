@@ -12,6 +12,8 @@ const Q = process.env.T1549_Q ?? 'Mamquam';
 const ROW = process.env.T1549_ROW ?? '.*Mamquam River.*';
 const T13 = process.env.T1549_T13 === '1';
 const TAG = T13 ? 't13' : 'light';
+/** the bar's line while a download runs (core `corridorDownloadVM`) */
+const RUNNING = /^\d+% · [\d.]+ of [\d.]+ [MG]B$|^(\d+% · )?[\d.]+ [MG]B so far$/;
 
 export const t1549Proof = {
   id: 't1549-proof', inAll: false, title: 'T1549: the save window with a real download (bar, bell, Done, offline, airplane mid-download)',
@@ -38,11 +40,26 @@ export const t1549Proof = {
       await d.sleep(5000);
       ctx.flow('tap-id', { ID: 'option-standard' }); await d.sleep(2500);
     };
+    /** "Download large updates on Wi-Fi only" (More > Offline maps): OFF for the run, so the download can run on mobile data,
+     *  the only link the emulator slows (`adb emu network speed` never shapes its Wi-Fi: proof6 saved 4.1 MB before the
+     *  bar was read); ON again at the end */
+    const setWifiOnly = async (on) => {
+      ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
+      ctx.flow('scroll-to', { TEXT: 'Offline maps' });
+      ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2500);
+      ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000);
+      if (text().includes('On') !== on) { ctx.flow('tap-id', { ID: 'offline-wifi' }); await d.sleep(1500); }
+      if (text().includes('On') !== on) throw new Error(`Wi-Fi only did not turn ${on ? 'on' : 'off'}`);
+    };
+    /** the slowed link: mobile data, at umts (~48 KB/s: a Standard save of a few MB takes a minute or more, the bar is seen
+     *  moving) or hsdpa (~1.8 MB/s: a Close-up save of ~50 MB runs long enough to go offline mid-way) */
+    const slow = async (speed) => { await d.net('cellular'); d.link(speed, 'none'); };
     try {
       await ctx.step('setup: Satellite chosen, an earlier corridor removed, the window open', async () => {
         d.sh('cmd uimode night no'); d.sh(`settings put system font_scale ${T13 ? 1.3 : 1.0}`); await d.net('wifi'); d.link('full', 'none');
         await coldStart(ctx);
         link('canifishthis://testbed/corridor?clear=1');
+        await setWifiOnly(false);
         await toMap(ctx);
         ctx.flow('layers-satellite'); await d.sleep(2500);
         for (let i = 0; i < 3; i++) { try { ctx.flow('tap-text', { TEXT: 'Done' }); break; } catch (e) { if (i === 2) throw e; await d.sleep(2500); } }
@@ -51,13 +68,15 @@ export const t1549Proof = {
       }, { stop: true });
 
       await ctx.step('Download on a slowed link: the window stays, the bar moves, N% · x of y MB', async () => {
-        d.link('hsdpa', 'none');
+        await slow('umts');
         ctx.flow('tap-id', { ID: 'corridor-save-download' });
         await ctx.until(() => ctx.hasId('corridor-dl'), { ms: 30_000, what: 'the download view (corridor-dl)' });
-        await ctx.until(() => has(/^\d+% · [\d.]+ of [\d.]+ MB$/), { ms: 60_000, what: '"N% · x of y MB"' });
+        // running: "N% · x of y MB", or the plain "x MB so far" (with or without N%) while the total would read as complete;
+        // never the done line "100% · x MB"
+        await ctx.until(() => has(RUNNING), { ms: 60_000, what: 'the running line ("N% · x of y MB" or "x MB so far")' });
         await d.sleep(3000);
         await shot('1-running');
-        return text().find((w) => /^\d+% · /.test(w));
+        return text().find((w) => RUNNING.test(w));
       });
 
       await ctx.step('the bell lists the running download with its bar', async () => {
@@ -86,7 +105,7 @@ export const t1549Proof = {
       });
 
       await ctx.step('airplane mode MID-download (Close-up): the window waits or stops, in words; online again, it ends Saved, Done', async () => {
-        d.link('hsdpa', 'none');
+        await slow('hsdpa');
         await openWindow();
         ctx.flow('tap-id', { ID: 'option-closeup' }); await d.sleep(2000);
         ctx.flow('tap-id', { ID: 'corridor-save-download' });
@@ -94,7 +113,7 @@ export const t1549Proof = {
         await d.net('offline'); await d.sleep(30_000);
         await shot('5-airplane', true);
         const said = text().filter((w) => /Waiting|stopped|connection|Cancel download|%/.test(w)).join(' | ');
-        await d.net('wifi'); d.link('full', 'none');
+        await d.net('cellular');   // back on the same slowed link it left
         await ctx.until(() => has(/ is saved$/) || has(/^The download stopped$/), { ms: 20 * 60_000, every: 10_000, what: 'saved or stopped' });
         await shot('6-end', false);
         if (ctx.hasId('corridor-dl-close')) ctx.flow('tap-id', { ID: 'corridor-dl-close' });
@@ -103,6 +122,7 @@ export const t1549Proof = {
     } finally {
       d.sh('cmd uimode night no'); d.sh('settings put system font_scale 1.0'); await d.net('wifi').catch(() => {}); d.link('full', 'none');
       link('canifishthis://testbed/corridor?clear=1');
+      await setWifiOnly(true).catch((e) => ctx.note?.(`put back: ${e.message}`));
     }
   },
 };
