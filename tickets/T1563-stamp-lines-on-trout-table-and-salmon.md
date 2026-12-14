@@ -1,10 +1,10 @@
 # T1563 — Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon
 
-Status: OPEN — left (Claude): build options A-D in the app, shoot web 1280 + Pixel, ask the owner; then build his pick on web + phone
+Status: IN PROGRESS — left (Claude): ship the owner's pick A on web + phone (see Owner)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | OPEN | — | Claude: options built in the app and shot (AGENTS 34d), owner picks; then build on web MapLibre + phone Mapbox |
+| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | IN PROGRESS | feat/T1563-stamp-lines | Claude: ship the owner's pick A on web + phone |
 
 Source: owner 2026-12-13 (rc.3 batch B chat), verbatim: "Also can you do you think we should add license line to each fish type
 that needs stamp (like how we have white sturgeon with it?)". After the pictures (below): "Yes and start it". This reopens T1551 Q2
@@ -39,3 +39,16 @@ table never does. The Salmon group has no stamp field at all (`group_stamps` / t
 
 Rules: ui-change skill; both engines' screens (web + phone; regs view is shared); words in core `*_WORDS` with whole-string tests;
 44 px hit target on the link; text scale 1.3 must not cut words.
+
+
+## Left (Claude)
+
+Ship A as the only look (delete the `?stamps=` / stampsA-C switch and the B/C looks); replace the stand-in (`stampDocsOf`,
+`stampProposal.ts`) with the real pipeline emit (stamps on trout rows in `stamps.py` / `model/trout.py`, a Salmon group stamp),
+contract + generated TS + fixtures; dedupe a stamp shared by two rows; prove on web 1280 + Pixel (a dated scenario: on Dec 13
+Vedder has no trout/salmon fold) + iPhone; check, PR, enqueue.
+
+## Owner
+
+- [x] 2026-12-13 — which stamp-line look (dialog, web picture A-D): "A Sub-line on each row (Rec.)" (sturgeon sub-line under
+  each stamp row and under the Salmon head; a stamp shared by two rows said once)
