@@ -117,3 +117,14 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
 - Cleanup done: worktrees wt-t1549-t1549-window, wt-t1564, wt-t1565-done removed; ~/dev/personal/t1564-pictures deleted.
   Left: wt-t1549-t1549-service (after #894 merges); outputs in scratchpad/t1549-*-out, t1564-out (throwaway).
 - WAITING: #894 (queue), #900 (T1563 chat: ios4 running; they enqueue on PASS and message me). Then: make rc.
+- 03:0x rc prep: logins OK (gh, wrangler, r2), on power, 209 GB free, 16 secrets. `make rc DRY=1` on main refuses: an rc
+  is cut from release/0.12.0 (233 commits behind main). rc.2's path (notes release-0.12.1-ui-build.md 224-256):
+  (1) PR chore/0.12.0-rc3-main: merge origin/main into release/0.12.0, title "chore(release): bring main into
+  release/0.12.0 for 0.12.0-rc.3", base release/0.12.0, merged by gh; (2) main checkout `git switch release/0.12.0 &&
+  git pull --ff-only` (no stash; untracked review files stay); (3) rehearse: `.venv/bin/python -m pipeline release
+  --staging --dry-run --build --rehearse-follows`, clear WOULD STOPs (rc.2 needed an atlas rebuild via heavy.sh +
+  --promote); (4) `make rc`; (5) the push line it prints (versionCode commit + feedback log); (6) merge-back PR
+  release/0.12.0 -> main; (7) switch the checkout back to main. Tell the T1563 chat before (release day: no other chat
+  runs heavy jobs while the release holds the checkout, AGENTS 18).
+  RISK: T1474 river-cut code is on main; its ticket says the T1474 DATA rebuild comes after rc.3. If the rehearsal wants
+  an atlas/data rebuild because of T1474, STOP and ask the owner (it would ship T1474 data in rc.3).
