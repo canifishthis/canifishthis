@@ -1,10 +1,10 @@
 # T1563 — Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon
 
-Status: IN REVIEW — pick A built (PR open); left (Claude): the main chat's gate + merge
+Status: IN PROGRESS — pick A built (PR open); left (Claude): the main chat's gate + merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | IN REVIEW | feat/T1563-stamp-lines | the main chat: review, `before_pr.sh --enqueue`, merge |
+| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | IN PROGRESS | feat/T1563-stamp-lines | the main chat: review, `before_pr.sh --enqueue`, merge |
 
 Source: owner 2026-12-13 (rc.3 batch B chat), verbatim: "Also can you do you think we should add license line to each fish type
 that needs stamp (like how we have white sturgeon with it?)". After the pictures (below): "Yes and start it". This reopens T1551 Q2
