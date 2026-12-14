@@ -4,7 +4,7 @@
 import { addAtMine, saveSpot } from './spots.mjs';
 import { coldStart, toMap, openWater, closeWaters } from './common.mjs';
 import { find, look, tap } from '../lib/screen.mjs';
-import { SCENES, SPOT_AT } from '../lib/store-shots.mjs';
+import { SCENES, SPOT_AT, SPOT_WATER } from '../lib/store-shots.mjs';
 
 export const storeShots = {
   id: 'store-shots', inAll: false, title: 'T1421 store set from the phone (Android)',
@@ -14,7 +14,18 @@ export const storeShots = {
       toMap: async () => { await closeWaters(ctx); await toMap(ctx); },
       camera: async (c) => { d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${c.lon}&lat=${c.lat}&zoom=${c.zoom}' ${d.APP_ID} >/dev/null`); },
       closeWater: async () => closeWaters(ctx),
-      addSpot: async (title) => { d.geo(SPOT_AT.lon, SPOT_AT.lat); await addAtMine(ctx, { title, day: 'Yesterday' }); ctx.flow('tap-id', { ID: 'add-star-4' }); await saveSpot(ctx); },
+      // (T1567) the spot with its parking: step 2's "Pick on the map", a point up and to the right of the spot (the shore, north-east), as parking-menu does
+      addSpot: async (title) => {
+        d.geo(SPOT_AT.lon, SPOT_AT.lat);
+        const where = await addAtMine(ctx, { title, day: 'Yesterday', atStep2: async () => {
+          ctx.flow('tap-text', { TEXT: 'Pick on the map' });
+          await ctx.waitText(/^Where do you park/, 20_000); await d.sleep(2500);
+          d.sh('input tap 790 912'); await d.sleep(1500);
+          ctx.flow('tap-text', { TEXT: 'Use this point' }); await d.sleep(1500);
+        } });
+        if (!where.startsWith(SPOT_WATER)) throw new Error(`the spot's water is not ${SPOT_WATER}: ${where}`);
+        ctx.flow('tap-id', { ID: 'add-star-4' }); await saveSpot(ctx);
+      },
       openWater: (q, view) => openWater(ctx, { q, row: 'Stream · .*', view }),
       unfoldCredits: async () => { const n = find(await look(d), 'resource-id="map-credits-fold"'); if (n) { tap(d, n); await d.sleep(900); } },
       // (T1567) busyOk: Help's "Checking" example spins for as long as it shows (T1451), so uiautomator never goes idle there

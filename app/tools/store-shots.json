@@ -59,8 +59,8 @@
               0.735
             ],
             "and": [
-              0.38,
-              0.735
+              0.5,
+              0.815
             ]
           }
         }
@@ -177,59 +177,36 @@
       ]
     },
     {
-      "scene": "23-spots-offline",
-      "title": "No signal?",
-      "line": "Rules, the map and your spots stay on your phone",
+      "scene": "23-spot-parking",
+      "title": "Where did I park?",
+      "line": "Your spot, its parking and the next few days",
       "compose": [
         {
-          "scene": "07-saved-spot",
-          "from": 0.075,
-          "to": 0.675,
-          "label": "A saved spot",
+          "scene": "07-spot-map",
+          "from": 0.35,
+          "to": 0.87,
+          "label": "Your spot and its parking",
           "at": {
-            "iphone69": [
-              0.055,
-              0.57
-            ],
-            "iphone63": [
-              0.055,
-              0.545
-            ],
-            "ios": [
-              0.07,
-              0.6
-            ],
             "and": [
-              0.07,
-              0.6
+              0.35,
+              0.87
             ]
           }
         },
         {
-          "scene": "20-help",
-          "from": 0.385,
-          "to": 0.685,
-          "label": "Works with no signal",
+          "scene": "07-saved-spot",
+          "from": 0.07,
+          "to": 0.48,
+          "label": "The next few days",
           "at": {
-            "iphone69": [
-              0.428,
-              0.813
-            ],
-            "iphone63": [
-              0.428,
-              0.813
-            ],
-            "ios": [
-              0.575,
-              0.93
-            ],
             "and": [
-              0.32,
-              0.72
+              0.07,
+              0.48
             ]
           }
         }
-      ]
+      ],
+      "_": "T1567, owner 2026-12-14: \"no signal one should be a picture of a spot with a parking location (shown on map then the spot info (with next few days) on bottom.. the offline part can be mentioned in satelltie one\""
     },
     {
       "scene": "06-search",
