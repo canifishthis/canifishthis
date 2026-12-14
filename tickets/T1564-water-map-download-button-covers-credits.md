@@ -36,3 +36,4 @@ on Pixel and iPhone. Severity: polish (the licence words must stay reachable). S
 ## Owner
 - [x] 2026-12-13 — Fix in rc.3 or later? (rc.3 options first / rc.3 smallest move / wait for 0.12.2) → "rc.3, options first (Recommended)" (2026-12-13).
 - [ ] 2026-12-13 — Pick the placement from the pictures (after T1549 merges).
+  - 2026-12-13 23:40 — options Today/A/B/C shown; owner: "maybe under layer button instead?" → D (under Layers) built and shown next to A.

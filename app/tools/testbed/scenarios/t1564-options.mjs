@@ -10,7 +10,7 @@ const AT = { lon: -123.103781, lat: 49.760061 };
 const NAMELESS = /Unnamed stream · Region \d+/;
 const GRID = [];
 for (const y of [30, 36, 42, 48, 54, 60]) for (const x of [15, 28, 41, 59, 72, 85]) GRID.push(`${x}%,${y}%`);
-const LOOKS = ['today', 'A', 'B', 'C'];
+const LOOKS = (process.env.T1564_LOOKS ?? 'today,A,B,C,D').split(',');
 
 export const t1564Options = {
   id: 't1564-options', inAll: false, title: 'T1564: the download rail against the credits "i": today, A, B, C on a named water and an unnamed stream',
