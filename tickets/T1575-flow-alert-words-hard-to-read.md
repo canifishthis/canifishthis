@@ -1,6 +1,6 @@
 # T1575 — Flow alert notification: the words are hard to understand
 
-Status: IN REVIEW — owner 2026-12-14 (phone, Pixel, rc.3 build); built, PR open
+Status: IN REVIEW — owner 2026-12-14 (phone, Pixel, rc.3 build); built, PR open; left (Claude): PR merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
