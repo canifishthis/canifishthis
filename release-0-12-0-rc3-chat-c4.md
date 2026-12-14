@@ -169,3 +169,5 @@ video as its steps say. 6. Prod promote is yours (docs/runbooks/release-by-hand.
   (-x) as e1ea236b9. After #906 merges: pick its commits (-x), push, PR --base release/0.12.0
   "fix(T1563): stamp lines on the site and the pins, for 0.12.0-rc.3", merge by hand when ci ok, pull in the main
   checkout (on release/0.12.0), re-rehearse. wt-rc3-main removed.
+- 13:52Z #906 MERGED. Picked (-x) as d3c03e440. PR #907 (chore/0.12.0-rc3-t1563-fix → release/0.12.0) open; merge by
+  hand when `ci ok` passes (`gh pr merge 907 --merge`), then in the main checkout `git pull --ff-only`, re-rehearse.
