@@ -88,7 +88,7 @@ describe("donorView", () => {
   });
 
   it("gives each row its finished lines and its bar", () => {
-    // 08MH024 reported in the small hours of the chosen day with nothing to rank — quiet, but it speaks, so a row.
+    // 08MH024 reported in the small hours of the chosen day with nothing to rank: it speaks but is not in the estimate, so no row (T1561).
     // 08MH099 is silent and is not a row (owner 2026-10-22); the line names it instead.
     const early = new Date(2026, 8, 4, 8).toISOString();
     const v = value({ rows: [row("08MH001", { regulated: true }),
@@ -96,21 +96,13 @@ describe("donorView", () => {
                              row("08MH099", { percentile: null, weight: 0 })] });
     const vm = donorView(v, { ...opts, selected: "08MH024" as never, pickable: true });
     if (!vm.ok) throw new Error("expected an estimate");
-    const [a, b] = [v.rows[0]!, v.rows[1]!];
+    const a = v.rows[0]!;
     expect(vm.rows).toEqual([
       { station: "08MH001", row: 0, name: null, quiet: false, on: false, bar: "60%",
         weightLine: donorWeightLine(a), reads: donorReads(a), lastReport: null, facts: donorFacts(a), relation: null,
         // (T920) the legend's second line: the reading (its full stop dropped) and the facts
         detail: `${donorReads(a).replace(/\.$/, "")} · ${donorFacts(a)}`,
         because: donorBecause(a), label: donorRowLabel(a, true, false) },
-      // A quiet gauge says when it last reported (owner 2026-10-21).
-      { station: "08MH024", row: 1, name: null, quiet: true, on: true, bar: "1%",
-        weightLine: donorWeightLine(b), reads: "This gauge reports today. The app cannot compare the gauge's reading with past years.",
-        lastReport: donorLastReport(early), facts: donorFacts(b), relation: null,
-        detail: `This gauge reports today. The app cannot compare the gauge's reading with past years · ${donorLastReport(early)} · ${donorFacts(b)}`,
-        because: null,
-        label: "08MH024, upstream, 2.4 times different in size, reporting, but no past years to compare today, so it counts for nothing. "
-          + "Showing this gauge's chart" },
     ]);
     expect(vm.silent).toBe("Not reporting: 08MH099 (last report date unknown)");
     expect(vm.regulated).not.toBeNull();

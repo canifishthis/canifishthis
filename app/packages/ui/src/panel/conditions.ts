@@ -289,7 +289,9 @@ export function useConditionsView(
                                                    state: stateAt({ percentile: c?.percentile ?? null,
                                                                     observedAt: c?.observedAt ?? null }, ask) }],
                                                  horizon) : null)
-      : gaugeCountLine(panel.rows.map((r) => ({ side: sides.get(r.station) ?? "donor", state: stateAt(r, ask) })),
+      // (T1561) the count line counts what the list lists: the gauges used, and those not reporting today
+      : gaugeCountLine(panel.rows.filter((r) => donorSilent(r, ask) || (donorState(r, ask).kind === "reads" && r.weight > 0))
+                                 .map((r) => ({ side: sides.get(r.station) ?? "donor", state: stateAt(r, ask) })),
                        horizon);
   const name = panel.rows.find((r) => r.station === lead)?.route?.name
     ?? (speaker?.kind === "lake" && spoken.state === "ready" ? spoken.value.name : null)

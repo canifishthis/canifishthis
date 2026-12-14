@@ -58,8 +58,7 @@ describe("a silent panel member", () => {
     expect(vm.rows.map((r) => [r.station, r.row, r.quiet, r.reads])).toEqual([
       ["LEAD", 0, false, "Reads lower than normal · lower than 8 days in 10."],
       ["SECOND", 1, false, "Reads normal · lower than 7 days in 10."],
-      ["RANKLESS", 4, true, "This gauge reports today. The app cannot compare the gauge's reading with past years."],
-    ]);
+    ]);   // (T1561) the list is the members that vote: RANKLESS reports today but is not in the estimate
   });
 
   it("is not a pin, a route or a key on the route map — and the map's rows are the table's rows", () => {
@@ -156,7 +155,7 @@ describe("a silent panel member", () => {
     if (!vm.ok || !vm.map) throw new Error("expected a map");
     expect(vm.gaugesFold).toBe(CONDITIONS_WORDS.gaugesFold(2));
     expect(vm.map.pins.filter((p) => p.kind === "gauge")).toHaveLength(2);
-    expect(vm.rows.length).toBeGreaterThan(2);           // the rows still name the others in their own words
+    expect(vm.rows).toHaveLength(2);                      // the list is the same members: only those that vote
   });
 
   it("MUTATION PIN: a silent member drawn as a row would be caught — every row speaks, every silent one is named", () => {
@@ -168,7 +167,7 @@ describe("a silent panel member", () => {
       expect(vm.silent).toContain(NAME[s]!);
     }
     for (const s of ["LEAD", "SECOND", "RANKLESS"]) expect(vm.silent).not.toContain(NAME[s]!);
-    expect(vm.rows.length + 3).toBe(answer().rows.length);
+    expect(vm.rows.length + 4).toBe(answer().rows.length);   // 3 silent, and RANKLESS (reports, not in the estimate)
   });
 });
 
@@ -191,7 +190,7 @@ describe("(T830) a live sheet asked at the clock", () => {
     for (const v of [at(MIDNIGHT.getTime()), at(CLOCK)]) {
       if (!v.ok) throw new Error("expected an estimate");
       expect(v.silent).not.toMatch(/Rankless Creek/);
-      expect(v.rows.find((r) => r.station === "RANKLESS")?.reads).toBe("This gauge reports today. The app cannot compare the gauge's reading with past years.");
+      expect(v.rows.find((r) => r.station === "RANKLESS")).toBeUndefined();   // (T1561) it reports, but is not in the estimate: not a row
     }
   });
 });

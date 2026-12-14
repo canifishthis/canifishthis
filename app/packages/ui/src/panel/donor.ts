@@ -287,8 +287,8 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
                               ...(o.from ? [{ ...o.from, px: ROUTE_MARK_PX.here }] : [])], null, o.size);
   // On a refusal no member speaks, yet the map stays: its pins are the members, each with its state.
   // (T1561, owner 2026-12-13: "the map shows proper gauges for both options"; "Count only used ones") THE USED MEMBERS: those that VOTE in the
-  // answer, in the quantity and day asked (counted, weight above 0). Under an answer the map pins them and the fold counts them; the rows
-  // under the fold still name the others in their own words ("counts for nothing", not reporting).
+  // answer, in the quantity and day asked (counted, weight above 0). Under an answer the map pins them, the fold counts them and
+  // the list shows them (members not reporting today keep their own not-reporting fold).
   const used = answer.ok ? shown.filter((r) => donorState(r, { ref, ...nowOf, horizon: o.horizon }).kind === "reads" && r.weight > 0) : [];
   const pinned = answer.ok ? used : framed;
   const placed = pinned.filter(located);
@@ -418,8 +418,10 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     map,
     listLabel: CONDITIONS_WORDS.donorList,
     gaugesFold: CONDITIONS_WORDS.gaugesFold(used.length),
-    rows: shown.map(rowVM),
-    groups: sides ? groupGauges(rows, sideOf, (r) => stateAt(r, ask), { horizon: o.horizon })
+    rows: used.map(rowVM),
+    // (T1561, owner 2026-12-13: "the list shows only those 5") the list is the used members; a member not reporting today stays in its own
+    // not-reporting fold (and, without groups, in the `silent` line), but one that reports another quantity, is not ranked or stood back is no row
+    groups: sides ? groupGauges(rows.filter((r) => used.includes(r) || !shown.includes(r)), sideOf, (r) => stateAt(r, ask), { horizon: o.horizon })
       .map((g) => ({ ...g, shown: g.shown.map(rowVM), folded: g.folded.map(rowVM) })) : null,
     silent,
     shortRecord: shortRecordNote(rows),

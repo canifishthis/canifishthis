@@ -59,12 +59,10 @@ describe("(T168) on this water first", () => {
         fold: { label: "1 not reporting", closed: "1 gauge on this water not reporting. Show them",
                 open: "1 gauge on this water not reporting. Hide them" } },
       { side: "donor", heading: "ESTIMATE FROM OTHER WATERS", shown: [["SECOND", 1, false]],
-        folded: [["COAL", 3, true, "This gauge does not give live readings.", "The app does not know when this gauge last reported."],
-                 ["RANKLESS", 4, true, "This gauge reports today. The app cannot compare the gauge's reading with past years.",
-                  "Last reported 2026-10-20 at 21:35 PDT."]],
-        fold: { label: "2 not reporting, or no past years to compare",
-                closed: "2 gauges from other waters not reporting, or no past years to compare. Show them",
-                open: "2 gauges from other waters not reporting, or no past years to compare. Hide them" } },
+        // (T1561) RANKLESS reports but is not in the estimate: no row; the gauges not reporting keep their fold
+        folded: [["COAL", 3, true, "This gauge does not give live readings.", "The app does not know when this gauge last reported."]],
+        fold: { label: "1 not reporting", closed: "1 gauge from other waters not reporting. Show them",
+                open: "1 gauge from other waters not reporting. Hide them" } },
     ]);
   });
 
@@ -73,7 +71,7 @@ describe("(T168) on this water first", () => {
     if (!vm.ok || !vm.map) throw new Error("expected an estimate");
     expect(vm.groups).toBeNull();
     expect(vm.map.keyGroups).toBeNull();
-    expect(vm.rows.map((r) => r.station)).toEqual(["LEAD", "SECOND", "RANKLESS"]);
+    expect(vm.rows.map((r) => r.station)).toEqual(["LEAD", "SECOND"]);
     expect(vm.map.pins.map((p) => [p.row, p.rank])).toEqual([[0, 0], [1, 1]]);   // (T1561) a member that votes is pinned; RANKLESS is a row only
   });
 
