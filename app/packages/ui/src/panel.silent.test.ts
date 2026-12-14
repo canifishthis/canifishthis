@@ -65,17 +65,17 @@ describe("a silent panel member", () => {
     const vm = donorView(answer(), opts());
     if (!vm.ok || !vm.map) throw new Error("expected a map");
     expect(vm.map.pins.map((p) => [p.row, p.lat, p.label])).toEqual([
-      [0, 49.2, "54%"], [1, 49.0, "46%"], [4, 49.1, "reporting, no past years to compare"]]);
-    expect(vm.map.keys.map((k) => k.label)).toEqual(["LEAD · 54%", "SECOND · 46%", "RANKLESS · reporting, no past years to compare"]);
+      [0, 49.2, "54%"], [1, 49.0, "46%"]]);   // (T1561) only the members that vote are pinned: RANKLESS speaks today but is not in the estimate
+    expect(vm.map.keys.map((k) => k.label)).toEqual(["LEAD · 54%", "SECOND · 46%"]);
     expect(vm.map.routes.map((r) => [r.row, r.path])).toEqual([
-      [0, ["LEAD:1"]], [1, ["SECOND:1"]], [4, ["RANKLESS:1"]]]);
-    expect(vm.map.keys.map((k) => k.row)).toEqual([0, 1, 4]);
-    expect(vm.map.chain).toEqual(["LEAD:1", "SECOND:1", "RANKLESS:1"]);
+      [0, ["LEAD:1"]], [1, ["SECOND:1"]]]);
+    expect(vm.map.keys.map((k) => k.row)).toEqual([0, 1]);
+    expect(vm.map.chain).toEqual(["LEAD:1", "SECOND:1"]);
     expect(vm.map.bbox).toEqual([-121.5, 49.0, -121.5, 49.2]);
     expect(vm.map.unplaced).toBeNull();
     // COLOUR MATCH: the tone index a row is drawn in is the tone index of its pin and of its route.
     const pinRow = new Map(vm.map.pins.map((p) => [p.lat, p.row]));
-    expect(vm.rows.map((r) => r.row)).toEqual(vm.rows.map((r) => pinRow.get(LAT[r.station]!)));
+    expect(vm.rows.filter((r) => r.station !== "RANKLESS").map((r) => r.row)).toEqual(vm.rows.filter((r) => r.station !== "RANKLESS").map((r) => pinRow.get(LAT[r.station]!)));
   });
 
   it("is named under the table with its last data time — one line, the whole string", () => {

@@ -74,7 +74,7 @@ describe("(T168) on this water first", () => {
     expect(vm.groups).toBeNull();
     expect(vm.map.keyGroups).toBeNull();
     expect(vm.rows.map((r) => r.station)).toEqual(["LEAD", "SECOND", "RANKLESS"]);
-    expect(vm.map.pins.map((p) => [p.row, p.rank])).toEqual([[0, 0], [1, 1], [4, 4]]);
+    expect(vm.map.pins.map((p) => [p.row, p.rank])).toEqual([[0, 0], [1, 1]]);   // (T1561) a member that votes is pinned; RANKLESS is a row only
   });
 
   it("the key: own first, every drawn pin's key in sight (none folds), labels own first on a crowded map", () => {
@@ -83,11 +83,11 @@ describe("(T168) on this water first", () => {
     expect(vm.map.keyGroups).toEqual([
       { side: "own", heading: "ON THIS WATER", shown: [{ row: 1, label: "SECOND · 46%" }], folded: [], fold: null },
       { side: "donor", heading: "ESTIMATE FROM OTHER WATERS",
-        shown: [{ row: 0, label: "LEAD · 54%" }, { row: 4, label: "RANKLESS · reporting, no past years to compare" }],
+        shown: [{ row: 0, label: "LEAD · 54%" }],
         folded: [], fold: null },
     ]);
-    expect(vm.map.keys.map((k) => k.label)).toEqual(["SECOND · 46%", "LEAD · 54%", "RANKLESS · reporting, no past years to compare"]);
-    expect(vm.map.pins.map((p) => [p.row, p.rank])).toEqual([[0, 1], [1, 0], [4, 2]]);
+    expect(vm.map.keys.map((k) => k.label)).toEqual(["SECOND · 46%", "LEAD · 54%"]);
+    expect(vm.map.pins.map((p) => [p.row, p.rank])).toEqual([[0, 1], [1, 0]]);
   });
 
   it("the switch: grouped the same way, the chart's gauge kept in sight though it is quiet", () => {

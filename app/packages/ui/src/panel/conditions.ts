@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
 import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
-         forecastFigureLine, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
+         forecastFigureLine, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
          ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
          type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
 import { READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
@@ -221,14 +221,22 @@ export function useConditionsView(
   // matched to this reach (`section_gauge`), when it is one of the panel's; a link's gauge or the reader's pick replaces it. Only
   // the box (chart, reading, its own gauge list) reads this: the headline, the map's colours and the route map are the panel's.
   const primary = traced.state === "ready" && speaks(speaker, traced.value.station) ? traced.value.station as StationId : null;
-  const picked = pick && pick.section === section ? pick.station : speaks(speaker, start) ? start : primary;
   const select = useCallback((station: StationId) => setPick({ section, station }), [section]);
   // (owner 2026-11-10) ONE LEAD per water and day, chosen in FLOW whatever the chart shows (`leadOver`); level ranks it
   // only where no gauge answers in flow. The two asks are the same ones the rows come from (cached; one of them is `asked`).
   const flowAsk = usePanelAsk(source, feed, section, "discharge", horizon, lakes);
   const levelAsk = usePanelAsk(source, feed, section, "level", horizon, lakes);
-  const { lead, levelOnly, ranked } = leadOver(speaker, { discharge: flowAsk.value.rows, level: levelAsk.value.rows }, picked,
-                                    quantity === "level" ? "level" : "discharge");
+  const rowsBy = { discharge: flowAsk.value.rows, level: levelAsk.value.rows };
+  const want = quantity === "level" ? "level" : "discharge";
+  // (T1561, owner 2026-12-13: "it should drive all") THE BOX FOLLOWS THE STRIP: it opens on the primary (matched) gauge only where that gauge
+  // reports the quantity the estimate is in; else on the heaviest member of that estimate that does. A link's gauge or the reader's pick wins.
+  // under Change (flow's mode) who reports flow is asked of today's rows: the change horizon ranks no member on its own
+  const flowNow = usePanelAsk(source, feed, section, "discharge", horizon === "change" ? 0 : horizon, lakes);
+  const estRows = leadOver(speaker, rowsBy, null, want).ranked === "level" ? rowsBy.level : flowNow.value.rows;
+  const primaryReports = primary !== null && estRows.some((r) => r.station === primary && donorCounted(r));
+  const fallback = speaker?.kind === "panel" && !primaryReports ? estRows.find((r) => donorCounted(r))?.station as StationId | undefined : undefined;
+  const picked = pick && pick.section === section ? pick.station : speaks(speaker, start) ? start : fallback ?? primary;
+  const { lead, levelOnly, ranked } = leadOver(speaker, rowsBy, picked, want);
   // (T971, owner 2026-11-10 "Flow leads, Level auxiliary") THE ESTIMATE IS THE LEAD'S, NOT THE CARD'S: the panel (estimate
   // card, donor rows, route colours, horizon chips) is asked in Flow whatever the gauge card shows; the card's Flow / Level
   // pick asks the level estimate where the water has one (T1561); else flow, and the box says so (`rankedIn`). Level leads unasked only where no gauge answers in flow (`levelOnly`).

@@ -290,7 +290,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       {vm.smallWater && <Text testID="small-water" style={{ ...TYPE.meta, color: palette.sub }}>{vm.smallWater}</Text>}
       {change && <ChangeBlock palette={palette} change={change} colour={tint} />}
       {/* (T1039) the chart's toggles, the chart and its run's own lines: the one component the gauge page draws too */}
-      <StationChart vm={sc} palette={palette} colour={tint} hideChart={!!change} oneControl={onParameter !== undefined && onHorizon !== undefined} />
+      <StationChart vm={sc} palette={palette} colour={tint} hideChart={!!change || !!otherOnly} oneControl={onParameter !== undefined && onHorizon !== undefined} />
       {/* THE CARD'S FOOT: when the reading was taken (and how fresh), then the offline note. (T920, owner 2026-11-19: "we
           dont need the data release code just the last date") the data release is not said here */}
       {(foot || view?.asOf) && (

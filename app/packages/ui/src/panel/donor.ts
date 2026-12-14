@@ -286,7 +286,9 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
                               ...ownAt.map((p) => ({ ...p, ...gaugePx })), ...corners,
                               ...(o.from ? [{ ...o.from, px: ROUTE_MARK_PX.here }] : [])], null, o.size);
   // On a refusal no member speaks, yet the map stays: its pins are the members, each with its state.
-  const pinned = answer.ok ? shown : framed;
+  // (T1561, owner 2026-12-13: "the map shows proper gauges for both options") under an answer the map pins only the members that VOTE in it, in
+  // the quantity and day asked: one that reports only the other quantity, or is not ranked, or stood back (a reserve) is a row, not a pin
+  const pinned = answer.ok ? shown.filter((r) => donorState(r, { ref, ...nowOf, horizon: o.horizon }).kind === "reads" && r.weight > 0) : framed;
   const placed = pinned.filter(located);
   // A gauge AT the tap absorbs "you are here" — two pins on one pixel read as one lost.
   const from = o.from;

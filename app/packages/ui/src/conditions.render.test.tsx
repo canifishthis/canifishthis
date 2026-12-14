@@ -173,9 +173,9 @@ describe("donorView", () => {
       station: station as never, name: null, lat, lon: -121.5, role, path: path as never });
     const v = value({ rows: [
       row("08MH001", { route: route("08MH001", 49.2, "up", ["s", "a"]) }),
-      row("08MH024", { weight: 0.4, role: "down", percentile: null, observedAt: new Date(2026, 8, 4, 8).toISOString(),
+      row("08MH024", { weight: 0.4, role: "down", percentile: 0.3,
                        route: route("08MH024", 49.0, "down", ["s", "b", "c"]) }),
-      // Placed but with no walkable chain: a dot, no line, no key line for its role.
+      // (T1561) a member that stood back (weight 0) is not pinned, whatever its chain
       row("08MF005", { weight: 0, route: { ...route("08MF005", 49.1, "up", []) } }),
     ] });
     const vm = donorView(v, { ...opts, from: { lat: 49.1, lon: -122 } });
@@ -190,9 +190,9 @@ describe("donorView", () => {
       { role: "down", label: "gauge downstream: your water flows on to it" },
       { role: "up", label: "gauge upstream: its water flows down to you" },
     ]);
-    // The share on the map is the panel's: a quiet gauge says so, it never reads "0%".
+    // The share on the map is the panel's; only the members that vote are pinned (T1561)
     expect(vm.map.pins.map((p) => p.label))
-      .toEqual(["60%", "reporting, no past years to compare", "0%", "you are here"]);
+      .toEqual(["60%", "40%", "you are here"]);
     expect(vm.map.bbox).toEqual([-122, 49.0, -121.5, 49.2]);
   });
 
@@ -444,7 +444,7 @@ describe("useConditionsView", () => {
    * headline is the whole panel's; the box opens on the PRIMARY (matched) gauge; the map lists EVERY member and never moves
    * with the box.
    */
-  describe("Fraser at Mission: the box opens on the matched gauge, the map lists every member", () => {
+  describe("Fraser at Mission: the box opens on the matched gauge (when it reports the quantity), the map lists every member", () => {
     const member = (station: string) => ({ ...PANEL.members[0]!, station: station as never });
     const route = (station: string, role: "up" | "down") => ({ station, name: station, lat: 49, lon: -122, role, path: [SEC] });
     const fraser = { ...source,
@@ -517,6 +517,41 @@ describe("useConditionsView: one control drives the estimate (T1561)", () => {
     rerender({ q: "discharge" });
     await waitFor(() => expect(result.current.estimateQuantity).toBe("discharge"));
     await waitFor(() => expect(counted(result.current)).toEqual(["FLOWM"]));
+  });
+
+  // (T1561, owner 2026-12-13: "it should drive all") THE BOX FOLLOWS THE STRIP: the primary (matched) gauge opens it only where it reports the
+  // quantity the estimate is in; else the heaviest member that does. A link's gauge or a pick still wins.
+  describe("the box's default gauge follows the strip", () => {
+    const withPrimary = (stations: string[], primary: string) => ({ ...mixed(stations),
+      gaugeForSection: async () => ({ station: primary, name: "Primary", trust: "close", reachMagnitude: 1, gaugeMagnitude: 2, lon: -122, lat: 49 }),
+    }) as unknown as WaterSource;
+    const f = index({ HEAVY: { percentile: 0.2, parameter: "discharge" }, PRIM: { percentile: 0.8, parameter: "level" } });
+    const lead = async (src: WaterSource, q: "discharge" | "level", extra: { start?: never } = {}) => {
+      const r = renderHook(() => useConditionsView(src, SEC, DAY, 0, { feed: f, quantity: q, ...extra }));
+      await waitFor(() => expect(r.result.current.settled).toBe(true));
+      return r.result.current.lead;
+    };
+    it("a level-only primary does not open the box under Flow: the heaviest flow member does; under Level the primary does", async () => {
+      const src = withPrimary(["HEAVY", "PRIM"], "PRIM");
+      expect(await lead(src, "discharge")).toBe("HEAVY");
+      expect(await lead(src, "level")).toBe("PRIM");
+    });
+    it("under Change (flow's mode) a level-only primary does not open the box either", async () => {
+      const src = withPrimary(["HEAVY", "PRIM"], "PRIM");
+      const r = renderHook(() => useConditionsView(src, SEC, DAY, "change", { feed: f, quantity: "discharge" }));
+      await waitFor(() => expect(r.result.current.settled).toBe(true));
+      expect(r.result.current.lead).toBe("HEAVY");
+    });
+    it("a primary that reports the quantity opens the box, though it is not the heaviest", async () => {
+      const src = withPrimary(["HEAVY", "OTHER"], "OTHER");
+      const g = index({ HEAVY: { percentile: 0.2, parameter: "discharge" }, OTHER: { percentile: 0.4, parameter: "discharge" } });
+      const r = renderHook(() => useConditionsView(src, SEC, DAY, 0, { feed: g, quantity: "discharge" }));
+      await waitFor(() => expect(r.result.current.settled).toBe(true));
+      expect(r.result.current.lead).toBe("OTHER");
+    });
+    it("a link's gauge wins over the strip", async () => {
+      expect(await lead(withPrimary(["HEAVY", "PRIM"], "PRIM"), "discharge", { start: "PRIM" as never })).toBe("PRIM");
+    });
   });
 
   it("a water with no level gauge keeps the headline in flow under Level (the card says so)", async () => {

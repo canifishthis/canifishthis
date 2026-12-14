@@ -16,6 +16,9 @@ Whole options were built behind a temporary switch and shot from the real screen
 - ONE control, the card's `Flow | Level | Change` strip, drives everything. Where the strip is drawn the chart has no Flow | Level of its own (`StationChart oneControl`).
 - Level asks the LEVEL estimate that already exists (`usePanelAsk ... "level"`; `leadOver(..., want)` returns `ranked`): the headline's words and rank, the route colours, the gauge pins and their shares, the donor rows and the chart are all level. Nothing new is computed. A level estimate exists only where the panel's gauges are ranked in level (66 of 426 stations on the 12-13 staging feed rank in level; 307 report a level but rank in flow).
 - Where the water has no level estimate, Level keeps the headline in flow and the box says so with the words it already had, `(compared by flow)` (Ingenika River in the picture). Flow still leads the box's gauge (T971): the box opens on the matched gauge, whatever the strip shows.
+- The box's gauge follows the strip: it opens on the matched (primary) gauge only where that gauge reports the chosen quantity; else on the heaviest member of that estimate that does (Fraser at Mission opens on Hope under Flow and Change, on Mission under Level). A link's gauge or a pick still wins.
+- Under an estimate the route map pins only the members that VOTE in it (counted, weight above 0), so no "level only" / "flow only" / "no past years" pins on the Flow or Level map; they stay rows in the list.
+- A gauge that reports only the other quantity draws its message and no chart (Ingenika under Level used to draw its older level record under "Reports flow only today").
 - A card with no strip (no horizon control) keeps the chart's own Flow | Level.
 
 ## Owner
