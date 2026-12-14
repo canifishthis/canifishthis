@@ -536,6 +536,20 @@ describe("useConditionsView: one control drives the estimate (T1561)", () => {
       expect(await lead(src, "discharge")).toBe("HEAVY");
       expect(await lead(src, "level")).toBe("PRIM");
     });
+    it("the gauge picker lists only the gauges that report the quantity: no level-only gauge under Flow, no flow-only under Level; the box's own gauge stays", async () => {
+      const src = withPrimary(["HEAVY", "PRIM", "FLOW2"], "PRIM");
+      const g = index({ HEAVY: { percentile: 0.2, parameter: "discharge" }, FLOW2: { percentile: 0.3, parameter: "discharge" },
+                        PRIM: { percentile: 0.8, parameter: "level" } });
+      const names = async (q: "discharge" | "level", extra: { start?: never } = {}) => {
+        const r = renderHook(() => useConditionsView(src, SEC, DAY, 0, { feed: g, quantity: q, ...extra }));
+        await waitFor(() => expect(r.result.current.settled).toBe(true));
+        return r.result.current.gauges.map((c) => c.station).sort();
+      };
+      expect(await names("discharge")).toEqual(["FLOW2", "HEAVY"]);
+      expect(await names("level")).toEqual([]);       // one level gauge is not a choice
+      // a link names the level-only gauge under Flow: it stays, shown and selected, so the link never breaks
+      expect(await names("discharge", { start: "PRIM" as never })).toEqual(["FLOW2", "HEAVY", "PRIM"]);
+    });
     it("under Change (flow's mode) a level-only primary does not open the box either", async () => {
       const src = withPrimary(["HEAVY", "PRIM"], "PRIM");
       const r = renderHook(() => useConditionsView(src, SEC, DAY, "change", { feed: f, quantity: "discharge" }));

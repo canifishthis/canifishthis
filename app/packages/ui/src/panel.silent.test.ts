@@ -6,6 +6,7 @@
  * Whole values (AGENTS 33): the rows, pins, routes and keys are compared as whole lists, the line as its whole string,
  * in a fixed zone against a fixed day.
  */
+import { CONDITIONS_WORDS } from "@app/core";
 import { describe, expect, it } from "vitest";
 import type { DonorRow, Panel, PanelAnswer } from "@app/data";
 import { answerFrom, donorView, quietHead, withLastReports } from "./panel";
@@ -148,6 +149,14 @@ describe("a silent panel member", () => {
     expect(donorView(answerFrom(undefined, INDEX), opts())).toEqual({
       ok: false, heading: "NO ESTIMATE", reason: "The app cannot show the flow here. No nearby gauge is on a river this size.",
       horizons: null, silent: null, map: null });
+  });
+
+  it("(T1561) the fold counts only the members that vote, the same set the map pins", () => {
+    const vm = donorView(answer(), opts());
+    if (!vm.ok || !vm.map) throw new Error("expected a map");
+    expect(vm.gaugesFold).toBe(CONDITIONS_WORDS.gaugesFold(2));
+    expect(vm.map.pins.filter((p) => p.kind === "gauge")).toHaveLength(2);
+    expect(vm.rows.length).toBeGreaterThan(2);           // the rows still name the others in their own words
   });
 
   it("MUTATION PIN: a silent member drawn as a row would be caught — every row speaks, every silent one is named", () => {
