@@ -96,11 +96,15 @@ capture.write = (h, scene, credits, W, H, file) => {
 
 const wait = (h, ms) => h.d.sleep(ms);
 /** the Map base (not Satellite): the kept devices remember the last base; the store set is the rules map */
-async function streets(h) {
+async function streets(h) { await ground(h, 'map'); }
+/** (T1567) the map's base by its option id: 'map' or 'satellite' */
+async function ground(h, k) {
   h.flow('tap-text', { TEXT: 'Choose layers.*' }); await wait(h, 1200);
-  h.flow('tap-id', { ID: 'option-ground\\.map' }); await wait(h, 800);
+  h.flow('tap-id', { ID: `option-ground\\.${k}` }); await wait(h, 800);
   h.flow('tap-text', { TEXT: 'Done' }); await wait(h, 1500);
 }
+/** (T1567) the Vedder at Vedder Crossing, close enough for the satellite picture to read as a river */
+const VEDDER_CLOSE = { lon: -121.965, lat: 49.098, zoom: 13.2 };
 const FRASER_VALLEY = { lon: -121.95, lat: 49.35, zoom: 9 };
 
 /** scene name -> what it does; each ends in `capture` */
@@ -120,10 +124,18 @@ export const SCENES = {
   // 16 a river split into sections: the map framed on it, then one section's rules
   '14-split-map': async (h) => { await h.openWater('Chilliwack River', 'regs'); await wait(h, 3000); await h.closeWater();
     await h.camera({ lon: -121.85, lat: 49.2, zoom: 9.7 }); await wait(h, 9000); return capture(h, '14-split-map', { map: true }); },
-  '15-split-rules': async (h) => { await h.openWater('Chilliwack River', 'map'); await wait(h, 6000);
-    for (let i = 0; i < 2; i++) { h.flow('tap-id', { ID: 'water-map-step-up' }); await wait(h, 2500); }
-    h.flow('tap-id', { ID: 'water-map-regs' }); await wait(h, 4000);
-    h.flow('scroll-to-id', { ID: 'keep-strip' }); await wait(h, 1500); return capture(h, '15-split-rules', { map: false }); },
+  // (T1567, owner 2026-12-14 "An open section") the first section, stepping up the river, that is not closed all year
+  '15-split-rules': async (h) => {
+    for (let steps = 0; steps <= 4; steps++) {
+      await h.openWater('Chilliwack River', 'map'); await wait(h, 6000);
+      for (let i = 0; i < steps; i++) { h.flow('tap-id', { ID: 'water-map-step-up' }); await wait(h, 2500); }
+      h.flow('tap-id', { ID: 'water-map-regs' }); await wait(h, 4000);
+      h.flow('scroll-to-id', { ID: 'keep-strip' }); await wait(h, 1500);
+      if (!h.d.screenText().some((w) => /^Closed all year$/.test(w))) return capture(h, '15-split-rules', { map: false });
+      await h.closeWater();
+    }
+    throw new Error('15-split-rules: every Chilliwack section tried (5) is closed all year');
+  },
   // 22 salmon: the map in Salmon mode, and the Facts tab (the runs)
   '04-salmon': async (h) => { await h.toMap(); h.flow('tap-text', { TEXT: 'Salmon' }); await h.camera(FRASER_VALLEY); await wait(h, 9000); return capture(h, '04-salmon', { map: true }); },
   '05-runs': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Facts' }); await wait(h, 5000); return capture(h, '05-runs', { map: true }); },
@@ -133,7 +145,22 @@ export const SCENES = {
     h.flow('tap-text', { TEXT: SPOT_TITLE }); await wait(h, 7000); return capture(h, '07-saved-spot', { map: false }); },
   '20-help': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'More' }); await wait(h, 2000);
     h.flow('scroll-to', { TEXT: 'Help' }); h.flow('tap-text', { TEXT: 'Help' }); await wait(h, 3000);
-    h.flow('scroll-to', { TEXT: '.*Offline and updates.*' }); await wait(h, 1500); return capture(h, '20-help', { map: false }); },
+    // (T1567) scroll-to stops with the heading at the screen's foot: three nudges bring the section up to the middle
+    h.flow('scroll-to', { TEXT: '.*Offline and updates.*' }); for (let i = 0; i < 3; i++) h.flow('nudge-up'); await wait(h, 1500);
+    return capture(h, '20-help', { map: false }); },
+  // (T1567, owner 2026-12-14 "Satellite + offline save") the satellite map on the Vedder, then its save window downloading
+  '24-satellite': async (h) => { await h.toMap(); await ground(h, 'satellite'); await h.camera(VEDDER_CLOSE); await wait(h, 12000);
+    return capture(h, '24-satellite', { map: true }); },
+  '25-offline-save': async (h) => {
+    await h.openWater('Vedder River', 'map'); await wait(h, 6000);
+    h.flow('tap-id', { ID: 'satellite-home-rail' }); await wait(h, 1500);
+    h.flow('tap-id', { ID: 'satellite-block-main' }); await wait(h, 15000);       // the window's two pictures, live from Mapbox
+    h.d.link?.('hsdpa', 'none');                                                   // slowed: the bar is seen part-way
+    try {
+      h.flow('tap-id', { ID: 'corridor-save-download' }); await wait(h, 4000);
+      return await capture(h, '25-offline-save', { map: 'covered' });
+    } finally { h.d.link?.('full', 'none'); await h.closeWater().catch(() => {}); await h.toMap(); await streets(h); }
+  },
 };
 // every scene forgets its old capture first (a failed scene leaves a hole, never last run's picture)
 for (const [name, fn] of Object.entries(SCENES)) SCENES[name] = async (h) => { forget(h, name); return fn(h); };

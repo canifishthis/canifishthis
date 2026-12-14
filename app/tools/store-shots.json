@@ -36,7 +36,7 @@
             ],
             "and": [
               0.33,
-              0.835
+              0.955
             ]
           }
         },
@@ -169,8 +169,8 @@
               0.905
             ],
             "and": [
-              0.5,
-              0.905
+              0.55,
+              0.835
             ]
           }
         }
@@ -224,8 +224,8 @@
               0.93
             ],
             "and": [
-              0.575,
-              0.93
+              0.3,
+              0.75
             ]
           }
         }
@@ -235,6 +235,38 @@
       "scene": "06-search",
       "title": "Where is that creek?",
       "line": "Search every named lake and stream"
+    },
+    {
+      "scene": "24-satellite-offline",
+      "title": "What does the river look like?",
+      "line": "Satellite pictures, saved for when there is no signal",
+      "_": "T1567, owner 2026-12-14 \"Satellite + offline save (Recommended)\". For every target, as the one-set rule asks; the App Store sets need the iPhone scenario's 24/25 scenes before they can be rebuilt.",
+      "compose": [
+        {
+          "scene": "24-satellite",
+          "from": 0.06,
+          "to": 0.62,
+          "label": "Satellite",
+          "at": {
+            "and": [
+              0.06,
+              0.62
+            ]
+          }
+        },
+        {
+          "scene": "25-offline-save",
+          "from": 0.3,
+          "to": 0.95,
+          "label": "Save it for no signal",
+          "at": {
+            "and": [
+              0.3,
+              0.95
+            ]
+          }
+        }
+      ]
     }
   ],
   "targets": {
