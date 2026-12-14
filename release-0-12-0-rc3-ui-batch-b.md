@@ -90,3 +90,25 @@ After answers: write each into the ticket's ## Owner line, delete the option swi
 - Licence-row shots: only sturgeon draws the line; steelhead / Shuswap rainbow (trout table) and salmon (group, no stamp field) do not. Shots in scratchpad/licence-rows/.
 - Ticket T1563 filed, PR #890 enqueued (worktree ~/dev/personal/wt-t1563).
 - UI lane (Sonnet) building options A-D in the app on feat/T1563-stamp-lines (wt-t1563-build), web 1280 + Pixel; pictures to scratchpad/T1563/T1563-question-{web,pixel}.png. No PR until the owner picks. Then: ask by dialog, Owner line verbatim, build the pick on both engines, PR + enqueue.
+
+## HANDOVER 2026-12-13 (batch B chat ends here)
+Batch B: #873 #874 #875 #876 all MERGED. #890 (T1563 ticket) MERGED.
+
+T1563, owner picked A (dialog 2026-12-13, verbatim "A Sub-line on each row (Rec.)"), written in the ticket's ## Owner on
+feat/T1563-stamp-lines (dab4a4881, worktree ~/dev/personal/wt-t1563-build, no PR yet). The branch holds the PROPOSAL build:
+- `?stamps=A|B|C|D` (web) / test-bed flags stampsA-C (phone) switch; stand-in data `stampDocsOf` (core regs/licence.ts) +
+  `stampProposal.ts` read the licence frame's documents; rides on the page in WaterScreen only. check rc=0 (11248).
+- Web picture: scratchpad/T1563/T1563-question-web.png; raw v-*/sh-* shots there.
+To ship A (ticket "## Left (Claude)"): delete the switch + B/C; real pipeline emit (stamps on trout rows: stamps.py +
+model/trout.py; a Salmon group stamp; contract, generated TS, fixtures) and delete the stand-in; dedupe a stamp shared by two
+rows (Shuswap char on Dolly Varden + Lake trout); prove web 1280 + Pixel + iPhone. Phone trap: on the real date (Dec 13) Vedder
+has no Trout and char / Salmon fold, and a past link day is refused: the phone needs a dated build or an accepted day param
+(scenario app/tools/testbed/scenarios/t1563-stamps.mjs). Lane used n1_pixel_b (5584).
+
+Other leftovers for the next chat:
+- iPhone proof missing: T1556 gauge ring, T1548 river sections, T1557 Rules-side fish sheet, T1554 park chip (web + Pixel proven).
+- Lane A's iPhone regs shots: the sticky header hides the fish name.
+- Ticket statuses for T1548, T1550-T1558 after merge (T1550 points to T1559, open).
+- Cleanup after checking each is clean: worktrees wt-b-regs (branch lane-a-licence-rows), wt-b-header, wt-b-facts, wt-b-map,
+  wt-t1563 (merged), ~/dev/personal/wt-b-map-proof.
+- Lessons: test-bed SCENARIOS / run-ios conflicts: take the UNION. isInMergeQueue=true clears autoMergeRequest (not a drop).
