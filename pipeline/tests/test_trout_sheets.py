@@ -236,3 +236,28 @@ def test_mutation_sources_not_cut_fail(live, monkeypatch):
     monkeypatch.setattr(S, "A_SOURCES_CUT_TO_FOUR", False)
     with pytest.raises(ValueError, match="at most 4"):          # the model refuses the sheet: the build stops
         live.frame("skeena-sedan-mill-jul15")
+
+
+# ------------------------------------------------------------------------------------------------- T1563: the row says its stamp
+
+def test_t1563_a_rows_stamps_are_the_ones_its_sheet_says():
+    """(T1563) `stamp_docs_for` is the one pick: the stamps a row carries whose document the licence answer lists for the
+    fish; the sheet's Licence line (`stamps_for`) says the same ones."""
+    st = {"doc": "steelhead_stamp", "act": "targeting", "name": "Steelhead Conservation Surcharge Stamp",
+          "when": "Only if you fish for steelhead, even to release them"}
+    frame = {"rows": [{"members": ["ST"], "stamps": [st]}]}
+    docs = [{"doc": "steelhead_stamp", "sp": ["ST"]}]
+    assert S.stamp_docs_for(frame, "ST", docs) == [st]
+    assert S.stamps_for(frame, "ST", docs) == [
+        "Steelhead Conservation Surcharge Stamp, only if you fish for steelhead, even to release them"]
+    assert S.stamp_docs_for(frame, "RB", docs) == []                              # another fish: none
+    assert S.stamp_docs_for(frame, "ST", []) == []                                # the licence answer dropped it
+
+
+@pytest.mark.needs_bundle
+def test_t1563_the_steelhead_row_carries_its_stamp_and_a_row_without_one_has_none_key(live):
+    """(T1563, live bundle) the Lois Lake steelhead row carries the stamp; the model keeps the key absent where none."""
+    fr = live.frame("lois-jul15")
+    rows = {r["key"]: r for b in fr["table"]["boxes"] for r in b["rows"]}
+    assert [s["doc"] for s in rows["ST"]["stamps"]] == ["steelhead_stamp"]
+    assert "stamps" not in rows["LT"]

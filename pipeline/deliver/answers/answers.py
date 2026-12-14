@@ -745,6 +745,11 @@ def build(bundle: str, export_dir: Path, *, workers: int = 0, items: Optional[It
         pix = _lic.profile_index(DEFAULT_PROFILE)
         for ki in range(len(keys)):
             out["rows"][ki] = stamp_licence_documents(out["rows"][ki], out["licence"][ki], doc_names, pix)
+        # (T1563) the Salmon group's stamp rides on the display frame at the same key and segment (`stamps.stamp_salmon_group`)
+        if "display" in out:
+            from pipeline.deliver.answers.stamps import stamp_salmon_group
+            for ki in range(len(keys)):
+                out["display"][ki] = stamp_salmon_group(out["display"][ki], out["licence"][ki], doc_names, pix)
     # T793 (audit A1/A2, 2026-11-16): A ROW WITH AN ORIGIN CONDITION SAYS ITS ORIGIN ON THE CARD — "No wild rainbow trout
     # over 50 cm" on Comox Lake was in the row's conditions and caps but not in the tree the card draws
     if "rows" in out:

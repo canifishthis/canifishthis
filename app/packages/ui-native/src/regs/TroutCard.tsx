@@ -27,15 +27,21 @@ import type { KeepActions } from "./LineText";
 import { RegsPress } from "./RegsPress";
 import { TroutYearBar } from "./TroutYearBar";
 import { SourceRow } from "../SourceRow";
+import { StampLines } from "./StampLines";
 import type { FishImages } from "./types";
 
 const PRESS = { w: 44, h: 44 } as const;
 /** the OS text scale from which the top line steps down a size, so a long lead wraps in words, not letters (spec 3.5) */
 const BIG_AT = 1.5;
 
+/** the picture column's 64, the row's 4 and the gap's 6: where a row's words start (the stamp line lines up with them) */
+const WORDS_AT = 74;
+
 /** A table row as the keep box draws it: the payload's texts, its own date line, core's one label, the fish's picture. */
-function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefined): KeepRowVM {
+function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefined, palette: Palette): KeepRowVM {
   return {
+    // (T1563) the stamps the row's fish need, under the row in the White sturgeon sub-line's look (core said each once per table)
+    ...(r.stamps.length ? { extra: <StampLines lines={r.stamps} palette={palette} actions={actions} inset={WORDS_AT} testID={`stamp:${r.key}`} /> } : {}),
     key: r.key, name: r.name, label: r.label, tag: r.tag, sub: r.sub, lines: r.lines, quiet: r.quiet, date: r.date, origin: r.origin, a11y: r.a11y,
     pic: { source: images?.[r.fish]?.[0]?.thumb, more: TROUT_NAV.MORE, label: WORDS.LOOKS_LIKE(r.name), testID: `pic:${r.key}`,
            onPress: () => actions.onSheet(OPEN.troutLooks(r.key)) },
@@ -47,7 +53,7 @@ function rowOf(r: TroutRowVM, actions: KeepActions, images: FishImages | undefin
 function Box({ b, i, palette, actions, images, hatch = null }: { b: TroutBoxVM; i: number; palette: Palette; actions: KeepActions; images?: FishImages;
   /** (T1552) the "How to tell a hatchery fish ›" link, when it is drawn beside this box's label */
   hatch?: string | null }) {
-  const rows = b.rows.map((r) => rowOf(r, actions, images));
+  const rows = b.rows.map((r) => rowOf(r, actions, images, palette));
   if (b.kind === "keep")
     return <KeepBox testID={`trout-box:${i}`} head={b.head} label={b.label} aside={b.label && hatch ? { text: hatch, testID: "trout-hatch", onPress: () => actions.onSheet(OPEN.hatch) } : null} strip={b.strip} possession={b.possession} tag={b.tag} date={b.date} rows={rows}
                     bands={b.bands} inner={b.inner} palette={palette} />;

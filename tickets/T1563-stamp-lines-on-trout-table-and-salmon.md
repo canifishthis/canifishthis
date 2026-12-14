@@ -1,10 +1,10 @@
 # T1563 — Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon
 
-Status: OPEN — left (Claude): build options A-D in the app, shoot web 1280 + Pixel, ask the owner; then build his pick on web + phone
+Status: IN PROGRESS — pick A built, the salmon line only when keepable (owner 12-14); left (Claude): check, PR, Pixel + iPhone proof, enqueue
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | OPEN | — | Claude: options built in the app and shot (AGENTS 34d), owner picks; then build on web MapLibre + phone Mapbox |
+| T1563 | Licence/stamp line on every fish that needs one (steelhead, salmon, Shuswap trout), like White sturgeon | IN PROGRESS | feat/T1563-stamp-lines | check, PR, Pixel + iPhone proof, enqueue |
 
 Source: owner 2026-12-13 (rc.3 batch B chat), verbatim: "Also can you do you think we should add license line to each fish type
 that needs stamp (like how we have white sturgeon with it?)". After the pictures (below): "Yes and start it". This reopens T1551 Q2
@@ -39,3 +39,30 @@ table never does. The Salmon group has no stamp field at all (`group_stamps` / t
 
 Rules: ui-change skill; both engines' screens (web + phone; regs view is shared); words in core `*_WORDS` with whole-string tests;
 44 px hit target on the link; text scale 1.3 must not cut words.
+
+
+## Left (Claude)
+
+Built (look A only; the `?stamps=` / stampsA-C switch, looks B/C, `stampDocsOf` and `stampProposal.ts` are gone): the real emit.
+Trout rows: optional `TRow.stamps` (`trout/sheets.stamp_docs_for`, the stamps the fish sheet's Licence line says; absent where none,
+trout stays 5). Salmon head: optional `StatusFrame.salmon_stamps` on the display frame (`stamps.stamp_salmon_group`, the licence
+answer's SALMON document: "Only if you keep salmon (not kokanee)"; display stays 20). The app (core `troutOf`, `salmonStampsOf`)
+says a stamp two rows share once, under the first (Shuswap Lake char: Dolly Varden + lake trout). Same component on web and phone.
+Fixtures: `python -m pipeline.deliver.answers.model` (generated TS), `python -m pipeline.tools.mini_release --write`,
+`scripts/trout-refresh.sh` (side release, trout fixture + vectors). Left: the main chat's gate (`before_pr.sh --enqueue`), review, merge.
+
+## Owner
+
+- [x] 2026-12-13 — which stamp-line look (dialog, web picture A-D): "A Sub-line on each row (Rec.)" (sturgeon sub-line under
+  each stamp row and under the Salmon head; a stamp shared by two rows said once)
+- [x] 2026-12-13 — salmon stamp line on a Salmon card that is closed / release only today (W69 review; dialog 2026-12-14 with
+  the web picture Vedder Jan 15, Salmon CLOSED TODAY + the line): A only on days some salmon may be kept / B always → "A Only
+  when keepable (Rec.)" (2026-12-14) → core `salmonStampsFor` (keep.ts): a row open, varies or check
+
+## Notes (main chat 2026-12-14)
+
+- The split-row ask (hatchery steelhead in Keep, wild in Release: stamp under each box or once) was taken out: the owner's
+  12-13 pick A already says "a stamp shared by two rows said once"; built that way (core `troutOf`, keyed on the document id).
+- trout-refresh on today's side release moves trout limit words in the goldens (skeena-sedan-mill-jul15 "counts toward the
+  5 · 1 total from these 4" → "counts toward the 1", ~20 hunks): not this ticket's; left out, filed T1566. Stamps on the trout
+  rows are covered by unit tests (trout.test.ts, StampLines.test.tsx, Python test_t1563…).

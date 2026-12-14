@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Optional, Tuple, Union
 from pydantic import Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
 from pipeline.deliver import types as T
 from pipeline.deliver.answers.model.base import Cm, Count, FishLit, LicIx, Model, Positive, RuleIx, _enum
+from pipeline.deliver.answers.model.rows import Stamp
 
 
 class InheritedLift(Model):
@@ -45,6 +46,11 @@ class StatusFrame(Model):
     #: closure of more fish), in `closing`'s order; set <=> status closed. The banner lists these; the app never
     #: chooses among `closing` itself
     closers: Optional[Tuple[RuleIx, ...]] = Field(default=None, min_length=1)
+    #: (T1563, owner 2026-12-13 "A Sub-line on each row": the Salmon head says its stamp as a trout row does) the licence
+    #: documents the whole Salmon group needs here (`stamps.salmon_stamps`): "Conservation Surcharge Stamp for salmon",
+    #: "Only if you keep salmon (not kokanee)", for the angler the Keep tab answers for. OPTIONAL, ABSENT where none (never
+    #: null), same shape and no new version (as `unless_opened`): an older reader ignores the key
+    salmon_stamps: Optional[Tuple[Stamp, ...]] = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _closing_closes(self):
