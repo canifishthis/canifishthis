@@ -62,3 +62,13 @@ for sensitive changes. Peer: "T1563 and batch B proofs".
   (start/update/end + onStartCommand live/cancelled); (3) call() order: one promise chain; (5)(6) play-fgs-declaration.md
   wording: Wi-Fi hold/resume stops/starts it, a background start refused is not retried, the 6 h notice. (4) onTimeout
   JS not told: left (later update no-ops, end() still posts the notice) — say so in the PR.
+- 02:0x checks: T1564 check green except a crash-stub :53535 collision (two checks at once); that file alone 3/3 PASS.
+  #894 check: 11292 tests PASS, 1 vitest-worker RPC timeout under load (not a test). T1564 ticket proof note pushed.
+- 02:11 proof8 FAIL: query "Indian River" == the row's name, so open-result tapped the SEARCH FIELD. RULE: the query must
+  be shorter than the row (Mamquam / '.*Mamquam River.*'). proof9 started 02:12: T1549_Q='Indian Riv' (out/p9).
+- 02:15 #894 review fixes committed f9755823e (local, stacked on #899): ended lists (mutation-proved), one promise chain
+  for service calls (mutation-proved, slowStart fake), Kotlin @Synchronized start/update/end + onStartCommand/onTimeout
+  in synchronized(Companion) (compiled: :bg-download:compileReleaseKotlin rc 0, needs ANDROID_HOME), Play words (Wi-Fi
+  hold/resume, background start not retried, 6 h notice). Queued: service20 (--build, Harrison Riv / Stave Riv, lock 1
+  after proof9, out/s20) since native code changed; check:fast (out/fast.log).
+    cd ~/dev/personal/wt-t1549-t1549-service && CORRIDOR_Q='Harrison Riv' CORRIDOR_ROW='.*Harrison River.*' CORRIDOR_Q2='Stave Riv' CORRIDOR_ROW2='.*Stave River.*' HEAVY_LOCK=$HOME/.claude/heavy-job.lock scripts/heavy.sh t1549-service20 30 -- bash app/tools/testbed/session.sh --build --max-min 70 -- node app/tools/testbed/run.mjs corridor-service --no-r2 --out $PWD/out/s20 > out/s20.log 2>&1
