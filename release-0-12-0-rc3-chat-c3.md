@@ -30,3 +30,7 @@ t1549-service17 (#894, Coquitlam + Seymour, out/s17) on lock 1. T1564 option D (
 service15 PROVED the hold (process alive + FGS "Downloading Cheakamus 35%" after swipe, "is saved" with app closed);
 s16/s17 scenario: bar OR this water's done notice after the swipe, coldStart to reopen (f61c1c12c).
 Owner 23:40 on T1564 A/B/C: "maybe under layer button instead?" → D being built; show Today/A/D, then build the pick.
+
+## 2026-12-14 00:08 — T1564 PICKED D
+Owner picked D (download rail under the Layers button) from Today/A/D (options-AD.png, ~/dev/personal/t1564-pictures/). Lane builds D only on feat/T1564-rail-clear-of-credits (stacked on #899): switch removed, no-overlap test, Pixel lock 4 + iPhone proofs (no pictures). PR after #899 merges.
+T1565 proof PASSED 6/6 (t1565-proof2, staging read 0 after; T1563 chat told 23:54). Ticket to mark DONE in the next docs batch.
