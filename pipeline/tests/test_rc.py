@@ -80,7 +80,7 @@ class Runner:
         self.fail, self.on_release, self.on_android = fail, on_release, on_android
 
     def __call__(self, argv, env=None):
-        name = next(s for s, frag in (("speed-report", "speed-report.mjs"), ("speed-bench", "testbed/run.mjs"), ("play-notes", "play-upload"), ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
+        name = next(s for s, frag in (("speed-report", "speed-report.mjs"), ("speed-cond", "cond-open"), ("speed-bench", "testbed/run.mjs"), ("play-notes", "play-upload"), ("tf-notes", "testflight-distribute"), ("feeds", "feeds.sh"), ("release", "release"), ("site", "site-all"),
                                       ("android", "build-apk"), ("ios", "build-ios")) if frag in " ".join(argv))
         self.calls.append((name, env or {}))
         self.argvs.append((name, list(argv)))
@@ -135,7 +135,7 @@ def test_a_failed_send_stops_naming_the_rerun(repo):
 def test_the_steps_run_in_order_with_one_number_for_both_stores(repo, capsys):
     run = Runner(on_release=lambda: _tag_rc(repo))
     assert rc.rc(runner=run) == 0
-    assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android", "ios", "play-notes", "tf-notes", "speed-bench",
+    assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android", "ios", "play-notes", "tf-notes", "speed-bench", "speed-cond",
                                          "speed-report"]
     builds = [e for n, e in run.calls if n in ("android", "ios")]
     assert [(e["BUILD_NUMBER"], e["EXPO_PUBLIC_APP_RC"], e["EXPO_PUBLIC_DATA_RID"]) for e in builds] == \
@@ -284,12 +284,22 @@ def test_speed_step_benches_this_build_then_attaches_the_report_to_the_rc_tag(re
     _tag_rc(repo)
     run = Runner()
     assert rc.rc(start="speed", runner=run) == 0
-    (bench_name, bench_env), (rep_name, _) = run.calls
-    assert (bench_name, rep_name, bench_env["TESTBED_AVD"]) == ("speed-bench", "speed-report", "n1_pixel")
-    bench, rep = rc.speed_cmds("v0.12.0-rc.2", False)
+    (bench_name, bench_env), (cond_name, cond_env), (rep_name, _) = run.calls
+    assert (bench_name, cond_name, rep_name, bench_env["TESTBED_AVD"], cond_env["TESTBED_AVD"]) == (
+        "speed-bench", "speed-cond", "speed-report", "n1_pixel", "n1_pixel")
+    bench, cond, rep = rc.speed_cmds("v0.12.0-rc.2", False)
     assert bench[:3] == ["bash", "scripts/heavy.sh", "speed-v0.12.0-rc.2"] and bench[-2:] == ["--out", "app/dist/rc/v0.12.0-rc.2/speed"]
     assert rep[-3:] == ["--tag", "v0.12.0-rc.2", "--publish"]
-    assert "--dry-run" in rc.speed_cmds("v0.12.0-rc.2", True)[1]
+    # (T1569) the Conditions open from a map tap: its own session on the bench's APK (no --build), into the same folder
+    assert bench[bench.index("app/tools/testbed/run.mjs") + 1:bench.index("--no-r2")] == ["tab-times", "speed"]
+    assert cond[cond.index("app/tools/testbed/run.mjs") + 1:cond.index("--no-r2")] == ["cond-open"]
+    assert "--build" not in cond and cond[-2:] == bench[-2:]
+    assert "--dry-run" in rc.speed_cmds("v0.12.0-rc.2", True)[2]
+    # (T1569 review) a failed cond-open only WARNS: the report still runs, the rc is not stopped
+    warned = Runner(fail="speed-cond")
+    assert rc.rc(start="speed", runner=warned) == 0
+    assert [n for n, _ in warned.calls] == ["speed-bench", "speed-cond", "speed-report"]
+    assert "WARNING: cond-open failed (exit 3)" in capsys.readouterr().out
     with pytest.raises(rc.Stop, match=r"stopped at speed: the bench failed \(exit 3\).*The builds are out: push now: git push "
                                       r"origin release/0\.12\.0 .*versionCode commit.*make rc FROM=speed"):
         rc.rc(start="speed", runner=Runner(fail="speed-bench"))

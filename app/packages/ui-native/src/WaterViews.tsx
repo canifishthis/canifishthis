@@ -145,6 +145,22 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   // watershed group's days — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)
   // (T1140) and the head's name and line to the other parts: the map's reading of the water's parts
   usePaneReady(section === null ? !waiting : where.settled && mapRead.settled && days.state !== "loading" && (measured !== null || measures.state === "failed"));
+  // (T1569) test bed only: each part of this view, once per reach, as it is first true (the panel stamps its own, `cond:*`)
+  const stamped = useRef<{ at: string | null; seen: Set<string> }>({ at: null, seen: new Set() });
+  if (openProbe.on()) {
+    const at = `${item ?? ""}|${tapSid ?? ""}`;
+    if (stamped.current.at !== at) stamped.current = { at, seen: new Set() };
+    const stamp = (ev: string, yes: unknown, more?: Record<string, unknown>) => {
+      if (yes && !stamped.current.seen.has(ev)) { stamped.current.seen.add(ev); openProbe.stamp(`cond:${ev}`, more); }
+    };
+    stamp("render", true, { item, tapSid });
+    stamp("store", !!store.value);
+    stamp("section", section !== null, { section });
+    stamp("measures", measured !== null || measures.state === "failed");
+    stamp("place", where.settled);
+    stamp("parts", mapRead.settled);
+    stamp("days", days.state !== "loading");
+  }
 
   return (
     <WaterFrame palette={palette} face="conditions" title={<WaterTitle name={name} palette={palette} />}>
