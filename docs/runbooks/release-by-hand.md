@@ -229,7 +229,12 @@ It runs the worker's tests, deploys, then runs every feed job once. When the rel
 **before** the data: the release's `pieces` check stops until the staging worker serves them.
 
 **Data worker, only when `deploy/staging/data-worker.js` changed:**
-`npx --prefix app wrangler deploy -c deploy/staging/data.wrangler.toml`.
+`npx --prefix app wrangler deploy -c deploy/staging/data.wrangler.toml`. `make rc` does it itself (its `dataworker`
+step, before the release).
+
+**The smoke test's `noindex` checks** (the home page's canonical, robots.txt and noindex on the data and feeds hosts)
+read what the site and the two workers serve, so the release's smoke (after the data upload) leaves them out; the
+site's smoke, after `site-all.sh` deploys, runs them. Deploy the workers before the site.
 
 ## Step 5: look at staging yourself
 

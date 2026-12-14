@@ -979,8 +979,14 @@ def staging_prechecks(rid: str) -> list[str]:
     return out + tools_problems()
 
 
+#: (T1478 rc.3) the smoke after the data upload runs before the site and worker deploys (make rc: dataworker before the
+#: release, site after it), so it leaves out the `noindex` group (T1477 home canonical, T1478 robots on data + feeds):
+#: site.sh's smoke runs it after the site deploy. rc.3 failed 3 checks here on the old site and workers
+SMOKE_AFTER_UPLOAD = "http,browser,desktop"
+
+
 def smoke_cmd() -> list[str]:
-    return ["node", "app/tools/smoke-staging.mjs", "--shots", "app/dist/smoke-staging"]
+    return ["node", "app/tools/smoke-staging.mjs", "--only", SMOKE_AFTER_UPLOAD, "--shots", "app/dist/smoke-staging"]
 
 
 def staging_release() -> str | None:
