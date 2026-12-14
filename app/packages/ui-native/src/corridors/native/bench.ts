@@ -15,6 +15,7 @@ import { NativeModules } from "react-native";
 import { reportFailure } from "@app/core";
 import { corridorLines } from "@app/map/corridors";
 import { CORRIDORS } from "./store";
+import { LOOK, type Q1, type Q2 } from "./look";
 import type { CorridorWater } from "../useCorridorSave";
 
 const LINK = /^canifishthis:\/\/testbed\/corridor\?(.*)$/;
@@ -26,6 +27,18 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
   const q = new URLSearchParams(m[1]);
   console.log(`[corridor] ${JSON.stringify({ link: m[1], water: w?.item ?? null })}`);
   if (q.get("clear") === "1") { CORRIDORS.set([]); return true; }
+  // (T1549) the proposal switch: `look=q1:B,q2:C` (Q1 A-D, Q2 today|A-D); `watch=1` shows the open water's corridor in the window's
+  // download view, `reason=DISK_FULL` its engine error, `near=N` counts N packs as held (the near-limit warning)
+  if (q.get("look") !== null || q.get("watch") !== null || q.get("near") !== null) {
+    const o: Record<string, string> = Object.fromEntries((q.get("look") ?? "").split(",").filter(Boolean).map((p) => p.split(":") as [string, string]));
+    if (o.q1 && !/^[A-D]$/.test(o.q1)) { reportFailure(new Error(`corridor seed: q1 "${o.q1}" (A-D)`)); return true; }
+    if (o.q2 && !/^(today|[A-D])$/.test(o.q2)) { reportFailure(new Error(`corridor seed: q2 "${o.q2}" (today | A-D)`)); return true; }
+    LOOK.set({ ...(o.q1 ? { q1: o.q1 as Q1 } : {}), ...(o.q2 ? { q2: o.q2 as Q2 } : {}),
+               ...(q.get("watch") === null ? {} : { watch: q.get("watch") === "1" ? w?.item ?? null : null }),
+               ...(q.get("reason") === null ? {} : { failure: q.get("reason") }),
+               ...(q.get("near") === null ? {} : { extraPacks: Number(q.get("near")) || 0 }) });
+    if (q.get("state") === null) return true;
+  }
   if (q.get("packs") === "1") {
     corridorPacks().list().then((l) => {
       for (const { record: _r, ...p } of l) {
@@ -43,7 +56,7 @@ export function seedLink(url: string, w: CorridorWater | null): boolean {
   if (q.get("probe") === "zooms") { probeZooms(w).catch(reportFailure); return true; }
   const detail = q.get("detail") ?? "standard", state = q.get("state") ?? "kept";
   if (detail !== "standard" && detail !== "closeup") { reportFailure(new Error(`corridor seed: detail "${detail}" (standard | closeup)`)); return true; }
-  if (state !== "kept" && state !== "downloading") { reportFailure(new Error(`corridor seed: state "${state}" (kept | downloading)`)); return true; }
+  if (state !== "kept" && state !== "downloading" && state !== "waiting-wifi" && state !== "failed") { reportFailure(new Error(`corridor seed: state "${state}" (kept | downloading | waiting-wifi | failed)`)); return true; }
   // `done=0.45`: a download that far along (its bytes the share of its size), for the Offline maps row's bar
   const done = q.get("done") === null ? null : Number(q.get("done"));
   if (done !== null && !(done >= 0 && done <= 1)) { reportFailure(new Error(`corridor seed: done "${q.get("done")}" (0-1)`)); return true; }
