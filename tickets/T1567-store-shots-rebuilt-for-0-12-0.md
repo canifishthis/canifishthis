@@ -39,6 +39,13 @@ postponed 11-25; the owner's "make it now" re-opens it). Its run on 052509e51 fa
 found". The video's drive.mjs tapped "At my location" on the Spots list; since T1315 that is on the Add page. Fixed:
 the video now adds its spot with the test bed's own `addAtMine` + `saveSpot`. Re-run on n1_pixel_b (5584, lock 4).
 
+## Owner's picks (2026-12-14, after the first phone set, verbatim answers)
+- Frame 4 shows a closed-all-year Chilliwack section; what should it show? → "An open section (Recommended)".
+- An 8th frame for 0.12.0? → "Satellite + offline save (Recommended)": the satellite map, with the save-for-offline step
+  (the download bar) under it.
+Claude's own fixes from the same look (faults, not picks): frame 1 status bar not pinned (12:42); frame 3 chart crop
+cut half-way; frame 5 runs crop mostly the credits row; frame 6 Help scrolled to the Facts key, not Offline.
+
 ## A test that catches UI changes that break the store scripts
 Owner 2026-12-14, verbatim: "can we have tests that make sure if ui gets changed that will efffect shots the agent will know
 to update the shots script?". Built: `app/tools/store-shots/hooks.test.ts` (logic tier, every PR). It reads every test id,
