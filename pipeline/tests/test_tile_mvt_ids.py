@@ -120,7 +120,11 @@ def test_every_tippecanoe_run_feeds_section_features_with_section_id_as_their_id
         assert f"--simplification={tippe.WATER_SIMPLIFICATION}" in by["z11-water.mbtiles"][0]
         assert f"--simplification={tippe.SIMPLIFICATION}" in by["z11-other.mbtiles"][0]
         assert not streams(by["z11-other.mbtiles"])
-        assert streams(by["high.mbtiles"]) == [11, 12] and "--maximum-zoom=12" in by["high.mbtiles"][0]
+        # (T1587 e) the top zoom's water is a pass of its own, at the water's top tolerance
+        assert streams(by["high-water.mbtiles"]) == [11, 12] and "--maximum-zoom=12" in by["high-water.mbtiles"][0]
+        assert f"--simplification-at-maximum-zoom={tippe.WATER_SIMPLIFICATION_AT_MAX}" in by["high-water.mbtiles"][0]
+        assert f"--simplification-at-maximum-zoom={tippe.SIMPLIFICATION_AT_MAX}" in by["high.mbtiles"][0]
+        assert not streams(by["high.mbtiles"])
 
 
 def test_the_tile_carries_only_what_a_reader_needs(tmp_path, monkeypatch):
@@ -158,7 +162,14 @@ def test_mu_is_its_own_pass_to_z12_and_the_high_band_never_holds_it(tmp_path, mo
     monkeypatch.setattr(tippe, "check", lambda: None)
     tippe.build(d, tmp_path / "atlas.pmtiles")
     runs = [(c, fs) for c, fs in calls if c[0] == "tippecanoe"]
-    *zooms, (high, high_in), (mu, mu_in) = runs  # T419: z4-z11 water/other passes, the top, mu's own
+    # T419: z4-z11 water/other passes, the top (T1587 e: `high` and `high-water`), mu's own. The passes run in a thread
+    # pool, so `calls` is in finishing order: each is found by its output's name, never by its place in the list.
+    out = lambda c: Path(c[c.index("-o") + 1]).name  # noqa: E731
+    by = {out(c): (c, fs) for c, fs in runs}
+    high, high_in = by["high.mbtiles"]
+    (mu, mu_in), = [r for n, r in by.items() if n not in ("high.mbtiles", "high-water.mbtiles") and not n.startswith("z")]
+    zooms = [r for n, r in by.items() if n.startswith("z")]
+    assert len(zooms) + 3 == len(runs), sorted(by)
     held = {}
     for c, fs in zooms:
         z = int(next(a for a in c if a.startswith("--maximum-zoom=")).split("=")[1])
@@ -166,7 +177,7 @@ def test_mu_is_its_own_pass_to_z12_and_the_high_band_never_holds_it(tmp_path, mo
     assert held == {z: 7 <= z <= tippe.LOW_BAND_MAX for z in range(4, 12)}
     assert not any(f.endswith("mu.geojsonl") for f in high_in)
     assert [Path(f).name for f in mu_in] == ["mu.geojsonl"]
-    assert "--maximum-zoom=12" in mu and "--full-detail=12" in mu
+    assert "--maximum-zoom=12" in mu and f"--full-detail={tippe.OWN_PASS_DETAIL}" in mu
     assert f"--simplification-at-maximum-zoom={tippe.OWN_PASS_SIMPLIFICATION_AT_MAX}" in mu
     assert f"--full-detail={tippe.TOP_DETAIL}" in high and "--maximum-zoom=12" in high
     join = [c for c, _ in calls if c[0] == "tile-join"][0]
