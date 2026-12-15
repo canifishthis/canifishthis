@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rush
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | i: #965; h: perf/T1587-glyph-ranges | i done (-2.63 MB); h built (13 ranges, -8.09 MB), phone check done; other cuts per Picks |
+| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | i: #965; h: #968; b, e: #966 | i done (-2.63 MB); h done (13 ranges, -8.09 MB); b, e in #966 (below); other cuts per Picks |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
@@ -38,6 +38,21 @@ Option labels as he picked them, verbatim; MB measured on the whole file (not ad
 - f earth off: "A: Earth off, island names kept (Recommended)" (-7.45; background = each theme's earth exactly).
 - j rule-book photos: "C: Keep today". i coho loader: "A: Web palette (Recommended)" (-2.63).
 - h glyphs, 10 ranges (-8.7 on the phone): "A: Cut after a phone check (Recommended)" (typed Arabic/Hindi names).
+
+## Built 2026-12-15: b, e (side builds, whole files; base = main after #961, 143,737,657 B; `a` stays buffer 40)
+| cut | atlas bytes | saved |
+|---|---|---|
+| b alone: `stream_name` + `mu` on the 2048 grid (`lake_name` stays on 4096), tolerances halved (8/4/5 -> 4/2/2.5) | 140,773,096 | 2.96 MB |
+| e alone: water (stream/lake/wetland) top pass z12 at tolerance 1.5, its own pass (`WATER_SIMPLIFICATION_AT_MAX`) | 139,084,159 | 4.65 MB (the 4.99 shot was every top layer at 1.5) |
+| b + e | 136,170,102 | 7.57 MB |
+
+Pixels (24 web views, Mamquam z9-16 light+dark, Lower Mainland / Osoyoos / Howe Sound z7-13; base against base = 1,460 px,
+1 symbol flip in `roads_shields`): e alone moves nothing but water at z13-16 (24,151 px, 0 symbol-count changes); b moves
+labels (150,279 px; Mamquam z11 `stream_name` labels 13 -> 12; the lake label 2 -> 3 is a collision knock-on: lake_name and lake_label tile bytes are identical to base, the freed stream label spot lets a lake label place). Tile parity (1,507 of 57,247
+tiles, same tile set): stream and wetland ids identical; 6 lake ids missing from a sampled tile, all slivers wholly in
+the 40-unit buffer (the lake is whole in its neighbour); mu_id sets and every point layer (lake_name, lake_label, park_label, tidal_water_label, coordinates too) identical; `stream_name`
+16 base-only / 5 new-only of 6,789 pieces (re-cut lines); no `name` on a stream, lake or wetland tile. The registry is
+untouched (no `build_parity.py`). Pictures stay in the scratchpad (t1587a/pics).
 
 ## h (map fonts, 10 ranges) checked 2026-12-15: not shippable as picked
 The style draws the tile `name` field. A per-feature scan of the basemap tiles finds drawn names in ranges 3 (combining
