@@ -4,7 +4,7 @@
  */
 import { useMemo } from "react";
 import type { ItemId, NameHit, PlaceHit, PointerHit, WaterSource, SectionId, Water } from "@app/data";
-import { buildSearchIndex, queryIndex, sameNameOfIndex, type AreaAsk, type IndexWater, type SearchIndex } from "@app/core";
+import { queryIndex, runSliced, sameNameOfIndexSteps, searchIndexSteps, type AreaAsk, type IndexWater, type SearchIndex } from "@app/core";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useAsync, useDebounced, type Async } from "../async";
 import { askOnce, peekAnswer } from "../answers";
@@ -101,7 +101,8 @@ const INDEXES = new WeakMap<WaterSource, Promise<WaterIndex>>();
 export function searchIndexOf(source: WaterSource): Promise<WaterIndex> {
   let p = INDEXES.get(source);
   if (!p) {
-    p = Promise.resolve().then(() => source.searchIndex()).then((d) => buildSearchIndex(d));
+    // (T1578) built in slices: on a phone the build held the JS thread about a second while the first card of a session opened
+    p = Promise.resolve().then(() => source.searchIndex()).then((d) => runSliced(searchIndexSteps(d)));
     INDEXES.set(source, p);
     p.catch(() => { if (INDEXES.get(source) === p) INDEXES.delete(source); });
   }
@@ -124,7 +125,7 @@ const SAME_NAMES = new WeakMap<WaterSource, Promise<ReadonlyMap<string, string>>
 export function sameNameLinesOf(source: WaterSource): Promise<ReadonlyMap<string, string>> {
   let p = SAME_NAMES.get(source);
   if (!p) {
-    p = Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => sameNameOfIndex(ix.waters, pts, ix.places));
+    p = Promise.all([searchIndexOf(source), source.itemPoints()]).then(([ix, pts]) => runSliced(sameNameOfIndexSteps(ix.waters, pts, ix.places)));
     SAME_NAMES.set(source, p);
     p.catch(() => { if (SAME_NAMES.get(source) === p) SAME_NAMES.delete(source); });
   }
