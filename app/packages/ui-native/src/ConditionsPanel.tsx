@@ -63,7 +63,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                                   parameter, onParameter, gauge = null, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, waterBox, alertWater, reportAbout = null,
                                   note = null, offer = null, holding = false, lead = null }: {
-  /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it */
+  /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
+   *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
   source: WaterSource; section: SectionId | null; palette: Palette;
   /** The live index, for the donor panel. Absent offline — it then says so. */
@@ -345,7 +346,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
      donors → the day strip (`footer`, T506) → the fold, last (Sources and notes: the credits, the disclaimer). */
   const body = (
     <>
-      {lead}
+      {lead && <View style={{ marginHorizontal: -GUTTER }}>{lead}</View>}
       {note && <Text testID="conditions-note" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{note}</Text>}
       {link && link.kind !== "today" && (
         <Text testID="conditions-day-link" style={{ ...TYPE.meta, color: palette.sub }}>{link.line}</Text>
