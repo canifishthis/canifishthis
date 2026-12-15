@@ -104,7 +104,8 @@ async function streets(h) { await ground(h, 'map'); }
 /** (T1567) the map's base by its option id: 'map' or 'satellite' */
 async function ground(h, k) {
   h.flow('tap-text', { TEXT: 'Choose layers.*' }); await wait(h, 1200);
-  h.flow('tap-id', { ID: `option-ground\\.${k}` }); await wait(h, 800);
+  // literal ids, so testbed-static.test.ts finds each in the app source
+  h.flow('tap-id', { ID: k === 'satellite' ? 'option-ground\\.satellite' : 'option-ground\\.map' }); await wait(h, 800);
   h.flow('tap-text', { TEXT: 'Done' }); await wait(h, 1500);
 }
 /** (T1567) the Vedder at Vedder Crossing, close enough for the satellite picture to read as a river */
