@@ -21,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { readStamp, stampLine } from '../testbed/lib/build-stamp.mjs';
 import { checkChannel } from '../testbed/lib/channel.mjs';
-import { SCENES, END_CARD, SPEC, clipOffset, settleAfter, planTimeline, captionSvg, endCardSvg, specProblems } from './checks.mjs';
+import { SCENES, END_CARD, SPEC, clipOffset, settleAfter, planTimeline, captionSvg, cohoSheet, endCardFish, cohoFilter, endCardSvg, specProblems } from './checks.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), APP = path.resolve(HERE, '../..'), ROOT = path.resolve(APP, '..');
 const args = process.argv.slice(2), val = (k, dflt) => (args.includes(k) ? args[args.indexOf(k) + 1] : dflt);
@@ -101,14 +101,18 @@ report.endCard = END_CARD;
 const capDir = path.join(WORK, 'captions'); fs.mkdirSync(capDir, { recursive: true });
 const png = (svg, name) => { const s = path.join(capDir, `${name}.svg`), p = path.join(capDir, `${name}.png`); fs.writeFileSync(s, svg); run('rsvg-convert', ['-o', p, s], `drawing ${name}`); return p; };
 const caps = SCENES.map((s) => png(captionSvg(s.caption, s.capY).svg, s.id));
-const icon = `data:image/png;base64,${fs.readFileSync(path.join(APP, 'apps/mobile/assets/icon/icon-1024.png')).toString('base64')}`;
-const endPng = png(endCardSvg(icon), 'end-card');
+// (T1567) the end card: the boot screen's coho swimming (the app's own sheet, read now), the name and the line under it
+const coho = cohoSheet(), fish = endCardFish(coho);
+if (!fs.existsSync(coho.file)) fail(`the coho sheet ${coho.file} named by coho.generated.ts is not there`);
+const endPng = png(endCardSvg(fish), 'end-card');
+report.endFish = { sheet: path.relative(ROOT, coho.file), frames: coho.frames, fps: coho.fps, box: fish };
 
 const MP4 = path.join(OUT, 'preview.mp4'), POSTER = path.join(OUT, 'poster.png');
 const inputs = [], chains = [];
 plan.scenes.forEach((p, i) => inputs.push('-i', placed[i].clip));
 plan.scenes.forEach((p, i) => inputs.push('-loop', '1', '-framerate', String(SPEC.fps), '-t', (p.end - p.start).toFixed(3), '-i', caps[i]));
 inputs.push('-loop', '1', '-framerate', String(SPEC.fps), '-t', String(END_CARD.seconds), '-i', endPng);
+inputs.push('-loop', '1', '-framerate', String(coho.fps), '-t', String(END_CARD.seconds), '-i', coho.file);
 inputs.push('-f', 'lavfi', '-t', plan.total.toFixed(3), '-i', 'anullsrc=r=48000:cl=stereo');
 const n = plan.scenes.length;
 plan.scenes.forEach((p, i) => {
@@ -119,9 +123,11 @@ plan.scenes.forEach((p, i) => {
   chains.push(`[${n + i}:v]format=rgba,fade=t=in:st=${capAt.toFixed(3)}:d=0.25:alpha=1[c${i}]`);
   chains.push(`[b${i}][c${i}]overlay=0:0:shortest=1,format=rgba[v${i}]`);
 });
-chains.push(`[${2 * n}:v]scale=${SPEC.w}:${SPEC.h},setsar=1,format=rgba,fps=${SPEC.fps}[v${n}]`);
+chains.push(`[${2 * n + 1}:v]${cohoFilter(coho, fish)}[fish]`);
+chains.push(`[${2 * n}:v]scale=${SPEC.w}:${SPEC.h},setsar=1,format=rgba,fps=${SPEC.fps}[card]`);
+chains.push(`[card][fish]overlay=${fish.x}:${fish.y}:shortest=1,format=rgba[v${n}]`);
 chains.push(`${Array.from({ length: n + 1 }, (_, i) => `[v${i}]`).join('')}concat=n=${n + 1}:v=1:a=0,format=yuv420p[v]`);
-run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, '-filter_complex', chains.join(';'), '-map', '[v]', '-map', `${2 * n + 1}:a`,
+run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, '-filter_complex', chains.join(';'), '-map', '[v]', '-map', `${2 * n + 2}:a`,
   '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.0', '-preset', 'slow', '-b:v', '11M', '-maxrate', '12M', '-bufsize', '24M', '-pix_fmt', 'yuv420p',
   '-r', String(SPEC.fps), '-g', String(SPEC.fps * 2), '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-ac', '2', '-t', plan.total.toFixed(3), '-movflags', '+faststart', MP4], 'encoding the video');
 

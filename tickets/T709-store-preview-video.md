@@ -17,7 +17,7 @@ One command that makes the preview video(s), like `node app/tools/store-shots/ru
 real app, no hand editing. The owner sees the clip before any upload.
 
 Done, step 1 Android (2026-11-13): `node app/tools/store-video/run.mjs [--out DIR] [--at ISO]` (`run.mjs` + `drive.mjs` +
-`checks.mjs`, `node --test app/tools/store-video/checks.test.mjs`), through `scripts/heavy.sh` (`HEAVY_LOCK=~/.claude/heavy-job-2.lock`
+`checks.mjs`, `pnpm exec vitest run tools/store-video` (checks.test.ts, in the logic tier since T1567)), through `scripts/heavy.sh` (`HEAVY_LOCK=~/.claude/heavy-job-2.lock`
 when the first lane is busy) on the kept test-bed APK, `data/release/LATEST` = staging's release; five scenes on the
 Vedder (map tap → rules; day picker to June 10, closed; Salmon mode; Conditions gauge chart; saved spot "Vedder Crossing
 pool"), each checked on screen; 864x1920 / 30 fps / H.264 High 4.0 / silent stereo AAC, 25-30 s, captions, end card,

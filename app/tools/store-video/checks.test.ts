@@ -1,7 +1,8 @@
-// (T709) The store video's pure checks: node --test app/tools/store-video/checks.test.mjs
-import test from 'node:test';
+// (T709) The store video's pure checks. (T1567) A vitest file in the logic tier, so every PR runs them: pnpm exec vitest run tools/store-video
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { SCENES, CAPTION_BAND, clipOffset, settleAfter, planTimeline, captionSvg, specProblems } from './checks.mjs';
+import fs from 'node:fs';
+import { SCENES, CAPTION_BAND, SPEC, clipOffset, settleAfter, planTimeline, captionSvg, specProblems, cohoSheet, endCardFish, cohoFilter } from './checks.mjs';
 
 test('every scene carries its numbers (a lost field reads as NaN and breaks the cut)', () => {
   for (const s of SCENES) for (const k of ['capY', 'lead', 'hold', 'minHold']) assert.ok(Number.isFinite(s[k]), `${s.id}.${k}`);
@@ -44,4 +45,15 @@ test('the spec check names each broken spec', () => {
   const bad = structuredClone(ok); bad.streams[0].level = 41; bad.format.duration = '31'; bad.streams.pop();
   const p = specProblems(bad, { bytes: 6e8, poster: null }).join(' | ');
   for (const re of [/level 41/, /duration 31/, /audio missing/, /file size/, /poster PNG missing/]) assert.match(p, re);
+});
+
+// (T1567, owner 2026-12-14 "it should end with our swimming boot fish") the end card's coho is the app's own sheet, read at each run
+test('the end card reads the boot coho from the app, and fails naming the file when its shape changes', () => {
+  const coho = cohoSheet();
+  assert.ok(fs.existsSync(coho.file), coho.file);
+  assert.ok(coho.frames <= coho.columns * coho.rows && Number.isInteger(coho.fps), JSON.stringify(coho));
+  assert.throws(() => cohoSheet('export const COHO = { frames: 80 };'), /coho.generated.ts changed shape/);
+  const fish = endCardFish(coho);
+  assert.ok(fish.x >= 0 && fish.x + fish.w <= SPEC.w && fish.y >= SPEC.h * CAPTION_BAND[0] && fish.y + fish.h <= SPEC.h * 0.6, JSON.stringify(fish));
+  assert.match(cohoFilter(coho, fish), new RegExp(`mod\\(n\\\\,${coho.frames}\\)`));
 });
