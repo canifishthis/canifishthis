@@ -16,7 +16,6 @@ import path from 'node:path';
 import { checkNow, coldStart, openLog, openWater, toBackground, toMap } from './common.mjs';
 import { foldersTable, measure, storageLine, tileStoreLine } from '../lib/storage.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
-import { blankShare, BLANK_AT } from '../lib/screen.mjs';
 import { changed, readPng } from '../lib/png.mjs';
 
 const Q = process.env.STORAGE_Q ?? 'Mamquam';
@@ -25,13 +24,11 @@ const Q2 = process.env.STORAGE_Q2 ?? 'Stawamus';
 const ROW2 = process.env.STORAGE_ROW2 ?? '.*Stawamus River.*';
 // a point on the first river (corridor-save's camera point, on the Mamquam)
 const AT = (process.env.STORAGE_AT ?? '-122.926884,49.702973').split(',').map(Number);
-// a place never saved and never looked at (corridor-save's: the Cowichan River), for the airplane picture with no satellite
-const AWAY = (process.env.STORAGE_AWAY ?? '-123.70,48.78').split(',').map(Number);
 /** (T1581) the kept area's picture may move this share of its pixels at most (the clock, a label redrawn), never more */
 const SAME_AT = 0.05;
-/** (T1581) satellite is photo texture: its commonest colour covers at least this much less of the map than a place drawn
- *  with no saved pictures (plain ground, or the "did not load" fill) */
-const SAT_GAP = 0.2;
+/** (T1581) offline, the Corridors picture of the kept area differs from the Map ground's by at least this share of the
+ *  map's middle: the saved satellite drawn (the outline alone moves a few %) */
+const SAT_AT = 0.15;
 /** (T1581) STORAGE_PHASE: all (default); keep (stop once the kept area is checked: it stays saved, for the next session,
  *  which boots the emulator again); after-reboot (no saves: the kept area measured as found and checked, then put back) */
 const PHASE = process.env.STORAGE_PHASE ?? 'all';
@@ -78,32 +75,38 @@ export const storage = {
       if (d.screenText().some((w) => /Download failed/.test(w))) throw new Error('the satellite download failed');
       return estimate;
     };
-    /** (T1581) the Corridors ground chosen (T1501: the one layer that draws the saved areas, their satellite from z11 on,
-     *  the normal map outside them), then airplane mode, the camera at `at` (z13): the picture file. */
-    const satShot = async (name, at) => {
-      await toMap(ctx);
-      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
-      ctx.flow('tap-id', { ID: 'option-ground\\.corridors' }); await d.sleep(800);
-      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
-      await d.net('offline'); await d.sleep(6000);
-      try {
-        link(`canifishthis://testbed/camera?lon=${at[0]}&lat=${at[1]}&zoom=13`); await d.sleep(12_000);
-        return d.screenshot(path.join(ctx.dir, `T1581-${name}.png`));
-      } finally { await d.net('wifi'); }
-    };
     /** the map's middle (clear of the search bar and the offline notice above, the day bar and sheet below) */
     const mapBox = (img) => ({ x0: 0, y0: Math.round(img.h * 0.3), x1: img.w, y1: Math.round(img.h * 0.8) });
-    const flatOf = (file) => { const img = readPng(file); return blankShare(img, mapBox(img)).share; };
-    /** (T1581) the kept area drawn in airplane mode: its satellite (photo texture, much less flat than a place with no
-     *  saved pictures), and the same picture as `before` when given. Throws, naming the numbers; else the line. */
+    /** (T1581, as t1541-shots does it) in airplane mode: a ground chosen, the camera sent twice to `at`, the picture file */
+    const groundShot = async (name, ground, at) => {
+      await toMap(ctx);
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
+      ctx.flow('scroll-to-id', { ID: `option-ground\\.${ground}` }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: `option-ground\\.${ground}` }); await d.sleep(2000);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+      const cam = () => link(`canifishthis://testbed/camera?lon=${at[0]}&lat=${at[1]}&zoom=14`);
+      cam(); await d.sleep(3000); cam(); await d.sleep(12_000);
+      return d.screenshot(path.join(ctx.dir, `T1581-${name}-${ground}.png`));
+    };
+    /** (T1581) the kept area in airplane mode, drawn on the Corridors ground (T1501: the one layer that draws the saved
+     *  satellite, the normal map outside) and on the Map ground at the same place: the saved satellite is what differs.
+     *  With `before`, the Corridors picture must match it. Throws, naming the numbers; else { shot, line }. */
     const keptDraws = async (name, before) => {
-      const shot = await satShot(name, AT);
-      const none = await satShot(`${name}-unsaved`, AWAY);
-      const [flat, flatNone] = [flatOf(shot), flatOf(none)];
-      const moved = before ? changed(readPng(before), readPng(shot), mapBox(readPng(shot))) : null;
-      const line = `kept area flat ${(flat * 100).toFixed(1)} % (a place never saved: ${(flatNone * 100).toFixed(1)} %)`
+      await d.net('offline'); await d.sleep(6000);
+      let plain, shot;
+      try {
+        plain = await groundShot(name, 'map', AT);
+        shot = await groundShot(name, 'corridors', AT);
+        ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
+        ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(800);
+        ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1000);
+      } finally { await d.net('wifi'); }
+      const [p, c] = [readPng(plain), readPng(shot)];
+      const sat = changed(p, c, mapBox(c));
+      const moved = before ? changed(readPng(before), c, mapBox(c)) : null;
+      const line = `the saved satellite covers ${(sat * 100).toFixed(1)} % of the map's middle offline`
         + (moved === null ? '' : `, moved ${(moved * 100).toFixed(1)} % from before`);
-      if (flat >= BLANK_AT || flat > flatNone - SAT_GAP) throw new Error(`the kept area's satellite does not draw in airplane mode (${line})`);
+      if (sat < SAT_AT) throw new Error(`the kept area's satellite does not draw in airplane mode (${line})`);
       if (moved !== null && moved > SAME_AT) throw new Error(`the kept area draws differently from before (${line})`);
       return { shot, line };
     };
@@ -138,13 +141,18 @@ export const storage = {
     await ctx.step('one satellite area saved (a whole river)', async () => {
       await coldStart(ctx);
       await removeAreas();
+      // (T1581) every earlier area removed, one after another: measured before anything is saved again
+      await d.sleep(5000); d.stop();
+      await take('earlier areas removed (a fresh start)');
+      const fresh = tileStoreLine(seen.at(-1));
+      await coldStart(ctx);
       await toMap(ctx);
       ctx.flow('layers-satellite');
       ctx.flow('tap-text', { TEXT: 'Done' });
       const estimate = await saveArea(Q, ROW);
       const row = d.screenText().filter((w) => /^Kept on this device · |MB/.test(w)).join(' | ');
       d.stop();
-      return `estimate "${estimate}" · ${row} · ${await take(`one satellite area saved (${Q})`)}`;
+      return `earlier areas removed: ${fresh} · estimate "${estimate}" · ${row} · ${await take(`one satellite area saved (${Q})`)}`;
     }, { stop: true });
 
     // (T1581) a second area beside the first, removed: its pictures go at once, the first keeps every one
