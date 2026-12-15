@@ -42,14 +42,14 @@ Option labels as he picked them, verbatim; MB measured on the whole file (not ad
 ## Built 2026-12-15: b, e (side builds, whole files; base = main after #961, 143,737,657 B; `a` stays buffer 40)
 | cut | atlas bytes | saved |
 |---|---|---|
-| b alone: `stream_name` + `lake_name` + `mu` on the 2048 grid, tolerances halved (8/4/5 -> 4/2/2.5) | 140,737,719 | 3.00 MB |
+| b alone: `stream_name` + `mu` on the 2048 grid (`lake_name` stays on 4096), tolerances halved (8/4/5 -> 4/2/2.5) | 140,773,096 | 2.96 MB |
 | e alone: water (stream/lake/wetland) top pass z12 at tolerance 1.5, its own pass (`WATER_SIMPLIFICATION_AT_MAX`) | 139,084,159 | 4.65 MB (the 4.99 shot was every top layer at 1.5) |
-| b + e | 136,135,037 | 7.60 MB |
+| b + e | 136,170,102 | 7.57 MB |
 
 Pixels (24 web views, Mamquam z9-16 light+dark, Lower Mainland / Osoyoos / Howe Sound z7-13; base against base = 1,460 px,
 1 symbol flip in `roads_shields`): e alone moves nothing but water at z13-16 (24,151 px, 0 symbol-count changes); b moves
-labels (223,345 px; Mamquam z11 `stream_name` labels 13 -> 12 and lake labels 2 -> 3). Tile parity (1,507 of 57,247
+labels (150,279 px; Mamquam z11 `stream_name` labels 13 -> 12; the lake label 2 -> 3 is a collision knock-on: lake_name and lake_label tile bytes are identical to base, the freed stream label spot lets a lake label place). Tile parity (1,507 of 57,247
 tiles, same tile set): stream and wetland ids identical; 6 lake ids missing from a sampled tile, all slivers wholly in
-the 40-unit buffer (the lake is whole in its neighbour); mu_id sets and every point layer identical; `stream_name`
+the 40-unit buffer (the lake is whole in its neighbour); mu_id sets and every point layer (lake_name, lake_label, park_label, tidal_water_label, coordinates too) identical; `stream_name`
 16 base-only / 5 new-only of 6,789 pieces (re-cut lines); no `name` on a stream, lake or wetland tile. The registry is
 untouched (no `build_parity.py`). Pictures stay in the scratchpad (t1587a/pics).

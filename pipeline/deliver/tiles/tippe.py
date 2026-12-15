@@ -382,9 +382,13 @@ ALONE = tuple(s.name for s in ALL if s.alone)
 ALONE_DETAIL = 11
 ALONE_SIMPLIFICATION = 4
 ALONE_SIMPLIFICATION_AT_MAX = 2
+#: The alone POINT layer (`lake_name`) was not in the owner's pick: it keeps the 4,096 grid and today's tolerances.
+ALONE_POINTS_DETAIL = 12
+ALONE_POINTS_SIMPLIFICATION = 8
+ALONE_POINTS_SIMPLIFICATION_AT_MAX = 4
 OWN_PASS_SIMPLIFICATION_AT_MAX = 2.5
 OWN_PASS_DETAIL = 11
-#: (T1587 b, owner 2026-12-15 "A: Cut (Recommended)", -2.80 MB of the 144.5 MB atlas) THE NAME LINES AND THE UNITS ON THE
+#: (T1587 b, owner 2026-12-15 "A: Cut (Recommended)", -2.80 MB of the 144.5 MB atlas) THE STREAM NAME LINES AND THE UNITS ON THE
 #: 2,048 GRID, not the 4,096: every tolerance above is counted in grid units, so each was halved with the grid
 #: (8 -> 4, 4 -> 2, 5 -> 2.5) and the ground tolerance is as it was; what changes is the snap (up to 1.5 m more at
 #: z12 on the ground), so a name moves along its stream and one near the label's bend limit can drop or appear
@@ -392,8 +396,9 @@ OWN_PASS_DETAIL = 11
 def alone_flags(lo: int, top: int, verbose: bool = False, *, points: bool = False, last: bool = True) -> list[str]:
     """The flags of a layer's ALONE pass (`ALONE`), z`lo`-z`top`: what `build` runs, and what the tests run on a fixture.
     `last`: this pass's top is the layer's own (else an ordinary zoom of a layer cut into passes, `ALONE_SPLIT`)."""
-    flags = _common(lo, top, ALONE_SIMPLIFICATION_AT_MAX if last else ALONE_SIMPLIFICATION, verbose,
-                    full_detail=ALONE_DETAIL, low_detail=ALONE_DETAIL, simplification=ALONE_SIMPLIFICATION)
+    d, tol, tol_max = ((ALONE_POINTS_DETAIL, ALONE_POINTS_SIMPLIFICATION, ALONE_POINTS_SIMPLIFICATION_AT_MAX) if points
+                       else (ALONE_DETAIL, ALONE_SIMPLIFICATION, ALONE_SIMPLIFICATION_AT_MAX))
+    flags = _common(lo, top, tol_max if last else tol, verbose, full_detail=d, low_detail=d, simplification=tol)
     # (T1210) NO POINT THINNED: tippecanoe drops points under a pass's top zoom at random (1 in 2.5 per zoom) unless told
     # not to, and a point layer's alone pass spans zooms (`lake_name` z4-z7), where which lakes are named is chosen by area
     # in the export (`export.lake_name_zoom`). Point layers only: every other pass's flags are as they were, and their
