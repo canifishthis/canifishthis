@@ -8,6 +8,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./spot-link": "./src/spotLink.ts",
+    "./store-links": "./src/storeLinks.ts",
+    "./join-test": "./src/joinTest.ts",
     "./regs/testing": "./src/regs/testing/index.ts",
     "./corridors": "./src/corridors.ts",
     "./corridor-ground": "./src/corridorGround.ts",
@@ -16,6 +19,7 @@
     "./corridor-notice-words": "./src/corridorNoticeWords.ts"
   },
   "dependencies": {
+    "fflate": "0.8.3",
     "polygon-clipping": "0.15.7"
   }
 }

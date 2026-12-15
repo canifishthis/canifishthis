@@ -67,6 +67,7 @@ const OUTSIDE: Record<string, string> = {};
 const CALLED_FROM_SHELL: Record<string, string> = {
   "BrowseHost.tsx": "mounted by Shell through screen(tab, …)",
   "WaterModeHost.tsx": "mounted by Shell through screen(\"water\", …)",
+  "SpotHost.tsx": "mounted by Shell through screen(\"spot\", …); its share question is drawn inside that screen",
   "ShellSheets.tsx": "mounted by Shell inside the sheet block, screen(\"sheet\", …)",
 };
 
@@ -76,7 +77,7 @@ describe("every screen, page and panel is mounted through a ScreenBoundary", () 
   it("the shell draws exactly these screen-like components, each inside a boundary but the listed ones", () => {
     expect(drawn(shell).sort()).toEqual([
       "AddSpot", "AppUpdatePopup", "BrowseHost", "DataUpdatePopup", "DaySheet", "FirstRunNotice", "GaugeScreen", "InSeasonNotice", "LayersSheet", "NotFishingSheet",
-      "ObstacleSheet", "PdfViewer", "SearchSheet", "ShellSheets", "SpotHost", "SyncErrorSheet", "WaterModeHost"]);
+      "ObstacleSheet", "PdfViewer", "SearchSheet", "ShellSheets", "SpotHost", "SpotLinkSheet", "SyncErrorSheet", "WaterModeHost"]);
     expect(uncovered(shell).sort(), "a screen, sheet or popup is mounted in Shell.tsx outside screen(…)").toEqual(Object.keys(OUTSIDE));
   });
 

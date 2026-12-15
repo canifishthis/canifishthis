@@ -42,7 +42,7 @@ describe("T625 assetlinks.json", () => {
     const data = f.data as { scheme: string; host: string; pathPrefix?: string; path?: string }[];
     expect([...new Set(data.map((d) => d.host))].sort()).toEqual([...APP_LINK_HOSTS].sort());
     for (const h of APP_LINK_HOSTS) {
-      expect(data.filter((d) => d.host === h).map((d) => d.pathPrefix ?? d.path).sort()).toEqual(["/", "/water/"]);
+      expect(data.filter((d) => d.host === h).map((d) => d.pathPrefix ?? d.path).sort()).toEqual(["/", "/spot", "/spot/", "/water/"]);
     }
     expect(data.every((d) => d.scheme === "https")).toBe(true);
   });
@@ -54,7 +54,7 @@ describe("T724 apple-app-site-association", () => {
     const withIos = await buildAll({ loader: openRegsFixture(), on: TODAY, gauges: null, iosTeamId: TEAM, bare: true });
     const text = withIos.files.get(".well-known/apple-app-site-association")!;
     expect(text).toBe(appSiteAssociationFile(TEAM));
-    expect(JSON.parse(text)).toEqual({ applinks: { details: [{ appIDs: ["ABCDE12345.ca.canifishthis.app"], components: [{ "/": "/water/*" }, { "/": "/" }] }] } });
+    expect(JSON.parse(text)).toEqual({ applinks: { details: [{ appIDs: ["ABCDE12345.ca.canifishthis.app"], components: [{ "/": "/water/*" }, { "/": "/spot" }, { "/": "/spot/" }, { "/": "/" }] }] } });
     expect(headersFile()).toMatch(/\/\.well-known\/apple-app-site-association\n {2}Content-Type: application\/json/);
     expect(withIos.files.get("_redirects")!).not.toContain(".well-known");
     // Android is untouched by the iOS file

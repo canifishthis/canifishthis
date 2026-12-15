@@ -74,6 +74,10 @@ const alias = [
   { find: "@app/core/corridor-download", replacement: pkg("core", "src/corridorDownload.ts") },
   { find: "@app/core/corridor-ground", replacement: pkg("core", "src/corridorGround.ts") },
   { find: "@app/core/corridor-notice-words", replacement: pkg("core", "src/corridorNoticeWords.ts") },
+  // (T1572) the shared spot link's three small modules, for the site's /spot/ page script: core's whole index would be 126 KB of it
+  { find: "@app/core/spot-link", replacement: pkg("core", "src/spotLink.ts") },
+  { find: "@app/core/store-links", replacement: pkg("core", "src/storeLinks.ts") },
+  { find: "@app/core/join-test", replacement: pkg("core", "src/joinTest.ts") },
   { find: "@app/core", replacement: pkg("core") },
   { find: "@app/data/fixture", replacement: pkg("data", "src/fixture.ts") },
   // Subpath exports need their own alias: vitest resolves through these, not through the

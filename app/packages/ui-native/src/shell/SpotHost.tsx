@@ -20,6 +20,7 @@ import type { Locate } from "@app/ui";
 import { ParkingPick } from "../spot/ParkingPick";
 import { FolderPick } from "../spot/FolderPick";
 import { SpotPage } from "../spot/SpotPage";
+import { SpotShareSheet } from "../spot/SpotShareSheet";
 import { VisitPage } from "../spot/VisitPage";
 import { TABS, TabBar, type TabKey } from "../TabBar";
 import { NavRail } from "../NavRail";
@@ -74,7 +75,10 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   const [parkingNotice, setParkingNotice] = useState<string | null>(null);
   // the folder picker: from ⋯ Move to folder (moves at once) or from the edit's folder row (sets the draft)
   const [pickingFolder, setPickingFolder] = useState<"move" | "edit" | null>(null);
-  const share = useSpotShare(sharePort ?? null, viewing.item);
+  const share = useSpotShare(sharePort ?? null, viewing);
+  // (T1572) a spot with visits asks "Include my visits (N)" before its link is made; one with none sends at once
+  const [sharing, setSharing] = useState(false);
+  const shareControl = share ? { press: () => (share.visits > 0 ? setSharing(true) : share.press(false)), said: share.said, busy: share.busy } : null;
   const { folders, error: foldersError } = useSpotFolders(folderStore, viewing.id, viewing.folder);
   const folderName = folderOf(viewing, folders)?.name ?? null;
 
@@ -142,7 +146,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               }}
               parking={viewing.parking ?? null}
               onDirections={() => { const q = viewing.parking; if (q) void openDirections(q); }}
-              share={share}
+              share={shareControl}
               onOpenVisit={(id) => { if (!edit) setShownVisit(id); }}
               onAddVisit={onAddVisit && onSaveSpot ? () => onAddVisit(viewing.id) : undefined}
               onMove={onSaveSpot && folderStore && foldersError === null ? () => setPickingFolder("move") : undefined}
@@ -245,6 +249,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
       {tabsRail && <NavRail active={tab} palette={palette}
                             onChange={(k) => (dirty ? setPendingTab(k) : goTab(k))} />}
       <View style={{ flex: 1 }}>{visitPage || spotPage}</View>
+      {share && <SpotShareSheet open={sharing} visits={share.visits} tooLong={share.tooLong} palette={palette} onSend={share.press} onClose={() => setSharing(false)} />}
       {!tabsRail && <TabBar active={tab} palette={palette}
               // an unsaved edit is never dropped by a tab change without asking (P01)
               onChange={(k) => (dirty ? setPendingTab(k) : goTab(k))} />}

@@ -8,7 +8,7 @@
  * scroll) and `whole`; its angler is the session's profile, set as the web's start sets it (`setAnglerProfile`, D8); a
  * day gone by opens as today and says so with the web's own words.
  */
-import type { Horizon, WaterView, Who } from "@app/core";
+import type { Horizon, SharedSpot, WaterView, Who } from "@app/core";
 import { START_NOTICE_WORDS, type AppLinkOpen, type RegsStart } from "@app/ui";
 
 export interface OpenRequest {
@@ -28,6 +28,8 @@ export interface OpenRequest {
   whole?: boolean;
   /** (T1038) no water, no box: the map (a `/?date=` link), on the request's day and horizon */
   home?: boolean;
+  /** (T1572) a shared spot's link: the spot to ask about, or null when the link could not be read. Key absent: not a spot link. */
+  spot?: SharedSpot | null;
 }
 export interface AppLinkDeps {
   setTheme: (t: "light" | "dark") => void;
@@ -41,6 +43,8 @@ export interface AppLinkDeps {
 export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
   if ("item" in o && o.theme) d.setTheme(o.theme);
   if ("item" in o && o.who) d.setWho(o.who);
+  // (T1572) a shared spot asks its question over the screen the reader is on: no day, no water, no notice
+  if ("spotLink" in o) { d.setOpenRequest((r) => ({ item: null, spot: o.spotLink, n: (r?.n ?? 0) + 1 })); return; }
   d.setNotice(o.past ? START_NOTICE_WORDS["day-past"] : null);
   const days = { day: o.day, horizon: o.horizon ?? 0 };
   d.setOpenRequest((r) => ("home" in o ? { item: null, home: true, ...days, n: (r?.n ?? 0) + 1 }
