@@ -14,12 +14,16 @@ not rushed"). Out: T1593 (not done).
 Pick conflicts: ticket files (main's side, + tickets/ids claims from main); #951 scenarios/index.mjs (release list +
 t1584Proof); #947 three T1576 test-bed storage files left out. Script: scratchpad picks.sh (stacked branches).
 
+## Progress
+- All ten picks #972-#981 MERGED to release/0.12.0 (head cb528e95d). #982 (T1598 finding) merged 188e2e8eb.
+- Waiting: #966 (main queue), T1590 (#983 test, #984 perf, open on main). Storage chat sends shas.
+
 ## T1598 (0-byte font stubs)
 Likely cause: the 12-04 bare `adb emu kill` (T1450's emu-stop.sh header); app install sha-checks every asset. Finding
-in PR #982 (docs, enqueued). Not a blocker. rc.6 check: new map-assets folder on n1_pixel_mapbox has no 0-byte file.
+in #982 (merged). Not a blocker. rc.6 check: new map-assets folder on n1_pixel_mapbox has no 0-byte file.
 
 ## Next
-1. Merge #972..#981 in order as each is green. 2. Pick #966 + T1590 when their shas come. 3. "release hold on".
+1. (done) 2. Pick #966 + T1590 when their shas come. 3. "release hold on".
 4. `pipeline release --staging` through heavy.sh, then `make rc` (FROM=<step> to resume). 5. versionCode commit,
 merge-back PR, main checkout back on main, "release hold over". 6. Owner: notes, phone-check list, non-phone steps.
 
