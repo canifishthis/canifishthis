@@ -25,6 +25,11 @@
 //                                                              padMB: the rule book grows by that many MB of PDF comment
 //                                                              (a download that outlasts a kill on a line the bench cannot
 //                                                              slow: the iOS simulator)
+//   node deploy/staging/test-updates.mjs map-move [tag]       (T1590) an update whose atlas AND basemap really download
+//                                                              (whole, no patch): the live pmtiles files are copied server
+//                                                              side to test/release/mm<tag>/, the manifest names them with
+//                                                              "../test/release/…" urls, both ids move, tiles.patches go
+//                                                              (the phone's worst case for storage: two whole archives)
 //   node deploy/staging/test-updates.mjs gauge <station> <flow|level> <value>   (T234) the gauge alerts' feed (the
 //                                                              background check reads test/feeds/live/obs.json on this
 //                                                              channel): that station's newest reading set to <value>, now
@@ -196,6 +201,38 @@ export async function dataBook(tag = String(Date.now() % 100000), padMB = '0') {
   return { data_release: id, minAppVersion: m.minAppVersion ?? null, data: m.files[name].url, book: m.synopsis.url, bytes: raw.length + pdf.length };
 }
 
+/**
+ * (T1590) The `map-move` manifest: `live` with a new id, the atlas and the basemap named at `atlas`/`basemap` (release-base
+ * urls under test/), their ids moved (same bytes, same sha256: a server-side copy), and no tile patches, so a phone holding
+ * the live set downloads both archives whole. The tile handle half of the id stays, so the data still pairs with the tiles.
+ */
+export function mapMoveManifest(live, tag, atlas, basemap) {
+  if (!live.basemap) throw new Error('the live manifest names no basemap');
+  if (!live.tiles?.current) throw new Error('the live manifest names no atlas (tiles.current)');
+  const m = { ...structuredClone(live), data_release: `${live.data_release}-mm${tag}` };
+  const [h] = live.tiles.current.id.split('.');
+  const build = ('7e57' + Number(tag).toString(16)).padEnd(12, '0').slice(0, 12);
+  m.tiles = { ...m.tiles, current: { ...m.tiles.current, id: `${h}.${build}`, url: atlas } };
+  delete m.tiles.patches;
+  m.basemap = { ...m.basemap, id: `basemap-${build}`, url: basemap };
+  return m;
+}
+export async function mapMove(tag = String(Date.now() % 100000)) {
+  const live = await liveManifest();
+  const dir = `${SIDE_PREFIX}mm${tag}/`;
+  const copies = [[live.tiles.current.url, `${dir}atlas-${tag}.pmtiles`], [live.basemap.url, `${dir}basemap-${tag}.pmtiles`]];
+  for (const [from, to] of copies) {
+    if (!to.startsWith('test/')) throw new Error(`refusing to write ${to}`);
+    rclone(['copyto', `${D}/release/${from}`, `${D}/${to}`]);        // server side: nothing passes through this machine
+  }
+  const m = mapMoveManifest(live, tag, `../${copies[0][1]}`, `../${copies[1][1]}`);
+  for (const [u, [, k]] of [[m.tiles.current.url, copies[0]], [m.basemap.url, copies[1]]])
+    if (keyOf(u) !== k) throw new Error(`${u} resolves to ${keyOf(u)}`);
+  putManifest(m);
+  return { data_release: m.data_release, atlas: m.tiles.current.url, basemap: m.basemap.url,
+           bytes: m.tiles.current.bytes + m.basemap.bytes };
+}
+
 export const minApp = (v) => {
   if (!/^\d+\.\d+\.\d+/.test(v ?? '')) throw new Error('min-app <semver>, e.g. min-app 99.0.0');
   return synthetic(`needs-${v}`, (m) => ({ ...m, minAppVersion: v }));
@@ -308,7 +345,7 @@ export async function clean() {
   return { cleaned: 'test/' };
 }
 
-const CMDS = { reset, gauge, 'app-version': appVersion, 'feed-bump': feedBump, 'feed-404': feed404, release, big, 'data-book': dataBook, tiles, corrupt, missing, 'min-app': minApp, side, status, clean };
+const CMDS = { reset, gauge, 'app-version': appVersion, 'feed-bump': feedBump, 'feed-404': feed404, release, big, 'data-book': dataBook, 'map-move': mapMove, tiles, corrupt, missing, 'min-app': minApp, side, status, clean };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [cmd, ...args] = process.argv.slice(2);

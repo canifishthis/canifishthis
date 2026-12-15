@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker from './data-worker.js';
-import { bumpPdf, bumpSqlite, dataBookManifest, keyOf, sideManifest, sideUploads, SIDE_PREFIX } from './test-updates.mjs';
+import { bumpPdf, bumpSqlite, dataBookManifest, keyOf, mapMoveManifest, sideManifest, sideUploads, SIDE_PREFIX } from './test-updates.mjs';
 
 const man = (trout = true) => ({
   format: 'app-manifest/2', data_release: 'r-0123456789ab',
@@ -79,4 +79,20 @@ test('data-book: the SQLite change counter moves (the header stays trusted); the
   assert.equal(keyOf(m.synopsis.url), 'test/release/r-x-book5/synopsis-ffff.pdf');
   assert.deepEqual(m.files.water, live.files.water);                                 // every other file: the live one
   assert.equal(live.synopsis.sha256, 'e');                                           // the live manifest is not changed
+});
+
+test('(T1590) map-move: atlas and basemap ids move, urls reach the test/ copies, no patch, the data still pairs', () => {
+  const live = { ...man(), basemap: { id: 'basemap-aaaa', url: 'basemap/basemap-aaaa/basemap-aaaa.pmtiles', bytes: 5, sha256: 's' },
+                 tiles: { compatible: ['hhhh.*'], current: { id: 'hhhh.old', url: 'tiles/hhhh.old/atlas.pmtiles', bytes: 9, sha256: 't' },
+                          patches: [{ from: 'hhhh.older', url: 'tiles/patches/p', bytes: 1, sha256: 'p' }] } };
+  const m = mapMoveManifest(live, '42', '../test/release/mm42/atlas-42.pmtiles', '../test/release/mm42/basemap-42.pmtiles');
+  assert.equal(m.data_release, 'r-0123456789ab-mm42');
+  assert.equal(keyOf(m.tiles.current.url), 'test/release/mm42/atlas-42.pmtiles');
+  assert.equal(keyOf(m.basemap.url), 'test/release/mm42/basemap-42.pmtiles');
+  assert.ok(m.tiles.current.id.startsWith('hhhh.') && m.tiles.current.id !== 'hhhh.old');
+  assert.notEqual(m.basemap.id, 'basemap-aaaa');
+  assert.equal(m.tiles.patches, undefined);                                   // a phone cannot rebuild from a patch: whole archive
+  assert.equal(m.tiles.current.sha256, 't');                                  // a copy: the same bytes
+  assert.deepEqual(m.files, live.files);
+  assert.equal(live.tiles.patches.length, 1);                                 // the live manifest is not touched
 });
