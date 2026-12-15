@@ -4,7 +4,8 @@
 // actually make sense too". Reads one speed bench run (`run.mjs tab-times speed cond-open --out <dir>`), checks every number makes sense,
 // compares it with the newest earlier release that carries a report (`lib/speed.mjs`: 10 % margin, spread), writes
 // speed-report.md + speed-report.json beside the run and, with --publish, attaches both to the tag's GitHub release (made, as a
-// prerelease for an rc, when the tag has none). (T1569) cond-open.json, when the run has it, adds the Conditions open. `make rc` runs it (pipeline/rc.py step `speed`); `release --final` carries the
+// prerelease for an rc, when the tag has none). (T1569) cond-open.json, when the run has it, adds the Conditions open; (T1576)
+// storage.json adds the app's size on the phone. `make rc` runs it (pipeline/rc.py step `speed`); `release --final` carries the
 // rc's report onto v<x.y.z> (--carry).
 //
 //   node app/tools/testbed/speed-report.mjs --run <dir> --tag v<x.y.z>-rc.N [--publish] [--dry-run]
@@ -18,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { metricsOf, report } from './lib/speed.mjs';
+import { isSize, metricsOf, report } from './lib/speed.mjs';
 
 const ASSETS = ['speed-report.md', 'speed-report.json'];
 const RC = /^v\d+\.\d+\.\d+-rc\.\d+$/, FINAL = /^v\d+\.\d+\.\d+$/;
@@ -66,10 +67,12 @@ function readRun(dir) {
   try { tabs = JSON.parse(fs.readFileSync(path.join(dir, 'tab-times.json'), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   let cond = null;
   try { cond = JSON.parse(fs.readFileSync(path.join(dir, 'cond-open.json'), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  let storage = null;   // (T1576) the size rows, when the run measured it (storage-size)
+  try { storage = JSON.parse(fs.readFileSync(path.join(dir, 'storage.json'), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   let build = null;
   try { build = JSON.parse(fs.readFileSync(path.join(dir, 'report.json'), 'utf8')).build ?? null; } catch (e) { if (e.code !== 'ENOENT') throw e; }
   const d = speed.device ?? {};
-  return { metrics: metricsOf(speed, tabs, cond), build, device: `${d.model ?? '?'} (API ${d.sdk ?? '?'}, ${d.ramMb ?? '?'} MB, ${d.refreshHz ?? '?'} Hz, ${d.serial ?? '?'})` };
+  return { metrics: metricsOf(speed, tabs, cond, storage), build, device: `${d.model ?? '?'} (API ${d.sdk ?? '?'}, ${d.ramMb ?? '?'} MB, ${d.refreshHz ?? '?'} Hz, ${d.serial ?? '?'})` };
 }
 
 export function main(argv, io = { gh, log: console.log, err: console.error }) {
@@ -95,7 +98,7 @@ export function main(argv, io = { gh, log: console.log, err: console.error }) {
   fs.writeFileSync(path.join(out, 'speed-report.json'), `${JSON.stringify(r.json, null, 1)}\n`);
   io.log(`speed-report: ${path.join(out, 'speed-report.md')}`);
   for (const m of r.missing) io.err(`speed-report: MISSING vs previous: ${m.id} (was ${m.was} ${m.unit}) is not in this run`);
-  for (const s of r.slower) io.err(`speed-report: SLOWER by ${Math.round(s.change * 1000) / 10} % (over the 10 % margin): ${s.id} (was ${s.was})`);
+  for (const s of r.slower) io.err(`speed-report: ${isSize(s.id) ? 'BIGGER' : 'SLOWER'} by ${Math.round(s.change * 1000) / 10} % (over the 10 % margin): ${s.id} (was ${s.was})`);
   if (r.nonsense.length) {
     for (const n of r.nonsense) io.err(`speed-report: NONSENSE ${n.id}: ${n.why}`);
     io.err('speed-report: the numbers fail the sanity check: not published');

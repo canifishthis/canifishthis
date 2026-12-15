@@ -1,5 +1,6 @@
 // (T1524) THE SPEED REPORT'S ARITHMETIC: the speed bench's numbers (`scenarios/speed.mjs` -> speed.json, `scenarios/tab-times.mjs`
-// -> tab-times.json, (T1569) `scenarios/cond-open.mjs` -> cond-open.json) as named metrics, each checked against a sanity range, its spread over repeats, and compared with the
+// -> tab-times.json, (T1569) `scenarios/cond-open.mjs` -> cond-open.json, (T1576) `scenarios/storage.mjs` storage-size -> storage.json)
+// as named metrics, each checked against a sanity range, its spread over repeats, and compared with the
 // last release's. Owner 2026-12-11: "10% everywhere ... need to make sure our speeds actually make sense too".
 //
 //   - a metric is { id, label, unit, better: 'lower'|'higher', samples, value (the median), spread, min, max }
@@ -37,10 +38,11 @@ function metric(id, label, unit, better, samples, [min, max], floor = 0) {
 }
 
 /**
- * The metrics of one bench run. `speed`: speed.json; `tabs`: tab-times.json's rows; `cond`: cond-open.json's rows (each null
+ * The metrics of one bench run. `speed`: speed.json; `tabs`: tab-times.json's rows; `cond`: cond-open.json's rows; `storage`:
+ * storage.json's readings, the last one counted (each null
  * when it did not run). Every range is in the metric's unit; frame ranges use the device's refresh (`speed.device.refreshHz`, else 60).
  */
-export function metricsOf(speed, tabs, cond = null) {
+export function metricsOf(speed, tabs, cond = null, storage = null) {
   const out = [];
   const hz = Number(speed?.device?.refreshHz) > 0 ? Number(speed.device.refreshHz) : 60;
   const frameFloor = Math.round((1000 / hz) * 0.9 * 10) / 10;           // 10 % under one refresh: timer jitter, no more
@@ -79,6 +81,16 @@ export function metricsOf(speed, tabs, cond = null) {
       if (first.length) out.push(metric(`cond.${c}.first`, `Conditions from a map tap, ${c}, first open: tap to reading and chart on screen`, 'ms', 'lower', first.map(drawn), [1, 60_000]));
       if (warm.length) out.push(metric(`cond.${c}.warm`, `Conditions from a map tap, ${c}, warm: tap to reading and chart on screen`, 'ms', 'lower', warm.map(drawn), [1, 60_000]));
     }
+  }
+  if (storage) {
+    // (T1576, owner 2026-12-14: the app took 714 MB on his phone) the app's size after a fresh install of the release, split
+    // as Android's Storage page splits it. A size is "worse" when it grows: over the margin it is BIGGER (flagged, as SLOWER)
+    const s = storage.at(-1) ?? {};
+    const mb = (kb) => (typeof kb === 'number' ? (kb * 1024) / 1e6 : NaN);   // decimal MB, as Android's Storage page
+    out.push(metric('storage.app', 'Size on the phone: the app itself (App size)', 'MB', 'lower', [mb(s.app_kb)], [1, 2000]));
+    out.push(metric('storage.data', 'Size on the phone: user data (the release, feeds, saved areas)', 'MB', 'lower', [mb(s.data_kb)], [1, 8000]));
+    out.push(metric('storage.cache', 'Size on the phone: cache', 'MB', 'lower', [mb(s.cache_kb)], [0, 8000], 10));   // a cache swings: under 10 MB is no change
+    out.push(metric('storage.total', 'Size on the phone: total', 'MB', 'lower', [mb(s.total_kb)], [1, 10_000]));
   }
   return out;
 }
@@ -119,8 +131,10 @@ export function compare(metrics, previous, margin = MARGIN) {
   }), ...missing];
 }
 
+/** (T1576) a size row: its "slower" is said BIGGER */
+export const isSize = (id) => id.startsWith('storage.');
 const pct = (x) => (x === null || x === undefined ? '' : `${x > 0 ? '+' : ''}${Math.round(x * 1000) / 10} %`);
-const SAID = { missing: '**MISSING**: in the last report, not measured now', slower: '**SLOWER**', faster: 'faster', same: 'same', noisy: 'no verdict: spread wider than 10 %', new: 'new (nothing to compare)' };
+const SAID = { bigger: '**BIGGER**', missing: '**MISSING**: in the last report, not measured now', slower: '**SLOWER**', faster: 'faster', same: 'same', noisy: 'no verdict: spread wider than 10 %', new: 'new (nothing to compare)' };
 
 /** The report: { json, md, slower, missing, nonsense }. `run`: { tag, build, device, previousTag }. */
 export function report(run, metrics, previous, margin = MARGIN) {
@@ -139,7 +153,8 @@ export function report(run, metrics, previous, margin = MARGIN) {
       + (missing.length ? ` **${missing.length} metric(s) of ${run.previousTag} not measured in this run** (missing vs previous).` : '');
   const rows = [...metrics.map((m) => {
     const v = by.get(m.id);
-    return `| ${m.label} | ${m.value} ${m.unit} | ${m.samples.join(', ')} | ${Math.round(m.spread * 1000) / 10} % | ${v?.was ?? ''} | ${pct(v?.change)} | ${v ? SAID[v.verdict] : ''} |`;
+    const said = v ? SAID[v.verdict === 'slower' && isSize(m.id) ? 'bigger' : v.verdict] : '';
+    return `| ${m.label} | ${m.value} ${m.unit} | ${m.samples.join(', ')} | ${Math.round(m.spread * 1000) / 10} % | ${v?.was ?? ''} | ${pct(v?.change)} | ${said} |`;
   }), ...missing.map((v) => `| ${v.label} | not measured | | | ${v.was} ${v.unit} | | ${SAID.missing} |`)];
   const md = [`# Speed report: ${run.tag}`, '',
     `Build: ${run.build ?? 'unknown'}  `, `Device: ${run.device ?? 'unknown'}  `,
@@ -148,6 +163,6 @@ export function report(run, metrics, previous, margin = MARGIN) {
     ...(nonsense.length ? ['## Numbers that make no sense', '', ...nonsense.map((n) => `- \`${n.id}\`: ${n.why}`), ''] : []),
     '| metric | median | runs | spread | before | change | verdict |', '|---|---|---|---|---|---|---|', ...rows, '',
     'Spread is (max - min) / median over the runs; a metric whose spread is wider than the margin gets no verdict. ' +
-    'Bench: `node app/tools/testbed/run.mjs tab-times speed cond-open` (T1524, T1569).', ''].join('\n');
+    'Bench: `node app/tools/testbed/run.mjs tab-times speed storage-size`, then `cond-open` (T1524, T1569, T1576).', ''].join('\n');
   return { json, md, slower, missing, nonsense };
 }
