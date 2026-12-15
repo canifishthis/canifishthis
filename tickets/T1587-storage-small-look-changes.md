@@ -1,10 +1,10 @@
 # T1587 — Storage cuts with small look changes, each shown first (34d)
 
-Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rushed
+Status: DONE — every pick built or kept as picked: a, j kept; b, e #966 (449da8dee); c, f, g #962 (c9ed723e7); d #969 (78c94bae4); h #968 (a9daf607f); i #965 (045ce9f33)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | i: #965; h: #968; b, e: #966 | i done (-2.63 MB); h done (13 ranges, -8.09 MB); b, e in #966 (below); other cuts per Picks |
+| T1587 | Storage cuts with small look changes, each shown first (34d) | DONE | merges 449da8dee (#966), c9ed723e7 (#962), 78c94bae4 (#969), a9daf607f (#968), 045ce9f33 (#965) | — |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush

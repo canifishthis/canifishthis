@@ -1,10 +1,10 @@
 # T1584 — The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy
 
-Status: IN PROGRESS — steps 1, 3, 4, 5, 6 done (PR #951, device proof green 2026-12-15); left (Claude): step 2 in a follow-up PR (T1581 merged), its W69 review
+Status: DONE — steps 1, 3-6 #951 (b91474299), step 2 #967 (32e452ccb), both merged 2026-12-15
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1584 | The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy | IN PROGRESS | 64668d48d, 62354645b, 08874a10f, c2e0368fb | steps 1, 3-6 done (#951); step 2 (launch sweep) follow-up PR, W69 review |
+| T1584 | The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy | DONE | 64668d48d, 62354645b, 08874a10f, c2e0368fb; merges b91474299 (#951), 32e452ccb (#967) | — |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush

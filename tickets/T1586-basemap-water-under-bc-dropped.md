@@ -1,10 +1,10 @@
 # T1586 — The basemap's own water inside B.C. dropped under the province map's waters
 
-Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rushed
+Status: DONE — c+f+g #962 (c9ed723e7), d option C #969 (78c94bae4); the rc.6 data build makes the file
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1586 | The basemap's own water inside B.C. dropped under the province map's waters | OPEN | — | cut 13 built (`basemap_under`, this PR; c+f+g were #962); the rc.6 data build makes the file |
+| T1586 | The basemap's own water inside B.C. dropped under the province map's waters | DONE | merges c9ed723e7 (#962), 78c94bae4 (#969) | — (the rc.6 data build is the release chat's) |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush

@@ -1,10 +1,10 @@
 # T1585 — Map files smaller with nothing changed on screen (~22 MB)
 
-Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rushed
+Status: DONE — items 1 and 4 in #961 (80c709c8d); item 2 went to T1586, item 3 (glyphs) to T1587 h
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1585 | Map files smaller with nothing changed on screen (~22 MB) | OPEN | perf/T1585-map-files | items 1 (name only) and 4 built, PR open, W69 review then merge; item 2 (basemap): separate lane with T1586; item 3: kept (below); buffer + grids: T1587 (look change, 34d) |
+| T1585 | Map files smaller with nothing changed on screen (~22 MB) | DONE | cf59a8ca5; merge 80c709c8d (#961) | — (item 2: T1586; item 3: T1587 h) |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush

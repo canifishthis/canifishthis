@@ -1,11 +1,11 @@
 # T1590 — An update stops doubling the release on the phone
 
-Status: IN PROGRESS — lane `perf/T1590-update-peak` (../wt-t1590); IN REVIEW: W69 second review (main chat), then merge
+Status: DONE — #983 (63c458a3a) + #984 (5a7f83f16) merged 2026-12-15 after the W69 second review; device checks are the rc.6 pass
 into rc.6. Owner 2026-12-14 picked it (T1576 follow-on); not rushed. Step 2: [T1590-files/build.md](T1590-files/build.md).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1590 | An update stops doubling the release on the phone | IN PROGRESS | c7fc31dee | IN REVIEW: W69 second review (main chat), then merge into rc.6; staged 770 -> 711 MB, peak ~914 -> ~715 ([build](T1590-files/build.md)) |
+| T1590 | An update stops doubling the release on the phone | DONE | 5df15ce0b, c7fc31dee, ecaf585a0, 46f8f2fe6; merges 63c458a3a (#983), 5a7f83f16 (#984) | — (rc.6 device pass, release chat: a real phone, iOS, a kill mid-claim) |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
