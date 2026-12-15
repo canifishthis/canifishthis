@@ -24,8 +24,9 @@ export const SCENES = [
     backs: 'Salmon: DFO is the salmon feed (federal salmon limits and closures); a salmon colouring of the map' },
   { id: 'conditions', caption: 'River flow against\nother years', capY: 0.82, lead: 0.4, hold: 2.2, minHold: 1.6,
     backs: "Flows and conditions: flow from Water Survey of Canada gauges, with how the day compares with other years" },
-  { id: 'spot', caption: 'Save spots\nwith your notes', capY: 0.70, lead: 0.4, hold: 2.0, minHold: 1.5,
-    backs: 'Saved spots: save a spot with notes and photos; notes stay on the phone' },
+  // (T1567) the spot's next few days, not its notes: notes moved to visits (T1317); owner 2026-12-14 "the spot info (with next few days)"
+  { id: 'spot', caption: 'Save your spots.\nSee their next few days.', capY: 0.74, lead: 0.4, hold: 2.0, minHold: 1.5,
+    backs: 'Saved spots: a spot shows a coming-days panel; Directions opens with a spot\'s parking point' },
 ];
 export const END_CARD = { seconds: 2.5, name: 'Can I Fish This?', line: 'BC freshwater fishing regulations, on a map',
   backs: 'App name (store name "Can I Fish This?"); What the app is: a map of BC freshwater fishing regulations' };
@@ -82,13 +83,14 @@ export function conditionsProblems(ns, { water, screenH }) {
 }
 
 /** A saved spot's page scrolled to its notes: the title is the spot's and the note is whole on screen. */
-export function spotNotesProblems(ns, { title, note, screenH }) {
-  const added = byId(ns, 'spot-added');
-  const line = ns.find((n) => n.text?.length >= 15 && note.startsWith(n.text.replace(/…$/, '').slice(0, 20)));
+/** (T1567) A saved spot's page: its title, its Parking button and its next few days whole in the top part the caption leaves clear. */
+export function spotDaysProblems(ns, { title, screenH }) {
+  const t = byId(ns, 'spot-title'), days = byId(ns, 'spot-next-days');
   return [
-    ...need(added, 'the spot\'s notes block (spot-added) is not on screen'),
-    ...need(shown(line), `the note "${note.slice(0, 30)}…" is not on screen`),
-    ...need(!line || (line.box.y0 >= screenH * 0.1 && line.box.y1 <= screenH * 0.62), `the note sits at y ${line?.box.y0}-${line?.box.y1}: not in the top part the caption leaves clear`),
+    ...need(t && new RegExp(`^${title}$`, 'm').test(text([t])), `the page is not the spot ${title}'s`),
+    ...need(byId(ns, 'spot-parking-button'), 'no Parking button (the spot was saved without its parking)'),
+    ...need(days, "the spot's next few days (spot-next-days) are not on screen"),
+    ...need(!days || days.box.y1 <= screenH * 0.66, `the next few days reach y ${days?.box.y1}: under the caption`),
   ];
 }
 

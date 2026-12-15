@@ -10,16 +10,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as d from '../testbed/lib/device.mjs';
-import { flow as tbFlow, maestroCmd } from '../testbed/lib/maestro.mjs';
+import { flow as tbFlow } from '../testbed/lib/maestro.mjs';
 import { makeWaits } from '../testbed/lib/waits.mjs';
 import { nodes, look, shown } from '../testbed/lib/screen.mjs';
 import { readPng, count } from '../testbed/lib/png.mjs';
 import { coldStart, closeWaters, toMap } from '../testbed/scenarios/common.mjs';
 import { settledTarget } from '../testbed/scenarios/regs-open.mjs';
-import { addAtMine, saveSpot } from '../testbed/scenarios/spots.mjs';
-import { SCENES, mapProblems, regsProblems, conditionsProblems, spotNotesProblems, badWords } from './checks.mjs';
+import { addAtMine, pickParking, saveSpot } from '../testbed/scenarios/spots.mjs';
+import { SCENES, mapProblems, regsProblems, conditionsProblems, spotDaysProblems, badWords } from './checks.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
 const args = process.argv.slice(2), val = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : null);
 const WORK = val('--work'), AT = val('--at'), RELEASE = val('--release');
 if (!WORK || !AT || !RELEASE) throw new Error('drive.mjs: --work DIR --at ISO --release r-… are required (run.mjs passes them)');
@@ -30,7 +29,7 @@ const ADB = path.join(process.env.ANDROID_HOME ?? path.join(os.homedir(), 'Libra
 // THE PINNED STORY: one water (the Vedder: a coloured river with salmon, a gauge and a June closure), its search row, the
 // spot saved on it, the day the picker goes to. The GPS sits on the Vedder at Vedder Crossing (the spot's water is picked there).
 const WATER = { name: 'Vedder River', q: 'Vedder River', row: 'Stream · Region 2 · MU 2-4 · near Vedder Crossing.*' };
-const SPOT = { title: 'Vedder Crossing pool', note: 'Park by the bridge. Tailout on river left, water clear.', lon: -121.9666, lat: 49.0975 };
+const SPOT = { title: 'Vedder Crossing pool', lon: -121.9666, lat: 49.0975 };
 const PICK = { month: 6, day: 10 };                       // June 10: the Vedder is closed to trout then (its own rows)
 
 const log = (s) => console.log(`[store-video] ${s}`);
@@ -47,14 +46,6 @@ const ctx = {
     return r;
   },
 };
-/** One of this tool's own flows (store-video/flows), run like the test bed's. */
-function ownFlow(name, env) {
-  const file = path.join(HERE, 'flows', `${name}.yaml`);
-  const argv = ['--host', '127.0.0.1', '--port', String(Number(/^emulator-(\d+)$/.exec(d.serial())[1]) + 1), 'test', file, ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`])];
-  const [cmd, a] = maestroCmd(process.env.MAESTRO_BIN ?? path.join(os.homedir(), '.maestro/maestro/bin/maestro'), argv);
-  const r = spawnSync(cmd, a, { encoding: 'utf8', timeout: 180_000, env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1', JAVA_HOME: process.env.JAVA_HOME ?? '/Applications/Android Studio.app/Contents/jbr/Contents/Home' } });
-  if (r.status !== 0) throw new Error(`flow ${name} failed: ${`${r.stdout}${r.stderr}`.split('\n').filter((l) => /FAILED|not found/.test(l)).slice(-3).join(' / ')}`);
-}
 const fail = (scene, problems) => { if (problems.length) throw new Error(`${scene}: ${problems.join('; ')}`); };
 const node = (ns, pred, what) => { const n = ns.find((x) => shown(x) && pred(x)); if (!n) throw new Error(`not on screen: ${what}`); return n; };
 const mid = (n) => [Math.round((n.box.x0 + n.box.x1) / 2), Math.round((n.box.y0 + n.box.y1) / 2)];
@@ -122,21 +113,17 @@ try {
   await coldStart(ctx, { ms: 120_000 });
   await closeWaters(ctx); await toMap(ctx);
 
-  // the spot the last scene opens: made once through the UI (At my location → the Vedder → today → named → a note)
+  // the spot the last scene opens: made once through the UI (At my location → the Vedder → its parking → named → saved)
   ctx.flow('tab', { TAB: 'Spots' });
   let ns = await look(d);
   if (!ns.some((n) => n.text === SPOT.title)) {
     log('saving the spot through the UI (first run on this phone)');
     // (T1567) the add page since T1315: Spots → Add → At my location → the water picked round the GPS pin → named → Save;
     // the test bed's own steps, so the video follows the add page when it changes
-    const where = await addAtMine(ctx, { title: SPOT.title });
+    const where = await addAtMine(ctx, { title: SPOT.title, atStep2: () => pickParking(880, 1000)(ctx) });
     if (!where.startsWith(WATER.name)) throw new Error(`the spot's water is not the ${WATER.name}: ${where}`);
     await saveSpot(ctx);
     await ctx.until(() => ctx.hasId('spot-visits'), { ms: 20_000, what: 'the saved spot\'s page (spot-visits)' });
-    ctx.flow('tap-text', { TEXT: 'Edit' });
-    ownFlow('spot-note', { NOTES: SPOT.note });
-    await ctx.until(() => d.screenText().some((w) => w.startsWith(SPOT.note.slice(0, 20))), { ms: 15_000, what: 'the note saved on the spot' });
-    d.sh('input keyevent 4');
   }
   await toMap(ctx);
 
@@ -220,7 +207,7 @@ try {
   tapAt(mid(node(await look(d), (n) => n.text === 'Done', 'Done')));
   ns = await waitScreen((x) => mapProblems(x).length === 0 && !x.some((n) => n.id === 'day-grid'), 'the map on today again');
   await ctx.settle({ ms: 6000, frame: true });
-  const salmonBtn = mid(node(ns, (n) => /^Colour by salmon/.test(n.desc), 'the SALMON mode button'));
+  const salmonBtn = mid(node(ns, (n) => n.id === 'regs-paint-salmon', 'the SALMON mode button'));
   shot('03-before');
   capture.scenes.salmon = await record('salmon', async (mark) => {
     mark('tap'); tapAt(salmonBtn); mark('last');
@@ -234,7 +221,7 @@ try {
 
   // 4. CONDITIONS: trout mode back, the Vedder's page opened by the same tap, then its Conditions tab and a scroll to the chart
   ns = await look(d);
-  tapAt(mid(node(ns, (n) => /^Colour by trout/.test(n.desc), 'the TROUT mode button')));
+  tapAt(mid(node(ns, (n) => n.id === 'regs-paint-standard', 'the GAME FISH mode button')));
   await waitScreen((x) => mapProblems(x).length === 0, 'trout mode back');
   tapAt([target.x, target.y]);
   ns = await waitScreen((x) => regsProblems(x, WATER.name).length === 0, `${WATER.name}'s rules`);
@@ -261,7 +248,7 @@ try {
   });
   save();
 
-  // 5. A SAVED SPOT: the water closed, the Spots tab, the spot, one fling down to its notes
+  // 5. A SAVED SPOT: the water closed, the Spots tab, the spot: its page with its parking and its next few days
   await closeWaters(ctx); await toMap(ctx);
   ns = await waitScreen((x) => mapProblems(x).length === 0, 'the map');
   await ctx.settle({ ms: 6000, frame: true });
@@ -277,14 +264,12 @@ try {
     mark('tap'); tapAt(spotsTab);
     await ctx.timer(1000, 'a person finds the spot in the list');
     tapAt(spotRow);
-    await ctx.timer(1400, 'a person reads the spot\'s top (the check after the scene proves the page opened)');
-    // one fling down the page's gutter: measured 2026-11-13 to land the notes block near the top (checked below)
-    d.sh('input swipe 1062 2050 1062 650 150'); mark('last');
-    const x = await waitScreen((y) => spotNotesProblems(y, { title: SPOT.title, note: SPOT.note, screenH }).length === 0, 'the spot\'s notes on screen', 8000)
-      .catch((e) => { throw new Error(`${e.message}: ${spotNotesProblems(nodes(d), { title: SPOT.title, note: SPOT.note, screenH }).join('; ')}`); });
+    mark('last');
+    const x = await waitScreen((y) => spotDaysProblems(y, { title: SPOT.title, screenH }).length === 0, 'the spot\'s page with its next few days', 10_000)
+      .catch((e) => { throw new Error(`${e.message}: ${spotDaysProblems(nodes(d), { title: SPOT.title, screenH }).join('; ')}`); });
     mark('checked');
     fail('spot (after)', badWords(x));
-    await ctx.timer((SCENES[4].hold + 1.2) * 1000, 'the notes stay for the scene\'s hold');
+    await ctx.timer((SCENES[4].hold + 1.2) * 1000, 'the spot\'s days stay for the scene\'s hold');
     shot('05-after');
   });
   save();

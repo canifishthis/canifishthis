@@ -20,11 +20,11 @@ const SCRIPTS = [
   'testbed/scenarios/spots.mjs', 'testbed/scenarios/common.mjs',
 ];
 /** words that are not the app's: Android's own location prompt and photo picker, and the text the scripts type themselves */
-const NOT_THE_APP = new Set(['While using the app', 'Allow', 'Recent', 'Dismiss', '(Done|Add|Select)', 'edited offline by the test bed']);
+const NOT_THE_APP = new Set(['While using the app', 'Allow', 'Recent', 'Dismiss', '(Done|Add|Select)', 'edited offline by the test bed',
+  'Showing a Map']);   // the last: Mapbox's own description of its map view
 /** hooks known to be broken, each with the ticket that fixes it. The test fails when an entry is no longer used (drop it then)
  *  or exists again (drop it then too): the list cannot go stale. */
 const KNOWN_BROKEN: Record<string, string> = {
-  'id spot-added': 'T1567: notes moved from the spot to its visits (T1317); the store video\'s spot scene is being redone',
 };
 
 type Hook = { kind: 'id' | 'word'; value: string; from: string };
@@ -40,13 +40,18 @@ function hooksOf(file: string, text: string): Hook[] {
   for (const m of code.matchAll(/(?:ID: |hasId\(|need\(ctx, |byId\(\w+, |\.id === )'([a-z0-9-]+)'/g)) add('id', m[1]);
   for (const m of code.matchAll(/resource-id="([a-z0-9-]+)"/g)) add('id', m[1]);
   for (const m of code.matchAll(/(?:TAB|TEXT): '([^']+)'/g)) add('word', m[1]);
+  // words read off the screen's nodes: `n.desc === 'Previous month'`, `n.text === 'Done'`, and regexes tested on a node's words
+  // or on the screen's text, `/^Colour by salmon/.test(n.desc)`, `/half of years/.test(t)` (12-14: the video's mode buttons
+  // were renamed and the first version of this test, reading only ids and Maestro words, did not see it)
+  for (const m of code.matchAll(/\.(?:desc|text) === '([^'$]+)'/g)) add('word', m[1]);
+  for (const m of code.matchAll(/\/\^?((?:[^/\\\n]|\\.)+?)\/[a-z]*\.test\((?:\w+\.desc|\w+\.text|t)\)/g)) add('word', m[1].replace(/\\(.)/g, '$1'));
   return out;
 }
 
-/** the flows those scripts run (`ctx.flow('name'`, `h.flow('name'`, `ownFlow('name'`), from the test bed's or the video's folder */
+/** the flows those scripts run (`ctx.flow('name'`, `h.flow('name'`), from the test bed's folder */
 function flowsOf(text: string): string[] {
   const names = new Set([...text.matchAll(/(?:\.flow|ownFlow)\('([a-z0-9-]+)'/g)].map((m) => m[1]));
-  return [...names].flatMap((n) => ['testbed/flows', 'store-video/flows'].map((d) => `${d}/${n}.yaml`)).filter((f) => fs.existsSync(path.join(TOOLS, f)));
+  return [...names].flatMap((n) => ['testbed/flows'].map((d) => `${d}/${n}.yaml`)).filter((f) => fs.existsSync(path.join(TOOLS, f)));
 }
 
 function appSource(): string {
@@ -72,11 +77,14 @@ function idFound(src: string, id: string): boolean {
 }
 /** a word is a regex in the scripts (`Choose layers.*`, `.*Offline and updates.*`, `MORE|More`): its fixed part must be in the
  *  source; with choices, one of them */
-const fixedPart = (w: string) => w.replace(/\.\*/g, ' ').replace(/\\/g, '').split(/[([]/)[0].replace(/\s+/g, ' ').replace(/[:?\s]+$/, '').trim();
+const fixedPart = (w: string) => w.replace(/^\^|\$$/g, '').replace(/^\d+ /, '').replace(/\.\*/g, ' ').replace(/\\/g, '').split(/[([]/)[0].replace(/\s+/g, ' ').replace(/[:?\s]+$/, '').trim();
 function wordFound(src: string, w: string): boolean {
   if (/^[^()[\]]*\|/.test(w)) return w.split('|').some((c) => wordFound(src, c));
-  const f = fixedPart(w);
-  return f.length > 1 && src.includes(f);
+  const group = /^\(([^()]*\|[^()]*)\)\$?$/.exec(w);       // one group of choices, `(✓ ?Open|✕ ?Closed|^Open$)`
+  if (group) return group[1].split('|').some((c) => wordFound(src, c));
+  // a wildcard inside (`The app cannot show the .* here`) is the app's own \${…}: each fixed piece must be in the source
+  const pieces = w.replace(/^\^|\$$/g, '').split('.*').map(fixedPart).filter((p) => p.length > 1);
+  return pieces.length > 0 && pieces.every((p) => src.includes(p));
 }
 
 describe('the store scripts\' hooks still exist in the app (T1567)', () => {
