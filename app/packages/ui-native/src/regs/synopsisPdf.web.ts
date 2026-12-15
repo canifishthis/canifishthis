@@ -58,3 +58,6 @@ export async function openHighlighted(s: SynopsisSource, pdf: number, boxes: rea
   }
 }
 
+
+/** (T1584) Nothing on the web: the browser's tab is the viewer, and it keeps no marked copy (the phone's drops its own). */
+export async function dropMarkedCopy(): Promise<void> {}

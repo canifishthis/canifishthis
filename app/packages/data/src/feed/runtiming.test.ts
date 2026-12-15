@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { setFailureSink } from "@app/core";
 import { sha256Hex } from "../sha256";
 import { httpRunTiming, type RunTimingStore } from "./runtiming";
 
@@ -33,6 +34,21 @@ describe("httpRunTiming", () => {
     expect(got?.from).toBe("live");
     expect(got?.facts.state(7, [0], 0)).toBe("spawn");
     expect(store.text).not.toBeNull();
+  });
+
+  it("(T1584) a capture that cannot be kept is logged and reported; the live answer stands", async () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const failing: RunTimingStore = { read: async () => null, write: async () => { throw new Error("disk full"); } };
+      const live = await httpRunTiming("o", failing, serve({ "index.json": JSON.stringify(index), "runs-a.json.gz": runs,
+                                                              "paint-b.json.gz": paint })).latest();
+      expect(live?.from).toBe("live");
+      await new Promise((r) => setTimeout(r, 0));
+      expect(got.map(String)).toEqual(["Error: disk full"]);
+      expect(warn).toHaveBeenCalled();
+    } finally { undo(); warn.mockRestore(); }
   });
 
   it("(T1013) the answer does not wait for the capture's write; the capture still lands", async () => {
