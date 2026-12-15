@@ -108,9 +108,9 @@ All files are in `docs/app-integration/store/graphics/`.
 |---|---|---|
 | App icon, 512 × 512 PNG | `app-icon-512.png` (the favicon fish, owner 2026-10-29; source `app/apps/mobile/assets/icon/play-512.png`, `app/tools/build-icons.mjs`) | ready |
 | Feature graphic, 1024 × 500, no alpha | `feature-graphic-1024x500.png` (the fish, the name and one line; `app/tools/build-play-graphics.mjs`) | ready. **OWNER:** its name must match the app name you pick above. If you change it, rerun `node app/tools/build-play-graphics.mjs` |
-| Phone screenshots, 2 to 8 | the one committed set `store/light/play-phone/` (7 pictures, `app/tools/store-shots.json`; the old `03-conditions.png` and `quick/` drafts were deleted, T1127) | drafts from the STAGING web app (`app/tools/play-shots.mjs`, headless). **OWNER:** keep them for closed testing, or retake them from the current phone build (0.7.7; the 0.5.0 named here before is stale). The shot list is in listing-draft.md. A saved spot and a share shot are not taken yet. |
+| Phone screenshots, 2 to 8 | 8 pictures, 1080 × 1920, shot from the real phone app on the emulator (T1421, T1567): `node app/tools/store-shots.mjs --phone --only play-phone --theme light` → `graphics/phone/light/play-phone/` (git-ignored; the shot list is `app/tools/store-shots.json`) | 0.12.0 set made 2026-12-14 (T1567): Skeena headline, Vancouver Island, one Lower Mainland; a saved spot with its parking is frame 6. **OWNER:** uploads them |
 | Tablet screenshots (7", 10") | none | Dropped by the owner 2026-11-25: `play-listing-push.py` clears both tablet slots on a push (T1072). |
-| Video | none | optional |
+| Video | `node app/tools/store-video/run.mjs` → `app/dist/store-video/preview.mp4` (T709, T1567): 25-30 s from the real app, ending on the boot coho | Play takes a YouTube link: **OWNER** uploads it to YouTube |
 
 ## Pushing the listing to Play
 The short and full descriptions now live in `app/store-listing/listing.json` (the owner's text); this page
