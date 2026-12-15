@@ -7,6 +7,9 @@
     "baseUrl": "../..",
     "paths": {
       "@app/core": ["packages/core/src/index.ts"],
+      "@app/core/spot-link": ["packages/core/src/spotLink.ts"],
+      "@app/core/store-links": ["packages/core/src/storeLinks.ts"],
+      "@app/core/join-test": ["packages/core/src/joinTest.ts"],
       "@app/data": ["packages/data/src/index.ts"],
       "@app/data/regs": ["packages/data/src/regs/index.ts"],
       "@app/data/release": ["packages/data/src/release/index.ts"],

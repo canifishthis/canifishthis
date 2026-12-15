@@ -196,6 +196,9 @@ importers:
 
   packages/core:
     dependencies:
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       polygon-clipping:
         specifier: 0.15.7
         version: 0.15.7

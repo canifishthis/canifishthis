@@ -16,6 +16,7 @@ import { GAUGE_SHARE_WORDS, bcNow, SHARE_WORDS, WEEKDAYS, gaugePageStations, gau
 import { readGaugeRows, type ReleaseLoader } from "@app/data/release";
 import { waterHasPage, type PageDay } from "@app/data/regs";
 import { waterPageAddress } from "./startLink";
+import { onAppActive } from "./today";
 import { linkSearch, placeReads, type PlaceReads } from "./place";
 import { loadRegsStore } from "./regs";
 import type { Route } from "./route";
@@ -78,6 +79,9 @@ export function useSendLink(port: SharePort | null) {
     const t = setTimeout(() => { if (alive.current) setSaid(null); }, SAID_MS);
     return () => clearTimeout(t);
   }, [said]);
+  // (T1572) Android's chooser may never settle `Share.share` when it is closed without a pick: the app coming back to the front
+  // is the sheet closing, so the press is free again (else the control stays busy for good).
+  useEffect(() => (busy ? onAppActive(() => { if (alive.current) setBusy(false); }) : undefined), [busy]);
   const clear = useCallback(() => setSaid(null), []);
   const send = useCallback((link: string | null | Promise<string | null>, note: () => string | null = () => null) => {
     if (!port || busy) return;
