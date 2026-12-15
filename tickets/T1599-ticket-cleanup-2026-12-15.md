@@ -30,3 +30,10 @@ Depends: none. Size: M. Owner: yes (the drops). Default: keep a ticket when unsu
 - [x] 2026-12-15 — 42 built and in the 0.12.0 rcs, only his look left → "One checklist (Rec.)" (2026-12-15): all close,
   their look lines go into one checklist ticket for the 0.12.0 phone pass; a failed line becomes a new ticket.
 - [x] 2026-12-15 — T1140 (Squamish link reads "Closed"; landing A unbuilt) → "Into 0.12.1 (Rec.)" (2026-12-15)
+- [x] 2026-12-15 — Drops part 1 (tick to drop) → "T463 old branch review, T741 old speed pass, T977 push race, T771
+  salmon order rest" (2026-12-15): all four DROPPED.
+- [x] 2026-12-15 — Drops part 2 → "T1331 no-restart updates, T709 + T715 store video" (2026-12-15): DROPPED; T1143 stays.
+- [x] 2026-12-15 — Ideas, map look (tick = keep) → "T1522 Sharper offline sat, T1543 Corridor gaps" (2026-12-15): those
+  two stay; T1204 hillshade and T1054 tides close to tickets/IDEAS.md.
+- [x] 2026-12-15 — Ideas, map shapes (T1151, T695, T1529, T1562) → "i think most of these are done" (2026-12-15): each
+  checked against the code before it closes.
