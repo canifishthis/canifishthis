@@ -47,3 +47,10 @@ Waiting: T1585 item 2 + T1586 + T1587 on #944 (forest E) merging; T1584 step 2 o
 - T1584 #951: device proof running on n1_pixel_b; enqueues itself if it passes. Step 2 after #947.
 - Cleanup after merges: data/generated/tiles-t1585-{base,new,VN,VBN}, wt-t1585-base, scratchpad/b/*; check that
   `t1585-glyph-restore` ran (n1_pixel_mapbox map-assets back to 768 files).
+
+## 2026-12-15 owner picks (T1587, PR #964 records them verbatim)
+Keep: a (atlas buffer), j (book photos). Cut: b, e (lane wt-t1587-atlas, perf/T1587-atlas-cuts), c, f (earth off,
+island names kept), g (lane on #962, wt-t1586), i (coho web palette; lane wt-t1587-app), h glyphs "after a phone check"
+(same lane). d: "Drop all maybe?": the #962 lane measures drop-all + one montage; ask him again with it.
+Merged: #955 0425767f3, #961 80c709c8d (both sent to C6). #947 merged: T1584 step 2 goes to the T1584 lane as a
+follow-up PR (W69 review by me before enqueue).
