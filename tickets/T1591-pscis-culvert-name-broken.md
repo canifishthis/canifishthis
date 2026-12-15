@@ -1,10 +1,10 @@
 # T1591 — A culvert's stream name is broken in the source (U+FFFD)
 
-Status: DONE — guard built on branch fix/T1591-pscis-guard (PR pending; commit hash below once merged)
+Status: DONE — guard built in fba8ed7c9 (fix/T1591-pscis-guard)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1591 | A culvert's stream name is broken in the source (U+FFFD) | DONE | fix/T1591-pscis-guard | PR merge only |
+| T1591 | A culvert's stream name is broken in the source (U+FFFD) | DONE | fba8ed7c9 | — |
 
 Found by T1576's tiles lane (not a size win): atlas `obstacle.water` = "F ��������405 (7.79k)" on pscis:7545. Already broken
 in `data/source/bc/pscis_crossings.gpkg` (STREAM_NAME holds eight EF BF BD sequences), so lost at fetch, not in tiles.
