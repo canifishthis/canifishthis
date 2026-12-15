@@ -71,10 +71,11 @@ export function StretchRings({ map, stretch, rest, moving = false }: {
       onMoveShouldSetPanResponder: () => true,
       // the map never takes a drag a ring has begun
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => { from = placed.current[i] ?? [0, 0]; setHeld(i); },
+      // (T1579) the caller hears when a ring is taken and let go: its slow work (the size, the pictures) waits for the release
+      onPanResponderGrant: () => { from = placed.current[i] ?? [0, 0]; setHeld(i); now.current.hold?.(true); },
       onPanResponderMove: (_e, g) => { want.current = { i, x: from[0] + g.dx, y: from[1] + g.dy }; pump(); },
-      onPanResponderRelease: () => setHeld((h) => (h === i ? null : h)),
-      onPanResponderTerminate: () => setHeld((h) => (h === i ? null : h)),
+      onPanResponderRelease: () => { setHeld((h) => (h === i ? null : h)); now.current.hold?.(false); },
+      onPanResponderTerminate: () => { setHeld((h) => (h === i ? null : h)); now.current.hold?.(false); },
     });
   });
 

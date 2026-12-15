@@ -79,12 +79,12 @@ describe("(T1449) a ring dragged", () => {
     expect(n.out.s).toEqual([5, 6]);
   });
 
-  it("a finger far from the ring's km (round a bend) does not take it: only within three steps", async () => {
+  it("(T1579) a finger far along the river is followed in one move (the bend's guard is core's `snapKm`)", async () => {
     const m = await mount([5, 15]);
     await drag(1, 6 * PX_PER_KM);                         // the finger is at 21 km: six steps off the ring's 15
-    expect(m.out.s[1]).toBe(18);                          // three steps, the window's edge, not the finger's 20
-    await drag(0, -9 * PX_PER_KM);                        // from 5: the window's edge is 2
-    expect(m.out.s[0]).toBe(2);
+    expect(m.out.s[1]).toBe(21);                          // there at once (it was three steps a move: 18)
+    await drag(0, -9 * PX_PER_KM);                        // from 5, the finger past the mouth: the mouth
+    expect(m.out.s[0]).toBe(0);
   });
 
   it("asks for the finger's latest place, one ask of the map at a time", async () => {
