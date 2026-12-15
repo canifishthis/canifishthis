@@ -158,7 +158,7 @@ describe("(T1590) the shared store and its prune", () => {
     expect(fs.files.has(a.manifest!)).toBe(true);
   });
 
-  it("the sweep deletes what an abandoned stage left (verified files, a `.dl`, a `.claim`), keeps what any record names", async () => {
+  it("the sweep deletes what an abandoned stage left (a verified file, a `.dl`), keeps what any record names and a claim under way", async () => {
     const fs = memFs();
     const A = { core: "core A", water: "water" }, B = { core: "core B", water: "water" }, R = { core: "core R" };
     const a = await install(manifest("r-a", A), fs, serve(A), "https://r2/");
@@ -171,10 +171,25 @@ describe("(T1590) the shared store and its prune", () => {
     const orphan = storePath(sha("core X"));
     fs.files.set(orphan, enc("core X"));
     fs.files.set(`${storePath(sha("core Y"))}.dl`, enc("gz"));
-    fs.files.set(`${storePath(sha("core Y"))}.dl.claim`, enc("half"));
+    fs.files.set(`${storePath(sha("core Z"))}.dl.claim`, enc("half"));
+    fs.files.set(`${storePath(sha("core Z"))}.dl.claim.src`, enc("7 4"));
     await sweepStore(fs);
-    expect(store(fs)).toEqual([sha("core A"), sha("core B"), sha("core R"), sha("water")].map(storePath).sort());
+    expect(store(fs)).toEqual([...[sha("core A"), sha("core B"), sha("core R"), sha("water")].map(storePath),
+      `${storePath(sha("core Z"))}.dl.claim`, `${storePath(sha("core Z"))}.dl.claim.src`].sort());
+    expect(fs.files.has(orphan)).toBe(false);
+    expect(fs.files.has(`${storePath(sha("core Y"))}.dl`)).toBe(false);
     expect(reported).toEqual([]);
+  });
+
+  it("a claim pair beside a live job survives a boot's sweep (the moved tail of a source already cut short)", async () => {
+    const fs = memFs();
+    await install(manifest("r-a", { core: "core A" }), fs, serve({ core: "core A" }), "https://r2/");
+    const at = `${storePath(sha("core B"))}.dl`;
+    fs.files.set(`${at}.claim`, enc("the moved tail"));
+    fs.files.set(`${at}.claim.src`, enc("12 4096"));
+    await sweepStore(fs);
+    expect(fs.files.get(`${at}.claim`)).toEqual(enc("the moved tail"));
+    expect(fs.files.get(`${at}.claim.src`)).toEqual(enc("12 4096"));
   });
 
   it("the sweep with a record that cannot be read: reported, and nothing deleted", async () => {

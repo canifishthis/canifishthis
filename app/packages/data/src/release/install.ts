@@ -763,7 +763,7 @@ async function pruneData(fs: ReleaseFs, old: Held, oldM: Manifest | null, keepSe
 /**
  * (T1590) THE STORE'S SWEEP, at each boot before any stage starts (`bootRelease`): every entry of `release/data/` that no
  * record names is deleted — what a stage stopped part way and never resumed left (its verified files, a `.part`, a
- * `<sha>.dl` or `.claim` a kill left behind). The records are `release/current`, `release/previous` and `release/refused`;
+ * `<sha>.dl` a kill left behind). A claim under way (`*.claim`, `*.claim.src`) is kept: the native claim resumes it. The records are `release/current`, `release/previous` and `release/refused`;
  * a stage in progress has none, and none can be in progress here (the boot starts its stage after this, and this runs in
  * the install queue). A record that cannot be read: reported, and NOTHING deleted (what it names is not known). An entry
  * name that is not one plain segment is refused and reported. Without `fs.list`: no sweep.
@@ -784,6 +784,9 @@ export function sweepStore(fs: ReleaseFs): Promise<void> {
     const gone: string[] = [];
     for (const name of await fs.list(STORE)) {
       if (SHA256.test(name) && named.has(name)) continue;
+      // a claim under way (`<sha>.dl.claim` and its `.claim.src`): the native claim owns it — it finishes the move or
+      // starts over and replaces both; swept, a kill mid-claim would lose the moved tail of a source already cut short
+      if (/\.claim(\.src)?$/.test(name)) continue;
       if (!segment(name)) { reportFailure(new Error(`[sweep] refused the store entry ${JSON.stringify(name)}: not one name`)); continue; }
       await removeChecked(fs, `${STORE}/${name}`, "a store entry no set names");
       gone.push(name);
