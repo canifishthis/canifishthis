@@ -21,3 +21,12 @@ we want to basically amke sure our roadmap is clean". Method as T1373 (2026-12-0
 carried to a kept ticket or `tickets/OWNER-UNFILED.md`.
 
 Depends: none. Size: M. Owner: yes (the drops). Default: keep a ticket when unsure.
+
+## Owner
+- [x] 2026-12-15 — 24 drop candidates (16 with no pull, 8 parked with "future" words) → "keep all but sort them if
+  you really think some will drop ask me about them" (2026-12-15)
+- [x] 2026-12-15 — 29 kept with no release (8 small leftovers, 21 ideas) → "split but the ideas could be asked in a big
+  list that i review quick and see if anything is stuff i care about." (2026-12-15)
+- [x] 2026-12-15 — 42 built and in the 0.12.0 rcs, only his look left → "One checklist (Rec.)" (2026-12-15): all close,
+  their look lines go into one checklist ticket for the 0.12.0 phone pass; a failed line becomes a new ticket.
+- [x] 2026-12-15 — T1140 (Squamish link reads "Closed"; landing A unbuilt) → "Into 0.12.1 (Rec.)" (2026-12-15)
