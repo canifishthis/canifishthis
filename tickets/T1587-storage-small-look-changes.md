@@ -20,4 +20,10 @@ doesn't need to be done tonight". Measurements: [T1576-files/savings.md](T1576-f
 4. Coho loader sheets colour-snapped at the phone's size: -2.6 MB of the app (`app/tools/build-coho.mjs`; T852 asked for
    high resolution).
 5. Rule-book photos 1200 px, quality 75: -1.4 MB more than T1585 (`synopsis.py:27-30`).
-6. Basemap tile buffer to 8 units (-6.3, overlaps): drops landuse pieces: only with the T1443 chat's agreement.
+6. Basemap tile buffer to 8 units (-6.3, overlaps): drops landuse pieces. T1443 chat 2026-12-14 (mine, from its
+   message): the owner picked forest option E ("E: edges as today (Recommended)", "Today's green (Recommended)"), cut 8
+   in the basemap build (`basemap_grid.WOOD_CUT`), basemap 118.46 -> 89.72 MB. Measure the buffer ON TOP of E, check
+   seams at forest edges (`app/tools/basemap-shots.mjs --keep-all`, z12/z14); a seam is a new look: 34d pictures first.
+7. Item 3 (earth off): wood draws at `opacity.ground.cover` 0.65 in light and cvd, so the background must equal each
+   theme's earth exactly (light, dark, cvd) or every forest shifts colour (T1443 chat). Basemap sizes in T1585/T1586 are
+   re-measured on top of E too.
