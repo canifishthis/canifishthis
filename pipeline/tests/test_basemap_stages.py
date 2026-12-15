@@ -75,6 +75,37 @@ def test_the_reencode_simplifies_landuse_at_a_zoom_and_leaves_roads():
     assert out["landuse"]["extent"] == 1024
 
 
+def test_small_wood_goes_and_wood_edges_take_the_lower_zoom_tolerance():
+    """Cut 8 (T1443 option E, owner 2026-12-14 "E: edges as today"): small wood pieces and small clearings go, big wood
+    keeps its shape at cut 6's 2.5 units, and no other kind or layer is touched."""
+    import mapbox_vector_tile
+    big = ("POLYGON ((0 0, 500 1, 1000 7, 2000 0, 2000 2000, 0 2000, 0 0), "
+           "(500 500, 510 500, 510 510, 500 510, 500 500))")
+    small = "POLYGON ((3000 3000, 3020 3000, 3020 3020, 3000 3020, 3000 3000))"
+    tile = mapbox_vector_tile.encode([
+        {"name": "landuse", "features": [
+            {"geometry": big, "properties": {"kind": "wood"}},
+            {"geometry": small, "properties": {"kind": "forest"}},
+            {"geometry": small, "properties": {"kind": "grass"}}]},
+        {"name": "roads", "features": [{"geometry": "LINESTRING (0 0, 1000 4, 2000 0)", "properties": {}}]},
+    ], default_options={"extents": 1024})
+    out = mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={}, wood=G.WOOD_CUT))
+    kinds = [f["properties"]["kind"] for f in out["landuse"]["features"]]
+    assert kinds == ["wood", "grass"]                       # the 400 units² forest piece is gone, grass is not wood
+    wood = out["landuse"]["features"][0]["geometry"]
+    assert wood["type"] == "Polygon" and len(wood["coordinates"]) == 1   # the 100 units² clearing is filled
+    ring = wood["coordinates"][0]
+    assert [1000, 7] in ring and [500, 1] not in ring       # a 7-unit bend stays; a 1-unit one goes (tolerance 2.5)
+    assert out["roads"]["features"][0]["geometry"]["coordinates"] == [[0, 0], [1000, 4], [2000, 0]]
+    assert mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={})) == mapbox_vector_tile.decode(tile)
+
+
+def test_the_shipped_build_cuts_the_wood_in_its_last_pass():
+    import inspect
+    src = inspect.getsource(B._trim)
+    assert "wood=WOOD_CUT" in src and B.MAX_ZOOM < B.SOURCE_ZOOM - 1   # the shipped top zoom takes that path
+
+
 def test_the_build_stamps_the_source_into_the_shipped_metadata():
     side = {"upstream_url": "https://build.protomaps.com/20260305.pmtiles", "upstream_version": "4.14.1",
             "osm_replication_time": "2026-03-05T04:00:00Z", "sha256": "ab" * 32, "bytes": 1}
