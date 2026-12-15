@@ -24,6 +24,11 @@
  *                        (Remove, Stop, a part replaced) and its row gone, the pictures no region holds are freed at once
  *                        (`CorridorPacks.free`, Mapbox's own clean-up told to run now); tiles a kept area shares stay. A free
  *                        that fails is reported (W46); the area is removed either way, and Mapbox frees its pictures later.
+ *   SWEPT ONCE           (T1584 step 2) the pictures left by areas removed before T1581 (nothing freed them then) are freed
+ *                        once, at the first `start()` on a build with this, after the kept areas are listed: the same free,
+ *                        in the same line and timeout. Kept areas' tiles stay (Mapbox frees only what no region holds), and
+ *                        no region is touched. The mark (`sweep`, `SWEPT`) is written only once the free answered, so a
+ *                        free that fails or does not answer is reported (W46) and tried again at the next launch.
  *   REPLACE              (owner 2026-12-06) a part chosen again from the Map tab's card (`Corridor.replaces`): the old
  *                        part is removed once the new one is kept, never before (a failed or stopped new part leaves the
  *                        old one as it was). It is in the record, so a new part kept after a restart still removes it.
@@ -69,8 +74,13 @@ export interface CorridorSaver {
  *  well under 10 s on the emulator (2026-12-15) */
 const FREE_TIMEOUT_MS = 60_000;
 
+/** (T1584 step 2) the launch sweep's mark: written once the sweep freed, so it runs once per phone */
+export const SWEPT = "T1584";
+
 export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; net: SaverNet; report?: (e: unknown) => void;
-                                   tick?: number; service?: () => DownloadService | null; freeTimeout?: number }): CorridorSaver {
+                                   tick?: number; service?: () => DownloadService | null; freeTimeout?: number;
+                                   /** (T1584 step 2) where the launch sweep's mark is kept; none: no sweep */
+                                   sweep?: { read(): string | null; write(text: string): void } }): CorridorSaver {
   const report = d.report ?? reportFailure;
   const tick = d.tick ?? TICK_MS;
   let wifiOnly: boolean | null = null;
@@ -99,6 +109,19 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     // the bytes freed in the log too (the test bed reads it: `[corridor]`, as bench.ts writes)
     (bytes) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freed: bytes })}`); },
     (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freeFailed: String(e) })}`); report(e); })));
+  /** (T1584 step 2) the pictures areas removed before T1581 left, freed once, in the frees' line; a failure is reported
+   *  and leaves no mark, so the next launch tries again */
+  const sweep = (m: NonNullable<typeof d.sweep>) => {
+    let mark: string | null;
+    try { mark = m.read(); } catch (e) { report(e); return; }
+    if (mark === SWEPT) return;
+    freeing = freeing.then(() => freeOrTimeout().then(
+      (bytes) => {
+        console.log(`[corridor] ${JSON.stringify({ sweep: SWEPT, freed: bytes })}`);
+        try { m.write(SWEPT); } catch (e) { report(e); }
+      },
+      (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ sweep: SWEPT, freeFailed: String(e) })}`); report(e); }));
+  };
   /** (T1581) the region removed and its row with it, then its pictures freed at once; each failure reported (W46) */
   const drop = async (id: string) => {
     let gone = false;
@@ -229,6 +252,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
         }
       }
       d.store.set(kept);
+      if (d.sweep) sweep(d.sweep);   // never waited on: the line runs it, the launch goes on
       kept.forEach(replaced);
       // a download the app was closed in goes on (or waits for Wi-Fi)
       if (!waits()) await Promise.all(kept.filter((c) => c.state === "waiting-wifi").map(resume));

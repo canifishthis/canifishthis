@@ -8,8 +8,9 @@
 //   4. the rule book's marked copy is there while the book is open and gone once it closes;
 //   5. Run timing's first open reads the gzipped capture (its read time, logged by the store);
 //   6. map use caches none of the app's own tiles (map_data stays small);
-//   7. a kept satellite area: the clear run again (its mark deleted as root) leaves tile_store whole, and the area draws on the
-//      Corridors ground (T1501) in airplane mode. Put back: the area removed, the Map base, Wi-Fi.
+//   7. a kept satellite area: the clear and the satellite sweep (step 2) run again (their marks deleted as root), the
+//      sweep logs what it freed, tile_store stays whole, and the area draws on the Corridors ground (T1501) in airplane
+//      mode. Put back: the area removed, the Map base, Wi-Fi.
 // Writes t1584.json (every reading) in the run's folder. Not in `all`.
 //   TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b HEAVY_LOCK=$HOME/.claude/heavy-job-4.lock \
 //     scripts/heavy.sh t1584 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs t1584-proof
@@ -39,6 +40,8 @@ async function facts(d) {
       runtiming_plain_bytes: bytes(`${root}/files/feeds/runtiming.json`),
       runtiming_gz_bytes: bytes(`${root}/files/feeds/runtiming.json.gz`),
       mark: d.sh(`cat ${root}/files/spots/map-cache-cleared.txt 2>/dev/null || true`).trim() || null,
+      // (T1584 step 2) the satellite sweep's mark
+      swept: d.sh(`cat ${root}/files/spots/satellite-swept.txt 2>/dev/null || true`).trim() || null,
       cache_kb: kb(`${root}/cache`),
     };
   } finally {
@@ -48,7 +51,7 @@ async function facts(d) {
 
 const line = (f) => `map_data ${(f.map_data_kb / 1024).toFixed(1)} MB · tile_store ${(f.tile_store_kb / 1024).toFixed(1)} MB · `
   + `marked copy ${f.marked_copy_bytes ?? 'none'} · runtiming plain ${f.runtiming_plain_bytes ?? 'none'} / gz ${f.runtiming_gz_bytes ?? 'none'} · `
-  + `mark ${f.mark ?? 'none'} · cache ${(f.cache_kb / 1024).toFixed(1)} MB`;
+  + `mark ${f.mark ?? 'none'} · swept ${f.swept ?? 'none'} · cache ${(f.cache_kb / 1024).toFixed(1)} MB`;
 
 const jsLines = (d, tag) => d.logcatJs().split('\n').filter((l) => l.includes(tag)).map((l) => l.slice(l.indexOf(tag))).slice(-6);
 
@@ -194,16 +197,19 @@ export const t1584Proof = {
         if (d.screenText().some((w) => /Download failed/.test(w))) throw new Error('the satellite download failed');
         d.stop();
         const kept = await take('area kept');
-        // the clear again: its mark deleted as root, so the next launch clears the map cache with the area kept
+        // the clear and the satellite sweep (T1584 step 2) again: their marks deleted as root, so the next launch clears the
+        // map cache and frees the pictures no area holds, with the area kept
         d.adb(['root'], { timeout: 30_000 }); await d.sleep(3000); d.adb(['wait-for-device'], { timeout: 60_000 });
-        d.sh(`rm ${'/data/data/' + d.APP_ID}/files/spots/map-cache-cleared.txt`);
+        d.sh(`rm -f ${'/data/data/' + d.APP_ID}/files/spots/map-cache-cleared.txt ${'/data/data/' + d.APP_ID}/files/spots/satellite-swept.txt`);
         d.adb(['unroot'], { timeout: 30_000 }); d.adb(['wait-for-device'], { timeout: 60_000 });
         d.logcatClear();
         await coldStart(ctx); await d.sleep(15_000);
         const said = jsLines(d, '[map cache]');
+        const swept = jsLines(d, '[corridor]').filter((l) => l.includes('"sweep"'));
         d.stop();
         const cleared = await take('cleared with the area kept');
         if (cleared.mark !== 'T1584') throw new Error(`the clear did not run again (${said.join(' / ') || 'no line'})`);
+        if (cleared.swept !== 'T1584' || !swept.some((l) => /"freed":\d+/.test(l))) throw new Error(`the sweep did not free (${swept.join(' / ') || 'no line'})`);
         if (cleared.tile_store_kb < kept.tile_store_kb * 0.98) throw new Error(`the clear took the kept area: tile_store ${kept.tile_store_kb} -> ${cleared.tile_store_kb} kB`);
         // airplane mode: the area's pictures from tile_store, on the river at z14 (the saved close-up zooms; z12 and less
         // draw the plain map), as corridor-save's own offline step looks
@@ -223,7 +229,7 @@ export const t1584Proof = {
         ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(800);
         if (!keyRows.some((w) => /^Satellite saved/.test(w))) throw new Error(`offline, the Key has no "Satellite saved" row: ${keyRows.join(' | ') || 'none'}`);
         return `tile_store ${(kept.tile_store_kb / 1024).toFixed(1)} -> ${(cleared.tile_store_kb / 1024).toFixed(1)} MB after the clear; `
-          + `map_data ${(kept.map_data_kb / 1024).toFixed(1)} -> ${(cleared.map_data_kb / 1024).toFixed(1)} MB · ${said.join(' / ')} · offline Key: ${keyRows.join(' | ')} · T1584-satellite-offline*.png to look at`;
+          + `map_data ${(kept.map_data_kb / 1024).toFixed(1)} -> ${(cleared.map_data_kb / 1024).toFixed(1)} MB · ${said.join(' / ')} · ${swept.join(' / ')} · offline Key: ${keyRows.join(' | ')} · T1584-satellite-offline*.png to look at`;
       });
     } finally {
       await ctx.step('put back: Wi-Fi, the area removed, the Map base', async () => {
