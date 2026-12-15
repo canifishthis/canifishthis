@@ -228,3 +228,11 @@ The Skeena's one side-channel-only part (section 360216952:1017, T1240) reads wi
 join (`section_join`, 67,917 m, "nearest") and the export's run carries 67.92 km. The words leave a distance out on
 purpose when a water has ONE such part (`builders.py` SIDE_APART; the owner: "most seperate ruled side channel shouldnt
 need addition differentiation"). A water with two side-only parts and no join measured is the case that stops the build.
+
+## Culvert 7545's stream name shows "F ���..." (DataBC's own bytes are broken)
+
+PSCIS crossing 7545 (`WHSE_FISH.PSCIS_ASSESSMENT_SVW`) has the stream name `F ` + eight U+FFFD + `405 (7.79k)`. DataBC
+itself holds the broken bytes, so a refetch cannot repair it (T1591). Seven more rows have U+FFFD in
+ASSESSMENT_COMMENT (crossings 7018, 7020, 7369, 7381, 7584, 7590, 8430: lost apostrophes and dashes). The 8 are kept as
+they are on the owner's word (2026-12-14), and not reported to DataBC. The PSCIS fetch (`data/fetch_data.py`,
+`PSCIS_KNOWN_BROKEN_TEXT`) lets exactly these 8 (crossing id, column) pairs through and raises on any other U+FFFD.
