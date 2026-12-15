@@ -1,0 +1,52 @@
+// (T1582, owner 2026-12-14 "D: every part named") iPHONE: THE OFFLINE MAPS PAGE'S TOTAL AGAINST THE PHONE. More > Offline maps: the
+// page's "Storage used" and the rows read from the screen, then the app container's files measured from the Mac (every file's bytes,
+// less tmp and Library/Caches, as the app counts): the page within 1 MB. Writes offline-total.json. Not in `all`.
+//   node app/tools/testbed/run-ios.mjs offline-total-ios      (session-ios.sh: n1_iphone_mapbox, installed over only)
+import fs from 'node:fs';
+import path from 'node:path';
+import { dataDir } from '../lib/device-ios.mjs';
+import { pageRows, pageTotalMb, within } from '../lib/offline-total.mjs';
+
+/** Bytes of every file under `dir` (no links followed), leaving out the folders named in `skip` (paths). */
+function bytes(dir, skip, out = { n: 0 }) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (skip.includes(p)) continue;
+    if (e.isDirectory()) bytes(p, skip, out); else if (e.isFile()) out.n += fs.statSync(p).size;
+  }
+  return out.n;
+}
+
+export const offlineTotalIos = {
+  id: 'offline-total-ios',
+  inAll: false,
+  title: 'T1582: Offline maps "Storage used" within 1 MB of the app container on the iPhone',
+  async run(ctx) {
+    const d = ctx.device;
+    const words = () => [...d.screenText()];
+    let seen;
+    await ctx.step('More > Offline maps: the total and the list', async () => {
+      await ctx.ios.coldStart(ctx, { ms: 300_000 }); await d.sleep(3000);
+      ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
+      ctx.flow('scroll-to', { TEXT: 'Offline maps' });
+      ctx.flow('tap-text', { TEXT: 'Offline maps' });
+      await ctx.until(() => d.hasId('offline-breakdown'), { ms: 30_000, what: 'the list "Where the storage goes" (offline-breakdown)' });
+      await d.sleep(2000);
+      const rows = [];
+      const take = () => { for (const r of pageRows(words())) if (!rows.some((x) => x.name === r.name)) rows.push(r); };
+      take();
+      ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000); take();
+      ctx.flow('scroll-to-id', { ID: 'offline-total' }); await d.sleep(1000);
+      seen = { totalMb: pageTotalMb(words()), rows };
+      return `page: ${seen.totalMb.toFixed(1)} MB; ${rows.length} rows seen: ${rows.map((r) => `${r.name} ${r.mb}`).join(', ')}`;
+    });
+    await ctx.step('the container measured: within 1 MB of the page', async () => {
+      d.stop(); await d.sleep(3000);
+      const container = dataDir();           // the app's container: Documents, Library, tmp
+      const phoneMb = bytes(container, [path.join(container, 'tmp'), path.join(container, 'Library', 'Caches')]) / 1e6;
+      const gap = within(seen.totalMb, phoneMb);
+      fs.writeFileSync(path.join(ctx.dir, 'offline-total.json'), JSON.stringify({ page: seen, phoneMb, gapMb: gap }, null, 2));
+      return `page ${seen.totalMb.toFixed(1)} MB, container ${phoneMb.toFixed(1)} MB (${gap.toFixed(2)} MB apart)`;
+    });
+  },
+};

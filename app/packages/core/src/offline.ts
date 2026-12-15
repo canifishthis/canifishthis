@@ -27,6 +27,21 @@ export const OFFLINE_WORDS = {
     web: "The regulations for all of B.C. are kept in this browser as you use the app. The map itself needs a connection in a browser.",
   },
   total: "Storage used",
+  /** (T1582) the phone's whole figure could not be read: said, never a made-up number */
+  unread: "Storage used could not be read on this phone.",
+  /** (T1582, owner 2026-12-14 "D: every part named") the list that adds up to the total, each part named */
+  parts: {
+    head: "Where the storage goes",
+    tiles: { name: "Map of B.C.: water and names" },
+    basemap: { name: "Map of B.C.: roads, towns and land" },
+    pictures: { name: "Map pictures and fonts", state: "Used to draw the map" },
+    satellite: { state: "Your saved areas" },
+    removed: { name: "Satellite from removed areas", state: "Left over from areas you removed" },
+    mapCache: { name: "Map cache", state: "Pictures of places you looked at" },
+    runTiming: { name: "Run timing", state: "Kept for offline use" },
+    gauges: { name: "Gauge history", state: "The last week of river readings" },
+    other: { name: "Other data", state: "Your spots, settings and other small files" },
+  },
   regs: {
     name: "Regulations: all of B.C.",
     state: "Always available offline",
@@ -123,6 +138,33 @@ export interface OfflineInput {
   readonly imagery?: readonly ImageryRegion[] | null;
   /** the bytes they hold together (`KeptImagery.held`: a shared part once); null / absent: the regions' sum */
   readonly imageryHeld?: number | null;
+  /** (T1582) phone: what the app's own folders hold, read from the phone. Absent: not asked (the web). null: not read yet.
+   *  "failed": the read failed (reported); the page says so and shows no total. */
+  readonly storage?: PhoneStorage | "failed" | null;
+}
+
+/**
+ * (T1582) WHAT THE PHONE HOLDS, in bytes, read from the app's own folders (`@app/data` `readPhoneStorage`), never added up
+ * from the manifest. `total` is everything the app keeps (Android's "User data": the data folder without its cache, and
+ * the app's folder on the shared storage); the rest are parts of it by folder. What no part names is "Other data".
+ */
+export interface PhoneStorage {
+  readonly total: number;
+  /** the data files of the release (every `r-<release>` folder) */
+  readonly regs: number;
+  /** the province map: tiles and mask */
+  readonly tiles: number;
+  readonly basemap: number;
+  /** the map's pictures, fonts and icons */
+  readonly pictures: number;
+  /** the rule book PDF */
+  readonly book: number;
+  readonly runTiming: number;
+  readonly gauges: number;
+  /** Mapbox's cache of pictures looked at */
+  readonly mapCache: number;
+  /** Mapbox's saved satellite store: the live areas and what removed areas left */
+  readonly satellite: number;
 }
 
 export interface OfflineRowVM {
@@ -135,6 +177,8 @@ export interface OfflineRowVM {
   readonly kept: boolean;
   /** the row aloud: name, size, state */
   readonly aloud: string;
+  /** (T1582) this row's share of the phone's whole figure, 0-1; only the rows of `breakdown` */
+  readonly share?: number;
   /** (T1411) a download's share done, 0-1, for its bar; absent: no bar */
   readonly progress?: number;
   /** (T1411) the row's one action (an area of satellite): the area, its words, and the words aloud with the row's name */
@@ -149,6 +193,10 @@ export interface OfflineVM {
   readonly regs: OfflineRowVM;
   /** the rule book (null: the release names none) */
   readonly book: OfflineRowVM | null;
+  /** (T1582) phone, storage read: every part of the total named, largest first, adding up to it; null: not read */
+  readonly breakdown: { readonly head: string; readonly rows: readonly OfflineRowVM[] } | null;
+  /** (T1582) phone: the read failed: the words that say so (no total is shown) */
+  readonly unread: string | null;
   readonly map: OfflineRowVM;
   readonly regionsHead: string;
   readonly regions: readonly OfflineRowVM[];
@@ -178,6 +226,34 @@ function imageryRow(r: ImageryRegion): OfflineRowVM {
 
 const pct = (bytes: number, of: number) => (of > 0 ? Math.min(100, Math.floor((bytes / of) * 100)) : 0);
 
+/**
+ * (T1582) Every part of the phone's total, named, largest first, each with its share. The satellite store is split into the
+ * areas kept (Mapbox's own count for them) and what removed areas left (the rest of the store); no area is left over when
+ * Mapbox counts more than the store holds. A part of 0 bytes has no row; what no part names is "Other data". The parts
+ * adding up to MORE than the total is an error (a folder counted twice), thrown, never trimmed.
+ */
+function breakdownOf(s: PhoneStorage, areaBytes: number): { head: string; rows: OfflineRowVM[] } {
+  const W = OFFLINE_WORDS, P = W.parts;
+  const areas = Math.min(areaBytes, s.satellite), removed = s.satellite - areas;
+  const mk = (k: string, name: string, state: string, bytes: number): OfflineRowVM & { bytes: number } => {
+    const size = megabytes(bytes);
+    return { k, name, size, state, kept: true, aloud: `${name}: ${size}. ${state}.`, share: s.total > 0 ? bytes / s.total : 0, bytes };
+  };
+  const named = [
+    mk("regs", W.regs.name, W.regs.state, s.regs), mk("book", W.book.name, W.book.phone, s.book),
+    mk("tiles", P.tiles.name, W.map.phone, s.tiles), mk("basemap", P.basemap.name, W.map.phone, s.basemap),
+    mk("pictures", P.pictures.name, P.pictures.state, s.pictures),
+    mk("satellite", W.imagery.head, P.satellite.state, areas), mk("removed", P.removed.name, P.removed.state, removed),
+    mk("mapcache", P.mapCache.name, P.mapCache.state, s.mapCache),
+    mk("runtiming", P.runTiming.name, P.runTiming.state, s.runTiming), mk("gauges", P.gauges.name, P.gauges.state, s.gauges),
+  ];
+  const sum = named.reduce((n, r) => n + r.bytes, 0);
+  if (sum > s.total) throw new Error(`the parts hold ${sum} bytes, more than the ${s.total} the phone holds`);
+  const all = [...named, mk("other", P.other.name, P.other.state, s.total - sum)];
+  const rows = all.filter((r) => r.bytes > 0).sort((a, b) => b.bytes - a.bytes).map(({ bytes: _b, ...r }) => r);
+  return { head: P.head, rows };
+}
+
 export function offlineVM(i: OfflineInput): OfflineVM {
   const W = OFFLINE_WORDS, phone = i.platform === "phone";
   const mapBytes = i.map.tiles + i.map.basemap;
@@ -197,7 +273,10 @@ export function offlineVM(i: OfflineInput): OfflineVM {
   const imagery = kept.length === 0 ? null : { head: W.imagery.head, rows: kept.map(imageryRow) };
   // every byte an area holds is on the phone, whether it is done or not; a part two areas share, once
   const imageryBytes = i.imageryHeld ?? kept.reduce((n, r) => n + (r.bytes ?? 0), 0);
-  const used = phone ? mapBytes + i.regs.bytes + bookBytes + imageryBytes : held;
+  const st = phone && i.storage && i.storage !== "failed" ? i.storage : null;
+  const failed = phone && i.storage === "failed";
+  const readingNow = phone && i.storage === null;
+  const used = st ? st.total : failed || readingNow ? null : phone ? mapBytes + i.regs.bytes + bookBytes + imageryBytes : held;
   const u = phone ? i.update ?? null : null;
   const update = !u || u.phase === "current" || u.phase === "app-too-old" ? null
     : u.phase === "downloading"
@@ -210,6 +289,7 @@ export function offlineVM(i: OfflineInput): OfflineVM {
     title: W.title,
     intro: phone ? W.intro.phone : W.intro.web,
     total: used === null ? null : { label: W.total, value: megabytes(used), aloud: `${W.total}: ${megabytes(used)}` },
+    breakdown: st ? breakdownOf(st, imageryBytes) : null, unread: failed ? W.unread : null,
     regs, book, map, regionsHead: W.regionsHead, regions, update, wifi, note: W.note, imagery,
   };
 }
