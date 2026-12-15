@@ -73,7 +73,7 @@ def tags_at(rev: str = "HEAD") -> tuple[str | None, str | None]:
 def data_tag_behind(rev: str) -> str | None:
     """The r-id of the newest data/r-* tag at or behind `rev`: an app-only rc (a release rerun on the same data, only code
     picked since) tags its rc on the new HEAD, while the data tag stays on the commit its upload named."""
-    got = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", "data/r-*", rev], cwd=REPO_ROOT,
+    got = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", DATA_TAG_WORDS.removesuffix(" tag"), rev], cwd=REPO_ROOT,
                          capture_output=True, text=True)
     m = DATA_TAG.match(got.stdout.strip()) if got.returncode == 0 else None
     return m.group(1) if m else None
