@@ -14,7 +14,10 @@
  * (T1581, owner 2026-12-15 "A: keep the words (Recommended)") ONE CLEAR IS ALLOWED: Remove frees a removed satellite area's
  * pictures at once through Mapbox's `clearAmbientCache` (rnmapbox patch → `corridorPacks.free`). The words stay as they are.
  * That one name is allowed in `ONE_CLEAR`'s files alone; anywhere else it fails, and every other control (sizing the cache,
- * turning it off, resetting it) fails everywhere, those files too.
+ * turning it off, resetting it) fails everywhere, those files too. (T1581 review) The one clear is pinned exactly: one call
+ * in `corridorPacks.ts` (its comments and the bridge's typed declaration aside), the patch's own lines counted, and
+ * `packs.free(` (the clear's only way in) called from the saver alone. A second free in the saver (T1584's launch sweep)
+ * passes here; that chat names it in this header when it lands.
  */
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
@@ -31,6 +34,12 @@ const CACHE_CONTROLS = /ambientCache|AmbientCacheSize|setMaximumAmbientCache|inv
 /** (T1581, owner 2026-12-15) the one clear, and the only files it may be named in (from `app/`) */
 const ONE_CLEAR = { name: /\bclearAmbientCache\b/g,
                     files: ["packages/map/src/native/mapbox/corridorPacks.ts", "patches/@rnmapbox__maps@10.3.19.patch"] };
+/** (T1581 review) the one clear pinned: calls in corridorPacks.ts's code, the patch's added lines naming it, its two native
+ *  calls (Android `tileStore.clearAmbientCache {`, iOS `self.tileStore.clearAmbientCache {`), and where `packs.free(` may be */
+const PINNED = { packsCalls: 1, patchLines: 9, patchNativeCalls: 2, freeFrom: ["packages/ui-native/src/corridors/native/saver.ts"] };
+/** TS/JS code without its comments (a `//` inside a string is not in these files) */
+const code = (body: string) => body.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+const count = (body: string, re: RegExp) => (body.match(re) ?? []).length;
 /** a file's text as the guard reads it: the one clear taken out of its own files only */
 const guardText = (rel: string, body: string) => (ONE_CLEAR.files.includes(rel) ? body.replace(ONE_CLEAR.name, "") : body);
 const SOURCE = /\.(ts|tsx|js|mjs|kt|swift|m|mm|h|cpp|java|patch|pro)$/;
@@ -84,5 +93,22 @@ describe("T1148 satellite pictures and the map's device cache", () => {
     expect(CACHE_CONTROLS.test(guardText("packages/ui-native/src/corridors/native/saver.ts", "mod.clearAmbientCache()"))).toBe(true);
     expect(CACHE_CONTROLS.test(guardText("patches/@rnmapbox__maps@10.3.19.patch", "+ tileStore.clearAmbientCache(); OfflineManager.setMaximumAmbientCacheSize(0)"))).toBe(true);
     expect(CACHE_CONTROLS.test(guardText("packages/map/src/native/mapbox/corridorPacks.ts", "resetDatabase()"))).toBe(true);
+  });
+
+  it("(T1581 review) the one clear is exactly one: one call in corridorPacks, the patch's lines counted, packs.free( from the saver alone", () => {
+    const packs = code(readFileSync(join(APP, ONE_CLEAR.files[0]!), "utf8"));
+    expect(count(packs, /\.\s*clearAmbientCache\s*\(/g), "calls of clearAmbientCache in corridorPacks.ts").toBe(PINNED.packsCalls);
+    const patch = readFileSync(join(APP, ONE_CLEAR.files[1]!), "utf8").split("\n");
+    const named = patch.filter((l) => /clearAmbientCache/.test(l));
+    expect(named.every((l) => l.startsWith("+")), "the patch names the clear on its own added lines only").toBe(true);
+    expect(named.length, "the patch's lines naming clearAmbientCache").toBe(PINNED.patchLines);
+    expect(count(named.join("\n"), /tileStore\.clearAmbientCache\s*\{/g), "the patch's native clear calls").toBe(PINNED.patchNativeCalls);
+    // the pin itself: a second call is caught, comments and the typed declaration are not counted
+    expect(count(code("mod.clearAmbientCache(); mod.clearAmbientCache()"), /\.\s*clearAmbientCache\s*\(/g)).toBe(2);
+    expect(count(code("clearAmbientCache(): Promise<number>; // x.clearAmbientCache()\n/* TileStore.clearAmbientCache(completion:) */"),
+      /\.\s*clearAmbientCache\s*\(/g)).toBe(0);
+    const files = [...sources(join(APP, "packages")), ...sources(join(APP, "apps/mobile"))].map((f) => f.slice(APP.length));
+    const freeing = files.filter((rel) => /\bpacks\.free\s*\(/.test(code(readFileSync(join(APP, rel), "utf8"))));
+    expect(freeing, "packs.free( (the one clear's way in) is called from the saver alone").toEqual(PINNED.freeFrom);
   });
 });

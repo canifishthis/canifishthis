@@ -18,7 +18,8 @@ const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
  *  `wifiOnly`: the setting as the saver is told it at the start (undefined: never told) */
 function engine(listed: { id: string; done: boolean; bytes: number; record: unknown }[] = [],
                 o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void>; service?: boolean; serviceThrows?: boolean; slowStart?: boolean;
-                     removeFails?: boolean; freeFails?: boolean; freeMs?: number } = {}) {
+                     removeFails?: boolean; freeFails?: boolean; freeMs?: number; freeHangs?: boolean;
+                     freeTimeout?: number } = {}) {
   const calls: string[] = [];
   const frees: string[] = [];
   /** (T1581) frees running at once: now, and the most seen */
@@ -38,6 +39,7 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
     // (T1581) what the free saw: the rows still listed when it ran (a free is logged apart, so the calls above stay as they were)
     free: async () => {
       frees.push(store.get().corridors.map((c) => c.id).join(",") || "-");
+      if (o.freeHangs && frees.length === 1) return new Promise<number>(() => {});
       if (++freeing.now > freeing.most) freeing.most = freeing.now;
       await new Promise((r) => setTimeout(r, o.freeMs ?? 0));
       freeing.now--;
@@ -63,7 +65,7 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
     stop: say("stop"), askNotifications: say("ask"),
   };
   const saver = corridorSaver({ packs, store, net, report: (e) => reports.push((e as Error).message), tick: 50,
-                                ...(o.service ? { service: () => service } : {}) });
+                                ...(o.service ? { service: () => service } : {}), ...(o.freeTimeout ? { freeTimeout: o.freeTimeout } : {}) });
   if (o.wifiOnly !== undefined) saver.setWifiOnly(o.wifiOnly);
   const tick = (s: Partial<PackStatus> & { id: string }) =>
     w!.progress({ done: false, bytes: 0, progress: null, required: null, completed: null, ...s });
@@ -175,6 +177,15 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     await e.saver.start();
     await Promise.all([e.saver.remove("a"), e.saver.remove("b"), e.saver.remove("c")]);
     expect([row(e), e.frees.length, e.freeing.most, e.reports]).toEqual([[], 3, 1, []]);
+  });
+
+  it("(T1581 review, W46) a free that never answers is reported by name after its timeout; the Remove ends and the next free runs", async () => {
+    const e = engine([{ id: "a", done: true, bytes: 5, record: corridorRecord(river("a")) },
+                      { id: "b", done: true, bytes: 7, record: corridorRecord(river("b")) }], { wifiOnly: false, freeHangs: true, freeTimeout: 30 });
+    await e.saver.start();
+    await e.saver.remove("a");
+    await e.saver.remove("b");
+    expect([row(e), e.frees, e.reports]).toEqual([[], ["b", "-"], ["corridor pack *: freeing removed pictures did not answer in 0.03 s"]]);
   });
 
   it("(T1581, W46) a free that fails is reported; the area is removed all the same. A remove that fails frees nothing", async () => {

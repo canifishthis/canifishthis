@@ -1,10 +1,10 @@
 # T1581 — Remove frees a satellite area's pictures at once
 
-Status: IN PROGRESS — left (Claude): a second Opus review (W69); the kept area drawn offline is not proven (## Built)
+Status: IN PROGRESS — left (Claude): merge after the review's fixes; the kept area drawn offline is not proven (## Built)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1581 | Remove / "Choose another part" frees the area's satellite pictures at once | IN PROGRESS | 7dc41afe6, e8d6aa861, db563df0c, 403d5915e | Claude: a second Opus review (W69) |
+| T1581 | Remove / "Choose another part" frees the area's satellite pictures at once | IN PROGRESS | 7dc41afe6, e8d6aa861, db563df0c, 403d5915e | Claude: merge after the review's fixes |
 
 Source: T1576 measurement ([measure.md](T1576-files/measure.md), finding 2): Remove drops the Mapbox tile region
 (`packages/map/src/native/mapbox/corridorPacks.ts:110`, rnmapbox `deletePack` -> `tileStore.removeTileRegion`), but its
@@ -29,7 +29,8 @@ Owner's pick, verbatim: "A: free removed areas (Recommended)".
 - Mechanism: Mapbox's `TileStore.clearAmbientCache` (its `removeTileRegion` docs: "If you need to remove the resources
   immediately @see clearAmbientCache"; tiles another region holds stay). `disk-quota` was not it: over the quota
   "request will fail", so a big save would fail. The rnmapbox patch adds `RNMBXOfflineModule.clearAmbientCache`
-  (Android `TileStore.clearAmbientCache`, marked restricted in its docs; iOS the public MapboxMaps
+  (Android `com.mapbox.common.TileStore.clearAmbientCache(callback)`, public in common 24.33.0: only the overload with
+  filter options is `@RestrictTo`; on an SDK bump a change shows as a compile error or a patch that will not apply; iOS the public MapboxMaps
   `TileStore.clearAmbientCache(completion:)`); `corridorPacks.free()`; the saver frees after every Remove, Stop and
   replaced part, once the region and its row are gone. A failed free is reported (`reportFailure`); no new words on screen.
 - Proof, Android `storage` (n1_pixel_b, APK 8ba65e5dd): Mamquam (152.2 MB) and Stawamus (79.7 MB) saved: tile_store
@@ -44,6 +45,13 @@ Owner's pick, verbatim: "A: free removed areas (Recommended)".
   water fill inside its outline, no photo (6.6 % of the map's middle changed, the check wants 15 %), in a session where no
   Remove and no free had run yet: not caused by this change; whether saved corridors draw offline at all is open.
   The runs that passed used `STORAGE_DRAW=0` (each line says the pictures were skipped).
+- iOS: rnmapbox's `deletePack` answers before `removeTileRegion` has finished (it calls it without a callback), so a free
+  can run before the removal ends. Nothing is lost: those pictures go at the next free. This may be the real cause of the
+  12-14 ~80 MB left after two Removes in a row (that run was Android; not proven either way).
+- Second Opus review (2026-12-15, MERGE AFTER FIXES, no path that drops a kept area's tiles) fixed: a free that never
+  answers is reported by name after 60 s and the line goes on (`saver.ts` `freeTimeout`); the T1148 guard pins the one
+  clear exactly (one call in `corridorPacks.ts`, the patch's 9 lines and 2 native calls, `packs.free(` from `saver.ts`
+  alone). Android `deletePack` resolving on a failed removal: T1595.
 - `tools/imagery-cache.test.ts` (T1148) named the engine's ambient cache in our code; the owner kept the words (## Owner).
 
 ## Owner

@@ -65,8 +65,12 @@ export interface CorridorSaver {
   setWifiOnly(on: boolean | null): void;
 }
 
+/** (T1581 review) how long a free may take before it is reported as not answering: a clear of a few hundred MB took
+ *  well under 10 s on the emulator (2026-12-15) */
+const FREE_TIMEOUT_MS = 60_000;
+
 export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; net: SaverNet; report?: (e: unknown) => void;
-                                   tick?: number; service?: () => DownloadService | null }): CorridorSaver {
+                                   tick?: number; service?: () => DownloadService | null; freeTimeout?: number }): CorridorSaver {
   const report = d.report ?? reportFailure;
   const tick = d.tick ?? TICK_MS;
   let wifiOnly: boolean | null = null;
@@ -81,7 +85,17 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
    *  it ends. Two Removes 2.5 s apart left the second area's pictures on the emulator (2026-12-14); overlapping clears
    *  are the likely cause, not proven */
   let freeing: Promise<void> = Promise.resolve();
-  const free = (id: string) => (freeing = freeing.then(() => d.packs.free().then(
+  const freeTimeout = d.freeTimeout ?? FREE_TIMEOUT_MS;
+  /** (T1581 review) a free that never answers (a native callback lost, e.g. iOS backgrounded mid-clear) is reported by
+   *  name after `freeTimeout`; the line goes on, so later frees and every Remove and Stop still end */
+  const freeOrTimeout = () => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, no) => {
+      t = setTimeout(() => no(new Error(`corridor pack *: freeing removed pictures did not answer in ${freeTimeout / 1000} s`)), freeTimeout);
+    });
+    return Promise.race([d.packs.free(), late]).finally(() => clearTimeout(t));
+  };
+  const free = (id: string) => (freeing = freeing.then(() => freeOrTimeout().then(
     // the bytes freed in the log too (the test bed reads it: `[corridor]`, as bench.ts writes)
     (bytes) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freed: bytes })}`); },
     (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freeFailed: String(e) })}`); report(e); })));
