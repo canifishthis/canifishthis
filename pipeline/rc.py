@@ -159,7 +159,7 @@ def app_version() -> str:
     return json.loads((Path(REPO_ROOT) / APP_JSON).read_text())["expo"]["version"]
 
 
-def moved(since: str | None, *paths: str) -> bool:
+def paths_changed(since: str | None, *paths: str) -> bool:
     """Did any of `paths` change between the last v* tag and HEAD (True with no tag: a first rc deploys)?"""
     if since is None:
         return True
@@ -167,7 +167,7 @@ def moved(since: str | None, *paths: str) -> bool:
 
 
 def feeds_moved(since: str | None) -> bool:
-    return moved(since, "app/workers/feeds")
+    return paths_changed(since, "app/workers/feeds")
 
 
 def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[str]]:
@@ -245,7 +245,7 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
             elif (code := runner(cmds["feeds"])) != 0:
                 raise Stop(_stopped("feeds", code, None))
         elif step == "dataworker":
-            if not moved(since, *DATA_WORKER):
+            if not paths_changed(since, *DATA_WORKER):
                 print(f"make rc: dataworker: the staging data worker unchanged since {since}: skipped")
             elif dry:
                 print(f"make rc: dataworker: [dry-run] would run {' '.join(cmds['dataworker'])}")
