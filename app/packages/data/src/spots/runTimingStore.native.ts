@@ -5,7 +5,8 @@
  * thread. The gzipped file is written to a `.part` and moved into place whole (as `store.native.ts` `fileStore`), so a
  * torn write never stands in its place, nor beside a good plain capture. The plain `runtiming.json` an older build
  * wrote is read once more and rewritten gzipped at once (the feed may not change for days, so waiting for the next
- * capture would keep the plain file that long); the gzipped capture in place deletes it.
+ * capture would keep the plain file that long); the gzipped capture in place deletes it, at each write and at each
+ * read (a plain file an older build wrote beside it later, as on a shared test phone).
  * A read or a delete that fails is logged and reported (the read then answers null: the capture is a cache, the feed
  * is asked anyway). Each read logs how long it took (`[runtiming] capture read …`), the test bed's before/after.
  */
@@ -29,6 +30,12 @@ export function openRunTimingStore(): RunTimingStore {
   const gz = () => new File(dir, "runtiming.json.gz");
   /** what a build before T1584 wrote: read until the first gzipped capture deletes it */
   const plain = () => new File(dir, "runtiming.json");
+  /** the plain file gone; a delete that fails is reported (W46), the gzipped capture stands */
+  const dropPlain = () => {
+    const p = plain();
+    if (!p.exists) return;
+    try { p.delete(); } catch (e) { reportFailure(named(`the old plain capture ${p.uri} could not be deleted`, e)); }
+  };
   const store: RunTimingStore = {
     async read() {
       const t0 = now();
@@ -38,6 +45,7 @@ export function openRunTimingStore(): RunTimingStore {
           const bytes = await z.bytes();
           const text = decoder.decode(await ungzipAsync(bytes));
           console.info(`[runtiming] capture read: ${bytes.length} bytes gzipped, ${text.length} chars, ${now() - t0} ms`);
+          dropPlain();   // a plain file beside it: an older build wrote it after this one (a downgrade, a shared test phone)
           return text;
         }
         const p = plain();
@@ -57,10 +65,7 @@ export function openRunTimingStore(): RunTimingStore {
       const to = gz();
       if (to.exists) to.delete();
       part.moveSync(to);
-      const p = plain();
-      if (p.exists) {
-        try { p.delete(); } catch (e) { reportFailure(named(`the old plain capture ${p.uri} could not be deleted`, e)); }
-      }
+      dropPlain();
     },
   };
   return store;

@@ -202,11 +202,18 @@ export const t1584Proof = {
         await d.net('offline');
         await coldStart(ctx);
         await toMap(ctx);
+        await satelliteGround();   // the ground chosen again: the picture must be of Satellite, whatever a restart keeps
         d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${ON[0]}&lat=${ON[1]}&zoom=14' ${d.APP_ID} >/dev/null`);
         await d.sleep(10_000);
         d.screenshot(path.join(ctx.dir, 'T1584-satellite-offline.png'));
+        // the map's Key names the saved satellite under the camera, as corridor-save's own airplane step reads it
+        ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(1500);
+        const keyRows = d.screenText().filter((w) => /^Satellite (saved|still downloading)/.test(w));
+        d.screenshot(path.join(ctx.dir, 'T1584-satellite-offline-key.png'));
+        ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(800);
+        if (!keyRows.some((w) => /^Satellite saved/.test(w))) throw new Error(`offline, the Key has no "Satellite saved" row: ${keyRows.join(' | ') || 'none'}`);
         return `tile_store ${(kept.tile_store_kb / 1024).toFixed(1)} -> ${(cleared.tile_store_kb / 1024).toFixed(1)} MB after the clear; `
-          + `map_data ${(kept.map_data_kb / 1024).toFixed(1)} -> ${(cleared.map_data_kb / 1024).toFixed(1)} MB · ${said.join(' / ')} · T1584-satellite-offline.png to look at`;
+          + `map_data ${(kept.map_data_kb / 1024).toFixed(1)} -> ${(cleared.map_data_kb / 1024).toFixed(1)} MB · ${said.join(' / ')} · offline Key: ${keyRows.join(' | ')} · T1584-satellite-offline*.png to look at`;
       });
     } finally {
       await ctx.step('put back: Wi-Fi, the area removed, the Map base', async () => {

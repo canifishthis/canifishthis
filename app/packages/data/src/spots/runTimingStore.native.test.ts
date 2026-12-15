@@ -77,6 +77,19 @@ describe("run timing store (native, T1584)", () => {
     expect(console.warn).toHaveBeenCalled();
   });
 
+  it("(T1584 device) a plain file an older build wrote beside the gzipped capture is deleted at the read; the gz answers", async () => {
+    const s = openRunTimingStore();
+    await s.write(BIG);
+    files.set(PLAIN, new TextEncoder().encode("{\"stale\":1}"));
+    expect(await s.read()).toBe(BIG);
+    expect(files.has(PLAIN)).toBe(false);
+    expect(reported).toEqual([]);
+    files.set(PLAIN, new TextEncoder().encode("{}"));
+    deleteFails = true;
+    expect(await s.read()).toBe(BIG);
+    expect(String(reported[0])).toMatch(/runtiming\.json could not be deleted: busy/);
+  });
+
   it("a capture that cannot be read (a torn gzip) is reported and answers null", async () => {
     const z = await gzipAsync(new TextEncoder().encode(BIG));
     files.set(GZ, z.subarray(0, 100));

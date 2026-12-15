@@ -5,7 +5,8 @@
  * WHY. They link Fresco's own GIF and WebP decoders into the app (0.82 MB, T1576 N1). The app shows no GIF, and its WebPs
  * (the coho loader's sheets, the adipose art, the fish pictures) are still pictures, which Android decodes itself (every
  * Android the app runs on: static WebP, lossless and with alpha, since Android 4.3). Animated WebP stays off, as the
- * template has it. The T1584 device proof checks that the coho loader and the fish pictures still draw.
+ * template has it. Checked on n1_pixel_b 2026-12-15 (testbed `t1584-proof`): the coho loader at boot and the fish
+ * pictures draw, no decode failure in logcat.
  * Any template value is replaced, never duplicated.
  */
 const { withGradleProperties } = require("expo/config-plugins");
