@@ -991,18 +991,25 @@ export interface ReadoutFacts {
   median?: number | null;
 }
 
+/** (T1568) the read-out under the finger, in pieces. */
+export interface ChartReadout { what: string; when: string; norm: string | null }
+
 /**
- * THE VALUE UNDER THE FINGER: "2026-10-20 at 14:00 PDT · 4.12 m³/s · middle level 10.6" (T1343: the median, said plainly), or for a forecast step
- * "… · 4.12 m³/s forecast". Local and labelled (P16); a daily mean says its day and no clock.
+ * THE VALUE UNDER THE FINGER, in three pieces, the value first (T1568): what "4.12 m³/s" (a forecast step: "4.12 m³/s forecast"), when
+ * "2026-10-20 at 14:00 PDT", and the median "middle level 10.6" (T1343: said plainly; null when none). Local and labelled (P16); a
+ * daily mean says its day and no clock.
  */
-export function chartReadoutLine(f: ReadoutFacts, zone?: string): string {
+export function chartReadout(f: ReadoutFacts, zone?: string): ChartReadout {
   // A DAILY SAMPLE NAMES A CALENDAR DAY, stamped "YYYY-MM-DD" (UTC midnight): it is said as that day, never pushed
   // into the evening before by a time zone.
   const when = f.daily ? new Date(f.t).toISOString().slice(0, 10) : localStamp(f.t, zone);
   const what = `${figureIn(f.value, f.quantity)} ${f.unit}${f.kind === "forecast" ? " forecast" : ""}`;
-  const norm = f.median != null && Number.isFinite(f.median) ? ` · middle level ${figureIn(f.median, f.quantity)}` : "";
-  return `${when} · ${what}${norm}`;
+  const norm = f.median != null && Number.isFinite(f.median) ? `middle level ${figureIn(f.median, f.quantity)}` : null;
+  return { what, when, norm };
 }
+
+/** (T1568) the read-out said whole in one line, as a screen reader hears it: "2026-10-20 at 14:00 PDT · 4.12 m³/s · middle level 10.6". */
+export const chartReadoutLine = (r: ChartReadout): string => `${r.when} · ${r.what}${r.norm ? ` · ${r.norm}` : ""}`;
 
 /** The forecast's label on the chart. */
 export function forecastChartLabel(run: ForecastRunFacts): string {
