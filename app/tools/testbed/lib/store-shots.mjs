@@ -135,7 +135,8 @@ export const SCENES = {
     h.flow('scroll-to-id', { ID: 'chart-legend' }); h.flow('nudge-down'); await wait(h, 2000); return capture(h, '11-cond-chart', { map: false }); },
   '12-cond-change': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Conditions' }); await wait(h, 3000);
     await h.camera(SOUTH_ISLAND); await wait(h, 6000);   // the map's chips: Flow | Level | Temp | Change
-    h.flow('tap-text', { TEXT: 'Change' }); await wait(h, 7000); return capture(h, '12-cond-change', { map: true }); },
+    // (T1567) iOS labels the chip with its whole sentence ("Change: how the flow moves..."), Android with the word
+    h.flow('tap-text', { TEXT: 'Change(: .*)?' }); await wait(h, 7000); return capture(h, '12-cond-change', { map: true }); },
   // 16 a river split into sections: the map framed on it, then one section's rules
   '14-split-map': async (h) => { await h.openWater('Skeena River', 'regs'); await wait(h, 3000); await h.closeWater();
     await h.camera(SKEENA_SPLIT); await wait(h, 9000); return capture(h, '14-split-map', { map: true }); },
@@ -152,7 +153,7 @@ export const SCENES = {
     throw new Error('15-split-rules: every Skeena section tried (5) is closed all year');
   },
   // 22 salmon: the map in Salmon mode, and the Facts tab (the runs)
-  '04-salmon': async (h) => { await h.toMap(); h.flow('tap-text', { TEXT: 'Salmon' }); await h.camera(SKEENA); await wait(h, 9000); return capture(h, '04-salmon', { map: true }); },
+  '04-salmon': async (h) => { await h.toMap(); h.flow('tap-id', { ID: 'regs-paint-salmon' }); await h.camera(SKEENA); await wait(h, 9000); return capture(h, '04-salmon', { map: true }); },
   '05-runs': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Facts' }); await wait(h, 5000); return capture(h, '05-runs', { map: true }); },
   // 23 offline: a saved spot (made through the add page at Cultus Lake, 4 stars) and the Help page
   '07-saved-spot': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500);
@@ -162,16 +163,18 @@ export const SCENES = {
     await ensureSpot(h); h.flow('tap-text', { TEXT: `^${SPOT_TITLE}$` }); await wait(h, 5000);
     h.flow('tap-id', { ID: 'spot-map' }); await wait(h, 5000);
     // (T1567) the camera north of the spot: the frame's crop is the map's lower part, the spot in its middle
-    h.flow('tap-text', { TEXT: 'Game fish' }); await h.camera({ ...SPOT_AT, lat: SPOT_AT.lat + 0.0055, zoom: 13.6 }); await wait(h, 8000); return capture(h, '07-spot-map', { map: true }); },
+    h.flow('tap-id', { ID: 'regs-paint-standard' }); await h.camera({ ...SPOT_AT, lat: SPOT_AT.lat + 0.0055, zoom: 13.6 }); await wait(h, 8000); return capture(h, '07-spot-map', { map: true }); },
   '20-help': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'More' }); await wait(h, 2000);
     h.flow('scroll-to', { TEXT: 'Help' }); h.flow('tap-text', { TEXT: 'Help' }); await wait(h, 3000);
     // (T1567) scroll-to stops with the heading at the screen's foot: three nudges bring the section up to the middle
     h.flow('scroll-to', { TEXT: '.*Offline and updates.*' }); for (let i = 0; i < 3; i++) h.flow('nudge-up'); await wait(h, 1500);
     return capture(h, '20-help', { map: false }); },
   // (T1567, owner 2026-12-14 "Satellite + offline save") the satellite map on the Vedder, then its save window downloading
-  '24-satellite': async (h) => { await h.toMap(); h.flow('tap-text', { TEXT: 'Game fish' }); await ground(h, 'satellite'); await h.camera(TERRACE_CLOSE); await wait(h, 12000);
+  '24-satellite': async (h) => { await h.toMap(); h.flow('tap-id', { ID: 'regs-paint-standard' }); await ground(h, 'satellite'); await h.camera(TERRACE_CLOSE); await wait(h, 12000);
     return capture(h, '24-satellite', { map: true }); },
   '25-offline-save': async (h) => {
+    // (T1567) an earlier run's save removed first: with one held, the window says "the old part is removed" and shows no size line
+    await h.clearSaves?.();
     await h.toMap(); await ground(h, 'satellite');                                // as corridor-save: Satellite on before the river
     // the Skeena: a big save (about 270 MB), so the bar is seen part-way; the Vedder's window gave no size line on 052509e51 (rc.3 chat 12-14)
     await h.openWater('Skeena River', 'map'); await wait(h, 6000);
@@ -189,7 +192,10 @@ export const SCENES = {
     h.flow('tap-id', { ID: 'option-standard' }); await wait(h, 8000);             // Standard; the two pictures, live from Mapbox
     h.d.link('hsdpa', 'none');                                                   // slowed: the bar is seen part-way
     try {
-      h.flow('tap-id', { ID: 'corridor-save-download' }); await wait(h, 14000);   // about half of the Skeena's 45 MB on the slowed link
+      // about half of the Skeena's 45 MB on the slowed link. (T1567) A phone that cannot slow its link (the iPhone simulator: the
+      // Mac's full speed saved it before a picture could follow the press) shows the finished save instead (h.waitSaved)
+      h.flow('tap-id', { ID: 'corridor-save-download' });
+      if (h.waitSaved) await h.waitSaved(); else await wait(h, 14000);
       // the window's map is a map: its credit words are printed, unfolded like every map frame
       return await capture(h, '25-offline-save', { map: true });
     } finally { h.d.link('full', 'none'); await h.closeWater().catch(() => {}); await h.toMap(); await streets(h); }
