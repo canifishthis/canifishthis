@@ -1,10 +1,10 @@
 # T1596 — iPhone: a saved spot on the map has no name label, and its mark and the P are small
 
-Status: OPEN — found while shooting the App Store set (T1567); the owner wants it fixed before frame 6 is shot
+Status: DONE (a67697e12) — iPhone spot marks drawn at their size; the store scene's parking moved off the name; frame 6 re-shot
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1596 | iPhone: a saved spot on the map has no name label, and its mark and the P are small | OPEN | | find why iPhone (Mapbox) draws the spot without its name and smaller than Android; fix; re-shoot T1567 frame 6 on iPhone |
+| T1596 | iPhone: a saved spot on the map has no name label, and its mark and the P are small | DONE | a67697e12 | the other generated images on iPhone (nativeImages: gauge pill, hatches, access icons) go through the same double scale: check their size |
 
 Source: T1567 store shots, 2026-12-15. Scene `07-spot-map` (scenarios-ios/store-shots.mjs) on n1_iphone_mapbox: the
 spot at Stamp Falls shows a small mark, no "Stamp Falls" label, and a small parking P. The same scene on the Android
