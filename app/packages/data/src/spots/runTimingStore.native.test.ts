@@ -57,12 +57,14 @@ describe("run timing store (native, T1584)", () => {
     expect(reported).toEqual([]);
   });
 
-  it("reads an older build's plain capture until the first gzipped write deletes it", async () => {
+  it("reads an older build's plain capture once and rewrites it gzipped at once (the plain file deleted)", async () => {
     files.set(PLAIN, new TextEncoder().encode("{\"old\":1}"));
     const s = openRunTimingStore();
     expect(await s.read()).toBe("{\"old\":1}");
+    await vi.waitFor(() => expect(files.has(PLAIN)).toBe(false));
+    expect(files.has(GZ)).toBe(true);
+    expect(await s.read()).toBe("{\"old\":1}");
     await s.write(BIG);
-    expect(files.has(PLAIN)).toBe(false);
     expect(await s.read()).toBe(BIG);
   });
 
@@ -102,5 +104,14 @@ describe("run timing store (native, T1584)", () => {
     await s.write(BIG);                                   // the next write replaces the torn .part
     expect(await s.read()).toBe(BIG);
     expect([...files.keys()].filter((k) => k.endsWith(".part"))).toEqual([]);
+  });
+
+  it("(T1584) a plain capture that cannot be rewritten gzipped is reported, and stays to answer", async () => {
+    files.set(PLAIN, new TextEncoder().encode("{\"old\":1}"));
+    writeFails = true;
+    expect(await openRunTimingStore().read()).toBe("{\"old\":1}");
+    await vi.waitFor(() => expect(String(reported[0])).toMatch(/could not be rewritten gzipped: disk full/));
+    expect(files.has(PLAIN)).toBe(true);
+    expect(files.has(GZ)).toBe(false);
   });
 });

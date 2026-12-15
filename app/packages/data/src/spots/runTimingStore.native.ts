@@ -4,7 +4,8 @@
  * ways go a slice at a time (`ungzipAsync`, `gzipAsync`), the screen's turn between, so a capture never holds the JS
  * thread. The gzipped file is written to a `.part` and moved into place whole (as `store.native.ts` `fileStore`), so a
  * torn write never stands in its place, nor beside a good plain capture. The plain `runtiming.json` an older build
- * wrote is read until the first gzipped capture is in place, which deletes it.
+ * wrote is read once more and rewritten gzipped at once (the feed may not change for days, so waiting for the next
+ * capture would keep the plain file that long); the gzipped capture in place deletes it.
  * A read or a delete that fails is logged and reported (the read then answers null: the capture is a cache, the feed
  * is asked anyway). Each read logs how long it took (`[runtiming] capture read …`), the test bed's before/after.
  */
@@ -28,7 +29,7 @@ export function openRunTimingStore(): RunTimingStore {
   const gz = () => new File(dir, "runtiming.json.gz");
   /** what a build before T1584 wrote: read until the first gzipped capture deletes it */
   const plain = () => new File(dir, "runtiming.json");
-  return {
+  const store: RunTimingStore = {
     async read() {
       const t0 = now();
       try {
@@ -43,6 +44,8 @@ export function openRunTimingStore(): RunTimingStore {
         if (!p.exists) return null;
         const text = p.textSync();
         console.info(`[runtiming] capture read: ${text.length} chars plain (a build before T1584), ${now() - t0} ms`);
+        // rewritten gzipped now, behind the answer; a failure is logged and reported (the plain file then stays)
+        void store.write(text).catch((e: unknown) => { reportFailure(named("the plain capture could not be rewritten gzipped", e)); });
         return text;
       } catch (e) { reportFailure(named("the kept capture could not be read", e)); return null; }
     },
@@ -60,4 +63,5 @@ export function openRunTimingStore(): RunTimingStore {
       }
     },
   };
+  return store;
 }

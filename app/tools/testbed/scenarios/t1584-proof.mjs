@@ -79,6 +79,12 @@ export const t1584Proof = {
       ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(800);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
     };
+    // by its id: the Satellite row is a choice of ground, and a toggle flow left it off when it was on
+    const satelliteGround = async () => {
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
+      ctx.flow('tap-id', { ID: 'option-ground\\.satellite' }); await d.sleep(800);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+    };
 
     let found;
     await ctx.step('as found: this build installed over one without T1584, not yet started', async () => {
@@ -116,7 +122,7 @@ export const t1584Proof = {
 
     await ctx.step('the rule book: its marked copy while open, gone once it closes', async () => {
       const LINK = 'B.C. Synopsis p\\.[2-9][0-9] ↗.*';
-      if (d.screenText().includes('Rules')) { ctx.flow('tap-text', { TEXT: 'Rules' }); await d.sleep(1500); }
+      // the water page is on its Rules view (the step before); never tap "Rules": the header's back link says it too
       ctx.flow('scroll-to', { TEXT: LINK });
       ctx.flow('tap-text', { TEXT: LINK });
       await ctx.until(() => d.screenText().some((w) => /^Page \d+ of \d+$|Couldn.t (show|load)/.test(w)), { ms: 60_000, what: 'the viewer\'s page' });
@@ -164,8 +170,7 @@ export const t1584Proof = {
         await coldStart(ctx);
         await removeAreas();
         await toMap(ctx);
-        ctx.flow('layers-satellite');
-        ctx.flow('tap-text', { TEXT: 'Done' });
+        await satelliteGround();
         await openWater(ctx, { q: Q, row: ROW, view: 'map' });
         await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row (satellite-home-rail)' });
         ctx.flow('tap-id', { ID: 'satellite-home-rail' });
