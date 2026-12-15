@@ -28,6 +28,11 @@ your satellite space used"). So about 420 MB of the 610 MB user data has no line
   update; Remove keeps a satellite area's pictures for a while; about 70 MB of his 610 MB not yet named). Step 3: the
   test bed's `storage-size` after the rc speed bench, four size rows in the speed report.
 
+- 2026-12-14 follow-on: the unnamed ~70 MB found (Mapbox's map cache ~55, a third of it our own tiles; satellite
+  leftovers ~10-15) and the cache (a rule-book copy 11.7): [T1576-files/savings.md](T1576-files/savings.md). Owner picked
+  "C: B + big changes", "Drop basemap's copy (Recommended)", "All data changes in rc6 but it isn't a rush doesn't need to
+  be done tonight": tickets T1584-T1591.
+
 ## Picked by the owner
 - 2026-12-14 (dialog, two questions): what to shrink: "A: free removed areas (Recommended)": Remove and "Choose
   another part" free that area's satellite pictures at once; built and reviewed by Opus (W69). The page: "A: total +
