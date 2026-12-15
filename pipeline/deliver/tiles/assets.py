@@ -2,7 +2,7 @@
 fetches nothing from a CDN at run time (and the always-offline native app has them at all).
 
     data/release/tiles/<tile_version>/map-assets-<ASSETS_VERSION>/
-        fonts/<fontstack>/<start>-<end>.pbf      256 ranges per stack, MapLibre's `glyphs` template
+        fonts/<fontstack>/<start>-<end>.pbf      the 13 ranges we draw per stack (`KEPT_RANGE_INDEXES`), MapLibre's `glyphs` template
         sprites/v4/<light|dark>[@2x].{json,png}  the basemap's icons, MapLibre's `sprite` URL
         assets.json                              {id, pin, files: {path: sha256}}: the manifest's `files_sha256`
     data/release/tiles/<tile_version>/map-assets-<ASSETS_VERSION>.tar.zlib
@@ -49,7 +49,16 @@ RAW = f"https://raw.githubusercontent.com/protomaps/basemaps-assets/{PIN}"
 BASEMAP_FONTS = ("Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic")
 SPRITES = tuple(f"sprites/v4/{flavour}{scale}.{ext}" for flavour in ("light", "dark") for scale in ("", "@2x")
                 for ext in ("json", "png"))
-RANGES = tuple(f"{i * 256}-{i * 256 + 255}.pbf" for i in range(256))
+# (T1587 h, owner 2026-12-15: "A: 12 ranges, typed Arabic/Hindi not drawn (Recommended)") ONLY THE GLYPH RANGES OUR MAP DRAWS,
+# each a block of 256 code points (index = code point // 256): 0 Latin, 1 Latin Extended, 2 IPA / modifier letters (ʔ),
+# 3 combining marks (g̱), 4 Cyrillic (a schwa inside a Latin road name), 29-30 phonetic / Latin additional (ᶿ ḥ), 32 punctuation
+# (’ …), 33 arrows (↔), 37 geometric shapes (the flow arrow ◀: `stream__arrows`; the owner's "12" did not name it: it is a
+# drawn mark, so it stays: 13 in all), 39 dingbats, 44 Latin Extended-C, 254 variation selectors. Found by reading every drawn
+# `name` of the basemap and atlas tiles and every literal in the map code (the scan is in tickets/T1587-*.md). The other 243 of
+# 256 are not shipped (-8.09 MB on the phone): a typed Arabic or Hindi spot name draws nothing. A range the style asks
+# for that is missing makes Mapbox log "Failed to load glyph range" (T1585), so a new drawn character set adds its range here.
+KEPT_RANGE_INDEXES = (0, 1, 2, 3, 4, 29, 30, 32, 33, 37, 39, 44, 254)
+RANGES = tuple(f"{i * 256}-{i * 256 + 255}.pbf" for i in KEPT_RANGE_INDEXES)
 STYLE = REPO_ROOT / "app" / "packages" / "map" / "style" / "style.json"
 
 
