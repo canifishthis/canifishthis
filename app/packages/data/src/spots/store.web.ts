@@ -149,6 +149,11 @@ export function openMapCacheStore(): { read(): string | null; write(text: string
   return keyStore("canifishthis.mapCacheCleared.v1");
 }
 
+/** (T1584 step 2) Whether the one satellite sweep ran (the web keeps no satellite area: nothing reads it), one key of its own. */
+export function openSatelliteSweepStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.satelliteSwept.v1");
+}
+
 /** (T242) The newest Android exit record already looked at (epoch ms as text), one key of its own. */
 export function openCrashExitStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.crashExitSeen.v1");
