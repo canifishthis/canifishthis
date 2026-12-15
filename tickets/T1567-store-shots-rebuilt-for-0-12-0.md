@@ -113,5 +113,7 @@ still has its ids but looks different (the credits fold of T1497 was one): only 
 - Frame 6 on iPhone (spot has no name label, small marks) → "B: Fix first": T1596; the App Store frame 6 waits for it.
 - Frame 2 on iPhone (no White sturgeon / Crayfish rows) → "A: Find out first (Recommended)": T1597, before the App
   Store set is committed.
+  Found: no bug (T1597 dropped). T1596 fixed (a67697e12); frame 6 re-shot on iPhone.
+- The whole set (8 frames, Play + App Store 6.9/6.5/6.3), commit and merge #948? → "A: Commit and merge (Recommended)".
 
 Severity: low (store listing). Model: Opus. Size: M. Owner: yes (the pick, and he looks at the set).
