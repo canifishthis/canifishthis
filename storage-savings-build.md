@@ -13,20 +13,15 @@ Under a "release hold on": pause heavy jobs and emulators only.
 T1587 picks are recorded verbatim in PR #964. Owner on T1591: "nae 8 rows dont need to report it" (GOTCHAS entry made).
 Known: saved satellite does not draw offline (T1594, not T1584's doing).
 
-## In flight (2026-12-15 10:08 MST)
-- #966 T1587 atlas b+e (-7.57 MB): went red on stale tile tests (high.mbtiles; pass order); fixed 4ffe6cf45, re-enqueued.
-  On merge send the release chat (now C7, "0.12.0 rc.6 release") its sha, then remove wt-t1587-atlas.
-- #970 T1598 ticket (0-byte map font stubs on n1_pixel_mapbox: 768 glyph files 0 bytes since its 12-04 install, no
-  labels drawn). Ticket only. C7 took T1598 over (12-15): not this chat's.
-- T1590 step 1 DONE: #983 enqueued (test-updates map-move, scenario update-peak, tickets/T1590-files/peak.md).
-  Measured n1_pixel_b: steady 456.5 MB, staged 769.9, peak seen 830.8 in the claim (a COPY: external is /dev/fuse),
-  worst inferred ~914. Estimates held within ~15 MB.
-- T1590 step 2 built: PR #984 (head 94147d9ed, stacked on #983; wt-t1590), NOT enqueued. Data files once at
-  release/data/<sha256> (pointer shared:true; prune by reference), Android claim rename else TailMove (4 MiB chunks from
-  the end), space check counts the peak. Peak 830.8 (~914 worst) -> 711.0; over a 0.12.0 set 760.5 (one-time copy).
-  W69 second Opus review RUNNING (independent, owner words + diff). Then fixes, enqueue after #983, sha to C7.
-  Open trade-offs to state to C7/owner: a shared file damaged on disk breaks the rollback set too; no downgrade path.
-
+## In flight (2026-12-15 ~11:20 MST)
+- #966 atlas b+e: red fixed (4ffe6cf45), then a ticket conflict kept it out of the queue silently; resolved cc64138e5,
+  re-enqueued. On merge: sha to C7, remove wt-t1587-atlas.
+- T1590: #983 (step 1, test bed) and #984 (step 2, head 46f8f2fe6, stacked on #983) both enqueued. W69 second review
+  MERGE AFTER FIXES: 7 items + my sweep finding fixed; C7 told the design, numbers, trade-offs and what is unverified
+  (real phone, iOS, kill mid-claim on device, emulator run after fixes). On merge: sha to C7; remove wt-t1590,
+  wt-t1590-peak.
+- T1598 is C7's. #971 merged d2f11c413 (T1581 DONE).
+- Watcher: background loop on #966/#983/#984 (merge, conflict, red).
 - C7 holds rc.6 for T1590 (send it T1590's + #966's merge shas). C7 picks #947 (T1581) before #967 on
   release/0.12.0. #971 enqueued: T1581 DONE (merge ab346be56).
 
