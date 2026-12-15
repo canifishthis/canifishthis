@@ -18,13 +18,12 @@ Known: saved satellite does not draw offline (T1594, not T1584's doing).
   On merge send the release chat (now C7, "0.12.0 rc.6 release") its sha, then remove wt-t1587-atlas.
 - #970 T1598 ticket (0-byte map font stubs on n1_pixel_mapbox: 768 glyph files 0 bytes since its 12-04 install, no
   labels drawn). Ticket only. C7 took T1598 over (12-15): not this chat's.
-- T1590 step 1 lane (Sonnet, wt-t1590-peak, branch test/T1590-peak, n1_pixel_b lock 4): a new test-updates mode that
-  really re-downloads atlas + basemap (`big` never did: same url = the file is kept, so T1576 saw only +50 MB), the peak
-  sampled every ~2 s, results in tickets/T1590-files/peak.md, its own PR.
-- Then T1590 step 2 (build: data files shared by content name, downloads read in place or moved by rename, the space
-  check counts every copy; never touch spots/photos; W46 failures reported) by an Opus lane; W69 second review
-  (install/delete paths) before enqueue. C6 needs its PR + sha: rc.6 app carries T1584 + T1590.
-
+- T1590 step 1 DONE: #983 enqueued (test-updates map-move, scenario update-peak, tickets/T1590-files/peak.md).
+  Measured n1_pixel_b: steady 456.5 MB, staged 769.9, peak seen 830.8 in the claim (a COPY: external is /dev/fuse),
+  worst inferred ~914. Estimates held within ~15 MB.
+- T1590 step 2 lane running (Opus, wt-t1590, perf/T1590-update-peak): shared data files, no doubled downloads, space
+  check counts every copy; proves with update-peak + an upgrade from 0.12.0 on n1_pixel_b; stops BEFORE enqueue.
+  Then: W69 second Opus review (install/delete paths, owner words + diff), fixes, enqueue, sha to C7.
 - C7 holds rc.6 for T1590 (send it T1590's + #966's merge shas). C7 picks #947 (T1581) before #967 on
   release/0.12.0. #971 enqueued: T1581 DONE (merge ab346be56).
 
