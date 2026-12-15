@@ -29,7 +29,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { unzlibSync, zlibSync } from "fflate";
 import { fetchVerified, sha256Hex, type ItemId, type Manifest } from "@app/data";
-import { assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type ReleaseFs, type ReleasePlatform }
+import { assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type ReleaseFs, type ReleasePlatform }
   from "@app/data/release";
 import { readsRelease } from "../packages/data/src/manifest";
 import { background, type BackgroundNative, type BgJob } from "../packages/data/src/release/bgDownload";
@@ -243,7 +243,7 @@ function phone(fs: ReturnType<typeof memFs>, disk: ReleaseFs = fs,
     },
     releaseCache: async () => ({ kind: "none", get: async () => null, put: async () => {} }),
     releaseSource: (m, at) => ({
-      bytes: async (name) => fs.read(heldPath(at.held!, m.files[name]!.url)),
+      bytes: async (name) => fs.read(heldPath(at.held!, m.files[name]!)),
     }),
     device: (f) => ({
       fs: disk, download: (url, e) => fetchVerified(url, e, undefined, f),
@@ -837,16 +837,21 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(first.rolledBack).toBeNull();
       const next = (await (await boot(releaseFetch(BASE, r2.dir, []))).update)!;
       const m2 = JSON.parse(readFileSync(join(r2.dir, "manifest.json"), "utf8")) as Manifest;
-      // the new set's paint is damaged on disk (the install verified it; something broke it since)
-      fs.files.set(heldPath(next, m2.files.paint!.url), new Uint8Array([1, 2, 3]));
+      // the new set's core is damaged on disk (the install verified it; something broke it since). (T1590) A file only
+      // r2 holds: its unchanged files (paint among them) are r1's own, one file named by both sets
+      expect(heldPath(next, m2.files.paint!)).toBe(heldPath(first.held, first.manifest.files.paint!));
+      fs.files.set(heldPath(next, m2.files.core!), new Uint8Array([1, 2, 3]));
 
       const back = await boot(offline);
       expect(back.held.release).toBe(first.held.release);
-      // a decode failure of verified bytes is a VERIFIED defect: refused for good
+      // bytes that fail their sha are a VERIFIED defect: refused for good
       expect(back.rolledBack).toEqual({ refused: m2.data_release, using: first.held.release,
                                         reason: expect.any(String) as string, retry: false });
       expect(JSON.parse(new TextDecoder().decode(fs.files.get(POINTER)!)).release).toBe(first.held.release);
       expect([...fs.files.keys()].some((k) => k.startsWith(`release/${m2.data_release}/`))).toBe(false);
+      // (T1590) the refused set's own store files are deleted; the ones the set in use names stay
+      expect(fs.files.has(heldPath(next, m2.files.conditions!))).toBe(false);
+      for (const spec of Object.values(first.manifest.files)) expect(fs.files.has(heldPath(first.held, spec))).toBe(true);
       expect(fs.files.has("release/previous")).toBe(false);
       // (T555 item 1, T585 F12) a rollback applied NOTHING: never "Updated to"; (T1330 review) every rollback names the
       // refused release, a restart for an update (its resume note's set) or a cold start alike
@@ -882,8 +887,13 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
   }
   const pointerOf = (fs: ReturnType<typeof memFs>) =>
     JSON.parse(new TextDecoder().decode(fs.files.get(POINTER)!)) as { release: string };
-  const holds = (fs: ReturnType<typeof memFs>, release: string) =>
-    [...fs.files.keys()].some((k) => k.startsWith(`release/${release}/`));
+  /** (T1590) a set is on disk: its manifest in its release folder, and every data file it names in the store */
+  const holds = (fs: ReturnType<typeof memFs>, release: string) => {
+    const mk = [...fs.files.keys()].find((k) => k.startsWith(`release/${release}/manifest-`));
+    if (!mk) return false;
+    const m = JSON.parse(new TextDecoder().decode(fs.files.get(mk)!)) as Manifest;
+    return Object.values(m.files).every((spec) => fs.files.has(heldPath({ files: {}, tiles: null, basemap: null, shared: true }, spec)));
+  };
 
   it("a TRANSIENT failure opening the new set rolls back for this launch only: nothing refused, nothing pruned, retried",
     async () => {
@@ -915,7 +925,7 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
     async () => {
       const { fs, boot, first, next, m2 } = await updated();
       // core on disk is no longer the bytes the install verified: the opener fails, and the sha proves why
-      fs.files.set(heldPath(next, m2.files.core!.url), new TextEncoder().encode("not a database"));
+      fs.files.set(heldPath(next, m2.files.core!), new TextEncoder().encode("not a database"));
       const back = await boot(offline);
       expect(back.held.release).toBe(first.held.release);
       expect(back.rolledBack).toMatchObject({ refused: m2.data_release, using: first.held.release, retry: false });
@@ -1143,4 +1153,114 @@ describe("(T722) a phone's release download: the free-space check, and the relea
       expect(reported.map(String)).toEqual(["Error: setResourceValues failed"]);
     } finally { unsink(); }
   });
+});
+
+/**
+ * (T1590) THE SET AS AN OLDER APP (0.12.0 and before) LEFT IT: every data file in `release/<release>/` under its url's last
+ * segment (no `.gz`), and a pointer (and opened record) with no `shared`.
+ */
+function toLegacy(fs: ReturnType<typeof memFs>, held: Booted["held"], m: Manifest): void {
+  for (const name of Object.keys(held.files)) {
+    const spec = m.files[name]!, from = heldPath(held, spec);
+    const to = `release/${held.release}/${spec.url.split("/").pop()!.replace(/\.gz$/, "")}`;
+    fs.files.set(to, fs.files.get(from)!);
+    fs.files.delete(from);
+  }
+  const { shared: _shared, ...legacy } = held;
+  for (const p of [POINTER, "release/opened"]) fs.files.set(p, new TextEncoder().encode(JSON.stringify(legacy)));
+}
+
+describe("(T1590) each data file kept once, shared by the sets that hold it; an older app's set opened, updated, pruned", () => {
+  const r1 = fixtureRelease("plain"), r2 = fixtureRelease("lakeGauged");
+  const m2 = JSON.parse(readFileSync(join(r2.dir, "manifest.json"), "utf8")) as Manifest;
+  const storeKeys = (fs: ReturnType<typeof memFs>) => [...fs.files.keys()].filter((k) => k.startsWith("release/data/")).sort();
+  const pathsOf = (h: Booted["held"], m: Manifest) => [...new Set(Object.keys(h.files).map((k) => heldPath(h, m.files[k]!)))].sort();
+  const setup = () => {
+    const fs = memFs();
+    const boot = (f: typeof fetch, disk: ReleaseFs = fs) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE,
+      wasmBase: "", platform: phone(fs, disk), fetch: f, manifestTimeoutMs: 1000 });
+    return { fs, boot };
+  };
+
+  it("an update over an older app's set: the changed files downloaded, the rest copied into the store ONCE; its folder pruned at the first launch on the new set",
+    async () => {
+      const { fs, boot } = setup();
+      const first = await boot(releaseFetch(BASE, r1.dir, []));
+      const m1 = first.manifest;
+      toLegacy(fs, first.held, m1);
+      expect(storeKeys(fs)).toEqual([]);
+      // an offline launch opens the older app's set from its own folder (`heldManifest`, the folder's files)
+      const off = await boot(offline);
+      expect(off.held.release).toBe(m1.data_release);
+      expect(off.held.shared).toBeUndefined();
+      expect(off.rolledBack).toBeNull();
+
+      const log: string[] = [];
+      const next = (await (await boot(releaseFetch(BASE, r2.dir, log))).update)!;
+      const changed = Object.keys(next.files).filter((k) => m1.files[k]?.sha256 !== m2.files[k]!.sha256).sort();
+      expect(changed).toEqual(["conditions", "core"]);
+      expect(log).toEqual([`${BASE}manifest.json`, ...changed.map((k) => `${BASE}${m2.files[k]!.url}`)]);
+      expect(next.shared).toBe(true);
+      expect(storeKeys(fs)).toEqual(pathsOf(next, m2));
+      // the older app's set stays whole until the new one has opened (the rollback target)
+      for (const name of Object.keys(first.held.files))
+        expect(fs.files.has(heldPath({ ...first.held, shared: undefined }, m1.files[name]!))).toBe(true);
+
+      const applied = await boot(offline);
+      expect(applied.held.release).toBe(m2.data_release);
+      expect(applied.rolledBack).toBeNull();
+      expect([...fs.files.keys()].some((k) => k.startsWith(`release/${m1.data_release}/`))).toBe(false);
+      expect(storeKeys(fs)).toEqual(pathsOf(next, m2));
+      expect(fs.files.has("release/previous")).toBe(false);
+    });
+
+  it("a launch killed part way through that update keeps the older app's set in force; the next one resumes (nothing downloaded twice)",
+    async () => {
+      const { fs, boot } = setup();
+      const first = await boot(releaseFetch(BASE, r1.dir, []));
+      toLegacy(fs, first.held, first.manifest);
+      // the app dies at the third file placed in the store
+      let placed = 0;
+      const dying: ReleaseFs = { ...fs, rename: async (a, b) => {
+        if (b.startsWith("release/data/") && ++placed === 3) throw new Error("killed");
+        await fs.rename(a, b);
+      } };
+      const log: string[] = [];
+      await expect((await boot(releaseFetch(BASE, r2.dir, log), dying)).update).rejects.toThrow("killed");
+      expect(JSON.parse(new TextDecoder().decode(fs.files.get(POINTER)!)).release).toBe(first.held.release);
+      expect(storeKeys(fs).filter((k) => !k.endsWith(".part")).length).toBe(2);      // the third left as its `.part`
+      const off = await boot(offline);
+      expect(off.held.release).toBe(first.held.release);
+      expect(off.held.shared).toBeUndefined();
+      expect(off.rolledBack).toBeNull();
+
+      const log2: string[] = [];
+      const next = (await (await boot(releaseFetch(BASE, r2.dir, log2))).update)!;
+      // the files placed before the kill are kept (verified): only the one in flight (core, the third in name order after
+      // access, copied, and conditions, downloaded) is downloaded again
+      expect(log.filter((u) => !u.endsWith("manifest.json"))).toEqual(["conditions", "core"].map((k) => `${BASE}${m2.files[k]!.url}`));
+      expect(log2.filter((u) => !u.endsWith("manifest.json"))).toEqual([`${BASE}${m2.files.core!.url}`]);
+      expect(storeKeys(fs)).toEqual(pathsOf(next, m2));
+      expect((await boot(offline)).held.release).toBe(m2.data_release);
+      expect([...fs.files.keys()].some((k) => k.startsWith(`release/${first.held.release}/`))).toBe(false);
+    });
+
+  it("an update between two sets this app installed copies nothing: unchanged files are the held set's own; prune deletes only what no set names",
+    async () => {
+      const { fs, boot } = setup();
+      const first = await boot(releaseFetch(BASE, r1.dir, []));
+      const before = new Map([...fs.files].filter(([k]) => k.startsWith("release/data/")));
+      const written: string[] = [];
+      const watching: ReleaseFs = { ...fs, write: async (p, b) => { written.push(p); await fs.write(p, b); } };
+      const next = (await (await boot(releaseFetch(BASE, r2.dir, []), watching)).update)!;
+      // only the two changed files (and the manifest, PREVIOUS and THE SWAP) are written; the shared ones are the same bytes
+      expect(written.filter((p) => p.startsWith("release/data/")).sort()).toEqual(
+        ["conditions", "core"].map((k) => `${heldPath(next, m2.files[k]!)}.part`).sort());
+      for (const [k, b] of before) expect(fs.files.get(k)).toBe(b);
+      // staged: both sets' files on disk, each once
+      expect(storeKeys(fs)).toEqual([...new Set([...pathsOf(first.held, first.manifest), ...pathsOf(next, m2)])].sort());
+      await boot(offline);
+      // applied: the old set's own two files gone, the shared ones kept
+      expect(storeKeys(fs)).toEqual(pathsOf(next, m2));
+    });
 });

@@ -24,7 +24,8 @@ import java.security.MessageDigest
  * `CorridorDownloadJob` (a user-initiated data transfer job, Android 14+; no foreground service) keeps that process alive.
  *
  * JS (`@app/data` install.native.ts) owns the policy: it enqueues, polls `jobs()`, and once a job is done `claim`s its
- * file into the install root (a rename, or a copy across file systems) and checks it with `sha256` (native: ~1 s for
+ * file into the install root (a rename, or across file systems (T1590) a move from its end that never holds the file
+ * twice, `TailMove`) and checks it with `sha256` (native: ~1 s for
  * the 274 MB basemap, where JS took 23 s) before anything points at it. Files land in the app's own external files
  * folder (`bg-download/`), which the system's downloader may write to without any storage permission.
  */
@@ -86,16 +87,12 @@ class BgDownloadModule : Module() {
       prefs.edit().remove("metered:${id.toLong()}").apply()
     }
 
-    // a finished job's file onto `toUri` (replacing it): a rename where it can be, else a copy; then the job is forgotten
+    // a finished job's file onto `toUri` (replacing it): a rename where it can be, else (T1590) moved across file systems
+    // a chunk at a time from its end (`TailMove.claim`: never the file twice; a claim stopped part way keeps the job's
+    // file on disk, so the job stays present and the next claim resumes it); then the job is forgotten
     AsyncFunction("claim") { id: Double, toUri: String ->
       val src = localFile(id.toLong()) ?: throw IllegalStateException("download $id has no file")
-      val dest = File(Uri.parse(toUri).path!!)
-      dest.parentFile?.mkdirs()
-      if (dest.exists()) dest.delete()
-      if (!src.renameTo(dest)) {
-        src.inputStream().use { i -> dest.outputStream().use { o -> i.copyTo(o, 1 shl 20) } }
-        src.delete()
-      }
+      TailMove.claim(src, File(Uri.parse(toUri).path!!), id.toLong())
       dm.remove(id.toLong())
       prefs.edit().remove("metered:${id.toLong()}").apply()
     }

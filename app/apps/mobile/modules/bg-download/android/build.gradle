@@ -13,3 +13,8 @@ android {
     versionName "0.1.0"
   }
 }
+
+dependencies {
+  // (T1590) the JVM test of the claim across file systems (src/test: TailMoveTest), run by `gradlew :bg-download:testDebugUnitTest`
+  testImplementation 'junit:junit:4.13.2'
+}
