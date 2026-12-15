@@ -1,10 +1,10 @@
 # T1568 — Conditions chart: the read-out's value is hidden under the zoom buttons
 
-Status: IN REVIEW — built (option A, owner pick 2026-12-14); owner: see ## Owner
+Status: IN REVIEW — merged #923 (f97d4e778) for rc.3; owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1568 | Conditions chart read-out value hidden under the zoom buttons | IN REVIEW | fix/T1568-chart-readout | rc.3 build: owner looks at the chart read-out on his Pixel |
+| T1568 | Conditions chart read-out value hidden under the zoom buttons | IN REVIEW | f97d4e778 | owner: drag the chart bar on the rc.3 build and confirm the number shows (the test tool could not trigger the read-out) |
 
 Source: owner 2026-12-14, screenshot of Chehalis River, Conditions, "72 h + forecast", bar dragged to 2026-12-16 22:00:
 "Cant see number here. It is cut off..." The read-out line above the chart shows "m³/s  2026-12-16 at 22:00 PT ·" and the

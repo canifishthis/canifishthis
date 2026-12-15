@@ -1,10 +1,10 @@
 # T1572 — Share a spot: a link that shows the spot, and adds it to the app of a reader who has it
 
-Status: OPEN — owner 2026-12-14: web page yes, in the rc.3 rebuild
+Status: IN PROGRESS — merged #926 (049ff0111) for rc.3; left (Claude): the release chat's staging /spot/ deploy proves a tapped link opens the app; iPhone untested
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1572 | Spot share mints a link: web shows the spot; the app offers to add it | OPEN | — | PR open (W69 review: app links, privacy page, locations and visits in links), then merge |
+| T1572 | Spot share mints a link: web shows the spot; the app offers to add it | IN PROGRESS | 049ff0111 | release chat: staging /spot/ deploy proves the link opens the app; iPhone untested |
 
 Source: owner 2026-12-14: "share for spots doesnt seem to share actual spo info either.... it should mint a url that is
 able to show the spot info in web or if other user has app it will download the spot to the app. (possible?)"
