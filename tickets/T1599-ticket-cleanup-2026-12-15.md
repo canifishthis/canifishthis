@@ -45,3 +45,5 @@ Depends: none. Size: M. Owner: yes (the drops). Default: keep a ticket when unsu
   T1221, T602 close to tickets/IDEAS.md.
 - [x] 2026-12-15 — Ideas, data and far future → "T1180 Lake zones, T1256 Name candidates" (2026-12-15): those stay; T562
   and T492 close to tickets/IDEAS.md.
+- [x] 2026-12-15 — Asked again with each explained: T1162 Fish ID → "Ideas list"; T1287 five-band Conditions map →
+  "Keep"; T1559 "Who says so" sheets → "Keep"; T890 word density → "Keep" (2026-12-15).
