@@ -1,10 +1,10 @@
 # T1584 — The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy
 
-Status: IN PROGRESS — steps 1, 3, 4, 5 built (PR #951); left (Claude): the device proof (step 6, held by the rc.5 release hold), the Opus review (W69); step 2 waits on T1581
+Status: IN PROGRESS — steps 1, 3, 4, 5, 6 done (PR #951, device proof green 2026-12-15); left (Claude): step 2 in a follow-up PR (T1581 merged), its W69 review
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1584 | The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy | IN PROGRESS | 64668d48d | steps 1, 3, 4, 5 built; device proof (t1584-proof + storage, n1_pixel_b) after the release hold; Opus review (W69); step 2 waits on T1581 |
+| T1584 | The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy | IN PROGRESS | 64668d48d, 62354645b, 08874a10f, c2e0368fb | steps 1, 3-6 done (#951); step 2 (launch sweep) follow-up PR, W69 review |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
@@ -35,4 +35,22 @@ doesn't need to be done tonight". Measurements: [T1576-files/savings.md](T1576-f
 - Step 5: `plugins/with-image-decoders.js` (GIF/WebP decoders off). WebP decode on the device NOT yet checked.
 - Step 6 before (0.12.0 APK, n1_pixel_b, `storage`): map_data 7.3-8.8 MB, tile_store 222 MB, cache 2.4-3.8 MB.
   After: not run (stopped for the release hold); proof scenario `tools/testbed/scenarios/t1584-proof.mjs`.
+
+## Device proof (2026-12-15, n1_pixel_b, testbed `t1584-proof` then `storage`, build a673b555a over the 0.12.0 APK 052509e51)
+Reinstall only, never erased; the 0.12.0 APK installed and used first (a `satellite` run), so the first launch is the upgrade.
+`t1584-proof` 8/8, `storage` 5/5 (run t1584-v10).
+- Step 1: the first launch logs "[map cache] cleared once (T1584)", mark `T1584` written. map_data 10.9-12.5 MB as found;
+  map use on this build keeps it flat (9.2 -> 9.2, 10.9 -> 10.9, 11.0 -> 11.0 MB over takes), where 0.12.0's map use grew
+  it 7.3 -> 8.8 and 9.2 -> 10.9 MB. tile_store with an area kept: 149.9 -> 149.9 MB across a clear.
+- Step 3: the rule book's marked copy 11,722,821 bytes while open, none once it closes.
+- Step 4: runtiming 5,838,730 bytes plain -> 1,088,462 bytes gzipped, rewritten at the first read (plain read 37-117 ms);
+  gz reads 225-263 ms. A plain file another build writes beside the gz is deleted at the next read (found on the shared
+  test phone, fixed in c2e0368fb).
+- Step 5: GIF/WebP decoders off: the coho loader at boot and the fish pictures draw, no decode failure in logcat.
+- Step 6: storage totals ~600-602 MB, cache 4.0 MB steady through a save and Remove. Kept area offline (airplane mode,
+  Corridors ground, z14): "Satellite saved" in the Key, the picture identical pixel for pixel before and after the clear.
+  NOT shown by this proof: satellite photos inside the outline offline. Neither shot draws photos at z14, before the clear
+  as after, so T1584 does not cause it; it is the T1411/T1501 offline draw, raised to the coordinator.
+- Test bed: `storage` failed twice on `adb root` ("unable to connect for root: closed") right after the proof; passed on
+  the third run. Not the app.
 
