@@ -82,3 +82,5 @@ The font lane wrote the release bytes in (sha256 match assets.json); labels draw
 t1587/phone/healthy-mamquam.png vs now0-mamquam.png). Unknown whether the app's asset install or the test bed wrote
 the stubs: find out whether a real install can end with 0-byte glyphs (W46: that must be refused and reported).
 Next: T1590 (not started).
+- Closing (old chat): #968 merged a9daf607f, #969 merged 78c94bae4 (both sent to C6). Removed wt-t1586c, wt-t1587-app,
+  wt-t1591. Left for the new chat: #966 (wt-t1587-atlas) to merge, send C6 its sha, remove the worktree.
