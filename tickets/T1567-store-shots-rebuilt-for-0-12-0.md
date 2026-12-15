@@ -108,4 +108,10 @@ stale. Widened 12-14: words read off the screen too (`n.desc === '…'`, `/…/.
 the video's renamed mode buttons and spots.mjs's old no-gauge sentence (T1343 words), both fixed. The ui-change skill's proof list names the test. It does not catch a screen that
 still has its ids but looks different (the credits fold of T1497 was one): only a run on the emulator shows that.
 
+## Owner on the App Store set (2026-12-15, verbatim answers)
+- Frame 8 save bar (iPhone shows the save finished; Android showed it mid-way) → "A: iPhone finished (Recommended)".
+- Frame 6 on iPhone (spot has no name label, small marks) → "B: Fix first": T1596; the App Store frame 6 waits for it.
+- Frame 2 on iPhone (no White sturgeon / Crayfish rows) → "A: Find out first (Recommended)": T1597, before the App
+  Store set is committed.
+
 Severity: low (store listing). Model: Opus. Size: M. Owner: yes (the pick, and he looks at the set).
