@@ -61,7 +61,7 @@ Mainland 7 (the Vedder search).
 
 Owner, on the framed set, verbatim: "the where did i park needs a more zooemd out better location." Frame 6's spot moved
 from Cowichan Lake off Youbou (the lake filled the frame at 100 m) to the Stamp River at Stamp Falls park (still Vancouver
-Island), its parking east on the park's land, the map at the 500 m scale.
+Island), its parking east on the park's land, the map at the 300 m scale.
 
 ## A test that catches UI changes that break the store scripts
 Owner 2026-12-14, verbatim: "can we have tests that make sure if ui gets changed that will efffect shots the agent will know
