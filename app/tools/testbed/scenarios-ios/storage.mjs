@@ -1,10 +1,11 @@
 // (T1581) PROOF, iPHONE: Remove frees a satellite area's pictures at once, the Android `storage` scenario's T1581 half.
 // Two whole rivers saved (Mamquam, then Stawamus beside it), the second removed: Mapbox's store (the app container's
-// `.mapbox/tile_store`, read from the Mac with `du`) right after, and the first area's Offline maps row unchanged; then the
+// `.mapbox/tile_store`, its files' bytes read from the Mac) right after, and the first area's Offline maps row unchanged; then the
 // first removed: the store near 0 at once. No airplane-mode picture: the simulator shares the Mac's network and cannot go
 // offline (`device-ios.mjs` net). Not in `all`.
 //   node app/tools/testbed/run-ios.mjs storage-ios      (session-ios.sh: n1_iphone_mapbox, installed over only)
-import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 import { dataDir } from '../lib/device-ios.mjs';
 
@@ -12,14 +13,19 @@ const KEEP = { q: process.env.STORAGE_Q ?? 'Mamquam', line: process.env.STORAGE_
 const DROP = { q: process.env.STORAGE_Q2 ?? 'Stawamus', line: process.env.STORAGE_ROW2 ?? '.*Stawamus River.*' };
 const words = (d) => [...d.screenText()];
 
-/** Mapbox's TileStore folder in the app's container, and its size in decimal MB (du's kB are 1024 bytes). */
+/** Every folder and file under `dir` (no links followed). */
+function walk(dir, out = { dirs: [], bytes: 0 }) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { out.dirs.push(p); walk(p, out); } else if (e.isFile()) out.bytes += fs.statSync(p).size;
+  }
+  return out;
+}
+/** Mapbox's TileStore folder in the app's container, and its size in decimal MB (the files' bytes). */
 function tileStore() {
-  const found = execFileSync('find', [dataDir(), '-type', 'd', '-name', 'tile_store', '-path', '*.mapbox*'])
-    .toString().trim().split('\n').filter(Boolean);
+  const found = walk(dataDir()).dirs.filter((p) => path.basename(p) === 'tile_store' && p.includes('.mapbox'));
   if (found.length !== 1) throw new Error(`Mapbox's tile_store: ${found.length} folders found in the app's container, not 1 (${found.join(', ')})`);
-  const kb = Number(/^(\d+)/.exec(execFileSync('du', ['-sk', found[0]]).toString())?.[1]);
-  if (!Number.isFinite(kb)) throw new Error(`du gave no size for ${found[0]}`);
-  return (kb * 1024) / 1e6;
+  return walk(found[0]).bytes / 1e6;
 }
 const mb = (v) => `${v.toFixed(1)} MB`;
 
