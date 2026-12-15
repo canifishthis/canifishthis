@@ -103,7 +103,7 @@ def test_the_link_is_built_into_the_stream_layer_with_the_lakes_id(tmp_path, mon
     assert link["tippecanoe"] == {"layer": "stream", "minzoom": 8, "maxzoom": 9}
     assert link["properties"] == {"ord": 3}, "cut to the stream layer's tile properties, the id once"
     # past its last zoom the link is in NO pass's input: left in, its vertices would pin the same route in under_lake
-    for name in ("z10-water.mbtiles", "z11-water.mbtiles", "high.mbtiles"):
+    for name in ("z10-water.mbtiles", "z11-water.mbtiles", "high.mbtiles", "high-water.mbtiles"):
         assert 21 not in {f.get("id") for f in runs[name][1]}, name
 
 
@@ -141,8 +141,10 @@ def test_a_link_ending_at_the_top_zoom_rides_the_top_pass_marked_le(tmp_path, mo
     monkeypatch.setattr(tippe, "_run", fake_run)
     monkeypatch.setattr(tippe, "check", lambda: None)
     tippe.build(d, tmp_path / "atlas.pmtiles")
-    top = {f["id"]: f for f in runs["high.mbtiles"]}
+    # (T1587 e) the top zoom's water (the link with its stream) is a pass of its own; the rest of the top is `high`
+    top = {f["id"]: f for f in runs["high-water.mbtiles"]}
     assert set(top) == {11, 22}
+    assert not runs.get("high.mbtiles"), "no water in the top pass of the other layers"
     assert top[22]["properties"] == {"ord": 2, "le": 1}
     assert L.END_ATTR in L.tile_attrs(L.BY_NAME["stream"])
 

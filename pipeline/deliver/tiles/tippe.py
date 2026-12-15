@@ -185,6 +185,12 @@ LOW_DETAIL = 11
 #: z13 rung is stamped z12 and marked, `layers.LATE_ATTR`), so it is the heaviest tile of the archive.
 SIMPLIFICATION_AT_MAX = 1.25
 
+#: (T1587 e, owner 2026-12-15 "A: Cut (Recommended)", -4.99 MB) THE WATER'S TOP ZOOM TOLERANCE: the streams, lakes and
+#: wetlands (`WATER_PASS`) of the z12 tile take 1.5 grid units (~4.7 m on the ground at 49 N, against ~3.9 m), in a top
+#: pass of their own; every other layer keeps `SIMPLIFICATION_AT_MAX`. On screen: bends of the water lines flattened
+#: at z14-16, where the tile is magnified 4-16x. TO GO BACK: set it to `SIMPLIFICATION_AT_MAX`.
+WATER_SIMPLIFICATION_AT_MAX = 1.5
+
 #: THE TOP ZOOM'S GRID: 2^11 = 2,048 units across a z12 tile (3.1 m at 49 N: the ground grid the z13 pass had at 2^10, T202
 #: owner 2026-10-27 "the ~5.5 m line", T1438 keeps it), with the tolerance 1.25 units to match. The worst-case ground
 #: error is tolerance + half a grid unit: 1.25 x 3.13 + 1.57 = ~5.5 m. A 2^10 grid on a z12 tile would be ~6 m, which lost
@@ -373,18 +379,26 @@ ALONE = tuple(s.name for s in ALL if s.alone)
 #: lines are cut on the full 4,096 grid (`ALONE_DETAIL`) and simplified enough to take the stairs out
 #: (`ALONE_SIMPLIFICATION`, 8 units = 1 px of a 512 px tile; 4 at the overzoomed top): a label runs within a pixel of
 #: the water at its own zoom.
-ALONE_DETAIL = 12
-ALONE_SIMPLIFICATION = 8
-ALONE_SIMPLIFICATION_AT_MAX = 4
-OWN_PASS_SIMPLIFICATION_AT_MAX = 5
-OWN_PASS_DETAIL = 12
-
-
+ALONE_DETAIL = 11
+ALONE_SIMPLIFICATION = 4
+ALONE_SIMPLIFICATION_AT_MAX = 2
+#: The alone POINT layer (`lake_name`) was not in the owner's pick: it keeps the 4,096 grid and today's tolerances.
+ALONE_POINTS_DETAIL = 12
+ALONE_POINTS_SIMPLIFICATION = 8
+ALONE_POINTS_SIMPLIFICATION_AT_MAX = 4
+OWN_PASS_SIMPLIFICATION_AT_MAX = 2.5
+OWN_PASS_DETAIL = 11
+#: (T1587 b, owner 2026-12-15 "A: Cut (Recommended)", -2.80 MB of the 144.5 MB atlas) THE STREAM NAME LINES AND THE UNITS ON THE
+#: 2,048 GRID, not the 4,096: every tolerance above is counted in grid units, so each was halved with the grid
+#: (8 -> 4, 4 -> 2, 5 -> 2.5) and the ground tolerance is as it was; what changes is the snap (up to 1.5 m more at
+#: z12 on the ground), so a name moves along its stream and one near the label's bend limit can drop or appear
+#: (Mamquam z11: 13 -> 12 names). TO GO BACK: both DETAILs 12 and the three tolerances 8, 4, 5.
 def alone_flags(lo: int, top: int, verbose: bool = False, *, points: bool = False, last: bool = True) -> list[str]:
     """The flags of a layer's ALONE pass (`ALONE`), z`lo`-z`top`: what `build` runs, and what the tests run on a fixture.
     `last`: this pass's top is the layer's own (else an ordinary zoom of a layer cut into passes, `ALONE_SPLIT`)."""
-    flags = _common(lo, top, ALONE_SIMPLIFICATION_AT_MAX if last else ALONE_SIMPLIFICATION, verbose,
-                    full_detail=ALONE_DETAIL, low_detail=ALONE_DETAIL, simplification=ALONE_SIMPLIFICATION)
+    d, tol, tol_max = ((ALONE_POINTS_DETAIL, ALONE_POINTS_SIMPLIFICATION, ALONE_POINTS_SIMPLIFICATION_AT_MAX) if points
+                       else (ALONE_DETAIL, ALONE_SIMPLIFICATION, ALONE_SIMPLIFICATION_AT_MAX))
+    flags = _common(lo, top, tol_max if last else tol, verbose, full_detail=d, low_detail=d, simplification=tol)
     # (T1210) NO POINT THINNED: tippecanoe drops points under a pass's top zoom at random (1 in 2.5 per zoom) unless told
     # not to, and a point layer's alone pass spans zooms (`lake_name` z4-z7), where which lakes are named is chosen by area
     # in the export (`export.lake_name_zoom`). Point layers only: every other pass's flags are as they were, and their
@@ -513,15 +527,23 @@ def build(layer_dir: Path, out: Path, *, minzoom: int = 4, maxzoom: int = ladder
         alone_dir.mkdir()
         alone, _ = _inputs([f for f in files if f.stem in ALONE], alone_dir, None)
 
-        high = Path(tmp) / "high.mbtiles"
-        print(f"  tippecanoe -> z{maxzoom}  ({len(top_files)} layers, all features)")
-        # The archive's maximum, and the camera overzooms it (T85), so it takes `SIMPLIFICATION_AT_MAX` on
-        # `TOP_DETAIL` — never 1 (see the constants). Its lines are NOT smoothed: overzoomed to z18, they are the map.
-        _start(["tippecanoe", "-o", str(high), "--force", f"--name={name}",
-              f"--attribution={attribution}",
-              *_common(maxzoom, maxzoom, SIMPLIFICATION_AT_MAX, verbose, full_detail=TOP_DETAIL),
-              *[str(f) for f in top_files]])
-        passes.append(high)
+        # (T1587 e) the water of the top zoom is a pass of its own at `WATER_SIMPLIFICATION_AT_MAX`, as below the top
+        # (the per-zoom `water` group): its layers share nodes with one another only, so the split moves no vertex.
+        water_top = [f for f in top_files if f.stem in WATER_PASS]
+        rest_top = [f for f in top_files if f.stem not in WATER_PASS]
+        for tag, gfiles, tol in (("high", rest_top, SIMPLIFICATION_AT_MAX),
+                                 ("high-water", water_top, WATER_SIMPLIFICATION_AT_MAX)):
+            if not gfiles:
+                continue
+            mb = Path(tmp) / f"{tag}.mbtiles"
+            print(f"  tippecanoe -> z{maxzoom} {tag}  ({len(gfiles)} layers, all features)")
+            # The archive's maximum, and the camera overzooms it (T85), so it takes `SIMPLIFICATION_AT_MAX` on
+            # `TOP_DETAIL` — never 1 (see the constants). Its lines are NOT smoothed: overzoomed to z18, they are the map.
+            _start(["tippecanoe", "-o", str(mb), "--force", f"--name={name}",
+                  f"--attribution={attribution}",
+                  *_common(maxzoom, maxzoom, tol, verbose, full_detail=TOP_DETAIL),
+                  *[str(f) for f in gfiles]])
+            passes.append(mb)
 
         for f in own:
             top = BY_NAME[f.stem].maxzoom
