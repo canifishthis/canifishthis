@@ -1,10 +1,10 @@
 # T1598 — A phone never keeps 0-byte map font files
 
-Status: OPEN — found 2026-12-15 by the T1587 font lane on the test bed; cause unknown, needs a repro before any fix
+Status: OPEN — likely cause found (the 12-04 bare emulator kill, fixed by T1450); left (Claude): step 2's read-back check, a later rc; rc.6 proof on device
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1598 | A phone never keeps 0-byte map font files | OPEN | — | find who wrote the stubs; refuse and report a bad font install (W46) |
+| T1598 | A phone never keeps 0-byte map font files | OPEN | — | Claude: read back each placed map asset (step 2), a later rc; rc.6: no 0-byte file in the new map-assets folder |
 
 Source: the T1587 font lane (PR #968), on n1_pixel_mapbox. My notes from the storage build restart page:
 n1_pixel_mapbox's 768 map-assets glyph files were 0-byte stubs stamped 2026-12-04 07:33 (that device's install), so the
@@ -21,3 +21,17 @@ app must refuse it and report it, never show a map without names (W46).
    assets.json (size + sha256), refuse a bad set, report it, and retry. Test it with a stub set.
 3. If only the test bed wrote them: fix the test bed, and add a test-bed check that fails on any 0-byte map asset.
 4. Prove on n1_pixel_mapbox (reinstall-only, never erased): labels draw after a fresh install. Cite the run in words.
+
+## Finding (rc.6 release chat C7, 2026-12-15; my notes, not proven by a repro)
+- The app's install cannot place a wrong file from the network: `installAssets` / `unpackAssets`
+  (`app/packages/data/src/release/assets.ts`) hold `assets.json` to the manifest and every file to its sha256 before
+  `place`. The one known way it wrote 0-byte files, the unawaited expo-file-system `write` (T446), was fixed 2026-11-06.
+- The stubs match the test bed's emulator stop of that day. `app/tools/testbed/lib/emu-stop.sh` (T1450, 2026-12-06)
+  records that a bare `adb emu kill` soon after an install on the kept n1_pixel_mapbox lost writes "twice
+  (2026-12-04, 2026-12-06)": the guest's disk cache is flushed only on a clean power-off. Files created but not flushed
+  come back as names with 0 bytes, which is what 768 files stamped 12-04 07:33 look like. Since T1450 the test bed
+  syncs and powers off cleanly before any kill.
+- What stays open (step 2): the app never reads a placed file back, so a phone that loses power seconds after an
+  install could keep stubs the same way. Rare on a real phone; not an rc.6 blocker. Fix: check each placed file's size
+  (or sha) once after the install and at launch, refuse and report a bad set, fetch again.
+- rc.6 check: the rc's update brings a new `map-assets-<n>` folder to n1_pixel_mapbox; it must hold no 0-byte file.
