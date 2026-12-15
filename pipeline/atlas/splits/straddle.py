@@ -22,7 +22,9 @@ What a straddle is, on one blue line and one unit's edge:
   * a straddle is at least `clean_cut.MIN_PIECE_M` long: the 7 m the 7A line touches the Rainbow is a touch
     (`border.A_TOUCH_IS_NOT_ALONG_A_UNIT_LINE`).
 A cut that would leave a sliver (under `sliver_gate.SLIVER_M` from a line end, a lake edge, a boundary already on the
-line or another cut) is not made, as for every area cut (`area_splits.resolve_area_splits`).
+line or another cut) is not made, as for every area cut (`area_splits.resolve_area_splits`). An a or b under
+`clean_cut.MIN_PIECE_M` from a line end, a lake edge or a boundary already on the line is not cut either: the straddle
+runs to that place (`A_STRADDLE_END_TAKES_A_BOUNDARY_NEAR_IT`).
 """
 from __future__ import annotations
 
@@ -36,6 +38,14 @@ A_STRADDLE_IS_CUT_AT_A_AND_B = True
 #: b (no cut is made that close to a confluence, so the piece the channel meets may be the one just outside a-b): the
 #: join is between a and b. False = the mutation pin: the piece the channel meets decides.
 A_JOIN_AT_A_OR_B_IS_BETWEEN = True
+#: POLICY (T1474 rc.6 follow-up, 2026-12-15): an a or b lying under `clean_cut.MIN_PIECE_M` (100 m, the shortest
+#: straddle) from a boundary already on the line, a lake edge or the line's end is not cut: the straddle runs to that
+#: place, so no piece under 100 m is left beside it. The rc.6 build cut the Bella Coola 56 m below its head (the MU 5-11
+#: line leaving it at the Talchako; the Talchako then met a 57 m piece, not the Atnarko's) and Canimred Creek 51 m and
+#: 63 m inside its Region 3 / 5 cuts (two slivers, a part mark with no name). False = the mutation pin: only the
+#: `sliver_gate.SLIVER_M` gate. Only OUTWARD (a down the line, b up it): a straddle grows to a boundary near it, never
+#: shrinks to one inside it (review: a 160 m straddle with a boundary at its middle would have lost both cuts and its span).
+A_STRADDLE_END_TAKES_A_BOUNDARY_NEAR_IT = True
 
 
 def straddle_spans(line, chunks, skip_m: float = 0.0) -> list[tuple[float, float]]:
@@ -73,7 +83,7 @@ def resolve_straddles(polys_by_name: Mapping, chains, crossings: Mapping[str, fl
     from shapely.strtree import STRtree
 
     from pipeline.atlas.splits.border import outline_chunks
-    from pipeline.atlas.splits.clean_cut import EDGE_M
+    from pipeline.atlas.splits.clean_cut import EDGE_M, MIN_PIECE_M
     from pipeline.common.models import AnchorType, SplitPoint
     from pipeline.atlas.splits.sliver_gate import SLIVER_M
 
@@ -103,9 +113,11 @@ def resolve_straddles(polys_by_name: Mapping, chains, crossings: Mapping[str, fl
             for a, b in straddle_spans(c.geometry, near[li], skip):
                 spans.setdefault(span_key(name) if span_key else name, {}).setdefault(str(c.blk), []).append(
                     (c.mouth_measure + a, c.mouth_measure + b))
-                for m in (a, b):
-                    cands.setdefault(str(c.blk), []).append((c.mouth_measure + m, name, m, c))
+                for m, out_dir in ((a, -1), (b, 1)):
+                    cands.setdefault(str(c.blk), []).append((c.mouth_measure + m, name, m, c, out_dir))
     out: list = []
+    took: dict[str, dict[float, float]] = {}       # {blk: {a or b: the boundary near it the straddle runs to}}
+    near_m = MIN_PIECE_M if A_STRADDLE_END_TAKES_A_BOUNDARY_NEAR_IT else SLIVER_M
     for blk in sorted(cands):
         got = sorted(cands[blk], key=lambda t: (t[0], t[1]))
         c = got[0][3]
@@ -113,16 +125,22 @@ def resolve_straddles(polys_by_name: Mapping, chains, crossings: Mapping[str, fl
         ends += [e for r in (c.waterbody_runs or ()) for e in (r.down_m, r.up_m)]
         ends += list((existing or {}).get(blk, ()))
         placed: list[float] = []
-        for M, name, m, ch in got:
-            if any(abs(e - M) < SLIVER_M for e in ends + placed):
-                continue                       # a line end, a boundary standing, or the other unit's same cut
+        for M, name, m, ch, out_dir in got:
+            if any(abs(e - M) < SLIVER_M for e in placed):
+                continue                       # the other unit's same cut
+            near = min(ends, key=lambda e: (abs(e - M), e))
+            if abs(near - M) < SLIVER_M or (abs(near - M) < near_m and (near - M) * out_dir > 0):
+                if A_STRADDLE_END_TAKES_A_BOUNDARY_NEAR_IT:
+                    took.setdefault(blk, {})[M] = near
+                continue                       # a line end, a lake edge or a boundary standing: the straddle runs there
             placed.append(M)
             out.append(SplitPoint(split_id=f"area:{name}", blk=ch.blk, route_measure=M, fid="",
                                   label=label(name, ch, m) if label else f"{name} straddle",
                                   anchor_type=AnchorType.area_boundary, source="area"))
     for name in spans:
         for blk in spans[name]:
-            spans[name][blk] = sorted(spans[name][blk])
+            to = took.get(blk, {})
+            spans[name][blk] = sorted((to.get(a, a), to.get(b, b)) for a, b in spans[name][blk])
     return out, spans
 
 

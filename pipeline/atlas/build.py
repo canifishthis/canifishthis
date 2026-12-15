@@ -1450,7 +1450,7 @@ def _cut_mu_straddles(b: _Build) -> None:
         b.crossings = edge1450_tops(b.fids)
     named = {f"MU {mu}": pl for mu, pl in sorted(mus.items())}
     pts, spans = resolve_straddles(named, b.chains, b.crossings, existing=_standing(b.graph),
-                                   label=lambda nm, chain, m: f"{nm} line", span_key=lambda nm: nm[len("MU "):])
+                                   label=lambda nm, chain, m: nm, span_key=lambda nm: nm[len("MU "):])
     b.mu_straddles = spans
     _apply_area_cuts(b, {"id": "single MUs straddles"}, named, pts)
 
