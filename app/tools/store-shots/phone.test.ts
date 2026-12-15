@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs'; import path from 'node:path';
 // @ts-expect-error plain .mjs tool, no types
 // @ts-expect-error plain .mjs tool, no types
-import { borderDrawn, greyBand } from '../testbed/lib/store-shots.mjs';
+import { wordsDrawn, greyBand } from '../testbed/lib/store-shots.mjs';
 // @ts-expect-error plain .mjs tool, no types
 import { creditsProblem, cropProblems, cropOf, creditsBand, kindOf, KIND, RAW_SIZE, phoneEntry } from './phone.mjs';
 
@@ -43,14 +43,14 @@ describe('phone store shots keep the credits', () => {
     const { targets } = JSON.parse(fs.readFileSync(path.join(__dirname, '../store-shots.json'), 'utf8'));
     for (const t of Object.values(targets) as { raw: string }[]) expect(Object.keys(KIND)).toContain(t.raw);
   });
-  it('a credit card covered by a sheet or the keyboard is not counted: its ink border must be in the picture', () => {
+  it('credit words covered by a sheet or the keyboard are not counted: the letters and their halo must be in the picture (T1567)', () => {
     const W = 200, H = 100, px = Buffer.alloc(W * H * 3, 255);
     const img = { w: W, h: H, ch: 3, px };
     const box = { x0: 20, x1: 180, y0: 40, y1: 60 };
-    expect(borderDrawn(img, box)).toBe(false);                                   // white sheet over it: no border
-    for (let x = 20; x < 180; x++) { const i = (40 * W + x) * 3; px[i] = px[i + 1] = px[i + 2] = 20; }   // the card's top border
-    expect(borderDrawn(img, box)).toBe(true);
-    expect(borderDrawn(img, { x0: 20, x1: 180, y0: 98, y1: 120 })).toBe(false);  // off the picture
+    expect(wordsDrawn(img, box)).toBe(false);                                    // white sheet over it: no ink
+    for (let x = 20; x < 180; x++) if (x % 6 < 3) for (let y = 44; y < 56; y++) { const i = (y * W + x) * 3; px[i] = px[i + 1] = px[i + 2] = 20; }   // letters on the paper halo
+    expect(wordsDrawn(img, box)).toBe(true);
+    expect(wordsDrawn(img, { x0: 20, x1: 180, y0: 98, y1: 120 })).toBe(false);  // off the picture
   });
   it('a map picture ending in the grey out-of-coverage slab is refused (the camera must move north)', () => {
     const W = 100, H = 400, px = Buffer.alloc(W * H * 3);
@@ -93,9 +93,9 @@ describe('the capture says what a scene is (T1421 review)', () => {
     expect((await (await run('18', { map: false }, null, false)).go()).credits).toBeNull();
     expect((await (await run('06', { map: 'covered' }, box, false)).go()).credits).toBeNull();
   });
-  it('a dark map cannot fake the card: no light fill inside the border', () => {
+  it('a dark map cannot fake the words: no light halo in the row', () => {
     const W = 200, H = 100, px = Buffer.alloc(W * H * 3, 20);
-    expect(borderDrawn({ w: W, h: H, ch: 3, px }, { x0: 20, x1: 180, y0: 40, y1: 60 })).toBe(false);
+    expect(wordsDrawn({ w: W, h: H, ch: 3, px }, { x0: 20, x1: 180, y0: 40, y1: 60 })).toBe(false);
   });
   it('a failed scene leaves no old picture or entry, and --phone needs the entry', async () => {
     const r = await run('01-map', { map: true }, box, true);

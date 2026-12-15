@@ -1,0 +1,6 @@
+# (T1567, iOS) Tap the element whose testID is ID and end at once: no wait for animations (a live map may never settle). For a
+# picture that must follow the press (the map credits' "i", whose words fold back after CREDITS_FOLD_MS, 5 s; Download in the
+# save window, which the simulator's full-speed link finishes in seconds).
+appId: ca.canifishthis.app
+---
+- tapOn: { id: "${ID}" }

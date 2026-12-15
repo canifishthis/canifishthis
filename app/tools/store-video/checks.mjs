@@ -1,6 +1,6 @@
 // STORE VIDEO CHECKS (T709): the pure half of the store preview video — what each scene must show on the device before and
 // after it is recorded (read from the screen's nodes, never guessed), how the recorded clips become one timeline, and the
-// finished file's specs. Nothing here touches a device or a file; `drive.mjs` and `run.mjs` call it, `checks.test.mjs` pins it.
+// finished file's specs. Nothing here touches a device or a file; `drive.mjs` and `run.mjs` call it, `checks.test.ts` pins it (logic tier, every PR).
 
 // THE COLOURS are the app's (tools/check-colours.mjs: the palette lives in the token files and nowhere else), read from
 // the generated light theme as tools/build-spinner.mjs does: the caption pill is `color.ui.ink` with `color.ui.card`
@@ -22,12 +22,17 @@ export const SCENES = [
     backs: 'Map: coloured for the chosen day; a legend and a day picker sit on the map' },
   { id: 'salmon', caption: 'Salmon openings\nfrom DFO', capY: 0.72, lead: 0.5, hold: 2.2, minHold: 1.6,
     backs: 'Salmon: DFO is the salmon feed (federal salmon limits and closures); a salmon colouring of the map' },
-  { id: 'conditions', caption: 'River flow against\nother years', capY: 0.82, lead: 0.4, hold: 2.2, minHold: 1.6,
+  // (T1567) capY at the header: the chart grew (T1343 forecast) and fills the middle and the bottom; conditionsProblems keeps
+  // the gauge's name, reading and chart below the caption
+  { id: 'conditions', caption: 'River flow against\nother years', capY: 0.17, lead: 0.4, hold: 2.2, minHold: 1.6,
     backs: "Flows and conditions: flow from Water Survey of Canada gauges, with how the day compares with other years" },
-  { id: 'spot', caption: 'Save spots\nwith your notes', capY: 0.70, lead: 0.4, hold: 2.0, minHold: 1.5,
-    backs: 'Saved spots: save a spot with notes and photos; notes stay on the phone' },
+  // (T1567) the spot's next few days, not its notes: notes moved to visits (T1317); owner 2026-12-14 "the spot info (with next few days)"
+  { id: 'spot', caption: 'Save your spots.\nSee their next few days.', capY: 0.74, lead: 0.4, hold: 2.0, minHold: 1.5,
+    backs: 'Saved spots: a spot shows a coming-days panel; Directions opens with a spot\'s parking point' },
 ];
-export const END_CARD = { seconds: 2.5, name: 'Can I Fish This?', line: 'BC freshwater fishing regulations, on a map',
+// (T1567, owner 2026-12-14 "it should end with our swimming boot fish") the end card: the boot screen's coho swimming, the name
+// and the line under it. 3 s: most of one swim (the coho's loop is 4 s)
+export const END_CARD = { seconds: 3.0, name: 'Can I Fish This?', line: 'BC freshwater fishing regulations, on a map',
   backs: 'App name (store name "Can I Fish This?"); What the app is: a map of BC freshwater fishing regulations' };
 /** The caption pill must sit inside this band of the frame's height: the stores lay their own controls over the edges. */
 export const CAPTION_BAND = [0.12, 0.88];
@@ -44,7 +49,8 @@ const BAD = /still loading|something went wrong|couldn.t load|could not load|cou
 export function mapProblems(ns, { day = 'today', mode = 'trout' } = {}) {
   const pick = ns.find((n) => n.id === 'map-day-pick');
   return [
-    ...need(ns.some((n) => /^Showing a Map/.test(n.desc)), 'no map on screen'),
+    // (T1567) the map is known by the app's own day chip and mode strip below, not by Mapbox's description of its view (it
+    // changed with the SDK and the video's first check failed on a map that was there)
     ...need(pick && new RegExp(`Map coloured for ${day}\\b`, 'i').test(pick.desc), `the map is not coloured for ${day} (${pick?.desc ?? 'no day picker'})`),
     // (T1211) the key floats behind its chip ("Map key"), its words hidden until opened: the mode is the rail's own radio
     ...need(ns.some((n) => n.id === 'map-key-chip'), 'no Map key on the map'),
@@ -53,42 +59,49 @@ export function mapProblems(ns, { day = 'today', mode = 'trout' } = {}) {
   ];
 }
 
-/** A water's Regulations page for `water`: its title, the salmon (DFO) block and the game-fish answer. */
+/** A water's Regulations page for `water`: its title, the Rules view and an open/closed answer. */
 export function regsProblems(ns, water) {
   const t = text(ns);
   return [
     ...need(byId(ns, 'water-title') && new RegExp(`^${water}$`, 'm').test(t), `the page is not ${water}'s`),
     ...need(byId(ns, 'regs-view'), 'the Regulations view is not showing'),
-    ...need(/SALMON \(DFO\)/.test(t), 'no SALMON (DFO) block'),
-    ...need(/GAME FISH/.test(t), 'no GAME FISH (B.C. RULES) block'),
+    // (T1567) no SALMON (DFO) / GAME FISH blocks asked for: the page shows them as rows on some waters and a species list on
+    // others since 0.10; the open/closed answer below is on every one
     ...need(/(✓ ?Open|✕ ?Closed|^Open$|^Closed$)/m.test(t), 'no open/closed answer'),
   ];
 }
 
 /** The Conditions view with the gauge card's chart: the gauge, a flow reading, the other-years bands, no release line (T920). */
-export function conditionsProblems(ns, { water, screenH }) {
+export function conditionsProblems(ns, { water, screenH, titleH = 0 }) {
   const t = text(ns);
-  const legend = byId(ns, 'chart-legend');
+  const capBottom = captionSpan('conditions')[1] * screenH, title = byId(ns, 'gauge-title');
   return [
     ...need(byId(ns, 'water-view-conditions') && new RegExp(`^${water}$`, 'm').test(t), `not ${water}'s Conditions`),
     ...need(byId(ns, 'gauge-card'), 'no gauge card'),
     ...need(byId(ns, 'gauge-title') && byId(ns, 'gauge-title').box.y1 - byId(ns, 'gauge-title').box.y0 > 20, "the gauge's name is not whole on screen (scrolled under the header)"),
+    // (T1567) the name at its whole height (titleH: measured before the scroll); a clipped box can still be over 20 px tall
+    ...need(!title || title.box.y1 - title.box.y0 >= titleH - 4, `the gauge's name is cut by the header (${title ? title.box.y1 - title.box.y0 : 0} of ${titleH} px)`),
+    ...need(!title || title.box.y0 >= capBottom, `the gauge's name starts at y ${title?.box.y0}: under the caption (it ends at y ${Math.round(capBottom)})`),
     ...need(/m³\/s/.test(t), 'no flow reading (m³/s)'),
     ...need(/half of years/.test(t) && /middle level/.test(t), 'no other-years bands (half of years / middle level) on the chart'),
-    ...need(legend && legend.box.y1 <= screenH * 0.9, `the chart's legend is not whole on screen (${legend ? `y ${legend.box.y0}-${legend.box.y1}` : 'absent'})`),
+    // (T1567) the chart down to its dates. Not its key: the chart grew (T1343 forecast), and with the gauge's name whole the
+    // key starts at 0.949 of the screen (run 6), a 26 px window the swipe's fling cannot hit (run 7 pushed it off). The
+    // bands on the chart carry "against other years"; the key's small print is not readable in a 2 s scene anyway
+    // the dates are drawn in the chart (SVG, not in the screen's nodes): the hint line right under them stands for them
+    ...need(byId(ns, 'chart-hint') && byId(ns, 'chart-hint').box.y1 <= screenH * 0.97, "the chart's dates are not on screen (its hint line under them is not)"),
     // (T920, owner 2026-11-19: "we dont need the data release code just the last date") the card names no release
     ...need(!/Data release /.test(t), 'the card still names a data release'),
   ];
 }
 
-/** A saved spot's page scrolled to its notes: the title is the spot's and the note is whole on screen. */
-export function spotNotesProblems(ns, { title, note, screenH }) {
-  const added = byId(ns, 'spot-added');
-  const line = ns.find((n) => n.text?.length >= 15 && note.startsWith(n.text.replace(/…$/, '').slice(0, 20)));
+/** (T1567) A saved spot's page: its title, its Parking button and its next few days whole in the top part the caption leaves clear. */
+export function spotDaysProblems(ns, { title, screenH }) {
+  const t = byId(ns, 'spot-title'), days = byId(ns, 'spot-next-days');
   return [
-    ...need(added, 'the spot\'s notes block (spot-added) is not on screen'),
-    ...need(shown(line), `the note "${note.slice(0, 30)}…" is not on screen`),
-    ...need(!line || (line.box.y0 >= screenH * 0.1 && line.box.y1 <= screenH * 0.62), `the note sits at y ${line?.box.y0}-${line?.box.y1}: not in the top part the caption leaves clear`),
+    ...need(t && new RegExp(`^${title}$`, 'm').test(text([t])), `the page is not the spot ${title}'s`),
+    ...need(byId(ns, 'spot-parking-button'), 'no Parking button (the spot was saved without its parking)'),
+    ...need(days, "the spot's next few days (spot-next-days) are not on screen"),
+    ...need(!days || days.box.y1 <= captionSpan('spot')[0] * screenH, `the next few days reach y ${days?.box.y1}: under the caption`),
   ];
 }
 
@@ -156,6 +169,13 @@ export function planTimeline(scenes, { endCard = END_CARD.seconds, maxS = SPEC.m
 }
 
 // ---------- captions ----------
+/** (T1567) A scene's caption pill as [top, bottom] shares of the frame's height: the screen checks keep their subject clear of it. */
+export function captionSpan(id) {
+  const s = SCENES.find((x) => x.id === id);
+  if (!s) throw new Error(`no scene ${id}`);
+  const { box } = captionSvg(s.caption, s.capY);
+  return [box.y / SPEC.h, (box.y + box.h) / SPEC.h];
+}
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** A full-frame transparent SVG holding one caption pill (white bold text on a dark pill), centred at `capY`. */
 export function captionSvg(caption, capY, { w = SPEC.w, h = SPEC.h } = {}) {
@@ -173,14 +193,44 @@ ${lines.map((l, i) => `<text x="${w / 2}" y="${(ty + i * lh).toFixed(1)}" text-a
 }
 
 /** The end card: the icon, the name and one line, on white. */
-export function endCardSvg(iconDataUri, { w = SPEC.w, h = SPEC.h } = {}) {
-  const icon = Math.round(w * 0.36), iy = Math.round(h * 0.33);
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-<defs><clipPath id="r"><rect x="${(w - icon) / 2}" y="${iy}" width="${icon}" height="${icon}" rx="${Math.round(icon * 0.22)}"/></clipPath></defs>
+/**
+ * (T1567) THE BOOT COHO, read from the app's own generated sheet (`pnpm coho:build` → packages/ui-native/src/coho.generated.ts)
+ * at every run, so the video's fish is the app's fish when it changes. The light theme's sheet: frame i at column i % columns,
+ * row i / columns. A change of that file's shape fails here, naming it (checks.test.ts runs this with every PR).
+ */
+export function cohoSheet(src = readFileSync(new URL('../../packages/ui-native/src/coho.generated.ts', import.meta.url), 'utf8')) {
+  const num = (k) => Number(new RegExp(`\\b${k}: (\\d+),`).exec(src)?.[1]);
+  const size = /\bframe: \{ width: (\d+), height: (\d+) \}/.exec(src);
+  const lightVar = /\bsheets: \{[^}]*\blight: (\w+),/.exec(src)?.[1];
+  const file = lightVar && new RegExp(`import ${lightVar} from "\\./([^"]+)"`).exec(src)?.[1];
+  const sheet = { frames: num('frames'), columns: num('columns'), rows: num('rows'), loopMs: num('loopMs'),
+                  w: Number(size?.[1]), h: Number(size?.[2]), file: file ? new URL(`../../packages/ui-native/src/${file}`, import.meta.url).pathname : null };
+  const bad = Object.entries(sheet).filter(([, v]) => v === null || (typeof v === 'number' && !(v > 0))).map(([k]) => k);
+  if (bad.length || sheet.frames > sheet.columns * sheet.rows) throw new Error(`store-video: coho.generated.ts changed shape (${bad.join(', ') || 'more frames than the grid'}): update cohoSheet in app/tools/store-video/checks.mjs`);
+  return { ...sheet, fps: (sheet.frames * 1000) / sheet.loopMs };
+}
+
+/** (T1567) Where the end card's coho swims: across the middle, 80 % of the width, its height the sheet's frame's shape. */
+export function endCardFish(sheet, { w = SPEC.w, h = SPEC.h } = {}) {
+  const fw = Math.round(w * 0.8 / 2) * 2, fh = Math.round((fw * sheet.h) / sheet.w / 2) * 2;
+  return { x: (w - fw) / 2, y: Math.round(h * 0.36 / 2) * 2, w: fw, h: fh };
+}
+
+/** (T1567) ffmpeg's filter that plays the sheet as the swimming coho: the sheet looped as a still at the coho's own fps, frame
+ *  n cropped from its cell (n wraps at the loop), scaled to the card's fish box, then at the video's fps. */
+export function cohoFilter(sheet, fish, fps = SPEC.fps) {
+  const i = `mod(n\\,${sheet.frames})`;
+  return `crop=${sheet.w}:${sheet.h}:x='mod(${i}\\,${sheet.columns})*${sheet.w}':y='floor(${i}/${sheet.columns})*${sheet.h}',`
+    + `scale=${fish.w}:${fish.h}:flags=lanczos,fps=${fps},format=rgba`;
+}
+
+/** The end card under the fish: the app's card colour, the name and the line below where the coho swims (`endCardFish`). */
+export function endCardSvg(fish, { w = SPEC.w, h = SPEC.h } = {}) {
+  const below = fish.y + fish.h;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
 <rect width="${w}" height="${h}" fill="${CARD}"/>
-<image x="${(w - icon) / 2}" y="${iy}" width="${icon}" height="${icon}" clip-path="url(#r)" xlink:href="${iconDataUri}" href="${iconDataUri}"/>
-<text x="${w / 2}" y="${iy + icon + Math.round(w * 0.14)}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="${Math.round(w * 0.088)}" fill="${INK}">${esc(END_CARD.name)}</text>
-<text x="${w / 2}" y="${iy + icon + Math.round(w * 0.215)}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="${Math.round(w * 0.04)}" fill="${SUB}">${esc(END_CARD.line)}</text>
+<text x="${w / 2}" y="${below + Math.round(w * 0.14)}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="${Math.round(w * 0.088)}" fill="${INK}">${esc(END_CARD.name)}</text>
+<text x="${w / 2}" y="${below + Math.round(w * 0.215)}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="${Math.round(w * 0.04)}" fill="${SUB}">${esc(END_CARD.line)}</text>
 </svg>`;
 }
 
