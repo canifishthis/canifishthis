@@ -1,0 +1,26 @@
+# 0.12.0 rc.6 — chat C7 restart page (took over from C6, `release-0-12-0-rc5-chat-c6.md`; started 2026-12-15)
+
+Job: ship v0.12.0-rc.6 (build 59) to Play internal + TestFlight internal, with one full staging data build.
+Owner: "All data changes in rc6 but it isn't a rush doesn't need to be done tonight"; "leave it off external for now
+untill we finish rcs for 0.12" (never run testflight-distribute.mjs).
+
+## Scope (storage chat "Storage savings build T1584–T1591" confirmed)
+Picks, stacked in main's order onto release/0.12.0, merged by hand on green `ci ok`, in this order:
+#972 (T1591 #950) · #973 (T1443 #944) · #974 (T1585 #961) · #975 (T1587 loader #965) · #976 (T1584 #951) ·
+#977 (T1581 #947: not on the first list; #967 needs it, storage chat confirmed) · #978 (T1584 sweep #967) ·
+#979 (T1586 roads #962) · #980 (T1587 fonts #968) · #981 (T1586 water #969).
+Still to pick: #966 (atlas b+e; fixed, re-queued on main) and T1590 (not built; rc.6 WAITS for it, owner "in rc.6,
+not rushed"). Out: T1593 (not done).
+Pick conflicts: ticket files (main's side, + tickets/ids claims from main); #951 scenarios/index.mjs (release list +
+t1584Proof); #947 three T1576 test-bed storage files left out. Script: scratchpad picks.sh (stacked branches).
+
+## T1598 (0-byte font stubs)
+Likely cause: the 12-04 bare `adb emu kill` (T1450's emu-stop.sh header); app install sha-checks every asset. Finding
+in PR #982 (docs, enqueued). Not a blocker. rc.6 check: new map-assets folder on n1_pixel_mapbox has no 0-byte file.
+
+## Next
+1. Merge #972..#981 in order as each is green. 2. Pick #966 + T1590 when their shas come. 3. "release hold on".
+4. `pipeline release --staging` through heavy.sh, then `make rc` (FROM=<step> to resume). 5. versionCode commit,
+merge-back PR, main checkout back on main, "release hold over". 6. Owner: notes, phone-check list, non-phone steps.
+
+Worktrees: ../wt-rc6-trial (pick branches), ../wt-t1598 (#982), ../wt-notes-c7.
