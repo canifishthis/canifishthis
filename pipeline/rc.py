@@ -217,6 +217,8 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
     for step in todo:
         if step in ("android", "ios", "notes", "fixedin", "speed") and tagged is None:
             tagged = rc_commit()
+            if tagged[1]:
+                print(f"make rc: {tagged[1]} at {tagged[0][:12]}, data {tagged[2] or 'none'}")
             if not dry and (tagged[1] is None or tagged[2] is None):
                 missing = [n for n, v in (("v*-rc.* tag", tagged[1]), (DATA_TAG_WORDS, tagged[2])) if v is None]
                 raise Stop("HEAD (nor HEAD~1 under one versionCode commit) carries no " + " and no ".join(missing)
