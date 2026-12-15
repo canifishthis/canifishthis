@@ -199,10 +199,12 @@ export const t1584Proof = {
         if (cleared.tile_store_kb < kept.tile_store_kb * 0.98) throw new Error(`the clear took the kept area: tile_store ${kept.tile_store_kb} -> ${cleared.tile_store_kb} kB`);
         // airplane mode: the area's pictures from tile_store, on the river at z14 (the saved close-up zooms; z12 and less
         // draw the plain map), as corridor-save's own offline step looks
-        await d.net('offline');
+        // Satellite chosen while online (offline the Layers sheet refuses it: "needs a connection"), then the connection
+        // cut in the running app, as corridor-save's own airplane step does
         await coldStart(ctx);
         await toMap(ctx);
-        await satelliteGround();   // the ground chosen again: the picture must be of Satellite, whatever a restart keeps
+        await satelliteGround();
+        await d.net('offline'); await d.sleep(6000);
         d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${ON[0]}&lat=${ON[1]}&zoom=14' ${d.APP_ID} >/dev/null`);
         await d.sleep(10_000);
         d.screenshot(path.join(ctx.dir, 'T1584-satellite-offline.png'));
