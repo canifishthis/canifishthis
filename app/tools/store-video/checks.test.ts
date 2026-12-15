@@ -68,7 +68,7 @@ test('(T1567) a caption over the gauge name fails the conditions check', () => {
     { text: '53.7 m³/s', box: box(titleY + 100, titleY + 160) },
     { text: 'half of years', box: box(2250, 2280) },
     { text: 'middle level', box: box(2250, 2280) },
-    { id: 'chart-legend', box: box(2240, 2330) },
+    { id: 'chart-hint', box: box(2200, 2240) },
   ];
   const under = (ps) => ps.filter((p) => /under the caption/.test(p));
   assert.deepEqual(under(conditionsProblems(screen(Math.ceil(bottom * H) + 10), { water: 'Vedder River', screenH: H })), []);

@@ -227,20 +227,43 @@ try {
   ns = await waitScreen((x) => regsProblems(x, WATER.name).length === 0, `${WATER.name}'s rules`);
   await ctx.settle({ ms: 5000 });
   const condTab = mid(node(ns, (n) => n.id === 'water-view-conditions', 'the Conditions tab'));
+  const regsTab = mid(node(ns, (n) => n.id === 'water-view-regs', 'the Rules tab'));
+  // (T1567) A REHEARSAL, off camera: the drag below flings on past its end, by more than the 26 px a frame with the gauge's
+  // whole name can spare (run 4 cut the name, run 7 lost the chart's foot), and reading the screen to correct it on camera
+  // costs ~2 s a read (run 8: the scene ran 12 s, the cut 35 s). So the same drag is made once here, its fling measured,
+  // the page scrolled back to its top, and the scene's one drag is shortened by that fling.
+  const DRAG_X = 1062, DRAG_TO = 650, TITLE_AT = 640;   // the gauge's name lands just under the page's header (~625)
+  tapAt(condTab);
+  await ctx.settle({ ms: 3500 });
+  const r0 = nodes(d);
+  const title0 = node(r0, (n) => n.id === 'gauge-title', "the gauge's name").box;
+  const titleH = title0.y1 - title0.y0;   // its whole height, before any scroll can clip it under the header
+  const want = Math.max(0, Math.min(1500, title0.y0 - TITLE_AT));
+  if (want > 0) d.sh(`input swipe ${DRAG_X} ${DRAG_TO + want} ${DRAG_X} ${DRAG_TO} 900`);
+  await ctx.timer(2000, 'the rehearsal\'s fling ends');
+  const r1 = node(nodes(d), (n) => n.id === 'gauge-title', "the gauge's name after the rehearsal").box;
+  const moved = title0.y1 - r1.y1;   // by its bottom edge: the top may be clipped under the header
+  const fling = Math.max(0, moved - want);
+  log(`rehearsal: a ${want} px drag moved the page ${moved} px (fling ${fling} px); the scene drags ${Math.max(0, want - fling)} px`);
+  for (let i = 0; i < 3; i++) d.sh('input swipe 540 700 540 2200 120');   // back to the page's top
+  await ctx.timer(1500, 'the page is back at its top');
+  tapAt(regsTab);
+  await waitScreen((x) => regsProblems(x, WATER.name).length === 0, `${WATER.name}'s rules again`);
+  await ctx.settle({ ms: 3000 });
   shot('04-before');
   const screenH = H();
   capture.scenes.conditions = await record('conditions', async (mark) => {
     mark('tap'); tapAt(condTab);
     await ctx.timer(1900, 'a person reads the day\'s estimate (the check after the scene proves the view opened)');
-    // one slow drag in the page's right gutter: (T920) the gauge card now sits right under the estimate and its chart is
-    // taller, so the drag is MEASURED — the card's top brought to y 600, under the header (the check below fails the run if
-    // the chart and its legend are not whole on screen)
-    const card = node(nodes(d), (n) => n.id === 'gauge-card', 'the gauge card');
-    const dy = Math.max(0, Math.min(1500, card.box.y0 - 600));
-    if (dy > 0) d.sh(`input swipe 1062 ${650 + dy} 1062 650 900`);
+    // one drag in the page's right gutter, shortened by the rehearsal's fling (above): the gauge's name lands whole under
+    // the header with the chart below it (the check below fails the run if it does not)
+    const dy = Math.max(0, want - fling);
+    // at the rehearsal's speed (its duration shortened in step), so it flings as far as the rehearsal did
+    if (dy > 0) d.sh(`input swipe ${DRAG_X} ${DRAG_TO + dy} ${DRAG_X} ${DRAG_TO} ${Math.max(150, Math.round(900 * dy / want))}`);
     mark('last');
-    const x = await waitScreen((y) => conditionsProblems(y, { water: WATER.name, release: RELEASE, screenH }).length === 0, 'the gauge, its reading and its chart on screen', 8000)
-      .catch((e) => { throw new Error(`${e.message}: ${conditionsProblems(nodes(d), { water: WATER.name, release: RELEASE, screenH }).join('; ')}`); });
+    const opts = { water: WATER.name, release: RELEASE, screenH, titleH };
+    const x = await waitScreen((y) => conditionsProblems(y, opts).length === 0, 'the gauge, its reading and its chart on screen', 8000)
+      .catch((e) => { throw new Error(`${e.message}: ${conditionsProblems(nodes(d), opts).join('; ')}`); });
     mark('checked');
     fail('conditions (after)', badWords(x));
     await ctx.timer((SCENES[3].hold + 1.2) * 1000, 'the chart stays for the scene\'s hold');

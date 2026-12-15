@@ -72,20 +72,23 @@ export function regsProblems(ns, water) {
 }
 
 /** The Conditions view with the gauge card's chart: the gauge, a flow reading, the other-years bands, no release line (T920). */
-export function conditionsProblems(ns, { water, screenH }) {
+export function conditionsProblems(ns, { water, screenH, titleH = 0 }) {
   const t = text(ns);
   const capBottom = captionSpan('conditions')[1] * screenH, title = byId(ns, 'gauge-title');
-  const legend = byId(ns, 'chart-legend');
   return [
     ...need(byId(ns, 'water-view-conditions') && new RegExp(`^${water}$`, 'm').test(t), `not ${water}'s Conditions`),
     ...need(byId(ns, 'gauge-card'), 'no gauge card'),
     ...need(byId(ns, 'gauge-title') && byId(ns, 'gauge-title').box.y1 - byId(ns, 'gauge-title').box.y0 > 20, "the gauge's name is not whole on screen (scrolled under the header)"),
+    // (T1567) the name at its whole height (titleH: measured before the scroll); a clipped box can still be over 20 px tall
+    ...need(!title || title.box.y1 - title.box.y0 >= titleH - 4, `the gauge's name is cut by the header (${title ? title.box.y1 - title.box.y0 : 0} of ${titleH} px)`),
     ...need(!title || title.box.y0 >= capBottom, `the gauge's name starts at y ${title?.box.y0}: under the caption (it ends at y ${Math.round(capBottom)})`),
     ...need(/m³\/s/.test(t), 'no flow reading (m³/s)'),
     ...need(/half of years/.test(t) && /middle level/.test(t), 'no other-years bands (half of years / middle level) on the chart'),
-    // (T1567) the key's first row (reading, half of years) under the chart: the chart grew (T1343 forecast), so the whole key and
-    // the gauge's name no longer fit one screen; the name, the reading and the chart with its dates come first
-    ...need(legend && legend.box.y0 <= screenH * 0.95, `the chart's key does not start on screen (${legend ? `y ${legend.box.y0}-${legend.box.y1}` : 'absent'})`),
+    // (T1567) the chart down to its dates. Not its key: the chart grew (T1343 forecast), and with the gauge's name whole the
+    // key starts at 0.949 of the screen (run 6), a 26 px window the swipe's fling cannot hit (run 7 pushed it off). The
+    // bands on the chart carry "against other years"; the key's small print is not readable in a 2 s scene anyway
+    // the dates are drawn in the chart (SVG, not in the screen's nodes): the hint line right under them stands for them
+    ...need(byId(ns, 'chart-hint') && byId(ns, 'chart-hint').box.y1 <= screenH * 0.97, "the chart's dates are not on screen (its hint line under them is not)"),
     // (T920, owner 2026-11-19: "we dont need the data release code just the last date") the card names no release
     ...need(!/Data release /.test(t), 'the card still names a data release'),
   ];
