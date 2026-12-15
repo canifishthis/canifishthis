@@ -162,7 +162,14 @@ def test_mu_is_its_own_pass_to_z12_and_the_high_band_never_holds_it(tmp_path, mo
     monkeypatch.setattr(tippe, "check", lambda: None)
     tippe.build(d, tmp_path / "atlas.pmtiles")
     runs = [(c, fs) for c, fs in calls if c[0] == "tippecanoe"]
-    *zooms, (high, high_in), (_water, _water_in), (mu, mu_in) = runs  # T419: z4-z11 water/other passes, the top, mu's own
+    # T419: z4-z11 water/other passes, the top (T1587 e: `high` and `high-water`), mu's own. The passes run in a thread
+    # pool, so `calls` is in finishing order: each is found by its output's name, never by its place in the list.
+    out = lambda c: Path(c[c.index("-o") + 1]).name  # noqa: E731
+    by = {out(c): (c, fs) for c, fs in runs}
+    high, high_in = by["high.mbtiles"]
+    (mu, mu_in), = [r for n, r in by.items() if n not in ("high.mbtiles", "high-water.mbtiles") and not n.startswith("z")]
+    zooms = [r for n, r in by.items() if n.startswith("z")]
+    assert len(zooms) + 3 == len(runs), sorted(by)
     held = {}
     for c, fs in zooms:
         z = int(next(a for a in c if a.startswith("--maximum-zoom=")).split("=")[1])
