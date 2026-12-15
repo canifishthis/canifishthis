@@ -36,3 +36,9 @@ build: `python -m pipeline release --staging` (rule 62), not a hand tag.
 ## Cleanup left
 Worktrees: ../wt-rc5-scope, ../wt-rc5-pick2, ../wt-rc5-pick3, ../wt-t1592 (holds sweep temp files, untracked),
 ../wt-merge-back, ../wt-910, ../wt-t1593, ../wt-t1574: remove once their PRs merge.
+
+## Final state (C6, 2026-12-15)
+
+- Merge-back #957 merged (623e63c81). #910 merged (4c1906e20; rc.py helper renamed paths_changed). T1574 #960 merged (01b4092d9).
+- All C6 worktrees removed. Nothing of C6 open.
+- Next: a new chat takes rc.6 (forest T1443 basemap rebuild, storage savings T1584-T1591, T1593, one full `pipeline release --staging` data build). No rush (owner).
