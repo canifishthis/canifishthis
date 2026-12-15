@@ -4,7 +4,6 @@
     "stream": {
       "geometry": "line",
       "attrs": [
-        "name",
         "ord",
         "sc",
         "pz",
@@ -38,7 +37,6 @@
     "lake": {
       "geometry": "polygon",
       "attrs": [
-        "name",
         "water",
         "area_m2",
         "lz",
@@ -82,7 +80,6 @@
     "wetland": {
       "geometry": "polygon",
       "attrs": [
-        "name",
         "water",
         "lz",
         "lt"

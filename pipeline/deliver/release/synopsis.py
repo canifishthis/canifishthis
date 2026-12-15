@@ -28,6 +28,12 @@ from typing import List, Optional
 CAP = 1600
 #: JPEG quality of a downsampled image
 QUALITY = 80
+#: (T1585, owner 2026-12-14: "C: B + big changes") flate level of every stream in the shipped copy (zlib's best), and
+#: the decimals a PATH's coordinate keeps on the page (`_round_paths`): 0.1 pt is 1/720 in, 0.03 mm. Text, images,
+#: links and the page boxes are untouched. Part of the cache name (`REV`): a copy cut before is another file.
+FLATE_LEVEL = 9
+PATH_DECIMALS = 1
+REV = "z9p1"
 #: the page index's format; the app refuses one it does not know and opens the book the old way
 INDEX_V = 2
 #: render gate: worst page's mean per-channel difference (0-255), pdfium at 72 dpi
@@ -43,7 +49,7 @@ def shipped(src: Path, cache: Optional[Path] = None) -> Path:
     from pipeline.common.curated import GENERATED
     cache = cache or GENERATED.synopsis
     cache.mkdir(parents=True, exist_ok=True)
-    out = cache / f"synopsis-{_sha(src)[:12]}-c{CAP}q{QUALITY}v{INDEX_V}-{_libs()}.pdf"
+    out = cache / f"synopsis-{_sha(src)[:12]}-c{CAP}q{QUALITY}{REV}v{INDEX_V}-{_libs()}.pdf"
     if not out.exists():
         part = out.with_suffix(".part")
         _shrink(src, part)
@@ -92,8 +98,57 @@ def _shrink(src: Path, dst: Path) -> None:
         a = page.obj.get("/Annots")
         if a is None or not a.is_indirect:
             page.obj.Annots = pdf.make_indirect(a if a is not None else pikepdf.Array())
-    pdf.save(dst, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate,
+    for page in pdf.pages:
+        _round_paths(pdf, page)
+    pikepdf.settings.set_flate_compression_level(FLATE_LEVEL)
+    pdf.save(dst, compress_streams=True, recompress_flate=True, object_stream_mode=pikepdf.ObjectStreamMode.generate,
              deterministic_id=True, linearize=False)
+
+
+#: path-construction operators: every operand is a coordinate (x y m, x y l, x1 y1 x2 y2 x3 y3 c, x2 y2 x3 y3 v/y, x y w h re)
+_PATH_OPS = {"m", "l", "c", "v", "y", "re"}
+
+
+def _scale(operands) -> float:
+    """The linear scale of a `cm` matrix (the square root of its determinant's size), 1.0 when it is unreadable."""
+    try:
+        a, b, c, d = (float(x) for x in operands[:4])
+    except (TypeError, ValueError):
+        return 1.0
+    return abs(a * d - b * c) ** 0.5 or 1.0
+
+
+def _round_paths(pdf, page) -> None:
+    """(T1585) Round the coordinates of the page's PATHS to `PATH_DECIMALS` places (0.1 pt) and nothing else: no text
+    operator, no image, no inline image, no matrix. Where a `cm` has shrunk the page's units (a scale under 1, so a
+    unit is less than a point) more places are kept, so the drawn error stays under 0.05 pt whatever the matrix.
+    The page's content streams come back as ONE stream; a page with none is left alone."""
+    import math
+
+    import pikepdf
+    if "/Contents" not in page.obj:
+        return
+    out, stack, scale, changed = [], [], 1.0, 0
+    for ins in pikepdf.parse_content_stream(page):
+        if isinstance(ins, pikepdf.ContentStreamInlineImage):
+            out.append(ins)
+            continue
+        op = str(ins.operator)
+        if op == "q":
+            stack.append(scale)
+        elif op == "Q":
+            scale = stack.pop() if stack else 1.0
+        elif op == "cm":
+            scale *= _scale(ins.operands)
+        elif op in _PATH_OPS:
+            places = PATH_DECIMALS + max(0, math.ceil(-math.log10(scale))) if scale < 1 else PATH_DECIMALS
+            ops = [pikepdf.Object.parse(f"{round(float(x), places):.{places}f}".encode()) for x in ins.operands]
+            changed += 1
+            out.append(pikepdf.ContentStreamInstruction(ops, ins.operator))
+            continue
+        out.append(ins)
+    if changed:
+        page.obj.Contents = pdf.make_stream(pikepdf.unparse_content_stream(out))
 
 
 def _ref(o) -> List[int]:
