@@ -63,8 +63,8 @@ describe("(T1411 pick A) a ring on the river", () => {
     const finger: LonLat = [at(4)[0], N - 0.0005];   // nearer the far side of the bend (km 16) than this side (km 4)
     expect(snapKm(hairpin, finger)).toBeCloseTo(16, 0);          // the whole river looked at: across the bend
     expect(snapKm(hairpin, finger, 4.5)).toBeCloseTo(4, 0);      // from the ring's km: this side
-    // a finger far along is followed over a few moves, three steps at a time
-    expect(snapKm(r, at(15), 5)).toBeCloseTo(8, 1);
+    // (T1579) a finger far along a straight river is followed in one move (the window reaches twice its distance)
+    expect(snapKm(r, at(15), 5)).toBeCloseTo(15, 1);
   });
 
   it("holds to whole km (tenths under 10 km); within half a step of the top it is the top", () => {

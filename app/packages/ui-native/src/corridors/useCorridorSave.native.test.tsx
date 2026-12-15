@@ -100,20 +100,21 @@ describe("(T1411, pick A) the save window under the map", () => {
     render(<Harness />);
     await open();
     act(() => map!.drag(0, at(6)));
-    expect(text("corridor-stretch-range")).toBe("From 3 km to 20 km");   // a drag moves at most three steps at once (review 5)
+    expect(text("corridor-stretch-range")).toBe("From 6 km to 20 km");   // (T1579) the finger is followed in one move
     fireEvent.click(screen.getByTestId("corridor-save-cancel"));
     await open();
     expect(text("corridor-stretch-range")).toBe("Whole river: 0 km to 20 km");
   });
 
-  it("(review 7) Download saves the stretch on screen: its outline, km and part are the river cut there; never while re-sizing", async () => {
+  it("(review 7, T1580) Download saves the stretch on screen: its outline, km and part are the river cut there, even pressed before its size is found", async () => {
     render(<Harness />);
     await open();
+    await waitFor(() => expect(enabled()).toBe(true));
     act(() => map!.drag(0, at(3)));
     act(() => map!.drag(1, at(17)));
     expect(text("corridor-stretch-range")).toBe("From 3 km to 17 km");
-    expect(enabled()).toBe(false);                     // the rings just moved: the size is found again first
-    await waitFor(() => expect(enabled()).toBe(true));
+    // (T1580, owner 2026-12-14: "disabled even when it is okay") the rings just moved: Download stays on while the size is found again
+    expect(enabled()).toBe(true);
     fireEvent.click(screen.getByTestId("corridor-save-download"));
     await waitFor(() => expect(saved.list).toHaveLength(1));
     const c = saved.list[0] as Corridor;
@@ -121,6 +122,23 @@ describe("(T1411, pick A) the save window under the map", () => {
     const piece = corridorPiece(stretchLines(river, [3, 17]))!;
     expect([c.shape, c.box, c.km, c.part, c.stretch, c.replaces]).toEqual([piece.shape, piece.box, 14, "middle",
       { from: 3, to: 17, total: expect.closeTo(20, 2) }, null]);
+  });
+
+  it("(T1579) while a finger holds a ring the size and the pictures stay as they were; they change once it lets go", async () => {
+    render(<Harness />);
+    await open();
+    await waitFor(() => expect(text("corridor-save-space")).toMatch(/This save: /));
+    const whole = text("corridor-save-space");
+    const pictures = () => screen.queryAllByTestId(/^corridor-picture-/).map((n) => n.getAttribute("data-testid")).join();
+    const shown = pictures();
+    act(() => map!.hold!(true));
+    act(() => map!.drag(0, at(3)));
+    act(() => map!.drag(0, at(6)));
+    expect(text("corridor-stretch-range")).toBe("From 6 km to 20 km");   // the ring and its words follow the finger
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });   // past the rest the size waits for (250 ms)
+    expect([text("corridor-save-space"), pictures(), enabled()]).toEqual([whole, shown, true]);
+    act(() => map!.hold!(false));
+    await waitFor(() => expect(text("corridor-save-space")).not.toBe(whole));
   });
 
   it("(owner 2026-12-06) once a part is saved, the card says it and opens the rings on it again; the new part replaces it", async () => {

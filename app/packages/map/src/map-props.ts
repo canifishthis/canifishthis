@@ -108,6 +108,9 @@ export interface MapStretch {
   drag(ring: 0 | 1, at: readonly [number, number]): void;
   /** ring `ring` moved a step down (-1) or up (1) the river (a screen reader's adjust) */
   step(ring: 0 | 1, dir: 1 | -1): void;
+  /** (T1579) a finger took a ring (true) or let it go (false): the caller works out what is slow (the size, the pictures) only
+   *  once no ring is held, so the ring follows the finger */
+  hold?(on: boolean): void;
 }
 
 export interface MapProps {

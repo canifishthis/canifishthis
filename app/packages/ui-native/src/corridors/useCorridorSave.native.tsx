@@ -81,6 +81,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const [total, setTotal] = useState<number | null>(null);
   /** (T1549) the corridor the window is showing the download of (Download keeps the window; Close or Done ends it) */
   const [dl, setDl] = useState<string | null>(null);
+  /** (T1579) a finger holds a ring: the size and the pictures wait for its release, so the ring follows the finger */
+  const [holding, setHolding] = useState(false);
   const seed = useSeed();
   const { height } = useWindowDimensions();
   /** (T1386) the owner's switch, step 1 up: no NEW satellite saves (the window never opens; what is saved stays: seen, stopped, removed) */
@@ -102,6 +104,8 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   /** the read's key: the water and the scope (another part of a long river is read afresh) */
   const readKey = w && scope ? `${w.item}|${scope.key}` : null;
   useEffect(() => { setOpen(false); setHome(false); setRead(null); setRange(null); setSized(null); setStart(null); setDl(null); }, [item]);
+  // (T1579) a window closed with a ring held hears no release: nothing stays held
+  useEffect(() => { if (!open) setHolding(false); }, [open]);
   /** the window opened: on the whole river (Close-up), or on the part saved (its detail) to choose another */
   const begin = (s: Start) => { if (savesOff) return; pickMark("window-begin"); setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
   // what the phone has free, read each time the window opens
@@ -150,22 +154,31 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
 
   // THE OUTLINE OF THE STRETCH, worked out once the rings rest
   const sizeKey = got ? `${got.key}:${at?.join("-") ?? "all"}` : null;
+  /** the outline of the stretch between the rings now (the slow part: on a long river a good part of a second on a phone) */
+  const sizeNow = (): Sized | null => {
+    if (!got || !sizeKey) return null;
+    let piece: CorridorPiece | null = null;
+    try { piece = corridorPiece(river && at ? stretchLines(river, at) : got.lines); } catch (e) { reportFailure(e); }
+    // (T1505) the pictures look at the river itself where it is wide: LOOK_KM up from the stretch's lower end, not its middle
+    // (a lake: a point of its shore)
+    return { key: sizeKey, piece, spot: river && at ? pointAtKm(river, Math.min(at[1], at[0] + LOOK_KM)) : got.at };
+  };
+  // (T1579) never while a finger holds a ring: worked out (and the pictures moved) once it lets go and the rings rest
   useEffect(() => {
-    if (!open || !got || !sizeKey || sized?.key === sizeKey) return;
-    const t = setTimeout(() => {
-      let piece: CorridorPiece | null = null;
-      try { piece = corridorPiece(river && at ? stretchLines(river, at) : got.lines); } catch (e) { reportFailure(e); }
-      // (T1505) the pictures look at the river itself where it is wide: LOOK_KM up from the stretch's lower end, not its middle
-      // (a lake: a point of its shore)
-      setSized({ key: sizeKey, piece, spot: river && at ? pointAtKm(river, Math.min(at[1], at[0] + LOOK_KM)) : got.at });
-    }, at && river && !isWhole(at, river.km) ? SIZE_AFTER_MS : 0);
+    if (!open || !got || !sizeKey || holding || sized?.key === sizeKey) return;
+    const t = setTimeout(() => setSized(sizeNow()), at && river && !isWhole(at, river.km) ? SIZE_AFTER_MS : 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, sizeKey]);
-  const piece = sized && sized.key === sizeKey ? sized.piece : null;
+  }, [open, sizeKey, holding]);
+  /** the stretch between the rings now has its outline (else what is shown is the last one's, until it is worked out) */
+  const sizedNow = sized !== null && sized.key === sizeKey;
+  // (T1579, T1580) WHILE THE RINGS MOVE the last stretch's sizes, pictures and Download stay as they were (never blanked on every
+  // move, nor Download turned off): they change once the new outline is worked out. Only this read's (another part: none)
+  const last = sized && got && sized.key.startsWith(`${got.key}:`) ? sized : null;
+  const piece = last?.piece ?? null;
   // the pictures' spot: kept while the rings move, so the two live maps are not made again on every move
-  const spot = sized?.spot ?? null;
-  const unread = (read !== null && read.key === readKey && "unread" in read) || (sized !== null && sized.key === sizeKey && !piece);
+  const spot = last?.spot ?? null;
+  const unread = (read !== null && read.key === readKey && "unread" in read) || (sizedNow && !sized!.piece);
 
   const held = snap.corridors;
   const dlId = dl ?? seed.watch;
@@ -209,10 +222,23 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     draw, labels, values,
     drag: (i, p) => setRange((s) => s && dragRing(river, s, i, p)),
     step: (i, dir) => setRange((s) => s && stepRing(s, i, dir, river.km)),
+    hold: setHolding,
   }, [open, dlC !== null, river, draw, labels?.[0], labels?.[1], values?.[0], values?.[1]]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const download = () => {
-    if (!w || !piece) return;
+    if (!w) return;
+    // (T1580) Download is on while the last outline fits; pressed before the rings' new one is worked out, it is worked out now,
+    // so what is saved is exactly the stretch between the rings. Shown, and not saved, if that one does not fit
+    const now0 = sizedNow ? sized : sizeNow();
+    const piece = now0?.piece ?? null;
+    if (!sizedNow) setSized(now0);
+    if (!piece) return;
+    if (!sizedNow) {
+      const stays = replaces ? held.filter((c) => c.id !== replaces) : held;
+      const e = corridorEstimate({ ...piece, detail }, stays);
+      const f = corridorFit({ held: stays, free, adding: e, bytes: e.bytes });
+      if (e.packs === 0 || f.fits === false) return;
+    }
     // (T1531) a part of a long water is a "middle" part of it, whatever of the part the rings hold; its stretch names the part
     const inPart = scope?.part === true;
     const c = corridorOf(piece, { id: `${w.item}-${now().toString(36)}`, item: w.item, name: w.name, kind: w.kind, detail,
