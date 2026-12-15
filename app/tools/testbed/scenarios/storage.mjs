@@ -78,12 +78,12 @@ export const storage = {
       if (d.screenText().some((w) => /Download failed/.test(w))) throw new Error('the satellite download failed');
       return estimate;
     };
-    /** (T1581) Satellite chosen (online: it needs the network to be picked), then airplane mode, the camera at `at`
-     *  (z13): the picture file. Inside a saved area the pictures come from the area; elsewhere there are none. */
+    /** (T1581) the Corridors ground chosen (T1501: the one layer that draws the saved areas, their satellite from z11 on,
+     *  the normal map outside them), then airplane mode, the camera at `at` (z13): the picture file. */
     const satShot = async (name, at) => {
       await toMap(ctx);
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
-      ctx.flow('tap-id', { ID: 'option-ground\\.satellite' }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: 'option-ground\\.corridors' }); await d.sleep(800);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
       await d.net('offline'); await d.sleep(6000);
       try {
