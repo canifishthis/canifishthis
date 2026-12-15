@@ -210,16 +210,21 @@ export function riverLine(lines: readonly (readonly LonLat[])[], mouth: LonLat |
   }
 }
 
-/** How far a dragged ring may go along the river from where it is, at one move, km: three steps. A finger near a tight
- *  bend is nearer the river's other side of it; the ring follows the river round the bend, never jumps across it. */
+/** How far a dragged ring may go along the river from where it is, at one move, km: at least three steps. A finger near a
+ *  tight bend is nearer the river's other side of it; the ring follows the river round the bend, never jumps across it. */
 export const snapWithin = (total: number): number => 3 * stretchStep(total);
+/** (T1579, owner 2026-12-14 on a 137 km creek: "not really move that easily") the window also reaches this many times the
+ *  finger's straight distance from the ring: a fast finger is followed in one move, on a long river too (three 1 km steps were
+ *  a few pixels at the whole river's zoom), and the far side of a tight bend, much further along the river than across, stays out */
+export const SNAP_REACH = 2;
 
 /** The km along the stem of the point of it nearest `p`: where a ring dragged to `p` sits. `near`: the ring's km now; only
  *  the stem within `snapWithin` of it is looked at (a fast finger is followed over a few moves). */
 export function snapKm(r: Pick<RiverLine, "pts" | "cum">, p: LonLat, near?: number): number {
   const { xy } = frame(p[1]);
   const q = xy(p);
-  const w = near === undefined ? Infinity : snapWithin(r.cum[r.cum.length - 1]!);
+  const w = near === undefined ? Infinity
+    : Math.max(snapWithin(r.cum[r.cum.length - 1]!), (SNAP_REACH * dist(xy(pointAtKm(r, near)), q)) / 1000);
   const lo = near === undefined ? -Infinity : near - w, hi = near === undefined ? Infinity : near + w;
   let best = Infinity, km = 0;
   for (let i = 1; i < r.pts.length; i++) {
