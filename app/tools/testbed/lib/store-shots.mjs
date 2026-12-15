@@ -12,12 +12,12 @@ import { SAVE_SIZE_LINE } from './app-words.mjs';
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../..');
 export const RAW_DIR = process.env.STORE_PHONE_RAW ?? path.join(REPO, 'docs/app-integration/store/graphics/raw-phone');
-/** the saved spot's place (T1567, owner 2026-12-14 "lower mainland is cheesey"): Cowichan Lake off Youbou, near its north shore so the
- *  parking picked north-east of it is on land (a lake: "At my location" picks a lake reliably; the Vedder's narrow channel took no pick, 2026-12-07) */
-// (T1567) just off Youbou's shore, so the parking point picked north of it lands on land
-export const SPOT_AT = { lon: -124.1977, lat: 48.8641 };
-export const SPOT_TITLE = 'Youbou';
-export const SPOT_WATER = 'Cowichan Lake';
+/** the saved spot's place (T1567, owner 2026-12-14 "lower mainland is cheesey", then "the where did i park needs a more zooemd out
+ *  better location"): the Stamp River at Stamp Falls park (Vancouver Island), on the river's line (a part's midpoint in bundle.sqlite
+ *  part_geo), its parking picked east of it on the park's land. A Cowichan Lake spot filled the frame with lake. */
+export const SPOT_AT = { lon: -124.91696, lat: 49.33149 };
+export const SPOT_TITLE = 'Stamp Falls';
+export const SPOT_WATER = 'Stamp River';
 
 /** (T1567) the printed credit words are DRAWN in the picture: since T1497 they are bare words with a paper halo, no card (the 1-px
  * border this used to look for is gone). Inside the row's box, >= 30 % of the sample columns hold an ink pixel (the letters) AND
@@ -159,7 +159,8 @@ export const SCENES = {
   '07-spot-map': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'Spots' }); await wait(h, 2500);
     await ensureSpot(h); h.flow('tap-text', { TEXT: `^${SPOT_TITLE}$` }); await wait(h, 5000);
     h.flow('tap-id', { ID: 'spot-map' }); await wait(h, 5000);
-    h.flow('tap-text', { TEXT: 'Game fish' }); await h.camera({ ...SPOT_AT, lat: SPOT_AT.lat + 0.0012, zoom: 14.6 }); await wait(h, 8000); return capture(h, '07-spot-map', { map: true }); },
+    // (T1567) the camera north of the spot: the frame's crop is the map's lower part, the spot in its middle
+    h.flow('tap-text', { TEXT: 'Game fish' }); await h.camera({ ...SPOT_AT, lat: SPOT_AT.lat + 0.0055, zoom: 13.6 }); await wait(h, 8000); return capture(h, '07-spot-map', { map: true }); },
   '20-help': async (h) => { await h.toMap(); h.flow('tab', { TAB: 'More' }); await wait(h, 2000);
     h.flow('scroll-to', { TEXT: 'Help' }); h.flow('tap-text', { TEXT: 'Help' }); await wait(h, 3000);
     // (T1567) scroll-to stops with the heading at the screen's foot: three nudges bring the section up to the middle
