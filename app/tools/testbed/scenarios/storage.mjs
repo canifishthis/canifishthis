@@ -31,9 +31,12 @@ const SAME_AT = 0.05;
  *  map's middle: the saved satellite drawn (the outline alone moves a few %) */
 const SAT_AT = 0.15;
 /** (T1581) STORAGE_PHASE: all (default); keep (stop once the kept area is checked: it stays saved, for the next session,
- *  which boots the emulator again); after-reboot (no saves: the kept area measured as found and checked, then put back) */
+ *  which boots the emulator again); after-reboot (no saves: the kept area measured as found and checked, then put back);
+ *  two-out (both areas saved, then removed in a row: each Remove frees, and the store ends empty) */
 const PHASE = process.env.STORAGE_PHASE ?? 'all';
-if (!['all', 'keep', 'after-reboot'].includes(PHASE)) throw new Error(`STORAGE_PHASE=${PHASE}: not all, keep or after-reboot`);
+if (!['all', 'keep', 'after-reboot', 'two-out'].includes(PHASE)) throw new Error(`STORAGE_PHASE=${PHASE}: not all, keep, after-reboot or two-out`);
+/** (T1581) an empty tile store measured 3.0 MB (Android) and 4.7-4.8 MB; a river's pictures are 80-150 MB */
+const EMPTY_STORE_MB = 10;
 
 export const storage = {
   id: 'storage',
@@ -132,6 +135,34 @@ export const storage = {
       return staged;
     };
 
+    // (T1581) two Removes in a row (2.5 s apart) once left the second area's pictures (~80 MB, 2026-12-14); the frees now
+    // run one after another: both areas saved, both removed, each Remove's free logged, the store empty after
+    if (PHASE === 'two-out') {
+      await ctx.step('two areas saved, then removed in a row: each freed, the store empty', async () => {
+        await coldStart(ctx);
+        await removeAreas();
+        await saveArea(Q, ROW);
+        await saveArea(Q2, ROW2);
+        await offlinePage();
+        ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
+        const rows = rowsOf(/^Remove: /);
+        if (rows.length !== 2) throw new Error(`2 areas saved, ${rows.length} listed: ${rows.join(' | ')}`);
+        d.stop(); await take('two areas saved'); const both = tileStoreLine(seen.at(-1));
+        await coldStart(ctx);
+        d.logcatClear();
+        await removeAreas();
+        await d.sleep(8000);
+        const freed = d.logcatTag('ReactNativeJS').filter((l) => /\[corridor\] \{"removed"/.test(l)).map((l) => l.slice(l.indexOf('{')));
+        d.stop(); await take('both removed in a row');
+        const after = seen.at(-1);
+        const line = `${both} → ${tileStoreLine(after)} · ${freed.join(' ')}`;
+        if (freed.length !== 2 || freed.some((l) => !/"freed":\d+/.test(l))) throw new Error(`2 Removes, ${freed.length} frees logged: ${line}`);
+        const mb = Number((tileStoreLine(after).match(/tile_store ([\d.]+) MB/) ?? [])[1] ?? 0);
+        if (mb > EMPTY_STORE_MB) throw new Error(`the store is not empty after both Removes: ${line}`);
+        return line;
+      });
+      return;
+    }
     if (PHASE !== 'after-reboot') {
     await ctx.step('as found (the app not started)', async () => { d.stop(); return take('as found'); }, { stop: true });
 
