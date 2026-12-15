@@ -39,6 +39,22 @@ postponed 11-25; the owner's "make it now" re-opens it). Its run on 052509e51 fa
 found". The video's drive.mjs tapped "At my location" on the Spots list; since T1315 that is on the Add page. Fixed:
 the video now adds its spot with the test bed's own `addAtMine` + `saveSpot`. Re-run on n1_pixel_b (5584, lock 4).
 
+Owner 2026-12-14, verbatim: "then do the store video. make sure it is robust to changes so that if a change happens it is
+fixed too. it should end with our swimming boot fish". Done:
+- The end card is the boot screen's coho swimming, then the name and the line. `cohoSheet` (checks.mjs) reads frames, grid,
+  frame size, loop and the light sheet from `packages/ui-native/src/coho.generated.ts` at each run, so a new fish is in the
+  next video; a change of that file's shape fails `checks.test.ts` naming it. 3 s (most of the coho's 4 s loop).
+- `checks.test.ts` (was a `node --test` .mjs nobody ran) is in the vitest logic tier: every PR runs the video's pure checks.
+- One parking step for both store tools: `pickParking(x, y)` in scenarios/spots.mjs.
+- Spot scene: the spot page with its parking and its next few days (owner's frame 6), not notes (moved to visits, T1317).
+  Caption "Save your spots. / See their next few days." (listing: "a spot shows a coming-days panel").
+- Stale checks found by running it: the mode buttons by `regs-paint-*` ids (their words changed); the map by the app's day
+  chip and mode strip (Mapbox's own "Showing a Map" description changed); the rules page by its title, view and an
+  open/closed answer (the SALMON (DFO) / GAME FISH blocks are rows on some waters only); the chart scene asks for the
+  key's first row (the T1343 chart is taller; the gauge's name and the whole key no longer fit one screen).
+- Runs 2026-12-14: 1 failed at the map check, 2 passed scenes 1-3 and failed at the chart, 3 stopped for the rc.4
+  release hold. Next: run 4 after the hold.
+
 ## Owner's picks (2026-12-14, after the first phone set, verbatim answers)
 - Frame 4 shows a closed-all-year Chilliwack section; what should it show? → "An open section (Recommended)".
 - An 8th frame for 0.12.0? → "Satellite + offline save (Recommended)": the satellite map, with the save-for-offline step
@@ -69,8 +85,9 @@ to update the shots script?". Built: `app/tools/store-shots/hooks.test.ts` (logi
 tab name and button word out of the store scripts (phone store-shots scene list + scenario, store-video drive/checks, the
 shared test-bed steps they call, the Maestro flows they run) and finds each in the app's source; a miss fails naming the
 hook and the script. Proved: renaming `map-credits-fold` in MapCredits.tsx fails it, naming scenarios/store-shots.mjs.
-KNOWN_BROKEN holds `spot-added` (the video's spot scene; notes moved to visits in T1317) until the video is redone; the
-list fails when an entry goes stale. The ui-change skill's proof list names the test. It does not catch a screen that
+KNOWN_BROKEN held `spot-added` until the video's spot scene was redone; it is empty now and fails when an entry goes
+stale. Widened 12-14: words read off the screen too (`n.desc === '…'`, `/…/.test(n.text)`, `/…/.test(t)`), which found
+the video's renamed mode buttons and spots.mjs's old no-gauge sentence (T1343 words), both fixed. The ui-change skill's proof list names the test. It does not catch a screen that
 still has its ids but looks different (the credits fold of T1497 was one): only a run on the emulator shows that.
 
 Severity: low (store listing). Model: Opus. Size: M. Owner: yes (the pick, and he looks at the set).
