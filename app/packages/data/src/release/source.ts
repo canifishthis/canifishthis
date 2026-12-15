@@ -24,7 +24,7 @@
  * T182 holds down / climate / geo's tables in their old files and has no `item_near` / `lake_section`: each read then
  * goes the old way (`fileFor`; the two has-table checks below).
  */
-import { describeBy, shownParameter, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix } from "@app/core";
+import { describeBy, nextTurn, now, shownParameter, SLICE_MS, SMALL_WATER_TEXT_KEY, type IndexCut, type IndexWater, type NearPlace, type SearchIndexData, type WaterFix } from "@app/core";
 import { num, str, type Db, type Row } from "../sql/db";
 import * as BQ from "../sql/queries";
 import { boxOfGeoRows, climSeries, pointOfGeoRows, continuedOrds, gaugeWatersOf, link, nearHit, parametersOf, placesOf, pointerHits, rankNameHits, routesOf, withNameSources, sid,
@@ -71,6 +71,20 @@ export interface SourceOptions {
      */
     live?(): Promise<ReadonlySet<string> | null>;
   };
+}
+
+/** (T1578) `f` over `rows`, the event loop offered its turn every `SLICE_MS` of work (a phone's JS thread is never held long). */
+async function eachSliced<R>(rows: readonly R[], f: (r: R) => void): Promise<void> {
+  let start = now();
+  for (const r of rows) {
+    f(r);
+    if (now() - start >= SLICE_MS) { await nextTurn(); start = now(); }
+  }
+}
+async function mapSliced<R, T>(rows: readonly R[], f: (r: R) => T): Promise<T[]> {
+  const out: T[] = [];
+  await eachSliced(rows, (r) => { out.push(f(r)); });
+  return out;
 }
 
 export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {}): WaterSource {
@@ -453,24 +467,26 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
         hasCutPlace().then((h) => (h ? all(CROSS.INDEX_CUTS) : [] as Row[])),
       ]);
       const nearOf = new Map<number, NearPlace[]>();
-      for (const r of near) {
+      // (T1578) the rows are tens of thousands: a phone is offered its turn between slices (`eachSliced`), never held a second
+      await eachSliced(near, (r) => {
         const list = nearOf.get(Number(r.ord)) ?? [];
         list.push({ name: str(r.name), kind: str(r.kind), lat: Number(r.lat), lon: Number(r.lon), km: Number(r.ckm) / 100 });
         nearOf.set(Number(r.ord), list);
-      }
+      });
       const areaOf = new Map(areas.map((r) => [Number(r.ord), r]));
       const label = new Map(sources.map((r) => [`${str(r.item_id)}\u0000${str(r.name)}`, str(r.label)]));
       const csv = (v: unknown): string[] => (v == null || v === "" ? [] : String(v).split(","));
+      const waters = await mapSliced(items, (r): IndexWater => {
+        const a = areaOf.get(Number(r.ord));
+        return { item: str(r.item_id), name: str(r.name), kind: str(r.kind), size: num(r.size), areaHa: num(r.area_ha),
+                 pieces: Number(r.pieces ?? 0), regions: a ? csv(a.regions) : [], mus: a ? csv(a.mus) : [],
+                 near: describeBy(nearOf.get(Number(r.ord)) ?? []),
+                 nameSource: label.get(`${str(r.item_id)}\u0000${str(r.name)}`) ?? null };
+      });
       return {
-        waters: items.map((r): IndexWater => {
-          const a = areaOf.get(Number(r.ord));
-          return { item: str(r.item_id), name: str(r.name), kind: str(r.kind), size: num(r.size), areaHa: num(r.area_ha),
-                   pieces: Number(r.pieces ?? 0), regions: a ? csv(a.regions) : [], mus: a ? csv(a.mus) : [],
-                   near: describeBy(nearOf.get(Number(r.ord)) ?? []),
-                   nameSource: label.get(`${str(r.item_id)}\u0000${str(r.name)}`) ?? null };
-        }),
-        aliases: aliases.map((r) => ({ item: str(r.item_id), alias: str(r.alias),
-                                       source: label.get(`${str(r.item_id)}\u0000${str(r.alias)}`) ?? null })),
+        waters,
+        aliases: await mapSliced(aliases, (r) => ({ item: str(r.item_id), alias: str(r.alias),
+                                                   source: label.get(`${str(r.item_id)}\u0000${str(r.alias)}`) ?? null })),
         places: places.map((r) => ({ place: str(r.place_id) as PlaceId, name: str(r.name), kind: str(r.kind),
                                      lat: Number(r.lat), lon: Number(r.lon), pop: num(r.pop) })),
         // (T927) the book's boundary places; a mark's position in microdegrees (NULL: no mark there)
