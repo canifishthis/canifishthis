@@ -58,9 +58,11 @@ describe("(T316) spot marks as map layers", () => {
 });
 
 describe("(T1471) the scale the phone's binding is given for the marks' images", () => {
-  it("Android's binding is given the measured scale for a 2x image (it squares the scale and applies the bitmap's density); the iPhone's takes the ratio", async () => {
+  it("Android's binding is given the measured scale for a 2x image (it squares the scale and applies the bitmap's density); the iPhone's the ratio's root (T1596)", async () => {
     const { bindingScale, ANDROID_SCALE_FOR_2X } = await import("./images");
-    expect(bindingScale(2, "ios")).toBe(2);
+    // (T1596) the iPhone binding multiplies the entry's scale by the image's: the product is the ratio
+    expect(bindingScale(2, "ios") ** 2).toBeCloseTo(2);
+    expect(bindingScale(2, "other")).toBe(2);
     expect(bindingScale(2, "android")).toBe(ANDROID_SCALE_FOR_2X);
   });
 });

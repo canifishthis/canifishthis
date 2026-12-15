@@ -2,7 +2,7 @@
 // 6.5" frames are framed from it), into <store>/raw-phone/ios-<scene>.png (lib/store-shots.mjs has the scene list).
 //   scripts/heavy.sh … -- bash app/tools/testbed/session-ios.sh -- node app/tools/testbed/run-ios.mjs store-shots   (STORE_SCENES=01-map,06-search)
 import { addAtMineIos } from './keyboard.mjs';
-import { SCENES, SPOT_AT } from '../lib/store-shots.mjs';
+import { SCENES, SPOT_AT, SPOT_TITLE } from '../lib/store-shots.mjs';
 
 export const storeShotsIos = {
   id: 'store-shots', inAll: false, title: 'T1421 store set from the phone (iOS)',
@@ -24,10 +24,10 @@ export const storeShotsIos = {
       addSpot: async (title) => {
         d.geo(SPOT_AT.lon, SPOT_AT.lat); await addAtMineIos(ctx);
         // (T1567) step 2's parking, picked on the map at the point Android taps (880,1000 of 1080x2400: east of the spot, the park's
-        // land), as parking-menu does on this phone
+        // land), as parking-menu does on this phone; (T1596) 85%,44% here, not 81%,42%: that put the P under the spot's name, so the name was dropped
         ctx.flow('tap-text', { TEXT: 'Pick on the map' });
         await ctx.waitText(/^Where do you park/, 20_000); await d.sleep(3000);
-        ctx.flow('tap-point', { POINT: '81%,42%' }); await d.sleep(1500);
+        ctx.flow('tap-point', { POINT: '85%,44%' }); await d.sleep(1500);
         ctx.flow('tap-text', { TEXT: 'Use this point' }); await d.sleep(1500);
         // the software keyboard can stay up over Next on this simulator (seen 2026-12-07): the flow's own wait fails; Next is pressed by its words until step 3 shows
         try { ctx.flow('spot-name-nokb', { TITLE: title }); } catch { /* step 2 still up: below */ }
@@ -82,6 +82,13 @@ export const storeShotsIos = {
     await ctx.step('the app up, light theme, status bar 9:41', async () => {
       d.simctl(['status_bar', d.udid(), 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4']);
       d.appearance('light'); await coldStart(ctx, { ms: 600_000 });
+    });
+    // (T1596) STORE_RESPOT=1: the saved spot deleted by its own title first, so 07's scenes make it again (a changed parking pick)
+    if (process.env.STORE_RESPOT === '1') await ctx.step('the saved spot deleted (STORE_RESPOT)', async () => {
+      await h.toMap(); ctx.flow('tab', { TAB: 'Spots' }); await d.sleep(2500);
+      ctx.flow('tap-text', { TEXT: `^${SPOT_TITLE}$` }); await d.sleep(2000);
+      if (!d.hasId('spot-title')) throw new Error(`no page opened for ${SPOT_TITLE}`);
+      ctx.flow('spot-delete'); await d.sleep(2000); return `${SPOT_TITLE} deleted`;
     });
     for (const [name, fn] of Object.entries(SCENES)) {
       if (want && !want.includes(name) && !want.includes(name.slice(0, 2))) continue;
