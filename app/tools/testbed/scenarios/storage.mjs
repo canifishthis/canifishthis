@@ -25,8 +25,17 @@ const Q2 = process.env.STORAGE_Q2 ?? 'Stawamus';
 const ROW2 = process.env.STORAGE_ROW2 ?? '.*Stawamus River.*';
 // a point on the first river (corridor-save's camera point, on the Mamquam)
 const AT = (process.env.STORAGE_AT ?? '-122.926884,49.702973').split(',').map(Number);
+// a place never saved and never looked at (corridor-save's: the Cowichan River), for the airplane picture with no satellite
+const AWAY = (process.env.STORAGE_AWAY ?? '-123.70,48.78').split(',').map(Number);
 /** (T1581) the kept area's picture may move this share of its pixels at most (the clock, a label redrawn), never more */
 const SAME_AT = 0.05;
+/** (T1581) satellite is photo texture: its commonest colour covers at least this much less of the map than a place drawn
+ *  with no saved pictures (plain ground, or the "did not load" fill) */
+const SAT_GAP = 0.2;
+/** (T1581) STORAGE_PHASE: all (default); keep (stop once the kept area is checked: it stays saved, for the next session,
+ *  which boots the emulator again); after-reboot (no saves: the kept area measured as found and checked, then put back) */
+const PHASE = process.env.STORAGE_PHASE ?? 'all';
+if (!['all', 'keep', 'after-reboot'].includes(PHASE)) throw new Error(`STORAGE_PHASE=${PHASE}: not all, keep or after-reboot`);
 
 export const storage = {
   id: 'storage',
@@ -69,17 +78,35 @@ export const storage = {
       if (d.screenText().some((w) => /Download failed/.test(w))) throw new Error('the satellite download failed');
       return estimate;
     };
-    /** (T1581) the first area in airplane mode, at its river: the picture file */
-    const keptShot = async (name) => {
+    /** (T1581) Satellite chosen (online: it needs the network to be picked), then airplane mode, the camera at `at`
+     *  (z13): the picture file. Inside a saved area the pictures come from the area; elsewhere there are none. */
+    const satShot = async (name, at) => {
+      await toMap(ctx);
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
+      ctx.flow('tap-id', { ID: 'option-ground\\.satellite' }); await d.sleep(800);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
       await d.net('offline'); await d.sleep(6000);
       try {
-        await toMap(ctx);
-        link(`canifishthis://testbed/camera?lon=${AT[0]}&lat=${AT[1]}&zoom=13`); await d.sleep(10_000);
+        link(`canifishthis://testbed/camera?lon=${at[0]}&lat=${at[1]}&zoom=13`); await d.sleep(12_000);
         return d.screenshot(path.join(ctx.dir, `T1581-${name}.png`));
       } finally { await d.net('wifi'); }
     };
-    /** the map's middle (clear of the search bar above and the day bar and sheet below) */
-    const mapBox = (img) => ({ x0: 0, y0: Math.round(img.h * 0.25), x1: img.w, y1: Math.round(img.h * 0.6) });
+    /** the map's middle (clear of the search bar and the offline notice above, the day bar and sheet below) */
+    const mapBox = (img) => ({ x0: 0, y0: Math.round(img.h * 0.3), x1: img.w, y1: Math.round(img.h * 0.8) });
+    const flatOf = (file) => { const img = readPng(file); return blankShare(img, mapBox(img)).share; };
+    /** (T1581) the kept area drawn in airplane mode: its satellite (photo texture, much less flat than a place with no
+     *  saved pictures), and the same picture as `before` when given. Throws, naming the numbers; else the line. */
+    const keptDraws = async (name, before) => {
+      const shot = await satShot(name, AT);
+      const none = await satShot(`${name}-unsaved`, AWAY);
+      const [flat, flatNone] = [flatOf(shot), flatOf(none)];
+      const moved = before ? changed(readPng(before), readPng(shot), mapBox(readPng(shot))) : null;
+      const line = `kept area flat ${(flat * 100).toFixed(1)} % (a place never saved: ${(flatNone * 100).toFixed(1)} %)`
+        + (moved === null ? '' : `, moved ${(moved * 100).toFixed(1)} % from before`);
+      if (flat >= BLANK_AT || flat > flatNone - SAT_GAP) throw new Error(`the kept area's satellite does not draw in airplane mode (${line})`);
+      if (moved !== null && moved > SAME_AT) throw new Error(`the kept area draws differently from before (${line})`);
+      return { shot, line };
+    };
     const removeAreas = async () => {
       await offlinePage();
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
@@ -95,6 +122,7 @@ export const storage = {
       return staged;
     };
 
+    if (PHASE !== 'after-reboot') {
     await ctx.step('as found (the app not started)', async () => { d.stop(); return take('as found'); }, { stop: true });
 
     await ctx.step('opened on Wi-Fi, holding the live release', async () => {
@@ -124,10 +152,12 @@ export const storage = {
     await ctx.step(`a second area saved beside the first (${Q2}); the first drawn in airplane mode`, async () => {
       await coldStart(ctx);
       const estimate = await saveArea(Q2, ROW2);
-      keptBefore = { rows: rowsOf(/^Remove: /), shot: await keptShot('kept-before') };
+      const rows = rowsOf(/^Remove: /);
+      const drawn = await keptDraws('kept-before', null);
+      keptBefore = { rows, shot: drawn.shot };
       d.stop();
       const m = await take(`two areas saved (${Q}, ${Q2})`);
-      return `estimate "${estimate}" · ${keptBefore.rows.join(' | ')} · ${tileStoreLine(seen.at(-1))} · ${m}`;
+      return `estimate "${estimate}" · ${rows.join(' | ')} · ${drawn.line} · ${tileStoreLine(seen.at(-1))} · ${m}`;
     }, { stop: true });
 
     await ctx.step(`the second area removed: its pictures freed at once, the first kept whole`, async () => {
@@ -142,20 +172,42 @@ export const storage = {
       const before = seen.at(-1);
       await take(`the second area removed (${Q2}), right after`);
       const after = seen.at(-1);
-      await coldStart(ctx);
-      const shot = await keptShot('kept-after');
-      const [a, b] = [readPng(keptBefore.shot), readPng(shot)];
-      const moved = changed(a, b, mapBox(a));
-      const flat = blankShare(b, mapBox(b)).share;
       const kept = keptBefore.rows.filter((r) => !new RegExp(`^Remove: ${ROW2}`).test(r));
-      const line = `tile_store ${tileStoreLine(before)} → ${tileStoreLine(after)} · kept rows ${rows.join(' | ')} · the kept area's picture moved ${(moved * 100).toFixed(1)} %, flat ${(flat * 100).toFixed(1)} %`;
+      const line = `${tileStoreLine(before)} → ${tileStoreLine(after)} · kept rows ${rows.join(' | ')}`;
       if (JSON.stringify(rows) !== JSON.stringify(kept)) throw new Error(`the kept area's row changed: ${kept.join(' | ')} → ${rows.join(' | ')} (${line})`);
-      if (flat >= BLANK_AT) throw new Error(`the kept area does not draw in airplane mode (${line})`);
-      if (moved > SAME_AT) throw new Error(`the kept area draws differently after the Remove (${line})`);
-      d.stop();
       return line;
     }, { stop: true });
 
+    await ctx.step('the app opened again: the kept area draws as before in airplane mode, its pictures all still kept', async () => {
+      await coldStart(ctx);
+      const drawn = await keptDraws('kept-after', keptBefore.shot);
+      fs.writeFileSync(path.join(ctx.dir, 'T1581-kept.json'), JSON.stringify({ rows: keptBefore.rows.filter((r) => !new RegExp(`^Remove: ${ROW2}`).test(r)), shot: drawn.shot }));
+      d.stop();
+      await take('the kept area, the app opened again');
+      return `${drawn.line} · ${tileStoreLine(seen.at(-1))}`;
+    }, { stop: true });
+    }
+    if (PHASE === 'keep') return;   // the kept area stays saved for the next session (STORAGE_PHASE=after-reboot)
+
+    // (T1581) a new session booted the emulator again: the kept area as found, then drawn as before; STORAGE_KEPT: the
+    // keep phase's T1581-kept.json (its rows and its airplane picture)
+    if (PHASE === 'after-reboot') {
+      const prev = JSON.parse(fs.readFileSync(process.env.STORAGE_KEPT ?? '', 'utf8'));
+      await ctx.step('after an emulator reboot: the kept area as found (the app not started)', async () => {
+        d.stop(); await take('after a reboot, as found');
+        return tileStoreLine(seen.at(-1));
+      }, { stop: true });
+      await ctx.step('after an emulator reboot: the kept area listed and drawn as before in airplane mode', async () => {
+        await d.net('wifi'); d.link('full', 'none');
+        await coldStart(ctx, { ms: 180_000 });
+        await offlinePage();
+        ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
+        const rows = rowsOf(/^Remove: /);
+        if (JSON.stringify(rows) !== JSON.stringify(prev.rows)) throw new Error(`the kept area's row changed: ${prev.rows.join(' | ')} → ${rows.join(' | ')}`);
+        const drawn = await keptDraws('kept-after-reboot', prev.shot);
+        return `${rows.join(' | ')} · ${drawn.line}`;
+      }, { stop: true });
+    }
     if (process.env.STORAGE_UPDATE !== '0') {
       await ctx.step('a BIG update (the basemap moves): staged, then applied', async () => {
         const target = ctx.updates('big').data_release;
