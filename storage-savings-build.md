@@ -25,6 +25,9 @@ Known: saved satellite does not draw offline (T1594, not T1584's doing).
   check counts every copy; never touch spots/photos; W46 failures reported) by an Opus lane; W69 second review
   (install/delete paths) before enqueue. C6 needs its PR + sha: rc.6 app carries T1584 + T1590.
 
+- C7 holds rc.6 for T1590 (send it T1590's + #966's merge shas). C7 picks #947 (T1581) before #967 on
+  release/0.12.0. #971 enqueued: T1581 DONE (merge ab346be56).
+
 ## Cleanup after merges
 wt-t1587-atlas (#966), wt-t1590-peak (its PR); stale local branches perf/T1586-*, perf/T1587-*, ui/T1587-options;
 scratchpad side files.
