@@ -22,20 +22,21 @@ const Q = 'Mamquam';
 const ROW = '.*Mamquam River.*';
 const DECODE_FAIL = /unknown image format|DecodeException|Failed to decode|could not decode|ImageDecoder.*(error|fail)|Unsupported image/i;
 
-/** The files T1584 is about, read as root (the test-bed APK is not debuggable), then unrooted again. */
+/** The files T1584 is about, read as root (the test-bed APK is not debuggable), then unrooted again. A missing file is
+ *  `|| true` (adb shell's non-zero exit throws in `d.sh`): it reads as none. */
 async function facts(d) {
   const app = d.APP_ID, root = `/data/data/${app}`;
   d.adb(['root'], { timeout: 30_000 }); await d.sleep(3000); d.adb(['wait-for-device'], { timeout: 60_000 });
   try {
-    const kb = (p) => { const m = /^(\d+)\s/m.exec(d.sh(`du -sk ${p} 2>/dev/null`)); return m ? Number(m[1]) : 0; };
-    const bytes = (p) => { const t = d.sh(`stat -c %s ${p} 2>/dev/null`).trim(); return /^\d+$/.test(t) ? Number(t) : null; };
+    const kb = (p) => { const m = /^(\d+)\s/m.exec(d.sh(`du -sk ${p} 2>/dev/null || true`)); return m ? Number(m[1]) : 0; };
+    const bytes = (p) => { const t = d.sh(`stat -c %s ${p} 2>/dev/null || true`).trim(); return /^\d+$/.test(t) ? Number(t) : null; };
     return {
       map_data_kb: kb(`${root}/files/.mapbox/map_data`),
       tile_store_kb: kb(`${root}/files/.mapbox/tile_store`),
       marked_copy_bytes: bytes(`${root}/cache/synopsis-open.pdf`),
       runtiming_plain_bytes: bytes(`${root}/files/feeds/runtiming.json`),
       runtiming_gz_bytes: bytes(`${root}/files/feeds/runtiming.json.gz`),
-      mark: d.sh(`cat ${root}/files/spots/map-cache-cleared.txt 2>/dev/null`).trim() || null,
+      mark: d.sh(`cat ${root}/files/spots/map-cache-cleared.txt 2>/dev/null || true`).trim() || null,
       cache_kb: kb(`${root}/cache`),
     };
   } finally {
