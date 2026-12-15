@@ -415,6 +415,12 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
   downward. The browse map's floating "Map key" near the bottom (T367, T1202) is unchanged for the big map: the Facts map
   is a small map in a page with no search or day row, so its top holds the name and Layers.
 
+### The Conditions chart read-out and the pinned head (T1568, 2026-12-14)
+- **"A: read-out own row (Rec.)":** the read-out has its own 2-line row above the chart, value first, then the date; the zoom
+  buttons stay in the plot corner. The pinned head of a water's Conditions view is back, tabs and name only: the parts line
+  and the access chip scroll with the page. This SUPERSEDES T1358's pinned tags on that one point (the chip row is no longer
+  pinned on Conditions; Rules still pins its own). He was told it reverses T1358.
+
 ## Known, not new (the audit's finds he had already ruled on)
 - A lake divided into closure areas is deferred (his lake splits); the lake page already says "Open, except some parts".
 - Waters whose rules bind nowhere (Squirrel Lake 6-1, Frog, Redfern) are the known unfound waters.
