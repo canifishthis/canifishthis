@@ -175,6 +175,27 @@ def test_refused_off_a_release_branch_and_without_the_release_s_tags(repo):
         rc.rc(runner=Runner())
 
 
+def test_an_app_only_rc_takes_the_data_tag_behind_it(repo):
+    """A release rerun on the same data, with only code picked since, tags rc.4 on the new HEAD; the data tag stays on the
+    commit its upload named. The builds get that r-id, and the versionCode commit on top still finds the rc."""
+    _git(repo, "tag", "data/r-0000000000aa", "HEAD~2")
+    _git(repo, "tag", "data/r-ffffffffff99", "HEAD~4")    # an older data release, further back (and later by name: nearest wins)
+    _git(repo, "tag", "v0.12.0-rc.4")
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    assert rc.rc_commit() == (head, "v0.12.0-rc.4", "r-0000000000aa")
+    run = Runner(on_android=lambda: _version_code_commit(repo))
+    rc.rc(start="claim", runner=run)
+    assert {(n, e["EXPO_PUBLIC_APP_RC"], e["EXPO_PUBLIC_DATA_RID"]) for n, e in run.calls if n in ("android", "ios")} == {
+        ("android", "v0.12.0-rc.4", "r-0000000000aa"), ("ios", "v0.12.0-rc.4", "r-0000000000aa")}
+    assert rc.rc_commit() == (head, "v0.12.0-rc.4", "r-0000000000aa")    # HEAD~1 under the versionCode commit
+
+
+def test_an_rc_with_no_data_tag_anywhere_is_still_refused(repo):
+    _git(repo, "tag", "v0.12.0-rc.4")
+    with pytest.raises(rc.Stop, match=r"carries no data/r-\* tag"):
+        rc.rc(start="claim", runner=Runner())
+
+
 def test_feeds_is_skipped_when_the_worker_did_not_move(repo):
     _git(repo, "tag", "v0.12.0-rc.0")                                      # the previous rc, after the worker moved
     (repo / "x").write_text("x")
