@@ -179,7 +179,7 @@
     {
       "scene": "23-spot-parking",
       "title": "Where did I park?",
-      "line": "Your spot, its parking and the next few days",
+      "line": "Your spot, its parking and its next few days",
       "compose": [
         {
           "scene": "07-spot-map",
@@ -197,7 +197,7 @@
           "scene": "07-saved-spot",
           "from": 0.07,
           "to": 0.48,
-          "label": "The next few days",
+          "label": "Fishing at this spot, next few days",
           "at": {
             "and": [
               0.07,
