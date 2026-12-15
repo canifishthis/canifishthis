@@ -9,7 +9,8 @@
  *
  * Once: `mark` (a small file the app keeps, `@app/data` `openMapCacheStore`) names the clear that ran. A failed clear
  * or a failed mark is logged and handed to `failed` (reported), and nothing is marked: the next launch tries again.
- * Resolves true when it failed, so the app can say so (`MAP_CACHE_FAILED` on its toast).
+ * Owner 2026-12-15: "report only no toast but make sure the app will try again behind the scenes". Resolves true
+ * when it failed.
  * A phone's only (`@app/map/map-cache`, imported from `native` files alone).
  */
 import { clearData } from "@rnmapbox/maps";

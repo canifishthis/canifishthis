@@ -24,7 +24,8 @@ doesn't need to be done tonight". Measurements: [T1576-files/savings.md](T1576-f
 5. Android: `expo.gif.enabled` / `expo.webp.enabled` off (`gradle.properties:56,60`, 0.82 MB of the app) after a
    device check that the coho and fish WebP still decode.
 6. Proof: the test bed's `storage` scenario before and after (n1_pixel_b, reinstall only), and satellite still drawing
-   in airplane mode for a kept area. W46: a failed clear is shown and reported.
+   in airplane mode for a kept area. W46: a failed delete is shown and reported; the map cache clear, owner 2026-12-15,
+   verbatim: "report only no toast but make sure the app will try again behind the scenes".
 
 ## Built (2026-12-15, PR #951, 64668d48d)
 - Step 1: local sources `volatile` (`packages/map/src/native/style.ts` `phoneFinish`); `map_data` cleared once by
