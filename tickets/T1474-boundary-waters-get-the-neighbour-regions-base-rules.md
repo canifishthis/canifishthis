@@ -1,11 +1,11 @@
 # T1474 — Waters that touch a region line get the neighbour region's base rules
 
-Status: IN PROGRESS — the fix is in its PR (branch fix/T1474-boundary-waters); left (Claude): the data rebuild after rc.3 (owner 2026-12-13; first filed for 0.12.1, owner 2026-12-09: "Ship and ticket this for 0.12.1 we should do an entire boundary waters test
+Status: IN PROGRESS — data rebuilt in rc.6 (candidate r-133751c05352, binding diff accepted by the owner 2026-12-15); left (owner): check the 17 waters on the rc before prod
 driven development changes")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1474 | Waters that touch a region line get the neighbour region's base rules | IN PROGRESS | — | data rebuild after rc.3 (Claude), then the owner checks the maps |
+| T1474 | Waters that touch a region line get the neighbour region's base rules | IN PROGRESS | — | owner: check the 17 waters on the rc.6 phone before prod |
 
 Source: the 0.12.0 binding diff (2026-12-09, candidate r-5fdc1a49235d vs live r-cb33c6f1a341; maps in `T1474-files/`).
 Lines that lie inside ONE region now ALSO bind a neighbour region's base rules, where the live release did not:
@@ -25,6 +25,7 @@ for 0.12.0 on main's inputs since 2026-12-04; batch 6's code does not touch regi
 - [x] 2026-12-13 — The Liard's two side channels (359006373, 359017764, 3-9 km inside 7B) keep Region 6's base rules: their 13.5 km Liard piece runs 687 m along the 6 / 7B line, so it is on the line, and RULINGS Z15 gives a channel its river's regions. Keep, or cut the Liard where the line leaves it (a new atlas cut)? → "Cut at the line (Recommended)": only the stretch that runs along the line gets both regions; the rest of the piece and its side channels are 7B only (2026-12-13).
 - [x] 2026-12-13 — The picture (`t1474-cut-options.png`: 1 Liard-shape cut / 2 no cut / 3 cut everywhere the line leaves a river) → "Cut everywhere? But we just need to make sure straddling is handled properly. Like when straddling it gets both. A straddle should also have the side channels in the straddling section considered straddled too (like everything between a and b is straddling)" (2026-12-13). So option 3: the straddle is the stretch from where the line meets the river (a) to where it leaves (b); it and every channel leaving and rejoining between a and b are in both; the rest of the river and its channels outside a-b are in their own region. Replaces 2026-12-09's "right as built" for the West Road and Wolverine.
 - [x] 2026-12-13 — The after-picture (`T1474-files/t1474-after.png`): cut at a and b, a-b in both regions, and only the channels between a and b too. Right? → "What you mean and only the channels ? I think it is right but you worded it weird" (2026-12-13). In plain words: a side channel is in both regions only if it joins the river between a and b; a side channel anywhere else belongs to the one region it is in.
+- [x] 2026-12-15 — rc.6's data build (atlas rebuilt with this fix; candidate r-133751c05352 vs live r-cfb8e97ccdb7) changes answers on 48 map stretches of 17 waters next to a region line, most toward open (Rainbow, Cheslatta, West Road, Liard, Contact, Wolverine, Bonnevier, Copper, Similkameen, Canimred, Fraser above Mission to Spuzzum, Spuzzum, Hummingbird, Willow, Cottonwood, Antler, Dog Creek). Accept for staging and internal, or maps first, or rc.6 without this data? → "Accept, check on rc (Recommended)" (2026-12-15). So: the binding diff is accepted for rc.6; the owner checks these waters on the rc before prod. The full list: `pipeline.tools.audit.answers_diff` on the two releases (owner.md). The classified-water pins were re-cut for the extra sections (same lengths), 0b98ff228 on release/0.12.0.
 
 ## Work
 Test-driven, over ALL boundary waters: write the cases first (a line wholly inside one region and touching the line at an
