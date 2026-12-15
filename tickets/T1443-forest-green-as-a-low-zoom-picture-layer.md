@@ -4,7 +4,7 @@ Status: PARTIAL (left (Claude): the basemap rebuild that ships it, rc.6) — the
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1443 | Forest green as a low-zoom picture layer on both maps (the Windy way) | PARTIAL | — | the basemap rebuild with cut 8 (rc.6) |
+| T1443 | Forest green as a low-zoom picture layer on both maps (the Windy way) | PARTIAL | 743e68c7b | the basemap rebuild with cut 8 (rc.6) |
 
 **2026-12-14: the picture layer is no longer the plan.** The owner re-explored the forest options and picked E: the
 vector wood stays (colours as today), its small pieces go (`basemap_grid.WOOD_CUT`, cut 8 of `basemap.py`). Measured
@@ -51,6 +51,9 @@ unchanged; iOS after the Swift server change). Size: M. Depends: none (works wit
   the 89.7 MB file he saw keeps the lower zooms' edges; at z12 the wood edges move by at most ~1 px (it re-simplifies
   them at 2.5 units, the build's own below-z13 tolerance). Edges with no vertex moved at all would be 96.1 MB. Told
   to the owner the same day.
+- [x] 2026-12-14 — Keep E after two changes (rc.6 no longer tonight, so the picture layer was possible again; the 89.7 MB
+  file moves z12 wood edges by up to ~1 px, edges untouched would be 96.1 MB) → "Keep E, 89.7 MB (Recommended)".
+  Merged in #944 (743e68c7b).
 - [x] 2026-12-08 — Dark theme for the forest picture layer (web pictures Today | A | B | C at the lake district and lower
   Fraser, z11/z14, light / dark / colour-blind, shown in chat, batch 4) → "A: one file, dimmed (Recommended)": one 9 MB
   picture file; in dark the map engine greys and dims it to today's dark wood colour (raster-saturation -1,
