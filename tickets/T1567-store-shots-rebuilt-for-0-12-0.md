@@ -63,6 +63,13 @@ fixed too. it should end with our swimming boot fish". Done:
   to the owner (nothing uploaded). The Conditions tab shows ~0.25 s of blank page as it opens (runs 4, 5, 9 alike): the
   app's own first draw, not the tool.
 - On the Vedder. Owner 2026-12-14, verbatim: "veddar is good for video".
+
+## One set: the App Store waits for the iPhone scenes (owner 2026-12-15)
+PR #948's CI (`pipeline/tests/test_store_push_pictures.py`) wants the committed store folders to match
+`store-shots.json` for every target; the new 8 frames exist for Play only. Asked: Play now and iOS later, one set after
+the iPhone scenes, or tools only. Owner 2026-12-15, verbatim answer: "One set: wait for iPhone". So: build the iPhone
+scenes for 23-spot-parking and 24-satellite-offline (n1_iphone_mapbox, reinstall only, after the rc.5 hold), shoot all
+targets, commit the 8 frames to every folder of `docs/app-integration/store/graphics/store/light/`, then merge.
 - The rc.3 chat's Vedder save-window question: the `corridor-window` scenario (corridor-save.mjs) answered it, the
   outline throws: T1592, number sent to the release chat.
 
