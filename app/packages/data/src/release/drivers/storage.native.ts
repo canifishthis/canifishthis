@@ -49,7 +49,8 @@ export const readPhoneStorage: (() => PhoneStorage) | null = () => {
   blockOf = iphone ? 1 : 4096;
   const release = new Directory(docs, "release");
   const ofRelease = children(release);
-  const regs = sum(ofRelease.filter((e) => /^r-/.test(named(e))));
+  // the release folders (each set's manifest; an older app's set's data files too) and (T1590) the shared store of data files
+  const regs = sum(ofRelease.filter((e) => /^r-/.test(named(e)) || named(e) === "data"));
   const basemap = sum(ofRelease.filter((e) => named(e) === "basemap"));
   let tiles = 0, pictures = 0;
   for (const version of children(new Directory(release, "tiles"))) {

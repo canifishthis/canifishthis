@@ -236,18 +236,29 @@ const server = (bodies: Record<string, string>, log: string[]) => async (url: st
 };
 
 describe("install / update (native, always offline)", () => {
-  it("installs every file, then an update downloads only the changed ones and copies the rest", async () => {
+  it("installs every file, then an update downloads only the changed ones and SHARES the rest (T1590: nothing copied)", async () => {
     const fs = memFs(), log: string[] = [];
     const v1 = { core: "c1", water: "w1", paint: "p1" };
     const held = await install(manifest(v1), fs, server(v1, log), "https://r2/");
     expect(log.length).toBe(3);
     expect(await heldFrom(fs)).toEqual(held);
+    expect(held.shared).toBe(true);
     const v2 = { core: "c2", water: "w1", paint: "p1" };
     log.length = 0;
+    const writes: string[] = [];
+    const write = fs.write;
+    fs.write = async (p, b) => { writes.push(p); await write(p, b); };
     const next = await install(manifest(v2, "r-2"), fs, server(v2, log), "https://r2/", held);
     expect(log).toEqual(["https://r2/r-2/core-x.sqlite.gz"]);
     expect(next.release).toBe("r-2");
-    expect(new TextDecoder().decode(await fs.read("release/r-2/water-x.sqlite"))).toBe("w1");
+    // the unchanged file is the held set's own: one file, named by both sets; only the new core and the manifest written
+    const water1 = heldPath(held, manifest(v1).files.water!), water2 = heldPath(next, manifest(v2, "r-2").files.water!);
+    expect(water2).toBe(water1);
+    expect(new TextDecoder().decode(await fs.read(water2))).toBe("w1");
+    expect(writes.filter((p) => !p.includes("/manifest-"))).toEqual(
+      [`${heldPath(next, manifest(v2, "r-2").files.core!)}.part`, "release/current.part"]);   // the new core, THE SWAP
+    expect([...fs.files.keys()].filter((k) => k.startsWith("release/r-"))).toEqual(
+      [held.manifest, next.manifest]);                                          // the release folders hold manifests only
   });
   it("an unchanged file that no longer matches on disk is downloaded again, never copied", async () => {
     // a file opened in place can be touched by the engine (a journal mode written into its header): its bytes are no
@@ -255,12 +266,13 @@ describe("install / update (native, always offline)", () => {
     const fs = memFs(), log: string[] = [];
     const v1 = { core: "c1", water: "w1" };
     const held = await install(manifest(v1), fs, server(v1, log), "https://r2/");
-    fs.files.set("release/r-1/water-x.sqlite", enc("w1 touched"));
+    fs.files.set(heldPath(held, manifest(v1).files.water!), enc("w1 touched"));
     log.length = 0;
     const v2 = { core: "c2", water: "w1" };
     const next = await install(manifest(v2, "r-2"), fs, server(v2, log), "https://r2/", held);
     expect(log).toEqual(["https://r2/r-2/core-x.sqlite.gz", "https://r2/r-2/water-x.sqlite.gz"]);
-    expect(new TextDecoder().decode(await fs.read(heldPath(next, "r-2/water-x.sqlite.gz")))).toBe("w1");
+    // (T1590) the store file is replaced by the verified bytes: right for every set that names that sha
+    expect(new TextDecoder().decode(await fs.read(heldPath(next, manifest(v2, "r-2").files.water!)))).toBe("w1");
   });
   it("tiles and their mask stream to disk (never held whole), only when the tile version moves", async () => {
     const fs = memFs(), log: string[] = [], streamed: string[] = [];

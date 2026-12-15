@@ -9,7 +9,7 @@ import { sha256Hex } from "../sha256";
 import { diff, parseManifest, type Manifest } from "../manifest";
 import { offlineSizes } from "./offline";
 import { REGIONS } from "../pack.generated";
-import { install, type ReleaseFs } from "./install";
+import { heldPath, install, type ReleaseFs } from "./install";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const H = "d768d6e135e62b99";
@@ -45,15 +45,15 @@ describe("install keeps every region's regulations", () => {
     const dl1 = async (url: string) => enc(BODIES[url.replace(/^.*\/r-1\//, "").replace(/-x\.bin\.gz$/, "")]!);
     const held = await install(m1, fs, dl1, "https://r2.test/");
     const regional = REGIONS.flatMap((r) => [`regs-${r}`, `salmon-${r}`]);
-    expect(regional.filter((f) => !held.files[f] || !fs.files.has(`release/r-1/${f}-x.bin`))).toEqual([]);
+    expect(regional.filter((f) => !held.files[f] || !fs.files.has(heldPath(held, m1.files[f]!)))).toEqual([]);
 
     const b2: Record<string, string> = { ...BODIES, "regs-3": "regs 3, amended" };
     const m2 = manifest("r-2", b2);
     const fetched: string[] = [];
     const dl2 = async (url: string) => { const n = url.replace(/^.*\/r-2\//, "").replace(/-x\.bin\.gz$/, ""); fetched.push(n); return enc(b2[n]!); };
     const next = await install(m2, fs, dl2, "https://r2.test/", held);
-    expect(fetched).toEqual(["regs-3"]);                     // the rest copied from the held set, none dropped
-    expect(regional.filter((f) => !next.files[f] || !fs.files.has(`release/r-2/${f}-x.bin`))).toEqual([]);
+    expect(fetched).toEqual(["regs-3"]);                     // the rest the held set's own (T1590: shared), none dropped
+    expect(regional.filter((f) => !next.files[f] || !fs.files.has(heldPath(next, m2.files[f]!)))).toEqual([]);
   });
 
   it("(T256) the web's answer slices are never installed: the phone holds the whole core and water", async () => {

@@ -30,7 +30,7 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, prune, readHeld, roomBytes, sameSet,
+import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, roomBytes, sameSet,
          synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
@@ -237,8 +237,9 @@ export class UnreadableError extends BootError {}
 
 /**
  * (T722 F9) WILL THE DOWNLOAD FIT? Before a release download (the first install, an update), on both platforms: what
- * installing `m` beside `held` downloads (`installBytes`, the manifest's sizes; T919 c: `roomBytes`, with the folder an
- * assets pack unpacks into) less what of its big files is on disk
+ * installing `m` beside `held` holds at its peak (`roomBytes`: the downloads, T919 c the folder an assets pack unpacks
+ * into, T1590 an older app's data files copied once, a tiles patch beside its rebuild, a chunk per claim) less what of
+ * its big files is on disk
  * already (a `.part` or the finished file at its path, or on Android the bytes its system download holds), against the
  * phone's free bytes. Too little: a `SpaceError` naming both, before anything is queued or downloaded (shown by the boot
  * screen or as the update's error, reported by both). A phone that will not say its free space is reported, and the
@@ -256,10 +257,10 @@ export async function checkRoom(m: Manifest, held: Held | null, space: DeviceSpa
   const need = roomBytes(m, held) - have;     // (T919 c) with the folder a pack unpacks into
   const free = await space.free();
   if (typeof free !== "number" || !Number.isFinite(free) || free < 0) {
-    reportFailure(new Error(`[space] the phone did not say its free space (${String(free)}); ${need} bytes to download`));
+    reportFailure(new Error(`[space] the phone did not say its free space (${String(free)}); ${need} bytes needed`));
     return;
   }
-  console.info(`[space] ${need} bytes to download, ${free} free`);
+  console.info(`[space] ${need} bytes needed (downloads, copies and claims at the peak), ${free} free`);
   if (free < need) throw new SpaceError(spaceLine(need, free));
 }
 
@@ -281,8 +282,6 @@ async function outOfBackup(noBackup: BootOptions["noBackup"], dev: NonNullable<R
   for (const uri of uris) await noBackup(uri).catch((e: unknown) => { reportFailure(e); });
 }
 
-/** The set an update replaced, kept until the new one has opened and paired (written just before the swap). */
-const PREVIOUS = "release/previous";
 /** A set that would not open and was rolled back: not installed again until the manifest names another. */
 const REFUSED = "release/refused";
 /** (T585 F12) The set the last successful boot opened: a boot that opens another one is the boot that APPLIED it. */
@@ -323,7 +322,7 @@ export async function provenDefect(e: unknown, fs: ReleaseFs, h: Held): Promise<
     for (const [name, sha] of Object.entries(h.files)) {
       const spec = m.files[name];
       if (!spec) return true;
-      const path = heldPath(h, spec.url);
+      const path = heldPath(h, spec);
       if (!(await fs.exists(path))) return true;
       if (sha256Hex(await fs.read(path)) !== sha) return true;
     }
@@ -488,14 +487,16 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       throw new ReleaseError(`release ${m.data_release}: tiles ${t.id ?? "(no id)"} are not in ${m.tiles.compatible}`);
     const unpaired = t?.id ? tilesPaired(m, t.id) : null;      // (T1446) keyed tiles: by its own tile-keys, exactly
     if (unpaired) throw new ReleaseError(unpaired);
-    const dir = `release/${h.release}`;
     const loader = releaseLoader(m,
       o.platform.releaseSource(m, { base: o.releaseBase, cache, held: h, fetch: f, net: o.net ?? null }),
       o.platform.releaseOpener({
         wasmBase: o.wasmBase,
         installed: (name) => {
           const spec = m.files[name];
-          return spec ? { dir: dev.dirUri(dir), file: heldPath(h, spec.url).split("/").pop()! } : null;
+          if (!spec) return null;
+          // (T1590) the store for a set this app installed, the release folder for an older app's
+          const path = heldPath(h, spec), cut = path.lastIndexOf("/");
+          return { dir: dev.dirUri(path.slice(0, cut)), file: path.slice(cut + 1) };
         },
       }));
     if (firstOpen(h)) o.onStage?.("apply", h.release ?? null); else o.onStage?.("paint");
