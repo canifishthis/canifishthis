@@ -111,12 +111,20 @@ export const t1584Proof = {
       d.logcatClear();
       await coldStart(ctx, { ms: 180_000 });
       await d.sleep(20_000);
-      const said = [...jsLines(d, '[map cache]'), ...jsLines(d, '[runtiming]')];
+      const swept = jsLines(d, '[corridor]').filter((l) => l.includes('"sweep"'));
+      const said = [...jsLines(d, '[map cache]'), ...jsLines(d, '[runtiming]'), ...swept];
       d.stop();
       const f = await take('first launch');
       if (f.mark !== 'T1584') throw new Error(`no mark after the first launch (${said.join(' / ') || 'no [map cache] line'})`);
       if (f.marked_copy_bytes !== null) throw new Error(`the marked copy is still there: ${f.marked_copy_bytes} bytes`);
-      if (f.tile_store_kb < found.tile_store_kb * 0.98) throw new Error(`tile_store shrank: ${found.tile_store_kb} -> ${f.tile_store_kb} kB`);
+      // (step 2) the sweep frees what areas removed before T1581 left, so tile_store may shrink here, by what it logged;
+      // the map cache's clear alone never shrinks it (step 7 checks a kept area through both)
+      if (f.swept !== 'T1584' || !swept.some((l) => /"freed":\d+/.test(l))) throw new Error(`the sweep did not free (${swept.join(' / ') || 'no line'})`);
+      if (f.tile_store_kb < found.tile_store_kb * 0.98 && f.tile_store_kb < 6 * 1024) {
+        said.push(`tile_store ${(found.tile_store_kb / 1024).toFixed(1)} -> ${(f.tile_store_kb / 1024).toFixed(1)} MB (no area kept: the sweep's leftovers freed)`);
+      } else if (f.tile_store_kb < found.tile_store_kb * 0.98) {
+        throw new Error(`tile_store shrank but is not empty: ${found.tile_store_kb} -> ${f.tile_store_kb} kB`);
+      }
       return `${line(f)} · ${said.join(' / ')}`;
     }, { stop: true });
 
