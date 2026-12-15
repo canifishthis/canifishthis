@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { Text } from "react-native";
+import { Pressable, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { Spot } from "@app/data/spots";
@@ -19,7 +19,7 @@ vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 vi.mock("./spotParts", async () => ({
   // the spot page stub opens an edit when asked (the Shell holds the draft, `spotEdit`)
   SpotHost: (p: { spotEdit: { edit: unknown; setEdit: (d: unknown) => void } }) => (
-    <Text testID="spot-page" onClick={() => p.spotEdit.setEdit({ title: "half typed" })}>{p.spotEdit.edit ? "editing" : "spot page"}</Text>),
+    <Pressable testID="spot-page" onPress={() => p.spotEdit.setEdit({ title: "half typed" })}><Text>{p.spotEdit.edit ? "editing" : "spot page"}</Text></Pressable>),
   AddSpot: () => <Text testID="add-page">adding</Text>, SpotsScreen: () => null, SPOTS_HERE: true,
   SpotLinkSheet: (await import("./spot/SpotLinkSheet")).SpotLinkSheet,
 }));
