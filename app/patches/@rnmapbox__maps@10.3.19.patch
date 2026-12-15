@@ -1,8 +1,31 @@
 diff --git a/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt b/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
-index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..de846842c37b7bd6c91e23c7873740717cac3193 100644
+index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..158ed5d7434a6f598bbeeac0ece029e27dd0c692 100644
 --- a/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
 +++ b/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
-@@ -510,6 +510,11 @@ class RNMBXOfflineModule(private val mReactContext: ReactApplicationContext) :
+@@ -257,6 +257,22 @@ class RNMBXOfflineModule(private val mReactContext: ReactApplicationContext) :
+         })
+     }
+ 
++    // canifishthis T1581: a removed region's tiles move to the TileStore's ambient cache and stay on disk until Mapbox evicts
++    // them some time later (measured: 152 MB still there after the next launch). Mapbox's removeTileRegion docs: "If you need
++    // to remove the resources immediately @see clearAmbientCache"; tiles another region holds stay ("the associated tiles
++    // will be cleared if they are not associated with another region"). Resolves the bytes freed; a failure rejects, named.
++    @ReactMethod
++    fun clearAmbientCache(promise: Promise) {
++        tileStore.clearAmbientCache { expected ->
++            val freed = expected.value
++            if (freed != null) {
++                promise.resolve(freed.toDouble())
++            } else {
++                promise.reject("clearAmbientCache", expected.error?.let { "${it.type}: ${it.message}" } ?: "n/a")
++            }
++        }
++    }
++
+     @ReactMethod
+     fun getPacks(promise: Promise) {
+         tileStore.getAllTileRegions(object : TileRegionsCallback {
+@@ -510,6 +526,11 @@ class RNMBXOfflineModule(private val mReactContext: ReactApplicationContext) :
      private fun convertPointPairToBounds(boundsFC: FeatureCollection): Geometry {
          val geometryCollection = boundsFC.toGeometryCollection()
          val geometries = geometryCollection.geometries()
@@ -14,11 +37,50 @@ index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..de846842c37b7bd6c91e23c787374071
          if (geometries.size != 2) {
              return geometryCollection
          }
+diff --git a/ios/RNMBX/Offline/RNMBXOfflineModule.m b/ios/RNMBX/Offline/RNMBXOfflineModule.m
+index 18083931f899bd403126bed135ef24cd9ab2fb0b..8e0c6ab86f33bf3f829515b8f255f2ffe8c3dffe 100644
+--- a/ios/RNMBX/Offline/RNMBXOfflineModule.m
++++ b/ios/RNMBX/Offline/RNMBXOfflineModule.m
+@@ -27,6 +27,9 @@ @interface RCT_EXTERN_MODULE(RNMBXOfflineModule, RCTEventEmitter<RCTBridgeModule
+                   resolver:(RCTPromiseResolveBlock)resolve
+                   rejecter:(RCTPromiseRejectBlock)reject)
+ 
++RCT_EXTERN_METHOD(clearAmbientCache:(RCTPromiseResolveBlock)resolve
++                  rejecter:(RCTPromiseRejectBlock)reject)
++
+ RCT_EXTERN_METHOD(migrateOfflineCache:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
+ 
+ RCT_EXTERN_METHOD(resetDatabase:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
 diff --git a/ios/RNMBX/Offline/RNMBXOfflineModule.swift b/ios/RNMBX/Offline/RNMBXOfflineModule.swift
-index 1253ba14303a7d8929c846cead88929a1d3ab123..167f7b52a5630e7f78937dbd8ea08eefd2de9929 100644
+index 1253ba14303a7d8929c846cead88929a1d3ab123..86a92691be9eae36cf9cb17a1bf71fe22c9a250f 100644
 --- a/ios/RNMBX/Offline/RNMBXOfflineModule.swift
 +++ b/ios/RNMBX/Offline/RNMBXOfflineModule.swift
-@@ -573,6 +573,11 @@ class RNMBXOfflineModule: RCTEventEmitter {
+@@ -281,6 +281,24 @@ class RNMBXOfflineModule: RCTEventEmitter {
+     }
+   }
+   
++  // canifishthis T1581: a removed region's tiles move to the TileStore's ambient cache and stay on disk until Mapbox evicts
++  // them some time later (measured on Android: 152 MB still there after the next launch). Mapbox's removeTileRegion docs:
++  // "If you need to remove the resources immediately @see clearAmbientCache"; tiles another region holds stay. Resolves the
++  // bytes freed; a failure rejects, named.
++  @objc
++  func clearAmbientCache(_ resolver: @escaping RCTPromiseResolveBlock,
++                         rejecter: @escaping RCTPromiseRejectBlock)
++  {
++    self.tileStore.clearAmbientCache { result in
++      switch result {
++      case .success(let freed):
++        resolver(NSNumber(value: freed))
++      case .failure(let error):
++        rejecter("clearAmbientCache", error.localizedDescription, error)
++      }
++    }
++  }
++
+   @objc
+   func migrateOfflineCache(_ resolve : @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+     // Old and new cache file paths
+@@ -573,6 +591,11 @@ class RNMBXOfflineModule: RCTEventEmitter {
        return bounds
      }
      let geometries = gc.geometries

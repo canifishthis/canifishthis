@@ -17,8 +17,10 @@ const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
 /** `cancels`: the errors the engine sends per pause (iOS: two, its tile task's and its style pack task's, each later);
  *  `wifiOnly`: the setting as the saver is told it at the start (undefined: never told) */
 function engine(listed: { id: string; done: boolean; bytes: number; record: unknown }[] = [],
-                o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void>; service?: boolean; serviceThrows?: boolean; slowStart?: boolean } = {}) {
+                o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void>; service?: boolean; serviceThrows?: boolean; slowStart?: boolean;
+                     removeFails?: boolean; freeFails?: boolean } = {}) {
   const calls: string[] = [];
+  const frees: string[] = [];
   let w: PackWatch | null = null;
   const packs: CorridorPacks = {
     list: async () => listed.map((p) => ({ ...p, progress: p.done ? 1 : 0.3, required: null, completed: null })),
@@ -29,7 +31,14 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
     },
     resume: async (id) => { calls.push(`resume ${id}`); },
     // a remove takes a moment: the pause's cancels come while the row is still listed
-    remove: async (id) => { calls.push(`remove ${id}`); await new Promise((r) => setTimeout(r, 3)); },
+    remove: async (id) => { calls.push(`remove ${id}`); await new Promise((r) => setTimeout(r, 3));
+                            if (o.removeFails) throw new Error(`corridor pack ${id}: removing failed: locked`); },
+    // (T1581) what the free saw: the rows still listed when it ran (a free is logged apart, so the calls above stay as they were)
+    free: async () => {
+      frees.push(store.get().corridors.map((c) => c.id).join(",") || "-");
+      if (o.freeFails) throw new Error("corridor pack *: freeing removed pictures failed: DatabaseError: locked");
+      return 1_000;
+    },
     watch: (x) => { w = x; return () => { w = null; }; },
   };
   let metered = false, on: ((m: boolean) => void) | null = null;
@@ -53,7 +62,7 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
   if (o.wifiOnly !== undefined) saver.setWifiOnly(o.wifiOnly);
   const tick = (s: Partial<PackStatus> & { id: string }) =>
     w!.progress({ done: false, bytes: 0, progress: null, required: null, completed: null, ...s });
-  return { calls, store, saver, reports, tick, svc, fail: (id: string, m: string) => w!.error(id, m),
+  return { calls, frees, store, saver, reports, tick, svc, fail: (id: string, m: string) => w!.error(id, m),
            net: (m: boolean) => { metered = m; on?.(m); } };
 }
 
@@ -136,6 +145,33 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     await e.saver.remove("k");
     await flush();
     expect([row(e), e.calls, e.reports]).toEqual([[], ["create a", "made a", "pause a", "remove a", "remove k"], []]);
+  });
+
+  it("(T1581) Remove, Stop and a replaced part each free the pictures at once, after the region and its row are gone", async () => {
+    const e = engine([{ id: "k", done: true, bytes: 5, record: corridorRecord(river("k")) },
+                      { id: "keep", done: true, bytes: 7, record: corridorRecord(river("keep")) }], { wifiOnly: false });
+    await e.saver.start();
+    await e.saver.remove("k");
+    expect([row(e).map((r) => r[0]), e.frees, e.reports]).toEqual([["keep"], ["keep"], []]);
+    await e.saver.save(river("a"));
+    await e.saver.stop("a");
+    expect([row(e).map((r) => r[0]), e.frees]).toEqual([["keep"], ["keep", "keep"]]);
+    await e.saver.save(river("new", { item: "item-keep", replaces: "keep" }));
+    e.tick({ id: "new", done: true, bytes: 6, progress: 1 });
+    await flush();
+    expect([row(e).map((r) => r[0]), e.calls.filter((c) => c.startsWith("remove")), e.frees, e.reports])
+      .toEqual([["new"], ["remove k", "remove a", "remove keep"], ["keep", "keep", "new"], []]);
+  });
+
+  it("(T1581, W46) a free that fails is reported; the area is removed all the same. A remove that fails frees nothing", async () => {
+    const e = engine([{ id: "k", done: true, bytes: 5, record: corridorRecord(river("k")) }], { wifiOnly: false, freeFails: true });
+    await e.saver.start();
+    await e.saver.remove("k");
+    expect([row(e), e.reports]).toEqual([[], ["corridor pack *: freeing removed pictures failed: DatabaseError: locked"]]);
+    const f = engine([{ id: "k", done: true, bytes: 5, record: corridorRecord(river("k")) }], { wifiOnly: false, removeFails: true });
+    await f.saver.start();
+    await f.saver.remove("k");
+    expect([row(f).map((r) => r[0]), f.frees, f.reports]).toEqual([["k"], [], ["corridor pack k: removing failed: locked"]]);
   });
 
   it("a Stop or Remove while the region is still being made waits for it: no region is left without a row", async () => {

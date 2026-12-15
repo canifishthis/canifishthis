@@ -39,6 +39,13 @@ export function storageLine(m) {
   return `app ${mb(m.app_kb)} MB · user data ${mb(m.data_kb)} MB · cache ${mb(m.cache_kb)} MB · total ${mb(m.total_kb)} MB`;
 }
 
+/** (T1581) Mapbox's store of saved satellite (files/.mapbox/tile_store) in one reading: "tile_store 152.2 MB"; a folder
+ *  under MIN_KB is not listed, so it reads "under 1.0 MB". */
+export function tileStoreLine(m) {
+  const f = m.folders.find((r) => r.path === `${m.root}/files/.mapbox/tile_store`);
+  return f ? `tile_store ${mb(f.kb)} MB` : `tile_store under ${mb(MIN_KB)} MB`;
+}
+
 /** The folders as a markdown table (path relative to the app's data folder, MB). */
 export function foldersTable(m, root) {
   const rows = m.folders.map((f) => `| ${f.path.replace(root, '.') || '.'} | ${mb(f.kb)} |`);
