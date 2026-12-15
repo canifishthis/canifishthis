@@ -18,9 +18,11 @@ const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
  *  `wifiOnly`: the setting as the saver is told it at the start (undefined: never told) */
 function engine(listed: { id: string; done: boolean; bytes: number; record: unknown }[] = [],
                 o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void>; service?: boolean; serviceThrows?: boolean; slowStart?: boolean;
-                     removeFails?: boolean; freeFails?: boolean } = {}) {
+                     removeFails?: boolean; freeFails?: boolean; freeMs?: number } = {}) {
   const calls: string[] = [];
   const frees: string[] = [];
+  /** (T1581) frees running at once: now, and the most seen */
+  const freeing = { now: 0, most: 0 };
   let w: PackWatch | null = null;
   const packs: CorridorPacks = {
     list: async () => listed.map((p) => ({ ...p, progress: p.done ? 1 : 0.3, required: null, completed: null })),
@@ -36,6 +38,9 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
     // (T1581) what the free saw: the rows still listed when it ran (a free is logged apart, so the calls above stay as they were)
     free: async () => {
       frees.push(store.get().corridors.map((c) => c.id).join(",") || "-");
+      if (++freeing.now > freeing.most) freeing.most = freeing.now;
+      await new Promise((r) => setTimeout(r, o.freeMs ?? 0));
+      freeing.now--;
       if (o.freeFails) throw new Error("corridor pack *: freeing removed pictures failed: DatabaseError: locked");
       return 1_000;
     },
@@ -62,7 +67,7 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
   if (o.wifiOnly !== undefined) saver.setWifiOnly(o.wifiOnly);
   const tick = (s: Partial<PackStatus> & { id: string }) =>
     w!.progress({ done: false, bytes: 0, progress: null, required: null, completed: null, ...s });
-  return { calls, frees, store, saver, reports, tick, svc, fail: (id: string, m: string) => w!.error(id, m),
+  return { calls, frees, freeing, store, saver, reports, tick, svc, fail: (id: string, m: string) => w!.error(id, m),
            net: (m: boolean) => { metered = m; on?.(m); } };
 }
 
@@ -161,6 +166,15 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     await flush();
     expect([row(e).map((r) => r[0]), e.calls.filter((c) => c.startsWith("remove")), e.frees, e.reports])
       .toEqual([["new"], ["remove k", "remove a", "remove keep"], ["keep", "keep", "new"], []]);
+  });
+
+  it("(T1581) Removes in a row free one after another, never two clears at once; each frees", async () => {
+    const e = engine([{ id: "a", done: true, bytes: 5, record: corridorRecord(river("a")) },
+                      { id: "b", done: true, bytes: 7, record: corridorRecord(river("b")) },
+                      { id: "c", done: true, bytes: 9, record: corridorRecord(river("c")) }], { wifiOnly: false, freeMs: 20 });
+    await e.saver.start();
+    await Promise.all([e.saver.remove("a"), e.saver.remove("b"), e.saver.remove("c")]);
+    expect([row(e), e.frees.length, e.freeing.most, e.reports]).toEqual([[], 3, 1, []]);
   });
 
   it("(T1581, W46) a free that fails is reported; the area is removed all the same. A remove that fails frees nothing", async () => {

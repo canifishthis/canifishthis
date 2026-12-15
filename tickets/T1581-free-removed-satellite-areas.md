@@ -1,10 +1,10 @@
 # T1581 — Remove frees a satellite area's pictures at once
 
-Status: IN REVIEW — owner: see ## Owner; left (Claude): a second Opus review (W69)
+Status: IN PROGRESS — left (Claude): the device proof after the release hold (kept area offline, two Removes in a row, a reboot), then a second Opus review (W69)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1581 | Remove / "Choose another part" frees the area's satellite pictures at once | IN REVIEW | 7dc41afe6, 8ba65e5dd, 3faa6c2f6, 0a2596ccb, 045cd965e, 94f29bcaf | second Opus review (W69); owner: the T1148 guard (below) |
+| T1581 | Remove / "Choose another part" frees the area's satellite pictures at once | IN PROGRESS | 7dc41afe6, e8d6aa861 | Claude: device proof after the release hold, then a second Opus review (W69) |
 
 Source: T1576 measurement ([measure.md](T1576-files/measure.md), finding 2): Remove drops the Mapbox tile region
 (`packages/map/src/native/mapbox/corridorPacks.ts:110`, rnmapbox `deletePack` -> `tileStore.removeTileRegion`), but its
@@ -36,11 +36,10 @@ Owner's pick, verbatim: "A: free removed areas (Recommended)".
   233.0 MB; Stawamus removed: 155.3 MB 5 s later, Mamquam's row unchanged; Mamquam removed: 3.0 MB at once, 3.0 MB at the
   next launch (before: 152 MB past the next launch). iOS `storage-ios` (n1_iphone_mapbox): 244.8 -> 164.8 MB, then 4.8 MB
   (empty store 4.7 MB); no airplane picture on the simulator (it cannot go offline).
-- Open: `tools/imagery-cache.test.ts` (T1148, owner 2026-11-26 "Keep cache, reword the page") fails: our code now names
-  the engine's ambient cache. The guard asks the owner to clear the privacy words (`IMAGERY_KEPT_*`, "may be kept on your
-  device") with the change; they still read true (the cache is kept, only removed areas' pictures are cleared). Owner step.
+- `tools/imagery-cache.test.ts` (T1148) named the engine's ambient cache in our code; the owner kept the words (## Owner).
 
 ## Owner
 
-- [ ] 2026-12-14 — T1148 guard: Remove now clears Mapbox's ambient cache (removed areas' pictures). Keep the privacy words
-  ("may be kept on your device") as they are and let the guard name this one clear, or reword them?
+- [x] 2026-12-14 — T1148 guard: Remove now clears Mapbox's ambient cache (removed areas' pictures). Keep the privacy words
+  ("may be kept on your device") as they are and let the guard name this one clear, or reword them? → 2026-12-15: "A: keep
+  the words (Recommended)". The words stay; `tools/imagery-cache.test.ts` allows this one clear in the files that hold it.

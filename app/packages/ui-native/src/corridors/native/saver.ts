@@ -77,13 +77,19 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   const saving = new Map<string, Promise<void>>();
   const pending = new Map<string, { s: PackStatus; t: ReturnType<typeof setTimeout> }>();
   const find = (id: string) => d.store.get().corridors.find((c) => c.id === id);
+  /** (T1581) the frees in a line: Mapbox's clear blocks its store until done, so a free starts only after the one before
+   *  it ends. Two Removes 2.5 s apart left the second area's pictures on the emulator (2026-12-14); overlapping clears
+   *  are the likely cause, not proven */
+  let freeing: Promise<void> = Promise.resolve();
+  const free = (id: string) => (freeing = freeing.then(() => d.packs.free().then(
+    // the bytes freed in the log too (the test bed reads it: `[corridor]`, as bench.ts writes)
+    (bytes) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freed: bytes })}`); },
+    (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freeFailed: String(e) })}`); report(e); })));
   /** (T1581) the region removed and its row with it, then its pictures freed at once; each failure reported (W46) */
   const drop = async (id: string) => {
     let gone = false;
     await d.packs.remove(id).then(() => { d.store.remove(id); gone = true; }, report);
-    // the bytes freed in the log too (the test bed reads it: `[corridor]`, as bench.ts writes)
-    if (gone) await d.packs.free().then((bytes) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freed: bytes })}`); },
-                                       (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freeFailed: String(e) })}`); report(e); });
+    if (gone) await free(id);
   };
   const waits = () => wifiOnly !== false && d.net.metered();
 

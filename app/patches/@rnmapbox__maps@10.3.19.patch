@@ -38,19 +38,20 @@ index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..158ed5d7434a6f598bbeeac0ece029e2
              return geometryCollection
          }
 diff --git a/ios/RNMBX/Offline/RNMBXOfflineModule.m b/ios/RNMBX/Offline/RNMBXOfflineModule.m
-index 18083931f899bd403126bed135ef24cd9ab2fb0b..8e0c6ab86f33bf3f829515b8f255f2ffe8c3dffe 100644
+index 18083931f899bd403126bed135ef24cd9ab2fb0b..096859db945cfdf9e0085b29c33d7ff0d876540e 100644
 --- a/ios/RNMBX/Offline/RNMBXOfflineModule.m
 +++ b/ios/RNMBX/Offline/RNMBXOfflineModule.m
-@@ -27,6 +27,9 @@ @interface RCT_EXTERN_MODULE(RNMBXOfflineModule, RCTEventEmitter<RCTBridgeModule
+@@ -14,6 +14,10 @@ @interface RCT_EXTERN_MODULE(RNMBXOfflineModule, RCTEventEmitter<RCTBridgeModule
                    resolver:(RCTPromiseResolveBlock)resolve
                    rejecter:(RCTPromiseRejectBlock)reject)
  
++// canifishthis T1581: a removed region's tiles freed at once (RNMBXOfflineModule.swift)
 +RCT_EXTERN_METHOD(clearAmbientCache:(RCTPromiseResolveBlock)resolve
 +                  rejecter:(RCTPromiseRejectBlock)reject)
 +
- RCT_EXTERN_METHOD(migrateOfflineCache:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
+ RCT_EXTERN_METHOD(setTileCountLimit:(nonnull NSNumber *)limit)
  
- RCT_EXTERN_METHOD(resetDatabase:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject)
+ RCT_EXTERN_METHOD(setProgressEventThrottle:(nonnull NSNumber *)throttleValue)
 diff --git a/ios/RNMBX/Offline/RNMBXOfflineModule.swift b/ios/RNMBX/Offline/RNMBXOfflineModule.swift
 index 1253ba14303a7d8929c846cead88929a1d3ab123..86a92691be9eae36cf9cb17a1bf71fe22c9a250f 100644
 --- a/ios/RNMBX/Offline/RNMBXOfflineModule.swift

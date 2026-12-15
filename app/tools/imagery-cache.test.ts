@@ -10,6 +10,11 @@
  *   - the setting: no source of ours (packages, the mobile shell, its plugins and modules, the patches) names the
  *     engine's cache controls. A change that turns the cache off, sizes it or clears it fails here, and is fixed by
  *     changing `IMAGERY_KEPT_PRIVACY` / `IMAGERY_KEPT_SOURCES` (the owner clears the words) and this list together.
+ *
+ * (T1581, owner 2026-12-15 "A: keep the words (Recommended)") ONE CLEAR IS ALLOWED: Remove frees a removed satellite area's
+ * pictures at once through Mapbox's `clearAmbientCache` (rnmapbox patch → `corridorPacks.free`). The words stay as they are.
+ * That one name is allowed in `ONE_CLEAR`'s files alone; anywhere else it fails, and every other control (sizing the cache,
+ * turning it off, resetting it) fails everywhere, those files too.
  */
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
@@ -23,6 +28,11 @@ const text = (html: string) => html.replace(/<[^>]+>/g, "");
 
 /** the engine's cache controls, by the names they have had: the bindings' JS and the native SDKs (T1148, T1433) */
 const CACHE_CONTROLS = /ambientCache|AmbientCacheSize|setMaximumAmbientCache|invalidateAmbientCache|resetDatabase|MLNOfflineStorage|OfflineManager/i;
+/** (T1581, owner 2026-12-15) the one clear, and the only files it may be named in (from `app/`) */
+const ONE_CLEAR = { name: /\bclearAmbientCache\b/g,
+                    files: ["packages/map/src/native/mapbox/corridorPacks.ts", "patches/@rnmapbox__maps@10.3.19.patch"] };
+/** a file's text as the guard reads it: the one clear taken out of its own files only */
+const guardText = (rel: string, body: string) => (ONE_CLEAR.files.includes(rel) ? body.replace(ONE_CLEAR.name, "") : body);
 const SOURCE = /\.(ts|tsx|js|mjs|kt|swift|m|mm|h|cpp|java|patch|pro)$/;
 const SKIP = new Set(["node_modules", "dist", ".expo", "build", ".gradle", ".cxx", "Pods"]);
 /** the generated native projects are not source (AGENTS 31); a module's own android/ and ios/ folders are, and are read */
@@ -64,7 +74,15 @@ describe("T1148 satellite pictures and the map's device cache", () => {
     expect(files.length).toBeGreaterThan(200);
     expect(files.some((f) => f.endsWith("react-native-pdf@7.0.5.patch")), "the patches are read").toBe(true);
     expect(files.some((f) => f.endsWith("MemoryTrimModule.kt")), "the shell's own native modules are read").toBe(true);
-    const named = files.filter((f) => CACHE_CONTROLS.test(readFileSync(f, "utf8"))).map((f) => f.slice(APP.length));
+    const named = files.map((f) => f.slice(APP.length)).filter((rel) => CACHE_CONTROLS.test(guardText(rel, readFileSync(join(APP, rel), "utf8"))));
     expect(named, "a file names the map engine's tile cache controls: the privacy words (core imagery.ts IMAGERY_KEPT_*) must change with it").toEqual([]);
+  });
+
+  it("(T1581) the one clear is in its own files, and allowed nowhere else; anything else in them still fails", () => {
+    for (const rel of ONE_CLEAR.files) expect(readFileSync(join(APP, rel), "utf8"), rel).toMatch(ONE_CLEAR.name);
+    expect(CACHE_CONTROLS.test(guardText("packages/map/src/native/mapbox/corridorPacks.ts", "mod.clearAmbientCache()"))).toBe(false);
+    expect(CACHE_CONTROLS.test(guardText("packages/ui-native/src/corridors/native/saver.ts", "mod.clearAmbientCache()"))).toBe(true);
+    expect(CACHE_CONTROLS.test(guardText("patches/@rnmapbox__maps@10.3.19.patch", "+ tileStore.clearAmbientCache(); OfflineManager.setMaximumAmbientCacheSize(0)"))).toBe(true);
+    expect(CACHE_CONTROLS.test(guardText("packages/map/src/native/mapbox/corridorPacks.ts", "resetDatabase()"))).toBe(true);
   });
 });
