@@ -28,6 +28,16 @@ function Bar({ value, palette }: { value: number; palette: Palette }) {
   );
 }
 
+/** (T1582) the row's share of the phone's whole figure: a muted bar, never accent (accent is for what you can tap) */
+function ShareBar({ share, palette }: { share: number; palette: Palette }) {
+  const pct = Math.max(1, Math.round(Math.max(0, Math.min(1, share)) * 100));
+  return (
+    <View testID="offline-share" style={{ height: 4, backgroundColor: palette.line, marginTop: SPACE.s1 }}>
+      <View style={{ width: `${pct}%`, height: 4, backgroundColor: palette.sub }} />
+    </View>
+  );
+}
+
 function Row({ r, palette, first, strong, onAct }: {
   r: OfflineRowVM; palette: Palette; first: boolean; strong?: boolean;
   /** (T1411) the row's one action pressed (a row with `act`) */
@@ -44,6 +54,7 @@ function Row({ r, palette, first, strong, onAct }: {
         <Text testID={`offline-state-${r.k}`} style={{ ...TYPE.small, color: r.kept ? palette.ink : palette.sub }}>{r.state}</Text>
       </View>
       {r.progress !== undefined && <Bar value={r.progress} palette={palette} />}
+      {r.share !== undefined && <ShareBar share={r.share} palette={palette} />}
     </View>
   );
   return (
@@ -76,10 +87,20 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
           <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{v.total.value}</Text>
         </View>
       )}
-      {/* the fixed first row: the regulations for all of B.C. — always kept, never a choice */}
-      <View style={{ paddingHorizontal: SPACE.s3, borderLeftWidth: 3, borderLeftColor: palette.open, backgroundColor: palette.tint }}>
-        <Row r={v.regs} palette={palette} first strong />
-      </View>
+      {v.unread && <Text testID="offline-unread" style={{ ...TYPE.small, color: palette.ink }}>{v.unread}</Text>}
+      {/* (T1582, owner 2026-12-14 "D: every part named") a phone that has read its folders: one list that names every part of the
+          total, largest first, each with its share; it takes the place of the three rows below */}
+      {v.breakdown ? (
+        <View testID="offline-breakdown" style={{ gap: SPACE.s1 }}>
+          <Kicker palette={palette}>{v.breakdown.head}</Kicker>
+          <View>{v.breakdown.rows.map((r, i) => <Row key={r.k} r={r} palette={palette} first={i === 0} />)}</View>
+        </View>
+      ) : (
+        /* the fixed first row: the regulations for all of B.C. — always kept, never a choice */
+        <View style={{ paddingHorizontal: SPACE.s3, borderLeftWidth: 3, borderLeftColor: palette.open, backgroundColor: palette.tint }}>
+          <Row r={v.regs} palette={palette} first strong />
+        </View>
+      )}
       {v.update && (
         <View testID="offline-update" style={{ gap: SPACE.s1, paddingVertical: SPACE.s2, paddingHorizontal: SPACE.s3,
                                                borderLeftWidth: 3, borderLeftColor: palette.accent, backgroundColor: palette.tint }}>
@@ -94,8 +115,8 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
           )}
         </View>
       )}
-      {v.book && <Row r={v.book} palette={palette} first />}
-      <Row r={v.map} palette={palette} first />
+      {!v.breakdown && v.book && <Row r={v.book} palette={palette} first />}
+      {!v.breakdown && <Row r={v.map} palette={palette} first />}
       <View style={{ gap: SPACE.s1 }}>
         <Kicker palette={palette}>{v.regionsHead}</Kicker>
         <View>
