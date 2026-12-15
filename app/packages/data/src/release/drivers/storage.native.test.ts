@@ -29,17 +29,17 @@ vi.mock("expo-file-system", () => {
   return { Directory, File, Paths: { get document() { return DOC.uri; } } };
 });
 
-/** Android's count, written out independently of the code: each file in whole 4 KiB blocks (an empty one takes none), each folder one block. */
+/** Android's count, written out independently of the code: each file in whole 4 KiB blocks plus one more (an empty one takes one), each folder two blocks (measured with `stat` on the test phones). */
 const B = 4096;
 const blocks = (prefix: string, keep: (rel: string) => boolean = () => true) => {
   const dirs = new Set<string>();
   let n = 0;
   for (const [k, v] of disk) {
     if (!k.startsWith(`${prefix}/`) || !keep(k.slice(prefix.length + 1))) continue;
-    n += v === 0 ? 0 : Math.ceil(v / B) * B;
+    n += Math.ceil(v / B) * B + B;
     for (let d = k.slice(0, k.lastIndexOf("/")); d.length > prefix.length; d = d.slice(0, d.lastIndexOf("/"))) dirs.add(d);
   }
-  return n + dirs.size * B;
+  return n + dirs.size * 2 * B;
 };
 const put = (root: string, files: Record<string, number>) => { for (const [k, v] of Object.entries(files)) disk.set(`${root}/${k}`, v); };
 const load = async () => (await import("./storage.native")).readPhoneStorage!;
@@ -60,19 +60,29 @@ describe("(T1582) the phone's storage, read from its folders", () => {
     expect(r).toEqual({
       total: blocks(A, (k) => !/^(cache|code_cache)\//.test(k)),
       regs: blocks(`${A}/files/release`, (k) => /^r-/.test(k)),
-      tiles: blocks(`${A}/files/release/tiles`, (k) => !/\/map-assets-1\//.test(k)) - B,   // the version folder itself is not counted
-      basemap: blocks(`${A}/files/release/basemap`) + B,   // and the folder itself
-      pictures: blocks(`${A}/files/release/tiles`, (k) => /\/map-assets-1\//.test(k)) - B,   // the assets folder, not the version folder
-      book: 11 * B,
-      runTiming: 6 * B, gauges: 4 * B, mapCache: blocks(`${A}/files/.mapbox/map_data`) + B, satellite: blocks(`${A}/files/.mapbox/tile_store`) + B,
+      tiles: blocks(`${A}/files/release/tiles`, (k) => !/\/map-assets-1\//.test(k)) - 2 * B,   // the version folder itself is not counted
+      basemap: blocks(`${A}/files/release/basemap`) + 2 * B,   // and the folder itself
+      pictures: blocks(`${A}/files/release/tiles`, (k) => /\/map-assets-1\//.test(k)) - 2 * B,   // the assets folder, not the version folder
+      book: 12 * B,
+      runTiming: 7 * B, gauges: 5 * B, mapCache: blocks(`${A}/files/.mapbox/map_data`) + 2 * B, satellite: blocks(`${A}/files/.mapbox/tile_store`) + 2 * B,
     });
   });
 
-  it("a file of a few bytes takes a whole block, an empty file none; a folder takes one block (what Android's User data counts)", async () => {
+  it("a file takes its whole blocks plus one more, an empty file one block, a folder two (what Android's User data counts)", async () => {
     disk.clear(); unreadable.clear(); DOC.uri = "file:///data/data/app/files";
     put("file:///data/data/app", { "files/feeds/runtiming.json": 100, "files/spots/gauge-history.json": 0, "files/synopsis-a.pdf": 4097 });
     const r = (await load())();
-    expect([r.runTiming, r.gauges, r.book]).toEqual([4096, 0, 8192]);
+    expect([r.runTiming, r.gauges, r.book]).toEqual([8192, 4096, 12288]);
+  });
+
+  it("Android: the app's folder on shared storage is in the total (User data counts it), not in any named part", async () => {
+    disk.clear(); unreadable.clear(); DOC.uri = "file:///data/data/app/files";
+    put("file:///data/data/app", { "files/release/r-1/core.db": 50 * B });
+    put("file:///storage/emulated/0/Android/data/app", { "files/look/a.bin": 3 * B });
+    const r = (await load())();
+    // the data folder: three folders (6 blocks) and the file (51); the shared folder: its app folder, files and look (6) and the file (4)
+    expect(r.total).toBe((57 + 10) * B);
+    expect(r.regs).toBe(53 * B);
   });
 
   it("iPhone: Mapbox's store is in Application Support; the total leaves out tmp and Library/Caches", async () => {
@@ -90,8 +100,8 @@ describe("(T1582) the phone's storage, read from its folders", () => {
     disk.clear(); unreadable.clear(); DOC.uri = "file:///data/data/app/files";
     put("file:///data/data/app", { "files/release/r-1/core.db": 50 * B });
     const r = (await load())();
-    // the file, and the three folders above it up to the data folder's children: files, release, r-1
-    expect([r.total, r.regs, r.tiles, r.mapCache, r.satellite, r.runTiming]).toEqual([53 * B, 51 * B, 0, 0, 0, 0]);
+    // the file, and the three folders above it up to the data folder's children: files, release, r-1 (two blocks each) and the file with its extra block
+    expect([r.total, r.regs, r.tiles, r.mapCache, r.satellite, r.runTiming]).toEqual([57 * B, 53 * B, 0, 0, 0, 0]);
     unreadable.add("file:///data/data/app/files/release/r-1/core.db");
     const read = await load();
     expect(() => read()).toThrow(/the size of file:\/\/\/data\/data\/app\/files\/release\/r-1\/core.db could not be read/);

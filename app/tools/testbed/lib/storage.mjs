@@ -62,7 +62,10 @@ export async function measure(device) {
     ].filter((r) => r.kb >= MIN_KB);
     // the biggest single files (a folder total hides whether it is one file or many)
     const files = sh(`find ${root} /sdcard/Android/data/${app} -type f -size +4096k -exec ls -l {} + 2>/dev/null`).trim();
-    return { root, ...split({ appKb, dataKb, cacheKb, extKb }), folders, files };
+    // (T1582) how the map's pictures folder is counted: files, folders, and the bytes vs the 512-byte blocks the file system reports
+    const assets = sh(`find ${root}/files/release/tiles -path '*map-assets*' \\( -type f -o -type d \\) -exec stat -c '%F %s %b %B' {} +`);
+    const look = sh(`ls -laR /sdcard/Android/data/${app}/files 2>&1 | head -40`);   // (T1582) what is in the app's shared-storage folder
+    return { root, ...split({ appKb, dataKb, cacheKb, extKb }), folders, files, assets, look };
   } finally {
     try { device.adb(['unroot'], { timeout: 30_000 }); device.adb(['wait-for-device'], { timeout: 60_000 }); } catch { /* was not root */ }
   }

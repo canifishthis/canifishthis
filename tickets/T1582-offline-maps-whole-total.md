@@ -36,6 +36,19 @@ The phone reads its own folders (`packages/data/src/release/drivers/storage.nati
 bytes): Regulations (every `r-<release>` folder), the map's two files and its pictures and fonts, the rule book PDF, Satellite
 by area (Mapbox's own count of the areas kept, never above the store), Satellite from removed areas (the rest of Mapbox's
 `tile_store`), Map cache (`.mapbox/map_data`), Run timing, Gauge history, and "Other data" (the total less every named part: your
-spots, settings, databases). The total is the data folder without its cache (Android: Android's "User data", less the app's
-folder on shared storage, 0 when no download is running; iPhone: the container without tmp and Library/Caches). The web
+spots, settings, databases). The total is the data folder without its cache, plus (Android) the app's folder on shared storage,
+as Android's "User data" counts it; iPhone: the container without tmp and Library/Caches. The web
 keeps its old page: no satellite rows, no map cache, no folders to read. A failed read is reported and the page says so.
+
+### Measured on the phones (owner 2026-12-14 pick D; the check is page against the phone's own figure, under 1 MB)
+- Android counts allocated blocks, not bytes: from `stat` on the map's pictures folder, each file takes its bytes in whole 4 KiB
+  blocks plus one block (an empty file takes 4 KiB; the folder's 767 empty files are 3 MB) and each folder two blocks. The driver
+  counts that way; the iPhone counts bytes.
+- n1_pixel_mapbox (Android): page 1705.0 MB, phone User data 1705.2 MB (0.16 MB apart); rows add up to 1704.9 MB. Other data
+  435.8 MB there is the app's shared-storage folder (434 MB under `files/look`, dated 2026-12-06; no app code
+  writes it, so most likely an old test-bed leftover; left in place).
+- n1_pixel_b (Android), before the block rule: page 591.4, phone 595.4.
+- n1_iphone_mapbox (iPhone): page 409.0 MB, container 409.0 MB (0.01 MB apart); Mapbox's store is in
+  `Library/Application Support/.mapbox` (Library/Caches/.mapbox is cache and left out).
+- Not verified: a real Android phone (its file system may count small files differently), and the removed-areas row after
+  a real save then remove (the emulators already held old satellite data).

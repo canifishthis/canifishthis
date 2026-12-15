@@ -5,19 +5,22 @@ import type { PhoneStorage } from "@app/core";
 type Entry = Directory | File;
 
 /**
- * What an entry takes on the phone, as the system counts it. Android counts allocated 4 KiB blocks (a file of 100 bytes takes
- * 4096, a folder takes one block), which is what "User data" in its Storage page and `du` report: the map's 632 small glyph
- * files are 11 MB of bytes and 17 MB of blocks. The iPhone is counted in bytes, as the app's folders hold them.
+ * What an entry takes on the phone, as the system counts it. Android counts allocated 4 KiB blocks, which is what "User data" in
+ * its Storage page and `du` report. Measured on the test phones (`stat`, 783 entries of the map's pictures folder): a file takes its
+ * bytes rounded up to whole blocks plus one more block (an empty file takes one block, a 3.5 KB file two, a 16 KB file five), and a
+ * folder takes two blocks. The iPhone is counted in bytes, as the app's folders hold them. A phone whose file system counts
+ * differently is not measured: this is Android's own rule as seen on the phones we test on.
  */
 let blockOf = 4096;
 
 /** The space under one entry (0 when it is not there). A size the phone cannot give is an error, never a zero. */
 function bytesOf(e: Entry): number {
   if (!e.exists) return 0;
-  if (e instanceof Directory) return (blockOf > 1 ? blockOf : 0) + e.list().reduce((n, c) => n + bytesOf(c), 0);
+  const block = blockOf > 1 ? blockOf : 0;
+  if (e instanceof Directory) return 2 * block + e.list().reduce((n, c) => n + bytesOf(c), 0);
   const n = (e as { size: number | null }).size;
   if (typeof n !== "number") throw new Error(`the size of ${e.uri} could not be read`);
-  return n === 0 ? 0 : Math.ceil(n / blockOf) * blockOf;
+  return blockOf > 1 ? Math.ceil(n / blockOf) * blockOf + block : n;
 }
 
 const sum = (xs: readonly Entry[]) => xs.reduce((n, e) => n + bytesOf(e), 0);
@@ -34,6 +37,8 @@ function totalOf(root: Directory, iphone: boolean): number {
       n += sum(children(e).filter((c) => named(c) !== "Caches"));
     } else n += bytesOf(e);
   }
+  // Android counts the app's folder on shared storage in "User data" too (its cache is counted there as well, as the test bed does)
+  if (!iphone) n += bytesOf(new Directory(`file:///storage/emulated/0/Android/data/${named(root)}`));
   return n;
 }
 

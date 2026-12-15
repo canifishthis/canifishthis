@@ -38,6 +38,9 @@ export const offlineTotal = {
       const phoneMb = (m.data_kb * 1024) / 1e6;
       const sum = seen.rows.reduce((n, r) => n + r.mb, 0);
       const gap = Math.abs(seen.totalMb - phoneMb);
+      const A = { file: [0, 0, 0], dir: [0, 0, 0] };      // count, bytes, blocks
+      for (const l of String(m.assets || '').split('\n')) { const t = l.trim().split(' '); const n = t.length; const k = t.slice(0, n - 3).join(' ').startsWith('regular') ? 'file' : t.slice(0, n - 3).join(' ') === 'directory' ? 'dir' : null; if (k) { A[k][0]++; A[k][1] += +t[n - 3]; A[k][2] += +t[n - 2] * +t[n - 1]; } }
+      console.log('map-assets: ' + JSON.stringify(A));
       fs.writeFileSync(path.join(ctx.dir, 'offline-total.json'), JSON.stringify({ page: seen, phone: m, phoneMb, gapMb: gap, rowsSumMb: sum }, null, 2));
       try { within(seen.totalMb, phoneMb); } catch (e) { throw new Error(`${e.message} (${storageLine(m)}; external ${m.ext_kb} kB)`); }
       const rowGap = Math.abs(sum - seen.totalMb);
