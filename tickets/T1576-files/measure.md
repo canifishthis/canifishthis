@@ -60,6 +60,10 @@ Everything but spots and photos can be fetched again. No spots or photos were on
 | his phone's user data | 610 |
 | **not yet named** | **about 70** |
 
+His Offline maps page the same day (his screenshot): "Storage used 513.7 MB" = regulations 50.2 + rule book 11.7 + map of
+B.C. 263.0 + his areas 188.8. A release keeps 26.8 MB the page does not count (map pictures and fonts 17.4, feeds 5.8,
+Mapbox's own small files), so 610 - 513.7 - 26.8 = about 70 MB with no line anywhere.
+
 The 70 MB is most likely satellite pictures kept after an area was removed or replaced (finding 2), plus Mapbox's cache of
 satellite looked at, which grows with use. Neither can be read on his phone without root, so this stays a likely cause,
 not a measured one. His app size (78.6 MB) and cache (25.7 MB) differ a little from the emulator's (Play's split APK,
