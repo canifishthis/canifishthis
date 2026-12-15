@@ -17,10 +17,12 @@ const TOOLS = path.resolve(__dirname, '..'), APP = path.resolve(TOOLS, '..');
 const SCRIPTS = [
   'testbed/lib/store-shots.mjs', 'testbed/scenarios/store-shots.mjs',
   'store-video/drive.mjs', 'store-video/checks.mjs',
-  'testbed/scenarios/spots.mjs', 'testbed/scenarios/common.mjs',
+  'testbed/scenarios/spots.mjs', 'testbed/scenarios/common.mjs', 'testbed/scenarios/regs-open.mjs', 'testbed/lib/app-words.mjs',
 ];
 /** words that are not the app's: Android's own location prompt and photo picker, and the text the scripts type themselves */
-const NOT_THE_APP = new Set(['While using the app', 'Allow', 'Recent', 'Dismiss', '(Done|Add|Select)', 'edited offline by the test bed']);
+const NOT_THE_APP = new Set(['While using the app', 'Allow', 'Recent', 'Dismiss', '(Done|Add|Select)', 'edited offline by the test bed',
+  // Android's notification prompt and home screen, uiautomator's own output, and the app's log tags (not words on screen)
+  'send you notifications', 'dumped to', '(At a glance|Google search)$', '[(shown|failure|open)] |Unhandled promise rejection']);
 /** hooks known to be broken, each with the ticket that fixes it. The test fails when an entry is no longer used (drop it then)
  *  or exists again (drop it then too): the list cannot go stale. */
 const KNOWN_BROKEN: Record<string, string> = {
@@ -36,14 +38,15 @@ function hooksOf(file: string, text: string): Hook[] {
     return out;
   }
   const code = text.replace(/^\s*\/\/.*$/gm, '');      // not the comments
-  for (const m of code.matchAll(/(?:ID: |hasId\(|need\(ctx, |byId\(\w+, |\.id === )'([a-z0-9-]+)'/g)) add('id', m[1]);
+  // (review) an id may hold an escaped dot (`option-ground\\.map`: Maestro's id is a regex), read as the plain dot
+  for (const m of code.matchAll(/(?:ID: |hasId\(|need\(ctx, |byId\(\w+, |\.id === )'([a-z0-9-]+(?:\\\\\.[a-z0-9-]+)*)'/g)) add('id', m[1].replace(/\\\\\./g, '.'));
   for (const m of code.matchAll(/resource-id="([a-z0-9-]+)"/g)) add('id', m[1]);
   for (const m of code.matchAll(/(?:TAB|TEXT): '([^']+)'/g)) add('word', m[1]);
   // words read off the screen's nodes: `n.desc === 'Previous month'`, `n.text === 'Done'`, and regexes tested on a node's words
-  // or on the screen's text, `/^Colour by salmon/.test(n.desc)`, `/half of years/.test(t)` (12-14: the video's mode buttons
+  // or on any word of the screen, `/^Colour by salmon/.test(n.desc)`, `/half of years/.test(t)`, `/^Where do you park/.test(w)` (12-14: the video's mode buttons
   // were renamed and the first version of this test, reading only ids and Maestro words, did not see it)
   for (const m of code.matchAll(/\.(?:desc|text) === '([^'$]+)'/g)) add('word', m[1]);
-  for (const m of code.matchAll(/\/\^?((?:[^/\\\n]|\\.)+?)\/[a-z]*\.test\((?:\w+\.desc|\w+\.text|t)\)/g)) add('word', m[1].replace(/\\(.)/g, '$1'));
+  for (const m of code.matchAll(/\/\^?((?:[^/\\\n]|\\.)+?)\/[a-z]*\.test\(\w+(?:\.desc|\.text)?\)/g)) add('word', m[1].replace(/\\(.)/g, '$1'));
   return out;
 }
 

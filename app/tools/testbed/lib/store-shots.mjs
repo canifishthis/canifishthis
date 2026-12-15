@@ -104,8 +104,9 @@ async function streets(h) { await ground(h, 'map'); }
 /** (T1567) the map's base by its option id: 'map' or 'satellite' */
 async function ground(h, k) {
   h.flow('tap-text', { TEXT: 'Choose layers.*' }); await wait(h, 1200);
-  // literal ids, so testbed-static.test.ts finds each in the app source
-  h.flow('tap-id', { ID: k === 'satellite' ? 'option-ground\\.satellite' : 'option-ground\\.map' }); await wait(h, 800);
+  // literal ids, so testbed-static.test.ts and store-shots/hooks.test.ts find each in the app source
+  const option = { satellite: { ID: 'option-ground\\.satellite' }, map: { ID: 'option-ground\\.map' } }[k];
+  h.flow('tap-id', option); await wait(h, 800);
   h.flow('tap-text', { TEXT: 'Done' }); await wait(h, 1500);
 }
 /** (T1567) the Vedder at Vedder Crossing, close enough for the satellite picture to read as a river */
@@ -186,12 +187,12 @@ export const SCENES = {
       await wait(h, 2000);
     }
     h.flow('tap-id', { ID: 'option-standard' }); await wait(h, 8000);             // Standard; the two pictures, live from Mapbox
-    h.d.link?.('hsdpa', 'none');                                                   // slowed: the bar is seen part-way
+    h.d.link('hsdpa', 'none');                                                   // slowed: the bar is seen part-way
     try {
       h.flow('tap-id', { ID: 'corridor-save-download' }); await wait(h, 14000);   // about half of the Skeena's 45 MB on the slowed link
       // the window's map is a map: its credit words are printed, unfolded like every map frame
       return await capture(h, '25-offline-save', { map: true });
-    } finally { h.d.link?.('full', 'none'); await h.closeWater().catch(() => {}); await h.toMap(); await streets(h); }
+    } finally { h.d.link('full', 'none'); await h.closeWater().catch(() => {}); await h.toMap(); await streets(h); }
   },
 };
 // every scene forgets its old capture first (a failed scene leaves a hole, never last run's picture)
