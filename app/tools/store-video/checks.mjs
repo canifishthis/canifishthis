@@ -79,7 +79,9 @@ export function conditionsProblems(ns, { water, screenH }) {
     ...need(byId(ns, 'gauge-title') && byId(ns, 'gauge-title').box.y1 - byId(ns, 'gauge-title').box.y0 > 20, "the gauge's name is not whole on screen (scrolled under the header)"),
     ...need(/m³\/s/.test(t), 'no flow reading (m³/s)'),
     ...need(/half of years/.test(t) && /middle level/.test(t), 'no other-years bands (half of years / middle level) on the chart'),
-    ...need(legend && legend.box.y1 <= screenH * 0.9, `the chart's legend is not whole on screen (${legend ? `y ${legend.box.y0}-${legend.box.y1}` : 'absent'})`),
+    // (T1567) the key's first row (reading, half of years) under the chart: the chart grew (T1343 forecast), so the whole key and
+    // the gauge's name no longer fit one screen; the name, the reading and the chart with its dates come first
+    ...need(legend && legend.box.y0 <= screenH * 0.95, `the chart's key does not start on screen (${legend ? `y ${legend.box.y0}-${legend.box.y1}` : 'absent'})`),
     // (T920, owner 2026-11-19: "we dont need the data release code just the last date") the card names no release
     ...need(!/Data release /.test(t), 'the card still names a data release'),
   ];
