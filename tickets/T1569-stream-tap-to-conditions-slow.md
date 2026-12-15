@@ -1,10 +1,10 @@
 # T1569 — Opening a stream's Conditions from a tap is very slow
 
-Status: IN PROGRESS — owner 2026-12-14 (phone, Pixel, rc.3 build), for the rc.3 rebuild; left (Claude): the PR to main merged (perf/T1569-stream-tap), then the owner tries Chehalis on the next rc
+Status: DONE — merged #915 (df9c713a7), on release/0.12.0 for rc.3
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1569 | Tap on a stream → Conditions is very slow | IN PROGRESS | dd653d305, 897f846ad, a98f96a3a, c6f2aec19 | merge the PR; the owner tries Chehalis on the next rc |
+| T1569 | Tap on a stream → Conditions is very slow | DONE | df9c713a7 | — (owner may try Chehalis on the rc.3 build) |
 
 Source: owner 2026-12-14: "when clicking on stelream to open conditions it is super slow." (Chehalis River, Pixel.)
 
