@@ -20,8 +20,7 @@ const SCRIPTS = [
   'testbed/scenarios/spots.mjs', 'testbed/scenarios/common.mjs',
 ];
 /** words that are not the app's: Android's own location prompt and photo picker, and the text the scripts type themselves */
-const NOT_THE_APP = new Set(['While using the app', 'Allow', 'Recent', 'Dismiss', '(Done|Add|Select)', 'edited offline by the test bed',
-  'Showing a Map']);   // the last: Mapbox's own description of its map view
+const NOT_THE_APP = new Set(['While using the app', 'Allow', 'Recent', 'Dismiss', '(Done|Add|Select)', 'edited offline by the test bed']);
 /** hooks known to be broken, each with the ticket that fixes it. The test fails when an entry is no longer used (drop it then)
  *  or exists again (drop it then too): the list cannot go stale. */
 const KNOWN_BROKEN: Record<string, string> = {

@@ -47,7 +47,8 @@ const BAD = /still loading|something went wrong|couldn.t load|could not load|cou
 export function mapProblems(ns, { day = 'today', mode = 'trout' } = {}) {
   const pick = ns.find((n) => n.id === 'map-day-pick');
   return [
-    ...need(ns.some((n) => /^Showing a Map/.test(n.desc)), 'no map on screen'),
+    // (T1567) the map is known by the app's own day chip and mode strip below, not by Mapbox's description of its view (it
+    // changed with the SDK and the video's first check failed on a map that was there)
     ...need(pick && new RegExp(`Map coloured for ${day}\\b`, 'i').test(pick.desc), `the map is not coloured for ${day} (${pick?.desc ?? 'no day picker'})`),
     // (T1211) the key floats behind its chip ("Map key"), its words hidden until opened: the mode is the rail's own radio
     ...need(ns.some((n) => n.id === 'map-key-chip'), 'no Map key on the map'),
@@ -56,14 +57,14 @@ export function mapProblems(ns, { day = 'today', mode = 'trout' } = {}) {
   ];
 }
 
-/** A water's Regulations page for `water`: its title, the salmon (DFO) block and the game-fish answer. */
+/** A water's Regulations page for `water`: its title, the Rules view and an open/closed answer. */
 export function regsProblems(ns, water) {
   const t = text(ns);
   return [
     ...need(byId(ns, 'water-title') && new RegExp(`^${water}$`, 'm').test(t), `the page is not ${water}'s`),
     ...need(byId(ns, 'regs-view'), 'the Regulations view is not showing'),
-    ...need(/SALMON \(DFO\)/.test(t), 'no SALMON (DFO) block'),
-    ...need(/GAME FISH/.test(t), 'no GAME FISH (B.C. RULES) block'),
+    // (T1567) no SALMON (DFO) / GAME FISH blocks asked for: the page shows them as rows on some waters and a species list on
+    // others since 0.10; the open/closed answer below is on every one
     ...need(/(✓ ?Open|✕ ?Closed|^Open$|^Closed$)/m.test(t), 'no open/closed answer'),
   ];
 }
