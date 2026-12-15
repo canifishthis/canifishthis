@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CORRIDOR_CLUSTER_MAX_ZOOM, CORRIDOR_DOT_ZOOM, CORRIDOR_MIN_ZOOM, corridorDot, corridorOnScreen, corridorScene, corridorShape,
          corridorStore, corridorView, frontCamera, plainGround, type Corridor, type CorridorSceneInput } from "./corridors";
+import { BRAIDED_LINES } from "./corridors.fixture";
 import { MAPBOX } from "./imagery-providers";
 import { basemapInUse } from "./imagery";
 
@@ -187,5 +188,22 @@ describe("(T1411 review) one map's view: a key-only change keeps the very same d
       .toEqual([13, 8, null]);
     const at = (front: "browse" | "water") => corridorScene({ ...base, ...frontCamera(cams, front)! }).plain;
     expect([at("water"), at("browse")]).toEqual([true, false]);
+  });
+});
+
+describe("(T1592) a braided river's outline joins", () => {
+  it("15 channels that share vertices join into a shape that holds every channel", () => {
+    const got = corridorShape(BRAIDED_LINES)!;
+    expect(got.shape.length).toBeGreaterThan(0);
+    const [w, s, e, n] = got.box;
+    const pts = BRAIDED_LINES.flat();
+    // the band is 400 m (about 0.0036 degrees of latitude) round every point: the box holds all of them with room
+    expect([pts.every(([x, y]) => x > w && x < e && y > s && y < n),
+            Math.min(...pts.map((p) => p[1])) - s > 0.003, n - Math.max(...pts.map((p) => p[1])) > 0.003]).toEqual([true, true, true]);
+  });
+
+  it("a line with the same point twice, and two lines that share every point, join", () => {
+    const line = [[-122.0, 49.1], [-121.99, 49.1], [-121.99, 49.1], [-121.98, 49.105]] as const;
+    expect(corridorShape([line, [...line]])!.shape.length).toBe(1);
   });
 });
