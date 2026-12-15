@@ -67,7 +67,7 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 - `sql.js` — the WEB driver: plain wasm, no worker, OPFS or `SharedArrayBuffer` (which would force cross-origin isolation).
   The `Db` seam is four methods, so two drivers stay cheap.
 - `@types/sql.js` — types for it.
-- `fflate` — gzip for the release files (`fetchVerified` checks the decoded bytes) and the regs blobs' raw-DEFLATE
+- `fflate` — (T1572 also `@app/core` `spotLink.ts`: a shared spot's link is deflate-raw, read by the app and the site's `/spot/` page; Hermes has no CompressionStream) gzip for the release files (`fetchVerified` checks the decoded bytes) and the regs blobs' raw-DEFLATE
   inflate with a preset dictionary, which `DecompressionStream` cannot do and Hermes lacks.
 - `expo-file-system` — the phone's files: the spots file no update touches, spot photos, the release install.
 - `@react-native-community/netinfo` — the phone hears itself go offline (named in `ui-native/src/connectivity.native.ts`, lazy;

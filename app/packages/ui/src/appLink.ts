@@ -12,7 +12,7 @@
  * filter takes `/`, so the phone gets it; it was refused as unread and reported before), read by the web's own `fitOf`. Anything else on those hosts (a place `blk`+`m`, `show`, a browse tab…) is a link the phone does not read yet:
  * it throws, naming what it saw, and the caller reports it — it never opens some other page silently.
  */
-import { APP_LINK_HOSTS, WATER_VIEWS, bcNow, reportFailure, type Horizon, type Who } from "@app/core";
+import { APP_LINK_HOSTS, WATER_VIEWS, bcNow, parseSpotLink, reportFailure, type Horizon, type SharedSpot, type Who } from "@app/core";
 import { isItemId, type ItemId, type StationId } from "@app/data";
 import type { View } from "./route";
 import { fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, type FitBox, type LinkBad, type RegsStart } from "./startLink";
@@ -43,6 +43,10 @@ export interface AppLink {
   readonly gauge?: StationId;
   /** (T1516) `view=conditions&gauge=<station>` on a water's link: the gauge the card's picker opens on (`linkGauge`). Absent: none. */
   readonly pick?: StationId;
+  /** (T1572) `/spot/#<lat>,<lng>,<name>,<note>,<date>`: a shared spot the reader is asked to add. Absent: not a spot link. */
+  readonly spot?: SharedSpot;
+  /** (T1572) a spot link whose fragment could not be read (`parseSpotLink`): the app says so in plain words. Never the fragment itself: it holds a place. */
+  readonly spotBad?: true;
   /** (T1038) the link's day and horizon (`linkDay`), on a water's link or a box's */
   readonly days: LinkDays;
   /** (T1038) where the water's Regulations page starts, who is fishing and the whole water (`linkPage`, `linkWhole`) */
@@ -70,13 +74,22 @@ export type AppLinkOpen = ({ readonly item: ItemId; readonly view: View; readonl
   /** (T1194) a gauge's page (`/?gauge=<station>`, the web's address): the Conditions map with that gauge's page over it */
   | ({ readonly gauge: StationId } & LinkDays)
   /** (T1038) a link naming a day or horizon and no water or box (`/?date=`): the map on that day, as the web opens it */
-  | ({ readonly home: true } & LinkDays);
+  | ({ readonly home: true } & LinkDays)
+  /** (T1572) a shared spot's link: the spot to ask about (`spot`), or null when the link could not be read (a plain error) */
+  | ({ readonly spotLink: SharedSpot | null } & LinkDays);
 
 /** The link's reading, or null when it is not an address of ours (another scheme or host: not a share link). Throws on one of ours the phone cannot read. */
 export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
-  const m = /^https:\/\/([^/?#:]+)(\/[^?#]*)?(?:\?([^#]*))?/i.exec(url);
+  const m = /^https:\/\/([^/?#:]+)(\/[^?#]*)?(?:\?([^#]*))?(#.*)?/i.exec(url);
   if (!m || !APP_LINK_HOSTS.includes(m[1]!.toLowerCase())) return null;
   const path = (m[2] ?? "/").replace(/(.)\/$/, "$1");
+  // (T1572) a shared spot: its fragment is read by core's `parseSpotLink`; a bad one is `spotBad`, and says nothing of what it held (a place)
+  if (path === "/spot") {
+    const none = { slug: null, item: null, view: "regs" as View, part: null, theme: null, days: { day: null, past: false, horizon: null },
+                   page: { regs: null, who: null, whole: false }, problems: [] };
+    const r = parseSpotLink(m[4] ?? "");
+    return r.ok ? { ...none, spot: r.spot } : { ...none, spotBad: true };
+  }
   const q = new Map<string, string>();
   for (const kv of (m[3] ?? "").split("&")) {
     if (!kv) continue;
@@ -157,6 +170,7 @@ export async function resolveAppLink(url: string, fetcher: (u: string) => Promis
   const link = parseAppLink(url, now);
   if (!link) return null;
   for (const p of link.problems) reportFailure(new Error(p));
+  if (link.spot || link.spotBad) return { spotLink: link.spot ?? null, ...link.days };
   if (link.fit) return { fit: link.fit, ...link.days };
   if (link.gauge) return { gauge: link.gauge, ...link.days };
   const opens = (item: ItemId): AppLinkOpen => ({ item, view: link.view, part: link.part, theme: link.theme, ...(link.pick ? { pick: link.pick } : {}), ...link.days, ...link.page });

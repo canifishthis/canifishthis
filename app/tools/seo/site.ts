@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import type { RegsStore } from "@app/data/regs";
 import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@app/ui";
+import { spotPageHtml, spotPageScript } from "./spotPageBuild";
 import { aboutBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, esc, headOf, NOT_LEGAL, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
 import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
@@ -418,6 +419,12 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   files.set("sitemap.xml", xml(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${chunks.map((_, i) =>
     `<sitemap><loc>${esc(site.origin)}/sitemap-${i + 1}.xml</loc><lastmod>${asOf}</lastmod></sitemap>`).join("")}</sitemapindex>`));
   files.set("robots.txt", `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /data/\n\nSitemap: ${site.origin}/sitemap.xml\n`);
+  // (T1572) a shared spot's page: a static file whose script draws the spot from the link's fragment; no sitemap line, noindex
+  {
+    const js = await spotPageScript(), href = `/assets/spot.${sha(js, 10)}.js`;
+    files.set(href.slice(1), js);
+    files.set("spot/index.html", spotPageHtml(site, cssHref, href));
+  }
   files.set("404.html", shell({ title: `Page not found — ${site.name}`, description: "That page is not here.", path: "/404", body: notFoundBody(site, regions), cssHref, robots: "noindex" }, site));
   files.set(cssHref.slice(1), CSS);
   files.set("slug-map.json", `${JSON.stringify(slugMap, null, 1)}\n`);

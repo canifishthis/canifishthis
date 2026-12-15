@@ -24,14 +24,14 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, type SharedSpot, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
-import { openFolders, visitSpot } from "@app/data/spots";
+import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
 import { SPOTS_HERE } from "./spotParts";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
@@ -89,6 +89,7 @@ const ObstacleSheet = part(() => import("./later").then((m) => m.ObstacleSheet),
 const NotFishingSheet = part(() => import("./later").then((m) => m.NotFishingSheet), (p) => p.kind !== undefined);
 const SyncErrorSheet = part(() => import("./later").then((m) => m.SyncErrorSheet), (p) => p.open);
 const SpotHost = part(() => import("./later").then((m) => m.SpotHost));
+const SpotLinkSheet = part(() => import("./later").then((m) => m.SpotLinkSheet));
 
 export type { ShellProps } from "./shell/props";
 
@@ -156,7 +157,7 @@ export function Shell(p: ShellProps) {
    * anywhere in it registers with the one back (`useBackLayer`) instead of falling back to its own close, which the
    * system back would go under.
    */
-  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
+  const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{linkedSpotSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
   /** The day the map's status colours answer for; null is today. */
   const [mapDay, setMapDay] = useState<Date | null>(p.initialDay ?? null);
   // (T286) the waters on screen, their regulations read while the map is still (the Map tab, zoomed in)
@@ -410,6 +411,7 @@ export function Shell(p: ShellProps) {
   }, [onMapTab]);   // eslint-disable-line react-hooks/exhaustive-deps -- only the edge matters, not the query
   // (T234) A NOTIFICATION'S TAP: a gauge alert opens its water's Conditions (an unnamed reach's: the Conditions map)
   const openReq = p.openRequest ?? null;
+  const [linkedSpot, setLinkedSpot] = useState<{ spot: SharedSpot | null } | null>(null);
   useEffect(() => {
     // a remount (an applied update, a recreated activity) does not open the same tap again
     if (!openReq || openReq.n <= openedTap.n) return;
@@ -429,6 +431,8 @@ export function Shell(p: ShellProps) {
       void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined)
         .then((opened) => { if (opened && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
     }
+    // (T1572) a shared spot's link: asked about over the screen the reader is on (null: a link that could not be read, said plainly)
+    else if (openReq.spot !== undefined) setLinkedSpot({ spot: openReq.spot });
     // (T605) a region page's `/?fit=` tapped on the phone: the browse map, framed on the region's box
     else if (openReq.fit) { go({ type: "close" }); nav.toTab("map"); search.landOnBox(openReq.fit); }
     // (T1194) a gauge's page link: the Conditions map, that gauge's own page over it (Back is the map), as the web's `?gauge=` opens
@@ -487,6 +491,22 @@ export function Shell(p: ShellProps) {
     <CoachContext.Provider value={coach}>
       {n}
     </CoachContext.Provider>
+  );
+  /** (T1572) a shared spot's link: "Add this spot to your spots?" — nothing is saved before the reader says yes. Drawn by `layered`, so it
+   *  shows over whatever is open (a spot's page, the add flow), not only over the maps. */
+  const linkedSpotSheet = () => (
+    linkedSpot && screen("sheet", "spot-link", (
+        <SpotLinkSheet spot={linkedSpot.spot} duplicate={linkedSpot.spot !== null && hasSameSpot(spots, linkedSpot.spot)} palette={palette} tiles={tiles} theme={theme}
+                       onClose={() => setLinkedSpot(null)} stay={!!(adding || spotEdit.edit || spotEdit.visitEdit)}
+                       onAdd={async () => {
+                         if (!linkedSpot.spot || !onSaveSpot) return;
+                         const saved = spotFromSharedLink(linkedSpot.spot);
+                         await onSaveSpot(saved);
+                         // (T1572 review, P01) the reader's own work is open (a new spot, an edit): it stays; the sheet says "Spot added"
+                         if (adding || spotEdit.edit || spotEdit.visitEdit) return;
+                         setLinkedSpot(null);
+                         go({ type: "savedSpot", id: saved.id });
+                       }} />), () => setLinkedSpot(null))
   );
   const withGuide = (n: React.ReactNode) => coached(<View style={{ flex: 1 }}>{n}{guideCard}</View>);
 

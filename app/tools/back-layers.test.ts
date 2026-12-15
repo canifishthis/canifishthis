@@ -137,6 +137,7 @@ const registeredSurfaces = () => new Set(drawing().flatMap((p) =>
  * decision, said in app/BACK.md's table — not a way past the scan.
  */
 const COVERED: Record<string, string> = {
+  "packages/ui-native/src/spotParts.web.tsx#SpotLinkSheet: draws SpotLinkSheet": "(T1572) the web stands the Get-the-app notice in for the phone's link screen; Shell draws it inside screen(\"sheet\", …, close), whose goBack is the one back",
   "packages/ui-native/src/DeveloperCard.tsx#DeveloperCard: takes onClose": "(T476) the Developer card's body: DeveloperModal draws it in a Modal and registers the back (its onClose is DeveloperModal's requestClose)",
   "packages/ui-native/src/CardPicker.tsx#CardPicker: draws CardPicker": "(T1401) the water card's Flow | Level | Temp | Change segments: a control inside the card, it opens nothing; the water view's back is the Shell's",
   "packages/ui-native/src/menu/UpdatesLogPage.tsx#ChannelPicker: draws ChannelPicker": "(T476) a section of the Developer card (Data source / channel): it opens nothing of its own; DeveloperModal's back layer closes the card",
@@ -201,7 +202,9 @@ describe("back, everywhere: one mechanism", () => {
       // (T354) the rule book in the app, full screen
       "packages/ui-native/src/regs/PdfViewer.native.tsx",
       // (T284) a spot photograph, full screen
-      "packages/ui-native/src/spot/PhotoViewer.tsx"], []]);
+      "packages/ui-native/src/spot/PhotoViewer.tsx",
+      // (T1572) a shared spot's link, full screen
+      "packages/ui-native/src/spot/SpotLinkSheet.tsx"], []]);
   });
 });
 
@@ -318,9 +321,13 @@ describe("back, everywhere: every surface registers a back layer", () => {
       "packages/ui-native/src/spot/PageFrame.tsx#PageFrame: takes onCancel",
       "packages/ui-native/src/spot/ParkingPick.tsx#ParkingPick: takes onCancel",
     "packages/ui-native/src/spot/PhotoViewer.tsx#PhotoViewer: a Modal",
+      "packages/ui-native/src/spot/SpotLinkSheet.tsx#SpotLinkSheet: takes onClose",
+      "packages/ui-native/src/spot/SpotLinkSheet.tsx#LinkMap: a Modal",
       "packages/ui-native/src/spot/SpotMenu.tsx#SpotMenu: takes onClose",
       "packages/ui-native/src/spot/SpotPage.tsx#SpotPage: draws SpotPage",
+      "packages/ui-native/src/spot/SpotShareSheet.tsx#SpotShareSheet: takes onClose",
       "packages/ui-native/src/spot/VisitPage.tsx#VisitPage: draws VisitPage",
+      "packages/ui-native/src/spotParts.web.tsx#SpotLinkSheet: draws SpotLinkSheet",
       // (T1483) "Go to X?" confirm sheet: a <Sheet> (registered back layer); back is Stay
       "packages/ui-native/src/water/LeaveSheet.tsx#LeaveSheet: draws LeaveSheet",
       "packages/ui-native/src/water/WaterMapView.tsx#Head: takes onClose",

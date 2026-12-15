@@ -14,7 +14,8 @@ import { resolveStartLink, type PlaceReads } from "./place";
 import { HOME, reduce, waterFrame, type Route } from "./route";
 import { openWater } from "./openWater";
 import { parseStartLink } from "./startLink";
-import { shareLink, useShare, type SharePort } from "./share";
+import { shareLink, useSendLink, useShare, type SharePort } from "./share";
+import { appBecameActive, appBecameInactive } from "./today";
 
 const NOW = new Date(2026, 10, 4, 9, 30);
 const RIVER = "gnis:1" as ItemId, BLK = 360000001;
@@ -166,5 +167,21 @@ describe("(T737, 2026-11-15) an unnamed reach's link: its lines fetched AHEAD fi
         expect(asked).toEqual(want);
       }
     } finally { undo(); }
+  });
+});
+
+describe("(T1572) a share sheet closed with no pick frees the press", () => {
+  it("Android's chooser may never settle: the app coming back to the front clears busy, and the next press sends", async () => {
+    const send = vi.fn(() => new Promise<never>(() => {}));   // never settles, as a closed Android chooser can
+    const port: SharePort = { send };
+    const { result } = renderHook(() => useSendLink(port));
+    act(() => result.current.send("https://x.test/a"));
+    expect(result.current.busy).toBe(true);
+    act(() => result.current.send("https://x.test/b"));
+    expect(send).toHaveBeenCalledTimes(1);   // busy: a second press waits
+    act(() => { appBecameInactive(); appBecameActive(); });
+    expect(result.current.busy).toBe(false);
+    act(() => result.current.send("https://x.test/c"));
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });
