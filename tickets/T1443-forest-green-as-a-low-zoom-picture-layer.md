@@ -34,6 +34,11 @@ unchanged; iOS after the Swift server change). Size: M. Depends: none (works wit
 ## Owner
 - [ ] 2026-12-14 — Re-explore the forest colour options (owner, verbatim: "We want to reexplore the forest color options
   too. Maybe in a new chat?"; from T1576, where the basemap's land and forest fills are 48 % of its z12 bytes)
+- [x] 2026-12-14 — What the options cover (dialog: all forest choices / only the colour / only dark and colour-blind
+  / picture vs vector by size) → owner, verbatim: "all with simplified vector too". Claude's reading: 2-4 whole
+  options, each setting the green, its strength, dark and colour-blind, and how the forest is drawn (sharp vector,
+  the 9 MB picture, a sharper picture), and one of them a simplified vector forest (T1468's first idea); each with
+  its basemap MB; web then phone, light and dark, the same spots.
 - [x] 2026-12-08 — Dark theme for the forest picture layer (web pictures Today | A | B | C at the lake district and lower
   Fraser, z11/z14, light / dark / colour-blind, shown in chat, batch 4) → "A: one file, dimmed (Recommended)": one 9 MB
   picture file; in dark the map engine greys and dims it to today's dark wood colour (raster-saturation -1,
