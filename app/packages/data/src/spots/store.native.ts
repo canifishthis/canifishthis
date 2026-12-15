@@ -130,6 +130,11 @@ export function openUnitsStore(): { read(): string | null; write(text: string): 
   return fileStore("depth-unit.txt");
 }
 
+/** (T1584) Which one-time clear of Mapbox's map cache ran on this phone (`@app/map/map-cache`), a small file of its own. */
+export function openMapCacheStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("map-cache-cleared.txt");
+}
+
 /** (T242) The newest Android exit record already looked at (epoch ms as text), a small file of its own. */
 export function openCrashExitStore(): { read(): string | null; write(text: string): void } {
   return fileStore("crash-exit-seen.txt");
