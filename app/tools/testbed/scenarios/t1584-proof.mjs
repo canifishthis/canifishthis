@@ -20,6 +20,8 @@ import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
 
 const Q = 'Mamquam';
 const ROW = '.*Mamquam River.*';
+/** a point on the Mamquam inside the saved area (corridor-save's `ON`) */
+const ON = [-122.926884, 49.702973];
 const DECODE_FAIL = /unknown image format|DecodeException|Failed to decode|could not decode|ImageDecoder.*(error|fail)|Unsupported image/i;
 
 /** The files T1584 is about, read as root (the test-bed APK is not debuggable), then unrooted again. A missing file is
@@ -195,10 +197,13 @@ export const t1584Proof = {
         const cleared = await take('cleared with the area kept');
         if (cleared.mark !== 'T1584') throw new Error(`the clear did not run again (${said.join(' / ') || 'no line'})`);
         if (cleared.tile_store_kb < kept.tile_store_kb * 0.98) throw new Error(`the clear took the kept area: tile_store ${kept.tile_store_kb} -> ${cleared.tile_store_kb} kB`);
-        // airplane mode: the area's pictures from tile_store
+        // airplane mode: the area's pictures from tile_store, on the river at z14 (the saved close-up zooms; z12 and less
+        // draw the plain map), as corridor-save's own offline step looks
         await d.net('offline');
         await coldStart(ctx);
-        await openWater(ctx, { q: Q, row: ROW, view: 'map' }); await d.sleep(10_000);
+        await toMap(ctx);
+        d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${ON[0]}&lat=${ON[1]}&zoom=14' ${d.APP_ID} >/dev/null`);
+        await d.sleep(10_000);
         d.screenshot(path.join(ctx.dir, 'T1584-satellite-offline.png'));
         return `tile_store ${(kept.tile_store_kb / 1024).toFixed(1)} -> ${(cleared.tile_store_kb / 1024).toFixed(1)} MB after the clear; `
           + `map_data ${(kept.map_data_kb / 1024).toFixed(1)} -> ${(cleared.map_data_kb / 1024).toFixed(1)} MB · ${said.join(' / ')} · T1584-satellite-offline.png to look at`;
