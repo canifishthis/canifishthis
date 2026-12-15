@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rush
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | — | owner picked 12-15 (Picks); b, e built in #PR (below); the other cuts' lanes; d "drop all" to measure + show; h after a phone check |
+| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | — | owner picked 12-15 (Picks); b, e built in #966 (below); the other cuts' lanes; d "drop all" to measure + show; h after a phone check |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
