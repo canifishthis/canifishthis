@@ -211,6 +211,17 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     expect([b.frees, b.reports]).toEqual([["-"], ["mark: disk full"]]);
   });
 
+  it("(T1584 review) a sweep that hangs never holds start(): the resume and a replaced part's removal go on at once", async () => {
+    let mark: string | null = null;
+    const e = engine([{ id: "old", done: true, bytes: 5, record: corridorRecord(river("old")) },
+                      { id: "new", done: true, bytes: 6, record: corridorRecord(river("new", { item: "item-old", replaces: "old" })) },
+                      { id: "w", done: false, bytes: 2, record: corridorRecord(river("w")) }],
+                     { wifiOnly: false, freeHangs: true, freeTimeout: 60_000, sweep: { read: () => mark, write: (t) => { mark = t; } } });
+    const done = await Promise.race([e.saver.start().then(() => "started"), new Promise((r) => setTimeout(() => r("held"), 200))]);
+    await flush();
+    expect([done, e.calls, row(e).map((r) => r[0]), mark]).toEqual(["started", ["resume w", "remove old"], ["new", "w"], null]);
+  });
+
   it("(T1584 step 2) a Remove right after start frees after the sweep, one clear at a time", async () => {
     let mark: string | null = null;
     const e = engine([{ id: "k", done: true, bytes: 5, record: corridorRecord(river("k")) }],
