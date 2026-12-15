@@ -1,7 +1,7 @@
 // (T1421) THE STORE SET FROM THE PIXEL EMULATOR: raw captures of the real Mapbox app, 1080x2400, into <store>/raw-phone/and-<scene>.png
 // (lib/store-shots.mjs has the scene list; store-shots.mjs --phone frames them). STORE_SCENES=01-map,06-search picks scenes (default all).
 //   scripts/heavy.sh … -- bash app/tools/testbed/session.sh -- node app/tools/testbed/run.mjs store-shots --no-r2
-import { addAtMine, saveSpot } from './spots.mjs';
+import { addAtMine, pickParking, saveSpot } from './spots.mjs';
 import { coldStart, toMap, openWater, closeWaters } from './common.mjs';
 import { find, look, tap } from '../lib/screen.mjs';
 import { SCENES, SPOT_AT, SPOT_WATER } from '../lib/store-shots.mjs';
@@ -17,12 +17,7 @@ export const storeShots = {
       // (T1567) the spot with its parking: step 2's "Pick on the map", a point right of the spot (east, the park's land), as parking-menu does
       addSpot: async (title) => {
         d.geo(SPOT_AT.lon, SPOT_AT.lat);
-        const where = await addAtMine(ctx, { title, day: 'Yesterday', atStep2: async () => {
-          ctx.flow('tap-text', { TEXT: 'Pick on the map' });
-          await ctx.waitText(/^Where do you park/, 20_000); await d.sleep(2500);
-          d.sh('input tap 880 1000'); await d.sleep(1500);
-          ctx.flow('tap-text', { TEXT: 'Use this point' }); await d.sleep(1500);
-        } });
+        const where = await addAtMine(ctx, { title, day: 'Yesterday', atStep2: () => pickParking(880, 1000)(ctx) });
         if (!where.startsWith(SPOT_WATER)) throw new Error(`the spot's water is not ${SPOT_WATER}: ${where}`);
         ctx.flow('tap-id', { ID: 'add-star-4' }); await saveSpot(ctx);
       },

@@ -105,6 +105,17 @@ export async function addAtMine(ctx, { title = null, day = null, atStep2 = null 
   return `${where || picked} (pin ${pin.x},${pin.y}: ${pin.from})`;
 }
 
+/** (T1567) Step 2's parking, picked on the map: "Pick on the map", one tap at x,y on the picker (the spot's own point sits at
+ *  its middle), "Use this point". Pass as `addAtMine`'s `atStep2`: the store pictures and the store video park the same way. */
+export const pickParking = (x, y) => async (ctx) => {
+  ctx.flow('tap-text', { TEXT: 'Pick on the map' });
+  // ctx.until, not the runner's waitText: the store video's own ctx (store-video/drive.mjs) has the waits only
+  await ctx.until(() => ctx.device.screenText().some((w) => /^Where do you park/.test(w)), { ms: 20_000, what: 'the parking picker' });
+  await ctx.device.sleep(2500);
+  ctx.device.sh(`input tap ${x} ${y}`); await ctx.device.sleep(1500);
+  ctx.flow('tap-text', { TEXT: 'Use this point' }); await ctx.device.sleep(1500);
+};
+
 /**
  * (T1315/T1317 E) Step 3's Save ("Save spot and visit") or, with `skip`, "Skip: spot only" (it asks nothing while step 3
  * holds nothing of a visit). `onTap` runs as soon as the button is pressed. Tapped by adb (no Maestro start-up in the time), then waited for until the saved spot's page
@@ -258,7 +269,7 @@ export const spots = {
       // the fold's record line on screen (the scroll stopped at its heading, so the line under it may be below the fold
       // of the screen): the pending line, the day's gauges, the observed line, the flow-only line, or "no gauge"
       const isLine = (n) => shown(n) && n.box.y0 >= 300 && n.box.y1 <= 2170
-        && (GAUGE_LINES.includes(n.id) || /^There is no gauge on this water/.test(n.text));
+        && (GAUGE_LINES.includes(n.id) || /^The app cannot show the .* here\. No nearby gauge/.test(n.text));
       let rec = null;
       for (let i = 0; i < 8 && !rec; i++) {
         rec = (await look(d)).find(isLine) ?? null;
