@@ -1,10 +1,10 @@
 # T1584 — The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy
 
-Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rushed
+Status: IN PROGRESS — steps 1, 3, 4, 5 built (PR #951); left (Claude): the device proof (step 6, held by the rc.5 release hold), the Opus review (W69); step 2 waits on T1581
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1584 | The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy | OPEN | — | lane: Opus build + Opus review (W69: it deletes files); app change, rc.6 |
+| T1584 | The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy | IN PROGRESS | 64668d48d | steps 1, 3, 4, 5 built; device proof (t1584-proof + storage, n1_pixel_b) after the release hold; Opus review (W69); step 2 waits on T1581 |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
@@ -25,3 +25,13 @@ doesn't need to be done tonight". Measurements: [T1576-files/savings.md](T1576-f
    device check that the coho and fish WebP still decode.
 6. Proof: the test bed's `storage` scenario before and after (n1_pixel_b, reinstall only), and satellite still drawing
    in airplane mode for a kept area. W46: a failed clear is shown and reported.
+
+## Built (2026-12-15, PR #951, 64668d48d)
+- Step 1: local sources `volatile` (`packages/map/src/native/style.ts` `phoneFinish`); `map_data` cleared once by
+  `packages/map/src/native/mapbox/mapCache.ts` (from `apps/mobile/src/App.tsx`, mark `spots/map-cache-cleared.txt`).
+- Step 3: `cache/synopsis-open.pdf` deleted on viewer close and at start (`synopsisPdf.native.ts` `dropMarkedCopy`).
+- Step 4: `feeds/runtiming.json.gz` (`runTimingStore.native.ts`, `gzipAsync`); capture 5.84 MB → 1.09 MB (level 6, Mac).
+- Step 5: `plugins/with-image-decoders.js` (GIF/WebP decoders off). WebP decode on the device NOT yet checked.
+- Step 6 before (0.12.0 APK, n1_pixel_b, `storage`): map_data 7.3-8.8 MB, tile_store 222 MB, cache 2.4-3.8 MB.
+  After: not run (stopped for the release hold); proof scenario `tools/testbed/scenarios/t1584-proof.mjs`.
+
