@@ -197,6 +197,18 @@ export const t1584Proof = {
         if (d.screenText().some((w) => /Download failed/.test(w))) throw new Error('the satellite download failed');
         d.stop();
         const kept = await take('area kept');
+        // the control: the same offline picture BEFORE the clear, to set beside the one after it
+        const offlineShot = async (name) => {
+          await d.net('offline');
+          await coldStart(ctx);
+          await toMap(ctx);
+          await corridorsGround();
+          d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${ON[0]}&lat=${ON[1]}&zoom=14' ${d.APP_ID} >/dev/null`);
+          await d.sleep(10_000);
+          d.screenshot(path.join(ctx.dir, name));
+        };
+        await offlineShot('T1584-satellite-offline-before-clear.png');
+        await d.net('wifi'); d.stop();
         // the clear and the satellite sweep (T1584 step 2) again: their marks deleted as root, so the next launch clears the
         // map cache and frees the pictures no area holds, with the area kept
         d.adb(['root'], { timeout: 30_000 }); await d.sleep(3000); d.adb(['wait-for-device'], { timeout: 60_000 });
@@ -215,13 +227,7 @@ export const t1584Proof = {
         // draw the plain map), as corridor-save's own offline step looks
         // the Corridors ground (T1501: the one ground that draws the saved areas; Satellite is online-only), chosen with no
         // connection after a cold start: the kept pictures alone, from tile_store
-        await d.net('offline');
-        await coldStart(ctx);
-        await toMap(ctx);
-        await corridorsGround();
-        d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${ON[0]}&lat=${ON[1]}&zoom=14' ${d.APP_ID} >/dev/null`);
-        await d.sleep(10_000);
-        d.screenshot(path.join(ctx.dir, 'T1584-satellite-offline.png'));
+        await offlineShot('T1584-satellite-offline.png');
         // the map's Key names the saved satellite under the camera ("Satellite saved: …", core corridorSave.ts)
         ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(1500);
         const keyRows = d.screenText().filter((w) => /^Satellite (saved|still downloading)/.test(w));

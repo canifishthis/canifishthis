@@ -5,7 +5,8 @@
  * `volatile` (`../style.ts`), and the copies already there are dropped here, at the first launch of a build that has
  * this, through the Maps SDK's own `clearData`. That clears the map cache only: the satellite areas a reader saved are
  * tile regions in `files/.mapbox/tile_store`, which it leaves (Mapbox: "does not affect persistent map data like
- * offline style packages"; n1_pixel_b 2026-12-15, testbed `t1584-proof`: tile_store 149.8 MB before and after a clear).
+ * offline style packages"; n1_pixel_b 2026-12-15, testbed `t1584-proof`: tile_store 149.9 MB before and after a clear
+ * with an area kept, and the area's offline picture the same pixel for pixel before and after it).
  *
  * Once: `mark` (a small file the app keeps, `@app/data` `openMapCacheStore`) names the clear that ran. A failed clear
  * or a failed mark is logged and handed to `failed` (reported), and nothing is marked: the next launch tries again.

@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rush
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | — | owner picked 12-15 (Picks); build lanes for the cuts; d "drop all" to measure + show; h after a phone check |
+| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | i: perf/T1587-loader-glyphs (#965) | i done (-2.63 MB); h not shippable as picked (drawn names need ranges 3, 4 too; typed Arabic/Hindi fail): see ticket; other cuts per Picks |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
@@ -38,3 +38,10 @@ Option labels as he picked them, verbatim; MB measured on the whole file (not ad
 - f earth off: "A: Earth off, island names kept (Recommended)" (-7.45; background = each theme's earth exactly).
 - j rule-book photos: "C: Keep today". i coho loader: "A: Web palette (Recommended)" (-2.63).
 - h glyphs, 10 ranges (-8.7 on the phone): "A: Cut after a phone check (Recommended)" (typed Arabic/Hindi names).
+
+## h (map fonts, 10 ranges) checked 2026-12-15: not shippable as picked
+The style draws the tile `name` field. A per-feature scan of the basemap tiles finds drawn names in ranges 3 (combining
+marks, e.g. "Ging̱olx") and 4 (Cyrillic schwa in "Upper Campus Way - xwiɬ k̓әl tqәltkusms") outside the 10. Keeping 10 + 3 + 4
+saves 8.14 MB on the phone (the 10 alone: 8.74 MB). A typed Arabic or Hindi spot name needs ranges 6 or 9, which neither
+keeps; T1585 found a missing requested range raises "Failed to load glyph range" and a failure report. Atlas `name` values
+not scanned; phone check not run. Needs the owner's word before any variant.
