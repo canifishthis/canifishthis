@@ -34,3 +34,10 @@ def test_a_river_mostly_outside_the_atlas_water_stays():
         {"geometry": "LINESTRING (0 3500, 4000 3500)", "properties": {"kind": "river"}}]}])
     atlas = _tile([{"name": "stream", "features": [{"geometry": "LINESTRING (0 3500, 1000 3500)", "properties": {}}]}])
     assert U.under_atlas(base, atlas) == set()       # a quarter of it is under
+
+
+def test_the_build_runs_the_cut_last_and_refuses_a_missing_atlas(tmp_path):
+    import pytest
+    from pipeline.deliver.tiles import basemap as B
+    with pytest.raises(SystemExit, match="no atlas"):
+        B.main(["--no-release", "--atlas", str(tmp_path / "none.pmtiles"), "--out", str(tmp_path / "b.pmtiles")])

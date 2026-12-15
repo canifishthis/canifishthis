@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rush
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1586 | The basemap's own water inside B.C. dropped under the province map's waters | OPEN | — | owner 2026-12-15: "Drop all maybe?" (d); measured below, side build only, NOT shipped: it removes wide river areas, needs his word on the montage; c+f+g are in #962 |
+| T1586 | The basemap's own water inside B.C. dropped under the province map's waters | DONE | #962 (c+f+g), this PR (cut 13) | built (pipeline `basemap_under`); the rc.6 data build runs it |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
@@ -87,3 +87,16 @@ Skeena at z10/12/14, light): `/private/tmp/claude-502/s/933146254675/scratchpad/
 (per-place PNGs beside it). It is a visible look change, not stubs: the wide river areas the province map draws as a
 line (Skeena at Terrace, the Columbia at Revelstoke, the Chilliwack braids) lose their pale water, shots differ by up to
 24 % of a shot (>24/255, z14 Skeena). Needs the owner's word on that picture before any code.
+
+## Owner 2026-12-15, the last two answers (verbatim option labels)
+- Border tint (f's outside-B.C. background, shown at Golden, Crowsnest, Osoyoos, Stewart): "A: Fine, ship f (Recommended)".
+- Water (after the drop-all montage): "A: Only what lies under (Recommended)" = option C: river lines and river polygons at
+  least half under the atlas's water, nothing else.
+
+## Option C built (`basemap_under.py`, cut 13)
+Measured on the whole file on top of c+f+g (73,570,953 B): 70,633,208 B, -2.94 MB (26,473 fragments). On E alone it was
+-3.80 MB; the buffer and grid cuts already took part of it. Montage today (c+f+g) | C (web, app style, atlas unchanged,
+Cheakamus, Revelstoke, Vedder, Skeena at z10/12/14, light): wide rivers keep their water (Skeena at Terrace, Columbia at
+Revelstoke, Chilliwack braids as today); at most 0.17 % of a shot differs by more than 24/255 (thin OSM-only stubs). The pass
+runs last in `basemap.main` from `--atlas` (default the tiles dir's; `--no-under-atlas` skips it, a missing atlas refuses). The
+rc.6 data build makes the file; the basemap id moves with the atlas it was cut under.
