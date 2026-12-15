@@ -22,7 +22,9 @@ export const SCENES = [
     backs: 'Map: coloured for the chosen day; a legend and a day picker sit on the map' },
   { id: 'salmon', caption: 'Salmon openings\nfrom DFO', capY: 0.72, lead: 0.5, hold: 2.2, minHold: 1.6,
     backs: 'Salmon: DFO is the salmon feed (federal salmon limits and closures); a salmon colouring of the map' },
-  { id: 'conditions', caption: 'River flow against\nother years', capY: 0.82, lead: 0.4, hold: 2.2, minHold: 1.6,
+  // (T1567) capY at the header: the chart grew (T1343 forecast) and fills the middle and the bottom; conditionsProblems keeps
+  // the gauge's name, reading and chart below the caption
+  { id: 'conditions', caption: 'River flow against\nother years', capY: 0.17, lead: 0.4, hold: 2.2, minHold: 1.6,
     backs: "Flows and conditions: flow from Water Survey of Canada gauges, with how the day compares with other years" },
   // (T1567) the spot's next few days, not its notes: notes moved to visits (T1317); owner 2026-12-14 "the spot info (with next few days)"
   { id: 'spot', caption: 'Save your spots.\nSee their next few days.', capY: 0.74, lead: 0.4, hold: 2.0, minHold: 1.5,
@@ -72,11 +74,13 @@ export function regsProblems(ns, water) {
 /** The Conditions view with the gauge card's chart: the gauge, a flow reading, the other-years bands, no release line (T920). */
 export function conditionsProblems(ns, { water, screenH }) {
   const t = text(ns);
+  const capBottom = captionSpan('conditions')[1] * screenH, title = byId(ns, 'gauge-title');
   const legend = byId(ns, 'chart-legend');
   return [
     ...need(byId(ns, 'water-view-conditions') && new RegExp(`^${water}$`, 'm').test(t), `not ${water}'s Conditions`),
     ...need(byId(ns, 'gauge-card'), 'no gauge card'),
     ...need(byId(ns, 'gauge-title') && byId(ns, 'gauge-title').box.y1 - byId(ns, 'gauge-title').box.y0 > 20, "the gauge's name is not whole on screen (scrolled under the header)"),
+    ...need(!title || title.box.y0 >= capBottom, `the gauge's name starts at y ${title?.box.y0}: under the caption (it ends at y ${Math.round(capBottom)})`),
     ...need(/m³\/s/.test(t), 'no flow reading (m³/s)'),
     ...need(/half of years/.test(t) && /middle level/.test(t), 'no other-years bands (half of years / middle level) on the chart'),
     // (T1567) the key's first row (reading, half of years) under the chart: the chart grew (T1343 forecast), so the whole key and
@@ -87,7 +91,6 @@ export function conditionsProblems(ns, { water, screenH }) {
   ];
 }
 
-/** A saved spot's page scrolled to its notes: the title is the spot's and the note is whole on screen. */
 /** (T1567) A saved spot's page: its title, its Parking button and its next few days whole in the top part the caption leaves clear. */
 export function spotDaysProblems(ns, { title, screenH }) {
   const t = byId(ns, 'spot-title'), days = byId(ns, 'spot-next-days');
@@ -95,7 +98,7 @@ export function spotDaysProblems(ns, { title, screenH }) {
     ...need(t && new RegExp(`^${title}$`, 'm').test(text([t])), `the page is not the spot ${title}'s`),
     ...need(byId(ns, 'spot-parking-button'), 'no Parking button (the spot was saved without its parking)'),
     ...need(days, "the spot's next few days (spot-next-days) are not on screen"),
-    ...need(!days || days.box.y1 <= screenH * 0.66, `the next few days reach y ${days?.box.y1}: under the caption`),
+    ...need(!days || days.box.y1 <= captionSpan('spot')[0] * screenH, `the next few days reach y ${days?.box.y1}: under the caption`),
   ];
 }
 
@@ -163,6 +166,13 @@ export function planTimeline(scenes, { endCard = END_CARD.seconds, maxS = SPEC.m
 }
 
 // ---------- captions ----------
+/** (T1567) A scene's caption pill as [top, bottom] shares of the frame's height: the screen checks keep their subject clear of it. */
+export function captionSpan(id) {
+  const s = SCENES.find((x) => x.id === id);
+  if (!s) throw new Error(`no scene ${id}`);
+  const { box } = captionSvg(s.caption, s.capY);
+  return [box.y / SPEC.h, (box.y + box.h) / SPEC.h];
+}
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** A full-frame transparent SVG holding one caption pill (white bold text on a dark pill), centred at `capY`. */
 export function captionSvg(caption, capY, { w = SPEC.w, h = SPEC.h } = {}) {
