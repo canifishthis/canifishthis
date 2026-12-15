@@ -104,7 +104,7 @@ async function markedCopy(s: SynopsisSource, cached: File, boxes: readonly Sourc
   if (cached.size !== s.bytes) throw new Error(`synopsis: the held copy is ${cached.size} bytes, the index is for ${s.bytes}`);
   const tail = appendHighlight(s.append, s.bytes, boxes);
   if (!tail) return null;                          // no box on a page of the book: the page opens unmarked
-  const f = new File(Paths.cache, "synopsis-open.pdf");
+  const f = marked();
   // (T360) the same marks on the same book again (a reader back on a water's rule-book link): the copy on disk is it,
   // not a second 12 MB write. Compared exactly (the book's sha256 and every byte of the tail).
   if (written && written.sha256 === s.sha256 && sameBytes(written.tail, tail) && f.exists && f.size === s.bytes + tail.length)
@@ -116,6 +116,8 @@ async function markedCopy(s: SynopsisSource, cached: File, boxes: readonly Sourc
   written = { sha256: s.sha256, tail };
   return f;
 }
+/** The marked copy's one file, in the cache folder. */
+const marked = () => new File(Paths.cache, "synopsis-open.pdf");
 /** (T360) what `synopsis-open.pdf` holds now, this run (the book's sha256 and the tail appended); null: unknown */
 let written: { sha256: string; tail: Uint8Array } | null = null;
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -142,6 +144,26 @@ export async function openHighlighted(s: SynopsisSource, pdf: number, boxes: rea
     showPdf((copy ?? cached).uri, Math.max(1, pdf));
   });
   // the next open waits for this one to END, failed or not (this one's failure is its own caller's to say)
+  opening = run.catch(() => undefined);
+  return run;
+}
+
+/**
+ * (T1584) THE MARKED COPY DELETED: it is a whole copy of the book (11.7 MB) the OS rarely empties, so it goes when the
+ * viewer closes (`PdfViewer.native.tsx`), and at start one an earlier run left (the app ended with the book open, or a
+ * build before this). The next marked open writes it again (T360's reuse still holds while it is open). In line with the
+ * opens (`opening`): never under a copy being written. A file that cannot be deleted REJECTS, named (the caller logs
+ * and reports it).
+ */
+export function dropMarkedCopy(): Promise<void> {
+  const run = opening.then(() => {
+    written = null;
+    const f = marked();
+    if (!f.exists) return;
+    try { f.delete(); } catch (e) {
+      throw new Error(`synopsis: the marked copy ${f.uri} could not be deleted: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+    }
+  });
   opening = run.catch(() => undefined);
   return run;
 }

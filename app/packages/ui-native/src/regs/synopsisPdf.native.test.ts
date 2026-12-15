@@ -42,7 +42,7 @@ vi.mock("expo-file-system", () => {
   return { File, DownloadTask, Paths: { cache: "cache", document: "doc" } };
 });
 
-import { loadSynopsis, openHighlighted, synopsisHeld } from "./synopsisPdf.native";
+import { dropMarkedCopy, loadSynopsis, openHighlighted, synopsisHeld } from "./synopsisPdf.native";
 import { closePdf, getPdfView } from "./pdfView";
 
 /** an index for the 4-byte test book: 9 pages, page 9's /Annots array is object 20 and holds one link */
@@ -154,5 +154,36 @@ describe("synopsisPdf.native (T285, T354)", () => {
       expect(seen[0]).toEqual([4, 4]);
       expect(seen.flat().every((v) => typeof v === "number")).toBe(true);
     }
+  });
+
+  it("(T1584) the marked copy is deleted when asked (the viewer closed), the book kept; the next open writes it again", async () => {
+    const copies = vi.spyOn((await import("expo-file-system")).File.prototype, "copy");
+    copies.mockClear();
+    await openHighlighted(S, 9, BOX);
+    expect(files.has("cache/synopsis-open.pdf")).toBe(true);
+    await dropMarkedCopy();
+    expect(files.has("cache/synopsis-open.pdf")).toBe(false);
+    expect(synopsisHeld(S)).toBe(true);                 // the book itself stays: it opens offline
+    // the same marks again: not the T360 reuse (the copy is gone), a fresh copy
+    await openHighlighted(S, 9, BOX);
+    expect(copies).toHaveBeenCalledTimes(2);
+    expect(files.has("cache/synopsis-open.pdf")).toBe(true);
+    // nothing to delete: resolves
+    await dropMarkedCopy();
+    await dropMarkedCopy();
+  });
+  it("(T1584) a drop waits for an open in flight (never deletes a copy being written), and a failed delete rejects, named", async () => {
+    const open = openHighlighted(S, 9, BOX);
+    const drop = dropMarkedCopy();
+    await open;
+    await drop;
+    expect(files.has("cache/synopsis-open.pdf")).toBe(false);
+    await openHighlighted(S, 9, BOX);
+    const del = vi.spyOn((await import("expo-file-system")).File.prototype, "delete").mockImplementationOnce(() => { throw new Error("read-only"); });
+    await expect(dropMarkedCopy()).rejects.toThrow(/synopsis-open\.pdf could not be deleted: read-only/);
+    del.mockRestore();
+    // the next open is not held by the failed drop
+    await openHighlighted(S, 9, BOX);
+    expect(getPdfView()).toMatchObject({ uri: "cache/synopsis-open.pdf" });
   });
 });

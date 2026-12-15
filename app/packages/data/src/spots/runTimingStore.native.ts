@@ -1,12 +1,56 @@
-/** (T199) The last captured run timing on a phone: one file beside the app's other feed captures. */
+/**
+ * (T199) The last captured run timing on a phone: one file beside the app's other feed captures.
+ * (T1584) Kept GZIPPED, `feeds/runtiming.json.gz`: the capture is ~5.8 MB of JSON and ~1.1 MB gzipped (T1576). Both
+ * ways go a slice at a time (`ungzipAsync`, `gzipAsync`), the screen's turn between, so a capture never holds the JS
+ * thread. The plain `runtiming.json` an older build wrote is read until the first gzipped capture, which deletes it.
+ * A read or a delete that fails is logged and reported (the read then answers null: the capture is a cache, the feed
+ * is asked anyway). Each read logs how long it took (`[runtiming] capture read …`), the test bed's before/after.
+ */
 import { Directory, File, Paths } from "expo-file-system";
+import { now, reportFailure } from "@app/core";
 import type { RunTimingStore } from "../feed/runtiming";
+import { gzipAsync, ungzipAsync } from "../fetchVerified";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+/** logged and reported, named (W46) */
+const failed = (what: string, e: unknown): void => {
+  const err = new Error(`run timing: ${what}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+  console.warn(err.message);
+  reportFailure(err);
+};
 
 export function openRunTimingStore(): RunTimingStore {
   const dir = new Directory(Paths.document, "feeds");
-  const file = () => new File(dir, "runtiming.json");
+  const gz = () => new File(dir, "runtiming.json.gz");
+  /** what a build before T1584 wrote: read until the first gzipped capture deletes it */
+  const plain = () => new File(dir, "runtiming.json");
   return {
-    async read() { try { const f = file(); return f.exists ? f.textSync() : null; } catch { return null; } },
-    async write(text) { if (!dir.exists) dir.create({ intermediates: true }); await file().write(text); },   // (T446) a promise since SDK 58
+    async read() {
+      const t0 = now();
+      try {
+        const z = gz();
+        if (z.exists) {
+          const bytes = await z.bytes();
+          const text = decoder.decode(await ungzipAsync(bytes));
+          console.info(`[runtiming] capture read: ${bytes.length} bytes gzipped, ${text.length} chars, ${now() - t0} ms`);
+          return text;
+        }
+        const p = plain();
+        if (!p.exists) return null;
+        const text = p.textSync();
+        console.info(`[runtiming] capture read: ${text.length} chars plain (a build before T1584), ${now() - t0} ms`);
+        return text;
+      } catch (e) { failed("the kept capture could not be read", e); return null; }
+    },
+    async write(text) {
+      if (!dir.exists) dir.create({ intermediates: true });
+      await gz().write(await gzipAsync(encoder.encode(text)));   // (T446) a promise since SDK 58
+      const p = plain();
+      if (p.exists) {
+        try { p.delete(); } catch (e) { failed(`the old plain capture ${p.uri} could not be deleted`, e); }
+      }
+    },
   };
 }
