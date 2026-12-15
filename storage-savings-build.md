@@ -14,9 +14,10 @@ T1587 picks are recorded verbatim in PR #964. Owner on T1591: "nae 8 rows dont n
 Known: saved satellite does not draw offline (T1594, not T1584's doing).
 
 ## In flight (2026-12-15 10:08 MST)
-- #966 T1587 atlas b+e (-7.57 MB) enqueued: on merge send C6 its sha, then remove wt-t1587-atlas.
+- #966 T1587 atlas b+e (-7.57 MB): went red on stale tile tests (high.mbtiles; pass order); fixed 4ffe6cf45, re-enqueued.
+  On merge send the release chat (now C7, "0.12.0 rc.6 release") its sha, then remove wt-t1587-atlas.
 - #970 T1598 ticket (0-byte map font stubs on n1_pixel_mapbox: 768 glyph files 0 bytes since its 12-04 install, no
-  labels drawn; the font lane wrote the release bytes back). Ticket only; cause unknown (app install or test bed).
+  labels drawn). Ticket only. C7 took T1598 over (12-15): not this chat's.
 - T1590 step 1 lane (Sonnet, wt-t1590-peak, branch test/T1590-peak, n1_pixel_b lock 4): a new test-updates mode that
   really re-downloads atlas + basemap (`big` never did: same url = the file is kept, so T1576 saw only +50 MB), the peak
   sampled every ~2 s, results in tickets/T1590-files/peak.md, its own PR.
