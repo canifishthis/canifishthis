@@ -54,3 +54,18 @@ island names kept), g (lane on #962, wt-t1586), i (coho web palette; lane wt-t15
 (same lane). d: "Drop all maybe?": the #962 lane measures drop-all + one montage; ask him again with it.
 Merged: #955 0425767f3, #961 80c709c8d (both sent to C6). #947 merged: T1584 step 2 goes to the T1584 lane as a
 follow-up PR (W69 review by me before enqueue).
+
+## 2026-12-15 late: state for the next chat
+Merged (sent to C6): #950 T1591 0f9277566; #955 speed 0425767f3; #961 T1585 80c709c8d; #951 T1584 b91474299;
+#964 T1587 picks c411acd7c; #965 coho loader 045ce9f33.
+In flight:
+- #966 T1587 b+e atlas (-7.57 MB), enqueued 720493a3e (lake_name back on 4096; the z11 lake-label 2->3 is a knock-on
+  of the picked stream-label change).
+- #962 basemap c+f+g (-16.15 MB): owner "A: Fine, ship f (Recommended)" for the border tint; the basemap lane re-arms it,
+  then builds d option C as a new PR (owner "A: Only what lies under (Recommended)", -3.80 MB).
+- Glyphs: owner "A: 12 ranges, typed Arabic/Hindi not drawn (Recommended)" (-8.14 MB); lane builds + phone check.
+- #967 T1584 step 2 (one-time sweep, mark satellite-swept.txt): Opus W69 review running; enqueue only after it.
+- Not started: T1590 (update peak; measure first on the emulator; W69 review: install/delete paths).
+Known: saved satellite does not draw offline (T1594 covers it; not T1584's doing). Cleanup after merges: worktrees
+wt-t1584, wt-t1584-sweep, wt-t1585, wt-t1585-base, wt-t1586, wt-t1587, wt-t1587-atlas, wt-t1587-app,
+wt-t1588-speed; data/generated/tiles-t1585-*, tiles-t1587-e; scratchpad side files. C6 wants each PR + merge sha.
