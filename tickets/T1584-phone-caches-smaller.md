@@ -64,4 +64,13 @@ Reinstall only, never erased; the 0.12.0 APK installed and used first (a `satell
 - Tests: `saver.test.ts` (sweep once at start with kept rows listed and none removed; marked, never again; failure and
   timeout leave no mark; unreadable / unwritable mark reported; a Remove right after start frees after it, one at a
   time). Six mutants killed.
+- Device check (n1_pixel_b, build bbea404e3 over 0.12.0, `t1584-proof` 8/8 then `storage` 8/8 with `STORAGE_DRAW=0`):
+  no area kept, the first launch's sweep freed tile_store 149.9 -> 4.6 MB (run t1584-s1); two areas kept (Mamquam and
+  Stawamus), it logged `"freed":0` and tile_store stayed 224.2 -> 224.2 MB (t1584-s2). After it, a kept area went through
+  the map cache clear and the sweep again: tile_store 149.9 -> 149.9 MB, "Satellite saved" in the Key offline. Removes
+  still free at once (Stawamus 77.8 MB, Mamquam 152.2 MB) and the store ends at 4.9 MB.
+- Not proven: the saved photos drawn offline. The Corridors ground offline shows the outline and the water fill, no
+  photo, before any clear or sweep as after (pixel for pixel), as T1581 found on builds without T1584 (6.6 %, its
+  "whether saved corridors draw offline at all is open"). The `storage` airplane check fails the same way here, so it ran
+  with `STORAGE_DRAW=0`, as T1581's passing runs did.
 
