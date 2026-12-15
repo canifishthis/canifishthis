@@ -105,6 +105,36 @@ def _require_rows(n: int, what: str) -> None:
         raise RuntimeError(f"{what}: the source returned nothing — refusing to call that a fetch")
 
 
+# T1591: DataBC's own PSCIS rows hold U+FFFD (lost apostrophes and dashes; one stream name, "F ........405 (7.79k)"),
+# so a refetch cannot repair them. The owner (2026-12-14) chose to name the 8 rows and let them through, and not to report
+# them upstream. Keyed on STREAM_CROSSING_ID, not fid. Any other U+FFFD in a text column stops the fetch.
+PSCIS_KNOWN_BROKEN_TEXT = frozenset({
+    (7545, "STREAM_NAME"),
+    (7018, "ASSESSMENT_COMMENT"),
+    (7020, "ASSESSMENT_COMMENT"),
+    (7369, "ASSESSMENT_COMMENT"),
+    (7381, "ASSESSMENT_COMMENT"),
+    (7584, "ASSESSMENT_COMMENT"),
+    (7590, "ASSESSMENT_COMMENT"),
+    (8430, "ASSESSMENT_COMMENT"),
+})
+
+
+def _refuse_new_replacement_chars(gdf, layer: str, id_col: str, known, gpkg_path) -> None:
+    """(T1591) Raise on U+FFFD in any text column of a fetched layer, bar the (id, column) pairs in `known`."""
+    for col in gdf.columns:
+        if col == "geometry" or not (gdf[col].dtype == object or str(gdf[col].dtype).startswith("str")):
+            continue
+        bad = gdf[col].astype("string").str.contains("\ufffd", na=False)
+        for cid in gdf.loc[bad, id_col]:
+            if (int(cid), col) not in known:
+                raise RuntimeError(
+                    f"{gpkg_path}: layer '{layer}', {id_col} {cid}, column {col} holds U+FFFD (a broken byte in the source). "
+                    f"Check the row at DataBC; if it is genuinely broken upstream, name it in PSCIS_KNOWN_BROKEN_TEXT "
+                    f"(T1591) with the owner's word. Command: python data/fetch_data.py --layers {layer}"
+                )
+
+
 def _overpass_query(query: str, what: str, timeout: int = 240, retries: int = 3) -> dict:
     """POST an Overpass QL query, retrying transient server errors.
 
@@ -315,6 +345,8 @@ def fetch_wfs_paginated(
         final_gdf = pd.concat(all_chunks, ignore_index=True)
         if final_gdf.crs and final_gdf.crs.to_epsg() != 3005:
             final_gdf = final_gdf.to_crs(epsg=3005)
+        if short_name == "pscis_crossings":
+            _refuse_new_replacement_chars(final_gdf, short_name, "STREAM_CROSSING_ID", PSCIS_KNOWN_BROKEN_TEXT, gpkg_path)
         final_gdf.to_file(gpkg_path, layer=short_name, driver="GPKG", engine="pyogrio")
 
 

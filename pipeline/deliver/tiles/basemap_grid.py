@@ -63,6 +63,23 @@ SIMPLIFY: dict[str, dict[int, tuple[float, int]]] = {
 }
 
 
+# CUT 8 (T1443, owner 2026-12-14 option E, verbatim "E: edges as today (Recommended)", with "Today's green
+# (Recommended)"): the small pieces of wood and forest dropped. `landuse` wood/forest was 51.8 MB of the 118.5 MB
+# basemap. In the archive's LAST re-encode (`basemap._trim`, after the top zoom is cut), every wood/forest ring is
+# simplified at WOOD_CUT's tolerance and dropped under its area (units²): a small woodlot, or a small clearing (a hole)
+# that the forest then covers. The tolerance is cut 6's own below z13 (SIMPLIFY landuse 2.5): the z12 top zoom is cut
+# from z13 and still carries z13's finer 1.5, so its wood edges move by at most ~1 px; lower zooms are already on 2.5
+# and barely change. Units are the landuse grid of each tile, so the cut is the same size on screen at every zoom: at
+# z12 (~6.3 m a unit at 49°N) 2048 units² is about 8 ha; zoomed out it is larger ground.
+#
+# Measured 2026-12-14 on the shipped basemap 48cccbd0ef77 (tickets/T1443-files/forest-options.md): 118.46 -> 89.73 MB
+# (the area alone, tolerance 0, 96.11 MB). The render gate (`app/tools/basemap-shots.mjs`, z12/z14) differs at most
+# ~8 % of a shot, all of it small pieces gone. The owner picked from those pictures and saw the cost: clearings fill
+# in, and a forest edge broken by clearings shows its long straight side (Squamish z14).
+WOOD_KINDS = ("wood", "forest")
+WOOD_CUT = (2.5, 2048)
+
+
 def simplify_at(layer: str, zoom: int, table: dict | None = None) -> tuple[float, int]:
     """(tolerance, min area) for `layer` at `zoom` from `table` (default SIMPLIFY); (0, 0) means untouched."""
     steps = (SIMPLIFY if table is None else table).get(layer)
@@ -295,17 +312,41 @@ def _feature(fb: bytes, shift: int, tol: float = 0.0, min_area: int = 0) -> byte
     return b"".join(other) + _bytes_field(4, b"".join(_enc(c) for c in q))
 
 
-def _layer(lb: bytes, shifts: dict, zoom: int | None = None, simplify: dict | None = None) -> bytes:
+def _kind_of(fb: bytes, keys: list, vals: list) -> str | None:
+    """A feature's `kind` tag value, from its layer's key and value tables."""
+    for f, _w, v, _r in _fields(fb):
+        if f == 2:
+            tags = _packed(v)
+            for i in range(0, len(tags) - 1, 2):
+                if keys[tags[i]] == "kind":
+                    return vals[tags[i + 1]]
+    return None
+
+
+def _layer(lb: bytes, shifts: dict, zoom: int | None = None, simplify: dict | None = None,
+           wood: tuple | None = None) -> bytes:
     name = next((v.decode() for f, _w, v, _r in _fields(lb) if f == 1), "")
     shift = shifts.get(name, 0)
     tol, min_area = simplify_at(name, zoom, simplify) if zoom is not None else (0.0, 0)
-    if not shift and not tol and not min_area:
+    wood = wood if name == "landuse" else None
+    if not shift and not tol and not min_area and not wood:
         return lb
     extent = next((v for f, _w, v, _r in _fields(lb) if f == 5), 4096)
+    keys: list = []
+    vals: list = []
+    if wood:
+        for f, _w, v, _r in _fields(lb):
+            if f == 3:
+                keys.append(bytes(v).decode())
+            elif f == 4:
+                vals.append(next((bytes(x).decode() for vf, _vw, x, _vr in _fields(v) if vf == 1), None))
     out = []
     for f, _w, v, raw in _fields(lb):
         if f == 2:
-            nf = _feature(v, shift, tol, min_area)
+            if wood and _kind_of(v, keys, vals) in WOOD_KINDS:
+                nf = _feature(v, shift, max(tol, wood[0]), max(min_area, wood[1]))
+            else:
+                nf = _feature(v, shift, tol, min_area)
             if nf is not None:
                 out.append(_bytes_field(2, nf))
         elif f == 5:
@@ -317,10 +358,11 @@ def _layer(lb: bytes, shifts: dict, zoom: int | None = None, simplify: dict | No
 
 
 def requantize_tile(raw: bytes, shifts: dict = GRID_SHIFT, zoom: int | None = None,
-                    simplify: dict | None = None) -> bytes:
+                    simplify: dict | None = None, wood: tuple | None = None) -> bytes:
     """One MVT tile (uncompressed) with the layers in `shifts` on their coarser grid and, given the tile's `zoom`, the
-    layers in `simplify` (default SIMPLIFY) simplified for it; the rest copied as they are."""
-    return b"".join(_bytes_field(3, _layer(v, shifts, zoom, simplify)) if f == 3 else r
+    layers in `simplify` (default SIMPLIFY) simplified for it; with `wood` (cut 8, a (tolerance, min area) pair),
+    `landuse` wood/forest rings simplified and their small ones dropped; the rest copied as they are."""
+    return b"".join(_bytes_field(3, _layer(v, shifts, zoom, simplify, wood)) if f == 3 else r
                     for f, _w, v, r in _fields(raw))
 
 
@@ -434,9 +476,9 @@ def _inside(path: str):
 
 
 def _work(job: tuple) -> bytes:
-    zoom, blob, shifts, simplify, *rest = job
+    zoom, blob, shifts, simplify, wood, *rest = job
     raw = gzip.decompress(blob) if blob[:2] == b"\x1f\x8b" else blob
-    tile = requantize_tile(raw, shifts, zoom, simplify)
+    tile = requantize_tile(raw, shifts, zoom, simplify, wood)
     if rest and rest[1]:
         (x, y), names_inside = rest
         tile = confine_tile(tile, zoom, x, y, _inside(names_inside))
@@ -447,9 +489,9 @@ def _work(job: tuple) -> bytes:
 def requantize_archive(src: Path, out: Path, tmp: Path, workers: int = 4,
                        name: str = "Protomaps Basemap (British Columbia)", shifts: dict | None = None,
                        simplify: dict | None = None, extra_meta: dict | None = None,
-                       names_inside: Path | None = None) -> None:
+                       names_inside: Path | None = None, wood: tuple | None = None) -> None:
     """`src` -> `out` with every tile re-encoded (`requantize_tile`: GRID_SHIFT and SIMPLIFY unless given; with
-    `names_inside`, a lon/lat GeoJSON geometry of the province, cut 7 `confine_tile`), gzip-6, through an MBTiles and
+    `names_inside`, a lon/lat GeoJSON geometry of the province, cut 7 `confine_tile`; with `wood`, cut 8), gzip-6, through an MBTiles and
     `pmtiles convert`. The metadata is carried over, with a clean name and description (tile-join leaves temp paths in
     them), plus `extra_meta` (the source's provenance, T280)."""
     shifts = GRID_SHIFT if shifts is None else shifts
@@ -473,7 +515,7 @@ def requantize_archive(src: Path, out: Path, tmp: Path, workers: int = 4,
     batch: list[tuple] = []
 
     def flush(pool):
-        jobs = [(b[0][0], b[1], shifts, simplify, b[0][1:], inside) for b in batch]
+        jobs = [(b[0][0], b[1], shifts, simplify, wood, b[0][1:], inside) for b in batch]
         for (z, x, y), data in zip([b[0] for b in batch], pool.map(_work, jobs, chunksize=64)):
             db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, x, (1 << z) - 1 - y, data))
         batch.clear()

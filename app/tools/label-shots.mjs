@@ -51,6 +51,8 @@ export const PLACES = {
   "lillooet-upper": [-123.13, 50.53],
   "lillooet-pemberton": [-122.6, 50.32],
   "fraser-herrling": [-121.67, 49.27],
+  // (T1585) the T1576 pictures area, the Mamquam River above Squamish: the before/after of a smaller atlas
+  "mamquam": [-123.0, 49.718],
 };
 const DEFAULT_PLACES = ["lower-mainland", "osoyoos", "blaine"];
 

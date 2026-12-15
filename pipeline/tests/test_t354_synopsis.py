@@ -58,3 +58,22 @@ def test_a_copy_that_renders_differently_is_refused(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="render gate"):
         SYN.shipped(_book(tmp_path / "book.pdf"), cache=tmp_path / "d")
     assert not list((tmp_path / "d").glob("*.pdf"))
+
+
+def test_a_path_is_kept_to_a_tenth_of_a_point_and_text_and_pictures_are_not_touched(tmp_path):
+    """(T1585) Path coordinates are rounded to 0.1 pt (more places under a `cm` that shrinks the unit); a text operator,
+    an image placement and the page's other operators come back as they were, and the copy is smaller."""
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=(576, 756))
+    pdf.pages[0].obj.Contents = pdf.make_stream(
+        b"q 0.5 w 10.123456 20.987654 m 30.55555 40.44444 l S Q q 0.01 0 0 0.01 0 0 cm 1.234567 2.345678 100 200 re f Q "
+        b"BT /F1 12 Tf 11.123456 22.654321 Td (Hi) Tj ET")
+    src = tmp_path / "p.pdf"
+    pdf.save(src)
+    out = SYN.shipped(src, cache=tmp_path / "c")
+    book = pikepdf.open(out)
+    ops = [(str(i.operator), [str(x) for x in i.operands]) for i in pikepdf.parse_content_stream(book.pages[0])]
+    assert ("m", ["10.1", "21.0"]) in ops and ("l", ["30.6", "40.4"]) in ops
+    assert ("re", ["1.235", "2.346", "100.000", "200.000"]) in ops                # a unit of 0.01 pt: 3 places kept
+    assert ("Td", ["11.123456", "22.654321"]) in ops and ("w" in [o for o, _ in ops])
+    assert SYN.render_gate(src, out)["ok"]

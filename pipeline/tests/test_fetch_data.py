@@ -390,3 +390,25 @@ def test_our_r2_copy_is_dated_by_its_upload_and_says_so(tmp_path, monkeypatch):
     rec = source_dates.read(g)["tidal_boundary"]
     assert rec["date"] == "2026-07-12" and "the day it was uploaded" in rec["basis"]
     assert source_dates.read_licence(g) == _LIC
+
+
+# T1591 -- PSCIS text with U+FFFD: the 8 DataBC rows pass, a new one stops the fetch.
+def _pscis_rows(*rows):
+    import pandas as pd
+    return pd.DataFrame(rows, columns=["STREAM_CROSSING_ID", "STREAM_NAME", "ASSESSMENT_COMMENT"])
+
+
+def test_pscis_known_broken_rows_pass():
+    gdf = _pscis_rows((7545, "F �405", "ok"), (7018, "Bob", "it�s"), (1, "Clean", None))
+    F._refuse_new_replacement_chars(gdf, "pscis_crossings", "STREAM_CROSSING_ID", F.PSCIS_KNOWN_BROKEN_TEXT, "x.gpkg")
+    assert len(F.PSCIS_KNOWN_BROKEN_TEXT) == 8
+
+
+@pytest.mark.parametrize("row", [
+    (99999, "Bad �", "ok"),            # a new crossing
+    (7545, "F", "comment �"),          # a known crossing, another column
+])
+def test_pscis_new_replacement_char_raises(row):
+    with pytest.raises(RuntimeError, match=r"x\.gpkg.*STREAM_CROSSING_ID.*column .*U\+FFFD.*--layers pscis_crossings"):
+        F._refuse_new_replacement_chars(_pscis_rows(row), "pscis_crossings", "STREAM_CROSSING_ID",
+                                        F.PSCIS_KNOWN_BROKEN_TEXT, "x.gpkg")

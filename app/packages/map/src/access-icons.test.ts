@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { ACCESS_ICONS, accessImageName } from "@app/core";
-import { ACCESS_COMBOS, EDGE, ICON_H, accessGroupSize, accessIconImage, accessImages, accessKeyIcon, flatten } from "./access-icons";
+import { ACCESS_COMBOS, EDGE, ICON_H, accessGroupSize, accessIconImage, accessImages, flatten } from "./access-icons";
+import { accessKeyIcon } from "./access-pngs";
 import { colour } from "./chrome";
 
 const INK = colour("light", "color.info.mark"), BROWN = colour("light", "color.ui.maybe-private"), PAPER = colour("light", "color.outside");

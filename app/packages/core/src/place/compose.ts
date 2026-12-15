@@ -21,6 +21,7 @@ import { endWords, spanName, type EndsTable } from "../ends";
 import { REGION_NAMES } from "../offline";
 import { areaPhrase, tellApart } from "../searchIndex";
 import { searchKey } from "../searchKey";
+import { runNow, YIELD_EVERY, type Steps } from "../sliced";
 import type { AreaKind, AreasTable, AreaWords, PlaceArea, PlaceFact, PlaceShape, PlaceWhy } from "./types";
 
 export class PlaceError extends Error {}
@@ -263,14 +264,24 @@ function regionWords(regions: readonly string[]): string {
 export function sameNameLines(waters: readonly NamedWater[],
                               towns: readonly { name: string; kind: string; lat: number; lon: number }[]):
     ReadonlyMap<string, string> {
+  return runNow(sameNameLinesSteps(waters, towns));
+}
+
+/** (T1578) `sameNameLines` as steps (`sliced.ts`): it offers to yield every `YIELD_EVERY` waters and every 32 shared names. */
+export function* sameNameLinesSteps(waters: readonly NamedWater[],
+                                    towns: readonly { name: string; kind: string; lat: number; lon: number }[]): Steps<ReadonlyMap<string, string>> {
   const groups = new Map<string, NamedWater[]>();
+  let n = 0;
   for (const w of waters) {
     const k = searchKey(w.name).replace(/\s+/g, " ");
     (groups.get(k) ?? groups.set(k, []).get(k)!).push(w);
+    if (++n % YIELD_EVERY === 0) yield;
   }
   const out = new Map<string, string>();
+  let shared = 0;
   for (const [k, g] of groups) {
     if (g.length < 2) continue;
+    if (++shared % 32 === 0) yield;
     const said = g.map((w) => PLACE_WORDS.whichOne(regionWords(w.regions), w.town ? PLACE_WORDS.nearTown(w.town) : null));
     const alike = new Map<string, number[]>();
     said.forEach((s, i) => (alike.get(s) ?? alike.set(s, []).get(s)!).push(i));
@@ -303,10 +314,21 @@ export function sameNameOfIndex(
                        readonly near: { readonly name: string } | null }[],
     points: ReadonlyMap<string, readonly [number, number]>,
     places: readonly { name: string; kind: string; lat: number; lon: number }[]): ReadonlyMap<string, string> {
+  return runNow(sameNameOfIndexSteps(waters, points, places));
+}
+
+/** (T1578) `sameNameOfIndex` as steps (`sliced.ts`): a phone runs it in slices (`runSliced`), never holding the JS thread while a card opens. */
+export function* sameNameOfIndexSteps(
+    waters: readonly { readonly item: string; readonly name: string; readonly regions: readonly string[];
+                       readonly near: { readonly name: string } | null }[],
+    points: ReadonlyMap<string, readonly [number, number]>,
+    places: readonly { name: string; kind: string; lat: number; lon: number }[]): Steps<ReadonlyMap<string, string>> {
   if (!points.size) return new Map();
-  return sameNameLines(waters.map((w): NamedWater => {
+  const named: NamedWater[] = [];
+  for (const w of waters) {
     const p = points.get(w.item);
-    return { item: w.item, name: w.name, regions: w.regions, town: w.near?.name ?? null,
-             pt: p ? { lon: p[0], lat: p[1] } : null };
-  }), places);
+    named.push({ item: w.item, name: w.name, regions: w.regions, town: w.near?.name ?? null, pt: p ? { lon: p[0], lat: p[1] } : null });
+    if (named.length % YIELD_EVERY === 0) yield;
+  }
+  return yield* sameNameLinesSteps(named, places);
 }

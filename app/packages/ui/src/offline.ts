@@ -7,10 +7,11 @@
  * (T1154, T1411) And the satellite kept by area: a phone's saved corridors (ui-native `useCorridorOffline`), each with
  * its one action (Stop, Remove); the web keeps none.
  */
-import { useEffect, useState } from "react";
-import { reportFailure, offlineVM, type ImageryAction, type KeptImagery, type OfflineVM } from "@app/core";
+import { useEffect, useMemo, useState } from "react";
+import { reportFailure, offlineVM, type ImageryAction, type KeptImagery, type OfflineVM, type PhoneStorage } from "@app/core";
 import { offlineSizes, regsKept, type ReleaseLoader } from "@app/data/release";
 import type { UpdateSnapshot } from "@app/data";
+import { readPhoneStorage } from "@app/data/release/storage";
 
 export interface OfflineControls {
   readonly vm: OfflineVM;
@@ -43,6 +44,17 @@ export function useOfflineMaps(o: {
     void regsKept(loader).then((n) => { if (live) setHeld(n); }, reportFailure);   // (T368) the size unsaid, reported
     return () => { live = false; };
   }, [loader, web, o.open]);
+  // (T1582) a phone reads its folders when the page is open, and again when an area is added, kept or removed
+  const [stored, setStored] = useState<PhoneStorage | "failed" | null>(null);
+  const areas = useMemo(() => (o.imagery?.regions ?? []).map((r) => `${r.id}:${r.state}`).join(","), [o.imagery?.regions]);
+  useEffect(() => {
+    if (web || !o.open || !readPhoneStorage) return;
+    const read = readPhoneStorage;
+    const t = setTimeout(() => {                      // after the page has drawn: the walk is a few hundred files
+      try { setStored(read()); } catch (e) { reportFailure(e); setStored("failed"); }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [web, o.open, areas]);
   if (!loader) return null;
   const sizes = offlineSizes(loader.manifest);
   const regions = Object.keys(loader.manifest.files).filter((f) => /^regs-(?!sid$)/.test(f)).map((f) => f.slice(5)).sort();
@@ -50,6 +62,7 @@ export function useOfflineMaps(o: {
   const vm = offlineVM({
     platform, regions, regs: { bytes: sizes.regs, held: web ? held : null }, map: sizes.map, book: sizes.book,
     imagery: o.imagery?.regions ?? null, imageryHeld: o.imagery?.held ?? null,
+    ...(web || !readPhoneStorage ? {} : { storage: stored }),
     ...(web ? {} : {
       update: u?.release ? { phase: u.release.phase, bytes: u.release.progress?.bytes ?? 0, of: u.release.progress?.of ?? 0 } : null,
       wifiOnly: u && o.allowMetered ? !u.allowMetered : null,

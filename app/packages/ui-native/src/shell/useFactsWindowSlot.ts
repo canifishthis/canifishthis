@@ -19,9 +19,17 @@ export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: Fa
   const ask = held ? null : askWanted;
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [y, setY] = useState<number | null>(null);
-  const onLayout = useCallback(() => { ref.current?.measureInWindow((_x, wy) => setY(Math.round(wy))); }, []);
+  // (T1578) test bed only: when the slot is laid out and measured, so a slow first open says which step it waits on
+  const onLayout = useCallback(() => {
+    if (openProbe.on()) openProbe.stamp("slot layout");
+    ref.current?.measureInWindow((_x, wy) => { if (openProbe.on()) openProbe.stamp("slot measured"); setY(Math.round(wy)); });
+  }, []);
   const on = !!store && !!ask;
-  useLayoutEffect(() => (store && on ? store.claim() : undefined), [store, on]);
+  useLayoutEffect(() => {
+    if (!store || !on) return undefined;
+    if (openProbe.on()) openProbe.stamp("slot claimed");
+    return store.claim();
+  }, [store, on]);
   useEffect(() => {
     if (!store || !ask || y === null) return;
     if (openProbe.on()) openProbe.stamp("window ask");   // test bed only (the open probe)
