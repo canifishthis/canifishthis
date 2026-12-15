@@ -32,6 +32,8 @@ Forest green on web + Android + iOS from our own server, all themes; size measur
 unchanged; iOS after the Swift server change). Size: M. Depends: none (works with or without T1438).
 
 ## Owner
+- [ ] 2026-12-14 — Re-explore the forest colour options (owner, verbatim: "We want to reexplore the forest color options
+  too. Maybe in a new chat?"; from T1576, where the basemap's land and forest fills are 48 % of its z12 bytes)
 - [x] 2026-12-08 — Dark theme for the forest picture layer (web pictures Today | A | B | C at the lake district and lower
   Fraser, z11/z14, light / dark / colour-blind, shown in chat, batch 4) → "A: one file, dimmed (Recommended)": one 9 MB
   picture file; in dark the map engine greys and dims it to today's dark wood colour (raster-saturation -1,
