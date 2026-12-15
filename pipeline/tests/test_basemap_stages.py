@@ -75,6 +75,95 @@ def test_the_reencode_simplifies_landuse_at_a_zoom_and_leaves_roads():
     assert out["landuse"]["extent"] == 1024
 
 
+def test_small_wood_goes_and_wood_edges_take_the_lower_zoom_tolerance():
+    """Cut 8 (T1443 option E, owner 2026-12-14 "E: edges as today"): small wood pieces and small clearings go, big wood
+    keeps its shape at cut 6's 2.5 units, and no other kind or layer is touched."""
+    import mapbox_vector_tile
+    big = ("POLYGON ((0 0, 500 1, 1000 7, 2000 0, 2000 2000, 0 2000, 0 0), "
+           "(500 500, 510 500, 510 510, 500 510, 500 500))")
+    small = "POLYGON ((3000 3000, 3020 3000, 3020 3020, 3000 3020, 3000 3000))"
+    tile = mapbox_vector_tile.encode([
+        {"name": "landuse", "features": [
+            {"geometry": big, "properties": {"kind": "wood"}},
+            {"geometry": small, "properties": {"kind": "forest"}},
+            {"geometry": small, "properties": {"kind": "grass"}}]},
+        {"name": "roads", "features": [{"geometry": "LINESTRING (0 0, 1000 4, 2000 0)", "properties": {}}]},
+    ], default_options={"extents": 1024})
+    out = mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={}, wood=G.WOOD_CUT))
+    kinds = [f["properties"]["kind"] for f in out["landuse"]["features"]]
+    assert kinds == ["wood", "grass"]                       # the 400 units² forest piece is gone, grass is not wood
+    wood = out["landuse"]["features"][0]["geometry"]
+    assert wood["type"] == "Polygon" and len(wood["coordinates"]) == 1   # the 100 units² clearing is filled
+    ring = wood["coordinates"][0]
+    assert [1000, 7] in ring and [500, 1] not in ring       # a 7-unit bend stays; a 1-unit one goes (tolerance 2.5)
+    assert out["roads"]["features"][0]["geometry"]["coordinates"] == [[0, 0], [1000, 4], [2000, 0]]
+    assert mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={})) == mapbox_vector_tile.decode(tile)
+
+
+def test_the_unread_properties_of_roads_and_boundaries_go_and_the_rest_stay():
+    """Cut 10 (T1585): roads lose ref/route/service/network_N/shield_text_N and every name:<language> but name:en,
+    boundaries lose disputed/brk_a3; every other property, other layers and the geometry are untouched."""
+    import mapbox_vector_tile
+    road = {"kind": "major_road", "kind_detail": "primary", "name": "Hwy 1", "name:en": "Hwy 1", "name:fr": "Route 1",
+            "ref": "1", "network": "CA:BC", "network_1": "x", "shield_text": "1", "shield_text_1": "1", "route": "1",
+            "service": "driveway", "is_bridge": True, "min_zoom": 11}
+    tile = mapbox_vector_tile.encode([
+        {"name": "roads", "features": [{"geometry": "LINESTRING (0 0, 1000 4)", "properties": road},
+                                       {"geometry": "LINESTRING (0 5, 1000 9)", "properties": {"kind": "path"}}]},
+        {"name": "boundaries", "features": [{"geometry": "LINESTRING (0 0, 9 9)",
+                                             "properties": {"kind_detail": 4, "disputed": True, "brk_a3": "CAN"}}]},
+        {"name": "places", "features": [{"geometry": "POINT (5 5)", "properties": {"name": "A", "ref": "keep"}}]},
+    ], default_options={"extents": 4096})
+    out = mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={}, last=True))
+    assert out["roads"]["features"][0]["properties"] == {
+        "kind": "major_road", "kind_detail": "primary", "name": "Hwy 1", "name:en": "Hwy 1", "network": "CA:BC",
+        "shield_text": "1", "is_bridge": True, "min_zoom": 11}
+    assert out["roads"]["features"][1]["properties"] == {"kind": "path"}
+    assert out["boundaries"]["features"][0]["properties"] == {"kind_detail": 4}
+    assert out["places"] == mapbox_vector_tile.decode(tile)["places"]
+    assert out["roads"]["features"][0]["geometry"] == mapbox_vector_tile.decode(tile)["roads"]["features"][0]["geometry"]
+
+
+def test_the_last_pass_drops_earth_polygons_keeps_island_points_and_cuts_the_buffer():
+    """Cuts 11 and 12 (T1587 f, g): earth polygons gone, earth points stay; features clipped to 8 units past the tile."""
+    import mapbox_vector_tile
+    tile = mapbox_vector_tile.encode([
+        {"name": "earth", "features": [{"geometry": "POLYGON ((0 0, 100 0, 100 100, 0 100, 0 0))", "properties": {"kind": "earth"}},
+                                       {"geometry": "POINT (50 50)", "properties": {"kind": "island", "name": "I"}}]},
+        {"name": "landuse", "features": [
+            {"geometry": "POLYGON ((-100 -100, 500 -100, 500 500, -100 500, -100 -100))", "properties": {"kind": "wood"}},
+            {"geometry": "POLYGON ((-300 10, -200 10, -200 20, -300 20, -300 10))", "properties": {"kind": "grass"}}]},
+        {"name": "roads", "features": [{"geometry": "LINESTRING (-100 5, 50 5)", "properties": {"kind": "path"}},
+                                       {"geometry": "LINESTRING (10 10, 20 20)", "properties": {"kind": "path"}}]},
+    ], default_options={"extents": 4096})
+    out = mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={}, last=True))
+    assert [f["geometry"]["type"] for f in out["earth"]["features"]] == ["Point"]
+    wood = out["landuse"]["features"]
+    assert len(wood) == 1 and min(x for ring in wood[0]["geometry"]["coordinates"] for x, _ in ring) == -8   # the far strip is gone
+    lines = [f["geometry"]["coordinates"] for f in out["roads"]["features"]]
+    assert lines == [[[-8, 5], [50, 5]], [[10, 10], [20, 20]]]
+
+
+def test_the_top_zoom_roads_and_boundaries_take_the_coarser_grid_and_lower_zooms_do_not():
+    """Cut 9 (T1585): 8192 -> 2048 at the archive's top zoom only; the layers not named are untouched."""
+    import mapbox_vector_tile
+    tile = mapbox_vector_tile.encode([
+        {"name": "roads", "features": [{"geometry": "LINESTRING (0 0, 4001 4003, 8192 0)", "properties": {"kind": "path"}}]},
+        {"name": "water", "features": [{"geometry": "LINESTRING (0 0, 4001 4003, 8192 0)", "properties": {"kind": "river"}}]},
+    ], default_options={"extents": 8192})
+    out = mapbox_vector_tile.decode(G.requantize_tile(tile, shifts=G.TOP_SHIFT, simplify={}))
+    assert out["roads"]["extent"] == 2048 and out["roads"]["features"][0]["geometry"]["coordinates"] == [[0, 0], [1000, 1001], [2048, 0]]
+    assert out["water"]["extent"] == 8192
+    import inspect
+    assert "top_shifts=TOP_SHIFT" in inspect.getsource(B._trim)
+
+
+def test_the_shipped_build_cuts_the_wood_in_its_last_pass():
+    import inspect
+    src = inspect.getsource(B._trim)
+    assert "wood=WOOD_CUT" in src and B.MAX_ZOOM < B.SOURCE_ZOOM - 1   # the shipped top zoom takes that path
+
+
 def test_the_build_stamps_the_source_into_the_shipped_metadata():
     side = {"upstream_url": "https://build.protomaps.com/20260305.pmtiles", "upstream_version": "4.14.1",
             "osm_replication_time": "2026-03-05T04:00:00Z", "sha256": "ab" * 32, "bytes": 1}

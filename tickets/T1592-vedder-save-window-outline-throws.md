@@ -1,10 +1,10 @@
 # T1592 — The Vedder's save window: its outline cannot be joined, so Download stays grey
 
-Status: OPEN — fix 5d7c2d993 (rc.5, owner: "rc.5 waits for it (Recommended)"); left (Claude): the all-rivers sweep counts, pick to release/0.12.0
+Status: DONE — fix 5d7c2d993 in v0.12.0-rc.5 (pick 72d29ac91, #953); the Vedder and Burbridge Creek join; the 46 streams still not joined are T1593
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1592 | The Vedder's save window: its outline cannot be joined, so Download stays grey | OPEN | 5d7c2d993 | sweep counts; rc.5 pick |
+| T1592 | The Vedder's save window: its outline cannot be joined, so Download stays grey | DONE | 5d7c2d993, 72d29ac91 | — (the rest is T1593) |
 
 Source: the 0.12.0-rc.3 release chat asked (2026-12-14): "If the Vedder throws, please file a ticket; it belongs to
 the rc.3 picks, so send me the number." It throws.
@@ -41,3 +41,7 @@ Every projected vertex and capsule vertex is rounded to a 1 cm grid (`GRID_M` in
 two channels share is the same number and polygon-clipping no longer meets two edges that almost touch. A join failure
 still throws by name (W46). Unit test on the Vedder's 15 lines (frozen fixture): fails before, passes after. Grids
 0.001-5 m all join the Vedder.
+
+## Sweep (2026-12-15)
+Every stream water, new code: 11,660 of 12,147 join, 46 still throw, 441 fail at the line read: T1593. The old code
+never finished Burbridge Creek (over 2 h); the fix joins it in about 3 s.

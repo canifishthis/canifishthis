@@ -124,6 +124,9 @@ export function quieterGround<L extends { id: string; type?: string; paint?: Rec
   const scaled = (e: unknown) => (cover === 1 ? e : Array.isArray(e) && e[0] === "interpolate"
     ? [...e.slice(0, 3), ...e.slice(3).map((v, i) => (i % 2 === 1 ? ["*", v, cover] : v))] : ["*", e ?? 1, cover]);
   if (l.id === "earth") return { ...l, paint: { ...l.paint, "fill-color": tk(t, "color.ui.basemap.ground") } };
+  // (T1587 f, owner 2026-12-15) the basemap ships no earth polygons: the background under the basemap IS the earth, the
+  // same token, so every pixel they covered keeps its colour in light, dark and cvd (`look-a.test.ts`)
+  if (l.id === "background") return { ...l, paint: { ...l.paint, "background-color": tk(t, "color.ui.basemap.ground") } };
   if (l.id === "water") return { ...l, paint: { ...l.paint, "fill-color": tk(t, "color.ui.basemap.water") } };
   if (l.id === "water_stream" || l.id === "water_river") return { ...l, paint: { ...l.paint, "line-color": tk(t, "color.ui.basemap.water") } };
   if (l.id === "landcover" || l.id === "landuse_park")

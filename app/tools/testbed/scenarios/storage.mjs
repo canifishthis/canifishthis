@@ -3,16 +3,40 @@
 // saved (a whole short river, More > Offline maps); a BIG update staged beside the set in use, applied (the app restarts
 // onto it), and the next launch (where the old set is pruned, boot.ts); back on the live release. Writes
 // storage-steps.json + storage-steps.md in the run's folder (storage.json is storage-size's, the report's). Put back: the area removed, the Map base, the live release.
+// (T1581) Remove frees an area's pictures at once: a second river saved beside the first, then removed; Mapbox's store
+// (files/.mapbox/tile_store) measured right after, and the first area checked whole: its Offline maps size unchanged, and
+// in airplane mode its satellite drawn as before (the same picture, not a flat fill). The last Remove (put back) leaves the
+// store near 0 at once.
 //   node app/tools/testbed/run.mjs storage      (a kept device: reinstall only; writes the staging test/ channel)
-//   STORAGE_Q / STORAGE_ROW: the river saved (default Mamquam River); STORAGE_UPDATE=0 skips the update steps.
+//   STORAGE_Q / STORAGE_ROW: the river saved and kept (default Mamquam River); STORAGE_Q2 / STORAGE_ROW2: the one saved
+//   beside it and removed (default Stawamus River); STORAGE_AT: lon,lat on the first river for the airplane pictures;
+//   STORAGE_UPDATE=0 skips the update steps; STORAGE_DRAW=0 skips the airplane pictures (each kept-area line then says
+//   so: the kept area is checked by its row and the store's size alone).
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkNow, coldStart, openLog, openWater, toBackground, toMap } from './common.mjs';
-import { foldersTable, measure, storageLine } from '../lib/storage.mjs';
+import { foldersTable, measure, storageLine, tileStoreLine } from '../lib/storage.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
+import { changed, readPng } from '../lib/png.mjs';
 
 const Q = process.env.STORAGE_Q ?? 'Mamquam';
 const ROW = process.env.STORAGE_ROW ?? '.*Mamquam River.*';
+const Q2 = process.env.STORAGE_Q2 ?? 'Stawamus';
+const ROW2 = process.env.STORAGE_ROW2 ?? '.*Stawamus River.*';
+// a point on the first river (corridor-save's camera point, on the Mamquam)
+const AT = (process.env.STORAGE_AT ?? '-122.926884,49.702973').split(',').map(Number);
+/** (T1581) the kept area's picture may move this share of its pixels at most (the clock, a label redrawn), never more */
+const SAME_AT = 0.05;
+/** (T1581) offline, the Corridors picture of the kept area differs from the Map ground's by at least this share of the
+ *  map's middle: the saved satellite drawn (the outline alone moves a few %) */
+const SAT_AT = 0.15;
+/** (T1581) STORAGE_PHASE: all (default); keep (stop once the kept area is checked: it stays saved, for the next session,
+ *  which boots the emulator again); after-reboot (no saves: the kept area measured as found and checked, then put back);
+ *  two-out (both areas saved, then removed in a row: each Remove frees, and the store ends empty) */
+const PHASE = process.env.STORAGE_PHASE ?? 'all';
+if (!['all', 'keep', 'after-reboot', 'two-out'].includes(PHASE)) throw new Error(`STORAGE_PHASE=${PHASE}: not all, keep, after-reboot or two-out`);
+/** (T1581) an empty tile store measured 3.0 MB (Android) and 4.7-4.8 MB; a river's pictures are 80-150 MB */
+const EMPTY_STORE_MB = 10;
 
 export const storage = {
   id: 'storage',
@@ -35,6 +59,67 @@ export const storage = {
       ctx.flow('scroll-to', { TEXT: 'Offline maps' });
       ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(3000);
     };
+    const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
+    const rowsOf = (re) => d.screenText().filter((w) => re.test(w));
+    /** (T1581) what each Remove freed, as the app logs it (saver.ts: `[corridor] {"removed","freed"|"freeFailed"}`) */
+    const freedLines = () => d.logcatTag('ReactNativeJS').filter((l) => /\[corridor\] \{"removed"/.test(l))
+      .map((l) => l.slice(l.indexOf('{'))).join(' ');
+    /** save a whole river's satellite from its Map tab; resolves once Offline maps shows every area kept */
+    const saveArea = async (q, row) => {
+      await openWater(ctx, { q, row, view: 'map' });
+      await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row (satellite-home-rail)' });
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-block-main' });
+      await ctx.until(() => d.screenText().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the save window\'s size line' });
+      const estimate = d.screenText().find((w) => SAVE_SIZE_LINE.test(w));
+      ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
+      await offlinePage();
+      ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); await d.sleep(1000);   // the area rows are under the region list
+      await ctx.until(() => ctx.hasId('offline-imagery'), { ms: 30_000, what: 'the satellite area rows (offline-imagery)' });
+      await ctx.until(() => d.screenText().some((w) => /^Kept on this device · /.test(w) || /Download failed/.test(w))
+                            && !d.screenText().some((w) => /Downloading|Waiting/.test(w)),
+        { ms: 15 * 60_000, every: 5000, what: 'Kept on this device' });
+      if (d.screenText().some((w) => /Download failed/.test(w))) throw new Error('the satellite download failed');
+      return estimate;
+    };
+    /** the map's middle (clear of the search bar and the offline notice above, the day bar and sheet below) */
+    const mapBox = (img) => ({ x0: 0, y0: Math.round(img.h * 0.3), x1: img.w, y1: Math.round(img.h * 0.8) });
+    /** the two grounds this scenario picks, as literal ids (the static check reads each testID whole) */
+    const GROUND_ID = { map: 'option-ground\\.map', corridors: 'option-ground\\.corridors' };
+    /** (T1581, as t1541-shots does it) in airplane mode: a ground chosen, the camera sent twice to `at`, the picture file */
+    const groundShot = async (name, ground, at) => {
+      await toMap(ctx);
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
+      ctx.flow('scroll-to-id', { ID: GROUND_ID[ground] }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: GROUND_ID[ground] }); await d.sleep(2000);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+      const cam = () => link(`canifishthis://testbed/camera?lon=${at[0]}&lat=${at[1]}&zoom=14`);
+      cam(); await d.sleep(3000); cam(); await d.sleep(12_000);
+      return d.screenshot(path.join(ctx.dir, `T1581-${name}-${ground}.png`));
+    };
+    /** (T1581) the kept area in airplane mode, drawn on the Corridors ground (T1501: the one layer that draws the saved
+     *  satellite, the normal map outside) and on the Map ground at the same place: the saved satellite is what differs.
+     *  With `before`, the Corridors picture must match it. Throws, naming the numbers; else { shot, line }. */
+    const keptDraws = async (name, before) => {
+      if (process.env.STORAGE_DRAW === '0') return { shot: null, line: 'airplane pictures SKIPPED (STORAGE_DRAW=0)' };
+      await d.net('offline'); await d.sleep(6000);
+      let plain, shot;
+      try {
+        plain = await groundShot(name, 'map', AT);
+        shot = await groundShot(name, 'corridors', AT);
+        ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
+        ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(800);
+        ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1000);
+      } finally { await d.net('wifi'); }
+      const [p, c] = [readPng(plain), readPng(shot)];
+      const sat = changed(p, c, mapBox(c));
+      const moved = before ? changed(readPng(before), c, mapBox(c)) : null;
+      const line = `the saved satellite covers ${(sat * 100).toFixed(1)} % of the map's middle offline`
+        + (moved === null ? '' : `, moved ${(moved * 100).toFixed(1)} % from before`);
+      if (sat < SAT_AT) throw new Error(`the kept area's satellite does not draw in airplane mode (${line})`);
+      if (moved !== null && moved > SAME_AT) throw new Error(`the kept area draws differently from before (${line})`);
+      return { shot, line };
+    };
     const removeAreas = async () => {
       await offlinePage();
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
@@ -50,6 +135,35 @@ export const storage = {
       return staged;
     };
 
+    // (T1581) two Removes in a row (2.5 s apart) once left the second area's pictures (~80 MB, 2026-12-14); the frees now
+    // run one after another: both areas saved, both removed, each Remove's free logged, the store empty after
+    if (PHASE === 'two-out') {
+      await ctx.step('two areas saved, then removed in a row: each freed, the store empty', async () => {
+        await coldStart(ctx);
+        await removeAreas();
+        await saveArea(Q, ROW);
+        await saveArea(Q2, ROW2);
+        await offlinePage();
+        ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
+        const rows = rowsOf(/^Remove: /);
+        if (rows.length !== 2) throw new Error(`2 areas saved, ${rows.length} listed: ${rows.join(' | ')}`);
+        d.stop(); await take('two areas saved'); const both = tileStoreLine(seen.at(-1));
+        await coldStart(ctx);
+        d.logcatClear();
+        await removeAreas();
+        await d.sleep(8000);
+        const freed = d.logcatTag('ReactNativeJS').filter((l) => /\[corridor\] \{"removed"/.test(l)).map((l) => l.slice(l.indexOf('{')));
+        d.stop(); await take('both removed in a row');
+        const after = seen.at(-1);
+        const line = `${both} → ${tileStoreLine(after)} · ${freed.join(' ')}`;
+        if (freed.length !== 2 || freed.some((l) => !/"freed":\d+/.test(l))) throw new Error(`2 Removes, ${freed.length} frees logged: ${line}`);
+        const mb = Number((tileStoreLine(after).match(/tile_store ([\d.]+) MB/) ?? [])[1] ?? 0);
+        if (mb > EMPTY_STORE_MB) throw new Error(`the store is not empty after both Removes: ${line}`);
+        return line;
+      });
+      return;
+    }
+    if (PHASE !== 'after-reboot') {
     await ctx.step('as found (the app not started)', async () => { d.stop(); return take('as found'); }, { stop: true });
 
     await ctx.step('opened on Wi-Fi, holding the live release', async () => {
@@ -64,28 +178,87 @@ export const storage = {
 
     await ctx.step('one satellite area saved (a whole river)', async () => {
       await coldStart(ctx);
+      d.logcatClear();
       await removeAreas();
+      // (T1581) every earlier area removed, one after another: measured before anything is saved again
+      await d.sleep(5000);
+      const freedFresh = freedLines();
+      d.stop();
+      await take('earlier areas removed (a fresh start)');
+      const fresh = `${tileStoreLine(seen.at(-1))} ${freedFresh}`;
+      await coldStart(ctx);
       await toMap(ctx);
       ctx.flow('layers-satellite');
       ctx.flow('tap-text', { TEXT: 'Done' });
-      await openWater(ctx, { q: Q, row: ROW, view: 'map' });
-      await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row (satellite-home-rail)' });
-      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
-      ctx.flow('tap-id', { ID: 'satellite-block-main' });
-      await ctx.until(() => d.screenText().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the save window\'s size line' });
-      const estimate = d.screenText().find((w) => SAVE_SIZE_LINE.test(w));
-      ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
-      await offlinePage();
-      ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); await d.sleep(1000);   // the area rows are under the region list
-      await ctx.until(() => ctx.hasId('offline-imagery'), { ms: 30_000, what: 'the satellite area rows (offline-imagery)' });
-      await ctx.until(() => d.screenText().some((w) => /^Kept on this device · /.test(w) || /Download failed/.test(w)),
-        { ms: 15 * 60_000, every: 5000, what: 'Kept on this device' });
-      if (d.screenText().some((w) => /Download failed/.test(w))) throw new Error('the satellite download failed');
+      const estimate = await saveArea(Q, ROW);
       const row = d.screenText().filter((w) => /^Kept on this device · |MB/.test(w)).join(' | ');
       d.stop();
-      return `estimate "${estimate}" · ${row} · ${await take(`one satellite area saved (${Q})`)}`;
+      return `earlier areas removed: ${fresh} · estimate "${estimate}" · ${row} · ${await take(`one satellite area saved (${Q})`)}`;
     }, { stop: true });
 
+    // (T1581) a second area beside the first, removed: its pictures go at once, the first keeps every one
+    let keptBefore = null;
+    await ctx.step(`a second area saved beside the first (${Q2}); the first drawn in airplane mode`, async () => {
+      await coldStart(ctx);
+      const estimate = await saveArea(Q2, ROW2);
+      const rows = rowsOf(/^Remove: /);
+      const drawn = await keptDraws('kept-before', null);
+      keptBefore = { rows, shot: drawn.shot };
+      d.stop();
+      const m = await take(`two areas saved (${Q}, ${Q2})`);
+      return `estimate "${estimate}" · ${rows.join(' | ')} · ${drawn.line} · ${tileStoreLine(seen.at(-1))} · ${m}`;
+    }, { stop: true });
+
+    await ctx.step(`the second area removed: its pictures freed at once, the first kept whole`, async () => {
+      await coldStart(ctx);
+      await offlinePage();
+      ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
+      d.logcatClear();
+      ctx.flow('tap-text', { TEXT: `Remove: ${ROW2}` });
+      await ctx.until(() => rowsOf(/^Remove: /).length === keptBefore.rows.length - 1, { ms: 30_000, what: `the ${Q2} row gone` });
+      await d.sleep(5000);
+      const rows = rowsOf(/^Remove: /);
+      const freed = freedLines();
+      d.stop();
+      const before = seen.at(-1);
+      await take(`the second area removed (${Q2}), right after`);
+      const after = seen.at(-1);
+      const kept = keptBefore.rows.filter((r) => !new RegExp(`^Remove: ${ROW2}`).test(r));
+      const line = `${tileStoreLine(before)} → ${tileStoreLine(after)} · ${freed} · kept rows ${rows.join(' | ')}`;
+      if (JSON.stringify(rows) !== JSON.stringify(kept)) throw new Error(`the kept area's row changed: ${kept.join(' | ')} → ${rows.join(' | ')} (${line})`);
+      return line;
+    }, { stop: true });
+
+    await ctx.step('the app opened again: the kept area draws as before in airplane mode, its pictures all still kept', async () => {
+      await coldStart(ctx);
+      const drawn = await keptDraws('kept-after', keptBefore.shot);
+      fs.writeFileSync(path.join(ctx.dir, 'T1581-kept.json'), JSON.stringify({ rows: keptBefore.rows.filter((r) => !new RegExp(`^Remove: ${ROW2}`).test(r)), shot: drawn.shot }));
+      d.stop();
+      await take('the kept area, the app opened again');
+      return `${drawn.line} · ${tileStoreLine(seen.at(-1))}`;
+    }, { stop: true });
+    }
+    if (PHASE === 'keep') return;   // the kept area stays saved for the next session (STORAGE_PHASE=after-reboot)
+
+    // (T1581) a new session booted the emulator again: the kept area as found, then drawn as before; STORAGE_KEPT: the
+    // keep phase's T1581-kept.json (its rows and its airplane picture)
+    if (PHASE === 'after-reboot') {
+      const prev = JSON.parse(fs.readFileSync(process.env.STORAGE_KEPT ?? '', 'utf8'));
+      await ctx.step('after an emulator reboot: the kept area as found (the app not started)', async () => {
+        d.stop(); await take('after a reboot, as found');
+        return tileStoreLine(seen.at(-1));
+      }, { stop: true });
+      await ctx.step('after an emulator reboot: the kept area listed and drawn as before in airplane mode', async () => {
+        await d.net('wifi'); d.link('full', 'none');
+        await coldStart(ctx, { ms: 180_000 });
+        await offlinePage();
+        ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
+        const rows = rowsOf(/^Remove: /);
+        if (JSON.stringify(rows) !== JSON.stringify(prev.rows)) throw new Error(`the kept area's row changed: ${prev.rows.join(' | ')} → ${rows.join(' | ')}`);
+        const drawn = await keptDraws('kept-after-reboot', prev.shot);
+        return `${rows.join(' | ')} · ${drawn.line}`;
+      }, { stop: true });
+    }
     if (process.env.STORAGE_UPDATE !== '0') {
       await ctx.step('a BIG update (the basemap moves): staged, then applied', async () => {
         const target = ctx.updates('big').data_release;
@@ -115,19 +288,24 @@ export const storage = {
 
     await ctx.step('put back: the area removed, the Map base', async () => {
       await coldStart(ctx);
+      d.logcatClear();
       await removeAreas();
+      await d.sleep(5000);
+      const freed = freedLines();
       await toMap(ctx);
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
       ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(800);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
       d.stop();
-      return take('put back (area removed)');
+      const m = await take('put back (area removed)');
+      return `${tileStoreLine(seen.at(-1))} · ${freed} · ${m}`;
     });
-    // (T1576) measured 2026-12-14: Remove drops the engine's region, but its tiles stayed in files/.mapbox/tile_store (145 MB);
-    // the next launch says whether they go later by themselves
+    // (T1576) measured 2026-12-14: Remove dropped the engine's region, but its tiles stayed in files/.mapbox/tile_store
+    // (145 MB) past the next launch; (T1581) Remove now frees them at once, and the next launch keeps it so
     await ctx.step('the next launch after Remove: are the area\'s tiles still kept?', async () => {
       await coldStart(ctx); await d.sleep(30_000); d.stop();
-      return take('next launch after Remove');
+      const m = await take('next launch after Remove');
+      return `${tileStoreLine(seen.at(-1))} · ${m}`;
     });
   },
 };

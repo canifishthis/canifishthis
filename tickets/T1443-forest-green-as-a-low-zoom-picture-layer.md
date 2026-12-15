@@ -1,10 +1,14 @@
 # T1443 — Forest green as a low-zoom picture layer on both maps (the Windy way)
 
-Status: OPEN — later (0.12.1, owner 2026-12-08); built on local branch b012/4-forest (61090690f, 1e8784f64), not merged
+Status: PARTIAL (left (Claude): the basemap rebuild that ships it, rc.6) — the owner's 2026-12-14 pick E (small wood pieces dropped, basemap 118.5 -> 89.7 MB) is in the build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1443 | Forest green as a low-zoom picture layer on both maps (the Windy way) | OPEN | — | later (0.12.1): merge b012/4-forest |
+| T1443 | Forest green as a low-zoom picture layer on both maps (the Windy way) | PARTIAL | 743e68c7b | the basemap rebuild with cut 8 (rc.6) |
+
+**2026-12-14: the picture layer is no longer the plan.** The owner re-explored the forest options and picked E: the
+vector wood stays (colours as today), its small pieces go (`basemap_grid.WOOD_CUT`, cut 8 of `basemap.py`). Measured
+in [forest-options.md](T1443-files/forest-options.md). Branch b012/4-forest is kept for reference only.
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -32,13 +36,24 @@ Forest green on web + Android + iOS from our own server, all themes; size measur
 unchanged; iOS after the Swift server change). Size: M. Depends: none (works with or without T1438).
 
 ## Owner
-- [ ] 2026-12-14 — Re-explore the forest colour options (owner, verbatim: "We want to reexplore the forest color options
+- [x] 2026-12-14 — Re-explore the forest colour options (owner, verbatim: "We want to reexplore the forest color options
   too. Maybe in a new chat?"; from T1576, where the basemap's land and forest fills are 48 % of its z12 bytes)
 - [x] 2026-12-14 — What the options cover (dialog: all forest choices / only the colour / only dark and colour-blind
   / picture vs vector by size) → owner, verbatim: "all with simplified vector too". Claude's reading: 2-4 whole
   options, each setting the green, its strength, dark and colour-blind, and how the forest is drawn (sharp vector,
   the 9 MB picture, a sharper picture), and one of them a simplified vector forest (T1468's first idea); each with
   its basemap MB; web then phone, light and dark, the same spots.
+- [x] 2026-12-14 — Which forest look ships (web pictures Today | A simplified vector 88.1 MB | B simplified, deeper green
+  88.1 | C picture layer 77.3 | D picture, deeper green 77.3, light and dark) → owner, verbatim: "Simplified changes some
+  stuff in a way it looks janky like the one image where it is jagged looking?"
+- [x] 2026-12-14 — Shape, after the jagged-look picture (Today | A | E edges as today 89.7 MB | edges as today, smaller
+  pieces 96.0 MB) → "E: edges as today (Recommended)"; and the green → "Today's green (Recommended)". Claude's note:
+  the 89.7 MB file he saw keeps the lower zooms' edges; at z12 the wood edges move by at most ~1 px (it re-simplifies
+  them at 2.5 units, the build's own below-z13 tolerance). Edges with no vertex moved at all would be 96.1 MB. Told
+  to the owner the same day.
+- [x] 2026-12-14 — Keep E after two changes (rc.6 no longer tonight, so the picture layer was possible again; the 89.7 MB
+  file moves z12 wood edges by up to ~1 px, edges untouched would be 96.1 MB) → "Keep E, 89.7 MB (Recommended)".
+  Merged in #944 (743e68c7b).
 - [x] 2026-12-08 — Dark theme for the forest picture layer (web pictures Today | A | B | C at the lake district and lower
   Fraser, z11/z14, light / dark / colour-blind, shown in chat, batch 4) → "A: one file, dimmed (Recommended)": one 9 MB
   picture file; in dark the map engine greys and dims it to today's dark wood colour (raster-saturation -1,

@@ -51,6 +51,7 @@ import { setRestartStuckSink } from "./restartStuck";
 import { RESUME_OPENS, resumeStore } from "./resumeNote";
 import { backgroundDownloads, excludeFromBackup } from "./bgDownload";
 import { corridorService } from "./corridorService";
+import { clearMapCacheOnce } from "./mapCache";
 import { releaseSplash } from "./splash";
 // (T234) the phone's local notifications (gauge alerts, new data ready) and their background check; none on the web
 import { notifications, onTap, setWakeUpdates } from "./notify";
@@ -151,6 +152,10 @@ let resumeBefore = RESUME ? { before: RESUME.before, at: RESUME.at } : null;
 const devOffline = { on: false };
 // (T1549) Android: a satellite download goes on after the app is closed (a foreground service); null elsewhere
 setCorridorService(corridorService);
+// (T1584) the phone: Mapbox's copies of the app's own tiles dropped once, before the map is drawn (nothing on the web).
+// Owner 2026-12-15: "report only no toast but make sure the app will try again behind the scenes": a failure is
+// reported, nothing is marked, and the next launch tries again (`@app/map/map-cache`)
+void clearMapCacheOnce(reportFailure);
 
 /**
  * (T254) THE APP'S LINE: one `Net` — the low-bandwidth mode (set by `useNetState` below from the Data setting, the

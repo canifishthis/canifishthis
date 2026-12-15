@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rush
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1590 | An update stops doubling the release on the phone | OPEN | — | lane (W69 review: install / delete paths) |
+| T1590 | An update stops doubling the release on the phone | OPEN | — | step 2 (build); step 1 measured: [T1590-files/peak.md](T1590-files/peak.md) |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush

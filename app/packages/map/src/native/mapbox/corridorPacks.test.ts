@@ -4,7 +4,7 @@ import { CORRIDOR_STYLE, corridorPacksOver, packListed, packStatus } from "./cor
 
 const shape = [[[[-123, 49], [-122.9, 49], [-122.9, 49.1], [-123, 49]]]] as const;
 
-function fake() {
+function fake(clear: () => Promise<unknown> = async () => 152_000_000) {
   const calls: unknown[][] = [];
   const listeners = new Map<string, (e: { payload?: Record<string, unknown> }) => void>();
   const mod = {
@@ -15,6 +15,7 @@ function fake() {
     pausePackDownload: vi.fn(async () => {}),
     resumePackDownload: vi.fn(async () => {}),
     deletePack: vi.fn(async () => { throw new Error("no such region"); }),
+    clearAmbientCache: vi.fn(clear) as unknown as () => Promise<number>,
   };
   const events = { addListener: (n: string, f: (e: { payload?: Record<string, unknown> }) => void) => {
     listeners.set(n, f); return { remove: () => listeners.delete(n) }; } };
@@ -51,5 +52,22 @@ describe("(T1411 PR 2) a corridor kept by the Maps SDK", () => {
     expect(f.listeners.size).toBe(0);
     expect(() => packStatus({ state: "active" })).toThrow("corridor pack: a status with no name");
     expect(() => packListed({ metadata: "{}" })).toThrow("corridor pack: a listed region with no name in its metadata");
+  });
+
+  it("(T1581) frees the pictures no region holds through the module's clearAmbientCache: the bytes freed", async () => {
+    const f = fake();
+    expect(await f.packs.free()).toBe(152_000_000);
+    expect(f.mod.clearAmbientCache).toHaveBeenCalledTimes(1);
+  });
+
+  it("(T1581, W46) a free that fails, or answers no byte count, rejects by name", async () => {
+    await expect(fake(async () => { throw new Error("DatabaseError: locked"); }).packs.free())
+      .rejects.toThrow("corridor pack *: freeing removed pictures failed: DatabaseError: locked");
+    await expect(fake(async () => null).packs.free())
+      .rejects.toThrow("corridor pack *: freeing removed pictures answered null, not a byte count");
+    // a build without the patch has no such method: named too, never a silent nothing
+    const f = fake();
+    (f.mod as { clearAmbientCache?: unknown }).clearAmbientCache = undefined;
+    await expect(f.packs.free()).rejects.toThrow(/^corridor pack \*: freeing removed pictures failed: /);
   });
 });

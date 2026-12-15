@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { foldersTable, kbOf, parseDu, split, storageLine } from './storage.mjs';
+import { foldersTable, kbOf, parseDu, split, storageLine, tileStoreLine } from './storage.mjs';
 
 test('du lines are rows, biggest first; a line of another shape is an error', () => {
   assert.deepEqual(parseDu('12\t/data/data/a/files\n400\t/data/data/a\n'), [
@@ -18,4 +18,9 @@ test('Android\'s split: cache comes out of the data folder, external storage goe
   assert.deepEqual(m, { app_kb: 100, data_kb: 970, cache_kb: 50, ext_kb: 20, total_kb: 1120 });
   assert.equal(storageLine(m), 'app 0.1 MB · user data 1.0 MB · cache 0.1 MB · total 1.1 MB');
   assert.match(foldersTable({ folders: [{ path: '/r/files', kb: 2048 }] }, '/r'), /\| \.\/files \| 2\.1 \|/);
+});
+
+test('(T1581) Mapbox\'s tile store in one reading; under the listing floor it says so', () => {
+  assert.equal(tileStoreLine({ root: '/r', folders: [{ path: '/r/files/.mapbox/tile_store', kb: 148_633 }] }), 'tile_store 152.2 MB');
+  assert.equal(tileStoreLine({ root: '/r', folders: [{ path: '/r/files', kb: 9000 }] }), 'tile_store under 1.0 MB');
 });

@@ -127,6 +127,13 @@ describe("(T1208) the base: the ground and water the theme paints (held to T47 b
     expect(layer(s, "water").paint!["fill-color"]).toBe(t["color.ui.basemap.water"]);
     expect(JSON.stringify(layer(s, "landcover").paint!["fill-opacity"])).toContain(String(t["opacity.ground.cover"]));
   });
+  it("(T1587 f) the background IS the earth's fill, exactly, in every theme: the basemap ships no earth polygons", () => {
+    for (const th of ["light", "dark", "cvd"]) {
+      const s = composed(th);
+      expect(layer(s, "background").paint!["background-color"]).toBe(layer(s, "earth").paint!["fill-color"]);
+      expect(layer(s, "background").paint!["background-color"]).toBe(resolveTheme(th)["color.ui.basemap.ground"]);
+    }
+  });
   it("the basemap's \"BRITISH COLUMBIA\" is gone (every reader knows where they are; it took a town's room)", () => {
     for (const th of ["light", "dark"]) expect(ids(composed(th))).not.toContain("places_region");
   });

@@ -637,9 +637,19 @@ def test_the_map_assets_are_every_font_the_style_names_plus_the_basemaps_and_bot
     w = A.wanted()
     fonts = sorted(A.style_fonts() | set(A.BASEMAP_FONTS))
     assert {"Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic"} <= set(fonts)
-    assert len(w) == len(fonts) * 256 + 8
-    assert "fonts/Noto Sans Regular/0-255.pbf" in w and "fonts/Noto Sans Regular/65280-65535.pbf" in w
+    assert len(w) == len(fonts) * len(A.KEPT_RANGE_INDEXES) + 8          # (T1587 h) the ranges we draw, not all 256
+    assert "fonts/Noto Sans Regular/0-255.pbf" in w and "fonts/Noto Sans Regular/65280-65535.pbf" not in w
     assert {"sprites/v4/light.json", "sprites/v4/dark@2x.png"} <= set(w)
+
+
+def test_every_literal_the_style_draws_has_its_glyph_range():
+    """(T1587 h) A missing glyph range makes Mapbox log a failure and the app report it (T1585): each character of a
+    `text-field` the style writes out (the flow arrow ◀) must lie in a range the folder ships."""
+    from pipeline.deliver.tiles import assets as A
+    style = json.loads(A.STYLE.read_text(encoding="utf-8"))
+    chars = {ch for lay in style["layers"] if isinstance(lay.get("layout", {}).get("text-field"), str)
+             for ch in lay["layout"]["text-field"]}
+    assert "\u25c0" in chars and {ord(c) // 256 for c in chars} <= set(A.KEPT_RANGE_INDEXES)
 
 
 def test_the_assets_folder_lists_every_file_with_its_digest(tmp_path, monkeypatch):
@@ -844,7 +854,7 @@ def test_a_side_channel_carries_sc_1_and_the_main_channel_carries_nothing(tmp_pa
     close()
     rows = [json.loads(l) for l in (tmp_path / "stream.geojsonl").read_text().splitlines()]
     tiled = [_tile_props(spec, r["properties"]) for r in rows]
-    assert tiled == [{"name": "Lillooet River", "ord": 6, "sc": 1}, {"name": "Lillooet River", "ord": 6}]
+    assert tiled == [{"ord": 6, "sc": 1}, {"ord": 6}]            # (T1585) the tile carries no stream `name`
     contract = json.loads((ROOT / "pipeline/deliver/tiles/tile-contract.json").read_text())
     assert "sc" in contract["layers"]["stream"]["attrs"]
 
@@ -961,3 +971,16 @@ def test_a_feature_the_ladder_puts_at_z13_is_stamped_z12_and_marked(tmp_path):
     from pipeline.deliver.tiles.layers import tile_attrs
     assert all((LATE_ATTR in tile_attrs(s)) == s.marks_late for s in ALL)
     assert LATE_ATTR in tile_attrs(BY_NAME["stream"]) and LATE_ATTR not in tile_attrs(BY_NAME["lake_name"])
+
+
+def test_the_tile_of_a_stream_lake_or_wetland_carries_no_name_but_its_layer_file_does():
+    """(T1585) Nothing reads `name` off those tile features (a tap and a highlight go by the MVT id; the water's name is
+    drawn from `stream_name`, `lake_name`, `lake_label`), so it is `file_only`: out of `tile_attrs` and the contract,
+    still in `attrs`, which the name bands and the bundle read from the layer file."""
+    from pipeline.deliver.tiles import layers as L
+    for n in ("stream", "lake", "wetland"):
+        spec = L.BY_NAME[n]
+        assert "name" in spec.attrs and "name" not in L.tile_attrs(spec) and spec.file_only == ("name",)
+        assert "name" not in L.contract()["layers"][n]["attrs"]
+    assert "name" in L.tile_attrs(L.BY_NAME["stream_name"]) and "name" in L.tile_attrs(L.BY_NAME["park"])
+

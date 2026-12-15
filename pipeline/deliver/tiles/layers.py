@@ -56,6 +56,10 @@ class LayerSpec:
     attrs: tuple[str, ...]
     """The complete property list. Anything not here is dropped at export."""
     why: str
+    file_only: tuple[str, ...] = ()
+    """(T1585) Attributes the layer FILE keeps and the TILE does not carry (`tile_attrs`). `name` on `stream`, `lake` and
+    `wetland`: nothing in the app reads it off those tile features (a tap and a highlight go by the MVT id; the water
+    names are drawn from `stream_name`, `lake_name` and `lake_label`), and it was most of those layers' string bytes."""
     minzoom: int = 4
     maxzoom: int = ladder.MAX_ZOOM
     ladder: str = "none"
@@ -128,6 +132,7 @@ WATER: tuple[LayerSpec, ...] = (
         name="stream", geometry="line", ladder="magnitude", mvt_id=True, end_marked=True,
         flows="mouth_to_source",
         attrs=("section_id", "name", "ord", "sc", "pz"),
+        file_only=("name",),
         why="Every flowing reach, and the route through a polygon that is a STREAM's own (a "
             "river's wide reach, a slough: the registry's kind) under that polygon's section id, "
             "so the river has no hole at the zooms its polygon is not drawn at. `section_id` is "
@@ -168,6 +173,7 @@ WATER: tuple[LayerSpec, ...] = (
     LayerSpec(
         name="lake", geometry="polygon", ladder="area", mvt_id=True,
         attrs=("section_id", "name", "water", "area_m2", "lz"),
+        file_only=("name",),
         why="Standing water big enough to fish — and a stream's polygon (a river's wide reach, "
             "a slough's). Same identity fields as stream. `water` is THE WATER KIND, the "
             "registry's `item.kind` (stream | lake): the style draws a `stream` polygon in "
@@ -214,6 +220,7 @@ WATER: tuple[LayerSpec, ...] = (
     LayerSpec(
         name="wetland", geometry="polygon", ladder="area", minzoom=9, mvt_id=True,
         attrs=("section_id", "name", "water", "lz"),
+        file_only=("name",),
         why="Marsh and swamp. `water` is the registry's kind (stream | wetland: a slough drawn as "
             "a wetland is a stream, `wetland_flowing`). Drawn, occasionally regulated, never searched for by name — "
             "and `name` is here for the tap sheet, not a label: no wetland symbol layer "
@@ -576,8 +583,10 @@ def ladder_zoom_of(feature: dict) -> int:
 
 def tile_attrs(spec: LayerSpec) -> tuple[str, ...]:
     """The properties a TILE feature of this layer may carry: `attrs`, less the section id on an MVT-id layer (it is
-    the feature's own id there, `LayerSpec.mvt_id`). `attrs` stays the layer FILE's list, which keeps it."""
+    the feature's own id there, `LayerSpec.mvt_id`) and `LayerSpec.file_only` (T1585). `attrs` stays the layer FILE's
+    list, which keeps them."""
     attrs = spec.attrs[1:] if spec.mvt_id else spec.attrs
+    attrs = tuple(a for a in attrs if a not in spec.file_only)
     if spec.marks_late:
         attrs = (*attrs, LATE_ATTR, *((END_ATTR,) if spec.end_marked else ()))
     return attrs

@@ -24,6 +24,7 @@ import { sharedFixesIos } from './scenarios-ios/shared-fixes.mjs';
 import { keyboardIos } from './scenarios-ios/keyboard.mjs';
 import { small0121aIos } from './scenarios-ios/small-0121-a.mjs';
 import { modalBackIos } from './scenarios-ios/modal-back.mjs';
+import { offlineTotalIos } from './scenarios-ios/offline-total.mjs';
 import { auditFixes } from './scenarios-ios/audit-fixes.mjs';
 import { build36Ios, t814BgIos } from './scenarios-ios/build36.mjs';
 import { conditionsIos } from './scenarios-ios/conditions.mjs';
@@ -55,6 +56,7 @@ import { t1545PickIos } from './scenarios-ios/t1545-pick.mjs';
 import { corridorSaveIos } from './scenarios-ios/corridor-save.mjs';
 import { t1549ProofIos } from './scenarios-ios/t1549-proof.mjs';
 import { t1564ProofIos } from './scenarios-ios/t1564-proof.mjs';
+import { storageIos } from './scenarios-ios/storage.mjs';
 import { corridorRingsPanIos } from './scenarios-ios/corridor-rings-pan.mjs';
 import { mapBottomIos } from './scenarios-ios/map-bottom.mjs';
 import { storeShotsIos } from './scenarios-ios/store-shots.mjs';
@@ -693,6 +695,7 @@ const SCENARIOS = [
   keyboardIos,
   small0121aIos,
   modalBackIos,
+  offlineTotalIos,   // (T1582) Offline maps' total against the app container, by name only
   // (T723) the iOS audit fixes' proof, by name only
   auditFixes,
   // (T814 T815 T816 T821) the owner's iPhone build 36 findings, by name only, on a fresh install
@@ -737,6 +740,7 @@ const SCENARIOS = [
   corridorSaveIos,
   t1549ProofIos,
   t1564ProofIos,
+  storageIos,
   // (T1449) the rings' press targets follow a pan
   corridorRingsPanIos,
   // (T1431) the bottom of the map on Mapbox: logo, (i), scale in one row; the switch's fish

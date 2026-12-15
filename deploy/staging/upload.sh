@@ -186,5 +186,6 @@ rclone delete "$D" --s3-no-check-bucket --exclude "feeds/**" --exclude "private/
 # (T537) a failed reset STOPS (it was a WARNING: a fresh test-channel install then 404s — no silent fallbacks)
 node deploy/staging/test-updates.mjs reset >/dev/null || { echo "upload: test/ was NOT reset — run: node deploy/staging/test-updates.mjs reset" >&2; exit 1; }
 echo "uploaded $REL to $D"; rclone size "$D"
-# (T241) the smoke test against the live staging site + this bucket; SMOKE=0 skips it
-if [[ "${SMOKE:-1}" != 0 ]]; then node app/tools/smoke-staging.mjs --shots "${SMOKE_SHOTS:-app/dist/smoke-staging}"; fi
+# (T241) the smoke test against the live staging site + this bucket; SMOKE=0 skips it. (T1478 rc.3) without the
+# `noindex` group: the site and workers it checks deploy after the data (site-all.sh's smoke runs it)
+if [[ "${SMOKE:-1}" != 0 ]]; then node app/tools/smoke-staging.mjs --only http,browser,desktop --shots "${SMOKE_SHOTS:-app/dist/smoke-staging}"; fi

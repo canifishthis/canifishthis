@@ -130,8 +130,10 @@ def test_the_tile_carries_only_what_a_reader_needs(tmp_path, monkeypatch):
     assert tippe._tile_props(lake, {"section_id": 1, "water": "lake", "area_m2": 99_999}) == {}
     assert tippe._tile_props(lake, {"section_id": 1, "water": "lake", "area_m2": 100_000}) == {"area_m2": 100_000}
     assert tippe._tile_props(lake, {"section_id": 1, "water": "stream", "area_m2": 9}) == {"water": "stream"}
+    # (T1585) no `name` on a stream, lake or wetland tile (the layer file keeps it): a NAMED lake keeps its area, off the
+    # file's name
     assert tippe._tile_props(lake, {"section_id": 1, "name": "Cultus Lake", "water": "lake", "area_m2": 9}) == \
-        {"name": "Cultus Lake", "area_m2": 9}
+        {"area_m2": 9}
     assert tippe._tile_props(L.BY_NAME["wetland"], {"section_id": 1, "water": "wetland"}) == {}
     # anything a layer file carries that the spec does not declare never reaches a tile
     assert tippe._tile_props(L.BY_NAME["region"], {"region_id": "7A", "name": "Omineca"}) == {"region_id": "7A"}

@@ -89,7 +89,7 @@ are short and neutral, in our words; no quotes that identify anyone (the tickets
 | F72 | 2026-12-03 | in-app report (prod) | R-15 | production (0.11.0 era) | The map lags when panning around | T1376 | open (planned for 0.12.1; measured on the Mapbox map first, T1376) | — |
 | F84 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | On a water's page, swiping left or right did not change tabs | T1427 #1 | fixed in batch 4 (a left or right swipe changes a water's tabs; Android checked 2026-12-08, iPhone in the 0.12.0 phone pass), shipping in 0.12.0 | 0.12.0 (pending) |
 | F85 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | A feature ask: after saving a spot, its dot on the map could not be tapped | T1427 #2 | fixed in batch 4 (a saved spot's dot opens on a tap; Android checked 2026-12-08, iPhone in the 0.12.0 phone pass), shipping in 0.12.0 | 0.12.0 (pending) |
-| F89 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | Trying to pan the map made the whole screen scroll (the Info tab's small map) | T1419 | in progress (fixed in main for slow drags, #625, shipping in 0.12.0; a fast flick on Android still scrolls the page, T1419's open pick) | — |
+| F89 | 2026-12-05 | in-app report (staging) | R-16 | 0.11.0 staging iPhone | Trying to pan the map made the whole screen scroll (the Info tab's small map) | T1419 | in progress (fixed in main for slow drags, #625, shipping in 0.12.0; a fast flick on Android still scrolls the page, T1419's open pick) | 0.12.0 (pending, in rc.5) |
 
 ## Crash reports (automatic)
 
