@@ -7,7 +7,7 @@
  * server, R2 with the header set) has the client decode it; one that sends the `.gz` bytes as they are leaves the gzip
  * magic on them, and this decodes them. Either way the check is on the raw file.
  */
-import { Gunzip, gunzipSync } from "fflate";
+import { Gunzip, Gzip, gunzipSync } from "fflate";
 import { HASH_SLICE, oneShot, sha256Hex, sha256HexAsync } from "./sha256";
 
 export class VerifyError extends Error {}
@@ -34,6 +34,23 @@ export async function ungzipAsync(bytes: Uint8Array, slice = HASH_SLICE): Promis
   if (oneShot()) return gunzipSync(bytes);
   const parts: Uint8Array[] = [];
   const g = new Gunzip((chunk) => { parts.push(chunk); });
+  for (let at = 0; at < bytes.length; at += slice) {
+    if (at) await new Promise<void>((r) => setTimeout(r, 0));
+    g.push(bytes.subarray(at, at + slice), at + slice >= bytes.length);
+  }
+  if (parts.length === 1) return parts[0]!;
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+/** (T1584) gzip `bytes` a slice at a time (fflate's default level, 6), the screen's turn between: `ungzipAsync`'s twin, for
+ *  a capture kept gzipped on a phone (`spots/runTimingStore.native.ts`). */
+export async function gzipAsync(bytes: Uint8Array, slice = HASH_SLICE): Promise<Uint8Array> {
+  const parts: Uint8Array[] = [];
+  const g = new Gzip({ level: 6 }, (chunk) => { parts.push(chunk); });
+  if (!bytes.length) g.push(bytes, true);
   for (let at = 0; at < bytes.length; at += slice) {
     if (at) await new Promise<void>((r) => setTimeout(r, 0));
     g.push(bytes.subarray(at, at + slice), at + slice >= bytes.length);

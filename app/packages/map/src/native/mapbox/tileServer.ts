@@ -52,6 +52,8 @@ export const tileServer = {
     }
     return a.url;
   },
+  /** (T1584) whether `url` is an archive this app serves (the loopback): a style source Mapbox must never cache. */
+  serves: (url: string): boolean => tags.has(url),
   /** The tag of the archive a source reads from its `url`: thrown when this app never served that url. */
   tagOf(url: string): number {
     const t = tags.get(url);

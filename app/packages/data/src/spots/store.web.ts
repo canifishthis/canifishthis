@@ -144,6 +144,11 @@ export function openUnitsStore(): { read(): string | null; write(text: string): 
   return keyStore("canifishthis.depthUnit.v1");
 }
 
+/** (T1584) Which one-time clear of Mapbox's map cache ran (the web has no Mapbox cache: nothing reads it), one key of its own. */
+export function openMapCacheStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.mapCacheCleared.v1");
+}
+
 /** (T242) The newest Android exit record already looked at (epoch ms as text), one key of its own. */
 export function openCrashExitStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.crashExitSeen.v1");

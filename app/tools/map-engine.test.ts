@@ -66,6 +66,7 @@ function today() {
       "./plugins/with-upload-signing",
       "./plugins/with-r8",
       "./plugins/with-gradle-memory",
+      "./plugins/with-image-decoders",
       "./plugins/with-backup-rules",
       "./plugins/with-optional-portrait",
       "./plugins/with-map-queries",

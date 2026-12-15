@@ -5,7 +5,7 @@
  * SAID on its face (`failPdf`), never handed off quietly. `PdfViewer.web.tsx` draws nothing: the browser's tab is the
  * web's viewer.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Modal, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -16,13 +16,22 @@ import { TYPE } from "../type";
 import { WindowInsets } from "../WindowInset";
 import { ModalBack } from "../ModalBack";
 import { MIN_HIT } from "./hit";
-import { closePdf, failPdf, usePdfView } from "./pdfView";
+import { closePdf, failPdf, getPdfView, usePdfView } from "./pdfView";
+import { dropMarkedCopy } from "./synopsisPdf";
 import { now, SYNOPSIS_WORDS as W } from "@app/core";
+
+/** (T1584) the marked copy dropped; a failure is logged and reported (the book itself is untouched) */
+const drop = () => {
+  dropMarkedCopy().catch((e: unknown) => { console.warn("synopsis: the marked copy was not deleted", e); reportFailure(e); });
+};
 
 export function PdfViewer({ palette }: { palette: Palette }) {
   const v = usePdfView();
   const [at, setAt] = useState<{ page: number; of: number } | null>(null);
-  const close = () => { setAt(null); closePdf(); };
+  // (T1584) the marked copy goes when the viewer closes; at mount (the Shell's, once a run), one left by an earlier run,
+  // unless a book is open (a remount of the tree with the viewer up keeps the file it shows)
+  const close = () => { setAt(null); closePdf(); drop(); };
+  useEffect(() => { if (!getPdfView()) drop(); }, []);
   const requestClose = useBackLayer(v !== null, close);
   // (T360) one `source` per file: a new object each render (the page label below re-renders it) is a props change, and
   // react-native-pdf reloads on every props transaction (the patch skips a reload of the same file and page too)
