@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rush
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1586 | The basemap's own water inside B.C. dropped under the province map's waters | OPEN | — | measured; it is a small look change: owner picks B or C or Today (34d), then the code (rc.6) |
+| T1586 | The basemap's own water inside B.C. dropped under the province map's waters | OPEN | — | owner 2026-12-15: "Drop all maybe?" (d); measured below, side build only, NOT shipped: it removes wide river areas, needs his word on the montage; c+f+g are in #962 |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
@@ -61,3 +61,29 @@ style layer reads (`UNREAD_PROPS`): -0.09 more; together 84.26 MB, -5.46 (the 7.
 the pre-E file and more properties). Render gate (`basemap-shots.mjs`, 7 places, z10/12/14/16, light and dark): worst 1.02 %
 (z16, Prince George), nothing over 0.03 % at z14 and under: roads edges move up to 1.5 m. Both are in the last
 re-encode of the build, so no new source stage; a full build is still to be run for the rc.6 data.
+
+## Owner 2026-12-15 (34d, from T1587's pick list, PR #964), verbatim
+- c roads/boundaries z12 2048: "A: Cut (Recommended)"; g basemap buffer 8 on forest E: "A: Cut (Recommended)"; f earth off:
+  "A: Earth off, island names kept (Recommended)". All three are in #962 (`basemap_grid` cuts 9, 11, 12; the app half of f is
+  `look-a.ts` `quieterGround`: the `background` layer takes `color.ui.basemap.ground`, the earth fill's own token).
+- d (the water of this ticket, options B and C): "Drop all maybe?" (the coordinator's words for it: every basemap river/stream
+  water inside B.C. dropped, ocean and water outside B.C. kept, lakes already gone per T1440).
+
+## c + f + g together, whole file, on top of E (measured 2026-12-15 with the shipped code, `requantize_archive`)
+89.72 MB (E) -> 73.57 MB: -16.15 MB (c -5.37, unread properties -0.09, f about -7.4, g about -3.5, less what overlaps).
+- f exact: the render gate (`basemap-shots.mjs`, 7 places, z6/8/10/12/14, light, dark, cvd) against the earth-polygons-off file
+  with the new background: 105 shots, worst 0.000 %; at z12 every pixel equal but isolated ones off by 1/255. The
+  test `look-a.test.ts` holds background colour == earth fill == the token, per theme. Outside B.C. the background now shows under the
+  outside mask in the earth colour instead of #cccccc (the mask covers it at 0.5-0.72; opaque and unchanged zoomed out).
+- g seam-free: g alone (light, z12/z14, 14 shots): 0.33 % of pixels differ at most, by 14/255 at most, spread over the shot,
+  none on a tile edge line; c+f+g together: nothing over 0.03 % at z14 and under. c: z16 up to 1.02 %.
+- Phone: no phone shot yet. The phone reads the basemap from a release; this one is not promoted, so the phone would show today's
+  file. To do when the rc.6 data is built (n1_pixel_mapbox, reinstall only).
+
+## d "drop all": measured, side build only, NOT shipped
+Every basemap `river` line and `water`/`river` polygon whose first point is inside B.C. dropped, on top of c+f+g:
+73.57 -> 62.59 MB: -10.98 MB. Montage (web, app style, atlas unchanged, today (c+f+g) | drop all, Cheakamus, Revelstoke, Vedder,
+Skeena at z10/12/14, light): `/private/tmp/claude-502/s/933146254675/scratchpad/b/d-shots/montage-today-vs-dropall.png`
+(per-place PNGs beside it). It is a visible look change, not stubs: the wide river areas the province map draws as a
+line (Skeena at Terrace, the Columbia at Revelstoke, the Chilliwack braids) lose their pale water, shots differ by up to
+24 % of a shot (>24/255, z14 Skeena). Needs the owner's word on that picture before any code.

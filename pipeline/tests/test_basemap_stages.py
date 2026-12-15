@@ -114,7 +114,7 @@ def test_the_unread_properties_of_roads_and_boundaries_go_and_the_rest_stay():
                                              "properties": {"kind_detail": 4, "disputed": True, "brk_a3": "CAN"}}]},
         {"name": "places", "features": [{"geometry": "POINT (5 5)", "properties": {"name": "A", "ref": "keep"}}]},
     ], default_options={"extents": 4096})
-    out = mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={}, unread=True))
+    out = mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={}, last=True))
     assert out["roads"]["features"][0]["properties"] == {
         "kind": "major_road", "kind_detail": "primary", "name": "Hwy 1", "name:en": "Hwy 1", "network": "CA:BC",
         "shield_text": "1", "is_bridge": True, "min_zoom": 11}
@@ -122,6 +122,26 @@ def test_the_unread_properties_of_roads_and_boundaries_go_and_the_rest_stay():
     assert out["boundaries"]["features"][0]["properties"] == {"kind_detail": 4}
     assert out["places"] == mapbox_vector_tile.decode(tile)["places"]
     assert out["roads"]["features"][0]["geometry"] == mapbox_vector_tile.decode(tile)["roads"]["features"][0]["geometry"]
+
+
+def test_the_last_pass_drops_earth_polygons_keeps_island_points_and_cuts_the_buffer():
+    """Cuts 11 and 12 (T1587 f, g): earth polygons gone, earth points stay; features clipped to 8 units past the tile."""
+    import mapbox_vector_tile
+    tile = mapbox_vector_tile.encode([
+        {"name": "earth", "features": [{"geometry": "POLYGON ((0 0, 100 0, 100 100, 0 100, 0 0))", "properties": {"kind": "earth"}},
+                                       {"geometry": "POINT (50 50)", "properties": {"kind": "island", "name": "I"}}]},
+        {"name": "landuse", "features": [
+            {"geometry": "POLYGON ((-100 -100, 500 -100, 500 500, -100 500, -100 -100))", "properties": {"kind": "wood"}},
+            {"geometry": "POLYGON ((-300 10, -200 10, -200 20, -300 20, -300 10))", "properties": {"kind": "grass"}}]},
+        {"name": "roads", "features": [{"geometry": "LINESTRING (-100 5, 50 5)", "properties": {"kind": "path"}},
+                                       {"geometry": "LINESTRING (10 10, 20 20)", "properties": {"kind": "path"}}]},
+    ], default_options={"extents": 4096})
+    out = mapbox_vector_tile.decode(G.requantize_tile(tile, shifts={}, simplify={}, last=True))
+    assert [f["geometry"]["type"] for f in out["earth"]["features"]] == ["Point"]
+    wood = out["landuse"]["features"]
+    assert len(wood) == 1 and min(x for ring in wood[0]["geometry"]["coordinates"] for x, _ in ring) == -8   # the far strip is gone
+    lines = [f["geometry"]["coordinates"] for f in out["roads"]["features"]]
+    assert lines == [[[-8, 5], [50, 5]], [[10, 10], [20, 20]]]
 
 
 def test_the_top_zoom_roads_and_boundaries_take_the_coarser_grid_and_lower_zooms_do_not():

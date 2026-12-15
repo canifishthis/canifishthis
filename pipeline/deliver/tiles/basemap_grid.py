@@ -150,6 +150,133 @@ def strip_unread(lb: bytes) -> bytes:
     return b"".join(out)
 
 
+# CUT 11 (T1587 f, owner 2026-12-15, "A: Earth off, island names kept (Recommended)"): the `earth` POLYGONS dropped. They are
+# the land under everything; the app's `background` layer takes each theme's earth fill exactly instead
+# (`app/packages/map/src/look-a.ts` `quieterGround`), so every pixel they covered is the same colour. The island name
+# points of `earth` stay (`earth_label_islands`), so does the layer.
+#
+# CUT 12 (T1587 g, owner 2026-12-15, "A: Cut (Recommended)"): the tile buffer cut to TILE_BUFFER units of a 4096 grid (a
+# tile carries a strip of its neighbours' features along each edge; tippecanoe's 64 units, 1 px at 512). Every feature
+# of every layer is clipped to the tile box grown by that strip (a line or polygon cut at the box, a point kept only
+# inside it). Our fills are drawn without an antialiased outline (`fill-antialias` false), so a strip under 1 px
+# shows no seam; `app/tools/basemap-shots.mjs` checked it at the tile edges.
+TILE_BUFFER = 8
+
+
+def _clip_cmds(cmds: list[int], geom_type: int, lo: int, hi: int) -> list[int] | None:
+    """`cmds` clipped to the box [lo, hi]²; None when nothing is left, `cmds` itself when all of it lies inside."""
+    from shapely.geometry import LineString, Polygon, box
+    parts = _parts(cmds)
+    if not parts:
+        return cmds
+    xs = [p[0] for pt in parts for p in pt]
+    ys = [p[1] for pt in parts for p in pt]
+    if min(xs) >= lo and max(xs) <= hi and min(ys) >= lo and max(ys) <= hi:
+        return cmds
+    if max(xs) < lo or min(xs) > hi or max(ys) < lo or min(ys) > hi:
+        return None
+    b = box(lo, lo, hi, hi)
+    out: list[list[tuple[int, int]]] = []
+    if geom_type == 1:
+        out = [pt for pt in parts if all(lo <= c <= hi for p in pt for c in p)]
+    elif geom_type == 2:
+        for pt in parts:
+            g = LineString(pt).intersection(b)
+            for seg in ([g] if g.geom_type == "LineString" else list(getattr(g, "geoms", []))):
+                if seg.geom_type == "LineString" and len(seg.coords) >= 2:
+                    out.append([(round(x), round(y)) for x, y in seg.coords])
+        out = [[p for i, p in enumerate(ln) if i == 0 or p != ln[i - 1]] for ln in out]
+        out = [ln for ln in out if len(ln) >= 2]
+    elif geom_type == 3:
+        polys: list[list] = []
+        for ring in parts:
+            if _area2(ring) > 0:
+                polys.append([ring, []])
+            elif polys:
+                polys[-1][1].append(ring)
+
+        def ring_of(coords, want_positive):
+            r = [(round(x), round(y)) for x, y in coords[:-1]]
+            r = [p for i, p in enumerate(r) if i == 0 or p != r[i - 1]]
+            if len(r) < 3 or _area2(r) == 0:
+                return None
+            return r if (_area2(r) > 0) == want_positive else r[::-1]
+
+        for ext, holes in polys:
+            try:
+                poly = Polygon(ext, holes)
+                if not poly.is_valid:
+                    poly = poly.buffer(0)
+                g = poly.intersection(b)
+            except Exception:  # noqa: BLE001 — GEOS's TopologyException: the piece is kept as it was
+                return cmds
+            for piece in ([g] if g.geom_type == "Polygon" else [x for x in getattr(g, "geoms", []) if x.geom_type == "Polygon"]):
+                if piece.is_empty:
+                    continue
+                e = ring_of(list(piece.exterior.coords), True)
+                if e is None:
+                    continue
+                out.append(e)
+                out += [h for h in (ring_of(list(i.coords), False) for i in piece.interiors) if h is not None]
+    else:
+        return cmds
+    return _encode(out, geom_type) if out else None
+
+
+def _encode(out: list[list[tuple[int, int]]], geom_type: int) -> list[int]:
+    enc: list[int] = []
+    cx = cy = 0
+    if geom_type == 1:
+        enc.append(1 | (len(out) << 3))
+        for part in out:
+            x, y = part[0]
+            enc += [_zz(x - cx), _zz(y - cy)]
+            cx, cy = x, y
+        return enc
+    for part in out:
+        (x, y), rest = part[0], part[1:]
+        enc += [1 | (1 << 3), _zz(x - cx), _zz(y - cy)]
+        cx, cy = x, y
+        enc.append(2 | (len(rest) << 3))
+        for x, y in rest:
+            enc += [_zz(x - cx), _zz(y - cy)]
+            cx, cy = x, y
+        if geom_type == 3:
+            enc.append(7 | (1 << 3))
+    return enc
+
+
+def last_pass_layer(lb: bytes) -> bytes:
+    """Cuts 10-12 on one MVT layer (see above): the unread properties of `UNREAD_PROPS` stripped, the `earth` polygons
+    dropped, every feature clipped to the buffer `TILE_BUFFER`."""
+    fields = list(_fields(lb))
+    name = next((v.decode() for f, _w, v, _r in fields if f == 1), "")
+    extent = next((v for f, _w, v, _r in fields if f == 5), 4096)
+    b = max(1, -(-TILE_BUFFER * extent // 4096))
+    lo, hi = -b, extent + b
+    out = []
+    for f, _w, v, raw in fields:
+        if f != 2:
+            out.append(raw)
+            continue
+        geom_type, cmds, other = 0, [], []
+        for ff, _ww, vv, rr in _fields(v):
+            if ff == 3:
+                geom_type = vv
+                other.append(rr)
+            elif ff == 4:
+                cmds = _packed(vv)
+            else:
+                other.append(rr)
+        if name == "earth" and geom_type == 3:
+            continue
+        c = _clip_cmds(cmds, geom_type, lo, hi) if cmds else cmds
+        if c is None:
+            continue
+        out.append(raw if c is cmds else _bytes_field(2, b"".join(other) + _bytes_field(4, b"".join(_enc(x) for x in c))))
+    return strip_unread(b"".join(out))
+
+
 def simplify_at(layer: str, zoom: int, table: dict | None = None) -> tuple[float, int]:
     """(tolerance, min area) for `layer` at `zoom` from `table` (default SIMPLIFY); (0, 0) means untouched."""
     steps = (SIMPLIFY if table is None else table).get(layer)
@@ -428,11 +555,11 @@ def _layer(lb: bytes, shifts: dict, zoom: int | None = None, simplify: dict | No
 
 
 def requantize_tile(raw: bytes, shifts: dict = GRID_SHIFT, zoom: int | None = None,
-                    simplify: dict | None = None, wood: tuple | None = None, unread: bool = False) -> bytes:
+                    simplify: dict | None = None, wood: tuple | None = None, last: bool = False) -> bytes:
     """One MVT tile (uncompressed) with the layers in `shifts` on their coarser grid and, given the tile's `zoom`, the
     layers in `simplify` (default SIMPLIFY) simplified for it; with `wood` (cut 8, a (tolerance, min area) pair),
     `landuse` wood/forest rings simplified and their small ones dropped; the rest copied as they are."""
-    return b"".join(_bytes_field(3, strip_unread(_layer(v, shifts, zoom, simplify, wood)) if unread
+    return b"".join(_bytes_field(3, last_pass_layer(_layer(v, shifts, zoom, simplify, wood)) if last
                                  else _layer(v, shifts, zoom, simplify, wood)) if f == 3 else r
                     for f, _w, v, r in _fields(raw))
 
@@ -548,9 +675,9 @@ def _inside(path: str):
 
 def _work(job: tuple) -> bytes:
     zoom, blob, shifts, simplify, wood, *rest = job
-    unread = bool(rest[2]) if len(rest) > 2 else False
+    last = bool(rest[2]) if len(rest) > 2 else False
     raw = gzip.decompress(blob) if blob[:2] == b"\x1f\x8b" else blob
-    tile = requantize_tile(raw, shifts, zoom, simplify, wood, unread)
+    tile = requantize_tile(raw, shifts, zoom, simplify, wood, last)
     if rest and rest[1]:
         (x, y), names_inside = rest[0], rest[1]
         tile = confine_tile(tile, zoom, x, y, _inside(names_inside))
@@ -562,7 +689,7 @@ def requantize_archive(src: Path, out: Path, tmp: Path, workers: int = 4,
                        name: str = "Protomaps Basemap (British Columbia)", shifts: dict | None = None,
                        simplify: dict | None = None, extra_meta: dict | None = None,
                        names_inside: Path | None = None, wood: tuple | None = None, top_shifts: dict | None = None,
-                       unread: bool = False) -> None:
+                       last: bool = False) -> None:
     """`src` -> `out` with every tile re-encoded (`requantize_tile`: GRID_SHIFT and SIMPLIFY unless given; with
     `names_inside`, a lon/lat GeoJSON geometry of the province, cut 7 `confine_tile`; with `wood`, cut 8), gzip-6, through an MBTiles and
     `pmtiles convert`. The metadata is carried over, with a clean name and description (tile-join leaves temp paths in
@@ -589,7 +716,7 @@ def requantize_archive(src: Path, out: Path, tmp: Path, workers: int = 4,
 
     def flush(pool):
         jobs = [(b[0][0], b[1], {**shifts, **top_shifts} if top_shifts and b[0][0] == hdr["maxzoom"] else shifts,
-                 simplify, wood, b[0][1:], inside, unread) for b in batch]
+                 simplify, wood, b[0][1:], inside, last) for b in batch]
         for (z, x, y), data in zip([b[0] for b in batch], pool.map(_work, jobs, chunksize=64)):
             db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, x, (1 << z) - 1 - y, data))
         batch.clear()
