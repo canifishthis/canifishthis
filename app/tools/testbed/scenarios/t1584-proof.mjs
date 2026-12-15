@@ -8,8 +8,8 @@
 //   4. the rule book's marked copy is there while the book is open and gone once it closes;
 //   5. Run timing's first open reads the gzipped capture (its read time, logged by the store);
 //   6. map use caches none of the app's own tiles (map_data stays small);
-//   7. a kept satellite area: the clear run again (its mark deleted as root) leaves tile_store whole, and the area draws
-//      in airplane mode. Put back: the area removed, the Map base, Wi-Fi.
+//   7. a kept satellite area: the clear run again (its mark deleted as root) leaves tile_store whole, and the area draws on the
+//      Corridors ground (T1501) in airplane mode. Put back: the area removed, the Map base, Wi-Fi.
 // Writes t1584.json (every reading) in the run's folder. Not in `all`.
 //   TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b HEAVY_LOCK=$HOME/.claude/heavy-job-4.lock \
 //     scripts/heavy.sh t1584 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs t1584-proof
@@ -85,6 +85,14 @@ export const t1584Proof = {
     const satelliteGround = async () => {
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
       ctx.flow('tap-id', { ID: 'option-ground\\.satellite' }); await d.sleep(800);
+      ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
+    };
+
+    // (T1501) the saved satellite areas draw on the Corridors ground, offline too
+    const corridorsGround = async () => {
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
+      ctx.flow('scroll-to-id', { ID: 'option-ground\\.corridors' }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: 'option-ground\\.corridors' }); await d.sleep(1500);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
     };
 
@@ -199,16 +207,16 @@ export const t1584Proof = {
         if (cleared.tile_store_kb < kept.tile_store_kb * 0.98) throw new Error(`the clear took the kept area: tile_store ${kept.tile_store_kb} -> ${cleared.tile_store_kb} kB`);
         // airplane mode: the area's pictures from tile_store, on the river at z14 (the saved close-up zooms; z12 and less
         // draw the plain map), as corridor-save's own offline step looks
-        // Satellite chosen while online (offline the Layers sheet refuses it: "needs a connection"), then the connection
-        // cut in the running app, as corridor-save's own airplane step does
+        // the Corridors ground (T1501: the one ground that draws the saved areas; Satellite is online-only), chosen with no
+        // connection after a cold start: the kept pictures alone, from tile_store
+        await d.net('offline');
         await coldStart(ctx);
         await toMap(ctx);
-        await satelliteGround();
-        await d.net('offline'); await d.sleep(6000);
+        await corridorsGround();
         d.sh(`am start -a android.intent.action.VIEW -d 'canifishthis://testbed/camera?lon=${ON[0]}&lat=${ON[1]}&zoom=14' ${d.APP_ID} >/dev/null`);
         await d.sleep(10_000);
         d.screenshot(path.join(ctx.dir, 'T1584-satellite-offline.png'));
-        // the map's Key names the saved satellite under the camera, as corridor-save's own airplane step reads it
+        // the map's Key names the saved satellite under the camera ("Satellite saved: …", core corridorSave.ts)
         ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(1500);
         const keyRows = d.screenText().filter((w) => /^Satellite (saved|still downloading)/.test(w));
         d.screenshot(path.join(ctx.dir, 'T1584-satellite-offline-key.png'));
