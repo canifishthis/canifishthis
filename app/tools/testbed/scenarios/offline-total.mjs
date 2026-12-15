@@ -36,11 +36,12 @@ export const offlineTotal = {
       d.stop();
       const m = await measure(d);
       const phoneMb = (m.data_kb * 1024) / 1e6;
-      const gap = within(seen.totalMb, phoneMb);
       const sum = seen.rows.reduce((n, r) => n + r.mb, 0);
+      const gap = Math.abs(seen.totalMb - phoneMb);
+      fs.writeFileSync(path.join(ctx.dir, 'offline-total.json'), JSON.stringify({ page: seen, phone: m, phoneMb, gapMb: gap, rowsSumMb: sum }, null, 2));
+      try { within(seen.totalMb, phoneMb); } catch (e) { throw new Error(`${e.message} (${storageLine(m)}; external ${m.ext_kb} kB)`); }
       const rowGap = Math.abs(sum - seen.totalMb);
       if (rowGap > 0.1 * seen.rows.length) throw new Error(`the rows add up to ${sum.toFixed(1)} MB, the total says ${seen.totalMb.toFixed(1)} MB`);
-      fs.writeFileSync(path.join(ctx.dir, 'offline-total.json'), JSON.stringify({ page: seen, phone: m, phoneMb, gapMb: gap, rowsSumMb: sum }, null, 2));
       return `page ${seen.totalMb.toFixed(1)} MB, phone ${phoneMb.toFixed(1)} MB (${gap.toFixed(2)} MB apart); rows add up to ${sum.toFixed(1)} MB; ${storageLine(m)}`;
     });
   },

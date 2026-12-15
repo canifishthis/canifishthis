@@ -35,18 +35,23 @@ export const offlineTotalIos = {
       const rows = [];
       const take = () => { for (const r of pageRows(words())) if (!rows.some((x) => x.name === r.name)) rows.push(r); };
       take();
+      const totalMb = pageTotalMb(words());      // the total is at the top: read it before scrolling
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000); take();
-      ctx.flow('scroll-to-id', { ID: 'offline-total' }); await d.sleep(1000);
-      seen = { totalMb: pageTotalMb(words()), rows };
+      seen = { totalMb, rows };
       return `page: ${seen.totalMb.toFixed(1)} MB; ${rows.length} rows seen: ${rows.map((r) => `${r.name} ${r.mb}`).join(', ')}`;
     });
     await ctx.step('the container measured: within 1 MB of the page', async () => {
       d.stop(); await d.sleep(3000);
       const container = dataDir();           // the app's container: Documents, Library, tmp
       const phoneMb = bytes(container, [path.join(container, 'tmp'), path.join(container, 'Library', 'Caches')]) / 1e6;
-      const gap = within(seen.totalMb, phoneMb);
-      fs.writeFileSync(path.join(ctx.dir, 'offline-total.json'), JSON.stringify({ page: seen, phoneMb, gapMb: gap }, null, 2));
-      return `page ${seen.totalMb.toFixed(1)} MB, container ${phoneMb.toFixed(1)} MB (${gap.toFixed(2)} MB apart)`;
+      const stores = [];
+      const find = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name);
+        if (e.isDirectory()) { if (e.name === '.mapbox') stores.push(path.relative(container, p)); else find(p); } } };
+      find(container);
+      const gap = Math.abs(seen.totalMb - phoneMb);
+      fs.writeFileSync(path.join(ctx.dir, 'offline-total.json'), JSON.stringify({ page: seen, phoneMb, gapMb: gap, mapboxStores: stores }, null, 2));
+      within(seen.totalMb, phoneMb);
+      return `page ${seen.totalMb.toFixed(1)} MB, container ${phoneMb.toFixed(1)} MB (${gap.toFixed(2)} MB apart); Mapbox store at: ${stores.join(', ') || 'none found'}`;
     });
   },
 };
