@@ -287,6 +287,7 @@ struck out; the tickets and git hold the history. Verbatim words appear only whe
 - No GitHub cron: the feeds worker starts workflows with a token, or the owner is emailed. (owner 2026-11-05, T413)
 - Feeds worker deploys: staging any time, production is the owner's. (owner 2026-11-22)
 - Release candidates: tag each staging candidate `v<x.y.z>-rc.<n>` and tag `v<x.y.z>` only at the production commit. (owner 2026-11-24, T1062)
+- 0.12.0 rc.5 is app-only (T1577-T1580, build 58); the forest colours (T1443) and the data reductions found (T1583 and others) go into rc.6 with one new data build, once picked and measured, aimed for overnight 2026-12-14/15. Owner: "we want the forest colors and potentially other data reductions we find in too..", then picked "rc.5 now, rc.6 data", then "But we want to try getting rc6 out over night". (owner 2026-12-14, T1411)
 - Staging R2 may be cleared and filled and the staging site deployed by Claude; production stays the owner's. (owner 2026-10-27)
 - Claude may move a release into `data/release` and LATEST (local); the production R2 is the owner's. (owner 2026-10-28)
 - Production data, the website, the feeds worker and a phone's production build need `CONFIRM_PROD`, typed by the owner. Detail: AGENTS A7.
