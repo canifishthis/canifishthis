@@ -2,7 +2,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SCENES, CAPTION_BAND, SPEC, clipOffset, settleAfter, planTimeline, captionSvg, specProblems, cohoSheet, endCardFish, cohoFilter } from './checks.mjs';
+import { SCENES, CAPTION_BAND, SPEC, clipOffset, settleAfter, planTimeline, captionSvg, captionSpan, conditionsProblems, specProblems, cohoSheet, endCardFish, cohoFilter } from './checks.mjs';
 
 test('every scene carries its numbers (a lost field reads as NaN and breaks the cut)', () => {
   for (const s of SCENES) for (const k of ['capY', 'lead', 'hold', 'minHold']) assert.ok(Number.isFinite(s[k]), `${s.id}.${k}`);
@@ -56,4 +56,21 @@ test('the end card reads the boot coho from the app, and fails naming the file w
   const fish = endCardFish(coho);
   assert.ok(fish.x >= 0 && fish.x + fish.w <= SPEC.w && fish.y >= SPEC.h * CAPTION_BAND[0] && fish.y + fish.h <= SPEC.h * 0.6, JSON.stringify(fish));
   assert.match(cohoFilter(coho, fish), new RegExp(`mod\\(n\\\\,${coho.frames}\\)`));
+});
+
+test('(T1567) a caption over the gauge name fails the conditions check', () => {
+  const H = 2400, [, bottom] = captionSpan('conditions');
+  const box = (y0, y1) => ({ x0: 0, x1: 1080, y0, y1 });
+  const screen = (titleY) => [
+    { id: 'water-view-conditions', text: 'Vedder River', box: box(400, 450) },
+    { id: 'gauge-card', box: box(titleY - 20, 2300) },
+    { id: 'gauge-title', text: 'Chilliwack River at Vedder Crossing', box: box(titleY, titleY + 60) },
+    { text: '53.7 m³/s', box: box(titleY + 100, titleY + 160) },
+    { text: 'half of years', box: box(2250, 2280) },
+    { text: 'middle level', box: box(2250, 2280) },
+    { id: 'chart-legend', box: box(2240, 2330) },
+  ];
+  const under = (ps) => ps.filter((p) => /under the caption/.test(p));
+  assert.deepEqual(under(conditionsProblems(screen(Math.ceil(bottom * H) + 10), { water: 'Vedder River', screenH: H })), []);
+  assert.equal(under(conditionsProblems(screen(Math.floor(bottom * H) - 40), { water: 'Vedder River', screenH: H })).length, 1);
 });
