@@ -5,6 +5,8 @@ use that as the sole source of future work."
 
 ## How the system works
 
+- **The roadmap is `ROADMAP.md`** (T1599): every open ticket in one stage, in the order we do them; a new ticket adds
+  its id there. Ideas the owner chose not to ticket are lines of `IDEAS.md`, not tickets.
 - **Tickets are the only backlog.** Work that is not a ticket here is not planned. A progress note, a decisions.md row,
   a memory note, a REPORT "open" line or an audit item that needs doing becomes a ticket (or a line in one) before
   anyone works on it. implement_progress.md records what happened; it does not hold the queue.

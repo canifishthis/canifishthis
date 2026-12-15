@@ -4,7 +4,7 @@ Status: OPEN — due now: the phone checks of the built alerts (S); later alert 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T234 | notifications, phone-only: v1 gauge alerts + new data ready; v1.1 reader-set alerts (above/below/±% in 24 h), cadence (once per water per day default, own gap), More → Notifications cards + editor, new-app-version notice, changelog (About → What's new, bell bullets) | OPEN | 13b963619, 77790b907, 8b7b45866, dd0a49dde, 665dcb49b, 3dbc91380, 981c60cf5 | due: the phone checks of the built alerts (S); later alert kinds and FCM stay parked |
+| T234 | notifications, phone-only: v1 gauge alerts + new data ready; v1.1 reader-set alerts (above/below/±% in 24 h), cadence (once per water per day default, own gap), More → Notifications cards + editor, new-app-version notice, changelog (About → What's new, bell bullets) | OPEN | 13b963619, 77790b907, 8b7b45866, dd0a49dde, 665dcb49b, 3dbc91380, 981c60cf5 | due: the phone checks of the built alerts (S); later alert kinds and FCM stay parked; plus T1110, T1124 (merged, T1599) |
 
 Source: owner 2026-10-28: "add ability to have push notifications for regulation changes too, or set push
 notifications for specific condition changes or forecasted changes."
@@ -91,3 +91,20 @@ Build on the staging **test** update channel (Updates log → channel), Android 
 "a clean alerting system like you would have for stocks" + the percentile for the day → T527: one model, crosses above /
 below a value or a percentile for the day, once per crossing with a 2 % re-arm; the four kinds, the cadence and Edit are
 gone; a saved ±% alert is refused and said. Checklist items 4, 11–15 above are superseded by T527's checklist.
+
+## Merged in 2026-12-15 (T1599): T1110 — Notifications are off after install: ask the reader on first load to turn on new-data notices
+From tickets/T1110-ask-for-notifications-on-first-load.md (full text in the archive after the next archive pass).
+1. Notifications are off after install (owner 2026-11-25: "also notifications default off on install. need to make sure it asks user to turn it on for new data notifications on first loade tc", and "also we shouldnt allow notifications without new data notifications").
+2. Evidence first on a fresh install (Android and iPhone): what is asked and when, what the settings default to. Then one plain card after the first download starts: "Get a notice when the regulations change?" with what will be sent, Yes / Not now; Yes leads to the system prompt (never shown cold). Not now is asked once more at a sensible moment, then never; always in Settings; after a system refusal the card points to system settings.
+3. Reading to confirm with him: new-data is the base notice; no other notice can be on while it is off (turning any on turns new-data on and says so). Privacy page and store answers stay true (T1098). Tests for yes, not now, system refusal; emulator and simulator check; pictures of the card. Size S-M.
+
+## Merged in 2026-12-15 (T1599): T1124 — Push token while permitted (T1116): the leftovers
+From tickets/T1124-push-token-leftovers.md (full text in the archive after the next archive pass).
+1. Push token leftovers (T1116). Untrue line: with a notification on in the app but blocked in the phone's settings, the push line says "Server wake-ups: off (no notification is on); ..."; suggested "(notifications are blocked in the phone's settings)" (the owner picks the words).
+2. The worker's daily token sweep has no cap and shares the backup's subrequest budget: cap it or give it its own run, and report when the cap is hit. A failed unregister is retried at the next cold start only: retry on resume too, or say why not.
+3. 0.9.0 and earlier register after "Don't Allow": check after 30 days that the sweep removed those tokens. Not verified: the device walk of the three paths (allow, deny, allow then off in settings) on both platforms, and `notify.native.ts` `onResume` has no test. Tests for 2, 3 and 5 fail without the change. Size S-M.
+
+## Owner
+
+- [ ] 2026-11-25 — Pick the words of the first-load question that offers new-data notifications, from pictures; confirm the reading of your words "we shouldnt allow notifications without new data notifications" (no other notice can be on while new-data notices are off).
+- [ ] 2026-11-25 — Pick, from pictures, the push line shown when notifications are blocked in the phone's settings (today it says "no notification is on", untrue then).

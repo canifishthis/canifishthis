@@ -4,7 +4,7 @@ Status: IN PROGRESS (b012/6-naming) — facts (b012/6-facts, merged 0950db265), 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | IN PROGRESS (b012/6-naming) | 16490836f, cfe0c9c4b, 0950db265, 734324a5d | chips UI, search rows, SEO, projection, hand lists, data build + binding diff |
+| T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | IN PROGRESS (b012/6-naming) | 16490836f, cfe0c9c4b, 0950db265, 734324a5d | chips UI, search rows, SEO, projection, hand lists, data build + binding diff; plus T1245 (merged, T1599) |
 
 Source: the owner's naming rulings, 2026-11-26 (planning chat), verbatim; the notes `naming-pathway-audit` (the audit),
 `naming-model-design` (README rounds 1-3 and the sheets P1..P3-6). Related: #312 and T1172 (the words already built),
@@ -122,6 +122,9 @@ Depends: T1196 (first), T1199 (an eco-reserve part is wholly inside). Severity: 
 - **Review, left as is:** the lowest stem part's span starts at km 0 even where a tidal piece or the FWA mouth lies
   below it, and two stem parts with the same top km would read alike. Both show only where two entries already read
   alike; the binding diff shows any.
+
+## Merged in 2026-12-15 (T1599): T1245
+Their leftover work is in tickets/T1191-files/merged.md (one section each).
 
 ## Owner
 - [x] 2026-12-09 — 12 parts wholly inside an area whose rule does not bind them (Camp Chilcoten, Naval Radio Section Aldergrove, Codd Wetland, Blaney Bog, CFB Esquimalt Heals Rifle Range): 0.11 "Within Camp Chilcoten", the build "Camp Chilcoten boundary (km 42.5) → Camp Chilcoten boundary (km 43)" → "As built but add as ticket to investigate this across all streams like this" (2026-12-09): T1473.
