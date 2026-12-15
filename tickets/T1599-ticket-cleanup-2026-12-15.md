@@ -37,3 +37,11 @@ Depends: none. Size: M. Owner: yes (the drops). Default: keep a ticket when unsu
   two stay; T1204 hillshade and T1054 tides close to tickets/IDEAS.md.
 - [x] 2026-12-15 — Ideas, map shapes (T1151, T695, T1529, T1562) → "i think most of these are done" (2026-12-15): each
   checked against the code before it closes.
+- [x] 2026-12-15 — Map shapes (told none is built) → "T1529 City streams, T1562 Boundary side channel" (2026-12-15):
+  those two stay; T1151 and T695 close to tickets/IDEAS.md.
+- [x] 2026-12-15 — Ideas, features and words (T1162, T1287, T1559, T890) → "give more info in each of these so i know
+  what they actually mean" (2026-12-15): asked again with each explained.
+- [x] 2026-12-15 — Ideas, speed and internal → "T1169 Signed data (I'd keep)" (2026-12-15): T1169 stays; T1271, T914,
+  T1221, T602 close to tickets/IDEAS.md.
+- [x] 2026-12-15 — Ideas, data and far future → "T1180 Lake zones, T1256 Name candidates" (2026-12-15): those stay; T562
+  and T492 close to tickets/IDEAS.md.
