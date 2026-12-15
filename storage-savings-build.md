@@ -21,9 +21,12 @@ Known: saved satellite does not draw offline (T1594, not T1584's doing).
 - T1590 step 1 DONE: #983 enqueued (test-updates map-move, scenario update-peak, tickets/T1590-files/peak.md).
   Measured n1_pixel_b: steady 456.5 MB, staged 769.9, peak seen 830.8 in the claim (a COPY: external is /dev/fuse),
   worst inferred ~914. Estimates held within ~15 MB.
-- T1590 step 2 lane running (Opus, wt-t1590, perf/T1590-update-peak): shared data files, no doubled downloads, space
-  check counts every copy; proves with update-peak + an upgrade from 0.12.0 on n1_pixel_b; stops BEFORE enqueue.
-  Then: W69 second Opus review (install/delete paths, owner words + diff), fixes, enqueue, sha to C7.
+- T1590 step 2 built: PR #984 (head 94147d9ed, stacked on #983; wt-t1590), NOT enqueued. Data files once at
+  release/data/<sha256> (pointer shared:true; prune by reference), Android claim rename else TailMove (4 MiB chunks from
+  the end), space check counts the peak. Peak 830.8 (~914 worst) -> 711.0; over a 0.12.0 set 760.5 (one-time copy).
+  W69 second Opus review RUNNING (independent, owner words + diff). Then fixes, enqueue after #983, sha to C7.
+  Open trade-offs to state to C7/owner: a shared file damaged on disk breaks the rollback set too; no downgrade path.
+
 - C7 holds rc.6 for T1590 (send it T1590's + #966's merge shas). C7 picks #947 (T1581) before #967 on
   release/0.12.0. #971 enqueued: T1581 DONE (merge ab346be56).
 
