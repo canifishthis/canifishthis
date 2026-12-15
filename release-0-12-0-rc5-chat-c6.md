@@ -42,3 +42,4 @@ Worktrees: ../wt-rc5-scope, ../wt-rc5-pick2, ../wt-rc5-pick3, ../wt-t1592 (holds
 - Merge-back #957 merged (623e63c81). #910 merged (4c1906e20; rc.py helper renamed paths_changed). T1574 #960 merged (01b4092d9).
 - All C6 worktrees removed. Nothing of C6 open.
 - Next: a new chat takes rc.6 (forest T1443 basemap rebuild, storage savings T1584-T1591, T1593, one full `pipeline release --staging` data build). No rush (owner).
+- Storage chat (2026-12-15) reports: #955 merged 0425767f3 (T1588/T1589 docs; T1589 owner-parked). #961 merged 80c709c8d (T1585 atlas tiles: `name` off stream/lake/wetland -0.79 MB; rule book flate 9 + paths 0.1 pt -1.14 MB; needs a data build). Owner picked T1587 look cuts; build lanes running (atlas b+e, basemap c+f+g on #962 with an app style change for f, coho loader + glyphs). #951 (T1584 app) still in device proof. Ask that chat before starting the rc.6 data build.
