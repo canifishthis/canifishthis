@@ -22,6 +22,15 @@ t1584Proof); #947 three T1576 test-bed storage files left out. Script: scratchpa
   claim on a device, an emulator run after the review fixes. Emulator peak 830.8 -> 711.0 MB; first update over 0.12.0
   760.5 MB once. Trade-off: one shared file per unchanged sha (damage hits the rollback set too).
 
+## Data build (release hold ON since ~18:45, main checkout on release/0.12.0)
+- All scope on release (head caf147e5a): + #986 (#983), #987 (#966), #988 (#984).
+- Rehearsal: 1 stop, atlas NEEDS REBUILDING (T1474 code: build.py, regions.py, border.py, curated.py). Owner 12-13
+  (T1474 ## Owner): the T1474 data rebuild comes "after rc3 in 0.12.0 ... before release to prod" -> in rc.6.
+- Running: `scripts/heavy.sh atlas-rc6 50 -- pipeline build --atlas` (side `_next`; log scratchpad atlas-next.log).
+  Next: build_parity.py vs live, `pipeline build --promote`, then `pipeline release --staging`. The binding diff WILL
+  stop on T1474's moves: check them against T1474's list (Cheslatta, Rainbow, Liard lines, West Road Region 5 only),
+  accept only if each is meant.
+
 ## T1598 (0-byte font stubs)
 Likely cause: the 12-04 bare `adb emu kill` (T1450's emu-stop.sh header); app install sha-checks every asset. Finding
 in #982 (merged). Not a blocker. rc.6 check: new map-assets folder on n1_pixel_mapbox has no 0-byte file.
