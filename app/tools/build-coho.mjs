@@ -18,6 +18,9 @@
  *   - 8 COLUMNS x 10 rows (3840 x 2000 px): inside the 4096 px texture limit of every phone; a single row would be
  *     38 400 px wide. The grid is FULL (frames a multiple of the columns): the web steps it with CSS `steps(rows)` x
  *     `steps(columns)`, which would show an empty cell of a part-filled last row (checked below).
+ *   - (T1587, owner 2026-12-15: "A: Web palette (Recommended)", -2.63 MB of the app) THE SAME PALETTE AS THE WEB'S SHEETS:
+ *     the phones' sheet goes through `fish-loader/web_sheet.py` too (`WEB_MIX` x `WEB_ALPHA`, below). The frame size stays
+ *     T852's 480 px; only the linocut's faint grain inside a block goes (the two inks stay exact).
  *   - LOSSLESS WEBP: the same pixels as the PNG, a smaller file. Every target decodes it (iOS 14+, Android, browsers).
  *   - COLOURS from the tokens `color.ui.coho.ink` / `.red` per theme (never typed here: `tools/check-colours.mjs`). One
  *     sheet per distinct ink + red pair, named after the first theme that wears it; the module maps every theme to its
@@ -198,7 +201,10 @@ if (check) {
       if (meta.frame_width !== FRAME_PX || meta.frame_height !== FRAME_H || meta.columns !== COLUMNS ||
           meta.rows !== ROWS || meta.loop_ms !== LOOP_MS)
         throw new Error(`build-coho: the generator made ${JSON.stringify(meta)}, not the grid this tool states`);
-      copyFileSync(join(tmp, `${name}_sheet.webp`), join(SHEET_DIR, `${name}.webp`));
+      // (T1587, owner 2026-12-15: "A: Web palette (Recommended)") the phones' sheet gets the web's palette: each pixel on
+      // WEB_MIX steps between the two inks and WEB_ALPHA of alpha, so the lossless WebP packs it (1.4 / 1.8 MB -> ~360 KB)
+      execFileSync(PY, ["-I", WEB_SHEET, join(tmp, `${name}_sheet.webp`), join(SHEET_DIR, `${name}.webp`),
+        "--ink", ink, "--red", red, "--mix", String(WEB_MIX), "--alpha", String(WEB_ALPHA)], { stdio: "inherit" });
       // (T844) the web's: the same drawing, WEB_FRAMES frames over the same loop, then its colours stepped
       const web = `${name}-web-${WEB_FRAMES}`;
       execFileSync(PY, ["-I", GENERATOR, "--sheet-only", "--format", "webp", "--width", String(WEB_FRAME_PX),
