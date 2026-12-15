@@ -35,3 +35,15 @@ Waiting: T1585 item 2 + T1586 + T1587 on #944 (forest E) merging; T1584 step 2 o
   try again behind the scenes" (lane removing the toast; W69 fixes 62354645b local in wt-t1584).
 - After "release hold over": push + enqueue #955; push #951 fixes, device proof on n1_pixel_b (reinstall 0.12.0 first),
   then enqueue; T1585 VN/VBN attribution builds + glyph device check; T1591 #950 merge sha to C6.
+
+## 2026-12-15 after the hold
+- Landed/queued: T1591 #950 merged 0f9277566 (sent to C6). #955 (T1588/T1589 speed, T1589 POSTPONED) enqueued.
+  T1585 #961 enqueued (cf59a8ca5): tile `name` off -0.79 MB + rule book -1.14 MB, neutral (my check stood in for
+  W69: no style/label/tap reads `name` off stream/lake/wetland). Glyphs kept (a missing range raises a report).
+- #962 (T1586 branch, NOT enqueued): basemap roads/boundaries z12 2048 -5.46 MB on top of E, but 1 % edge shift at z16
+  -> look change; T1586 water only -2.0/-3.8 MB, look change. Both wait for the owner's pick.
+- T1587 34d lane running (ui agent, wt-t1587): pictures + questions for every look cut (atlas buffer -6.58, atlas
+  grid -2.80, roads z16, basemap water, items 1-7). Then ask the owner in one batch.
+- T1584 #951: device proof running on n1_pixel_b; enqueues itself if it passes. Step 2 after #947.
+- Cleanup after merges: data/generated/tiles-t1585-{base,new,VN,VBN}, wt-t1585-base, scratchpad/b/*; check that
+  `t1585-glyph-restore` ran (n1_pixel_mapbox map-assets back to 768 files).
