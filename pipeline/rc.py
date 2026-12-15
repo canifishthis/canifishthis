@@ -27,6 +27,8 @@ file only orders them:
            rc tag's GitHub release. A slower metric is flagged in the report, not a stop; nonsense is a stop. (T1569) Between
            the bench and the report, the Conditions open from a map tap (`cond-open`, the same build, its own session): a
            failure there is a WARNING, never a stop (the report then lacks `cond.*`, said as MISSING vs previous)
+           (T1576) The bench ends with `storage-size`: the app's size on the phone after the fresh install (app, user data,
+           cache, total), the report's size rows; a size over the margin is BIGGER, flagged like SLOWER
 
 The two builds get BUILD_NUMBER, EXPO_PUBLIC_APP_RC and EXPO_PUBLIC_DATA_RID (version-stamp.js). `--dry-run` runs each
 step's own dry run and claims nothing. Never the parser (G13), never production (A7).
@@ -180,11 +182,11 @@ def push_line(branch: str, fixed_log: bool) -> str:
 
 def speed_cmds(tag: str, dry: bool) -> tuple[list[str], list[str], list[str]]:
     """(T1524) the speed step's commands: the bench through heavy.sh (a fresh emulator, this commit's test-bed build) into
-    app/dist/rc/<tag>/speed; (T1569) the Conditions open from a map tap (`cond-open`) on the same APK into the same folder;
+    app/dist/rc/<tag>/speed, ending with the app's size on the phone (T1576 `storage-size`); (T1569) the Conditions open from a map tap (`cond-open`) on the same APK into the same folder;
     then the report on it, attached to the tag's GitHub release (`--dry-run`: said, not sent)."""
     out = f"app/dist/rc/{tag}/speed"
     bench = ["bash", "scripts/heavy.sh", f"speed-{tag}", "30", "--", "bash", "app/tools/testbed/session.sh", "--build",
-             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed", "--no-r2", "--out", out]
+             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed", "storage-size", "--no-r2", "--out", out]
     cond = ["bash", "scripts/heavy.sh", f"speed-cond-{tag}", "30", "--", "bash", "app/tools/testbed/session.sh",
             "--max-min", "30", "--", "node", "app/tools/testbed/run.mjs", "cond-open", "--no-r2", "--out", out]
     rep = ["node", "app/tools/testbed/speed-report.mjs", "--run", out, "--tag", tag, "--publish", *(["--dry-run"] if dry else [])]

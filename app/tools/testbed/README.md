@@ -18,6 +18,7 @@ Every scenario, in run order, is in `scenarios/index.mjs`; each file's header sa
 | map and gestures | `spot-tap`, `pan`, `gestures`, `glide`, `zoom-flick`, `zoom-pinch`, `satellite`, `photo-zoom`, `part-steps`, `route-scroll` |
 | water page and navigation | `regs-open`, `regs-switch`, `water-nav`, `back-flash`, `two-days`, `start-land`, `mode-switch`, `trout-table` |
 | performance and memory | `perf`, `near-cold`, `tap-stalls`, `tab-times`, `memory`, `heapprof`, `open-race`, `pane` |
+| storage (T1576) | `storage` (the app's folders by size as root, through a satellite save and a big update; not in `all`), `storage-size` (one reading, the release report's size rows: `make rc` runs it after `speed`) |
 
 Gesture scenarios send
 raw touch events as root (`adb root`, put back after). `pan` takes `PAN_AT=lon,lat,zoom`, `PAN_COLD=1`, `PAN_MS`.

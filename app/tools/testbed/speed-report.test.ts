@@ -96,6 +96,29 @@ describe("speed report (T1524)", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it("(T1576) the app's size on the phone: four rows from storage.json's last reading; 20 % more is BIGGER; no reading is nonsense", () => {
+    const STORE = [{ label: "after the bench", app_kb: 81_300, data_kb: 343_100, cache_kb: 2_560, total_kb: 426_960 }];
+    const m = metricsOf(bench(), null, null, STORE);
+    const sizes = m.filter((x: { id: string }) => x.id.startsWith("storage."));
+    expect(sizes.map((x: { id: string; value: number }) => [x.id, x.value])).toEqual(
+      [["storage.app", 79.4], ["storage.data", 335.1], ["storage.cache", 2.5], ["storage.total", 417]]);
+    expect(sanity(m)).toEqual([]);
+    // MUTATION: 20 % more user data is flagged and said BIGGER (never SLOWER); a reading without a number fails the sanity check
+    const big = report({ tag: "v0.12.1-rc.1", previousTag: "v0.12.0-rc.1" },
+                       metricsOf(bench(), null, null, [{ ...STORE[0], data_kb: STORE[0].data_kb * 1.2 }]), report({ tag: "v0.12.0-rc.1" }, m, null).json);
+    expect(big.slower.map((s: { id: string }) => s.id)).toEqual(["storage.data"]);
+    expect(big.md).toMatch(/\| Size on the phone: user data .*\| \*\*BIGGER\*\* \|/);
+    expect(sanity(metricsOf(bench(), null, null, [{ label: "x" }])).map((n: { id: string }) => n.id))
+      .toEqual(["storage.app", "storage.data", "storage.cache", "storage.total"]);
+    // and the CLI reads storage.json beside speed.json
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "speed-test-"));
+    fs.writeFileSync(path.join(dir, "speed.json"), JSON.stringify(bench()));
+    fs.writeFileSync(path.join(dir, "storage.json"), JSON.stringify(STORE));
+    expect(main(["--run", dir, "--tag", "v0.12.1-rc.1", "--no-previous"], { gh: () => "", log: () => {}, err: () => {} })).toBe(0);
+    expect(fs.readFileSync(path.join(dir, "speed-report.md"), "utf8")).toMatch(/\| Size on the phone: total \| 417 MB \|/);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it("compares with the newest earlier report; a final with finals only", () => {
     const list = () => ["v0.12.1-rc.2", "v0.12.1-rc.1", "v0.12.0", "v0.12.0-rc.1", "v0.11.0", "data/r-1"];
     expect(earlierTags("v0.12.1-rc.2", list)).toEqual(["v0.12.1-rc.1", "v0.12.0", "v0.12.0-rc.1", "v0.11.0"]);
