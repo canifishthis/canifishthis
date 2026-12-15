@@ -8,7 +8,7 @@ import { DownloadTask, File, Paths } from "expo-file-system";
 import type { SourceBox } from "@app/core";
 import { synopsisPath } from "@app/data/release";
 import { appendHighlight } from "./appendPdf";
-import { showPdf } from "./pdfView";
+import { getPdfView, showPdf } from "./pdfView";
 import { getSynopsisNet, type SynopsisSource } from "./synopsisSource";
 import type { LoadHooks } from "./synopsisLoad";
 import { now, reportFailure } from "@app/core";
@@ -152,13 +152,15 @@ export async function openHighlighted(s: SynopsisSource, pdf: number, boxes: rea
  * (T1584) THE MARKED COPY DELETED: it is a whole copy of the book (11.7 MB) the OS rarely empties, so it goes when the
  * viewer closes (`PdfViewer.native.tsx`), and at start one an earlier run left (the app ended with the book open, or a
  * build before this). The next marked open writes it again (T360's reuse still holds while it is open). In line with the
- * opens (`opening`): never under a copy being written. A file that cannot be deleted REJECTS, named (the caller logs
- * and reports it).
+ * opens (`opening`): never under a copy being written. A copy the viewer shows NOW is kept: a drop queued behind an
+ * open (a double tap, then back as the first viewer appears) must not delete what that open just showed. A file that
+ * cannot be deleted REJECTS, named (the caller logs and reports it).
  */
 export function dropMarkedCopy(): Promise<void> {
   const run = opening.then(() => {
-    written = null;
     const f = marked();
+    if (getPdfView()?.uri === f.uri) return;
+    written = null;
     if (!f.exists) return;
     try { f.delete(); } catch (e) {
       throw new Error(`synopsis: the marked copy ${f.uri} could not be deleted: ${e instanceof Error ? e.message : String(e)}`, { cause: e });

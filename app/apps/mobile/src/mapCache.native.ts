@@ -5,6 +5,6 @@
 import { clearMapCacheOnce as clearOnce } from "@app/map/map-cache";
 import { openMapCacheStore } from "@app/data/spots";
 
-export function clearMapCacheOnce(failed: (e: unknown) => void): Promise<void> {
+export function clearMapCacheOnce(failed: (e: unknown) => void): Promise<boolean> {
   return clearOnce(openMapCacheStore(), failed);
 }

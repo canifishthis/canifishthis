@@ -156,11 +156,12 @@ describe("synopsisPdf.native (T285, T354)", () => {
     }
   });
 
-  it("(T1584) the marked copy is deleted when asked (the viewer closed), the book kept; the next open writes it again", async () => {
+  it("(T1584) the marked copy is deleted once the viewer closed, the book kept; the next open writes it again", async () => {
     const copies = vi.spyOn((await import("expo-file-system")).File.prototype, "copy");
     copies.mockClear();
     await openHighlighted(S, 9, BOX);
     expect(files.has("cache/synopsis-open.pdf")).toBe(true);
+    closePdf();
     await dropMarkedCopy();
     expect(files.has("cache/synopsis-open.pdf")).toBe(false);
     expect(synopsisHeld(S)).toBe(true);                 // the book itself stays: it opens offline
@@ -169,20 +170,28 @@ describe("synopsisPdf.native (T285, T354)", () => {
     expect(copies).toHaveBeenCalledTimes(2);
     expect(files.has("cache/synopsis-open.pdf")).toBe(true);
     // nothing to delete: resolves
+    closePdf();
     await dropMarkedCopy();
     await dropMarkedCopy();
   });
-  it("(T1584) a drop waits for an open in flight (never deletes a copy being written), and a failed delete rejects, named", async () => {
+  it("(T1584 review) a drop queued behind an open keeps the copy that open shows; dropped once the viewer closes", async () => {
+    // a double tap, then back as the first viewer appears: the drop runs after the second open, which shows the copy
     const open = openHighlighted(S, 9, BOX);
     const drop = dropMarkedCopy();
     await open;
     await drop;
+    expect(getPdfView()).toMatchObject({ uri: "cache/synopsis-open.pdf" });
+    expect(files.has("cache/synopsis-open.pdf")).toBe(true);
+    closePdf();
+    await dropMarkedCopy();
     expect(files.has("cache/synopsis-open.pdf")).toBe(false);
+  });
+  it("(T1584) a failed delete rejects, named, and the next open is not held by it", async () => {
     await openHighlighted(S, 9, BOX);
+    closePdf();
     const del = vi.spyOn((await import("expo-file-system")).File.prototype, "delete").mockImplementationOnce(() => { throw new Error("read-only"); });
     await expect(dropMarkedCopy()).rejects.toThrow(/synopsis-open\.pdf could not be deleted: read-only/);
     del.mockRestore();
-    // the next open is not held by the failed drop
     await openHighlighted(S, 9, BOX);
     expect(getPdfView()).toMatchObject({ uri: "cache/synopsis-open.pdf" });
   });

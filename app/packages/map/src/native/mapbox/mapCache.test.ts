@@ -22,17 +22,17 @@ describe("clearMapCacheOnce (T1584)", () => {
 
   it("clears at the first launch, marks it, and never again", async () => {
     const mark = store(), clear = vi.fn(async () => {}), failed = vi.fn();
-    await clearMapCacheOnce(mark, failed, clear);
+    expect(await clearMapCacheOnce(mark, failed, clear)).toBe(false);
     expect(clear).toHaveBeenCalledTimes(1);
     expect(mark.value).toBe(MAP_CACHE_CLEARED);
-    await clearMapCacheOnce(mark, failed, clear);
+    expect(await clearMapCacheOnce(mark, failed, clear)).toBe(false);
     expect(clear).toHaveBeenCalledTimes(1);
     expect(failed).not.toHaveBeenCalled();
   });
 
   it("a failed clear is logged and reported, nothing marked: the next launch tries again", async () => {
     const mark = store(), failed = vi.fn();
-    await clearMapCacheOnce(mark, failed, async () => { throw new Error("db locked"); });
+    expect(await clearMapCacheOnce(mark, failed, async () => { throw new Error("db locked"); })).toBe(true);
     expect(String(failed.mock.calls[0]![0])).toMatch(/clearing it failed.*db locked/);
     expect(console.warn).toHaveBeenCalled();
     expect(mark.value).toBeNull();
@@ -45,7 +45,7 @@ describe("clearMapCacheOnce (T1584)", () => {
   it("a mark it cannot write is reported (cleared again next launch)", async () => {
     const mark = store(), failed = vi.fn(), clear = vi.fn(async () => {});
     mark.failWrites();
-    await clearMapCacheOnce(mark, failed, clear);
+    expect(await clearMapCacheOnce(mark, failed, clear)).toBe(true);
     expect(clear).toHaveBeenCalledTimes(1);
     expect(String(failed.mock.calls[0]![0])).toMatch(/mark could not be written.*disk full/);
   });

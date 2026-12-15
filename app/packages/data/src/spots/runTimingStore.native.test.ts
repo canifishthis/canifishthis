@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const files = new Map<string, Uint8Array>();
 let deleteFails = false;
+let writeFails = false;
 vi.mock("expo-file-system", () => {
   class Directory {
     uri: string; constructor(base: string, name: string) { this.uri = `${base}/${name}`; }
@@ -18,7 +19,12 @@ vi.mock("expo-file-system", () => {
     get exists() { return files.has(this.uri); }
     textSync() { return new TextDecoder().decode(files.get(this.uri)!); }
     async bytes() { return files.get(this.uri)!; }
-    async write(b: Uint8Array | string) { files.set(this.uri, typeof b === "string" ? new TextEncoder().encode(b) : b); }
+    async write(b: Uint8Array | string) {
+      const bytes = typeof b === "string" ? new TextEncoder().encode(b) : b;
+      if (writeFails) { files.set(this.uri, bytes.subarray(0, 10)); throw new Error("disk full"); }   // torn, then thrown
+      files.set(this.uri, bytes);
+    }
+    moveSync(to: File) { files.set(to.uri, files.get(this.uri)!); files.delete(this.uri); }
     delete() { if (deleteFails) throw new Error("busy"); files.delete(this.uri); }
   }
   return { Directory, File, Paths: { document: "doc" } };
@@ -34,7 +40,7 @@ const BIG = JSON.stringify({ index: { v: 1 }, runs: Array.from({ length: 8_000 }
 
 describe("run timing store (native, T1584)", () => {
   beforeEach(() => {
-    files.clear(); deleteFails = false; reported.length = 0;
+    files.clear(); deleteFails = false; writeFails = false; reported.length = 0;
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
@@ -82,5 +88,19 @@ describe("run timing store (native, T1584)", () => {
     const empty = await gzipAsync(new Uint8Array());
     expect([empty[0], empty[1]]).toEqual([0x1f, 0x8b]);
     expect(await ungzipAsync(empty)).toEqual(new Uint8Array());
+  });
+
+  it("(T1584 review) a gz write that fails leaves no torn .gz: the good plain capture still answers, and the write rejects", async () => {
+    files.set(PLAIN, new TextEncoder().encode("{\"old\":1}"));
+    writeFails = true;
+    const s = openRunTimingStore();
+    await expect(s.write(BIG)).rejects.toThrow(/disk full/);
+    expect(files.has(GZ)).toBe(false);
+    expect(files.has(PLAIN)).toBe(true);
+    expect(await s.read()).toBe("{\"old\":1}");
+    writeFails = false;
+    await s.write(BIG);                                   // the next write replaces the torn .part
+    expect(await s.read()).toBe(BIG);
+    expect([...files.keys()].filter((k) => k.endsWith(".part"))).toEqual([]);
   });
 });

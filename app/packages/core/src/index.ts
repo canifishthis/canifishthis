@@ -115,6 +115,7 @@ export * from "./visitTable";
 export * from "./visitSummary";
 export * from "./visitRecord";
 export * from "./linkFailed";
+export * from "./mapCacheWords";
 export * from "./permissions";
 export * from "./approxFix";
 // (T864) is the device near enough to B.C. for its position to mean anything here

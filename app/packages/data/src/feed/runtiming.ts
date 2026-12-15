@@ -75,7 +75,11 @@ export function httpRunTiming(base: string, store?: RunTimingStore, fetchImpl: t
     } catch { return null; }
   };
   const writeCapture = async (raw: Captured): Promise<void> => {
-    try { await store?.write(JSON.stringify(raw)); } catch { /* a cache: costs only the next offline open */ }
+    // a cache: a failed write costs only the next offline open, and is logged and reported (W46, T1584)
+    try { await store?.write(JSON.stringify(raw)); } catch (e) {
+      console.warn("run timing: the capture could not be kept", e);
+      reportFailure(e);
+    }
   };
   const json = async (url: string, f: RunTimingIndex["files"]["runs"]): Promise<unknown> =>
     JSON.parse(decoder.decode(await fetchVerified(`${root}/${url}`, f, undefined, fetchImpl)));

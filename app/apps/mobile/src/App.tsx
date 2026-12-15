@@ -19,7 +19,7 @@ import { useFonts } from "expo-font";
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
 import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
-         versionLine, createFeedGate, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
+         versionLine, createFeedGate, duringExternalFlow, failuresSent, inExternalFlow, MAP_CACHE_FAILED, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
@@ -152,8 +152,9 @@ let resumeBefore = RESUME ? { before: RESUME.before, at: RESUME.at } : null;
 const devOffline = { on: false };
 // (T1549) Android: a satellite download goes on after the app is closed (a foreground service); null elsewhere
 setCorridorService(corridorService);
-// (T1584) the phone: Mapbox's copies of the app's own tiles dropped once, before the map is drawn (nothing on the web)
-void clearMapCacheOnce(reportFailure);
+// (T1584) the phone: Mapbox's copies of the app's own tiles dropped once, before the map is drawn (nothing on the web);
+// a failure is reported here and said on the toast below (`MAP_CACHE_FAILED`)
+const MAP_CACHE = clearMapCacheOnce(reportFailure);
 
 /**
  * (T254) THE APP'S LINE: one `Net` — the low-bandwidth mode (set by `useNetState` below from the Data setting, the
@@ -507,6 +508,12 @@ export default function App() {
   const clearToast = useCallback(() => setToast(null), []);
   // (T723 G9) a link the phone would not open is said on the same toast (and was reported by `openLink`)
   useEffect(() => setLinkFailedSink(setToast), []);
+  // (T1584) a failed clear of the map's old storage (reported at start) is said on the same toast
+  useEffect(() => {
+    let live = true;
+    void MAP_CACHE.then((failed) => { if (failed && live) setToast(MAP_CACHE_FAILED); });
+    return () => { live = false; };
+  }, []);
   // (T1016) a page older than what the server serves (a web tab across releases or a site deploy): a 404 of a set the
   // live pointer no longer names, or a chunk gone after a deploy, is reported as expected and (owner 2026-11-24, "Always
   // auto refresh") refreshes the page by itself once its report is on the line: data, the app's one restart, once per

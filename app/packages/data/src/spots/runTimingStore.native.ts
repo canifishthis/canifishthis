@@ -2,7 +2,9 @@
  * (T199) The last captured run timing on a phone: one file beside the app's other feed captures.
  * (T1584) Kept GZIPPED, `feeds/runtiming.json.gz`: the capture is ~5.8 MB of JSON and ~1.1 MB gzipped (T1576). Both
  * ways go a slice at a time (`ungzipAsync`, `gzipAsync`), the screen's turn between, so a capture never holds the JS
- * thread. The plain `runtiming.json` an older build wrote is read until the first gzipped capture, which deletes it.
+ * thread. The gzipped file is written to a `.part` and moved into place whole (as `store.native.ts` `fileStore`), so a
+ * torn write never stands in its place, nor beside a good plain capture. The plain `runtiming.json` an older build
+ * wrote is read until the first gzipped capture is in place, which deletes it.
  * A read or a delete that fails is logged and reported (the read then answers null: the capture is a cache, the feed
  * is asked anyway). Each read logs how long it took (`[runtiming] capture read …`), the test bed's before/after.
  */
@@ -14,11 +16,11 @@ import { gzipAsync, ungzipAsync } from "../fetchVerified";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** logged and reported, named (W46) */
-const failed = (what: string, e: unknown): void => {
+/** the failure named and logged; the caller reports it (W46) */
+const named = (what: string, e: unknown): Error => {
   const err = new Error(`run timing: ${what}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   console.warn(err.message);
-  reportFailure(err);
+  return err;
 };
 
 export function openRunTimingStore(): RunTimingStore {
@@ -42,14 +44,19 @@ export function openRunTimingStore(): RunTimingStore {
         const text = p.textSync();
         console.info(`[runtiming] capture read: ${text.length} chars plain (a build before T1584), ${now() - t0} ms`);
         return text;
-      } catch (e) { failed("the kept capture could not be read", e); return null; }
+      } catch (e) { reportFailure(named("the kept capture could not be read", e)); return null; }
     },
     async write(text) {
       if (!dir.exists) dir.create({ intermediates: true });
-      await gz().write(await gzipAsync(encoder.encode(text)));   // (T446) a promise since SDK 58
+      const part = new File(dir, "runtiming.json.gz.part");
+      if (part.exists) part.delete();
+      await part.write(await gzipAsync(encoder.encode(text)));   // (T446) a promise since SDK 58
+      const to = gz();
+      if (to.exists) to.delete();
+      part.moveSync(to);
       const p = plain();
       if (p.exists) {
-        try { p.delete(); } catch (e) { failed(`the old plain capture ${p.uri} could not be deleted`, e); }
+        try { p.delete(); } catch (e) { reportFailure(named(`the old plain capture ${p.uri} could not be deleted`, e)); }
       }
     },
   };
