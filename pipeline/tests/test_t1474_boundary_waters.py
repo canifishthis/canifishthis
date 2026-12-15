@@ -338,6 +338,30 @@ def test_the_named_boundary_waters(case):
                 assert sorted(_units(graph, p)) == exp, f"{case['case']}: {p} ({graph.nodes[p].length_m:.0f} m)"
 
 
+def test_a_straddle_end_near_a_standing_boundary_runs_to_it(monkeypatch):
+    """(T1474 rc.6 follow-up) b 60 m below a boundary already on R is not cut: the straddle runs to that boundary, no
+    60 m piece is left (the Bella Coola at the Talchako, Canimred Creek). The switch off: b is cut, 60 m short of it."""
+    g0, geoms0 = _straddle_world()
+    n, g = g0.nodes["R:0"], geoms0["R:0"]
+
+    def run(existing):
+        pts, sp = ST.resolve_straddles(dict(REGIONS), [_chain(n.blk, n.down_m, g)], {}, existing=existing)
+        return sorted(p.route_measure for p in pts), sp["area:region:5"]["R"]
+    (a, b), [(sa, sb)] = run({})
+    assert (sa, sb) == (a, b)
+    cuts, [(sa, sb)] = run({"R": [b + 60]})
+    assert cuts == [a] and (sa, sb) == (a, b + 60)
+    cuts, [(sa, sb)] = run({"R": [a - 99]})
+    assert cuts == [b] and (sa, sb) == (a - 99, b)
+    cuts, _ = run({"R": [b + 101]})
+    assert cuts == [a, b], "past the shortest straddle: cut"
+    cuts, [(sa, sb)] = run({"R": [b - 60]})
+    assert cuts == [a, b] and (sa, sb) == (a, b), "a boundary inside the straddle: it never shrinks to it"
+    monkeypatch.setattr(ST, "A_STRADDLE_END_TAKES_A_BOUNDARY_NEAR_IT", False)
+    cuts, [(sa, sb)] = run({"R": [b + 60]})
+    assert cuts == [a, b] and (sa, sb) == (a, b)
+
+
 # ============================================================================ review 2026-12-13: more straddle shapes
 
 def test_two_straddles_on_one_line_leave_the_piece_between_in_one_unit():

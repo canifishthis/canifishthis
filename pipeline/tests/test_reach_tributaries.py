@@ -568,7 +568,7 @@ def test_the_op_only_decides_the_REACH_the_trib_rule_is_the_same(real):
 
 @pytest.mark.needs_atlas
 @pytest.mark.slow
-def test_everything_returned_is_reachable_without_crossing_the_reach_boundary(real):
+def test_everything_returned_is_reachable_without_crossing_the_reach_boundary(real, monkeypatch):
     """The invariant the walk is built on, checked independently of any primitive.
 
     Every section returned must be reachable from the reach by upstream steps that never
@@ -577,7 +577,13 @@ def test_everything_returned_is_reachable_without_crossing_the_reach_boundary(re
     derivations disagree.
     """
     import random
+    from pipeline.atlas.graph import tributaries as TR
     from pipeline.atlas.graph.tributaries import MAINSTEM_EDGE_KINDS
+    # the two steps the walk takes with no edge have their own tests: a dead end goes with its water
+    # (`A_DEAD_END_GOES_WITH_ITS_WATER`), a stream drawn only to the border joins by its code (T1240). Here: the
+    # edges alone. The rc.6 atlas sampled 360224202:0, whose two dead ends (360239997:0, 360242727:0) the walk took
+    monkeypatch.setattr(TR, "A_DEAD_END_GOES_WITH_ITS_WATER", False)
+    monkeypatch.setattr(TR, "A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY", False)
     g, reg = real
     random.seed(13)
     pool = [s for it in list(reg.values())[:3000] for s in it.section_ids]
