@@ -1,10 +1,10 @@
 # T1592 — The Vedder's save window: its outline cannot be joined, so Download stays grey
 
-Status: OPEN — found 2026-12-14 by the store-shots chat (T1567) at the rc.3 chat's ask; it belongs to the rc.3 picks
+Status: OPEN — fix 5d7c2d993 (rc.5, owner: "rc.5 waits for it (Recommended)"); left (Claude): the all-rivers sweep counts, pick to release/0.12.0
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1592 | The Vedder's save window: its outline cannot be joined, so Download stays grey | OPEN | | make `corridorShape` survive this input; a unit test on the Vedder's lines |
+| T1592 | The Vedder's save window: its outline cannot be joined, so Download stays grey | OPEN | 5d7c2d993 | sweep counts; rc.5 pick |
 
 Source: the 0.12.0-rc.3 release chat asked (2026-12-14): "If the Vedder throws, please file a ticket; it belongs to
 the rc.3 picks, so send me the number." It throws.
@@ -35,3 +35,9 @@ the JS log). No line in 60 s. The Skeena gets its line on the same build (rc.3 c
 - Make the join survive it: e.g. round the capsule points to a grid before `unionAll`, union in smaller batches, or on a
   throw retry with a tiny `half`/simplify change. The window must never stay grey without saying why.
 - Check other rivers the same way (`corridor-window` with another CORRIDOR_Q) once it is fixed.
+
+## Fix (5d7c2d993)
+Every projected vertex and capsule vertex is rounded to a 1 cm grid (`GRID_M` in `core/src/corridors.ts`), so a vertex
+two channels share is the same number and polygon-clipping no longer meets two edges that almost touch. A join failure
+still throws by name (W46). Unit test on the Vedder's 15 lines (frozen fixture): fails before, passes after. Grids
+0.001-5 m all join the Vedder.
