@@ -1,10 +1,10 @@
 # T1581 — Remove frees a satellite area's pictures at once
 
-Status: IN PROGRESS — left (Claude): the device proof after the release hold (kept area offline, two Removes in a row, a reboot), then a second Opus review (W69)
+Status: IN PROGRESS — left (Claude): a second Opus review (W69); the kept area drawn offline is not proven (## Built)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1581 | Remove / "Choose another part" frees the area's satellite pictures at once | IN PROGRESS | 7dc41afe6, e8d6aa861 | Claude: device proof after the release hold, then a second Opus review (W69) |
+| T1581 | Remove / "Choose another part" frees the area's satellite pictures at once | IN PROGRESS | 7dc41afe6, e8d6aa861, db563df0c, 403d5915e | Claude: a second Opus review (W69) |
 
 Source: T1576 measurement ([measure.md](T1576-files/measure.md), finding 2): Remove drops the Mapbox tile region
 (`packages/map/src/native/mapbox/corridorPacks.ts:110`, rnmapbox `deletePack` -> `tileStore.removeTileRegion`), but its
@@ -36,6 +36,14 @@ Owner's pick, verbatim: "A: free removed areas (Recommended)".
   233.0 MB; Stawamus removed: 155.3 MB 5 s later, Mamquam's row unchanged; Mamquam removed: 3.0 MB at once, 3.0 MB at the
   next launch (before: 152 MB past the next launch). iOS `storage-ios` (n1_iphone_mapbox): 244.8 -> 164.8 MB, then 4.8 MB
   (empty store 4.7 MB); no airplane picture on the simulator (it cannot go offline).
+- 2026-12-15, APK f95a07a6f on n1_pixel_b (frees run one after another): Mamquam + Stawamus 235.0 MB; Stawamus removed
+  157.1 MB (logged free 77.8 MB), Mamquam's row unchanged; the emulator powered off and booted again: 157.1 MB as found,
+  the row listed as before; Mamquam removed 4.8 MB, 4.8 MB at the next launch. Two Removes in a row (`STORAGE_PHASE=two-out`):
+  235.1 -> 4.9 MB, both frees logged (121.7 and 108.3 MB); the 12-14 run had left ~80 MB.
+- Not proven: the kept area drawn in airplane mode. With the Corridors ground offline, the saved river showed only the
+  water fill inside its outline, no photo (6.6 % of the map's middle changed, the check wants 15 %), in a session where no
+  Remove and no free had run yet: not caused by this change; whether saved corridors draw offline at all is open.
+  The runs that passed used `STORAGE_DRAW=0` (each line says the pictures were skipped).
 - `tools/imagery-cache.test.ts` (T1148) named the engine's ambient cache in our code; the owner kept the words (## Owner).
 
 ## Owner
