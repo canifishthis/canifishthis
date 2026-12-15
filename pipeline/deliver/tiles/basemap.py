@@ -519,6 +519,11 @@ def main(argv=None) -> int:
     ap.add_argument("--release-only", action="store_true",
                     help="do not rebuild: release the archive already at --out (stamp its version, copy it)")
     ap.add_argument("--no-release", action="store_true", help="build only (a scratch build)")
+    ap.add_argument("--atlas", type=Path, default=GENERATED.tiles / "atlas.pmtiles",
+                    help="the atlas whose water the basemap's own river water is dropped under (cut 13, T1586; "
+                         "default: the tiles dir's)")
+    ap.add_argument("--no-under-atlas", action="store_true",
+                    help="skip cut 13: a basemap that depends on no atlas (a scratch build)")
     ap.add_argument("--max-zoom", type=int, default=MAX_ZOOM,
                     help=f"cap the build here (default {MAX_ZOOM}); any cap below the source's z{SOURCE_ZOOM} must "
                          f"pass the zoom-cap audit, which runs first")
@@ -536,10 +541,20 @@ def main(argv=None) -> int:
             if not lossless(report):
                 raise SystemExit(f"basemap: a z{a.max_zoom} cap loses features the z{SOURCE_ZOOM} build has "
                                  f"— refused")
+        if not a.no_under_atlas and not a.atlas.exists():
+            raise SystemExit(f"basemap: no atlas at {a.atlas} for cut 13 (river water under the atlas); build the atlas "
+                             f"first, pass --atlas, or --no-under-atlas for a scratch build")
         from pipeline.atlas.splits.bc_boundary import drawing_copy
         from pipeline.deliver.tiles.basemap_source import check
         build(SOURCE.basemap, a.out, drawing_copy(SOURCE), a.max_zoom,
               provenance=check(SOURCE.basemap))
+        if not a.no_under_atlas:
+            from pipeline.deliver.tiles.basemap_under import drop_under_atlas
+            with tempfile.TemporaryDirectory(dir=a.out.parent) as t:
+                cut = Path(t) / "under.pmtiles"
+                n = drop_under_atlas(a.out, a.atlas, cut, Path(t), workers=int(THREADS))
+                shutil.move(str(cut), str(a.out))
+            print(f"  13. river water under the atlas's: {n:,} fragments dropped")
     if not a.no_release:
         to_release(a.out, a.release_root, a.out.parent)
     return 0
