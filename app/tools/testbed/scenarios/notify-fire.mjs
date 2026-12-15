@@ -44,7 +44,7 @@ function workJobs(d) {
  * or, when WorkManager's own log level hides that line, once the app's own run list (More → Notifications) grew.
  * The job ids are read again after a clock change: WorkManager reschedules its jobs (new ids) on one.
  */
-async function runCheck(ctx) {
+export async function runCheck(ctx) {
   const d = ctx.device;
   let ids = [];
   await ctx.until(() => (ids = workJobs(d)).length > 0, { ms: 30_000, what: `a WorkManager job of ${APP_ID} (dumpsys jobscheduler): the background task registered` });
