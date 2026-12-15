@@ -1,10 +1,10 @@
 # T1589 — Province map: drop z12, the phone enlarges z11
 
-Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rushed
+Status: POSTPONED — owner 2026-12-15, verbatim: "C: Park it" (leave open for a later release; maybe retry after T1588's compression lands)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1589 | Province map: drop z12, the phone enlarges z11 | OPEN | — | speed tested: Android z11 first draw +60 % (fails 10 %), pan not worse; owner decides |
+| T1589 | Province map: drop z12, the phone enlarges z11 | POSTPONED | — | owner parked 12-15; retry after T1588 |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
