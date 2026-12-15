@@ -16,3 +16,14 @@ enqueue for the Opus W69 review); T1585 items 1,3,4 (Sonnet, wt-t1585, lock 1; s
 T1591 (Sonnet, wt-t1591); T1588/T1589 speed tests only (Sonnet, wt-t1588-speed, lock 1 + n1_iphone_mapbox).
 Waiting: T1585 item 2 + T1586 + T1587 on #944 (forest E) merging; T1584 step 2 on T1581's answer; T1590 next wave
 (measure the peak first); T1588/T1589 builds after the speed results.
+
+## 2026-12-15 ~00:15: paused by C6's rc.5 release hold
+- T1591 DONE: #945 merged a195cbf4b (finding); #950 enqueued (fetch guard allows the 8 rows by crossing id; GOTCHAS
+  entry). Owner: "nae 8 rows dont need to report it. wouldnt get fixed... but add to gotcha list."
+- T1584: PR #951 open, NOT enqueued (64668d48d code, c601b91de ticket; wt-t1584). Opus W69 review running. After the
+  hold: device proof on n1_pixel_b (holds the T1584 APK now: reinstall 0.12.0 first, then t1584-proof alone first).
+- T1585: uncommitted in wt-t1585 (+ wt-t1585-base; side builds data/generated/tiles-t1585-*). Measured: atlas -10.17 MB,
+  rule book -1.14 MB (text/links/pages same), glyphs only -2.6 MB disk. NOT pixel-neutral: labels moved (buffer or
+  2048 grids). After the hold: rerun VN (name off) and VBN (+buffer) to attribute; ship only the neutral part; the rest
+  is a look change (T1587 34d). Glyph device check not done.
+- T1588/T1589 speed lane: paused, not reported yet (wt-t1588-speed).
