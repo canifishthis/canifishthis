@@ -55,6 +55,17 @@ describe("the native style", () => {
     expect(s.sources.atlas!.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\//);
   });
 
+  // (T1584) Mapbox keeps no copy of the app's own tiles in its map cache; the satellite imagery (Mapbox's) stays cached
+  it("marks every source the tile server serves volatile, and no other", () => {
+    for (const basemap of ["map", "satellite"] as const) {
+      const s = nativeStyle({ ...base, basemap }).style as unknown as
+        { sources: Record<string, { url?: string; volatile?: boolean }> };
+      const local = Object.entries(s.sources).filter(([, v]) => typeof v.url === "string" && tileServer.serves(v.url));
+      expect(local.map(([id]) => id)).toEqual(["basemap", "atlas", "basins", "mus"]);
+      expect(Object.entries(s.sources).filter(([, v]) => v.volatile).map(([id]) => id)).toEqual(local.map(([id]) => id));
+    }
+  });
+
   it("promotes nothing: a section is its MVT id on the phone (the phone's own pass drops promoteId)", () => {
     const web = runtimeStyle(AT, "light", {}, PMTILES) as unknown as S;
     expect(web.sources.atlas!.promoteId).toBeUndefined();        // T202: the web promotes nothing on the atlas either

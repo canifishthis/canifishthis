@@ -1,10 +1,10 @@
 # T1581 — Remove frees a satellite area's pictures at once
 
-Status: IN PROGRESS — left (Claude): merge after the review's fixes; the kept area drawn offline is not proven (## Built)
+Status: DONE — #947 merged 2026-12-15 (ab346be56); the kept area drawn offline went to T1594, Android `deletePack` to T1595
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1581 | Remove / "Choose another part" frees the area's satellite pictures at once | IN PROGRESS | 7dc41afe6, e8d6aa861, db563df0c, 403d5915e | Claude: merge after the review's fixes |
+| T1581 | Remove / "Choose another part" frees the area's satellite pictures at once | DONE | 7dc41afe6, e8d6aa861, db563df0c, 3d308ae92, 403d5915e; merge ab346be56 (#947) | — (offline draw: T1594; Android deletePack: T1595) |
 
 Source: T1576 measurement ([measure.md](T1576-files/measure.md), finding 2): Remove drops the Mapbox tile region
 (`packages/map/src/native/mapbox/corridorPacks.ts:110`, rnmapbox `deletePack` -> `tileStore.removeTileRegion`), but its

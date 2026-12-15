@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rush
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | — | owner picked 12-15 (Picks); b, e built in #966 (below); the other cuts' lanes; d "drop all" to measure + show; h after a phone check |
+| T1587 | Storage cuts with small look changes, each shown first (34d) | OPEN | i: #965; h: #968; b, e: #966 | i done (-2.63 MB); h done (13 ranges, -8.09 MB); b, e in #966 (below); other cuts per Picks |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
@@ -53,3 +53,17 @@ tiles, same tile set): stream and wetland ids identical; 6 lake ids missing from
 the 40-unit buffer (the lake is whole in its neighbour); mu_id sets and every point layer (lake_name, lake_label, park_label, tidal_water_label, coordinates too) identical; `stream_name`
 16 base-only / 5 new-only of 6,789 pieces (re-cut lines); no `name` on a stream, lake or wetland tile. The registry is
 untouched (no `build_parity.py`). Pictures stay in the scratchpad (t1587a/pics).
+
+## h (map fonts, 10 ranges) checked 2026-12-15: not shippable as picked
+The style draws the tile `name` field. A per-feature scan of the basemap tiles finds drawn names in ranges 3 (combining
+marks, e.g. "Ging̱olx") and 4 (Cyrillic schwa in "Upper Campus Way - xwiɬ k̓әl tqәltkusms") outside the 10. Keeping 10 + 3 + 4
+saves 8.14 MB on the phone (the 10 alone: 8.74 MB). A typed Arabic or Hindi spot name needs ranges 6 or 9, which neither
+keeps; T1585 found a missing requested range raises "Failed to load glyph range" and a failure report. Atlas `name` values
+not scanned; phone check not run. Needs the owner's word before any variant.
+
+## h owner pick (2026-12-15, verbatim): "A: 12 ranges, typed Arabic/Hindi not drawn (Recommended)"
+Built as 13 ranges: the 10, plus 3 and 4 (above) and 37 (the flow arrow ◀, `stream__arrows`, a drawn mark the "12" did not
+name; without it the arrows blank). Atlas tiles (57,247, the live release atlas) hold no `name` outside the 13. -8.09 MB on the
+phone (11.08 -> 2.98 MB of glyph files). Phone check, n1_pixel_mapbox, real glyph bytes pushed over the kept device's empty
+stubs, then only the 13 ranges: Mamquam and Gingolx map pixels equal the all-ranges shots (0 px differ); a control with Regular +
+Medium 0-255 removed blanks the labels. Device restored: 768 files, as before. `assets.py` `KEPT_RANGE_INDEXES`.

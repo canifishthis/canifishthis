@@ -193,6 +193,10 @@ function withoutFeatureState(expr: unknown, lookup: (key: string) => unknown): u
 /**
  * (T1155) THE PHONE'S OWN PASS over the composed style; it writes `s` in place.
  *
+ *   volatile     (T1584) every source the app's own tile server serves (the loopback): Mapbox keeps no copy of those
+ *                tiles in its map cache (`files/.mapbox/map_data`). They are on the phone already, and their url names
+ *                a port that changes each launch, so a cached copy was never read again (18-21 MB of a ~57 MB cache,
+ *                T1576). The server's `no-store` (`TileHttpServer.kt`) did not stop it. Imagery stays cached.
  *   promoteId    dropped. MapLibre Native (before T1433) ignored it (N1 §2); a section is its MVT id (`../sections.ts`), so
  *                the feature-state the colouring sends addresses the tile's own feature id. (The Maps SDK does read
  *                promoteId; dropping it keeps a section addressed by its MVT id, as the colouring sends it.)
@@ -209,6 +213,8 @@ function withoutFeatureState(expr: unknown, lookup: (key: string) => unknown): u
 function phoneFinish(s: { sources: Record<string, Json>; layers: StyleLayer[] },
                             { theme, areaData }: { theme: string; areaData: AreaData | undefined }): void {
   for (const id of ATLAS_SOURCES) if (s.sources[id]) delete s.sources[id]!.promoteId;
+  for (const src of Object.values(s.sources))
+    if (typeof src.url === "string" && tileServer.serves(src.url)) src.volatile = true;
   for (const l of s.layers) {
     // the generated images under this theme's names (`nativeImages`)
     if (l.paint?.["fill-pattern"] !== undefined)
