@@ -355,6 +355,8 @@ def test_a_straddle_end_near_a_standing_boundary_runs_to_it(monkeypatch):
     assert cuts == [b] and (sa, sb) == (a - 99, b)
     cuts, _ = run({"R": [b + 101]})
     assert cuts == [a, b], "past the shortest straddle: cut"
+    cuts, [(sa, sb)] = run({"R": [b - 60]})
+    assert cuts == [a, b] and (sa, sb) == (a, b), "a boundary inside the straddle: it never shrinks to it"
     monkeypatch.setattr(ST, "A_STRADDLE_END_TAKES_A_BOUNDARY_NEAR_IT", False)
     cuts, [(sa, sb)] = run({"R": [b + 60]})
     assert cuts == [a, b] and (sa, sb) == (a, b)
