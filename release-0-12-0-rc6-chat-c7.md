@@ -31,6 +31,12 @@ t1584Proof); #947 three T1576 test-bed storage files left out. Script: scratchpa
   stop on T1474's moves: check them against T1474's list (Cheslatta, Rainbow, Liard lines, West Road Region 5 only),
   accept only if each is meant.
 
+- Atlas promoted (full_next -> full; full.prev kept). Candidate r-133751c05352 built (32 min).
+- Classified pins re-cut (same lengths, more sections): 0b98ff228 on release.
+- Binding diff: 48 stretches, 17 boundary waters (answers_diff owner.md in scratchpad). Owner 2026-12-15: "Accept,
+  check on rc (Recommended)" -> accepted; the 17 waters go on his phone-check list (before prod). T1474 ticket #989.
+- Running: `pipeline release --staging --accept-diff .../r-133751c05352/binding_diff.json` (release3.log).
+
 ## T1598 (0-byte font stubs)
 Likely cause: the 12-04 bare `adb emu kill` (T1450's emu-stop.sh header); app install sha-checks every asset. Finding
 in #982 (merged). Not a blocker. rc.6 check: new map-assets folder on n1_pixel_mapbox has no 0-byte file.
