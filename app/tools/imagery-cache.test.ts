@@ -16,8 +16,9 @@
  * That one name is allowed in `ONE_CLEAR`'s files alone; anywhere else it fails, and every other control (sizing the cache,
  * turning it off, resetting it) fails everywhere, those files too. (T1581 review) The one clear is pinned exactly: one call
  * in `corridorPacks.ts` (its comments and the bridge's typed declaration aside), the patch's own lines counted, and
- * `packs.free(` (the clear's only way in) called from the saver alone. A second free in the saver (T1584's launch sweep)
- * passes here; that chat names it in this header when it lands.
+ * `packs.free(` (the clear's only way in) called from the saver alone. (T1584 step 2) The saver's launch sweep is the
+ * same clear, once per phone at the first `start()` (mark `satellite-swept.txt`), in the frees' line with their timeout:
+ * it frees the pictures areas removed before T1581 left. It calls the one `packs.free(` the Removes use, so this pin holds.
  */
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";

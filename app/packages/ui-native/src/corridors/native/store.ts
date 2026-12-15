@@ -5,6 +5,7 @@
  * Imported only by `*.native.*` files: the web has no corridor (owner 2026-12-05).
  */
 import { corridorStore } from "@app/core/corridors";
+import { openSatelliteSweepStore } from "@app/data/spots";
 import { corridorPacks } from "@app/map/corridor-packs";
 import { connectivity } from "../../connectivity";
 import { corridorSaver, type CorridorSaver } from "./saver";
@@ -19,4 +20,5 @@ export const saver = (): CorridorSaver => one ??= corridorSaver({
   packs: corridorPacks(), store: CORRIDORS,
   net: { metered: () => connectivity.metered?.() ?? false, watchMetered: (f) => connectivity.watchMetered?.(f) ?? (() => {}) },
   service: corridorService,
+  sweep: openSatelliteSweepStore(),   // (T1584 step 2) the pictures removed areas left before T1581, freed once
 });

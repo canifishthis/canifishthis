@@ -135,6 +135,11 @@ export function openMapCacheStore(): { read(): string | null; write(text: string
   return fileStore("map-cache-cleared.txt");
 }
 
+/** (T1584 step 2) Whether the one sweep of satellite pictures left by areas removed before T1581 ran, a small file of its own. */
+export function openSatelliteSweepStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("satellite-swept.txt");
+}
+
 /** (T242) The newest Android exit record already looked at (epoch ms as text), a small file of its own. */
 export function openCrashExitStore(): { read(): string | null; write(text: string): void } {
   return fileStore("crash-exit-seen.txt");

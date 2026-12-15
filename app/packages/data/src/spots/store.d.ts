@@ -59,6 +59,8 @@ export declare function openZoomButtonsStore(): { read(): string | null; write(t
 export declare function openUnitsStore(): { read(): string | null; write(text: string): void };
 /** (T1584) Which one-time clear of Mapbox's map cache ran on this phone, as whole text. */
 export declare function openMapCacheStore(): { read(): string | null; write(text: string): void };
+/** (T1584 step 2) Whether the one sweep of satellite pictures left by removed areas ran on this phone, as whole text. */
+export declare function openSatelliteSweepStore(): { read(): string | null; write(text: string): void };
 /** (T242) The newest Android exit record already looked at (epoch ms as text), as whole text. */
 export declare function openCrashExitStore(): { read(): string | null; write(text: string): void };
 /** (T242) A fatal error kept for the next start (one JSON payload, or empty), as whole text. */
