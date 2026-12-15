@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { corridorShape, corridorStore, type Corridor } from "@app/core/corridors";
 import { corridorRecord } from "@app/core/corridor-save";
 import type { CorridorPacks, PackStatus, PackWatch } from "@app/map/corridor-packs";
-import { corridorSaver } from "./saver";
+import { corridorSaver, SWEPT } from "./saver";
 import type { DownloadService } from "../corridorService";
 
 const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
@@ -19,7 +19,7 @@ const river = (id: string, over: Partial<Corridor> = {}): Corridor => ({
 function engine(listed: { id: string; done: boolean; bytes: number; record: unknown }[] = [],
                 o: { cancels?: number; wifiOnly?: boolean | null; create?: Promise<void>; service?: boolean; serviceThrows?: boolean; slowStart?: boolean;
                      removeFails?: boolean; freeFails?: boolean; freeMs?: number; freeHangs?: boolean;
-                     freeTimeout?: number } = {}) {
+                     freeTimeout?: number; sweep?: { read(): string | null; write(text: string): void } } = {}) {
   const calls: string[] = [];
   const frees: string[] = [];
   /** (T1581) frees running at once: now, and the most seen */
@@ -65,7 +65,8 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
     stop: say("stop"), askNotifications: say("ask"),
   };
   const saver = corridorSaver({ packs, store, net, report: (e) => reports.push((e as Error).message), tick: 50,
-                                ...(o.service ? { service: () => service } : {}), ...(o.freeTimeout ? { freeTimeout: o.freeTimeout } : {}) });
+                                ...(o.service ? { service: () => service } : {}), ...(o.freeTimeout ? { freeTimeout: o.freeTimeout } : {}),
+                                ...(o.sweep ? { sweep: o.sweep } : {}) });
   if (o.wifiOnly !== undefined) saver.setWifiOnly(o.wifiOnly);
   const tick = (s: Partial<PackStatus> & { id: string }) =>
     w!.progress({ done: false, bytes: 0, progress: null, required: null, completed: null, ...s });
@@ -168,6 +169,66 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     await flush();
     expect([row(e).map((r) => r[0]), e.calls.filter((c) => c.startsWith("remove")), e.frees, e.reports])
       .toEqual([["new"], ["remove k", "remove a", "remove keep"], ["keep", "keep", "new"], []]);
+  });
+
+  it("(T1584 step 2) the launch sweep frees once at start, with the kept areas listed and none touched; marked, never again", async () => {
+    const kept = [{ id: "k", done: true, bytes: 5, record: corridorRecord(river("k")) },
+                  { id: "w", done: false, bytes: 2, record: corridorRecord(river("w")) }];
+    let mark: string | null = null;
+    const sweep = { read: () => mark, write: (t: string) => { mark = t; } };
+    const e = engine(kept, { wifiOnly: false, sweep });
+    await e.saver.start();
+    await e.saver.start();
+    await flush();
+    expect([e.frees, mark, e.calls, row(e).map((r) => [r[0], r[1]]), e.reports])
+      .toEqual([["k,w"], SWEPT, ["resume w"], [["k", "kept"], ["w", "downloading"]], []]);
+    const next = engine(kept, { wifiOnly: false, sweep });   // the next launch: marked, no sweep
+    await next.saver.start();
+    await flush();
+    expect([next.frees, next.reports]).toEqual([[], []]);
+  });
+
+  it("(T1584 step 2, W46) a sweep that fails or never answers is reported and leaves no mark: the next launch sweeps again", async () => {
+    let mark: string | null = null;
+    const sweep = { read: () => mark, write: (t: string) => { mark = t; } };
+    const a = engine([], { sweep, freeFails: true });
+    await a.saver.start(); await flush();
+    expect([a.frees, mark, a.reports]).toEqual([["-"], null, ["corridor pack *: freeing removed pictures failed: DatabaseError: locked"]]);
+    const b = engine([], { sweep, freeHangs: true, freeTimeout: 20 });
+    await b.saver.start(); await new Promise((r) => setTimeout(r, 40));
+    expect([b.frees, mark, b.reports]).toEqual([["-"], null, ["corridor pack *: freeing removed pictures did not answer in 0.02 s"]]);
+    const c = engine([], { sweep });
+    await c.saver.start(); await flush();
+    expect([c.frees, mark, c.reports]).toEqual([["-"], SWEPT, []]);
+  });
+
+  it("(T1584 step 2, W46) a mark that cannot be read is reported and nothing is swept; one that cannot be written is reported", async () => {
+    const a = engine([], { sweep: { read: () => { throw new Error("mark: unreadable"); }, write: () => {} } });
+    await a.saver.start(); await flush();
+    expect([a.frees, a.reports]).toEqual([[], ["mark: unreadable"]]);
+    const b = engine([], { sweep: { read: () => null, write: () => { throw new Error("mark: disk full"); } } });
+    await b.saver.start(); await flush();
+    expect([b.frees, b.reports]).toEqual([["-"], ["mark: disk full"]]);
+  });
+
+  it("(T1584 review) a sweep that hangs never holds start(): the resume and a replaced part's removal go on at once", async () => {
+    let mark: string | null = null;
+    const e = engine([{ id: "old", done: true, bytes: 5, record: corridorRecord(river("old")) },
+                      { id: "new", done: true, bytes: 6, record: corridorRecord(river("new", { item: "item-old", replaces: "old" })) },
+                      { id: "w", done: false, bytes: 2, record: corridorRecord(river("w")) }],
+                     { wifiOnly: false, freeHangs: true, freeTimeout: 60_000, sweep: { read: () => mark, write: (t) => { mark = t; } } });
+    const done = await Promise.race([e.saver.start().then(() => "started"), new Promise((r) => setTimeout(() => r("held"), 200))]);
+    await flush();
+    expect([done, e.calls, row(e).map((r) => r[0]), mark]).toEqual(["started", ["resume w", "remove old"], ["new", "w"], null]);
+  });
+
+  it("(T1584 step 2) a Remove right after start frees after the sweep, one clear at a time", async () => {
+    let mark: string | null = null;
+    const e = engine([{ id: "k", done: true, bytes: 5, record: corridorRecord(river("k")) }],
+                     { wifiOnly: false, freeMs: 20, sweep: { read: () => mark, write: (t) => { mark = t; } } });
+    await e.saver.start();
+    await e.saver.remove("k");
+    expect([e.frees, e.freeing.most, mark, e.reports]).toEqual([["k", "-"], 1, SWEPT, []]);
   });
 
   it("(T1581) Removes in a row free one after another, never two clears at once; each frees", async () => {
