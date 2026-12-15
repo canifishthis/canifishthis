@@ -10,7 +10,8 @@
 //   node app/tools/testbed/run.mjs storage      (a kept device: reinstall only; writes the staging test/ channel)
 //   STORAGE_Q / STORAGE_ROW: the river saved and kept (default Mamquam River); STORAGE_Q2 / STORAGE_ROW2: the one saved
 //   beside it and removed (default Stawamus River); STORAGE_AT: lon,lat on the first river for the airplane pictures;
-//   STORAGE_UPDATE=0 skips the update steps.
+//   STORAGE_UPDATE=0 skips the update steps; STORAGE_DRAW=0 skips the airplane pictures (each kept-area line then says
+//   so: the kept area is checked by its row and the store's size alone).
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkNow, coldStart, openLog, openWater, toBackground, toMap } from './common.mjs';
@@ -97,6 +98,7 @@ export const storage = {
      *  satellite, the normal map outside) and on the Map ground at the same place: the saved satellite is what differs.
      *  With `before`, the Corridors picture must match it. Throws, naming the numbers; else { shot, line }. */
     const keptDraws = async (name, before) => {
+      if (process.env.STORAGE_DRAW === '0') return { shot: null, line: 'airplane pictures SKIPPED (STORAGE_DRAW=0)' };
       await d.net('offline'); await d.sleep(6000);
       let plain, shot;
       try {
