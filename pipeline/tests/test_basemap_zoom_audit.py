@@ -109,12 +109,12 @@ def test_the_build_caps_at_z12_and_refuses_a_lossy_cap(tmp_path, monkeypatch):
     monkeypatch.setattr(B, "audit_zoom_cap", lambda src, cap, **k: lossy)
     # ... and the audit runs before every capped build: a loss refuses it before anything is built
     with pytest.raises(SystemExit, match="z12 cap loses features"):
-        B.main(["--no-release", "--out", str(tmp_path / "b.pmtiles")])
+        B.main(["--no-release", "--no-under-atlas", "--out", str(tmp_path / "b.pmtiles")])
     assert built == []
     assert B.main(["--audit-zoom", "13"]) == 1
     clean = {"x": {"kinds": {}, "names": [], "short": {}, "fragments": {}}}
     monkeypatch.setattr(B, "audit_zoom_cap", lambda src, cap, **k: clean)
-    assert B.main(["--no-release", "--out", str(tmp_path / "b.pmtiles")]) == 0 and len(built) == 1
+    assert B.main(["--no-release", "--no-under-atlas", "--out", str(tmp_path / "b.pmtiles")]) == 0 and len(built) == 1
 
 
 # --- T1438: the z12 top is cut from the z13 build, and the seam bands are gone --------------------------------------

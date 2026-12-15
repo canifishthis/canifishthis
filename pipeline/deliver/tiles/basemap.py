@@ -66,6 +66,9 @@ WHAT GOES
        fill; the island name points stay) and 12. THE TILE BUFFER CUT TO 8 UNITS (`TILE_BUFFER`; T1587 f and g, owner
        2026-12-15).
 
+    13. (T1586, owner 2026-12-15) THE RIVER WATER UNDER THE ATLAS'S DROPPED: `basemap_under` (a pass over the shipped
+       basemap with the atlas beside it, so it runs last and needs `--atlas`).
+
 TWO STAGES (T280): this module is the SHIP stage. Its input is the SOURCE stage's untouched upstream extract,
 `data/source/protomaps/basemap.pmtiles` with its sidecar (`basemap_source`: fetched by range requests, sha256-pinned). The build
 refuses a source that is not the file its sidecar names, and stamps that provenance into the shipped archive's
@@ -519,6 +522,11 @@ def main(argv=None) -> int:
     ap.add_argument("--release-only", action="store_true",
                     help="do not rebuild: release the archive already at --out (stamp its version, copy it)")
     ap.add_argument("--no-release", action="store_true", help="build only (a scratch build)")
+    ap.add_argument("--atlas", type=Path, default=GENERATED.tiles / "atlas.pmtiles",
+                    help="the atlas whose water the basemap's own river water is dropped under (cut 13, T1586; "
+                         "default: the tiles dir's)")
+    ap.add_argument("--no-under-atlas", action="store_true",
+                    help="skip cut 13: a basemap that depends on no atlas (a scratch build)")
     ap.add_argument("--max-zoom", type=int, default=MAX_ZOOM,
                     help=f"cap the build here (default {MAX_ZOOM}); any cap below the source's z{SOURCE_ZOOM} must "
                          f"pass the zoom-cap audit, which runs first")
@@ -530,6 +538,9 @@ def main(argv=None) -> int:
         print_audit(report, a.audit_zoom)
         return 0 if lossless(report) else 1
     if not a.release_only:
+        if not a.no_under_atlas and not a.atlas.exists():
+            raise SystemExit(f"basemap: no atlas at {a.atlas} for cut 13 (river water under the atlas); build the atlas "
+                             f"first, pass --atlas, or --no-under-atlas for a scratch build")
         if a.max_zoom < SOURCE_ZOOM:
             report = audit_zoom_cap(SOURCE.basemap, a.max_zoom)
             print_audit(report, a.max_zoom)
@@ -540,6 +551,13 @@ def main(argv=None) -> int:
         from pipeline.deliver.tiles.basemap_source import check
         build(SOURCE.basemap, a.out, drawing_copy(SOURCE), a.max_zoom,
               provenance=check(SOURCE.basemap))
+        if not a.no_under_atlas:
+            from pipeline.deliver.tiles.basemap_under import drop_under_atlas
+            with tempfile.TemporaryDirectory(dir=a.out.parent) as t:
+                cut = Path(t) / "under.pmtiles"
+                n = drop_under_atlas(a.out, a.atlas, cut, Path(t), workers=int(THREADS))
+                shutil.move(str(cut), str(a.out))
+            print(f"  13. river water under the atlas's: {n:,} fragments dropped")
     if not a.no_release:
         to_release(a.out, a.release_root, a.out.parent)
     return 0
