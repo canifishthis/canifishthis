@@ -245,7 +245,7 @@ def _tile_props(spec, props: dict) -> dict:
     out = {k: v for k, v in props.items() if k in keep}
     if out.get("water") == spec.name:
         del out["water"]
-    if "area_m2" in out and not out.get("name"):
+    if "area_m2" in out and not props.get("name"):      # (T1585) the FILE's name: the tile no longer carries it
         a = out["area_m2"]
         if isinstance(a, (int, float)) and a < UNNAMED_AREA_KEPT_FROM:
             del out["area_m2"]
