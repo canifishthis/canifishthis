@@ -39,6 +39,13 @@ export function storageLine(m) {
   return `app ${mb(m.app_kb)} MB · user data ${mb(m.data_kb)} MB · cache ${mb(m.cache_kb)} MB · total ${mb(m.total_kb)} MB`;
 }
 
+/** (T1581) Mapbox's store of saved satellite (files/.mapbox/tile_store) in one reading: "tile_store 152.2 MB"; a folder
+ *  under MIN_KB is not listed, so it reads "under 1.0 MB". */
+export function tileStoreLine(m) {
+  const f = m.folders.find((r) => r.path === `${m.root}/files/.mapbox/tile_store`);
+  return f ? `tile_store ${mb(f.kb)} MB` : `tile_store under ${mb(MIN_KB)} MB`;
+}
+
 /** The folders as a markdown table (path relative to the app's data folder, MB). */
 export function foldersTable(m, root) {
   const rows = m.folders.map((f) => `| ${f.path.replace(root, '.') || '.'} | ${mb(f.kb)} |`);
@@ -48,7 +55,16 @@ export function foldersTable(m, root) {
 /** Measure, as root. `device` is lib/device.mjs; it is put back to unrooted after (other scenarios expect that). */
 export async function measure(device) {
   const app = device.APP_ID;
-  device.adb(['root'], { timeout: 30_000 }); await device.sleep(3000); device.adb(['wait-for-device'], { timeout: 60_000 });
+  // (T1581) `adb root` restarts adbd, and once in a while its connection closes under it ("unable to connect for root:
+  // closed", seen 2026-12-14 right after the app was stopped): tried again, said, at most three times, then the error
+  for (let i = 1; ; i++) {
+    try { device.adb(['root'], { timeout: 30_000 }); break; } catch (e) {
+      if (i === 3) throw e;
+      console.log(`  measure: adb root failed (try ${i} of 3): ${e instanceof Error ? e.message : e}; again`);
+      await device.sleep(3000); device.adb(['wait-for-device'], { timeout: 60_000 });
+    }
+  }
+  await device.sleep(3000); device.adb(['wait-for-device'], { timeout: 60_000 });
   try {
     const root = `/data/data/${app}`;
     const sh = (c) => device.sh(`${c} 2>&1`);
@@ -62,7 +78,10 @@ export async function measure(device) {
     ].filter((r) => r.kb >= MIN_KB);
     // the biggest single files (a folder total hides whether it is one file or many)
     const files = sh(`find ${root} /sdcard/Android/data/${app} -type f -size +4096k -exec ls -l {} + 2>/dev/null`).trim();
-    return { root, ...split({ appKb, dataKb, cacheKb, extKb }), folders, files };
+    // (T1582) how the map's pictures folder is counted: files, folders, and the bytes vs the 512-byte blocks the file system reports
+    const assets = sh(`find ${root}/files/release/tiles -path '*map-assets*' \\( -type f -o -type d \\) -exec stat -c '%F %s %b %B' {} +`);
+    const look = sh(`ls -laR /sdcard/Android/data/${app}/files 2>&1 | head -40`);   // (T1582) what is in the app's shared-storage folder
+    return { root, ...split({ appKb, dataKb, cacheKb, extKb }), folders, files, assets, look };
   } finally {
     try { device.adb(['unroot'], { timeout: 30_000 }); device.adb(['wait-for-device'], { timeout: 60_000 }); } catch { /* was not root */ }
   }

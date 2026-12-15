@@ -18,7 +18,7 @@
  *   Map         the water framed and lit on the map (`focusFor`, the search's framing); the parts and their steps
  *               are P15's. The canvas pans, so here the swipe listens on the header only.
  */
-import { useContext, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
@@ -375,6 +375,14 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   stamp("lakes", !!lakes?.facts);
   stamp("box", !!box);
   stamp("pinned", !!pinned);
+  // (T1578) test bed only: the commit with the map pinned, and the frame that drew it (a slow first open: before or after the commit)
+  const pinnedNow = !!pinned || !!streamPinned;
+  useEffect(() => {
+    if (!pinnedNow || !openProbe.on() || stamped.current.has("pinned-committed")) return;
+    stamped.current.add("pinned-committed");
+    openProbe.stamp("pinned-committed");
+    openProbe.stampOnFrame("pinned-drawn");
+  }, [pinnedNow]);
   const factsPane = (
       <PageScroll testID="water-info" style={splitMap ? { flex: 1 } : windowed ? { backgroundColor: palette.card } : undefined} contentContainerStyle={{ flexGrow: 1 }}>
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}

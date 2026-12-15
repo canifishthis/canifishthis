@@ -167,6 +167,13 @@ function simplify(pts: readonly XY[], tol: number): XY[] {
   return pts.filter((_, i) => keep[i]);
 }
 
+/** (T1592) Every vertex is rounded to this grid (metres: a centimetre, nothing at a 400 m band). A braided river's channels
+ *  share vertices, and the same point reached by two float paths differs in its last digits: the clipping library then
+ *  finds two edges that almost touch and fails ("Unable to find segment ... in SweepLine tree"). On the grid the same point
+ *  is the same number, so a shared vertex is exactly shared. Measured: the Vedder River threw before, joins after. */
+const GRID_M = 0.01;
+const snap = (v: number) => Math.round(v / GRID_M) * GRID_M;
+
 /** One segment widened `r` each side, round at both ends: a convex "capsule" (a point alone: a circle). */
 function capsule([ax, ay]: XY, [bx, by]: XY, r: number): Polygon {
   const len = Math.hypot(bx - ax, by - ay);
@@ -175,7 +182,7 @@ function capsule([ax, ay]: XY, [bx, by]: XY, r: number): Polygon {
   const arc = ([cx, cy]: XY, from: number) => {
     for (let i = 0; i <= HALF_SIDES; i++) {
       const t = from + (Math.PI * i) / HALF_SIDES;
-      ring.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+      ring.push([snap(cx + r * Math.cos(t)), snap(cy + r * Math.sin(t))]);
     }
   };
   arc([bx, by], t0 - Math.PI / 2);   // round the far end, left to right
@@ -204,7 +211,7 @@ export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORR
   if (!all.length) return null;
   const lat0 = all.reduce((n, p) => n + p[1], 0) / all.length, lon0 = all.reduce((n, p) => n + p[0], 0) / all.length;
   const kx = M_LON * Math.cos((lat0 * Math.PI) / 180);
-  const toXY = ([lon, lat]: LonLat): XY => [(lon - lon0) * kx, (lat - lat0) * M_LAT];
+  const toXY = ([lon, lat]: LonLat): XY => [snap((lon - lon0) * kx), snap((lat - lat0) * M_LAT)];
   const parts: Polygon[] = [];
   for (const line of lines) {
     const pts = simplify(line.map(toXY), SIMPLIFY_M);

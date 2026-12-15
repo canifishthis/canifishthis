@@ -8,8 +8,12 @@ file only orders them:
 
   feeds    deploy/staging/feeds.sh, only when app/workers/feeds moved since the last v* tag (before the data: the
            release's `pieces` check wants the worker first, docs/runbooks/release-by-hand.md Step 4)
-  release  python -m pipeline release --staging --push (stages 1-7; tags data/<r-id> and v<x.y.z>-rc.N at HEAD)
-  site     deploy/staging/site-all.sh
+  dataworker  `wrangler deploy -c deploy/staging/data.wrangler.toml`, only when the staging data worker's code or config
+           moved since the last v* tag (DATA_WORKER). It was a hand step: rc.3 smoked with the old worker (T1478)
+  release  python -m pipeline release --staging --push (stages 1-7; tags data/<r-id> and v<x.y.z>-rc.N at HEAD); its
+           smoke leaves out the `noindex` checks, which need the site this rc has not deployed yet
+  site     deploy/staging/site-all.sh; site.sh runs the whole smoke after its deploy, the `noindex` checks too (T1477
+           home canonical, T1478 robots + noindex on the data and feeds hosts): the last of the three deploys is out
   claim    ONE build number for both stores, above Play's and App Store Connect's live highest
            (pipeline/build_counter.py); `--no-asc-floor REASON` claims without asking App Store Connect, said
   android  deploy/staging/build-apk.sh --play                     Play internal, staging data (rc.2 on: --same-version)
@@ -45,13 +49,15 @@ from pathlib import Path
 
 from pipeline.common.curated import REPO_ROOT
 
-STEPS = ("feeds", "release", "site", "claim", "android", "ios", "notes", "fixedin", "speed")
+STEPS = ("feeds", "dataworker", "release", "site", "claim", "android", "ios", "notes", "fixedin", "speed")
 RC_TAG = re.compile(r"^v\d+\.\d+\.\d+-rc\.\d+$")
 DATA_TAG = re.compile(r"^data/(r-[0-9a-f]+)$")
 DATA_TAG_WORDS = "data/r-* tag"  # path-label: a git tag name (data/<r-id>), not a path
 #: build-apk.sh --play's versionCode commit changes only this file (the rc commit stays HEAD~1)
 APP_JSON = "app/apps/mobile/app.json"
 PKG = "ca.canifishthis.app"
+#: (T1478 rc.3) what the staging data worker deploys from: data-worker.js, its config, and the one file it imports
+DATA_WORKER = ("deploy/staging/data-worker.js", "deploy/staging/data.wrangler.toml", "app/packages/core/src/gaugeShards.ts")
 #: the commit types a tester can notice (W48: the ones that bump the app)
 TESTED = re.compile(r"^(feat|fix|perf)(?:\(([^)]*)\))?!?: (.+)$")
 
@@ -153,10 +159,15 @@ def app_version() -> str:
     return json.loads((Path(REPO_ROOT) / APP_JSON).read_text())["expo"]["version"]
 
 
-def feeds_moved(since: str | None) -> bool:
+def paths_changed(since: str | None, *paths: str) -> bool:
+    """Did any of `paths` change between the last v* tag and HEAD (True with no tag: a first rc deploys)?"""
     if since is None:
         return True
-    return subprocess.run(["git", "diff", "--quiet", since, "HEAD", "--", "app/workers/feeds"], cwd=REPO_ROOT).returncode != 0
+    return subprocess.run(["git", "diff", "--quiet", since, "HEAD", "--", *paths], cwd=REPO_ROOT).returncode != 0
+
+
+def feeds_moved(since: str | None) -> bool:
+    return paths_changed(since, "app/workers/feeds")
 
 
 def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[str]]:
@@ -165,6 +176,7 @@ def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[
     asc = [f"--no-asc-floor={no_asc_floor}"] if no_asc_floor else []
     return {
         "feeds": ["bash", "deploy/staging/feeds.sh"],
+        "dataworker": ["npx", "--prefix", "app", "wrangler", "deploy", "-c", "deploy/staging/data.wrangler.toml"],
         "release": [py, "-m", "pipeline", "release", "--staging", *(d or ["--push"])],
         "site": ["bash", "deploy/staging/site-all.sh", *d],
         "android": ["bash", "deploy/staging/build-apk.sh", "--play", *d],
@@ -232,6 +244,13 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
                 print("make rc: feeds: [dry-run] would run deploy/staging/feeds.sh (it has no dry run)")
             elif (code := runner(cmds["feeds"])) != 0:
                 raise Stop(_stopped("feeds", code, None))
+        elif step == "dataworker":
+            if not paths_changed(since, *DATA_WORKER):
+                print(f"make rc: dataworker: the staging data worker unchanged since {since}: skipped")
+            elif dry:
+                print(f"make rc: dataworker: [dry-run] would run {' '.join(cmds['dataworker'])}")
+            elif (code := runner(cmds["dataworker"])) != 0:
+                raise Stop(_stopped("dataworker", code, None))
         elif step in ("release", "site"):
             if (code := runner(cmds[step])) != 0:
                 raise Stop(_stopped(step, code, None))

@@ -18,6 +18,13 @@
  * the regions it has listed or made; an unknown delete resolves doing nothing); a pause cancels the load, which the native
  * half reports as an error (the caller expects it); progress comes as events for every region at once.
  *
+ * (T1581) A REMOVED REGION'S PICTURES ARE FREED AT ONCE. A delete only takes the region off the TileStore's list: its tiles
+ * move to the TileStore's ambient cache and stay on disk until Mapbox evicts them some time later (measured on the test
+ * phone: 152 MB still there after the next launch, T1576). Mapbox's `removeTileRegion` docs: "If you need to remove the
+ * resources immediately @see clearAmbientCache"; tiles another region still holds stay. `free` calls that (Android
+ * `TileStore.clearAmbientCache`, iOS MapboxMaps `TileStore.clearAmbientCache(completion:)`), through the patch's
+ * `RNMBXOfflineModule.clearAmbientCache`.
+ *
  * A phone's only (`@app/map/corridor-packs`, from `native` files alone). Every call that fails rejects, named.
  */
 import { NativeEventEmitter, NativeModules } from "react-native";
@@ -58,6 +65,8 @@ export interface CorridorPacks {
   pause(id: string): Promise<void>;
   resume(id: string): Promise<void>;
   remove(id: string): Promise<void>;
+  /** (T1581) free, now, the pictures no region holds (a removed region's): the bytes freed */
+  free(): Promise<number>;
   watch(w: PackWatch): () => void;
 }
 
@@ -69,6 +78,8 @@ interface NativeOffline {
   pausePackDownload(name: string): Promise<void>;
   resumePackDownload(name: string): Promise<void>;
   deletePack(name: string): Promise<void>;
+  /** (T1581, the patch) the TileStore's ambient cache cleared: the bytes freed */
+  clearAmbientCache(): Promise<number>;
 }
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -108,6 +119,13 @@ export function corridorPacksOver(mod: NativeOffline, events: { addListener(name
     pause: (id) => mod.pausePackDownload(id).catch((e) => { throw named("pausing", id, e); }),
     resume: (id) => mod.resumePackDownload(id).catch((e) => { throw named("resuming", id, e); }),
     remove: (id) => mod.deletePack(id).catch((e) => { throw named("removing", id, e); }),
+    free: async () => {
+      const freed = await (async () => mod.clearAmbientCache())().catch((e) => { throw named("freeing removed pictures", "*", e); });
+      if (typeof freed !== "number" || !Number.isFinite(freed)) {
+        throw new Error(`corridor pack *: freeing removed pictures answered ${JSON.stringify(freed)}, not a byte count`);
+      }
+      return freed;
+    },
     watch: (w) => {
       const subs = [
         events.addListener(names.Progress, (e) => w.progress(packStatus(e.payload ?? {}))),

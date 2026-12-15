@@ -20,6 +20,10 @@
  *                        (iOS cancels two tasks per pause, each with its own error).
  *   UNREAD               a region whose record does not read is reported and listed as a failed row (`corridorUnread`),
  *                        so it can be removed and does not hold packs unseen.
+ *   FREED AT ONCE        (T1581, owner 2026-12-14 "A: free removed areas (Recommended)") once a region is removed
+ *                        (Remove, Stop, a part replaced) and its row gone, the pictures no region holds are freed at once
+ *                        (`CorridorPacks.free`, Mapbox's own clean-up told to run now); tiles a kept area shares stay. A free
+ *                        that fails is reported (W46); the area is removed either way, and Mapbox frees its pictures later.
  *   REPLACE              (owner 2026-12-06) a part chosen again from the Map tab's card (`Corridor.replaces`): the old
  *                        part is removed once the new one is kept, never before (a failed or stopped new part leaves the
  *                        old one as it was). It is in the record, so a new part kept after a restart still removes it.
@@ -61,8 +65,12 @@ export interface CorridorSaver {
   setWifiOnly(on: boolean | null): void;
 }
 
+/** (T1581 review) how long a free may take before it is reported as not answering: a clear of a few hundred MB took
+ *  well under 10 s on the emulator (2026-12-15) */
+const FREE_TIMEOUT_MS = 60_000;
+
 export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; net: SaverNet; report?: (e: unknown) => void;
-                                   tick?: number; service?: () => DownloadService | null }): CorridorSaver {
+                                   tick?: number; service?: () => DownloadService | null; freeTimeout?: number }): CorridorSaver {
   const report = d.report ?? reportFailure;
   const tick = d.tick ?? TICK_MS;
   let wifiOnly: boolean | null = null;
@@ -73,6 +81,30 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   const saving = new Map<string, Promise<void>>();
   const pending = new Map<string, { s: PackStatus; t: ReturnType<typeof setTimeout> }>();
   const find = (id: string) => d.store.get().corridors.find((c) => c.id === id);
+  /** (T1581) the frees in a line: Mapbox's clear blocks its store until done, so a free starts only after the one before
+   *  it ends. Two Removes 2.5 s apart left the second area's pictures on the emulator (2026-12-14); overlapping clears
+   *  are the likely cause, not proven */
+  let freeing: Promise<void> = Promise.resolve();
+  const freeTimeout = d.freeTimeout ?? FREE_TIMEOUT_MS;
+  /** (T1581 review) a free that never answers (a native callback lost, e.g. iOS backgrounded mid-clear) is reported by
+   *  name after `freeTimeout`; the line goes on, so later frees and every Remove and Stop still end */
+  const freeOrTimeout = () => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, no) => {
+      t = setTimeout(() => no(new Error(`corridor pack *: freeing removed pictures did not answer in ${freeTimeout / 1000} s`)), freeTimeout);
+    });
+    return Promise.race([d.packs.free(), late]).finally(() => clearTimeout(t));
+  };
+  const free = (id: string) => (freeing = freeing.then(() => freeOrTimeout().then(
+    // the bytes freed in the log too (the test bed reads it: `[corridor]`, as bench.ts writes)
+    (bytes) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freed: bytes })}`); },
+    (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freeFailed: String(e) })}`); report(e); })));
+  /** (T1581) the region removed and its row with it, then its pictures freed at once; each failure reported (W46) */
+  const drop = async (id: string) => {
+    let gone = false;
+    await d.packs.remove(id).then(() => { d.store.remove(id); gone = true; }, report);
+    if (gone) await free(id);
+  };
   const waits = () => wifiOnly !== false && d.net.metered();
 
   /** the part a kept one takes the place of, removed (once: it is gone from the store after) */
@@ -222,7 +254,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
         await saving.get(id);
         if (find(id)?.state === "downloading") await d.packs.pause(id).catch(report);
         pending.delete(id);
-        await d.packs.remove(id).then(() => d.store.remove(id), report);
+        await drop(id);
       } finally { stopping.delete(id); }
     },
     remove: async (id) => {
@@ -230,7 +262,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
       try {
         await saving.get(id);
         pending.delete(id);
-        await d.packs.remove(id).then(() => d.store.remove(id), report);
+        await drop(id);
       } finally { stopping.delete(id); }
     },
     setWifiOnly: (on) => {

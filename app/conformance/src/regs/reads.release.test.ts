@@ -13,7 +13,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { spanName, type LadderFrameWire, type VerdictWire } from "@app/core";
 import { openRegsStore, type RegsStore } from "@app/data/regs";
 import { liveRelease, openReleaseDir, provinceStoreOf } from "../fixtureRelease";
-import { taps, vedder515Display } from "./oracles";
+import { taps, VEDDER_515_DISPLAY } from "./oracles";
 import { pin } from "../pins";
 
 const LIVE = liveRelease();
@@ -87,7 +87,7 @@ describe.skipIf(!LIVE)(`T04 reads on the live release (${LIVE ?? "absent"})`, ()
     expect(await st.cell(VA, 2)).toEqual(C615);
     expect((await st.cells(VA)).length).toBe(4);
     // (T1563) the frame names the stamp the whole Salmon group needs on the Vedder (stamps.py `salmon_stamps`)
-    expect(await st.display(VA, C515.display)).toEqual(vedder515Display(LIVE!));
+    expect(await st.display(VA, C515.display)).toEqual(VEDDER_515_DISPLAY);
     const d = await st.display(VA, C615.display) as unknown as { status: string; closing: [number, unknown][] };
     expect(d.status).toBe("closed");
     expect(d.closing[0]![0]).toBe(rix(`${VEDDER}.r8`));

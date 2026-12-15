@@ -508,6 +508,25 @@
    "term": "possession_quota",
    "value": "2 days’ quota"
   },
+  "salmonStamps": [
+   [
+    {
+     "s": "You need ",
+     "t": "text"
+    },
+    {
+     "open": {
+      "tab": "licence"
+     },
+     "s": "Conservation Surcharge Stamp for salmon ›",
+     "t": "link"
+    },
+    {
+     "s": " only if you keep salmon (not kokanee)",
+     "t": "text"
+    }
+   ]
+  ],
   "strip": {
    "legend": [
     {
@@ -1076,7 +1095,25 @@
         3058,
         3056
        ],
-       "stamps": [],
+       "stamps": [
+        [
+         {
+          "s": "You need ",
+          "t": "text"
+         },
+         {
+          "open": {
+           "tab": "licence"
+          },
+          "s": "Steelhead Conservation Surcharge Stamp ›",
+          "t": "link"
+         },
+         {
+          "s": " only if you fish for steelhead, even to release them",
+          "t": "text"
+         }
+        ]
+       ],
        "sub": "a rainbow over 50 cm (20 in)",
        "tag": null
       }

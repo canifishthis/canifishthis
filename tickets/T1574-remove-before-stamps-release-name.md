@@ -1,10 +1,10 @@
 # T1574 — Remove "r-84bc248084d8" from BEFORE_STAMPS once rc.3 is live
 
-Status: BLOCKED — waits for 0.12.0-rc.3's data to be the live staging release (then r-84bc248084d8 is no longer read by any pin run).
+Status: DONE — f52c8e913: BEFORE_STAMPS and vedder515Display gone; VEDDER_515_DISPLAY always carries the stamps
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1574 | Remove r-84bc248084d8 from BEFORE_STAMPS after rc.3 is live | BLOCKED | — | rc.3 live on staging (release chat), then the removal (Claude) |
+| T1574 | Remove r-84bc248084d8 from BEFORE_STAMPS after rc.3 is live | DONE | f52c8e913 | — |
 
 Source: the rc.3 release chat, 2026-12-14 (handover `release-0-12-0-rc3-chat-c4.md`, step 6).
 
@@ -19,3 +19,8 @@ the exception only hides a regression.
 2. Remove "r-84bc248084d8" from BEFORE_STAMPS (and the set and helper if nothing else is in it); run the conformance reads
    T04 5-6 and inputs T09 on the live release: all pass.
 3. PR to main; pick onto release/0.12.0 only if a later 0.12.0 rc still runs the pins against the old release.
+
+## Done (2026-12-15)
+Staging live on r-cfb8e97ccdb7 (rc.3 data; rc.4 and rc.5 are app-only on it). With the name removed, conformance
+inputs.release + reads.release (T04, T09) on it: 139/139. No pick to release/0.12.0: the release branch's pins already
+run against r-cfb8e97ccdb7.

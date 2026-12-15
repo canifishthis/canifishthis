@@ -90,3 +90,64 @@ describe("(T1154, T1411) the satellite kept by area", () => {
       .toEqual(["506.8 MB", "503.8 MB"]);
   });
 });
+
+describe("(T1582, owner 2026-12-14 \"D: every part named\") the phone's whole figure and the list that adds up to it", () => {
+  const MB = 1_000_000;
+  // the owner's phone: regulations 50.2, rule book 11.7, atlas 144.5, basemap 118.5, map pictures 17.4, three areas 188.8 held
+  // (the store holds 205.0: 16.2 left by removed areas), map cache 40.0, run timing 5.8, gauge history 3.6, 610.0 in all
+  const STORAGE = { total: 610 * MB, regs: 50.2 * MB, tiles: 144.5 * MB, basemap: 118.5 * MB, pictures: 17.4 * MB, book: 11.7 * MB,
+                    runTiming: 5.8 * MB, gauges: 3.6 * MB, mapCache: 40 * MB, satellite: 205 * MB };
+  const AREAS = [{ id: "a", name: "Mamquam River", bytes: 65.0 * MB, state: "kept" as const },
+                 { id: "b", name: "Squamish River", bytes: 57.5 * MB, state: "kept" as const },
+                 { id: "c", name: "Cheakamus River", bytes: 66.3 * MB, state: "kept" as const }];
+  const PH = { ...PHONE, storage: STORAGE, imagery: AREAS };
+
+  it("the total is the phone's figure; every part named, largest first, with its size and state, whole", () => {
+    const v = offlineVM(PH);
+    expect(v.total).toEqual({ label: "Storage used", value: "610.0 MB", aloud: "Storage used: 610.0 MB" });
+    expect(v.breakdown!.head).toBe("Where the storage goes");
+    expect(v.breakdown!.rows.map((r) => r.aloud)).toEqual([
+      "Satellite by area: 188.8 MB. Your saved areas.",
+      "Map of B.C.: water and names: 144.5 MB. On this phone · one file for the whole province.",
+      "Map of B.C.: roads, towns and land: 118.5 MB. On this phone · one file for the whole province.",
+      "Regulations: all of B.C.: 50.2 MB. Always available offline.",
+      "Map cache: 40.0 MB. Pictures of places you looked at.",
+      "Map pictures and fonts: 17.4 MB. Used to draw the map.",
+      "Satellite from removed areas: 16.2 MB. Left over from areas you removed.",
+      "Other data: 13.3 MB. Your spots, settings and other small files.",
+      "B.C. Synopsis (PDF): 11.7 MB. On this phone · opens offline.",
+      "Run timing: 5.8 MB. Kept for offline use.",
+      "Gauge history: 3.6 MB. The last week of river readings.",
+    ]);
+  });
+
+  it("the rows add up to the total (to the byte), each share is its part of it", () => {
+    const v = offlineVM(PH);
+    const bytes = v.breakdown!.rows.map((r) => Math.round(r.share! * STORAGE.total));
+    expect(bytes.reduce((n, b) => n + b, 0)).toBe(STORAGE.total);
+    expect(v.breakdown!.rows[0]!.share).toBeCloseTo(188.8 / 610, 6);
+  });
+
+  it("a part of 0 bytes has no row; no removed area left: no such row; the old rows stay for the test anchors", () => {
+    const v = offlineVM({ ...PH, storage: { ...STORAGE, satellite: 188.8 * MB, runTiming: 0, total: 610 * MB } });
+    expect(v.breakdown!.rows.map((r) => r.k)).not.toContain("removed");
+    expect(v.breakdown!.rows.map((r) => r.k)).not.toContain("runtiming");
+    // Mapbox counts more than its store holds: the areas are the store, nothing is made up for the rest
+    const small = offlineVM({ ...PH, storage: { ...STORAGE, satellite: 100 * MB } });
+    expect(small.breakdown!.rows.find((r) => r.k === "satellite")!.size).toBe("100.0 MB");
+    expect(v.regs.k).toBe("regs");
+  });
+
+  it("not read yet: no total, no list; failed: the words that say so, no total; the web and a phone not asked: as before", () => {
+    const wait = offlineVM({ ...PHONE, storage: null });
+    expect([wait.total, wait.breakdown, wait.unread]).toEqual([null, null, null]);
+    const bad = offlineVM({ ...PHONE, storage: "failed" });
+    expect([bad.total, bad.breakdown, bad.unread]).toEqual([null, null, "Storage used could not be read on this phone."]);
+    expect(offlineVM({ ...WEB, storage: STORAGE }).breakdown).toBeNull();
+    expect(offlineVM(PHONE).total!.value).toBe("500.8 MB");
+  });
+
+  it("parts that add up to more than the total are an error, never trimmed", () => {
+    expect(() => offlineVM({ ...PH, storage: { ...STORAGE, total: 500 * MB } })).toThrow(/more than the 500000000 the phone holds/);
+  });
+});
