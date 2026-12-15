@@ -1,0 +1,38 @@
+# 0.12.0 rc.5 — chat C6 restart page (took over from C5, `release-0-12-0-rc3-chat-c5.md`; written 2026-12-15 ~02:00 PT)
+
+## State now (verify: `git fetch --tags`, `git log origin/release/0.12.0`, `gh pr list`)
+- **v0.12.0-rc.5** (annotated, pushed) on `6618704c0`, app-only on data r-cfb8e97ccdb7, tagged BY HAND (C5's step 4).
+  release/0.12.0 at `6d0317333` (pushed): + versionCode 58 commit `11ae9abbd`, + feedback-log Fixed in (F89/T1419).
+- **Build 58** both stores: Play internal (completed, "what to test" notes sent), TestFlight internal (uploaded, notes
+  sent, NOT in the External group: `node deploy/staging/testflight-distribute.mjs --version 0.12.0 --build 58`).
+- Staging site deployed by rc.5 (site-all.sh). Its first smoke FAILED right after the 45,789-file upload (phone map
+  never painted in 120 s); a rerun minutes later passed 22/22 (`node app/tools/smoke-staging.mjs`). Then
+  `make rc FROM=claim`. Cause not proven (likely propagation). Speed report on GitHub release v0.12.0-rc.5: nothing
+  >10 % slower than rc.2.
+- Main checkout: on main. Release hold: OVER (sent ~01:35 to every chat).
+
+## rc.5 items (main PR → pick PR)
+T1579/T1580 #935 → #940 · T1577/T1578 #946 → #952 (T1577 no code: rc.3 lacked T1570) · T1592 #949 → #953.
+Picks conflicted only on `app/tools/testbed/scenarios/index.mjs` (main has T1576's storage scenarios): release list +
+the new scenario.
+
+## Open, in flight
+- **#957** merge-back (release/0.12.0 merged into `chore/merge-back-rc5` off main; #956 direct PR conflicted, closed).
+  12 conflicts were picks main moved past: main's side kept. Net to main: versionCode 58, rc.3 fixture re-cut, feedback log.
+- **#910** rebased on main (test_rc conflict: both `speed-cond` and `dataworker` kept), test_rc + test_release_command
+  217/217, enqueued.
+- **#959** T1592 DONE + new **T1593**: sweep after the fix: 46 of 12,147 streams still throw in corridorShape, 441 fail at
+  the line read (sweep or app: unchecked). rc.4 HANGS on Burbridge Creek (old code > 2 h); fixed in rc.5. For rc.6.
+- **T1574** in `../wt-t1574` (branch test/T1574-before-stamps, uncommitted): BEFORE_STAMPS + helper → `VEDDER_515_DISPLAY`
+  constant. reads.release 12/12 on r-cfb8e97ccdb7; inputs T09 skipped until #957 brings the re-cut fixtures: after #957
+  merges, rebase, rerun with `data/release` symlinked in, commit, ticket row, PR.
+
+## rc.6 (owner: "All data changes in rc6 but it isn't a rush doesn't need to be done tonight"; decisions page #942)
+Forest T1443 option E merged #944 `743e68c7b` (basemap rebuild needed in the data build, 118.5 → 89.7 MB). Storage
+savings T1584–T1591 from the "Storage savings T1584–T1591 for rc.6" chat (page `storage-savings-build.md`): #950 merged
+(T1591), #951 T1584 app, T1585/T1586 tiles, T1588 format change (app+data together). Plus T1593. rc.6 needs a NEW data
+build: `python -m pipeline release --staging` (rule 62), not a hand tag.
+
+## Cleanup left
+Worktrees: ../wt-rc5-scope, ../wt-rc5-pick2, ../wt-rc5-pick3, ../wt-t1592 (holds sweep temp files, untracked),
+../wt-merge-back, ../wt-910, ../wt-t1593, ../wt-t1574: remove once their PRs merge.
