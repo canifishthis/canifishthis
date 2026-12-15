@@ -16,7 +16,11 @@ t1584Proof); #947 three T1576 test-bed storage files left out. Script: scratchpa
 
 ## Progress
 - All ten picks #972-#981 MERGED to release/0.12.0 (head cb528e95d). #982 (T1598 finding) merged 188e2e8eb.
-- Waiting: #966 (main queue), T1590 (#983 test, #984 perf, open on main). Storage chat sends shas.
+- Waiting: #966 (re-queued after a ticket conflict, cc64138e5) and #984 (T1590, carries #983; head 46f8f2fe6; W69
+  reviewed). Native change (bg-download TailMove.kt): rc needs a native build.
+- T1590 NOT verified (for the rc device pass): a real phone claim (rename vs emulator copy), iOS, a kill during a
+  claim on a device, an emulator run after the review fixes. Emulator peak 830.8 -> 711.0 MB; first update over 0.12.0
+  760.5 MB once. Trade-off: one shared file per unchanged sha (damage hits the rollback set too).
 
 ## T1598 (0-byte font stubs)
 Likely cause: the 12-04 bare `adb emu kill` (T1450's emu-stop.sh header); app install sha-checks every asset. Finding
