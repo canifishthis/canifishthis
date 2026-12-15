@@ -32,6 +32,9 @@ export interface Held {
   /** Native: where the manifest this set was installed from is kept (one per set: a tile-only release shares the data
    *  folder, so the set it replaced keeps its own manifest until it is pruned). */
   manifest?: string;
+  /** (T1590) Native: the set's data files are kept ONCE by content in the shared store (`release/data/<sha256>`), named by
+   *  every set that holds those bytes. Absent: an older app's set (0.12.0 and before), its files in `release/<release>/`. */
+  shared?: true;
 }
 
 /**

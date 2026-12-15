@@ -18,7 +18,7 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
       const spec = m.files[name];
       if (!spec) throw new Error(`release ${m.data_release} has no file ${name}`);
       if (at.held?.release === m.data_release) {
-        const f = new File(Paths.document, heldPath(at.held, spec.url));
+        const f = new File(Paths.document, heldPath(at.held, spec));
         // (T737) a file asked AHEAD that is installed is here already: nothing read (the loader's `prefetch` keeps no
         // bytes; the web's lane is the web's own)
         if (f.exists) return o?.ahead ? new Uint8Array(0) : f.bytes();

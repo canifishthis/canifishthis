@@ -48,7 +48,8 @@ describe("(T1582) the phone's storage, read from its folders", () => {
   it("Android: every part from its own folder; the total leaves out cache and code_cache", async () => {
     disk.clear(); unreadable.clear(); DOC.uri = "file:///data/data/app/files";
     put("file:///data/data/app", Object.fromEntries(Object.entries({
-      "files/release/r-1/core.db": 50, "files/release/r-0/core.db": 5,
+      "files/release/r-1/core.db": 50, "files/release/r-0/core.db": 5, "files/release/r-2/manifest-a.json": 1,
+      "files/release/data/0123abcd": 30,
       "files/release/tiles/v1/atlas.pmtiles": 144, "files/release/tiles/v1/mask.bin": 1, "files/release/tiles/v1/map-assets-1/a.pbf": 17,
       "files/release/basemap/b1/base.pmtiles": 118, "files/release/current": 1,
       "files/synopsis-abc.pdf": 11, "files/synopsis-abc.part": 3, "files/feeds/runtiming.json": 6, "files/spots/gauge-history.json": 4,
@@ -59,7 +60,7 @@ describe("(T1582) the phone's storage, read from its folders", () => {
     const A = "file:///data/data/app";
     expect(r).toEqual({
       total: blocks(A, (k) => !/^(cache|code_cache)\//.test(k)),
-      regs: blocks(`${A}/files/release`, (k) => /^r-/.test(k)),
+      regs: blocks(`${A}/files/release`, (k) => /^(r-|data\/)/.test(k)),   // (T1590) with the shared store
       tiles: blocks(`${A}/files/release/tiles`, (k) => !/\/map-assets-1\//.test(k)) - 2 * B,   // the version folder itself is not counted
       basemap: blocks(`${A}/files/release/basemap`) + 2 * B,   // and the folder itself
       pictures: blocks(`${A}/files/release/tiles`, (k) => /\/map-assets-1\//.test(k)) - 2 * B,   // the assets folder, not the version folder

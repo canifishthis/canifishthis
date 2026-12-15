@@ -36,7 +36,7 @@ function phone(fs: ReturnType<typeof memFs>): ReleasePlatform {
   return {
     releaseOpener: () => nodeOpener(),
     releaseCache: async () => ({ kind: "none", get: async () => null, put: async () => {} }),
-    releaseSource: (m, at) => ({ bytes: async (name) => fs.read(heldPath(at.held!, m.files[name]!.url)) }),
+    releaseSource: (m, at) => ({ bytes: async (name) => fs.read(heldPath(at.held!, m.files[name]!)) }),
     device: (f) => ({
       fs, download: (url, e) => fetchVerified(url, e, undefined, f),
       toDisk: async (url, path, e, onBytes) => { const b = await fetchVerified(url, e, undefined, f); await fs.write(path, b); onBytes?.(b.length); },
@@ -156,7 +156,8 @@ describe("(T555) a refused release over the real boot", () => {
     const first = await boot(releaseFetch(BASE, r1.dir, []));
     const next = (await (await boot(releaseFetch(BASE, r2.dir, []))).update)!;
     const m2 = await manifestOf(r2.dir);
-    fs.files.set(heldPath(next, m2.files.paint!.url), new Uint8Array([1, 2, 3]));     // damaged on disk after the install
+    // damaged on disk after the install; (T1590) a file only r2 holds: paint is r1's too (the same bytes, one file)
+    fs.files.set(heldPath(next, m2.files.core!), new Uint8Array([1, 2, 3]));
     const back = await boot(offline);
     expect(back.rolledBack).toMatchObject({ refused: m2.data_release, retry: false });
     // the next launch, the origin still serving r2: the service is handed r2 and must not call it ready
