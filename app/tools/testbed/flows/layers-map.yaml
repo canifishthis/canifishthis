@@ -1,0 +1,8 @@
+# (T1577) Layers → the Map ground chosen (its note "Works offline" is the row's one unique text; "Map" is also a tab), then Done.
+appId: ca.canifishthis.app
+---
+- tapOn: { text: "Choose layers.*", index: 0 }
+- tapOn: { text: "Works offline", index: 0 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- tapOn: { text: "Done", index: 0 }
+- waitForAnimationToEnd: { timeout: 3000 }

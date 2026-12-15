@@ -1,6 +1,7 @@
 /** THE GENERATED IMAGES AS THE PHONE'S BINDING TAKES THEM (`../images.ts` says what they are; the web's half is `../web/images.ts`). */
 import { Platform } from "react-native";
 import { generatedImages, isGeneratedImage } from "../images";
+import { accessPngs } from "../access-pngs";
 import { pngDataUri } from "../png";
 
 /**
@@ -19,16 +20,24 @@ export interface NativeImage {
 
 /** The generated images as the phone's `Images` takes them, under their per-theme names (`access`: with the access marks' icons). */
 export function nativeImages(theme: string, access = true): Record<string, NativeImage> {
+  // (T1578) made once per theme and kept: a map that gains or loses access marks (a lake's Facts window opening and closing) asked for
+  // every image to be encoded again; the access marks' come built (`accessPngs`), never drawn on the phone
+  const key = `${theme}|${access}`;
+  const kept = madeImages.get(key);
+  if (kept) return kept;
   const out: Record<string, NativeImage> = {};
-  for (const g of generatedImages(theme, access)) {
+  for (const g of generatedImages(theme, false)) {
     const img: NativeImage = { source: { uri: pngDataUri(g.width, g.height, g.data), scale: g.pixelRatio } };
     if (g.stretchX) img.stretchX = g.stretchX;
     if (g.stretchY) img.stretchY = g.stretchY;
     if (g.content) img.content = g.content;
     out[nativeImageName(g.id, theme)] = img;
   }
+  if (access) for (const p of accessPngs(theme)) out[nativeImageName(p.id, theme)] = { source: { uri: p.uri, scale: p.pixelRatio } };
+  madeImages.set(key, out);
   return out;
 }
+const madeImages = new Map<string, Record<string, NativeImage>>();
 
 /** `v` with every reference to a generated image (a string anywhere in a paint/layout value) renamed for `theme`. */
 export function themedImageRefs(v: unknown, theme: string): unknown {

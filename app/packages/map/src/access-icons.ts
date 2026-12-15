@@ -244,8 +244,22 @@ export function accessImages(theme: string): { id: string; width: number; height
   return list;
 }
 
-/** One of those images for the key under a lake's map: a PNG data URI and its CSS size (the map's own pixels). */
-export function accessKeyIcon(theme: string, icons: readonly AccessIcon[], maybe: boolean): { uri: string; width: number; height: number } {
-  const img = accessImages(theme).find((g) => g.id === accessImageName(icons, maybe))!;
-  return { uri: pngDataUri(img.width, img.height, img.data), width: img.width / img.pixelRatio, height: img.height / img.pixelRatio };
+/** An access image as a PNG: its id, a `data:` URI, its size in device pixels and its pixel ratio. */
+export interface AccessPng { id: string; uri: string; width: number; height: number; pixelRatio: number }
+
+/** Every access image of this theme, drawn here and encoded (`access-pngs.web.ts`; the phone's come built: `access-pngs.native.ts`). Once per theme. */
+const drawnMade = new Map<string, AccessPng[]>();
+export function drawnAccessPngs(theme: string): AccessPng[] {
+  let list = drawnMade.get(theme);
+  if (!list) {
+    list = accessImages(theme).map((g) => ({ id: g.id, uri: pngDataUri(g.width, g.height, g.data), width: g.width, height: g.height, pixelRatio: g.pixelRatio }));
+    drawnMade.set(theme, list);
+  }
+  return list;
+}
+
+/** One of `pngs` for the key under a lake's map: its PNG data URI and its CSS size (the map's own pixels). */
+export function keyIconOf(pngs: readonly AccessPng[], icons: readonly AccessIcon[], maybe: boolean): { uri: string; width: number; height: number } {
+  const img = pngs.find((g) => g.id === accessImageName(icons, maybe))!;
+  return { uri: img.uri, width: img.width / img.pixelRatio, height: img.height / img.pixelRatio };
 }
