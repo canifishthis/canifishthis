@@ -62,7 +62,7 @@ fixed too. it should end with our swimming boot fish". Done:
   fling measured (79 px of 1012) and the scene's one drag shortened by it, at the same speed: passed, 29.45 s, sent
   to the owner (nothing uploaded). The Conditions tab shows ~0.25 s of blank page as it opens (runs 4, 5, 9 alike): the
   app's own first draw, not the tool.
-- Still on the Vedder (Lower Mainland); the owner's "headline should be northern" was for the stills. His call.
+- On the Vedder. Owner 2026-12-14, verbatim: "veddar is good for video".
 - The rc.3 chat's Vedder save-window question: the `corridor-window` scenario (corridor-save.mjs) answered it, the
   outline throws: T1592, number sent to the release chat.
 
