@@ -239,7 +239,7 @@ try {
     const dy = Math.max(0, Math.min(1500, card.box.y0 - 600));
     if (dy > 0) d.sh(`input swipe 1062 ${650 + dy} 1062 650 900`);
     mark('last');
-    const x = await waitScreen((y) => conditionsProblems(y, { water: WATER.name, release: RELEASE, screenH }).length === 0, 'the gauge chart whole on screen', 8000)
+    const x = await waitScreen((y) => conditionsProblems(y, { water: WATER.name, release: RELEASE, screenH }).length === 0, 'the gauge, its reading and its chart on screen', 8000)
       .catch((e) => { throw new Error(`${e.message}: ${conditionsProblems(nodes(d), { water: WATER.name, release: RELEASE, screenH }).join('; ')}`); });
     mark('checked');
     fail('conditions (after)', badWords(x));
