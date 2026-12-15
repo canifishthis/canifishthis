@@ -30,7 +30,7 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, roomBytes, sameSet,
+import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, sweepStore,
          synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
@@ -282,8 +282,6 @@ async function outOfBackup(noBackup: BootOptions["noBackup"], dev: NonNullable<R
   for (const uri of uris) await noBackup(uri).catch((e: unknown) => { reportFailure(e); });
 }
 
-/** A set that would not open and was rolled back: not installed again until the manifest names another. */
-const REFUSED = "release/refused";
 /** (T585 F12) The set the last successful boot opened: a boot that opens another one is the boot that APPLIED it. */
 const OPENED = "release/opened";
 
@@ -549,6 +547,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       await prune(dev.fs, previous, await heldManifest(dev.fs, previous).catch(() => null), held, set.m);
     await dev.fs.remove(PREVIOUS);
   }
+
+  // (T1590) what a stage stopped part way left in the store, that no record names: deleted before any stage starts (a
+  // record that cannot be read deletes nothing, said); a failure is reported and the boot goes on
+  await sweepStore(dev.fs).catch((e: unknown) => { reportFailure(e); });
 
   const now = held;
   // (T919 c) a pack an install killed after its swap left behind: spent, removed (a failure is reported, the boot goes on)

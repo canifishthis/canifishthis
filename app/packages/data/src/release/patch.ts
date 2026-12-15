@@ -11,6 +11,7 @@
  * throws `PatchError` and leaves nothing behind: the install then downloads the whole archive (`install.ts`). A wrong
  * patch can cost a download, never a wrong map.
  */
+import { reportFailure } from "@app/core";
 import { Sha256 } from "../sha256";
 import type { PartFs } from "./install";
 
@@ -84,7 +85,8 @@ export async function applyPatch(fs: PatchFs, old: string, patch: string, out: s
   try {
     await applyInto(fs, old, patch, part, want);
   } catch (e) {
-    await fs.remove(part).catch(() => {});
+    // (W46) a half-built archive that cannot be removed is said (the patch's own failure is thrown below)
+    await fs.remove(part).catch((e: unknown) => { reportFailure(e); });
     throw e instanceof PatchError ? e : new PatchError(`the patch could not be applied: ${String(e)}`);
   }
   await fs.rename(part, out);

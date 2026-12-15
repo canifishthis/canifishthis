@@ -38,6 +38,8 @@ export interface ReleaseFs {
   /** Move `from` onto `to`, replacing it (the one atomic step). */
   rename(from: string, to: string): Promise<void>;
   remove(path: string): Promise<void>;
+  /** (T1590) The names in a folder (none when it is absent), for the store's sweep (`sweepStore`). Without it, no sweep. */
+  list?(path: string): Promise<string[]>;
 }
 /** Fetch the RAW bytes of a release file and verify them (fetchVerified), or throw. */
 export type Download = (url: string, expect: { bytes: number; sha256: string }) => Promise<Uint8Array>;
@@ -274,6 +276,47 @@ export const storePath = (sha256: string): string => `${STORE}/${sha256}`;
 const legacyPath = (release: string, url: string): string => `${dirOf(release)}/${url.split("/").pop()!.replace(/\.gz$/, "")}`;
 /** The set an update replaced, kept until the new one has opened and paired (written just before the swap). */
 export const PREVIOUS = "release/previous";
+/** A set that would not open and was rolled back: not installed again until the manifest names another. */
+export const REFUSED = "release/refused";
+
+/**
+ * (T1590) WHAT A DELETE MAY TOUCH. Every path a prune or the sweep removes is built from a record or a manifest, so each is
+ * held to its shape first and refused (reported) otherwise: a store name is a sha256 (64 hex), a release id or tile version
+ * is one path segment, and the path, with its `..` resolved, stays under `release/` — or is the rule book at the root
+ * (`synopsis-<sha16>.pdf`), or (the test channel's `../test/release/…` urls, T1590 step 1) under `test/release/`. Never
+ * spots, photos, settings or feeds.
+ */
+const SHA256 = /^[0-9a-f]{64}$/;
+const segment = (s: string | null | undefined): s is string =>
+  !!s && !/[\\/]/.test(s) && s !== "." && s !== "..";
+function resolved(p: string): string | null {
+  if (p.startsWith("/") || p.includes("\\")) return null;
+  const out: string[] = [];
+  for (const part of p.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") { if (!out.length) return null; out.pop(); } else out.push(part);
+  }
+  return out.join("/");
+}
+const deletable = (p: string | null): boolean =>
+  !!p && (p.startsWith("release/") || p.startsWith("test/release/") || /^synopsis-[0-9a-f]{16}\.pdf$/.test(p));
+/** Remove `path` when it is one a prune may touch (`deletable`); else refused and reported, nothing removed. */
+async function removeChecked(fs: ReleaseFs, path: string, what: string): Promise<void> {
+  const r = resolved(path);
+  if (r === null || !deletable(r)) {
+    reportFailure(new Error(`[prune] refused to delete ${JSON.stringify(path)} (${what}): not a release path`));
+    return;
+  }
+  await fs.remove(path);            // as written (the file system resolves it the same way)
+}
+/** A store file by a record's sha, only when it is one (else refused and reported). */
+async function removeStored(fs: ReleaseFs, sha: string, what: string): Promise<void> {
+  if (!SHA256.test(sha)) {
+    reportFailure(new Error(`[prune] refused to delete the store entry ${JSON.stringify(sha)} (${what}): not a sha256`));
+    return;
+  }
+  await fs.remove(storePath(sha));
+}
 
 async function place(fs: ReleaseFs, path: string, bytes: Uint8Array): Promise<void> {
   await fs.write(`${path}.part`, bytes);
@@ -619,8 +662,9 @@ async function tilesByPatch(fs: ReleaseFs, held: Held, b: BigFile, p: NonNullabl
     reportFailure(new Error(`[patch] ${p.url}: ${e instanceof Error ? e.message : String(e)}; downloading the whole archive`));
     return false;
   } finally {
-    await fs.remove(p.path).catch(() => {});
-    await fs.remove(`${p.path}.part`).catch(() => {});
+    // (W46) a patch that cannot be removed is said: it would sit beside the tiles, unnamed by any set
+    await fs.remove(p.path).catch((e: unknown) => { reportFailure(e); });
+    await fs.remove(`${p.path}.part`).catch((e: unknown) => { reportFailure(e); });
   }
 }
 
@@ -673,10 +717,13 @@ async function pruneNow(fs: ReleaseFs, old: Held | null, oldM: Manifest | null, 
   if (keepSets) await pruneData(fs, old, oldM, keepSets);
   const keep = bigPaths(nowM);
   const keptBig = (p: string) => keep.some((k) => k === p || k.startsWith(`${p}/`) || p.startsWith(`${k}/`));
-  for (const p of bigPaths(oldM)) if (!keptBig(p)) await fs.remove(p);
+  for (const p of bigPaths(oldM)) if (!keptBig(p)) await removeChecked(fs, p, "a map file of the old set");
   if (old.tiles && old.tiles !== now.tiles) {
-    const folder = `release/tiles/${old.tiles}`;
-    if (!keptBig(folder)) await fs.remove(folder);
+    if (!segment(old.tiles)) reportFailure(new Error(`[prune] refused the tile version ${JSON.stringify(old.tiles)}: not one folder name`));
+    else {
+      const folder = `release/tiles/${old.tiles}`;
+      if (!keptBig(folder)) await removeChecked(fs, folder, "the old tile version folder");
+    }
   }
 }
 
@@ -686,12 +733,16 @@ async function pruneData(fs: ReleaseFs, old: Held, oldM: Manifest | null, keepSe
   // the store: a file of the old set that no held set names (an older app's set names none there)
   if (old.shared) {
     const named = new Set(keepSets.filter((h) => h.shared).flatMap((h) => Object.values(h.files)));
-    for (const sha of new Set(Object.values(old.files))) if (!named.has(sha)) await fs.remove(storePath(sha));
+    for (const sha of new Set(Object.values(old.files))) if (!named.has(sha)) await removeStored(fs, sha, "a data file of the old set");
+  }
+  if (old.release && !segment(old.release)) {
+    reportFailure(new Error(`[prune] refused the release ${JSON.stringify(old.release)}: not one folder name; its folder and files stay`));
+    return;
   }
   const manifests = new Set(keepSets.map((h) => h.manifest).filter((p): p is string => !!p));
-  if (old.release && !keepSets.some((h) => h.release === old.release)) await fs.remove(dirOf(old.release));
+  if (old.release && !keepSets.some((h) => h.release === old.release)) await removeChecked(fs, dirOf(old.release), "the old release folder");
   else {
-    if (old.manifest && !manifests.has(old.manifest)) await fs.remove(old.manifest);
+    if (old.manifest && !manifests.has(old.manifest)) await removeChecked(fs, old.manifest, "the old set's manifest");
     // (T1590) an older app's set beside a held set in the same folder: its data files there, unless a held older app's
     // set of that folder names the same file (by its url's last segment, as both keep it)
     if (!old.shared && old.release) {
@@ -702,11 +753,43 @@ async function pruneData(fs: ReleaseFs, old: Held, oldM: Manifest | null, keepSe
           .map((k) => oldM.files[k]?.url).filter((u): u is string => !!u).map((u) => legacyPath(old.release!, u)));
         for (const k of Object.keys(old.files)) {
           const u = oldM.files[k]?.url;
-          if (u && !keepLegacy.has(legacyPath(old.release, u))) await fs.remove(legacyPath(old.release, u));
+          if (u && !keepLegacy.has(legacyPath(old.release, u))) await removeChecked(fs, legacyPath(old.release, u), "a data file of an older app's set");
         }
       }
     }
   }
+}
+
+/**
+ * (T1590) THE STORE'S SWEEP, at each boot before any stage starts (`bootRelease`): every entry of `release/data/` that no
+ * record names is deleted — what a stage stopped part way and never resumed left (its verified files, a `.part`, a
+ * `<sha>.dl` or `.claim` a kill left behind). The records are `release/current`, `release/previous` and `release/refused`;
+ * a stage in progress has none, and none can be in progress here (the boot starts its stage after this, and this runs in
+ * the install queue). A record that cannot be read: reported, and NOTHING deleted (what it names is not known). An entry
+ * name that is not one plain segment is refused and reported. Without `fs.list`: no sweep.
+ */
+export function sweepStore(fs: ReleaseFs): Promise<void> {
+  return exclusively(async () => {
+    if (!fs.list) return;
+    const named = new Set<string>();
+    for (const path of [POINTER, PREVIOUS, REFUSED]) {
+      try {
+        const h = await readHeld(fs, path);
+        for (const sha of Object.values(h?.files ?? {})) named.add(sha);
+      } catch (e) {
+        reportFailure(new Error(`[sweep] ${path} could not be read (${e instanceof Error ? e.message : String(e)}): nothing is deleted`));
+        return;
+      }
+    }
+    const gone: string[] = [];
+    for (const name of await fs.list(STORE)) {
+      if (SHA256.test(name) && named.has(name)) continue;
+      if (!segment(name)) { reportFailure(new Error(`[sweep] refused the store entry ${JSON.stringify(name)}: not one name`)); continue; }
+      await removeChecked(fs, `${STORE}/${name}`, "a store entry no set names");
+      gone.push(name);
+    }
+    if (gone.length) console.info(`[sweep] ${gone.length} store entries no set names deleted: ${gone.join(", ")}`);
+  });
 }
 
 /** The manifest the held set was installed from (written by `install`), so a launch with no network can open it. */

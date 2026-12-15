@@ -88,22 +88,11 @@ class BgDownloadModule : Module() {
     }
 
     // a finished job's file onto `toUri` (replacing it): a rename where it can be, else (T1590) moved across file systems
-    // a chunk at a time from its end (`TailMove`: never the file twice) into `<toUri>.claim`, then renamed onto it; then
-    // the job is forgotten. A move stopped part way (killed, rebooted) leaves the job and both halves: the next claim
-    // resumes it.
+    // a chunk at a time from its end (`TailMove.claim`: never the file twice; a claim stopped part way keeps the job's
+    // file on disk, so the job stays present and the next claim resumes it); then the job is forgotten
     AsyncFunction("claim") { id: Double, toUri: String ->
       val src = localFile(id.toLong()) ?: throw IllegalStateException("download $id has no file")
-      val dest = File(Uri.parse(toUri).path!!)
-      dest.parentFile?.mkdirs()
-      val moving = File("${dest.path}.claim")
-      // a move already under way is finished first (a rename now would leave its moved half in `.claim`)
-      val renamed = !moving.exists() && run { if (dest.exists()) dest.delete(); src.renameTo(dest) }
-      if (!renamed) {
-        if (src.exists()) TailMove.move(src, moving)
-        else if (!moving.exists()) throw IllegalStateException("download $id: its file is gone")
-        if (dest.exists()) dest.delete()
-        if (!moving.renameTo(dest)) throw IllegalStateException("download $id: ${moving.path} could not be renamed onto ${dest.path}")
-      }
+      TailMove.claim(src, File(Uri.parse(toUri).path!!), id.toLong())
       dm.remove(id.toLong())
       prefs.edit().remove("metered:${id.toLong()}").apply()
     }

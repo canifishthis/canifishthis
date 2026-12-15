@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setFailureSink } from "@app/core";
 import { sha256Hex } from "../sha256";
 import { parseManifest, type Held, type Manifest } from "../manifest";
-import { heldPath, install, POINTER, PREVIOUS, prune, storePath, writeHeld, type ReleaseFs } from "./install";
+import { heldPath, install, POINTER, PREVIOUS, prune, REFUSED, storePath, sweepStore, writeHeld, type ReleaseFs } from "./install";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const H = "d768d6e135e62b99";
@@ -35,6 +35,7 @@ function memFs(): ReleaseFs & { files: Map<string, Uint8Array> } {
     write: async (p, b) => { files.set(p, b); },
     rename: async (a, b) => { files.set(b, files.get(a)!); files.delete(a); },
     remove: async (p) => { for (const k of [...files.keys()]) if (k === p || k.startsWith(`${p}/`)) files.delete(k); },
+    list: async (p) => [...new Set([...files.keys()].filter((k) => k.startsWith(`${p}/`)).map((k) => k.slice(p.length + 1).split("/")[0]!))],
   };
 }
 
@@ -155,5 +156,61 @@ describe("(T1590) the shared store and its prune", () => {
     expect(store(fs)).toEqual([]);
     for (const e of Object.values(mA.files)) expect(fs.files.has(heldPath(a, e))).toBe(true);
     expect(fs.files.has(a.manifest!)).toBe(true);
+  });
+
+  it("the sweep deletes what an abandoned stage left (verified files, a `.dl`, a `.claim`), keeps what any record names", async () => {
+    const fs = memFs();
+    const A = { core: "core A", water: "water" }, B = { core: "core B", water: "water" }, R = { core: "core R" };
+    const a = await install(manifest("r-a", A), fs, serve(A), "https://r2/");
+    const b = await install(manifest("r-b", B), fs, serve(B), "https://r2/", a);        // PREVIOUS = a, current = b
+    const r = await install(manifest("r-r", R), fs, serve(R), "https://r2/", b);
+    await writeHeld(fs, REFUSED, r);
+    await writeHeld(fs, POINTER, b);
+    await writeHeld(fs, PREVIOUS, a);
+    // a stage killed part way: one verified file it placed, a claimed body, a claim under way
+    const orphan = storePath(sha("core X"));
+    fs.files.set(orphan, enc("core X"));
+    fs.files.set(`${storePath(sha("core Y"))}.dl`, enc("gz"));
+    fs.files.set(`${storePath(sha("core Y"))}.dl.claim`, enc("half"));
+    await sweepStore(fs);
+    expect(store(fs)).toEqual([sha("core A"), sha("core B"), sha("core R"), sha("water")].map(storePath).sort());
+    expect(reported).toEqual([]);
+  });
+
+  it("the sweep with a record that cannot be read: reported, and nothing deleted", async () => {
+    const fs = memFs();
+    await install(manifest("r-a", { core: "core A" }), fs, serve({ core: "core A" }), "https://r2/");
+    fs.files.set(storePath(sha("core X")), enc("core X"));
+    fs.files.set(REFUSED, enc("{ not json"));
+    const before = store(fs);
+    await sweepStore(fs);
+    expect(store(fs)).toEqual(before);
+    expect(reported.map(String)).toEqual([expect.stringMatching(/^Error: \[sweep\] release\/refused could not be read .*: nothing is deleted$/)]);
+  });
+
+  it("a record naming a path outside the release (`../../spots`) is refused and reported: spots stay", async () => {
+    const fs = memFs();
+    fs.files.set("spots/spots.json", enc("my spots"));
+    fs.files.set("spots/photos/p1.jpg", enc("a photo"));
+    const A = { core: "core A" };
+    const mA = manifest("r-a", A);
+    const a = await install(mA, fs, serve(A), "https://r2/");
+    const evil = { ...a, release: "../../spots", manifest: "../../spots", files: { core: "../../spots", water: "../spots" } } as Held;
+    await prune(fs, evil, mA, a, mA);
+    await prune(fs, { ...evil, shared: undefined }, mA, a, mA);
+    await prune(fs, { ...a, manifest: "../spots/spots.json", tiles: "../../spots" }, mA, { ...a, tiles: "v2" }, mA);
+    expect(fs.files.get("spots/spots.json")).toEqual(enc("my spots"));
+    expect(fs.files.get("spots/photos/p1.jpg")).toEqual(enc("a photo"));
+    expect(store(fs)).toEqual([storePath(sha("core A"))]);
+    const said = reported.map(String);
+    expect(said).toContain('Error: [prune] refused to delete the store entry "../../spots" (a data file of the old set): not a sha256');
+    expect(said).toContain('Error: [prune] refused the release "../../spots": not one folder name; its folder and files stay');
+    expect(said).toContain('Error: [prune] refused to delete "../spots/spots.json" (the old set\'s manifest): not a release path');
+    expect(said).toContain('Error: [prune] refused the tile version "../../spots": not one folder name');
+    // the sweep refuses a store entry that is not one plain name
+    const odd = { ...fs, list: async () => [".."] };
+    await sweepStore(odd);
+    expect(reported.map(String)).toContain('Error: [sweep] refused the store entry "..": not one name');
+    expect(fs.files.get("spots/spots.json")).toEqual(enc("my spots"));
   });
 });

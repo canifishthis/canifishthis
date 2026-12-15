@@ -59,6 +59,11 @@ const fs: ReleaseFs & PartFs = {
     const d = dirAt(path);
     if (d.exists) d.delete();
   },
+  // (T1590) the store's sweep: the names in a folder (its files and folders), none when it is absent
+  list: async (path) => {
+    const d = dirAt(path);
+    return d.exists ? d.list().map((e) => decodeURIComponent(e.uri.replace(/\/+$/, "").split("/").pop() ?? "")) : [];
+  },
   size: async (path) => { const f = fileAt(path); return f.exists ? f.size : 0; },
   append: async (path, bytes) => {
     ensureParent(path);
