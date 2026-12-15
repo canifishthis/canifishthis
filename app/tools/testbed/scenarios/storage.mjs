@@ -80,12 +80,14 @@ export const storage = {
     };
     /** the map's middle (clear of the search bar and the offline notice above, the day bar and sheet below) */
     const mapBox = (img) => ({ x0: 0, y0: Math.round(img.h * 0.3), x1: img.w, y1: Math.round(img.h * 0.8) });
+    /** the two grounds this scenario picks, as literal ids (the static check reads each testID whole) */
+    const GROUND_ID = { map: 'option-ground\\.map', corridors: 'option-ground\\.corridors' };
     /** (T1581, as t1541-shots does it) in airplane mode: a ground chosen, the camera sent twice to `at`, the picture file */
     const groundShot = async (name, ground, at) => {
       await toMap(ctx);
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
-      ctx.flow('scroll-to-id', { ID: `option-ground\\.${ground}` }); await d.sleep(800);
-      ctx.flow('tap-id', { ID: `option-ground\\.${ground}` }); await d.sleep(2000);
+      ctx.flow('scroll-to-id', { ID: GROUND_ID[ground] }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: GROUND_ID[ground] }); await d.sleep(2000);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
       const cam = () => link(`canifishthis://testbed/camera?lon=${at[0]}&lat=${at[1]}&zoom=14`);
       cam(); await d.sleep(3000); cam(); await d.sleep(12_000);
