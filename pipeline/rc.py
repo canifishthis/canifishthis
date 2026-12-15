@@ -70,18 +70,25 @@ def tags_at(rev: str = "HEAD") -> tuple[str | None, str | None]:
     return (rcs[-1] if rcs else None), (sorted(rids)[-1] if rids else None)
 
 
+def data_tag_behind(rev: str) -> str | None:
+    """The r-id of the newest data/r-* tag at or behind `rev`: an app-only rc (a release rerun on the same data, only code
+    picked since) tags its rc on the new HEAD, while the data tag stays on the commit its upload named."""
+    got = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", DATA_TAG_WORDS.removesuffix(" tag"), rev], cwd=REPO_ROOT,
+                         capture_output=True, text=True)
+    m = DATA_TAG.match(got.stdout.strip()) if got.returncode == 0 else None
+    return m.group(1) if m else None
+
+
 def rc_commit() -> tuple[str, str | None, str | None]:
     """(the commit the release tagged, its rc, its r-id): HEAD, or HEAD~1 when HEAD is build-apk.sh's one versionCode
-    commit on top (it changes only app.json); (HEAD, None, None) when neither carries both tags. The commit is its sha:
-    HEAD moves under make rc (that versionCode commit), the rc commit does not."""
-    tag, rid = tags_at("HEAD")
-    if tag and rid:
-        return git("rev-parse", "HEAD").strip(), tag, rid
+    commit on top (it changes only app.json); (HEAD, None, None) when neither carries an rc tag. The commit is its sha:
+    HEAD moves under make rc (that versionCode commit), the rc commit does not. The r-id is the data tag on that commit,
+    or else (an app-only rc: the release rerun on the same data) the newest data tag behind it."""
     moved = subprocess.run(["git", "diff", "--name-only", "HEAD~1", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True)
-    if moved.returncode == 0 and moved.stdout.split() == [APP_JSON]:
-        tag, rid = tags_at("HEAD~1")
-        if tag and rid:
-            return git("rev-parse", "HEAD~1").strip(), tag, rid
+    for rev in ("HEAD", "HEAD~1") if moved.returncode == 0 and moved.stdout.split() == [APP_JSON] else ("HEAD",):
+        tag, rid = tags_at(rev)
+        if tag:
+            return git("rev-parse", rev).strip(), tag, rid or data_tag_behind(rev)
     return git("rev-parse", "HEAD").strip(), None, None
 
 
@@ -210,6 +217,8 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
     for step in todo:
         if step in ("android", "ios", "notes", "fixedin", "speed") and tagged is None:
             tagged = rc_commit()
+            if tagged[1]:
+                print(f"make rc: {tagged[1]} at {tagged[0][:12]}, data {tagged[2] or 'none'}")
             if not dry and (tagged[1] is None or tagged[2] is None):
                 missing = [n for n, v in (("v*-rc.* tag", tagged[1]), (DATA_TAG_WORDS, tagged[2])) if v is None]
                 raise Stop("HEAD (nor HEAD~1 under one versionCode commit) carries no " + " and no ".join(missing)
