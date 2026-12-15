@@ -27,3 +27,6 @@ Waiting: T1585 item 2 + T1586 + T1587 on #944 (forest E) merging; T1584 step 2 o
   2048 grids). After the hold: rerun VN (name off) and VBN (+buffer) to attribute; ship only the neutral part; the rest
   is a look change (T1587 34d). Glyph device check not done.
 - T1588/T1589 speed lane: paused, not reported yet (wt-t1588-speed).
+- T1584 step 2 (T1576 chat relayed T1581's answer, 12-15): after #947 merges, add `d.packs.free().catch(report)` in
+  `saver.start()` after the listing (#947's `free()` = clearAmbientCache; no new T1148 file). Owner kept the privacy
+  words: "A: keep the words (Recommended)".
