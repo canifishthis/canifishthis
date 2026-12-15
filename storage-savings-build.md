@@ -30,3 +30,8 @@ Waiting: T1585 item 2 + T1586 + T1587 on #944 (forest E) merging; T1584 step 2 o
 - T1584 step 2 (T1576 chat relayed T1581's answer, 12-15): after #947 merges, add `d.packs.free().catch(report)` in
   `saver.start()` after the listing (#947's `free()` = clearAmbientCache; no new T1148 file). Owner kept the privacy
   words: "A: keep the words (Recommended)".
+- 12-15 owner answers: T1589 "C: Park it" (POSTPONED, e254b45ce local on docs/T1588-T1589-speed, PR #955; T1588 speed
+  done: zstd -28.7 MB, decode faster; reader not built). T1584 toast: "report only no toast but make sure the app will
+  try again behind the scenes" (lane removing the toast; W69 fixes 62354645b local in wt-t1584).
+- After "release hold over": push + enqueue #955; push #951 fixes, device proof on n1_pixel_b (reinstall 0.12.0 first),
+  then enqueue; T1585 VN/VBN attribution builds + glyph device check; T1591 #950 merge sha to C6.
