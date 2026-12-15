@@ -1,0 +1,23 @@
+# T1599 — Ticket clean-up 2026-12-15: close what is done, combine overlaps, keep only work we will do
+
+Status: IN PROGRESS — lane wt-t1599-ticket-cleanup; triage of every open ticket running
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1599 | Ticket clean-up 2026-12-15: close what is done, combine overlaps, keep only work we will do | IN PROGRESS | — | triage of all open tickets, a second check of each close, owner picks on drops, one docs PR |
+
+Source: owner 2026-12-15: "please see which tickets were not closed but should be. please clean up tiockets etc.. go
+through all tickets like that we want only the things we wll actually do ticketed. then we need to combine tickets etc.
+we want to basically amke sure our roadmap is clean". Method as T1373 (2026-12-03).
+
+## Work
+1. Triage every open ticket: done-not-closed, duplicate / overlapping (combine), stale or not going to be done, keep.
+2. A second check of each close (cited commits on origin/main or a release tag; acceptance met).
+3. Drops and combines shown to the owner in one batch; closes with evidence applied.
+4. One docs PR; `ledger.mjs --archive` on the closed ones.
+
+## Acceptance
+`node app/tools/check-tickets.mjs` passes; every closed ticket names its evidence or the owner's word; open questions
+carried to a kept ticket or `tickets/OWNER-UNFILED.md`.
+
+Depends: none. Size: M. Owner: yes (the drops). Default: keep a ticket when unsure.
