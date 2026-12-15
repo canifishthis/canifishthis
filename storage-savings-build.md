@@ -69,3 +69,16 @@ In flight:
 Known: saved satellite does not draw offline (T1594 covers it; not T1584's doing). Cleanup after merges: worktrees
 wt-t1584, wt-t1584-sweep, wt-t1585, wt-t1585-base, wt-t1586, wt-t1587, wt-t1587-atlas, wt-t1587-app,
 wt-t1588-speed; data/generated/tiles-t1585-*, tiles-t1587-e; scratchpad side files. C6 wants each PR + merge sha.
+
+## 2026-12-15 later
+Merged (sent to C6): #962 basemap c+f+g c9ed723e7; #967 T1584 step 2 32e452ccb. Enqueued: #966 (atlas b+e),
+#968 (map fonts, 13 ranges: the 12 picked + U+25C0 flow arrow, -8.09 MB), #969 (T1586 water option C, -2.94 MB on
+top of c+f+g). Removed: wt-t1584, wt-t1584-sweep, wt-t1585, wt-t1585-base, wt-t1588-speed, wt-t1587, wt-t1586,
+data/generated/tiles-t1585-*, tiles-t1587-e. Left: wt-t1586c (#969), wt-t1587-atlas (#966), wt-t1587-app (#968):
+remove after they merge, then send C6 their merge shas.
+NEW FINDING (needs a ticket, claim it): n1_pixel_mapbox's 768 map-assets glyph files were 0-byte stubs stamped
+2026-12-04 07:33 (its install), so that device drew NO map labels; the release's own map-assets-1 has 768 real files.
+The font lane wrote the release bytes in (sha256 match assets.json); labels draw now (scratchpad
+t1587/phone/healthy-mamquam.png vs now0-mamquam.png). Unknown whether the app's asset install or the test bed wrote
+the stubs: find out whether a real install can end with 0-byte glyphs (W46: that must be refused and reported).
+Next: T1590 (not started).
