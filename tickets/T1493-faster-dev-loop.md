@@ -4,7 +4,7 @@ Status: OPEN — first, before 0.12.1 (owner 2026-12-09: "ci/cd first then the d
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | plan.md steps 0-13; step 14 (data build round 2) done as T1530 (#845); owner answered Q1-Q10 (plan § 7) |
+| T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | plan.md steps 0-13; step 14 (data build round 2) done as T1530 (#845); owner answered Q1-Q10 (plan § 7); plus T1131, T1159, T1165, T1171, T1387 (merged, T1599) |
 
 Source: owner 2026-12-09, verbatim: "Anything else that would be token saving with minimal impact? Ideally make top
 of 0.12.1 list making workflow more efficient. Like we should be able to develop much faster right now so many
@@ -74,6 +74,39 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
   use `includes` (dev tool, fixed input, no real risk).
 - Unproved: whether #745's wait fix also covers other dropped-click flakes.
 
+## Merged in 2026-12-15 (T1599): T1131 — The store pictures are made by a GitHub workflow started by hand
+From tickets/T1131-store-pictures-made-by-a-hand-started-workflow.md (full text in the archive after the next archive pass).
+1. Store pictures made by a hand-started GitHub workflow (owner 2026-11-25: "yes", "can be part of new repo transfer", and "it should use the android or webapp images to generate apple aspect ratio images too"). A `workflow_dispatch` workflow, never on a schedule or PRs: builds the store-shots web export (`EXPO_PUBLIC_STORE_SHOTS=1`), runs `node app/tools/store-shots.mjs --theme light` for all targets, opens a PR with the changed pictures; inputs `scenes` and `only`.
+2. First proof: the map frames render on a Linux runner (headless Chrome, software GL) and the tool's checks pass (20 km scale, out-of-coverage band, watershed name). Expect a small change in every picture; the owner looks at the first set. Standard runners, least permissions, no store keys. The runbook's reshoot step names the workflow; the local command stays the fallback. The size check is the push list's, Apple's 1206 x 2622 included.
+3. Left from a retired restart page: the `open_pr` test (after the org switch "Allow workflows to open PRs"); a run from a non-main branch carries that branch's commits; a rerun collides on artifact and branch name.
+4. From T1113: the salmon scene `19-regs-salmon` depends on one water's live DFO notices and fails out of season. Run scenes against a pinned state (frozen feed fixture and set date), check every other scene for a tie to live data or today's date, keep the failure that names the scene. Acceptance: renders on any date from a fresh checkout. Size S-M.
+
+## Merged in 2026-12-15 (T1599): T1159 — Before the cut: one owner pack (every look, wording and call, with pictures) and a gate; after the cut only stop-ship questions
+From tickets/T1159-pre-cut-owner-pack-and-release-night-rules.md (full text in the archive after the next archive pass).
+1. The runbook page "Before the cut / Release night": what must be in hand before `release --cut`; the stop-ship definition (a wrong rule shown, a crash, a store rejection); after the cut a find goes to the next patch unless stop-ship, and a change he asks for after the cut is shown with its cost in hours first. Owner 2026-11-25: "questions uo to midnight is okay then batch them after (unless urgent)".
+2. The owner pack: one page per release, built before the cut from the open `## Owner` lines of the release's tickets, defaults and pictures inline (a published private page), the What's-new words and store answers; one sitting.
+3. The gate (small release tooling): `release --cut` lists every ticket in the release with an open owner line and refuses until empty (an escape flag that records a reason). One prepared production sitting; an early "late-finder" audit before each cut; release day only the release and planning chats run.
+Acceptance: the next cut has the pack answered beforehand; the count of owner questions after the cut and the hours from cut to production are recorded and compared with 0.10.0. Size S-M.
+
+## Merged in 2026-12-15 (T1599): T1165 — Delivery strategy: data, web and native trains; web first behind build-time flags; a data contract that never strands a phone
+From tickets/T1165-delivery-strategy-three-trains-web-first.md (full text in the archive after the next archive pass).
+1. Delivery strategy (owner 2026-11-25: web first behind build-time flags, a data contract that never strands a phone, "either way speed it up"). The CI part (web-only release path, build-time flags, the data-floor check in CI) is already in this ticket via folded.md. Still open: roadmap order and speed-release scope; old readers kept since the floor; measure native churn for two weeks before any over-the-air update.
+2. Acceptance: a web-only change reaches production without a phone build; a data release that would strand the floor app version is refused by a check (mutation).
+3. From T993: the owner picks or drops the eight simplification ideas at the end of `docs/runbooks/release-gates-explained.md` and reads and tries `docs/runbooks/release-by-hand.md`; plan 6 (tests never read machine state), plan 17 (run timing off the release path, monthly `feeds-runtiming.yml`), plan 7 (versioned pre-push hook), plan 4 real-data rehearsal not run.
+4. From T1067: on main a format change fails `app_reads --check` for the old app version with no clean way out (a recorded, reviewed step); `LIC_KEYS` in `answers_diff` lacks `alt`, `displaced_by`, `displaced`, `also_printed`; `answers_diff` treats a licence `when` change as wording only; "N waters changed" has no thousands separator and counts against one predecessor only.
+5. From T995: after the 0.9.0 production feeds worker redeploys from `main`, delete `redesign/stream-sections` and `cache/maplibre/fslean-m2`; actionlint not run; which branch a data-only release after the merge-back runs from.
+
+## Merged in 2026-12-15 (T1599): T1171 — Data build: close four holes where a stale result passes as fresh, then content keys and a hashed store so side builds take minutes
+From tickets/T1171-data-build-cache-holes-then-content-keys.md (full text in the archive after the next archive pass).
+1. Data build: close four holes where a stale result passes as fresh (first, correctness): stage keys hold only `.py` files (a `schema.sql`-only change leaves deliver "up to date", `pipeline/deliver/bundle/build.py:39-40`); the tiles and clim keys omit installed packages and the tippecanoe version; the atlas records curated inputs but no code; the release manifest's `changed_waters` depends on the previous release. Each gets a mutation test.
+2. Content keys and a content-addressed store on the Mac (APFS clones, 20 GB cap, pruned) so a side run or a branch switch drops from 24-34 min to about 1-5; split the tiles stage so deliver waits 7.4 min, not 18.2; a `--no-cache` verify run once per release night; an app-only release says "data unchanged" and proves it.
+3. Sub-tickets with their own LEFT lines (read them in tickets/T1171-data-build-cache-holes-then-content-keys.md, or the archive): T1224 unowned module bytes in `code_key`; T1183 a reused tile version folder keeps old map assets; T1184 `atlas.inputs --backfill` git proof; T1185 probed code files in no stage key; T1186 a recorder miss throws the run away; T1231 the stale-output guard as a data-tier test; T606 item 3 (held); T1336 `bc_boundary.geojson` and the synopsis PDF missing from stage keys, `admin_targets` read by nothing.
+
+## Merged in 2026-12-15 (T1599): T1387 — All the app's secrets in one cloud store, so a new Mac or a restart is one step
+From tickets/T1387-secrets-in-one-cloud-store.md (full text in the archive after the next archive pass).
+1. All the app's secrets in one cloud store (owner 2026-12-03: "couldnt we move secrets to a cloud location for future restarts to be easier etc later?"). The new-Mac / restart one-step part is in this ticket via folded.md; the store choice stays open.
+2. Choose the store with the owner (a password manager with a CLI such as 1Password or Bitwarden, readable by GitHub Actions; or GitHub secrets alone, which a Mac cannot read back): cost, who can read it, what happens if it is down on a build day. One command fills `~/.canifishthis/` on a fresh Mac (in `fresh-machine.md`); GitHub Actions reads the same names; no secret in git, a log, a ticket or a report. Size M; the owner picks the store and moves the values in.
+
 ## Owner
 
 - [ ] 2026-11-25 — Tell the repo-move chat the production worker's check result with the new token (still owed since 15:25), and revoke the old token. (from T1041)
@@ -81,3 +114,4 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
 - [ ] 2026-11-23 — Keep the push connection alive: in the main checkout `git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_personal -o ServerAliveInterval=15 -o ServerAliveCountMax=8"` (or `ServerAliveInterval 15` under `Host github.com-personal` in ~/.ssh/config). (from T1041)
 - [ ] 2026-12-03 — Pick a shape after the exploration. (from T1388)
 - [ ] 2026-11-25 — Create the agents' GitHub identity and the scoped tokens when the steps are handed to you; turn Dependabot security updates and CodeQL back on (repo and org switches). Default until then: nothing changes and production stays behind CONFIRM_PROD. (from T1160)
+- [ ] 2026-11-21 — Pick or drop the eight simplification ideas at the end of `docs/runbooks/release-gates-explained.md`. (from T993)

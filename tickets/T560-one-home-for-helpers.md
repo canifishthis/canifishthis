@@ -4,7 +4,7 @@ Status: PARTIAL — items 2 and 6 (Python) done (cc50a2379, 63a3e6173); items 3 
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T560 | One home for shared helpers: id slug, name key, live release reader, atomic write, cut tolerances | PARTIAL — left (Claude): items 1, 4, 7, 8 (item 6 both halves done) | cc50a2379, 63a3e6173, ff787ac34, 0b23c1403 | item 2 (paint sync reads the encoder's twin + the build's threshold), item 6 Python half (`manifest.live`, 8 readers); items 3 (`wsc.code_owner`) and 5 (`tolerances.meets_at`, one … (detail: ticket file) |
+| T560 | One home for shared helpers: id slug, name key, live release reader, atomic write, cut tolerances | PARTIAL — left (Claude): items 1, 4, 7, 8 (item 6 both halves done) | cc50a2379, 63a3e6173, ff787ac34, 0b23c1403 | item 2 (paint sync reads the encoder's twin + the build's threshold), item 6 Python half (`manifest.live`, 8 readers); items 3 (`wsc.code_owner`) and 5 (`tolerances.meets_at`, one … (detail: ticket file); plus T561 (merged, T1599) |
 
 Source: data pipeline review 2026-11-09 (owner-led; 14 areas + a gap check, every finding re-read against the code and release data by a second reviewer). Rank 16 of 17; highest severity 2 of 5.
 
@@ -55,3 +55,9 @@ Depends: —. Size: M. Owner: no.
 
 ## Ledger detail (moved out of the ledger row, T540, 2026-11-22)
 item 2 (paint sync reads the encoder's twin + the build's threshold), item 6 Python half (`manifest.live`, 8 readers); items 3 (`wsc.code_owner`) and 5 (`tolerances.meets_at`, one area slug) built in `full_next` 2026-11-12, no binding change
+
+## Merged in 2026-12-15 (T1599): T561 — Static layers: real source dates, no-access overlap, OSM fetch checks; pipeline docs match the code
+From tickets/T561-static-layers-and-doc-drift.md (full text in the archive after the next archive pass).
+1. Static layers and doc drift; the pipeline side of all 8 items is committed. Left (Claude): an `access` source key (`SOURCE_KEYS`, `manifest.py:33`) so the access layers (parcels, land_access, reserves) carry their own date into the manifest and the freshness list (`more.ts:124`, `staleness.ts:62`, `menu/freshness.ts:81`).
+2. The union no-access share goes to the app (`core/access.ts` sums per-area permille; `pipeline/deliver/bundle/access.py:212-236`) with the next release format change (owner 2026-11-11: not on its own); the build check stays meanwhile.
+3. Wording and docstrings: `pipeline/regs/review/gate.py:13` still says the atlas build is not deterministic (T65 proved it is); `core/staleness.ts:66` says the HYDAT listing is checked "every run" (once a day); `apply.py:20`, `export.py:13`, `write_through.py:11` still list a "splits" domain, `apply_proposals.py:7` says tidal lands through it; `data/curated/review/README.md:5` says marks.jsonl is never edited by a tool: state the real rule (append-only except diff-proven id renames) next to a test. Size S.

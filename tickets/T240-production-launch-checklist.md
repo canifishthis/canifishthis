@@ -5,7 +5,7 @@ CI/CD part folded into T1493 (owner 2026-12-09): the workflow production option,
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T240 | production launch checklist (updated 2026-10-29: section 11 = map-assets, HYDAT, report purge, SEO build --app, privacy page, store; data-worker fix, prod R2, feeds prod + crons, retire old cron/workflows, DNS 301s, Search Console, noindex off, CF bot/robots, secrets, smoke, env) | OPEN | — | production live 11-18/19; Cloudflare + v1 switch done 11-18 (T865); open: GitHub prod option + PROD_R2 secrets, prod run-timing publish (T404); branch structure (owner 11-18 … (detail: ticket file) |
+| T240 | production launch checklist (updated 2026-10-29: section 11 = map-assets, HYDAT, report purge, SEO build --app, privacy page, store; data-worker fix, prod R2, feeds prod + crons, retire old cron/workflows, DNS 301s, Search Console, noindex off, CF bot/robots, secrets, smoke, env) | OPEN | — | production live 11-18/19; Cloudflare + v1 switch done 11-18 (T865); open: GitHub prod option + PROD_R2 secrets, prod run-timing publish (T404); branch structure (owner 11-18 … (detail: ticket file); plus T404 (merged, T1599) |
 
 Source: owner 2026-10-28 — approved proposal P6 in proposed-tickets-2026-10-28.md (in git history at 03be2862e) ("approved ALL 16").
 Pulls together what T86 (hosting), T198 (SEO redirects / Search Console), T225 (feeds), T232 (environments),
@@ -73,3 +73,16 @@ Owner: yes — every ★ line. Default: the defaults stated on each line.
 
 ## Ledger detail (moved out of the ledger row, T540, 2026-11-22)
 production live 11-18/19; Cloudflare + v1 switch done 11-18 (T865); open: GitHub prod option + PROD_R2 secrets, prod run-timing publish (T404); branch structure (owner 11-18 23:05); STATE table of 11-11 not re-checked
+
+## Merged in 2026-12-15 (T1599): T404 — One switch to production, and the prod release runbook
+From tickets/T404-one-switch-to-production.md (full text in the archive after the next archive pass).
+1. The CI part of the production switch is in T1493 (folded.md). The rest: the owner uncomments `- production` in the `target` options of `feeds-runtiming.yml`, swaps the two `AWS_*` env lines for the commented prod lines, and adds the secrets `PROD_R2_ACCESS_KEY_ID` / `PROD_R2_SECRET_ACCESS_KEY` (an R2 token scoped to `bc-fishing-regulations`). A production run also needs the production release live and its binding base at `bc-fishing-regulations/private/runtiming/base/<handles>.json.gz`.
+2. Not rehearsed: `deploy/prod/site.sh --dry-run` (needs the prod web export and SEO build).
+3. Launch step: the `www.canifishthis.ca` redirect drops the path (`/water/vedder-river` lands on `/`). Fix in Cloudflare (Redirect Rules, Dynamic `concat("https://canifishthis.ca", http.request.uri.path)`, 301, keep query) or deploy `deploy/prod/host.wrangler.toml`; check the curl lands on `/water/vedder-river`. SEO launch steps stay in T198.
+
+## Carried from T1163 (closed DONE, T1599)
+1. The 12-step iPhone device check (about 12 minutes on one iPhone) never became a runbook page; it lives only in `tickets/archive/night-notes-2026-11-25.tar.gz` (`ios-build-checks.md`). Add it to the T240 checklist and run it on the TestFlight build before each App Store submit: lock and swipe-away during the first download, hotspot and Low Data Mode, the real size of the first download (never measured; the biggest review risk at about 500 MB), the backup exclusion seen in Settings. The plist check by the build script is done (T1493).
+
+## Owner
+
+- [ ] 2026-11-20 — Add the `PROD_R2_*` secrets in GitHub and uncomment the production option of the run-timing workflow (the owner part left of this switch).

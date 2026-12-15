@@ -4,7 +4,7 @@ Status: IN PROGRESS (coast cut in the build + one tidal record: addbfd819, 26873
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T678 | Tidal in the build: one decision, made once, read everywhere (cut rule: DFO written boundary, then coast crossing, polygon for shading only) | IN PROGRESS | addbfd819, 26873ad75, a5fe40636, 8e8c3e79f | owner 2026-11-11; built, promoted and released (r-0a9930fb8826, with T685); plan 6 answered (no list); L7 2026-11-20: plan 2, plan 5 code and the legacy retirement landed (no … (detail: ticket file) |
+| T678 | Tidal in the build: one decision, made once, read everywhere (cut rule: DFO written boundary, then coast crossing, polygon for shading only) | IN PROGRESS | addbfd819, 26873ad75, a5fe40636, 8e8c3e79f | owner 2026-11-11; built, promoted and released (r-0a9930fb8826, with T685); plan 6 answered (no list); L7 2026-11-20: plan 2, plan 5 code and the legacy retirement landed (no … (detail: ticket file); plus T677, T679 (merged, T1599) |
 
 Source: owner 2026-11-11: "We need to make sure all the tidal logic and stream removal happens in the build of the
 graph etc if possible. Or where other tidal logic is we want to avoid it being a weird post processing step." And:
@@ -74,3 +74,15 @@ San Juan: the main-stem bridge is at the river's mouth, so the boundary stays at
 3. Open for the owner, one by one (held-rivers page, rebuilt around the lines the new method leaves open): C, the five held build-27 cuts; Fraser sloughs and 7 unnamed lines (nothing pre-filled); the 46 estuaries drawn as river where the mouth methods disagree.
 
 Depends: T665, T677. Size: L.
+
+## Merged in 2026-12-15 (T1599): T677 — Next rebuild: what the side build left
+From tickets/T677-next-rebuild-leftovers.md (full text in the archive after the next archive pass).
+1. An item's name follows its piece count: `registry.build._primary_name` takes the most common display name among the item's sections (ties: longest), so one shore cut flipped `wsc:100-011602` from "Power House Creek" to "Byrne Slough". Decide the rule (by length, or by the lowest line) and measure how many names move first.
+2. The binding diff is by id: `reach.binding_diff` cannot see a rule that kept `B:0` while it grew from a crossing piece to the whole creek. The by-place diff (`measure_geo.py`, metres per rule per changed line) belongs in `binding_diff` and the release check. Size M, its own lane.
+3. Still open from the side build: the Brem River 360854323 (102 m) and three unnamed creeks into it, and 360802896, not cut; four creeks newly cut into Fraser side channels (354135384, 356070273, 356326465, 356349946): the owner says if any is held; 29 Fraser delta lines touching the tidal polygon have no section (line 356337576 to look at); the `mouth`-rows patch never applied; the Nakina half-width.
+
+## Merged in 2026-12-15 (T1599): T679 — Each decision in its own stage (everything but tidal)
+From tickets/T679-decisions-in-their-own-stage.md (full text in the archive after the next archive pass).
+1. Each decision in its own stage; 18 findings, most built. Left: #1 "Outside B.C." has two rules (reach counts `out_of_bc` OR no region; tiles drop only `out_of_bc`): built behind `border.ONE_OUTSIDE_FLAG` (off; 203 more nodes would move outside). #6 a section of no registry water still gets a name: built behind `registry.build.NAMED_NODES_ARE_IN_ITEMS` (off; 42 named nodes in no water, check them in the wave-4 diff).
+2. #18 small duplicates for wave 4: continuation's topology into the atlas, one place-dedupe precision (tiles 3 dp vs bundle 4 dp), one "where is it" point per part (`part_geo.mid_sid` vs `release/part_line.py`), `position.nearest_pieces` should raise when `attach` was not called. #12 is built (75d9f6ace).
+3. Wave 4 is one rebuild: flip both switches (tests in `test_t679_step10.py` flip with them) or leave either off on the owner's word; side atlas build with `heavy.sh`, then `sidecars --build <side> --check <new dir>` and `test_sidecars_agree.py`; `build_parity.py` and `binding_diff` with every change attributed to #1, #6, T926 / T780 and the curated edits; tiles checked against `undrawn.json`. Shares this ticket's atlas build. Size L.

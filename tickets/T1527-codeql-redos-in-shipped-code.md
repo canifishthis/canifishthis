@@ -4,7 +4,7 @@ Status: OPEN — from T1141's first alert read, 2026-12-11
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1527 | CodeQL: polynomial regex (ReDoS) alerts in shipped app code and the DFO parser | OPEN | — | triage the 29 alerts: rewrite or close with a reason each (Claude) |
+| T1527 | CodeQL: polynomial regex (ReDoS) alerts in shipped app code and the DFO parser | OPEN | — | triage the 29 alerts: rewrite or close with a reason each (Claude); plus T1528 (merged, T1599) |
 
 Source: T1141 (CodeQL and Dependency Graph first results, read with `gh api` on 2026-12-11).
 CodeQL open alerts, shipped code: `js/polynomial-redos` x24 in `app/packages/core/src` (regs/*, searchIndex, sourceNames, routeMap,
@@ -14,3 +14,8 @@ is a slow input, not a break-in. Per alert: fix the pattern where it is trivial,
 data" written here. Never change what a regs regex matches without the app tier (W46; regs text is sensitive, W69).
 
 Severity: medium. Size: M. Owner: no.
+
+## Merged in 2026-12-15 (T1599): T1528 — CodeQL: stack-trace exposure and path injection in the curation review tool
+From tickets/T1528-codeql-review-tool-alerts.md (full text in the archive after the next archive pass).
+1. CodeQL alerts in `tools/curation-review/backend/` (owner's Mac only, localhost): `py/stack-trace-exposure` x12 and `py/polynomial-redos` x2 in `app.py`, `py/path-injection` in `idlist.py:27`.
+2. Fix the path check in `idlist.py` (cheap); close the stack-trace alerts in GitHub with the reason (the 503 that names the cause, W46, is on purpose and stays); triage the 2 ReDoS alerts like the rest here. Size S.

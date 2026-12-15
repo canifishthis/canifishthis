@@ -4,7 +4,7 @@ Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "T930 … could
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T930 | First Nations names as search names in name_variants.json (hand list of big waters, then BC Geographical Names) (owner) | OPEN | — | all (Claude); see the catalogue (T1412) |
+| T930 | First Nations names as search names in name_variants.json (hand list of big waters, then BC Geographical Names) (owner) | OPEN | — | all (Claude); see the catalogue (T1412); plus T932 (merged, T1599) |
 
 Source: owner 2026-11-19 20:34 (main chat). After T926 (4) was dropped (the curated file holds no First Nations names), asked
 "How would we get the first Nations names otherwise?"; offered four sources (BC Geographical Names; OpenStreetMap
@@ -39,3 +39,9 @@ Depends: T926 (search folding of "'", ":" and combining marks). Size: S (list) +
   Tŝilhqox Biny = Chilko Lake, already in our names). So no structured open source holds them; the only route is the
   hand list with citations (Wikipedia prose, CC BY-SA, or the Nations' own published pages), i.e. step 1.
 - After that check (question batch): "Keep deferred (Recommended)". T930 stays POSTPONED as above.
+
+## Merged in 2026-12-15 (T1599): T932 — Audit the name variants file (`data/curated/waters/name_variants.json`)
+From tickets/T932-name-variants-audit.md (full text in the archive after the next archive pass).
+1. Audit `data/curated/waters/name_variants.json` (3,708 targets; owner 2026-11-20: "Add another ticket alongside the indigenous name one to audit the name variants."). Due now: audit the stocking-sourced names (about 3,361 variants) beside T200's name review (owner 2026-12-04: "Split: due piece in (Recommended)"); the rest stays parked.
+2. Read-only report first, every change a proposal (ask-before-filtering): each name finds the water it names (joined multi-lake lines like "1. SKOOKUM L.  2. MOWICH L."; wrong targets, checked against FWA / GNIS name and stocking coordinate); case / punctuation twins on one target; one name on several unrelated targets; book-print forms ("CAMPBELL L.", trailing "*") kept or tidied per class; every `display` flag a real name with a source.
+3. From T862: stocking and bathymetry names were matched to FWA lakes automatically; check the ~1,050 names that are not the official spelling, multi-lake titles, numbered lakes ("LAKE #355") and one alias on two waters before search leans on them. Output: counts and examples per class plus an owner page of proposals. Size M.

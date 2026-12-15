@@ -1,9 +1,21 @@
 # T1601 — Remove the dead Change-mode code the Info tab (T1189) left
 
-Status: OPEN
+Status: OPEN — 0.12.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1601 | Remove the dead Change-mode code the Info tab (T1189) left | OPEN | — | being written by T1599 |
+| T1601 | Remove the dead Change-mode code the Info tab (T1189) left | OPEN — 0.12.1 | — | delete the unreachable Change code and the `change` colour domain; add the owed request-walk pin for "conditions \| a forecast day" |
 
-Source: T1599 ticket clean-up 2026-12-15.
+Source: T1189 (Info tab, built and shipped in v0.10.0, closed in the T1599 clean-up 2026-12-15): "Left for a later cleanup: the Change code that nothing can reach now". T1189 dropped Change everywhere a day is picked, and a link naming Change opens on Now.
+
+## Work
+1. Delete the Change code nothing can reach: core `conditions.ts`, ui `panel/change.ts` and `donor.ts`, data `panel.ts`, `ConditionsPanel`, `DonorPanel`, and the `change` colour domain. Find each use with a search first; keep anything still read by Flow, Level or Temp.
+2. Add the request-walk pin for "conditions | a forecast day". The walk could not run in T1189 because its tracker never sees the maplibre worker finish; run it on the Mapbox phone engine, or pin the request in a unit test.
+3. Remove the matching tests and fixtures; no test may be deleted without its code going.
+
+## Acceptance
+- `pnpm check` and the unit tests pass; a search for the removed names finds none.
+- A link that names Change still opens on Now (the existing test stays).
+- The request-walk pin exists and passes.
+
+Depends: none. Size: S. Owner: no. Default: delete.

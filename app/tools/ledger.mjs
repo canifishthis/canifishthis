@@ -633,10 +633,9 @@ export const KEPT_ASSETS = {
   "app-integration/T244-shots": "the icon preview: store/listing-draft.md and open T447 name it",
   "tickets/T1395-files": "the UI contract (UI-SPEC.md, UI-REVIEW.md): the ui-change skill reads it (T1412)",
   "tickets/T1412-files": "the open-ticket catalogue of 2026-12-04: the 0.12.0 plan T1411 cites it (T1412)",
-  "app-integration/T1108-files": "the offline-satellite handoff: open T1154 and T1155 cite it (T1412)",
-  "tickets/T1315-shots": "the add-spot pick B: open T1317 cites it (T1412)",
-  "tickets/T1334-shots": "the folder-list pick A: open T1317 cites it (T1412)",
-  "app-integration/T665-main-rivers-map.html": "open T677 and next-rebuild.md name the held-lines map",
+  "app-integration/T1108-files": "the offline-satellite handoff: the 0.12.0 plan T1411 cites it (T1412, T1599)",
+  "app-integration/T665-main-rivers-map.html": "next-rebuild.md names the held-lines map",
+  "tickets/T1324-files": "the tile-size findings and the D pick: open T1442, T1443, T1445 cite them (T1599)",
 };
 
 /** KEPT_ASSETS key -> the tracked files that still name it (check-size.mjs fails when a key is gone or no reader names it). */
@@ -646,10 +645,9 @@ export const KEPT_READERS = {
   "app-integration/T244-shots": ["docs/app-integration/store/listing-draft.md", `${TICKETS_DIR}/T447-artist-app-icon.md`],
   "tickets/T1395-files": [".claude/skills/ui-change/SKILL.md"],
   "tickets/T1412-files": ["tickets/T1411-release-0-12-0-mapbox-and-satellite-first.md"],
-  "app-integration/T1108-files": [`${TICKETS_DIR}/T1154-map-engine-seam-imagery-provider-and-local-tiles.md`, `${TICKETS_DIR}/T1155-mapbox-trial-on-the-phone-apps.md`],
-  "tickets/T1315-shots": [`${TICKETS_DIR}/T1317-spots-spot-and-visit-flow-and-the-spot-page.md`],
-  "tickets/T1334-shots": [`${TICKETS_DIR}/T1317-spots-spot-and-visit-flow-and-the-spot-page.md`],
-  "app-integration/T665-main-rivers-map.html": [`${TICKETS_DIR}/T677-next-rebuild-leftovers.md`, "docs/app-integration/next-rebuild.md"],
+  "app-integration/T1108-files": [`${TICKETS_DIR}/T1411-release-0-12-0-mapbox-and-satellite-first.md`],
+  "app-integration/T665-main-rivers-map.html": ["docs/app-integration/next-rebuild.md"],
+  "tickets/T1324-files": [`${TICKETS_DIR}/T1442-obstacle-details-move-from-the-tiles-into-the-data.md`, `${TICKETS_DIR}/T1443-forest-green-as-a-low-zoom-picture-layer.md`, `${TICKETS_DIR}/T1445-brotli-tiles-decoded-by-our-tile-server.md`],
 };
 
 const ASSET_ROOTS = ["docs/app-integration", TICKETS_DIR];
