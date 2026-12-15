@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 picked it (T1576 follow-on); in rc.6, not rush
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1586 | The basemap's own water inside B.C. dropped under the province map's waters | OPEN | — | measure first, then look check in the app (34d if anything shows), rc.6 |
+| T1586 | The basemap's own water inside B.C. dropped under the province map's waters | OPEN | — | measured; it is a small look change: owner picks B or C or Today (34d), then the code (rc.6) |
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
@@ -19,3 +19,45 @@ Owner's idea, verbatim: "Could maybe drop the province map streams and lakes?"; 
 2. Check every place the basemap water still shows alone: satellite mode (`on-imagery.ts`, `water-copy.ts`), the web
    (MapLibre), tidal water, the corridor layers placed by the `water` layer (`native/corridorStyle.ts:87`), look-a.
 3. The cut goes in the basemap build (`pipeline/deliver/tiles/basemap*.py`); shots in the app, web first then phone.
+
+## Measured 2026-12-15 (lane wt-t1586; on top of forest E, basemap 89,720,185 B)
+The base is the E file made by `basemap_grid.WOOD_CUT` (identical bytes to the T1443 chat's `e-real.pmtiles`; a plain
+re-encode gives 89,720,142). Every size is the whole file, re-encoded the way the build's last pass does (gzip 6).
+
+What is left of the basemap's water inside B.C. after T1440 (inland lake polygons already gone): river areas
+(`water`/`river` polygons, 12.0 MB of tile bytes before gzip over z7-12), river lines (`river`, z9+, 5.4 MB), the ocean
+(stays), reefs. Per fragment, the share under the province map's water at the same tile (atlas `lake` polygons, `stream`
+lines within 2 px): river POLYGONS are almost never under it (z12: 49 of 45,500 at 0.9 or more), because the province
+map draws rivers as lines. River LINES mostly are (z12: 11,600 of 17,600 at 0.9 or more). So the ~12 MB estimate does
+not hold: only the lines are removable.
+
+| cut | basemap MB | saved |
+|---|---|---|
+| today (E) | 89.72 | |
+| river lines and polygons at 0.99 or more under the atlas | 88.78 | 0.94 |
+| river LINES at 0.9 or more under the atlas (option B) | 87.68 | 2.04 |
+| lines and polygons at 0.9 or more | 87.35 | 2.37 |
+| lines and polygons at 0.5 or more (option C) | 85.92 | 3.80 |
+
+Step 2, where the basemap water shows alone: the satellite mode draws imagery over the whole basemap
+(`on-imagery.ts` only fades OUR fills; `water-copy.ts` copies the atlas's lines, not the basemap's); the web MapLibre
+and the phone share one style, so both change alike; tidal water is the atlas's `tidal_water` over the basemap ocean
+(ocean stays); the corridor layers are placed by the first ATLAS water layer (`corridorStyle.ts` `isWater`), not by the
+basemap `water` layer, but a saved corridor's plain ground copies the basemap `water` layers (`corridorGround.ts`
+`GROUND_LAYERS`), so the cut reaches it the same way; look-a draws the atlas. Where it shows: the atlas's lake and stream
+polygon fills are 0.6 opaque over the basemap water, and the basemap river line (z9+, up to 12 px) is wider than the
+atlas line of a small stream, so a pale OSM-only channel stub or halo disappears. In shots (web, today | B | C, atlas
+unchanged, Cheakamus, Revelstoke, Vedder, Skeena at z10/12/14, light) at most 0.25 % of a shot differs by more than
+24/255 (0.57 % at more than 3/255): thin pale side-channel stubs go. That is a look change: 34d, owner picks.
+Pictures (chat, not git): `/private/tmp/claude-502/s/933146254675/scratchpad/b/water-shots/{today,B,C}/` and
+`montage-cheakamus-z14.png`. Phone shots not taken (the pick is pending).
+
+STOPPED here: no water code is shipped. After a pick: a step after the atlas build (the basemap build depends on no
+atlas today, so this is a second pass over the shipped basemap with the atlas beside it), then phone shots.
+
+## T1585 item 2 numbers (built here, PR in the report)
+Roads and boundaries of the top zoom (z12) 8192 -> 2048 (`basemap_grid.TOP_SHIFT`): 89.72 -> 84.35 MB, -5.37. Properties no
+style layer reads (`UNREAD_PROPS`): -0.09 more; together 84.26 MB, -5.46 (the 7.2 estimate was 1.7 short: it counted
+the pre-E file and more properties). Render gate (`basemap-shots.mjs`, 7 places, z10/12/14/16, light and dark): worst 1.02 %
+(z16, Prince George), nothing over 0.03 % at z14 and under: roads edges move up to 1.5 m. Both are in the last
+re-encode of the build, so no new source stage; a full build is still to be run for the rc.6 data.

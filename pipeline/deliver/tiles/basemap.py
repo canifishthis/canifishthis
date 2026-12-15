@@ -60,6 +60,10 @@ WHAT GOES
        `basemap_grid.WOOD_CUT`'s area, and the z12 wood edges on cut 6's lower-zoom tolerance, in the last re-encode
        of the shipped (z12-top) build. 118.5 -> 89.7 MB. Option E of T1443; the owner picked it over a simplified vector and the picture layer.
 
+    9. (T1585, owner 2026-12-14) THE TOP ZOOM'S ROADS AND BOUNDARIES ON A 2048 GRID (from 8192: 0.8 m -> 3.1 m at 49 N),
+       and 10. THE PROPERTIES NO STYLE LAYER READS DROPPED from roads and boundaries (`basemap_grid.TOP_SHIFT`,
+       `UNREAD_PROPS`), in the same last re-encode.
+
 TWO STAGES (T280): this module is the SHIP stage. Its input is the SOURCE stage's untouched upstream extract,
 `data/source/protomaps/basemap.pmtiles` with its sidecar (`basemap_source`: fetched by range requests, sha256-pinned). The build
 refuses a source that is not the file its sidecar names, and stamps that provenance into the shipped archive's
@@ -190,8 +194,10 @@ def build(src: Path, out: Path, boundary: Path, maxzoom: int = MAX_ZOOM, provena
         print(f"  6. simplifying {', '.join(f'{k} {v}' for k, v in SIMPLIFY.items()) or 'nothing'}")
         print("  7. no names outside British Columbia (label points dropped, road names stripped)")
         if maxzoom < SOURCE_ZOOM - 1:
-            from pipeline.deliver.tiles.basemap_grid import WOOD_CUT
+            from pipeline.deliver.tiles.basemap_grid import TOP_SHIFT, UNREAD_PROPS, WOOD_CUT
             print(f"  8. wood and forest: simplified at {WOOD_CUT[0]}, pieces under {WOOD_CUT[1]} units² dropped")
+            print(f"  9. z{maxzoom} {', '.join(f'{k} {8192 >> v}' for k, v in TOP_SHIFT.items())}; "
+                  f"10. properties no style layer reads dropped from {', '.join(UNREAD_PROPS)}")
         _trim(src, out, Path(tmp), [f"--region={region}"], maxzoom, provenance, names_inside)
 
     after = out.stat().st_size
@@ -228,11 +234,12 @@ def _trim(src: Path, out: Path, tmp: Path, clip: list[str], maxzoom: int, proven
         shutil.rmtree(mid, ignore_errors=True)
         # the join leaves temp paths in the metadata: one plain re-encode (no grid, no simplification: the layers are
         # already on theirs) sets the archive's own name, attribution and provenance. It is the archive's last pass
-        # over every zoom, so cut 8 (T1443: wood/forest small pieces dropped, `WOOD_CUT`) runs here,
+        # over every zoom, so cut 8 (T1443: wood/forest small pieces dropped, `WOOD_CUT`) runs here, and cuts 9 and 10 (T1585:
+        # the top zoom's roads and boundaries on a 2048 grid, and the properties no style layer reads dropped),
         # on the tiles as they ship. A build whose top zoom is the source's own (`_grid`) is not shipped and skips it.
-        from pipeline.deliver.tiles.basemap_grid import WOOD_CUT, requantize_archive
+        from pipeline.deliver.tiles.basemap_grid import TOP_SHIFT, WOOD_CUT, requantize_archive
         requantize_archive(top, out, tmp, workers=int(THREADS), extra_meta=source_meta(provenance), shifts={},
-                           simplify={}, wood=WOOD_CUT)
+                           simplify={}, wood=WOOD_CUT, top_shifts=TOP_SHIFT, unread=True)
         return
     deep = min(maxzoom + 1, SOURCE_ZOOM)
     clipped = tmp / f"clipped-z{deep}.pmtiles"

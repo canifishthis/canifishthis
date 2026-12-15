@@ -164,7 +164,7 @@ def test_a_z12_cap_is_lossless_on_the_clean_fixture(tmp_path):
 
 def test_the_z12_fills_are_on_the_coarser_grid_and_the_lines_are_not(tmp_path):
     """(T1444, owner 2026-12-06: T1324 option D) the z12 tile's water and earth on 1024 units (~6 m), landuse on 512
-    (~12 m); roads keep 8192 (the z13 grid's ground size): what an angler follows is a line, and lines are untouched."""
+    (~12 m); roads were 8192 (the z13 grid's ground size) until T1585 cut 9: the shipped top zoom's roads are on 2048 (3.1 m)."""
     import mapbox_vector_tile
     from pipeline.deliver.tiles.basemap_roads import tiles_at
     src = _archive(tmp_path, CLEAN + [_wood(), _wood("earth"), {**_wood("water"), "properties": {"kind": "ocean"}}])
@@ -175,4 +175,4 @@ def test_the_z12_fills_are_on_the_coarser_grid_and_the_lines_are_not(tmp_path):
     for *_, raw in tiles_at(out, 12):
         for name, layer in mapbox_vector_tile.decode(raw).items():
             extents.setdefault(name, set()).add(layer["extent"])
-    assert extents == {"roads": {8192}, "water": {1024}, "earth": {1024}, "landuse": {512}}
+    assert extents == {"roads": {2048}, "water": {1024}, "earth": {1024}, "landuse": {512}}

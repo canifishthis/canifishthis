@@ -80,6 +80,76 @@ WOOD_KINDS = ("wood", "forest")
 WOOD_CUT = (2.5, 2048)
 
 
+# CUT 9 (T1585 item 2, owner 2026-12-14 "C: B + big changes"): the TOP zoom's roads and boundaries on a coarser grid. The z12
+# tile is built at 8192 units (`basemap_top.TOP_DETAIL`: the z13 grid's ground size, one bit finer because the z12 tile is
+# twice as wide, 0.8 m at 49 N). 2048 is 3.1 m: a road is a line several pixels wide, and the camera overzooms the z12 tile.
+# Applied in the archive's last re-encode, to the tiles of its top zoom only (lower zooms are on 4096 already).
+TOP_SHIFT = {"roads": 2, "boundaries": 2}
+
+# CUT 10 (T1585 item 2): feature properties on `roads` and `boundaries` that no style layer reads, at every zoom. The style
+# (`@protomaps/basemaps` 5.7.2, composed in `runtime-style.ts`) reads, on these layers, only: kind, kind_detail, min_zoom,
+# is_bridge, is_link, is_tunnel, name, name2, name3, name:en, pgf:name*, script*, network, shield_text, oneway.
+# `app/tools/basemap-filter.test.ts` holds this list to the style: a layer that starts reading one of them fails there.
+UNREAD_PROPS: dict[str, tuple[str, ...]] = {
+    "roads": ("ref", "route", "service", "network_1", "network_2", "network_3", "shield_text_1", "shield_text_2",
+              "shield_text_3"),
+    "boundaries": ("disputed", "brk_a3"),
+}
+# `name:<language>` of a road, but the English one the style may read
+UNREAD_PREFIX: dict[str, tuple[str, tuple[str, ...]]] = {"roads": ("name:", ("name:en",))}
+
+
+def _unread_key(layer: str, key: str) -> bool:
+    if key in UNREAD_PROPS.get(layer, ()):
+        return True
+    pre = UNREAD_PREFIX.get(layer)
+    return bool(pre) and key.startswith(pre[0]) and key not in pre[1]
+
+
+def strip_unread(lb: bytes) -> bytes:
+    """One MVT layer without the properties of `UNREAD_PROPS` / `UNREAD_PREFIX`: each feature's tags without them, and the
+    layer's key and value tables rebuilt to what the remaining tags use. The layer unchanged when it holds none."""
+    fields = list(_fields(lb))
+    name = next((v.decode() for f, _w, v, _r in fields if f == 1), "")
+    if name not in UNREAD_PROPS and name not in UNREAD_PREFIX:
+        return lb
+    keys = [bytes(v).decode() for f, _w, v, _r in fields if f == 3]
+    drop = {i for i, k in enumerate(keys) if _unread_key(name, k)}
+    if not drop:
+        return lb
+    vals = [raw for f, _w, _v, raw in fields if f == 4]
+    feats = []
+    used_k: set[int] = set()
+    used_v: set[int] = set()
+    for f, _w, v, _r in fields:
+        if f != 2:
+            continue
+        tags, rest = [], []
+        for ff, _ww, vv, rr in _fields(v):
+            if ff == 2:
+                t = _packed(vv)
+                tags = [x for i in range(0, len(t) - 1, 2) if t[i] not in drop for x in t[i:i + 2]]
+            else:
+                rest.append((ff, rr))
+        used_k.update(tags[0::2])
+        used_v.update(tags[1::2])
+        feats.append((tags, rest))
+    kmap = {old: new for new, old in enumerate(sorted(used_k))}
+    vmap = {old: new for new, old in enumerate(sorted(used_v))}
+    out = [_bytes_field(1, name.encode())]
+    for tags, rest in feats:
+        body = b"".join(r for ff, r in rest if ff < 2)
+        if tags:
+            body += _bytes_field(2, b"".join(_enc(x) for t in range(0, len(tags), 2)
+                                              for x in (kmap[tags[t]], vmap[tags[t + 1]])))
+        body += b"".join(r for ff, r in rest if ff > 2)
+        out.append(_bytes_field(2, body))
+    out += [_bytes_field(3, keys[o].encode()) for o in sorted(used_k)]
+    out += [vals[o] for o in sorted(used_v)]
+    out += [r for f, _w, _v, r in fields if f > 4]
+    return b"".join(out)
+
+
 def simplify_at(layer: str, zoom: int, table: dict | None = None) -> tuple[float, int]:
     """(tolerance, min area) for `layer` at `zoom` from `table` (default SIMPLIFY); (0, 0) means untouched."""
     steps = (SIMPLIFY if table is None else table).get(layer)
@@ -358,11 +428,12 @@ def _layer(lb: bytes, shifts: dict, zoom: int | None = None, simplify: dict | No
 
 
 def requantize_tile(raw: bytes, shifts: dict = GRID_SHIFT, zoom: int | None = None,
-                    simplify: dict | None = None, wood: tuple | None = None) -> bytes:
+                    simplify: dict | None = None, wood: tuple | None = None, unread: bool = False) -> bytes:
     """One MVT tile (uncompressed) with the layers in `shifts` on their coarser grid and, given the tile's `zoom`, the
     layers in `simplify` (default SIMPLIFY) simplified for it; with `wood` (cut 8, a (tolerance, min area) pair),
     `landuse` wood/forest rings simplified and their small ones dropped; the rest copied as they are."""
-    return b"".join(_bytes_field(3, _layer(v, shifts, zoom, simplify, wood)) if f == 3 else r
+    return b"".join(_bytes_field(3, strip_unread(_layer(v, shifts, zoom, simplify, wood)) if unread
+                                 else _layer(v, shifts, zoom, simplify, wood)) if f == 3 else r
                     for f, _w, v, r in _fields(raw))
 
 
@@ -477,10 +548,11 @@ def _inside(path: str):
 
 def _work(job: tuple) -> bytes:
     zoom, blob, shifts, simplify, wood, *rest = job
+    unread = bool(rest[2]) if len(rest) > 2 else False
     raw = gzip.decompress(blob) if blob[:2] == b"\x1f\x8b" else blob
-    tile = requantize_tile(raw, shifts, zoom, simplify, wood)
+    tile = requantize_tile(raw, shifts, zoom, simplify, wood, unread)
     if rest and rest[1]:
-        (x, y), names_inside = rest
+        (x, y), names_inside = rest[0], rest[1]
         tile = confine_tile(tile, zoom, x, y, _inside(names_inside))
     c = zlib.compressobj(6, zlib.DEFLATED, 31)
     return c.compress(tile) + c.flush()
@@ -489,7 +561,8 @@ def _work(job: tuple) -> bytes:
 def requantize_archive(src: Path, out: Path, tmp: Path, workers: int = 4,
                        name: str = "Protomaps Basemap (British Columbia)", shifts: dict | None = None,
                        simplify: dict | None = None, extra_meta: dict | None = None,
-                       names_inside: Path | None = None, wood: tuple | None = None) -> None:
+                       names_inside: Path | None = None, wood: tuple | None = None, top_shifts: dict | None = None,
+                       unread: bool = False) -> None:
     """`src` -> `out` with every tile re-encoded (`requantize_tile`: GRID_SHIFT and SIMPLIFY unless given; with
     `names_inside`, a lon/lat GeoJSON geometry of the province, cut 7 `confine_tile`; with `wood`, cut 8), gzip-6, through an MBTiles and
     `pmtiles convert`. The metadata is carried over, with a clean name and description (tile-join leaves temp paths in
@@ -515,7 +588,8 @@ def requantize_archive(src: Path, out: Path, tmp: Path, workers: int = 4,
     batch: list[tuple] = []
 
     def flush(pool):
-        jobs = [(b[0][0], b[1], shifts, simplify, wood, b[0][1:], inside) for b in batch]
+        jobs = [(b[0][0], b[1], {**shifts, **top_shifts} if top_shifts and b[0][0] == hdr["maxzoom"] else shifts,
+                 simplify, wood, b[0][1:], inside, unread) for b in batch]
         for (z, x, y), data in zip([b[0] for b in batch], pool.map(_work, jobs, chunksize=64)):
             db.execute("INSERT INTO tiles VALUES (?, ?, ?, ?)", (z, x, (1 << z) - 1 - y, data))
         batch.clear()
