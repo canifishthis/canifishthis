@@ -637,9 +637,19 @@ def test_the_map_assets_are_every_font_the_style_names_plus_the_basemaps_and_bot
     w = A.wanted()
     fonts = sorted(A.style_fonts() | set(A.BASEMAP_FONTS))
     assert {"Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic"} <= set(fonts)
-    assert len(w) == len(fonts) * 256 + 8
-    assert "fonts/Noto Sans Regular/0-255.pbf" in w and "fonts/Noto Sans Regular/65280-65535.pbf" in w
+    assert len(w) == len(fonts) * len(A.KEPT_RANGE_INDEXES) + 8          # (T1587 h) the ranges we draw, not all 256
+    assert "fonts/Noto Sans Regular/0-255.pbf" in w and "fonts/Noto Sans Regular/65280-65535.pbf" not in w
     assert {"sprites/v4/light.json", "sprites/v4/dark@2x.png"} <= set(w)
+
+
+def test_every_literal_the_style_draws_has_its_glyph_range():
+    """(T1587 h) A missing glyph range makes Mapbox log a failure and the app report it (T1585): each character of a
+    `text-field` the style writes out (the flow arrow ◀) must lie in a range the folder ships."""
+    from pipeline.deliver.tiles import assets as A
+    style = json.loads(A.STYLE.read_text(encoding="utf-8"))
+    chars = {ch for lay in style["layers"] if isinstance(lay.get("layout", {}).get("text-field"), str)
+             for ch in lay["layout"]["text-field"]}
+    assert "\u25c0" in chars and {ord(c) // 256 for c in chars} <= set(A.KEPT_RANGE_INDEXES)
 
 
 def test_the_assets_folder_lists_every_file_with_its_digest(tmp_path, monkeypatch):
