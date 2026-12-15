@@ -76,6 +76,29 @@ describe("the basemap filter keeps every kind the style draws", () => {
     });
   }
 
+  // T1585 cut 10: the properties dropped from roads and boundaries (`basemap_grid.UNREAD_PROPS`, `UNREAD_PREFIX`)
+  const GRID = readFileSync(join(ROOT, "pipeline/deliver/tiles/basemap_grid.py"), "utf8");
+  const dropped = (layer: string): string[] => {
+    const m = new RegExp(`"${layer}": \\(([^)]*)\\)`).exec(GRID.slice(GRID.indexOf("UNREAD_PROPS")));
+    if (!m) throw new Error(`basemap_grid.py drops nothing from ${layer}`);
+    return [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+  };
+  for (const theme of Object.keys(STYLE_META.themes)) {
+    it(`no roads or boundaries layer reads a property the build drops (${theme})`, () => {
+      const layers = (runtimeStyle(AT, theme, {}, PMTILES).layers as Layer[]).filter((l) => l.source === "basemap");
+      for (const [sl, keys] of [["roads", dropped("roads")], ["boundaries", dropped("boundaries")]] as const) {
+        expect(keys.length).toBeGreaterThan(1);
+        const own = layers.filter((l) => l["source-layer"] === sl);
+        expect(own.length).toBeGreaterThan(0);
+        expect(own.filter((l) => keys.some((k) => new RegExp(`\\["(get|has|!has|==|!=|in|!in|<|<=|>|>=)",\\s*"${k}"|\\{${k}\\}`)
+          .test(JSON.stringify(l)))).map((l) => l.id)).toEqual([]);
+        // the `name:<language>` keys: only name:en may be read
+        if (sl === "roads") expect([...JSON.stringify(own).matchAll(/"name:([a-zA-Z-]+)"/g)].map((x) => x[1])
+          .filter((k) => k !== "en")).toEqual([]);
+      }
+    });
+  }
+
   it("the parks and military the app draws itself are not kept for the basemap", () => {
     const keep = new Set(pyTuple("LANDUSE_DRAWN"));
     expect(["national_park", "park", "protected_area", "nature_reserve", "military", "naval_base"]
