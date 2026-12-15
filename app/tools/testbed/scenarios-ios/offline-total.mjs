@@ -27,7 +27,8 @@ export const offlineTotalIos = {
     let seen;
     await ctx.step('More > Offline maps: the total and the list', async () => {
       await ctx.ios.coldStart(ctx, { ms: 300_000 }); await d.sleep(3000);
-      ctx.flow('tab', { TAB: 'More' }); await d.sleep(1500);
+      for (let i = 0; i < 3 && !words().includes('Refresh data'); i++) { ctx.flow('tab', { TAB: 'More' }); await d.sleep(2500); }   // the tap sometimes lands before the tab bar answers
+      if (!words().includes('Refresh data')) throw new Error('the More page did not open after 3 taps');
       ctx.flow('scroll-to', { TEXT: 'Offline maps' });
       ctx.flow('tap-text', { TEXT: 'Offline maps' });
       await ctx.until(() => d.hasId('offline-breakdown'), { ms: 30_000, what: 'the list "Where the storage goes" (offline-breakdown)' });
@@ -36,7 +37,7 @@ export const offlineTotalIos = {
       const take = () => { for (const r of pageRows(words())) if (!rows.some((x) => x.name === r.name)) rows.push(r); };
       take();
       const totalMb = pageTotalMb(words());      // the total is at the top: read it before scrolling
-      ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000); take();
+      ctx.flow('scroll-to', { TEXT: '(?i)map by region' }); await d.sleep(1000); take();
       seen = { totalMb, rows };
       return `page: ${seen.totalMb.toFixed(1)} MB; ${rows.length} rows seen: ${rows.map((r) => `${r.name} ${r.mb}`).join(', ')}`;
     });
