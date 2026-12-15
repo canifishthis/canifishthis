@@ -211,7 +211,9 @@ def test_no_confluence_is_named_after_its_own_water(doc):
                                        .removesuffix(" confluence"))]
     assert bad == []
     side = [x for x in S.values() if x["name"].startswith("side channel")]
-    assert len(side) >= 1_000         # the 1,057 self-named length cuts, and their kin off-stem
+    # the self-named length cuts, and their kin off-stem: 1,057 until T1474 (rc.6) cut rivers where a unit line meets and
+    # leaves them and the length cuts on those rivers were placed again (2,597 -> 2,493 length cuts): 953
+    assert len(side) >= 900
 
 
 def official_name_problems(splits: dict) -> list[str]:

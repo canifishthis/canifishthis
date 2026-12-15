@@ -24,7 +24,9 @@ const ladder = (r: PlainRowVM) => r.ladder.sections.flatMap((s) => s.steps.map((
 /** the two straddlers' parts: the Fraser from Region 5's line up to Region 3's; the West Road in Regions 5 and 7A from its
  *  mouth (T1399, T1414: it runs along the line there; was region_line:5 -> region_line:7A) up to the side channel below
  *  the Euchiniko River */
-const FRASER_R5_R3 = ["region_line:5", "region_line:3"] as const, WEST_ROAD_R5_ZA = ["mouth", "length:356364550:52689"] as const;
+// (T1474, rc.6) the Region 3 line meets the Fraser more than once there: its end is named by its km; the West Road's
+// mouth part ends where the Region 5 line leaves it (km 30.8), not at a length cut
+const FRASER_R5_R3 = ["region_line:5", "region_line:3@km452.8"] as const, WEST_ROAD_R5_ZA = ["mouth", "region_line:5@km30.8"] as const;
 
 describe("T190: a two-region piece's ladder names each region over its own rules", () => {
   // (T278, regs fixture on r-62e2f3a8c81e) the Fraser's tidal cut at the CPR Bridge at Mission took its old part 3: the Regions 3 and 5 part is 13 now (was 14)
