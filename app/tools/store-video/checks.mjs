@@ -1,6 +1,6 @@
 // STORE VIDEO CHECKS (T709): the pure half of the store preview video — what each scene must show on the device before and
 // after it is recorded (read from the screen's nodes, never guessed), how the recorded clips become one timeline, and the
-// finished file's specs. Nothing here touches a device or a file; `drive.mjs` and `run.mjs` call it, `checks.test.mjs` pins it.
+// finished file's specs. Nothing here touches a device or a file; `drive.mjs` and `run.mjs` call it, `checks.test.ts` pins it (logic tier, every PR).
 
 // THE COLOURS are the app's (tools/check-colours.mjs: the palette lives in the token files and nowhere else), read from
 // the generated light theme as tools/build-spinner.mjs does: the caption pill is `color.ui.ink` with `color.ui.card`
@@ -28,7 +28,9 @@ export const SCENES = [
   { id: 'spot', caption: 'Save your spots.\nSee their next few days.', capY: 0.74, lead: 0.4, hold: 2.0, minHold: 1.5,
     backs: 'Saved spots: a spot shows a coming-days panel; Directions opens with a spot\'s parking point' },
 ];
-export const END_CARD = { seconds: 2.5, name: 'Can I Fish This?', line: 'BC freshwater fishing regulations, on a map',
+// (T1567, owner 2026-12-14 "it should end with our swimming boot fish") the end card: the boot screen's coho swimming, the name
+// and the line under it. 3 s: most of one swim (the coho's loop is 4 s)
+export const END_CARD = { seconds: 3.0, name: 'Can I Fish This?', line: 'BC freshwater fishing regulations, on a map',
   backs: 'App name (store name "Can I Fish This?"); What the app is: a map of BC freshwater fishing regulations' };
 /** The caption pill must sit inside this band of the frame's height: the stores lay their own controls over the edges. */
 export const CAPTION_BAND = [0.12, 0.88];
@@ -175,14 +177,44 @@ ${lines.map((l, i) => `<text x="${w / 2}" y="${(ty + i * lh).toFixed(1)}" text-a
 }
 
 /** The end card: the icon, the name and one line, on white. */
-export function endCardSvg(iconDataUri, { w = SPEC.w, h = SPEC.h } = {}) {
-  const icon = Math.round(w * 0.36), iy = Math.round(h * 0.33);
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-<defs><clipPath id="r"><rect x="${(w - icon) / 2}" y="${iy}" width="${icon}" height="${icon}" rx="${Math.round(icon * 0.22)}"/></clipPath></defs>
+/**
+ * (T1567) THE BOOT COHO, read from the app's own generated sheet (`pnpm coho:build` → packages/ui-native/src/coho.generated.ts)
+ * at every run, so the video's fish is the app's fish when it changes. The light theme's sheet: frame i at column i % columns,
+ * row i / columns. A change of that file's shape fails here, naming it (checks.test.ts runs this with every PR).
+ */
+export function cohoSheet(src = readFileSync(new URL('../../packages/ui-native/src/coho.generated.ts', import.meta.url), 'utf8')) {
+  const num = (k) => Number(new RegExp(`\\b${k}: (\\d+),`).exec(src)?.[1]);
+  const size = /\bframe: \{ width: (\d+), height: (\d+) \}/.exec(src);
+  const lightVar = /\bsheets: \{[^}]*\blight: (\w+),/.exec(src)?.[1];
+  const file = lightVar && new RegExp(`import ${lightVar} from "\\./([^"]+)"`).exec(src)?.[1];
+  const sheet = { frames: num('frames'), columns: num('columns'), rows: num('rows'), loopMs: num('loopMs'),
+                  w: Number(size?.[1]), h: Number(size?.[2]), file: file ? new URL(`../../packages/ui-native/src/${file}`, import.meta.url).pathname : null };
+  const bad = Object.entries(sheet).filter(([, v]) => v === null || (typeof v === 'number' && !(v > 0))).map(([k]) => k);
+  if (bad.length || sheet.frames > sheet.columns * sheet.rows) throw new Error(`store-video: coho.generated.ts changed shape (${bad.join(', ') || 'more frames than the grid'}): update cohoSheet in app/tools/store-video/checks.mjs`);
+  return { ...sheet, fps: (sheet.frames * 1000) / sheet.loopMs };
+}
+
+/** (T1567) Where the end card's coho swims: across the middle, 80 % of the width, its height the sheet's frame's shape. */
+export function endCardFish(sheet, { w = SPEC.w, h = SPEC.h } = {}) {
+  const fw = Math.round(w * 0.8 / 2) * 2, fh = Math.round((fw * sheet.h) / sheet.w / 2) * 2;
+  return { x: (w - fw) / 2, y: Math.round(h * 0.36 / 2) * 2, w: fw, h: fh };
+}
+
+/** (T1567) ffmpeg's filter that plays the sheet as the swimming coho: the sheet looped as a still at the coho's own fps, frame
+ *  n cropped from its cell (n wraps at the loop), scaled to the card's fish box, then at the video's fps. */
+export function cohoFilter(sheet, fish, fps = SPEC.fps) {
+  const i = `mod(n\\,${sheet.frames})`;
+  return `crop=${sheet.w}:${sheet.h}:x='mod(${i}\\,${sheet.columns})*${sheet.w}':y='floor(${i}/${sheet.columns})*${sheet.h}',`
+    + `scale=${fish.w}:${fish.h}:flags=lanczos,fps=${fps},format=rgba`;
+}
+
+/** The end card under the fish: the app's card colour, the name and the line below where the coho swims (`endCardFish`). */
+export function endCardSvg(fish, { w = SPEC.w, h = SPEC.h } = {}) {
+  const below = fish.y + fish.h;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
 <rect width="${w}" height="${h}" fill="${CARD}"/>
-<image x="${(w - icon) / 2}" y="${iy}" width="${icon}" height="${icon}" clip-path="url(#r)" xlink:href="${iconDataUri}" href="${iconDataUri}"/>
-<text x="${w / 2}" y="${iy + icon + Math.round(w * 0.14)}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="${Math.round(w * 0.088)}" fill="${INK}">${esc(END_CARD.name)}</text>
-<text x="${w / 2}" y="${iy + icon + Math.round(w * 0.215)}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="${Math.round(w * 0.04)}" fill="${SUB}">${esc(END_CARD.line)}</text>
+<text x="${w / 2}" y="${below + Math.round(w * 0.14)}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="${Math.round(w * 0.088)}" fill="${INK}">${esc(END_CARD.name)}</text>
+<text x="${w / 2}" y="${below + Math.round(w * 0.215)}" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="${Math.round(w * 0.04)}" fill="${SUB}">${esc(END_CARD.line)}</text>
 </svg>`;
 }
 
