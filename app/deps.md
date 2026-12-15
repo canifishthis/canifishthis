@@ -87,5 +87,6 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 
 No package: `apps/mobile/modules/bg-download` is a local Expo module (Kotlin, Swift) that hands the first install's big
 files to Android's `DownloadManager` / one iOS background `URLSession`, so they continue with the app closed; the JS
-half is `packages/data/src/release/bgDownload.ts`, bound in `apps/mobile/src/bgDownload.ts`.
+half is `packages/data/src/release/bgDownload.ts`, bound in `apps/mobile/src/bgDownload.ts`. Its one Gradle test
+dependency, `junit:junit` (testImplementation only, never in the APK), runs the JVM test of the claim (`TailMoveTest`, T1590).
 `apps/mobile/modules/tile-server` (Kotlin, Swift, T1155 Mapbox builds): serves the installed PMTiles on 127.0.0.1 with each tile's ids.

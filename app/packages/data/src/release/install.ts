@@ -2,19 +2,24 @@
  * ALWAYS OFFLINE ON NATIVE (P11, MINIMAL-PACKAGING §5): install a release, update it, swap atomically. Platform-free over
  * an injected file system (install.native.ts adapts expo-file-system), so a test can crash it anywhere.
  *
- *   layout     release/<data_release>/<file>       the data files, raw (sha-verified)
+ *   layout     release/data/<sha256>                the data files, raw (sha-verified), KEPT ONCE BY CONTENT (T1590): every
+ *                                                   set that holds those bytes names the one file (`Held.shared`)
  *              release/tiles/<tile version>/…       the tiles, mask and map assets (only when the version moves)
  *              release/<data_release>/manifest-<sha12>.json   the manifest a set was installed from (one per set)
  *              release/current                      THE POINTER: {release, files: {name: sha}, tiles, assets, basemap,
- *                                                   manifest}
- *   install    every manifest file → release/<r>/, each written to `.part`, verified, then renamed; a file already there
- *              with the right sha is kept (resume at file granularity).
- *   update     diff (manifest.ts) against the held pointer: changed files are downloaded, unchanged ones COPIED from the
- *              held set (never re-downloaded); everything verified; then the pointer is replaced by ONE rename. A crash
- *              or a failed sha before that rename leaves the old pointer — the old set — in force. A release whose data
- *              is unchanged (a tile-only release) is an update too: its tiles, mask, basemap or assets moved.
- *   prune      after the new set has opened and paired, everything of the old set the new one does not name is deleted
- *              (never before): its release folder, its manifest, and its tile version folder, mask, basemap, assets.
+ *                                                   manifest, shared}
+ *              (an older app's set, 0.12.0 and before, has no `shared`: its data files are in release/<data_release>/)
+ *   install    every manifest file → release/data/<sha256>, each written to `.part`, verified, then renamed; a file
+ *              already there with the right sha is kept (resume at file granularity).
+ *   update     diff (manifest.ts) against the held pointer: changed files are downloaded; unchanged ones are ALREADY in the
+ *              store (nothing copied, T1590) — or, held by an older app's set, copied from its folder once (never
+ *              re-downloaded); everything verified; then the pointer is replaced by ONE rename. A crash or a failed sha
+ *              before that rename leaves the old pointer — the old set — in force. A release whose data is unchanged (a
+ *              tile-only release) is an update too: its tiles, mask, basemap or assets moved.
+ *   prune      after the new set has opened and paired, everything of the old set no held set names is deleted (never
+ *              before): its store files that neither the new set nor a record on disk (`release/current`,
+ *              `release/previous`) names, its release folder (or its own manifest), and its tile version folder, mask,
+ *              basemap, assets.
  */
 import { diff, parseManifestText, withoutSlices, type Held, type Manifest } from "../manifest";
 // Hermes has no TextDecoder (regs/blob.ts); TextEncoder it has
@@ -33,6 +38,8 @@ export interface ReleaseFs {
   /** Move `from` onto `to`, replacing it (the one atomic step). */
   rename(from: string, to: string): Promise<void>;
   remove(path: string): Promise<void>;
+  /** (T1590) The names in a folder (none when it is absent), for the store's sweep (`sweepStore`). Without it, no sweep. */
+  list?(path: string): Promise<string[]>;
 }
 /** Fetch the RAW bytes of a release file and verify them (fetchVerified), or throw. */
 export type Download = (url: string, expect: { bytes: number; sha256: string }) => Promise<Uint8Array>;
@@ -262,6 +269,55 @@ export async function heldFrom(fs: ReleaseFs): Promise<Held | null> {
 
 const dirOf = (release: string) => `release/${release}`;
 
+/** (T1590) The shared store: each data file once, named by its sha256 (whatever release or name holds it). */
+export const STORE = "release/data";
+export const storePath = (sha256: string): string => `${STORE}/${sha256}`;
+/** (T1590) An older app's set (no `shared`): its data files are in its own release folder, under the url's last segment. */
+const legacyPath = (release: string, url: string): string => `${dirOf(release)}/${url.split("/").pop()!.replace(/\.gz$/, "")}`;
+/** The set an update replaced, kept until the new one has opened and paired (written just before the swap). */
+export const PREVIOUS = "release/previous";
+/** A set that would not open and was rolled back: not installed again until the manifest names another. */
+export const REFUSED = "release/refused";
+
+/**
+ * (T1590) WHAT A DELETE MAY TOUCH. Every path a prune or the sweep removes is built from a record or a manifest, so each is
+ * held to its shape first and refused (reported) otherwise: a store name is a sha256 (64 hex), a release id or tile version
+ * is one path segment, and the path, with its `..` resolved, stays under `release/` — or is the rule book at the root
+ * (`synopsis-<sha16>.pdf`), or (the test channel's `../test/release/…` urls, T1590 step 1) under `test/release/`. Never
+ * spots, photos, settings or feeds.
+ */
+const SHA256 = /^[0-9a-f]{64}$/;
+const segment = (s: string | null | undefined): s is string =>
+  !!s && !/[\\/]/.test(s) && s !== "." && s !== "..";
+function resolved(p: string): string | null {
+  if (p.startsWith("/") || p.includes("\\")) return null;
+  const out: string[] = [];
+  for (const part of p.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") { if (!out.length) return null; out.pop(); } else out.push(part);
+  }
+  return out.join("/");
+}
+const deletable = (p: string | null): boolean =>
+  !!p && (p.startsWith("release/") || p.startsWith("test/release/") || /^synopsis-[0-9a-f]{16}\.pdf$/.test(p));
+/** Remove `path` when it is one a prune may touch (`deletable`); else refused and reported, nothing removed. */
+async function removeChecked(fs: ReleaseFs, path: string, what: string): Promise<void> {
+  const r = resolved(path);
+  if (r === null || !deletable(r)) {
+    reportFailure(new Error(`[prune] refused to delete ${JSON.stringify(path)} (${what}): not a release path`));
+    return;
+  }
+  await fs.remove(path);            // as written (the file system resolves it the same way)
+}
+/** A store file by a record's sha, only when it is one (else refused and reported). */
+async function removeStored(fs: ReleaseFs, sha: string, what: string): Promise<void> {
+  if (!SHA256.test(sha)) {
+    reportFailure(new Error(`[prune] refused to delete the store entry ${JSON.stringify(sha)} (${what}): not a sha256`));
+    return;
+  }
+  await fs.remove(storePath(sha));
+}
+
 async function place(fs: ReleaseFs, path: string, bytes: Uint8Array): Promise<void> {
   await fs.write(`${path}.part`, bytes);
   await fs.rename(`${path}.part`, path);
@@ -348,8 +404,8 @@ export function bigFiles(m: Manifest, held: Held | null): BigFile[] {
   return big;
 }
 
-/** Where a data file of `m` is installed: its release folder, under its url's last segment without `.gz`. */
-export const dataPath = (m: Manifest, url: string): string => `${dirOf(m.data_release)}/${url.split("/").pop()!.replace(/\.gz$/, "")}`;
+/** (T1590) Where a data file is installed: the shared store, by its sha256. */
+export const dataPath = (e: { sha256: string }): string => storePath(e.sha256);
 
 /**
  * (T912) The data files installing `m` beside `held` downloads (all of them when `held` is null): the ones whose bytes
@@ -360,7 +416,7 @@ export function dataFiles(m: Manifest, held: Held | null): { name: string; url: 
   const names = held ? diff(held, w).files : Object.keys(w.files).sort();
   return names.filter((k) => w.files[k]).map((k) => {
     const e = w.files[k]!;
-    return { name: k, url: e.url, path: dataPath(w, e.url), e: { bytes: e.bytes, sha256: e.sha256 } };
+    return { name: k, url: e.url, path: dataPath(e), e: { bytes: e.bytes, sha256: e.sha256 } };
   });
 }
 
@@ -372,19 +428,38 @@ export function installBytes(m: Manifest, held: Held | null): number {
 }
 
 /**
- * (T919 c) The room installing `m` beside `held` takes on disk (`checkRoom`): what it downloads (`installBytes`) and, when
- * the map assets come in their pack, the folder the pack is unpacked into beside it (`pack.unpacked`: the pack itself is
- * kept until THE SWAP, so both are on disk at once). A pack that names no unpacked size is reported and counted as none.
+ * (T1590) How much of a big file a claim out of the system's download folder holds twice at once: Android's claim moves a
+ * file across file systems a chunk at a time from its end (`BgDownloadModule.kt` `moveTailFirst`), so the source shrinks as
+ * the copy grows. The same figure as the module's CHUNK.
+ */
+export const CLAIM_CHUNK = 4 * 1024 * 1024;
+
+/**
+ * (T919 c, T1590) THE ROOM installing `m` beside `held` takes on disk at its peak (`checkRoom`), every byte it holds beside
+ * the held set until the swap:
+ *   - what it downloads (`installBytes`): the changed data files and the big files;
+ *   - (T1590) an older app's set (no `shared`): its unchanged data files COPIED once into the store (the held copies stay
+ *     until the new set has opened);
+ *   - (T1590) a tiles patch: the patch and the archive rebuilt from it are on disk together (`installBytes` counts the
+ *     archive only);
+ *   - (T1590) each big file's claim out of the system's download folder: one chunk held twice (`CLAIM_CHUNK`);
+ *   - (T919 c) when the map assets come in their pack, the folder it is unpacked into (`pack.unpacked`: the pack itself is
+ *     kept until THE SWAP, so both are on disk at once). A pack that names no unpacked size is reported and counted as none.
  */
 export function roomBytes(m: Manifest, held: Held | null): number {
   const w = withoutSlices(m);
-  const pack = bigFiles(w, held).some((b) => b.file === "assets") ? w.tiles.assets?.pack ?? null : null;
+  const big = bigFiles(w, held);
+  const pack = big.some((b) => b.file === "assets") ? w.tiles.assets?.pack ?? null : null;
   let unpacked = 0;
   if (pack) {
     if (typeof pack.unpacked === "number" && Number.isFinite(pack.unpacked) && pack.unpacked >= 0) unpacked = pack.unpacked;
     else reportFailure(new Error(`[space] the assets pack ${pack.url} names no unpacked size (${String(pack.unpacked)})`));
   }
-  return installBytes(w, held) + unpacked;
+  const changed = new Set(held ? diff(held, w).files : Object.keys(w.files));
+  const copied = held && !held.shared
+    ? Object.keys(w.files).filter((k) => !changed.has(k)).reduce((n, k) => n + w.files[k]!.bytes, 0) : 0;
+  const patches = big.reduce((n, b) => n + (b.patch?.e.bytes ?? 0), 0);
+  return installBytes(w, held) + copied + patches + big.length * CLAIM_CHUNK + unpacked;
 }
 
 /**
@@ -457,22 +532,27 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   });
   const dataFiles = async () => {
     for (const name of names) {
-      const e = m.files[name]!, path = dataPath(m, e.url);
-      const from = !d.files.includes(name) && held?.release ? `${dirOf(held.release)}/${path.split("/").pop()}` : null;
-      // unchanged: copied from the held set, never downloaded — unless the held copy is no longer the manifest's bytes
+      const e = m.files[name]!, path = dataPath(e);
+      const unchanged = !d.files.includes(name);
+      // (T1590) unchanged: the held set's own file. In the store (a `shared` set) it is THIS file — nothing is copied; an
+      // older app's set keeps it in its release folder, and it is copied into the store once (the held copy stays until
+      // the new set has opened). Never downloaded — unless the held copy is no longer the manifest's bytes.
       // (T287) every hash here a slice at a time (`sha256HexAsync`): ~40 MB hashed in one go per file froze the app for
       // ~0.5 s a file as an update finished
-      let copied = from !== null && await fs.exists(path) && await sha256HexAsync(await fs.read(path)) === e.sha256;
-      if (!copied && from !== null && await fs.exists(from)) {
+      const from = unchanged && held?.release && !held.shared ? legacyPath(held.release, e.url) : null;
+      let had = (unchanged || from !== null) && await fs.exists(path) && await sha256HexAsync(await fs.read(path)) === e.sha256;
+      if (!had && from !== null && await fs.exists(from)) {
         const b = await fs.read(from);
-        if (await sha256HexAsync(b) === e.sha256) { await place(fs, path, b); copied = true; }
+        if (await sha256HexAsync(b) === e.sha256) { await place(fs, path, b); had = true; }
       }
-      if (!copied) { await fetchInto(fs, dl, `${base}${e.url}`, path, e); tally.set(`data:${name}`, e.bytes, e.bytes); }
+      // (T1590) a changed file may be in the store already (another set holds those bytes, or a stage stopped after it):
+      // `fetchInto` keeps it when its sha is the manifest's
+      if (!had) { await fetchInto(fs, dl, `${base}${e.url}`, path, e); tally.set(`data:${name}`, e.bytes, e.bytes); }
       onProgress({ done: ++done, total, file: name, bytes: tally.shown(), of, had: tally.real() });
     }
     // every file of the new set, re-verified on disk before anything points at it
     for (const name of names) {
-      const e = m.files[name]!, path = dataPath(m, e.url);
+      const e = m.files[name]!, path = dataPath(e);
       const b = await fs.read(path);
       // (T446) the report says HOW it differs, in words the crash scrubber keeps (it drops 5+ digit runs): a short file
       // is a cut write, the same size with other bytes a second writer or another release's file
@@ -552,7 +632,7 @@ async function installNow(m: Manifest, fs: ReleaseFs, dl: Download, base: string
   const mb = new TextEncoder().encode(JSON.stringify(m));
   const mpath = manifestPath(m, mb);
   await place(fs, mpath, mb);
-  const next = pointerFor(m, mpath);
+  const next: Held = { ...pointerFor(m, mpath), shared: true };       // (T1590) its data files are in the store
   await beforeSwap?.();
   await writeHeld(fs, POINTER, next);                                            // THE SWAP
   // (T919 c) the pack is unpacked and the set swapped: it is not needed again (kept until now, so an install stopped
@@ -582,8 +662,9 @@ async function tilesByPatch(fs: ReleaseFs, held: Held, b: BigFile, p: NonNullabl
     reportFailure(new Error(`[patch] ${p.url}: ${e instanceof Error ? e.message : String(e)}; downloading the whole archive`));
     return false;
   } finally {
-    await fs.remove(p.path).catch(() => {});
-    await fs.remove(`${p.path}.part`).catch(() => {});
+    // (W46) a patch that cannot be removed is said: it would sit beside the tiles, unnamed by any set
+    await fs.remove(p.path).catch((e: unknown) => { reportFailure(e); });
+    await fs.remove(`${p.path}.part`).catch((e: unknown) => { reportFailure(e); });
   }
 }
 
@@ -600,28 +681,118 @@ const bigPaths = (m: Manifest | null): string[] =>
 export const synopsisPath = (sha256: string): string => `synopsis-${sha256.slice(0, 16)}.pdf`;
 
 /**
- * After the new set has opened and paired: delete everything of the set it replaced that the new one does not name —
- * its release folder (or, when the two share one, its own manifest), and its tiles, mask, basemap and map assets with
- * the tile version folder they came in. `oldM`/`nowM` are the two sets' manifests (`oldM` null: unreadable — the tile
- * version folder is still found by its id).
+ * After the new set has opened and paired: delete everything of the set it replaced that no held set names — (T1590) its
+ * store files that neither `now` nor a record on disk (`release/current`, `release/previous`, read here, never trusted to
+ * the caller) names; its release folder when no held set's release is that folder (else its own manifest, and, for an
+ * older app's set, its data files one by one); and its tiles, mask, basemap and map assets with the tile version folder
+ * they came in. `oldM`/`nowM` are the two sets' manifests (`oldM` null: unreadable — the tile version folder is still
+ * found by its id). A record that cannot be read is reported and NO store file is deleted (what it names is not known).
  */
 export function prune(fs: ReleaseFs, old: Held | null, oldM: Manifest | null, now: Held,
                       nowM: Manifest): Promise<void> {
   return exclusively(() => pruneNow(fs, old, oldM, now, nowM));
 }
 
+/** (T1590) The held sets a prune must keep: `now` and every record on disk that is not the set being pruned. Null when a
+ *  record could not be read (reported). */
+async function keptSets(fs: ReleaseFs, old: Held, now: Held): Promise<Held[] | null> {
+  const sets = [now];
+  for (const path of [POINTER, PREVIOUS]) {
+    try {
+      const h = await readHeld(fs, path);
+      if (h && !sameSet(h, old)) sets.push(h);
+    } catch (e) {
+      reportFailure(new Error(`[prune] ${path} could not be read (${e instanceof Error ? e.message : String(e)}): no data file is deleted`));
+      return null;
+    }
+  }
+  return sets;
+}
+
 async function pruneNow(fs: ReleaseFs, old: Held | null, oldM: Manifest | null, now: Held,
                         nowM: Manifest): Promise<void> {
   if (!old) return;
-  if (old.release && old.release !== now.release) await fs.remove(dirOf(old.release));
-  else if (old.manifest && old.manifest !== now.manifest) await fs.remove(old.manifest);
+  // (T1590) a record that could not be read: what it names is not known, so no data file or folder is deleted (said)
+  const keepSets = await keptSets(fs, old, now);
+  if (keepSets) await pruneData(fs, old, oldM, keepSets);
   const keep = bigPaths(nowM);
-  const kept = (p: string) => keep.some((k) => k === p || k.startsWith(`${p}/`) || p.startsWith(`${k}/`));
-  for (const p of bigPaths(oldM)) if (!kept(p)) await fs.remove(p);
+  const keptBig = (p: string) => keep.some((k) => k === p || k.startsWith(`${p}/`) || p.startsWith(`${k}/`));
+  for (const p of bigPaths(oldM)) if (!keptBig(p)) await removeChecked(fs, p, "a map file of the old set");
   if (old.tiles && old.tiles !== now.tiles) {
-    const folder = `release/tiles/${old.tiles}`;
-    if (!kept(folder)) await fs.remove(folder);
+    if (!segment(old.tiles)) reportFailure(new Error(`[prune] refused the tile version ${JSON.stringify(old.tiles)}: not one folder name`));
+    else {
+      const folder = `release/tiles/${old.tiles}`;
+      if (!keptBig(folder)) await removeChecked(fs, folder, "the old tile version folder");
+    }
   }
+}
+
+/** (T1590) The old set's data: its store files, release folder or manifest, and an older app's set's files, less what
+ *  `keepSets` name. */
+async function pruneData(fs: ReleaseFs, old: Held, oldM: Manifest | null, keepSets: Held[]): Promise<void> {
+  // the store: a file of the old set that no held set names (an older app's set names none there)
+  if (old.shared) {
+    const named = new Set(keepSets.filter((h) => h.shared).flatMap((h) => Object.values(h.files)));
+    for (const sha of new Set(Object.values(old.files))) if (!named.has(sha)) await removeStored(fs, sha, "a data file of the old set");
+  }
+  if (old.release && !segment(old.release)) {
+    reportFailure(new Error(`[prune] refused the release ${JSON.stringify(old.release)}: not one folder name; its folder and files stay`));
+    return;
+  }
+  const manifests = new Set(keepSets.map((h) => h.manifest).filter((p): p is string => !!p));
+  if (old.release && !keepSets.some((h) => h.release === old.release)) await removeChecked(fs, dirOf(old.release), "the old release folder");
+  else {
+    if (old.manifest && !manifests.has(old.manifest)) await removeChecked(fs, old.manifest, "the old set's manifest");
+    // (T1590) an older app's set beside a held set in the same folder: its data files there, unless a held older app's
+    // set of that folder names the same file (by its url's last segment, as both keep it)
+    if (!old.shared && old.release) {
+      if (!oldM) reportFailure(new Error(`[prune] ${old.release}: its manifest is unreadable; its data files in ${dirOf(old.release)} stay`));
+      else {
+        const keepLegacy = new Set(keepSets.filter((h) => !h.shared && h.release === old.release)
+          .flatMap((h) => Object.keys(h.files).filter((k) => h.files[k] === old.files[k]))
+          .map((k) => oldM.files[k]?.url).filter((u): u is string => !!u).map((u) => legacyPath(old.release!, u)));
+        for (const k of Object.keys(old.files)) {
+          const u = oldM.files[k]?.url;
+          if (u && !keepLegacy.has(legacyPath(old.release, u))) await removeChecked(fs, legacyPath(old.release, u), "a data file of an older app's set");
+        }
+      }
+    }
+  }
+}
+
+/**
+ * (T1590) THE STORE'S SWEEP, at each boot before any stage starts (`bootRelease`): every entry of `release/data/` that no
+ * record names is deleted — what a stage stopped part way and never resumed left (its verified files, a `.part`, a
+ * `<sha>.dl` a kill left behind). A claim under way (`*.claim`, `*.claim.src`) is kept: the native claim resumes it. The records are `release/current`, `release/previous` and `release/refused`;
+ * a stage in progress has none, and none can be in progress here (the boot starts its stage after this, and this runs in
+ * the install queue). A record that cannot be read: reported, and NOTHING deleted (what it names is not known). An entry
+ * name that is not one plain segment is refused and reported. Without `fs.list`: no sweep.
+ */
+export function sweepStore(fs: ReleaseFs): Promise<void> {
+  return exclusively(async () => {
+    if (!fs.list) return;
+    const named = new Set<string>();
+    for (const path of [POINTER, PREVIOUS, REFUSED]) {
+      try {
+        const h = await readHeld(fs, path);
+        for (const sha of Object.values(h?.files ?? {})) named.add(sha);
+      } catch (e) {
+        reportFailure(new Error(`[sweep] ${path} could not be read (${e instanceof Error ? e.message : String(e)}): nothing is deleted`));
+        return;
+      }
+    }
+    const gone: string[] = [];
+    for (const name of await fs.list(STORE)) {
+      if (SHA256.test(name) && named.has(name)) continue;
+      // a claim under way (`<sha>.dl.claim` and its `.claim.src`): the native claim owns it — it finishes the move or
+      // starts over and replaces both; swept, a kill mid-claim would lose the moved tail of a source already cut short
+      if (/\.claim(\.src)?$/.test(name)) continue;
+      if (!segment(name)) { reportFailure(new Error(`[sweep] refused the store entry ${JSON.stringify(name)}: not one name`)); continue; }
+      await removeChecked(fs, `${STORE}/${name}`, "a store entry no set names");
+      gone.push(name);
+    }
+    if (gone.length) console.info(`[sweep] ${gone.length} store entries no set names deleted: ${gone.join(", ")}`);
+  });
 }
 
 /** The manifest the held set was installed from (written by `install`), so a launch with no network can open it. */
@@ -629,7 +800,8 @@ export async function heldManifest(fs: ReleaseFs, h: Held): Promise<Manifest> {
   return parseManifestText(utf8(await fs.read(h.manifest ?? `${dirOf(h.release!)}/manifest.json`)));
 }
 
-/** The on-disk path of a held file. */
-export function heldPath(h: Held, url: string): string {
-  return `${dirOf(h.release!)}/${url.split("/").pop()!.replace(/\.gz$/, "")}`;
+/** The on-disk path of a held file (`spec`: its entry in the held set's manifest): (T1590) the store for a `shared` set,
+ *  else (an older app's set) its release folder. */
+export function heldPath(h: Held, spec: { url: string; sha256: string }): string {
+  return h.shared ? storePath(spec.sha256) : legacyPath(h.release!, spec.url);
 }
