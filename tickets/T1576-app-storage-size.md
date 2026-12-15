@@ -4,7 +4,7 @@ Status: OPEN — owner 2026-12-14 (phone, Pixel, 0.12.0 rc.3): for a release AFT
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1576 | App storage 714 MB (user data 610 MB): reduce it | OPEN | — | step 1 measured ([measure.md](T1576-files/measure.md)); step 3 (size in the release report) in review; step 2: the owner picks |
+| T1576 | App storage 714 MB (user data 610 MB): reduce it | OPEN | — | step 1 measured ([measure.md](T1576-files/measure.md)); step 3 (size in the release report) in review; step 2 picked (A + A, see "Picked by the owner"): build lanes next |
 
 Source: owner 2026-12-14, screenshot of Android Settings → Apps → Can I Fish? → Storage (0.12.0): App size 78.59 MB,
 User data 610 MB, Cache 25.70 MB, Total 714 MB. Owner: "Add future ticket for release after 0.12.0 for reducing this".
@@ -27,3 +27,10 @@ your satellite space used"). So about 420 MB of the 610 MB user data has no line
 - 2026-12-14 step 1 measured: [T1576-files/measure.md](T1576-files/measure.md) (one release 351.7 MB, nothing left behind by an
   update; Remove keeps a satellite area's pictures for a while; about 70 MB of his 610 MB not yet named). Step 3: the
   test bed's `storage-size` after the rc speed bench, four size rows in the speed report.
+
+## Picked by the owner
+- 2026-12-14 (dialog, two questions): what to shrink: "A: free removed areas (Recommended)": Remove and "Choose
+  another part" free that area's satellite pictures at once; built and reviewed by Opus (W69). The page: "A: total +
+  'Other' row (Recommended)": "Storage used" is everything the app keeps on the phone, plus one row "Map cache and
+  other data · N MB"; 34d looks built in the app first. Not picked: lighter forest fills, basemap one zoom out,
+  "Free up" button.

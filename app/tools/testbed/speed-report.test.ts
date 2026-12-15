@@ -101,7 +101,7 @@ describe("speed report (T1524)", () => {
     const m = metricsOf(bench(), null, null, STORE);
     const sizes = m.filter((x: { id: string }) => x.id.startsWith("storage."));
     expect(sizes.map((x: { id: string; value: number }) => [x.id, x.value])).toEqual(
-      [["storage.app", 79.4], ["storage.data", 335.1], ["storage.cache", 2.5], ["storage.total", 417]]);
+      [["storage.app", 83.3], ["storage.data", 351.3], ["storage.cache", 2.6], ["storage.total", 437.2]]);
     expect(sanity(m)).toEqual([]);
     // MUTATION: 20 % more user data is flagged and said BIGGER (never SLOWER); a reading without a number fails the sanity check
     const big = report({ tag: "v0.12.1-rc.1", previousTag: "v0.12.0-rc.1" },
@@ -115,7 +115,7 @@ describe("speed report (T1524)", () => {
     fs.writeFileSync(path.join(dir, "speed.json"), JSON.stringify(bench()));
     fs.writeFileSync(path.join(dir, "storage.json"), JSON.stringify(STORE));
     expect(main(["--run", dir, "--tag", "v0.12.1-rc.1", "--no-previous"], { gh: () => "", log: () => {}, err: () => {} })).toBe(0);
-    expect(fs.readFileSync(path.join(dir, "speed-report.md"), "utf8")).toMatch(/\| Size on the phone: total \| 417 MB \|/);
+    expect(fs.readFileSync(path.join(dir, "speed-report.md"), "utf8")).toMatch(/\| Size on the phone: total \| 437.2 MB \|/);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 

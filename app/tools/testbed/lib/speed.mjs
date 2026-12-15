@@ -86,10 +86,10 @@ export function metricsOf(speed, tabs, cond = null, storage = null) {
     // (T1576, owner 2026-12-14: the app took 714 MB on his phone) the app's size after a fresh install of the release, split
     // as Android's Storage page splits it. A size is "worse" when it grows: over the margin it is BIGGER (flagged, as SLOWER)
     const s = storage.at(-1) ?? {};
-    const mb = (kb) => (typeof kb === 'number' ? kb / 1024 : NaN);
+    const mb = (kb) => (typeof kb === 'number' ? (kb * 1024) / 1e6 : NaN);   // decimal MB, as Android's Storage page
     out.push(metric('storage.app', 'Size on the phone: the app itself (App size)', 'MB', 'lower', [mb(s.app_kb)], [1, 2000]));
     out.push(metric('storage.data', 'Size on the phone: user data (the release, feeds, saved areas)', 'MB', 'lower', [mb(s.data_kb)], [1, 8000]));
-    out.push(metric('storage.cache', 'Size on the phone: cache', 'MB', 'lower', [mb(s.cache_kb)], [0, 8000], 1));
+    out.push(metric('storage.cache', 'Size on the phone: cache', 'MB', 'lower', [mb(s.cache_kb)], [0, 8000], 10));   // a cache swings: under 10 MB is no change
     out.push(metric('storage.total', 'Size on the phone: total', 'MB', 'lower', [mb(s.total_kb)], [1, 10_000]));
   }
   return out;

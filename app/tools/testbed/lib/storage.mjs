@@ -31,7 +31,8 @@ export function split({ appKb, dataKb, cacheKb, extKb }) {
   return { app_kb: appKb, data_kb: user, cache_kb: cacheKb, ext_kb: extKb, total_kb: appKb + user + cacheKb };
 }
 
-const mb = (kb) => (kb / 1024).toFixed(1);
+// (T1576 review) decimal MB, as Android's Storage page and the app's Offline maps page count (du's kB are 1024 bytes)
+const mb = (kb) => ((kb * 1024) / 1e6).toFixed(1);
 
 /** One line for a report: "app 78.6 MB · user data 610.0 MB · cache 25.7 MB · total 714.3 MB". */
 export function storageLine(m) {
