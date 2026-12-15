@@ -81,7 +81,9 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   const drop = async (id: string) => {
     let gone = false;
     await d.packs.remove(id).then(() => { d.store.remove(id); gone = true; }, report);
-    if (gone) await d.packs.free().catch(report);
+    // the bytes freed in the log too (the test bed reads it: `[corridor]`, as bench.ts writes)
+    if (gone) await d.packs.free().then((bytes) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freed: bytes })}`); },
+                                       (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freeFailed: String(e) })}`); report(e); });
   };
   const waits = () => wifiOnly !== false && d.net.metered();
 

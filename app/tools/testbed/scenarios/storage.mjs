@@ -57,6 +57,9 @@ export const storage = {
     };
     const link = (u) => d.sh(`am start -a android.intent.action.VIEW -d '${u}' ${d.APP_ID} >/dev/null`);
     const rowsOf = (re) => d.screenText().filter((w) => re.test(w));
+    /** (T1581) what each Remove freed, as the app logs it (saver.ts: `[corridor] {"removed","freed"|"freeFailed"}`) */
+    const freedLines = () => d.logcatTag('ReactNativeJS').filter((l) => /\[corridor\] \{"removed"/.test(l))
+      .map((l) => l.slice(l.indexOf('{'))).join(' ');
     /** save a whole river's satellite from its Map tab; resolves once Offline maps shows every area kept */
     const saveArea = async (q, row) => {
       await openWater(ctx, { q, row, view: 'map' });
@@ -140,11 +143,14 @@ export const storage = {
 
     await ctx.step('one satellite area saved (a whole river)', async () => {
       await coldStart(ctx);
+      d.logcatClear();
       await removeAreas();
       // (T1581) every earlier area removed, one after another: measured before anything is saved again
-      await d.sleep(5000); d.stop();
+      await d.sleep(5000);
+      const freedFresh = freedLines();
+      d.stop();
       await take('earlier areas removed (a fresh start)');
-      const fresh = tileStoreLine(seen.at(-1));
+      const fresh = `${tileStoreLine(seen.at(-1))} ${freedFresh}`;
       await coldStart(ctx);
       await toMap(ctx);
       ctx.flow('layers-satellite');
@@ -172,16 +178,18 @@ export const storage = {
       await coldStart(ctx);
       await offlinePage();
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' });
+      d.logcatClear();
       ctx.flow('tap-text', { TEXT: `Remove: ${ROW2}` });
       await ctx.until(() => rowsOf(/^Remove: /).length === keptBefore.rows.length - 1, { ms: 30_000, what: `the ${Q2} row gone` });
       await d.sleep(5000);
       const rows = rowsOf(/^Remove: /);
+      const freed = freedLines();
       d.stop();
       const before = seen.at(-1);
       await take(`the second area removed (${Q2}), right after`);
       const after = seen.at(-1);
       const kept = keptBefore.rows.filter((r) => !new RegExp(`^Remove: ${ROW2}`).test(r));
-      const line = `${tileStoreLine(before)} → ${tileStoreLine(after)} · kept rows ${rows.join(' | ')}`;
+      const line = `${tileStoreLine(before)} → ${tileStoreLine(after)} · ${freed} · kept rows ${rows.join(' | ')}`;
       if (JSON.stringify(rows) !== JSON.stringify(kept)) throw new Error(`the kept area's row changed: ${kept.join(' | ')} → ${rows.join(' | ')} (${line})`);
       return line;
     }, { stop: true });
@@ -245,14 +253,17 @@ export const storage = {
 
     await ctx.step('put back: the area removed, the Map base', async () => {
       await coldStart(ctx);
+      d.logcatClear();
       await removeAreas();
+      await d.sleep(5000);
+      const freed = freedLines();
       await toMap(ctx);
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
       ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(800);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
       d.stop();
       const m = await take('put back (area removed)');
-      return `${tileStoreLine(seen.at(-1))} · ${m}`;
+      return `${tileStoreLine(seen.at(-1))} · ${freed} · ${m}`;
     });
     // (T1576) measured 2026-12-14: Remove dropped the engine's region, but its tiles stayed in files/.mapbox/tile_store
     // (145 MB) past the next launch; (T1581) Remove now frees them at once, and the next launch keeps it so
