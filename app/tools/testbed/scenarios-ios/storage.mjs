@@ -35,7 +35,13 @@ export const storageIos = {
       ctx.flow('tap-text', { TEXT: 'Offline maps' }); await d.sleep(2000);
       ctx.flow('scroll-to', { TEXT: '.*Wi-Fi only' }); await d.sleep(1000);   // the page's foot: its area rows are above
     };
-    const removeButtons = () => words(d).filter((w) => /^Remove: /.test(w));
+    /** the Satellite-by-area rows' Remove buttons (by testID; on iOS a button's name is its spoken words): "id: words" */
+    const removeButtons = () => d.nodes().filter((n) => n.id.startsWith('offline-act-imagery-')).map((n) => `${n.id}: ${n.desc || n.text}`);
+    const removeOf = (line) => {
+      const hit = removeButtons().filter((b) => new RegExp(line).test(b.slice(b.indexOf(': ') + 2)));
+      if (hit.length !== 1) throw new Error(`${hit.length} Remove buttons for ${line}, not 1: ${removeButtons().join(' | ')}`);
+      ctx.flow('tap-id', { ID: hit[0].slice(0, hit[0].indexOf(': ')) });
+    };
     const save = async ({ q, line }) => {
       await ctx.ios.coldStart(ctx, { ms: 300_000 }); await d.sleep(3000);
       ctx.flow('search', { Q: q }); await d.sleep(2000);
@@ -48,7 +54,8 @@ export const storageIos = {
       await ctx.until(() => words(d).some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: 'the window\'s size line' });
       const estimate = words(d).find((w) => SAVE_SIZE_LINE.test(w));
       ctx.flow('tap-id', { ID: 'corridor-save-download' }); await d.sleep(3000);
-      ctx.flow('tap-id', { ID: 'water-back' }); await d.sleep(2000);
+      await d.sleep(3000);
+      await ctx.ios.coldStart(ctx, { ms: 300_000 }); await d.sleep(3000);   // the water page hides the tab bar: back to the map
       await offlinePage();
       await ctx.until(() => words(d).some((w) => /^Kept on this device · /.test(w) || /Download failed/.test(w))
                             && !words(d).some((w) => /Downloading|Waiting/.test(w)),
@@ -75,13 +82,14 @@ export const storageIos = {
     await ctx.step(`two areas saved (${KEEP.q}, then ${DROP.q} beside it)`, async () => {
       const a = await save(KEEP);
       const b = await save(DROP);
-      kept = removeButtons().filter((w) => !new RegExp(`^Remove: ${DROP.line}`).test(w));
+      kept = removeButtons().filter((b) => !new RegExp(DROP.line).test(b));
+      if (kept.length !== 1) throw new Error(`not one kept area beside ${DROP.q}: ${removeButtons().join(' | ')}`);
       return `estimates "${a}", "${b}" · ${removeButtons().join(' | ')} · tile_store ${mb(tileStore())}`;
     }, { stop: true });
 
     await ctx.step(`${DROP.q} removed: its pictures freed at once, ${KEEP.q} kept as it was`, async () => {
       const before = tileStore();
-      ctx.flow('tap-text', { TEXT: `Remove: ${DROP.line}` });
+      removeOf(DROP.line);
       await ctx.until(() => removeButtons().length === kept.length, { ms: 30_000, what: `the ${DROP.q} row gone` });
       await d.sleep(5000);
       const after = tileStore();
@@ -93,7 +101,7 @@ export const storageIos = {
 
     await ctx.step(`${KEEP.q} removed too: the store near 0 at once`, async () => {
       const before = tileStore();
-      ctx.flow('tap-text', { TEXT: `Remove: ${KEEP.line}` });
+      removeOf(KEEP.line);
       await ctx.until(() => !d.hasId('offline-imagery'), { ms: 30_000, what: 'the Satellite by area rows gone' });
       await d.sleep(5000);
       return `tile_store ${mb(before)} → ${mb(tileStore())}`;
