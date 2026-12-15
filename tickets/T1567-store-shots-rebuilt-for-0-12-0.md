@@ -1,6 +1,6 @@
 # T1567 — Store shots for Google Play, rebuilt for 0.12.0
 
-Status: IN PROGRESS — the way is settled (T1421: shoot from the phones); the phone capture is re-run on n1_pixel_b; the owner picks the scenes
+Status: IN PROGRESS — the 8 Play phone frames picked and sent; the store video made (run 9) and sent; the owner looks at the video; App Store sets need the iOS scenes
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -53,7 +53,18 @@ fixed too. it should end with our swimming boot fish". Done:
   open/closed answer (the SALMON (DFO) / GAME FISH blocks are rows on some waters only); the chart scene asks for the
   key's first row (the T1343 chart is taller; the gauge's name and the whole key no longer fit one screen).
 - Runs 2026-12-14: 1 failed at the map check, 2 passed scenes 1-3 and failed at the chart, 3 stopped for the rc.4
-  release hold. Next: run 4 after the hold.
+  release hold. 4 passed (29.5 s) but the conditions caption covered the chart: moved to the header (capY 0.17), and
+  `captionSpan` now ties the screen checks to each caption's place (a subject under its caption fails the run). 5 passed
+  but the drag's fling left the gauge's name half under the header ("Crossing"); the check now wants the name at the
+  height it had before the scroll. 6 and 7 failed it both ways (name cut; key pushed off): with the name whole the key
+  only fits a 26 px band, so the check wants the chart down to its dates (`chart-hint`), not its key. 8 passed every
+  check but cut to 35 s (three on-camera corrections at ~2 s a screen read). 9: the drag is REHEARSED off camera, its
+  fling measured (79 px of 1012) and the scene's one drag shortened by it, at the same speed: passed, 29.45 s, sent
+  to the owner (nothing uploaded). The Conditions tab shows ~0.25 s of blank page as it opens (runs 4, 5, 9 alike): the
+  app's own first draw, not the tool.
+- Still on the Vedder (Lower Mainland); the owner's "headline should be northern" was for the stills. His call.
+- The rc.3 chat's Vedder save-window question: the `corridor-window` scenario (corridor-save.mjs) answered it, the
+  outline throws: T1592, number sent to the release chat.
 
 ## Owner's picks (2026-12-14, after the first phone set, verbatim answers)
 - Frame 4 shows a closed-all-year Chilliwack section; what should it show? → "An open section (Recommended)".
