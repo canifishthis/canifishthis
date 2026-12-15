@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  CONDITIONS_WORDS, chartLabel, chartReadoutLine, disagreeNote, donorBecause,
+  CONDITIONS_WORDS, chartLabel, chartReadout, chartReadoutLine, disagreeNote, donorBecause,
   donorFacts, donorLastReport, donorSilent, horizonDateChip, lastDataStamp, silentLine,
   donorKeyLabel, donorPinTitle, donorReads, donorReason, donorRowLabel, donorShare,
   donorWeightLine, estimateHeadline, estimateRange, estimateSentence, forecastChartLabel,
@@ -437,28 +437,33 @@ describe("the chart's read-out and controls", () => {
   it("rounds to what a reader reads", () => {
     expect([1234.5, 123.4, 12.34, 1.234, 0.3349].map(chartFigure)).toEqual(["1235", "123", "12.3", "1.23", "0.33"]);
   });
-  it("says a reading with its time, unit and the median, whole", () => {
-    expect(chartReadoutLine({ t: Date.parse("2026-10-20T21:00:00Z"), value: 4.123, unit: "m³/s",
+  it("says a reading in pieces, the value first (T1568): what, when and the median", () => {
+    expect(chartReadout({ t: Date.parse("2026-10-20T21:00:00Z"), value: 4.123, unit: "m³/s",
                               quantity: "discharge", kind: "reading", daily: false, median: 10.61 }, VAN))
+      .toEqual({ what: "4.12 m³/s", when: "2026-10-20 at 14:00 PDT", norm: "middle level 10.6" });
+  });
+  it("(T1568) says the read-out whole in one line for a screen reader, when first", () => {
+    expect(chartReadoutLine({ what: "4.12 m³/s", when: "2026-10-20 at 14:00 PDT", norm: "middle level 10.6" }))
       .toBe("2026-10-20 at 14:00 PDT · 4.12 m³/s · middle level 10.6");
+    expect(chartReadoutLine({ what: "13.9 m³/s forecast", when: "2026-10-22", norm: null })).toBe("2026-10-22 · 13.9 m³/s forecast");
   });
   it("marks a forecast step as a forecast, and leaves a missing median out", () => {
-    expect(chartReadoutLine({ t: Date.parse("2026-10-22T07:00:00Z"), value: 13.9, unit: "m³/s",
+    expect(chartReadout({ t: Date.parse("2026-10-22T07:00:00Z"), value: 13.9, unit: "m³/s",
                               quantity: "discharge", kind: "forecast", daily: false, median: null }, VAN))
-      .toBe("2026-10-22 at 00:00 PDT · 13.9 m³/s forecast");
+      .toEqual({ what: "13.9 m³/s forecast", when: "2026-10-22 at 00:00 PDT", norm: null });
   });
   it("says a daily mean's own calendar day, never the evening before", () => {
-    expect(chartReadoutLine({ t: Date.parse("2026-03-05"), value: 0.335, unit: "m", quantity: "level",
+    expect(chartReadout({ t: Date.parse("2026-03-05"), value: 0.335, unit: "m", quantity: "level",
                               kind: "reading", daily: true }, VAN))
-      .toBe("2026-03-05 · 0.34 m");
+      .toEqual({ what: "0.34 m", when: "2026-03-05", norm: null });
   });
   it("(T830) says a level to two decimals, its median too; a flow keeps its three figures", () => {
-    expect(chartReadoutLine({ t: Date.parse("2026-10-20T21:00:00Z"), value: 1, unit: "m", quantity: "level",
+    expect(chartReadout({ t: Date.parse("2026-10-20T21:00:00Z"), value: 1, unit: "m", quantity: "level",
                               kind: "reading", daily: false, median: 1.5 }, VAN))
-      .toBe("2026-10-20 at 14:00 PDT · 1.00 m · middle level 1.50");
-    expect(chartReadoutLine({ t: Date.parse("2026-10-20T21:00:00Z"), value: 25, unit: "m³/s", quantity: "discharge",
+      .toEqual({ what: "1.00 m", when: "2026-10-20 at 14:00 PDT", norm: "middle level 1.50" });
+    expect(chartReadout({ t: Date.parse("2026-10-20T21:00:00Z"), value: 25, unit: "m³/s", quantity: "discharge",
                               kind: "reading", daily: false, median: 1.5 }, VAN))
-      .toBe("2026-10-20 at 14:00 PDT · 25 m³/s · middle level 1.5");
+      .toEqual({ what: "25 m³/s", when: "2026-10-20 at 14:00 PDT", norm: "middle level 1.5" });
   });
   it("names the zoom controls and the gauge switcher in one table", () => {
     expect(CONDITIONS_WORDS.zoom).toEqual({ in: "Zoom in", out: "Zoom out", fit: "Whole chart", group: "Chart zoom" });

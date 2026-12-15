@@ -203,19 +203,21 @@ describe("the chart zooms and reads out", () => {
       .getAttribute("aria-disabled")).toBe("true"));
   });
 
-  it("a tap on the plot reads the value there in core's words; a double-tap clears it", async () => {
+  it("a tap on the plot reads the value there in core's words, the value first on its own row; a double-tap clears it", async () => {
     await ready();
     act(() => { fireGestureHandler(getByGestureTestId("chart-tap"), [{ x: 200, y: 80 }, { x: 200, y: 80 }]); });
-    const line = await waitFor(() => {
-      const el = screen.getByText(/^\d{4}-\d\d-\d\d at \d\d:\d\d .+ · [\d.]+ m³\/s/);
-      return el.textContent!;
-    });
-    expect(line).not.toBe(CONDITIONS_WORDS.zoomHint.pointer);
-    // (T920, T1511) the value read is the one line over the plot; the hint sits on its own line under the chart and stays,
-    // so reading a value never moves the chart or the key
+    // (T1568, owner 2026-12-14: "Cant see number here") the read-out is its own row over the chart, in two lines: the value (and
+    // the middle level) first, the date under it; neither shares a row with the zoom buttons, so neither can run under them
+    const value = await waitFor(() => screen.getByTestId("chart-readout-value").textContent!);
+    expect(value).toMatch(/^[\d.]+ m³\/s( forecast)?( · middle level [\d.]+)?$/);
+    expect(screen.getByTestId("chart-readout-when").textContent).toMatch(/^\d{4}-\d\d-\d\d( at \d\d:\d\d .+)?$/);
+    expect(screen.getByTestId("chart-readout").contains(screen.getByRole("toolbar"))).toBe(false);
+    expect(screen.getByTestId("chart-readout-value").textContent).not.toBe(CONDITIONS_WORDS.zoomHint.pointer);
+    // (T920, T1511) the hint sits on its own line under the chart and stays, so reading a value never moves the chart or the key
     expect(screen.getByTestId("chart-hint").textContent).toBe(CONDITIONS_WORDS.zoomHint.pointer);
     act(() => { fireGestureHandler(getByGestureTestId("chart-double-tap"), [{ x: 1, y: 1 }, { x: 1, y: 1 }]); });
-    await waitFor(() => expect(screen.queryByText(/^\d{4}-\d\d-\d\d at \d\d:\d\d .+ · [\d.]+ m³\/s/)).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("chart-readout-value")).toBeNull());
+    expect(screen.getByTestId("chart-readout").textContent).toBe("");
     expect(screen.getByTestId("chart-hint").textContent).toBe(CONDITIONS_WORDS.zoomHint.pointer);
   });
 

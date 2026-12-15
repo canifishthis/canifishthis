@@ -10,7 +10,7 @@
  * or `buildHydrograph`'s; this holds the state and hands the component actions that only take measurements.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bcHour, FORECAST_DASH, forecastDash, OTHER_MODEL_DASH, localDate, reportFailure, CHART_ZOOM, CONDITIONS_WORDS, chartReadoutLine, fitDomain, isZoomed, monthAbbr, pad2,
+import { bcHour, FORECAST_DASH, forecastDash, OTHER_MODEL_DASH, localDate, reportFailure, CHART_ZOOM, CONDITIONS_WORDS, chartReadout, type ChartReadout, fitDomain, isZoomed, monthAbbr, pad2,
          panDomain, now as clockNow, readingCurrentNow, timeAt, zoomChanges, zoomDomain, type ChartSpan, type Domain } from "@app/core";
 import { draftSeriesOf, type GaugeFeed, type Parameter, type WaterSource, type Series, type StationId } from "@app/data";
 import { useAsync, type Async } from "./async";
@@ -108,7 +108,7 @@ export interface ChartView {
   /** (T315) Drawn from the readings kept on the phone (offline): "as of" when they were fetched. Null: read live. */
   asOf: string | null;
   /** The value under the finger, placed and said; null when nothing is being read. */
-  readout: { x: number; y: number; line: string; kind: "reading" | "forecast" } | null;
+  readout: { x: number; y: number; said: ChartReadout; kind: "reading" | "forecast" } | null;
   /** + and − : one step about the middle. */
   zoomIn: () => void;
   zoomOut: () => void;
@@ -302,8 +302,8 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
     const p = shape.probe;
     const readout = p ? {
       x: p.x, y: p.y, kind: p.kind,
-      line: chartReadoutLine({ t: p.t, value: p.value, unit: CONDITIONS_WORDS.unit[s.parameter], quantity: s.parameter, kind: p.kind,
-                               daily: span === "year", median: p.median }),
+      said: chartReadout({ t: p.t, value: p.value, unit: CONDITIONS_WORDS.unit[s.parameter], quantity: s.parameter, kind: p.kind,
+                           daily: span === "year", median: p.median }),
     } : null;
     return { state: "ready", error: null,
              value: { shape, readout, zoomed: !!(shape.view && shape.full && isZoomed(shape.view, shape.full)),

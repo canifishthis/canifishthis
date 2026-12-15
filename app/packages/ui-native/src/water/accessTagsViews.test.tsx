@@ -17,8 +17,9 @@ import { WaterViewsContext, type WaterViews } from "../ViewSwipe";
 vi.mock("@app/map", async (orig) => ({ ...(await orig<Record<string, unknown>>()), Map: (_: MapProps) => null }));
 vi.mock("../ConditionsPanel", async (orig) => {
   const real = await orig<typeof import("../ConditionsPanel")>();
-  const { Text } = await import("react-native");
-  return { ...real, ConditionsPanel: () => <Text testID="panel">panel</Text> };
+  const { Text, ScrollView } = await import("react-native");
+  // (T1568) the panel's scrolling body holds the `lead` (the place, the parts line and the access tags), as the real one does
+  return { ...real, ConditionsPanel: ({ lead }: { lead?: React.ReactNode }) => <ScrollView testID="panel"><Text>panel</Text>{lead}</ScrollView> };
 });
 const { WaterScreen } = await import("../WaterScreen");
 const { WaterConditions } = await import("../WaterViews");
@@ -70,6 +71,20 @@ describe("(T1358) the Regulations view and the Conditions view draw the same tag
     // the Chilliwack's part 1 on the fixture: its own ord and its one piece, as both views pass `entries` to the lookup
     expect(seen[0]).toBe("row ord 11268 pieces 1");
     expect(seen[1]).toBe(seen[0]);
+  }, 60_000);
+
+  it("(T1568, owner 2026-12-14) on the Conditions view the tags scroll with the page; they are not pinned over it", async () => {
+    // the owner's phone: the pinned head (back, tabs, name, parts line, chip) took a third of the screen and hid the chart's top
+    // band under it. Pinned is OUTSIDE the scrolling element; this view's chip row sits inside it. (Rules still pins its own.)
+    const scrolls = (el: HTMLElement | null) => { for (let a = el; a; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowY)) return true; return false; };
+    render(cond(withTags(async () => FILE)));
+    await until(() => !!screen.queryByTestId("access-tags"));
+    expect(scrolls(screen.getByTestId("access-tags"))).toBe(true);
+    expect(screen.getByTestId("water-frame-header").contains(screen.getByTestId("access-tags"))).toBe(false);
+    cleanup();
+    render(regs(withTags(async () => FILE)));
+    await until(() => !!screen.queryByTestId("access-tags"));
+    expect(scrolls(screen.getByTestId("access-tags"))).toBe(false);
   }, 60_000);
 
   it("a file that cannot be read: one plain line in the chip area, on both views", async () => {
