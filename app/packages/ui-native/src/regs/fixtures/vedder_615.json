@@ -95,6 +95,25 @@
   "outside": null,
   "plainRows": [],
   "possession": null,
+  "salmonStamps": [
+   [
+    {
+     "s": "You need ",
+     "t": "text"
+    },
+    {
+     "open": {
+      "tab": "licence"
+     },
+     "s": "Conservation Surcharge Stamp for salmon ›",
+     "t": "link"
+    },
+    {
+     "s": " only if you keep salmon (not kokanee)",
+     "t": "text"
+    }
+   ]
+  ],
   "strip": {
    "legend": [
     {
