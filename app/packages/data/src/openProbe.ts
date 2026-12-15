@@ -11,6 +11,8 @@ import { now as clockNow } from "@app/core";
 interface Trace {
   what: string; t0: number; marks: Record<string, [number, number]>; spans: Record<string, number>;
   sql: number; sqlWait: number; sqlRun: number; sqlMax: number; sqlMaxWhat: string; lagMax: number; lagAt: number; done: boolean;
+  /** (T1578) each SQLite call [what, queued, run, done] (ms from t0) and each stall over 50 ms [ended, ms]: what ran when the JS thread was held */
+  calls: [string, number, number, number][]; stalls: [number, number][];
   /** (T716) the press as an instant (epoch ms, the map's handler), for the test bed's tap → JS delay; null: none left */
   wall: number | null;
 }
@@ -25,7 +27,7 @@ function write(t: Trace): void {
   t.done = true;
   if (tick) { clearInterval(tick); tick = null; }
   console.log(`[open] ${JSON.stringify({ what: t.what, marks: t.marks, spans: t.spans, sql: t.sql, sqlWait: r1(t.sqlWait),
-                                          sqlRun: r1(t.sqlRun), sqlMax: r1(t.sqlMax), sqlMaxWhat: t.sqlMaxWhat,
+                                          sqlRun: r1(t.sqlRun), sqlMax: r1(t.sqlMax), sqlMaxWhat: t.sqlMaxWhat, calls: t.calls, stalls: t.stalls,
                                           lagMax: r1(t.lagMax), lagAt: r1(t.lagAt), wall: t.wall })}`);
 }
 
@@ -39,7 +41,7 @@ export const openProbe = {
     if (cur && !cur.done) write(cur);
     const at = g.__openPressAt, wall = g.__openPressWall ?? null, t = now();
     g.__openPressAt = undefined; g.__openPressWall = undefined;
-    cur = { what, t0: at ?? t, marks: {}, spans: {}, sql: 0, sqlWait: 0, sqlRun: 0, sqlMax: 0, sqlMaxWhat: "", lagMax: 0, lagAt: 0, done: false, wall };
+    cur = { what, t0: at ?? t, marks: {}, spans: {}, sql: 0, sqlWait: 0, sqlRun: 0, sqlMax: 0, sqlMaxWhat: "", lagMax: 0, lagAt: 0, done: false, wall, calls: [], stalls: [] };
     cur.marks.hit = [r1(t - cur.t0), 0];
     const mine = cur;
     // the JS thread's worst stall during the open (a 16 ms timer's overshoot) and when it ended
@@ -48,6 +50,7 @@ export const openProbe = {
       const n = now(), lag = n - due;
       due = n + 16;
       if (lag > mine.lagMax) { mine.lagMax = lag; mine.lagAt = n - mine.t0; }
+      if (lag > 50 && mine.stalls.length < 40) mine.stalls.push([r1(n - mine.t0), r1(lag)]);
     }, 16);
     setTimeout(() => { if (!mine.done) { mine.marks.timeout = [r1(now() - mine.t0), mine.sql]; write(mine); } }, 15_000);
   },
@@ -70,7 +73,8 @@ export const openProbe = {
     t.sql += 1;
     return {
       run: () => { s = now(); t.sqlWait += s - q; },
-      done: () => { const ms = now() - s; t.sqlRun += ms; if (ms > t.sqlMax) { t.sqlMax = ms; t.sqlMaxWhat = what; } },
+      done: () => { const d = now(), ms = d - s; t.sqlRun += ms; if (ms > t.sqlMax) { t.sqlMax = ms; t.sqlMaxWhat = what; }
+                    if (t.calls.length < 45) t.calls.push([what.slice(0, 28), r1(q - t.t0), r1(s - t.t0), r1(d - t.t0)]); },
     };
   },
   /** (T287) Time a piece of synchronous work on the JS thread: one `[work] <label> <ms>` line when it held it 20 ms or

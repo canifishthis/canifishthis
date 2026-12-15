@@ -34,6 +34,7 @@
  */
 import { sizeSignal } from "./near";
 import { searchKey } from "./searchKey";
+import { runNow, YIELD_EVERY, type Steps } from "./sliced";
 import { metresApart } from "./trace";
 import type { NearPlace } from "./search";
 
@@ -247,21 +248,33 @@ const wordKeyOf = (key: string) => ` ${key.replace(/[\-(/]+/g, " ")}`;
 /** (T927) A key's words with every mark off ("(100 m upstream)," → "100 m upstream"): what "water + place" compares. */
 const cutWordsKey = (key: string) => key.replace(/[^\p{L}\p{N}\s]+/gu, " ");
 
-/** Build the index from the rows the data layer read. Once per source; the cost is a few tens of ms on 20,000 waters. */
-export function buildSearchIndex<W extends IndexWater, P extends IndexPlace>(
-    data: SearchIndexData<W, P>): SearchIndex<W, P> {
+/**
+ * Build the index from the rows the data layer read. Once per source; the cost is a few tens of ms on 20,000 waters on a laptop,
+ * about ten times that on a phone (Hermes): (T1578) so it is built IN SLICES there (`searchIndexSteps`, `runSliced`), never holding
+ * the JS thread while a card opens. Same index either way.
+ */
+export function buildSearchIndex<W extends IndexWater, P extends IndexPlace>(data: SearchIndexData<W, P>): SearchIndex<W, P> {
+  return runNow(searchIndexSteps(data));
+}
+
+/** (T1578) `buildSearchIndex` as steps (`sliced.ts`): it offers to yield every `YIELD_EVERY` rows. */
+export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(data: SearchIndexData<W, P>): Steps<SearchIndex<W, P>> {
   const byItem = new Map<string, number>();
   const entries: Entry[] = [];
   const size = new Float64Array(data.waters.length);
   const town: string[] = [];
-  data.waters.forEach((w, i) => {
+  let n = 0;
+  for (let i = 0; i < data.waters.length; i++) {
+    const w = data.waters[i]!;
     byItem.set(w.item, i);
     const key = searchKey(w.name);
     entries.push({ water: i, key, wordKey: wordKeyOf(key), alias: null, source: null });
     size[i] = sizeSignal(w.kind, w.size, w.areaHa);
     town.push(w.near ? searchKey(w.near.name) : "");
-  });
+    if (++n % YIELD_EVERY === 0) yield;
+  }
   for (const a of data.aliases) {
+    if (++n % YIELD_EVERY === 0) yield;
     const i = byItem.get(a.item);
     if (i === undefined) continue;
     const key = searchKey(a.alias);
@@ -269,14 +282,21 @@ export function buildSearchIndex<W extends IndexWater, P extends IndexPlace>(
     entries.push({ water: i, key, wordKey: wordKeyOf(key), alias: a.alias, source: a.source });
   }
   const vocab = new Map<string, number[]>();
-  entries.forEach((e, ei) => {
-    for (const t of new Set(wordsOf(e.key))) (vocab.get(t) ?? vocab.set(t, []).get(t)!).push(ei);
-  });
-  const pk = data.places.map((p) => searchKey(p.name));
+  for (let ei = 0; ei < entries.length; ei++) {
+    for (const t of new Set(wordsOf(entries[ei]!.key))) (vocab.get(t) ?? vocab.set(t, []).get(t)!).push(ei);
+    if (++n % YIELD_EVERY === 0) yield;
+  }
+  const pk: string[] = [];
   const pvocab = new Map<string, number[]>();
-  pk.forEach((k, pi) => { for (const t of new Set(wordsOf(k))) (pvocab.get(t) ?? pvocab.set(t, []).get(t)!).push(pi); });
+  for (let pi = 0; pi < data.places.length; pi++) {
+    const k = searchKey(data.places[pi]!.name);
+    pk.push(k);
+    for (const t of new Set(wordsOf(k))) (pvocab.get(t) ?? pvocab.set(t, []).get(t)!).push(pi);
+    if (++n % YIELD_EVERY === 0) yield;
+  }
   const cuts: CutEntry[] = [];
   for (const c of data.cuts ?? []) {
+    if (++n % 256 === 0) yield;
     const w = byItem.get(c.item);
     if (w === undefined) continue;
     const keys = [{ key: searchKey(c.words), alt: null as string | null },
@@ -284,6 +304,7 @@ export function buildSearchIndex<W extends IndexWater, P extends IndexPlace>(
       .filter((k) => k.key).map((k) => ({ ...k, wordKey: wordKeyOf(k.key) }));
     cuts.push({ cut: c, water: w, keys, words: [...new Set(keys.flatMap((k) => wordsOf(cutWordsKey(k.key))))] });
   }
+  yield;
   return { waters: data.waters, places: tellPlacesApart(data.places), entries: entries.length, _e: entries, _size: size, _town: town,
            _vocab: vocab, _pk: pk, _pvocab: pvocab, _c: cuts };
 }
