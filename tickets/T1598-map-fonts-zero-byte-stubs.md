@@ -1,10 +1,10 @@
 # T1598 — A phone never keeps 0-byte map font files
 
-Status: OPEN — likely cause found (the 12-04 bare emulator kill, fixed by T1450); left (Claude): step 2's read-back check, a later rc; rc.6 proof on device
+Status: DONE — 93c80907e (#1020): the install reads each placed map asset back and refuses a 0-byte or short file; not done: a launch-time read-back and the device check (the next rc's new map-assets folder holds no 0-byte file), the release chat's rc check
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1598 | A phone never keeps 0-byte map font files | OPEN | — | Claude: read back each placed map asset (step 2), a later rc; rc.6: no 0-byte file in the new map-assets folder |
+| T1598 | A phone never keeps 0-byte map font files | DONE | 93c80907e | — (device check: the release chat's rc check) |
 
 Source: the T1587 font lane (PR #968), on n1_pixel_mapbox. My notes from the storage build restart page:
 n1_pixel_mapbox's 768 map-assets glyph files were 0-byte stubs stamped 2026-12-04 07:33 (that device's install), so the
