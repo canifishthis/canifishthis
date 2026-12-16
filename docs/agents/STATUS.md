@@ -9,6 +9,16 @@ Plain summary for the owner, updated as work lands. Newest at the top. Ticket nu
 ---
 
 
+## 2026-12-16 (morning): 1.0.0 is ready for production; the production steps are yours
+- 1.0.0 is rc.6 with only the version changed. It uses the same data, r-b533cb47afd5. Build 60 is on Play internal
+  and TestFlight internal. The final tag v1.0.0 is on it.
+- Every production step was rehearsed, and each rehearsal passed. Nothing went to production.
+- Order: the website first, then the data. The production website is app 0.11.0, and this data needs 0.12.0 or newer,
+  so the data step refuses until the new website is up. Then the feeds worker, the data worker, Play and the App Store.
+- One question first (T1605): the full test run found three problems. They are in rc.6 too, not new in 1.0.0. Ship
+  1.0.0 anyway and fix them in 1.0.1, or wait?
+- The store pictures: 10 are taken. The last set waits for your answer on one retired picture (T1603).
+
 ## 2026-12-01: 0.11.0 is on staging (data); the app build is next
 - The 0.11.0 data is on the staging server. The test checks passed. Production still has 0.10.0. Only you can move
   production.
@@ -35,23 +45,3 @@ Plain summary for the owner, updated as work lands. Newest at the top. Ticket nu
   launches and docks, stream size and modelled summer temperature) is now fetched, built and shipped as one release
   file the app can read (T1332, PR #467). Nothing shows on screen yet: the Info screen work is next (stage C).
 - The app is numbered 0.11.0 for this, as you chose.
-
-## 2026-11-29: 0.10.0 shipped
-- Production: the data (r-cdf4f2afe5fe, tag v0.10.0), the website and the feeds worker are on 0.10.0. You gave
-  permission for that production run for 0.10.0 only; every later release is yours to confirm again.
-- Phones: Android build 46 on Play Internal and Closed testing; iPhone 0.10.0 (47) submitted for TestFlight Beta App
-  Review. The Play Production rollout, the App Store submission and the six in-season notice dates (T1325) are yours.
-- Next, in your order: the pinned MapLibre on iPhone with a swappable map backend (T1326), the production-access
-  record for 0.10.0, releases as a GitHub Actions workflow (T1309), then T1308.
-
-## 2026-11-24: 0.9.0 shipped
-- Production: the data (r-0aec88ed3edb, you ran it), the website and the feeds worker are on 0.9.0; the production
-  smoke test passed 18 of 18.
-- Phones: Android build 44 on Play Internal and Closed testing; iPhone build 45 uploaded to App Store Connect. The
-  Play Production rollout and the App Store submission are yours (`views/OWNER.md`).
-- Before shipping, the device pass found and fixed two defects (background checks never ran under the code shrinker;
-  a crash moving a frame to another water). One known issue shipped: a cold-start tab link can land short (fixed for
-  0.9.1).
-- The release branch merges back into main by PR #140. Restart pages: `docs/agents/START-HERE.md`.
-
-Older entries (the 0.9.0 batch and earlier) were cut; git history holds them.
