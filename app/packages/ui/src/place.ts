@@ -161,11 +161,12 @@ export async function linkSearch(store: PlaceReads | null, r: Route, current = "
   let place: StreamPlace | null = null, several = false;
   if (store) {
     const f = waterFrame(r);
-    try { place = await placeOf(store, f); }
+    try {
+      place = await placeOf(store, f);
+      // (T1140 review) a water of several parts: its Regulations with no place is written `view=regs` (a plain link lands on its Map)
+      if (f?.item && f.view === "regs" && !place) several = await plainLandsOnMap(store, f.item);
+    }
     catch (e) { onMissing?.(e instanceof Error ? e : new Error(String(e))); }
-    // (T1140 review) a water of several parts: its Regulations with no place is written `view=regs` (a plain link lands on its Map)
-    if (f?.item && f.view === "regs" && !place) several = await plainLandsOnMap(store, f.item)
-      .catch((e: unknown) => { onMissing?.(e instanceof Error ? e : new Error(String(e))); return false; });
   }
   return routeSearch(r, current, place, extra, now, several);
 }
