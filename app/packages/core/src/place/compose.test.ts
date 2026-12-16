@@ -59,6 +59,32 @@ describe("composeNames: the grammar (T1191)", () => {
     expect(names("Thelwood Creek", [stem("mouth", "source"), side(2, park)]).names[1]).toBe("2 side channels");
   });
 
+  it("(T1473) a part wholly inside no-access land says 'Inside <area>' only when it is its water's one part inside it", () => {
+    // owner 2026-12-16: "say inside if it is onyl one on that stream inside it if multiple parts are then use current name"
+    const [c1, c2] = ["area:CC@km42.5", "area:CC@km43"];
+    const [s1, s2, s3, s4] = ["area:S@km1.2", "area:S@km2.4", "area:S@km3.1", "area:S@km4"];
+    const ends = { ...ENDS, [c1]: ["Camp Chilcoten boundary (km 42.5)"], [c2]: ["Camp Chilcoten boundary (km 43)"],
+                   [s1]: ["Slesse RTA boundary (km 1.2)"], [s2]: ["Slesse RTA boundary (km 2.4)"],
+                   [s3]: ["Slesse RTA boundary (km 3.1)"], [s4]: ["Slesse RTA boundary (km 4)"] };
+    const areas: AreasTable = { ...AREAS, "na:cc": { kind: "no_access", long: "Camp Chilcoten", short: "Camp Chilcoten" } };
+    const inLand = (a: string) => ({ areas: [{ a, in: "whole" as const, binds: null }], why: [{ kind: "area" as const, a }] });
+    const say = (water: string, e: PlacePiece[]) => composeNames(water, e, ends, areas).names;
+    // Mackin Creek: its one part inside Camp Chilcoten
+    expect(say("Mackin Creek", [stem("mouth", c1), stem(c1, c2, inLand("na:cc")), stem(c2, "source")]))
+      .toEqual(["Mouth → Camp Chilcoten boundary (km 42.5)", "Inside Camp Chilcoten", "Camp Chilcoten boundary (km 43) → Source"]);
+    // two parts inside one area: each keeps today's name
+    expect(say("X Creek", [stem("mouth", s1), stem(s1, s2, inLand("na:slesse")), stem(s2, s3), stem(s3, s4, inLand("na:slesse")),
+                           stem(s4, "source")]))
+      .toEqual(["Mouth → Slesse RTA boundary (km 1.2)", "Slesse RTA boundary (km 1.2) → Slesse RTA boundary (km 2.4)",
+                "Slesse RTA boundary (km 2.4) → Slesse RTA boundary (km 3.1)",
+                "Slesse RTA boundary (km 3.1) → Slesse RTA boundary (km 4)", "Slesse RTA boundary (km 4) → Source"]);
+    // outside the area between two of its boundaries (no area fact): unchanged
+    expect(say("X Creek", [stem("mouth", s1), stem(s1, s2), stem(s2, "source")])[1])
+      .toBe("Slesse RTA boundary (km 1.2) → Slesse RTA boundary (km 2.4)");
+    // inside it, but only one end on its boundary (the source lies inside): not what the owner was asked, unchanged
+    expect(say("X Creek", [stem("mouth", s1), stem(s1, "source", inLand("na:slesse"))])[1]).toBe("Slesse RTA boundary (km 1.2) → Source");
+  });
+
   it("rule 2, outside: '<water> outside B.C.'", () => {
     expect(names("Similkameen River", [stem("mouth", "bridge"), { fact: fact({ shape: "outside" }), lo: null, hi: null }]).names[1])
       .toBe("Similkameen River outside B.C.");
