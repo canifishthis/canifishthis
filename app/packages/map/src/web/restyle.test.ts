@@ -24,6 +24,7 @@ function fakeMap(style: S) {
   const m = {
     sprite: style.sprite,
     getLayer: (id: string) => (paint.has(id) ? { id } : undefined),
+    getPaintProperty: (id: string, k: string) => (paint.get(id) as Record<string, unknown> | undefined)?.[k],
     setPaintProperty: (id: string, k: string, v: unknown) => { calls.push(`${id}.${k}`); (paint.get(id) as Record<string, unknown>)[k] = v; },
     setSprite(s: string) { this.sprite = s; },
     addLayer: (l: L) => { paint.set(l.id, { ...(l.paint ?? {}) }); },

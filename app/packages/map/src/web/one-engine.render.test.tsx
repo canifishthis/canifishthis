@@ -62,6 +62,7 @@ class FakeGl {
   removeLayer(id: string) { this.json.layers = this.json.layers.filter((l) => l.id !== id); }
   getSource() { return { setData: () => log.push("source setData") }; }
   setPaintProperty(id: string, prop: string) { log.push(`paint ${id} ${prop}`); }
+  getPaintProperty() { return undefined; }
   setLayoutProperty(id: string, prop: string, v: unknown) { if (id === "imagery") log.push(`layout ${id} ${prop} ${String(v)}`); }
   setLayerZoomRange() {} setFilter() {}
   addControl() {} hasImage() { return false; } addImage() {} removeImage() {} remove() {}

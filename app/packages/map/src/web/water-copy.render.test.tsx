@@ -59,7 +59,7 @@ class FakeGl {
     return { setData: (d: { features?: { id: number }[] }) =>
       log.push(`data ${id} [${(d.features ?? []).map((f) => f.id).join(",")}]`) };
   }
-  setPaintProperty() {} setLayoutProperty() {} setFilter() {}
+  setPaintProperty() {} getPaintProperty() { return undefined; } setLayoutProperty() {} setFilter() {}
   setLayerZoomRange(id: string, lo: number, hi: number) { if (id.startsWith("water-copy")) log.push(`range ${id} ${lo}-${hi}`); }
   addControl() {} hasImage() { return false; } addImage() {} removeImage() {} remove() {}
   getContainer() { return { clientWidth: 400, clientHeight: 400 }; }

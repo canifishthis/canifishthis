@@ -9,6 +9,7 @@
  * time end on the same style; the phone swaps the whole style from the same `runtimeStyle` (`nativeStyle`) and needs no
  * such step. The look pass runs after it and paints its own layers (modes, days) on top, as on a fresh load.
  */
+import { keepStateful } from "../state-stable";
 import type * as maplibregl from "maplibre-gl";
 import type { TileEndpoints } from "../endpoints";
 import { runtimeStyle } from "../runtime-style";
@@ -45,7 +46,8 @@ export function restyleForTheme(m: maplibregl.Map, at: TileEndpoints, theme: str
   const prev = made(was), next = made(theme);
   const prevIds = new Set(prev.layers.map((l) => l.id));
   const { paint, sprite } = themeChanges(prev, next, (id) => m.getLayer(id) !== undefined);
-  for (const [id, prop, value] of paint) m.setPaintProperty(id, prop as never, value as never);
+  for (const [id, prop, value] of paint)
+    m.setPaintProperty(id, prop as never, keepStateful(m.getPaintProperty(id, prop as never), value) as never);   // (T1365)
   // a layer the new theme draws and the old one did not (look C's glow, `hasGlow`), in its place in the order
   const after = next.layers.map((l) => l.id);
   next.layers.forEach((l, i) => {
