@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createPropertyExpression, latest } from "@maplibre/maplibre-gl-style-spec";
-import { keepStateful } from "./state-stable";
+import { keepStateful } from "../packages/map/src/state-stable";
 
 const STATE = ["case", ["boolean", ["feature-state", "sp"], false], "#f00", "#0f0"];
 const spec = (layer: string, prop: string) => (latest as unknown as Record<string, Record<string, unknown>>)[`paint_${layer}`]![prop];
