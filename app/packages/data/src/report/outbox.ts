@@ -4,15 +4,17 @@
  * network's word are injected.
  *
  *   SEND      `send(p)`: POST now. 2xx → sent. Offline (by the device's word, or a network error), a 5xx, a 408 or a
- *             429 (too many from this address) → QUEUED, kept in the store, and sent by `flush()`. Any other 4xx → the
- *             endpoint refused the report as it is (too big, malformed): said, never queued (it would be refused again).
+ *             429 (too many from this address) → QUEUED, kept in the store, and sent by `flush()`. (T558 item 4) ONLY a
+ *             400 or 413 carrying a JSON `error` body, which our worker sends, is a refusal for good (too big,
+ *             malformed): said (`reportFailure`) and returned, never queued. Any other answer (a 401, 403, 404, an HTML
+ *             page from a proxy or a gateway) is not our worker's word on this report: it stays queued.
  *   FLUSH     `flush()`: every queued report, oldest first; stops at the first one that cannot go yet. The update
  *             service (T231) calls it on each check and the moment the network comes back (`UpdateOptions.outbox`), so
  *             a report made offline goes out with the app's own retry, not a timer of its own.
  *   ONCE      a payload carries its own id (made on the device); the endpoint stores by id, so a report re-sent after an
  *             answer was lost is stored once.
  */
-import type { ReportPayload } from "@app/core";
+import { reportFailure, type ReportPayload } from "@app/core";
 
 export interface ReportStore { read(): string | null; write(text: string): void }
 
@@ -64,15 +66,20 @@ export function createReportOutbox(o: {
       return { kind: "queued", offline: true };
     }
     if (r.ok) return { kind: "sent" };
-    if (r.status >= 500 || r.status === 408 || r.status === 429) return { kind: "queued", offline: false };
-    let why = `HTTP ${r.status}`;
+    if (r.status !== 400 && r.status !== 413) return { kind: "queued", offline: false };
     try {
       const j = (await r.json()) as { error?: unknown };
-      if (typeof j?.error === "string") why = j.error;
-    } catch { /* the status says it */ }
-    return { kind: "refused", error: why };
+      if (typeof j?.error === "string") {
+        const error = j.error;
+        reportFailure(new Error(`the report endpoint refused report ${p.id} for good (HTTP ${r.status}): ${error}`));
+        return { kind: "refused", error };
+      }
+    } catch { /* no JSON body: not our worker's refusal */ }
+    return { kind: "queued", offline: false };
   }
 
+  /** refused for good while flushing, by report id: `send` answers with it, since the report is no longer queued */
+  const refusedNow = new Map<string, string>();
   let flushing: Promise<number> | null = null;
   return {
     async send(p0) {
@@ -82,7 +89,10 @@ export function createReportOutbox(o: {
         queue.push(p);
         save();
         await this.flush();
-        return queue.some((q) => q.id === p.id) ? { kind: "queued", offline: !!o.online && !o.online() } : { kind: "sent" };
+        if (queue.some((q) => q.id === p.id)) return { kind: "queued", offline: !!o.online && !o.online() };
+        const why = refusedNow.get(p.id);
+        refusedNow.delete(p.id);
+        return why === undefined ? { kind: "sent" } : { kind: "refused", error: why };
       }
       const r = await post(p);
       if (r.kind === "queued") {
@@ -99,8 +109,10 @@ export function createReportOutbox(o: {
           const r = await post(queue[0]!);
           if (r.kind === "queued") break;
           // sent, or refused for good (never sendable): either way it leaves the queue
+          const gone = queue[0]!;
           queue = queue.slice(1);
           if (r.kind === "sent") sent++;
+          else if (r.kind === "refused") refusedNow.set(gone.id, r.error);
           save();
         }
         return sent;

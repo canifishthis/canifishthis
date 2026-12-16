@@ -67,6 +67,30 @@ describe("the report outbox (T237)", () => {
     expect(box.pending()).toBe(0);
   });
 
+  it("(T558 item 4) only a 400 or 413 with our worker's JSON error is final; a 404, a 403 or an HTML body stays queued", async () => {
+    const e = endpoint();
+    for (const code of [401, 403, 404]) {
+      e.set(code);
+      const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem() });
+      expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: false });
+      expect(box.pending()).toBe(1);
+    }
+    const html = (async () => new Response("<html>Bad Request</html>", { status: 400 })) as unknown as typeof fetch;
+    const box = createReportOutbox({ url: URL_, fetch: html, store: mem() });
+    expect((await box.send(p("b"))).kind).toBe("queued");
+    expect(box.pending()).toBe(1);
+  });
+
+  it("(T558 item 4) a refusal found while flushing is reported, and send() answers it instead of 'sent'", async () => {
+    const e = endpoint();
+    e.set("offline");
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem() });
+    await box.send(p("a"));
+    e.set(413);
+    expect(await box.send(p("b"))).toEqual({ kind: "refused", error: "nope 413" });
+    expect(box.pending()).toBe(0);
+  });
+
   it("a new report waits behind the queue, and goes with it", async () => {
     const e = endpoint();
     e.set("offline");
