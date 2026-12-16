@@ -12,13 +12,15 @@ The orchestrator only orchestrates: no code, no review rounds of its own.
 - B (ui, Sonnet): T1608, T1593, T1598, T1594 (satellite and offline), one PR each.
 - C (ui, Opus): T1140 landing A, pictures to the owner before the final PR.
 - D (Sonnet): T1605 full tier red, then T1365 web crash kinds.
+- Added: B gets T1415; D gets T558 item 4, T1164 item 5, T1074, T1166. Data build riders (Opus): T1473, T1520, T1280, T1126, T1164 items 2-3.
 - Not started: T1493 (own lane), T883/T1196 data line, the rest of A/B/D in T1606.
 
 ## PRs
-- #1006 T1606 owner lines (W69, web first), enqueued.
+- #1006 T1606 owner lines (W69, web first): merged.
+- #1007 T1606 patch additions + ROADMAP stage 2: enqueued.
 
 ## Open owner asks
-- Phone-only items (T1549, T1595, T1261, T1014, T1576): built now for a later store build (default) or moved to 1.0.2?
+- none. Owner 12-16: phone items ship to the app later, after web prod and his review; "anything we think is good in patch can go in".
 
 ## Next
 Collect the lane reports; show the option pictures with one batched question; start T1493 and the data line.
