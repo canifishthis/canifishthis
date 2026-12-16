@@ -257,12 +257,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     There is no `apps/web` and no separate DOM component set.
 27. **One React version, workspace-wide**, pinned through `pnpm.overrides`. Two Reacts in one bundle is
     `Invalid hook call`, found only at bundle time.
-28. **Map layers are added only by editing `app/packages/map/style/layers.source.json`**, then `pnpm style:build`.
-    Colours reference tokens by name; literals are rejected. No app imports a map SDK directly.
-    **The one allowed exception is the runtime layers:** feature-state overlays the source DSL cannot express (the
-    closed stripe, the issue stripe, the one-bank cue, gear edges, the selection, trace, credit and town layers) are built
-    in `runtime-style.ts`, and a few map files `addLayer` onto a live map. They are listed in
-    `app/tools/runtime-layers.test.ts`, which fails on any other; a new one is added there and said here (T1074).
+28. **Map layers are added only by editing `app/packages/map/style/layers.source.json`**, then `pnpm style:build`; the only
+    runtime layers are those `app/tools/runtime-layers.test.ts` lists (T1074). Colours: tokens by name. No map SDK import.
 29. **A categorical colour mode over an enum colours every member, and a continuous mode defines `missing`**, so
     `unknown` and `default_only` can never be drawn as something they are not.
 29a. **The trout and char table is written whole by Python** (`pipeline/deliver/answers/trout/`): every row, word,
