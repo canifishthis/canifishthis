@@ -26,7 +26,7 @@ import { View } from "react-native";
 import { WORDS, type HeaderVM, type SunDay, type Tab } from "@app/core";
 import { useCoachTarget } from "../CoachMarks";
 import type { LayoutClass } from "@app/ui";
-import { REGS_WIDE, type Palette } from "../theme";
+import { REGS_WIDE, SPACE, type Palette } from "../theme";
 import { WaterInset } from "../WaterFrame";
 import type { TabStore } from "./tabStore";
 import { DatePill, SunLine } from "./RegsHeader";
@@ -67,7 +67,7 @@ export function RegsSide({ header, store, palette, onDate, onTab, sun = null }: 
             const on = t.tab === selected;
             return (
               <Pressable key={t.tab} accessibilityRole="tab" aria-selected={on} accessibilityLabel={t.label} onPress={() => onTab(t.tab)}
-                         style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderLeftWidth: 4, borderLeftColor: on ? palette.ink : "transparent",
+                         style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: SPACE.s3, borderLeftWidth: 4, borderLeftColor: on ? palette.ink : "transparent",
                                   backgroundColor: on ? palette.tint : "transparent" }}>
                 <Text style={{ ...TYPE.bodyStrong, color: on ? palette.ink : palette.sub }}>{t.label}</Text>
               </Pressable>
