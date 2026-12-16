@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedRelease } from "../conformance/src/fixtureRelease";
@@ -42,6 +43,24 @@ const bundle = () => (files.__bundle ??= new DatabaseSync(BUNDLE!, { readOnly: t
 /** (T182) the file holding a query's table in THIS release (a release cut before the split: the old file). */
 const at = (file: PackName): string =>
   fileFor(JSON.parse(readFileSync(join(REL!, "manifest.json"), "utf8")).files, file);
+
+/**
+ * (T1605, owner 2026-12-16 "Apply T941 in test (Rec.)") The release's core cases an all-caps item name as the water page
+ * shows it (`case_core_names`, T941: "MOSS POTHOLE" LAKES -> "Moss Pothole" Lakes); the bundle keeps the source's
+ * spelling. So the bundle side of ITEM is put through that SAME function, and the names are still compared exactly.
+ */
+let cased: Record<string, string> | null = null;
+function casedNames(): Record<string, string> {
+  return cased ??= JSON.parse(execFileSync(join(ROOT, ".venv/bin/python"), ["-c", `
+import json, sqlite3, sys
+from pipeline.deliver.bundle.place_names import case_core_names
+src = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE item (item_id TEXT PRIMARY KEY, name TEXT, name_key TEXT)")
+con.executemany("INSERT INTO item (item_id, name) VALUES (?, ?)", src.execute("SELECT item_id, name FROM item"))
+print(json.dumps({i: after for i, _, after in case_core_names(con)}))
+`, BUNDLE!], { cwd: ROOT, maxBuffer: 1 << 28 }).toString());
+}
 
 /** A seeded sample of a column's values (deterministic: every nth row). */
 function sample(sql: string, n: number): unknown[] {
@@ -119,7 +138,9 @@ describe.skipIf(!live)("release parity + perf (Tier 2: RELEASE_DIR + BUNDLE)", (
             expect(Math.abs(v - x) <= Math.max(Math.abs(x) * 1e-3, 1e-4)).toBe(true);
           }));
         } else {
-          expect([name, p, got]).toEqual([name, p, want]);
+          const recased = (rows: unknown[]) => name !== "ITEM" ? rows
+            : rows.map((r) => ({ ...(r as Row), name: casedNames()[String((r as Row).item_id)] ?? (r as Row).name }));
+          expect([name, p, got]).toEqual([name, p, recased(want)]);
         }
       }
     });
@@ -194,9 +215,10 @@ describe.skipIf(!live)("release parity + perf (Tier 2: RELEASE_DIR + BUNDLE)", (
      * index (≈ +1 MB, over the core gate) or prefix-only matching (changes what search finds), PROVIDED the box does not
      * query on every keystroke: `useSearch` waits `SEARCH_DEBOUNCE_MS` (200 ms) after the last one, pinned in
      * packages/ui/src/search.debounce.render.test.tsx (a burst of keystrokes -> exactly one search). A5 stays held to
-     * this 8 ms regression ceiling instead of the 2 ms budget, so a slower search still fails here.
+     * this 12 ms regression ceiling (8 until T1605) instead of the 2 ms budget, so a slower search still fails here.
      */
-    const KNOWN_OVER: Record<string, number> = { A5: 8 };
+    // (T1605, owner 2026-12-16 "Raise to 12 ms") 8 -> 12 ms: r-b533cb47afd5 measures 9-11 ms on the laptop.
+    const KNOWN_OVER: Record<string, number> = { A5: 12 };
     const over = Object.entries(t).filter(([k, v]) => v > (KNOWN_OVER[k] ?? budget[k]!));
     console.log("release p95 (ms):", Object.fromEntries(Object.entries(t).map(([k, v]) => [k, +v.toFixed(3)])));
     expect(over).toEqual([]);

@@ -28,6 +28,15 @@ from pipeline.common.io.serialize import write_artifact
 REPO = Path(__file__).resolve().parents[2]
 
 
+@pytest.fixture(autouse=True)
+def _own_source_hash_cache(tmp_path, monkeypatch):
+    """(T1605) The atlas record reads the live build's source-hash cache. These tests hash a stand-in file, so they get
+    their own (absent) cache: under `--with-data` the live `data/generated/source-hashes.json` is a real, untracked file
+    the isolation guard refuses an unmarked test."""
+    from pipeline.common import source_hash
+    monkeypatch.setattr(source_hash, "live_cache", lambda: tmp_path / "source-hashes.json")
+
+
 @pytest.fixture
 def gpkg(tmp_path):
     p = tmp_path / "fwa.gpkg"
