@@ -48,9 +48,17 @@ Depends: T1411 (0.12.0, rc.6), T1600 (phone pass). Size: M. Owner: yes (producti
 - Full tier red on three items, all on rc.6 too: T1605.
 - Store shots: tool fixed (#998); 10 raw shots; framing waits on scene 12 (below).
 
+## Production (2026-12-16, with the owner)
+- Site (Claude, "Yes, run step 1"): canifishthis.ca serves 1.0.0 build 60. Data (owner typed it): production serves
+  r-b533cb47afd5, previous r-cb33c6f1a341. Feeds worker ("Yes, run step 4"): 709 tests, runs ok. Data worker ("Yes,
+  run step 5"). Smoke --production 21/0/0.
+- Phones on production data: Android versionCode 61 (574eb800a) on Play internal, then owner's open testing release;
+  iPhone 1.0.0 (62) uploaded to App Store Connect, no External ("Yes, upload only (Rec.)"). Owner: Play Production
+  (after T1046) and the App Store submission.
+
 ## Owner
 - [x] 2026-12-16 — production commands → "okay we will do it all together. i give you permission to run prod commands" (2026-12-16); Claude's note: per A7, each step named and approved: site "Yes, run step 1" (deployed 2026-12-16, canifishthis.ca serves 1.0.0 build 60); the data step is typed by the owner (`release --prod` refuses an agent)
-- [ ] 2026-12-16 — run the production steps (release-by-hand Step 7) from the hand-off list; CONFIRM_PROD is his (A7)
+- [x] 2026-12-16 — run the production steps (release-by-hand Step 7) from the hand-off list; CONFIRM_PROD is his (A7) → done together 2026-12-16 (above); left: Play Production after T1046, App Store submission
 - [ ] 2026-12-16 — clear `draft` on the 1.0.0 changelog entry (the 0.12.0 bullets, renamed) or change it
 - [ ] 2026-12-16 — store shots: 12-cond-change is retired (T1189) and 21-rivers composes 11 + 12, so the framed set is refused: re-shoot 12 as what, or drop 21? Also 07's crop shows the spot title and the next days, not the visit notes
 - [ ] 2026-12-16 — check build 60 (1.0.0) on an iPhone from TestFlight internal (rc.6's checks were Android only)
