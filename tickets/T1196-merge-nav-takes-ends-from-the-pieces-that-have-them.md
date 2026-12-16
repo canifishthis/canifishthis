@@ -1,10 +1,10 @@
 # T1196 — `mergeNav` takes a joined span's ends from the pieces that have them; then Klinaklini and MacMillan stop reading "Mouth → Source"
 
-Status: IN PROGRESS (b012/6-naming) — the app change done (b012/6); the pipeline line waits until an app with it is installed (not in 0.12.0's data).
+Status: IN PROGRESS — app change in 0.12.0; the pipeline line built (c57c359da, 1.0.1 lane C); left: the 1.0.1 data build carries it.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1196 | `mergeNav` takes a joined span's ends from the pieces that have them; then Klinaklini p1 and MacMillan p2 stop reading "Mouth → Source" | IN PROGRESS (b012/6-naming) | 50e449c8f | the pipeline line, after an app with the change is installed |
+| T1196 | `mergeNav` takes a joined span's ends from the pieces that have them; then Klinaklini p1 and MacMillan p2 stop reading "Mouth → Source" | IN PROGRESS | 50e449c8f, c57c359da | the 1.0.1 data build carries the pipeline line; its diff shows MacMillan p2 only |
 
 Source: the owner, 2026-11-26 (planning chat), on the #312 final table, verbatim: Klinaklini / MacMillan "Mouth →
 Source": "Plain \"Side channel\" / \"3 side channels\" (Recommended)". #312's round 4 did not build it: the reviewer
@@ -26,3 +26,12 @@ T1191 (the naming model; its composer replaces these joins later).
 channel" / "3 side channels" in the app and on the web after the data follows.
 
 Depends: #312 (merged). Severity: medium (a throw on a real water once the data changes). Model: Sonnet. Size: S (app), XS (pipeline). Owner: no.
+
+## 1.0.1 (lane C, 2026-12-16)
+- Every app the data reaches has the change: the data's minimum app is 0.12.0 (50e449c8f is in 0.12.0).
+- Live r-b533cb47afd5: Klinaklini has no side-only piece any more (two main-stem parts, mouth → Region 1 boundary →
+  source); MacMillan Creek p2 still ships `lo: mouth`, `hi: source` ("Mouth → Source", subtitle "Side channel").
+- Built (c57c359da): `builders._names` keeps a cut-run side piece's ends only where both name a place
+  (`part.named_end`); else no ends and no other rung (`bare_piece`; a "side channel into <lake>" token would end a
+  joined span's name). Tests in `test_t1140_inside_area.py`, two mutations proved.
+- Expected in the data build's display diff: MacMillan Creek (gnis:38913) p2 `lo`/`hi` mouth/source → null; nothing else.
