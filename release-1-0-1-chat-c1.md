@@ -34,3 +34,8 @@ A session restart stopped lanes A, C and D; all three were resumed by message (w
 - T1140: owner picked "B: first part + list". #1010: W69 Opus review said merge after fixes (regs view kept in the address on reload/share; same start on phone and web; tidal-part test); the lane is fixing, then re-arms. part= web/phone difference → a 1.0.2 ticket.
 - Data line: #1013 (T1196, MacMillan Creek p2 side ends) in W69 Opus review, not armed. T1520 + T1474 already live (close T1520). Owner picks needed: T1473 (wording; options being built), T1126 (130 waters), T883 item 2 (the Other fish sheet steps). T1280/T1164 not done.
 - Phase 2 (after #1013, on the release branch): fast-fail; heavy.sh build --hold-latest; release --staging --dry-run --rehearse-follows; release --staging. Expect an empty binding diff; answers diff = MacMillan p2 only.
+- T1593 DONE (#1012, #1016). The 441 unreadable corridor waters are being filed as a new ticket by lane B, which then does T1598.
+- T1196 #1013: review fixes in, enqueued. T1520 closed (#1014).
+- T1473: owner "say inside if it is onyl one on that stream inside it if multiple parts are then use current name". The data-lane agent is building it UNARMED; it gets one Opus review (promised with the data line).
+- T1607: items 3-6 in #1019 (queue). Owner picks: sheets "B: right side panel (Rec.)", Rules menu "C: sticky side nav". Lane A is building them; it closes T1607 after both PRs.
+- Still open: T1140 review fixes (#1010, the lane re-arms it), lane D (T1605 → T1365 → additions), T1493 not started, the T1126 and T883 item 2 picks, then phase 2 (data build → staging web).
