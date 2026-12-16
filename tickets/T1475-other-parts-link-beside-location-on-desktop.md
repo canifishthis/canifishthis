@@ -1,10 +1,10 @@
 # T1475 — Desktop: "Other parts of this water" link sits beside the location line, not under it
 
-Status: OPEN — owner 2026-12-09: asked for a ticket
+Status: DONE — 1.0.1 (#1033: 0fe0ad193): on a wide screen the link sits at the right end of the location's row; it wraps under the location when they do not fit; the phone is unchanged
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1475 | Desktop: "Other parts" link beside the location line, not under it | OPEN | — | all (Claude): wide-screen layout, pictures for the owner |
+| T1475 | Desktop: "Other parts" link beside the location line, not under it | DONE | 0fe0ad193 | — |
 
 Source: owner 2026-12-09, web desktop screenshot of Coquitlam River (`T1475-files/desktop-coquitlam-header.png`).
 The location line ("From the Mary Hill Bypass Bridge up to the Lougheed Highway Bridge") is short and the link
