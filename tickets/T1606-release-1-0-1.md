@@ -1,0 +1,39 @@
+# T1606 — Release 1.0.1: the fixes and the app items picked after 1.0.0
+
+Status: OPEN — scope frozen 2026-12-16 (owner); work not started
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1606 | Release 1.0.1: the fixes and the app items picked after 1.0.0 | OPEN | — | 3-4 lanes on disjoint files; T1493 in its own lane beside; one review round; rc on Play internal + TestFlight internal |
+
+Source: owner 2026-12-16, after 1.0.0 reached production (T1603): "okay can we do another once over ti see what falls
+into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the closed T1411.
+
+## Owner
+- [x] 2026-12-16 — 1.0.1 scope (fixes 12, app items 19, tooling 21) → "Fixes + your app items (Rec.)" (2026-12-16)
+- [x] 2026-12-16 — T1493 CI/CD → "Its own lane beside 1.0.1 (Rec.)" (2026-12-16)
+- [x] 2026-12-16 — names: 1.0.x patches, 1.1.0 features, the regulation correctness data in a 1.0.x → "Yes (Rec.)" (2026-12-16)
+- [x] 2026-12-16 — T1549 "Waiting for Wi-Fi" shade notice → "Yes, in 1.0.1" (2026-12-16)
+- [x] 2026-12-16 — web Layers sheet (screenshot: full-width bottom sheet on desktop) → "also menus like this on webapp
+  should be fixed" (2026-12-16): T1607, in 1.0.1.
+
+## Scope (frozen; a new ask goes to 1.0.2 unless something is broken)
+Fixes: T1605 full test tier red, T1604 upload skips tile patches, **T1140 (HIGH)** Squamish link, T1595 Android Remove,
+T1594 offline satellite pictures, T1598 0-byte fonts, T1593 satellite outlines, T1525 + T1527 security alerts, T1261
+Play's Android 15 warning, T1014 Play update file (owner copy), T883 + T1196 the data line (the 1.0.1 data build).
+App items: T1576 app size, T1582 storage total, T733 Run timing, T1506 depth chart, T1445 smaller tiles, T1510 small
+map, T1461, T1469, T1475, T1426 item 4, T1338, T1306, T1601, T1549 Wi-Fi notice, T1607 web Layers sheet, and the
+leftovers T1100, T1380, T1125, T1365, T1465, T726.
+Beside it: T1493 (its own lane). The rest of the tooling waits (ROADMAP stage 4).
+Carried: T1600 (the owner's phone pass) runs on the 1.0.1 rc if not done on 1.0.0.
+
+## Work
+1. Lanes by files (app UI / map and offline / pipeline and data / release scripts), at most 4, Sonnet; Opus for T1140
+   and the data line (regulation answers). UI lanes load the ui-change skill; picks as pictures to the owner first.
+2. One data build for T883/T1196 and T1474's boundary fix (#990, on main since rc.6).
+3. `make rc`: v1.0.1-rc.1 to Play internal + TestFlight internal; production is the owner's.
+
+## Acceptance
+Every scope ticket DONE or moved by the owner's word; the full tier green (T1605); the owner's phone pass on the rc.
+
+Depends: T1603 (1.0.0). Size: XL. Owner: picks with pictures, the phone pass, production.
