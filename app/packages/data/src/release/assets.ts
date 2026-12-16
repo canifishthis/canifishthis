@@ -60,9 +60,19 @@ const ASSET_RATE = 22;
 
 const encodePath = (rel: string) => rel.split("/").map(encodeURIComponent).join("/");
 
+/**
+ * Write `bytes` to `path` and READ THEM BACK (T1598): a file the disk lost (a name with 0 bytes, or short) is removed and
+ * refused with a VerifyError, never kept as a map with no labels (W46). The install retries the file; the next launch
+ * fetches it again, since `hasSha` finds the bad file wrong.
+ */
 async function place(fs: ReleaseFs, path: string, bytes: Uint8Array): Promise<void> {
   await fs.write(`${path}.part`, bytes);
   await fs.rename(`${path}.part`, path);
+  const back = await fs.read(path);
+  if (back.length !== bytes.length || sha256Hex(back) !== sha256Hex(bytes)) {
+    await fs.remove(path);
+    throw new VerifyError(`${path}: ${back.length} of ${bytes.length} bytes after it was written (the disk lost them)`);
+  }
 }
 
 const hasSha = async (fs: ReleaseFs, path: string, sha: string) =>
