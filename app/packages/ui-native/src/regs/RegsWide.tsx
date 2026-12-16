@@ -24,6 +24,7 @@
 import { useSyncExternalStore } from "react";
 import { View } from "react-native";
 import { WORDS, type HeaderVM, type SunDay, type Tab } from "@app/core";
+import { hitProps } from "./hit";
 import { useCoachTarget } from "../CoachMarks";
 import type { LayoutClass } from "@app/ui";
 import { REGS_WIDE, SPACE, type Palette } from "../theme";
@@ -46,6 +47,9 @@ export function ReadingColumn({ layout, testID, children }: { layout: LayoutClas
  * reader reaches for while reading, so the main column is just the page. Outside the page's
  * scroll, so it stays put while the page moves.
  */
+/** the section rows are 44 px presses the side column wide */
+const ROW_HIT = hitProps({ w: REGS_WIDE.side, h: 44 });
+
 export function RegsSide({ header, store, palette, onDate, onTab, sun = null }: {
   header: HeaderVM; store: TabStore; palette: Palette; onDate: () => void; onTab: (t: Tab) => void;
   /** (T878) the picked day's sun at the water, under the date pill; null: the pill alone */
@@ -66,7 +70,7 @@ export function RegsSide({ header, store, palette, onDate, onTab, sun = null }: 
           {header.tabs.map((t) => {
             const on = t.tab === selected;
             return (
-              <Pressable key={t.tab} accessibilityRole="tab" aria-selected={on} accessibilityLabel={t.label} onPress={() => onTab(t.tab)}
+              <Pressable key={t.tab} accessibilityRole="tab" aria-selected={on} accessibilityLabel={t.label} onPress={() => onTab(t.tab)} {...ROW_HIT}
                          style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: SPACE.s3, borderLeftWidth: 4, borderLeftColor: on ? palette.ink : "transparent",
                                   backgroundColor: on ? palette.tint : "transparent" }}>
                 <Text style={{ ...TYPE.bodyStrong, color: on ? palette.ink : palette.sub }}>{t.label}</Text>

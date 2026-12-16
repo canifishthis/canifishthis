@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * T46 — A FISH'S LOOKS, laid out (the acceptance: "at desktop width, a two-look fish draws its looks in one row, each at
+ * T46 — A FISH'S LOOKS, laid out (the acceptance, before T1607 made a desktop's sheet a side panel that stacks them: "at desktop width, a two-look fish draws its looks in one row, each at
  * or below the max width. At phone width it draws them stacked. A mutation (dropping maxWidth) fails it.").
  *
  * The real SheetHost opens sp:ST (steelhead: ocean, spawning) and sp:RB (rainbow trout: one look) over the frozen
@@ -73,7 +73,8 @@ function measure(): Record<string, Box[]> {
 function problems(m: Record<string, Box[]>): string[] {
   const out: string[] = [];
   for (const [k, boxes] of Object.entries(m)) {
-    const phone = k.includes(" phone ");
+    // (T1607, owner 2026-12-16 "B: right side panel") a desktop's sheet is a 400 px panel: its looks stack, as a phone's do; a tablet's dialog holds one row
+    const phone = k.includes(" phone ") || k.includes(" desktop ");
     for (const [i, b] of boxes.entries()) if (b[2] > 360) out.push(`${k}: look ${i + 1} is ${b[2]} px wide`);
     if (boxes.length === 2) {
       const [a, b] = boxes as [Box, Box];
@@ -85,7 +86,7 @@ function problems(m: Record<string, Box[]>): string[] {
 }
 
 describe("T46 a fish's looks, laid out in Chrome", () => {
-  it("a two-look fish in one row on a desktop and a tablet, stacked on a phone; every picture ≤ 360 px", () => {
+  it("a two-look fish in one row on a tablet, stacked on a phone and in a desktop's side panel; every picture ≤ 360 px", () => {
     const m = measure();
     expect(problems(m)).toEqual([]);
     // each sheet's looks as drawn: left + width (px), and how the second sits to the first (the tops depend on the
@@ -93,10 +94,10 @@ describe("T46 a fish's looks, laid out in Chrome", () => {
     const drawn = Object.fromEntries(Object.entries(m).map(([k, bs]) => [k, bs.map((b) => `${b[0]}+${b[2]}`).join(" ")
       + (bs.length === 2 ? (bs[0]![1] === bs[1]![1] ? " one row" : bs[1]![1] >= bs[0]![1] + bs[0]![3] ? " stacked" : " overlapping") : "")]));
     expect(drawn).toEqual({
-      "sp:ST desktop 1440": "417+297 726+297 one row",
+      "sp:ST desktop 1440": "1057+360 1057+360 stacked",
       "sp:ST tablet 1024": "209+297 518+297 one row",
       "sp:ST phone 390": "16+358 16+358 stacked",
-      "sp:RB desktop 1440": "417+360",
+      "sp:RB desktop 1440": "1057+360",
       "sp:RB tablet 1024": "209+360",
       "sp:RB phone 390": "16+358",
     });
@@ -106,7 +107,9 @@ describe("T46 a fish's looks, laid out in Chrome", () => {
     MUTANT.on = true;
     try { expect(problems(measure())).toMatchInlineSnapshot(`
       [
-        "sp:RB desktop 1440: look 1 is 606 px wide",
+        "sp:ST desktop 1440: look 1 is 366 px wide",
+        "sp:ST desktop 1440: look 2 is 366 px wide",
+        "sp:RB desktop 1440: look 1 is 366 px wide",
         "sp:RB tablet 1024: look 1 is 606 px wide",
       ]
     `); } finally { MUTANT.on = false; }
