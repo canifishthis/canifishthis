@@ -12,7 +12,8 @@
  *        outside        "<water> outside B.C."
  *        side           "Side channel" / "N side channels" (Q9 plain), or "Side channels inside <area>" where an area is why
  *        main line      "Main channel": a mouth → source run beside side-channel entries (Q10)
- *        stem           "Inside <area>" where a binding area is why it exists (design rule 4); else "lo → hi" by the end
+ *        stem           "Inside <area>" where a binding area is why it exists (design rule 4), or a non-binding one
+ *                       is and no other entry of the water lies inside it (T1473); else "lo → hi" by the end
  *                       words, an end that is a region line saying so: "(Region 7A boundary)" (owner 2026-12-04)
  *   3. two entries alike: told apart by their km, never numbered ("no part x of n names anywhere in the app")
  *   4. chips: the area's state first in the words ("Closed: <area>", "<area> rules", "In <area>", "Partly in <area>")
@@ -128,6 +129,30 @@ function endSaid(ends: EndsTable, token: string, side: "lo" | "hi", rb: string |
   return `${w} ${PLACE_WORDS.regionLine(codes)}`;
 }
 
+/**
+ * (T1473, owner 2026-12-16: "say inside if it is onyl one on that stream inside it if multiple parts are then use current
+ * name") The area that is why a stem entry exists, wholly around it, whose rule does not bind it (no-access land), when
+ * BOTH its ends are that area's boundary (`area:<name>@…` tokens) and no other entry of the water lies in it, wholly or partly.
+ */
+function loneInsideArea(e: PlacePiece, all: readonly PlacePiece[], ends: EndsTable, areas: AreasTable): AreaWords | null {
+  const { lo, hi } = e;
+  if (e.fact.shape !== "stem" || !lo?.startsWith("area:") || !hi?.startsWith("area:")) return null;
+  if (lo.split("@")[0] !== hi.split("@")[0]) return null;          // both ends on ONE area's boundary (the owner's question)
+  for (const w of e.fact.why) {
+    if (w.kind !== "area") continue;
+    const a = e.fact.areas.find((x) => x.a === w.a);
+    if (!a || a.in !== "whole" || a.binds !== null) continue;
+    const words = area(areas, a.a);
+    // (review of #1021) the ends are THIS area's boundary: their words name it ("Camp Chilcoten boundary (km 42.5)")
+    const on = (t: string) => [words.long, words.short].some((n) => endWords(ends, t, "hi").startsWith(`${n} boundary`));
+    if (!on(lo) || !on(hi)) continue;
+    // (review of #1021) any other part touching the area, wholly or partly, counts: the owner's "if multiple parts are
+    // then use current name" errs towards today's name
+    if (all.filter((o) => o.fact.areas.some((x) => x.a === w.a)).length === 1) return words;
+  }
+  return null;
+}
+
 /** One entry's scope words (rule 2), before telling alike entries apart. */
 function scopeName(water: string, e: PlacePiece, all: readonly PlacePiece[], ends: EndsTable, areas: AreasTable): string {
   const f = e.fact;
@@ -138,6 +163,8 @@ function scopeName(water: string, e: PlacePiece, all: readonly PlacePiece[], end
     return named ? PLACE_WORDS.sideInside(f.ch, named.short) : PLACE_WORDS.side(f.ch);
   }
   if (named) return PLACE_WORDS.inside(named.short);
+  const lone = loneInsideArea(e, all, ends, areas);
+  if (lone) return PLACE_WORDS.inside(lone.short);
   if (f.shape === "stem" && e.lo === "mouth" && e.hi === "source" && all.some((o) => o.fact.shape === "side"))
     return PLACE_WORDS.main;
   // the ends (`near:` tokens, a part with no ends: the one name function's own grammar)
