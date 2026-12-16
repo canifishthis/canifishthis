@@ -49,12 +49,13 @@ function shape() {
 }
 
 describe("T45 a sheet on a wide screen", () => {
-  it("a phone (no width, 390, 899): the bottom sheet as before; a tablet and a desktop (900, 1024, 1440): the dialog, 640 at most", () => {
+  it("a phone (no width, 390, 899): the bottom sheet as before; a tablet (900, 1024): the dialog, 640 at most; a desktop (1280, 1440): the right-hand panel, 400 wide (T1607)", () => {
     const seen: Record<string, unknown> = {};
-    for (const w of [null, 390, 899, 900, 1024, 1440]) { host(w); seen[String(w)] = shape(); cleanup(); }
+    for (const w of [null, 390, 899, 900, 1024, 1280, 1440]) { host(w); seen[String(w)] = shape(); cleanup(); }
     const sheet = { dialog: false, maxWidth: null, border: null, title: "Possession", done: 1 };
     const dialog = { dialog: true, maxWidth: "640px", border: "1.5px", title: "Possession", done: 1 };
-    expect(seen).toEqual({ null: sheet, 390: sheet, 899: sheet, 900: dialog, 1024: dialog, 1440: dialog });
+    const panel = { ...dialog, maxWidth: "400px" };
+    expect(seen).toEqual({ null: sheet, 390: sheet, 899: sheet, 900: dialog, 1024: dialog, 1280: panel, 1440: panel });
   });
 
   it("the dialog's words are the sheet's words, in order", () => {
@@ -97,10 +98,10 @@ describe("T45 a sheet on a wide screen", () => {
  * Day sheet — changes what the map shows, so it stays a bottom sheet at every width: a centred dialog's scrim would cover
  * the middle of the map the control is recolouring (Sheet's header: "not a modal dialog").
  */
-describe("T45 review: the map's sheets stay bottom sheets on a wide screen", () => {
+describe("T45 review: the map's sheets stay bottom sheets on a tablet, and are the right-hand panel on a desktop (T1607)", () => {
   const RANGE = dayRange(new Date(2026, 9, 22), null);
   // (T915) the Day sheet keeps the bottom sheet below the desktop class; at 1440 it is a popover (DaySheet.test.tsx)
-  it("a plain Sheet (Layers / Spots / SpotDrop) and the Day sheet at 900, 1024, 1440: no dialog, the grabber is there", () => {
+  it("a plain Sheet (Layers / Spots / SpotDrop) and the Day sheet at 900, 1024: no dialog, the grabber is there; at 1440 Layers is the panel (no grabber: the title row alone) and the Day sheet the popover", () => {
     const seen: Record<string, [boolean, number | null][]> = {};
     for (const w of [900, 1024, 1440]) {
       const row: [boolean, number | null][] = [];
@@ -115,6 +116,6 @@ describe("T45 review: the map's sheets stay bottom sheets on a wide screen", () 
       seen[w] = row;
     }
     const bottom: [boolean, number | null][] = [[false, 2], [false, 2]];
-    expect(seen).toEqual({ 900: bottom, 1024: bottom, 1440: [[false, 2], [false, null]] });
+    expect(seen).toEqual({ 900: bottom, 1024: bottom, 1440: [[true, 1], [false, null]] });
   });
 });

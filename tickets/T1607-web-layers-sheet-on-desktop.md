@@ -1,14 +1,18 @@
 # T1607 — Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu
 
-Status: IN PROGRESS — 1.0.1 (items 3-6 built; items 1-2 and 7 wait for the owner's pick from pictures)
+Status: IN PROGRESS — 1.0.1 (all 7 items built; closes when the PRs have merged)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1607 | Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu | IN PROGRESS — 1.0.1 | items 3-6 in the T1607 PR | owner picks: sheet form (A centred 480, B right panel 400, C bottom-right corner card 440) and Rules side menu (A even list, B tabs in a row, C sticky nav, day on top); then build the pick |
+| T1607 | Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu | IN PROGRESS — 1.0.1 | items 3-6 #1019; items 1-2 (B) and 7 (C) in the picks PR | close with hashes once both have merged |
 
 Source: owner 2026-12-16 with a desktop screenshot (Squamish River, Map tab, satellite on): "also menus like this on
 webapp should be fixed". The Layers sheet opens as the phone's bottom sheet across the whole window (about 2300 px):
 the Map / Satellite cards stretch to half the width each, and each switch sits at the far right, far from its label.
+
+## Owner
+- [x] 2026-12-16 — items 1-2, how the Layers sheet (and the other sheets like it) open on a desktop browser → "B: right side panel (Rec.)" (2026-12-16)
+- [x] 2026-12-16 — item 7, the Rules side menu → "C: sticky side nav" (2026-12-16)
 
 ## Work
 1. Find every sheet the web opens as a bottom sheet on a wide window (Layers, Key, Download, Share, the rule sheets).

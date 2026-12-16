@@ -258,6 +258,8 @@ export const REGS_WIDE = { measure: 560, side: 264 } as const;
  *   maxHeight  its tallest, as a share of the window (its body scrolls past that)
  */
 export const SHEET_DIALOG = { maxWidth: 640, inset: 24, maxHeight: 0.82 } as const;
+/** (T1607, owner 2026-12-16 "B: right side panel") a desktop window's sheet: a panel this wide, the window's full height, at the right; the map stays beside it, undimmed */
+export const SHEET_PANEL = { width: 400 } as const;
 
 /**
  * T167 — THE MORE TAB AND ITS PAGES ON A WIDE SCREEN (owner 2026-10-23: "on desktop it feels a little lacking"):

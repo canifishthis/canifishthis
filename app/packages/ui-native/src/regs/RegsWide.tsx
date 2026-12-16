@@ -21,13 +21,19 @@
  * No words and no logic: the date pill and the section list are the header's and the tab store's. (T810 cutover, owner
  * 2026-11-17 23:29 "Remove it (Recommended)") The pin bar, over the column and in the side, is gone.
  */
+import { useSyncExternalStore } from "react";
 import { View } from "react-native";
-import type { HeaderVM, SunDay, Tab } from "@app/core";
+import { WORDS, type HeaderVM, type SunDay, type Tab } from "@app/core";
+import { hitProps } from "./hit";
+import { useCoachTarget } from "../CoachMarks";
 import type { LayoutClass } from "@app/ui";
-import { REGS_WIDE, type Palette } from "../theme";
+import { REGS_WIDE, SPACE, type Palette } from "../theme";
 import { WaterInset } from "../WaterFrame";
 import type { TabStore } from "./tabStore";
-import { DatePill, SectionList, SunLine } from "./RegsHeader";
+import { DatePill, SunLine } from "./RegsHeader";
+import { Pressable } from "../Pressable";
+import { Text } from "../Text";
+import { TYPE } from "../type";
 
 /** The page's lines held to the reading measure, centred; a phone: the children as they are (nothing wraps them). */
 export function ReadingColumn({ layout, testID, children }: { layout: LayoutClass; testID?: string; children: React.ReactNode }) {
@@ -41,19 +47,37 @@ export function ReadingColumn({ layout, testID, children }: { layout: LayoutClas
  * reader reaches for while reading, so the main column is just the page. Outside the page's
  * scroll, so it stays put while the page moves.
  */
+/** the section rows are 44 px presses the side column wide */
+const ROW_HIT = hitProps({ w: REGS_WIDE.side, h: 44 });
+
 export function RegsSide({ header, store, palette, onDate, onTab, sun = null }: {
   header: HeaderVM; store: TabStore; palette: Palette; onDate: () => void; onTab: (t: Tab) => void;
   /** (T878) the picked day's sun at the water, under the date pill; null: the pill alone */
   sun?: SunDay | null;
 }) {
+  // (T1607 item 7, owner 2026-12-16 "C: sticky side nav") the day in its own block on top, then the sections as plain full-width rows, a bar at the
+  // left of the one in view
+  const selected = useSyncExternalStore(store.subscribe, store.getTab, store.getTab);
+  const coach = useCoachTarget("regs:tabs");   // the first-run tour points at the sections
   return (
     <View testID="regs-side" style={{ width: REGS_WIDE.side, borderRightWidth: 1, borderRightColor: palette.line }}>
-      <WaterInset style={{ paddingTop: 12, paddingBottom: 12, alignItems: "flex-start" }}>
+      <WaterInset style={{ paddingTop: 12, paddingBottom: 12, alignItems: "flex-start", marginBottom: 4, borderBottomWidth: 1, borderBottomColor: palette.line }}>
         <DatePill h={header} palette={palette} onDate={onDate} />
         {!!sun && <SunLine sun={sun} palette={palette} align="start" />}
       </WaterInset>
       <WaterInset style={{ paddingBottom: 12 }}>
-        <SectionList h={header} tabs={store} palette={palette} onTab={onTab} />
+        <View ref={coach} collapsable={false} accessibilityRole="tablist" accessibilityLabel={WORDS.TABS_LABEL} aria-orientation="vertical" testID="regs-section-list">
+          {header.tabs.map((t) => {
+            const on = t.tab === selected;
+            return (
+              <Pressable key={t.tab} accessibilityRole="tab" aria-selected={on} accessibilityLabel={t.label} onPress={() => onTab(t.tab)} {...ROW_HIT}
+                         style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: SPACE.s3, borderLeftWidth: 4, borderLeftColor: on ? palette.ink : "transparent",
+                                  backgroundColor: on ? palette.tint : "transparent" }}>
+                <Text style={{ ...TYPE.bodyStrong, color: on ? palette.ink : palette.sub }}>{t.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </WaterInset>
     </View>
   );
