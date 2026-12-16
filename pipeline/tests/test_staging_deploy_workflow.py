@@ -152,3 +152,11 @@ def test_ci_release_refuses_a_release_that_does_not_match(tmp_path, what):
     _put(r2, m)
     r = _run(tmp_path, root, r2)
     assert r.returncode != 0 and "ci-release" in r.stderr + r.stdout, what
+
+
+def test_the_gate_log_job_measures_every_run_and_holds_no_secret_or_environment():
+    job = WF["jobs"]["gate-log"]
+    assert job["if"] == "always()" and set(job["needs"]) == {"tag", "feeds-worker", "site"}
+    assert "environment" not in job and job["permissions"] == {"contents": "read", "actions": "read"}
+    assert "secrets." not in yaml.safe_dump(job)
+    assert "scripts/gate_log.py ci-run staging-deploy" in "".join(s.get("run", "") for s in job["steps"])

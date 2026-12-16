@@ -122,3 +122,23 @@ jobs:
           export RCLONE_CONFIG_R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
           deploy/staging/ci-release.sh
           deploy/staging/site-all.sh
+
+  # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table on the
+  # run's summary page and kept 90 days, so the staging deploy's time is measured like the CI areas'. Measurement only: no
+  # environment and no secret (the github.token reads this run's jobs), and it never changes a deploy's result.
+  gate-log:
+    needs: [tag, feeds-worker, site]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: "scripts/gate_log.py", sparse-checkout-cone-mode: false }
+      - name: Gate log
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run staging-deploy
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "gate-log-staging-deploy-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
+                retention-days: 90, if-no-files-found: warn, overwrite: true }
