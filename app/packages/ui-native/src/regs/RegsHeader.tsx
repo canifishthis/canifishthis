@@ -77,8 +77,13 @@ export function RegsHeader({ header: h, palette, tabs, onDate, onTab, onTerm, si
     <View testID="regs-header" style={{ backgroundColor: ground ?? palette.card, borderBottomWidth: 1.5, borderBottomColor: palette.ink }}>
       <WaterTitle name={h.name} palette={palette} source={nameSource} />
       {h.classed && <ClassLine b={h.classed} palette={palette} onTerm={onTerm} />}
-      {!!h.place && <Place place={h.place} palette={palette} />}
-      {h.others && <PartsOthers words={h.others} palette={palette} onParts={onParts} />}
+      {/* (T1475) the location and the parts line share one row, the link at the right end; when they do not fit on one line
+          (a long location, a narrow window) the row wraps and the link sits under the location, as it did */}
+      <View testID="regs-place-row" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between" }}>
+        {!!h.place && <View style={{ flexGrow: 1, flexShrink: 1, maxWidth: "100%" }}><Place place={h.place} palette={palette} /></View>}
+        {/* the link's 24 px box centred on the location's first line */}
+        {h.others && <View style={{ marginTop: -SPACE.s1 }}><PartsOthers words={h.others} palette={palette} onParts={onParts} /></View>}
+      </View>
     </View>
   );
   // (T1494, owner 2026-12-10 "C: plain day line, underlined") THE PAGE TOP, in one order: the name, the part right under it in
