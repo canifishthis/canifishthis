@@ -14,14 +14,16 @@ import { LIGHT } from "../theme";
 afterEach(cleanup);
 const at = (width: number, ui: React.ReactElement) => render(<LayoutWidthContext.Provider value={width}>{ui}</LayoutWidthContext.Provider>);
 const style = (id: string) => getComputedStyle(screen.getByTestId(id));
+/** jsdom reads an unset background as a transparent black */
+const clear = (c: string) => /,\s*0\)$/.test(c);
 
 describe("the foot on a desktop (T1607)", () => {
   it("the line has no strip on a desktop, and keeps its bar on a phone", () => {
     at(1280, <FootLine palette={LIGHT}><Text>chip</Text></FootLine>);
-    expect([style("foot-line").backgroundColor, style("foot-line").borderTopWidth]).toEqual(["rgba(0, 0, 0, 0)", "0px"]);
+    expect([clear(style("foot-line").backgroundColor), style("foot-line").borderTopWidth]).toEqual([true, "0px"]);
     cleanup();
     at(390, <FootLine palette={LIGHT}><Text>chip</Text></FootLine>);
-    expect(style("foot-line").backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(clear(style("foot-line").backgroundColor)).toBe(false);
   });
   it("the open key is at the right, over the credits row, on a desktop; at the left, in the foot, on a phone", () => {
     at(1280, <KeyOver card={<Text>card</Text>} />);
