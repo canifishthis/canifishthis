@@ -24,9 +24,9 @@ by 0.01 deg changes nothing. 74 of the 441 sit within 0.003 deg of 49 N (the bor
 ## Acceptance
 The sweep reads every stream water's lines (0 of 12,147 refused), or each refusal is a named, owner-approved case.
 
+Depends: T1593 (closed). Size: M. Owner: yes (the decision). Default: categorise the 367 first (Claude).
+
 ## Owner
 
 - [ ] 2026-12-16 — Is the gap an atlas/tile gap (fix the atlas build) or sections outside B.C. (drop them from the waters)?
   A: atlas gap; B: outside B.C.; C: a mix by category. Default: C, after Claude categorises the 367.
-
-Depends: T1593 (closed). Size: M. Owner: yes (the decision). Default: categorise the 367 first (Claude).
