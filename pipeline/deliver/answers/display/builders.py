@@ -266,7 +266,7 @@ def _names(W: "Water", crossings: Dict[tuple, List[Tuple[float, str]]]) -> List[
     Anything still said twice stops the build (`name_check`)."""
     import json as _json
     from pipeline.deliver.answers.display.part import AREA_HEAD, NEAR, OWN, PLACE, REVIEWED_INSIDE, SIDE, at_place, \
-        branch_end_tokens, end_name_of, end_tokens, end_words, side_channels, side_words
+        branch_end_tokens, end_name_of, end_tokens, end_words, named_end, side_channels, side_words
     from pipeline.deliver.bundle.topology import is_crossing
     toks = [end_tokens(W.doc, p) for p in W.parts]
     # a part with no main stem says its water's name — unless the water has several such parts, or it is a piece of a
@@ -284,15 +284,23 @@ def _names(W: "Water", crossings: Dict[tuple, List[Tuple[float, str]]]) -> List[
     # `runs_label`; `produce_parts` lists it)
     inside = [crossings.get((W.id, "inside", W.export_ix[i])) if t is None else None for i, t in enumerate(toks)]
     inside = [a if a is None or (W.id, a[0], a[1]) in REVIEWED_INSIDE or a[2] else None for a in inside]
-    toks = [t if t is not None or a is not None or run_n[(p["grp"], p["run"])] < 2 else branch_end_tokens(p)
-            for p, t, a in zip(W.parts, toks, inside)]
+    # (T1196, owner 2026-11-26: Klinaklini / MacMillan "Mouth → Source": "Plain \"Side channel\" / \"3 side channels\"
+    # (Recommended)") a piece of a cut run whose side channels' two ends both name no place (`named_end`: their own
+    # mouth and source) ships NO ends and no other rung (`bare_piece`): alone the app says its label, joined (`mergeNav`,
+    # which since 0.12.0 takes a span's ends from the pieces that have them) it adds its sections. One named end keeps
+    # both ends, as before (the ruling covers "Mouth → Source" only)
+    branch = [None if t is not None or a is not None or run_n[(p["grp"], p["run"])] < 2 else branch_end_tokens(p)
+              for p, t, a in zip(W.parts, toks, inside)]
+    bare_piece = [b is not None and named_end(b[0]) is None and named_end(b[1]) is None for b in branch]
+    toks = [b if b is not None and not bare else t for t, b, bare in zip(toks, branch, bare_piece)]
     ends: List[Optional[list]] = [[t[0], t[1]] if t else [f"{AREA_HEAD[a[1]]}area:{a[0]}"] * 2 if a else None
                                   for t, a in zip(toks, inside)]
     # (T1140 PROPOSAL, coordinator 2026-11-25, under the owner's "do whatever makes our current state decent until this is
     # fixed in hardening") a part of added city lines with its own name: "Noons Creek — Turner Creek (City of Port Moody
     # ESA streams layer)" (`part.OWN`, both ends; Turner Creek itself is its own water since T1246)
     for i, t in enumerate(toks):
-        own = crossings.get((W.id, "own", W.export_ix[i])) if t is None and ends[i] is None else None
+        own = crossings.get((W.id, "own", W.export_ix[i])) if t is None and ends[i] is None and not bare_piece[i] \
+            else None
         if own:
             ends[i] = [OWN + _json.dumps(list(own), separators=(",", ":"), ensure_ascii=False)] * 2
     if not several:
@@ -301,7 +309,7 @@ def _names(W: "Water", crossings: Dict[tuple, List[Tuple[float, str]]]) -> List[
         # River Ecological Reserve boundary"; `part.SIDE`); one whose run names only its own mouth takes the named water its
         # flow reaches. Else its label, the plain count
         for i, (p, t) in enumerate(zip(W.parts, toks)):
-            if t is None and ends[i] is None:
+            if t is None and ends[i] is None and not bare_piece[i]:
                 chans = side_channels(p, crossings.get((W.id, "flows_into", W.export_ix[i])))
                 if chans:
                     tok = SIDE + _json.dumps(chans, separators=(",", ":"))
@@ -314,7 +322,7 @@ def _names(W: "Water", crossings: Dict[tuple, List[Tuple[float, str]]]) -> List[
         # several parts with no main stem: each said "<water> near <what it lies nearest>" (`topology.part_near`;
         # lo = hi = "near:<token>"), the one thing that tells two side channels of unmeasured ends apart
         for i, (p, t) in enumerate(zip(W.parts, toks)):
-            if t is None and ends[i] is None:
+            if t is None and ends[i] is None and not bare_piece[i]:
                 near = crossings.get((W.id, "part", W.export_ix[i]))
                 if near is None:
                     raise AnswersError(f"display: {W.id} part {W.export_ix[i]}: one of several parts with no main "

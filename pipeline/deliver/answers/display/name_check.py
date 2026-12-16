@@ -16,7 +16,8 @@ release build runs it AGAIN on the SHIPPED water file (`check_release`, beside t
 
   run gap   the pieces of one run (same grp + run, cut by the salmon chain) not all joined by marks — the app joins
             neighbours only across a mark, so such a run could never read as one (review finding 10)
-  run ends  a run of several pieces whose first piece has no lower end or last piece no upper end — its joined name
+  run ends  a run of several pieces no piece of which has a lower end, or none an upper end (the app takes a joined
+            span's ends from the pieces that have them, T1196) — its joined name
             ("first lo → last hi") could not be said (review finding 11)
   slice     a web slice (`water-<region>`) whose parts or marks differ from the whole water file's for a water it
             holds (review finding 9: a tap in a region reads the slice)
@@ -130,9 +131,13 @@ def run_problems(parts: Iterable[Tuple[int, int, int, int, Optional[str], Option
                 root[find(max(d, u))] = find(min(d, u))
         if len({find(ix) for ix in ixs}) > 1:
             out.append(f"run gap: water ord {o} run (grp {g}, run {r}) pieces {sorted(ixs)} are not all joined by marks")
-        if ps[0][1] is None or ps[-1][2] is None:
-            out.append(f"run ends: water ord {o} run (grp {g}, run {r}): first piece {ps[0][0]} lo={ps[0][1]!r}, last "
-                       f"piece {ps[-1][0]} hi={ps[-1][2]!r} — its joined name cannot be said")
+        # (T1196) the joined span takes its ends from the pieces that HAVE them, as the app's `joinFacts` does (compose.ts,
+        # since 0.12.0): its lower end the first piece's that has one, its upper end the last piece's that has one
+        lo = next((lo for _, lo, _ in ps if lo is not None), None)
+        hi = next((hi for _, _, hi in reversed(ps) if hi is not None), None)
+        if lo is None or hi is None:
+            out.append(f"run ends: water ord {o} run (grp {g}, run {r}) pieces {sorted(ixs)}: no piece has a "
+                       f"{'lower' if lo is None else 'upper'} end — its joined name cannot be said")
     return out[:limit]
 
 

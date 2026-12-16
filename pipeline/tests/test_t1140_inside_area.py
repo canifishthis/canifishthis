@@ -810,6 +810,43 @@ def test_a_part_said_by_its_label_needs_no_distance_when_it_is_its_waters_only_o
         assert _sub(W)[1] == "Side channel"
 
 
+def _salmon_cut(runs_main, runs_side, iid, name):
+    """A water whose run the DFO salmon chain cuts in two: a main-stem piece and a piece of side channels only, ONE
+    `grp` and `run` (the app's `mergeNav` joins them on a day their live salmon readings agree)."""
+    W = _water([runs_main, runs_side], iid=iid, name=name)
+    for p in W.w["parts"]:
+        p["grp"], p["run"] = 0, 0
+    return Water(iid, W.w, W.doc)
+
+
+def test_a_side_piece_of_a_salmon_cut_run_ships_no_unnamed_ends():
+    # (T1196, owner 2026-11-26: Klinaklini / MacMillan "Mouth → Source": "Plain \"Side channel\" / \"3 side channels\"
+    # (Recommended)") a side-channel piece of a cut run whose channels end only at their own mouth and source ships no
+    # ends: alone it reads its label, joined it adds its sections and never its ends (the app since 0.12.0, 50e449c8f)
+    W = _salmon_cut(MAIN, [_run("source", "mouth", 11.6, 11.6, branch=True)], "gnis:38913", "MacMillan Creek")
+    assert _names(W, {})[1] == {"lo": None, "hi": None}
+    assert _sub(W)[1] == "Side channel"
+    three = [_run("source", "mouth", km, km, branch=True) for km in (4.0, 9.0, 20.0)]
+    W = _salmon_cut(MAIN, three, "gnis:3273", "Klinaklini River")
+    assert _names(W, {})[1] == {"lo": None, "hi": None}
+    assert _sub(W)[1] == "3 side channels"
+    # a flow pointer into a named lake does not make it a "side channel into …" piece either: a joined span takes its
+    # ends only from the pieces that have them, so a side token would end the main stem's name
+    W = _salmon_cut(MAIN, [_run("source", "mouth", 11.6, 11.6, branch=True)], "gnis:38913", "MacMillan Creek")
+    assert _names(W, {("gnis:38913", "flows_into", 1): "lake_inlet:gnis:8"})[1] == {"lo": None, "hi": None}
+
+
+def test_a_side_piece_of_a_salmon_cut_run_keeps_ends_that_name_a_place():
+    # (T1196) only unnamed ends go: channels from the B.C. border up to a confluence keep both
+    W = _salmon_cut(MAIN, [_run("confluence:gnis:9", "bc_border", 2.0, 2.0, branch=True)], "gnis:27390",
+                    "Snehumption Creek")
+    assert _names(W, {})[1] == {"lo": "bc_border", "hi": "confluence:gnis:9"}
+    # (review of #1013) one named end keeps both ends as they were: the ruling covers "Mouth → Source" only
+    W = _salmon_cut(MAIN, [_run("source", "confluence:gnis:9", 2.0, 2.0, branch=True)], "gnis:27390",
+                    "Snehumption Creek")
+    assert _names(W, {})[1] == {"lo": "confluence:gnis:9", "hi": "source"}
+
+
 def test_several_parts_with_no_main_stem_count_only_parts_with_no_ends():
     # two stemless parts → each said near what it lies nearest (`part_near`); an inside part is one of them
     W = _water([MAIN, LOOSE, [_run("source", "mouth", 20.0, 20.0, branch=True)]])
