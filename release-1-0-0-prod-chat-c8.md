@@ -29,6 +29,10 @@ webapp release"; "new chat should get as much done as it can over night ready fo
   isolation ~125 tests; ITEM parity "Moss Pothole" casing; search p95 10.5 ms vs 8). The owner decides: ship over it.
 - Prod data worker changed since 0.11.0 (T1478 noindex): its `wrangler deploy --dry-run` passed; it is an owner step.
 
+- Store builds for production are NEW builds on production data (build 60 is staging data, internal only):
+  `deploy/prod/build-apk.sh --dry-run` and `build-ios-testflight.sh --production --precheck` both exit 0.
+  Play Production needs Google's production access (T1046, applied 2026-12-08, still waiting).
+
 ## ORDER IS SITE FIRST: the production site is app 0.11.0 and r-b533cb47afd5 needs >= 0.12.0, so the data upload
 refuses until the 1.0.0 site is up (site_gate, asked 2026-12-16).
 
@@ -36,6 +40,6 @@ refuses until the 1.0.0 site is up (site_gate, asked 2026-12-16).
 - Owner's production steps (T1603 ## Owner, the hand-off in chat).
 - Owner calls: T1605 (ship over the red tier?); scene 12 re-shoot (blocks the framed set: 21-rivers composes 11 + 12); 07 crop; clear `draft` on 1.0.0's
   changelog entry; iOS phone check of build 60.
-- After #999 merges: remove ../wt-mergeback-100. After the shots: remove ../wt-shots-rel (detached; tool edits = #998).
+- #999 merged, its worktree removed. After #1000 merges: remove ../wt-docs-c8. After the shots: remove ../wt-shots-rel (detached; tool edits = #998).
 - After production: Step 8 production-access record (releases.md row, `make fixed-in TAG=v1.0.0`, questionnaire).
 - Open: T1604 code fix (1.0.1), T1598 step 2, T1593, T1594, T1595.
