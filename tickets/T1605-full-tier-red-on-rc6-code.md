@@ -28,4 +28,4 @@ are on rc.6 too. CI is green: it runs the no-data tier, where (1) does not arise
 Depends: none. Size: S. Owner: yes (ship 1.0.0 over it).
 
 ## Owner
-- [ ] 2026-12-16 — the full tier is red on three items above, all on rc.6 as well, none from 1.0.0: ship 1.0.0 over them (fix in 1.0.1), or hold production until they are fixed (a new rc)
+- [x] 2026-12-16 — the full tier is red on three items above, all on rc.6 as well, none from 1.0.0: ship 1.0.0 over them (fix in 1.0.1), or hold production until they are fixed (a new rc) → "wht is issue? seems to not be important?" (2026-12-16); Claude's note: explained that none reaches an angler; 1.0.0 ships, fixed in 1.0.1

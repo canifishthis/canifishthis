@@ -49,6 +49,7 @@ Depends: T1411 (0.12.0, rc.6), T1600 (phone pass). Size: M. Owner: yes (producti
 - Store shots: tool fixed (#998); 10 raw shots; framing waits on scene 12 (below).
 
 ## Owner
+- [x] 2026-12-16 — production commands → "okay we will do it all together. i give you permission to run prod commands" (2026-12-16); Claude's note: per A7, each step named and approved: site "Yes, run step 1" (deployed 2026-12-16, canifishthis.ca serves 1.0.0 build 60); the data step is typed by the owner (`release --prod` refuses an agent)
 - [ ] 2026-12-16 — run the production steps (release-by-hand Step 7) from the hand-off list; CONFIRM_PROD is his (A7)
 - [ ] 2026-12-16 — clear `draft` on the 1.0.0 changelog entry (the 0.12.0 bullets, renamed) or change it
 - [ ] 2026-12-16 — store shots: 12-cond-change is retired (T1189) and 21-rivers composes 11 + 12, so the framed set is refused: re-shoot 12 as what, or drop 21? Also 07's crop shows the spot title and the next days, not the visit notes
