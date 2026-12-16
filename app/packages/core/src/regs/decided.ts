@@ -19,13 +19,15 @@ import type { CardModel, HydRow } from "./card";
 import { closedGate } from "./describe";
 import type { RegsInputs, RuleView } from "./inputs";
 import { text, type Line, type Run } from "./line";
-import type { LadderStepVM, LadderVM } from "./model";
-import { cap, clean } from "./names";
+import type { FlowRailVM, FlowVM, LadderStepVM, LadderVM } from "./model";
+import { cap, clean, lcNames } from "./names";
 import type { Settled } from "./settle";
 import { ruleBook } from "./book";
 import { LADDER_Q, LEVEL_HEAD, LOSES, SAYS, WORDS, pageWaterNoun } from "./words";
 import { storyOf } from "./story";
-import { flowOf, type DownScope } from "./flow";
+import { flowOf, flowOfDecided, type DownScope } from "./flow";
+import { DECIDE } from "./decidedWords";
+import { reportFailure } from "../failure";
 
 /** One rule's place in a row's ladder (page v36 rowSources item): its role and what it lost to, for which fish. */
 export interface LadderItem {
@@ -215,14 +217,59 @@ export function ladderOf(row: HydRow, env: LadderEnv, members?: readonly string[
   // (T883, proposal) the fish sheet's one flow: the same items, in reading order, with the row's answer last
   const flow = members || !env.flow ? null
     : flowOf(items, (it) => words(it).text, inp.item?.name || inp.place?.name || "", keepResult, rowScope(row, card, inp));
+  // (T883 item 2) what the sheet draws: Python's steps, the row's answer line (`flow.result`: the region's pool too)
+  const rails = flow ? railsOf(row, card, inp, flow) : null;
   return {
-    label: WORDS.DECIDED, sections, ...(story ? { story } : {}), ...(flow ? { flow } : {}),
+    label: WORDS.DECIDED, sections, ...(story ? { story } : {}), ...(flow ? { flow } : {}), ...(rails ? { rails } : {}),
     lost: lost.map((it) => {
       const w = words(it);
       return w.missing ? { text: w.text.map((r) => (r.t === "text" ? r.s : "")).join(""), status: "", rule: it.r.key, book: [] }
         : { text: w.text.map((r) => (r.t === "text" ? r.s : "")).join(""), status: lostTag(it), rule: it.r.key, book: ruleBook(it.r) };
     }),
   };
+}
+
+/** (T883 item 2) A fish of the row whose answer carries no Python rail: a release from before the T883 data build. */
+export class DecidedRailMissing extends Error {
+  override readonly name = "DecidedRailMissing";
+}
+
+/**
+ * (T883 item 2, owner 2026-12-16 "B: Python steps + region (Rec.)") THE RAILS A FISH SHEET DRAWS. Each fish of the row
+ * (those the card answers) has Python's "How this was decided" on its answer (`Decided.decided`, the same on its hatchery
+ * and wild answer). Fish whose rails are the same share one; a row whose fish were decided by different rules (bass by
+ * "No fishing for bass", perch by "No fishing for yellow perch": 965 rows of the live release) draws one rail per set,
+ * each named, in the row's fish order: never one fish's rail for another. The row's answer line (`today.result`, core's:
+ * "So: 15 a day here, for all of Region 2 together.") goes under the last rail only; Python's per-fish answer is not drawn.
+ * No fish answered (a row naming no fish): null, the sheet draws core's rail. A release with no Python rail on any answer
+ * of the frame (cut before the T883 data build, as the committed test fixtures): null, core's rail, as the trout sheet.
+ * A fish with no rail where the frame's other answers carry one: reported (`DecidedRailMissing`) and null, so the sheet
+ * draws core's rail, never a rail of the other fish only.
+ */
+export function railsOf(row: HydRow, card: CardModel, inp: RegsInputs, today: FlowVM): FlowRailVM[] | null {
+  const f = card.ctx.s >= 0 ? inp.year?.rowsBySeg[card.ctx.s] ?? null : null;
+  const per = row.allMembers.filter((S) => card.R[S]).map((S) => {
+    const a = f?.fish[S];
+    return [S, (a?.hatchery ?? a?.wild)?.decided ?? null] as const;
+  });
+  if (!per.length) return null;
+  // a release cut before the T883 data build carries no rail on ANY answer of the frame: the sheet draws core's rail, as
+  // the trout sheet does for it; a frame where some answers carry one and a fish of this row does not is broken data
+  if (!Object.values(f!.fish).some((a) => (a.hatchery ?? a.wild)?.decided)) return null;
+  const gone = per.filter(([, d]) => !d).map(([S]) => S);
+  if (gone.length) { reportFailure(new DecidedRailMissing(`no Python rail (Decided.decided) for ${gone.join(", ")} (row of ${row.allMembers.join(", ")})`)); return null; }
+  const sets = new Map<string, { fish: string[]; d: NonNullable<(typeof per)[number][1]> }>();
+  for (const [S, d] of per) {
+    const k = JSON.stringify(d);
+    const g = sets.get(k);
+    if (g) g.fish.push(S); else sets.set(k, { fish: [S], d: d! });
+  }
+  const all = [...sets.values()], sp = inp.statics.exportSpecies;
+  return all.map((g, i) => ({
+    fish: all.length > 1 ? DECIDE.FOR_FISH(lcNames(sp, g.fish)) : null,
+    // `down`: the waters the Keep tab's row line names (core's, `rowDown`), carried so the line and this rail are checked together
+    flow: { ...flowOfDecided(g.d, inp.rules), result: i === all.length - 1 ? today.result : null, ...(today.down ? { down: today.down } : {}) },
+  }));
 }
 
 /** page v36 ladderHtml's pool result: "<daily> a day here", and the region total it counts toward (T17 scopeOf). */

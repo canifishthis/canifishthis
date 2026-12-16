@@ -124,6 +124,9 @@ export const DECIDE = Object.freeze({
   T_MOOT: "Not used today",
   T_UNNEEDED: "Not needed here",
   RESULT: "So: ",
+  // (T883 item 2, owner 2026-12-16 "B: Python steps + region (Rec.)") a row whose fish were decided by different rules: one
+  // rail per set of fish decided alike, each headed by its fish
+  FOR_FISH: (names: string) => `For ${names}`,
   W_DAYS: (days: string) => `${days}: `,
   OTHER: "Other rules",
   QUIET: (n: number) => `Rules that don’t apply here (${n})`,

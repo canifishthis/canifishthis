@@ -2521,7 +2521,7 @@
         "rule": "z4:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -2569,7 +2569,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -2608,7 +2608,7 @@
         "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
         "says": [
          {
-          "s": "In streams, no fishing, Apr 1–Jun 14.",
+          "s": "No fishing in streams, Apr 1–Jun 14",
           "t": "text"
          }
         ],
@@ -2644,7 +2644,7 @@
         "rule": "z4:daily_quotas::species_quotas.r4",
         "says": [
          {
-          "s": "Keep up to 15 kokanee a day.",
+          "s": "Keep up to 15 kokanee a day",
           "t": "text"
          }
         ],
@@ -2693,7 +2693,7 @@
         "rule": "z4:daily_quotas::species_quotas.r6",
         "says": [
          {
-          "s": "Only 5 kokanee over 30 cm (12 in) a day.",
+          "s": "At most 5 kokanee over 30 cm (12 in) a day",
           "t": "text"
          }
         ],
@@ -2729,7 +2729,7 @@
         "rule": "z4:daily_quotas::species_quotas.r5",
         "says": [
          {
-          "s": "In streams, release every kokanee.",
+          "s": "Release kokanee from streams",
           "t": "text"
          }
         ],
@@ -2972,7 +2972,7 @@
         "rule": "z4:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3020,7 +3020,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3059,7 +3059,7 @@
         "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
         "says": [
          {
-          "s": "In streams, no fishing, Apr 1–Jun 14.",
+          "s": "No fishing in streams, Apr 1–Jun 14",
           "t": "text"
          }
         ],
@@ -3095,7 +3095,7 @@
         "rule": "z4:daily_quotas::species_quotas.r10",
         "says": [
          {
-          "s": "Keep up to 15 whitefish a day, all kinds together.",
+          "s": "Keep up to 15 whitefish a day",
           "t": "text"
          }
         ],
@@ -3278,7 +3278,7 @@
         "rule": "z4:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3326,7 +3326,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3365,7 +3365,7 @@
         "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
         "says": [
          {
-          "s": "In streams, no fishing, Apr 1–Jun 14.",
+          "s": "No fishing in streams, Apr 1–Jun 14",
           "t": "text"
          }
         ],
@@ -3401,7 +3401,7 @@
         "rule": "z4:daily_quotas::species_quotas.r2",
         "says": [
          {
-          "s": "Keep up to 2 burbot a day.",
+          "s": "Keep up to 2 burbot a day",
           "t": "text"
          }
         ],
@@ -3544,6 +3544,11 @@
      "text": "How this was decided"
     },
     {
+     "k": "rowTitle",
+     "scope": null,
+     "title": "For bass"
+    },
+    {
      "flow": {
       "other": [
        {
@@ -3574,7 +3579,7 @@
         "rule": "z4:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3584,146 +3589,6 @@
       ],
       "otherHead": "Other rules",
       "quiet": [
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             34.94,
-             378.58,
-             164.07,
-             392.23
-            ],
-            "pdf": 36,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 36,
-          "printed": 34,
-          "t": "book"
-         }
-        ],
-        "kicker": "Region 4 · base rule",
-        "rule": "z4:daily_quotas::species_quotas.r1",
-        "says": [
-         {
-          "s": "No fishing for bass.",
-          "t": "text"
-         }
-        ],
-        "tag": "Says the same",
-        "tone": "quiet"
-       },
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             34.94,
-             467.62,
-             197.67,
-             481.27
-            ],
-            "pdf": 36,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 36,
-          "printed": 34,
-          "t": "book"
-         }
-        ],
-        "kicker": "Region 4 · base rule",
-        "rule": "z4:daily_quotas::species_quotas.r7",
-        "says": [
-         {
-          "s": "No fishing for northern pike.",
-          "t": "text"
-         }
-        ],
-        "tag": "Says the same",
-        "tone": "quiet"
-       },
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             34.94,
-             495.38,
-             175.62,
-             509.03
-            ],
-            "pdf": 36,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 36,
-          "printed": 34,
-          "t": "book"
-         }
-        ],
-        "kicker": "Region 4 · base rule",
-        "rule": "z4:daily_quotas::species_quotas.r8",
-        "says": [
-         {
-          "s": "No fishing for walleye.",
-          "t": "text"
-         }
-        ],
-        "tag": "Says the same",
-        "tone": "quiet"
-       },
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             34.94,
-             567.66,
-             193.84,
-             581.31
-            ],
-            "pdf": 36,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 36,
-          "printed": 34,
-          "t": "book"
-         }
-        ],
-        "kicker": "Region 4 · base rule",
-        "rule": "z4:daily_quotas::species_quotas.r11",
-        "says": [
-         {
-          "s": "No fishing for yellow perch.",
-          "t": "text"
-         }
-        ],
-        "tag": "Says the same",
-        "tone": "quiet"
-       },
        {
         "book": [
          {
@@ -3762,16 +3627,51 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
         "tag": "Replaced by Region 4",
         "tone": "lost"
+       },
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34.94,
+             378.58,
+             164.07,
+             392.23
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:daily_quotas::species_quotas.r1",
+        "says": [
+         {
+          "s": "No fishing for bass",
+          "t": "text"
+         }
+        ],
+        "tag": "Says the same",
+        "tone": "quiet"
        }
       ],
-      "quietHead": "Rules that don’t apply here (5)",
-      "result": "So: Closed here.",
+      "quietHead": "Rules that don’t apply here (2)",
+      "result": null,
       "steps": [
        {
         "book": [
@@ -3801,7 +3701,7 @@
         "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
         "says": [
          {
-          "s": "In streams, no fishing, Apr 1–Jun 14.",
+          "s": "No fishing in streams, Apr 1–Jun 14",
           "t": "text"
          }
         ],
@@ -3837,7 +3737,622 @@
         "rule": "z4:invasive_species_notice::invasive_species_notice.r1",
         "says": [
          {
-          "s": "No fishing for bass, yellow perch, northern pike and walleye: the Kootenay Region, except waters listed in the tables",
+          "s": "No fishing for bass, yellow perch, northern pike and walleye",
+          "t": "text"
+         }
+        ],
+        "tag": null,
+        "tone": "won"
+       }
+      ]
+     },
+     "k": "flow"
+    },
+    {
+     "k": "rowTitle",
+     "scope": null,
+     "title": "For northern pike"
+    },
+    {
+     "flow": {
+      "other": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             206.94,
+             85.28,
+             333.47,
+             109.78
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:possession_quota::possession_quota.r1",
+        "says": [
+         {
+          "s": "Possession: twice the daily quota",
+          "t": "text"
+         }
+        ],
+        "tag": null,
+        "tone": "won"
+       }
+      ],
+      "otherHead": "Other rules",
+      "quiet": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34,
+             72.53,
+             193.45,
+             97.03
+            ],
+            "pdf": 11,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 11,
+          "printed": 9,
+          "t": "book"
+         },
+         {
+          "s": " ",
+          "t": "text"
+         },
+         {
+          "bare": true,
+          "pdf": 86,
+          "printed": 80,
+          "t": "book"
+         }
+        ],
+        "kicker": "All of B.C.",
+        "rule": "zp:quota_defaults::quota_defaults.r1",
+        "says": [
+         {
+          "s": "Possession: twice the daily quota",
+          "t": "text"
+         }
+        ],
+        "tag": "Replaced by Region 4",
+        "tone": "lost"
+       },
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34.94,
+             467.62,
+             197.67,
+             481.27
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:daily_quotas::species_quotas.r7",
+        "says": [
+         {
+          "s": "No fishing for northern pike",
+          "t": "text"
+         }
+        ],
+        "tag": "Says the same",
+        "tone": "quiet"
+       }
+      ],
+      "quietHead": "Rules that don’t apply here (2)",
+      "result": null,
+      "steps": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34.94,
+             85.28,
+             198.94,
+             120.78
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
+        "says": [
+         {
+          "s": "No fishing in streams, Apr 1–Jun 14",
+          "t": "text"
+         }
+        ],
+        "tag": "Lifted by Duncan River",
+        "tone": "lost"
+       },
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             379.46,
+             277.74,
+             539.94,
+             324.24
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "repeat": true,
+        "rule": "z4:invasive_species_notice::invasive_species_notice.r1",
+        "says": [
+         {
+          "s": "No fishing for bass, yellow perch, northern pike and walleye",
+          "t": "text"
+         }
+        ],
+        "tag": null,
+        "tone": "won"
+       }
+      ]
+     },
+     "k": "flow"
+    },
+    {
+     "k": "rowTitle",
+     "scope": null,
+     "title": "For walleye"
+    },
+    {
+     "flow": {
+      "other": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             206.94,
+             85.28,
+             333.47,
+             109.78
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:possession_quota::possession_quota.r1",
+        "says": [
+         {
+          "s": "Possession: twice the daily quota",
+          "t": "text"
+         }
+        ],
+        "tag": null,
+        "tone": "won"
+       }
+      ],
+      "otherHead": "Other rules",
+      "quiet": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34,
+             72.53,
+             193.45,
+             97.03
+            ],
+            "pdf": 11,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 11,
+          "printed": 9,
+          "t": "book"
+         },
+         {
+          "s": " ",
+          "t": "text"
+         },
+         {
+          "bare": true,
+          "pdf": 86,
+          "printed": 80,
+          "t": "book"
+         }
+        ],
+        "kicker": "All of B.C.",
+        "rule": "zp:quota_defaults::quota_defaults.r1",
+        "says": [
+         {
+          "s": "Possession: twice the daily quota",
+          "t": "text"
+         }
+        ],
+        "tag": "Replaced by Region 4",
+        "tone": "lost"
+       },
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34.94,
+             495.38,
+             175.62,
+             509.03
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:daily_quotas::species_quotas.r8",
+        "says": [
+         {
+          "s": "No fishing for walleye",
+          "t": "text"
+         }
+        ],
+        "tag": "Says the same",
+        "tone": "quiet"
+       }
+      ],
+      "quietHead": "Rules that don’t apply here (2)",
+      "result": null,
+      "steps": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34.94,
+             85.28,
+             198.94,
+             120.78
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
+        "says": [
+         {
+          "s": "No fishing in streams, Apr 1–Jun 14",
+          "t": "text"
+         }
+        ],
+        "tag": "Lifted by Duncan River",
+        "tone": "lost"
+       },
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             379.46,
+             277.74,
+             539.94,
+             324.24
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "repeat": true,
+        "rule": "z4:invasive_species_notice::invasive_species_notice.r1",
+        "says": [
+         {
+          "s": "No fishing for bass, yellow perch, northern pike and walleye",
+          "t": "text"
+         }
+        ],
+        "tag": null,
+        "tone": "won"
+       }
+      ]
+     },
+     "k": "flow"
+    },
+    {
+     "k": "rowTitle",
+     "scope": null,
+     "title": "For yellow perch"
+    },
+    {
+     "flow": {
+      "other": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             206.94,
+             85.28,
+             333.47,
+             109.78
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:possession_quota::possession_quota.r1",
+        "says": [
+         {
+          "s": "Possession: twice the daily quota",
+          "t": "text"
+         }
+        ],
+        "tag": null,
+        "tone": "won"
+       }
+      ],
+      "otherHead": "Other rules",
+      "quiet": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34,
+             72.53,
+             193.45,
+             97.03
+            ],
+            "pdf": 11,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 11,
+          "printed": 9,
+          "t": "book"
+         },
+         {
+          "s": " ",
+          "t": "text"
+         },
+         {
+          "bare": true,
+          "pdf": 86,
+          "printed": 80,
+          "t": "book"
+         }
+        ],
+        "kicker": "All of B.C.",
+        "rule": "zp:quota_defaults::quota_defaults.r1",
+        "says": [
+         {
+          "s": "Possession: twice the daily quota",
+          "t": "text"
+         }
+        ],
+        "tag": "Replaced by Region 4",
+        "tone": "lost"
+       },
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34.94,
+             567.66,
+             193.84,
+             581.31
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:daily_quotas::species_quotas.r11",
+        "says": [
+         {
+          "s": "No fishing for yellow perch",
+          "t": "text"
+         }
+        ],
+        "tag": "Says the same",
+        "tone": "quiet"
+       }
+      ],
+      "quietHead": "Rules that don’t apply here (2)",
+      "result": "So: Closed here.",
+      "steps": [
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             34.94,
+             85.28,
+             198.94,
+             120.78
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
+        "says": [
+         {
+          "s": "No fishing in streams, Apr 1–Jun 14",
+          "t": "text"
+         }
+        ],
+        "tag": "Lifted by Duncan River",
+        "tone": "lost"
+       },
+       {
+        "book": [
+         {
+          "bare": true,
+          "box": [
+           {
+            "box": [
+             379.46,
+             277.74,
+             539.94,
+             324.24
+            ],
+            "pdf": 36,
+            "size": [
+             576,
+             756
+            ]
+           }
+          ],
+          "pdf": 36,
+          "printed": 34,
+          "t": "book"
+         }
+        ],
+        "kicker": "Region 4 · base rule",
+        "repeat": true,
+        "rule": "z4:invasive_species_notice::invasive_species_notice.r1",
+        "says": [
+         {
+          "s": "No fishing for bass, yellow perch, northern pike and walleye",
           "t": "text"
          }
         ],
@@ -4010,7 +4525,7 @@
         "rule": "z4:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4058,63 +4573,15 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
         "tag": "Replaced by Region 4",
         "tone": "lost"
-       },
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             265.13,
-             116.53,
-             340.89,
-             130.03
-            ],
-            "pdf": 9,
-            "size": [
-             576,
-             756
-            ]
-           },
-           {
-            "box": [
-             206,
-             127.53,
-             359.71,
-             152.03
-            ],
-            "pdf": 9,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 9,
-          "printed": 7,
-          "t": "book"
-         }
-        ],
-        "kicker": "All of B.C.",
-        "rule": "zp:white_sturgeon_licence::white_sturgeon_licence.r4",
-        "says": [
-         {
-          "s": "No fishing for white sturgeon: every non-tidal water of the province; lifted on the licensed Fraser watershed (r4x)",
-          "t": "text"
-         }
-        ],
-        "tag": "Says the same",
-        "tone": "quiet"
        }
       ],
-      "quietHead": "Rules that don’t apply here (2)",
+      "quietHead": "Rules that don’t apply here (1)",
       "result": "So: Closed here.",
       "steps": [
        {
@@ -4145,7 +4612,7 @@
         "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
         "says": [
          {
-          "s": "In streams, no fishing, Apr 1–Jun 14.",
+          "s": "No fishing in streams, Apr 1–Jun 14",
           "t": "text"
          }
         ],
@@ -4181,7 +4648,7 @@
         "rule": "z4:daily_quotas::species_quotas.r9",
         "says": [
          {
-          "s": "No fishing for white sturgeon.",
+          "s": "No fishing for white sturgeon",
           "t": "text"
          }
         ],
@@ -4354,7 +4821,7 @@
         "rule": "z4:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4402,7 +4869,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4441,7 +4908,7 @@
         "rule": "z4:spring_stream_closure::spring_stream_closure.r1",
         "says": [
          {
-          "s": "In streams, no fishing, Apr 1–Jun 14.",
+          "s": "No fishing in streams, Apr 1–Jun 14",
           "t": "text"
          }
         ],
@@ -4477,7 +4944,7 @@
         "rule": "z4:daily_quotas::species_quotas.r3",
         "says": [
          {
-          "s": "Keep up to 25 crayfish a day.",
+          "s": "Keep up to 25 crayfish a day",
           "t": "text"
          }
         ],

@@ -88,10 +88,17 @@ Acceptance (the left part, batch 6's data build): Python emits one `decided` lis
 2. The Other fish sheets (`decided.ts` `ladderOf` → `flowOf`) still build their rail app-side: a row covers several fish
    and has weekday parts (`withWeek`) and restates notes; switching it to `Decided.decided` changes the step words (the
    ladder's per-fish subset sentences → the rule's title) and waits for the owner's look at the data build.
+   BUILT 2026-12-16 (owner pick B, below): `decided.ts` `railsOf`, drawn by `sheets/other.ts` `railsDrawn`: Python's
+   steps, the row's answer line (core's, with the region's pool) under the last rail. A row whose fish Python decided
+   differently (965 of the live release's multi-fish non-trout rows; 3,005 alike) draws one rail per set of fish, each
+   headed "For <fish>" (`DECIDE.FOR_FISH`), never one fish's rail for all; a fish with no rail is reported
+   (`DecidedRailMissing`); a row naming no fish keeps core's rail (Python decides per fish). The Keep tab's tributary
+   line (`rowDown`) still reads core's flow. Tests: `rails.test.ts` (whole strings).
 3. Open: "this water's rule" is decided per key (a rule of any of the key's waters); the app compared with the one water
    shown. A key shared by two named waters now says "this water's rule" for the other's rule too.
 
 ## Owner
+- [x] 2026-12-16 — Item 2, asked "the step-by-step 'how we decided' rail. Which should it show?", shown Cultus Whitefish today/A/B → "B: Python steps + region (Rec.)" (2026-12-16).
 - [x] 2026-12-09 — 85 trout rows (32 folds) on 47 tributaries of the Bella Coola, Duncan and West Road keep their line ("Bella Coola River's tributaries") while the decided rail also shows a non-tributary "Lowers the limit" step (Nygaard Creek brown trout: Region 5 "At most 2 trout and char a day from streams"); T892 review 3 would drop the line → "A: Keep line (Recommended)" (2026-12-09): shipped as built; the Tier 2 check lets a decided rail's drawn non-tributary steps stand beside a line Python gives; a row without one is still proved partial by them (`release-tributary-lines.test.ts`).
 - [x] 2026-12-09 — The 0.12.0 build is over the low-bandwidth first-tap gate (3,687,967 / 3,600,000; the steps double every regs file) → "A: raise gate (Recommended)" (2026-12-09): gate 3,950,000 (RULINGS O11), shrink in T1472.
 - [x] 2026-12-08 — The trout sheet's last line as a sentence (Mamquam rainbow: "So: Keep · counts toward the 2" → "So: Keep up to 2 a day here, hatchery only.") → "Keep the sentence (Recommended)" (2026-12-08).
