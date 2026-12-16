@@ -125,7 +125,7 @@ jobs:
 
   # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table on the
   # run's summary page and kept 90 days, so the staging deploy's time is measured like the CI areas'. Measurement only: no
-  # environment and no secret (the github.token reads this run's jobs), and it never changes a deploy's result.
+  # environment and no secret (the github.token reads this run's jobs), the gate-log step never fails the run; a failed checkout or upload still can.
   gate-log:
     needs: [tag, feeds-worker, site]
     if: always()
@@ -134,9 +134,14 @@ jobs:
     permissions: { contents: read, actions: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { sparse-checkout: "scripts/gate_log.py", sparse-checkout-cone-mode: false }
+        # the rc tag's commit, as the deploy jobs check out (a workflow_dispatch run starts on the dispatching branch, whose
+        # tree, sha and ref would be logged instead); when `tag` failed there is no sha: the run's own commit
+        with: { ref: "${{ needs.tag.outputs.sha || github.sha }}", sparse-checkout: "scripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Gate log
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          GATE_SHA: "${{ needs.tag.outputs.sha }}"
+          GATE_REF: "${{ needs.tag.outputs.sha && format('refs/tags/{0}', inputs.tag || github.ref_name) || '' }}"
         run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run staging-deploy
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

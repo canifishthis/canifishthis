@@ -122,3 +122,23 @@ jobs:
           git push origin "$branch"
           gh pr create --base main --head "$branch" --title "chore(T1131): store pictures, run $RUN_ID" \
             --body "Store pictures made by $RUN_URL (every size from the same web renders). Look at each changed picture. Checks do not start on a PR opened by the workflow's token: close and reopen this PR, or push an empty commit, to get them."
+
+  # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table on the
+  # run's summary page and kept 90 days. Measurement only: no environment, no secret (the github.token reads this run's
+  # jobs, actions: read), the gate-log step never fails the run; a failed checkout or upload still can.
+  gate-log:
+    needs: [shoot, pr]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: "scripts/gate_log.py", sparse-checkout-cone-mode: false }
+      - name: Gate log
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run store-shots
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "gate-log-store-shots-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
+                retention-days: 90, if-no-files-found: warn, overwrite: true }

@@ -131,7 +131,7 @@ def _secs(a: str | None, b: str | None) -> int | None:
 def ci_rows(area: str, env, run: dict, jobs: list[dict], now: str) -> list[dict]:
     """One row per finished job of this attempt (the running `ok` job itself is left out), then the run's wall."""
     attempt = int(env.get("GITHUB_RUN_ATTEMPT", "1"))
-    base = {"where": "ci", "sha": env.get("GITHUB_SHA", ""), "branch": env.get("GITHUB_REF", ""),
+    base = {"where": "ci", "sha": env.get("GATE_SHA") or env.get("GITHUB_SHA", ""), "branch": env.get("GATE_REF") or env.get("GITHUB_REF", ""),
             "event": env.get("GITHUB_EVENT_NAME", ""), "run_id": int(env.get("GITHUB_RUN_ID", "0")),
             "attempt": attempt, "rerun": attempt > 1, "free_gb": None, "tmpdir_gb": None,
             "tree": env.get("GATE_TREE", "")}
