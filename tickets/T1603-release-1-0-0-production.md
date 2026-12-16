@@ -1,10 +1,10 @@
 # T1603 — Release 1.0.0: rc.6 as 1.0.0, ready for the owner's production steps
 
-Status: IN PROGRESS — 1.0.0
+Status: IN PROGRESS — 1.0.0: everything up to production is done; production is the owner's
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1603 | Release 1.0.0: rc.6 as 1.0.0, ready for the owner's production steps | IN PROGRESS — 1.0.0 | — | release/1.0.0, v1.0.0-rc.1 on Play internal + TestFlight internal, prune refusal on staging, final tag, prod web rehearsal, store pictures; then the owner's production steps |
+| T1603 | Release 1.0.0: rc.6 as 1.0.0, ready for the owner's production steps | IN PROGRESS — 1.0.0 | 2572e8ae4 d37b00946 af0b3cbdc | owner: production steps (site first), the T1605 call, scene 12, changelog draft, iOS check |
 
 Owner, verbatim (2026-12-16): "i think the app seems good could we just get ready for prod releasE?", "bump 0.12 to 1.0.0
 and make sure it is a prod build with prod data we need to do prod data release and prod webapp release", "new chat
@@ -35,6 +35,21 @@ The owner's rc.6 phone checks (T1600) carry over.
 
 Depends: T1411 (0.12.0, rc.6), T1600 (phone pass). Size: M. Owner: yes (production).
 
+## Done (2026-12-16 overnight, chat C8)
+- #994 merged. release/1.0.0: version commit 2572e8ae4 on rc.6's tip, the 0.12.0 entry renamed d37b00946, versionCode
+  60 af0b3cbdc. `make rc`: no new data (build "already LATEST"), v1.0.0-rc.1 at d37b00946, staging smoke 22/0/0, build
+  60 on Play internal + TestFlight internal, speed bench passed (one flag: Run timing first-open hold 0 -> 63 ms, one run
+  each, same code). `release --final 1.0.0`: v1.0.0 at rc.1. Merge-back #999.
+- Prune refusal: the uploads never send tile patches (T1604); the one missing file copied to staging.
+- Rehearsals exit 0: `release --prod r-b533cb47afd5 --dry-run` (tags ok), prod `upload.sh` on the staging bucket,
+  `deploy/prod/feeds.sh --dry-run` (709 tests), prod data worker `wrangler deploy --dry-run`, `deploy/prod/site.sh
+  --dry-run` on app/dist/web-prod (1.0.0 build 60) + app/dist/seo-prod (20510 pages).
+- The production site is app 0.11.0; r-b533cb47afd5 needs >= 0.12.0: THE SITE GOES BEFORE THE DATA (site_gate).
+- Full tier red on three items, all on rc.6 too: T1605.
+- Store shots: tool fixed (#998); 10 raw shots; framing waits on scene 12 (below).
+
 ## Owner
 - [ ] 2026-12-16 — run the production steps (release-by-hand Step 7) from the hand-off list; CONFIRM_PROD is his (A7)
 - [ ] 2026-12-16 — clear `draft` on the 1.0.0 changelog entry (the 0.12.0 bullets, renamed) or change it
+- [ ] 2026-12-16 — store shots: 12-cond-change is retired (T1189) and 21-rivers composes 11 + 12, so the framed set is refused: re-shoot 12 as what, or drop 21? Also 07's crop shows the spot title and the next days, not the visit notes
+- [ ] 2026-12-16 — check build 60 (1.0.0) on an iPhone from TestFlight internal (rc.6's checks were Android only)
