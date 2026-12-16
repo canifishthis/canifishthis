@@ -1,10 +1,10 @@
 # T1520 — short pieces across a region line read "outside B.C."
 
-Status: OPEN — 0.12.1
+Status: DONE — the fix rode the live data r-b533cb47afd5 (1.0.0)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1520 | a 5-7 m piece across a region line is held by no region and stamped `out_of_bc` | OPEN | (this PR: `regions.unheld_claim`, `border._claim_unheld_pieces`) | the next data release carries it (atlas rebuild) and its binding diff; then `test_no_slivers` goes green |
+| T1520 | a 5-7 m piece across a region line is held by no region and stamped `out_of_bc` | DONE | 72bd6d362, f5e3f867a | — |
 
 Source: T1493 lane K, 2026-12-10, from the release slow tier's first run on r-5fdc1a49235d (0.12.0, staging and
 Play internal). `test_no_slivers::test_no_strip_inside_bc_reads_as_outside` names three pieces:
@@ -28,3 +28,10 @@ region holds it. `border.mark_regionless` then stamps every node in no region `o
    that is truly outside the outline: it stays regionless and `out_of_bc`.
 5. No data is rebuilt here. The next data release carries the fix. Its binding diff (AGENTS 63) should show only
    these pieces moving from outside B.C. into a region.
+
+## Done (1.0.1 lane C, 2026-12-16)
+- The fix (72bd6d362, f5e3f867a, 2026-12-10) is in the live data r-b533cb47afd5: its atlas was rebuilt 2026-12-15
+  (`atlas/full/COMPLETE.json`), after the fix.
+- None of the three pieces (356251607:0, 360559326:1436, 356400308:0; handles 204761, 950815, 334357) is in the
+  bundle's `outside_bc` (1,028 rows).
+- `test_no_slivers.py::test_no_strip_inside_bc_reads_as_outside` passes on it (`-m slow`, through heavy.sh, 15 s).
