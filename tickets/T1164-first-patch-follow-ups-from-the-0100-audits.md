@@ -30,6 +30,9 @@ reads the 0.10.0 formats and the reverse. These are what was left:
    diff: the comparer written that night (`inseason_diff.py`, in the notes archive) becomes part of the diff tool.
 5. The privacy page's list of website scripts leaves out the /gauges search (`app/tools/seo/html.ts:302`; with
    T1148); the owner's list in `T1098-shots` still reads 0.9.1.
+   - 2026-12-16 (1.0.1): CHECKED, already done: the page's "This website" list names the river gauges page's gauge-search
+     script since 596672628 (T1148); `app/tools/seo/site.test.ts` (`NAMED`, `gauges-find`) fails when a script the pages ship
+     is not named. Nothing left in the code; the `T1098-shots` list is not in this repo and is left open.
 
 Item 1, left (Claude), added after the build (root boundary: ec748430d):
 - The throw gate (`app/tools/check-no-render-throw.mjs`) sees only a `throw` written straight into a component, hook or
