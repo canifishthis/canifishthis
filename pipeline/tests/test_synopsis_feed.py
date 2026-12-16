@@ -11,9 +11,9 @@ import pymupdf
 import pytest
 
 from pipeline import reports as R
+from pipeline.common.curated import SOURCE
 from pipeline import synopsis_feed as F
 
-SOURCE = F.REPO / "data/source/bc_copyright"
 #: PDF pages whose text differs between the pinned book and gov.bc.ca's 2026-08 revision (T1157 read 37 by eye on rendered
 #: pages; the text hash finds these 36)
 CHANGED_2026_08 = [2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 17, 18, 19, 22, 23, 29, 34, 35, 36, 47, 48, 54, 55, 63, 69, 70,
@@ -86,6 +86,6 @@ def test_reports_raises_one_item_naming_the_pages_and_an_error_is_unread(tmp_pat
 
 def test_the_repo_pin_matches_the_pinned_book_and_the_2026_08_copy_differs_on_the_listed_pages():
     pin = F.load_pin()
-    assert not F.compare(pin, F.read_pdf((SOURCE / "fishing_synopsis.pdf").read_bytes())).any
-    ch = F.compare(pin, F.read_pdf((SOURCE / "fishing_synopsis.2026-08.pdf").read_bytes()))
+    assert not F.compare(pin, F.read_pdf((SOURCE.synopsis_pdf).read_bytes())).any
+    ch = F.compare(pin, F.read_pdf((SOURCE.synopsis_pdf_2026_08).read_bytes()))
     assert ch.changed_pages == CHANGED_2026_08 and ch.modified[1].startswith("D:20260825")

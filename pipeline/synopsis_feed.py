@@ -1,6 +1,6 @@
 """(T1166) THE SYNOPSIS FEED: notice when the province changes the book, by TEXT and not by bytes.
 
-    python -m pipeline.synopsis_feed pin [--pdf FILE]     write the pin from the pinned book (data/source/bc_copyright/fishing_synopsis.pdf)
+    python -m pipeline.synopsis_feed pin [--pdf FILE]     write the pin from the pinned book (`SOURCE.synopsis_pdf`)
     python -m pipeline.synopsis_feed check [--pdf FILE]   compare the served book (or FILE) with the pin; exit 1 when it changed
 
 The served file's bytes move from day to day with no change in the book (memory note `synopsis-pdf-not-byte-identical`), so
@@ -20,9 +20,11 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from pipeline.common.curated import SOURCE
+
 REPO = Path(__file__).resolve().parents[1]
-BOOK = REPO / "data/source/bc_copyright/fishing_synopsis.pdf"
-PIN = REPO / "data/source/bc_copyright/fishing_synopsis.pin.json"
+BOOK = Path(SOURCE.synopsis_pdf)
+PIN = BOOK.with_name("fishing_synopsis.pin.json")
 URL = ("https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/"
        "freshwater-fishing/fishing_synopsis.pdf")
 FORMAT = "synopsis-pin/1"
