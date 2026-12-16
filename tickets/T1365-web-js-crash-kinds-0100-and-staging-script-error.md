@@ -6,7 +6,7 @@ Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done; rest 1.0.1 | 5bf10a066 | 1.0.1: f80d4555: reproduce in a browser; deploy the feeds worker to STAGING then (owner) production; watch 7 days; plus T1017 (merged) |
+| T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done; rest 1.0.1 | 5bf10a066 | 1.0.1: f80d4555: root cause read in MapLibre's source (see 1.0.1 note), the always-an-expression fix needs a browser run; deploy the feeds worker to STAGING then (owner) production; watch 7 days; plus T1017 (merged) |
 
 Source: `python -m pipeline reports --since 2026-12-01` (2026-12-02). Production, 0.10.0 build 45, release r-cdf4f2afe5fe, route `map`:
 - 28bea43655db815f (1, 12-02 01:20): `Error regs rules: the rules worker failed: no message; the rules are inflated on the page's thread` (one install f5c6984f…). The worker's `onerror` carries no message: the page falls back to inflating on its own thread, which is said but the cause is not.
@@ -53,3 +53,15 @@ T1008 (source maps) for item 1. Size S each. Owner: no.
    iOS simulator; fix the one iOS refuses (a scheme, an unencoded character); the error should say which link. (The Runs
    tab is being replaced by the Info tab, T1189; check the links on the Info tab's Fish runs section.)
 Owner lines: none.
+
+## 1.0.1: f80d4555 (and f529f965, ecc016c1) read in MapLibre's source (2026-12-16, maplibre-gl 6.19.0)
+Not a browser repro, but the throw site is now exact: `ProgramConfiguration.updatePaintArrays` (`dist/maplibre-gl-dev.mjs`,
+~line 17734) tests `binder.expression.isStateDependent` on the binder's OLD expression, then sets
+`binder.expression = layer.paint.get(property).value` (the layer's CURRENT paint value) and calls `binder.updatePaintArray`,
+which calls `this.expression.evaluate(...)`. When a tile's binder was built for a feature-state expression and the layer's paint
+has since become a plain constant (a colour-mode switch on a feature-state layer: our modes flip a property between a
+constant and an expression), the new `.value` is a number or colour, so `evaluate is not a function`. The same swap with a
+different binder kind gives `interpolationFactor is not a function` (the line draw). So: ours to keep stable, MapLibre's to
+guard. A fix on our side keeps a feature-state layer's paint property an expression in EVERY mode (a constant written as a
+state-dependent no-op such as `["case", ["boolean", ["feature-state", "_"], false], c, c]`); it costs a per-feature binder on
+layers that had a uniform, so it needs a browser run (tile burst, mode switch, frame time) before it ships: not done here.
