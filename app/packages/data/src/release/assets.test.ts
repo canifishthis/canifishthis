@@ -100,6 +100,25 @@ describe("installAssets", () => {
     expect(fs.files.has(`release/${URL_}sprites/v4/light.png`)).toBe(false);
   });
 
+  it("reads each placed file back: a disk that keeps a 0-byte name is refused, the stub removed, and a retry places it (T1598)", async () => {
+    const fs = memFs(), f = folder(BODY), log: string[] = [];
+    const write = fs.write;
+    let lost = 0;
+    fs.write = async (p, b) => { await write(p, p.endsWith("0-255.pbf.part") && lost++ === 0 ? new Uint8Array(0) : b); };
+    await installAssets(fs, server(f.served, log), BASE, f.block);                 // the 1st try lost the bytes, the 2nd placed them
+    expect(lost).toBe(2);
+    for (const [k, v] of Object.entries(BODY)) expect(fs.files.get(`release/${URL_}${k}`)).toEqual(enc(v));
+  });
+
+  it("fails the install, naming the file, when the disk keeps losing the bytes (never a 0-byte glyph file kept)", async () => {
+    const fs = memFs(), f = folder(BODY);
+    const write = fs.write;
+    fs.write = async (p, b) => { await write(p, p.endsWith("0-255.pbf.part") ? new Uint8Array(0) : b); };
+    await expect(installAssets(fs, server(f.served, []), BASE, f.block)).rejects.toThrow(/0-255\.pbf: 0 of 8 bytes after it was written/);
+    expect(fs.files.has(`release/${URL_}fonts/Noto Sans Regular/0-255.pbf`)).toBe(false);
+    expect(fs.files.has(`release/${URL_}assets.json`)).toBe(false);
+  });
+
   it("refuses an assets.json that is not the manifest's files_sha256, and writes nothing", async () => {
     const fs = memFs(), f = folder(BODY), log: string[] = [];
     const block = { ...f.block, files_sha256: "0".repeat(64) };

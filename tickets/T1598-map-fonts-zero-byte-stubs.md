@@ -35,3 +35,13 @@ app must refuse it and report it, never show a map without names (W46).
   install could keep stubs the same way. Rare on a real phone; not an rc.6 blocker. Fix: check each placed file's size
   (or sha) once after the install and at launch, refuse and report a bad set, fetch again.
 - rc.6 check: the rc's update brings a new `map-assets-<n>` folder to n1_pixel_mapbox; it must hold no 0-byte file.
+
+## Result (2026-12-16, lane B of 1.0.1; my notes)
+- Cause: the test bed's bare emulator kill (T1450 fixed it); the app's install could not place a wrong file from the network.
+- Step 2 built: `place` in `assets.ts` reads each file back after the rename (size + sha256). A 0-byte or short file is
+  removed and refused with a VerifyError naming it; the install retries it, then fails. Both install paths (`installAssets`,
+  `unpackAssets`) place through it; a stub already on disk fails `hasSha`, so the next install fetches it again. Two tests
+  with a disk that loses the bytes (`assets.test.ts`).
+- No fast-fail step added: the loss was a device disk event, not something the repo's files show early (AGENTS 20a).
+- Not done: the same read-back at launch; the device proof (step 4, rc.6+).
+
