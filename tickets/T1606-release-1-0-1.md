@@ -22,7 +22,7 @@ Fixes: T1605 full test tier red, T1604 upload skips tile patches, **T1140 (HIGH)
 T1594 offline satellite pictures, T1598 0-byte fonts, T1593 satellite outlines, T1525 + T1527 security alerts, T1261
 Play's Android 15 warning, T1014 Play update file (owner copy), T883 + T1196 the data line (the 1.0.1 data build).
 App items: T1576 app size, T1582 storage total, T733 Run timing, T1506 depth chart, T1445 smaller tiles, T1510 small
-map, T1461, T1469, T1475, T1426 item 4, T1338, T1306, T1601, T1549 Wi-Fi notice, T1607 web Layers sheet, and the
+map, T1461, T1469, T1475, T1426 item 4, T1338, T1306, T1601, T1549 Wi-Fi notice, T1607 web Layers sheet, T1608 under-lake streams on satellite, and the
 leftovers T1100, T1380, T1125, T1365, T1465, T726.
 Beside it: T1493 (its own lane). The rest of the tooling waits (ROADMAP stage 4).
 Carried: T1600 (the owner's phone pass) runs on the 1.0.1 rc if not done on 1.0.0.

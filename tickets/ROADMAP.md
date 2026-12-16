@@ -22,7 +22,7 @@ T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warni
   T883 + T1196 the data line.
 - App items: T1576 app size, T1582 storage total, T733 Run timing, T1506 depth chart, T1445 smaller tiles, T1510
   small map, T1461, T1469, T1475, T1426, T1338, T1306, T1601, T1549 "Waiting for Wi-Fi" notice, T1607 web sheets on a
-  wide screen, and the leftovers T1100, T1380, T1125, T1365, T1465, T726.
+  wide screen, T1608 under-lake streams on satellite, and the leftovers T1100, T1380, T1125, T1365, T1465, T726.
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
 
 ## 3. Tooling, after 1.0.1
