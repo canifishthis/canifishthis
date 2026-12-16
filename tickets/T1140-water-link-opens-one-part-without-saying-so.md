@@ -1,10 +1,10 @@
 # T1140 — A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed"
 
-Status: PARTIAL — 1.0.1 — HIGH: landing built as the owner's pick B (2026-12-16, "B: first part + list"), web and phone; one independent Opus review before it closes (owner 2026-12-15, T1599: "Into 1.0.1 (Rec.)"). Part names merged in PR #265 (2026-11-26; L28) and the side-channel words in #312 (2026-11-27): no part is numbered anywhere; every part is named by what it is (below); the four open asks are answered or superseded (## Owner); left (Claude): the landing's review (W69, coordinator), then Work left 2-5
+Status: DONE — 75540da74, faf2e9ad4, 52bcc0f93 (#1010): a plain link to a water of several parts opens its Map, the list of parts open (owner 2026-12-16: "B: first part + list"), web and phone, after one Opus review (W69). Part names: #265, #312. Work left 2-5 moved to T1611; `part=` on the web: T1609
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1140 | A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed" | PARTIAL — 1.0.1 — HIGH; part names merged (#265, #312) | 5d57ac8c2, 54e0c3e15, 82e6de1f4, 643b99fc3 | 1.0.1 — HIGH: landing B built, one Opus review (coordinator); Work left 2-5 (Claude) |
+| T1140 | A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed" | DONE | 5d57ac8c2, 54e0c3e15, 82e6de1f4, 643b99fc3, 75540da74, faf2e9ad4, 52bcc0f93 | — (Work left 2-5: T1611) |
 
 Source: owner 2026-11-25 14:55 (planning chat), with two pictures of the web app on production, verbatim: "big app
 bug we will want to fix asap.. basically if the user searches something liek squamish river regs and clicks the
@@ -65,12 +65,12 @@ showed the bare water name, all side channels with no main stem.
 Someone arriving from a web search reads "Squamish River: Closed all year" for a river open outside a few hundred metres
 of reserve, and on 156 waters the lead part is open while another is closed. It is the page search engines send people to.
 
-## Work left
+## Work left (2-5 moved to T1611, 2026-12-16)
 1. Landing (the owner's pick B, 2026-12-16): a PLAIN link (`/water/<slug>`, `?regs=<item>` with no view, part, place,
    tap or page start) to a water with more than one non-tidal part opens its Map on the part the Regulations view would
    open, the list of parts open; a link naming a view (`view=regs` too), part or place opens as it asks; one part opens
    its Regulations. One rule, `place.ts` `plainLandsOnMap`, read by the web's start link (`resolveStartLink`) and the
-   phone's app link (`waterOpener` `plainMap`). Built; left: one independent Opus review (W69).
+   phone's app link (`waterOpener` `plainMap`). Built and merged (#1010) after one independent Opus review (W69).
    Review (W69, 2026-12-16): a plain landing's Regulations writes `view=regs` (reload and share come back to it); the
    phone's Map landing hands no page start, as the web's. `?regs=X&part=1` is plain on the web (it never reads `part=`)
    but names part 1 on the phone: older than #1010, filed as T1609 for 1.0.2.
