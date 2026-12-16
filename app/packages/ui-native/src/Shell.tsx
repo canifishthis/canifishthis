@@ -430,7 +430,8 @@ export function Shell(p: ShellProps) {
       // request, so a link to the water already open applies it again. An open overtaken or gone stale hands none.
       void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined,
                            openReq.plain ?? false)
-        .then((opened) => { if (opened && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
+        // (T1140) a plain link landed on the Map (`"map"`): no page start, as the web's landing (`resolveStartLink`) hands none
+        .then((opened) => { if (opened === true && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
     }
     // (T1572) a shared spot's link: asked about over the screen the reader is on (null: a link that could not be read, said plainly)
     else if (openReq.spot !== undefined) setLinkedSpot({ spot: openReq.spot });

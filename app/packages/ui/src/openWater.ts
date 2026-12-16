@@ -111,9 +111,10 @@ export interface WaterOpener {
    * water. Resolves true once the water is routed (at once, or after a link's part check), false when the open was
    * overtaken or went stale — so a link's page start is handed over only to the page it opened.
    * (T1140, owner 2026-12-16 "B: first part + list") `plain`: a PLAIN link (no view, part or page start named): a water of
-   * several parts opens on its Map, the list of parts open (`plainMap`), as the web's start link lands (`resolveStartLink`).
+   * several parts opens on its Map, the list of parts open (`plainMap`), as the web's start link lands (`resolveStartLink`),
+   * and resolves "map": routed there, with no page start to hand (the web's landing drops its start too).
    */
-  item(item: ItemId, view?: View, part?: number | null, whole?: boolean, gauge?: StationId, plain?: boolean): Promise<boolean>;
+  item(item: ItemId, view?: View, part?: number | null, whole?: boolean, gauge?: StationId, plain?: boolean): Promise<boolean | "map">;
   /**
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
    * opens on its Map (T203), framed on its part (T747) — (T925) a water of one part too: the map shows what it covers.
@@ -199,8 +200,12 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       // (T1140) a plain link to a water of several parts: its Map, on the part the Regulations view would open, the list
       // open; a read that fails is reported and the link opens as it asks
       const map = o.plainMap;
-      if (plain && map) return settle(async () => (await map(item).catch(reported(false)))
-        ? openWater({ item, view: "map", parts: true }) : openWater({ item, view, gauge }));
+      if (plain && map) {
+        let landed = false;
+        return settle(async () => ((landed = await map(item).catch(reported(false)))
+          ? openWater({ item, view: "map", parts: true }) : openWater({ item, view, gauge })))
+          .then((routed) => (routed && landed ? "map" : routed));
+      }
       const count = o.partCount;
       if (part === null || !count) { go(openWater({ item, view, part, whole, gauge })); return Promise.resolve(true); }
       // (T1034) a link's part is checked against the water's own parts: a part that is not there is said (reported), the

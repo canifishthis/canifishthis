@@ -9,7 +9,7 @@ import type { ItemId, SectionId } from "@app/data";
 import type { NavRows, PartLine, PartRow } from "@app/data/regs";
 import type { SectionLine } from "@app/data/regs/place";
 import { setFailureSink } from "@app/core";
-import { placeOf, placePartOf, plainLandsOnMap, resolvePartPlace, resolvePlace, resolveStartLink, type PlaceReads } from "./place";
+import { linkSearch, placeOf, placePartOf, plainLandsOnMap, resolvePartPlace, resolvePlace, resolveStartLink, type PlaceReads } from "./place";
 import { parseStartLink, routeSearch } from "./startLink";
 import { HOME, reduce, waterFrame, type Route, type RouteAction, type WaterFrame, type WaterRoute } from "./route";
 import { carryRoute } from "./carry";
@@ -250,18 +250,34 @@ describe("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link to a w
     expect(top(l)).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "map", parts: true });
     expect(l.regs).toBeNull();
     // a day or an angler beside it still leaves it plain
-    expect(top(await open(relA, `?regs=${RIVER}&date=2026-07-01&age=adult`))).toMatchObject({ view: "map", parts: true });
+    expect(top(await open(relA, `?regs=${RIVER}&date=2026-07-01&age=adult`))).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "map", parts: true });
     expect(await plainLandsOnMap(relA, RIVER)).toBe(true);
   });
 
+  it("(review) its Regulations tab, reloaded or shared, comes back to Regulations: the address says view=regs", async () => {
+    const landed = await open(relA, `?regs=${RIVER}`);
+    const onRegs = reduce(landed.route, { type: "view", view: "regs" });
+    const q = await linkSearch(relA, onRegs);
+    expect(q).toBe(`?regs=${RIVER}&view=regs`);
+    expect(top(await open(relA, q))).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "regs" });
+    // a water of one part keeps its short address
+    expect(await linkSearch(one, reduce(HOME, openWater({ item: RIVER, view: "regs" })))).toBe(`?regs=${RIVER}`);
+  });
+
+  it("(review) one live part and one tidal part is a water of one part: it opens its Regulations", async () => {
+    const tidal: PlaceReads = { ...one, parts: async () => [{ partIx: 0, tidal: false }, { partIx: 1, tidal: true }] as unknown as PartRow[] };
+    expect(await plainLandsOnMap(tidal, RIVER)).toBe(false);
+    expect(top(await open(tidal, `?regs=${RIVER}`))).toEqual({ item: RIVER, part: 0, tapSid: null, at: null, view: "regs" });
+  });
+
   it("a water of one part, and a link naming a view, part, page start or whole, open as they ask", async () => {
-    expect(top(await open(one, `?regs=${RIVER}`))).toMatchObject({ view: "regs", part: 0 });
+    expect(top(await open(one, `?regs=${RIVER}`))).toEqual({ item: RIVER, part: 0, tapSid: null, at: null, view: "regs" });
     expect(await plainLandsOnMap(one, RIVER)).toBe(false);
     expect(await plainLandsOnMap(relA, "gnis:2" as ItemId)).toBe(false);
     for (const q of ["&view=regs", "&view=conditions", "&tab=keep", "&ix=1", "&view=map&whole=1"]) {
       const f = top(await open(relA, `?regs=${RIVER}${q}`));
       expect(f?.parts, q).toBeUndefined();
     }
-    expect(top(await open(relA, `?regs=${RIVER}&view=regs`))).toMatchObject({ view: "regs" });
+    expect(top(await open(relA, `?regs=${RIVER}&view=regs`))).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "regs" });
   });
 });

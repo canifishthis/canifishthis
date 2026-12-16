@@ -71,6 +71,9 @@ of reserve, and on 156 waters the lead part is open while another is closed. It 
    open, the list of parts open; a link naming a view (`view=regs` too), part or place opens as it asks; one part opens
    its Regulations. One rule, `place.ts` `plainLandsOnMap`, read by the web's start link (`resolveStartLink`) and the
    phone's app link (`waterOpener` `plainMap`). Built; left: one independent Opus review (W69).
+   Review (W69, 2026-12-16): a plain landing's Regulations writes `view=regs` (reload and share come back to it); the
+   phone's Map landing hands no page start, as the web's. `?regs=X&part=1` is plain on the web (it never reads `part=`)
+   but names part 1 on the phone: older than #1010, filed as T1609 for 1.0.2.
 2. The closure block names the area too ("Closed all year: Baynes Island Ecological Reserve"), not only "Federal / parks".
 3. Later, the owner's thoughts (planning chat to ticket): simpler braids, especially at the mouth; cleaner section splits.
 4. First patch (audit of #265, pipeline): `side_channels.join_measure` orients the main-line section it lands on by the

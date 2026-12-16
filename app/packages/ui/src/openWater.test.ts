@@ -255,7 +255,7 @@ describe("(T925) every named water opens with its Map view, however it is opened
   it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part as asked", async () => {
     const sent: RouteAction[] = [];
     const several = waterOpener(source, (a) => sent.push(a), { plainMap: async () => true });
-    expect(await several.item(VEDDER, "regs", null, false, undefined, true)).toBe(true);
+    expect(await several.item(VEDDER, "regs", null, false, undefined, true)).toBe("map");   // no page start to hand
     const one = waterOpener(source, (a) => sent.push(a), { plainMap: async () => false });
     expect(await one.item(VEDDER, "regs", null, false, undefined, true)).toBe(true);
     // not plain (a link naming its view): never asked, opens as it asks

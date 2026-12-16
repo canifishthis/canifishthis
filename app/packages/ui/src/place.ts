@@ -158,12 +158,16 @@ async function placeAt(store: PlaceReads, itemFor: ItemFor, item: ItemId | null,
 export async function linkSearch(store: PlaceReads | null, r: Route, current = "",
                                  onMissing?: (e: Error) => void, extra: AddressState | null = null,
                                  now: Date = bcNow()): Promise<string> {
-  let place: StreamPlace | null = null;
+  let place: StreamPlace | null = null, several = false;
   if (store) {
-    try { place = await placeOf(store, waterFrame(r)); }
+    const f = waterFrame(r);
+    try { place = await placeOf(store, f); }
     catch (e) { onMissing?.(e instanceof Error ? e : new Error(String(e))); }
+    // (T1140 review) a water of several parts: its Regulations with no place is written `view=regs` (a plain link lands on its Map)
+    if (f?.item && f.view === "regs" && !place) several = await plainLandsOnMap(store, f.item)
+      .catch((e: unknown) => { onMissing?.(e instanceof Error ? e : new Error(String(e))); return false; });
   }
-  return routeSearch(r, current, place, extra, now);
+  return routeSearch(r, current, place, extra, now, several);
 }
 
 /**
