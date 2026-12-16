@@ -1,12 +1,12 @@
 # T1365 — Four new web JS crash kinds (three on 0.10.0 in production, one on staging 0.11.0): triage each
 
-Status: PARTIAL — classed 2026-12-02; the rules worker's cause and the crawler / expected classes in PR fix/T1361-android-add-crash-and-info-batch (commit 5bf10a066); f80d4555 not fixed (cause not found); left (Claude): see the row Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
+Status: PARTIAL — f80d4555's cause fixed 4a5b4ae95 (browser-proved); classed 2026-12-02; the rules worker's cause and the crawler / expected classes in PR fix/T1361-android-add-crash-and-info-batch (commit 5bf10a066); f80d4555 not fixed (cause not found); left (Claude): see the row Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
 
 Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.0 patch chat; the patch carries only T1361's fix).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done; rest 1.0.1 | 5bf10a066 | 1.0.1: f80d4555: root cause read in MapLibre's source (see 1.0.1 note), the always-an-expression fix needs a browser run; deploy the feeds worker to STAGING then (owner) production; watch 7 days; plus T1017 (merged) |
+| T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done; rest 1.0.1 | 5bf10a066, 4a5b4ae95 | 1.0.1: f80d4555 FIXED 4a5b4ae95 (keepStateful, browser-proved by app/tools/state-paint-proof.mjs); left:  deploy the feeds worker to STAGING then (owner) production; watch 7 days; plus T1017 (merged) |
 
 Source: `python -m pipeline reports --since 2026-12-01` (2026-12-02). Production, 0.10.0 build 45, release r-cdf4f2afe5fe, route `map`:
 - 28bea43655db815f (1, 12-02 01:20): `Error regs rules: the rules worker failed: no message; the rules are inflated on the page's thread` (one install f5c6984f…). The worker's `onerror` carries no message: the page falls back to inflating on its own thread, which is said but the cause is not.
@@ -65,3 +65,6 @@ different binder kind gives `interpolationFactor is not a function` (the line dr
 guard. A fix on our side keeps a feature-state layer's paint property an expression in EVERY mode (a constant written as a
 state-dependent no-op such as `["case", ["boolean", ["feature-state", "_"], false], c, c]`); it costs a per-feature binder on
 layers that had a uniform, so it needs a browser run (tile burst, mode switch, frame time) before it ships: not done here.
+
+### Fixed 2026-12-16 (4a5b4ae95)
+`packages/map/src/state-stable.ts` `keepStateful`: the live web map's two paint writers (`layerHandle.setPaint`, the theme restyle) write a constant over a feature-state paint as `["case", <never-true feature-state test>, c, c]` (a zoom ramp keeps its ramp on top), so the property stays state-dependent in every mode. The phone map is handed a whole style JSON per look and needs no such step. Proof: `node app/tools/state-paint-proof.mjs` (headless Chrome, the app's maplibre-gl 6.19.0): the old write raises `this.expression.evaluate is not a function`, the new one raises nothing. The real race (a tile parsed under the old paint arriving after the switch) did not fire in repeated tries, so the proof opens that window by hand; the throw and its cause are the reported ones. Left: the feeds worker deploy (staging, then the owner's production) and 7 days of reports without f80d4555, f529f965, ecc016c1.
