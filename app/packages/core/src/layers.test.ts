@@ -344,3 +344,14 @@ describe("(T1411, T1501) the Corridors row: phones only, a layer of its own", ()
       .toEqual(["map", false, ["ground.map"]]);
   });
 });
+
+describe("the Spots switch (T1607 item 3, owner 2026-12-05: spots never on the shipped web)", () => {
+  it("is listed on every map where the build has spots, and on none where it has none (the web)", () => {
+    for (const view of ["map", "conditions", "info"] as const) {
+      expect(layersVM(view, LAYER_DEFAULTS, NONE).overlays.rows.map((r) => r.id), view).toContain("overlay.spots");
+      const web = layersVM(view, LAYER_DEFAULTS, { ...NONE, spots: false });
+      expect(web.overlays.rows.map((r) => r.id), view).not.toContain("overlay.spots");
+      expect(web.effective.pins.spots, view).toBe(false);
+    }
+  });
+});
