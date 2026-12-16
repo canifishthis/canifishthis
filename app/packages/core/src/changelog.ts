@@ -36,15 +36,11 @@ export function notesOn(e: ChangelogEntry, os: "android" | "ios" | "web"): reado
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
-    // (T998) opened by `python -m pipeline release --cut`: write 3-5 plain bullets for anglers (never commit
-    // subjects); check-changelog refuses the entry until it has one, and the owner clears `draft`
-    version: "1.0.0", date: "2026-12-16", draft: true, notes: [
-    ],
-  },
-  {
     // (T1446/T1447, b012/4) opened by the first 0.12.0 change a 0.11.0 app cannot read (the release file `tile-keys`,
-    // app_reads.json). (T1411, owner 2026-12-09: "A: Five bullets") the anglers' bullets; the owner clears `draft`
-    version: "0.12.0", date: null, draft: true, notes: [
+    // app_reads.json). (T1411, owner 2026-12-09: "A: Five bullets") the anglers' bullets; the owner clears `draft`.
+    // (T1603) 0.12.0 never left the internal tracks: 1.0.0 is its rc.6 with only the version changed, so its entry is
+    // this one, renamed (one entry, not the same five bullets twice)
+    version: "1.0.0", date: "2026-12-16", draft: true, notes: [
       "Map: phones use a new map. The satellite view works on every map. Turn it on with one switch",
       "Offline satellite: save satellite pictures along a river before you go. Drag two rings on the river to choose the part. They work with no phone signal",
       "Names: each part of a river has one clear name. It is the same on every screen",
