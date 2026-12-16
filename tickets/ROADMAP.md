@@ -12,8 +12,8 @@ owner lines); `node app/tools/ledger.mjs` lists them all in `docs/views/LEDGER.m
 
 ## 1. Finish 0.12.0 (rc.6, then production)
 T1411 (the release plan), T1414 (tests before the cut), T1600 (the one phone pass: every look left on the rc tickets).
-rc.6 work: T1474 region-line waters, T1443 forest green layer, T1576 app size, T1582 storage total, T1593 satellite
-outlines, T1598 0-byte fonts, T883 "How this was decided", T1196 mergeNav ends, T1073 update notice, T1549 download
+Shipped in rc.6 (2026-12-15), owner checks or the data carry left: T1474 region-line waters (check the 17 waters),
+T1443 forest green layer, T883 "How this was decided", T1196 mergeNav ends, T1073 update notice, T1549 download
 window (owner question open).
 
 ## 2. Right after production (mostly the owner's steps)
@@ -25,7 +25,8 @@ update file on the production bucket, T1386 Mapbox usage warnings, T595 non-defe
 2. T1493 — the fast dev and release path (CI/CD) first.
 3. The data build (T1410 folded in).
 4. **T1140 (HIGH)** — a water's plain link says which part it opens (the Squamish reads "Closed"); pictures first.
-5. Speed: T733 Run timing tab, T1506 depth chart, T1445 smaller tiles, T1594 offline satellite pictures.
+5. Speed and size: T733 Run timing tab, T1506 depth chart, T1445 smaller tiles, T1594 offline satellite pictures,
+   T1576 app size and T1582 storage total (owner 2026-12-14: after 0.12.0), T1593 satellite outlines, T1598 0-byte fonts.
 6. App fixes: T1338, T1426, T1461, T1469, T1475, T1510, T1595, T1306, T1601 dead Change code, and the small
    leftovers T1100, T1380, T1125, T1365, T1465, T726.
 7. Tooling and security: T558, T560, T603, T667, T1074, T1089, T1103, T1141, T1164, T1166, T1261, T1413, T1415,
