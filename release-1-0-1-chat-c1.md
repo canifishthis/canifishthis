@@ -29,3 +29,8 @@ Collect the lane reports; show the option pictures with one batched question; st
 
 ## Restart 2026-12-16
 A session restart stopped lanes A, C and D; all three were resumed by message (worktrees wt-t1607-*, wt-t1140-*, wt-t1605-*).
+
+## Later 2026-12-16
+- T1140: owner picked "B: first part + list". #1010: W69 Opus review said merge after fixes (regs view kept in the address on reload/share; same start on phone and web; tidal-part test); the lane is fixing, then re-arms. part= web/phone difference → a 1.0.2 ticket.
+- Data line: #1013 (T1196, MacMillan Creek p2 side ends) in W69 Opus review, not armed. T1520 + T1474 already live (close T1520). Owner picks needed: T1473 (wording; options being built), T1126 (130 waters), T883 item 2 (the Other fish sheet steps). T1280/T1164 not done.
+- Phase 2 (after #1013, on the release branch): fast-fail; heavy.sh build --hold-latest; release --staging --dry-run --rehearse-follows; release --staging. Expect an empty binding diff; answers diff = MacMillan p2 only.
