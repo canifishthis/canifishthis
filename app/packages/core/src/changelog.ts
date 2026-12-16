@@ -36,6 +36,12 @@ export function notesOn(e: ChangelogEntry, os: "android" | "ios" | "web"): reado
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    // (T998) opened by `python -m pipeline release --cut`: write 3-5 plain bullets for anglers (never commit
+    // subjects); check-changelog refuses the entry until it has one, and the owner clears `draft`
+    version: "1.0.0", date: "2026-12-16", draft: true, notes: [
+    ],
+  },
+  {
     // (T1446/T1447, b012/4) opened by the first 0.12.0 change a 0.11.0 app cannot read (the release file `tile-keys`,
     // app_reads.json). (T1411, owner 2026-12-09: "A: Five bullets") the anglers' bullets; the owner clears `draft`
     version: "0.12.0", date: null, draft: true, notes: [
