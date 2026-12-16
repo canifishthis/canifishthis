@@ -39,3 +39,11 @@ A session restart stopped lanes A, C and D; all three were resumed by message (w
 - T1473: owner "say inside if it is onyl one on that stream inside it if multiple parts are then use current name". The data-lane agent is building it UNARMED; it gets one Opus review (promised with the data line).
 - T1607: items 3-6 in #1019 (queue). Owner picks: sheets "B: right side panel (Rec.)", Rules menu "C: sticky side nav". Lane A is building them; it closes T1607 after both PRs.
 - Still open: T1140 review fixes (#1010, the lane re-arms it), lane D (T1605 → T1365 → additions), T1493 not started, the T1126 and T883 item 2 picks, then phase 2 (data build → staging web).
+
+## State, evening 2026-12-16
+- DONE: T1140 (#1010, #1022), T1593 (#1012, #1016), T1598 (#1020, #1024), T1520 (#1014), T1608 DROPPED (#1009), T1607 items 3-6 (#1019).
+- In the queue: #1013 T1196, #1021 T1473 (17 of 78 parts; T1473 stays open for Will Creek), #1023 T1493 staging gate-log, #1027 T1493 other gate-logs (reviewed, armed).
+- New tickets: T1609 (part= web/phone), T1610 (441 corridor waters, owner), T1611 (T1140 leftovers), T1612 (header vs map part count), all 1.0.2/stage 4.
+- Running: A builds the T1607 picks (sheets B, menu C); B on T1594 (emulator repro); D on T1605 → T1365 → additions; the data lane builds the T1126 + T883 item 2 options for one batched ask.
+- Owed: the T1493 docs PR once #1023 merges (the T1493 agent has the text). Not started: T1415, T1582, T733, T1506, T1445, T1510, T1461, T1469, T1475, T1426, T1338, T1306, T1601, T1549, T1100, T1380, T1125, T1465, T726, T1576, T1595, T1604, T1525, T1527, T1261, T1014.
+- A queued PR shows autoMergeRequest null; check `isInMergeQueue` with gh api graphql, not `auto`.
