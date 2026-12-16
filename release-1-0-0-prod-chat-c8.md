@@ -43,3 +43,17 @@ refuses until the 1.0.0 site is up (site_gate, asked 2026-12-16).
 - #999 merged, its worktree removed. After #1000 merges: remove ../wt-docs-c8. After the shots: remove ../wt-shots-rel (detached; tool edits = #998).
 - After production: Step 8 production-access record (releases.md row, `make fixed-in TAG=v1.0.0`, questionnaire).
 - Open: T1604 code fix (1.0.1), T1598 step 2, T1593, T1594, T1595.
+
+## 2026-12-16 afternoon: PRODUCTION DONE (with the owner) — chat closed
+- Site (Claude, owner's yes), data (owner typed it; production serves r-b533cb47afd5, previous r-cb33c6f1a341),
+  feeds worker + data worker (Claude, owner's yes), smoke --production 21/0/0.
+- Android 1.0.0 versionCode 61 (production data, 574eb800a pushed on release/1.0.0) on Play internal; owner made an
+  open testing release with it. Play Production waits on T1046 (Google).
+- iPhone 1.0.0 (62), production data, uploaded (no External); owner SUBMITTED it for App Review.
+- PRs #1000-#1002, #1008 record it in T1603. All my worktrees removed; ../wt-shots-rel removed too (raw shots not
+  kept: re-shoot after the owner's scene-12 answer from a release/1.0.0 worktree with #998's tool fix:
+  `scripts/heavy.sh store-shots 30 -- node app/tools/store-shots/run.mjs`).
+- Left for a next chat: Apple's answer; Play Production after T1046; store pictures (scene 12, 07 crop); clear the
+  1.0.0 changelog draft (owner's word); Step 8 production-access record after Play Production; T1604, T1605 (another
+  chat has a T1605 lane), native debug symbols for Play (warning on 61). The main checkout now belongs to another
+  chat (on main since 12:23).
