@@ -34,7 +34,7 @@ export const SOURCE_LINE = Object.freeze({
   /** its spoken name: the block it is for, so two blocks' links are two names (T60: one action, one name) */
   WHO_A11Y: (what: string) => `Who says so: the rules behind ${what}`,
   /** a sheet link a Line names in its own words ("All sources ›" on a fish sheet): its spoken name, for the block */
-  SHEET_A11Y: (words: string, what: string) => `${words.replace(/\s*›$/, "")}: the rules behind ${what}`,
+  SHEET_A11Y: (words: string, what: string) => `${words.endsWith("›") ? words.slice(0, -1).trimEnd() : words}: the rules behind ${what}`,
   /** a synopsis page link's spoken name: the page, what its opened copy marks (none: nothing), and that it opens the PDF */
   PAGE_A11Y: (printed: number, marks: string | null, own = false) =>
     `${SOURCE_AUTHORITIES.synopsis.name} page ${printed}${own ? ", this water's own entry" : ""}${marks ? `, ${marks} marked` : ""}, opens the PDF`,

@@ -19,6 +19,7 @@
  * (`@app/ui` `useAppUpdate`, T368).
  */
 import { compareSemver, parseSemver, type AppVersion } from "./appVersion";
+import { trimTrailingSlashes } from "./trimSlash";
 import { CHANGELOG, notesOn, type ChangelogEntry } from "./changelog";
 
 export type AppUpdateChannel = "play" | "app-store" | "apk-page" | "none";
@@ -155,7 +156,7 @@ export function changelogVM(installed: string | null, log: readonly ChangelogEnt
  */
 export function appVersionFileUrl(channel: AppUpdateChannel, i: { apkPage: string | null; dataBase: string }): string | null {
   if (channel === "apk-page" && i.apkPage) return new URL("latest.json", i.apkPage).toString();
-  const base = i.dataBase.replace(/\/+$/, "");
+  const base = trimTrailingSlashes(i.dataBase);
   if (channel === "play") return `${base}/app/android/play.json`;
   if (channel === "app-store") return `${base}/app/ios/appstore.json`;
   return null;
@@ -176,7 +177,7 @@ export interface AppVersionFile extends ApkLatest { readonly notes?: readonly st
  * plain digits / x.y.z never becomes a path).
  */
 export function storeVersionFileUrl(channel: "play" | "app-store", dataBase: string, offered: string | null | undefined): string | null {
-  const base = dataBase.replace(/\/+$/, "");
+  const base = trimTrailingSlashes(dataBase);
   const o = (offered ?? "").trim();
   if (channel === "play") return /^[1-9]\d{0,9}$/.test(o) ? `${base}/app/android/play/${o}.json` : null;
   return /^\d+\.\d+(\.\d+)?$/.test(o) ? `${base}/app/ios/${o}.json` : null;

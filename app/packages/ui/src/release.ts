@@ -105,7 +105,7 @@ type Sidecar = { section_handles?: string; tile_version?: string };
 
 /** The tile sidecar beside an atlas (`pipeline/deliver/tiles/__main__.py` `_write_sidecar`), or null when it has none. */
 async function sidecarOf(atlasUrl: string, fetcher: typeof fetch): Promise<Sidecar | null> {
-  const res = await fetcher(atlasUrl.replace(/[^/]*$/, "atlas.meta.json"));
+  const res = await fetcher(`${atlasUrl.slice(0, atlasUrl.lastIndexOf("/") + 1)}atlas.meta.json`);
   return res.ok ? ((await res.json()) as Sidecar) : null;
 }
 

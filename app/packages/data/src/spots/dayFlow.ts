@@ -20,7 +20,7 @@
  * spot's "Get the flow for that day" both go through `fillDayFlow`, which asks it. A reading taken ON the visit day is
  * never replaced (`readingIsTheDays`).
  */
-import { isEnvironment, lakeDamped, offlineAs, localDate, percentileInBand, placeInBand, now as clockNow } from "@app/core";
+import { trimTrailingSlashes, isEnvironment, lakeDamped, offlineAs, localDate, percentileInBand, placeInBand, now as clockNow } from "@app/core";
 import type { Panel, PanelMember, WaterSource, StationId } from "../index";
 import { answerFrom, type PanelAnswer } from "../panel";
 import { dayIn } from "./leadup";
@@ -62,7 +62,7 @@ const slotOf = (month: number, day: number) =>
  * station with no file is "none". A fetch failure rejects (the caller says offline).
  */
 export function storedHydat(feedBase: string, fetchFn: typeof fetch = fetch): HydatDaily {
-  const base = feedBase.replace(/\/+$/, "");
+  const base = trimTrailingSlashes(feedBase);
   const cache = new Map<string, Promise<StoredDaily | null>>();
   const load = (station: string) => {
     let p = cache.get(station);
