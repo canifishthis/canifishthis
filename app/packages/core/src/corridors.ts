@@ -167,15 +167,14 @@ function simplify(pts: readonly XY[], tol: number): XY[] {
   return pts.filter((_, i) => keep[i]);
 }
 
-/** (T1592) Every vertex is rounded to this grid (metres: a centimetre, nothing at a 400 m band). A braided river's channels
- *  share vertices, and the same point reached by two float paths differs in its last digits: the clipping library then
- *  finds two edges that almost touch and fails ("Unable to find segment ... in SweepLine tree"). On the grid the same point
- *  is the same number, so a shared vertex is exactly shared. Measured: the Vedder River threw before, joins after. */
-const GRID_M = 0.01;
-const snap = (v: number) => Math.round(v / GRID_M) * GRID_M;
+/** (T1592) Every vertex is rounded to a grid (metres). A braided river's channels share vertices, and the same point reached
+ *  by two float paths differs in its last digits: the clipping library then finds two edges that almost touch and fails
+ *  ("Unable to find segment ... in SweepLine tree"). On the grid the same point is the same number. The first grid is a
+ *  centimetre (nothing at a 400 m band); (T1593) a coarser one is tried only when the join still throws. */
+const GRIDS_M = [0.01, 0.1, 1] as const;
 
 /** One segment widened `r` each side, round at both ends: a convex "capsule" (a point alone: a circle). */
-function capsule([ax, ay]: XY, [bx, by]: XY, r: number): Polygon {
+function capsule([ax, ay]: XY, [bx, by]: XY, r: number, snap: (v: number) => number): Polygon {
   const len = Math.hypot(bx - ax, by - ay);
   const t0 = len === 0 ? 0 : Math.atan2(by - ay, bx - ax);
   const ring: Pair[] = [];
@@ -191,10 +190,12 @@ function capsule([ax, ay]: XY, [bx, by]: XY, r: number): Polygon {
   return [ring];
 }
 
-/** Union in halves: many small pieces join faster two big halves at a time than one by one. */
+/** (T1593) Union two at a time, halves first. One call over many pieces makes the library sweep every edge at once, and
+ *  near-touching edges of neighbouring capsules then break it (46 of 12,147 BC streams threw, 2 of 2,000 small pieces
+ *  each); two at a time joined all 46. Measured on frozen lines: corridors.test.ts. */
 function unionAll(parts: readonly Polygon[]): MultiPolygon {
   if (parts.length === 0) return [];
-  if (parts.length <= 256) return pc.union(parts[0]!, ...parts.slice(1));
+  if (parts.length === 1) return pc.union(parts[0]!);
   const mid = parts.length >> 1;
   return pc.union(unionAll(parts.slice(0, mid)), unionAll(parts.slice(mid)));
 }
@@ -202,8 +203,9 @@ function unionAll(parts: readonly Polygon[]): MultiPolygon {
 /**
  * A CORRIDOR'S OUTLINE: every line of the river (or of the part of it chosen) widened `half` metres each side, round at
  * the ends and bends, and joined into one shape (a bend that meets itself leaves no seam). Lines as [lon, lat]; out as a
- * GeoJSON MultiPolygon with its box. Nothing to widen: null. The clipping library can refuse a near-degenerate input: that
- * throws, named, for the caller to report (W46); it is never called while drawing.
+ * GeoJSON MultiPolygon with its box. Nothing to widen: null. The clipping library can refuse a near-degenerate input: the
+ * join is tried on a finer grid first, then a coarser one (T1593); when every grid fails it throws, named, for the caller
+ * to report (W46); it is never called while drawing.
  */
 export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORRIDOR_HALF_WIDTH_M):
     { shape: MultiPolygonCoords; box: Bbox } | null {
@@ -211,17 +213,23 @@ export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORR
   if (!all.length) return null;
   const lat0 = all.reduce((n, p) => n + p[1], 0) / all.length, lon0 = all.reduce((n, p) => n + p[0], 0) / all.length;
   const kx = M_LON * Math.cos((lat0 * Math.PI) / 180);
-  const toXY = ([lon, lat]: LonLat): XY => [snap((lon - lon0) * kx), snap((lat - lat0) * M_LAT)];
-  const parts: Polygon[] = [];
-  for (const line of lines) {
-    const pts = simplify(line.map(toXY), SIMPLIFY_M);
-    if (pts.length === 1) parts.push(capsule(pts[0]!, pts[0]!, half));
-    for (let i = 1; i < pts.length; i++) parts.push(capsule(pts[i - 1]!, pts[i]!, half));
+  let joined: MultiPolygon | null = null;
+  for (const grid of GRIDS_M) {
+    const snap = (v: number) => Math.round(v / grid) * grid;
+    const toXY = ([lon, lat]: LonLat): XY => [snap((lon - lon0) * kx), snap((lat - lat0) * M_LAT)];
+    const parts: Polygon[] = [];
+    for (const line of lines) {
+      // a vertex the grid made equal to the one before it is dropped (a zero-length piece)
+      const pts = simplify(line.map(toXY), SIMPLIFY_M).filter((p, i, a) => i === 0 || p[0] !== a[i - 1]![0] || p[1] !== a[i - 1]![1]);
+      if (pts.length === 1) parts.push(capsule(pts[0]!, pts[0]!, half, snap));
+      for (let i = 1; i < pts.length; i++) parts.push(capsule(pts[i - 1]!, pts[i]!, half, snap));
+    }
+    try { joined = unionAll(parts); break; } catch (e) {
+      if (grid === GRIDS_M[GRIDS_M.length - 1])
+        throw new Error(`corridor: the outline of ${lines.length} line(s) could not be joined: ${(e as Error).message}`);
+    }
   }
-  let joined: MultiPolygon;
-  try { joined = unionAll(parts); } catch (e) {
-    throw new Error(`corridor: the outline of ${lines.length} line(s) could not be joined: ${(e as Error).message}`);
-  }
+  if (!joined) throw new Error("corridor: the outline could not be joined");
   const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
   const shape = joined.map((poly) => poly.map((ring) =>
     ring.map(([x, y]) => [r6(lon0 + x / kx), r6(lat0 + y / M_LAT)] as const)));
