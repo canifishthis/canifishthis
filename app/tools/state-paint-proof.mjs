@@ -40,7 +40,7 @@ const variant = new URL(location.href).searchParams.get("v");
 const errors = [];
 const say = (e) => errors.push(String((e && (e.message || e.error?.message)) || e));
 window.addEventListener("error", say); window.addEventListener("unhandledrejection", (e) => say(e.reason));
-const STATE = ["case", ["boolean", ["feature-state", "sp"], false], "#cc0000", "#0044cc"];
+const STATE = ["case", ["boolean", ["feature-state", "sp"], false], "red", "blue"];
 const FEATURES = 20000;
 const lines = (shift) => ({ type: "FeatureCollection", features: Array.from({ length: FEATURES }, (_, i) => ({
   type: "Feature", id: i, properties: { id: i }, geometry: { type: "LineString",
@@ -61,7 +61,7 @@ map.on("load", async () => {
     // the mode switch, with the race window opened by hand: the layer's paint changes WITHOUT the tile reload that
     // map.setPaintProperty asks for (in the field a tile the worker parsed under the old paint arrives after it), and the
     // frame recalculates it. OLD writes the constant as the app did; NEW writes it through keepStateful.
-    const next = round % 2 ? STATE : "#118833";   // even rounds: the state expression becomes a constant
+    const next = round % 2 ? STATE : "green";   // even rounds: the state expression becomes a constant
     const prev = map.getPaintProperty("l", "line-color");
     layer.setPaintProperty("line-color", variant === "new" ? keepStateful(prev, next) : next);
     map.style._updatedPaintProps.l = true; map.style._changed = true; map._update(true);     // what Style._updatePaintProperty does, minus _updateLayer's reload
