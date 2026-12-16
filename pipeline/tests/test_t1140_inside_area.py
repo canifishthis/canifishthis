@@ -841,6 +841,10 @@ def test_a_side_piece_of_a_salmon_cut_run_keeps_ends_that_name_a_place():
     W = _salmon_cut(MAIN, [_run("confluence:gnis:9", "bc_border", 2.0, 2.0, branch=True)], "gnis:27390",
                     "Snehumption Creek")
     assert _names(W, {})[1] == {"lo": "bc_border", "hi": "confluence:gnis:9"}
+    # (review of #1013) one named end keeps both ends as they were: the ruling covers "Mouth → Source" only
+    W = _salmon_cut(MAIN, [_run("source", "confluence:gnis:9", 2.0, 2.0, branch=True)], "gnis:27390",
+                    "Snehumption Creek")
+    assert _names(W, {})[1] == {"lo": "confluence:gnis:9", "hi": "source"}
 
 
 def test_several_parts_with_no_main_stem_count_only_parts_with_no_ends():

@@ -76,7 +76,15 @@ def test_the_run_rules_catch_a_run_not_joined_by_marks_and_one_with_no_end():
     marks = [(1, 0, [1]), (1, 1, [2])]
     assert run_problems(parts, marks) == []
     assert any(b.startswith("run gap") for b in run_problems(parts, [(1, 0, [1])]))          # MUTATION: a mark lost
-    bad = [p if p[1] != 2 else (1, 2, 0, 0, "y", None) for p in parts]                    # the last piece: no top
+    # (T1196) a last piece with no ends (MacMillan Creek p2, a side piece): the span's top is the last piece that has
+    # one, as the app's `joinFacts` takes it
+    side = [p if p[1] != 2 else (1, 2, 0, 0, None, None) for p in parts]
+    assert run_problems(side, marks) == []
+    bad = [p if p[1] == 3 else (*p[:4], p[4], None) for p in parts]                      # no piece has a top
+    assert any(b.startswith("run ends") for b in run_problems(bad, marks))
+    bad = [p if p[1] == 3 else (*p[:4], None, p[5]) for p in parts]                      # no piece has a bottom
+    assert any(b.startswith("run ends") for b in run_problems(bad, marks))
+    bad = [(*p[:4], None, None) for p in parts]                                           # every piece null
     assert any(b.startswith("run ends") for b in run_problems(bad, marks))
 
 

@@ -285,13 +285,13 @@ def _names(W: "Water", crossings: Dict[tuple, List[Tuple[float, str]]]) -> List[
     inside = [crossings.get((W.id, "inside", W.export_ix[i])) if t is None else None for i, t in enumerate(toks)]
     inside = [a if a is None or (W.id, a[0], a[1]) in REVIEWED_INSIDE or a[2] else None for a in inside]
     # (T1196, owner 2026-11-26: Klinaklini / MacMillan "Mouth → Source": "Plain \"Side channel\" / \"3 side channels\"
-    # (Recommended)") a piece of a cut run keeps its side channels' ends only where both name a place (`named_end`);
-    # else it ships NO ends and no other rung (`bare_piece`): alone the app says its label, joined (`mergeNav`, which
-    # since 0.12.0 takes a span's ends from the pieces that have them) it adds its sections, never its channels' own
-    # mouth and source
+    # (Recommended)") a piece of a cut run whose side channels' two ends both name no place (`named_end`: their own
+    # mouth and source) ships NO ends and no other rung (`bare_piece`): alone the app says its label, joined (`mergeNav`,
+    # which since 0.12.0 takes a span's ends from the pieces that have them) it adds its sections. One named end keeps
+    # both ends, as before (the ruling covers "Mouth → Source" only)
     branch = [None if t is not None or a is not None or run_n[(p["grp"], p["run"])] < 2 else branch_end_tokens(p)
               for p, t, a in zip(W.parts, toks, inside)]
-    bare_piece = [b is not None and (named_end(b[0]) is None or named_end(b[1]) is None) for b in branch]
+    bare_piece = [b is not None and named_end(b[0]) is None and named_end(b[1]) is None for b in branch]
     toks = [b if b is not None and not bare else t for t, b, bare in zip(toks, branch, bare_piece)]
     ends: List[Optional[list]] = [[t[0], t[1]] if t else [f"{AREA_HEAD[a[1]]}area:{a[0]}"] * 2 if a else None
                                   for t, a in zip(toks, inside)]
