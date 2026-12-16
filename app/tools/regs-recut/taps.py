@@ -274,21 +274,25 @@ PART_GROWN = {
 #: (2026-11-09) the store part each PART_GROWN state must land on: (label, section count) as `parts` reads it. Without
 #: it, any part whose label differed from the golden's passed.
 PART_GROWN_IS: dict = {
+    # (T1474, rc.6 r-133751c05352; owner 2026-12-15 "Accept, check on rc") rivers are cut where a unit line meets and leaves
+    # them: x15p0 108 -> 118, x9p1 53 -> 64, x19p1 55 -> 60, x22p0 56 -> 57 (same label, more sections, same answers);
+    # x15p2 now ends at the Region 2 boundary (37), x27p0 the West Road's Region 5 boundary stretches (67)
+    # then #990 (an a or b under 100 m from a boundary runs to it, r-b533cb47afd5): x15p0 118 -> 117, x9p1 64 -> 63
     # (0.10.0 re-cut, r-2b369cc1459e) x15p0 113 -> 108, x27p0 72 -> 67, x27p2 3 -> 1: T1240 class 1 (side-channel loops
     # on a unit line are the two-region part's); x13p4 27 -> 25: T1242 (two creek-less loops removed); x22p0: T1199
-    'x15p0_1010': ('In Region 7 · From Region 5 boundary up to the top of the river (through 1 lake)', 108),
+    'x15p0_1010': ('In Region 7 · From Region 5 boundary up to the top of the river (through 1 lake)', 117),
     'x14p0_1010': ('From the Hwy 37 bridge up to the top of the river', 28),
     # (T1399, r-b2770f72b495) the parts at the Fraser's and the West Road's region lines end at the next cut
-    'x27p0_1010': ('Two stretches: from the side channel below Euchiniko River up to the Tsacha Lake outlet (through 3 lakes), and from a river polygon up to the top of the river (through 1 lake)', 58),
-    'x15p2_1010': ('Upstream of the CPR Bridge at Mission · Two stretches: from the CPR Bridge at Mission up to Landstrom Bar sign zone boundary, and from Landstrom Bar sign zone boundary up to the Mary Ann Creek confluence', 34),
+    'x27p0_1010': ('Two stretches: from Region 5 boundary up to Region 5 boundary (through 4 lakes), and from Region 5 boundary up to the top of the river (through 1 lake)', 67),
+    'x15p2_1010': ('Upstream of the CPR Bridge at Mission · Two stretches: from the CPR Bridge at Mission up to Landstrom Bar sign zone boundary, and from Landstrom Bar sign zone boundary up to Region 2 boundary', 37),
     'x15p6_1010': ('In Region 5 · From the Alkali Creek confluence up to the Chilcotin River confluence', 2),
     'x15p1_1010': ('In Region 5 · From the Williams Lake River confluence up to the Cottonwood River confluence', 32),
-    'x19p1_1010': ("Mainstem only · From the Exchamsiks River confluence up to the top of Hell's Gate (1.5 km above the Kitsumkalum)", 55),
+    'x19p1_1010': ("Mainstem only · From the Exchamsiks River confluence up to the top of Hell's Gate (1.5 km above the Kitsumkalum)", 60),
     'x13p4_1010': ('From Anahim Lake up to the top of the river (through 3 lakes)', 25),
-    'x22p0_1010': ('Downstream of boundary signs 1,200m downstream of the Site C dam · From Clayhurst Eco Reserve boundary up to the boundary signs 1200 m downstream of Site C dam', 56),
+    'x22p0_1010': ('Downstream of boundary signs 1,200m downstream of the Site C dam · From Clayhurst Eco Reserve boundary up to the boundary signs 1200 m downstream of Site C dam', 57),
     # (T1012, 0.9.0 atlas) 56 -> 53: three ditch pieces (2300 + 1450 lines) left the Kootenay upper; kootenay_river_upper
     # r1-r7 each lose exactly those 3 (binding diff r-741815c6090d -> r-0aec88ed3edb), nothing else on the part moves
-    'x9p1_1010': ('Upstream of Koocanusa Reservoir · From the Koocanusa Reservoir upstream end up to the White River confluence', 53),
+    'x9p1_1010': ('Upstream of Koocanusa Reservoir · From the Koocanusa Reservoir upstream end up to the White River confluence', 63),
     'x9p0_1010': ('From the B.C. border up to the Lake Koocanusa outlet', 1),
     'x5p0_1010': ('Upstream of Josephine Falls / See exceptions · From the Josephine Falls up to the top of the river', 11),
     'x17p7_1010': ('From the fishing boundary signs 100 m upstream of adult fish counting fence up to the juvenile counting weir', 1),

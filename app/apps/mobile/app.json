@@ -42,7 +42,7 @@
       "bundleIdentifier": "ca.canifishthis.app",
       "associatedDomains": ["applinks:canifishthis.ca", "applinks:staging.canifishthis.ca"],
       "supportsTablet": false,
-      "buildNumber": "58",
+      "buildNumber": "59",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -154,7 +154,7 @@
     },
     "android": {
       "package": "ca.canifishthis.app",
-      "versionCode": 58,
+      "versionCode": 59,
       "intentFilters": [
         {
           "action": "VIEW",

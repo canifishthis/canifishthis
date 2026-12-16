@@ -27,7 +27,7 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
   let store: RegsStore;
   const open = async () => (store ??= await openRegsStore(openReleaseDir(at.dir!)));
 
-  it("the Fraser's lowest part: Mission → Landstrom Bar, then Landstrom Bar → the Hope bridge → Mary Ann Creek", async () => {
+  it("the Fraser's lowest part: Mission → Landstrom Bar, then Landstrom Bar → the Hope bridge → the Region 2 boundary", async () => {
     const g = await loadWaterGroup(await open(), "gnis:39325");
     const n = names(g);
     // (T517) the split's raw wording is cleaned ("The CPR Bridge…" → "CPR Bridge at Mission"); the zone's two ends are
@@ -40,12 +40,13 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
     const HOPE = "fraser_river__highway_1_bridge_at_hope_bill_hartley_fraser_hope";
     const below = g.parts.findIndex((p) => p.hi === HOPE), above = g.parts.findIndex((p) => p.lo === HOPE);
     expect([below > 0, above]).toEqual([true, below + 1]);
-    // (T1414, T1399) from Mary Ann Creek up to Spuzzum Creek the Fraser is in Regions 2 and 3 (14.7 km along the line):
-    // the part above the bridge ends at Mary Ann Creek now (was Spuzzum Creek)
-    expect([n[below]!.startsWith("Landstrom Bar sign zone boundary (km 156.5) → "), n[above]!.endsWith(" → Mary Ann Creek confluence")])
+    // (T1414, T1399) up to Spuzzum Creek the Fraser is in Regions 2 and 3 along the line; (T1474, rc.6) that stretch now
+    // starts where the Region 2 line meets the river, so the part above the bridge ends at the Region 2 boundary (was
+    // Mary Ann Creek, before that Spuzzum Creek)
+    expect([n[below]!.startsWith("Landstrom Bar sign zone boundary (km 156.5) → "), n[above]!.endsWith(" → Region 2 boundary")])
       .toEqual([true, true]);
     expect(spanName(g.ends, "Fraser River", g.parts[below]!, g.parts[above]!))
-      .toBe("Landstrom Bar sign zone boundary (km 156.5) → Mary Ann Creek confluence");
+      .toBe("Landstrom Bar sign zone boundary (km 156.5) → Region 2 boundary");
   }, 60_000);
 
   it("formerly bare or counted stretches are parts with their own ends: the Fort Nelson, Kanaka Creek", async () => {

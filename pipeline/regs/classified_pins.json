@@ -1,9 +1,9 @@
 {
  "_about": "T841: where each classified-water designation lies, measured on a reviewed bundle \u2014 its own water's length and waters, its tributary walk's length and waters. Written by `python -m pipeline.regs.classified_waters --write-pins BUNDLE`; read by its --check --bundle (fast-fail's corpus half does not read it).",
  "cut_from": {
-  "entries_digest": "a2a363271c57b9cf",
-  "reach_digest": "f4891ddf1a251066",
-  "section_handles": "dbccce488654ae27"
+  "entries_digest": "bc77611a120d77ce",
+  "reach_digest": "a7ee710d64c0f669",
+  "section_handles": "f3018eecc9d0504a"
  },
  "designations": {
   "r1:ahnuhati_river@1-15#ahnuhati_river": {
@@ -245,7 +245,7 @@
   "r3:thompson_river_downstream_of_signs_at_kamloops_lake_outlet_t@3-13+3-14+3-18#thompson_river": {
    "own": {
     "m": 125472,
-    "n": 26,
+    "n": 30,
     "waters": {
      "gnis:39492": 125472
     }
@@ -451,7 +451,7 @@
   "r4:elk_river_upstream_of_elko_dam@4-2+4-23#elk_river": {
    "own": {
     "m": 244868,
-    "n": 60,
+    "n": 62,
     "waters": {
      "gnis:16880": 244868
     }
@@ -589,8 +589,8 @@
     }
    },
    "walk": {
-    "m": 5246130,
-    "n": 4429,
+    "m": 5246120,
+    "n": 4431,
     "waters": {
      "gnis:10079": 4495,
      "gnis:10844": 7602,
@@ -844,7 +844,7 @@
   "r4:st_mary_river@4-20#st_mary_river": {
    "own": {
     "m": 130584,
-    "n": 25,
+    "n": 26,
     "waters": {
      "gnis:2619": 130584
     }
@@ -974,7 +974,7 @@
   "r5:atnarko_bella_coola_rivers_includes_tributaries_except_burnt@5-11+5-6+5-8#atnarko_bella_coola_rivers": {
    "own": {
     "m": 141447,
-    "n": 64,
+    "n": 66,
     "waters": {
      "gnis:11611": 115515,
      "gnis:17209": 25932
@@ -982,7 +982,7 @@
    },
    "walk": {
     "m": 5999849,
-    "n": 5216,
+    "n": 5222,
     "waters": {
      "blk:360686071": 1786,
      "blk:360871596": 8652,
@@ -1037,14 +1037,14 @@
   "r5:chilcotin_river@5-12+5-13+5-14#chilcotin_river": {
    "own": {
     "m": 125858,
-    "n": 37,
+    "n": 40,
     "waters": {
      "gnis:13744": 125858
     }
    },
    "walk": {
     "m": 5443183,
-    "n": 4099,
+    "n": 4101,
     "waters": {
      "gnis:11617": 13317,
      "gnis:12416": 26464,
@@ -1169,7 +1169,7 @@
    },
    "walk": {
     "m": 3402795,
-    "n": 2724,
+    "n": 2726,
     "waters": {
      "gnis:11512": 10794,
      "gnis:11578": 52632,
@@ -1255,7 +1255,7 @@
   "r5:west_road_blackwater_river@5-12+5-13#west_road_river": {
    "own": {
     "m": 236428,
-    "n": 89,
+    "n": 93,
     "waters": {
      "gnis:26104": 236428
     }
@@ -1269,14 +1269,14 @@
   "r6:babine_river@6-8#babine_river": {
    "own": {
     "m": 99838,
-    "n": 12,
+    "n": 13,
     "waters": {
      "gnis:17687": 99838
     }
    },
    "walk": {
     "m": 6202703,
-    "n": 5027,
+    "n": 5030,
     "waters": {
      "gnis:10967": 14733,
      "gnis:11663": 12907,
@@ -1312,7 +1312,7 @@
   "r6:bulkley_river@6-9#bulkley_river": {
    "own": {
     "m": 312159,
-    "n": 81,
+    "n": 83,
     "waters": {
      "gnis:2195": 312159
     }
@@ -1593,14 +1593,14 @@
   "r6:kitwanga_river@6-30#kitwanga_river": {
    "own": {
     "m": 63836,
-    "n": 8,
+    "n": 10,
     "waters": {
      "gnis:3227": 63836
     }
    },
    "walk": {
     "m": 1219184,
-    "n": 910,
+    "n": 911,
     "waters": {
      "gnis:36267": 5465,
      "gnis:36488": 1548,
@@ -1738,7 +1738,7 @@
   "r6:skeena_river_mainstem_only@6-10#skeena_river_2": {
    "own": {
     "m": 179738,
-    "n": 66,
+    "n": 71,
     "waters": {
      "gnis:2936": 179738
     }
@@ -1752,7 +1752,7 @@
   "r6:skeena_river_mainstem_only@6-10#skeena_river_section_4": {
    "own": {
     "m": 523960,
-    "n": 91,
+    "n": 94,
     "waters": {
      "gnis:2936": 523960
     }

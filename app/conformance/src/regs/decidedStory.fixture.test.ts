@@ -24,8 +24,9 @@ const steps = (s: DecidedStoryVM, head?: RegExp) => s.layers.filter((l) => !head
   .flatMap((l) => l.steps.map((t) => `${plain(t.says)} ${plain(t.book)} | ${t.verdict} | ${t.why}`));
 const byOf = (s: DecidedStoryVM, says: RegExp) => plain(s.layers.flatMap((l) => l.steps).find((t) => says.test(plain(t.says)))!.by);
 
-/** The Fraser's Regions 3 and 5 part: Region 5's line up to Region 3's. */
-const fraserPart = () => sectionNames(openRegsFixture()).part("gnis:39325", "region_line:5", "region_line:3");
+/** The Fraser's Regions 3 and 5 part: Region 5's line up to Region 3's (T1474: the Region 3 line meets the river more
+ *  than once there, so its end is named by its km). */
+const fraserPart = () => sectionNames(openRegsFixture()).part("gnis:39325", "region_line:5", "region_line:3@km452.8");
 /** The Bella Coola's part from its mouth up to the Talchako's confluence (the Atnarko/Bella Coola row's extent). */
 const bellaCoolaPart = () => sectionNames(openRegsFixture()).part("gnis:11611", "mouth",
   "atnarko_bella_coola_rivers_includes_tributaries_exce__talchako_river_into_bella_coola_river");

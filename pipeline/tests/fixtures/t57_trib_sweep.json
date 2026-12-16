@@ -1,14 +1,14 @@
 {
  "bundle": {
-  "reach_digest": "a9ed5586efc9b209",
+  "reach_digest": "28def9079198e3d1",
   "rule_ids_sha256": "8967674ae808684a",
-  "section_handles": "d196885c178b4c21"
+  "section_handles": "b4c4d6711fa64866"
  },
  "by_reason": {
   "barrier": 37,
   "bigger_river": 1,
   "stem_ends_at_lake": 70,
-  "within_area": 40
+  "within_area": 46
  },
  "by_region": {},
  "by_rule": {},
@@ -38,12 +38,12 @@
   },
   "within_area": {
    "r2:pitt_river@2-8::pitt_river.r1": 1,
-   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r1": 13,
-   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r2": 13,
-   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r3": 13
+   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r1": 15,
+   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r2": 15,
+   "r6:west_road_blackwater_river_s_tributaries@6-1::west_road_river_tributaries.r3": 15
   }
  },
- "frontier": 148,
+ "frontier": 154,
  "mu_groups": {
   "z1:hg_bait_ban_streams::hg_bait_ban_streams.r1": {
    "bound_not_member": 0,
@@ -131,6 +131,6 @@
  "unnamed_lake_at_reach_top": {
   "r4:st_mary_river@4-20::st_mary_river.r3": 1
  },
- "unnamed_streams": 1175712,
+ "unnamed_streams": 1175809,
  "walking_rules": 480
 }
