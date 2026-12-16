@@ -1,10 +1,10 @@
 # T1445 — Brotli-compressed tiles, decoded by our tile server before the map sees them
 
-Status: OPEN — later (0.12.1): follows T1443, moved there by the owner 2026-12-08
+Status: OPEN — later (1.0.1): follows T1443, moved there by the owner 2026-12-08
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | OPEN | — | later (0.12.1), after T1443; plus T1588, T699 (merged, T1599) |
+| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | OPEN | — | later (1.0.1), after T1443; plus T1588, T699 (merged, T1599) |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

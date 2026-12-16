@@ -1,12 +1,12 @@
 # T726 — iOS: safe areas, Dynamic Island, portrait lock, dark/light, Dynamic Type, VoiceOver (IOS-9)
 
-Status: OPEN — stopped 2026-11-22 by lane L8: simulator shots on four iPhones, large text and a VoiceOver walk (M). The two code findings in Results are already fixed: the ↗ emoji tile (T723 item 7, `textPresentation.ts`) and the photo viewer's top inset (T815). Into 0.12.1 (owner 2026-12-15, T1599: small leftovers, "split").
+Status: OPEN — stopped 2026-11-22 by lane L8: simulator shots on four iPhones, large text and a VoiceOver walk (M). The two code findings in Results are already fixed: the ↗ emoji tile (T723 item 7, `textPresentation.ts`) and the photo viewer's top inset (T815). Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
 
 Holds the iOS polish family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T726 | iOS: safe areas, Dynamic Island, portrait lock, dark/light, Dynamic Type, VoiceOver (IOS-9) | OPEN — 0.12.1 | — | 0.12.1: simulator shots on four iPhones, large text and a VoiceOver walk; plus T721, T723 (merged) |
+| T726 | iOS: safe areas, Dynamic Island, portrait lock, dark/light, Dynamic Type, VoiceOver (IOS-9) | OPEN — 1.0.1 | — | 1.0.1: simulator shots on four iPhones, large text and a VoiceOver walk; plus T721, T723 (merged) |
 
 Source: owner 2026-11-14, verbatim: "Maybe we could make a handoff to start improving the ios versions? Making sure it is
 rock solid too?" and "We want to do as much work as possible without the Apple account". Stub IOS-9 in

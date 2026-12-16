@@ -1,6 +1,6 @@
 # T1506 — A lake's depth chart on Facts opens fast, and the page does not jump when it arrives
 
-Status: PARTIAL — 0.12.1; the window is built as the phone's one path (2026-12-13); left (Claude): the owner checks it on his phone, then the no-shift capture
+Status: PARTIAL — 1.0.1; the window is built as the phone's one path (2026-12-13); left (Claude): the owner checks it on his phone, then the no-shift capture
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

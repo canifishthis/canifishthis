@@ -1,6 +1,6 @@
 # T1469 — A big lake keeps its name when zoomed in on part of it
 
-Status: OPEN — later (0.12.1)
+Status: OPEN — later (1.0.1)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

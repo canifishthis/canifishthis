@@ -1,10 +1,10 @@
 # T1125 — One-bank closures (T1029): the leftovers
 
-Status: OPEN — 0.12.1 (owner 2026-12-15, T1599: small leftovers, "split"). Item 4 is struck for MapLibre (the phone is Mapbox only); its device walk stays.
+Status: OPEN — 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split"). Item 4 is struck for MapLibre (the phone is Mapbox only); its device walk stays.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 0.12.1 |  | 0.12.1: Nakina bank place words (owner picks from pictures); tests for the CLI print and report.json (3); the device walk on Android and iPhone (4); the polygon bank-edge stripe (6) |
+| T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 1.0.1 |  | 1.0.1: Nakina bank place words (owner picks from pictures); tests for the CLI print and report.json (3); the device walk on Android and iPhone (4); the polygon bank-edge stripe (6) |
 
 Source: the 0.9.1 chat's T1029 lane (PR #112, look A, merged 2026-11-25), sent to the planning chat 02:12. Not
 checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map layers).

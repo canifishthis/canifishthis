@@ -1,10 +1,10 @@
 # T1411 — Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work
 
-Status: OPEN — steps 1-2 merged (corridors #634, #637, #646, #656); scope split 2026-12-07 into 0.12.0 batches 1-6 and a 0.12.1 patch (below)
+Status: DONE — d37b00946 (v1.0.0): shipped as 1.0.0 (rc.6 renamed, T1603; production 2026-12-16). Its 0.12.1 list is replaced by T1606 (1.0.1, owner 2026-12-16).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | OPEN | — | steps 1-2 merged; batches 1-6 of "Scope split" left (crashes, small UI, map + satellite, one tile rebuild, release essentials, naming); then 0.12.1; the cut is the owner's |
+| T1411 | Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work | DONE | d37b00946 (v1.0.0) | — |
 
 Source: owner 2026-12-04 (T1412 `## Owner`): "we want all the small app only stuff but also we want the offline
 satellite stuff too ... then later we can do correctness since that eats tokens so it can be a later data release";

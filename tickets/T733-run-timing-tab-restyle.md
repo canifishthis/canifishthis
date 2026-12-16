@@ -1,10 +1,10 @@
 # T733 — Switching to the Run timing tab holds the screen for about a quarter second
 
-Status: OPEN — 0.12.1: first open no longer waits on the network (169-347 ms held before -> none, de7389481); the final code (7a1f6a417) is not yet confirmed under 100 ms in quiet runs; left (Claude): 3 quiet first-open runs of the final code (load < 8)
+Status: OPEN — 1.0.1: first open no longer waits on the network (169-347 ms held before -> none, de7389481); the final code (7a1f6a417) is not yet confirmed under 100 ms in quiet runs; left (Claude): 3 quiet first-open runs of the final code (load < 8)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — 0.12.1; final code d1 89 ms, d2 406 ms (load ~22) | 85f6c8d62, d8756f499, 1735b7138, de7389481, f8a959309, 7a1f6a417 | left: 3 quiet first-open runs of the final code (load < 8), Claude |
+| T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — 1.0.1; final code d1 89 ms, d2 406 ms (load ~22) | 85f6c8d62, d8756f499, 1735b7138, de7389481, f8a959309, 7a1f6a417 | left: 3 quiet first-open runs of the final code (load < 8), Claude |
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own
 restyle, no salmon work in it"). Carried as a loose note until the 2026-11-14 tidy-up; tickets are the sole source.
