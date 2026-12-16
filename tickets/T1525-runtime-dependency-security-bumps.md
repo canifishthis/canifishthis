@@ -1,10 +1,10 @@
 # T1525 — Dependabot alerts on runtime packages: bump the lockfile
 
-Status: OPEN — from T1141's first alert read, 2026-12-11
+Status: PARTIAL — 9c57fe834: runtime patch bumps by overrides; left (Claude): the major-jump alerts (css-what 6 to 8, minimatch 10 to 11, glob 14) wait for their parents (T1141 policy)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1525 | Dependabot alerts on runtime packages: bump the lockfile | OPEN | — | read each alert's parent (`pnpm why`), bump or override, `pnpm install` refreshes the lockfile, app tier green; shipped packages first (Claude); plus T1526 (merged, T1599) |
+| T1525 | Dependabot alerts on runtime packages: bump the lockfile | PARTIAL — patch bumps in | 9c57fe834 | read each alert's parent (`pnpm why`), bump or override, `pnpm install` refreshes the lockfile, app tier green; shipped packages first (Claude); plus T1526 (merged, T1599) |
 
 Source: T1141 (CodeQL and Dependency Graph first results, read with `gh api` on 2026-12-11).
 Open Dependabot alerts on `app/pnpm-lock.yaml` (66 open in all; the lockfile holds the versions in parentheses):
@@ -20,3 +20,7 @@ Severity: high (one critical). Size: S. Owner: no.
 From tickets/T1526-dev-dependency-security-bumps.md (full text in the archive after the next archive pass).
 1. Dev-only Dependabot alerts in `app/pnpm-lock.yaml`: undici 8.10.1, vite 7.3.6 (fix 7.3.7), tinypool 1.1.1 (2 critical; fix is a major, own lane), vitest and @vitest/mocker (fix 4.1.11+; vitest 3 to 4 is T1174, folded into T1493 step 12), terser, source-map-js. None ships in the app.
 2. vite and undici patch bumps now; tinypool and vitest majors with T1174. No major jump goes in as it comes (T1141 policy). Size S.
+
+## 1.0.1 (2026-12-16): the runtime alerts read again (`gh api dependabot/alerts`, 66 open)
+Overrides added in `app/package.json` (same major each, `pnpm install` refreshed the lockfile): cross-spawn 7.0.6 to 7.1.1 (#133 critical, #140, #141), shell-quote 1.10.0 to 1.11.0 (#28 critical), ws 7.5.13 to 7.5.14 and 8.21.3 to 8.23.0 (#136, #137), node-forge 1.4.0 to 1.4.4 (#44-#65, #134, #139), compression 1.8.1 to 1.8.2 (#26), brace-expansion 5.0.9 to 5.0.12 (#20-#22), semver 6.3.1 to 6.3.2 (#146), glob 13.0.6 to 13.0.7 (#131). Each is a patch or minor of the same line; the app tier ran on the new lockfile.
+NOT bumped, each a MAJOR jump that no override of ours should force (T1141 policy): css-what 6.2.2 to 8.1.0 (#143-#145), minimatch 10.2.6 to 11.0.x (#56, #135), glob 14.0.6 (#132, #142: the fix for the 13.0.5-14.0.5 range is 14.x). #35 zod: the lock holds 4.6.7, above the alert's `< 4.6.6`: stale, it closes on Dependabot's next scan. Dev-only alerts (vite #148 critical and its siblings, undici, vitest, tinypool, terser, source-map-js) are T1526's lane (T1174 / T1493 step 12): not touched here.
