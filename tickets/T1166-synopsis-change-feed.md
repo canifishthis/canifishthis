@@ -1,10 +1,10 @@
 # T1166 — A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item
 
-Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` source are built; left: the feeds worker's button-run workflow that runs it weekly
+Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` source are built; left (Claude): the feeds worker's button-run workflow that runs it weekly
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin and reports source built | 0609073b0 | left: the feeds worker's button-run workflow runs it weekly (no GitHub cron); was: a build lane: fetch the served PDF, compare page text + the PDF edit date with the pinned repo copy, raise a `pipeline reports` item naming the pages; the feeds worker starts it (no GitHub cron); S |
+| T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin and reports source built | 0609073b0 | the feeds worker's button-run workflow runs it weekly (no GitHub cron) | planning chat 2026-11-25 |
 
 Source: owner 2026-11-25 night (planning chat), verbatim: "we could have a synopsis feed that entire job is
 fetch synopsis hash and making sure the pdf hasnt changed. because that triggers us updating stuff." It came from
