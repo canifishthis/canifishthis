@@ -78,10 +78,11 @@ const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list: the keys are 
  * &m=&view=&whole=1`), so a refresh opens the same water, part and view. `place`: the frame's place (`placeOf`, from the release;
  * null: none needed or none to be had). `current` is the page's query string now: its other keys (date, angler, theme)
  * are kept, the route's replaced. Browsing, or an unnamed reach with no place, says no water — a section id never leaves
- * the bundle (AGENTS 5). Returns the new query string ("" or "?…").
+ * the bundle (AGENTS 5). `several` (T1140): the water has several parts (`plainLandsOnMap`), so its Regulations always says
+ * `view=regs`. Returns the new query string ("" or "?…").
  */
 export function routeSearch(r: Route, current = "", place: StreamPlace | null = null,
-                            extra: AddressState | null = null, now: Date = bcNow()): string {
+                            extra: AddressState | null = null, now: Date = bcNow(), several = false): string {
   const q = new URLSearchParams(current);
   // (T369) the day and horizon are the address's only when the Shell says them (`extra`); else as they were
   for (const k of ROUTE_KEYS) if (extra || (k !== "date" && k !== "horizon")) q.delete(k);
@@ -97,7 +98,9 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
     // (T369 D5) a TAPPED frame says so, and where on the water the tap landed ("you are here")
     // (an unnamed reach is always a tap: only its point is said)
     if (f.tapSid !== null) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
-    if (f.view !== "regs") q.set("view", f.view);
+    // (T1140 review) the Regulations of a water of SEVERAL parts with no place says its view: a plain `?regs=` lands such a
+    // water on its Map, so a reload or a share of this page would not come back to it
+    if (f.view !== "regs" || (several && f.part === null && f.tapSid === null && !place)) q.set("view", f.view);
     // (T203, T369) the map framed on the whole water (a search Open's) — said, so a water named alone is its own part
     if (f.whole) q.set("whole", "1");
   } else if (r.mode === "gauge") {
@@ -182,6 +185,11 @@ export interface StartLink {
   arrive: ItemId | null;
   /** (T1010) `?fit=w,s,e,n`: the map opens framed on this box (nothing lit). Absent: none. Never beside a water (`regs`, `show`). */
   fit?: FitBox;
+  /**
+   * (T1140, owner 2026-12-16 "B: first part + list") A PLAIN link to a water: no view, part, place, tap or page start
+   * (`NOT_PLAIN_KEYS`). A water of several parts then lands on its Map, the list of parts open (`resolveStartLink`). Absent: not plain.
+   */
+  plain?: true;
 }
 
 /**
@@ -376,6 +384,9 @@ export const linkWhole = (q: URLSearchParams, view: View, part: number | null): 
   view === "map" && part === null && q.get("whole") === "1";
 
 /** The link in a page's query string (`location.search`), or null when it names no water. Throws on a bad value. */
+/** (T1140) The keys that say which view, part, place or page start a water's link opens: a link with none of them is PLAIN. */
+export const NOT_PLAIN_KEYS = ["view", "ix", "whole", "here", "tap", "tab", "sheet", "scroll", "gauge"] as const;
+
 export function parseStartLink(search: string, now: Date = bcNow()): StartLink | null {
   const q = new URLSearchParams(search);
   const item = q.get("regs");
@@ -445,7 +456,10 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   const tap = hm ? { at: { lat: Number(hm[1]), lon: Number(hm[2]) } } : q.get("tap") === "1" ? { at: null } : null;
   // (T1049) a page start is the Regulations page's: on another view it is dropped, and said
   const start = pageStartOn(view, regs, (k) => q.has(k), "start link");
+  // (T1140) a PLAIN link names the water alone: nothing in it says which view, part or place of the page to open
+  const plain = item !== null && where === null && !NOT_PLAIN_KEYS.some((k) => q.has(k));
   const link: StartLink = { route, day, regs: start.regs, who, theme, arrive: item as ItemId | null, place,
-                            notice: past ? "day-past" : null, horizon, tap, ...(start.dropped.length ? { dropped: start.dropped } : {}) };
+                            notice: past ? "day-past" : null, horizon, tap, ...(start.dropped.length ? { dropped: start.dropped } : {}),
+                            ...(plain ? { plain: true as const } : {}) };
   return link;
 }

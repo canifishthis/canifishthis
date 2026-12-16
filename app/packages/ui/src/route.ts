@@ -151,7 +151,9 @@ export type RouteAction =
       /** (T203) The water Map opens framed on the whole water. */
       whole?: boolean;
       /** (T1516) The Conditions card opens on this gauge (a link's `gauge=`); only with view "conditions". */
-      gauge?: StationId }
+      gauge?: StationId;
+      /** (T1140 landing) The Map opens with its list of parts open (`WaterFrame.parts`); only with view "map". */
+      parts?: true }
   /**
    * (T1194) A gauge dot tapped on the Conditions map (or `?gauge=`): that gauge's page. Built ONLY by `openGauge`
    * (openWater.ts). Only from browse mode.
@@ -255,7 +257,8 @@ const opened = (a: Extract<RouteAction, { type: "openWater" }>): WaterFrame | nu
                           view: a.view ?? "regs",
                           ...(a.item !== null && a.group && a.group.length > 1 ? { group: a.group } : {}),
                           ...(a.whole && (a.view ?? "regs") === "map" ? { whole: true } : {}),
-                          ...(a.gauge && a.view === "conditions" ? { gauge: a.gauge } : {}) };
+                          ...(a.gauge && a.view === "conditions" ? { gauge: a.gauge } : {}),
+                          ...(a.parts && a.view === "map" ? { parts: true as const } : {}) };
   if (f.item === null && tapSid === null) return null;
   return frameViews(f).includes(f.view) ? f : null;
 };

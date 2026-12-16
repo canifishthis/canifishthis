@@ -31,7 +31,7 @@ describe("parseStartLink (T41: the web test deep link)", () => {
     expect(parseStartLink("?regs=wbk:-22", NOW)).toEqual({
       route: reduce(HOME, openWater({ item: "wbk:-22" as ItemId, part: null, view: "regs" })),
       day: null, regs: { tab: "keep", sheet: null, scroll: 0 }, who: null, theme: null, arrive: "wbk:-22",
-      place: null, notice: null, horizon: null, tap: null,
+      place: null, notice: null, horizon: null, tap: null, plain: true,
     });
   });
 

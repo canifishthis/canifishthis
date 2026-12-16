@@ -15,7 +15,7 @@
 import { APP_LINK_HOSTS, WATER_VIEWS, bcNow, parseSpotLink, reportFailure, type Horizon, type SharedSpot, type Who } from "@app/core";
 import { isItemId, type ItemId, type StationId } from "@app/data";
 import type { View } from "./route";
-import { fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, type FitBox, type LinkBad, type RegsStart } from "./startLink";
+import { fitOf, linkDay, linkGauge, linkPage, linkWhole, pageStartOn, NOT_PLAIN_KEYS, type FitBox, type LinkBad, type RegsStart } from "./startLink";
 
 const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list, the web start link's: `info` included
 /** (T1038) the day keys: carried on every link, as the web's start link reads them on every link */
@@ -52,6 +52,11 @@ export interface AppLink {
   /** (T1038) where the water's Regulations page starts, who is fishing and the whole water (`linkPage`, `linkWhole`) */
   readonly page: LinkPage;
   /**
+   * (T1140, owner 2026-12-16 "B: first part + list") a PLAIN water link: none of the web start link's `NOT_PLAIN_KEYS` (view,
+   * whole, tab, sheet, scroll, gauge) nor `part=` — a water of several parts then opens on its Map, the list of parts open.
+   */
+  readonly plain?: true;
+  /**
    * (T1034, T1035) what in the link was not opened, each said once by `resolveAppLink` (`reportFailure`): a bad `part` or
    * `theme` (that key alone is dropped, the water opens) and (T1038) a key on a link it does nothing on
    */
@@ -68,7 +73,9 @@ export interface LinkPage { readonly regs: RegsStart | null; readonly who: Who |
 /** What a tapped link opens: a water on a view, or (T605) the map framed on a box. */
 export type AppLinkOpen = ({ readonly item: ItemId; readonly view: View; readonly part: number | null; readonly theme: "light" | "dark" | null;
                              /** (T1516) the gauge its Conditions card opens on, when the link names one */
-                             readonly pick?: StationId | null }
+                             readonly pick?: StationId | null;
+                             /** (T1140) a plain link: a water of several parts opens on its Map, the list of parts open */
+                             readonly plain?: true }
                            & LinkDays & LinkPage)
   | ({ readonly fit: FitBox } & LinkDays)
   /** (T1194) a gauge's page (`/?gauge=<station>`, the web's address): the Conditions map with that gauge's page over it */
@@ -147,7 +154,9 @@ export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
     return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, pick };
   }
   if (gaugeS !== undefined) return { slug, item: null, view, part, theme, days, page, problems, gauge: gaugeS as StationId };
-  if (fitS === undefined) return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems };
+  // (T1140) the web's reading of a plain link (its `NOT_PLAIN_KEYS`, and `part=`, the phone's own part key)
+  const plain = water && !q.has("part") && !NOT_PLAIN_KEYS.some((k) => q.has(k));
+  if (fitS === undefined) return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, ...(plain ? { plain: true as const } : {}) };
   const fit = fitOf(fitS);
   if (typeof fit === "string") throw new Error(`app link: fit=${fitS} is not ${fit}`);
   if (water) throw new Error(`app link: ${url} names a box beside a water (a link frames one or the other)`);
@@ -173,7 +182,8 @@ export async function resolveAppLink(url: string, fetcher: (u: string) => Promis
   if (link.spot || link.spotBad) return { spotLink: link.spot ?? null, ...link.days };
   if (link.fit) return { fit: link.fit, ...link.days };
   if (link.gauge) return { gauge: link.gauge, ...link.days };
-  const opens = (item: ItemId): AppLinkOpen => ({ item, view: link.view, part: link.part, theme: link.theme, ...(link.pick ? { pick: link.pick } : {}), ...link.days, ...link.page });
+  const opens = (item: ItemId): AppLinkOpen => ({ item, view: link.view, part: link.part, theme: link.theme, ...(link.pick ? { pick: link.pick } : {}),
+                                                  ...(link.plain ? { plain: true as const } : {}), ...link.days, ...link.page });
   if (link.item) return opens(link.item);
   // (T1038) no water and no box: the map on the link's day or horizon (the web's browse start); naming neither, nothing
   if (!link.slug) return link.days.day !== null || link.days.past || link.days.horizon !== null ? { home: true, ...link.days } : null;

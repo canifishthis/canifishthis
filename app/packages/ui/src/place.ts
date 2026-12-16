@@ -158,12 +158,17 @@ async function placeAt(store: PlaceReads, itemFor: ItemFor, item: ItemId | null,
 export async function linkSearch(store: PlaceReads | null, r: Route, current = "",
                                  onMissing?: (e: Error) => void, extra: AddressState | null = null,
                                  now: Date = bcNow()): Promise<string> {
-  let place: StreamPlace | null = null;
+  let place: StreamPlace | null = null, several = false;
   if (store) {
-    try { place = await placeOf(store, waterFrame(r)); }
+    const f = waterFrame(r);
+    try {
+      place = await placeOf(store, f);
+      // (T1140 review) a water of several parts: its Regulations with no place is written `view=regs` (a plain link lands on its Map)
+      if (f?.item && f.view === "regs" && !place) several = await plainLandsOnMap(store, f.item);
+    }
     catch (e) { onMissing?.(e instanceof Error ? e : new Error(String(e))); }
   }
-  return routeSearch(r, current, place, extra, now);
+  return routeSearch(r, current, place, extra, now, several);
 }
 
 /**
@@ -200,7 +205,7 @@ async function ownPart(link: StartLink, store: PlaceReads): Promise<StartLink> {
   const view = f.view;
   if (f.whole) return link;
   const ord = await store.itemOrd(f.item);
-  const parts = ord === null ? [] : (await store.parts(ord)).filter((p) => !p.tidal);
+  const parts = ord === null ? [] : await liveParts(store, ord);
   if (parts.length === 1) {
     // (T369 D5) a tapped lake (no line, no place): its one part's section, when it has one, is the tap; (T388) a tapped
     // stream of one part carries no place either: the tap reopens on its midpoint section, at `here=`
@@ -210,6 +215,25 @@ async function ownPart(link: StartLink, store: PlaceReads): Promise<StartLink> {
     const tap = sid !== undefined ? { tapSid: sid as SectionId, at: link.tap!.at } : {};
     return { ...link, tap: null, route: reduce(HOME, openWater({ item: f.item, part: parts[0]!.partIx, view, ...tap })) };
   }
+  // (T1140, owner 2026-12-16 "B: first part + list") a PLAIN link to a water of several parts lands on its Map, on the
+  // part the Regulations view would open, the list of parts open: every part named, one tap to the one wanted
+  if (parts.length > 1 && link.plain)
+    return { ...link, regs: null, route: reduce(HOME, openWater({ item: f.item, view: "map", parts: true })) };
   // (T747) its Map on the part its bar names (the frame's part, read as the Regulations view reads it), not whole
   return link;
+}
+
+/** The parts of a water an angler picks from (its tidal parts are not the book's): the one reading of "how many parts". */
+async function liveParts(store: Pick<PlaceReads, "parts">, ord: number) {
+  return (await store.parts(ord)).filter((p) => !p.tidal);
+}
+
+/**
+ * (T1140, owner 2026-12-16 "B: first part + list") WHETHER A PLAIN LINK TO `item` LANDS ON ITS MAP: a water of several
+ * parts does (the list of parts open); one part, or a water the release does not hold, opens as the link asks. The web's
+ * start link (`resolveStartLink`) and the phone's app link (`waterOpener` `plainMap`) ask this one rule.
+ */
+export async function plainLandsOnMap(store: Pick<PlaceReads, "itemOrd" | "parts">, item: ItemId): Promise<boolean> {
+  const ord = await store.itemOrd(item);
+  return ord !== null && (await liveParts(store, ord)).length > 1;
 }

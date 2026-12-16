@@ -38,6 +38,8 @@ export interface WaterOpen {
   gauge?: StationId;
   /** (T58) The water's split-lake areas, itself among them (`siblingItems`): another area of a lake held is that lake. */
   group?: readonly ItemId[];
+  /** (T1140) With view "map": the Map opens with its list of parts open (a plain link to a water of several parts). */
+  parts?: boolean;
 }
 
 /**
@@ -50,8 +52,9 @@ export function openWater(o: WaterOpen): RouteAction {
   const a: RouteAction = { type: "openWater", item: o.item, tapSid: o.tapSid ?? null, at: o.at ?? null,
                           part: o.part ?? null, view: views.includes(asked) ? asked : views[0]!,
                           ...(o.group ? { group: o.group } : {}) };
-  const w = o.whole && a.view === "map" ? { ...a, whole: true }
+  const m = o.whole && a.view === "map" ? { ...a, whole: true }
     : o.gauge && a.view === "conditions" ? { ...a, gauge: o.gauge } : a;
+  const w = o.parts && a.view === "map" ? { ...m, parts: true as const } : m;
   return o.fromSearch ? { ...w, fromSearch: true } : w;
 }
 
@@ -107,8 +110,11 @@ export interface WaterOpener {
    * (T1034) `part`: the part a link names; null: the water's own default. (T1038) `whole`: the Map framed on the whole
    * water. Resolves true once the water is routed (at once, or after a link's part check), false when the open was
    * overtaken or went stale — so a link's page start is handed over only to the page it opened.
+   * (T1140, owner 2026-12-16 "B: first part + list") `plain`: a PLAIN link (no view, part or page start named): a water of
+   * several parts opens on its Map, the list of parts open (`plainMap`), as the web's start link lands (`resolveStartLink`),
+   * and resolves "map": routed there, with no page start to hand (the web's landing drops its start too).
    */
-  item(item: ItemId, view?: View, part?: number | null, whole?: boolean, gauge?: StationId): Promise<boolean>;
+  item(item: ItemId, view?: View, part?: number | null, whole?: boolean, gauge?: StationId, plain?: boolean): Promise<boolean | "map">;
   /**
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
    * opens on its Map (T203), framed on its part (T747) — (T925) a water of one part too: the map shows what it covers.
@@ -160,6 +166,11 @@ export interface OpenerOptions {
    * (a part that is not there would throw when the map frames it). Absent: no release is open, nothing can be framed.
    */
   partCount?: (item: ItemId) => Promise<number | null>;
+  /**
+   * (T1140) Whether a PLAIN link to the water lands on its Map (`place.ts` `plainLandsOnMap`: several parts). Absent: no
+   * release is open, and a plain link opens as it asks.
+   */
+  plainMap?: (item: ItemId) => Promise<boolean>;
 }
 
 /** The opener (`useOpenWater`'s value), React-free: what a test drives. */
@@ -184,8 +195,17 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
                                                                         o.unnamed)),
     flow: (item, build) => settle(async (groupOf) => build(groupOf ? await groupOf(item) : undefined)).then(() => undefined),
     // nothing to wait on: at once, and any open still in flight is overtaken
-    item: (item, view = "regs", part = null, whole = false, gauge) => {
+    item: (item, view = "regs", part = null, whole = false, gauge, plain = false) => {
       latest += 1; o.warm?.(item);
+      // (T1140) a plain link to a water of several parts: its Map, on the part the Regulations view would open, the list
+      // open; a read that fails is reported and the link opens as it asks
+      const map = o.plainMap;
+      if (plain && map) {
+        let landed = false;
+        return settle(async () => ((landed = await map(item).catch(reported(false)))
+          ? openWater({ item, view: "map", parts: true }) : openWater({ item, view, gauge })))
+          .then((routed) => (routed && landed ? "map" : routed));
+      }
       const count = o.partCount;
       if (part === null || !count) { go(openWater({ item, view, part, whole, gauge })); return Promise.resolve(true); }
       // (T1034) a link's part is checked against the water's own parts: a part that is not there is said (reported), the
@@ -220,7 +240,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
 /** The Shell's handle on `openWater` / `openTap`, dispatching to the route. */
 export function useOpenWater(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                              o: OpenerOptions = {}): WaterOpener {
-  const { now, group, partOf, unnamed, warm, placePart, partCount } = o;
-  return useMemo(() => waterOpener(source, go, { now, group, partOf, unnamed, warm, placePart, partCount }),
-                 [source, go, now, group, partOf, unnamed, warm, placePart, partCount]);
+  const { now, group, partOf, unnamed, warm, placePart, partCount, plainMap } = o;
+  return useMemo(() => waterOpener(source, go, { now, group, partOf, unnamed, warm, placePart, partCount, plainMap }),
+                 [source, go, now, group, partOf, unnamed, warm, placePart, partCount, plainMap]);
 }

@@ -1,10 +1,10 @@
 # T1140 — A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed"
 
-Status: PARTIAL — 1.0.1 — HIGH: landing A, pictures to the owner first (owner 2026-12-15, T1599: "Into 1.0.1 (Rec.)"). Part names merged in PR #265 (2026-11-26; L28) and the side-channel words in #312 (2026-11-27): no part is numbered anywhere; every part is named by what it is (below); the four open asks are answered or superseded (## Owner); left (Claude): landing A (the Map with the parts), pictures first; Work left 2-5
+Status: PARTIAL — 1.0.1 — HIGH: landing built as the owner's pick B (2026-12-16, "B: first part + list"), web and phone; one independent Opus review before it closes (owner 2026-12-15, T1599: "Into 1.0.1 (Rec.)"). Part names merged in PR #265 (2026-11-26; L28) and the side-channel words in #312 (2026-11-27): no part is numbered anywhere; every part is named by what it is (below); the four open asks are answered or superseded (## Owner); left (Claude): the landing's review (W69, coordinator), then Work left 2-5
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1140 | A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed" | PARTIAL — 1.0.1 — HIGH; part names merged (#265, #312) | 5d57ac8c2, 54e0c3e15, 82e6de1f4, 643b99fc3 | 1.0.1 — HIGH: landing A, pictures to the owner first; Work left 2-5 (Claude) |
+| T1140 | A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed" | PARTIAL — 1.0.1 — HIGH; part names merged (#265, #312) | 5d57ac8c2, 54e0c3e15, 82e6de1f4, 643b99fc3 | 1.0.1 — HIGH: landing B built, one Opus review (coordinator); Work left 2-5 (Claude) |
 
 Source: owner 2026-11-25 14:55 (planning chat), with two pictures of the web app on production, verbatim: "big app
 bug we will want to fix asap.. basically if the user searches something liek squamish river regs and clicks the
@@ -66,8 +66,14 @@ Someone arriving from a web search reads "Squamish River: Closed all year" for a
 of reserve, and on 156 waters the lead part is open while another is closed. It is the page search engines send people to.
 
 ## Work left
-1. Landing A (the owner's pick): a plain link to a water with more than one part opens the Map tab with the parts
-   listed; a link that names a part still opens that part. Next patch, pictures first.
+1. Landing (the owner's pick B, 2026-12-16): a PLAIN link (`/water/<slug>`, `?regs=<item>` with no view, part, place,
+   tap or page start) to a water with more than one non-tidal part opens its Map on the part the Regulations view would
+   open, the list of parts open; a link naming a view (`view=regs` too), part or place opens as it asks; one part opens
+   its Regulations. One rule, `place.ts` `plainLandsOnMap`, read by the web's start link (`resolveStartLink`) and the
+   phone's app link (`waterOpener` `plainMap`). Built; left: one independent Opus review (W69).
+   Review (W69, 2026-12-16): a plain landing's Regulations writes `view=regs` (reload and share come back to it); the
+   phone's Map landing hands no page start, as the web's. `?regs=X&part=1` is plain on the web (it never reads `part=`)
+   but names part 1 on the phone: older than #1010, filed as T1609 for 1.0.2.
 2. The closure block names the area too ("Closed all year: Baynes Island Ecological Reserve"), not only "Federal / parks".
 3. Later, the owner's thoughts (planning chat to ticket): simpler braids, especially at the mouth; cleaner section splits.
 4. First patch (audit of #265, pipeline): `side_channels.join_measure` orients the main-line section it lands on by the
@@ -97,6 +103,7 @@ Severity HIGH. Size M. Owner: yes (pictures; the touch rule).
 
 ## Owner
 
+- [x] 2026-12-16 — Landing A's look, from pictures (today, A, B, C at 1280, A at 390), asked "Which should a plain link open?" → "B: first part + list" (2026-12-16).
 - [x] 2026-11-25 — Where a multi-part water's link lands → "A: Map with the parts"; when → "web first right after repo move and make repo move happen asdap"; move now → "Yes, move now, re-cut 0.10.0 after" (2026-11-25 15:14).
 - [x] 2026-11-25 — Say yes to the label's words ("Part N of M", "other parts have different rules") from pictures → "itshould have the real name. there should be no partt x of n nameas anywhewre in the app. that is a fault. instead it will say eco reserve here etc all types will have a name"; on the side-channel leads → "Hold 0.10.0 for the reserve name" (2026-11-25 ~16:55).
 - [x] 2026-11-25 — The Map bar with the count gone → "The part's real name (Recommended)"; parts outside B.C. → "\"<water> outside B.C.\" (Recommended)"; the 15 rule-gap channels → "Fix the binding in 0.10.0"; the Strathcona parts → "outside strathcona park sounds bad maybe a different name could be worked in?" (2026-11-25 ~17:05).

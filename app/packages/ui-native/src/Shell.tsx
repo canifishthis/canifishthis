@@ -428,8 +428,10 @@ export function Shell(p: ShellProps) {
       // (T1038) ...and its page start, handed to THAT water's page (`startFor`) as `regsStart` is, once the open has
       // ROUTED (a link's part is checked first: the page still on screen, another part, never takes it); a new start per
       // request, so a link to the water already open applies it again. An open overtaken or gone stale hands none.
-      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined)
-        .then((opened) => { if (opened && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
+      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined,
+                           openReq.plain ?? false)
+        // (T1140) a plain link landed on the Map (`"map"`): no page start, as the web's landing (`resolveStartLink`) hands none
+        .then((opened) => { if (opened === true && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
     }
     // (T1572) a shared spot's link: asked about over the screen the reader is on (null: a link that could not be read, said plainly)
     else if (openReq.spot !== undefined) setLinkedSpot({ spot: openReq.spot });

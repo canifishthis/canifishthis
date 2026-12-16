@@ -10,7 +10,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { carryRoute, frameViews, loadRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseTab, type Route } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
-import { placePartOf, placeReads } from "@app/ui/place";
+import { placePartOf, placeReads, plainLandsOnMap } from "@app/ui/place";
 import { TABS, type TabKey } from "../TabBar";
 import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
@@ -79,7 +79,10 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute 
     const ord = await store.itemOrd(item);
     return ord === null ? null : (await store.parts(ord)).length;
   } : undefined), [loader]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, partCount });
+  // (T1140) a plain link to a water of several parts lands on its Map, the list of parts open (the web's start link's rule)
+  const plainMap = useMemo(() => (loader ? async (item: ItemId) => plainLandsOnMap(await loadRegsStore(loader), item) : undefined),
+                           [loader]);
+  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, partCount, plainMap });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water

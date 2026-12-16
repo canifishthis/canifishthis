@@ -23,6 +23,11 @@ describe("(T1034, T1035) a tapped link in the app", () => {
       .toEqual({ item: "gnis:3062", view: "conditions", part: null, pick: "08MH024", day: null, horizon: 0, regs: P0.regs, n: 1 });
     expect(run({ item: "gnis:3062" as never, view: "conditions", part: null, theme: null, pick: null, ...D0, ...P0 }).req).not.toHaveProperty("pick");
   });
+  it("(T1140) a plain link says so to the Shell (a water of several parts opens its Map, list open); a named one does not", () => {
+    expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, plain: true, ...D0, ...P0 }).req)
+      .toEqual({ item: "gnis:3062", view: "regs", part: null, day: null, horizon: 0, regs: P0.regs, plain: true, n: 1 });
+    expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).req).not.toHaveProperty("plain");
+  });
   it("no theme in the link: the theme is left alone; a box link carries no theme or part", () => {
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).setTheme).not.toHaveBeenCalled();
     const box = run({ fit: [-118, 49, -114, 52], ...D0 });
