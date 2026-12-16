@@ -73,3 +73,11 @@ def test_slowest_reads_junit_and_vitest_json(tmp_path):
         {"fullName": "x one", "duration": 1500}, {"fullName": "x two", "duration": 20}]}]}))
     assert GL.slowest(js, 2) == [(1.5, "app/x.test.ts > x one"), (0.02, "app/x.test.ts > x two")]
     assert "| 1.5 | `app/x.test.ts > x one` |" in GL.slowest_md(js, 5)
+
+
+def test_ci_rows_log_the_commit_and_ref_the_workflow_names_over_the_runs_own():
+    env = {"GITHUB_SHA": "branch-tip", "GITHUB_REF": "refs/heads/b", "GATE_SHA": "rc-commit", "GATE_REF": "refs/tags/v1-rc.1"}
+    rows = GL.ci_rows("staging-deploy", env, {"created_at": "2026-12-09T09:59:00Z"}, [], "2026-12-09T10:06:00Z")
+    assert rows[-1]["sha"] == "rc-commit" and rows[-1]["branch"] == "refs/tags/v1-rc.1"
+    rows = GL.ci_rows("staging-deploy", {**env, "GATE_SHA": "", "GATE_REF": ""}, {"created_at": "2026-12-09T09:59:00Z"}, [], "2026-12-09T10:06:00Z")
+    assert rows[-1]["sha"] == "branch-tip" and rows[-1]["branch"] == "refs/heads/b"

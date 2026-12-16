@@ -27,7 +27,9 @@ def test_the_feeds_jobs_read_their_keys_from_the_feeds_environment_one_step_at_a
     wf = _load(name)
     on = wf.get("on", wf.get(True))
     assert set(on) == {"workflow_dispatch"}, "the worker dispatches these; no other trigger"
-    assert list(wf["jobs"]) == [job]                                   # the job name stays: the worker dispatches by file
+    # the job name stays (the worker dispatches by file); the only other job is the measuring `gate-log`, which has no
+    # environment and no secret (tests/test_staging_deploy_workflow.py pins that)
+    assert list(wf["jobs"]) == [job, "gate-log"]
     j = wf["jobs"][job]
     assert j["environment"] == "feeds"
     assert "secrets." not in yaml.safe_dump(j.get("env", {})), "a secret at job level reaches every step and action"

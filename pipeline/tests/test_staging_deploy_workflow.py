@@ -160,3 +160,22 @@ def test_the_gate_log_job_measures_every_run_and_holds_no_secret_or_environment(
     assert "environment" not in job and job["permissions"] == {"contents": "read", "actions": "read"}
     assert "secrets." not in yaml.safe_dump(job)
     assert "scripts/gate_log.py ci-run staging-deploy" in "".join(s.get("run", "") for s in job["steps"])
+
+
+def test_the_gate_log_checks_out_the_rc_commit_not_the_dispatching_branch():
+    steps = _steps("gate-log")
+    assert steps[0]["with"]["ref"] == "${{ needs.tag.outputs.sha || github.sha }}"
+    env = next(s for s in steps if s.get("name") == "Gate log")["env"]
+    assert env["GATE_SHA"] == "${{ needs.tag.outputs.sha }}" and "refs/tags/" in env["GATE_REF"]
+
+
+import pytest
+
+
+@pytest.mark.parametrize("name,job_names", [("store-shots", {"shoot", "pr"}), ("feeds-hydat", {"hydat"}), ("feeds-runtiming", {"runtiming"})])
+def test_the_other_manual_workflows_write_a_gate_log_with_no_environment_or_secret(name, job_names):
+    wf = yaml.safe_load((ROOT / f".github/workflows/{name}.yml").read_text())
+    job = wf["jobs"]["gate-log"]
+    assert job["if"] == "always()" and set(job["needs"]) == job_names and "environment" not in job
+    assert job["permissions"] == {"contents": "read", "actions": "read"} and "secrets." not in yaml.safe_dump(job)
+    assert f"gate_log.py ci-run {name}" in "".join(s.get("run", "") for s in job["steps"])
