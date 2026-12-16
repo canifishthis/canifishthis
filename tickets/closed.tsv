@@ -1371,6 +1371,7 @@ T1588	Map tiles compressed better (zstd or deflate with a trained dictionary)	DR
 T1590	An update stops doubling the release on the phone	DONE	5df15ce0b, c7fc31dee, ecaf585a0, 46f8f2fe6; merges 63c458a3a (#983), 5a7f83f16 (#984)		— (rc.6 device pass, release chat: a real phone, iOS, a kill mid-claim)	closed-2026	
 T1591	A culvert's stream name is broken in the source (U+FFFD)	DONE	fba8ed7c9		—	closed-2026	
 T1592	The Vedder's save window: its outline cannot be joined, so Download stays grey	DONE	5d7c2d993, 72d29ac91		— (the rest is T1593)	closed-2026	
+T1593	Satellite save: 46 streams' outlines still not joined after T1592	DONE	b4784fa8a, 472341bec		— (the 441 atlas-gap waters: Result below)	closed-2026	deb54c0d7e11b146
 T1596	iPhone: a saved spot on the map has no name label, and its mark and the P are small	DONE	a67697e12		the other generated images on iPhone (nativeImages: gauge pill, hatches, access icons) go through the same double scale: check their size	closed-2026	
 T1597	iPhone: Cowichan regs page had no White sturgeon / Crayfish rows that Android showed	DROPPED			none: no bug	closed-2026	ios-2026-12-15T10-23-52
 T1599	Ticket clean-up 2026-12-15: close what is done, combine overlaps, keep only work we will do	DONE	aa07a5250, 18a05fe4e, 041acba6d, 3ebdcdc82, fbcafd20e, 0782f1445		—	closed-2026	
