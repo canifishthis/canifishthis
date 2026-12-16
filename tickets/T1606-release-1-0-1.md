@@ -1,10 +1,10 @@
 # T1606 — Release 1.0.1: the fixes and the app items picked after 1.0.0
 
-Status: OPEN — scope frozen 2026-12-16 (owner); work not started
+Status: IN PROGRESS — scope frozen 2026-12-16 (owner); lanes A-D + T1493 run from the 1.0.1 orchestrator chat
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1606 | Release 1.0.1: the fixes and the app items picked after 1.0.0 | OPEN | — | 3-4 lanes on disjoint files; T1493 in its own lane beside; one review round; rc on Play internal + TestFlight internal |
+| T1606 | Release 1.0.1: the fixes and the app items picked after 1.0.0 | IN PROGRESS | — | 3-4 lanes on disjoint files; T1493 in its own lane beside; one review round; rc on Play internal + TestFlight internal |
 
 Source: owner 2026-12-16, after 1.0.0 reached production (T1603): "okay can we do another once over ti see what falls
 into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the closed T1411.
@@ -16,6 +16,8 @@ into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the clos
 - [x] 2026-12-16 — T1549 "Waiting for Wi-Fi" shade notice → "Yes, in 1.0.1" (2026-12-16)
 - [x] 2026-12-16 — web Layers sheet (screenshot: full-width bottom sheet on desktop) → "also menus like this on webapp
   should be fixed" (2026-12-16): T1607, in 1.0.1.
+- [x] 2026-12-16 — W69 independent review for T1140 and the T883/T1196 data line → "Yes, one Opus each (Rec.)"
+  (2026-12-16). Nothing else in 1.0.1 is reviewed.
 
 ## Scope (frozen; a new ask goes to 1.0.2 unless something is broken)
 Fixes: T1605 full test tier red, T1604 upload skips tile patches, **T1140 (HIGH)** Squamish link, T1595 Android Remove,
