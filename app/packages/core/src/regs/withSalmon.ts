@@ -13,9 +13,9 @@
  * salmon every day of its own year (`bookAllYear`, the release's `static` year), the game fish closed every day too (the
  * banner has no reopening), and none is a closure another authority may lift (`facts.unless_opened`: a National Park's
  * "unless opened under the National Parks Fishing Regulations" is not "closed to all fishing all year"). Anything else
- * keeps today's two statements: a closure for part of the year, salmon closed by DFO (or by another rule), a DFO notice,
+ * keeps today's two statements: salmon closed by DFO (or by another rule), a DFO notice,
  * a DFO finfish closure or an undrawn DFO place on the card, a merged "closed all year on N stretches" banner, a page
- * with no salmon card.
+ * with no salmon card. A closure for part of the year: one headline line, two calendars (`partYear`, T1126, below).
  *
  * (T1207, owner 2026-11-26) The same gate decides the ONE schedule: `banner.schedule` names the single status block
  * ("Salmon and game fish", tagged with the rule book) the Keep tab draws in place of the two; the screen only draws it. A page
@@ -28,6 +28,7 @@ import { SOURCE_WORDS } from "../glance";
 import { clean } from "./names";
 import { LOCAL_WORDS, WORDS } from "./words";
 import { localClosureLine } from "./banner";
+import { fmtDay } from "./strip";
 
 /** A closure the banner cites that the part's rules do not hold: the page and its rules disagree (a programming error). */
 export class OneClosureError extends Error {
@@ -36,14 +37,14 @@ export class OneClosureError extends Error {
 
 /**
  * (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait (Recommended)") COULD THE SALMON CARD STILL MAKE THIS PAGE ONE
- * BLOCK? The page-side half of `closedWithSalmon`'s gate, read before the card is in: a closed banner with no reopening (closed
- * all year), no merged stretches, a chain of closures, none of them "unless opened". Where it holds, the water screen keeps its
+ * BLOCK? The page-side half of `closedWithSalmon`'s gate, read before the card is in: a closed banner (all year, or T1126 for
+ * part of it), no merged stretches, a chain of closures, none of them "unless opened". Where it holds, the water screen keeps its
  * loading wait until the card lands (bounded), so a step to another part or day never draws the two statements first and
  * then merges. Where it does not, the card can never merge the page, and nothing waits for it.
  */
 export function mayCloseWithSalmon(page: RegsPage, rules: RuleIndex): boolean {
   const b = page.keep.banner;
-  if (!b || b.kind !== "closed" || b.reopen !== null || b.merged !== null || !b.chain.length) return false;
+  if (!b || b.kind !== "closed" || b.merged !== null || !b.chain.length) return false;
   return b.chain.every((c) => { const r = rules.byKey?.(c.rule) ?? null; return !!r && !r.facts?.unless_opened; });
 }
 
@@ -55,7 +56,8 @@ export function closedWithSalmon(page: RegsPage, card: SalmonCardVM | null, rule
   const b = page.keep.banner;
   // (#131 review) no `page.status` / `b.kind` / empty-chain guard: only a closed day's banner carries a chain (the tidal
   // banner's is empty), and the two rule sets below must be equal and not empty, so any other page fails there
-  if (!card || !b || b.reopen !== null || b.merged !== null) return page;
+  if (!card || !b || b.merged !== null) return page;
+  if (b.reopen !== null) return partYear(page, b, card, rules);
   // (T1207) the whole salmon year is the book's (`year.by`), not only today: the one block's year bar mixes no DFO days, so its tag is true all year
   if (card.todayBy !== "book" || card.year?.by !== "book" || !card.closedOnly || card.issues.length || card.finfish.length || card.caveat || card.side) return page;
   const salmon = new Set(card.book.map((x) => x.rule));
@@ -84,4 +86,30 @@ export function closedWithSalmon(page: RegsPage, card: SalmonCardVM | null, rule
   return { ...page, keep: { ...page.keep, banner: { ...b, big: [WORDS.CLOSED_ALL_FISHING_YEAR], paras: [], chain, salmon: true,
     // (T1207) the one status block for both fish: the closures are the rule book's (`card.todayBy` and `card.year.by` "book", checked above)
     schedule: { title: SOURCE_WORDS.both, tag: local ? LOCAL_WORDS.TAG : SOURCE_WORDS.salmonTag.book, label: SOURCE_WORDS.bothLabel } } } };
+}
+
+/**
+ * (T1126, owner 2026-12-16 "C: one line, 2 blocks (Rec.)") A WATER CLOSED TO ALL FISHING FOR PART OF THE YEAR BY ONE
+ * CLOSURE SAYS IT ONCE. Buckley Creek (book p.50, "No Fishing Nov 1-Apr 30") drew a Salmon row ("Closed to all fishing by
+ * the B.C. Synopsis (p.50): …") and the game-fish banner ("Closed · opens again May 1", "No fishing for any game fish
+ * Nov 1–Apr 30."). The two become one headline line, "Closed to all fishing until May 1, salmon included", and the
+ * banner's closure lines and their sources; the Salmon row is not drawn (`salmon`). Both calendars stay (no `schedule`):
+ * the salmon's year may be DFO's after the book's closure ends, and its own block says so.
+ *
+ * The gate is T1052's, but for the year: the page's salmon answer today by the rule book's closures alone (`todayBy`
+ * "book"), those closures are exactly the ones the banner cites (no source dropped, none added), no DFO notice, finfish
+ * closure, undrawn or one-bank DFO place, and no "unless opened" closure. Anything else keeps the two statements.
+ */
+function partYear(page: RegsPage, b: NonNullable<RegsPage["keep"]["banner"]>, card: SalmonCardVM, rules: RuleIndex): RegsPage {
+  const reopen = b.reopen!;
+  if (card.todayBy !== "book" || card.issues.length || card.finfish.length || card.caveat || card.side) return page;
+  const salmon = new Set(card.book.map((x) => x.rule));
+  const game = new Set(b.chain.map((c) => c.rule as string));
+  if (!salmon.size || salmon.size !== game.size || [...salmon].some((k) => !game.has(k))) return page;
+  for (const c of b.chain) {
+    const r = rules.byKey?.(c.rule) ?? null;
+    if (!r) throw new OneClosureError(`closedWithSalmon: the banner's closure ${c.rule} is not one of the part's rules`);
+    if (r.facts?.unless_opened) return page;
+  }
+  return { ...page, keep: { ...page.keep, banner: { ...b, big: [WORDS.CLOSED_ALL_FISHING_UNTIL(fmtDay(reopen.day))], paras: [], salmon: true } } };
 }

@@ -184,9 +184,10 @@ export interface BannerVM {
   readonly reopen: { text: string; day: Day } | null;  // (T1344) said as words only: no link, the day never moves by a tap in the card
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it
-   *  for both and the Salmon row of the species list is not drawn. Absent: the banner speaks for game fish only. */
+   *  for both and the Salmon row of the species list is not drawn. (T1126) Also for part of the year: then no `schedule`,
+   *  both calendars stay. Absent: the banner speaks for game fish only. */
   readonly salmon?: true;
-  /** (T1207, owner 2026-11-26 "One block "Salmon and game fish" with one year bar") present exactly when `salmon` is: the ONE
+  /** (T1207, owner 2026-11-26 "One block "Salmon and game fish" with one year bar") present exactly when `salmon` is and the closure stands all year: the ONE
    *  status block the Keep tab draws for both fish in place of the Salmon block and the Game fish block: its name and the
    *  tag of whose rule closes it (the rule book: `closedWithSalmon` joins only closures the book makes). Absent: two blocks. */
   readonly schedule?: { readonly title: string; readonly tag: string; readonly label: string };

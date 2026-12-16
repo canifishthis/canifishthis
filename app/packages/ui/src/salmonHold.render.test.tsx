@@ -17,7 +17,7 @@ const rules = (facts: Record<string, unknown> = {}) => ({ byKey: (k: string) => 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("(T1413) mayCloseWithSalmon: the page-side half of the one-block gate", () => {
-  it("closed all year by a chain of closures: may; a reopening, merged stretches, no chain, a tidal banner, an unless-opened rule: never", () => {
+  it("closed by a chain of closures, all year or (T1126) until a reopening: may; merged stretches, no chain, a tidal banner, an unless-opened rule: never", () => {
     expect([
       mayCloseWithSalmon(page(banner()), rules()),
       mayCloseWithSalmon(page(banner({ reopen: { text: "Opens Jun 15", day: { month: 6, day: 15 } } })), rules()),
@@ -26,7 +26,7 @@ describe("(T1413) mayCloseWithSalmon: the page-side half of the one-block gate",
       mayCloseWithSalmon(page(banner({ kind: "tidal" })), rules()),
       mayCloseWithSalmon(page(banner()), rules({ unless_opened: "Closed unless opened by Parks Canada." })),
       mayCloseWithSalmon(page(null), rules()),
-    ]).toEqual([true, false, false, false, false, false, false]);
+    ]).toEqual([true, true, false, false, false, false, false]);
   });
 });
 

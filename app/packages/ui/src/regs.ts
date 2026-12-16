@@ -365,7 +365,7 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
 
 /**
  * (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait (Recommended)") HOLD THE PAGE'S WAIT FOR ITS SALMON CARD on a
- * page the card may still make one block (core `mayCloseWithSalmon`: closed all year, salmon not known yet). Stepping a
+ * page the card may still make one block (core `mayCloseWithSalmon`: closed, salmon not known yet; T1126 part year too). Stepping a
  * part or a day asks the card again (`useSalmonCard` waits per part and day), and the page drawn before it lands said the
  * closure twice, then merged. True while `coming` (a card is coming for THIS water: the release ships salmon, the page is
  * not tidal, and it is still loading; a page no card comes for never waits) and the page could merge, for at most

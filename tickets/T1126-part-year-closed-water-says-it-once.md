@@ -1,10 +1,10 @@
 # T1126 — A water closed for part of the year by one book rule says it once (T1052's follow-up)
 
-Status: OPEN.
+Status: IN PROGRESS — built (core `closedWithSalmon` part-year path); left (Claude): PR review, merge; then the owner sees it on the next data/app release.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1126 | A water closed for part of the year by one book rule says it once (T1052 follow-up, 130 waters) | OPEN — 0.10.1, pictures first | | owner: "Yes, merge those too" |
+| T1126 | A water closed for part of the year by one book rule says it once (T1052 follow-up, 130 waters) | IN PROGRESS — 1.0.1 | | review, merge |
 
 Source: T1052 (owner's staging report of 2026-11-24, wording A merged in 0.9.1) left the part-year case as two
 statements. Owner, relayed by the 0.9.1 chat 2026-11-24: "Yes, merge those too". Not started; missed the 0.9.1 cut
@@ -20,4 +20,19 @@ Severity: low (wording). Release: 0.9.2; needs a data release. Model: Opus. Size
 
 ## Owner
 
-- [ ] 2026-11-25 — Pick, from pictures, how a part-year closure reads as one statement (the 130 waters).
+- [x] 2026-11-25 — Pick, from pictures, how a part-year closure reads as one statement (the 130 waters). → asked
+  "How should the Rules page say it?", shown Black Creek today/A/B/C: "C: one line, 2 blocks (Rec.)" (2026-12-16)
+
+## Built (2026-12-16)
+
+- `withSalmon.ts` `partYear`: a closed banner that reopens, whose closures are exactly the salmon card's book closures
+  today (`todayBy` "book"; no DFO notice, finfish closure, undrawn or one-bank DFO place, "unless opened" rule), says one
+  headline line, `WORDS.CLOSED_ALL_FISHING_UNTIL` ("Closed to all fishing until May 1, salmon included"), keeps the
+  banner's closure lines and sources, drops the "No fishing for any game fish …" paragraph and the Salmon row, and keeps
+  both calendars (no `schedule`). `mayCloseWithSalmon` holds the page's wait for the card on a part-year closure too.
+- Count, live release r-b533cb47afd5, every part built as the app builds it (`loadRegsInputs`, `buildRegsPage`,
+  `salmonCardFor`, `closedWithSalmon`): on Nov 24 (T1052's day) 294 parts closed part of the year, **133 parts on 122
+  waters change** (T1052 said 130 of 296), 161 keep two statements; on Dec 16, 453 closed part-year, 274 parts on 253
+  waters change, 179 kept. Buckley Creek and Black Creek are among them.
+- Tests: `withSalmon.test.ts` (whole strings, decision table, 11 mutants killed, one equivalent),
+  `WaterScreen.oneClosure.test.tsx` (the Cowichan through the screen, whole banner string), `salmonHold.render.test.tsx`.
