@@ -1,10 +1,10 @@
 # T1607 — Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu
 
-Status: IN PROGRESS — 1.0.1 (all 7 items built; closes when the PRs have merged)
+Status: DONE — 1.0.1 (#1019 items 3-6: 75fa03a15; #1026 items 1-2 pick B and 7 pick C: c5e24b7ef)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1607 | Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu | IN PROGRESS — 1.0.1 | items 3-6 #1019; items 1-2 (B) and 7 (C) in the picks PR | close with hashes once both have merged |
+| T1607 | Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu | DONE — 1.0.1 | 75fa03a15, c5e24b7ef | — |
 
 Source: owner 2026-12-16 with a desktop screenshot (Squamish River, Map tab, satellite on): "also menus like this on
 webapp should be fixed". The Layers sheet opens as the phone's bottom sheet across the whole window (about 2300 px):
