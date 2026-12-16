@@ -83,6 +83,14 @@ describe("composeNames: the grammar (T1191)", () => {
       .toBe("Slesse RTA boundary (km 1.2) → Slesse RTA boundary (km 2.4)");
     // inside it, but only one end on its boundary (the source lies inside): not what the owner was asked, unchanged
     expect(say("X Creek", [stem("mouth", s1), stem(s1, "source", inLand("na:slesse"))])[1]).toBe("Slesse RTA boundary (km 1.2) → Source");
+    // (review of #1021) ends on Slesse RTA's boundary, the part wholly in Camp Chilcoten: today's name
+    expect(say("X Creek", [stem("mouth", s1), stem(s1, s2, inLand("na:cc")), stem(s2, "source")])[1])
+      .toBe("Slesse RTA boundary (km 1.2) → Slesse RTA boundary (km 2.4)");
+    // (review of #1021) one part wholly in Slesse RTA, another partly in it: today's name for both
+    const partly = { areas: [{ a: "na:slesse", in: "part" as const, binds: null }], why: [] };
+    expect(say("X Creek", [stem("mouth", s1, partly), stem(s1, s2, inLand("na:slesse")), stem(s2, "source")]))
+      .toEqual(["Mouth → Slesse RTA boundary (km 1.2)", "Slesse RTA boundary (km 1.2) → Slesse RTA boundary (km 2.4)",
+                "Slesse RTA boundary (km 2.4) → Source"]);
   });
 
   it("rule 2, outside: '<water> outside B.C.'", () => {

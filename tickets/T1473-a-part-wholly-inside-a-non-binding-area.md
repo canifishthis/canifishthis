@@ -1,10 +1,10 @@
 # T1473 — A part wholly inside a non-binding area is named by two boundary ends
 
-Status: IN PROGRESS — owner's pick built (1.0.1 lane C); left (Claude): one Opus review, then merge (app only, no data change)
+Status: IN PROGRESS — owner's pick built (#1021, reviewed); left (Claude): Will Creek's "km 17.6 → km 17.6" (below)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1473 | A part wholly inside a non-binding area is named by two boundary ends | IN PROGRESS | — | the Opus review of the composer change, then merge; Will Creek's "km 17.6 → km 17.6" (below) not looked at |
+| T1473 | A part wholly inside a non-binding area is named by two boundary ends | IN PROGRESS | 4102c0198 | Will Creek (item 9306 p2, polygon@km17.6) "km 17.6 → km 17.6" (below), not looked at |
 
 Source: the 0.12.0 names review (T1191, 2026-12-09). Twelve parts that lie wholly inside an area whose rule does not
 bind them changed from 0.11's "Within <area>" to "<area> boundary (km a) → <area> boundary (km b)": Mackin Creek and
@@ -36,3 +36,6 @@ case, look at it with these.
   outside the area between its boundaries (Beaverfoot River, Kulaht Creek), 1 not its own area's part (Hitchie Creek).
   None of the 78 has a second part inside the same area (Meldrum and Riske Creeks do, but not with both ends on it).
 - Tests: `compose.test.ts` (one part inside, two parts inside, outside between boundaries, one end only), mutation-proved.
+- Review of #1021 (Opus, merge): two tightenings, still 17 of 78 on the live data. The ends must name the `why` area
+  itself (their words start "<area> boundary"); a part only PARTLY in the area counts towards "multiple parts". Filed
+  for 1.0.2: T1612 (the header counts raw parts, the map counts parts after `mergeNav`).
