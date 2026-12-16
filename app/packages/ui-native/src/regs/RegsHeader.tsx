@@ -21,7 +21,6 @@ import { useCappedScale } from "../textScale";
 import { WaterTitle } from "../WaterFrame";
 import { GUTTER, SPACE, type Palette } from "../theme";
 import { RegsPress } from "./RegsPress";
-import { Chip } from "../Chip";
 import { Icon } from "../icons";
 import { CoachSpot, useCoachTarget } from "../CoachMarks";
 import { headerDotTone } from "@app/core";
@@ -285,29 +284,6 @@ export function PartsOthers({ words, palette, onParts }: { words: string; palett
                slop={{ top: 0, right: 0, bottom: 0, left: 0 }} style={box}>{line}</RegsPress>
   ) : (
     <View testID="regs-parts-others" accessible accessibilityLabel={words} style={box}>{line}</View>
-  );
-}
-
-/**
- * (T45) The tabs as the desktop side column's section list: the same four tabs (one tablist, the same labels, the
- * selected one read from the pin store), one under another, the selected one underlined in ink as in the tab row, its
- * words at the gutter. A press scrolls the page to its section, as the tab row's does.
- */
-export function SectionList({ h, tabs, palette, onTab }: { h: HeaderVM; tabs: TabSource; palette: Palette; onTab: (t: Tab) => void }) {
-  const selected = useSyncExternalStore(tabs.subscribe, tabs.getTab, tabs.getTab);
-  const coach = useCoachTarget("regs:tabs");
-  return (
-    <View testID="regs-section-list" ref={coach} collapsable={false} accessibilityRole="tablist" accessibilityLabel={WORDS.TABS_LABEL} aria-orientation="vertical"
-          style={{ gap: 4 }}>
-      {h.tabs.map((t) => {
-        const on = t.tab === selected;
-        return (
-          <View key={t.tab} style={{ alignSelf: "flex-start" }}>
-            <Chip palette={palette} look="toggle" role="tab" label={t.label} on={on} onPress={() => onTab(t.tab)} />
-          </View>
-        );
-      })}
-    </View>
   );
 }
 
