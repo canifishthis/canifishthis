@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { DecidedFlow } from "../answers.generated";
 import { setFailureSink } from "../failure";
 import type { CardModel, HydRow } from "./card";
-import { DecidedRailMissing, railsOf } from "./decided";
+import { DecidedAnswerMismatch, DecidedRailMissing, railsOf } from "./decided";
 import type { RegsInputs, RuleIndex, RuleView } from "./inputs";
 import { plain } from "./line";
 import type { FlowRailVM, FlowVM } from "./model";
@@ -31,11 +31,12 @@ const TODAY = { result: "So: Closed here." } as FlowVM;
 
 const inputs = (fish: Record<string, DecidedFlow | null>, GROUPS: object = {}): RegsInputs => ({
   rules: { get: (ix: number) => RS.get(ix)! } as unknown as RuleIndex,
-  statics: { exportSpecies: { fish: { LMB: { name: "Largemouth bass" }, SMB: { name: "Smallmouth bass" }, YP: { name: "Yellow perch" } }, groups: GROUPS } },
+  statics: { exportSpecies: { fish: { LMB: { name: "Largemouth bass" }, SMB: { name: "Smallmouth bass" }, YP: { name: "Yellow perch" },
+    LW: { name: "Lake whitefish" }, MW: { name: "Mountain whitefish" } }, groups: GROUPS } },
   year: { rowsBySeg: [{ fish: Object.fromEntries(Object.entries(fish).map(([S, d]) => [S, { hatchery: { decided: d }, wild: { decided: d } }])) }] },
 }) as unknown as RegsInputs;
-const card = { ctx: { s: 0 }, R: { LMB: {}, SMB: {}, YP: {} } } as unknown as CardModel;
-const row = (allMembers: string[]) => ({ allMembers }) as unknown as HydRow;
+const card = { ctx: { s: 0 }, R: { LMB: {}, SMB: {}, YP: {}, LW: {}, MW: {} } } as unknown as CardModel;
+const row = (allMembers: string[], over: Partial<HydRow> = {}) => ({ allMembers, kind: "closed", pool: null, daily: null, ...over }) as unknown as HydRow;
 const shape = (rails: readonly FlowRailVM[] | null) => rails?.map((r) => ({
   fish: r.fish, steps: r.flow.steps.map((s) => [s.kicker, plain(s.says), s.tag, s.tone, plain(s.book)]),
   result: r.flow.result, other: r.flow.other.map((s) => plain(s.says)), quiet: r.flow.quiet.map((s) => [plain(s.says), s.tag]),
@@ -47,7 +48,8 @@ afterEach(() => { restore?.(); restore = null; });
 describe("(T883 item 2) railsOf: Python's rail, the row's answer line", () => {
   it("every fish decided alike: one rail, unnamed, Python's steps, the row's answer line (core's, the region's pool) under it", () => {
     const today = { result: "So: 15 a day here, for all of Region 2 together." } as FlowVM;
-    expect(shape(railsOf(row(["LMB", "SMB"]), card, inputs({ LMB: BASS, SMB: BASS }), today))).toEqual([{
+    const keep = { ...BASS, answer: "Keep up to 15 a day here." };
+    expect(shape(railsOf(row(["LMB", "SMB"], { kind: "keep", pool: {} as HydRow["pool"], daily: 15 }), card, inputs({ LMB: keep, SMB: keep }), today))).toEqual([{
       fish: null,
       steps: [["Region 3 · base rule", "No fishing for bass and yellow perch", null, "won", "p.41 ↗"]],
       result: "So: 15 a day here, for all of Region 2 together.",
@@ -99,5 +101,40 @@ describe("(T883 item 2) railsOf: Python's rail, the row's answer line", () => {
     expect(railsOf(row([]), card, inputs({}), TODAY)).toBeNull();
     expect(railsOf(row(["XX"]), card, inputs({}), TODAY)).toBeNull();
     expect(seen).toEqual([]);
+  });
+
+  /** Zone B's whitefish on a Peace River tributary (live r-b533cb47afd5, 29 frame rows): one pooled row, 15 a day, but
+   *  Python keeps lake whitefish and releases mountain whitefish (Region 7B "Release all mountain whitefish") */
+  const ZB = (answer: string, words: string): DecidedFlow => ({ answer, steps: [st(1, "sets", words, null)], other: [], aside: [] });
+  const LW = ZB("Keep up to 15 a day here.", "Keep up to 15 whitefish a day"), MW = ZB("Release every one here.", "Release all mountain whitefish");
+  const ZONE = row(["LW", "MW"], { kind: "keep", pool: {} as HydRow["pool"], daily: 15 });
+  const ZONE_LINE = { result: "So: 15 a day here, for all of Zone B together." } as FlowVM;
+
+  it("(#1034 review) sets Python answers differently: each rail ends with its own answer; core's pool line only where it agrees", () => {
+    const seen: unknown[] = [];
+    restore = setFailureSink((e) => seen.push(e));
+    expect(shape(railsOf(ZONE, card, inputs({ LW, MW }), ZONE_LINE))).toEqual([
+      { fish: "For lake whitefish", steps: [["Region 3 · base rule", "Keep up to 15 whitefish a day", null, "won", "p.41 ↗"]],
+        result: "So: 15 a day here, for all of Zone B together.", other: [], quiet: [] },
+      { fish: "For mountain whitefish", steps: [["Region 3 · base rule", "Release all mountain whitefish", null, "won", "p.41 ↗"]],
+        result: "So: Release every one here.", other: [], quiet: [] },
+    ]);
+    expect(seen).toEqual([]);
+  });
+
+  it("(#1034 review) core's line that does not agree with Python's answer: reported, Python's answer drawn", () => {
+    const seen: unknown[] = [];
+    restore = setFailureSink((e) => seen.push(e));
+    // every set the same answer, but core's line says another number
+    const one = railsOf(row(["LW"], { kind: "keep", pool: {} as HydRow["pool"], daily: 15 }), card, inputs({ LW }), { result: "So: 10 a day here, for all of Zone B together." } as FlowVM);
+    expect(one?.map((r) => r.flow.result)).toEqual(["So: Keep up to 15 a day here."]);
+    // sets differ, and a kept set's number is not the pooled row's: core cannot word it with its pool
+    const L8 = ZB("Keep up to 8 a day here.", "Keep up to 8 whitefish a day");
+    const two = railsOf(ZONE, card, inputs({ LW: L8, MW }), ZONE_LINE);
+    expect(two?.map((r) => r.flow.result)).toEqual(["So: Keep up to 8 a day here.", "So: Release every one here."]);
+    expect(seen.map((e) => [(e as Error).name, (e as Error).message])).toEqual([
+      ["DecidedAnswerMismatch", 'row of LW: core says "10 a day here, for all of Zone B together.", Python says "Keep up to 15 a day here." for LW'],
+      ["DecidedAnswerMismatch", 'row of LW, MW: core says "15 a day here, for all of Zone B together.", Python says "Keep up to 8 a day here." for LW']]);
+    expect(seen[0]).toBeInstanceOf(DecidedAnswerMismatch);
   });
 });

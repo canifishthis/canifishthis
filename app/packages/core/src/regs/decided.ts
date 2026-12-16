@@ -229,6 +229,11 @@ export function ladderOf(row: HydRow, env: LadderEnv, members?: readonly string[
   };
 }
 
+/** (#1034 review) The row's answer line (core's) and Python's answer for some of its fish do not say the same. */
+export class DecidedAnswerMismatch extends Error {
+  override readonly name = "DecidedAnswerMismatch";
+}
+
 /** (T883 item 2) A fish of the row whose answer carries no Python rail: a release from before the T883 data build. */
 export class DecidedRailMissing extends Error {
   override readonly name = "DecidedRailMissing";
@@ -240,7 +245,8 @@ export class DecidedRailMissing extends Error {
  * and wild answer). Fish whose rails are the same share one; a row whose fish were decided by different rules (bass by
  * "No fishing for bass", perch by "No fishing for yellow perch": 965 rows of the live release) draws one rail per set,
  * each named, in the row's fish order: never one fish's rail for another. The row's answer line (`today.result`, core's:
- * "So: 15 a day here, for all of Region 2 together.") goes under the last rail only; Python's per-fish answer is not drawn.
+ * "So: 15 a day here, for all of Region 2 together.") goes under the last rail where every set has the same answer and core's
+ * line agrees with it; else each rail ends with its own answer (below).
  * No fish answered (a row naming no fish): null, the sheet draws core's rail. A release with no Python rail on any answer
  * of the frame (cut before the T883 data build, as the committed test fixtures): null, core's rail, as the trout sheet.
  * A fish with no rail where the frame's other answers carry one: reported (`DecidedRailMissing`) and null, so the sheet
@@ -265,10 +271,26 @@ export function railsOf(row: HydRow, card: CardModel, inp: RegsInputs, today: Fl
     if (g) g.fish.push(S); else sets.set(k, { fish: [S], d: d! });
   }
   const all = [...sets.values()], sp = inp.statics.exportSpecies;
+  // THE ANSWER LINE (#1034 review HIGH). Core's row line ("So: 15 a day here, for all of Zone B together.") is drawn only for
+  // a set whose Python answer it agrees with (`agrees`); a set Python answers otherwise (Zone B's mountain whitefish:
+  // "Release every one here." beside the lake whitefish's 15) ends with its own answer, Python's words. One answer for
+  // every set: one line, under the last rail. A disagreement core cannot word is reported, and Python's answer is drawn.
+  const core = today.result?.startsWith(DECIDE.RESULT) ? today.result.slice(DECIDE.RESULT.length) : null;
+  const agrees = (py: string) => core === py || (!!row.pool && row.kind === "keep" && row.daily !== null
+    && py === DECIDE.KEEP_CHECK(String(row.daily)) && !!core?.startsWith(WORDS.RES_POOL(String(row.daily))));
+  const answers = [...new Set(all.map((g) => g.d.answer))];
+  const line = (py: string, fish: readonly string[]): string => {
+    if (agrees(py)) return today.result!;
+    if (answers.length === 1 || (row.pool && py.startsWith(DECIDE.KEEP_HEAD)))
+      reportFailure(new DecidedAnswerMismatch(`row of ${row.allMembers.join(", ")}: core says ${JSON.stringify(core)}, Python says ${JSON.stringify(py)} for ${fish.join(", ")}`));
+    return DECIDE.RESULT + py;
+  };
   return all.map((g, i) => ({
     fish: all.length > 1 ? DECIDE.FOR_FISH(lcNames(sp, g.fish)) : null,
     // `down`: the waters the Keep tab's row line names (core's, `rowDown`), carried so the line and this rail are checked together
-    flow: { ...flowOfDecided(g.d, inp.rules), result: i === all.length - 1 ? today.result : null, ...(today.down ? { down: today.down } : {}) },
+    flow: { ...flowOfDecided(g.d, inp.rules),
+      result: answers.length > 1 ? line(g.d.answer, g.fish) : i === all.length - 1 ? line(g.d.answer, g.fish) : null,
+      ...(today.down ? { down: today.down } : {}) },
   }));
 }
 
