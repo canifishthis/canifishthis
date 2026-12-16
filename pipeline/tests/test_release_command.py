@@ -324,6 +324,14 @@ _RUN, _POPEN = _SP.run, _SP.Popen           # and may replace subprocess.run or 
 
 
 @pytest.fixture(autouse=True)
+def _own_build_manifest(tmp_path, monkeypatch):
+    """(T1605) The release's build stage and its failed-stage quote read the build manifest. These tests drive them
+    with a fake build, so they get their own (absent) manifest: under `--with-data` the live, untracked
+    `data/generated/build-manifest.json` is a real file the isolation guard refuses an unmarked test."""
+    monkeypatch.setattr(B, "MANIFEST", tmp_path / "build-manifest.json")
+
+
+@pytest.fixture(autouse=True)
 def git_untouched():
     """(T1462 review 2) EVERY test here leaves this checkout's git as it found it: HEAD, and the status of the paths the
     release's own commits touch. A step that reached the real `git commit` failed the suite's run silently before."""

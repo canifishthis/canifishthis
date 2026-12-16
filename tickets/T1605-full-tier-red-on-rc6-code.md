@@ -1,6 +1,6 @@
 # T1605 — The full test tier is red on rc.6's code and data (three items, none from 1.0.0)
 
-Status: OPEN — 1.0.1
+Status: IN PROGRESS — 1.0.1; item 1 fixed (fixtures own the manifest and source-hash cache); items 2 and 3 are owner calls
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -29,3 +29,8 @@ Depends: none. Size: S. Owner: yes (ship 1.0.0 over it).
 
 ## Owner
 - [x] 2026-12-16 — the full tier is red on three items above, all on rc.6 as well, none from 1.0.0: ship 1.0.0 over them (fix in 1.0.1), or hold production until they are fixed (a new rc) → "wht is issue? seems to not be important?" (2026-12-16); Claude's note: explained that none reaches an angler; 1.0.0 ships, fixed in 1.0.1
+
+## 1.0.1 progress (2026-12-16)
+- Item 1 FIXED: `test_atlas_inputs.py` and `test_release_command.py` get their own source-hash cache / build manifest (autouse fixtures); both files pass under `--with-data`.
+- Item 2 cause: the release cases all-caps item names on purpose (`case_core_names`, T941) while the bundle keeps the source spelling, so `ITEM` parity in `release-perf.test.ts` fails on every all-caps name. OWNER CALL (the guard stays as is until he decides).
+- Item 3: A5 p95 11.2 ms on r-b533cb47afd5 against the 8 ms ceiling. OWNER CALL.
