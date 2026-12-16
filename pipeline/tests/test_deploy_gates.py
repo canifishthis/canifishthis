@@ -485,3 +485,40 @@ def test_every_hiding_left_in_the_deploy_scripts_is_justified():
     # stale: an allowance whose line is gone from a file that is here (a lane's file may land after this one)
     stale = sorted(k for k in set(JUSTIFIED) - seen if (ROOT / k[0]).exists())
     assert not stale, f"stale allowances: {stale}"
+
+
+# ── tile patches (T1604) ────────────────────────────────────────────────────────────────────────────────────────────
+
+def _patch_snippet(body: str) -> str:
+    """The `while read PATCH … done < <(q …)` block of an upload script (the T1604 lines), and its `q` helper."""
+    start = body.index("# (T1604)")
+    block = body[start:body.index("done < <(q", start)]
+    block = block[block.index("while IFS="):] + body[body.index("done < <(q", start):].split("\n", 1)[0] + "\n"
+    q = next(ln for ln in body.splitlines() if ln.startswith("q() {"))
+    return q + "\n" + block
+
+
+@pytest.mark.parametrize("rel", ["deploy/staging/upload.sh", "deploy/prod/upload.sh"])
+@pytest.mark.parametrize("patches,want", [
+    ([{"from": "a.b", "url": "tiles/patches/p1.patch"}, {"from": "c.d", "url": "tiles/patches/p2.patch"}],
+     ["release/tiles/patches/p1.patch", "release/tiles/patches/p2.patch"]),
+    ([], []), (None, [])])
+def test_both_uploads_send_every_tile_patch_the_manifest_names(tmp_path, rel, patches, want):
+    """(T1604) neither upload sent `release/tiles/patches/<name>`: a release naming one 404'd it on the bucket. The block
+    both scripts run, with `cp_` recording what it is asked to copy, copies each `tiles.patches[].url`, under `release/`,
+    with the immutable header, and nothing when the manifest names none (or has no `patches` key)."""
+    body = (ROOT / rel).read_text()
+    tiles = {"current": {"id": "t.t"}} | ({} if patches is None else {"patches": patches})
+    m = tmp_path / "manifest.json"
+    m.write_text(json.dumps({"tiles": tiles}))
+    script = (f'set -euo pipefail\nM={m}\nR=data/release\nIMM="Cache-Control: immutable"\n'
+              'cp_() { echo "COPY $1 -> $2 | ${*:3}"; }\n' + _patch_snippet(body))
+    out = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True).stdout.splitlines()
+    assert [ln.split(" -> ")[1].split(" | ")[0] for ln in out] == want
+    assert all(ln.startswith("COPY data/release/tiles/patches/") and "Cache-Control: immutable" in ln for ln in out)
+
+
+@pytest.mark.parametrize("rel", ["deploy/staging/upload.sh", "deploy/prod/upload.sh"])
+def test_the_patches_go_up_before_the_pointer(rel):
+    body = (ROOT / rel).read_text()
+    assert body.index("# (T1604)") < body.index("release/manifest.json", body.index("# (T1604)"))

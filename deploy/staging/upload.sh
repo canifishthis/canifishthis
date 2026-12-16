@@ -97,6 +97,14 @@ rclone copy "$R/tiles/$TILES" "$D/release/tiles/$TILES" --s3-no-check-bucket --t
   --exclude "*.pbf"
 rclone copy "$R/tiles/$TILES" "$D/release/tiles/$TILES" --s3-no-check-bucket --transfers 16 --header-upload "$IMM" \
   --include "*.pbf" --header-upload "Content-Type: application/x-protobuf"
+# (T1604) every tile patch the manifest names (`tiles.patches[].url`, release-relative), with the tiles' immutable header, before the
+# pointer: a phone holding an older archive asks for it, and a 404 costs it the size saving and reports a failure. A named patch the
+# disk lacks stops the upload here (rclone copyto fails on a missing source).
+while IFS= read -r PATCH; do
+  if [[ -n $PATCH ]]; then   # (not `[[ ]] && cp_`: its status 1 on the empty line would end the loop, and the script under set -e)
+    cp_ "$R/$PATCH" "release/$PATCH" --header-upload "$IMM" --header-upload "Content-Type: application/octet-stream"
+  fi
+done < <(q "'\n'.join(p['url'] for p in (m['tiles'].get('patches') or []))")
 # (T270) the map's fonts + sprites at the fixed path the app falls back to (data host /map-assets/v1/), from the release's own folder
 rclone copy "$R/$(q "m['tiles']['assets']['url']")" "$D/map-assets/v1" --s3-no-check-bucket --transfers 16 --header-upload "$IMM" \
   --exclude "assets.json" --exclude "*.pbf"
