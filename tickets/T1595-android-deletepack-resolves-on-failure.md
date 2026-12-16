@@ -1,6 +1,6 @@
 # T1595 — Android Remove can drop the row while the area stays on disk (rnmapbox deletePack resolves on failure)
 
-Status: OPEN — 0.12.1
+Status: OPEN — 1.0.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

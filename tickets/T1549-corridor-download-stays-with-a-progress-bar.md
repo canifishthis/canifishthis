@@ -1,10 +1,10 @@
 # T1549 — Download keeps the save window open and shows a progress bar
 
-Status: IN REVIEW — rc.3 (2026-12-14: the Android foreground service is replaced by a user-initiated data transfer job, PR for feat/T1549-uidt); the window, bar, bell and space card merged (#899); the Android foreground service in #894 (merge queue); owner: see ## Owner
+Status: OPEN — 1.0.1: the "Waiting for Wi-Fi" shade notice (owner 2026-12-16 "Yes, in 1.0.1"); the rest shipped in 1.0.0
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1549 | After Download the save window stays (no jump back to the map view) and a bar shows the download going | IN REVIEW | dd0f876d0 (#899) 33acd2ac9 56e372080 (#894) | #894 merge; owner: the Wi-Fi wait notice |
+| T1549 | After Download the save window stays (no jump back to the map view) and a bar shows the download going | OPEN — 1.0.1 | dd0f876d0 (#899) 33acd2ac9 56e372080 (#894) | #894 merge; owner: the Wi-Fi wait notice |
 
 Lane N (Android keeps the download going, built): `modules/bg-download` CorridorDownloadService (dataSync foreground service) + `saver.ts` hookup +
 words `CORRIDOR_NOTICE_WORDS` (proposals); Play declaration words in `tickets/T1549-files/play-fgs-declaration.md`; proof scenario
@@ -65,6 +65,6 @@ Proof: kept devices, a real download (light, dark, text 1.3), offline after it, 
 - [x] 2026-12-13 — Android, the reader says NO to notifications: keep downloading (only the shade notice is hidden) or resume like iPhone? Owner first asked "if the user doesnt approve notifications for android then it should just do resume like iphone?"; told that Android still runs it without the notice, he picked → "Keep downloading (Recommended)" (2026-12-13). One path: the download keeps going; bell inbox and More > Offline maps show it.
 - [x] 2026-12-13 — Q1, the download view in the save window (pictures: A thin bar / B big percent / C ten blocks / D coloured frame / Today; same words in each; the Android notification words "Downloading Fraser River" / "42% · 18 of 43 MB" / "Fraser River is saved" + "You can use the satellite map with no connection." / "The download did not finish" + "Open the app to try again." stand unless noted) → "A thin bar (Recommended)" (2026-12-13; no change noted to the notification words).
 - [x] 2026-12-13 — Q2, the space card with this save marked (A whole storage / B free space only / C two headed bars / D figures first / Today; near-limit warning at 92 %; Download refused past the 750-pack limit) → "A whole storage (Recommended)" (2026-12-13).
-- [ ] 2026-12-14 — A download held for Wi-Fi (the "Wi-Fi only" setting on mobile data) stops the foreground service, so the
+- [x] 2026-12-14 — A download held for Wi-Fi (the "Wi-Fi only" setting on mobile data) stops the foreground service, so the
   shade shows no "Waiting for Wi-Fi" notice; the bell and More > Offline maps say it waits. Add a shade notice? Default (built):
-  no shade notice. Also seen: ended rows stay in the bell until the app restarts (default: leave as is).
+  no shade notice. Also seen: ended rows stay in the bell until the app restarts (default: leave as is). → "Yes, in 1.0.1" (2026-12-16, T1606): the shade notice is built in 1.0.1.

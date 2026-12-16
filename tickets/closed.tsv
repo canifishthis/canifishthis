@@ -1313,6 +1313,7 @@ T1514	the Rules season block head: name, source tag, date and the Open/Closed an
 T1515	the five flow bands' colours (Very low ... Very high): High and Very high clearly different on the dark theme	DONE	d6feae15e, ade24e1f0		—	closed-2026	
 T1516	the website gauge page's button opens the water's Conditions on THE SAME gauge the reader was on	DONE	8c69e923b, ebe175993		—	closed-2026	
 T1517	Conditions' "Estimate for this spot" card: one sentence for how it ranks against past years, not two	DONE	a255c5c4f, d6feae15e, ade24e1f0		—	closed-2026	
+T1518	DFO feed: a Canada.ca site-wide banner stays out of every region's header and the angler card; one quiet worker line instead	DONE	e5d81ea72, 78651792a		—	closed-2026	
 T1519	data tier red on main: `test_review_closed_areas` KeyError 'closure' for `3:thompson-river:from-kamloops-lake-outlet-downstre~2`	DROPPED	(this PR)		—	closed-2026	
 T1523	`bash scripts/app-dev.sh` served no web fonts: /assets/fonts/ was a 404, every web picture drew a serif face	DONE	e8b8c8b1a		—	closed-2026	
 T1524	Each release build carries a speed report on GitHub, so speed is seen release to release	DONE	4bef547fc 6ab5dcc9b		—	closed-2026	
@@ -1372,3 +1373,4 @@ T1591	A culvert's stream name is broken in the source (U+FFFD)	DONE	fba8ed7c9		�
 T1592	The Vedder's save window: its outline cannot be joined, so Download stays grey	DONE	5d7c2d993, 72d29ac91		— (the rest is T1593)	closed-2026	
 T1596	iPhone: a saved spot on the map has no name label, and its mark and the P are small	DONE	a67697e12		the other generated images on iPhone (nativeImages: gauge pill, hatches, access icons) go through the same double scale: check their size	closed-2026	
 T1597	iPhone: Cowichan regs page had no White sturgeon / Crayfish rows that Android showed	DROPPED			none: no bug	closed-2026	ios-2026-12-15T10-23-52
+T1599	Ticket clean-up 2026-12-15: close what is done, combine overlaps, keep only work we will do	DONE	aa07a5250, 18a05fe4e, 041acba6d, 3ebdcdc82, fbcafd20e, 0782f1445		—	closed-2026	

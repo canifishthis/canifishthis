@@ -1,6 +1,6 @@
 # T1141 — Dependabot and code scanning are on: how their PRs and alerts are handled
 
-Status: PARTIAL — 2026-12-11 (0.12.1 lane B): `dependabot.yml`, policy line W70, fflate pin and the first alert read are done; left (Claude): the alert tickets T1525-T1528; PR #250 was closed 11-25, so its decision is moot
+Status: PARTIAL — 2026-12-11 (after 1.0.1 (tooling; T1606) lane B): `dependabot.yml`, policy line W70, fflate pin and the first alert read are done; left (Claude): the alert tickets T1525-T1528; PR #250 was closed 11-25, so its decision is moot
 CI/CD part folded into T1493 (owner 2026-12-09): dependabot.yml, the policy line, CodeQL first results; see tickets/T1493-files/folded.md. The rest stays here.
 
 | id | title | status | commits | what's left |

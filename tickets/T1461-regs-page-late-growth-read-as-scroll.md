@@ -1,10 +1,10 @@
 # T1461 — A regs page that grows after it held still can be read as the reader's own scroll
 
-Status: OPEN — 0.12.1
+Status: OPEN — 1.0.1
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1461 | A regs page that grows after it held still can be read as the reader's own scroll | OPEN — 0.12.1 | — | a "page is done" rule in core `startTick`, tuned on a device; a test that fails before it |
+| T1461 | A regs page that grows after it held still can be read as the reader's own scroll | OPEN — 1.0.1 | — | a "page is done" rule in core `startTick`, tuned on a device; a test that fails before it |
 
 Source: T1060 item 4's rest, moved out of 0.12.0 batch 1 by the owner 2026-12-07 ("0.12.1"). Batch 1 (e88644b50) fixed
 the first half: a jump records the page end it may clamp to, so a clamped start jump is not taken for the reader's
