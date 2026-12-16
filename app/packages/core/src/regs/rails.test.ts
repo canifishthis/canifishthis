@@ -87,7 +87,7 @@ describe("(T883 item 2) railsOf: Python's rail, the row's answer line", () => {
   });
 
   it("the Keep tab row's tributary waters (core's `down`) ride on every rail, so the row line and the rail are checked together", () => {
-    const today = { result: "So: Closed here.", down: ["Pine River"] } as FlowVM;
+    const today = { result: "So: Closed here.", down: ["Pine River"] } as unknown as FlowVM;
     expect(railsOf(row(["LMB", "SMB", "YP"]), card, inputs({ LMB: BASS, SMB: BASS, YP: PERCH }), today)?.map((r) => r.flow.down))
       .toEqual([["Pine River"], ["Pine River"]]);
     expect(railsOf(row(["LMB"]), card, inputs({ LMB: BASS }), TODAY)?.[0]!.flow.down).toBeUndefined();
