@@ -336,7 +336,9 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // (T1167) the Keep tab's word of the notices (core): the pointer while one is in force and where, the year bars' marks
   const inSeasonKeep = useMemo(() => inSeasonKeepOf(page.keep, inSeason), [page.keep, inSeason]);
   // (T1554, owner 2026-12-13 "A, tint always") the whole pinned header (the frame's back row and view strip, this head, the chip row) is one `tint` surface
-  const hg = { ground: palette.tint, rule: palette.line };
+  // (T1607 item 6, owner 2026-12-16 "header color only on mobile webapp not desktop webapp") the `tint` ground is the phone's and the mobile web's;
+  // a desktop's header is the plain card, on every tab
+  const hg = { ground: layout === "desktop" ? palette.card : palette.tint, rule: palette.line };
   const head = <RegsHeader ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
                            side={layout === "desktop"} nameSource={nameSource} sun={sun} onParts={onParts} />;
   const sec = (tab: "gear" | "methods" | "licence", slot: Slot) => {

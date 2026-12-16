@@ -11,6 +11,7 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
 import { creditsRowHeight } from "@app/map";
+import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { MIN_HIT } from "../regs/hit";
 import { MAP_EDGE, type Palette } from "../theme";
 
@@ -82,11 +83,14 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
   const told = useRef(onHeight);
   told.current = onHeight;
   useEffect(() => () => told.current?.(0), []);
+  // (T1607 item 5, owner 2026-12-16 "desktop doesnt need white bar across entire screen bottom") on a desktop the chips float on the
+  // map, as the phone's floating Key does: no strip under them (each chip is a card of its own)
+  const floating = tabsAsRail(useLayoutClass());
   return (
     <View testID={testID} pointerEvents="box-none" collapsable={false}
           onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
           style={{ paddingHorizontal: FOOT_EDGE, paddingVertical: FOOT_ROW_GAP, alignItems: "flex-start",
-                   backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line2 }}>
+                   ...(floating ? null : { backgroundColor: palette.card, borderTopWidth: 1, borderTopColor: palette.line2 }) }}>
       <View pointerEvents="box-none" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 8 }}>
         {children}
       </View>
@@ -103,13 +107,17 @@ export function KeyOver({ card, children }: { card?: ReactNode; children?: React
   const room = useContext(KeyRoomContext);
   const said = useRef(room.onOver);
   said.current = room.onOver;
+  // (T1607 item 4, owner 2026-12-16 "key covers powered by esri on desktop (it could live on other side next to attribution?") ON A
+  // DESKTOP the credits row (Esri's badge at the left, the words at the right) stands over the bar, where the foot's cards float, so
+  // the cards stand ABOVE the row (never over a credit; Esri's terms), and the open key opens at the right, by the attribution
+  const desktop = tabsAsRail(useLayoutClass());
   // (T1532) the card closed or gone, the foot has nothing over the rest
   useEffect(() => { if (!card) said.current?.(0); }, [card]);
   useEffect(() => () => said.current?.(0), []);
   return (
-    <View pointerEvents="box-none">
+    <View pointerEvents="box-none" style={desktop && (card || children) ? { paddingBottom: creditsRowHeight() } : undefined}>
       {card && (
-        <View testID="foot-over" pointerEvents="box-none" style={{ paddingHorizontal: FOOT_EDGE, paddingBottom: FOOT_ROW_GAP, alignItems: "flex-start" }}
+        <View testID="foot-over" pointerEvents="box-none" style={{ paddingHorizontal: FOOT_EDGE, paddingBottom: FOOT_ROW_GAP, alignItems: desktop ? "flex-end" : "flex-start" }}
               onLayout={(e) => room.onOver?.(Math.round(e.nativeEvent.layout.height))}>
           {card}
         </View>

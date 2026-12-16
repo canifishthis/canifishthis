@@ -1,10 +1,10 @@
 # T1607 — Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu
 
-Status: OPEN — 1.0.1 (owner 2026-12-16)
+Status: IN PROGRESS — 1.0.1 (items 3-6 built; items 1-2 and 7 wait for the owner's pick from pictures)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1607 | Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu | OPEN — 1.0.1 | — | 7 items: options with pictures from the real web app (34d), owner picks, build; the Esri credit (item 4) first |
+| T1607 | Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu | IN PROGRESS — 1.0.1 | items 3-6 in the T1607 PR | owner picks: sheet form (A centred 480, B right panel 400, C bottom-right corner card 440) and Rules side menu (A even list, B tabs in a row, C sticky nav, day on top); then build the pick |
 
 Source: owner 2026-12-16 with a desktop screenshot (Squamish River, Map tab, satellite on): "also menus like this on
 webapp should be fixed". The Layers sheet opens as the phone's bottom sheet across the whole window (about 2300 px):

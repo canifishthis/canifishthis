@@ -207,6 +207,8 @@ export interface LayerFacts {
   /** (T1411) the satellite corridors this build keeps: false (the web, owner 2026-12-05 "remove corridors from web",
    *  ui-native `HAS_CORRIDORS` by file) lists no Corridors row; a number: a phone's row, and how many it keeps (absent: 0) */
   readonly corridors?: false | number;
+  /** (T1607 item 3, owner 2026-12-05 "spots never on the shipped web") false (the web, `SPOTS_HERE` by file): no Spots switch on any sheet; absent: listed */
+  readonly spots?: false;
 }
 
 /** Built → release → network: the first that fails says why. */
@@ -302,10 +304,12 @@ const DEFAULT_SHOW: ConditionsShow = "discharge";
 
 /** (T1411) the Corridors row: a phone's only (`LayerFacts.corridors`) */
 const CORRIDORS = "ground.corridors";
+/** (T1607) the Spots switch: a phone's only (`LayerFacts.spots`) */
+const SPOTS = "overlay.spots";
 
 /** The sheet's view model, pure: the sections for `view`, each tile's state and words, and what the map is handed. */
 export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): LayersVM {
-  const here = (k: LayerKind) => of(k).filter((e) => e.views.includes(view) && (e.id !== CORRIDORS || f.corridors !== false));
+  const here = (k: LayerKind) => of(k).filter((e) => e.views.includes(view) && (e.id !== CORRIDORS || f.corridors !== false) && (e.id !== SPOTS || f.spots !== false));
   const avail = (e: LayerEntry) => availability(e, f);
   const tile = (e: LayerEntry, chosen: boolean, tag: string | null = null): LayerTileVM => {
     const a = avail(e);

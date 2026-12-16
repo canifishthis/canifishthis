@@ -17,6 +17,7 @@ import { connectivity } from "../connectivity";
 import { imageryProbe } from "../imageryProbe";
 import { usePrewarmRuns } from "./prewarm";
 import type { CorridorMap } from "@app/core/corridors";
+import { SPOTS_HERE } from "../spotParts";
 import { HAS_CORRIDORS, useCorridors, useCorridorsSaved } from "../corridors/useCorridors";
 
 /** Where the map starts the FIRST time. After that the camera is whatever the user left. */
@@ -176,21 +177,23 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1411) a phone's Corridors row says how many it keeps; the web lists none
   const saved = useCorridorsSaved();
   const corridorsKept = HAS_CORRIDORS ? saved : false;
+  // (T1607 item 3) the shipped web lists no Spots switch (it has no spots: `spotParts.web`)
+  const spotsKept = SPOTS_HERE ? undefined : false;
   const layersView = mapTab === "conditions" ? "conditions" : "map";
-  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept }),
+  const layers = useMemo(() => layersVM(layersView, layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its two facts are the deps
-    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up, corridorsKept]);
+    [layersView, layerChoice, carried.stocked, lakeFile, imagery.up, corridorsKept, spotsKept]);
   /** What the Conditions view shows — ONE quantity, the registry's Show (`effective.show`): map, gauges and chart. */
   // (T1372 item 10) the Info map's Layers sheet: the ground alone (Runs and Depth draw their own colours); the draw above stays the Map's
-  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept }),
+  const infoLayers = useMemo(() => layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-    [layerChoice, carried.stocked, lakeFile, imagery.up, corridorsKept]);
+    [layerChoice, carried.stocked, lakeFile, imagery.up, corridorsKept, spotsKept]);
   const sheetLayers = mapTab === "runs" ? infoLayers : layers;
   // (T1378) the ground alone, no Corridors row and no switches: the sheet of the spot location picker (it draws no overlays, and has no
   // menu to open)
-  const groundLayers = useMemo(() => groundOnly(layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: false })),
+  const groundLayers = useMemo(() => groundOnly(layersVM("info", layerChoice, { carries: carried, lakeFile, online: imagery.up, corridors: false, ...(spotsKept === false ? { spots: false as const } : {}) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `carried` is rebuilt each render; its facts are the deps
-    [layerChoice, carried.stocked, lakeFile, imagery.up]);
+    [layerChoice, carried.stocked, lakeFile, imagery.up, spotsKept]);
   const flowParam: FlowParam = layers.effective.show;
   // THE HORIZON THIS QUANTITY CAN ANSWER (T1189): Level and Temperature have no forecast, so they answer as Now while the held day is
   // kept; going back to Flow returns to it
@@ -202,9 +205,9 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // EVERY horizon control picks through this: the foot's tiles and the panel header's chips, ONE state
   const pickDay = hz.pick;
   const onChooseLayer = useCallback((id: string) =>
-    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept })),
+    setLayerChoice((c) => chooseLayer(c, id, { carries: carried, lakeFile, online: imagery.up, corridors: corridorsKept, ...(spotsKept === false ? { spots: false as const } : {}) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [carried.stocked, lakeFile, imagery.up, corridorsKept]);
+    [carried.stocked, lakeFile, imagery.up, corridorsKept, spotsKept]);
   /*
    * (T211) STANDARD / SALMON: the Map tab's regulations, painted from the province's day or from DFO's salmon. The
    * release's salmon is read and handed to the map whatever the toggle says (`useSalmonColour`), so the toggle is a mode
