@@ -23,17 +23,19 @@ T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warni
 - App items: T1576 app size, T1582 storage total, T733 Run timing, T1506 depth chart, T1445 smaller tiles, T1510
   small map, T1461, T1469, T1475, T1426, T1338, T1306, T1601, T1549 "Waiting for Wi-Fi" notice, T1607 web sheets on a
   wide screen, T1608 under-lake streams on satellite, and the leftovers T1100, T1380, T1125, T1365, T1465, T726.
+- Added 2026-12-16 (owner: "anything we think is good in patch can go in"): T558 item 4, T1415, T1164, T1074, T1166;
+  on the data build T1473, T1520, T1280, T1126.
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
 
 ## 3. Tooling, after 1.0.1
-T1327 the credit-saving picks (A to F), T558, T560, T603, T667, T1073, T1074, T1089, T1103, T1141, T1164, T1166,
-T1413, T1415, T1455, T1539, T1158, T1152, T178, T240 (with T404).
+T1327 the credit-saving picks (A to F), T558, T560, T603, T667, T1073, T1089, T1103, T1141,
+T1413, T1455, T1539, T1158, T1152, T178, T240 (with T404).
 
 ## 4. The regulation correctness release (data, a 1.0.x patch after 1.0.1; owner 2026-12-16)
 What an angler reads. Model: Opus (AGENTS; memory "subagent models").
-- First: T1406 every Classified Water part drawn, T795 lakes read closed all year, T1280 "No document listed",
+- First: T1406 every Classified Water part drawn, T795 lakes read closed all year,
   T1248 Kinbasket tributaries, T1179 the August 2026 book (holds T1168, T1177's leftovers), T1191 naming model.
-- Rules and places: T797, T840, T880, T885, T981, T1126, T1178, T1257, T1259, T1279, T1359, T1473, T1520, T1566,
+- Rules and places: T797, T840, T880, T885, T981, T1178, T1257, T1259, T1279, T1359, T1566,
   T1602 per-member facts.
 - Map shapes and cuts: T678, T708, T1150, T1199, T1254, T1319 (with T1320), T1457, T1529 city streams, T1562
   boundary side channel, T281 in-part lake areas, T55 sloughs (owner marks).
