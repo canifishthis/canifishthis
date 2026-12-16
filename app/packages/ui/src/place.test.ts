@@ -9,9 +9,9 @@ import type { ItemId, SectionId } from "@app/data";
 import type { NavRows, PartLine, PartRow } from "@app/data/regs";
 import type { SectionLine } from "@app/data/regs/place";
 import { setFailureSink } from "@app/core";
-import { placeOf, placePartOf, resolvePartPlace, resolvePlace, resolveStartLink, type PlaceReads } from "./place";
+import { placeOf, placePartOf, plainLandsOnMap, resolvePartPlace, resolvePlace, resolveStartLink, type PlaceReads } from "./place";
 import { parseStartLink, routeSearch } from "./startLink";
-import { HOME, reduce, waterFrame, type RouteAction, type WaterFrame, type WaterRoute } from "./route";
+import { HOME, reduce, waterFrame, type Route, type RouteAction, type WaterFrame, type WaterRoute } from "./route";
 import { carryRoute } from "./carry";
 import { openWater, waterOpener } from "./openWater";
 
@@ -236,5 +236,32 @@ describe("(T927) a boundary place picked in search opens its water on the part h
     expect(sent).toEqual([
       { type: "openWater", item: RIVER, tapSid: null, at: null, part: 2, view: "map", fromSearch: true },
       { type: "openWater", item: RIVER, tapSid: null, at: null, part: null, view: "map", fromSearch: true }]);
+  });
+});
+
+describe("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link to a water of several parts lands on its Map", () => {
+  const relA = release(A, { 0: 10, 1: 11, 2: 12 });
+  const one = release([{ h: 1, from: 0, to: 10, part: 0 }], { 0: 1 });
+  const open = (rel: PlaceReads, q: string) => resolveStartLink(parseStartLink(q)!, rel, itemFor(A));
+  const top = (l: { route: Route }) => waterFrame(l.route);
+
+  it("its Map on the part the Regulations view would open (not whole), the list of parts open, no page start", async () => {
+    const l = await open(relA, `?regs=${RIVER}`);
+    expect(top(l)).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "map", parts: true });
+    expect(l.regs).toBeNull();
+    // a day or an angler beside it still leaves it plain
+    expect(top(await open(relA, `?regs=${RIVER}&date=2026-07-01&age=adult`))).toMatchObject({ view: "map", parts: true });
+    expect(await plainLandsOnMap(relA, RIVER)).toBe(true);
+  });
+
+  it("a water of one part, and a link naming a view, part, page start or whole, open as they ask", async () => {
+    expect(top(await open(one, `?regs=${RIVER}`))).toMatchObject({ view: "regs", part: 0 });
+    expect(await plainLandsOnMap(one, RIVER)).toBe(false);
+    expect(await plainLandsOnMap(relA, "gnis:2" as ItemId)).toBe(false);
+    for (const q of ["&view=regs", "&view=conditions", "&tab=keep", "&ix=1", "&view=map&whole=1"]) {
+      const f = top(await open(relA, `?regs=${RIVER}${q}`));
+      expect(f?.parts, q).toBeUndefined();
+    }
+    expect(top(await open(relA, `?regs=${RIVER}&view=regs`))).toMatchObject({ view: "regs" });
   });
 });

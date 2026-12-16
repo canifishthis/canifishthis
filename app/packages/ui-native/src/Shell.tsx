@@ -428,7 +428,8 @@ export function Shell(p: ShellProps) {
       // (T1038) ...and its page start, handed to THAT water's page (`startFor`) as `regsStart` is, once the open has
       // ROUTED (a link's part is checked first: the page still on screen, another part, never takes it); a new start per
       // request, so a link to the water already open applies it again. An open overtaken or gone stale hands none.
-      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined)
+      void nav.opener.item(item, openReq.view ?? "conditions", openReq.part ?? null, openReq.whole ?? false, openReq.pick as StationId | undefined,
+                           openReq.plain ?? false)
         .then((opened) => { if (opened && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
     }
     // (T1572) a shared spot's link: asked about over the screen the reader is on (null: a link that could not be read, said plainly)

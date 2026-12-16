@@ -252,6 +252,28 @@ describe("(T925) every named water opens with its Map view, however it is opened
     } finally { off(); }
   });
 
+  it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link: several parts open the Map, list open; one part as asked", async () => {
+    const sent: RouteAction[] = [];
+    const several = waterOpener(source, (a) => sent.push(a), { plainMap: async () => true });
+    expect(await several.item(VEDDER, "regs", null, false, undefined, true)).toBe(true);
+    const one = waterOpener(source, (a) => sent.push(a), { plainMap: async () => false });
+    expect(await one.item(VEDDER, "regs", null, false, undefined, true)).toBe(true);
+    // not plain (a link naming its view): never asked, opens as it asks
+    expect(await several.item(VEDDER, "regs")).toBe(true);
+    expect(sent).toEqual([openWater({ item: VEDDER, view: "map", parts: true }), openWater({ item: VEDDER, view: "regs" }),
+                          openWater({ item: VEDDER, view: "regs" })]);
+    expect(sent[0]).toMatchObject({ type: "openWater", view: "map", parts: true, part: null });
+    // a read that fails is reported and the link opens as it asks
+    const seen: unknown[] = [];
+    const off = setFailureSink((e) => seen.push(e));
+    try {
+      sent.length = 0;
+      await waterOpener(source, (a) => sent.push(a), { plainMap: async () => { throw new Error("no store"); } })
+        .item(VEDDER, "regs", null, false, undefined, true);
+      expect([sent, seen.length]).toEqual([[openWater({ item: VEDDER, view: "regs" })], 1]);
+    } finally { off(); }
+  });
+
   it("(T737 kept) a search result and an open by id ask the page's geo at once (`warm`), before the pane mounts", () => {
     const warmed: ItemId[] = [], sent: RouteAction[] = [];
     const opener = waterOpener(source, (a) => { sent.push(a); warmed.push("|" as never); }, { warm: (i) => warmed.push(i) });

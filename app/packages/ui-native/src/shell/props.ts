@@ -113,6 +113,8 @@ export interface ShellProps {
                   regs?: RegsStart;
                   /** (T1038) the linked water's Map framed on the whole water (`whole=1`) */
                   whole?: boolean;
+                  /** (T1140) a plain link (no view, part or page start): a water of several parts opens on its Map, the list of parts open */
+                  plain?: boolean;
                   /** (T1038) a link with a day and no water or box (`/?date=`): the map, as the web's browse start */
                   home?: boolean;
                   /** (T1572) a shared spot's link: the spot to ask "Add this spot to your spots?" about, null when the link could not be read (`item` null) */

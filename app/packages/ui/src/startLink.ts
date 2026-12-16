@@ -182,6 +182,11 @@ export interface StartLink {
   arrive: ItemId | null;
   /** (T1010) `?fit=w,s,e,n`: the map opens framed on this box (nothing lit). Absent: none. Never beside a water (`regs`, `show`). */
   fit?: FitBox;
+  /**
+   * (T1140, owner 2026-12-16 "B: first part + list") A PLAIN link to a water: no view, part, place, tap or page start
+   * (`NOT_PLAIN_KEYS`). A water of several parts then lands on its Map, the list of parts open (`resolveStartLink`). Absent: not plain.
+   */
+  plain?: true;
 }
 
 /**
@@ -376,6 +381,9 @@ export const linkWhole = (q: URLSearchParams, view: View, part: number | null): 
   view === "map" && part === null && q.get("whole") === "1";
 
 /** The link in a page's query string (`location.search`), or null when it names no water. Throws on a bad value. */
+/** (T1140) The keys that say which view, part, place or page start a water's link opens: a link with none of them is PLAIN. */
+export const NOT_PLAIN_KEYS = ["view", "ix", "whole", "here", "tap", "tab", "sheet", "scroll", "gauge"] as const;
+
 export function parseStartLink(search: string, now: Date = bcNow()): StartLink | null {
   const q = new URLSearchParams(search);
   const item = q.get("regs");
@@ -445,7 +453,10 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   const tap = hm ? { at: { lat: Number(hm[1]), lon: Number(hm[2]) } } : q.get("tap") === "1" ? { at: null } : null;
   // (T1049) a page start is the Regulations page's: on another view it is dropped, and said
   const start = pageStartOn(view, regs, (k) => q.has(k), "start link");
+  // (T1140) a PLAIN link names the water alone: nothing in it says which view, part or place of the page to open
+  const plain = item !== null && where === null && !NOT_PLAIN_KEYS.some((k) => q.has(k));
   const link: StartLink = { route, day, regs: start.regs, who, theme, arrive: item as ItemId | null, place,
-                            notice: past ? "day-past" : null, horizon, tap, ...(start.dropped.length ? { dropped: start.dropped } : {}) };
+                            notice: past ? "day-past" : null, horizon, tap, ...(start.dropped.length ? { dropped: start.dropped } : {}),
+                            ...(plain ? { plain: true as const } : {}) };
   return link;
 }

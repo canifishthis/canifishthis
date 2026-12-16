@@ -26,6 +26,8 @@ export interface OpenRequest {
   regs?: RegsStart;
   /** (T1038) the water's Map framed on the whole water */
   whole?: boolean;
+  /** (T1140) a plain link (no view, part or page start): a water of several parts opens on its Map, the list of parts open */
+  plain?: boolean;
   /** (T1038) no water, no box: the map (a `/?date=` link), on the request's day and horizon */
   home?: boolean;
   /** (T1572) a shared spot's link: the spot to ask about, or null when the link could not be read. Key absent: not a spot link. */
@@ -51,7 +53,7 @@ export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
                           : "fit" in o ? { item: null, fit: o.fit, ...days, n: (r?.n ?? 0) + 1 }
                           : "gauge" in o ? { item: null, gauge: o.gauge, ...days, n: (r?.n ?? 0) + 1 }
                                       : { item: o.item, view: o.view, part: o.part, ...(o.pick ? { pick: o.pick } : {}), ...days, regs: o.regs ?? undefined,
-                                          ...(o.whole ? { whole: true } : {}), n: (r?.n ?? 0) + 1 }));
+                                          ...(o.whole ? { whole: true } : {}), ...(o.plain ? { plain: true } : {}), n: (r?.n ?? 0) + 1 }));
 }
 
 /** (T1038) The line over the app: the start's notice (the web's), else a phone link's; none once the reader shut it. */

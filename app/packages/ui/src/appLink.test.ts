@@ -15,7 +15,7 @@ const page = (item: string) => `<head><meta name="cift:item" content="${item}"><
 
 describe("(T625) a shared link opened by the installed app", () => {
   it("reads a water page and the start link on our hosts, view default Regulations", () => {
-    expect(parseAppLink("https://canifishthis.ca/water/vedder-river", NOW)).toEqual({ slug: "vedder-river", item: null, view: "regs", part: null, theme: null, days: D0, page: P0, problems: [] });
+    expect(parseAppLink("https://canifishthis.ca/water/vedder-river", NOW)).toEqual({ slug: "vedder-river", item: null, view: "regs", part: null, theme: null, days: D0, page: P0, problems: [], plain: true });
     expect(parseAppLink("https://staging.canifishthis.ca/water/vedder-river/?view=conditions&date=2030-07-01&horizon=3", NOW))
       .toEqual({ slug: "vedder-river", item: null, view: "conditions", part: null, theme: null,
         days: { day: new Date(2030, 6, 1, 12), past: false, horizon: 3 }, page: PN, problems: [] });
@@ -109,10 +109,19 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect(await resolveAppLink("https://staging.canifishthis.ca/water/vedder-river?view=conditions", fetcher, NOW))
       .toEqual({ item: "gnis:3062", view: "conditions", part: null, theme: null, ...D0, ...PN });
     expect(fetcher).toHaveBeenCalledWith("https://staging.canifishthis.ca/water/vedder-river");
-    expect(await resolveAppLink("https://canifishthis.ca/?regs=gnis:5", fetcher, NOW)).toEqual({ item: "gnis:5", view: "regs", part: null, theme: null, ...D0, ...P0 });
+    expect(await resolveAppLink("https://canifishthis.ca/?regs=gnis:5", fetcher, NOW)).toEqual({ item: "gnis:5", view: "regs", part: null, theme: null, plain: true, ...D0, ...P0 });
     expect(await resolveAppLink("https://canifishthis.ca/", fetcher)).toBeNull();
     expect(await resolveAppLink("https://elsewhere.test/water/x", fetcher)).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN water link is marked; one naming a view, part or page start is not", () => {
+    const plain = (u: string) => parseAppLink(u, NOW)?.plain ?? false;
+    expect(["/water/vedder-river", "/?regs=gnis:5", "/water/vedder-river?date=2030-07-01", "/?regs=gnis:5&theme=dark&age=adult"]
+      .map((p) => plain(`https://canifishthis.ca${p}`))).toEqual([true, true, true, true]);
+    expect(["/water/vedder-river?view=regs", "/?regs=gnis:5&view=map", "/?regs=gnis:5&part=1", "/?regs=gnis:5&tab=keep",
+            "/?regs=gnis:5&view=map&whole=1", "/?regs=gnis:5&view=conditions&gauge=08MH001", "/", "/?fit=-123,49,-122,50"]
+      .map((p) => plain(`https://canifishthis.ca${p}`))).toEqual([false, false, false, false, false, false, false, false]);
   });
 
   it("a page that cannot be read throws, never opening some other water", async () => {
