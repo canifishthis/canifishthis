@@ -1,10 +1,10 @@
 # T1608 — Satellite and corridors: a stream under a lake draws as a normal stream, not the faint grey dotted line
 
-Status: OPEN — 1.0.1 (owner 2026-12-16; a look bug, inside the T1606 scope)
+Status: DROPPED — owner 2026-12-16: "i couldnt reproduce the weird streams lines through lakes in satellite. so it is okay"
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1608 | Satellite and corridors: a stream under a lake draws as a normal stream, not the faint grey dotted line | OPEN — 1.0.1 | — | find why the under-lake look is lost on satellite / corridors; one paint path for every ground; test; pictures |
+| T1608 | Satellite and corridors: a stream under a lake draws as a normal stream, not the faint grey dotted line | DROPPED | — | — |
 
 Source: owner 2026-12-16, verbatim: "under lake streams in satellite/corridor should still be faint grey dot instead of
 same look as normal streams i think (like in other layers)".
