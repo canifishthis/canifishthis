@@ -1,10 +1,10 @@
 # T1166 — A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item
 
-Status: OPEN — the first patch after 0.10.0 (owner 2026-11-25)
+Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` source are built; left (Claude): the feeds worker's button-run workflow that runs it weekly
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | OPEN — the first patch after 0.10.0 (owner 2026-11-25) | — | a build lane: fetch the served PDF, compare page text + the PDF edit date with the pinned repo copy, raise a `pipeline reports` item naming the pages; the feeds worker starts it (no GitHub cron); S |
+| T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin and reports source built | 0609073b0 | the feeds worker's button-run workflow runs it weekly (no GitHub cron) |
 
 Source: owner 2026-11-25 night (planning chat), verbatim: "we could have a synopsis feed that entire job is
 fetch synopsis hash and making sure the pdf hasnt changed. because that triggers us updating stuff." It came from
@@ -26,3 +26,6 @@ months. Related: T1157, T1156, T412 (the slow-feed pattern), the memory notes `s
 ## Acceptance
 Fed the 2026-11-25 gov.bc.ca copy it reports the 37 changed pages; fed the repo copy it reports none; a fetch
 error is reported as an error (tests for the three). Severity: medium. Model: Sonnet. Size: S. Owner: no.
+
+## 1.0.1 (2026-12-16)
+Built: `pipeline/synopsis_feed.py` (`pin`, `check`), the pin `data/source/bc_copyright/fishing_synopsis.pin.json`, and the `synopsis` source of `python -m pipeline reports`. Fed the repo book it reports none; fed gov.bc.ca's 2026-08 copy it reports 36 changed pages by text hash (the ticket's 37 was read by eye on rendered pages; the list is pinned in `pipeline/tests/test_synopsis_feed.py`), plus the PDF's new dates; a fetch error is an error. Left: the weekly run through the worker's button-run workflow.

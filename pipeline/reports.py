@@ -12,6 +12,10 @@ Sources (each can fail alone; a failed source is SAID, never skipped):
                                  keeps only the last 7 days of reviews in this list; closed-testing feedback has no API
                                  (Play Console only: the command says so).
 
+  synopsis                       (T1166) the province's served synopsis PDF against the pin
+                                 (`pipeline/synopsis_feed.py`): changed PAGES by text hash and the PDF's own dates, never
+                                 bytes. A change is one item naming the pages; a failed fetch is an error, not "unchanged".
+
 Every item is marked with the ticket that cites it (a report id, a crash hash or a TestFlight / Play id written in any
 `tickets/T*.md`) or NEW. "New" also means newer than the last check: the time of the last
 check is kept in `cache/reports-last-check.json` (git-ignored; `--no-save` leaves it alone; `--since` overrides it).
@@ -42,7 +46,7 @@ PLAY_PACKAGE = "ca.canifishthis.app"
 PLAY_KEY = Path("~/.canifishthis/play-service-account.json").expanduser()
 PLAY_SCOPE = ["https://www.googleapis.com/auth/androidpublisher"]
 PLAY_REVIEWS = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{pkg}/reviews"
-SOURCES = ("worker-prod", "worker-staging", "testflight", "play")
+SOURCES = ("worker-prod", "worker-staging", "testflight", "play", "synopsis")
 DEFAULT_DAYS = 14
 TEXT_MAX = 200
 
@@ -312,10 +316,29 @@ def play_section(texts: dict[str, str], since: datetime, session=None) -> Sectio
     return sec
 
 
+# ------------------------------------------------------------------------------------------------------- synopsis
+
+def synopsis_section(texts: dict[str, str], opener=None, fetch=None) -> Section:
+    """(T1166) One item when the served book's page text or dates differ from the pin; none when it is the pinned book."""
+    from pipeline import synopsis_feed as F
+    sec = Section("synopsis")
+    try:
+        ch = F.compare(F.load_pin(), F.read_pdf((fetch or F.fetch)(F.URL, opener)))
+    except F.FeedError as e:
+        sec.error = one_line(e, 240)
+        return sec
+    if ch.any:
+        iid = "synopsis-" + "-".join(map(str, ch.changed_pages)) if ch.changed_pages else "synopsis-dates"
+        sec.items.append(Item(sec.source, "synopsis", iid, ch.modified[1], one_line(ch.summary(), 400),
+                              cited_by(iid, texts)))
+    sec.notes.append("the text layer mixes rows: read the changed pages RENDERED (T1157's method); no data changes by itself")
+    return sec
+
+
 # ------------------------------------------------------------------------------------------------------- the report
 
 def collect(only: tuple[str, ...], since: str, days: int, now: datetime, texts: dict[str, str], *, opener=None,
-            runner=None, session=None) -> list[Section]:
+            runner=None, session=None, synopsis_fetch=None) -> list[Section]:
     since_dt = parse_when(since) or now - timedelta(days=days)
     out = []
     for name in SOURCES:
@@ -327,6 +350,8 @@ def collect(only: tuple[str, ...], since: str, days: int, now: datetime, texts: 
             out.append(worker_section("staging", since, texts, opener))
         elif name == "testflight":
             out.append(testflight_section(max(1, (now - since_dt).days + 1), texts, since_dt, runner))
+        elif name == "synopsis":
+            out.append(synopsis_section(texts, opener, synopsis_fetch))
         else:
             out.append(play_section(texts, since_dt, session))
     return out
@@ -352,7 +377,7 @@ def render(sections: list[Section], since: str) -> str:
 
 
 def main(argv: list[str] | None = None, *, now: datetime | None = None, opener=None, runner=None, session=None,
-         tickets_dir: Path = TICKETS, state_path: Path = STATE, out=None) -> int:
+         synopsis_fetch=None, tickets_dir: Path = TICKETS, state_path: Path = STATE, out=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m pipeline reports", description=__doc__.split("\n\n")[0])
     ap.add_argument("--since", help="YYYY-MM-DD (default: the last check, else 14 days back)")
     ap.add_argument("--only", help=f"comma list of {', '.join(SOURCES)}")
@@ -372,7 +397,7 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None, opener=N
         return 2
     since = since_date(a.since, state, now)
     sections = collect(only, since, DEFAULT_DAYS, now, ticket_texts(tickets_dir), opener=opener, runner=runner,
-                       session=session)
+                       session=session, synopsis_fetch=synopsis_fetch)
     if a.json:
         text = json.dumps([{"source": s.source, "error": s.error, "notes": s.notes,
                             "items": [i.__dict__ for i in s.items]} for s in sections], indent=1)

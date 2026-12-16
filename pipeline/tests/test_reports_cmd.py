@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from pipeline import reports as R
+from pipeline import synopsis_feed as F
 
 NOW = datetime(2026, 11, 22, 12, 0, tzinfo=timezone.utc)
 
@@ -67,7 +68,8 @@ def run(env, argv, routes=None, seen=None, runner=None, session=None):
     out = io.StringIO()
     rc = R.main(argv, now=NOW, opener=opener_for(routes if routes is not None else
                 {"/reports": REPORTS, "/crashes": CRASHES}, seen if seen is not None else []),
-                runner=runner, session=session, tickets_dir=env.tickets, state_path=env.state, out=out)
+                runner=runner, session=session, synopsis_fetch=lambda url, opener=None: F.BOOK.read_bytes(),
+                tickets_dir=env.tickets, state_path=env.state, out=out)
     return rc, out.getvalue()
 
 
