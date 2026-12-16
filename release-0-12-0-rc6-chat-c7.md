@@ -47,3 +47,19 @@ in #982 (merged). Not a blocker. rc.6 check: new map-assets folder on n1_pixel_m
 merge-back PR, main checkout back on main, "release hold over". 6. Owner: notes, phone-check list, non-phone steps.
 
 Worktrees: ../wt-rc6-trial (pick branches), ../wt-t1598 (#982), ../wt-notes-c7.
+
+## 2026-12-15 evening: rc.6 SHIPPED
+
+- First candidate r-133751c05352 stopped at follows: 15 failures, all T1474 leftovers. Fixed in #990 (main, merged after a
+  second review; review found an inward snap collapsing a short straddle, fixed in the same PR) + pick #991:
+  a straddle end within 100 m of a boundary/lake edge/line end runs to it (outward only); MU cuts named "MU x boundary";
+  reach invariant test walks edges only. Side atlas rebuilt + promoted (--accept-boundary-loss: 28 straddle cuts, 4 MU ids).
+- Tiles had to be rebuilt with --keys-parent data/release/tiles/deb54c0d7e11b146.d546f3356598/tile_keys.txt.gz (the auto
+  parent was the dropped candidate's table).
+- Final data r-b533cb47afd5 (LATEST, staging, tags data/r-b533cb47afd5 + v0.12.0-rc.6 at 3d8405e8d). Binding diff 516 rules;
+  vs the accepted candidate only Canimred Creek + Similkameen River answers moved (straddle grew to the nearby cut).
+- make rc: build 59 on Play internal + TestFlight internal (no External). Speed report: pan.private.z12.p95 +10.6 %,
+  cond.coquitlam.first +15.1 % (over the 10 % margin) — attached to the GitHub release.
+- versionCode commit pushed; merge-back #994 (main merged in; #993 closed); main checkout on main; hold over sent.
+- Open: #994 to merge; remove ../wt-mergeback after; T1598 step 2, T1593, T1594, T1595; review point 2 of #990 (cuts placed in
+  the same call are not in `ends`: two units' ends 5-100 m apart still cut — pre-existing gap).
