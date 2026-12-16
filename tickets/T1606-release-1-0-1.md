@@ -1,6 +1,6 @@
 # T1606 — Release 1.0.1: the fixes and the app items picked after 1.0.0
 
-Status: IN PROGRESS — scope frozen 2026-12-16 (owner); lanes A-D + T1493 run from the 1.0.1 orchestrator chat
+Status: IN PROGRESS — scope open to patch-worthy items (owner 2026-12-16); lanes A-D + T1493 run from the 1.0.1 orchestrator chat
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -20,10 +20,12 @@ into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the clos
   (2026-12-16). Nothing else in 1.0.1 is reviewed.
 - [x] 2026-12-16 — owner, unprompted: "we want 1.0.1 to also have the webapp fixes. and we will only release to wbeb
   initially" (2026-12-16). Web fixes on file: T1607, T1608, T1365, T1465, T1475 (all in scope). Web lanes go first.
-- [ ] 2026-12-16 — phone-only items (T1549, T1595, T1261, T1014, T1576): still built in 1.0.1 for a later store build,
-  or moved to 1.0.2? Default (Claude): built now, shipped in the first store build after the web release.
+- [x] 2026-12-16 — phone-only items (T1549, T1595, T1261, T1014, T1576): built in 1.0.1 for a later store build? →
+  "these should also go into app later if they effect app. maybe we should add more too. anything we think is good in
+  patch can go in but we wont release app yet until it goes into prod after review. however we can start on other
+  items" (2026-12-16). Scope is open to patch-worthy items; the app ships only after web prod and his review.
 
-## Scope (frozen; a new ask goes to 1.0.2 unless something is broken)
+## Scope (owner 2026-12-16: open to any patch-worthy item; additions are listed here as they start)
 Fixes: T1605 full test tier red, T1604 upload skips tile patches, **T1140 (HIGH)** Squamish link, T1595 Android Remove,
 T1594 offline satellite pictures, T1598 0-byte fonts, T1593 satellite outlines, T1525 + T1527 security alerts, T1261
 Play's Android 15 warning, T1014 Play update file (owner copy), T883 + T1196 the data line (the 1.0.1 data build).
