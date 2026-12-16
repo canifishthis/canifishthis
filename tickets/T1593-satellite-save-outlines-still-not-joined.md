@@ -1,6 +1,6 @@
 # T1593 — Satellite save: 46 streams' outlines still cannot be joined after T1592
 
-Status: OPEN — rc.6; left (Claude): make the outline join for every stream; settle the 441 line-read failures
+Status: OPEN — join fixed in 1.0.1 (sweep: 0 throws of 12,147); left (owner): the 441 line-read failures are a data gap (Result below)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -27,3 +27,17 @@ Attichika Creek (42), Bastille Creek (12), Big Creek (50), Black Creek (44), Bla
    or library (app/deps.md), a coarser grid only where needed. A join failure is still reported, never an empty outline.
 2. The 441 read failures: check one on the phone (does the save window open?); fix the app or the sweep.
 3. Sweep again: 0 throws, every hang gone (time each water).
+
+## Result (2026-12-16, lane B of 1.0.1)
+
+- Cause: ONE `pc.union` over every capsule at once. The 46 reproduced exactly (same 46 names) by reading each water's lines from
+  atlas deb54c0d7e11b146.d546f3356598 and its sections/box from core + geo (same reader the app uses). Unioning two pieces at a
+  time (halves first), dropping repeated points, joined all 46 on the same 1 cm grid. Kept as a safety: a throw retries on a
+  0.1 m, then a 1 m grid before it is reported (never an empty outline).
+- Sweep after the fix: 12,147 stream waters, 0 throws, slowest outline 289 ms (Burbridge Creek joins, 7 sections).
+- Tests: `app/packages/core/src/corridorJoin.test.ts` + `corridorJoin.fixtures.json` (Hart Creek 15343, Paupo, Etches, Cross):
+  all 4 fail on the old code, pass on the new.
+- The 441 read failures are NOT the sweep's box: widening the box by 0.01 deg changes nothing. Wilkin Creek's section 132939 is
+  listed by the water (item_section) but has no feature in the atlas z12 tile at its own point (its sibling 132938 does). The
+  app lists the same sections and reads the same tiles, so it refuses these 441 by name too. Needs a data decision (atlas gap
+  or sections outside BC), not an app change: saving short is forbidden (W46). Not checked on a phone.
