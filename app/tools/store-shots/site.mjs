@@ -46,7 +46,8 @@ export async function describeSite(site, fetchFn = fetch) {
   return out;
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml',
+// (T1603) '.mjs' is text/javascript too: GL 6's module worker (maplibre-gl-6.x/maplibre-gl-worker.mjs, glWorker.ts) is refused by the browser as octet-stream, and every map then says "The map could not load"
+export const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml',
   '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.woff': 'font/woff', '.map': 'application/json', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.pmtiles': 'application/octet-stream' };
 /** a static server for dir on a free port (127.0.0.1); `/` and unknown extension-less paths give index.html */
 export function serveDir(dir, port = 0) {

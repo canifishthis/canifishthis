@@ -105,14 +105,16 @@ const SCENES = {
   '02-regulations': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-title]')?.innerText.trim()`, 120000); await sleep(4000); },
   '03-conditions': async (b) => { await until(b, `!!document.querySelector('[data-testid=water-title]')?.innerText.trim()`, 120000); await sleep(9000); },
   '04-salmon': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, `document.querySelector('[data-testid=regs-paint-salmon]')`); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
-  '05-runs': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, find('Info', '[role=tab]')); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
+  '05-runs': async (b) => { await mapReady(b); await idle(b, 1500); await click(b, find('Facts', '[role=tab]')); await idle(b, 2500); await zoomOut(b); await idle(b, 1500); await clearBand(b); },
   '06-search': async (b) => { await mapReady(b); await idle(b, 2000); await zoomOut(b); await idle(b, 1500); await clearBand(b); await dragDown(b, 70); await idle(b, 1500);   // (T1072) the map behind the results (the wide layouts show it beside the list) is zoomed out and band-free like the others (the extra drag: the wide layouts show the map's right side, which the band measure, taken on the left, does not see)
     await click(b, `document.querySelector('[data-testid=search-field]')`);
     await b.send('Input.insertText', { text: 'Vedder' });
     // (T1072) wait for the results themselves (the named-waters list), not a fixed sleep: a slow search index once left the list empty at tablet10
     await until(b, `/named waters/i.test(document.body.innerText) && /Vedder River/.test(document.body.innerText)`, 45000); await idle(b, 1000, 10000); },
   '07-saved-spot': async (b) => { await mapReady(b); await sleep(2000); await click(b, find('Spots', '[role=tab]')); await until(b, `!!document.querySelector('[data-testid=spots-screen]')`);
-    await click(b, find('Bridge pool', '[role=button]')); await until(b, `!!document.querySelector('[data-testid=spot-when]')`); await sleep(6000); },
+    await click(b, find('Bridge pool', '[role=button]'));
+    // (T1603) the spot's own page since T1317 (its title, the next days, its visit cards with the notes); `spot-when` is gone with the old one-record page
+    await until(b, `!!document.querySelector('[data-testid=spot-title]') && !!document.querySelector('[data-testid^=visit-card-notes-]')`); await sleep(6000); },
   '08-glossary': async (b) => { await mapReady(b); await sleep(2000); await click(b, find('More', '[role=tab]')); await sleep(1500);
     await click(b, find('Glossary', '[role=button],[role=link],[aria-label]')); await sleep(4000); },
   // (T319) the Help page of the store-shots web build (the app's "Offline and updates" lines), scrolled so the lower map key and
@@ -230,7 +232,8 @@ Object.assign(SCENES, {
     // the tab press can land before the page is live: press again until the part stepper is there
     for (let i = 0; i < 6 && !(await b.evaluate(`!!document.querySelector('[data-testid=water-map-step-up]')`)); i++) { await click(b, `document.querySelector('[data-testid=water-view-map]')`); await sleep(8000); }
     await until(b, `!!document.querySelector('[data-testid=water-map-step-up]')`, 30000); await sleep(3000);
-    b.facts.parts = Number((await b.evaluate('document.body.innerText')).match(/PART \d+ OF (\d+)/i)?.[1] ?? 0);
+    // (T1603) the part count is the Map view's "Show all N parts" toggle (waterNav `partsShow`); the old "PART i OF N" bar is gone
+    b.facts.parts = Number((await b.evaluate('document.body.innerText')).match(/Show all (\d+) parts/i)?.[1] ?? 0);
     for (let i = 0; i < 2; i++) { await click(b, `document.querySelector('[data-testid=water-map-step-up]')`); await sleep(2500); }
     await click(b, `document.querySelector('[data-testid=water-map-regs]')`);
     await until(b, `!!document.querySelector('[data-testid=keep-strip]')`, 60000); await sleep(3000); await scrollTo(b, 'keep-strip'); await sleep(1500); },
