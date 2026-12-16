@@ -21,7 +21,7 @@ import { useCoachTarget } from "../CoachMarks";
 import { LABEL_SCALE, LEGEND_TEXT, TYPE } from "../type";
 import { MAP_EDGE, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
-import { FootLine, KeyOver } from "./FootLine";
+import { FOOT_ROW_GAP, FootLine, KeyOver } from "./FootLine";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { infoLead } from "./keyLead";
@@ -128,7 +128,10 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
             <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>
           </View>
         )}
-        <View testID="info-foot-body" style={{ backgroundColor: picked === "runs" && !held ? palette.card : undefined }}>
+        {/* (T1607 item 5, owner 2026-12-16 "same with white bar on other tabs like facts on webapp desktop") a desktop's runs panel is a card
+            on the map (`RunsLegend` card), not a band across the window: no white ground behind it, in the map's edge */}
+        <View testID="info-foot-body" style={phone ? { backgroundColor: picked === "runs" && !held ? palette.card : undefined }
+                                                   : { paddingHorizontal: MAP_EDGE, paddingBottom: FOOT_ROW_GAP }}>
           <View testID={`info-foot-${picked}`}>
             {picked === "runs" && !held && <RunsLegend col={col} palette={palette} theme={theme} fishImages={fishImages} />}
           </View>

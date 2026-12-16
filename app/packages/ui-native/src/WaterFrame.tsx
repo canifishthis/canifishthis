@@ -36,7 +36,7 @@
  */
 import { createContext, useContext, useRef } from "react";
 import { WATER_TITLE_WORDS } from "@app/core";
-import { useLayoutClass } from "@app/ui";
+import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
 import { Selectable, Text } from "./Text";
 import { FaceBar, type Face } from "./Faces";
@@ -74,8 +74,10 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   const through = win ? ({ pointerEvents: "box-none" } as const) : {};
   // (T1554, owner 2026-12-13 "A, tint always") the Rules page's whole stuck header is one `tint` ground: this block (back row, view strip, name row) and the
   // regs header under it (RegsScreen) take the same one
-  const onRegs = (views?.on ?? (face === "regulations" ? "regs" : face)) === "regs";
-  const ground = onRegs ? palette.tint : win ? palette.card : undefined;
+  // (T1607 item 6, owner 2026-12-16 "color header on all tabs" on the phone app and the mobile web, "not desktop webapp") the tint is on EVERY tab
+  // of a water below the desktop class (the same look in the app and the mobile web); a desktop's header is plain
+  const desktop = tabsAsRail(useLayoutClass());
+  const ground = desktop ? (win ? palette.card : undefined) : palette.tint;
   const header = (
     <View testID="water-frame-header" style={ground ? { backgroundColor: ground } : undefined}>
       <View style={{ paddingHorizontal: WATER_FRAME.gutter, paddingTop: WATER_FRAME.headerTop,
