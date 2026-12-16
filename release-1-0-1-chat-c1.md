@@ -47,3 +47,12 @@ A session restart stopped lanes A, C and D; all three were resumed by message (w
 - Running: A builds the T1607 picks (sheets B, menu C); B on T1594 (emulator repro); D on T1605 → T1365 → additions; the data lane builds the T1126 + T883 item 2 options for one batched ask.
 - Owed: the T1493 docs PR once #1023 merges (the T1493 agent has the text). Not started: T1415, T1582, T733, T1506, T1445, T1510, T1461, T1469, T1475, T1426, T1338, T1306, T1601, T1549, T1100, T1380, T1125, T1465, T726, T1576, T1595, T1604, T1525, T1527, T1261, T1014.
 - A queued PR shows autoMergeRequest null; check `isInMergeQueue` with gh api graphql, not `auto`.
+
+## State, night 2026-12-16
+- Merged since: #1013 T1196, #1021 T1473, #1023 T1493 step 1, #1028-1030 (T1166, T1607 done, T1365 cause), #1033/#1035 T1475 DONE, #1011/#1015/#1018/#1025 lane D.
+- Owner picks: T1126 "C: one line, 2 blocks (Rec.)"; T883 item 2 "B: Python steps + region (Rec.)".
+- #1032 T1126: review says merge; the lane adds the changed-parts list (T1126-files), then enqueues.
+- #1034 T883: review HIGH. On 29 Zone B LW+MW rows the shared "So:" line sat under a rail with a different answer. Fix: per-rail answers unless all agree. Then shots of the multi-rail look go to the owner for a 34d pick before merge. UNARMED.
+- #1027 T1493 step 2: rebased, checks running; #1031 docs enqueued. "fix in #1027 (in review)" → "fixed in" once it merges.
+- Running: A T1465 (unarmed, gets one review); B T1594 (emulator repro); D T1365 fix in a browser → T1604 (unarmed, review) → T1525/T1527 → close T1605 after the full tier (b7ksysyzy).
+- Watch PRs with gh api graphql (isInMergeQueue + statusCheckRollup): two PRs sat red and unqueued for hours.
