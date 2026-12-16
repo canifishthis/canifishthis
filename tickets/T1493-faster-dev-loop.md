@@ -59,9 +59,11 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
 - Owner 12-11: step 13 (data build, T1410) and 0.12.1's UI (T1494-T1498) start now, side by side, in separate chats:
   "both could start now but in different chats. ui can just focus on getting all proposals needed first then in a big sweep it can implement them then we can do a test internal release for me to look at with the new sped up release for internal? that way it will test that too for testing."
 - Owner 12-10: "i dont want github paid": no GitHub Team; step 2's runner queueing is cut by fewer, longer shards.
+- staging-deploy gate-log: #1023 (653160957a041c340f6e6b736f94b37aeafed0be). Gate-log lines for store-shots, feeds-hydat and feeds-runtiming: #1027 (in review). mutation.yml is left without one on purpose: a second job there would add to the 31 jobs per PR (GitHub Free allows 20), and `ci_rows` skips the still-running job, so a step in its own job logs nothing.
 
 ## Finds (open)
 
+- The staging gate-log checkout had no `ref:`, so a `workflow_dispatch` run logged the dispatching branch's tree, sha and branch instead of the rc tag's. Measurement only. Fix in #1027 (in review): `ref: needs.tag.outputs.sha || github.sha`, and `gate_log.py` reads `GATE_SHA` / `GATE_REF`.
 - heavy.sh admits on memory only; under load average 30-39 the vitest cap falls to 2 workers (one suite 1384 s).
   Admit on CPU/load too; weigh a floor of 4 against step 0's numbers.
 - `web-preview.sh` leaves an untracked `data/release` symlink that blocks `before_pr.sh`.
