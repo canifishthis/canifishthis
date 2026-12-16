@@ -50,7 +50,7 @@ def test_helper_list_matches_what_the_json_implies():
     assert set(TARGETS) == set(src["targets"])
     for t in src["targets"]:
         want = [f"{i + 1:02d}-{s['scene']}.png" for i, s in enumerate(x for x in src["shots"] if not x.get("only") or t in x["only"])]
-        assert store_shots_list.expected(t) == want and len(want) == 7
+        assert store_shots_list.expected(t) == want and len(want) == 8
 
 
 def test_helper_list_is_what_is_committed():
@@ -63,7 +63,7 @@ def test_the_real_set_passes_and_prints_counts(script):
     r = _run(script)
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout.count("01-01-map.png") >= (1 if script == PLAY else 2)
-    assert "7 screenshots" in r.stdout or ": 7 " in r.stdout
+    assert "8 screenshots" in r.stdout or ": 8 " in r.stdout
 
 
 @pytest.mark.parametrize("script,folder", [(PLAY, "play-phone"),

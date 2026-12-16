@@ -114,9 +114,10 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
   rm -rf android/app/build/generated/assets/createBundleReleaseJsAndAssets android/app/build/generated/res/createBundleReleaseJsAndAssets \
          android/app/build/intermediates/assets/release
   touch "$OUT/gradle-used"
-  CHANNEL=test
-  # --local: the emulator's name for this machine, and no update channel (the test channel is staging's `test/` prefix)
-  if [[ $ENV == local ]]; then export EXPO_PUBLIC_DATA_BASE=http://${TESTBED_LOCAL_HOST:-10.0.2.2}:${TESTBED_LOCAL_PORT:-39217}; CHANNEL=; fi
+  # --local: the emulator's name for this machine; then the channel (T1573: `test` on staging's origin only, lib/update-channel.sh)
+  if [[ $ENV == local ]]; then export EXPO_PUBLIC_DATA_BASE=http://${TESTBED_LOCAL_HOST:-10.0.2.2}:${TESTBED_LOCAL_PORT:-39217}; fi
+  source "$ROOT/app/tools/testbed/lib/update-channel.sh"
+  CHANNEL=$(testbed_channel)
   source "$ROOT/app/tools/testbed/lib/test-tag.sh"   # (T595) every test-bed build is tagged `test`
   t0=$(date +%s)
   # (T534) the build names its commit in the app (EXPO_PUBLIC_GIT_SHA, as build-apk.sh) and in a sidecar stamp below

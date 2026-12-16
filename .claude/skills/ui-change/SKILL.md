@@ -59,3 +59,6 @@ meanwhile; write his answer into the ticket's `## Owner` line the same turn.
   T1433): the kept `n1_pixel_mapbox` emulator and `n1_iphone_mapbox` simulator, the test bed's defaults.
 - `tools/system-text-labels.test.ts` for any new label or key row; `tools/cvd.test.ts` for a new colour or mark.
 - Test anchors and testIDs stay; a reworded string updates its whole-string test in the same commit.
+- `tools/store-shots/hooks.test.ts` (T1567): the store pictures and store video press testIDs, tab names and button
+  words. A rename or removal fails it, naming the store script: update that script in the same PR; if the screen is
+  gone, ask the owner what the store scene shows now.

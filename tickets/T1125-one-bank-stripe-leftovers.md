@@ -1,10 +1,10 @@
 # T1125 — One-bank closures (T1029): the leftovers
 
-Status: OPEN.
+Status: OPEN — 0.12.1 (owner 2026-12-15, T1599: small leftovers, "split"). Item 4 is struck for MapLibre (the phone is Mapbox only); its device walk stays.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 0.10.1 | | owner answers item 1 (Nakina) from pictures; item 2 answered 2026-11-27 (T1029) |
+| T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 0.12.1 |  | 0.12.1: Nakina bank place words (owner picks from pictures); tests for the CLI print and report.json (3); the device walk on Android and iPhone (4); the polygon bank-edge stripe (6) |
 
 Source: the 0.9.1 chat's T1029 lane (PR #112, look A, merged 2026-11-25), sent to the planning chat 02:12. Not
 checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map layers).
@@ -14,11 +14,11 @@ checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map lay
 2. A creek whose side could not be read is kept and printed with a `!!` line. Whether such a creek is shown closed
    or open is a proposal. ANSWERED 2026-11-27 (T1029): keep it closed, and the build warns when one first appears.
 3. The CLI print and the `report.json` lines have no test.
-4. Not verified: MapLibre Native's `line-gap-width` on a device, and the device walk on Android and iPhone (look A
-   was checked as built = shot on the web renderer).
+4. ~~Not verified: MapLibre Native's `line-gap-width` on a device~~ (stale: the phone is Mapbox only, T1433; struck 2026-12-15, T1599). The device walk on Android and iPhone stays (look A was checked as built = shot on the web renderer).
 5. A previous lane had left 28 `data/` symlinks pointing into the main checkout's data (removed, nothing written
    there). The lane brief says: no symlink into the main checkout's `data/`; T1112's setup command is the only way
    in.
+6. Carried from T1029 (one-bank stripe), Q4: a one-bank stretch drawn as a polygon takes the stripe "Along the bank edge" (owner's answer). Designed, not built. Rule: the polygon's OUTER ring, split where the route's two ends meet it; the arc on the bank's side of the drawn route (`bank_side` +1/-1); minus where it touches another water polygon; minus the end caps (segments within 35 degrees of square to the route); islands never striped; a new `bank_edge` tile layer plus one runtime layer. No one-bank place sits on a polygon reach in today's data: build it when the bundle log first prints `polygon_reach`. Full text: tickets/archive/closed-2026.tar.gz:T1029-one-bank-stripe.md (and T1029-files/looks-and-questions.md). The device walk is item 4.
 
 Acceptance: 1 and 2 answered by the owner from pictures and built; 3 tested; 4 a device picture per platform.
 Severity: medium (2 can show a closed bank as open or the reverse; count unknown). Release: 0.9.2. Model: Opus for

@@ -14,7 +14,7 @@ describe('store set rules', () => {
   });
   it('the checked-in captions pass', () => {
     const { shots } = JSON.parse(fs.readFileSync(path.join(__dirname, '../store-shots.json'), 'utf8'));
-    expect(shots.length).toBe(7);
+    expect(shots.length).toBe(8);   // (T1567) the 8th: satellite + offline save, owner 2026-12-14
     expect(shots.flatMap((s: { title: string; line: string; scene: string }) => captionProblems(s))).toEqual([]);
     expect(shots.every((s: { only?: string[] }) => !s.only)).toBe(true);   // the same frames for every target
   });

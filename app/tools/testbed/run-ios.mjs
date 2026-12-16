@@ -24,6 +24,7 @@ import { sharedFixesIos } from './scenarios-ios/shared-fixes.mjs';
 import { keyboardIos } from './scenarios-ios/keyboard.mjs';
 import { small0121aIos } from './scenarios-ios/small-0121-a.mjs';
 import { modalBackIos } from './scenarios-ios/modal-back.mjs';
+import { offlineTotalIos } from './scenarios-ios/offline-total.mjs';
 import { auditFixes } from './scenarios-ios/audit-fixes.mjs';
 import { build36Ios, t814BgIos } from './scenarios-ios/build36.mjs';
 import { conditionsIos } from './scenarios-ios/conditions.mjs';
@@ -694,6 +695,7 @@ const SCENARIOS = [
   keyboardIos,
   small0121aIos,
   modalBackIos,
+  offlineTotalIos,   // (T1582) Offline maps' total against the app container, by name only
   // (T723) the iOS audit fixes' proof, by name only
   auditFixes,
   // (T814 T815 T816 T821) the owner's iPhone build 36 findings, by name only, on a fresh install

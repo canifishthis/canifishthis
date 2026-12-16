@@ -17,6 +17,7 @@
     "./spots": "./src/spots/index.ts",
     "./release": "./src/release/index.ts",
     "./release/platform": "./src/release/drivers/platform.ts",
+    "./release/storage": "./src/release/drivers/storageEntry.ts",
     "./regs": "./src/regs/index.ts",
     "./regs/place": "./src/regs/place.ts",
     "./sql/node": "./src/sql/drivers/node.ts"

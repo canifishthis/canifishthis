@@ -4,7 +4,7 @@ Status: OPEN — the hardening release, all 11 lines, scoped then (owner 2026-11
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1150 | Added city streams that drain to the sea are filed under the nearest FWA river (Noons, Seymour, Squatters): own code, own water | OPEN — the hardening release, all 11 lines, scoped then (owner 2026-11-25 evening); out of 0.10.0 | — | Turner, Tunnel, Capitol done in T1246; the hardening release: the other 7 shared codes, the regenerated curated file, the registry id resync, his two leave-out rows; 0.10.0 ships only T1140's stopgap name (a proposal) |
+| T1150 | Added city streams that drain to the sea are filed under the nearest FWA river (Noons, Seymour, Squatters): own code, own water | OPEN — the hardening release, all 11 lines, scoped then (owner 2026-11-25 evening); out of 0.10.0 | — | Turner, Tunnel, Capitol done in T1246; the hardening release: the other 7 shared codes, the regenerated curated file, the registry id resync, his two leave-out rows; plus T1255 Hetts Creek line (merged, T1599) |
 
 Source: the 0.10.0 chat's T1140 naming lane, 2026-11-25. Noons Creek p4 and Seymour River p3 are added municipal
 stream lines filed under those rivers but lying 693 m and 1,068 m from them, touching other creeks; they have no
@@ -114,6 +114,10 @@ the coastal estimate skips FWA codes, and the atlas build and the generator refu
 "keep earlier codes" (a regeneration still re-mints every coastal code in order, so it would move hand-set codes);
 both his leave-out rows are gone (T1246).
 
+## Merged in 2026-12-15 (T1599): T1255 — Hetts Creek: OSM and FWA draw it in different places
+From tickets/T1255-hetts-creek-location.md (full text in the archive after the next archive pass).
+1. Hetts Creek: OSM and FWA draw it in different places (owner 2026-11-27: "osm hetts creek is in a different location than fwa creek location. I assume osm is more up to date."). First step: one picture with both lines on imagery, how far apart they are, what each carries (rules, name), and a recommendation. Then the owner picks which line stays as Hetts Creek. Fits the hardening list here (Wilkes Creek / Hett Creek share one code). Size S.
+
 ## Owner
 
 - [x] 2026-11-25 — Noons p4 and Seymour p3 cannot be named (misfiled added streams): what to do → "We want them to be refiled properly so let's take the fwa version for now but add a gotcha to check on which one is the real stream line." (2026-11-25)
@@ -124,3 +128,4 @@ both his leave-out rows are gone (T1246).
 - [ ] 2026-11-25 — Hardening release: after the scoping pass, pick the variant (83 rows change, or 31 with no cascade) and say what happens to your two "leave out" rows. Default: the no-cascade variant; your rows are kept until you say.
 - [ ] 2026-11-25 — Picks for the hardening release (defaults first): the third variant / no-cascade / plain bump; your two "leave out" rows: remove in the same change / keep; Kyle, Wilkes, Aliceville and Rainbow: fix too / leave; line 360767895: look first / Logger's Lane Creek / Mamquam Blind Channel; the stale Aliceville continuation: re-key / leave held.
 - [x] 2026-11-26 — The city streams in the re-cut → "Later, not in the re-cut" (2026-11-26 00:54)
+- [ ] 2026-11-27 — Hetts Creek: which line do we keep as Hetts Creek, OSM or FWA? (a picture and a recommendation come first)

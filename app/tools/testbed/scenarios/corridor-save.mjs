@@ -280,6 +280,39 @@ export const corridorProbe = {
   },
 };
 
+// (T1567, asked by the rc.3 chat) THE SAVE WINDOW'S SIZE LINE ON ONE WATER: open its Map tab, the save row, the window, and
+// wait up to 60 s for the size line; the answer is whether it came, the window's words and the JS log (reportFailure,
+// corridorPiece) since the window opened. No download. Not in `all`.
+//   CORRIDOR_Q="Vedder" CORRIDOR_ROW=".*Vedder River.*" node app/tools/testbed/run.mjs corridor-window
+export const corridorWindow = {
+  id: 'corridor-window',
+  inAll: false,
+  title: "T1567: does the save window's size line come on one water (CORRIDOR_Q), and what the log says if not",
+  async run(ctx) {
+    const d = ctx.device;
+    await ctx.step(`${Q}: the save window's size line in 60 s`, async () => {
+      d.sh(`pm grant ${d.APP_ID} android.permission.POST_NOTIFICATIONS`);   // a fresh install asks at first start
+      await d.net('wifi');
+      await coldStart(ctx);
+      await openWater(ctx, { q: Q, row: ROW, view: 'map' });
+      await ctx.until(() => ctx.hasId('satellite-home-rail'), { ms: 20_000, what: 'the save row' });
+      d.logcatClear();
+      ctx.flow('tap-id', { ID: 'satellite-home-rail' });
+      ctx.flow('tap-id', { ID: 'satellite-block-main' });
+      const t0 = Date.now();
+      let got = false;
+      try { await ctx.until(() => d.screenText().some((w) => SAVE_SIZE_LINE.test(w)), { ms: 60_000, what: "the window's size line" }); got = true; } catch { /* reported below */ }
+      const secs = ((Date.now() - t0) / 1000).toFixed(1);
+      d.screenshot(path.join(ctx.dir, `T1567-window-${got ? 'line' : 'none'}.png`));
+      const words = d.screenText().filter((w) => /km|MB|GB|This save|Whole river|Download|read|could/i.test(w)).join(' | ');
+      const log = d.sh('logcat -d -s ReactNativeJS:* | grep -iE "fail|error|corridor|piece|throw|Invalid|undefined" | tail -25');
+      const out = `${got ? `line in ${secs} s` : 'NO line in 60 s'} · words: ${words} · log: ${log.trim().split('\n').map((l) => l.slice(l.indexOf(': ') + 2, l.indexOf(': ') + 300)).join(' || ') || '(none)'}`;
+      if (!got) throw new Error(out);
+      return out;
+    });
+  },
+};
+
 // (T1411 PR 2) THE LAYERS "CORRIDORS" ROW (the least change, a look question): its count with one corridor seeded as kept
 // (the test bed's link: the store alone, no download), light and dark; a tap opens More > Offline maps. Not in `all`.
 //   node app/tools/testbed/run.mjs corridor-layers
