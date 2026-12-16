@@ -7,7 +7,7 @@
 // each is WARNed over 4 s to readable and FAILs over 10 s (the complete time is logged).
 //
 //   node app/tools/smoke-staging.mjs [--url https://staging.canifishthis.ca] [--shots <dir>] [--slug vedder-river]
-//                                    [--only http,browser,desktop,firsttap]   (firsttap is OPT-IN: slow networks, ~40 s)
+//                                    [--only http,noindex,browser,desktop,firsttap]   (firsttap is OPT-IN: slow networks, ~40 s)
 //   → prints one PASS/WARN/FAIL line per check; exit 1 on any FAIL, with the failing step's screenshot path.
 //   Screenshots of every browser step land in --shots (default: a fresh temp dir; the path is printed).
 //
@@ -31,7 +31,7 @@ const DATA = opt('--data', PROD ? 'https://data.canifishthis.ca' : 'https://data
 const FEEDS = opt('--feeds', PROD ? 'https://feeds.canifishthis.ca'
                                   : 'https://bc-fishing-feeds-staging.horvath-dawson.workers.dev').replace(/\/$/, '');
 const SLUG = opt('--slug', 'vedder-river');
-const ONLY = opt('--only', 'http,browser,desktop').split(',');
+const ONLY = opt('--only', 'http,noindex,browser,desktop').split(',');
 const SHOTS = opt('--shots', null) ?? fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-staging-'));
 fs.mkdirSync(SHOTS, { recursive: true });
 const PROD_HOST = /^https:\/\/(canifishthis\.ca|data\.canifishthis\.ca|feeds\.canifishthis\.ca|bc-fishing-feeds\.horvath-dawson\.workers\.dev)$/;   // T404: the prod feeds custom domain (its default)
@@ -122,27 +122,6 @@ async function http() {
     else must(/noindex/.test(r.headers.get('x-robots-tag') ?? ''), 'staging page without X-Robots-Tag: noindex');
     return `${html.length} B`;
   });
-  // (T1477) the home page names itself the canonical: `/?show=<item>` and `/?fit=…` answer the home page and fold into `/`
-  await check(`/: 200 + canonical https://canifishthis.ca/ (also for /?show=) + ${PROD ? 'indexable' : 'noindex'}`, async () => {
-    for (const q of ['', '?show=gnis:1']) {
-      const r = await get(`${SITE}/${q}`);
-      must(r.status === 200, `/${q} → HTTP ${r.status}`);
-      const html = await r.text();
-      must(html.includes('<link rel="canonical" href="https://canifishthis.ca/">'), `/${q} has no <link rel="canonical" href="https://canifishthis.ca/">`);
-      if (PROD) must(!r.headers.get('x-robots-tag'), `production home sends X-Robots-Tag: ${r.headers.get('x-robots-tag')}`);
-      else must(/noindex/.test(r.headers.get('x-robots-tag') ?? ''), `staging /${q} without X-Robots-Tag: noindex`);
-    }
-  });
-  // (T1478) no crawler indexes the data and feeds hosts: robots.txt disallows all and every answer says noindex, nofollow
-  for (const [name, host] of [['data', DATA], ['feeds', FEEDS]])
-    await check(`${name} host: robots.txt Disallow: / + X-Robots-Tag: noindex, nofollow (also on a data answer)`, async () => {
-      const r = await get(`${host}/robots.txt`);
-      must(r.status === 200, `${host}/robots.txt → HTTP ${r.status}`);
-      must(/^User-agent: \*\s*\nDisallow: \/\s*$/m.test(await r.text()), `${host}/robots.txt is not "User-agent: * / Disallow: /"`);
-      must(/noindex/.test(r.headers.get('x-robots-tag') ?? '') && /nofollow/.test(r.headers.get('x-robots-tag') ?? ''), `${host}/robots.txt without X-Robots-Tag: noindex, nofollow`);
-      const other = await get(name === 'data' ? `${host}/release/manifest.json` : `${host}/status.json`);
-      must(/noindex/.test(other.headers.get('x-robots-tag') ?? '') && /nofollow/.test(other.headers.get('x-robots-tag') ?? ''), `${other.url} (HTTP ${other.status}) without X-Robots-Tag: noindex, nofollow`);
-    });
   await check('legacy /waterbody/328939712/ → one 301 → 200', async () => {
     const r = await get(`${SITE}/waterbody/328939712/`);
     must(r.status === 301, `HTTP ${r.status} (want 301)`);
@@ -456,9 +435,39 @@ async function firstTap() {
   } finally { await b.close(); }
 }
 
+// (T1478 rc.3) the checks that read what the LAST deploys serve: the site's home canonical (T1477, the site code) and
+// robots + noindex on the data and feeds hosts (T1478, the two workers' code). A smoke that runs after the data upload
+// but before the site and worker deploys (pipeline/release.py smoke_cmd, upload.sh) leaves them out with
+// `--only http,browser,desktop`; site.sh's smoke, after the site deploy (make rc's site step, the last of the three),
+// and `--production` run them.
+async function noindex() {
+  // (T1477) the home page names itself the canonical: `/?show=<item>` and `/?fit=…` answer the home page and fold into `/`
+  await check(`/: 200 + canonical https://canifishthis.ca/ (also for /?show=) + ${PROD ? 'indexable' : 'noindex'}`, async () => {
+    for (const q of ['', '?show=gnis:1']) {
+      const r = await get(`${SITE}/${q}`);
+      must(r.status === 200, `/${q} → HTTP ${r.status}`);
+      const html = await r.text();
+      must(html.includes('<link rel="canonical" href="https://canifishthis.ca/">'), `/${q} has no <link rel="canonical" href="https://canifishthis.ca/">`);
+      if (PROD) must(!r.headers.get('x-robots-tag'), `production home sends X-Robots-Tag: ${r.headers.get('x-robots-tag')}`);
+      else must(/noindex/.test(r.headers.get('x-robots-tag') ?? ''), `staging /${q} without X-Robots-Tag: noindex`);
+    }
+  });
+  // (T1478) no crawler indexes the data and feeds hosts: robots.txt disallows all and every answer says noindex, nofollow
+  for (const [name, host] of [['data', DATA], ['feeds', FEEDS]])
+    await check(`${name} host: robots.txt Disallow: / + X-Robots-Tag: noindex, nofollow (also on a data answer)`, async () => {
+      const r = await get(`${host}/robots.txt`);
+      must(r.status === 200, `${host}/robots.txt → HTTP ${r.status}`);
+      must(/^User-agent: \*\s*\nDisallow: \/\s*$/m.test(await r.text()), `${host}/robots.txt is not "User-agent: * / Disallow: /"`);
+      must(/noindex/.test(r.headers.get('x-robots-tag') ?? '') && /nofollow/.test(r.headers.get('x-robots-tag') ?? ''), `${host}/robots.txt without X-Robots-Tag: noindex, nofollow`);
+      const other = await get(name === 'data' ? `${host}/release/manifest.json` : `${host}/status.json`);
+      must(/noindex/.test(other.headers.get('x-robots-tag') ?? '') && /nofollow/.test(other.headers.get('x-robots-tag') ?? ''), `${other.url} (HTTP ${other.status}) without X-Robots-Tag: noindex, nofollow`);
+    });
+}
+
 const t0 = Date.now();
 console.log(`smoke: ${SITE} (data ${DATA}, feeds ${FEEDS}); shots → ${SHOTS}`);
 if (ONLY.includes('http')) await http();
+if (ONLY.includes('noindex')) await noindex();
 if (ONLY.includes('browser')) await browser().catch((e) => say('FAIL', 'phone session', e.message));
 if (ONLY.includes('desktop')) await desktop().catch((e) => say('FAIL', 'desktop session', e.message));
 if (ONLY.includes('firsttap')) await firstTap().catch((e) => say('FAIL', 'first-tap session', e.message));

@@ -6,7 +6,7 @@ Holds the feeds-worker-audit family since 2026-12-04 (T1412).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T558 | Feeds worker: a failed state read is not written back empty; the owner hears when crons, backup or email stop; queued reports are not lost | PARTIAL — left: outside heartbeat, app outbox half of item 4, items 7 (review app) and 8 | afbdaf2d2, 924221934, dd7032d6c, 026ca775b, 069d61d45, e777f33e8, cb1ac2397, 306056ce9 | data pipeline review 2026-11-09 (verified); rank 14, severity 3, 8 findings; + T608C W3, W8, W9, W13; plus T609, T597 (merged) |
+| T558 | Feeds worker: a failed state read is not written back empty; the owner hears when crons, backup or email stop; queued reports are not lost | PARTIAL — left: outside heartbeat, app outbox half of item 4, items 7 (review app) and 8 | afbdaf2d2, 924221934, dd7032d6c, 026ca775b, 069d61d45, e777f33e8, cb1ac2397, 306056ce9 | data pipeline review 2026-11-09 (verified); rank 14, severity 3, 8 findings; + T608C W3, W8, W9, W13; plus T609, T597 (merged); plus T559 (merged, T1599) |
 
 Source: data pipeline review 2026-11-09 (owner-led; 14 areas + a gap check, every finding re-read against the code and release data by a second reviewer). Rank 14 of 17; highest severity 3 of 5.
 
@@ -60,3 +60,8 @@ Owner 2026-12-04 (T1412): List 1 "Apply all 47 (Recommended)"; the families "Com
 ### T597 — Two feeds worker run failures on 2026-11-09/10 are explained and guarded (from T597-worker-run-errors-nov-9-10.md)
 - Status when merged: PARTIAL. Built items 1-3: 5c7b9719d (gauge crons skip 00:05 UTC; a late run meeting the turn is one degraded line, with T550 item 4), ecd2de06a (obs.json keeps last rows of stations not rewritten), 7834e740e (worker serves `inputs` on /status.json, status.ts INPUT_FORMATS; both sync-inputs scripts, one copy `deploy/lib/input-formats.sh`, refuse an input format the deployed worker does not list), prod twin 5325db02f (prod's first seed needs `FEEDS_WORKER_NOT_LIVE=1`). Staging worker with `inputs` deployed 2026-11-12 00:08 UTC. The gauges' 00:05 UTC whole-run 404 (428 stations) was confirmed on two nights and about 6 of 7 by the 7-day count; the 08MF0xx 404 did not reproduce. Overlaps T550, T558.
 - LEFT (Claude): read a week of /status (the archive has the run log) for item 1: no whole-run gauge failure at the day turn. Acceptance: that, and uploading a newer-format input before its worker fails at upload with a plain message (built). Size S-M.
+
+## Merged in 2026-12-15 (T1599): T559 — Privacy: backups and rate-limit records are deleted when the privacy page says they are
+From tickets/T559-privacy-retention-matches-the-page.md (full text in the archive after the next archive pass).
+1. Privacy: backups and rate-limit records deleted when the privacy page says (W2 backups cfcdf7e07, W6 counters fb5f387a3, built). Left (Claude): re-read and record both buckets' lifecycle rules (staging and production; needs a Cloudflare login, set outside the repo).
+2. The live prune is proven by unit tests only (`pruned` was 0 because the daily set was two days old): read `/status.json` again once a backup is past its window. Acceptance: a purged report or crash record is gone from daily / monthly backups within the stated period; rate-limit objects expire; the lifecycle rules are read and recorded. Size S.

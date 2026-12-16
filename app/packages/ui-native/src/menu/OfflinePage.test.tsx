@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { parseManifest, sha256Hex, type UpdateSnapshot } from "@app/data";
-import type { ImageryAction, ImageryRegion, KeptImagery } from "@app/core";
+import { offlineVM, type ImageryAction, type ImageryRegion, type KeptImagery, type PhoneStorage } from "@app/core";
 import { releaseLoader, type ReleaseLoader } from "@app/data/release";
 import { useOfflineMaps } from "@app/ui";
 import { releaseCache, releaseSource } from "@app/data/release/platform";
@@ -129,5 +129,36 @@ describe("(T1154, T1411) the satellite kept by area", () => {
     fireEvent.click(screen.getByLabelText("Remove: Cowichan River · whole river"));
     expect(pressed).toEqual([["c2", "stop"], ["c1", "remove"]]);
     expect(pressAudit(screen.getByTestId("offline-page")).bad).toEqual([]);
+  });
+});
+
+describe("(T1582, owner 2026-12-14 \"D: every part named\") the phone's whole figure and the list that adds up to it", () => {
+  const MB = 1_000_000;
+  const STORAGE: PhoneStorage = { total: 610 * MB, regs: 50.2 * MB, tiles: 144.5 * MB, basemap: 118.5 * MB, pictures: 17.4 * MB,
+                                  book: 11.7 * MB, runTiming: 5.8 * MB, gauges: 3.6 * MB, mapCache: 40 * MB, satellite: 205 * MB };
+  const page = (storage: PhoneStorage | "failed" | null) => render(
+    <OfflinePage palette={LIGHT} c={{ resume() {}, setWifiOnly() {}, imagery() {},
+      vm: offlineVM({ platform: "phone", regions: ["2"], regs: { bytes: 50.2 * MB, held: null },
+                      map: { tiles: 144.5 * MB, basemap: 118.5 * MB }, book: 11.7 * MB, storage,
+                      imagery: [{ id: "a", name: "Mamquam River", bytes: 188.8 * MB, state: "kept" }] }) }} />);
+
+  it("the total is the phone's, then one list with a muted share bar on every row; the old three rows are not drawn twice", () => {
+    page(STORAGE);
+    expect(text("offline-total")).toBe("Storage used610.0 MB");
+    expect(screen.getByTestId("offline-breakdown").textContent).toContain("Where the storage goes");
+    expect(screen.getAllByTestId("offline-share")).toHaveLength(11);
+    expect(screen.getByTestId("offline-row-regs").getAttribute("aria-label")).toBe("Regulations: all of B.C.: 50.2 MB. Always available offline.");
+    expect(screen.getAllByTestId("offline-row-regs")).toHaveLength(1);
+    expect(screen.queryByTestId("offline-row-map")).toBeNull();
+    expect(pressAudit(screen.getByTestId("offline-page")).bad).toEqual([]);
+  });
+
+  it("not read yet: no total and no list; failed: the words that say so", () => {
+    const { unmount } = page(null);
+    expect([screen.queryByTestId("offline-total"), screen.queryByTestId("offline-breakdown")]).toEqual([null, null]);
+    unmount();
+    page("failed");
+    expect(text("offline-unread")).toBe("Storage used could not be read on this phone.");
+    expect(screen.queryByTestId("offline-total")).toBeNull();
   });
 });

@@ -1,10 +1,10 @@
 # T1140 — A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed"
 
-Status: PARTIAL — HIGH, on production. Part names merged in PR #265 (2026-11-26; L28) and the side-channel words in #312 (2026-11-27): no part is numbered anywhere; every part is named by what it is (below); the four open asks are answered or superseded (## Owner); left (Claude): landing A (the Map with the parts) is the next patch, pictures first; Work left 2-5.
+Status: PARTIAL — 0.12.1 — HIGH: landing A, pictures to the owner first (owner 2026-12-15, T1599: "Into 0.12.1 (Rec.)"). Part names merged in PR #265 (2026-11-26; L28) and the side-channel words in #312 (2026-11-27): no part is numbered anywhere; every part is named by what it is (below); the four open asks are answered or superseded (## Owner); left (Claude): landing A (the Map with the parts), pictures first; Work left 2-5
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1140 | A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed" | PARTIAL — HIGH; part names merged (#265, #312) | 5d57ac8c2, 54e0c3e15, 82e6de1f4, 643b99fc3 | left (Claude): landing A next patch, pictures first; Work left 2-5 |
+| T1140 | A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed" | PARTIAL — 0.12.1 — HIGH; part names merged (#265, #312) | 5d57ac8c2, 54e0c3e15, 82e6de1f4, 643b99fc3 | 0.12.1 — HIGH: landing A, pictures to the owner first; Work left 2-5 (Claude) |
 
 Source: owner 2026-11-25 14:55 (planning chat), with two pictures of the web app on production, verbatim: "big app
 bug we will want to fix asap.. basically if the user searches something liek squamish river regs and clicks the

@@ -4,7 +4,7 @@ Status: OPEN — the first patch after 0.10.0 (owner 2026-11-25: "a soon to be r
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1152 | The site tells search engines and AI assistants what Can I Fish This is today: phone apps, offline, forecasts, layers | OPEN — the first patch after 0.10.0 (owner 2026-11-25: "a soon to be release") | — | planning chat 2026-11-25; step 1 (what is shipped, what the site says today) is read-only and can start any time |
+| T1152 | The site tells search engines and AI assistants what Can I Fish This is today: phone apps, offline, forecasts, layers | OPEN — the first patch after 0.10.0 (owner 2026-11-25: "a soon to be release") | — | planning chat 2026-11-25; step 1 (what is shipped, what the site says today) is read-only and can start any time; plus T1011, T1173 (merged, T1599) |
 
 Source: owner 2026-11-25 evening (planning chat), with a Google AI answer pasted in. The answer described Can I
 Fish This as "a free browser map" for "quick desktop planning", said dedicated apps are the upgrade "when you lose
@@ -64,8 +64,25 @@ The launch pass's proposed words (home block, features, meta, JSON-LD, llms.txt,
 planning chat's notes for the lane; the About page's "stocking records" source line and the credits page's
 stocking / depth lines (`menu/licences.ts:144`, `sources.ts:121`) stay, by the same call.
 
+## Merged in 2026-12-15 (T1599): T1011 — Website: big waters have no page (Columbia, Kootenay, Similkameen, Kettle, Peace rivers; Chilko Lake); the home page has no crawlable links
+From tickets/T1011-seo-big-waters-missing-and-home-links.md (full text in the archive after the next archive pass).
+1. Part 3: once Search Console has a few weeks of impressions, rebuild `docs/seo/index-requests-top-100.md` from its Performance report (queries and pages), not Google Trends; move the Columbia, Kootenay, Similkameen, Kettle and Peace in.
+2. Former name under the name in the app pane: the core region slices the app reads on a tap carry no `alias` table, so the slices need to carry it (a pipeline change; a read of the whole 1.5 MB core is not an option).
+3. Done and not repeated here: waters partly outside B.C. have pages (54778147e), 9 former names in title / description / JSON-LD; the hidden home link row was dropped (T1045).
+
+## Merged in 2026-12-15 (T1599): T1173 — Google Search Console: duplicate, redirect and redirected pages not indexed
+From tickets/T1173-search-console-index-errors.md (full text in the archive after the next archive pass).
+1. Google Search Console says "Duplicate without user-selected canonical", "Redirect error", "Page with redirect" (owner 2026-11-26: "add as a ticket for future"). First step is the owner: export the three URL lists (Pages report, each reason, Export).
+2. Then a web lane: every water and part page names itself as its canonical address; the redirect rules (trailing slash, www against bare domain, http against https) go to the final address in one hop; the sitemap lists only final addresses; ask Search Console to validate and record the counts before and after.
+3. From T1015: Google's renderer ran old web releases (~450 crash reports from `/water/` pages, 2026-11-19 to 11-23). Check with URL Inspection "Test live URL" what the rendered water page holds; if the app error screen replaces the page text, the app mounts beside the static page, never over it, and shows the boot failure in its own frame (no different page for crawlers: no cloaking). Size S-M.
+4. From T1090: `data.canifishthis.ca/robots.txt` answers 404. Decide what the data host tells crawlers (trap: `Disallow: /` would stop the renderer fetching data; likely a `robots.txt` that allows fetching plus `X-Robots-Tag: noindex` on data files), serve it on production and staging, add it to the release smoke check, give every other host (build, feeds worker, staging) a deliberate 200; the owner re-tests in Search Console after the production deploy.
+
 ## Owner
 
 - [ ] 2026-11-25 — When the lane has the shipped-feature list and the proposed words (home block, store listing lines): read them and say yes or change them. Default: nothing ships to the site until you have.
 - [x] 2026-11-25 — Stocked lakes and depth are not fed with data yet: how to claim them → "Claim them now as features" (2026-11-25)
 - [x] 2026-11-25 — The store listings (Play, App Store): name stocked lakes and depth now too, or only with the build that ships them (the review-rejection risk is on the stores, not the site). Default: the site now, the stores with the build. → "Stores now too" (2026-11-26 01:01; his call, the review-rejection risk recorded)
+- [ ] 2026-11-22 — Request indexing for the pages in `docs/seo/index-requests-top-100.md` in Search Console, about 10 a day. 2026-12-09: ranks 1-40 checked in URL Inspection, all already "on Google" (sitemap found them); next: export Pages > "Discovered/Crawled - currently not indexed" and request those instead.
+- [ ] 2026-10-27 — Add the new sitemap beside the old one once the site is live, and for two months watch Pages > Not found (404) and Redirect error (the 19,331 old `/waterbody/` URLs should show as "Page with redirect").
+- [ ] 2026-11-26 — When this starts: export the three URL lists from Search Console and send them. Default: the ticket waits for them.
+- [ ] 2026-11-22 — In Search Console (URL inspection) check what Google renders on `/water/` pages. (from T1015)

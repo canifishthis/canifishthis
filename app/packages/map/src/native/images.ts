@@ -47,13 +47,18 @@ export function themedImageRefs(v: unknown, theme: string): unknown {
 }
 
 /**
- * (T1471) THE `scale` THE BINDING TAKES FOR AN IMAGE DRAWN AT `pixelRatio`. The iPhone's binding reads it as the image's pixel ratio. Android's
+ * (T1471) THE `scale` THE BINDING TAKES FOR AN IMAGE DRAWN AT `pixelRatio`. (T1596: the iPhone's multiplies it too: below.) Android's
  * is given it twice (`View.tsx` `imageEntries` hands it as the entry's `scale` and inside the image, and `RNMBXImagesManager.imageInfo` multiplies
  * the two) and then applies the decoded bitmap's own density: the 2x mark images came out about 13 dp wide at 2x and 14 dp at 1.73, where 18 were meant
  * (the group mark's "2" and Parking's P, glyph cut). Measured on the Pixel emulator (density 2.625), the 36 px group face drew 243 px wide at a scale of
  * 0.76, 36 px at 1.73 and about 27 px at 2: its ratio goes as scale^2.3, so a ratio of 2 (18 dp) takes a scale of about 1.5; 1.54, `ANDROID_SCALE_FOR_2X`, drew the face 40 px (15 dp) wide with its glyph whole. Other densities are not measured.
  */
 export const ANDROID_SCALE_FOR_2X = 1.54;
-export function bindingScale(pixelRatio: number, os: string = Platform.select({ android: "android", default: "other" })): number {
-  return os === "android" ? pixelRatio * (ANDROID_SCALE_FOR_2X / 2) : pixelRatio;
+export function bindingScale(pixelRatio: number, os: string = Platform.select({ android: "android", ios: "ios", default: "other" })): number {
+  if (os === "android") return pixelRatio * (ANDROID_SCALE_FOR_2X / 2);
+  // (T1596) the iPhone's binding multiplies the two too (`RNMBXUtils.fetchImages`: the entry's `scale` times the resolved image's), then
+  // decodes the PNG at that product: a 2x mark drew at 4x, half its size (the spot's face about 6 pt for 12, Parking's P cut). Each of the
+  // two at the root of the ratio makes the product the ratio.
+  if (os === "ios") return Math.sqrt(pixelRatio);
+  return pixelRatio;
 }

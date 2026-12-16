@@ -4,7 +4,7 @@ Status: PARTIAL — 0.12.1; the window is built as the phone's one path (2026-12
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1506 | Depth mode → tap a charted lake: the chart shows soon, the Facts page keeps its layout while it loads | PARTIAL | window built 12-13 | the owner checks the window on his phone; the no-shift capture; a cold first open with no browse map behind the card is still slow |
+| T1506 | Depth mode → tap a charted lake: the chart shows soon, the Facts page keeps its layout while it loads | PARTIAL | window built 12-13 | the owner checks the window on his phone; the no-shift capture; a cold first open with no browse map behind the card is still slow; plus T1535 (merged, T1599) |
 
 Source: owner 2026-12-09 (0.12.0 Play internal, versionCode 52), verbatim: "If in depth mode and you click a lap
 with a chart the facts page opens quick but then the chart shows up WAY later and it feels jank everything moves
@@ -80,3 +80,7 @@ in the async measure. (3) Pitch and bearing: the browse map is north up with no 
 the whole camera. (4) The page turns see-through from the slot's own `on` (`claim`). (5) The slot's top edge is measured when it lays
 out; the slot is pinned above the scroll, so it only moves when the layout does. Not re-measured otherwise.
 
+## Merged in 2026-12-15 (T1599): T1535 — The phone app warms up what a first tap needs, so the first Facts (and other tabs) open fast
+From tickets/T1535-app-warms-up-so-first-taps-are-fast.md (full text in the archive after the next archive pass).
+1. The phone app warms up what a first tap needs (owner 2026-12-11, build 53: "first load of a lake in facts took foreverrrrrr to load. we need to have a way that the app (maybe not webapp) but definitely the app should be able to warm up stuff so clicks are super snappy right away.").
+2. Measure first (AGENTS 42): cold first open of a lake's Facts against the second on `n1_pixel_mapbox` (data read, decode, map/style load, screen mount). Then warm up after start-up in idle time whatever the measure blames (open data files, parse indexes, pre-mount tab screens, warm the Mapbox style). Phone first; web only if cheap. Shares the depth-chart part with this ticket. Proof: before / after cold numbers. Release 0.12.1.

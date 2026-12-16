@@ -4,7 +4,7 @@ Status: IN PROGRESS (b012/6-naming) — pick D built: the closed banner names th
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | IN PROGRESS (b012/6-naming) | 6b68a661a, 734324a5d | the data build |
+| T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | IN PROGRESS (b012/6-naming) | 6b68a661a, 734324a5d | the data build; plus T1149 (merged, T1599) |
 
 Source: the owner, 2026-11-26 (planning chat), verbatim. On the cut rule: "we need to figure out a way that everything
 get simplified a lot.... like the skeena river er example is crazy... we want to maybe do braid simplification here
@@ -70,6 +70,13 @@ rivers). Model: Opus. Size: M (about one lane-day plus the build). Built by the 
 - 2026-11-28 (lane L, PR 2): a stretch between two crossings is "Within" only where the part carries the area's rule, else "Outside <area> (between its boundaries)" (his pick, RULINGS E36). On B0: 13 stretches change words (11 opened by #372, 2 already open and worded "within" before it: Canyon Creek 26.08-27.68 km, Hoodas Creek 2.77-3.84 km) plus 4 parts whose shared group label changes, on 10 waters; all open water with no area closure. Areas are matched by one key (`part.area_key`) against the bundle's `cut_area` vocabulary.
 - Follow-up: two constants are both `STUB_M` (`coast.STUB_M` 25 m, `tolerances.STUB_M` 100 m); rename one later.
 
+## Merged in 2026-12-15 (T1599): T1149 — A park rule reaches far outside the park on sections that straddle its boundary (Strathcona: about 478 km)
+From tickets/T1149-park-rule-reaches-outside-the-park.md (full text in the archive after the next archive pass).
+1. Creston Valley WMA (worst case, about 190 km of creeks outside the area show "bass and yellow perch, no limit"): fix by a clean cut, ONE curated edit as a proposal for the owner (own WMA entry, `cut: "clean"`, rejoin 1,000 m; about 66 new sections; before / after pictures of Goat River and Corn Creek). Also fix `lake_loops.py:94-99` (treats every `area:wma:` area as uncut). Owner 2026-11-25: "Yes, cut Creston; others later (Recommended)". Check first what the cut rule here already covers.
+2. Strathcona (about 478 km outside, only "No powered boats") is in the 0.10.0 re-cut (T1240 class 2); Bowron Lake Park (135 km outside, stricter quota and bait ban) stays later.
+3. Build check: longest UNBROKEN run outside an area at most 1,000 m inside B.C., with an exceptions list that may only shrink (Strathcona 114, Bowron 17 sections). Open owner pick below; this ticket's gates G1-G6 cover cut areas, and whether membership-only areas still need the check is not settled.
+Not a bug (owner ruling): a river that is the line between two units or regions is in both and takes either closure (Campbell River).
+
 ## Owner
 
 - [x] 2026-11-26 — The list of what opens (about 13.4 km) and closes (about 15.4 km), with maps, shown before it merges. Nothing that opens water merges without him. Answered 2026-11-27: "Merge with the list; close both edge stretches (Recommended)"; the Klanawa creek, after its picture: "Stop at 370 m".
@@ -79,3 +86,4 @@ rivers). Model: Opus. Size: M (about one lane-day plus the build). Built by the 
 - [x] 2026-11-28 — PR 2's reach (planning chat's call, he can reverse it; told in the morning list): the wording he picked covers 17 parts on 10 waters, not only the Beaverfoot (he was shown only the Beaverfoot). No rule changes; every row is open water that today says "Within <park / reserve>". Merged on his pick after second review (told to -c9 at 02:07).
 - [x] 2026-11-28 — the wider park naming. Today the card says closed and the kind of area, never which park. A name every part inside an area (323 parts) / B only whole waters inside an area (105) / C leave the names / D leave the names, the closure line names the area ("No fishing — in national parks (Yoho National Park of Canada)", 366 cards; needs a ~13 KB table and app code). Default: C until the next app build, then D. → 2026-12-07: "D: name the area in the line (Recommended)": names stay; the closure line names the area; built in 0.12.0 batch 6 (T1411).
 - [x] 2026-12-08 — Pick D on an eco reserve closure ("No fishing. (Skeena River Eco Reserve)" read oddly) → "'No fishing in <reserve>.' (Recommended)" (2026-12-08). Reading: the reserve line reads "No fishing in Skeena River Eco Reserve."; the national park line stays "… permit is required. (Yoho National Park)".
+- [ ] 2026-11-25 — The build check: 1,000 m unbroken run / 1,000 m total / 250 m, starting with a shrinking exceptions list / strict from day one (T1199's gates G1-G6 now cover cut areas; whether membership-only areas still need this check is not settled). The curated edit comes to you as a proposal with before / after pictures of Goat River and Corn Creek.

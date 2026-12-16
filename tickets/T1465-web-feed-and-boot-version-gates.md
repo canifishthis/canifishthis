@@ -1,10 +1,10 @@
 # T1465 — The web's feed gate and boot gate use the app version, and the web says "reload"
 
-Status: OPEN — the code half is a Claude step; the web wording waits for the owner's pick
+Status: OPEN — the code half is a Claude step; the web wording waits for the owner's pick Into 0.12.1 (owner 2026-12-15, T1599: small leftovers, "split").
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1465 | The web's feed gate and boot gate use the app version, and the web says "reload" | OPEN | — | gate both, with tests; owner picks the web words |
+| T1465 | The web's feed gate and boot gate use the app version, and the web says "reload" | OPEN — 0.12.1 | — | 0.12.1: gate both, with tests; owner picks the web words |
 
 Source: the independent review of T1064 item 2 (b012/5a-followups, 2026-12-08). T1064 item 2 gave the web's
 in-session release apply its app version, because a tab left open across a site deploy runs old code. Two other web

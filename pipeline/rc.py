@@ -8,8 +8,12 @@ file only orders them:
 
   feeds    deploy/staging/feeds.sh, only when app/workers/feeds moved since the last v* tag (before the data: the
            release's `pieces` check wants the worker first, docs/runbooks/release-by-hand.md Step 4)
-  release  python -m pipeline release --staging --push (stages 1-7; tags data/<r-id> and v<x.y.z>-rc.N at HEAD)
-  site     deploy/staging/site-all.sh
+  dataworker  `wrangler deploy -c deploy/staging/data.wrangler.toml`, only when the staging data worker's code or config
+           moved since the last v* tag (DATA_WORKER). It was a hand step: rc.3 smoked with the old worker (T1478)
+  release  python -m pipeline release --staging --push (stages 1-7; tags data/<r-id> and v<x.y.z>-rc.N at HEAD); its
+           smoke leaves out the `noindex` checks, which need the site this rc has not deployed yet
+  site     deploy/staging/site-all.sh; site.sh runs the whole smoke after its deploy, the `noindex` checks too (T1477
+           home canonical, T1478 robots + noindex on the data and feeds hosts): the last of the three deploys is out
   claim    ONE build number for both stores, above Play's and App Store Connect's live highest
            (pipeline/build_counter.py); `--no-asc-floor REASON` claims without asking App Store Connect, said
   android  deploy/staging/build-apk.sh --play                     Play internal, staging data (rc.2 on: --same-version)
@@ -27,6 +31,8 @@ file only orders them:
            rc tag's GitHub release. A slower metric is flagged in the report, not a stop; nonsense is a stop. (T1569) Between
            the bench and the report, the Conditions open from a map tap (`cond-open`, the same build, its own session): a
            failure there is a WARNING, never a stop (the report then lacks `cond.*`, said as MISSING vs previous)
+           (T1576) The bench ends with `storage-size`: the app's size on the phone after the fresh install (app, user data,
+           cache, total), the report's size rows; a size over the margin is BIGGER, flagged like SLOWER
 
 The two builds get BUILD_NUMBER, EXPO_PUBLIC_APP_RC and EXPO_PUBLIC_DATA_RID (version-stamp.js). `--dry-run` runs each
 step's own dry run and claims nothing. Never the parser (G13), never production (A7).
@@ -43,13 +49,15 @@ from pathlib import Path
 
 from pipeline.common.curated import REPO_ROOT
 
-STEPS = ("feeds", "release", "site", "claim", "android", "ios", "notes", "fixedin", "speed")
+STEPS = ("feeds", "dataworker", "release", "site", "claim", "android", "ios", "notes", "fixedin", "speed")
 RC_TAG = re.compile(r"^v\d+\.\d+\.\d+-rc\.\d+$")
 DATA_TAG = re.compile(r"^data/(r-[0-9a-f]+)$")
 DATA_TAG_WORDS = "data/r-* tag"  # path-label: a git tag name (data/<r-id>), not a path
 #: build-apk.sh --play's versionCode commit changes only this file (the rc commit stays HEAD~1)
 APP_JSON = "app/apps/mobile/app.json"
 PKG = "ca.canifishthis.app"
+#: (T1478 rc.3) what the staging data worker deploys from: data-worker.js, its config, and the one file it imports
+DATA_WORKER = ("deploy/staging/data-worker.js", "deploy/staging/data.wrangler.toml", "app/packages/core/src/gaugeShards.ts")
 #: the commit types a tester can notice (W48: the ones that bump the app)
 TESTED = re.compile(r"^(feat|fix|perf)(?:\(([^)]*)\))?!?: (.+)$")
 
@@ -151,10 +159,15 @@ def app_version() -> str:
     return json.loads((Path(REPO_ROOT) / APP_JSON).read_text())["expo"]["version"]
 
 
-def feeds_moved(since: str | None) -> bool:
+def paths_changed(since: str | None, *paths: str) -> bool:
+    """Did any of `paths` change between the last v* tag and HEAD (True with no tag: a first rc deploys)?"""
     if since is None:
         return True
-    return subprocess.run(["git", "diff", "--quiet", since, "HEAD", "--", "app/workers/feeds"], cwd=REPO_ROOT).returncode != 0
+    return subprocess.run(["git", "diff", "--quiet", since, "HEAD", "--", *paths], cwd=REPO_ROOT).returncode != 0
+
+
+def feeds_moved(since: str | None) -> bool:
+    return paths_changed(since, "app/workers/feeds")
 
 
 def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[str]]:
@@ -163,6 +176,7 @@ def plan(dry: bool, py: str, no_asc_floor: str | None = None) -> dict[str, list[
     asc = [f"--no-asc-floor={no_asc_floor}"] if no_asc_floor else []
     return {
         "feeds": ["bash", "deploy/staging/feeds.sh"],
+        "dataworker": ["npx", "--prefix", "app", "wrangler", "deploy", "-c", "deploy/staging/data.wrangler.toml"],
         "release": [py, "-m", "pipeline", "release", "--staging", *(d or ["--push"])],
         "site": ["bash", "deploy/staging/site-all.sh", *d],
         "android": ["bash", "deploy/staging/build-apk.sh", "--play", *d],
@@ -187,11 +201,11 @@ def push_line(branch: str, fixed_log: bool) -> str:
 
 def speed_cmds(tag: str, dry: bool) -> tuple[list[str], list[str], list[str]]:
     """(T1524) the speed step's commands: the bench through heavy.sh (a fresh emulator, this commit's test-bed build) into
-    app/dist/rc/<tag>/speed; (T1569) the Conditions open from a map tap (`cond-open`) on the same APK into the same folder;
+    app/dist/rc/<tag>/speed, ending with the app's size on the phone (T1576 `storage-size`); (T1569) the Conditions open from a map tap (`cond-open`) on the same APK into the same folder;
     then the report on it, attached to the tag's GitHub release (`--dry-run`: said, not sent)."""
     out = f"app/dist/rc/{tag}/speed"
     bench = ["bash", "scripts/heavy.sh", f"speed-{tag}", "30", "--", "bash", "app/tools/testbed/session.sh", "--build",
-             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed", "--no-r2", "--out", out]
+             "--max-min", "100", "--", "node", "app/tools/testbed/run.mjs", "tab-times", "speed", "storage-size", "--no-r2", "--out", out]
     cond = ["bash", "scripts/heavy.sh", f"speed-cond-{tag}", "30", "--", "bash", "app/tools/testbed/session.sh",
             "--max-min", "30", "--", "node", "app/tools/testbed/run.mjs", "cond-open", "--no-r2", "--out", out]
     rep = ["node", "app/tools/testbed/speed-report.mjs", "--run", out, "--tag", tag, "--publish", *(["--dry-run"] if dry else [])]
@@ -230,6 +244,13 @@ def rc(dry: bool = False, start: str = "feeds", number: int | None = None, py: s
                 print("make rc: feeds: [dry-run] would run deploy/staging/feeds.sh (it has no dry run)")
             elif (code := runner(cmds["feeds"])) != 0:
                 raise Stop(_stopped("feeds", code, None))
+        elif step == "dataworker":
+            if not paths_changed(since, *DATA_WORKER):
+                print(f"make rc: dataworker: the staging data worker unchanged since {since}: skipped")
+            elif dry:
+                print(f"make rc: dataworker: [dry-run] would run {' '.join(cmds['dataworker'])}")
+            elif (code := runner(cmds["dataworker"])) != 0:
+                raise Stop(_stopped("dataworker", code, None))
         elif step in ("release", "site"):
             if (code := runner(cmds[step])) != 0:
                 raise Stop(_stopped(step, code, None))

@@ -12,7 +12,8 @@
 # Output: app/dist/ios-sim/canifishthis-mapbox.app (+ canifishthis-mapbox-staging-<version>-<sha>.app.zip, sha-mapbox, build.log).
 #   Install:  xcrun simctl install <udid> app/dist/ios-sim/canifishthis-mapbox.app   (app/tools/testbed/session-ios.sh does it)
 # Usage: deploy/staging/build-ios-sim.sh [--testbed | --probes] [--dry-run]
-#   --testbed  also the test-bed flags of session.sh (update channel `test`, pan probe, test reports)
+#   --testbed  also the test-bed flags of session.sh (update channel `test`, pan probe, test reports). (T1573) With
+#              EXPO_PUBLIC_DATA_BASE on another origin (this machine's `pnpm tiles`) the channel is live: only staging has `test/`
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 REPO=$PWD
@@ -32,7 +33,9 @@ export EXPO_PUBLIC_APP_ENV=staging EXPO_PUBLIC_ENV_SWITCH=1 EXPO_PUBLIC_CONTACT=
 source "$REPO/app/tools/testbed/lib/test-tag.sh"
 if [[ " $* " == *" --probes "* ]]; then export EXPO_PUBLIC_PAN_PROBE=1; fi
 if [[ " $* " == *" --testbed "* ]]; then
-  export EXPO_PUBLIC_UPDATE_CHANNEL=test EXPO_PUBLIC_PAN_PROBE=1
+  source "$REPO/app/tools/testbed/lib/update-channel.sh"
+  export EXPO_PUBLIC_UPDATE_CHANNEL=$(testbed_channel) EXPO_PUBLIC_PAN_PROBE=1
+  echo "update channel: ${EXPO_PUBLIC_UPDATE_CHANNEL:-live} (data ${EXPO_PUBLIC_DATA_BASE:-staging})"
 fi
 M=app/apps/mobile
 SHA_FULL=$(git rev-parse HEAD)

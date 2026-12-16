@@ -31,12 +31,12 @@
               0.838
             ],
             "ios": [
-              0.345,
-              0.8
+              0.215,
+              0.81
             ],
             "and": [
               0.33,
-              0.835
+              0.905
             ]
           }
         },
@@ -55,12 +55,12 @@
               0.912
             ],
             "ios": [
-              0.3,
-              0.735
+              0.468,
+              0.79
             ],
             "and": [
-              0.32,
-              0.735
+              0.5,
+              0.815
             ]
           }
         }
@@ -110,8 +110,8 @@
               0.532
             ],
             "ios": [
-              0.17,
-              0.62
+              0.185,
+              0.655
             ],
             "and": [
               0.17,
@@ -141,11 +141,11 @@
               0.55
             ],
             "ios": [
-              0.43,
+              0.363,
               0.895
             ],
             "and": [
-              0.43,
+              0.38,
               0.9
             ]
           }
@@ -165,76 +165,101 @@
               0.94
             ],
             "ios": [
-              0.5,
-              0.905
+              0.464,
+              0.822
             ],
             "and": [
-              0.5,
-              0.905
+              0.49,
+              0.84
             ]
           }
         }
       ]
     },
     {
-      "scene": "23-spots-offline",
-      "title": "No signal?",
-      "line": "Rules, the map and your spots stay on your phone",
+      "scene": "23-spot-parking",
+      "title": "Where did I park?",
+      "line": "Your spot, its parking and its next few days",
       "compose": [
         {
-          "scene": "07-saved-spot",
-          "from": 0.075,
-          "to": 0.675,
-          "label": "A saved spot",
+          "scene": "07-spot-map",
+          "from": 0.35,
+          "to": 0.87,
+          "label": "Your spot and its parking",
           "at": {
-            "iphone69": [
-              0.055,
-              0.57
-            ],
-            "iphone63": [
-              0.055,
-              0.545
-            ],
             "ios": [
-              0.07,
-              0.6
+              0.4,
+              0.895
             ],
             "and": [
-              0.07,
-              0.6
+              0.4,
+              0.895
             ]
           }
         },
         {
-          "scene": "20-help",
-          "from": 0.385,
-          "to": 0.685,
-          "label": "Works with no signal",
+          "scene": "07-saved-spot",
+          "from": 0.07,
+          "to": 0.48,
+          "label": "Fishing at this spot, next few days",
           "at": {
-            "iphone69": [
-              0.428,
-              0.813
-            ],
-            "iphone63": [
-              0.428,
-              0.813
-            ],
             "ios": [
-              0.575,
-              0.93
+              0.075,
+              0.485
             ],
             "and": [
-              0.575,
-              0.93
+              0.07,
+              0.48
             ]
           }
         }
-      ]
+      ],
+      "_": "T1567, owner 2026-12-14: \"no signal one should be a picture of a spot with a parking location (shown on map then the spot info (with next few days) on bottom.. the offline part can be mentioned in satelltie one\""
     },
     {
       "scene": "06-search",
       "title": "Where is that creek?",
       "line": "Search every named lake and stream"
+    },
+    {
+      "scene": "24-satellite-offline",
+      "title": "What does the river look like?",
+      "line": "Satellite pictures, saved for when there is no signal",
+      "_": "T1567, owner 2026-12-14 \"Satellite + offline save (Recommended)\". For every target, as the one-set rule asks; the App Store sets need the iPhone scenario's 24/25 scenes before they can be rebuilt.",
+      "compose": [
+        {
+          "scene": "24-satellite",
+          "from": 0.06,
+          "to": 0.62,
+          "label": "Satellite",
+          "at": {
+            "ios": [
+              0.53,
+              0.895
+            ],
+            "and": [
+              0.53,
+              0.895
+            ]
+          }
+        },
+        {
+          "scene": "25-offline-save",
+          "from": 0.3,
+          "to": 0.95,
+          "label": "Save it for no signal",
+          "at": {
+            "ios": [
+              0.408,
+              0.948
+            ],
+            "and": [
+              0.405,
+              0.97
+            ]
+          }
+        }
+      ]
     }
   ],
   "targets": {

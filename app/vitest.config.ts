@@ -86,6 +86,7 @@ const alias = [
   { find: "@app/data/sql/node", replacement: pkg("data", "src/sql/drivers/node.ts") },
   { find: "@app/data/release/node", replacement: pkg("data", "src/sql/drivers/releaseDir.ts") },
   { find: "@app/data/release/platform", replacement: pkg("data", "src/release/drivers/platform.ts") },
+  { find: "@app/data/release/storage", replacement: pkg("data", "src/release/drivers/storageEntry.ts") },
   { find: "@app/data/release", replacement: pkg("data", "src/release/index.ts") },
   { find: "@app/data/regs/place", replacement: pkg("data", "src/regs/place.ts") },
   { find: "@app/data/regs", replacement: pkg("data", "src/regs/index.ts") },

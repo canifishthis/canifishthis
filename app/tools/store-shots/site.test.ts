@@ -19,3 +19,13 @@ describe('store shots site marker', () => {
     await expect(assertStoreShotsSite('http://x', async () => { throw new Error('ECONNREFUSED'); })).rejects.toThrow(/cannot reach/);
   });
 });
+
+describe('store shots static server', () => {
+  it('serves a module file as JavaScript: GL 6 starts its worker as a module and the browser refuses any other type', async () => {
+    const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+    const { serveDir } = await import('./site.mjs');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-test-')); fs.writeFileSync(path.join(dir, 'w.mjs'), 'export {};');
+    const s = await serveDir(dir);
+    try { expect((await fetch(`${s.url}/w.mjs`)).headers.get('content-type')).toMatch(/javascript/); } finally { await s.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+});
