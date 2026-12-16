@@ -63,3 +63,12 @@ Worktrees: ../wt-rc6-trial (pick branches), ../wt-t1598 (#982), ../wt-notes-c7.
 - versionCode commit pushed; merge-back #994 (main merged in; #993 closed); main checkout on main; hold over sent.
 - Open: #994 to merge; remove ../wt-mergeback after; T1598 step 2, T1593, T1594, T1595; review point 2 of #990 (cuts placed in
   the same call are not in `ends`: two units' ends 5-100 m apart still cut — pre-existing gap).
+
+## 2026-12-16: owner phone checks on build 59 (Android, Play internal)
+
+Owner's answers, verbatim choices:
+- Version + first start: "Both fine (Recommended)" — Build 59, rc.6, nothing saved missing.
+- Map (forest E, labels): "Looks right (Recommended)".
+- Boundary waters (Talchako names the Atnarko; Canimred both regions): "Both right (Recommended)".
+- Storage (remove a satellite area frees space at once): "Space freed (Recommended)".
+Not yet: iOS (TestFlight), T1590 kill-during-claim, T1598 font-file check on n1_pixel_mapbox.
