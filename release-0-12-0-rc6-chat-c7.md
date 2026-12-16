@@ -72,3 +72,25 @@ Owner's answers, verbatim choices:
 - Boundary waters (Talchako names the Atnarko; Canimred both regions): "Both right (Recommended)".
 - Storage (remove a satellite area frees space at once): "Space freed (Recommended)".
 Not yet: iOS (TestFlight), T1590 kill-during-claim, T1598 font-file check on n1_pixel_mapbox.
+
+## 2026-12-16: HANDOVER to the 1.0.0 prod chat
+
+Owner, verbatim: "i think the app seems good could we just get ready for prod releasE?" then "bump 0.12 to 1.0.0 and make
+sure it is a prod build with prod data we need to do prod data release and prod webapp release" then "maybe this is for a
+new chat?"
+
+State (C7, 2026-12-16 03:25 MST):
+- rc.6 = commit 3d8405e8d (tag v0.12.0-rc.6), data r-b533cb47afd5 (LATEST, on staging), build 59 on Play internal +
+  TestFlight internal. Owner's Android phone checks all passed (above). iOS not phone-checked.
+- Merge-back #994 (release/0.12.0 + main): CI green (32), NOT merged. Worktree ../wt-mergeback is its branch; remove after.
+- Prod rehearsal: `pipeline release --prod r-b533cb47afd5 --dry-run`: staging serves ok; WOULD STOP: no final tag.
+  `FEEDS_URL=https://feeds.canifishthis.ca deploy/prod/upload.sh r-b533cb47afd5 --bucket bc-fishing-regulations-staging
+  --dry-run`: walks, then "prune REFUSED: release/tiles/patches/atlas-deb54c0d7e11b146.16c39578ec8b-deb54c0d7e11b146.d546f3356598.patch,
+  named by r-cfb8e97ccdb7's manifest, is not in the bucket" (rc 1; on staging; read before the real upload).
+- Not decided (ask the owner): how 1.0.0 is made: a 1.0.0 rc cut from release/0.12.0 (only the version changing, so the data
+  r-b533cb47afd5 and the phone checks carry), or `pipeline release --cut 1.0.0` from main (takes everything merged since,
+  e.g. #992). Either way a 1.0.0 rc needs new store builds (versionName 1.0.0) and a final v1.0.0 before
+  `--prod` (the prod data step refuses without v<x.y.z> at the newest rc).
+- Prod steps are the owner's (runbook docs/runbooks/release-by-hand.md Step 7): data, site, feeds worker, Play
+  production / App Store. Claude: rehearsals, the web build (Step 7 item 6), smoke, store shots.
+- Open: T1598 step 2, T1593, T1594, T1595; #990 review point 2 (two units' cuts 5-100 m apart, pre-existing).
