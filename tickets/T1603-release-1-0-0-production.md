@@ -55,6 +55,8 @@ Depends: T1411 (0.12.0, rc.6), T1600 (phone pass). Size: M. Owner: yes (producti
 - Phones on production data: Android versionCode 61 (574eb800a) on Play internal, then owner's open testing release;
   iPhone 1.0.0 (62) uploaded to App Store Connect, no External ("Yes, upload only (Rec.)"). Owner: Play Production
   (after T1046) and the App Store submission.
+- App Store: the owner submitted 1.0.0 (build 62) for App Review, 2026-12-16 ("okay submitted for review").
+  Left: Apple's answer; Play Production after T1046; the store pictures (scene 12); clear the changelog draft.
 
 ## Owner
 - [x] 2026-12-16 — production commands → "okay we will do it all together. i give you permission to run prod commands" (2026-12-16); Claude's note: per A7, each step named and approved: site "Yes, run step 1" (deployed 2026-12-16, canifishthis.ca serves 1.0.0 build 60); the data step is typed by the owner (`release --prod` refuses an agent)
