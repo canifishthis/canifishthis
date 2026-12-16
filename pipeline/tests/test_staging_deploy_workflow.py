@@ -154,12 +154,26 @@ def test_ci_release_refuses_a_release_that_does_not_match(tmp_path, what):
     assert r.returncode != 0 and "ci-release" in r.stderr + r.stdout, what
 
 
+CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+UPLOAD = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+
+
+def _gate_log_job_is_pinned(job, area):
+    """no environment, no secret of any spelling (`secrets.X`, `secrets['X']`, `toJSON(secrets)`), read-only permissions,
+    and EXACTLY these three steps: an extra step or an unpinned action fails."""
+    assert job["if"] == "always()" and "environment" not in job
+    assert job["permissions"] == {"contents": "read", "actions": "read"}
+    assert not re.search(r"\bsecrets\b", yaml.safe_dump(job)), "a gate-log job reads no secret"
+    steps = job["steps"]
+    assert [s.get("uses") for s in steps] == [CHECKOUT, None, UPLOAD]
+    assert steps[1]["run"] == f"GATE_TREE=$(git rev-parse 'HEAD^{{tree}}') python3 scripts/gate_log.py ci-run {area}"
+    assert all("run" not in s for s in (steps[0], steps[2]))
+
+
 def test_the_gate_log_job_measures_every_run_and_holds_no_secret_or_environment():
     job = WF["jobs"]["gate-log"]
-    assert job["if"] == "always()" and set(job["needs"]) == {"tag", "feeds-worker", "site"}
-    assert "environment" not in job and job["permissions"] == {"contents": "read", "actions": "read"}
-    assert "secrets." not in yaml.safe_dump(job)
-    assert "scripts/gate_log.py ci-run staging-deploy" in "".join(s.get("run", "") for s in job["steps"])
+    assert set(job["needs"]) == {"tag", "feeds-worker", "site"}
+    _gate_log_job_is_pinned(job, "staging-deploy")
 
 
 def test_the_gate_log_checks_out_the_rc_commit_not_the_dispatching_branch():
@@ -176,6 +190,5 @@ import pytest
 def test_the_other_manual_workflows_write_a_gate_log_with_no_environment_or_secret(name, job_names):
     wf = yaml.safe_load((ROOT / f".github/workflows/{name}.yml").read_text())
     job = wf["jobs"]["gate-log"]
-    assert job["if"] == "always()" and set(job["needs"]) == job_names and "environment" not in job
-    assert job["permissions"] == {"contents": "read", "actions": "read"} and "secrets." not in yaml.safe_dump(job)
-    assert f"gate_log.py ci-run {name}" in "".join(s.get("run", "") for s in job["steps"])
+    assert set(job["needs"]) == job_names
+    _gate_log_job_is_pinned(job, name)

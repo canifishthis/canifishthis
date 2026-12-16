@@ -147,7 +147,7 @@ jobs:
 
   # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table on the
   # run's summary page and kept 90 days. Measurement only: no environment, no secret (the github.token reads this run's
-  # jobs, actions: read), and it never changes the run's result.
+  # jobs, actions: read), the gate-log step never fails the run; a failed checkout or upload still can.
   gate-log:
     needs: [hydat]
     if: always()
