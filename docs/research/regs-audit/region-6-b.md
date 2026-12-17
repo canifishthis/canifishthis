@@ -4,27 +4,27 @@ Part A (`region-6-a.md`) has the source, the regional rules and the legend. App 
 
 | # | water (MU) | synopsis says (printed page) | app says | verdict |
 |---|---|---|---|---|
-| 51 | Kitseguecla River CW (6-9) | NR aliens unguided no Sat/Sun all year; bait ban; Class II all year✱, stamp Sept 1-Oct 31✱ (the ✱ is printed on the class text) (p.52) | not read | ✗ |
-| 52 | Kitsumkalum (Kalum) River ✱ CW (6-15) | NR aliens unguided no Sat lake outlet to Glacier Cr, no Sun whole river, all year; Class II all year✱, stamp Aug 7-May 31; bait ban (p.52) | not read | ✗ |
-| 53 | Kitwanga River ✱ CW (6-30) | NR aliens unguided no Sat/Sun all year; bait ban; Class II all year, stamp Sept 1-Oct 31 (p.52) | not read | ✗ |
-| 54 | Klahowya Lake (6-20) | no fishing 100 m of outlet May 15-July 31; trout/char 2 daily and possession, none over 50; bait ban, single hook (p.52) | not read | ✗ |
-| 55 | Kloiya River (6-14) | no fishing Aug 1-Oct 31; bait ban (p.52) | not read | ✗ |
-| 56 | Kluatantan River ✱ CW (6-18) | bait ban; Class II all year, stamp Sept 1-Oct 31 (p.52) | not read | ✗ |
-| 57 | Kowatua Creek (6-26) | no fishing Dec 1-June 30 and Aug 20-Sept 15 (p.52) | not read | ✗ |
-| 58 | Ksi Hlginx (Ishkheenickh) River (6-14) | no fishing June 15-Sept 1; bait ban (p.52) | not read | ✗ |
-| 59 | Ksi Sgasginist (Seaskinnish) Creek (6-15) | no fishing July 1-Sept 15; bait ban (p.52) | not read | ✗ |
-| 60 | Ksi Sii Aks (Tseax) River (6-14) | no fishing upstream of Nass Road Bridge Aug 1-Dec 31; bait ban (p.52) | not read | ✗ |
-| 61 | Ksi X'anmas (Kwinamass) River ✱ CW (6-14) | no fishing upstream of lower bridge abutments July 1-Aug 20; Class II Apr 1-Sept 30, stamp Apr 1-May 31 (p.52) | not read | ✗ |
-| 62 | Kwinageese River ✱ CW (6-30) | Class II + stamp Sept 1-Oct 31; bait ban (p.52) | not read | ✗ |
-| 63 | Kwinamass River ✱ CW (6-14) | see Ksi X'anmas (p.52) | not read | ✗ |
-| 64 | Lachmach River (6-14) | bait ban (p.52) | not read | ✗ |
-| 65 | Laidlaw Lake (6-25, 6-27) | lake trout 3 (none over 60, or only 1 over 60); grayling 3 (1 over 35); pike 5 (1 over 70); whitefish 5; BC/Yukon licence, one quota (p.52) | not read | ✗ |
-| 66 | Lakelse Lake (6-11) | rainbow over 50 cm release (p.52) | not read | ✗ |
-| 67 | Lakelse River ✱ CW (6-10) | NR aliens unguided none lake outlet to power line 3.5 km above mouth, all year; fly only lake to CNR Bridge Mar 1-May 31; bait ban, no powered boats; mouth = signs 1.7 km below logging road bridge; Class I all year, stamp Sept 1-May 31 (p.52) | not read | ✗ |
-| 68 | Lean-To Creek (6-15) | No fishing (p.52) | not read | ✗ |
-| 69 | Lost Lake (6-15) | No fishing (p.52) | not read | ✗ |
+| 51 | Kitseguecla River CW (6-9) | NR aliens unguided no Sat/Sun all year; bait ban; Class II all year✱, stamp Sept 1-Oct 31✱ (the ✱ is printed on the class text) (p.52) | NR aliens Sat/Sun all year; bait ban (river only, as printed); Class II all year + stamp Sept 1-Oct 31, both with tributaries (the ✱ on the class text) | ✓ |
+| 52 | Kitsumkalum (Kalum) River ✱ CW (6-15) | NR aliens unguided no Sat lake outlet to Glacier Cr, no Sun whole river, all year; Class II all year✱, stamp Aug 7-May 31; bait ban (p.52) | NR aliens Sat lake outlet to Glacier Cr, Sun whole river, all year; bait ban; Class II all year, stamp Aug 7-May 31; ✱ | ✓ |
+| 53 | Kitwanga River ✱ CW (6-30) | NR aliens unguided no Sat/Sun all year; bait ban; Class II all year, stamp Sept 1-Oct 31 (p.52) | NR aliens Sat/Sun all year; bait ban; Class II all year, stamp Sept 1-Oct 31; ✱ | ✓ |
+| 54 | Klahowya Lake (6-20) | no fishing 100 m of outlet May 15-July 31; trout/char 2 daily and possession, none over 50; bait ban, single hook (p.52) | trout/char 2 daily and possession, none over 50; bait ban; single hook ✓; 100 m of outlet May 15-July 31: "not yet mapped" note only | ✗ where: outlet 100 m not drawn |
+| 55 | Kloiya River (6-14) | no fishing Aug 1-Oct 31; bait ban (p.52) | no fishing Aug 1-Oct 31; bait ban | ✓ |
+| 56 | Kluatantan River ✱ CW (6-18) | bait ban; Class II all year, stamp Sept 1-Oct 31 (p.52) | bait ban; Class II all year, stamp Sept 1-Oct 31; ✱ | ✓ |
+| 57 | Kowatua Creek (6-26) | no fishing Dec 1-June 30 and Aug 20-Sept 15 (p.52) | no fishing Dec 1-June 30 and Aug 20-Sept 15 | ✓ |
+| 58 | Ksi Hlginx (Ishkheenickh) River (6-14) | no fishing June 15-Sept 1; bait ban (p.52) | no fishing June 15-Sept 1; bait ban | ✓ |
+| 59 | Ksi Sgasginist (Seaskinnish) Creek (6-15) | no fishing July 1-Sept 15; bait ban (p.52) | no fishing July 1-Sept 15; bait ban | ✓ |
+| 60 | Ksi Sii Aks (Tseax) River (6-14) | no fishing upstream of Nass Road Bridge Aug 1-Dec 31; bait ban (p.52) | no fishing above the Nass Road Bridge Aug 1-Dec 31; bait ban | ✓ |
+| 61 | Ksi X'anmas (Kwinamass) River ✱ CW (6-14) | no fishing upstream of lower bridge abutments July 1-Aug 20; Class II Apr 1-Sept 30, stamp Apr 1-May 31 (p.52) | no fishing above the lower bridge abutments July 1-Aug 20; Class II Apr 1-Sept 30, stamp Apr 1-May 31; ✱ | ✓ |
+| 62 | Kwinageese River ✱ CW (6-30) | Class II + stamp Sept 1-Oct 31; bait ban (p.52) | bait ban; Class II + stamp Sept 1-Oct 31; ✱ | ✓ |
+| 63 | Kwinamass River ✱ CW (6-14) | see Ksi X'anmas (p.52) | no rules of its own (pointer row) | ✓ |
+| 64 | Lachmach River (6-14) | bait ban (p.52) | bait ban | ✓ |
+| 65 | Laidlaw Lake (6-25, 6-27) | lake trout 3 (none over 60, or only 1 over 60); grayling 3 (1 over 35); pike 5 (1 over 70); whitefish 5; BC/Yukon licence, one quota (p.52) | lake trout 3, only 1 over 60; grayling 3, 1 over 35; pike 5, 1 over 70; whitefish 5; Yukon licence accepted; one-quota note | ✓ |
+| 66 | Lakelse Lake (6-11) | rainbow over 50 cm release (p.52) | rainbow must be 50 cm or less | ✓ |
+| 67 | Lakelse River ✱ CW (6-10) | NR aliens unguided none lake outlet to power line 3.5 km above mouth, all year; fly only lake to CNR Bridge Mar 1-May 31; bait ban, no powered boats; mouth = signs 1.7 km below logging road bridge; Class I all year, stamp Sept 1-May 31 (p.52) | NR aliens none, lake outlet to power line; fly only lake to CNR bridge Mar 1-May 31; bait ban; no powered boats; Class I all year, stamp Sept 1-May 31; ✱. The river ends at the map's own mouth; the "mouth = signs 1.7 km below the logging road bridge" is a note, not a cut | ✗ where (unsure): the legal mouth (the signs) is not a cut point, so the river's end may be wrong |
+| 68 | Lean-To Creek (6-15) | No fishing (p.52) | no fishing | ✓ |
+| 69 | Lost Lake (6-15) | No fishing (p.52) | no fishing | ✓ |
 | 70 | Maxan Lake (6-9) | lake trout release (p.52) | not read | ✗ |
-| 71 | Magar Creek (6-10) | no fishing Aug 1-Oct 31; bait ban (p.52) | not read | ✗ |
+| 71 | Magar Creek (6-10) | no fishing Aug 1-Oct 31; bait ban (p.52) | no fishing Aug 1-Oct 31; bait ban | ✓ |
 | 72 | McDonnel Lake (6-9) | rainbow over 50 cm release (p.52) | not read | ✗ |
 | 73 | McQueen Creek ✱ (6-30) | see Hevenor Creek (p.52) | not read | ✗ |
 | 74 | Meziadin River ✱ (6-16) | bait ban; no fishing lake-outlet signs to Nass incl. tributaries Jan 1-June 15 (p.52) | not read | ✗ |
