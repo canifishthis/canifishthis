@@ -1,7 +1,8 @@
-# cloud-audit-r5 restart page
+# cloud-audit-r5 (Region 5 regs audit), 2026-12-17
 
-Region 5 regs audit (read only). HANDED OVER to a new thread on the CanIFishThis environment (owner switched env 2026-12-17).
-Branch audit/r5 (claim-ref push was refused, 403), page docs/research/regs-audit/region-5.md (stub, header + empty table). No PR opened.
-Synopsis: Region 5 water pages are PDF pp.49-53 = printed pp.43-47 (printed = PDF - 6); regional rules PDF p.48 (printed 42). pdftotext -layout loses the tributary and stocked marks: read them from page images (pdftoppm -r 110).
-App side not read: this session could not reach data-staging.canifishthis.ca. The repo regs-5 fixtures (app/packages/data/dev/regs-release, app/fixtures/trout) are small subsets (148 cells), not usable for the audit.
-Next: fetch manifest -> regs-5, compare in synopsis order, push every 10 waters, docs PR.
+Done. Branch audit/r5, PR #1057 (docs only, not armed). Claim-ref refused (git 403): no ticket.
+Page: docs/research/regs-audit/region-5.md. 183 rows of printed pp.43-47 checked; 11 waters wrong in 10 findings.
+How the app side was read (reusable for other regions): download manifest + water, regs-*, regs-sid from
+data-staging, gzip them under <dir>/r-<id>/, then pipeline.deliver.store.release.province_store(<dir>/r-<id>).
+Per water: water file tables entry/rule/ruleset/item/part; a part's rules = ruleset reach + trib (trib = inherited).
+Left for the Mac: arm PR #1057 after a read; findings are for the data owner, no data change here.
