@@ -16,10 +16,11 @@ and "As long as we split our work properly". So: arm group 1 as is; phone checks
 - #1062 T1465 web words, Dawson's pick B (review: "OK to arm once CI is green"). Optional nit: App.tsx:722 use
   `onRetry={reloadPage}`. Still open, not in this PR: the More tab's too-old notice on web keeps the phone words.
 - #1064 T1461 START_DONE_MS 1.5 s (review: no blockers). Later: phone check on a slow picture to tune 1.5 s.
-  T1601 stays OPEN: Change is still live (Conditions picker), so the ticket's premise is stale: Dawson's answer needed.
+  T1601 stays OPEN: Change is still live (Conditions picker), so the ticket's premise is stale. Dawson, 2026-12-17
+  (relayed), verbatim: "not sure". Leave it open; nothing to do tonight.
   T1380 UI part: needs the pipeline step on the Mac (highlight box).
-- #1065 T1306 + T1338 + T1100 item 3 (review: good to merge). After the first staging deploy open /licences: if it
-  shows as plain text (hosting.ts `/licences/*` text/plain), narrow it to `/licences/*.txt` in a small follow-up.
+- #1065 T1306 + T1338 + T1100 item 3 (review: good to merge). The licences page moved to /open-source (4701b5621),
+  outside the text/plain `/licences/*` block: after the first staging deploy, check /open-source renders as a page.
   Leave branch claude/project-thread-gpg6bh unmerged. Dawson to confirm the More row list (T1306 "Owner") and say
   whether the website keeps the "Offline data" prefetch line.
 
@@ -38,7 +39,7 @@ T1594, B5 (T1549, T1582, T1595), B6 (T1576, T1445: #1060), B7 (T733, T1506), B8 
 Then data build phase 2 (T883/T1196 riders), the full tier through heavy.sh, the staging web release. Prod is Dawson's.
 
 ## 5. Questions for Dawson (none answered yet)
-- T1601: Change is still live; drop the ticket, or remove Change anyway?
+- T1601: he answered "not sure"; it stays open until he decides.
 - T1306: confirm the More row list; keep the website's "Offline data" prefetch line?
 - T1469: pick the big-lake name look (after the Mac's pictures).
 - Regs audit (SUMMARY.md "Open questions"): Buttle Lake / Cameron River T19 climb (R1); Alouette T19 vs T18 (R2);
