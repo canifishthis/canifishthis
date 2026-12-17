@@ -5,7 +5,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Text, View } from "react-native";
-import { setFailureSink } from "@app/core";
+import { boundaryOf, setFailureSink } from "@app/core";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { LIGHT } from "./theme";
 
@@ -48,6 +48,8 @@ describe("ScreenBoundary", () => {
     expect(screen.getByRole("alert").textContent).toBe("Spots hit a problem and could not be drawn.");
     expect(reports).toHaveLength(1);
     expect((reports[0] as Error).message).toBe("spots fell over");
+    // (T1164, owner 2026-12-17 "Yes we should") the report names the screen that caught it (crash/3 `boundary`)
+    expect(boundaryOf(reports[0])).toBe("spots");
     fireEvent.click(screen.getByTestId("tab-map"));
     expect(reports).toHaveLength(1);
     expect(screen.getByTestId("body-Map").textContent).toBe("Map is drawn");

@@ -12,12 +12,12 @@
  * reported where it is caught (AGENTS W46), and `tools/check-no-render-throw.mjs` keeps new such code from throwing.
  * On the web, a keyboard focus the fault took away (its control was in the screen that faulted) goes to Try again
  * (`faultFocus.web.ts`). A fault in a held water pane ends the hold at once: the faulted view's waits go with it.
- * The report is `reportFailure(error)` alone: its payload has no place for which boundary caught it (the crash report's kind,
- * name, scrubbed message and stack, and the route's screen kind), and nothing is added to it here.
+ * The report names the screen that caught it (owner 2026-12-17, "Yes we should"): the error is marked (`caughtBy`) and its
+ * crash report carries it as `boundary` (crash/3).
  */
 import { Component, createRef, type ComponentRef, type ErrorInfo, type ReactNode } from "react";
 import { View } from "react-native";
-import { SCREEN_FAULT_ACTIONS, reportFailure, screenFaultLine, type ScreenName } from "@app/core";
+import { SCREEN_FAULT_ACTIONS, caughtBy, reportFailure, screenFaultLine, type ScreenName } from "@app/core";
 import { ErrorState } from "./ErrorState";
 import { Button } from "./Button";
 import { focusFault } from "./faultFocus";
@@ -47,7 +47,8 @@ export class ScreenBoundary extends Component<Props, { faulted: boolean; key: st
 
   static getDerivedStateFromError(): { faulted: boolean } { return { faulted: true }; }
 
-  override componentDidCatch(error: unknown, _info: ErrorInfo): void { reportFailure(error); }
+  /** (T1164, owner 2026-12-17 "Yes we should") the report names this screen: crash/3 `boundary` */
+  override componentDidCatch(error: unknown, _info: ErrorInfo): void { reportFailure(caughtBy(error, this.props.screen)); }
 
   private retry = (): void => { this.setState({ faulted: false }); };
 

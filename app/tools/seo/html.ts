@@ -273,7 +273,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `when it is off nothing is sent. An error report holds only:</p><ul>` +
     `<li>the app version, whether it is a test or live build, your phone’s system name and version (or “web”), and the data release the app was using;</li>` +
     `<li>the kind of screen you were on — map, conditions, runs, spots, menu or a water page — and, when a water was open, that water’s id number in my data ` +
-    `and how its page was set (which view and part, whether the whole water was shown, whether a search or a spot was open); never the water’s name, where you were or what you searched for;</li>` +
+    `and how its page was set (which view and part, whether the whole water was shown, whether a search or a spot was open), and, when a part of the app could not be drawn, which part it was (for example the map key, a panel or search); never the water’s name, where you were or what you searched for;</li>` +
     `<li>an install id: a random number the app makes once on your device, so I can tell whether several errors came from one install or from many. ` +
     `It is not your device’s identifier or advertising identifier and is made from nothing about you or your device; the same id goes with a problem report you send, and if you type an email address in that report it is stored with the id in one record (see Reporting a problem). ` +
     `Uninstalling the app (or clearing its data) deletes it, and a new one is made;</li>` +

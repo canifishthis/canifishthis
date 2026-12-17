@@ -7,6 +7,8 @@
  *   (T352, owner 2026-11-03) the OPEN WATER'S durable id and its pane — the view in front, the part (never a section id:
  *   AGENTS rule 5, section ids never leave the bundle), whether the whole water is framed, which route-held sheet is up — from the route (`crashWhere`), never a
  *   water's name or a coordinate; a random INSTALL id made once on the device (`installId`, the problem report's too);
+ *   (T1164, owner 2026-12-17 "Yes we should") the SCREEN WHOSE BOUNDARY CAUGHT IT (`boundary`, crash/3: the map key, a panel,
+ *   search, a water…; null when no screen's boundary caught it);
  *   the error's kind (js / promise / render / native), whether it ended the app, whether the system closed the app in the
  *   background (`background`), its name, its message with every quoted text, address, number run and coordinate taken
  *   out (`scrubMessage`; a short quoted module number kept) and its stack with the addresses cut to file names. Nothing
@@ -17,12 +19,15 @@
  * Switching it off sends nothing and forgets a kept one.
  */
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
-import { isEnvironment, reportFailure, setFailureSink, now as clockNow } from "@app/core";
+import { SCREEN_NAMES, boundaryOf, isEnvironment, reportFailure, setFailureSink, now as clockNow, type ScreenName } from "@app/core";
 import { waterFrame, type Route, type View } from "./route";
 
-/** (T352) crash/2: the open water and its pane, the install id, `background`. The worker takes crash/1 too (0.4.0 phones). */
-export const CRASH_FORMAT = "crash/2";
-const CRASH_FORMATS: readonly string[] = ["crash/1", CRASH_FORMAT];
+/** (T352) crash/2: the open water and its pane, the install id, `background`. (T1164) crash/3: and the screen whose
+ *  boundary caught it (`boundary`). The worker takes crash/1 and crash/2 too (older phones, a kept fatal error). */
+export const CRASH_FORMAT = "crash/3";
+const CRASH_FORMATS: readonly string[] = ["crash/1", "crash/2", CRASH_FORMAT];
+/** (T1164) the screens a boundary names (core `SCREEN_NAMES`); the worker types them again (`tools/wire.test.ts`) */
+export const CRASH_BOUNDARIES = SCREEN_NAMES;
 // (T430) The wire's enums as VALUES, not only types: the feeds worker (`workers/feeds/src/crashes.ts`, outside the
 // workspace) types them again and refuses anything else with a 400, which the app never retries. `tools/wire.test.ts`
 // compares these lists with the worker's and sends every value through `validateCrash`.
@@ -58,6 +63,8 @@ export interface CrashPayload extends CrashWhere {
   background: boolean;
   /** (T352) the random id made once on this device */
   install: string;
+  /** (T1164) the screen whose boundary caught the error (`caughtBy`); null: none did (a handler's, a promise's, a native exit) */
+  boundary: ScreenName | null;
   app: string; env: string; platform: string; release: string;
   name: string; message: string; stack: string;
 }
@@ -153,7 +160,7 @@ export function crashPayload(o: { error: unknown; kind: CrashKind; fatal: boolea
     format: CRASH_FORMAT, created: o.now.toISOString(), kind: o.kind, fatal: o.fatal, background: !!o.background,
     route: c.route, water: c.water === null ? null : cut(c.water, CRASH_LIMITS.field), view: c.view, part: int(c.part),
     whole: !!c.whole, sheet: c.sheet,
-    install: cut(c.install, CRASH_LIMITS.field),
+    install: cut(c.install, CRASH_LIMITS.field), boundary: boundaryOf(e),
     app: cut(c.app, CRASH_LIMITS.field), env: cut(c.env, CRASH_LIMITS.field),
     platform: cut(c.platform, CRASH_LIMITS.field), release: cut(c.release, CRASH_LIMITS.field),
     name: nameOf(e), message: scrubMessage(message), stack: scrubStack(stack),
