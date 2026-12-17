@@ -24,14 +24,15 @@ export interface ChangelogEntry {
    * (T888) The VERSION FILES carry the platform's own list (`notesOn`): build-apk.sh writes Android's into `latest.json`,
    * `play.json` and the Play notes, build-ios-testflight.sh writes the iPhone's into `appstore.json`. A newer version is
    * never in the bundled log, so this tag must travel in the file's list, not be looked up here.
+   * (T1306) "app" is a phone's, either OS: the website is not told about offline maps or a phone's own map.
    */
-  readonly only?: Readonly<Record<string, "android" | "ios">>;
+  readonly only?: Readonly<Record<string, "android" | "ios" | "app">>;
 }
 
 /** (T723 G11, T888) The notes a reader on `os` is shown: every note but one tagged for another platform (the web: untagged
  *  only). The one filter: What's new (`changelogVM`), the prompt's bundled fallback, and both build scripts' version files. */
 export function notesOn(e: ChangelogEntry, os: "android" | "ios" | "web"): readonly string[] {
-  return e.notes.filter((n) => { const o = e.only?.[n]; return !o || o === os; });
+  return e.notes.filter((n) => { const o = e.only?.[n]; return !o || (o === "app" ? os !== "web" : o === os); });
 }
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
@@ -47,6 +48,12 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Fixes: the app crashes less, and the map answers a tap faster",
       "Map updates: when the map changes, the app downloads only the parts that changed, not the whole map again",
     ],
+    // (T1306) a phone's own things: the website has no new phone map, no offline pictures and no map download
+    only: {
+      "Map: phones use a new map. The satellite view works on every map. Turn it on with one switch": "app",
+      "Offline satellite: save satellite pictures along a river before you go. Drag two rings on the river to choose the part. They work with no phone signal": "app",
+      "Map updates: when the map changes, the app downloads only the parts that changed, not the whole map again": "app",
+    },
   },
   {
     // (T1351, owner 2026-12-01: "you can do the bullets for me I trust") the anglers' bullets, written from the release's
@@ -58,6 +65,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Data updates: the app restarts itself to use a new data update, so everything shows the new data at once",
       "Access: a water's page shows short tags, such as No public access or Permit needed. Tap a tag to read why",
     ],
+    // (T1306) the phone restarts to use an update; the website just reloads
+    only: { "Data updates: the app restarts itself to use a new data update, so everything shows the new data at once": "app" },
   },
   {
     // (T998) opened by `python -m pipeline release --cut`: write 3-5 plain bullets for anglers (never commit
@@ -331,6 +340,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Provincial parks are drawn on the map",
       "Salmon rules are laid out by species, with each species' limits",
     ],
+    only: { "Gauge charts keep the last week on your phone, so they work offline": "app" },
   },
   {
     version: "0.3.0", date: "2026-10-30", notes: [
@@ -345,6 +355,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "A Glossary from A to Z, with a quick letter strip",
       "New name on the home screen, Can I Fish?, with a new icon",
     ],
+    only: { "The rule book downloads with the offline maps": "app", "New name on the home screen, Can I Fish?, with a new icon": "app" },
   },
   {
     version: "0.1.0", date: null, notes: [

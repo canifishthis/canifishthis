@@ -41,7 +41,7 @@ const NONE_PINS: readonly never[] = [];
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
-                             offline = null, onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
+                             onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
@@ -76,8 +76,6 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRegion?: (regionId: string | null, from?: "tap") => void;
   /** (T286) The regulations of the waters on screen, read while the map is still (`useRegsPrefetch`); null: none. */
   regsPrefetch?: RegsPrefetch | null;
-  /** (T253) The regions the web's background prefetch holds for an unnamed-stream tap (More → Data); null: none runs. */
-  offline?: { ready: readonly string[]; total: number } | null;
   /** (T566) the colouring asked of the map (`MapProps.lookKey`) and the key held until the map says it drew it */
   lookKey?: string; look?: HeldLookStore<unknown>;
   /** (T856) the desktop's see-through nav rail floats over this map's left edge (the Shell's): its corner clears it */
@@ -227,8 +225,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                             // (T231) the update service's sources and download, for the Updates row
                             updates: syncState.updates
                               ? { sources: syncState.sources, release: syncState.updates.release } : null,
-                            // (T253) "Offline data: Region 2 ready"
-                            offline }}
+                          }}
                     // (T231, T298) a phone downloads whole sets: the mobile-data setting (Always / Ask / Wi-Fi only)
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"
                       ? { value: syncState.updates.mobileData, set: syncState.setMobileData } : null}

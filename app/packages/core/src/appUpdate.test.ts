@@ -368,7 +368,18 @@ describe("(T888) the popup on opening", () => {
     expect(notesFor("0.8.2", null, [e], "ios")).toEqual(["Both", "iPhone only"]);
     expect(notesFor("0.8.2", null, [{ ...e, notes: ["Play only"] }], "ios")).toBeNull();
     // the shipped log: every Android-only note stays out of the iPhone's list
-    for (const x of CHANGELOG) for (const [n, o] of Object.entries(x.only ?? {})) expect(notesOn(x, o === "android" ? "ios" : "android")).not.toContain(n);
+    for (const x of CHANGELOG) for (const [n, o] of Object.entries(x.only ?? {})) {
+      if (o === "app") expect(notesOn(x, "web")).not.toContain(n);
+      else expect(notesOn(x, o === "android" ? "ios" : "android")).not.toContain(n);
+    }
+  });
+  it("(T1306) a note tagged `app` is a phone's, either OS: the website is not told of it", () => {
+    const e: ChangelogEntry = { version: "0.8.2", date: null, notes: ["Both", "Phone only"], only: { "Phone only": "app" } };
+    expect([notesOn(e, "android"), notesOn(e, "ios"), notesOn(e, "web")])
+      .toEqual([["Both", "Phone only"], ["Both", "Phone only"], ["Both"]]);
+  });
+  it("(T1306) the shipped log: the website's What's new never names an offline map, a download or the phone's own map", () => {
+    for (const x of CHANGELOG) for (const n of notesOn(x, "web")) expect(n, `${x.version}: ${n}`).not.toMatch(/offline|phones? use|app restarts|app downloads/i);
   });
   it("(finding 1) where each channel's version file is: the iPhone's beside Play's, on our own server", () => {
     const i = { apkPage: "https://data-staging.example/app/android/", dataBase: "https://data.example/" };

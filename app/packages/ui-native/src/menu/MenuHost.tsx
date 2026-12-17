@@ -15,7 +15,7 @@ import { LAB_ON } from "@app/map";
 import { PHONE_DEVELOPER_WAY } from "./phoneWay";
 import { platformLine } from "../platformLine";
 import { getSynopsisSource } from "../regs/synopsisSource";
-import { aboutVM, dayLabel, MENU_WORDS, SYNOPSIS_PDF, sourcesVM, type AboutEnvInput, type AppEnv, type AppVersion, type ReportMap } from "@app/core";
+import { aboutVM, dayLabel, MENU_WORDS, MORE_WHERE, showsOn, SYNOPSIS_PDF, sourcesVM, type AboutEnvInput, type AppEnv, type AppVersion, type ReportMap } from "@app/core";
 import type { RegsLoader } from "@app/data/regs";
 import type { WaterSource } from "@app/data";
 import { ERROR_LOG, routeWhere, useGlossary, useNotifications, type MenuControls, type OfflineControls, type ReportSender, type Route } from "@app/ui";
@@ -26,6 +26,7 @@ import { AboutPage, ChangelogPage, SourcesPage } from "./InfoPages";
 import { MenuPage } from "./MenuPage";
 import { DeveloperModal } from "../DeveloperModal";
 import { ScreenBoundary } from "../ScreenBoundary";
+import { surface } from "../surface";
 import { OfflinePage } from "./OfflinePage";
 import { NotificationsPage } from "./NotificationsPage";
 import { ReportPage } from "./ReportPage";
@@ -91,6 +92,9 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
   const glossary = useGlossary(loader, s.page === "glossary");
   const notifications = useNotifications();
   const m = loader?.manifest ?? null;
+  // (T1306) the pages and Help buttons that are one surface's: `MORE_WHERE` says (the website has no Offline maps)
+  const here = surface();
+  const offlineHere = offline && showsOn(MORE_WHERE.pages.offline, here) ? offline : null;
   const term = s.page === "glossary" && s.term ? glossary.value?.terms.find((t) => t.id === s.term) ?? null : null;
 
   // the diagnostics as they stood when the report opened (the error log keeps moving underneath)
@@ -130,12 +134,12 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
           </ScreenBoundary>
         )}
       </MenuPage>
-      {page("offline", offline ? <OfflinePage c={offline} palette={palette} /> : null)}
+      {offlineHere && page("offline", <OfflinePage c={offlineHere} palette={palette} />)}
       {notifications && page("notifications", <NotificationsPage n={notifications} palette={palette} source={source} />)}
       {page("help", <HelpPage palette={palette} theme={theme}
                               onWalkthrough={onWalkthrough ? () => { menu.closePage(); onWalkthrough(); } : undefined}
-                              // (T293) Help's Offline section opens Offline maps (the app's page: none on the web)
-                              onOffline={offline ? () => menu.show("offline", s.from) : undefined} />)}
+                              // (T293) Help's Offline section opens Offline maps (the app's page: none on the web, T1306)
+                              onOffline={offlineHere ? () => menu.show("offline", s.from) : undefined} />)}
       {page("sources", <SourcesPage palette={palette} vm={sourcesVM({
         edition: m?.sources?.synopsis?.title ?? null, tiles })} />)}
       {/* (T1434) the Developer card's way in on a phone: a long press on About's version row; development and staging builds only (`LAB_ON`), a phone only (the web has its © chip: AGENTS 34a).

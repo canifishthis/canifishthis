@@ -4,7 +4,7 @@
  * critical part inlined, system fonts. (T269) A WATER'S page is not drawn here: it is the app's own regs pane, prerendered
  * (pane.tsx, prerender.ts); this file gives it only its head (`headOf`).
  */
-import { BOOK_DAYS, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
+import { BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
 import meta from "../../packages/map/style/style.meta.json" with { type: "json" };
 import type { PartModel, WaterModel } from "./model";
 
@@ -213,6 +213,16 @@ export const PRIVACY_EFFECTIVE = "2026-12-11";   // T1386: the phone tells my se
 /** (T1572, owner 2026-12-14: "Add one line (Rec.)", reworded "Reword the line (Rec.)") what a shared spot's link holds and what our server sees when it is opened on our map (the area, never the spot's name or note) */
 export const SHARE_SPOT_PRIVACY = "If you share a spot, its place, name and note go in the link you send. We do not keep them. If the person you sent it to opens it on our map, our server sees the area so it can draw the map.";
 
+/** (T1100 item 3) THE OPEN-SOURCE LICENCES PAGE: the same list the app's Sources page draws (core `noticesVM`, generated from the lockfile), each row linking our copy of its licence text. */
+export function licencesBody(site: Site, asOf: string): string {
+  const v = noticesVM();
+  return `<nav class="crumbs"><a href="/">Home</a> › Open-source licences</nav><h1>Open-source licences</h1>` +
+    `<p class="asof">Page last built <time datetime="${esc(asOf)}">${esc(asOf)}</time>.</p>` +
+    `<h2>${esc(v.title)}</h2><p>${esc(v.intro)}</p><ul>` +
+    v.rows.map((r) => `<li>${esc(r.name)}: ${esc(r.licence)}. <a href="${esc(r.url)}" aria-label="${esc(NOTICE_WORDS.textFor(r.name))}">${esc(NOTICE_WORDS.text)}</a></li>`).join("") +
+    `</ul><p>${esc(site.name)} also shows this list in the app, under More, Sources and licences.</p>`;
+}
+
 export function privacyBody(site: Site, asOf: string): string {
   const mail = `<a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>`;
   return `<nav class="crumbs"><a href="/">Home</a> › Privacy policy</nav><h1>Privacy policy</h1>` +
@@ -356,5 +366,5 @@ export function shell(s: Shell, site: Site): string {
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `${headOf(s, site)}<style>${CRITICAL}</style><link rel="stylesheet" href="${esc(s.cssHref)}"></head><body>` +
     `<header class="top"><div><a href="/">${esc(site.name)}</a><a href="/about">About</a></div></header>` +
-    `<main>${s.body}</main><footer><span data-nosnippet>${esc(NOT_LEGAL)}</span> <a href="/privacy">Privacy policy</a></footer></body></html>`;
+    `<main>${s.body}</main><footer><span data-nosnippet>${esc(NOT_LEGAL)}</span> <a href="/privacy">Privacy policy</a> <a href="/open-source">Open-source licences</a></footer></body></html>`;
 }

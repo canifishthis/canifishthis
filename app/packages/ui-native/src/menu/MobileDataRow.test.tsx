@@ -1,12 +1,15 @@
 /** (T298, owner 2026-10-29) More → Settings → Data: "Download over mobile data" — Always / Ask / Wi-Fi only, the choice shown and changed. */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MOBILE_DATA_WORDS, type DataInput, type MobileDataSetting } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
+import { drawPhoneScreensOnWeb } from "../storeShots";
 
-afterEach(cleanup);
+// (T1306) the phone's More: the update service's lines and the mobile-data setting are the app's
+beforeEach(() => drawPhoneScreensOnWeb(true));
+afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 const NOW = Date.now();
 const DATA: DataInput = {
   sources: { synopsis: { title: "Synopsis", date: null }, basemap: { date: "2026-03-05" } },

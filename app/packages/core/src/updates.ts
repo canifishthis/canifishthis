@@ -92,12 +92,6 @@ export const UPDATE_WORDS = {
       label: { waiting: "New regulations waiting for Wi-Fi", ready: "New regulations ready to apply" },
     },
   },
-  /** (T253) More → Data's quiet line: the regions the background prefetch holds for an unnamed-stream tap */
-  offline: {
-    one: (r: string) => `Offline data: Region ${r} ready`,
-    some: (rs: string) => `Offline data: Regions ${rs} ready`,
-    all: "Offline data: every region ready",
-  },
   toast: (day: string) => `Updated to ${day}`,
   toastNoDate: "Data updated",
   /** (T1330, owner 2026-11-30) once a release is downloaded: said once per release, Apply now restarts the app onto it */
@@ -303,17 +297,4 @@ export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM |
       return { phase: r.phase, title: B.title, text: B.ready, label: B.label.ready, counts: true,
                action: { kind: "apply", label: B.apply } };
   }
-}
-
-/**
- * (T253) More → Data's quiet line for the background prefetch: which regions an unnamed-stream tap now reads from the
- * device ("Offline data: Region 2 ready"); null while none is (nothing is said of a prefetch under way or held).
- * `ready`: release region words ("2", "7a"), in the order they became ready; `total`: how many regions there are.
- */
-export function offlineDataLine(ready: readonly string[], total: number): string | null {
-  const W = UPDATE_WORDS.offline;
-  if (!ready.length) return null;
-  if (total > 0 && ready.length >= total) return W.all;
-  const names = ready.map((r) => r.toUpperCase());
-  return names.length === 1 ? W.one(names[0]!) : W.some(names.join(", "));
 }

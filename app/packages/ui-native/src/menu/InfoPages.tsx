@@ -8,6 +8,7 @@ import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { CHANGELOG_WORDS, changelogVM, LICENCE_WORDS, MENU_WORDS, PRIVACY_URL, WORDS, type AboutEnvVM, type AboutVM, type SourcesVM } from "@app/core";
 import { Credits } from "../Credits";
+import { surface } from "../surface";
 import { LicencesList } from "./Licences";
 import { NoticesList } from "./Notices";
 import { BREAK_ANYWHERE } from "../breakAnywhere";
@@ -132,7 +133,7 @@ export function SourcesPage({ vm, palette }: { vm: SourcesVM; palette: Palette }
  */
 export function ChangelogPage({ palette, installed }: { palette: Palette; installed: string | null }) {
   // (T723 G11) each platform reads its own notes (an iPhone is not told about Google Play); `Platform.select` is a one-value choice
-  const rows = changelogVM(installed, undefined, Platform.select({ ios: "ios", web: "web", default: "android" }));
+  const rows = changelogVM(installed, undefined, (surface() === "web" ? "web" : Platform.select({ ios: "ios", default: "android" })));
   return (
     <View testID="changelog" style={{ gap: SPACE.s3 }}>
       {rows.map((r) => (

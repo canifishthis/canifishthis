@@ -19,12 +19,12 @@
  * `MENU_WORDS.sources.names` (menu/words.ts), read here and by the Sources and credits page; neither is restated.
  */
 import {
-  contactVM, forecastWhen, sourceFreshness, isoDayWords, INSEASON_URL, MENU_WORDS, regsLapsed, SOURCE_ORDER,
-  type ContactVM, type FreshnessVM, type MenuPageKey, type SourceDateKey, type SourcesInput,
+  contactVM, forecastWhen, sourceFreshness, isoDayWords, INSEASON_URL, MENU_WORDS, MORE_WHERE, regsLapsed, showsOn, SOURCE_ORDER,
+  type ContactVM, type FreshnessVM, type MenuPageKey, type SourceDateKey, type SourcesInput, type Surface,
 } from "./menu";
 import { agoWords } from "./freshness";
 import { byCadence } from "./staleness";
-import { offlineDataLine, updateSourcesVM, type UpdateReleaseInput, type UpdateSourceInput, type UpdatesVM } from "./updates";
+import { updateSourcesVM, type UpdateReleaseInput, type UpdateSourceInput, type UpdatesVM } from "./updates";
 
 export const MORE_WORDS = {
   data: {
@@ -68,6 +68,8 @@ export const MORE_WORDS = {
 
 /** The sources the Data block lists as rows: every source the app reads (T548: the in-season feed's age too). */
 export const DATA_ROWS: readonly SourceDateKey[] = SOURCE_ORDER;
+/** (T1306) the rows drawn on a surface: DATA_ROWS those `MORE_WHERE.sources` shows there */
+export const dataRowsOn = (surface: Surface): readonly SourceDateKey[] => DATA_ROWS.filter((k) => showsOn(MORE_WHERE.sources[k], surface));
 
 export interface DataRowVM {
   readonly k: SourceDateKey;
@@ -92,8 +94,6 @@ export interface DataBlockVM {
   readonly newRelease: string | null;
   /** (T231) the update service's line (last checked, a download, a failure) and one line per source; null: no service */
   readonly updates: UpdatesVM | null;
-  /** (T253) "Offline data: Region 2 ready" (the web's background prefetch), or null */
-  readonly offline: string | null;
 }
 
 export interface DataInput extends SourcesInput {
@@ -101,8 +101,8 @@ export interface DataInput extends SourcesInput {
   newRelease: string | null;
   /** (T231) the update service's sources and release download, or absent (no service) */
   updates?: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null } | null;
-  /** (T253) the background prefetch: the regions ready for an unnamed-stream tap, of how many; absent: none runs */
-  offline?: { ready: readonly string[]; total: number } | null;
+  /** (T1306) where it is drawn: `MORE_WHERE` says which rows and lines show there; absent: the phone's (every row) */
+  surface?: Surface;
 }
 
 /** A row's date or age in few words — what the release states, or what the app fetched; never a guess. */
@@ -146,7 +146,8 @@ function dataRow(k: SourceDateKey, s: SourcesInput): DataRowVM {
 
 export function dataVM(s: DataInput): DataBlockVM {
   const W = MORE_WORDS.data;
-  const rows = DATA_ROWS.map((k) => dataRow(k, s));
+  const surface = s.surface ?? "app";
+  const rows = dataRowsOn(surface).map((k) => dataRow(k, s));
   const stale = rows.filter((r) => r.badge.kind === "stale").length;
   const unknown = rows.some((r) => r.badge.kind === "unknown");
   const S = W.summary;
@@ -163,14 +164,14 @@ export function dataVM(s: DataInput): DataBlockVM {
     inseason: { title: W.inseason.title, text: W.inseason.text, link: { label: W.inseason.link, url: INSEASON_URL } },
     rows,
     newRelease: s.newRelease !== null ? W.newRelease : null,
-    updates: s.updates ? updateSourcesVM({ ...s.updates, now: s.now }) : null,
-    offline: s.offline ? offlineDataLine(s.offline.ready, s.offline.total) : null,
+    updates: s.updates && showsOn(MORE_WHERE.data.updates, surface) ? updateSourcesVM({ ...s.updates, now: s.now }) : null,
   };
 }
 
 // ── the More tab ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The pages listed as rows on the More tab, in order — Sources and credits among them, linked once. */
+/** The pages listed as rows on the More tab, in order — Sources and credits among them, linked once. (T1306) Which of them a
+ *  surface shows is `MORE_WHERE.pages`. */
 export const MORE_ROWS: readonly MenuPageKey[] = ["offline", "notifications", "help", "glossary", "sources", "about", "report"];
 
 /**
@@ -203,15 +204,18 @@ export interface MoreVM {
  */
 export function menuVM(i: { data: DataInput; contact: string | null;
                              /** (T234) the app can notify (a phone): the Notifications row is listed */
-                             notifications?: boolean }): MoreVM {
+                             notifications?: boolean;
+                             /** (T1306) the surface drawn on: the rows `MORE_WHERE` shows there. Absent: `data.surface`, else the phone's */
+                             surface?: Surface }): MoreVM {
+  const surface = i.surface ?? i.data.surface ?? "app";
   const d = MENU_WORDS.display;
   return {
     title: MENU_WORDS.title,
     back: { to: MENU_WORDS.back, label: MENU_WORDS.back },
-    data: dataVM(i.data),
+    data: dataVM({ ...i.data, surface }),
     settings: MENU_WORDS.settings,
     display: { title: d.title, palette: d.palette, note: d.cvd, options: d.options },
-    rows: MORE_ROWS.filter((k) => k !== "notifications" || i.notifications).map((k) => ({ k, ...MENU_WORDS.items[k] })),
+    rows: MORE_ROWS.filter((k) => showsOn(MORE_WHERE.pages[k], surface) && (k !== "notifications" || i.notifications)).map((k) => ({ k, ...MENU_WORDS.items[k] })),
     contact: { title: MENU_WORDS.contact.title, vm: contactVM(i.contact) },
   };
 }
