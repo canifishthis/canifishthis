@@ -10,11 +10,11 @@ The orchestrator only orchestrates: lanes, short briefs, reviews it launches, me
 - Picks: T1140 "B: first part + list"; T1473 "say inside if it is onyl one on that stream inside it if multiple parts are then use current name"; T1607 "B: right side panel (Rec.)" + "C: sticky side nav"; T1126 "C: one line, 2 blocks (Rec.)"; T883 item 2 "B: Python steps + region (Rec.)", then "Ship as built (Rec.)"; T1605 "Apply T941 in test (Rec.)" + "Raise to 12 ms"; T1613 "B: centred dialog"; T1608 dropped ("i couldnt reproduce…").
 
 ## DONE / merged
-T1140, T1473 (open only for Will Creek), T1475, T1593, T1598, T1605 (full tier green), T1607, T1520, T1196, T1126, T1074; T558 item 4, T1164 item 5, T1166 (PARTIAL: weekly run), T1493 step 1 (#1023).
+T1613, T1140, T1473 (open only for Will Creek), T1475, T1593, T1598, T1605 (full tier green), T1607, T1520, T1196, T1126, T1074; T558 item 4, T1164 item 5, T1166 (PARTIAL: weekly run), T1493 step 1 (#1023).
 
 ## In flight at handover (check each with gh api graphql: isInMergeQueue + statusCheckRollup, never `auto`)
 - #1034 T883 item 2; #1036 T1365 fix (ticket PARTIAL: feeds-worker deploy + 7 days of reports); #1037 T1527; #1039 T1525; #1040 T1604 (reviewed, fixed); #1041 T1465 (reviewed, fixed); #1042 T1605 close; #1027 T1493 step 2 (reviewed); #1031 T1493 docs (after #1027 merges: "fix in #1027 (in review)" → "fixed in #1027").
-- T1613: built in wt-t1613-dialog, make check running, PR next; after-shots to the owner; close; remove worktrees wt-t1613-*.
+- T1613 DONE (#1044, #1045; worktrees removed).
 - T1594 (offline satellite): emulator repro on 5580; cause unproven (suspect: the saved-photo tile address vs the stored region). Worktree wt-t1594-t1594-offline-sat.
 
 ## Open owner asks
