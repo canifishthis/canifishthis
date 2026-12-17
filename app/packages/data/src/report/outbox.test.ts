@@ -102,7 +102,7 @@ describe("the report outbox (T237)", () => {
     e.set(400);
     expect(await box.flush()).toBe(0);
     expect(box.pending()).toBe(0);
-    expect(told).toBeGreaterThan(0);
+    expect(told).toBe(2);                     // the refused list, then the queue
     expect(box.refused()).toEqual([{ report: p("a"), error: "nope 400" }]);
     // a restart keeps it
     const again = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), refusedStore });
@@ -139,9 +139,63 @@ describe("the report outbox (T237)", () => {
     const store = mem();
     const box = createReportOutbox({ url: URL_, fetch: e.fetch, store });
     for (let i = 0; i < 55; i++) await box.send(p(String(i)));
-    expect(box.pending()).toBe(50);
+    const ids = (text: string) => (JSON.parse(text) as { id: string }[]).map((q) => q.id);
+    expect(ids(store.text!)).toEqual(Array.from({ length: 50 }, (_, i) => String(i + 5)));
     store.text = JSON.stringify([...JSON.parse(store.text!), p("x"), p("y")]);
-    expect(createReportOutbox({ url: URL_, fetch: e.fetch, store }).pending()).toBe(50);
+    const again = createReportOutbox({ url: URL_, fetch: e.fetch, store });
+    expect(again.pending()).toBe(50);
+    again.dismiss("none");                    // no write: the store still holds what was read
+    await again.send(p("z"));                 // offline: queued behind, the oldest dropped
+    expect(ids(store.text!)).toEqual([...Array.from({ length: 47 }, (_, i) => String(i + 8)), "x", "y", "z"]);
+  });
+
+  it("(T558 item 4) a send() while a background flush is in flight, with the queue full, drops neither the report in flight nor itself", async () => {
+    let release: (() => void) | null = null;
+    const got: string[] = [];
+    let mode: "hold" | "offline" | "ok" = "offline";
+    const fetchImpl = (async (_u: RequestInfo | URL, i?: RequestInit) => {
+      const id = (JSON.parse(String(i!.body)) as { id: string }).id;
+      if (mode === "offline") throw new TypeError("Network request failed");
+      if (mode === "hold") { mode = "ok"; await new Promise<void>((r) => { release = r; }); }
+      got.push(id);
+      return Response.json({ ok: true }, { status: 201 });
+    }) as typeof fetch;
+    const box = createReportOutbox({ url: URL_, fetch: fetchImpl, store: mem() });
+    for (let i = 0; i < 50; i++) await box.send(p(String(i)));
+    mode = "hold";
+    const bg = box.flush();                   // the update service's flush: "0" is in flight
+    await Promise.resolve();
+    const fg = box.send(p("new"));            // the reader sends while it waits
+    await Promise.resolve();
+    release!();
+    expect(await fg).toEqual({ kind: "sent" });
+    await bg;
+    expect(got).toEqual([...Array.from({ length: 50 }, (_, i) => String(i)).filter((id) => id !== "1"), "new"]);
+    expect(box.pending()).toBe(0);
+  });
+
+  it("(T558 item 4) the refused list keeps the newest 20", async () => {
+    const e = endpoint();
+    e.set("offline");
+    const refusedStore = mem();
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), refusedStore });
+    for (let i = 0; i < 22; i++) await box.send(p(String(i)));
+    e.set(400);
+    await box.flush();
+    expect(box.refused().map((x) => x.report.id)).toEqual(Array.from({ length: 20 }, (_, i) => String(i + 2)));
+  });
+
+  it("(T558 item 4) a store whose read fails is never written over with an empty list", async () => {
+    const e = endpoint();
+    e.set("offline");
+    const broken = (text: string) => ({ text, read: (): string | null => { throw new Error("disk"); }, write: (t: string) => { broken.last = t; } });
+    broken.last = null as string | null;
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: broken("q"), refusedStore: broken("r") });
+    await box.send(p("a"));
+    e.set(400);
+    await box.flush();
+    expect(box.refused()).toEqual([{ report: p("a"), error: "nope 400" }]);
+    expect(broken.last).toBe(null);
   });
 
   it("a new report waits behind the queue, and goes with it", async () => {

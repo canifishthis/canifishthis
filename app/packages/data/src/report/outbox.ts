@@ -57,28 +57,45 @@ export function createReportOutbox(o: {
   test?: boolean;
 }): ReportOutbox {
   const f = o.fetch ?? ((u: RequestInfo | URL, i?: RequestInit) => fetch(u, i));
-  let queue: ReportPayload[] = [];
-  try {
-    const t = o.store?.read();
-    const q = t ? JSON.parse(t) : null;
-    if (Array.isArray(q)) queue = q.filter((p) => p && typeof p.id === "string").slice(-MAX_QUEUED);
-  } catch { /* unreadable: nothing queued */ }
-  let refused: RefusedReport[] = [];
-  try {
-    const t = o.refusedStore?.read();
-    const r = t ? JSON.parse(t) : null;
-    if (Array.isArray(r)) {
-      refused = r.filter((x) => x && typeof x.error === "string" && x.report && typeof x.report.id === "string").slice(-MAX_REFUSED);
-    }
-  } catch (e) { reportFailure(e); /* unreadable: nothing kept, and said */ }
+  /** a store's text, or `undefined` when the read itself failed (said): then that store is never written this run, so
+   *  what it holds is not overwritten with an empty list (T558 W3's rule, here on the device) */
+  const readStore = (s: ReportStore | undefined, what: string): string | null | undefined => {
+    try { return s?.read() ?? null; } catch (e) { reportFailure(new Error(`the report ${what} could not be read: ${String(e)}`)); return undefined; }
+  };
+  /** a stored list, or [] when the text is not one (said: it is not a list the outbox wrote, so it is replaced) */
+  const parseList = (t: string | null | undefined, what: string): unknown[] => {
+    if (!t) return [];
+    try {
+      const v: unknown = JSON.parse(t);
+      if (Array.isArray(v)) return v;
+    } catch { /* not JSON: said below */ }
+    reportFailure(new Error(`the report ${what} held no list; it is started again`));
+    return [];
+  };
+  const dropped = (what: string, ids: readonly string[]) => {
+    if (ids.length) reportFailure(new Error(`the report ${what} was full: dropped ${ids.join(", ")}`));
+  };
+  const queueText = readStore(o.store, "outbox");
+  const refusedText = readStore(o.refusedStore, "refused list");
+  let queue = parseList(queueText, "outbox").filter((p): p is ReportPayload => !!p && typeof (p as ReportPayload).id === "string");
+  dropped("outbox", queue.slice(0, -MAX_QUEUED).map((p) => p.id));
+  queue = queue.slice(-MAX_QUEUED);
+  let refused = parseList(refusedText, "refused list").filter((x): x is RefusedReport =>
+    !!x && typeof (x as RefusedReport).error === "string" && !!(x as RefusedReport).report && typeof (x as RefusedReport).report.id === "string");
+  dropped("refused list", refused.slice(0, -MAX_REFUSED).map((x) => x.report.id));
+  refused = refused.slice(-MAX_REFUSED);
   const listeners = new Set<() => void>();
   const tell = () => { for (const l of [...listeners]) l(); };
   const save = () => {
-    try { o.store?.write(JSON.stringify(queue)); } catch { /* kept in memory for this run */ }
+    if (queueText !== undefined) {
+      try { o.store?.write(JSON.stringify(queue)); } catch { /* kept in memory for this run */ }
+    }
     tell();
   };
   const saveRefused = () => {
-    try { o.refusedStore?.write(JSON.stringify(refused)); } catch (e) { reportFailure(e); /* kept in memory for this run */ }
+    if (refusedText !== undefined) {
+      try { o.refusedStore?.write(JSON.stringify(refused)); } catch (e) { reportFailure(e); /* kept in memory for this run */ }
+    }
     tell();
   };
 
@@ -108,15 +125,29 @@ export function createReportOutbox(o: {
   const waiting = new Set<string>();
   /** refused for good while flushing, by report id, for a waiting `send` (the report is no longer queued) */
   const refusedNow = new Map<string, string>();
+  /** the report being POSTed by `flush()` right now: never dropped by the cap under it */
+  let posting: string | null = null;
+  /** add one at the end; past MAX_QUEUED drop the oldest that no send() waits on and no POST holds (said) */
+  const enqueue = (p: ReportPayload) => {
+    queue = [...queue, p];
+    const out: string[] = [];
+    while (queue.length > MAX_QUEUED) {
+      const i = queue.findIndex((q) => !waiting.has(q.id) && q.id !== posting && q.id !== p.id);
+      if (i < 0) break;
+      out.push(queue[i]!.id);
+      queue = [...queue.slice(0, i), ...queue.slice(i + 1)];
+    }
+    dropped("outbox", out);
+    save();
+  };
   let flushing: Promise<number> | null = null;
   return {
     async send(p0) {
       const p = o.test ? { ...p0, test: true as const } : p0;
       // a report already queued goes after them, in order
       if (queue.length) {
-        queue = [...queue, p].slice(-MAX_QUEUED);
-        save();
         waiting.add(p.id);
+        enqueue(p);
         try {
           await this.flush();
         } finally {
@@ -129,10 +160,7 @@ export function createReportOutbox(o: {
         return { kind: "sent" };
       }
       const r = await post(p);
-      if (r.kind === "queued") {
-        queue = [...queue, p].slice(-MAX_QUEUED);
-        save();
-      }
+      if (r.kind === "queued") enqueue(p);
       return r;
     },
     flush() {
@@ -140,17 +168,22 @@ export function createReportOutbox(o: {
       flushing = (async () => {
         let sent = 0;
         while (queue.length) {
-          const r = await post(queue[0]!);
+          // the report POSTed is the one taken out, by id: a send() may add to the queue while it is in flight
+          const gone = queue[0]!;
+          posting = gone.id;
+          let r: ReportSendResult;
+          try { r = await post(gone); } finally { posting = null; }
           if (r.kind === "queued") break;
           // sent, or refused for good (never sendable): either way it leaves the queue
-          const gone = queue[0]!;
-          queue = queue.slice(1);
+          queue = queue.filter((q) => q.id !== gone.id);
           if (r.kind === "sent") sent++;
           else if (r.kind === "refused") {
             if (waiting.has(gone.id)) refusedNow.set(gone.id, r.error);
             else {
               // queued earlier: the reader was told it would go later, so it is kept for them, never dropped
-              refused = [...refused.filter((x) => x.report.id !== gone.id), { report: gone, error: r.error }].slice(-MAX_REFUSED);
+              refused = [...refused.filter((x) => x.report.id !== gone.id), { report: gone, error: r.error }];
+              dropped("refused list", refused.slice(0, -MAX_REFUSED).map((x) => x.report.id));
+              refused = refused.slice(-MAX_REFUSED);
               saveRefused();
             }
           }
