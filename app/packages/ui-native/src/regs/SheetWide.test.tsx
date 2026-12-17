@@ -119,3 +119,38 @@ describe("T45 review: the map's sheets stay bottom sheets on a tablet, and are t
     expect(seen).toEqual({ 900: bottom, 1024: bottom, 1440: [[true, 1], [false, null]] });
   });
 });
+
+/**
+ * (T1613, owner 2026-12-16 "B: centred dialog") WHICH SHEETS ARE DIALOGS ON A DESKTOP: the fish sheets (the ones with
+ * Identification | Sources tabs) only, 640 wide over the dimmed page; every other sheet (the rule sheets, Layers) is the
+ * 400 px right panel (T1607); below the desktop class nothing changes (phone: bottom sheet; tablet: dialog).
+ */
+describe("T1613 the fish sheets are a centred dialog on a desktop; the other sheets keep the right panel", () => {
+  const FISH = { key: "sp:whitefish", title: "Whitefish", sub: null, blocks: [],
+    tabs: [{ open: "sp:whitefish", label: "Identification", on: false }, { open: "src:whitefish", label: "Sources", on: true }] } as unknown as SheetVM;
+  const PAGE = sheetPage({ sheets: { "src:whitefish": FISH, "pos:pos": { key: "pos:pos", title: "Possession", sub: null, blocks: [] } } });
+  const form = (width: number, key: SheetKey) => {
+    render(<LayoutWidthContext.Provider value={width}><SheetHost page={PAGE} open={key} onOpen={() => {}} onClose={() => {}} palette={LIGHT} /></LayoutWidthContext.Provider>);
+    shown();
+    const d = screen.queryByTestId("sheet-dialog");
+    const out = d ? { maxWidth: getComputedStyle(d).maxWidth, full: getComputedStyle(d).height === "100%" } : null;
+    cleanup();
+    return out;
+  };
+  it("1280 and 1440: a fish sheet 640 and not full height; a rule sheet and a plain Layers sheet 400, full height", () => {
+    const seen: Record<string, unknown> = {};
+    for (const w of [1280, 1440]) {
+      seen[`fish ${w}`] = form(w, "src:whitefish" as SheetKey);
+      seen[`rule ${w}`] = form(w, "pos:pos");
+      render(<LayoutWidthContext.Provider value={w}><Sheet open onClose={() => {}} title="Layers" palette={LIGHT}><Text>x</Text></Sheet></LayoutWidthContext.Provider>);
+      const d = screen.getByTestId("sheet-dialog");
+      seen[`layers ${w}`] = { maxWidth: getComputedStyle(d).maxWidth, full: getComputedStyle(d).height === "100%" };
+      cleanup();
+    }
+    const dialog = { maxWidth: "640px", full: false }, panel = { maxWidth: "400px", full: true };
+    expect(seen).toEqual({ "fish 1280": dialog, "rule 1280": panel, "layers 1280": panel, "fish 1440": dialog, "rule 1440": panel, "layers 1440": panel });
+  });
+  it("below the desktop class a fish sheet is as before: the bottom sheet on a phone, the dialog on a tablet", () => {
+    expect([form(390, "src:whitefish" as SheetKey), form(1024, "src:whitefish" as SheetKey)]).toEqual([null, { maxWidth: "640px", full: false }]);
+  });
+});
