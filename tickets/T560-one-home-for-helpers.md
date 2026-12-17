@@ -1,10 +1,10 @@
 # T560 — One home for shared helpers: id slug, name key, live release reader, atomic write, cut tolerances
 
-Status: PARTIAL — items 2 and 6 (Python) done (cc50a2379, 63a3e6173); items 3 and 5 done (0b23c1403, built in `full_next` 2026-11-12); left (Claude): items 1, 4, 7, 8 (item 6's JS half is done: ff787ac34, confirmed 2026-11-12)
+Status: PARTIAL — items 2 and 6 (Python) done (cc50a2379, 63a3e6173); items 3 and 5 done (0b23c1403, built in `full_next` 2026-11-12); items 7 and 8 done (76f42795e, 1c3f43b94); left (Claude): items 1, 4 (item 6's JS half is done: ff787ac34, confirmed 2026-11-12)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T560 | One home for shared helpers: id slug, name key, live release reader, atomic write, cut tolerances | PARTIAL — left (Claude): items 1, 4, 7, 8 (item 6 both halves done) | cc50a2379, 63a3e6173, ff787ac34, 0b23c1403 | item 2 (paint sync reads the encoder's twin + the build's threshold), item 6 Python half (`manifest.live`, 8 readers); items 3 (`wsc.code_owner`) and 5 (`tolerances.meets_at`, one … (detail: ticket file); plus T561 (merged, T1599) |
+| T560 | One home for shared helpers: id slug, name key, live release reader, atomic write, cut tolerances | PARTIAL — left (Claude): items 1, 4 (items 2, 3, 5, 6, 7, 8 done) | cc50a2379, 63a3e6173, ff787ac34, 0b23c1403, 76f42795e, 1c3f43b94 | item 2 (paint sync reads the encoder's twin + the build's threshold), item 6 Python half (`manifest.live`, 8 readers); items 3 (`wsc.code_owner`) and 5 (`tolerances.meets_at`, one … (detail: ticket file); plus T561 (merged, T1599) |
 
 Source: data pipeline review 2026-11-09 (owner-led; 14 areas + a gap check, every finding re-read against the code and release data by a second reviewer). Rank 16 of 17; highest severity 2 of 5.
 
@@ -14,9 +14,11 @@ Line numbers are the reviewers' and may be off by a few; "Second opinion" is wha
 - Item 2 (cc50a2379): `paint_sync` takes `access.MOSTLY_INSIDE_PERMILLE` and reads the status half with `status_index.Index`; a test pins the threshold to the build's.
 - Item 6: Python half (63a3e6173) `manifest.live(root)` (LATEST required, must name a folder with a manifest, no mtime fallback), eight readers moved, `test_release_latest.py` refuses a new hand read; `pipeline release`'s own `read_pointer` unchanged. JS half (ff787ac34, T601 item 2): `conformance/src/latestRelease.mjs`.
 - Item 3 (0b23c1403): `common.utils.wsc.code_owner` is the one answer for names.py and `registry.build._wsc_gnis_map`; first-met == owner on all 11,580 codes (9 multi-gnis).
+- Item 7 (76f42795e): `pipeline.common.safe_write.atomic_write` is the one temp-and-replace (curated_write and parsing.io point to it; keeps the file's mode, hidden temp). About 40 writers moved: the six cited copies but `writes._restore` (its rollback stays its own on purpose), the cited plain writers, every write in gauges/, regs/inseason/, regs/review/, and the simple copies in atlas, deliver, bathymetry, stocking, common. Guards in `test_safe_write.py`; the rest (streams, SQLite builds, folder swaps) are listed there with why.
+- Item 8 (1c3f43b94): `SAME_PROPOSED_CUT_M` 10, `REUSE_CUT_M` 25 (tidal reuse and the DFO hunt), `REANCHOR_OFFER_M` 25 in tolerances.py; anchors / braid_sweep / coast.END_M read `SLIVER_M`; the six local constants that reused a shared name are renamed; `test_tolerances.py` refuses a new one. `build_dataset._MOUTH_TIE_M` (5 m, a reach-mouth tie) is left as its own question.
 - Item 5 (0b23c1403): `common.tolerances.meets_at` (`SAME_PLACE_M`) at all three sites; the area slug is one function, `common.split_ids.readable_slug` (area_catalog, registry, review split_use). Built in `full_next`, no section/boundary/sidecar change; tests `pipeline/tests/test_next_atlas_items.py`.
 
-## Left (items 1, 4, 7, 8)
+## Left (items 1, 4; 7 and 8 are done, kept below for their evidence)
 ### 1. Pipeline has six private copies of the id slug rule (and none folds accents)
 Severity 2, duplication, confirmed; area app-logic-parity.
 - Evidence: Same regex re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_") in: pipeline/common/split_ids.py:20 (slug, cut to 60), pipeline/atlas/registry/build.py:31 (_slug), pipeline/atlas/splits/area_catalog.py:25 (_slug, builds area:{kind}:{slug} ids at :29-31), pipeline/regs/parsing/batch_exporter.py:37 (adds `or "row"`), pipeline/regs/parsing/catalogue_parts/licensing.py:220, pipeline/deliver/answers/glossary.py:510; hyphen variant in pipeline/regs/review/tickets.py:42. Only review/proposals.py:72 delegates to split_ids. None uses pipeline/common/names.py:54 fold (NFKD), unlike the app's slugOf (core/src/gaugePage.ts:12-15).
