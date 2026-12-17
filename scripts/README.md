@@ -8,6 +8,7 @@ fails when one is not).
 | script | what |
 |---|---|
 | `bootstrap.sh` | a fresh clone to a machine that can build: tools check, git hooks, `.venv`, JS install, then the pinned source data (`data/source/pins.json`, about 16 GB), then builds and releases the basemap from `protomaps/basemap.pmtiles` (T1383). `--setup-only` stops before the download (the cheap path; `docs/runbooks/fresh-machine.md` section 2) |
+| `cloud-session.sh` | the SessionStart hook (`.claude/settings.json`): a no-op on the Mac; in a Claude Code cloud session it unshallows the clone, sets the hooks path, installs what the setup script missed and prints the cloud rules (T1614; `docs/runbooks/cloud-sessions.md`) |
 | `worktree-setup.sh` | run inside a new worktree: links the main checkout's `.venv` and feeds run tokens, installs the JS packages, sets the hooks path; refuses in the main checkout (T1112) |
 | `regen-merge.sh` | the `merge=regen` git driver for generated files (`make setup` installs it); `--apply` regenerates after a merge, `--check` is CI's step (T1493) |
 | `front-door.sh` | what the Makefile lane verbs run: setup, lane, lanes, sync, pr, why-red, clean, doctor; each prints what it did and the next command (T1493) |
