@@ -91,6 +91,59 @@ describe("the report outbox (T237)", () => {
     expect(box.pending()).toBe(0);
   });
 
+  it("(T558 item 4) a queued report refused while flushing in the background is kept for the reader, never dropped", async () => {
+    const e = endpoint();
+    e.set("offline");
+    const refusedStore = mem();
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), refusedStore });
+    expect(await box.send(p("a"))).toEqual({ kind: "queued", offline: true });
+    let told = 0;
+    box.subscribe(() => { told++; });
+    e.set(400);
+    expect(await box.flush()).toBe(0);
+    expect(box.pending()).toBe(0);
+    expect(told).toBeGreaterThan(0);
+    expect(box.refused()).toEqual([{ report: p("a"), error: "nope 400" }]);
+    // a restart keeps it
+    const again = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), refusedStore });
+    expect(again.refused()).toEqual([{ report: p("a"), error: "nope 400" }]);
+    again.dismiss("a");
+    expect(again.refused()).toEqual([]);
+    expect(JSON.parse(refusedStore.text!)).toEqual([]);
+  });
+
+  it("(T558 item 4) a refusal a send() answers is not also kept; one behind it in the queue is", async () => {
+    const e = endpoint();
+    e.set("offline");
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem() });
+    await box.send(p("a"));
+    e.set(413);
+    expect(await box.send(p("b"))).toEqual({ kind: "refused", error: "nope 413" });
+    expect(box.refused()).toEqual([{ report: p("a"), error: "nope 413" }]);
+  });
+
+  it("(T558 item 4) a send() behind a report that cannot go yet answers queued, not sent", async () => {
+    const e = endpoint();
+    e.set("offline");
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: mem(), online: () => true });
+    await box.send(p("a"));
+    e.set(503);
+    expect(await box.send(p("b"))).toEqual({ kind: "queued", offline: false });
+    expect(box.pending()).toBe(2);
+    expect(box.refused()).toEqual([]);
+  });
+
+  it("the queue holds at most 50, on a send behind the queue and after a restart", async () => {
+    const e = endpoint();
+    e.set("offline");
+    const store = mem();
+    const box = createReportOutbox({ url: URL_, fetch: e.fetch, store });
+    for (let i = 0; i < 55; i++) await box.send(p(String(i)));
+    expect(box.pending()).toBe(50);
+    store.text = JSON.stringify([...JSON.parse(store.text!), p("x"), p("y")]);
+    expect(createReportOutbox({ url: URL_, fetch: e.fetch, store }).pending()).toBe(50);
+  });
+
   it("a new report waits behind the queue, and goes with it", async () => {
     const e = endpoint();
     e.set("offline");
