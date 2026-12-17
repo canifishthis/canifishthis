@@ -8,7 +8,7 @@ full-month verdict (2026-12-01 for November) and, if it moves, the reviewed weig
 | T178 | re-score CLEVER vs COFFEE from the run archive (~6 weeks) and set the weights by the verdict | PARTIAL (worker scores monthly + reports; deployed; weights stay reviewed) | c97f30294 | first full verdict 2026-12-01 |
 
 Release: next release
-Affects: both apps
+Affects: repo only
 
 Source: T177 (owner Q160 "look into which model is best"). On 2026-10-24 only 5 stations × 1 issue day × lead 1 could be
 scored, so the weights stayed equal. Owner 2026-11-04: agreed — the worker scores monthly and reports; applying weights

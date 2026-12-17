@@ -98,7 +98,7 @@ W70. **Bot PRs and scanner alerts (T1141).** `.github/dependabot.yml` names the 
 
 W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` must pass** (in `pnpm check`,
     fast-fail and docs-ci; it is the ledger guard and the docs guard). Run it after `git add`: it reads tracked files.
-    - Limits: an open ticket and any page ≤150 lines; a ticket's pages go in `Tnnn-files/`; Status is a STATUSES word.
+    - Limits: an open ticket and any page ≤150 lines; a ticket's pages go in `Tnnn-files/`; Status is a STATUSES word, plus `Release:`/`Affects:` (T1614).
     - A ticket's file and ledger row exist before any commit or PR names its id (claim the number with
       `node app/tools/ledger.mjs --claim`); the ledger views are built, never typed. A DONE row names its commit
       hashes (commit the code first; remap them after a cherry-pick); an open row names what is left and whose step.

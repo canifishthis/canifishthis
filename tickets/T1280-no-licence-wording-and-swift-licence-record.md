@@ -7,7 +7,7 @@ Status: OPEN — not started; whether it fits 0.10.0 is the open question below
 | T1280 | "No document listed" where no licence is needed; the Swift River's main line lacks its licence record | OPEN | — | trace the composer wording and the six profiles; decide small fix (0.10.0) or more |
 
 Release: this release
-Affects: both apps
+Affects: data, both apps
 
 Source: finish-up chat (T1240 lane), 2026-11-28, found while measuring T1240 build B (`night-notes-2026-11-28-finish-up/T1240/REPORT.md`, item 4). Both are pre-existing; neither is caused by T1240 or T1279.
 

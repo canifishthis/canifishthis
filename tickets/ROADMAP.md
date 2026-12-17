@@ -51,7 +51,7 @@ format ... Since they both touch data, it's a good opportunity to do both togeth
   T1168, T1177's leftovers), T1191 naming model, T1612 one entry list for part names, and the nine audit findings
   (docs/research/regs-audit/SUMMARY.md): T1618, T1619, T1621, T1622, T1623, T1616, T1620, T1624, T1617.
 - Web: T1153 the web offers the store app (after the store launch).
-- Repo only, no app change (tooling): T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667,
+- Tooling and small leftovers: T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667,
   T1073, T1089, T1103, T1141, T1413, T1455, T1539, T1158, T1152, T178, T240 (with T404).
 
 ## Future work (no release; pulled in by the owner's word)

@@ -7,7 +7,7 @@ Status: IN PROGRESS (iOS release chat: the paste-from page is written, `docs/ios
 | T1071 | iOS App Store full release: distribution and compliance information | IN PROGRESS — the paste-from page is written (`docs/ios/APP-STORE-SUBMISSION.md`); the submission waits on the new pictures (T1072), the privacy page words (T1098) and the push proof (T996) | | planning chat 2026-11-24 |
 
 Release: this release
-Affects: mobile app
+Affects: repo only
 
 Source: owner 2026-11-24 (planning chat), verbatim: "another item to add is preparing the ios store distribution and
 compliance info ... IOS can have full release soon." Builds on T727 (the store pack drafted without the Apple account:

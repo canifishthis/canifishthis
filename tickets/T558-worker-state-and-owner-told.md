@@ -9,7 +9,7 @@ Holds the feeds-worker-audit family since 2026-12-04 (T1412).
 | T558 | Feeds worker: a failed state read is not written back empty; the owner hears when crons, backup or email stop; queued reports are not lost | PARTIAL — left: outside heartbeat, items 7 (review app) and 8 | afbdaf2d2, 924221934, dd7032d6c, 026ca775b, 069d61d45, e777f33e8, cb1ac2397, 306056ce9, cbe329ae9 | data pipeline review 2026-11-09 (verified); rank 14, severity 3, 8 findings; + T608C W3, W8, W9, W13; plus T609, T597 (merged); plus T559 (merged, T1599) |
 
 Release: this release
-Affects: both apps
+Affects: repo only
 
 Source: data pipeline review 2026-11-09 (owner-led; 14 areas + a gap check, every finding re-read against the code and release data by a second reviewer). Rank 14 of 17; highest severity 3 of 5.
 

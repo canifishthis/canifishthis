@@ -164,15 +164,18 @@ describe("the guard fires (mutation)", () => {
 // ---- T1614: every open ticket says where it shows and which release (owner 2026-12-17: "It should be part of ticket
 // format needed by ci"; "so that you can just say next release or future work") ----
 describe("T1614 the Release and Affects lines", () => {
-  const id = "T1614";
+  // a made-up open ticket, so the block does not ride on a live ticket that will close
+  const id = "T9614";
+  const name = `${id}-planning-lines.md`;
+  const open = { name, text: `# ${id} — planning lines\n\nStatus: OPEN.\n\n${ROW_HEADER}\n${ROW_SEP}\n| ${id} | planning lines | OPEN | — | — |\n\nRelease: this release\nAffects: repo only\n\nSource: made up.\n` };
+  const base: Input = { ...noGit, tickets: [...noGit.tickets, open], claims: [...noGit.claims, { name: id, text: `${name}\n` }] };
   const withLine = (key: string, line: string | null) =>
-    withTicket(noGit, id, (t) => t.replace(new RegExp(`^${key}:.*$\\n?`, "m"), line === null ? "" : `${line}\n`));
+    withTicket(base, id, (t) => t.replace(new RegExp(`^${key}:.*$\\n?`, "m"), line === null ? "" : `${line}\n`));
   const withAffects = (line: string | null) => withLine("Affects", line);
   const withRelease = (line: string | null) => withLine("Release", line);
-  it("the real open tickets all carry both", () => {
+  it("the real open tickets and the made-up one all carry both", () => {
     expect(checkLedger(noGit)).toEqual([]);
-    const text = noGit.tickets.find((t) => idOfFile(t.name) === id)!.text;
-    expect(text).toMatch(/^Release: this release\nAffects: repo only$/m);
+    expect(checkLedger(base)).toEqual([]);
   });
   it("names the words it takes", () => {
     expect(AFFECTS).toEqual(["web app", "mobile app", "both apps", "data", "repo only"]);
@@ -180,45 +183,59 @@ describe("T1614 the Release and Affects lines", () => {
   });
   it("fails when a line is gone", () => {
     expect(checkLedger(withAffects(null))).toEqual([
-      'T1614: no "Affects:" line above its first "## " heading (web app, mobile app, both apps, data, repo only; T1614)',
+      'T9614: no "Affects:" line above its first "## " heading (web app, mobile app, both apps, data, repo only; T1614)',
     ]);
     expect(checkLedger(withRelease(null))).toEqual([
-      'T1614: no "Release:" line above its first "## " heading (this release, next release, future; T1614)',
+      'T9614: no "Release:" line above its first "## " heading (this release, next release, future; T1614)',
     ]);
   });
   it("fails when the line sits under a heading or inside a code fence", () => {
     const moved = withTicket(withAffects(null), id, (t) => `${t}\n## Late\nAffects: data\n`);
-    expect(checkLedger(moved)).toEqual(['T1614: no "Affects:" line above its first "## " heading (web app, mobile app, both apps, data, repo only; T1614)']);
+    expect(checkLedger(moved)).toEqual(['T9614: no "Affects:" line above its first "## " heading (web app, mobile app, both apps, data, repo only; T1614)']);
     const fenced = withTicket(withAffects(null), id, (t) => t.replace("Release: this release", "Release: this release\n```\nAffects: data\n```"));
-    expect(checkLedger(fenced)).toEqual(['T1614: no "Affects:" line above its first "## " heading (web app, mobile app, both apps, data, repo only; T1614)']);
+    expect(checkLedger(fenced)).toEqual(['T9614: no "Affects:" line above its first "## " heading (web app, mobile app, both apps, data, repo only; T1614)']);
   });
   it("fails on an unknown word, an empty word, a repeat, repo only with others, both apps with one app, two lines", () => {
-    expect(checkLedger(withAffects("Affects: phone"))).toEqual(['T1614: Affects "phone" is not one of web app, mobile app, both apps, data, repo only']);
-    expect(checkLedger(withAffects("Affects: data,"))).toEqual(['T1614: Affects "data," has an empty word']);
-    expect(checkLedger(withAffects("Affects: web app, web app"))).toEqual(["T1614: Affects names a word twice"]);
-    expect(checkLedger(withAffects("Affects: repo only, data"))).toEqual(['T1614: Affects "repo only" stands alone']);
+    expect(checkLedger(withAffects("Affects: phone"))).toEqual(['T9614: Affects "phone" is not one of web app, mobile app, both apps, data, repo only']);
+    expect(checkLedger(withAffects("Affects: data,"))).toEqual(['T9614: Affects "data," has an empty word']);
+    expect(checkLedger(withAffects("Affects: web app, web app"))).toEqual(["T9614: Affects names a word twice"]);
+    expect(checkLedger(withAffects("Affects: repo only, data"))).toEqual(['T9614: Affects "repo only" stands alone']);
     expect(checkLedger(withAffects("Affects: both apps, web app"))).toEqual([
-      'T1614: Affects "both apps" already holds the web app and the mobile app',
+      'T9614: Affects "both apps" already holds the web app and the mobile app',
     ]);
-    expect(checkLedger(withAffects("Affects: data\nAffects: web app"))).toEqual(['T1614: 2 "Affects:" lines: keep one']);
+    expect(checkLedger(withAffects("Affects: data\nAffects: web app"))).toEqual(['T9614: 2 "Affects:" lines: keep one']);
   });
   it("takes a mix of data and the app words, with a closing period", () => {
     expect(checkLedger(withAffects("Affects: data, both apps"))).toEqual([]);
     expect(checkLedger(withAffects("Affects: data, web app ."))).toEqual([]);
   });
+  it("fails when the Release line sits under a heading", () => {
+    const moved = withTicket(withRelease(null), id, (t) => `${t}\n## Late\nRelease: future\n`);
+    expect(checkLedger(moved)).toEqual([
+      'T9614: no "Release:" line above its first "## " heading (this release, next release, future; T1614)',
+    ]);
+  });
+  it("asks it of every open status, POSTPONED and BLOCKED too", () => {
+    for (const kw of ["POSTPONED", "BLOCKED"]) {
+      const held = withTicket(withRow(withRelease(null), id, withStatus(rowOf(base, id), kw)), id, (t) => t.replace(/^Status:.*$/m, `Status: ${kw} — made up.`));
+      expect(checkLedger(held)).toEqual([
+        'T9614: no "Release:" line above its first "## " heading (this release, next release, future; T1614)',
+      ]);
+    }
+  });
   it("fails on a version or an unknown release word", () => {
     expect(checkLedger(withRelease("Release: 1.2.0"))).toEqual([
-      'T1614: Release "1.2.0" is not one of this release, next release, future (a ticket names no version; T1614)',
+      'T9614: Release "1.2.0" is not one of this release, next release, future (a ticket names no version; T1614)',
     ]);
     expect(checkLedger(withRelease("Release: soon"))).toEqual([
-      'T1614: Release "soon" is not one of this release, next release, future (a ticket names no version; T1614)',
+      'T9614: Release "soon" is not one of this release, next release, future (a ticket names no version; T1614)',
     ]);
     expect(checkLedger(withRelease("Release: next release"))).toEqual([]);
   });
   it("is not asked of a DONE or DROPPED ticket", () => {
     const withCommit = (row: string) => { const c = row.split("|"); c[4] = " abc1234 "; return c.join("|"); };
     const closed = (kw: string, status: string) =>
-      withTicket(withRow(noGit, id, withCommit(withStatus(rowOf(noGit, id), kw))), id, (t) =>
+      withTicket(withRow(base, id, withCommit(withStatus(rowOf(base, id), kw))), id, (t) =>
         t.replace(/^Release:.*\n/m, "").replace(/^Affects:.*\n/m, "").replace(/^Status:.*$/m, `Status: ${status}`).replace(/^- \[ \]/gm, "- [x]"));
     expect(checkLedger(closed("DROPPED", "DROPPED — owner 2026-12-17."))).toEqual([]);
     expect(checkLedger(closed("DONE", "DONE — abc1234."))).toEqual([]);

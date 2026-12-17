@@ -7,7 +7,7 @@ Status: POSTPONED — owner 2026-12-14: "Ticket it but don't do it now needs acc
 | T1583 | Regulation data smaller on the phone: four format wins, with access speed tests | POSTPONED | — | owner says when; then a lane (W69 review) |
 
 Release: future
-Affects: mobile app
+Affects: data, mobile app
 
 Source: T1576. The owner, verbatim, on his Offline maps page (Regulations 50.2 MB): "Maybe we could look for other easy
 wins in the regulation data? Should be smaller then 50 maybe?" Measured on release r-cfb8e97ccdb7 (`data/release/`):

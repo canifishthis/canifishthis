@@ -72,10 +72,11 @@ export const RELEASES = ["this release", "next release", "future"];
 /** The lines of a ticket's head (above its first `## `), code fences left out. */
 function headLines(text) {
   const out = [];
-  let fenced = false;
+  let fence = null; // the marker that opened the code fence we are in
   for (const l of text.split("\n")) {
-    if (/^\s*(```|~~~)/.test(l)) { fenced = !fenced; continue; }
-    if (fenced) continue;
+    const mark = /^\s*(```|~~~)/.exec(l)?.[1];
+    if (mark && (fence === null || fence === mark)) { fence = fence === null ? mark : null; continue; }
+    if (fence) continue;
     if (l.startsWith("## ")) return out;
     out.push(l);
   }

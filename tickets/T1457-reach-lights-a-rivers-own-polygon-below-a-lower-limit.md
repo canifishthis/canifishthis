@@ -7,7 +7,7 @@ Status: OPEN — waits for the next data build after 0.12.0 (2026-12-08, batch 6
 | T1457 | Reach line lights a river's own polygon below a "lower" limit | OPEN (next data build after 0.12.0) | — | all of it: a polygon's span on the blue line in the release, then the app places it |
 
 Release: future
-Affects: data
+Affects: data, both apps
 
 Source: owner, 2026-12-07 ("File a ticket" to the gap left by T1363, asked in the T1411 chat). T1363 (#686) lights a
 river's own polygon (the Vedder Canal, FWA manmade waterbody 329707189) only when EVERY answer is "whole": the release

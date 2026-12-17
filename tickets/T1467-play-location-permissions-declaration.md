@@ -7,7 +7,7 @@ Status: IN REVIEW — sent to Google 2026-12-08 with Data safety; owner: see ## 
 | T1467 | Play's Location permissions declaration (ACCESS_FINE_LOCATION), due 2027-01-28 | IN REVIEW | — | owner: read Google's verdict on Play Console > Policy status; a rejection comes back here |
 
 Release: this release
-Affects: mobile app
+Affects: repo only
 
 Source: Play Console > App content, seen by the owner 2026-12-08 while doing T1122: "Now: Remove Location permissions
 permission or submit declaration ... Jan 28, 2027: Compliance deadline" (after it, no app updates until the

@@ -32,13 +32,14 @@ use that as the sole source of future work."
   Depends: … Size: S/M/L. Owner: no | yes (what for). Default: the call we build with until the owner answers.
   ```
 - **Release and Affects** (T1614, owner 2026-12-17: "change the way that versioning works on tickets so that you can
-  just say next release or future work"; "that ticketing change could go alongside what this ticket touches. Mobile app,
-  web app, data, both, etc."). `Release:` is `this release` (the one being built), `next release` (the one after it) or
-  `future`; only those two releases are planned (owner: "Everything beyond that is future work"). A ticket never names a
-  version: when a release is cut, its number comes from its commits (any `feat` makes a minor, only `fix`/`perf` a
-  patch). When it ships, `next release` tickets become `this release`. `Affects:` is where the change shows: `web app`,
-  `mobile app`, `both apps`, `data` (a data build or the pipeline), `repo only` (tooling, CI, process); `data` may go
-  with app words, `repo only` stands alone. `check-tickets.mjs` refuses an open ticket without both.
+  just say next release or future work"; "that ticketing change could go alongside what this ticket touches. Mobile
+  app, web app, data, both, etc."). `Release:` is `this release` (the one being built), `next release` (the one after
+  it) or `future`; only those two releases are planned (owner: "Everything beyond that is future work"). A ticket
+  never names a version: when a release is cut, its number comes from its commits (any `feat` makes a minor, only
+  `fix`/`perf` a patch). When it ships, `next release` tickets become `this release`. `Affects:` is where the change
+  shows: `web app`, `mobile app`, `both apps`, `data` (changes what a data build puts out), `repo only` (tooling, CI,
+  process); `data` may go with app words, `repo only` stands alone. `check-tickets.mjs` refuses an open ticket without
+  both.
 - **Status values** (the `Status:` line sits under the title of every ticket):
   - `OPEN` — not started.
   - `IN PROGRESS` — a lane is on it; name the lane/worktree.
