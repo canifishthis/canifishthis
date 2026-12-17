@@ -1,0 +1,81 @@
+# Regs audit, Region 6 (Skeena), part B: Kitseguecla River to Zymoetz River
+
+Part A (`region-6-a.md`) has the source, the regional rules and the legend. App side not read yet: every row ✗.
+
+| # | water (MU) | synopsis says (printed page) | app says | verdict |
+|---|---|---|---|---|
+| 51 | Kitseguecla River CW (6-9) | NR aliens unguided no Sat/Sun all year; bait ban; Class II all year✱, stamp Sept 1-Oct 31✱ (the ✱ is printed on the class text) (p.52) | not read | ✗ |
+| 52 | Kitsumkalum (Kalum) River ✱ CW (6-15) | NR aliens unguided no Sat lake outlet to Glacier Cr, no Sun whole river, all year; Class II all year✱, stamp Aug 7-May 31; bait ban (p.52) | not read | ✗ |
+| 53 | Kitwanga River ✱ CW (6-30) | NR aliens unguided no Sat/Sun all year; bait ban; Class II all year, stamp Sept 1-Oct 31 (p.52) | not read | ✗ |
+| 54 | Klahowya Lake (6-20) | no fishing 100 m of outlet May 15-July 31; trout/char 2 daily and possession, none over 50; bait ban, single hook (p.52) | not read | ✗ |
+| 55 | Kloiya River (6-14) | no fishing Aug 1-Oct 31; bait ban (p.52) | not read | ✗ |
+| 56 | Kluatantan River ✱ CW (6-18) | bait ban; Class II all year, stamp Sept 1-Oct 31 (p.52) | not read | ✗ |
+| 57 | Kowatua Creek (6-26) | no fishing Dec 1-June 30 and Aug 20-Sept 15 (p.52) | not read | ✗ |
+| 58 | Ksi Hlginx (Ishkheenickh) River (6-14) | no fishing June 15-Sept 1; bait ban (p.52) | not read | ✗ |
+| 59 | Ksi Sgasginist (Seaskinnish) Creek (6-15) | no fishing July 1-Sept 15; bait ban (p.52) | not read | ✗ |
+| 60 | Ksi Sii Aks (Tseax) River (6-14) | no fishing upstream of Nass Road Bridge Aug 1-Dec 31; bait ban (p.52) | not read | ✗ |
+| 61 | Ksi X'anmas (Kwinamass) River ✱ CW (6-14) | no fishing upstream of lower bridge abutments July 1-Aug 20; Class II Apr 1-Sept 30, stamp Apr 1-May 31 (p.52) | not read | ✗ |
+| 62 | Kwinageese River ✱ CW (6-30) | Class II + stamp Sept 1-Oct 31; bait ban (p.52) | not read | ✗ |
+| 63 | Kwinamass River ✱ CW (6-14) | see Ksi X'anmas (p.52) | not read | ✗ |
+| 64 | Lachmach River (6-14) | bait ban (p.52) | not read | ✗ |
+| 65 | Laidlaw Lake (6-25, 6-27) | lake trout 3 (none over 60, or only 1 over 60); grayling 3 (1 over 35); pike 5 (1 over 70); whitefish 5; BC/Yukon licence, one quota (p.52) | not read | ✗ |
+| 66 | Lakelse Lake (6-11) | rainbow over 50 cm release (p.52) | not read | ✗ |
+| 67 | Lakelse River ✱ CW (6-10) | NR aliens unguided none lake outlet to power line 3.5 km above mouth, all year; fly only lake to CNR Bridge Mar 1-May 31; bait ban, no powered boats; mouth = signs 1.7 km below logging road bridge; Class I all year, stamp Sept 1-May 31 (p.52) | not read | ✗ |
+| 68 | Lean-To Creek (6-15) | No fishing (p.52) | not read | ✗ |
+| 69 | Lost Lake (6-15) | No fishing (p.52) | not read | ✗ |
+| 70 | Maxan Lake (6-9) | lake trout release (p.52) | not read | ✗ |
+| 71 | Magar Creek (6-10) | no fishing Aug 1-Oct 31; bait ban (p.52) | not read | ✗ |
+| 72 | McDonnel Lake (6-9) | rainbow over 50 cm release (p.52) | not read | ✗ |
+| 73 | McQueen Creek ✱ (6-30) | see Hevenor Creek (p.52) | not read | ✗ |
+| 74 | Meziadin River ✱ (6-16) | bait ban; no fishing lake-outlet signs to Nass incl. tributaries Jan 1-June 15 (p.52) | not read | ✗ |
+| 75 | Morice River ✱ CW (6-9) | NR aliens unguided no Sat/Sun Sept 1-Oct 31; no fishing lake-outlet signs to the "Dunes" (~2 km); no fishing Dunes to Gosnell Cr Jan 1-Sept 30; Gosnell to Lamprey Cr no fishing Jan 1-Aug 31, fly only Sept 1-30; bait ban; no boats Aug 15-Dec 31; Class II + stamp Sept 1-Oct 31 (p.52) | not read | ✗ |
+| 76 | Morley Lake (6-25) | as Bennett Lake: lake trout 2, grayling 4, pike 4 (slot limits), whitefish 5; BC/Yukon licence (p.52) | not read | ✗ |
+| 77 | Murray Lake (6-4) | lake trout release Sept 15-Oct 31; lake trout 3 (1 over 50) Nov 1-Sept 14 (p.52) | not read | ✗ |
+| 78 | Naglico Lake (6-1) | trout 2; bait ban, single barbless (p.52) | not read | ✗ |
+| 79 | Nakina River (6-26) | no fishing July 20-Aug 15 (p.53) | not read | ✗ |
+| 80 | Nass River ✱ (6-30) | bait ban; no fishing triangular signs below Meziadin confluence up to Hwy 37 bridge Aug 8-Sept 15 (p.53) | not read | ✗ |
+| 81 | Natadesleen Lake (6-21) | single barbless; no powered boats (p.53) | not read | ✗ |
+| 82 | Nichyeskwa Creek (6-8) | No fishing (p.53) | not read | ✗ |
+| 83 | Nilkitkwa Lake (6-8) | fly only, bait ban (dead fin fish allowed when set lining); Rainbow Alley open all year (p.53) | not read | ✗ |
+| 84 | Nithi River (6-4) | no fishing Nov 15-June 30 (p.53) | not read | ✗ |
+| 85 | Ogston Lake (6-6) | no ice fishing; rainbow release; bait ban, single barbless (p.53) | not read | ✗ |
+| 86 | "Oldfield" Creek (6-14) | No fishing; see Hays Creek (p.53) | not read | ✗ |
+| 87 | Oweegee Lake (6-16) | rainbow over 50 cm release (p.53) | not read | ✗ |
+| 88 | Pettry Lake (6-1) | trout 2; bait ban, single barbless (p.53) | not read | ✗ |
+| 89 | Pinkut Creek (6-6) | no fishing below fish fence Aug 15-Sept 15; bait ban (p.53) | not read | ✗ |
+| 90 | Prudhomme Lake, south of Hwy 16 bridge (6-14) | no fishing Aug 1-Oct 31; trout/char 2 (none under 30); bait ban, single barbless (p.53) | not read | ✗ |
+| 91 | Rancheria River's tributaries (6-25) | grayling 3 (1 over 35); whitefish 5; BC/Yukon licence on river and tributary streams, not lakes (p.53) | not read | ✗ |
+| 92 | Ross (Six Mile) Lake ⛟ (6-9) | electric motor only, max 7.5 kW (p.53) | not read | ✗ |
+| 93 | Seaskinnish Creek (6-15) | see Ksi Sgasginist (p.53) | not read | ✗ |
+| 94 | "Seeley" Creek, outlet of Seeley Lake (6-9) | bait ban; open all year, no minimum size for trout (p.53) | not read | ✗ |
+| 95 | Seeley Lake (6-9) | electric motor only, max 7.5 kW (p.53) | not read | ✗ |
+| 96 | Seymour Lake (6-9) | no powered boats (p.53) | not read | ✗ |
+| 97 | Silverthorne (Erickson) Lake (6-9) | no fishing 50 m of outlet May 1-June 30 (p.53) | not read | ✗ |
+| 98 | Skeena/Kispiox confluence (6-8) | within the 3 signs: no angling from boats (p.53) | not read | ✗ |
+| 99 | Skeena River ✱ (6-10) | bait ban (p.53) | not read | ✗ |
+| 100 | Skeena River mainstem CW (6-10) | Class II "Skeena 2" Exchamsiks to 1.5 km above Kitsumkalum July 1-Sept 30 (stamp only for steelhead); "Section 4" from 1.5 km above Zymoetz July 1-Dec 31, stamp July 1-Dec 31; NR aliens unguided no Sat/Sun Shegunia-Sedan and Chimdemash-1.5 km above Zymoetz July 1-Dec 31 (p.53) | not read | ✗ |
+| 101 | Squirrel Lake (6-1) | trout 2; bait ban, single barbless (p.53) | not read | ✗ |
+| 102 | Station Creek (6-9) | bait ban; open all year; trout 1 (no minimum size) (p.53) | not read | ✗ |
+| 103 | Stellako River CW (6-4, 7-12) | no fishing Nov 15-May 14; Class II✱ when open (stamp not required); rainbow release; fly only signs ~250 m to 4 km below the bridge; no powered boats lake to falls; see François Lake outlet (p.53) | not read | ✗ |
+| 104 | Suskwa (Bear) River ✱ CW (6-8) | NR aliens unguided no Sat/Sun all year; bait ban; Class I all year, stamp Sept 1-Oct 31 (p.53) | not read | ✗ |
+| 105 | Sustut Lakes (6-18) | No fishing (p.53) | not read | ✗ |
+| 106 | Sustut River ✱ CW (6-18) | no fishing upstream of BCR Bridge at Bear River mouth; bait ban; Class I + stamp Sept 1-Oct 31 (p.53) | not read | ✗ |
+| 107 | Swift River ✱ (6-25) | grayling 3 (1 over 35); whitefish 5; BC/Yukon licence on river and tributary streams, not lakes (p.53) | not read | ✗ |
+| 108 | Tagish Lake (6-27) | lake trout 2, grayling 4, pike 4 (slot limits as Bennett), whitefish 5; BC/Yukon licence (p.53) | not read | ✗ |
+| 109 | Tahltan River ✱ (6-22) | no fishing all year signs ~400 m above Tahltan River Bridge to landslide ~750 m above it; no fishing Dec 1-June 30 (p.53) | not read | ✗ |
+| 110 | Takysie Lake (6-4) | no fishing NW of line north of Takysie Lake settlement Mar 1-May 31 (p.53) | not read | ✗ |
+| 111 | Tatsatua Creek ✱ (6-26) | no fishing Dec 1-June 30 and Aug 20-Sept 15 (p.54) | not read | ✗ |
+| 112 | Tchesinkut Lake (6-4) | lake trout release except February and July; single barbless (p.54) | not read | ✗ |
+| 113 | Telkwa River ✱ CW (6-9) | NR aliens unguided none Sept 1-Oct 31; bait ban; Class II + stamp Sept 1-Oct 31 (p.54) | not read | ✗ |
+| 114 | Teslin Lake (6-25) | lake trout 1 daily and possession (none 60-90); grayling 4 (1 over 44, none 36-44); pike 4 (1 over 100, none 70-100); whitefish 5; BC/Yukon licence (p.54) | not read | ✗ |
+| 115 | Thautil River ✱ (6-9) | no fishing Aug 1-Sept 30; bait ban (p.54) | not read | ✗ |
+| 116 | Toms Lake (6-1) | trout 2; bait ban, single barbless (p.54) | not read | ✗ |
+| 117 | Triumph River (6-3) | no fishing Nov 1-May 31 (p.54) | not read | ✗ |
+| 118 | Tseax River (6-14) | see Ksi Sii Aks (p.54) | not read | ✗ |
+| 119 | Two Mile Creek (6-8) | bait ban; open all year; trout 1 (no minimum size) (p.54) | not read | ✗ |
+| 120 | Unnamed lake ~500 m S of Natalkuz Lake (6-1) | no ice fishing; rainbow release; bait ban, single barbless (p.54) | not read | ✗ |
+| 121 | Wahla Lake (6-2) | rainbow 1 (none over 50) (p.54) | not read | ✗ |
+| 122 | West Road (Blackwater) River's tributaries (6-1) | trout 1; artificial fly only, bait ban; mainstem in Region 5 (p.54) | not read | ✗ |
+| 123 | Zymoetz (Copper) River ✱ CW (6-9) | no fishing McDonell Lake to signs ~3 km down; no fishing in Zymoetz Canyon; no fishing above transmission-line sign Jan 1-June 15; bait ban; above Limonite Cr: Class I + stamp Jul 24-Dec 31, NR aliens unguided no Fri-Sun; below: Class II + stamp Jul 24-May 31, same days (p.54) | not read | ✗ |
+
+Tributary marks were read from a 70 dpi page image: confirm each at full size before calling a tributary error.
