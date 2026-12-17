@@ -1,0 +1,296 @@
+# T1126: closed part of the year on Nov 24, 2026 (live release r-b533cb47afd5): one line (merged) or two statements (kept)
+set	water	item	part	headline
+merged	Angus Creek	gnis:10480	0	Closed to all fishing until Jul 1, salmon included
+merged	Anthracite Creek	gnis:32537	0	Closed to all fishing until May 1, salmon included
+merged	Artlish River	gnis:28190	1	Closed to all fishing until May 1, salmon included
+merged	Baldwin Creek	gnis:18232	0	Closed to all fishing until Jul 1, salmon included
+merged	Beartooth Creek	gnis:11078	0	Closed to all fishing until Apr 1, salmon included
+merged	Bernhardt Creek	gnis:12367	0	Closed to all fishing until Jun 1, salmon included
+merged	Bibb Creek	gnis:28256	0	Closed to all fishing until May 1, salmon included
+merged	Blacksand Creek	gnis:28266	0	Closed to all fishing until May 1, salmon included
+merged	Bonanza River	gnis:29055	0	Closed to all fishing until May 1, salmon included
+merged	Boston Bar Creek	gnis:8971	0	Closed to all fishing until Jul 1, salmon included
+merged	Bradburn Creek	gnis:9189	0	Closed to all fishing until Apr 1, salmon included
+merged	Brem River	gnis:9238	3	Closed to all fishing until Jul 1, salmon included
+merged	Brent Creek	gnis:33288	0	Closed to all fishing until May 1, salmon included
+merged	Buckley Creek	gnis:10123	0	Closed to all fishing until May 1, salmon included
+merged	Buckley Lake	wbk:329201816	0	Closed to all fishing until May 1, salmon included
+merged	Bugaboo Creek	gnis:10134	0	Closed to all fishing until May 1, salmon included
+merged	Bushby Creek	gnis:16711	0	Closed to all fishing until Jul 1, salmon included
+merged	Cairnes Creek	gnis:33554	0	Closed to all fishing until May 1, salmon included
+merged	Cantelon Creek	gnis:17821	0	Closed to all fishing until Jul 1, salmon included
+merged	Carry Creek	gnis:18438	0	Closed to all fishing until Jul 1, salmon included
+merged	Cedarflat Creek	gnis:11734	0	Closed to all fishing until Jul 1, salmon included
+merged	Chevreuil Creek	gnis:13712	0	Closed to all fishing until Jul 1, salmon included
+merged	Colvile Creek	gnis:37416	0	Closed to all fishing until Jul 1, salmon included
+merged	Coquihalla River	gnis:19983	2	Closed to all fishing until Jul 1, salmon included
+merged	Cous Creek	gnis:12207	0	Closed to all fishing until May 1, salmon included
+merged	Cowichan River	gnis:12227	5	Closed to all fishing until Apr 16, salmon included
+merged	Curly Creek	gnis:30574	0	Closed to all fishing until May 1, salmon included
+merged	Daniels River	gnis:15236	0	Closed to all fishing until Apr 1, salmon included
+merged	Dean River	gnis:16075	0	Closed to all fishing until Jun 1, salmon included
+merged	Dean River	gnis:16075	2	Closed to all fishing until Jun 1, salmon included
+merged	Dean River	gnis:16075	3	Closed to all fishing until Jun 1, salmon included
+merged	Demon Creek	gnis:37635	0	Closed to all fishing until May 1, salmon included
+merged	Deneau Creek	gnis:20667	0	Closed to all fishing until Jul 1, salmon included
+merged	Dewdney Creek	gnis:23609	0	Closed to all fishing until Jul 1, salmon included
+merged	East Sakumtha River	gnis:9779	0	Closed to all fishing until Jun 1, salmon included
+merged	Eaton Creek	gnis:10167	0	Closed to all fishing until Jul 1, salmon included
+merged	Eldred River	gnis:16827	0	Closed to all fishing until Apr 1, salmon included
+merged	Eldred River	gnis:16827	1	Closed to all fishing until Apr 1, salmon included
+merged	Elman Creek	gnis:44298	0	Closed to all fishing until Jul 1, salmon included
+merged	Falls Creek	gnis:32903	0	Closed to all fishing until May 1, salmon included
+merged	Fallslake Creek	gnis:18610	0	Closed to all fishing until Jul 1, salmon included
+merged	Fault Creek	gnis:31125	0	Closed to all fishing until May 1, salmon included
+merged	Fifteen Mile Creek	gnis:19062	0	Closed to all fishing until Jul 1, salmon included
+merged	Fraser River	gnis:39325	14	Closed to all fishing until Jun 1, salmon included
+merged	Fraser River	gnis:39325	15	Closed to all fishing until Jun 1, salmon included
+merged	Frosst Creek	gnis:12564	0	Closed to all fishing until Apr 16, salmon included
+merged	Fuller Creek	gnis:37086	0	Closed to all fishing until Jul 1, salmon included
+merged	Galvez Creek	gnis:37087	0	Closed to all fishing until Jul 1, salmon included
+merged	Gerald Creek	gnis:31298	0	Closed to all fishing until May 1, salmon included
+merged	Ghost Creek	gnis:6848	0	Closed to all fishing until May 1, salmon included
+merged	Ghostpass Creek	gnis:13941	0	Closed to all fishing until Jul 1, salmon included
+merged	Goat Lake	wbk:329566911	0	Closed to all fishing until Apr 1, salmon included
+merged	Golden Gate Creek	gnis:7912	0	Closed to all fishing until May 1, salmon included
+merged	Goldvalley Creek	gnis:31315	0	Closed to all fishing until May 1, salmon included
+merged	Gordon River	gnis:18167	2	Closed to all fishing until May 1, salmon included
+merged	Haida Creek	gnis:37012	0	Closed to all fishing until May 1, salmon included
+merged	Hauk Creek	gnis:16123	0	Closed to all fishing until May 1, salmon included
+merged	Heber River	gnis:20215	1	Closed to all fishing until Sep 15, salmon included
+merged	Heber River	gnis:20215	2	Closed to all fishing until Sep 15, salmon included
+merged	Hicks Creek	gnis:21364	0	Closed to all fishing until Jul 1, salmon included
+merged	Hidden Creek	gnis:21374	0	Closed to all fishing until Jul 1, salmon included
+merged	Hidden Valley Creek	gnis:3169	0	Closed to all fishing until May 1, salmon included
+merged	Hinne Creek	gnis:21427	0	Closed to all fishing until May 1, salmon included
+merged	Inland Lake	wbk:329566912	0	Closed to all fishing until Apr 1, salmon included
+merged	Jessica Creek	gnis:17434	0	Closed to all fishing until Jul 1, salmon included
+merged	Jim Brown Creek	gnis:17448	0	Closed to all fishing until Apr 1, salmon included
+merged	Kalone Creek	gnis:5567	0	Closed to all fishing until Jun 1, salmon included
+merged	Karen Creek	gnis:11336	0	Closed to all fishing until Jul 1, salmon included
+merged	Kokish River	gnis:30726	3	Closed to all fishing until May 1, salmon included
+merged	Kokish River	gnis:30726	5	Closed to all fishing until May 1, salmon included
+merged	Ksi Sii Aks	gnis:3828	1	Closed to all fishing until Jan 1, salmon included
+merged	Ladner Creek	gnis:15004	0	Closed to all fishing until Jul 1, salmon included
+merged	Larson Creek	gnis:16376	0	Closed to all fishing until Jul 1, salmon included
+merged	Lime Creek	gnis:31186	0	Closed to all fishing until May 1, salmon included
+merged	Loup Creek	gnis:37366	0	Closed to all fishing until May 1, salmon included
+merged	Mahatta Creek	gnis:30809	0	Closed to all fishing until May 1, salmon included
+merged	Maimen Creek	gnis:12123	0	Closed to all fishing until Jul 1, salmon included
+merged	Maquinna Creek	gnis:37009	0	Closed to all fishing until May 1, salmon included
+merged	Matthew Creek	gnis:14277	0	Closed to all fishing until Jul 1, salmon included
+merged	McMillan Creek	gnis:26414	0	Closed to all fishing until Apr 1, salmon included
+merged	Moakwa Creek	gnis:30889	0	Closed to all fishing until May 1, salmon included
+merged	Monckton Creek	gnis:30893	0	Closed to all fishing until May 1, salmon included
+merged	Montigny Creek	gnis:14832	0	Closed to all fishing until Jul 1, salmon included
+merged	Nahmint River	gnis:16478	0	Closed to all fishing until May 1, salmon included
+merged	Nahmint River	gnis:16478	1	Closed to all fishing until May 1, salmon included
+merged	Nan Creek	gnis:16506	0	Closed to all fishing until Jun 1, salmon included
+merged	Needle Creek	gnis:20379	0	Closed to all fishing until Jul 1, salmon included
+merged	Nine Mile Creek	gnis:21152	0	Closed to all fishing until Jul 1, salmon included
+merged	Nitinat River	gnis:23318	2	Closed to all fishing until Jan 1, salmon included
+merged	Nomash River	gnis:23356	0	Closed to all fishing until May 1, salmon included
+merged	Nooskulla Creek	gnis:23367	0	Closed to all fishing until Jun 1, salmon included
+merged	Nora Creek	gnis:29473	0	Closed to all fishing until May 1, salmon included
+merged	Norley Creek	gnis:23387	0	Closed to all fishing until Jul 1, salmon included
+merged	Nugleigh Creek	gnis:24093	0	Closed to all fishing until Jun 1, salmon included
+merged	O'Reilly Creek	gnis:24863	0	Closed to all fishing until Jul 1, salmon included
+merged	Olsen Creek	gnis:24789	0	Closed to all fishing until Apr 1, salmon included
+merged	Ophelia Creek	gnis:38149	0	Closed to all fishing until Jul 1, salmon included
+merged	Pandora Creek	gnis:29511	0	Closed to all fishing until May 1, salmon included
+merged	Peers Creek	gnis:14667	0	Closed to all fishing until Jul 1, salmon included
+merged	Phantom Creek	gnis:3406	0	Closed to all fishing until May 1, salmon included
+merged	Powell Lake	wbk:329566910	0	Closed to all fishing until Apr 1, salmon included
+merged	Powell River	gnis:22753	1	Closed to all fishing until Apr 1, salmon included
+merged	Privateer Creek	gnis:37010	0	Closed to all fishing until May 1, salmon included
+merged	Prospectors Creek	gnis:26990	0	Closed to all fishing until Jul 1, salmon included
+merged	Railway Creek	gnis:28675	0	Closed to all fishing until Jul 1, salmon included
+merged	Rice Creek	gnis:25746	0	Closed to all fishing until Jul 1, salmon included
+merged	Richmond Creek	gnis:25772	0	Closed to all fishing until Jul 1, salmon included
+merged	Rimy Creek	gnis:37007	0	Closed to all fishing until May 1, salmon included
+merged	Rugged Creek	blk:354143627	0	Closed to all fishing until May 1, salmon included
+merged	Sakumtha River	gnis:20499	0	Closed to all fishing until Jun 1, salmon included
+merged	Saunders Creek	gnis:23512	0	Closed to all fishing until Sep 15, salmon included
+merged	Silverhope Creek	gnis:26290	2	Closed to all fishing until Jul 1, salmon included
+merged	Skuce Creek	gnis:27214	0	Closed to all fishing until Jun 1, salmon included
+merged	Sowaqua Creek	gnis:26528	0	Closed to all fishing until Jul 1, salmon included
+merged	Spud Creek	gnis:29740	0	Closed to all fishing until May 1, salmon included
+merged	Stellako River	gnis:7836	1	Closed to all fishing until May 15, salmon included
+merged	Stellako River	gnis:7836	2	Closed to all fishing until May 15, salmon included
+merged	Stellako River	gnis:7836	3	Closed to all fishing until May 15, salmon included
+merged	Stellako River	gnis:7836	4	Closed to all fishing until May 15, salmon included
+merged	Sue Creek	gnis:35834	0	Closed to all fishing until May 1, salmon included
+merged	Swanee Creek	gnis:20906	0	Closed to all fishing until Jul 1, salmon included
+merged	Ten Mile Creek	gnis:21740	0	Closed to all fishing until Jul 1, salmon included
+merged	Theodosia River	gnis:21687	1	Closed to all fishing until Apr 1, salmon included
+merged	Toquaht River	gnis:2915	3	Closed to all fishing until Jun 1, salmon included
+merged	Triumph River	gnis:3608	0	Closed to all fishing until Jun 1, salmon included
+merged	Tsitika River	gnis:5379	2	Closed to all fishing until May 1, salmon included
+merged	Tsitika River	gnis:5379	4	Closed to all fishing until May 1, salmon included
+merged	Unknown Creek	gnis:30256	0	Closed to all fishing until Jul 1, salmon included
+merged	Van Isle Creek	gnis:37008	0	Closed to all fishing until May 1, salmon included
+merged	White River	gnis:2923	3	Closed to all fishing until May 1, salmon included
+merged	Yakoun River	gnis:3485	2	Closed to all fishing until May 1, salmon included
+merged	Yola Creek	gnis:30426	0	Closed to all fishing until Jul 1, salmon included
+merged	Zeballos River	gnis:30471	0	Closed to all fishing until May 1, salmon included
+kept	Airline Lake	wbk:329424463	0	
+kept	Alidade Creek	gnis:32426	0	
+kept	Antimony Creek	gnis:10518	0	
+kept	Anzac River	gnis:7607	2	
+kept	Arctic Lake	wbk:329468819	0	
+kept	Beattie Lake	wbk:329665706	0	
+kept	Beaverpond Lakes	wbk:329654564	0	
+kept	Bednesti Lake	wbk:329272366	0	
+kept	Belcourt Lake	wbk:329525860	0	
+kept	Big Burn Creek	gnis:12430	0	
+kept	Cameron Creek	gnis:17747	0	
+kept	Campsite Creek	gnis:34534	0	
+kept	Captain Grant Creek	gnis:33699	0	
+kept	Carbon Lake	wbk:329472477	0	
+kept	Carina Lake	wbk:329368820	0	
+kept	Cecilia Lake	wbk:329525856	0	
+kept	Cedar Lake	wbk:329522925	0	
+kept	Chief Gray Lake	wbk:329075549	0	
+kept	Chilcotin River	gnis:13744	0	
+kept	Chilko River	gnis:13741	0	
+kept	Chilko River	gnis:13741	1	
+kept	Chilko River	gnis:13741	2	
+kept	Chunamun Lake	wbk:328995585	0	
+kept	Clearwater Lake	wbk:329472485	0	
+kept	Copeland Creek	gnis:19375	0	
+kept	Cunningham Lake	wbk:329537190	0	
+kept	Cyr Creek	gnis:34167	0	
+kept	Daynor Creek	gnis:16041	0	
+kept	Dem Lake	wbk:329353173	0	
+kept	Deschamps Creek	gnis:34348	0	
+kept	East Hautête Lake	wbk:329552301	0	
+kept	East Snass Creek	gnis:37285	0	
+kept	Edmond Creek	gnis:10215	0	
+kept	Eighteen Mile Creek	gnis:5531	0	
+kept	Endako River	gnis:17338	0	
+kept	Eye Lake	wbk:329376649	0	
+kept	Farrow Creek	gnis:32916	0	
+kept	Ferguson Creek	gnis:19024	0	
+kept	Forddred Creek	gnis:38241	0	
+kept	Fraser River	gnis:39325	11	
+kept	Friday Lake	wbk:329552304	0	
+kept	Galene Creek	gnis:13210	0	
+kept	Giant Creek	gnis:13945	0	
+kept	Girdwood Creek	gnis:33197	0	
+kept	Glasgow Creek	gnis:33200	0	
+kept	Goat River	gnis:11219	1	
+kept	Good Hope Creek	gnis:33456	0	
+kept	Grainger Creek	gnis:18769	0	
+kept	Gulliby Creek	gnis:33592	0	
+kept	Hart Lake	wbk:329102565	0	
+kept	Hart Lake (Fort St. James)	wbk:329353216	0	
+kept	Hatdudatehl Lake	wbk:329353172	0	
+kept	Hautête Lake	wbk:329552303	0	
+kept	Hedrick Lake	wbk:329361937	0	
+kept	Hilton Creek	gnis:21424	0	
+kept	Hiren Creek	gnis:21432	0	
+kept	Hobson Lake	wbk:329075526	0	
+kept	Horsefly River	gnis:24531	0	
+kept	Horsefly River	gnis:24531	1	
+kept	Humphrey Lake	wbk:329654559	0	
+kept	Johns Lake	wbk:329654565	0	
+kept	Jordan River	gnis:19117	1	
+kept	Kakwa Lake	wbk:329525854	0	
+kept	Klawli Lake	wbk:329424462	0	
+kept	Klesilkwa River	gnis:13382	0	
+kept	Klokon Creek	gnis:33041	0	
+kept	Laforgue Creek	gnis:15022	0	
+kept	Launders Creek	gnis:16409	0	
+kept	Little Lost Lake	wbk:328993555	0	
+kept	Little Tomas Lake	wbk:329537273	0	
+kept	Lower Blue Lake	wbk:329397729	0	
+kept	Macleod Creek	gnis:12062	0	
+kept	Mainguy Creek	gnis:34242	0	
+kept	Marmotte Creek	gnis:13538	1	
+kept	Maselpanik Creek	gnis:14241	0	
+kept	McNaught Creek	gnis:26430	0	
+kept	Mitchell River	gnis:29965	0	
+kept	Monkman Lake	wbk:329397728	0	
+kept	Mt. Milligan Lake	wbk:329424582	0	
+kept	Nakinilerak Lake	wbk:329552300	0	
+kept	Narrow Lake	wbk:329677090	0	
+kept	Nation Lakes	wbk:329424457	0	
+kept	Nation Lakes	wbk:329424458	0	
+kept	Nation Lakes	wbk:329424459	0	
+kept	Nation Lakes	wbk:329424461	0	
+kept	Nemaia Creek	gnis:34451	0	
+kept	Nepopekum Creek	gnis:20421	0	
+kept	Nine Mile Creek	gnis:34582	0	
+kept	Nithi River	gnis:21180	0	
+kept	Norman Creek	gnis:34481	0	
+kept	Norrington Creek	gnis:34483	0	
+kept	North Tsuniah Creek	gnis:34493	0	
+kept	Norwegian Creek	gnis:38435	0	
+kept	Onjo Lake	wbk:329424460	0	
+kept	Opatcho Lake	wbk:329677114	0	
+kept	Pacific Lake	wbk:329181321	0	
+kept	Penfold Creek	gnis:14700	0	
+kept	Poland Creek	gnis:1826	0	
+kept	Portage Lake	wbk:329181323	0	
+kept	Potter Creek	gnis:38299	0	
+kept	Purvis Lake	wbk:329424466	0	
+kept	Pyrrhotite Creek	gnis:27787	0	
+kept	Rainbow Creek	gnis:34854	0	
+kept	Ramose Creek	gnis:28718	0	
+kept	Robertson Creek	gnis:35027	0	
+kept	Ross Lake	wbk:328961736	0	
+kept	Rubagub Creek	gnis:36059	0	
+kept	Seventeen Mile Creek	gnis:21974	0	
+kept	Shawatum Creek	gnis:22066	0	
+kept	Shawatum Creek	gnis:22066	2	
+kept	Silverdaisy Creek	gnis:26285	0	
+kept	Silvertipped Creek	gnis:26317	0	
+kept	Skagit River	gnis:27159	0	
+kept	Skagit River	gnis:27159	2	
+kept	Skaist River	gnis:27164	0	
+kept	Skaist River	gnis:27164	1	
+kept	Smitheram Creek	gnis:38460	0	
+kept	Snass Creek	gnis:27388	0	
+kept	St. Alice Creek	gnis:20126	0	
+kept	Star Group Creek	gnis:14565	0	
+kept	Stellako River	gnis:7836	0	
+kept	Sumallo River	gnis:2481	0	
+kept	Taboo Creek	gnis:23127	0	
+kept	Tacheeda Lakes	wbk:329468810	0	
+kept	Tacheeda Lakes	wbk:329468815	0	
+kept	Tearse Creek	gnis:38323	0	
+kept	Teepee Lake	wbk:329047331	0	
+kept	Thompson River	gnis:39492	0	
+kept	Thompson River	gnis:39492	1	
+kept	Thompson River	gnis:39492	2	
+kept	Thompson River	gnis:39492	3	
+kept	Thompson River	gnis:39492	4	
+kept	Thompson River	gnis:39492	5	
+kept	Thompson River	gnis:39492	6	
+kept	Thompson River	gnis:39492	7	
+kept	Thompson River	gnis:39492	8	
+kept	Thompson River	gnis:39492	9	
+kept	Thompson River	gnis:39492	10	
+kept	Tomas Lake	wbk:329537223	0	
+kept	Tomias Lake	wbk:329368818	0	
+kept	Top Creek	gnis:1859	0	
+kept	Torch Creek	gnis:35594	0	
+kept	Tredcroft Creek	gnis:35612	0	
+kept	Tsuniah Creek	gnis:35633	0	
+kept	Turnbull Creek	gnis:29890	0	
+kept	Twenty Mile Creek	gnis:30179	0	
+kept	Twentyeight Mile Creek	gnis:30178	0	
+kept	Twentysix Mile Creek	gnis:6613	0	
+kept	Wap Creek	gnis:1806	0	
+kept	Wap Creek	gnis:1806	1	
+kept	Wap Creek	gnis:1806	3	
+kept	West Road (Blackwater) River	gnis:26104	0	
+kept	West Road (Blackwater) River	gnis:26104	1	
+kept	West Road (Blackwater) River	gnis:26104	2	
+kept	West Road (Blackwater) River	gnis:26104	3	
+kept	Whitefish Lake	wbk:329537192	0	
+kept	Whiteswan Lake outlet stream	wsc:300-625474-814939-312002	0	
+kept	Wicheeda Lake	wbk:329468827	0	
+kept	Wood River	gnis:8372	1	
+kept	Yellowhead Lake	wbk:329619004	0	
+kept	Yellowhead Lake	wbk:329619009	0	

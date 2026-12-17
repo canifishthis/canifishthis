@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { SalmonCardVM } from "../salmon";
 import type { RuleIndex, RuleView } from "./inputs";
 import type { BannerVM, RegsPage } from "./model";
-import { closedWithSalmon, OneClosureError } from "./withSalmon";
+import { closedWithSalmon, mayCloseWithSalmon, OneClosureError } from "./withSalmon";
 
 const NELSON = "r2:nelson_creek@2-8::nelson_creek.r1";
 const BOOK_LINE = [{ t: "book", printed: 25, pdf: 27, box: [] }];
@@ -68,7 +68,6 @@ describe("(T1052) closedWithSalmon: one statement where one closure shuts every 
 
   // each case keeps the page AS IT IS (the same object): today's two statements
   const kept: [string, (p: RegsPage) => RegsPage, RegsPage?][] = [
-    ["closed for part of the year (the banner reopens)", (p) => closedWithSalmon(p, card(), RULES), page(banner({ reopen: { text: "Opens again Apr 16.", day: { month: 4, day: 16 } } }))],
     ["the salmon's book closure for part of its year only (not all year)", (p) => closedWithSalmon(p, card({ bookAllYear: [] }), RULES), page()],
     ["salmon closed by DFO (\"Not opened by DFO\"), game fish by the book: two sources", (p) => closedWithSalmon(p, card({ todayBy: "dfo", book: [], bookAllYear: [] }), RULES), page()],
     // (T1207) the one block's year bar is the book's all year: DFO answering ANY day of the year splits it, not only today
@@ -115,5 +114,72 @@ describe("(T1052) closedWithSalmon: one statement where one closure shuts every 
   it("a closure the part's rules do not hold, or one with no book row: refused, never words made up", () => {
     expect(() => closedWithSalmon(page(), card(), index())).toThrow(OneClosureError);
     expect(() => closedWithSalmon(page(), card(), index(rule(NELSON, { row: "" })))).toThrow(/no book row name or line/);
+  });
+});
+
+/**
+ * T1126 (owner 2026-12-16, "C: one line, 2 blocks (Rec.)"): the same closure shuts all fishing, salmon too, for PART of the
+ * year (Buckley Creek, p.50 "No Fishing Nov 1-Apr 30"): one headline line naming the day it reopens, the banner's closure
+ * lines as they are, the Salmon row not drawn, and both calendars kept (no one-block schedule).
+ */
+describe("(T1126) closedWithSalmon: a part-year closure of every fish says it in one line, two calendars", () => {
+  const BUCKLEY = "r6:buckley_creek@6-21::buckley_creek.r1";
+  const reopen = { text: "Opens again May 1.", day: { month: 5, day: 1 } };
+  const bk = (over: Partial<BannerVM> = {}) => banner({
+    big: ["Closed · opens again May 1"], paras: ["No fishing for any game fish Nov 1–Apr 30."],
+    chain: [{ text: "Nov 1–Apr 30.", scope: "This water", rule: BUCKLEY, book: BOOK_LINE as unknown as BannerVM["chain"][0]["book"] }],
+    reopen, ...over,
+  });
+  // Buckley's card as the release builds it: salmon by the book today, DFO's later in the year, not one closed statement
+  const bcard = (over: Partial<SalmonCardVM> = {}) => card({
+    year: { by: "both", bars: [] }, closedOnly: false, bookAllYear: [],
+    book: [{ rule: BUCKLEY, from: "B.C. Synopsis p.50 · Buckley Creek", words: "Closed to all fishing by the B.C. Synopsis (p.50): No Fishing Nov 1-Apr 30",
+             water: "Buckley Creek", pages: [{ printed: 50, pdf: null }] }], ...over,
+  });
+  const BR = index(rule(BUCKLEY, { row: "Buckley Creek", line: "No Fishing Nov 1-Apr 30" }));
+
+  it("Buckley Creek: \"Closed to all fishing until May 1, salmon included\", the closure line kept, no paragraph, two blocks", () => {
+    const out = closedWithSalmon(page(bk()), bcard(), BR);
+    expect(said(out)).toEqual({
+      big: ["Closed to all fishing until May 1, salmon included"], paras: [],
+      chain: [["Nov 1–Apr 30.", "This water", BUCKLEY, null]], salmon: true,
+    });
+    expect(out.keep.banner!.chain[0]!.book).toBe(BOOK_LINE);
+    expect(out.keep.banner!.reopen).toBe(reopen);
+    expect(out.keep.banner!.schedule).toBeUndefined();
+  });
+
+  it("two date ranges of one rule (Black Creek, Dec 1-May 31 and Jul 15-Aug 31): the next reopening day", () => {
+    const out = closedWithSalmon(page(bk({ reopen: { text: "Opens again Jun 1.", day: { month: 6, day: 1 } } })), bcard(), BR);
+    expect(out.keep.banner!.big).toEqual(["Closed to all fishing until Jun 1, salmon included"]);
+  });
+
+  it("the page waits for the salmon card on a part-year closure too (T1413 hold)", () => {
+    expect(mayCloseWithSalmon(page(bk()), BR)).toBe(true);
+    expect(mayCloseWithSalmon(page(bk({ merged: { label: "x", items: [] } })), BR)).toBe(false);
+  });
+
+  const p0 = page(bk());
+  const cases: [string, SalmonCardVM, RuleIndex?, RegsPage?][] = [
+    ["salmon closed by DFO today", bcard({ todayBy: "dfo", book: [] })],
+    ["salmon by the book AND DFO today", bcard({ todayBy: "both" })],
+    ["a card built by hand (no todayBy)", bcard({ todayBy: undefined })],
+    ["salmon by ANOTHER book rule", bcard({ book: [{ ...bcard().book[0]!, rule: "r6:x@6-21::x.r1" }] }), index(rule(BUCKLEY), rule("r6:x@6-21::x.r1"))],
+    ["salmon on two closures, the banner cites one", bcard({ book: [bcard().book[0]!, { ...bcard().book[0]!, rule: "r6:x@6-21::x.r1" }] }), index(rule(BUCKLEY), rule("r6:x@6-21::x.r1"))],
+    ["the banner cites two closures, the salmon one", bcard(), index(rule(BUCKLEY), rule("r6:x@6-21::x.r1")), page(bk({ chain: [...bk().chain, { ...bk().chain[0]!, rule: "r6:x@6-21::x.r1" }] }))],
+    ["a live DFO notice", bcard({ issues: [{}] as unknown as SalmonCardVM["issues"] })],
+    ["a DFO finfish closure", bcard({ finfish: ["Finfish closure"] })],
+    ["an undrawn DFO place", bcard({ caveat: {} as SalmonCardVM["caveat"] })],
+    ["a one-bank DFO place", bcard({ side: {} as SalmonCardVM["side"] })],
+    ["an \"unless opened\" closure", bcard(), index(rule(BUCKLEY, { unless: "Closed unless opened by Parks Canada." }))],
+    ["a merged stretches banner", bcard(), BR, page(bk({ merged: { label: "Closed on 2 stretches", items: [] } }))],
+    ["nothing on either side: no closure named, the salmon on none", bcard({ book: [] }), BR, page(bk({ chain: [] }))],
+  ];
+  for (const [what, c, r = BR, p = p0] of cases) it(`kept as two statements: ${what}`, () => {
+    expect(closedWithSalmon(p, c, r)).toBe(p);
+  });
+
+  it("a closure the part's rules do not hold: refused, never words made up", () => {
+    expect(() => closedWithSalmon(page(bk()), bcard(), index())).toThrow(OneClosureError);
   });
 });

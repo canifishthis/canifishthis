@@ -164,10 +164,12 @@ describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () 
     expect([said().calendars, said().block[0]]).toEqual([[true, true], "Game fish"]);   // (T1207) a different rule: two blocks
   }, 40_000);
 
-  it("closed to all fishing for part of the year only (the Cowichan, Nov 15–Apr 15, the same rule): today's two statements", async () => {
+  it("(T1126) closed to all fishing for part of the year (the Cowichan, Nov 15–Apr 15, the same rule): one line, two calendars", async () => {
     // the book place's year: closed Jan 1–Apr 15 and Nov 15–Dec 31 (file days), the rule's own dates
     await open("gnis:12227", await partOf("gnis:12227", "cowichan_river__greendale_trestle", "lake_outlet:wbk:329101302"), bookFacts("r1:cowichan_river_see_map_below@1-4::cowichan_river.r3", "Cowichan River", 15, [0, 1, 106, -1, 319, 1]));
-    expect([said().banner?.includes("salmon included"), said().salmonRow]).toEqual([false, true]);
+    // (owner 2026-12-16 "C: one line, 2 blocks (Rec.)") the whole banner: one headline line, the closure's own line and source
+    expect(said().banner).toBe("Closed to all fishing until Apr 16, salmon includedNov 15–Apr 15. This waterSourceB.C. Synopsis p.15 ↗Who says so ›");
+    expect(said().salmonRow).toBe(false);
     expect([said().calendars, said().block[0]]).toEqual([[true, true], "Game fish"]);   // (T1207) part-year: two blocks
   }, 40_000);
 
