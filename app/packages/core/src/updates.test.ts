@@ -113,7 +113,7 @@ describe("(T253) the background prefetch in words", () => {
   });
 
   it("the Data block carries it only when a prefetch runs", () => {
-    const base = { newRelease: null, now: NOW } as unknown as DataInput;
+    const base = { newRelease: null, now: NOW, surface: "web" } as unknown as DataInput;
     expect(dataVM({ ...base, offline: { ready: ["2"], total: 9 } }).offline).toBe("Offline data: Region 2 ready");
     expect([dataVM(base).offline, dataVM({ ...base, offline: { ready: [], total: 9 } }).offline]).toEqual([null, null]);
   });
