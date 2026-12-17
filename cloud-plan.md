@@ -5,6 +5,17 @@ with heavy before the release and fix any issues introduced etc."
 Triage from the one-line ledger view only (docs/views/LEDGER.md); read each ticket before starting it.
 Cloud rules: docs/runbooks/cloud-sessions.md (T1614). One lane per ticket or batch; claim with ledger.mjs --claim-ref.
 
+## From the 1.0.1 orchestrator (c1), 2026-12-16
+- In flight: only T1594 (offline satellite, emulator 5580, Mac). B1-B8 planned, NOT started: cloud lanes may take any
+  batch, claiming per ticket. Lanes: B1 (T1461, T1380 UI part, T1601), B2 (T1306, T1100, T1338), B3 (T1469, T1510; not T1415),
+  B4 T1125 (changes angler answers: Opus + one independent review).
+- T1465 is DONE in code (#1041): only the owner's web wording pick is left (2-4 options shot on the web).
+- T1196: only the data build is left (Mac). T1525: the majors are their own lane. T1595: unit test in the cloud,
+  device proof on the Mac. T1609/T1611/T1612 (filed 1.0.2) may be taken now.
+- W69: a PR that changes what an angler reads, a gate, CI, deploy or release scripts opens UNARMED and gets one
+  independent review. 34d: UI looks are 2-4 built options, the owner picks from pictures, his words verbatim.
+- Cloud cannot enqueue: a Mac chat arms (`scripts/before_pr.sh --enqueue`); a red or conflicting PR sits OPEN silently.
+
 ## Fits the cloud (code, web, tests; no phone, no data build)
 - 1.0.1: T1601 (dead Change code), T1461 (startTick rule + test; phone check later), T1465 (web gates + tests; owner
   picks the words from web shots), T1609 (`part=` on both platforms), T1612 (one entry list), T1469 (lake name in view;
