@@ -77,7 +77,8 @@ from a cloud PR of 2026-12-16/17.
 2. **What it affects.** Every ticket and every PR say where the change shows: web app, mobile app, both apps, data,
    or repo only. This goes by where you see it, not by folder: ui-native code reaches both apps. Owner, 2026-12-17:
    "that ticketing change could go alongside what this ticket touches. Mobile app, web app, data, both, etc." The
-   ticket-format line and its `check-tickets.mjs` check land together with the release-bucket field (T1614 Owner).
+   ticket's `Affects:` line (web app, mobile app, both apps, data, repo only) and its `check-tickets.mjs` check land
+   with the `Release:` line in PR #1088 (T1614).
 3. **UI work.** Any change you can see loads the ui-change skill, even one the owner dictated (new beyond AGENTS 34d):
    2 to 4 whole options built in the web app (on staging data in the cloud), shot from the real screen, and checked against past picks in the tickets and
    docs/OWNER-RULINGS.md. A UI thread runs on the CanIFishThis environment. A thread that cannot reach staging stops and
