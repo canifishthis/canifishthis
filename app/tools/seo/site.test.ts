@@ -9,7 +9,7 @@ import { inflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { androidGeoUrl, bcNow, buildRegsPage, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
+import { androidGeoUrl, bcNow, buildRegsPage, noticesVM, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
 import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
@@ -131,6 +131,15 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     expect(text(about.html)).toMatch(/free, non-profit/);
     expect(text(about.html)).toMatch(/Environment and Climate Change Canada/);
     expect(about.html).not.toMatch(/mailto:/);                 // site.json contact is null until the owner sets it
+  });
+
+  it("(T1100) the licences page lists every shipped package and font with a link to our copy of its text, and every footer links it", () => {
+    const pg = built.build.pages.find((p) => p.path === "/licences")!;
+    const rows = noticesVM().rows;
+    const items = [...pg.html.matchAll(/<li>([^<]*): ([^<]*)\. <a href="([^"]*)"/g)].map((m) => [m[1], m[2], m[3]]);
+    expect(items).toEqual(rows.map((r) => [r.name, r.licence, r.url]));
+    expect(rows.length).toBeGreaterThan(30);
+    expect(hubs().every((p) => p.html.includes('<a href="/licences">Open-source licences</a>'))).toBe(true);
   });
 
   it("the privacy policy is a page, linked from every footer, and says what leaves the device", () => {
