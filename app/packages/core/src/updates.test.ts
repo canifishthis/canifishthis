@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { dataVM, syncVM, type DataInput } from "./more";
 import { updateLogText, updateLogVM } from "./updateLog";
-import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, offlineDataLine, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
+import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
          type UpdateSourceInput } from "./updates";
 
 const NOW = Date.parse("2026-10-28T20:00:00Z");
@@ -106,18 +106,6 @@ describe("the sources' words", () => {
 });
 
 describe("(T253) the background prefetch in words", () => {
-  it("More → Data's quiet line: the regions ready, upper-cased; every one; nothing while none is", () => {
-    expect([offlineDataLine([], 9), offlineDataLine(["2"], 9), offlineDataLine(["2", "7a"], 9),
-            offlineDataLine(["1", "2", "3", "4", "5", "6", "7a", "7b", "8"], 9)])
-      .toEqual([null, "Offline data: Region 2 ready", "Offline data: Regions 2, 7A ready", "Offline data: every region ready"]);
-  });
-
-  it("the Data block carries it only when a prefetch runs", () => {
-    const base = { newRelease: null, now: NOW, surface: "web" } as unknown as DataInput;
-    expect(dataVM({ ...base, offline: { ready: ["2"], total: 9 } }).offline).toBe("Offline data: Region 2 ready");
-    expect([dataVM(base).offline, dataVM({ ...base, offline: { ready: [], total: 9 } }).offline]).toEqual([null, null]);
-  });
-
   it("the Updates log names the prefetch's steps", () => {
     const at = Date.parse("2026-10-28T20:00:01Z");
     const rows = updateLogVM([

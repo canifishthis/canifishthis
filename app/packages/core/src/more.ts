@@ -24,7 +24,7 @@ import {
 } from "./menu";
 import { agoWords } from "./freshness";
 import { byCadence } from "./staleness";
-import { offlineDataLine, updateSourcesVM, type UpdateReleaseInput, type UpdateSourceInput, type UpdatesVM } from "./updates";
+import { updateSourcesVM, type UpdateReleaseInput, type UpdateSourceInput, type UpdatesVM } from "./updates";
 
 export const MORE_WORDS = {
   data: {
@@ -94,8 +94,6 @@ export interface DataBlockVM {
   readonly newRelease: string | null;
   /** (T231) the update service's line (last checked, a download, a failure) and one line per source; null: no service */
   readonly updates: UpdatesVM | null;
-  /** (T253) "Offline data: Region 2 ready" (the web's background prefetch), or null */
-  readonly offline: string | null;
 }
 
 export interface DataInput extends SourcesInput {
@@ -103,8 +101,6 @@ export interface DataInput extends SourcesInput {
   newRelease: string | null;
   /** (T231) the update service's sources and release download, or absent (no service) */
   updates?: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null } | null;
-  /** (T253) the background prefetch: the regions ready for an unnamed-stream tap, of how many; absent: none runs */
-  offline?: { ready: readonly string[]; total: number } | null;
   /** (T1306) where it is drawn: `MORE_WHERE` says which rows and lines show there; absent: the phone's (every row) */
   surface?: Surface;
 }
@@ -169,7 +165,6 @@ export function dataVM(s: DataInput): DataBlockVM {
     rows,
     newRelease: s.newRelease !== null ? W.newRelease : null,
     updates: s.updates && showsOn(MORE_WHERE.data.updates, surface) ? updateSourcesVM({ ...s.updates, now: s.now }) : null,
-    offline: s.offline && showsOn(MORE_WHERE.data.prefetch, surface) ? offlineDataLine(s.offline.ready, s.offline.total) : null,
   };
 }
 

@@ -13,9 +13,11 @@ Depends: none. Size: M. Owner: confirms the row list. Default: n/a.
 ## Built (2026-12-17, cloud batch B2, 9eec334ec)
 - ONE table: `app/packages/core/src/menu/where.ts` `MORE_WHERE` (both / app / web per row). Every surface reads `showsOn`; `more.where.test.ts` fails on a row with no entry and pins the rows drawn on each platform.
 - App only: Offline maps, Notifications, the update-service lines, the mobile-data setting, Help's bell and Offline button, What's new notes tagged `only: "app"`.
-- Website only: the low-bandwidth setting, the "Offline data" prefetch line (kept on the website: open question for the owner).
+- Website only: the low-bandwidth setting. The "Offline data: Region 2 ready" line is gone from both surfaces (owner 2026-12-17).
 - Both: Settings, Help, Glossary, Sources and licences, About, Report a problem, What's new, every source row.
 - Left (owner): confirm the list above. Phone and web pictures wait for the Mac.
 
 ## Owner
-- [ ] 2026-12-17 — confirm the row list in "Built" above (what shows on the website, what only in the app). The website keeps the "Offline data" prefetch line: say if it should go.
+- [x] 2026-12-17 — the row list ("Built" above): chose "B: Changes needed", then: "Web shouldn't have offline stuff.." → the website's "Offline data" prefetch line is removed (the app never drew it).
+- [x] 2026-12-17 — kept on the website? → chose "B: Remove it from the website".
+- [ ] 2026-12-17 — any other row to move? Offline maps and Notifications were already app only; tell me if a row is still wrong.

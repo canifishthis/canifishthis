@@ -11,7 +11,7 @@ import { helpVM } from "./help";
 const NOW = Date.parse("2026-10-22T18:00:00Z");
 const DATA: DataInput = {
   sources: null, validUntil: null, tiles: null, tilesPaired: true, feedFetchedAt: null, now: NOW, newRelease: null,
-  updates: { sources: [], release: null }, offline: { ready: ["2"], total: 9 },
+  updates: { sources: [], release: null },
 };
 const SURFACES: readonly Surface[] = ["app", "web"];
 
@@ -45,10 +45,10 @@ describe("what More lists on the website and in the app", () => {
     expect(menuVM({ data: DATA, contact: null, notifications: true }).rows.map((r) => r.k)).toEqual(pages("app"));
   });
 
-  it("the Data block: the update service's lines are the app's, the web's prefetch line the website's", () => {
+  it("the Data block: the update service's lines are the app's; neither surface draws an offline line (owner 2026-12-17)", () => {
     const web = dataVM({ ...DATA, surface: "web" }), app = dataVM({ ...DATA, surface: "app" });
-    expect([web.updates === null, web.offline]).toEqual([true, "Offline data: Region 2 ready"]);
-    expect([app.updates === null, app.offline]).toEqual([false, null]);
+    expect([web.updates === null, app.updates === null]).toEqual([true, false]);
+    expect("offline" in web || "offline" in app).toBe(false);
   });
   it("the Data block's source rows follow the table on each surface", () => {
     for (const s of SURFACES) expect(dataVM({ ...DATA, surface: s }).rows.map((r) => r.k)).toEqual([...dataRowsOn(s)]);

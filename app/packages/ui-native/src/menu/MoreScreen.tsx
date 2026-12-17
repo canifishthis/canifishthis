@@ -228,13 +228,6 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
             );
           })}
         </View>
-        {/* (T253) the web's background prefetch, quietly: which regions an unnamed-stream tap reads from the device */}
-        {vm.offline && (
-          <Text testID="data-offline" style={{ ...TYPE.small, color: palette.faint, paddingHorizontal: GUTTER,
-                                               paddingBottom: SPACE.s3, ...(vm.updates ? {} : { paddingTop: SPACE.s2 }) }}>
-            {vm.offline}
-          </Text>
-        )}
       </Group>
     </>
   );
