@@ -58,18 +58,23 @@ def test_export_writes_one_point_per_feature_with_the_label_layers_attributes(tm
     (tmp_path / "tidal_water.geojsonl").write_bytes(
         _line("tidal_water", box(-123.3, 49.0, -123.1, 49.2), {"area_id": "tidal", "name": "Tidal water"}, 9)
         + _line("tidal_water", box(-123.1, 49.1, -123.0, 49.101), {"area_id": "tidal", "name": "Tidal water"}, 9))
-    assert E.export_area_labels(tmp_path) == {"lake_label": 2, "park_label": 1, "tidal_water_label": 1}
-    lakes = {f["properties"]["name"]: f for f in _read(tmp_path / "lake_label.geojsonl")}
+    counts = E.export_area_labels(tmp_path)
+    firsts = lambda layer: [f for f in _read(tmp_path / f"{layer}.geojsonl") if not f["properties"].get(LATE_ATTR) or f["properties"]["name"] == "Tiny Lake"]  # noqa: E731
+    assert (len(firsts("lake_label")), len(firsts("park_label")), len(firsts("tidal_water_label"))) == (2, 1, 1)
+    assert all(counts[k] >= 1 for k in counts)
+    lakes = {f["properties"]["name"]: f for f in firsts("lake_label")}
     assert set(lakes) == {"Stave Lake", "Tiny Lake"}                  # no stream polygon, no nameless lake
     assert lakes["Stave Lake"]["properties"] == {"name": "Stave Lake", "area_m2": 56408026}
     assert lake.contains(__import__("shapely").geometry.shape(lakes["Stave Lake"]["geometry"]))
     assert lakes["Stave Lake"]["tippecanoe"]["minzoom"] == 8
     # a lake the ladder first draws at z13 is late here too: the style hides it below z13 as it hides the lake
     assert lakes["Tiny Lake"]["properties"][LATE_ATTR] == 1
-    (park,) = _read(tmp_path / "park_label.geojsonl")
+    (park,) = firsts("park_label")
     assert park["properties"] == {"name": "Say Nuth Khaw Yum Park", "kind": "provincial"}
-    (tidal,) = _read(tmp_path / "tidal_water_label.geojsonl")
-    assert tidal["properties"] == {"name": "Tidal water"} and tidal["tippecanoe"]["minzoom"] == 9
+    tidal = _read(tmp_path / "tidal_water_label.geojsonl")        # one name, and a z13 one in each other z12 tile it fills
+    assert sorted((f["tippecanoe"]["minzoom"], f["properties"].get(LATE_ATTR, 0)) for f in tidal)[0] == (9, 0)
+    assert all(f["properties"]["name"] == "Tidal water" and f["tippecanoe"]["minzoom"] == 12 and f["properties"][LATE_ATTR] == 1
+               for f in tidal if f["properties"].get(LATE_ATTR))
 
 
 def test_the_label_layers_are_decorative_points_built_alone():
@@ -79,3 +84,30 @@ def test_the_label_layers_are_decorative_points_built_alone():
     contract = json.loads((E.Path(E.__file__).parent / "tile-contract.json").read_text())["layers"]
     assert {n: contract[n]["attrs"] for n in E.AREA_LABELS} == {
         "lake_label": ["name", "area_m2", "lt"], "park_label": ["name", "kind", "lt"], "tidal_water_label": ["name", "lt"]}
+
+
+def test_a_big_lake_is_also_named_in_each_z10_tile_it_fills_from_z12_never_in_a_tile_that_has_a_point():
+    # (T1469) ~70 km of lake: many z12 tiles wide (a z12 tile is 0.088 degrees wide), one z8 point
+    lake = box(-122.0, 50.00, -121.0, 50.12)
+    first = E.label_points(lake)
+    deep = E.deep_label_points(lake, first)
+    held = {E._cell_of(x, y, E.DEEP_CELL_ZOOM) for x, y in first}
+    cells = [E._cell_of(x, y, E.DEEP_CELL_ZOOM) for x, y in deep]
+    assert len(deep) >= 2 and len(cells) == len(set(cells)) and not held & set(cells)
+    assert all(lake.contains(__import__("shapely").geometry.Point(p)) for p in deep)
+    # a small lake, or a sliver of a tile, gets none; so does an area with no first point
+    assert E.deep_label_points(box(-122.0, 50.0, -121.99, 50.01), E.label_points(box(-122.0, 50.0, -121.99, 50.01))) == []
+    assert E.deep_label_points(lake, []) == []
+
+
+def test_the_deep_points_are_written_from_z12_and_carry_the_same_attributes(tmp_path):
+    lake = box(-122.0, 50.00, -121.0, 50.12)
+    (tmp_path / "lake.geojsonl").write_bytes(
+        _line("lake", lake, {"section_id": 1, "name": "Long Lake", "water": "lake", "area_m2": 700000000, "lz": 8}, 8))
+    n = E.export_area_labels(tmp_path)["lake_label"]
+    feats = _read(tmp_path / "lake_label.geojsonl")
+    assert n == len(feats) > 2
+    zooms = sorted(f["tippecanoe"]["minzoom"] for f in feats)
+    assert zooms[0] == 8 and zooms[1:] == [12] * (n - 1)      # z13 is stamped z12 and late (`lt`)
+    assert [f["properties"].get(LATE_ATTR, 0) for f in feats].count(1) == n - 1
+    assert {f["properties"]["name"] for f in feats} == {"Long Lake"} and {f["properties"]["area_m2"] for f in feats} == {700000000}
