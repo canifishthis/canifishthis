@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { bookHalves, decodeSalmonHead, salmonBankLabels, salmonCard, SalmonError, type SalmonFacts } from "./salmon";
 import { WORDS } from "./regs/words";
-import { pickSalmon } from "./salmonFeed";
+import { parseSalmonFeed, pickSalmon, salmonFeedOf } from "./salmonFeed";
 
 const WHOLE = "6:kitimat-river:whole", BANK = "6:kitimat-river:on-west-bank-between-signs-at-kiti";
 const LABEL = "Kitimat River — on west bank between signs at Kitimat hatchery outfall.";
@@ -123,7 +123,12 @@ describe("the one-bank cue's labels (T1029)", () => {
     expect([card.headlineStatus, card.side, card.caveat]).toEqual(["open", null, null]);
     // the day DFO prints rules for it, the live feed lists it again (`withSalmonFeed` keeps it, `d` dropped): the stripe
     // and the one-side line come back with no new release
-    const listed = { ...shown, payload: { ...dormant.payload, unmapped: p.unmapped } } as SalmonFacts;
+    const P = dormant.payload as unknown as { verdicts: unknown; regions: { "6": object } };
+    const feed = parseSalmonFeed({ format: "dfo-feed/3", at: "2026-11-02T18:00:00Z", verdicts: P.verdicts, gears: [], unplaced: 0,
+      locs: { [WHOLE]: { r: "6", sp: OPEN_COHO, g: [0, -1] }, [BANK]: { r: "6", sp: CLOSED_YEAR, g: [0, -1] } },
+      regions: { "6": { ...P.regions["6"], checked: "2026-11-02T18:00:00Z", stale: false, held: null, notes: [] } } })!;
+    const listed = pickSalmon({ ...dormant, chainOf: (sid) => (sid === 10 ? 1 : 0) }, feed);
+    expect(salmonFeedOf(listed)?.at).toBe("2026-11-02T18:00:00Z");            // the feed answered, not the release
     expect([...salmonBankLabels(listed)]).toEqual([[10, "Rs2"]]);
     expect(salmonCard(listed, { sids: [10], item: "gnis:3225" }, JUL20).side?.items.map((i) => i.where))
       .toEqual([`West bank only · ${LABEL}`]);
