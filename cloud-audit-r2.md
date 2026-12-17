@@ -1,9 +1,7 @@
-# cloud-audit-r2 (Region 2 regs audit, read only)
+# cloud-audit-r2 (Region 2 regs audit, read only), 2026-12-17
 
-State 2026-12-17 06:17Z: HANDED OVER. This session (Default env) could not reach data-staging; a new thread on CanIFishThis takes over. No findings written, no PR.
-- Branch audit/r2 pushed (= origin/main, empty). Ticket claim (--claim-ref) refused: HTTP 403 on refs/claim/*.
-- Synopsis Region 2: regional rules PDF page 23 (printed 21); water tables PDF pages 24-28 (printed 22-26), ALICE LAKE to WOLF LAKE.
-- pdftotext -layout reads the tables cleanly; the tributaries asterisk comes out as U+F0DC. Row grouping: check the page image (rules are centred on their water).
-- Red text (recent change): Fraser R. 'No Fishing for steelhead Fraser River Mainstem Aug 15-Dec 31'; Stave R. Northrop Spawning Channel closure.
-- Decoder: pipeline.deliver.store.release.province_store(<release dir>) -> .answers(), .export_subset() (see app/tools/regs-recut/page_blocks.py). Needs the whole release folder from the manifest.
-- Default env has no .venv: run CLAUDE_CODE_REMOTE=true CLAUDE_PROJECT_DIR=$PWD bash scripts/cloud-session.sh (pre-push hook needs .venv).
+DONE. PR #1053 (branch audit/r2), docs only: docs/research/regs-audit/region-2/ (README + p22..p26 + regional-and-other).
+186 rows: 177 ok, 7 wrong or unsure (all 'where' or 'words'; no limit/size/date/gear/species error).
+App side: release r-b533cb47afd5 rebuilt with province_store, read via Store.export_subset().
+Left for the Mac: arm the PR. Owner calls: Tamihi falls cut, Alouette climb through the lake, Maria Slough night closure.
+No ticket (claim-ref refused from cloud).
