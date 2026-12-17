@@ -1,10 +1,10 @@
 # T1627 — Regs audit open questions 1, 2, 3 and 5: the synopsis wording, the app today, the choices
 
-Status: BLOCKED — waits for the owner's pick on the four questions below (his step); nothing is changed until he picks.
+Status: DONE (577baabaa) — the owner answered all four on 2026-12-17; Q1-Q3 keep today's answers (no change), Q5 is built under T1628.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1627 | Regs audit open questions 1, 2, 3 and 5: the synopsis wording, the app today, the choices | BLOCKED | — | owner picks Q1, Q2, Q3, Q5 (Owner lines below); then a lane builds each pick (data or reader), or records the ruling in RULINGS |
+| T1627 | Regs audit open questions 1, 2, 3 and 5: the synopsis wording, the app today, the choices | DONE | 577baabaa | — (Q5's build is T1628) |
 
 Filed 2026-12-17. Source: `docs/research/regs-audit/SUMMARY.md` "Open questions" 1, 2, 3, 5 (question 4, Hotnarko, is
 another lane's). Read only: no data or code was changed, the LLM parser was not run.
@@ -51,7 +51,7 @@ dated closure still closes over a stream's own row. Buttle's row prints only "ex
 is gear, not dates. The strongest point for B: the three Campbell rows are printed for three different units (1-9,
 1-6, 1-10), so the book may think of Buttle's creeks as their own area. Cameron has no row: T18 closes it either way.
 
-Owner (Q1): _waiting: A or B_
+Owner (Q1), 2026-12-17: "A: keep both (Rec.)" ✓ No change: today's answer stands. Closed.
 
 ## Q2. Alouette River "upstream of the signs" (Region 2)
 
@@ -88,7 +88,7 @@ Recommendation: B for the Alouette now. It is T19's own words, and "South Alouet
 the row is about the river below the lake. Silent widening is a defect (AGENTS 12). Look at the B2 list before
 making it general.
 
-Owner (Q2): _waiting: A, B or B2_
+Owner (Q2), 2026-12-17: "A: keep to the source" ✓ Against the recommendation; no change. Closed.
 
 ## Q3. Whiteswan Lake's outlet below the falls: which dates (Region 4)
 
@@ -115,7 +115,7 @@ Choices:
 Recommendation: A. The book prints "EXEMPT from Apr 1-June 14 closure" where it means that, and this row does not.
 "When open" reads fine as Jun 15-Jul 31. B would break L1 for one row and could let anglers fish in a closed time.
 
-Owner (Q3): _waiting: A or B_
+Owner (Q3), 2026-12-17: "A: keep Jun 15–Jul 31 (Rec.)" ✓ No change. Closed.
 
 ## Q5. Shannon Lake's netted-off part: bass and perch (Region 8)
 
@@ -142,7 +142,7 @@ Recommendation: B. The row's name is the whole lake, and the second row calls it
 so it adds rules to a part; it prints nothing against bass or perch. Today the app closes two fish there that the
 book's lake row opens.
 
-Owner (Q5): _waiting: A or B_
+Owner (Q5), 2026-12-17: "B: lake limits hold (Rec.)" ✓ Built under T1628 (a curated link change).
 
 ## Acceptance
 Each Owner line holds his pick; each pick is built or ruled (RULINGS) under its own ticket; the ticket guard passes.
