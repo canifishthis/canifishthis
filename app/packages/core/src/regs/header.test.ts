@@ -3,7 +3,8 @@
  * app/conformance/src/regs/header.parity.test.ts (retired, T439).
  */
 import { describe, expect, it } from "vitest";
-import { headerOf, pagePlaceChips, partLabels, partsOthersOf, placeDrainIds, subtitleOf } from "./header";
+import { headerOf, pagePlaceChips, partLabels, partNameOf, partsOthersOf, placeDrainIds, subtitleOf } from "./header";
+import { entryNames, mergeNav, waterGroup, type ItemNavRows } from "../waterNav";
 import { setFailureSink } from "../failure";
 import type { Choice, PartFacts, RegsInputs } from "./inputs";
 import type { Day } from "./model";
@@ -331,5 +332,50 @@ describe("(T1191) pagePlaceChips", () => {
     expect(placeDrainIds(p, null)).toEqual(["gnis:9"]);
     expect(text(p)).toEqual(["Drains to Powell Lake"]);
     expect(pagePlaceChips(inputs(), null, nm)).toEqual([]);
+  });
+});
+
+// (T1612) THE HEADER AND THE WATER MAP NAME A PART FROM THE SAME LIST OF ENTRIES. The map names the entries `mergeNav` has
+// joined; the header's subtitle said the raw parts' names (no names handed down), so two pieces joined into one entry inside an
+// area read "Inside <area> (km 63.5–66.6)" in the subtitle and "Inside <area>" on the map. Both now go through `nameEntries`,
+// and the subtitle reads the map's names where it has them. MUTATION: have `subtitleOf` read `partNameOf(inp, partIx, null)` (ignore the names) -> the joined parts' subtitle reads
+// the km name and the first test fails.
+describe("(T1612) a join that changes the count reads one name in the header and on the map", () => {
+  const AREAS = { "er:s": { kind: "eco_reserve", long: "Skeena River Ecological Reserve", short: "Skeena River Eco Reserve" } } as const;
+  const f = (x: object = {}) => ({ v: 1, shape: "stem", ch: 0, areas: [], why: [], rb: { lo: null, hi: null }, ...x });
+  const ins = f({ areas: [{ a: "er:s", in: "whole", binds: "closes" }], why: [{ kind: "area", a: "er:s" }] });
+  const facts = [f(), ins, ins];
+  const kms = [63.5, 66.6, 72.25] as const;
+  const spans = [[0, 63.5], [63.5, 66.6], [66.6, 72.25]] as const;
+  const toks = [["mouth", "b"], ["b", "b"], ["b", "b"]] as const;
+  const rows = (): ItemNavRows => {
+    const parts = facts.map((place, partIx) => ({ partIx, label: "", lo: toks[partIx]![0], hi: toks[partIx]![1], grp: partIx === 0 ? 0 : 1, run: 0,
+                                                    place, km: spans[partIx] }));
+    return { ord: 1, item: "gnis:1", name: "Skeena River", kind: "stream", tidal: [], parts,
+      geo: parts.map((p) => ({ partIx: p.partIx, box: [p.partIx, 0, p.partIx + 1, 1] as const, mid: [p.partIx + 0.5, 0.5] as const })),
+      marks: [{ lon: 1, lat: 0.5, token: "b", down: 0, up: [1] }, { lon: 2, lat: 0.5, token: "b", down: 1, up: [2] }],
+      sections: parts.map((p) => ({ sid: p.partIx + 1, partIx: p.partIx })), exit: null } as unknown as ItemNavRows;
+  };
+  const page = (partIx: number): RegsInputs =>
+    ({ ...inputs({ parts: kms.map((km, k) => part("", toks[k]![0], toks[k]![1], { km })), partIx, name: "Skeena River",
+                   choices: [choice([0], "Lower", 3), choice([1, 2], "Inside the reserve", 6)] }),
+       partPlace: { fact: facts[partIx], areas: AREAS, parts: new Map(facts.map((x, k) => [k, x])) } }) as unknown as RegsInputs;
+
+  it("the joined entry is one name on the map, and the header says it where it is handed the map's names", () => {
+    const joined = mergeNav(waterGroup([rows()], ENDS, AREAS as never), () => "closed");
+    expect(joined.parts.map((p) => p.pieces)).toEqual([[0], [1, 2]]);
+    const names = entryNames(joined, "gnis:1");
+    expect([0, 1, 2].map((k) => names.get(k))).toEqual(["Mouth → B", "Inside Skeena River Eco Reserve", "Inside Skeena River Eco Reserve"]);
+    for (const k of [1, 2]) {
+      expect(partLabels(page(k), names)).toEqual({ full: "Inside Skeena River Eco Reserve", short: "Inside Skeena River Eco Reserve" });
+      expect(subtitleOf(page(k), names)).toBe("stream · 6 sections · Inside Skeena River Eco Reserve");
+    }
+  });
+  it("with no reading nothing joins: map and header both name the raw parts, by km", () => {
+    const g = waterGroup([rows()], ENDS, AREAS as never);
+    const names = entryNames(g, "gnis:1");
+    const raw = [0, 1, 2].map((k) => partNameOf(page(k), k, null));
+    expect(raw).toEqual(["Mouth → B", "Inside Skeena River Eco Reserve (km 63.5–66.6)", "Inside Skeena River Eco Reserve (km 66.6–72.3)"]);
+    expect([0, 1, 2].map((k) => names.get(k))).toEqual(raw);
   });
 });

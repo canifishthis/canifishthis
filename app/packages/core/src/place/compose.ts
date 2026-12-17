@@ -206,6 +206,20 @@ export function composeNames(water: string, entries: readonly PlacePiece[], ends
   return { names: out, locator: true };
 }
 
+/**
+ * (T1612) THE ONE LIST A WATER'S ENTRIES ARE NAMED OVER, for both callers: the Regulations header (`regs/header.ts`, a part's name
+ * where the map's names are not at hand) and the water map (`waterNav.ts` `placeName`). `entries` are the water's entries in order,
+ * each with the key its caller reads its name by (a part index, an entry's index). Every entry is named against the others
+ * (`composeNames`: rule 3's km, T1473's "only one part inside it"), so a caller that handed a longer or shorter list (the raw
+ * parts, or the entries `mergeNav` has joined) would name the same part two ways. The owner's 2026-11-26 rule is that joins
+ * happen in the front end, so the list is the joined one wherever a reading joins pieces; with none (not read yet) nothing joins.
+ */
+export function nameEntries(water: string, entries: readonly { readonly key: number; readonly piece: PlacePiece }[],
+                            ends: EndsTable, areas: AreasTable): ReadonlyMap<number, string> {
+  const { names } = composeNames(water, entries.map((e) => e.piece), ends, areas);
+  return new Map(entries.map((e, i) => [e.key, names[i]!] as const));
+}
+
 export type ChipTone = "closed" | "area" | "partly" | "reason";
 /** `land`: the area's kind when the map draws it in a colour of its own (a park), so the chip can wear that colour like a land tag (T1554) */
 export interface PlaceChip { readonly text: string; readonly tone: ChipTone; readonly rank: number; readonly land?: "park" }

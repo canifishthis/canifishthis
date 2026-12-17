@@ -154,8 +154,8 @@ export function parseAppLink(url: string, now: Date = bcNow()): AppLink | null {
     return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, pick };
   }
   if (gaugeS !== undefined) return { slug, item: null, view, part, theme, days, page, problems, gauge: gaugeS as StationId };
-  // (T1140) the web's reading of a plain link (its `NOT_PLAIN_KEYS`, and `part=`, the phone's own part key)
-  const plain = water && !q.has("part") && !NOT_PLAIN_KEYS.some((k) => q.has(k));
+  // (T1140) the web's reading of a plain link (its `NOT_PLAIN_KEYS`, which since T1609 holds `part` too)
+  const plain = water && !NOT_PLAIN_KEYS.some((k) => q.has(k));
   if (fitS === undefined) return { slug, item: regs as ItemId | null, view, part, theme, days, page, problems, ...(plain ? { plain: true as const } : {}) };
   const fit = fitOf(fitS);
   if (typeof fit === "string") throw new Error(`app link: fit=${fitS} is not ${fit}`);

@@ -8,7 +8,7 @@
  * (T369, owner 2026-11-03) A LINK ADDRESSES A PLACE, NOT A PART NUMBER: `blk` + `m` (place.ts), the FWA stream key and a
  * distance along it, resolved in the release the app holds (`@app/ui/place` `resolveStartLink`, web-only) to the water and part there — named or
  * not (an unnamed reach's link is `?blk=&m=` alone). A water of one part, a lake and a split lake's closure area need no
- * place: the item is the address (no older link form is read: owner 2026-11-03). `ix=` is the browser tools' key — a part index in the release the
+ * place: the item is the address (no older link form is read: owner 2026-11-03). (T1609) `part=<n>` is not an older form: the phone's app link has read it since T1034 and the review tool writes it, so the web reads it too (checked against the water's parts, `resolveStartLink`); the app itself still writes a place. `ix=` is the browser tools' key — a part index in the release the
  * tool was cut against (a test affordance; the app never writes it).
  *
  * It decides nothing: the water opens through `openWater` (the one way in), the day is the Shell's one day, the angler
@@ -29,7 +29,7 @@ import { HOME, reduce, waterFrame, type BrowseTab, type LatLon, type Route, type
  *  2026-11-04: the address holds what defines the view a reader would share or reload into) `here` / `tap` the tapped
  *  point, `browse` the tab, `spot` an open spot, `date` the chosen day when not today, `horizon` the Conditions
  *  forecast day; transient UI (folds, scroll memory) is not in it. */
-export const ROUTE_KEYS = ["regs", "blk", "m", "whole", "ix", "view", "tab", "sheet", "scroll", "show", "fit",
+export const ROUTE_KEYS = ["regs", "blk", "m", "whole", "ix", "part", "view", "tab", "sheet", "scroll", "show", "fit",
                           "here", "tap", "browse", "spot", "date", "horizon", "gauge"] as const;
 const BROWSE_TABS: readonly BrowseTab[] = ["map", "conditions", "runs", "spots", "more"];
 
@@ -156,6 +156,9 @@ export interface StartLink {
   route: Route;
   /** the Shell's one day (null = today) */
   day: Date | null;
+  /** (T1609) a part the link named with `part=` (0-based), still to be checked against the water's parts in the release
+   *  (`resolveStartLink`). Absent: none named that way. */
+  partKey?: number;
   /** (T1049) null: none — a link to a water's Map or Conditions carries no page start (it would wait for the next
    *  Regulations page and land there, unasked); its tab / sheet / scroll are said in `dropped` */
   regs: RegsStart | null;
@@ -385,7 +388,7 @@ export const linkWhole = (q: URLSearchParams, view: View, part: number | null): 
 
 /** The link in a page's query string (`location.search`), or null when it names no water. Throws on a bad value. */
 /** (T1140) The keys that say which view, part, place or page start a water's link opens: a link with none of them is PLAIN. */
-export const NOT_PLAIN_KEYS = ["view", "ix", "whole", "here", "tap", "tab", "sheet", "scroll", "gauge"] as const;
+export const NOT_PLAIN_KEYS = ["view", "ix", "part", "whole", "here", "tap", "tab", "sheet", "scroll", "gauge"] as const;
 
 export function parseStartLink(search: string, now: Date = bcNow()): StartLink | null {
   const q = new URLSearchParams(search);
@@ -433,7 +436,12 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   };
   // `ix=`: the browser tools' own part index
   const ix = index("ix", "a part index");
-  const part = where === null ? ix : null;
+  // (T1609) `part=<n>`: the part a link names, read as the phone's app link reads it (`appLink.ts`, T1034): 0-based, checked
+  // against the water's parts when the release is held (`resolveStartLink`). `ix=` is the same index (the browser tools' key)
+  const partKey = index("part", "a part index");
+  if (partKey !== null && where !== null) bad("part", "a part beside a place (blk, m): a link names one or the other");
+  if (partKey !== null && ix !== null && partKey !== ix) bad("part", "the same part as ix= (a link names one part)");
+  const part = where === null ? partKey ?? ix : null;
 
   const { regs, who } = linkPage(q, bad);
 
@@ -458,7 +466,7 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   const start = pageStartOn(view, regs, (k) => q.has(k), "start link");
   // (T1140) a PLAIN link names the water alone: nothing in it says which view, part or place of the page to open
   const plain = item !== null && where === null && !NOT_PLAIN_KEYS.some((k) => q.has(k));
-  const link: StartLink = { route, day, regs: start.regs, who, theme, arrive: item as ItemId | null, place,
+  const link: StartLink = { route, day, ...(partKey !== null && where === null ? { partKey } : {}), regs: start.regs, who, theme, arrive: item as ItemId | null, place,
                             notice: past ? "day-past" : null, horizon, tap, ...(start.dropped.length ? { dropped: start.dropped } : {}),
                             ...(plain ? { plain: true as const } : {}) };
   return link;

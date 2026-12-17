@@ -41,7 +41,7 @@ struck out; the tickets and git hold the history. Verbatim words appear only whe
 - Simplify wherever a limit already implies another: drop the implied line and say the implication once, everywhere; the overall limit is still stated. (owner 2026-11-18, T810)
 - The release gate: the build lists every DFO place whose latest owner save is "wrong" (no fix drawn) and refuses to ship until each is fixed and re-saved; a feed row that matches a stream but has no place yet puts DFO's words in the DFO rule section with the check style. (owner 2026-11-17, T786)
 - Crashes carry the open water's id and pane state, and the privacy page says so. (owner 2026-11-03, T352)
-- No old-link support: only the current link form is read. (owner 2026-11-03, T369)
+- No old-link support: only the current link form is read. (owner 2026-11-03, T369) `part=<n>` is a current form, read alike by the web and the phone (T1609); the app still writes a place.
 - A menu or screen design the owner said is "Claude's choice" is built without asking and checked by the owner on the phone. (owner 2026-11-06, T453)
 
 ## 3. Showing the rules
