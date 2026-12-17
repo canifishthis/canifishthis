@@ -34,6 +34,7 @@ ALLOWED = {
     ("pipeline/deliver/export/contract.py", "OUT"): _GEN,
     ("pipeline/deliver/method.py", "DEFAULT_OUT"): _GEN,
     ("pipeline/deliver/status_index.py", "DEFAULT_OUT"): _GEN,
+    ("pipeline/deliver/tiles/__main__.py", "_check_vintage()=bundle"): _GEN,
     ("pipeline/deliver/store/__init__.py", "DEBUG_OUT"): _GEN,
     ("pipeline/gauges/consume/bundle_tables.py", "CLIM_PATH"): _GEN,
     ("pipeline/gauges/consume/diversion.py", "DIVERSION_FILE"): _CUR,
@@ -95,12 +96,22 @@ def _rooted(node: ast.AST) -> bool:
 
 
 def pinned_at_import(src: str) -> list[str]:
-    """The module-scope names assigned from a `CURATED.…` / `GENERATED.…` path in this source."""
+    """The module-scope names assigned from a `CURATED.…` / `GENERATED.…` path in this source, and the defaults of its
+    functions and its classes' methods that are (a default is evaluated at import too): `name()=param`."""
     out = []
-    for s in ast.parse(src).body:
+    tree = ast.parse(src)
+    defs = [s for s in tree.body if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    defs += [m for c in tree.body if isinstance(c, ast.ClassDef)
+             for m in c.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    for s in tree.body:
         if isinstance(s, (ast.Assign, ast.AnnAssign)) and s.value is not None and _rooted(s.value):
             targets = s.targets if isinstance(s, ast.Assign) else [s.target]
             out.append(",".join(ast.unparse(t) for t in targets))
+    for f in defs:
+        a = f.args
+        pos = a.posonlyargs + a.args
+        pairs = list(zip(pos[len(pos) - len(a.defaults):], a.defaults)) + list(zip(a.kwonlyargs, a.kw_defaults))
+        out += [f"{f.name}()={arg.arg}" for arg, d in pairs if d is not None and _rooted(d)]
     return out
 
 
@@ -117,8 +128,8 @@ def _found() -> set[tuple[str, str]]:
 
 def test_no_new_data_path_is_fixed_at_import():
     new = sorted(_found() - set(ALLOWED))
-    assert new == [], ("a module constant fixes a data path at first import (T1455): read it inside a function "
-                       f"instead: {new}")
+    assert new == [], ("a module constant or a function default fixes a data path at first import (T1455): read it "
+                       f"inside the function instead: {new}")
 
 
 def test_the_allowance_list_only_shrinks():
@@ -133,6 +144,9 @@ def test_the_scanner_sees_a_constant_and_not_a_function():
     assert pinned_at_import("A, B = CURATED.waters.cuts, 1\n") == ["(A, B)"]
     assert pinned_at_import("def marks_path():\n    return CURATED.review.marks\n") == []
     assert pinned_at_import("X = other.CURATED_ROOT\n") == []
+    assert pinned_at_import("def f(b=GENERATED.bundle / 'x', *, c=CURATED.waters.cuts):\n    pass\n") == ["f()=b", "f()=c"]
+    assert pinned_at_import("class K:\n    def m(self, p=CURATED.review.marks):\n        pass\n") == ["m()=p"]
+    assert pinned_at_import("def f(b=None):\n    b = b or CURATED.waters.cuts\n") == []
 
 
 def test_the_review_app_paths_follow_a_root_that_moves_after_import(tmp_path, monkeypatch):

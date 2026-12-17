@@ -1,10 +1,10 @@
 # T1455 — Module constants fix curated and generated paths at import (the T1454 kind, ~50 places)
 
-Status: PARTIAL — left (Claude): the 57 constants in the scanner's ALLOWED list (14 curated, 43 generated) and `app.py` `WRITE_THROUGH`; built: the review app's curated readers and the DFO dossier read at call time, and the scanner (cloud, owner 2026-12-17: "Yes do that with the 3 tickets.")
+Status: PARTIAL — left (Claude): the 58 in the scanner's ALLOWED list (14 curated, 44 generated) and `app.py` `WRITE_THROUGH`; built: the review app's curated readers and the DFO dossier read at call time, and the scanner (cloud, owner 2026-12-17: "Yes do that with the 3 tickets.")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1455 | Module constants fix curated and generated paths at import (the T1454 kind, ~50 places) | PARTIAL | — | the 57 in `test_t1455_import_time_paths.py` ALLOWED, then `WRITE_THROUGH` |
+| T1455 | Module constants fix curated and generated paths at import (the T1454 kind, ~50 places) | PARTIAL | — | the 58 in `test_t1455_import_time_paths.py` ALLOWED, then `WRITE_THROUGH` |
 
 Source: the independent review of T1454 (#678), 2026-12-07. T1454 fixed one constant (`covered.DEFAULT_OVERRIDES`);
 the review listed every other module-scope `= CURATED.…` / `= GENERATED.…` assignment, each fixed to the root active at
@@ -36,6 +36,10 @@ test's `curated_root` / `generated_root`) the module reads the other tree, a mix
 - `pipeline/tests/test_t1455_import_time_paths.py`: fails on a new module-scope `CURATED.` / `GENERATED.` path in
   `pipeline/` or the review backend, and on an ALLOWED entry that is gone (the list only shrinks); a mutation test; a
   test that the moved readers follow a root moved after import.
+- Review (independent, 2026-12-17): function defaults are scanned too (`_check_vintage`'s `bundle`). Not seen by the
+  scanner: constants derived from an allowed one (`reuse.REGISTRY_PATH`, `GRAPH_PKL_PATH` = `_BUILD / …`, `entries.py`
+  defaults from `ENTRIES_DIR`): they move with their root constant. The root-move test checks the curated readers;
+  `row_images_dir()` (generated) is not in it.
 - Not changed: `app.py` `WRITE_THROUGH = _wt.from_env(reuse.marks_path())` is still decided once at import (the app is
   started with its root; the tests re-import it per sandbox). No answer changes: one root gives the same paths.
 
