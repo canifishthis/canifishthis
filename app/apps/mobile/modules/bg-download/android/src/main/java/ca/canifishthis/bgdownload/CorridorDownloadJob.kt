@@ -84,6 +84,7 @@ class CorridorDownloadJob : JobService() {
     @Synchronized fun start(ctx: Context, channel: String, title: String, text: String, percent: Int, timeoutTitle: String, timeoutText: String) {
       // (T1549) debug lines the test bed's corridor-service diagnostics read (logcat -d): the water's name and the percent only
       Log.d("CorridorDL", "start: $title | $text | $percent")
+      Notices.cancel(ctx, Notices.WAIT_ID)   // a download goes on: the Wi-Fi notice goes
       Notices.remember(ctx, channel, timeoutTitle, timeoutText)
       Notices.progress(ctx, title, text, percent)   // kept as the words the job shows when the system starts it
       wanted = true
@@ -114,7 +115,15 @@ class CorridorDownloadJob : JobService() {
       if (Build.VERSION.SDK_INT >= 34) scheduler(ctx).cancel(JOB_ID)   // pending or running: a running one is stopped at once
       if (j != null && p != null) try { j.jobFinished(p, false) } catch (e: Exception) { /* already over */ }
       Notices.cancel(ctx, Notices.ONGOING_ID)
+      Notices.cancel(ctx, Notices.WAIT_ID)
       if (title != null && text != null) Notices.post(ctx, Notices.END_ID, Notices.end(ctx, title, text, ok))
+    }
+
+    /** (T1549, 1.0.1) the download is held for Wi-Fi: the job ends (nothing runs in the background), and one notice stays until a start, an end or a stop takes it down */
+    @Synchronized fun hold(ctx: Context, title: String, text: String) {
+      Log.d("CorridorDL", "hold: $title | $text")
+      end(ctx, null, null, true)
+      Notices.post(ctx, Notices.WAIT_ID, Notices.wait(ctx, title, text))
     }
   }
 }
@@ -123,6 +132,7 @@ class CorridorDownloadJob : JobService() {
 internal object Notices {
   const val ONGOING_ID = 7491
   const val END_ID = 7492
+  const val WAIT_ID = 7493
   private const val CHANNEL = "corridor-download"
 
   fun remember(ctx: Context, channel: String?, timeoutTitle: String?, timeoutText: String?) {
@@ -168,6 +178,15 @@ internal object Notices {
       .setSmallIcon(if (ok) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error)
       .setContentTitle(title).setContentText(text)
       .setAutoCancel(true).setOnlyAlertOnce(true).setContentIntent(open(ctx)).build()
+  }
+
+  /** the notice while a download waits for Wi-Fi: it stays (not ongoing), a tap opens the app, the reader may swipe it away */
+  fun wait(ctx: Context, title: String, text: String): Notification {
+    channel(ctx)
+    return NotificationCompat.Builder(ctx, CHANNEL)
+      .setSmallIcon(android.R.drawable.stat_sys_warning)
+      .setContentTitle(title).setContentText(text)
+      .setAutoCancel(true).setOnlyAlertOnce(true).setSilent(true).setContentIntent(open(ctx)).build()
   }
 
   @android.annotation.SuppressLint("MissingPermission")

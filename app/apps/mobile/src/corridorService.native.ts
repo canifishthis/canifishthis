@@ -15,6 +15,7 @@ const native = requireOptionalNativeModule<{
   fgUpdate?(title: string, text: string, percent: number): Promise<void>;
   fgFinish?(title: string, text: string): Promise<void>;
   fgFail?(title: string, text: string): Promise<void>;
+  fgHold?(title: string, text: string): Promise<void>;
   fgStop?(): Promise<void>;
   askNotificationsOnce?(): Promise<boolean>;
 }>("BgDownload");
@@ -22,11 +23,12 @@ const native = requireOptionalNativeModule<{
 /** a percent for the native side: -1 is "not known yet" (a bar that moves by itself) */
 const pct = (p: number | null): number => p ?? -1;
 
-export const corridorService: DownloadService | null = native?.fgStart ? {
+export const corridorService: DownloadService | null = native?.fgStart && native.fgHold ? {
   start: (n) => native.fgStart!(CORRIDOR_NOTICE_WORDS.channel, n.title, n.text, pct(n.percent), n.timeoutTitle, n.timeoutText),
   update: (n) => native.fgUpdate!(n.title, n.text, pct(n.percent)),
   finish: (n) => native.fgFinish!(n.title, n.text),
   fail: (n) => native.fgFail!(n.title, n.text),
+  hold: (n) => native.fgHold!(n.title, n.text),
   stop: () => native.fgStop!(),
   askNotifications: async () => { await native.askNotificationsOnce?.(); },
 } : null;

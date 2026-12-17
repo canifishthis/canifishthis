@@ -21,7 +21,7 @@ describe("corridorService binding (T1549)", () => {
 
   it("Android: each call reaches the module with the channel's name and -1 for an unknown share", async () => {
     const m = { fgStart: vi.fn(async () => {}), fgUpdate: vi.fn(async () => {}), fgFinish: vi.fn(async () => {}),
-                fgFail: vi.fn(async () => {}), fgStop: vi.fn(async () => {}), askNotificationsOnce: vi.fn(async () => true) };
+                fgFail: vi.fn(async () => {}), fgHold: vi.fn(async () => {}), fgStop: vi.fn(async () => {}), askNotificationsOnce: vi.fn(async () => true) };
     mod.current = m;
     const s = (await load()).corridorService!;
     await s.start(n); await s.update({ ...n, percent: null }); await s.finish({ title: "a", text: "b" });
@@ -30,6 +30,8 @@ describe("corridorService binding (T1549)", () => {
     expect(m.fgUpdate).toHaveBeenCalledWith(n.title, n.text, -1);
     expect(m.fgFinish).toHaveBeenCalledWith("a", "b");
     expect(m.fgFail).toHaveBeenCalledWith("c", "d");
+    await s.hold({ title: "e", text: "f" });
+    expect(m.fgHold).toHaveBeenCalledWith("e", "f");
     expect([m.fgStop.mock.calls.length, m.askNotificationsOnce.mock.calls.length]).toEqual([1, 1]);
   });
 });

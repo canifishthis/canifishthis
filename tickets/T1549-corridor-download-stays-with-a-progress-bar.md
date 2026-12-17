@@ -43,6 +43,15 @@ Proof: kept devices, a real download (light, dark, text 1.3), offline after it, 
   the download goes on while the app is open and `saver.start()` resumes it on open); the manifest has no foreground-service
   permission or service type (plugin `with-no-foreground-services`); `play-fgs-declaration.md` retired. Proof: see the PR.
 
+## 1.0.1: the "Waiting for Wi-Fi" shade notice (B5 PR)
+Built: when the Wi-Fi-only hold ends the bar, `saver.ts` tells the job `hold(words)`; `CorridorDownloadJob.hold` ends the job and posts one
+notice (id 7493, not ongoing, swipeable, a tap opens the app) that goes when a download starts, the held area is removed, or an end/stop
+comes. The download does not go on by itself with the app closed, so the words say "open the app on Wi-Fi". The WORDS are a
+proposal (34d), four looks in `core` `WAIT_NOTICE_LOOKS`, built with a build switch `EXPO_PUBLIC_WAIT_NOTICE_LOOK=A|B|C|D` (default A):
+A "Waiting for Wi-Fi" + "Open the app on Wi-Fi and the download goes on."; B the same with the area in the title; C "Download paused" +
+"Connect to Wi-Fi and open the app to go on."; D "Waiting for Wi-Fi" + "<area> is not saved yet. Open the app on Wi-Fi to go on."
+Pictures: scenario `t1549-wait-notice`. Pick pending; the switch goes with the pick.
+
 ## Owner
 
 - [x] 2026-12-13 — Claude's reading (the window stays; a bar with words; done state closes on Close/Done; Cancel stops and drops

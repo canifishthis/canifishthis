@@ -115,6 +115,7 @@ class BgDownloadModule : Module() {
     AsyncFunction("fgUpdate") { title: String, text: String, percent: Int -> CorridorDownloadJob.update(ctx, title, text, percent) }
     AsyncFunction("fgFinish") { title: String, text: String -> CorridorDownloadJob.end(ctx, title, text, true) }
     AsyncFunction("fgFail") { title: String, text: String -> CorridorDownloadJob.end(ctx, title, text, false) }
+    AsyncFunction("fgHold") { title: String, text: String -> CorridorDownloadJob.hold(ctx, title, text) }
     AsyncFunction("fgStop") { CorridorDownloadJob.end(ctx, null, null, true) }
     // asked once, at the first satellite download: never again (Android also stops showing it after two refusals); a refusal is no error
     AsyncFunction("askNotificationsOnce") { promise: Promise ->

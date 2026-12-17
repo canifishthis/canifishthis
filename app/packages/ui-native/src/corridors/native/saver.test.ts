@@ -62,6 +62,7 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
     update: async (n) => { svc.push(`update ${n.title} | ${n.text} | ${n.percent}`); },
     finish: async (n) => { svc.push(`finish ${n.title} | ${n.text}`); },
     fail: async (n) => { svc.push(`fail ${n.title} | ${n.text}`); },
+    hold: async (n) => { svc.push(`hold ${n.title} | ${n.text}`); },
     stop: say("stop"), askNotifications: say("ask"),
   };
   const saver = corridorSaver({ packs, store, net, report: (e) => reports.push((e as Error).message), tick: 50,
@@ -419,15 +420,26 @@ describe("(T1549) the background job (Android 14+; none on older phones and the 
     expect(e.svc[0]).toMatch(/^start Downloading River b \| /);
   });
 
-  it("a download held for Wi-Fi does not hold the service", async () => {
+  it("(T1549, 1.0.1) a download held for Wi-Fi ends the bar and leaves the waiting notice; it goes when the download goes on", async () => {
     const e = svcEngine([], { wifiOnly: true });
     e.net(true);
     await e.saver.start();
     await e.saver.save(river("a"));
     await flush();
-    expect(e.svc.at(-1)).toBe("stop");
+    expect(e.svc.at(-1)).toBe("hold Waiting for Wi-Fi | Open the app on Wi-Fi and the download goes on.");
     e.net(false); await flush();
     expect(e.svc.filter((x) => x.startsWith("start")).length).toBe(2);
+  });
+
+  it("(T1549, 1.0.1) the waiting notice goes when the held area is removed", async () => {
+    const e = svcEngine([], { wifiOnly: true });
+    e.net(true);
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    await flush();
+    await e.saver.remove("a");
+    await flush();
+    expect(e.svc.at(-1)).toBe("stop");
   });
 
   it("(W46) a service that throws is reported and never stops the download", async () => {
