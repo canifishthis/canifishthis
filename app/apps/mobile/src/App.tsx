@@ -717,7 +717,15 @@ export default function App() {
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.ink, fontSize: 16, textAlign: "center" }}>
             {INSTALL_WORDS.failed}
           </Text>
-          {bootUpdateVM ? (
+          {WEB && tooOld && new URLSearchParams(location.search).get("words") ? (() => {
+            const o = ({
+              A: { m: "Reload the page to get new regulations.", b: undefined },
+              B: { m: "New data needs the newest page. Reload the page.", b: "Reload" },
+              C: { m: "This page is old. Reload it to see the new regulations.", b: "Reload page" },
+            } as Record<string, { m: string; b?: string }>)[new URLSearchParams(location.search).get("words")!];
+            return <ErrorState palette={palette} size="body" align="center" testID="boot-app-update" message={o.m}
+                               onRetry={o.b ? () => location.reload() : undefined} retryLabel={o.b} retryTestID="boot-app-update-action" />;
+          })() : bootUpdateVM ? (
             <ErrorState palette={palette} size="body" align="center" testID="boot-app-update"
                         message={[bootUpdateVM.text, bootUpdateVM.said].filter(Boolean).join(" ")}
                         onRetry={bootUpdateVM.button ? bootUpdate!.update : undefined}
