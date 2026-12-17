@@ -122,3 +122,115 @@ species and where it applies. ✗ = it does not, or I could not be sure.
 | LOIS LAKE | | 2-12 | Wild trout/char 2, none 40 cm or more; rainbow + hatchery steelhead 6 together; wild steelhead release; single barbless | same | ✓ |
 | LONZO ("Marshall") CREEK | ✱ | 2-4 | Closed Feb 1-Jun 15; trout/char 20-30 cm only Jun 16-Jan 31; Youth/Disabled Accompanied Water all year (closed to anglers 16+ but disabled residents and companions) | same | ✓ |
 | LOST LAKE (near Whistler) | fish | 2-8 | Electric motor only, max 7.5 kW, on Lost Lake at Whistler (MU 2-9) | same, printed MU 2-8 | ✓ (the book's MU looks wrong; the app took the Whistler lake its name says) |
+| LUCILLE LAKE | | 2-9 | Electric motor only, max 7.5 kW, on Lake Lucille (MU 2-6) | same, printed MU 2-9 | ✓ (the MU is a known book error, BOOK-ERRORS 29 and 40) |
+| LYNN CREEK | | 2-8 | Closed between the signs 200 m above and 150 m below Twin Falls Bridge (with its tributaries, none drawn there); bait ban on the mainstem | No Fishing between the signs …✱; Bait ban (mainstem only) | ✓ |
+| MACLEAN PONDS | | 2-4 | No fishing | same | ✓ |
+| MAMQUAM RIVER | | 2-7 | Bait ban | same | ✓ |
+| MARSH POND | | 2-4 | No fishing | same | ✓ |
+| "MARSHALL" CREEK | | 2-4 | A pointer, no rules | See Lonzo Creek | ✓ |
+| MASHITER CREEK | | 2-7 | No fishing | same | ✓ |
+| MCCARTNEY CREEK | ✱ | 2-8 | No fishing (no inflow drawn) | same | ✓ |
+| MCKAY CREEK | ✱ | 2-8 | No fishing, with Emsley Creek | same | ✓ |
+| MCLENNAN CREEK | ✱ | 2-8 | No fishing on BOTH McLennan Creek (Abbotsford, MU 2-4, 9.9 km) and McLean Creek (Coquitlam, MU 2-8) and their 3 tributaries | No Fishing | ✗ where: two creeks are closed for one row. The owner chose this until the Province answers (book_name_links note, T1118 D6; BOOK-QUESTIONS). Still open, so it counts as unsure. |
+| MIAMI CREEK | | 2-19 | Electric motor only, max 7.5 kW | same | ✓ |
+| MIKE LAKE | fish | 2-8 | No powered boats | same | ✓ |
+| MILL LAKE (Abbotsford) | fish | 2-4 | Trout/char 2; bass 4; single barbless; wheelchair access | same | ✓ |
+| MINNEKHADA MARSH | | 2-8 | No fishing | same | ✓ |
+| MIXAL (Bear) LAKE | | 2-5 | Electric motor only, max 7.5 kW | same | ✓ |
+| MORGAN LAKE | | 2-8 | Trout/char release; bait ban; single barbless | same | ✓ |
+| MORRIS LAKE | | 2-19 | Wild trout/char release; hatchery trout/char 2, none under 30 cm; electric motor only; single barbless; bait ban | same | ✓ |
+| MORRIS CREEK | | 2-19 | Electric motor only, max 7.5 kW | same | ✓ |
+| MOSQUITO CREEK | ✱ | 2-8 | No fishing, with 5 tributaries | same | ✓ |
+| "MOSS POTHOLE" LAKES | | 2-18 | No fishing on 10 unnamed lakes east of Hicks Lake | No Fishing; unnamed pothole lakes east of the power line … | ✓ |
+| NANTON LAKE | | 2-12 | Wild trout/char 2, no wild trout over 40 cm; single barbless | same | ✓ |
+
+## Book p.25 (PDF p.27)
+
+| water | marks | MU | app says | synopsis says (p.25) | verdict, why wrong |
+|---|---|---|---|---|---|
+| NATHAN (Beaver) CREEK | ✱ | 2-4 | Closed above 272nd St; closed below it Apr 1-Jun 30 (to the tidal line) | same | ✓ |
+| NELSON CREEK | ✱ | 2-8 | No fishing, with its tributary | same | ✓ |
+| NICOMEKL RIVER | ✱ | 2-4 | Closed above 208th St; below it closed Apr 1-Jun 30 and 21:00-05:00 Aug 1-Dec 31; no angling from powered boats above the dyke gates; no towing on parts; 16 km/h | same | ✓ |
+| NICOMEN SLOUGH | | 2-8 | 8 km/h on parts | same | ✓ |
+| NITA LAKE | fish | 2-9 | Electric motor only, max 7.5 kW | same | ✓ |
+| NOONS CREEK | ✱ | 2-8 | No fishing above the railway bridge, with its tributary | same | ✓ |
+| NORRISH (Suicide) CREEK | | 2-8 | No fishing May 1-Jun 30 | same | ✓ |
+| NORTH ALOUETTE RIVER | ✱ | 2-8 | No fishing above 216th St (Fifth Ave) May 1-Jun 30; no powered boats | same | ✓ |
+| NORTH LAKE | | 2-5 | Electric motor only, max 7.5 kW | same | ✓ |
+| PARTINGTON CREEK | | 2-8 | No fishing | same | ✓ |
+| "PAQ" LAKE | | 2-5 | A pointer, no rules | See Lily Lake | ✓ |
+| PHELIX CREEK | ✱ | 2-11 | No fishing (no inflow drawn) | same | ✓ |
+| PITT LAKE | | 2-8 | No wild trout over 50 cm; 1 bull trout, none under 60 cm; wild trout/char release and single barbless north of the signs near the head (not drawn) | same | ✓ |
+| PITT RIVER | ✱ | 2-8 | Closed in Garibaldi Park; 10 km/h at Grant Narrows (not drawn); bait ban above Pitt Lake; night closure CPR bridge to Pitt Lake, river only | same | ✓ |
+| POWELL LAKE | ✱ | 2-12 | Closed Nov 1-Mar 31, lake and 9 inflows; no powered boats in One Mile Bay (not drawn) | same | ✓ |
+| PRIEST LAKE | | 2-16 | Single barbless hook | same | ✓ |
+| RAINY RIVER | | 2-5 | No fishing May 1-Jun 30 | same | ✓ |
+| RICE LAKE (North Vancouver) | fish | 2-8 | Trout/char 2; wheelchair access note | same | ✓ |
+| RODGERS CREEK | ✱ | 2-8 | No fishing (no inflow drawn) | same | ✓ |
+| ROLLEY LAKE | fish | 2-8 | No powered boats | same | ✓ |
+| ROSS LAKE | | 2-2 | Closed Nov 1-Jun 30; bull trout/Dolly Varden release; other trout 1 (none under 40 cm); brook trout 5; bait ban; single barbless | same | ✓ |
+| RUBY CREEK | ✱ | 2-5 | No fishing from Ruby Lake to the signs 100 m down | same | ✓ |
+| RUBY LAKE | | 2-5 | Closed in the outlet bay within 100 m of Ruby Creek (not drawn); wild cutthroat 2, none 40 cm or more; single barbless | same | ✓ |
+| SAKINAW LAKE | | 2-5 | Two Nov 1-Dec 31 closures east of the signed lines (not drawn); kokanee release | same | ✓ |
+| SALMON RIVER | ✱ | 2-4 | Closed above 232nd St with Coghlan and Tyre creeks; closed below it Apr 1-Jun 30 | same | ✓ |
+| SARDIS PARK POND | | 2-4 | Single barbless; Youth/Disabled Accompanied Water all year | same | ✓ |
+| SASAMAT LAKE | fish | 2-8 | No powered boats May 1-Sep 30; electric motor only Oct 1-Apr 30 | same | ✓ |
+| SAYRES (Cedar) LAKE | | 2-8 | Trout/char 2; bait ban; single barbless; electric motor only | same | ✓ |
+| SCHKAM (Lake of the Woods) LAKE | fish | 2-18 | Electric motor only, max 7.5 kW | same | ✓ |
+| SCOTIA CREEK | ✱ | 2-11 | No fishing | same | ✓ |
+| SCOTT (Hoy) CREEK | ✱ | 2-8 | No fishing, with Hoy Creek | same | ✓ |
+| SERPENTINE RIVER | ✱ | 2-4 | Closed above 168th St; below it closed Apr 1-Jun 30 and 21:00-05:00 Aug 1-Dec 31; no angling from powered boats above the dyke gates | same | ✓ |
+| SEYMOUR RIVER | ✱ | 2-8 | No fishing below Seymour Lake to the tidal line, with 7 tributaries | same | ✓ |
+| SHOVELNOSE CREEK | ✱ | 2-6 | No fishing | same | ✓ |
+| SILVER (Silverhope) LAKE | | 2-2 | Closed Dec 1-Apr 30; kokanee, trout and char release; bait ban; single barbless | same | ✓ |
+| SILVERHOPE (Silver) CREEK | ✱ | 2-2 | Above Silver Lake: closed Nov 1-Jun 30, fly only and bait ban Jul 1-Oct 31; closed Silver Lake to Bailey Bridge; bait ban below Bailey Bridge | same | ✓ |
+| SKAGIT RIVER | ✱ | 2-2 | Closed Nov 1-Jun 30; kokanee, trout and char release; bait ban; 40 tributaries | same | ✓ |
+| SOUTH ALOUETTE RIVER | | 2-8 | A pointer to the Alouette River | See Alouette River | ✓ |
+| SQUAMISH POWERHOUSE CHANNEL | | 2-6 | Bait ban | same | ✓ |
+
+## Book p.26 (PDF p.28)
+
+| water | marks | MU | app says | synopsis says (p.26) | verdict, why wrong |
+|---|---|---|---|---|---|
+| SQUAMISH RIVER | ✱ | 2-6 | Bait ban, river and 97 tributaries | Bait ban | ✓ |
+| SQUAMISH RIVER'S TRIBUTARIES | | 2-6 | No fishing on every tributary but the five excepted waters; the creeks INTO the excepted rivers stay closed | No Fishing tributaries EXCEPT: Ashlu Creek, Cheakamus, Elaho and Mamquam Rivers, and the Squamish Powerhouse Channel | ✓ (RULINGS T5) |
+| STATLU CREEK | ✱ | 2-19 | No fishing, with 6 tributaries | same | ✓ |
+| STAVE RIVER | | 2-8 | Closed in the Ruskin spawning channel; closed in the Northrop Spawning Channel | No Fishing in the Ruskin channel …; No Fishing in the Northrop Spawning Channel … **including its tributaries containing the fishway** (new, in red) | ✗ words: the app's words leave out "including its tributaries containing the fishway", and no tributary of the channel is closed (none is drawn). |
+| STAWAMUS RIVER | | 2-9 | Bait ban Dec 1-Sep 30 | same | ✓ (printed MU is a known book error) |
+| STILL CREEK | ✱ | 2-8 | No fishing, with 33 tributaries | same | ✓ |
+| STRAWBERRY SLOUGH | | 2-8 | 8 km/h on parts | same | ✓ |
+| SUMALLO RIVER (includes "Cedar" Lake, at Sunshine Valley) | ✱ | 2-2 | Closed Nov 1-Jun 30; bait ban; river, Cedar Lake and 8 tributaries | same | ✓ |
+| SWELTZER CREEK | ✱ | 2-3 | No fishing, Cultus Lake's inflows included (RULINGS T18) | No Fishing | ✓ |
+| TAILLEFER CREEK | | 2-11 | No fishing May 1-Jun 30 | same | ✓ |
+| TAMIHI CREEK | | 2-3 | Closed below "Tamihi Creek Falls" (cut 0.66 km from the mouth, a FISS falls point); closed above them May 1-Jun 30 | No Fishing downstream of the falls situated approximately **200 m** upstream of Chilliwack River; No Fishing upstream of them May 1-June 30 | ✗ where: the cut is 660 m up, the book says about 200 m. Unsure it is the same falls; if not, 460 m is closed all year that should close only May-June. |
+| TROUT LAKE (Sasquatch Park) | | 2-18 | No powered boats | same | ✓ |
+| TROUT LAKE (Sechelt) | fish | 2-5 | Electric motor only, max 7.5 kW | same | ✓ |
+| TWIN LAKES | ✱ | 2-8 | No fishing, both lakes | same | ✓ |
+| VEDDER RIVER | | 2-4 | A pointer to the Chilliwack River | See Chilliwack River | ✓ |
+| WAGG CREEK | | 2-8 | No fishing | same | ✓ |
+| WAHLEACH ("Jones") LAKE | fish | 2-3 | Trout/char 4, 1 over 40 cm | Trout daily quota = 4 (one over 40 cm) | ✓ (trout includes char, RULINGS C2) |
+| WAHLEACH ("Jones") LAKE'S TRIBUTARIES | | 2-3 | No fishing on its inflow | No Fishing | ✓ |
+| WAUGH (Worm) LAKE | | 2-5 | Electric motor only, max 7.5 kW | same | ✓ |
+| WEAVER LAKE and WEAVER CREEK | ✱ fish ✱ | 2-19 | Closed from the lake to the Sakwi Creek confluence, with 2 tributaries; engine 7.5 kW on the lake | No Fishing from the signs at the log booms on Weaver Lake down to where Sakwi Creek enters Weaver Creek; engine power 7.5 kW (10 hp) on Weaver Lake | ✓ |
+| WEST LAKE | | 2-16 | 12 km/h | same | ✓ |
+| WHONNOCK LAKE | fish | 2-8 | No powered boats | same | ✓ |
+| WIDGEON CREEK | | 2-8 | No powered boats | same | ✓ |
+| WIDGEON SLOUGH | | 2-8 | 5 km/h | same | ✓ |
+| WINDSOR LAKE | | 2-12 | Wild trout/char 2, no wild trout over 40 cm; single barbless | same | ✓ |
+| WOLF LAKE | | 2-19 | No powered boats | same | ✓ |
+
+## Not in the book's table
+
+| water | app says | source | verdict |
+|---|---|---|---|
+| LOST LAGOON (2-8) | No fishing, "Federal or Parks" | `data/curated/regulations/local_closures/region-2.json` (Vancouver Park Board; owner 2026-11-21, T981) | not a synopsis row: outside this audit |
+
+## Regional rules (book p.21, PDF p.23)
+
+Checked against the zone rules the app holds (`z2:`): trout/char 4, 1 over 50 cm (2 hatchery steelhead over 50 cm),
+2 from streams (hatchery), 1 char (bull trout, Dolly Varden, lake trout) none under 60 cm; release wild trout/char from
+streams, wild steelhead, hatchery trout/char under 30 cm from streams; bass 20 (Mill Lake 4), crappie 20, crayfish 25,
+kokanee 5 (none from streams), whitefish 15, white sturgeon release; possession 2 daily quotas; stop fishing a water
+after the hatchery steelhead quota; protected species; no fishing in UBC Malcolm Knapp Research Forest lakes; single
+barbless hook in streams all year; Rubble Creek notice; Stave River jaw-clip note. Tidal lines checked on the rows
+above (Brunette, Campbell, Capilano, Coquitlam, Kanaka, Nathan, Nicomekl, Pitt, Seymour, Squamish). All ✓.
