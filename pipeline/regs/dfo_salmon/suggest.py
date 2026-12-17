@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Protocol
 
+from pipeline.common import tolerances as _tol
 from pipeline.common.curated import GENERATED, SOURCE
 from pipeline.common.names import key as name_key
 from pipeline.common.utils.wsc import groups, is_strictly_below
@@ -1150,8 +1151,9 @@ def _hunt_new(key: str, c: Mapping, water: Water, look: Lookup) -> tuple[dict, d
 
 #: (owner 2026-11-15: "make sure all the mouth/ tidal splits are at the correct one (not the proposed one but at the
 #: tidal ones we give every stream)") a hunted cut this close to a cut the atlas already has on the same line (a tidal
-#: boundary, a coast crossing, any curated cut) IS that cut — Chapman 3.6 m, Stave 0.7 m off their tidal boundaries
-SAME_CUT_M = 25.0
+#: boundary, a coast crossing, any curated cut) IS that cut — Chapman 3.6 m, Stave 0.7 m off their tidal boundaries.
+#: The tidal reuse distance too (`tolerances.REUSE_CUT_M`).
+SAME_CUT_M = _tol.REUSE_CUT_M
 #: a hunted cut this close to the line's bottom is the MOUTH: no cut — an open end, which the reach run trims at the
 #: stream's tidal boundary (T632); a cut on a line's end breaks both halves (Illiance, Kitsault, Wilauks at m 0)
 LINE_END_M = 2.0

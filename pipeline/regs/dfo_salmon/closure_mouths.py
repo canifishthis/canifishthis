@@ -36,7 +36,7 @@ from pipeline.common.utils import wsc
 #: how far from the lake a named creek may end on another lake and still be proposed (metres)
 REACH_M = 5000.0
 #: a channel "touches" an outline within this (the network's own snapping)
-TOUCH_M = 2.0
+SHORE_TOUCH_M = 2.0
 #: a hint's search radius along the shore (metres)
 HINT_M = 1500.0
 #: WHAT WAS LOOKED UP BY HAND, per water and creek (2026-11-10; BC Geographic Names web service, apps.gov.bc.ca/pub/
@@ -96,7 +96,7 @@ def shore_mouth(lake, lake_key: int, segs: Iterable[tuple[Mapping, object]], nam
             want = wsc.trim_wsc(str(hint["fwa_code"]))
             under = [(q, g) for q, g in own
                      if wsc.relation(wsc.trim_wsc(str(q.get("FWA_WATERSHED_CODE") or "")), want) == wsc.SAME]
-        touch = [(q, g) for q, g in under if g.distance(shore) <= TOUCH_M]
+        touch = [(q, g) for q, g in under if g.distance(shore) <= SHORE_TOUCH_M]
         if touch:
             q, g = max(touch, key=lambda t: t[0].get("STREAM_ORDER") or 0)
             return {"centre": nearest_points(g, shore)[1], "confidence": hint.get("confidence") or "low",
@@ -108,13 +108,13 @@ def shore_mouth(lake, lake_key: int, segs: Iterable[tuple[Mapping, object]], nam
     if mine:
         q, g = min(mine, key=lambda t: t[1].distance(shore))
         d = g.distance(shore)
-        if d <= TOUCH_M:
+        if d <= SHORE_TOUCH_M:
             return {"centre": nearest_points(g, shore)[1], "confidence": "high", "stream": q.get("BLUE_LINE_KEY"),
                     "why": f"where {q.get('GNIS_NAME')}'s own channel (FWA blue line {q.get('BLUE_LINE_KEY')}) meets the "
                            "lake's outline; the in-lake connector line is not counted"}
         for lname, poly in other_lakes:
             best = min(mine, key=lambda t: t[1].distance(poly.boundary))
-            if best[1].distance(poly.boundary) <= TOUCH_M and poly.distance(lake) <= REACH_M:
+            if best[1].distance(poly.boundary) <= SHORE_TOUCH_M and poly.distance(lake) <= REACH_M:
                 return {"centre": nearest_points(best[1], poly.boundary)[1], "confidence": "medium",
                         "stream": best[0].get("BLUE_LINE_KEY"),
                         "why": f"{best[0].get('GNIS_NAME')} does not reach this lake: its channel enters {lname} "
@@ -125,7 +125,7 @@ def shore_mouth(lake, lake_key: int, segs: Iterable[tuple[Mapping, object]], nam
     if hint and hint.get("near") and to_albers is not None:
         at = Point(*to_albers(*hint["near"]))
         # an UNNAMED stream only: one the network names is another creek, unless a hint says it is this one (`as`)
-        cands = [(q, g) for q, g in own if not q.get("GNIS_NAME") and g.distance(shore) <= TOUCH_M
+        cands = [(q, g) for q, g in own if not q.get("GNIS_NAME") and g.distance(shore) <= SHORE_TOUCH_M
                  and g.distance(at) <= HINT_M]
         if cands:
             q, g = max(cands, key=lambda t: ((t[0].get("STREAM_ORDER") or 0), -t[1].distance(at)))

@@ -52,6 +52,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Mapping, Optional
 
+from pipeline.common import tolerances as _tol
 from pipeline.common import split_ids as _ids
 from pipeline.common.curated import GENERATED
 
@@ -993,8 +994,9 @@ def tidal_decision_marks(path: Optional[Path], candidates: Optional[Path] = None
 
 #: a tidal point this near (route metres, same blue line) an existing cut IS that cut — flag it, never a second
 #: cut beside it (the atlas refuses two of one water's cuts within 5 m: Nanaimo's tidal boundary on the Cedar Road
-#: bridge, 0.06 m; Ksi Gingolx's highway bridge on the Kincolith River bridge, 4 m). T212's reuse distance.
-TIDAL_REUSE_M = 25.0
+#: bridge, 0.06 m; Ksi Gingolx's highway bridge on the Kincolith River bridge, 4 m). T212's reuse distance, declared
+#: once with the DFO hunt's (`tolerances.REUSE_CUT_M`).
+TIDAL_REUSE_M = _tol.REUSE_CUT_M
 
 
 def _cut_already_there(n, have: Mapping, src: "Sources") -> Optional[str]:
