@@ -67,3 +67,5 @@ Each item has a test that fails without it. Severity: low each; item 1 medium. M
   macmillan doesnt get skeena riles so this is mute". The planning chat reads this as settled.
 - [x] 2026-12-17 — Should a crash report name the screen whose boundary caught the fault (a new report field)? His words:
   "Yes we should". Built as crash/3 `boundary`.
+- [x] 2026-12-17 — Keep the crash/3 commit as `feat` (a minor bump) and the privacy page's new words? His words: "No we can
+  make next release 1.1.0 ... Fine with me. Privacy too". Kept as `feat`; the words are approved.
