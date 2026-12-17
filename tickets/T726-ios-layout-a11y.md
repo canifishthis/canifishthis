@@ -1,6 +1,6 @@
 # T726 — iOS: safe areas, Dynamic Island, portrait lock, dark/light, Dynamic Type, VoiceOver (IOS-9)
 
-Status: OPEN — stopped 2026-11-22 by lane L8: simulator shots on four iPhones, large text and a VoiceOver walk (M). The two code findings in Results are already fixed: the ↗ emoji tile (T723 item 7, `textPresentation.ts`) and the photo viewer's top inset (T815). Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
+Status: OPEN (1.0.1 batch B8 done: portrait lock merged #1066, two sim walks; the rest left below) — stopped 2026-11-22 by lane L8: simulator shots on four iPhones, large text and a VoiceOver walk (M). The two code findings in Results are already fixed: the ↗ emoji tile (T723 item 7, `textPresentation.ts`) and the photo viewer's top inset (T815). Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
 
 Holds the iOS polish family since 2026-12-04 (T1412).
 
@@ -96,6 +96,6 @@ Depends: T718. Size M-L. Acceptance: each scenario passes or its failure is tick
   Info.plist (build of c9e9329db) lists only Portrait. Android untouched.
 - Simulator walks (`largest-text-ios` scenario, staging build, iOS 26.5): iPhone 17e light and iPhone Air dark, at the "large"
   text size; map, search, day picker, conditions, facts, spots and More draw inside the safe areas, nothing under the clock or
-  home indicator. The walk's regs, map-tab and Report steps FAILED on navigation (harness cannot find a "Map" back control /
-  the menu row), not on layout; pictures are not committed (owner 12-13). Left: iPhone 17 and 17 Pro Max, dark on 17e, light on Air,
+  home indicator. The walk's regs step FAILED on both (harness cannot find a "Map" back control; 17e also failed its map-tab and
+  Report steps on navigation), not on layout; pictures are not committed (owner 12-13). Left: iPhone 17 and 17 Pro Max, dark on 17e, light on Air,
   the VoiceOver walk and a Dynamic Type rerun after the harness fixes (each run is about 18 minutes).
