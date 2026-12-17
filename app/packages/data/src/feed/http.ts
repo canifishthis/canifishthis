@@ -20,7 +20,7 @@
 // thresholds is a second answer to "is this river low", and the feed and the sheet
 // would eventually disagree about the same reading (AGENTS rule 23).
 import { FeedNeedsNewerApp, readingCurrentNow, readingCurrentUntil, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
-         type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow } from "@app/core";
+         type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
 import type { Aged, Forecast, Parameter, Reading, StationId } from "../index";
 import type { AheadDays, StationChange } from "../panel";
 import { fetchJsonResilient } from "../net/fetch";
@@ -313,7 +313,7 @@ const FEED_LIMITS = { firstByteMs: 45_000, stallMs: 45_000, totalMs: 45_000 };
  */
 export async function fetchObs(base: string, fetchImpl: typeof fetch = fetch,
                                limits: typeof FEED_LIMITS = FEED_LIMITS, held?: ObsHeld, gate?: FeedGate | null): Promise<ObsFile> {
-  const url = `${base.replace(/\/+$/, "")}/obs.json`;
+  const url = `${trimTrailingSlashes(base)}/obs.json`;
   const k = held ? readHeldObs(held, url) : { kept: null, refused: null };
   const kept = k.kept;
   // (T676 L2) a file this app refused as newer, remembered by its validator: asked about by THAT validator, so an
@@ -410,7 +410,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
                                  online?: () => boolean;
                                  /** (T676 item 2) refuses an index newer than this app: what is held answers */
                                  gate?: FeedGate } = {}): GaugeFeed {
-  const trimmed = base.replace(/\/+$/, "");
+  const trimmed = trimTrailingSlashes(base);
   /** (T231) the update service owns the index: once read it is held until the service offers a newer one (`offer`) */
   const held = (url: string) => !!opts.indexHeld && url === `${trimmed}/index.json`;
   // One in-flight request per URL, and a short-lived result cache. Without the first, a

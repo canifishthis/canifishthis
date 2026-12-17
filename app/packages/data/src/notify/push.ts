@@ -28,7 +28,7 @@
  * the next start tries again; offline stays unreported (failure.ts) but is SHOWN. Every outcome is the registrar's
  * `status()` (More → Notifications says it, with "Try again").
  */
-import { environmentError, isEnvironment, reportFailure } from "@app/core";
+import { environmentError, isEnvironment, reportFailure, trimTrailingSlashes } from "@app/core";
 
 /** (owner 2026-11-16 12:08, on Firebase: "we dont want this right now") iPhone only; the worker refuses "android" */
 export type PushPlatformName = "ios";
@@ -103,7 +103,7 @@ export function createPushRegistrar(o: {
   /** (T822) tests: the token deadline, the 429 wait, the clock */
   tokenWaitMs?: number; retryMs?: number; now?: () => number; wait?: (ms: number) => Promise<void>;
 }): PushRegistrar {
-  const base = o.url.replace(/\/+$/, "");
+  const base = trimTrailingSlashes(o.url);
   const tokenWaitMs = o.tokenWaitMs ?? PUSH_TOKEN_WAIT_MS;
   const now = o.now ?? Date.now;
   const wait = o.wait ?? sleep;
