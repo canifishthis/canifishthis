@@ -10,14 +10,17 @@
  * that is not. A panel over a screen (`placing` top / bottom) shows a band, not a screen, so the map and the tab bar stay in view.
  * A boundary catches what is thrown while drawing, in a lifecycle or in an effect: an event handler's or a promise's failure is
  * reported where it is caught (AGENTS W46), and `tools/check-no-render-throw.mjs` keeps new such code from throwing.
+ * On the web, a keyboard focus the fault took away (its control was in the screen that faulted) goes to Try again
+ * (`faultFocus.web.ts`). A fault in a held water pane ends the hold at once: the faulted view's waits go with it.
  * The report is `reportFailure(error)` alone: its payload has no place for which boundary caught it (the crash report's kind,
  * name, scrubbed message and stack, and the route's screen kind), and nothing is added to it here.
  */
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, createRef, type ComponentRef, type ErrorInfo, type ReactNode } from "react";
 import { View } from "react-native";
 import { SCREEN_FAULT_ACTIONS, reportFailure, screenFaultLine, type ScreenName } from "@app/core";
 import { ErrorState } from "./ErrorState";
 import { Button } from "./Button";
+import { focusFault } from "./faultFocus";
 import type { Palette } from "./theme";
 
 type Props = {
@@ -48,12 +51,21 @@ export class ScreenBoundary extends Component<Props, { faulted: boolean; key: st
 
   private retry = (): void => { this.setState({ faulted: false }); };
 
+  /** the fault's own view: on the web, a focus the fault lost goes to its Try again (`faultFocus.web.ts`) */
+  private fault = createRef<ComponentRef<typeof View>>();
+
+  override componentDidMount(): void { if (this.state.faulted) focusFault(this.fault.current); }
+
+  override componentDidUpdate(_p: Props, prev: { faulted: boolean }): void {
+    if (this.state.faulted && !prev.faulted) focusFault(this.fault.current);
+  }
+
   override render(): ReactNode {
     if (!this.state.faulted) return this.props.children;
     const { screen, palette, goBack, placing = "screen" } = this.props;
     if (placing !== "screen") {
       return (
-        <View testID={`screen-fault-${screen}`} collapsable={false}
+        <View ref={this.fault} testID={`screen-fault-${screen}`} collapsable={false}
               style={{ position: "absolute", left: 0, right: 0, [placing]: 0, zIndex: 9, padding: 12, alignItems: "center",
                        backgroundColor: palette.card }}>
           <ErrorState palette={palette} message={screenFaultLine(screen)} align="center"
@@ -64,7 +76,7 @@ export class ScreenBoundary extends Component<Props, { faulted: boolean; key: st
       );
     }
     return (
-      <View testID={`screen-fault-${screen}`} style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24,
+      <View ref={this.fault} testID={`screen-fault-${screen}`} style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24,
                                                     backgroundColor: palette.card }}>
         <ErrorState palette={palette} size="body" align="center" message={screenFaultLine(screen)}
                     onRetry={this.retry} retryLabel={SCREEN_FAULT_ACTIONS.retry} retryTestID="screen-fault-retry" />
