@@ -19,7 +19,7 @@ import { groupOf, plainRowSeams } from "../keep";
 import { drawnRows, rowTitle, scopeBadge, scopeOf } from "../grouphead";
 import type { RegsInputs } from "../inputs";
 import { plain, text, type Line, type Run } from "../line";
-import type { FlowStepVM, GroupVM, LadderStepVM, LadderVM, OriginVM, SheetBlock, SheetCtx, SheetVM, TreeNodeVM } from "../model";
+import type { FlowStepVM, FlowVM, GroupVM, LadderStepVM, LadderVM, OriginVM, SheetBlock, SheetCtx, SheetVM, TreeNodeVM } from "../model";
 import { ladderOf } from "../decided";
 import { partStep, restateStep, withNotes, withWeek } from "../flow";
 import { DECIDE } from "../decidedWords";
@@ -120,6 +120,19 @@ function sheetLadder(l: LadderVM, row: HydRow, inp: RegsInputs): SheetBlock[] {
       lines: (si === 0 && i === 0 && wk ? wk : dedupe(st.lines)).map((x) => withApplies(inp, x)) })) }));
 }
 
+/**
+ * (T883 item 2, owner 2026-12-16 "B: Python steps + region (Rec.)") the sheet's "How this was decided" blocks: Python's
+ * rails (`LadderVM.rails`), each set of fish named where the row has several, `dress` adding the weekday parts or the
+ * restates notes (`last`: the rail that carries the answer line); a row of no fish draws core's flow.
+ */
+function railsDrawn(l: LadderVM, dress: (f: FlowVM, last: boolean) => FlowVM): SheetBlock[] {
+  const rails = l.rails ?? (l.flow ? [{ fish: null, flow: l.flow }] : []);
+  return rails.flatMap((r, i): SheetBlock[] => [
+    ...(r.fish ? [{ k: "rowTitle" as const, title: r.fish, scope: null }] : []),
+    { k: "flow", flow: dress(r.flow, i === rails.length - 1) },
+  ]);
+}
+
 /** sheetHtml other: — null when this page has no Other fish list or no N-th line in it. */
 export function otherSheet(ctx: SheetCtx, key: SheetKey, i: number): SheetVM | null {
   const env = ctx.env, inp = ctx.inp;
@@ -137,14 +150,14 @@ export function otherSheet(ctx: SheetCtx, key: SheetKey, i: number): SheetVM | n
     const shown = picturedIn(group), head = pics.filter((p) => !shown.has(p.code));
     if (head.length) blocks.push({ k: "pictures", pics: head });
     // (T883) the group's "How this was decided": the same flow as every fish sheet, then the card's link last
-    const lf = ladderOf(row, { card, settled: env.settled, inp, seams, flow: true }).flow;
-    const flow = lf ? withNotes(lf, restateNotes(row, inp)) : null;
-    if (!flow?.steps.length) { blocks.push({ k: "group", group, titled: !!group.scope }); return { key, title, sub: null, blocks }; }
+    const notes = restateNotes(row, inp);
+    const rails = railsDrawn(ladderOf(row, { card, settled: env.settled, inp, seams, flow: true }), (f) => withNotes(f, notes));
+    if (!rails.some((b) => b.k === "flow" && b.flow.steps.length)) { blocks.push({ k: "group", group, titled: !!group.scope }); return { key, title, sub: null, blocks }; }
     // (T883, owner 2026-11-18 ~23:25 "The white fish repeats a lot at the top … kokanee is better") the card says the
     // answer once — its kinds, sizes and pictures — and the rail says the rest: no head (title, "15 a day per angler
     // across Region 2"), no tier line that is only a Rule book link; "Fishing more than one water today? ›" goes last
     blocks.push({ k: "group", group: answerOnly(group), titled: false, more: false },
-      { k: "head", text: WORDS.DECIDED }, { k: "flow", flow });
+      { k: "head", text: WORDS.DECIDED }, ...rails);
     if (group.head.multi) blocks.push({ k: "link", line: group.head.multi });
     blocks.push({ k: "link", line: [{ t: "link", s: group.more.text, open: group.more.open }] });
     return { key, title, sub: null, blocks };
@@ -176,8 +189,9 @@ export function otherSheet(ctx: SheetCtx, key: SheetKey, i: number): SheetVM | n
   // (T883) the one "How this was decided" every fish sheet draws; a weekday row's day-parts stand in its flow
   if (vm.ladder.flow) {
     const wk = week && (week.parts ?? []).some((p) => p.says) ? weekSteps(row, inp, ctx.page) : null;
-    const flow = wk ? withWeek(vm.ladder.flow, wk, week!.status ?? plain(value)) : withNotes(vm.ladder.flow, restateNotes(row, inp));
-    blocks.push({ k: "head", text: vm.ladder.label }, { k: "flow", flow });
+    const notes = restateNotes(row, inp);
+    const rails = railsDrawn(vm.ladder, (f, last) => (wk ? withWeek(f, wk, last ? week!.status ?? plain(value) : null) : withNotes(f, notes)));
+    blocks.push({ k: "head", text: vm.ladder.label }, ...rails);
     blocks.push({ k: "link", line: [{ t: "link", s: vm.more.text, open: vm.more.open }] });
     return { key, title, sub: null, blocks };
   }

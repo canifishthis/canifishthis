@@ -3363,7 +3363,7 @@
         "rule": "z2:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3411,7 +3411,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3450,7 +3450,7 @@
         "rule": "z2:daily_quotas::species_quotas.r4",
         "says": [
          {
-          "s": "Keep up to 5 kokanee a day.",
+          "s": "Keep up to 5 kokanee a day",
           "t": "text"
          }
         ],
@@ -3486,7 +3486,7 @@
         "rule": "z2:daily_quotas::species_quotas.r5",
         "says": [
          {
-          "s": "In streams, release every kokanee.",
+          "s": "Release kokanee from streams",
           "t": "text"
          }
         ],
@@ -3729,7 +3729,7 @@
         "rule": "z2:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3777,7 +3777,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3816,7 +3816,7 @@
         "rule": "z2:daily_quotas::species_quotas.r6",
         "says": [
          {
-          "s": "Keep up to 15 whitefish a day, all kinds together.",
+          "s": "Keep up to 15 whitefish a day",
           "t": "text"
          }
         ],
@@ -4069,7 +4069,7 @@
         "rule": "z2:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4117,7 +4117,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4156,7 +4156,7 @@
         "rule": "z2:daily_quotas::species_quotas.r1",
         "says": [
          {
-          "s": "Keep up to 20 bass a day, all kinds together.",
+          "s": "Keep up to 20 bass a day",
           "t": "text"
          }
         ],
@@ -4339,7 +4339,7 @@
         "rule": "z2:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4387,7 +4387,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4426,7 +4426,7 @@
         "rule": "z2:daily_quotas::species_quotas.r2",
         "says": [
          {
-          "s": "Keep up to 20 black crappie a day.",
+          "s": "Keep up to 20 black crappie a day",
           "t": "text"
          }
         ],
@@ -4599,7 +4599,7 @@
         "rule": "z2:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4647,7 +4647,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4699,7 +4699,7 @@
         "rule": "zp:white_sturgeon_licence::white_sturgeon_licence.r4",
         "says": [
          {
-          "s": "No fishing for white sturgeon: every non-tidal water of the province; lifted on the licensed Fraser watershed (r4x)",
+          "s": "No fishing for white sturgeon",
           "t": "text"
          }
         ],
@@ -4747,7 +4747,7 @@
         "rule": "zp:white_sturgeon_licence::white_sturgeon_licence.r2",
         "says": [
          {
-          "s": "Release every white sturgeon.",
+          "s": "Release all white sturgeon",
           "t": "text"
          }
         ],
@@ -4933,7 +4933,7 @@
         "rule": "z2:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4981,7 +4981,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -5020,7 +5020,7 @@
         "rule": "z2:daily_quotas::species_quotas.r3",
         "says": [
          {
-          "s": "Keep up to 25 crayfish a day.",
+          "s": "Keep up to 25 crayfish a day",
           "t": "text"
          }
         ],

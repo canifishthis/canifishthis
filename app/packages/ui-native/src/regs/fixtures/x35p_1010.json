@@ -2521,7 +2521,7 @@
         "rule": "z6:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -2569,7 +2569,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -2608,7 +2608,7 @@
         "rule": "z6:daily_quotas::species_quotas.r4",
         "says": [
          {
-          "s": "Keep up to 10 kokanee a day.",
+          "s": "Keep up to 10 kokanee a day",
           "t": "text"
          }
         ],
@@ -2845,7 +2845,7 @@
         "rule": "z6:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -2893,7 +2893,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -2932,7 +2932,7 @@
         "rule": "z6:daily_quotas::species_quotas.r7",
         "says": [
          {
-          "s": "Keep up to 15 whitefish a day, all kinds together.",
+          "s": "Keep up to 15 whitefish a day",
           "t": "text"
          }
         ],
@@ -2967,7 +2967,7 @@
         "rule": "r6:bennett_lake@6-28::bennett_lake.r13",
         "says": [
          {
-          "s": "Keep up to 5 whitefish a day, all kinds together.",
+          "s": "Keep up to 5 whitefish a day",
           "t": "text"
          }
         ],
@@ -3204,7 +3204,7 @@
         "rule": "r6:bennett_lake@6-28::bennett_lake.r7",
         "says": [
          {
-          "s": "Have no more than 4 Arctic grayling in possession. Fish at home don’t count.",
+          "s": "Up to 4 Arctic grayling in possession",
           "t": "text"
          }
         ],
@@ -3242,7 +3242,7 @@
         "rule": "z6:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3287,7 +3287,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3326,7 +3326,7 @@
         "rule": "z6:daily_quotas::species_quotas.r1",
         "says": [
          {
-          "s": "Keep up to 3 Arctic grayling a day.",
+          "s": "Keep up to 3 Arctic grayling a day",
           "t": "text"
          }
         ],
@@ -3361,7 +3361,7 @@
         "rule": "r6:bennett_lake@6-28::bennett_lake.r5",
         "says": [
          {
-          "s": "Keep up to 4 Arctic grayling a day.",
+          "s": "Keep up to 4 Arctic grayling a day",
           "t": "text"
          }
         ],
@@ -3397,7 +3397,7 @@
         "rule": "r6:bennett_lake@6-28::bennett_lake.r6",
         "says": [
          {
-          "s": "Only 1 Arctic grayling over 44 cm (17 in) a day; release any between 36 cm (14 in) and 44 cm (17 in).",
+          "s": "At most 1 Arctic grayling over 44 cm (17 in) a day",
           "t": "text"
          }
         ],
@@ -3626,7 +3626,7 @@
         "rule": "z6:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3674,7 +3674,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -3713,7 +3713,7 @@
         "rule": "z6:daily_quotas::species_quotas.r3",
         "says": [
          {
-          "s": "Keep up to 1 inconnu a day.",
+          "s": "Keep up to 1 inconnu a day",
           "t": "text"
          }
         ],
@@ -3950,7 +3950,7 @@
         "rule": "r6:bennett_lake@6-28::bennett_lake.r11",
         "says": [
          {
-          "s": "Have no more than 4 northern pike in possession. Fish at home don’t count.",
+          "s": "Up to 4 northern pike in possession",
           "t": "text"
          }
         ],
@@ -3988,7 +3988,7 @@
         "rule": "z6:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4033,7 +4033,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4072,7 +4072,7 @@
         "rule": "z6:daily_quotas::species_quotas.r6",
         "says": [
          {
-          "s": "Keep up to 5 northern pike a day.",
+          "s": "Keep up to 5 northern pike a day",
           "t": "text"
          }
         ],
@@ -4107,7 +4107,7 @@
         "rule": "r6:bennett_lake@6-28::bennett_lake.r9",
         "says": [
          {
-          "s": "Keep up to 4 northern pike a day.",
+          "s": "Keep up to 4 northern pike a day",
           "t": "text"
          }
         ],
@@ -4143,7 +4143,7 @@
         "rule": "r6:bennett_lake@6-28::bennett_lake.r10",
         "says": [
          {
-          "s": "Only 1 northern pike over 100 cm (39 in) a day; release any between 70 cm (28 in) and 100 cm (39 in).",
+          "s": "At most 1 northern pike over 100 cm (39 in) a day",
           "t": "text"
          }
         ],
@@ -4372,7 +4372,7 @@
         "rule": "z6:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4420,7 +4420,7 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4459,7 +4459,7 @@
         "rule": "z6:daily_quotas::species_quotas.r2",
         "says": [
          {
-          "s": "Keep up to 5 burbot a day.",
+          "s": "Keep up to 5 burbot a day",
           "t": "text"
          }
         ],
@@ -4632,7 +4632,7 @@
         "rule": "z6:possession_quota::possession_quota.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
@@ -4680,63 +4680,15 @@
         "rule": "zp:quota_defaults::quota_defaults.r1",
         "says": [
          {
-          "s": "Possession: 2 days’ quota. Fish at home don’t count.",
+          "s": "Possession: twice the daily quota",
           "t": "text"
          }
         ],
         "tag": "Replaced by Region 6",
         "tone": "lost"
-       },
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             265.13,
-             116.53,
-             340.89,
-             130.03
-            ],
-            "pdf": 9,
-            "size": [
-             576,
-             756
-            ]
-           },
-           {
-            "box": [
-             206,
-             127.53,
-             359.71,
-             152.03
-            ],
-            "pdf": 9,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 9,
-          "printed": 7,
-          "t": "book"
-         }
-        ],
-        "kicker": "All of B.C.",
-        "rule": "zp:white_sturgeon_licence::white_sturgeon_licence.r4",
-        "says": [
-         {
-          "s": "No fishing for white sturgeon: every non-tidal water of the province; lifted on the licensed Fraser watershed (r4x)",
-          "t": "text"
-         }
-        ],
-        "tag": "Says the same",
-        "tone": "quiet"
        }
       ],
-      "quietHead": "Rules that don’t apply here (2)",
+      "quietHead": "Rules that don’t apply here (1)",
       "result": "So: Closed here.",
       "steps": [
        {
@@ -4767,7 +4719,7 @@
         "rule": "z6:daily_quotas::species_quotas.r8",
         "says": [
          {
-          "s": "No fishing for white sturgeon.",
+          "s": "No fishing for white sturgeon",
           "t": "text"
          }
         ],

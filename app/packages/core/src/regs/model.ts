@@ -298,7 +298,13 @@ export interface LadderVM {                                           // "How th
   readonly story?: DecidedStoryVM;
   /** (T883, proposal) the fish sheet's "How this was decided": the steps in order, then the answer (flow.ts) */
   readonly flow?: FlowVM;
+  /** (T883 item 2, owner 2026-12-16 "B: Python steps + region (Rec.)") the rail the fish sheet DRAWS: Python's steps
+   *  (`Decided.decided`) with the row's answer line under the last; one rail per set of the row's fish Python decided
+   *  alike, each named (`fish`) where there are several. Absent: a row of no fish (Python decides per fish), `flow` is drawn. */
+  readonly rails?: readonly FlowRailVM[];
 }
+/** (T883 item 2) one rail of a fish sheet: `fish` "For largemouth bass and smallmouth bass" where the row has several, else null */
+export interface FlowRailVM { readonly fish: string | null; readonly flow: FlowVM }
 /** (T883, proposal) one step of a fish's "How this was decided": who says it (kicker), the rule's words, what it did
  *  (none for the rule that sets the answer: the answer line says it), and its printed page ("p.21 ↗"). */
 export interface FlowStepVM {
