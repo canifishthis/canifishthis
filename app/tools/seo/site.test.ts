@@ -134,12 +134,14 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
   });
 
   it("(T1100) the licences page lists every shipped package and font with a link to our copy of its text, and every footer links it", () => {
-    const pg = built.build.pages.find((p) => p.path === "/licences")!;
+    const pg = built.build.pages.find((p) => p.path === "/open-source")!;
     const rows = noticesVM().rows;
     const items = [...pg.html.matchAll(/<li>([^<]*): ([^<]*)\. <a href="([^"]*)"/g)].map((m) => [m[1], m[2], m[3]]);
     expect(items).toEqual(rows.map((r) => [r.name, r.licence, r.url]));
     expect(rows.length).toBeGreaterThan(30);
-    expect(hubs().every((p) => p.html.includes('<a href="/licences">Open-source licences</a>'))).toBe(true);
+    // the licence TEXT files are served as text/plain under /licences/* (hosting.ts): the page must sit outside that prefix
+    expect(built.build.pages.filter((p) => p.path === "/licences" || p.path.startsWith("/licences/"))).toEqual([]);
+    expect(hubs().every((p) => p.html.includes('<a href="/open-source">Open-source licences</a>'))).toBe(true);
   });
 
   it("the privacy policy is a page, linked from every footer, and says what leaves the device", () => {

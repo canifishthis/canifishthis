@@ -63,3 +63,11 @@ describe("Help follows the same table", () => {
     for (const s of SURFACES) expect(keys(s).includes("bell")).toBe(showsOn(MORE_WHERE.help.bell, s));
   });
 });
+
+describe("Settings and Help's buttons are pinned to the table too", () => {
+  it("the table says: the mobile-data setting is the app's, the low-bandwidth mode the website's, the Offline maps button the app's", () => {
+    expect({ mobileData: MORE_WHERE.settings.mobileData, lowData: MORE_WHERE.settings.lowData, offlineButton: MORE_WHERE.help.offlineButton })
+      .toEqual({ mobileData: "app", lowData: "web", offlineButton: "app" });
+    expect(Object.entries(MORE_WHERE.settings).filter(([, w]) => w !== "both").map(([k]) => k).sort()).toEqual(["lowData", "mobileData"]);
+  });
+});

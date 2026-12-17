@@ -403,8 +403,8 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   // ── Open-source licences (T1100 item 3): the app's Sources list, as a page ─────────────────────────────────────────
   {
     const title = "Open-source licences", description = `The open-source code and fonts ${site.name} is built with, each with its licence and a copy of the licence text.`;
-    unique(titles, `${title} · ${site.name}`, "/licences"); unique(descriptions, description, "/licences");
-    add("licences", "/licences", shellOf("/licences", `${title} · ${site.name}`, description, licencesBody(site, asOf), pageLd(site, "/licences", `${title} · ${site.name}`, asOf, [["Home", "/"], ["Open-source licences", "/licences"]])));
+    unique(titles, `${title} · ${site.name}`, "/open-source"); unique(descriptions, description, "/open-source");
+    add("licences", "/open-source", shellOf("/open-source", `${title} · ${site.name}`, description, licencesBody(site, asOf), pageLd(site, "/open-source", `${title} · ${site.name}`, asOf, [["Home", "/"], ["Open-source licences", "/open-source"]])));
   }
 
   // ── gates over the HTML ────────────────────────────────────────────────────────────────────────────────────────────

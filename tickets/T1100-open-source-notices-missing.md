@@ -1,6 +1,6 @@
 # T1100 — More > Sources and licences: open-source notices are missing for the libraries and fonts the app ships
 
-Status: IN PROGRESS — left (Claude): PR review, the Mac arms it; item 3 built in the cloud (110903eba): the site page /licences. Earlier: items 1-2 built (PR #694: 6dfc67df6, a3f6f7ec4, e8eb31e68, and the licence-names fix); open on purpose: work item 3, the same list as a website page (not built; the texts are on the site, no page lists them); merged in #694 (7ef076c55); left (Claude): after 0.12.0, work item 3 (the same list as a website page) (owner 2026-12-08) Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
+Status: IN PROGRESS — left (Claude): PR review, the Mac arms it; item 3 built in the cloud (110903eba): the site page /open-source. Earlier: items 1-2 built (PR #694: 6dfc67df6, a3f6f7ec4, e8eb31e68, and the licence-names fix); open on purpose: work item 3, the same list as a website page (not built; the texts are on the site, no page lists them); merged in #694 (7ef076c55); left (Claude): after 0.12.0, work item 3 (the same list as a website page) (owner 2026-12-08) Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -38,4 +38,4 @@ Sonnet. Size: S–M. Owner: no.
 - Left: work item 3 (the same list on the website as a page) is not built; the texts are on the site but no page lists them. Mapbox's SDK terms are the Mapbox row of the Sources list, not here.
 
 ## Built (2026-12-17, cloud batch B2, 110903eba)
-- Item 3: the site page `/licences` (`tools/seo/html.ts` `licencesBody`, `site.ts`): the same list as Sources (core `noticesVM`), each row linking our copy of the text; linked from every page's footer; test in `tools/seo/site.test.ts`. Live after the next site deploy.
+- Item 3: the site page `/open-source` (`tools/seo/html.ts` `licencesBody`, `site.ts`): the same list as Sources (core `noticesVM`), each row linking our copy of the text; linked from every page's footer; test in `tools/seo/site.test.ts`. Live after the next site deploy.

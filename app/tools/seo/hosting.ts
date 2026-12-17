@@ -111,7 +111,7 @@ export function headersFile(): string {
     block("/.well-known/assetlinks.json", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
     block("/.well-known/apple-app-site-association", "Content-Type: application/json", "Cache-Control: public, max-age=3600"),
     ...["/spot", "/spot/"].map((p) => block(p, SPOT_CACHE)),
-    ...["/water/*", "/region/*", "/gauge/*", "/gauges", "/about", "/privacy", "/licences", "/changes", "/sitemap.xml", "/sitemap-*.xml", "/robots.txt"].map((p) => block(p, HTML_CACHE)),
+    ...["/water/*", "/region/*", "/gauge/*", "/gauges", "/about", "/privacy", "/open-source", "/changes", "/sitemap.xml", "/sitemap-*.xml", "/robots.txt"].map((p) => block(p, HTML_CACHE)),
   ].join("\n");
 }
 
