@@ -7,7 +7,7 @@
  * after the first layout), and the page below it too (a section near the end cannot reach the top until the page is long
  * enough). So the start FOLLOWS: it jumps again whenever the page is not where it should be (the target moved, or the
  * page could not take the jump and now can), and it is done only once the page has SETTLED: the target, the content
- * height and the scroll unchanged for START_STEADY_MS while nothing the page knows of is still coming (`loading`: the
+ * height and the scroll unchanged for START_DONE_MS while nothing the page knows of is still coming (`loading`: the
  * salmon card, the in-season notices). A pause in the loading is not settled while something is still coming.
  *
  * Its time is the FOLLOW'S OWN CLOCK: the wall time between ticks, each gap counted at most START_GAP_MAX_MS and not at
@@ -26,8 +26,16 @@
 
 /** the follow's timer, ms */
 export const START_TICK_MS = 100;
-/** ms the page must hold still, nothing coming, before the start is done */
+/** ms a scroll off its landing, with nothing else moving, waits before the follow jumps again */
 export const START_STEADY_MS = 300;
+/**
+ * (T1461) ms the page must hold still, nothing coming, before the start is DONE: "the page is done growing". Longer than
+ * START_STEADY_MS on purpose: a late font or picture grows the page a moment after it first held still, and a follow that
+ * had already ended would leave the section off the top, the new scroll event read as the reader's. While the follow
+ * lives, such growth moves the target or the landing and the start jumps again. The value is a first guess (1.5 s: a
+ * cached picture or a swapped font comes inside it); the owner's phone check on a regs page with a slow picture tunes it.
+ */
+export const START_DONE_MS = 1500;
 /** ms a start is followed at most once its section is drawn while nothing is coming, then it stops and is said */
 export const START_SETTLE_MAX_MS = 30_000;
 /**
@@ -119,7 +127,7 @@ export function startTick(s0: StartFollow, seen: StartSeen): [StartFollow, Start
   const isStill = seen.contentH === s.ch && !seen.loading && !off;
   const still = isStill ? s.still ?? t : null;
   const next: StartFollow = { ...s, drawn, came, at: y, ch: seen.contentH, still, off: offSince };
-  if (still != null && t - still >= START_STEADY_MS) return [next, { do: "done", why: "held" }];
+  if (still != null && t - still >= START_DONE_MS) return [next, { do: "done", why: "held" }];
   if (over) return [next, { do: "done", why: over }];
   return [next, { do: "wait" }];
 }

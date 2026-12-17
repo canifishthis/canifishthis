@@ -27,3 +27,6 @@ there is a way to do ui stuff etc...? thoughts make a new prompt to explore this
 ## Acceptance
 Item 3 seen in a fresh session; the local start is unchanged (the hook exits at once on the Mac).
 Size: S. Owner: starts the proving session.
+
+## Proof, cloud lane B1 (2026-12-17)
+Item 3 NOT met: the session started in a shallow clone with no `app/node_modules`, no `.venv` and no `core.hooksPath`, so the SessionStart hook had not run (or had failed silently). Running `bash scripts/cloud-session.sh` by hand worked (installs in about a minute). Gate result below.
