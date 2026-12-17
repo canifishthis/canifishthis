@@ -23,31 +23,31 @@ Part A (`region-6-a.md`) has the source, the regional rules and the legend. App 
 | 67 | Lakelse River ✱ CW (6-10) | NR aliens unguided none lake outlet to power line 3.5 km above mouth, all year; fly only lake to CNR Bridge Mar 1-May 31; bait ban, no powered boats; mouth = signs 1.7 km below logging road bridge; Class I all year, stamp Sept 1-May 31 (p.52) | NR aliens none, lake outlet to power line; fly only lake to CNR bridge Mar 1-May 31; bait ban; no powered boats; Class I all year, stamp Sept 1-May 31; ✱. The river ends at the map's own mouth; the "mouth = signs 1.7 km below the logging road bridge" is a note, not a cut | ✗ where (unsure): the legal mouth (the signs) is not a cut point, so the river's end may be wrong |
 | 68 | Lean-To Creek (6-15) | No fishing (p.52) | no fishing | ✓ |
 | 69 | Lost Lake (6-15) | No fishing (p.52) | no fishing | ✓ |
-| 70 | Maxan Lake (6-9) | lake trout release (p.52) | not read | ✗ |
+| 70 | Maxan Lake (6-9) | lake trout release (p.52) | lake trout release | ✓ |
 | 71 | Magar Creek (6-10) | no fishing Aug 1-Oct 31; bait ban (p.52) | no fishing Aug 1-Oct 31; bait ban | ✓ |
-| 72 | McDonnel Lake (6-9) | rainbow over 50 cm release (p.52) | not read | ✗ |
-| 73 | McQueen Creek ✱ (6-30) | see Hevenor Creek (p.52) | not read | ✗ |
-| 74 | Meziadin River ✱ (6-16) | bait ban; no fishing lake-outlet signs to Nass incl. tributaries Jan 1-June 15 (p.52) | not read | ✗ |
-| 75 | Morice River ✱ CW (6-9) | NR aliens unguided no Sat/Sun Sept 1-Oct 31; no fishing lake-outlet signs to the "Dunes" (~2 km); no fishing Dunes to Gosnell Cr Jan 1-Sept 30; Gosnell to Lamprey Cr no fishing Jan 1-Aug 31, fly only Sept 1-30; bait ban; no boats Aug 15-Dec 31; Class II + stamp Sept 1-Oct 31 (p.52) | not read | ✗ |
-| 76 | Morley Lake (6-25) | as Bennett Lake: lake trout 2, grayling 4, pike 4 (slot limits), whitefish 5; BC/Yukon licence (p.52) | not read | ✗ |
-| 77 | Murray Lake (6-4) | lake trout release Sept 15-Oct 31; lake trout 3 (1 over 50) Nov 1-Sept 14 (p.52) | not read | ✗ |
-| 78 | Naglico Lake (6-1) | trout 2; bait ban, single barbless (p.52) | not read | ✗ |
-| 79 | Nakina River (6-26) | no fishing July 20-Aug 15 (p.53) | not read | ✗ |
-| 80 | Nass River ✱ (6-30) | bait ban; no fishing triangular signs below Meziadin confluence up to Hwy 37 bridge Aug 8-Sept 15 (p.53) | not read | ✗ |
-| 81 | Natadesleen Lake (6-21) | single barbless; no powered boats (p.53) | not read | ✗ |
-| 82 | Nichyeskwa Creek (6-8) | No fishing (p.53) | not read | ✗ |
-| 83 | Nilkitkwa Lake (6-8) | fly only, bait ban (dead fin fish allowed when set lining); Rainbow Alley open all year (p.53) | not read | ✗ |
-| 84 | Nithi River (6-4) | no fishing Nov 15-June 30 (p.53) | not read | ✗ |
-| 85 | Ogston Lake (6-6) | no ice fishing; rainbow release; bait ban, single barbless (p.53) | not read | ✗ |
-| 86 | "Oldfield" Creek (6-14) | No fishing; see Hays Creek (p.53) | not read | ✗ |
-| 87 | Oweegee Lake (6-16) | rainbow over 50 cm release (p.53) | not read | ✗ |
-| 88 | Pettry Lake (6-1) | trout 2; bait ban, single barbless (p.53) | not read | ✗ |
-| 89 | Pinkut Creek (6-6) | no fishing below fish fence Aug 15-Sept 15; bait ban (p.53) | not read | ✗ |
+| 72 | McDonnel Lake (6-9) | rainbow over 50 cm release (p.52) | rainbow must be 50 cm or less | ✓ |
+| 73 | McQueen Creek ✱ (6-30) | see Hevenor Creek (p.52) | no rules of its own (pointer row) | ✓ |
+| 74 | Meziadin River ✱ (6-16) | bait ban; no fishing lake-outlet signs to Nass incl. tributaries Jan 1-June 15 (p.52) | bait ban, ✱; no fishing Jan 1-June 15 from the lake outlet to the Nass, with its unnamed tributaries. (The bait ban's ✱ also reaches Meziadin LAKE's creeks: Hanna, Tintina, Strohn and 5 more; the Nass bait ban covers them anyway) | ✓ |
+| 75 | Morice River ✱ CW (6-9) | NR aliens unguided no Sat/Sun Sept 1-Oct 31; no fishing lake-outlet signs to the "Dunes" (~2 km); no fishing Dunes to Gosnell Cr Jan 1-Sept 30; Gosnell to Lamprey Cr no fishing Jan 1-Aug 31, fly only Sept 1-30; bait ban; no boats Aug 15-Dec 31; Class II + stamp Sept 1-Oct 31 (p.52) | NR aliens Sat/Sun Sept 1-Oct 31; no fishing lake outlet to the Dunes; no fishing Dunes to Gosnell Jan 1-Sept 30; Gosnell to Lamprey closed Jan 1-Aug 31, fly only Sept; bait ban; no boats Aug 15-Dec 31; Class II + stamp Sept 1-Oct 31; ✱ | ✓ |
+| 76 | Morley Lake (6-25) | as Bennett Lake: lake trout 2, grayling 4, pike 4 (slot limits), whitefish 5; BC/Yukon licence (p.52) | lake trout 2 (1 over 90, none 60-90), grayling 4 (1 over 44, none 36-44), pike 4 (1 over 100, none 70-100), daily and possession; whitefish 5; Yukon licence accepted | ✓ |
+| 77 | Murray Lake (6-4) | lake trout release Sept 15-Oct 31; lake trout 3 (1 over 50) Nov 1-Sept 14 (p.52) | lake trout release Sept 15-Oct 31; lake trout 3 daily and possession, 1 over 50, Nov 1-Sept 14 | ✓ |
+| 78 | Naglico Lake (6-1) | trout 2; bait ban, single barbless (p.52) | trout/char 2; bait ban; single barbless | ✓ |
+| 79 | Nakina River (6-26) | no fishing July 20-Aug 15 (p.53) | no fishing July 20-Aug 15, whole river | ✓ |
+| 80 | Nass River ✱ (6-30) | bait ban; no fishing triangular signs below Meziadin confluence up to Hwy 37 bridge Aug 8-Sept 15 (p.53) | bait ban, ✱ (156 named tributaries); no fishing Aug 8-Sept 15 from the Hwy 37 bridge down to the Meziadin confluence (✱ takes in Meziadin River) | ✗ where: the closure ends AT the Meziadin confluence; the book ends it at the signs DOWNSTREAM of the confluence |
+| 81 | Natadesleen Lake (6-21) | single barbless; no powered boats (p.53) | single barbless; no powered boats | ✓ |
+| 82 | Nichyeskwa Creek (6-8) | No fishing (p.53) | no fishing | ✓ |
+| 83 | Nilkitkwa Lake (6-8) | fly only, bait ban (dead fin fish allowed when set lining); Rainbow Alley open all year (p.53) | fly only; bait ban, dead fin fish allowed when set lining; Rainbow Alley open-all-year note (on Babine River) | ✓ |
+| 84 | Nithi River (6-4) | no fishing Nov 15-June 30 (p.53) | no fishing Nov 15-June 30 | ✓ |
+| 85 | Ogston Lake (6-6) | no ice fishing; rainbow release; bait ban, single barbless (p.53) | no ice fishing; rainbow release; bait ban; single barbless | ✓ |
+| 86 | "Oldfield" Creek (6-14) | No fishing; see Hays Creek (p.53) | no fishing | ✓ |
+| 87 | Oweegee Lake (6-16) | rainbow over 50 cm release (p.53) | rainbow must be 50 cm or less | ✓ |
+| 88 | Pettry Lake (6-1) | trout 2; bait ban, single barbless (p.53) | trout/char 2; bait ban; single barbless | ✓ |
+| 89 | Pinkut Creek (6-6) | no fishing below fish fence Aug 15-Sept 15; bait ban (p.53) | no fishing below the fish fence Aug 15-Sept 15; bait ban | ✓ |
 | 90 | Prudhomme Lake, south of Hwy 16 bridge (6-14) | no fishing Aug 1-Oct 31; trout/char 2 (none under 30); bait ban, single barbless (p.53) | not read | ✗ |
 | 91 | Rancheria River's tributaries (6-25) | grayling 3 (1 over 35); whitefish 5; BC/Yukon licence on river and tributary streams, not lakes (p.53) | not read | ✗ |
 | 92 | Ross (Six Mile) Lake ⛟ (6-9) | electric motor only, max 7.5 kW (p.53) | not read | ✗ |
 | 93 | Seaskinnish Creek (6-15) | see Ksi Sgasginist (p.53) | not read | ✗ |
-| 94 | "Seeley" Creek, outlet of Seeley Lake (6-9) | bait ban; open all year, no minimum size for trout (p.53) | not read | ✗ |
+| 94 | "Seeley" Creek, outlet of Seeley Lake (6-9) | bait ban; open all year, no minimum size for trout (p.53) | bait ban; winter closure lifted (open all year); 30 cm minimum lifted | ✓ |
 | 95 | Seeley Lake (6-9) | electric motor only, max 7.5 kW (p.53) | not read | ✗ |
 | 96 | Seymour Lake (6-9) | no powered boats (p.53) | not read | ✗ |
 | 97 | Silverthorne (Erickson) Lake (6-9) | no fishing 50 m of outlet May 1-June 30 (p.53) | not read | ✗ |
