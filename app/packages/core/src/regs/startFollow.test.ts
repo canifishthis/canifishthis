@@ -4,7 +4,7 @@
  * steps over 20 s with a pause in the middle, a target the page cannot reach yet (clamped), and the reader.
  */
 import { describe, expect, it } from "vitest";
-import { START_COMING_MAX_MS, START_FOLLOW_0, START_GAP_MAX_MS, START_SETTLE_MAX_MS, START_STEADY_MS, START_WAIT_MS, startEndSentence, startLanding, startTick,
+import { START_COMING_MAX_MS, START_FOLLOW_0, START_GAP_MAX_MS, START_DONE_MS, START_SETTLE_MAX_MS, START_WAIT_MS, startEndSentence, startLanding, startTick,
          type StartFollow, type StartStep } from "./startFollow";
 import { isStartOwnScroll, startEndOf } from "./tabScroll";
 
@@ -38,33 +38,33 @@ function run(page: Page, { vh = 600, ms = 40_000, move, reader, away, asleep }: 
 describe("startTick (T1049 cold start: a start follows its section until the page has settled)", () => {
   it("the device pass: the salmon card lands 201 px above Gear 6 s after the page was drawn — the start waits for it and lands", () => {
     const r = run((t) => (t < 6000 ? { target: 961, ch: 3053, loading: true } : { target: 1162, ch: 3254 }));
-    expect({ why: r.why, jumps: r.jumps, landed: r.scrollY === r.landing, at: r.at }).toEqual({ why: "held", jumps: [961, 1162], landed: true, at: 6000 + 100 + START_STEADY_MS });
+    expect({ why: r.why, jumps: r.jumps, landed: r.scrollY === r.landing, at: r.at }).toEqual({ why: "held", jumps: [961, 1162], landed: true, at: 6000 + 100 + START_DONE_MS });
   });
 
-  it("a page growing in steps over 22 s, with a 3 s pause (longer than START_STEADY_MS) while a part is still coming: lands on the last top", () => {
+  it("a page growing in steps over 22 s, with a 3 s pause (longer than START_DONE_MS) while a part is still coming: lands on the last top", () => {
     const steps = [[0, 900], [2000, 950], [4000, 1010], [7000, 1100], [12_000, 1160], [22_000, 1361]] as const;
     const r = run((t) => {
       const top = [...steps].reverse().find(([at]) => t >= at)![1];
       return { target: top + 2, ch: top + 2200, loading: t < 22_000 };
     });
-    expect({ why: r.why, jumps: r.jumps, at: r.at, scrollY: r.scrollY }).toEqual({ why: "held", jumps: [902, 952, 1012, 1102, 1162, 1363], at: 22_000 + 100 + START_STEADY_MS, scrollY: 1363 });
+    expect({ why: r.why, jumps: r.jumps, at: r.at, scrollY: r.scrollY }).toEqual({ why: "held", jumps: [902, 952, 1012, 1102, 1162, 1363], at: 22_000 + 100 + START_DONE_MS, scrollY: 1363 });
   });
 
-  it("nothing said to be coming: a page still for START_STEADY_MS is settled (the pause rule needs `loading`)", () => {
+  it("nothing said to be coming: a page still for START_DONE_MS is settled (the pause rule needs `loading`)", () => {
     const r = run((t) => (t < 3000 ? { target: 961, ch: 3053 } : { target: 1162, ch: 3254 }));
-    expect({ why: r.why, at: r.at, jumps: r.jumps }).toEqual({ why: "held", at: 200 + START_STEADY_MS, jumps: [961] });
+    expect({ why: r.why, at: r.at, jumps: r.jumps }).toEqual({ why: "held", at: 200 + START_DONE_MS, jumps: [961] });
   });
 
   it("a target beyond the page's end lands on the end, and is jumped to again when the page grows enough to hold it", () => {
     // Licence at 2902, the page ends at 2600 (3200 - 600) until the foot's sources row lands at 4 s (+400)
     const r = run((t) => ({ target: 2902, ch: t < 4000 ? 3200 : 3600, loading: t < 4000 }));
     // jumped again on the tick the page grew (4000), not only once the scroll has sat off its landing a while
-    expect({ why: r.why, jumps: r.jumps, scrollY: r.scrollY, at: r.at }).toEqual({ why: "held", jumps: [2902, 2902], scrollY: 2902, at: 4000 + 100 + START_STEADY_MS });
+    expect({ why: r.why, jumps: r.jumps, scrollY: r.scrollY, at: r.at }).toEqual({ why: "held", jumps: [2902, 2902], scrollY: 2902, at: 4000 + 100 + START_DONE_MS });
   });
 
   it("the page still growing BELOW the section (nothing said to be coming): not settled until its height holds too", () => {
     const r = run((t) => ({ target: 1162, ch: 3000 + Math.min(t, 2000) / 10 }));
-    expect({ why: r.why, at: r.at, jumps: r.jumps }).toEqual({ why: "held", at: 2100 + START_STEADY_MS, jumps: [1162] });
+    expect({ why: r.why, at: r.at, jumps: r.jumps }).toEqual({ why: "held", at: 2100 + START_DONE_MS, jumps: [1162] });
   });
 
   it("a scroll moved by a layout with nothing else changing is jumped back after START_STEADY_MS", () => {
@@ -84,7 +84,7 @@ describe("startTick (T1049 cold start: a start follows its section until the pag
 
   it("the cap while a part is still coming is not a defect: the follow goes on, and a card landing at 40 s still gets its jump and hold", () => {
     const r = run((t) => (t < 40_000 ? { target: 961, ch: 3053, loading: true } : { target: 1162, ch: 3254 }), { ms: 60_000 });
-    expect({ why: r.why, at: r.at, jumps: r.jumps }).toEqual({ why: "held", at: 40_000 + 100 + START_STEADY_MS, jumps: [961, 1162] });
+    expect({ why: r.why, at: r.at, jumps: r.jumps }).toEqual({ why: "held", at: 40_000 + 100 + START_DONE_MS, jumps: [961, 1162] });
   });
 
   it("a part still coming at the line's own bound: the start is dropped there (coming-cap), not at the settle bound", () => {
@@ -109,15 +109,26 @@ describe("startTick (T1049 cold start: a start follows its section until the pag
     expect({ why: r.why, at: r.at }).toEqual({ why: "cap", at: 130_000 + (START_SETTLE_MAX_MS - 9_900 - START_GAP_MAX_MS) });
   });
 
-  it("ticks run back to back (a busy JS thread): no hold in less than START_STEADY_MS of wall time", () => {
+  it("ticks run back to back (a busy JS thread): no hold in less than START_DONE_MS of wall time", () => {
     let s = START_FOLLOW_0;
     const seen = { active: true, target: 1162, contentH: 3254, viewH: 600, scrollY: 0, loading: false, taken: false };
     const steps: string[] = [];
-    for (const [now, scrollY] of [[1000, 0], [1001, 1162], [1002, 1162], [1003, 1162], [1004, 1162], [1200, 1162], [1400, 1162]] as const) {
+    for (const [now, scrollY] of [[1000, 0], [1001, 1162], [1002, 1162], [1003, 1162], [1004, 1162], [1200, 1162], [1400, 1162], [2400, 1162], [3400, 1162]] as const) {
       const [next, step] = startTick(s, { ...seen, now, scrollY });
       s = next; steps.push(step.do === "done" ? step.why : step.do);
     }
-    expect(steps).toEqual(["jump", "wait", "wait", "wait", "wait", "wait", "held"]);
+    expect(steps).toEqual(["jump", "wait", "wait", "wait", "wait", "wait", "wait", "wait", "held"]);
+  });
+
+  it("(T1461) the page grows after it first held still, before it is DONE: the start jumps again and lands on the new top", () => {
+    // held still from 200 ms; at 1 s a late picture grows the page above the section (+200) and the page: the follow is still on
+    const r = run((t) => (t < 1000 ? { target: 1162, ch: 3254 } : { target: 1362, ch: 3454 }));
+    expect({ why: r.why, jumps: r.jumps, landed: r.scrollY === r.landing, at: r.at }).toEqual({ why: "held", jumps: [1162, 1362], landed: true, at: 1000 + 100 + START_DONE_MS });
+  });
+
+  it("(T1461) growth that comes after the page was done is not the follow's any more: the page must have held still START_DONE_MS first", () => {
+    const r = run((t) => (t < 4000 ? { target: 1162, ch: 3254 } : { target: 1362, ch: 3454 }));
+    expect({ why: r.why, jumps: r.jumps, at: r.at }).toEqual({ why: "held", jumps: [1162], at: 200 + START_DONE_MS });
   });
 
   it("the reader takes the page: done at once, no jump after", () => {
