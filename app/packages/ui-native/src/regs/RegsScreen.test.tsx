@@ -239,7 +239,7 @@ describe("<RegsScreen>", () => {
       act(() => { store.setSections({ gear: 1701, methods: 2301, methodsHeight: 400, licence: 2901 }); vi.advanceTimersByTime(100); });
       act(() => { vi.advanceTimersByTime(100); });                          // the new top held one tick: still following
       const following = onStarted.mock.calls.length;
-      act(() => { vi.advanceTimersByTime(1000); });
+      act(() => { vi.advanceTimersByTime(2000); });
       expect({ early, following, tops: to.mock.calls.map((c) => (c[0] as { top: number }).top), started: onStarted.mock.calls.length,
                tab: screen.getByRole("tab", { name: "Licence" }).getAttribute("aria-selected") })
         .toEqual({ early: 0, following: 0, tops: [2702, 2903], started: 1, tab: "true" });
@@ -320,7 +320,7 @@ describe("<RegsScreen>", () => {
         act(() => { store.setSections(GROWN); vi.advanceTimersByTime(100); });                   // moved: jump to 2903
         act(() => { vi.advanceTimersByTime(160); });                                             // 160 ms on: past the old 150 ms window, before the follow is done
         fire(2702);                                                                              // the FIRST jump's event, only now
-        act(() => { store.setSections({ ...GROWN, licence: 3001 }); vi.advanceTimersByTime(1000); });
+        act(() => { store.setSections({ ...GROWN, licence: 3001 }); vi.advanceTimersByTime(2000); });
         expect({ tops: tops(), started: onStarted.mock.calls.length }).toEqual({ tops: [2702, 2903, 3003], started: 1 });
       } finally { vi.useRealTimers(); }
     });
@@ -413,7 +413,7 @@ describe("<RegsScreen>", () => {
         act(() => { p.store.setSections(S); vi.advanceTimersByTime(6000); });   // drawn, still for 6 s: the card still coming
         const waiting = p.onStarted.mock.calls.length;
         p.arrive();                                                          // the card is in: a new render
-        act(() => { p.store.setSections(grown(201)); vi.advanceTimersByTime(1000); });
+        act(() => { p.store.setSections(grown(201)); vi.advanceTimersByTime(2000); });
         expect({ waiting, tops: p.tops(), started: p.onStarted.mock.calls.length,
                  tab: screen.getByRole("tab", { name: "Licence" }).getAttribute("aria-selected") })
           .toEqual({ waiting: 0, tops: [2702, 2903], started: 1, tab: "true" });
@@ -429,7 +429,7 @@ describe("<RegsScreen>", () => {
         act(() => { p.store.setSections(grown(150)); vi.advanceTimersByTime(15_000); });
         const waiting = p.onStarted.mock.calls.length;
         p.arrive();                                                          // the card is in: a new render
-        act(() => { p.store.setSections(grown(351)); vi.advanceTimersByTime(1000); });
+        act(() => { p.store.setSections(grown(351)); vi.advanceTimersByTime(2000); });
         expect({ waiting, tops: p.tops(), started: p.onStarted.mock.calls.length })
           .toEqual({ waiting: 0, tops: [2702, 2742, 2792, 2852, 3053], started: 1 });
       } finally { vi.useRealTimers(); }
@@ -607,14 +607,14 @@ describe("<RegsScreen>", () => {
       const { rerender } = render(tree({ tab: "gear", sheet: null, scroll: 0 }));
       const to = vi.fn();
       (scrollEl() as unknown as { scroll: typeof to }).scroll = to;
-      act(() => { store.setSections({ gear: 1500, methods: 2100, methodsHeight: 400, licence: 2700 }); vi.advanceTimersByTime(600); });   // (T1049) a start is done once its top has held (300 ms of wall time)
+      act(() => { store.setSections({ gear: 1500, methods: 2100, methodsHeight: 400, licence: 2700 }); vi.advanceTimersByTime(2000); });   // (T1049) a start is done once its top has held (1.5 s of wall time, T1461)
       rerender(tree(null));                                                   // the host took it (onStarted)
       rerender(tree({ tab: "licence", sheet: "pos:pos", scroll: 30 }));      // the next link's start, same page
-      act(() => { vi.advanceTimersByTime(600); });
+      act(() => { vi.advanceTimersByTime(2000); });
       const sheetUp = screen.getAllByRole("heading").map((h) => h.textContent).includes("Possession");
       rerender(tree(null));
       rerender(tree({ tab: "keep", sheet: null, scroll: 0 }));               // and one that lands on the top, sheet shut
-      act(() => { vi.advanceTimersByTime(600); });
+      act(() => { vi.advanceTimersByTime(2000); });
       expect({ calls: to.mock.calls.map((c) => (c[0] as { top: number }).top), started: onStarted.mock.calls.length, sheetUp,
                sheetAfter: screen.getAllByRole("heading").map((h) => h.textContent).includes("Possession"),
                tab: screen.getByRole("tab", { name: "Keep" }).getAttribute("aria-selected") })
