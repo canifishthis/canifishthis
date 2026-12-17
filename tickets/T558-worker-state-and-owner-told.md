@@ -25,7 +25,10 @@ window (cb1ac2397); W9 purge failures (dd7032d6c).
    Built (cloud, PR for 1.0.1): a queued report refused while flushing in the background, that no send() waits on, is
    kept with the worker's words (`outbox.refused()`, its own store, until `dismiss(id)`); flush takes out the report it
    POSTed by id (a send() during the POST, with the queue full, dropped the wrong one); the cap never drops a report in
-   flight or one a send() waits on, and every drop is reported; a store whose read fails is not written over. LEFT: a screen that shows `refused()` to the reader (UI: options as pictures to the owner first). Was:
+   flight or one a send() waits on, and every drop is reported; a store whose read fails is not written over. The
+   form's What happened box stops at REPORT_LIMITS.text (4000; the payload already cut the rest on Send, unseen).
+   LEFT (later, owner): a screen that shows `refused()` to the reader (UI: options as pictures to the owner first).
+   Owner 2026-12-17: "Yes add limit other wise leave the report for later." Was:
    (Severity 3, reaches an angler.) app/packages/data/src/report/outbox.ts:66-73: any status other than 2xx, 5xx, 408, 429 is
    'refused'. flush() (outbox.ts:96-104) removes a refused report from the queue and returns only the sent count; its
    one background caller discards even that (update/service.ts:457 `void o.outbox.flush().catch(() => {})`). No
