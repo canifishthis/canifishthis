@@ -4,7 +4,7 @@ Status: OPEN — 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split"). Item
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 1.0.1 |  | 1.0.1: Nakina bank place words (owner picks from pictures); the device walk on Android and iPhone (4); the polygon bank-edge stripe (6) |
+| T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 1.0.1 |  | 1.0.1: the device walk on Android and iPhone (4); the polygon bank-edge stripe (6) |
 
 Source: the 0.9.1 chat's T1029 lane (PR #112, look A, merged 2026-11-25), sent to the planning chat 02:12. Not
 checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map layers).
@@ -16,7 +16,7 @@ checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map lay
    "closed" (not listed = closed) and the north half paints red with closed dashes: a wrong answer, never shipped.
    Options shot on the web (staging data): A today (nothing; the feed brings the stripe and the line back the day DFO
    prints a rule, pinned in `salmonBank.test.ts`); B a one-side line "No DFO rules for this bank today" (no map mark).
-   The prototype of B is not committed. Owner picks (below).
+   ANSWERED 2026-12-17: "A: show nothing (today)" — as built; B's prototype dropped.
 2. A creek whose side could not be read is kept and printed with a `!!` line. Whether such a creek is shown closed
    or open is a proposal. ANSWERED 2026-11-27 (T1029): keep it closed, and the build warns when one first appears.
 3. ~~The CLI print and the `report.json` lines have no test.~~ DONE 2026-12-17 (cloud-b4): the reach run's print and its
@@ -35,5 +35,5 @@ Severity: medium (2 can show a closed bank as open or the reverse; count unknown
 
 ## Owner
 
-- [ ] 2026-11-25 — Pick, from pictures, what the map says for a bank place that cannot be drawn (Nakina). Asked 2026-12-17 (cloud-b4): A (today, recommended) or B (one-side line).
+- [x] 2026-11-25 — Pick, from pictures, what the map says for a bank place that cannot be drawn (Nakina). Asked 2026-12-17 (cloud-b4) → "A: show nothing (today)" (2026-12-17, card pick)
 - [x] 2026-11-25 — Creeks whose side could not be read → "keep it closed (for trib rules i assume) but one thing to note we should add a thing that warns us if this is ever a thing" (2026-11-27, T1029)
