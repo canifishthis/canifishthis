@@ -4,7 +4,7 @@ Status: OPEN — 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split"). Item
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 1.0.1 |  | 1.0.1: Nakina bank place words (owner picks from pictures); tests for the CLI print and report.json (3); the device walk on Android and iPhone (4); the polygon bank-edge stripe (6) |
+| T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 1.0.1 |  | 1.0.1: Nakina bank place words (owner picks from pictures); the device walk on Android and iPhone (4); the polygon bank-edge stripe (6) |
 
 Source: the 0.9.1 chat's T1029 lane (PR #112, look A, merged 2026-11-25), sent to the planning chat 02:12. Not
 checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map layers).
@@ -13,7 +13,10 @@ checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map lay
    exists there. Decide what the map and the page say for a bank place that cannot be drawn.
 2. A creek whose side could not be read is kept and printed with a `!!` line. Whether such a creek is shown closed
    or open is a proposal. ANSWERED 2026-11-27 (T1029): keep it closed, and the build warns when one first appears.
-3. The CLI print and the `report.json` lines have no test.
+3. ~~The CLI print and the `report.json` lines have no test.~~ DONE 2026-12-17 (cloud-b4): the reach run's print and its
+   report.json `dfo_one_bank` are one function, `reach.dfo_salmon.report_one_bank`, pinned whole by
+   `test_t1029_one_bank_tribs.py::test_the_reach_run_prints_the_tally_and_writes_it_into_report_json` (read back by the
+   release's check).
 4. ~~Not verified: MapLibre Native's `line-gap-width` on a device~~ (stale: the phone is Mapbox only, T1433; struck 2026-12-15, T1599). The device walk on Android and iPhone stays (look A was checked as built = shot on the web renderer).
 5. A previous lane had left 28 `data/` symlinks pointing into the main checkout's data (removed, nothing written
    there). The lane brief says: no symlink into the main checkout's `data/`; T1112's setup command is the only way
