@@ -11,6 +11,12 @@ checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map lay
 
 1. The Nakina bank place is dormant (no chain of its own) and draws no cue; nothing on the map says a one-bank rule
    exists there. Decide what the map and the page say for a bank place that cannot be drawn.
+   Read 2026-12-17 (cloud-b4, staging r-b533cb47afd5): it IS placed (`bk` on one section) and has its own chain, but
+   DFO's page prints no rules for it (`d: 1`), so the app drops it (`pickSalmon`). Drawn anyway, its own chain reads
+   "closed" (not listed = closed) and the north half paints red with closed dashes: a wrong answer, never shipped.
+   Options shot on the web (staging data): A today (nothing; the feed brings the stripe and the line back the day DFO
+   prints a rule, pinned in `salmonBank.test.ts`); B a one-side line "No DFO rules for this bank today" (no map mark).
+   The prototype of B is not committed. Owner picks (below).
 2. A creek whose side could not be read is kept and printed with a `!!` line. Whether such a creek is shown closed
    or open is a proposal. ANSWERED 2026-11-27 (T1029): keep it closed, and the build warns when one first appears.
 3. ~~The CLI print and the `report.json` lines have no test.~~ DONE 2026-12-17 (cloud-b4): the reach run's print and its
@@ -29,5 +35,5 @@ Severity: medium (2 can show a closed bank as open or the reverse; count unknown
 
 ## Owner
 
-- [ ] 2026-11-25 — Pick, from pictures, what the map says for a bank place that cannot be drawn (Nakina).
+- [ ] 2026-11-25 — Pick, from pictures, what the map says for a bank place that cannot be drawn (Nakina). Asked 2026-12-17 (cloud-b4): A (today, recommended) or B (one-side line).
 - [x] 2026-11-25 — Creeks whose side could not be read → "keep it closed (for trib rules i assume) but one thing to note we should add a thing that warns us if this is ever a thing" (2026-11-27, T1029)
