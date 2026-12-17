@@ -18,7 +18,7 @@ import { useFonts } from "expo-font";
 // (T741, T910) the faces per platform: the phone's TTF, each from its own weight's folder (`fonts.native.ts`); the web's
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
-import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
+import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
          versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
@@ -717,7 +717,11 @@ export default function App() {
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.ink, fontSize: 16, textAlign: "center" }}>
             {INSTALL_WORDS.failed}
           </Text>
-          {bootUpdateVM ? (
+          {WEB && tooOld ? (
+            <ErrorState palette={palette} size="body" align="center" testID="boot-reload" message={WEB_RELOAD_WORDS.line}
+                        onRetry={() => globalThis.location.reload()}
+                        retryLabel={WEB_RELOAD_WORDS.button} retryTestID="boot-reload-action" />
+          ) : bootUpdateVM ? (
             <ErrorState palette={palette} size="body" align="center" testID="boot-app-update"
                         message={[bootUpdateVM.text, bootUpdateVM.said].filter(Boolean).join(" ")}
                         onRetry={bootUpdateVM.button ? bootUpdate!.update : undefined}
