@@ -89,3 +89,13 @@ Left:
   on the baseline (8ba815a23). A tab tap with an iOS Modal open takes two taps (the first lands on the scrim).
 Depends: T718. Size M-L. Acceptance: each scenario passes or its failure is ticketed. Audit table: git history,
 `docs/ios/parity-audit.md`, deleted 2026-11-25.
+
+## 2026-12-16: batch B8 (1.0.1)
+- Portrait lock: `app.config.js` now sets `ios.infoPlist.UISupportedInterfaceOrientations = ["UIInterfaceOrientationPortrait"]`
+  (Expo's `"portrait"` also listed upside-down); test in `app/tools/optional-portrait.test.ts`; the built simulator app's
+  Info.plist (build of c9e9329db) lists only Portrait. Android untouched.
+- Simulator walks (`largest-text-ios` scenario, staging build, iOS 26.5): iPhone 17e light and iPhone Air dark, at the "large"
+  text size; map, search, day picker, conditions, facts, spots and More draw inside the safe areas, nothing under the clock or
+  home indicator. The walk's regs, map-tab and Report steps FAILED on navigation (harness cannot find a "Map" back control /
+  the menu row), not on layout; pictures are not committed (owner 12-13). Left: iPhone 17 and 17 Pro Max, dark on 17e, light on Air,
+  the VoiceOver walk and a Dynamic Type rerun after the harness fixes (each run is about 18 minutes).

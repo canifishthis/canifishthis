@@ -96,3 +96,13 @@ Owner line moved to the Owner block above (from T1263).
   (read the build's mapping file). APIs: `setStatusBarColor`, `setNavigationBarColor`, cutout modes DEFAULT and SHORT_EDGES.
   None is our code: wait for library upgrades.
 - Large screens: Play still names `MainActivity` `screenOrientation="PORTRAIT"`; plan unchanged (phones keep the lock).
+
+## 2026-12-16: batch B8 (1.0.1), code check
+Searched `app/apps/mobile/{src,modules,plugins,app.json}` for `setStatusBarColor`, `setNavigationBarColor`, `enableEdgeToEdge`,
+`layoutInDisplayCutoutMode` and the translucent flags: none is ours; the only status bar use is `<StatusBar barStyle>` (App.tsx,
+no colour props). Both named callers are libraries: React Native `WindowUtilKt.enableEdgeToEdge` (RN 0.88.0; 0.89.x exists, a
+framework upgrade, not a small fix) and `expo-image-picker` `ExpoCropImageActivity.onCreate` (58.0.10 is already npm `latest`).
+Nothing to change here. Left: after the next RN/Expo SDK upgrade, read Play's details again; the owner decides whether the
+warning (a warning, not a block) is worth that upgrade. The R8-named frames (`ym2.x`, `jg4.h/k`) need the mapping of the
+build Play read (versionCode 50); the kept mappings are of later builds and name other classes. No Android 15 device walk was
+run (emulators 5580/5584 are held by other lanes); left for a device run.
