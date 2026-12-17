@@ -28,13 +28,13 @@ under Kootenay Lake - Main Body.
 | water | app says | synopsis says (page) | why wrong |
 |---|---|---|---|
 | Asher Creek | No fishing Jun 15-Oct 31 from the mouth to the South Fork; the app puts the South Fork 3.8 km up from the mouth | "No Fishing downstream of South Fork (approximately 5 km from Trout Lake), June 15-Oct 31" (p.35) | Unsure: the split is 3.8 km up, the book says about 5 km. Check the South Fork point on the map. |
-| Bighorn (Ram) Creek | Only the regional rules: keep 2 trout/char a day from streams, bait allowed | "A tributary of Wigwam River; see Wigwam River ✱" (p.35); Wigwam River: trout/char catch and release, bait ban (both rows), and No Fishing Sept 1-Oct 31 on the upper row (p.40) | No Wigwam rule speaks on Bighorn Creek. The app gives it Wigwam's Class II licence (as a tributary of the lower row) but none of Wigwam's catch-and-release or bait-ban rules. An angler is told he may keep trout where the book says release. |
+| Bighorn (Ram) Creek | Only the regional rules: "Keep up to 2 a day here" for rainbow and cutthroat on Jul 1 and Sep 15, bait allowed | "A tributary of Wigwam River; see Wigwam River ✱" (p.35); Wigwam River: trout/char catch and release, bait ban (both rows), and No Fishing Sept 1-Oct 31 on the upper row (p.40) | No Wigwam rule speaks on Bighorn Creek. The app gives it Wigwam's Class II licence (as a tributary of the lower row) but none of Wigwam's catch-and-release or bait-ban rules. An angler is told he may keep trout where the book says release. |
 | Burton (Trout) Creek | The Jun 15-Oct 31 closure also covers "Caribou Creek slough" | "No Fishing from Woden Creek to Hwy 6 bridge, June 15-Oct 31" (p.35): no slough | The slough is named in neither row. Under Caribou Creek it sits on the closed stretch, but the Burton row reaching it is not in the book. |
 | Columbia River | Speed restriction 10 km/h between **Fairmont** and Columbia Lake | "Speed restriction (10 km/h) from **Mud Lake** to Columbia Lake" (p.35) | The start point is a different place name. Unsure that Fairmont and Mud Lake are the same point. |
 | Columbia River | "No powered boats — in part: in wetlands", on the whole river, Revelstoke and Trail included | "no power boats in wetlands, no towing and engine power restriction - 15 kW (20 hp), in main channel from Fairmont to Donald" (p.35) | Unsure: the book's list sits in the Fairmont-Donald sentence; the app hangs the wetland ban on every part of the river. |
 | Creston Valley WMA waters / Duck Lake | Duck Lake's answers are right (bass 3, 1 over 40 cm; release May 15-Jun 15; perch 20), but the CVWMA "no limit" bass and perch rows also reach Duck Lake, and the "why" steps say the bass closure is "Lifted by Creston Valley Wildlife Management Area (CVWMA) Waters" | CVWMA: bass and perch unlimited "EXCEPT Duck Lake (see separate entry)" (p.36) | The CVWMA row is not supposed to reach Duck Lake at all. The answer is saved by Duck Lake's own row; the explanation cites the wrong row. |
 | Creston Valley WMA waters | The unlimited bass/perch rows reach 30 waters, some as whole creeks: Corn Creek, Boundary Creek "up to the B.C. border", Summit Creek "up to the Liddell Creek confluence", Goat River up to the side channel below Six Mile Creek | "applies to all waters within the CVWMA" (p.36) | Unsure: the WMA boundary is not in the book, and a whole creek may run past it. Check these parts against the WMA polygon. |
-| Cultus Creek, Morrissey Creek | The row's rules reach no other water | CULTUS CREEK ✱ "No Fishing downstream of Laib Creek" (p.36); MORRISSEY CREEK CW ✱ "No Fishing Sept 1-Oct 31; Trout/char catch and release and bait ban, June 15-Aug 31" (p.38) | Unsure: the row has ✱, but no tributary inherits it. Either no named stream joins, or the tributaries are missing. |
+| Cultus Creek, Morrissey Creek, Sullivan River | The row's rules reach no other water | CULTUS CREEK ✱ "No Fishing downstream of Laib Creek" (p.36); MORRISSEY CREEK CW ✱ "No Fishing Sept 1-Oct 31; Trout/char catch and release and bait ban, June 15-Aug 31" (p.38); SULLIVAN RIVER ✱ "No Fishing Sept 1-Oct 31" (p.40) | Unsure: the row has ✱, but no tributary inherits it. Either no named stream joins, or the tributaries are missing. |
 | Echoes Lake (near Kimberley) | Each of the two Echoes Lakes: 1 trout/char a day (none under 50 cm) | "trout/char daily quota = 1 in the aggregate from both lakes (none under 50 cm)" (p.36) | The app does not say the 1 is shared by both lakes, so an angler can read it as 1 from each lake. |
 | Flathead River, Flathead River's tributaries, Kootenay River (upstream of Koocanusa), Phillipps Lake | "Trout and char other than Dolly Varden/bull trout — 1 per day (none under 30 cm)" | Flathead: "Trout daily quota = 1 (none under 30 cm)" (p.36); Kootenay: "no trout under 30 cm and no bull trout under 75 cm" (p.37); Phillipps: "Trout daily quota = 2" (p.39) | The book says trout. The app adds the char (brook trout, lake trout) to the 1-a-day limit. Unsure which is meant. |
 | Kootenay Lake - Upper West Arm and Lower West Arm | Each arm: kokanee 5 a day on its open days. The book's NOTE became a second copy of the Lower West Arm's "Kokanee — 5 per day, on Saturdays and Sundays" (and part of the Upper West Arm's 5-a-day rule) | "NOTE: The combined daily quota for kokanee from the Upper West Arm (when open to kokanee harvest) and the Lower West Arm (when open to kokanee harvest) cannot exceed 5" (p.37, both rows) | The shared limit is lost: on Apr 1-3 or Jul 1-2 that fall on a weekend, the app lets an angler read 5 from each arm, 10 in all. |
@@ -44,6 +44,8 @@ under Kootenay Lake - Main Body.
 | Lodgepole Creek (both rows) | Also takes Elk River's tributaries rows: bull trout release all year and No fishing Sep 1-Oct 31 (the upper row's "1 a day" then cannot include a bull trout) | Elk River's tributaries: "EXCEPTIONS - SEE SEPARATE LISTINGS FOR ... Wigwam River" (p.36); Lodgepole Creek rows, Wigwam River licence (p.38) | Unsure: Lodgepole flows into the Wigwam, which the Elk River's tributaries row excepts. The app excepts the Wigwam itself but not the Wigwam's own tributaries. |
 | Irishman Creek's tributaries (Allin, Colleen, Keina creeks) | Closed all year | Moyie River ✱: "Irishman Creek (Moyie River tributary) closed all year" (p.38); IRISHMAN CREEK "No Fishing", no ✱ (p.37) | Unsure: the Moyie ✱ carries the Irishman Creek closure on to Irishman's own tributaries; Irishman's row has no ✱. |
 | Peckhams Lake | Its rule sits on one of the two "Norbury Lakes" polygons (the one that also carries Norbury (Garbutt) Lake's rule); no lake named Peckhams in the app | PECKHAMS LAKE 4-22 "No powered boats" (p.39); NORBURY (Garbutt) LAKE 4-22 "No powered boats" (p.38) | Unsure the polygon is Peckhams Lake. Both rows say the same thing, so no answer changes, but the map may name the wrong lake. |
+| Upper Arrow Lake (drawdown area) | Regional kokanee 15 a day on each of Lower Arrow Lake, Upper Arrow Lake and the drawdown area | "the combined daily quota for kokanee in Lower Arrow Lake, Upper Arrow Lake and the drawdown area is the regional daily quota on page 34" (p.40) | The shared limit is not said, so 15 can be read as 15 from each. |
+| Whiteswan Lake's inlet & outlet streams | Part names: "From the mouth up to the EXCEPT the outlet stream" and "From the EXCEPT the outlet stream up to the Moose Lake outlet" | "No Fishing EXCEPT the outlet stream downstream of the falls 2.4 km downstream of Whiteswan Lake" (p.40) | The rules are right (falls 2.4 km below the lake), but the falls point is named "EXCEPT the outlet stream", so the stretch names on screen are broken words. |
 
 ## Checked and right
 
@@ -111,6 +113,26 @@ Lake; Slocan Lake's tributaries' own row; Slocan River on its own mainstem and o
 falls) and Lemon Creek; Snow Creek; Snowshoe Lake; Sowerby ("Grundy") Lake; Spillimacheen River; "Spring" Lake;
 Steamboat Lake.
 
+Page 40: Summer Lake; Summit Creek ✱ (14 tributaries); Summit Lake; Suzanne Lake; Tie Lake; Tonkawatla (Tum Tum)
+Creek; Topaz Lake; Trout Lake (closure in words); Trout Lake's tributaries' own row (50 waters); Twin Lakes; Upper
+Arrow Lake drawdown area (2 a day, bull trout 1 over 60 cm, barbless, the three exemptions on the river stretch and
+in words on the lake); Upper Arrow Lake's tributaries (314 waters); Upper Elk Lake; Upper Halgrave Lake;
+Valenciennes River; Waneta Reservoir and its tributaries (sent to Pend d'Oreille); Wasa Lake; Whatshan Lake;
+Whatshan River ✱; White River ✱ (release above the North White, 1 a day below, bull trout release Sep-Oct, bait ban,
+Class II); Whiteswan Lake; Whiteswan Lake's inlet & outlet streams (rules); Whitetail Lake; Whitetail Lake's inlet &
+outlet streams; Wigwam River both rows (upper ✱ with 4 tributaries); Wilbur Lake; Wilkie Creek; Williamson Lake;
+Wilson Creek; Windermere Creek; Windermere Lake; Winlaw Creek; Wood River (Hamber Park part); Woodbury Creek.
+
 ## Progress
 
-Waters checked: 187 (pp.35-39 done).
+Done: all 224 Region 4 rows (pp.35-40) and the regional page. 18 finding rows above, covering 23 waters or groups
+of waters (each ✗; many are "unsure" by the brief's rule).
+
+Worst three:
+1. Trout Lake's tributaries (about 51 streams): the app opens them Apr 1-Jun 14 and lets anglers keep 5 rainbows a
+   day all year, by carrying Lardeau River's ✱ row through Trout Lake. If the ✱ stops at the lake, these are wrong
+   open answers. The same pass-through makes about 94 Slocan Lake tributaries catch-and-release.
+2. Bighorn (Ram) Creek: the book sends it to Wigwam River ✱ (catch and release, bait ban); the app says keep 2 a
+   day with bait.
+3. Kootenay Lake's Upper and Lower West Arms: the combined kokanee limit of 5 is lost (5 from each arm on shared
+   open days), and the Arrow Lakes' combined kokanee limit is not said either.
