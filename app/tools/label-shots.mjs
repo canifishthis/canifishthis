@@ -53,6 +53,17 @@ export const PLACES = {
   "fraser-herrling": [-121.67, 49.27],
   // (T1585) the T1576 pictures area, the Mamquam River above Squamish: the before/after of a smaller atlas
   "mamquam": [-123.0, 49.718],
+  // (T1469, T1324) the six T1324 speed spots: where a big lake or the sea is named zoomed in on part of it
+  "t1324-creek-valley": [-121.8, 49.06],
+  "t1324-vancouver": [-123.12, 49.28],
+  "t1324-coast": [-125.8, 49.17],
+  "t1324-lower-fraser": [-122.7, 49.17],
+  "t1324-lake-district": [-121.6, 51.8],
+  "t1324-province": [-125.0, 53.5],
+  // (T1469) three views zoomed in on part of a big lake or the sea, away from its one first point
+  "t1469-okanagan-mid": [-119.689, 49.679],
+  "t1469-lac-la-hache-north": [-121.5856, 51.8423],
+  "t1469-howe-sound": [-123.3, 49.5],
 };
 const DEFAULT_PLACES = ["lower-mainland", "osoyoos", "blaine"];
 
