@@ -47,7 +47,7 @@ export function SheetHost(p: SheetHostProps) {
   const drawn = vm ?? (p.open ? null : last.current);
   if (!drawn) return null;
   return (
-    <Sheet open={vm !== null} title={drawn.title} sub={drawn.sub} scroll scrollRef={scroll} palette={p.palette} onClose={p.onClose} layout={layout} dialog footer={<SynopsisLoading palette={p.palette} />}
+    <Sheet open={vm !== null} title={drawn.title} sub={drawn.sub} scroll scrollRef={scroll} palette={p.palette} onClose={p.onClose} layout={layout} dialog centred={!!drawn.tabs} footer={<SynopsisLoading palette={p.palette} />}
            head={drawn.tabs ? <SheetTabs tabs={drawn.tabs} palette={p.palette} onOpen={p.onOpen} /> : null}>
       <SheetBody vm={drawn} layout={layout} palette={p.palette} fish={p.fish} onOpen={p.onOpen} onTab={p.onTab} onBook={p.onBook} />
     </Sheet>

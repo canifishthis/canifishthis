@@ -1,14 +1,17 @@
 # T1613 — The fish sheets (Sources, Identification) sit better on a desktop screen
 
-Status: OPEN — 1.0.1 (owner 2026-12-16, after T1607)
+Status: IN PROGRESS — 1.0.1; owner picked B, built in the PR that records it (a `centred` Sheet prop set by SheetHost for sheets with tabs)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1613 | The fish sheets (Sources, Identification) sit better on a desktop screen | OPEN | — | 3-4 options built and shot (UI lane); the owner picks; then build the pick |
+| T1613 | The fish sheets (Sources, Identification) sit better on a desktop screen | IN PROGRESS | — | B built (640 px centred dialog, fish sheets only); merge, then close |
 
 Source: owner, 2026-12-16, looking at the Whitefish Sources sheet on Elbow Creek at 1280 wide (after T1607 made every
 sheet a 400 px right panel): "side bar for the fish sources is weird...  i dont like that. can we make it sit better
 for desktop?"
+
+## Owner
+- [x] 2026-12-16 — how the fish sheets sit on desktop (today / A wide panel / B centred dialog / C page column / D two columns) → "B: centred dialog" (2026-12-16)
 
 ## Work
 1. Build 3-4 whole options in the real app for the fish sheets on desktop (>= 1280) behind a throwaway switch, shot on

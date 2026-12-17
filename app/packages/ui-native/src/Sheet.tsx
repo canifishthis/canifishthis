@@ -4,7 +4,8 @@
  * what the map is showing and you want to see it change.
  *
  * (T1607, owner 2026-12-16 "B: right side panel") AT THE DESKTOP CLASS every sheet (Layers, the regs sheets, the rest) is a panel 400 px wide and the window's full
- * height at the right, with no dim: the map stays whole beside it. Phone: the bottom sheet; tablet: as T45 below.
+ * height at the right, with no dim: the map stays whole beside it, except the fish sheets (`centred`, T1613: owner "B: centred dialog"),
+ * a 640 px dialog over the dimmed page. Phone: the bottom sheet; tablet: as T45 below.
  *
  * (T45) A sheet that opts in (`dialog`: the regs sheets, SheetHost) is a centred dialog sized to its content on a wide
  * screen (layout class tablet / desktop). Only those: they are reading, not adjusting the map. Every other sheet (Layers,
@@ -57,7 +58,7 @@ export const SHEET_TITLE = { ...TYPE.screen, fontSize: 19, lineHeight: 23 } as c
  */
 export const SHEET_BODY_CAP = 0.68;
 
-export function Sheet({ open, onClose, title, palette, children, scroll = false, sub, scrollRef, layout, dialog = false, footer, icon, overlay, head }: {
+export function Sheet({ open, onClose, title, palette, children, scroll = false, sub, scrollRef, layout, dialog = false, footer, icon, overlay, head, centred = false }: {
   open: boolean; onClose: () => void; title: string;
   palette: Palette; children: React.ReactNode;
   /** (T37) the body scrolls inside the sheet, at most SHEET_BODY_CAP (0.68) of the window tall (the regs sheets); default false: as before */
@@ -78,6 +79,8 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
   overlay?: React.ReactNode;
   /** (T1031) drawn under the title row (and its sub), outside the scroll: a sheet's tab strip (the species sheet's) */
   head?: React.ReactNode;
+  /** (T1613, owner 2026-12-16 "B: centred dialog") at the desktop class too, a centred dialog (640 max) with the page dimmed, not the right panel: the fish sheets (Identification | Sources) */
+  centred?: boolean;
 }) {
   const { height: windowHeight } = useWindowDimensions();
   const shellLayout = useLayoutClass();
@@ -111,6 +114,8 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
   // sheets stay the centred dialog (T45); a phone's sheets stay the bottom sheet
   const desktop = (layout ?? shellLayout) === "desktop";
   const wide = desktop || (dialog && (layout ?? shellLayout) !== "phone");
+  // (T1613) the right panel, except a `centred` sheet at the desktop class
+  const panel = desktop && !centred;
   /*
    * THE SHEET SLIDES; THE SCRIM STAYS AND FADES (refinement pass, owner 2026-10-22: "when menus close the screen opacity
    * slides down with the menu instead of staying in the back then disappearing after menu slides down"). The Modal's own
@@ -194,13 +199,13 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
         {/* (T723 F7) iOS: the left-edge swipe is the back here, as Android's back is (the Modal is its own window) */}
         <ModalBack onBack={requestClose}>
         <GestureHandlerRootView style={{ flex: 1 }}>
-          <View style={{ flex: 1, ...(desktop ? { alignItems: "flex-end" } : { alignItems: "center", justifyContent: "center", padding: SHEET_DIALOG.inset }) }}>
+          <View style={{ flex: 1, ...(panel ? { alignItems: "flex-end" } : { alignItems: "center", justifyContent: "center", padding: SHEET_DIALOG.inset }) }}>
             <Pressable accessibilityRole="button" accessibilityLabel={SHEET_WORDS.close} onPress={onClose} {...SCRIM_HIT}
-                       style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: desktop ? "transparent" : palette.scrim }} />
+                       style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: panel ? "transparent" : palette.scrim }} />
             <View testID="sheet-dialog" accessibilityViewIsModal={!overlay}
-                  style={{ width: "100%", maxWidth: desktop ? SHEET_PANEL.width : SHEET_DIALOG.maxWidth, // no window height yet (0: not measured) caps nothing
-                           maxHeight: desktop ? undefined : windowHeight > 0 ? windowHeight * SHEET_DIALOG.maxHeight : undefined,
-                           ...(desktop ? { height: "100%" } : null),
+                  style={{ width: "100%", maxWidth: panel ? SHEET_PANEL.width : SHEET_DIALOG.maxWidth, // no window height yet (0: not measured) caps nothing
+                           maxHeight: panel ? undefined : windowHeight > 0 ? windowHeight * SHEET_DIALOG.maxHeight : undefined,
+                           ...(panel ? { height: "100%" } : null),
                            backgroundColor: palette.card, borderWidth: 1.5, borderColor: palette.ink }}>
               <View testID="sheet-handle" style={{ paddingTop: 14 }}>
                 <View style={{ flexDirection: "row", alignItems: "center",
