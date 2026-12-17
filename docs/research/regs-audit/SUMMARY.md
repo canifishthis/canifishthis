@@ -68,7 +68,7 @@ book says 5, and no 1-over-35 cm grayling cap (already T1279). Nearly every othe
 9. Region 6, Little Rancheria River: whitefish 15, the book says 5 (T1279).
 10. Region 8, Mabel and Christina lakes: the closed ends read open in spring.
 
-## Open questions for Dawson (from the reports; none answered yet)
+## Open questions for Dawson (from the reports; answers dated under each)
 
 1. Region 1: by T19 the Lower Campbell and John Hart closures climb into Buttle Lake's creeks, but Buttle Lake's
    tributaries have their own row ("fly fishing only"). Keep the climb, or does Buttle's row stop it? The same for
@@ -79,9 +79,11 @@ book says 5, and no 1-over-35 cm grayling cap (already T1279). Nearly every othe
    Also the open BOOK-QUESTIONS entry on Trout Lake's tributaries (Glenn, Wilkie, Asher).
 4. Region 5: Hotnarko River reads closed all year (T8), but T8's own example in RULINGS says the Atnarko closure does
    not close the Hotnarko. Which is right, the app or the example?
+   Filed as T1625 (2026-12-17): the synopsis quoted, the app's answer, a reading; waits on the owner.
 5. Region 8: Shannon Lake's netted-off part: do the lake's bass 8 and perch 20 hold there too?
 6. Across regions: the "in part" closures (kind 1) stay a note by design. Should the answer at least say "closed in
    part" until the parts are drawn?
+   Owner, 2026-12-17, verbatim: "Keep it a note only" (the "in part" closures stay a note).
 
 ## What is not checked anywhere
 
