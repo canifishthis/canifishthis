@@ -29,7 +29,7 @@ T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warni
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
 
 ## 3. Tooling, after 1.0.1
-T1327 the credit-saving picks (A to F), T558, T560, T603, T667, T1073, T1089, T1103, T1141,
+T1327 the credit-saving picks (A to F), T558, T560, T603, T667, T1073, T1089, T1141,
 T1413, T1455, T1539, T1158, T1152, T178, T240 (with T404).
 
 ## 4. The regulation correctness release (data, a 1.0.x patch after 1.0.1; owner 2026-12-16)
