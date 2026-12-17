@@ -1,10 +1,10 @@
 # T1338 — Spots: drop the pre-0.11.0 spots file from the phone backup
 
-Status: OPEN — waits for the release after 0.11.0
+Status: IN PROGRESS — built in the cloud (17fac7ec2); left (Claude): PR review, the Mac arms it; 0.11.0 has shipped, so the old file can go (owner 2026-12-17: batch B2)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1338 | Spots: drop the pre-0.11.0 spots file from the phone backup | OPEN | — | the release after 0.11.0: take `spots.spots` (+ `.bak`) out of the backup lists |
+| T1338 | Spots: drop the pre-0.11.0 spots file from the phone backup | IN PROGRESS | 17fac7ec2 | PR open; the Mac arms it |
 
 Why: T1317 stores spots in `spots/spots-v2.spots` and converts the old `spots/spots.spots` once, never changing it. The old
 file stays in Android's backup for 0.11.0 only, so a phone restored from a backup made before 0.11.0 still converts.
