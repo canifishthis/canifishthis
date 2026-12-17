@@ -1,16 +1,17 @@
 # T1625 — Hotnarko River: does the Atnarko all-year closure close it (the app) or not (RULINGS T8's example)?
 
-Status: IN REVIEW — owner: see ## Owner
+Status: DONE — d647af00a: the owner ruled the app right; RULINGS T8's example now says the Atnarko closure closes the Hotnarko
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1625 | Hotnarko River: does the Atnarko all-year closure close it (the app) or not (RULINGS T8's example)? | IN REVIEW | — | the owner picks app or T8 example; then fix the loser (RULINGS T8 example, or the Atnarko row's data) |
+| T1625 | Hotnarko River: does the Atnarko all-year closure close it (the app) or not (RULINGS T8's example)? | DONE | d647af00a | — |
 
 Filed 2026-12-17 from the regs audit, `docs/research/regs-audit/SUMMARY.md` open question 4 (Region 5 page,
 "Question for the owner"). Read only: nothing under `data/` or in code changed.
 
 ## Owner
-- [ ] 2026-12-17 — Hotnarko: app or T8 example? (owner asked: "Check the synopsis first")
+- [x] 2026-12-17 — Hotnarko: app or T8 example? (owner asked: "Check the synopsis first")
+  Owner, 2026-12-17, verbatim: "App is right (Rec.)". Done in d647af00a: T8's example corrected; no data or answer changed.
 
 ## What the synopsis says (repo copy, `data/source/bc_copyright/fishing_synopsis.pdf`)
 Printed p.43 = PDF page 49, Region 5 table. Line numbers are the PDF page's extracted text (PyMuPDF `get_text`).
