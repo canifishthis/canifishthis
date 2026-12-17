@@ -1,10 +1,10 @@
 # T1595 — Android Remove can drop the row while the area stays on disk (rnmapbox deletePack resolves on failure)
 
-Status: OPEN — 1.0.1; patched (rnmapbox patch `deletePack`), unit test `tools/rnmapbox-delete-pack.test.ts`, device proof `storage` STORAGE_PHASE=two-out; in the B5 PR
+Status: DONE — b4bb9d323 (#1069); 1.0.1. rnmapbox patch `deletePack` resolves only on a value; unit test `tools/rnmapbox-delete-pack.test.ts`; device proof `storage` STORAGE_PHASE=two-out
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1595 | Android `deletePack` resolves even when `removeTileRegion` failed: the row goes, the region stays on disk | OPEN | (none) | patch `deletePack` to resolve only on a value and reject (named) on an error; unit test of the saver's path already exists (T1581: a failed remove keeps the row) |
+| T1595 | Android `deletePack` resolves even when `removeTileRegion` failed: the row goes, the region stays on disk | DONE | b4bb9d323 | — |
 
 Source: the second Opus review of T1581 (#947, 2026-12-15), confirmed in the code.
 
