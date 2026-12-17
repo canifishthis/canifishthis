@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { appUp, coldStart, openWater, toMap } from './common.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
+import { measure, tileStoreLine } from '../lib/storage.mjs';
 
 const Q = process.env.T1549_Q ?? 'Cheakamus', ROW = process.env.T1549_ROW ?? '.*Cheakamus River.*';
 const LOOK = process.env.T1549_LOOK ?? 'A';
@@ -83,6 +84,21 @@ export const t1549WaitNotice = {
         await coldStart(ctx);   // the held download resumes when the app opens
         await ctx.until(() => !TITLE.test(notes()) || /Downloading|saved/.test(notes()), { ms: 120_000, every: 4000, what: 'the waiting notice to go' });
         return notes().split('\n').filter((l) => /title=/.test(l)).join(' | ').slice(0, 300) || 'no notices';
+      }, { shot: false });
+
+      // (T1626) the app was force-stopped, so the pack came back from `getPacks` with its bounds read from the metadata: a
+      // MultiPolygon read back null ("no bounds in pack") and the held download could not go on. It must END saved, with the
+      // area's pictures on disk (tile_store far past an empty store's ~5 MB), never "did not finish".
+      await ctx.step('after the restart the held download completes: the area is saved and its pictures are on disk', async () => {
+        await offline();
+        await ctx.until(() => d.screenText().some((w) => /^Kept on this device/.test(w)) && !d.screenText().some((w) => /^(Download failed|Downloading|Waiting for Wi-Fi)/.test(w)),
+          { ms: 300_000, every: 5000, what: 'the area to end Kept on this device (no failed, waiting or running word)' });
+        const row = d.screenText().filter((w) => /^(Kept on this device|Download failed|Downloading|Waiting for Wi-Fi)| MB/.test(w)).join(' | ');
+        if (/Download failed/.test(row)) throw new Error(`the resumed download failed: ${row}`);
+        const line = tileStoreLine(await measure(d));
+        const mb = Number((line.match(/tile_store ([\d.]+) MB/) ?? [])[1] ?? 0);
+        if (mb < 20) throw new Error(`the resumed download left no pictures on disk (${line}); row: ${row}`);
+        return `${row} :: ${line}`;
       }, { shot: false });
     } finally {
       night(false); scale('1'); d.link('full', 'none'); await d.net('wifi');
