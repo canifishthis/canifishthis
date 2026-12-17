@@ -18,7 +18,7 @@ import { useFonts } from "expo-font";
 // (T741, T910) the faces per platform: the phone's TTF, each from its own weight's folder (`fonts.native.ts`); the web's
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
-import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
+import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, WEB_RELOAD_OPTIONS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
          versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
@@ -644,6 +644,10 @@ export default function App() {
   // (T390) a first start refused for an old app: the strong prompt and the same Update button as the bell's
   const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld });
   const bootUpdateVM = tooOld ? bootUpdate?.vm ?? null : null;
+  // (T1465, options build) ?words=a|b|c|d on the web: the reload wording under test
+  const reloadWords = WEB && tooOld
+    ? WEB_RELOAD_OPTIONS[(new URLSearchParams(globalThis.location?.search).get("words") ?? "") as keyof typeof WEB_RELOAD_OPTIONS] ?? null
+    : null;
   const firstRunOffline = boot.state === "failed" && boot.firstRunOffline;
   // (T722 F9) a download that will not fit says how much space it needs (not "Check the connection")
   const bootSaidWords = boot.state === "failed" ? boot.said : null;
@@ -715,9 +719,13 @@ export default function App() {
         <View testID="boot-failed" style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32,
                        gap: 8 }}>
           <Text maxFontSizeMultiplier={CAPPED_SCALE} style={{ color: palette.ink, fontSize: 16, textAlign: "center" }}>
-            {INSTALL_WORDS.failed}
+            {reloadWords?.head ?? INSTALL_WORDS.failed}
           </Text>
-          {bootUpdateVM ? (
+          {reloadWords ? (
+            <ErrorState palette={palette} size="body" align="center" testID="boot-reload" message={reloadWords.line}
+                        onRetry={reloadWords.button ? () => globalThis.location.reload() : undefined}
+                        retryLabel={reloadWords.button ?? undefined} retryTestID="boot-reload-action" />
+          ) : bootUpdateVM ? (
             <ErrorState palette={palette} size="body" align="center" testID="boot-app-update"
                         message={[bootUpdateVM.text, bootUpdateVM.said].filter(Boolean).join(" ")}
                         onRetry={bootUpdateVM.button ? bootUpdate!.update : undefined}

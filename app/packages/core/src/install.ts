@@ -278,3 +278,12 @@ export function sayingAt(n: number): string {
   const L = DOWNLOAD_SAYINGS.length;
   return DOWNLOAD_SAYINGS[((Math.floor(n) % L) + L) % L]!;
 }
+
+/** (T1465, OPTIONS BUILD: only the owner's pick ships) the web's words when a release needs a newer app: the web fixes
+ *  it by reloading the page. `head` null keeps today's top line. `button` null shows no button. */
+export const WEB_RELOAD_OPTIONS = {
+  a: { head: null, line: "Reload the page to get new regulations.", button: null },
+  b: { head: null, line: "New data needs a new page. Reload this page.", button: "Reload" },
+  c: { head: "A newer version of this page is ready.", line: "Reload the page to get new regulations.", button: "Reload" },
+  d: { head: null, line: "Reload the page to get the new data.", button: "Reload the page" },
+} as const;
