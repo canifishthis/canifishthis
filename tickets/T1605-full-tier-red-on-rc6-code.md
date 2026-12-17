@@ -1,10 +1,10 @@
 # T1605 — The full test tier is red on rc.6's code and data (three items, none from 1.0.0)
 
-Status: IN PROGRESS — 1.0.1; item 1 fixed (fixtures own the manifest and source-hash cache); items 2 and 3 built per the owner's picks, to be proven by the full tier
+Status: DONE — 1.0.1; fixed by 1d09157dc, 90706135c, 14e16243a (#1011); the full tier ran green on main (8120 s, rc 0)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1605 | The full test tier is red on rc.6's code and data (three items, none from 1.0.0) | IN PROGRESS — 1.0.1 | 1d09157, 9070613 | owner: ship 1.0.0 over it or not; then fix the three on main |
+| T1605 | The full test tier is red on rc.6's code and data (three items, none from 1.0.0) | DONE — 1.0.1 | 1d09157dc 90706135c 14e16243a | none |
 
 Found 2026-12-16 (T1603): `scripts/heavy.sh test-full-1.0.0 30 -- bash scripts/test-full.sh` on release/1.0.0 (af0b3cbdc,
 v1.0.0 = rc.1 d37b00946, data r-b533cb47afd5) ended `FAILED: pytest fast (chunked) release parity + perf` (1h43m).
