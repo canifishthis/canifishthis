@@ -1,10 +1,10 @@
 # T1100 — More > Sources and licences: open-source notices are missing for the libraries and fonts the app ships
 
-Status: IN PROGRESS — left (Claude): PR review, the Mac arms it; item 3 built in the cloud (175f767be): the site page /licences. Earlier: items 1-2 built (PR #694: 6dfc67df6, a3f6f7ec4, e8eb31e68, and the licence-names fix); open on purpose: work item 3, the same list as a website page (not built; the texts are on the site, no page lists them); merged in #694 (7ef076c55); left (Claude): after 0.12.0, work item 3 (the same list as a website page) (owner 2026-12-08) Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
+Status: IN PROGRESS — left (Claude): PR review, the Mac arms it; item 3 built in the cloud (110903eba): the site page /licences. Earlier: items 1-2 built (PR #694: 6dfc67df6, a3f6f7ec4, e8eb31e68, and the licence-names fix); open on purpose: work item 3, the same list as a website page (not built; the texts are on the site, no page lists them); merged in #694 (7ef076c55); left (Claude): after 0.12.0, work item 3 (the same list as a website page) (owner 2026-12-08) Into 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split").
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1100 | More > Sources and licences: open-source notices missing for the shipped libraries and fonts | IN PROGRESS | 7ef076c55, 175f767be | PR open: item 3 built; the Mac arms it |
+| T1100 | More > Sources and licences: open-source notices missing for the shipped libraries and fonts | IN PROGRESS | 7ef076c55, 110903eba | PR open: item 3 built; the Mac arms it |
 
 Source: iOS release chat 2026-11-24 ~23:40, its read of build 0.9.0 (45) at 65f84020c for T1071 (App Privacy and review risk). File: `app/packages/core/src/menu/licences.ts` lines 90–168.
 
@@ -37,5 +37,5 @@ Sonnet. Size: S–M. Owner: no.
 - Sources page: "Open-source software and fonts" section after the credits, one row each (name, licence, "Licence text ↗"). Names are the packages' own names.
 - Left: work item 3 (the same list on the website as a page) is not built; the texts are on the site but no page lists them. Mapbox's SDK terms are the Mapbox row of the Sources list, not here.
 
-## Built (2026-12-17, cloud batch B2, 175f767be)
+## Built (2026-12-17, cloud batch B2, 110903eba)
 - Item 3: the site page `/licences` (`tools/seo/html.ts` `licencesBody`, `site.ts`): the same list as Sources (core `noticesVM`), each row linking our copy of the text; linked from every page's footer; test in `tools/seo/site.test.ts`. Live after the next site deploy.
