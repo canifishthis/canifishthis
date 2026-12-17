@@ -25,37 +25,43 @@ release files (`pipeline.deliver.store.release.province_store`, digest checked),
 | ADAMS LAKE 3-37 | Tap on Apr 1: "Keep up to 5 a day here" for the whole lake. The closure is a note on an undrawn part. | "No Fishing north of a line drawn due west from mouth of Momich River, Mar 15-June 30" (p.29) | An angler in the closed north end reads open. The answer does not say "closed in part". |
 | ADAMS RIVER (downstream of Adams Lake) 3-37 | Closed Sep 1-Oct 31 "between signs 200 m upstream … and signs 200 m downstream of the salmon-viewing platforms" | "between fishing boundary signs in the vicinity of the public salmon viewing platforms in Tsutswecew Provincial Park" (p.29) | "200 m" is not in the book. Where the closure starts and ends is not proven. |
 | CLEARWATER RIVER 3-40/3-46 | Spring-closure exemption and No Fishing May 1-Jun 30 "downstream of old North Thompson Highway bridge" | "Downstream of old Clearwater Bridge exempt from spring closure, except No Fishing May 1-June 30" (p.29) | The book names a different bridge. Not proven to be the same one. |
-| FRASER RIVER 3-14 | Part "From Region 2 boundary up to the Spuzzum Creek confluence" (0.3 km) is placed in Region 3 and gets the trout closure Sep 1-Nov 15 | "the confluence with Spuzzum Creek (Region 3 boundary)" (p.30) | The book puts the Region 3 boundary at Spuzzum Creek. A Region 3 rule on a stretch below it is not proven. |
-| GUICHON CREEK 3-18 | Tap on Jun 15: closed (regional spring closure, Jan 1-Jun 30) | Row: "No Fishing Jan 1-May 31" (p.30) | The row's own closure ends May 31, one month before the regional one. The app keeps June closed. Not proven which one the book means. |
 | HAMILTON LAKE 3-12 | Tap on Jun 1 (default angler): "Keep up to 5 a day here". The closure to anglers 16 and over is listed as a rule, but it is not in the answer. | "Youth/Disabled Accompanied Water April 1-Sept 30 (see page 4)" (p.30). Page 4: "A person must not angle in a Youth/Disabled Accompanied Water unless the person is an authorized angler or a companion" | Not proven that an adult reads closed here. |
-| HEFFLEY LAKE (parts of) 3-27 | No towing and speed limit 15 km/h on the whole lake. Nothing says "parts of". | "HEFFLEY LAKE (parts of) … No towing, speed restriction (15 km/h)" (p.30) | The book binds the row to parts of the lake. The app shows it on the whole lake. |
 | ISOBEL LAKE 3-28 | As Hamilton Lake: the answer does not show the closure to adults | "Youth/Disabled Accompanied Water Apr 1-Sept 30" (p.30) | Not proven (same as Hamilton Lake). |
 | LEIGHTON LAKE 3-18 | Tap on Jun 1: "Keep up to 5 a day here". Both closures are notes on undrawn parts. | "No Fishing within 100 m of the mouth of the inlet stream, May 1-Nov 30"; "No Fishing within 100 m of the Tunkwa Creek outlet, May 1-Nov 30" (p.30) | The answer reads open at the inlet and the outlet. |
 | LOON LAKE 3-30 | Tap on Jun 1: "Keep up to 5 a day here". The closure is a note on an undrawn part. | "No Fishing northeast of fishing boundary signs near the mouth of Thunder Creek and the public access site" (p.30) | The answer reads open in the closed northeast area, all year. |
 | MAHOOD LAKE 3-46 | Tap on Mar 1: "Keep up to 5 a day here". Both closures and both catch-and-release areas are notes on undrawn parts. | "No Fishing within the fishing boundary signs at the western tip … Jan 1-June 30"; "No Fishing within 200 m of the Mahood River outlet, Jan 1-June 30"; then trout/char catch and release, bait ban, single barbless hook in both areas July 1-Dec 31 (p.31) | Both areas read open, with keep 5, all year. |
-| NAHATLATCH RIVER 3-15 | Tap on Jun 15, downstream of Nahatlatch Lake: closed (regional spring closure Jan 1-Jun 30) | "Downstream of Nahatlatch Lake (including Hannah and Frances lakes; except as noted upstream of), open until Dec 31; No Fishing Jan 1-May 31" (p.31) | The book says the river is closed until May 31, then open. The app shows June 1-30 as closed. |
-| NICOLA RIVER 3-13 | Downstream of Nicola Lake, Jan 1-Feb 28: the spring closure is lifted only for "trout and char other than Dolly Varden/bull trout". Tap on Jan 15: bull trout closed, whitefish closed. | "No Fishing downstream of Nicola Lake, Mar 1-Sept 30"; "Trout catch and release downstream of Nicola Lake, Jan 1-Feb 28"; "Bull trout catch and release" (p.31) | The row closes the lower river from Mar 1, so it is open in Jan-Feb, and bull trout are catch and release. The app closes it to bull trout and all other fish in Jan-Feb. Not proven. |
 | PAUL CREEK (downstream of Paul Lake) 3-27 | As Hamilton Lake: the answer does not show the closure to adults | "Youth/Disabled Accompanied Water year round" (p.31) | Not proven (same as Hamilton Lake). |
 | ROSE LAKE 3-20 | As Hamilton Lake | "Youth/Disabled Accompanied Water April 1-Sept 30" (p.32) | Not proven (same as Hamilton Lake). |
-| SETON RIVER 3-16 | The spring-closure exemption also covers the part "From Seton Lake up to the Anderson Lake outlet" (30 km) | "SETON RIVER (includes BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake) … Exempt from spring closure" (p.32) | Not proven that the stream between Anderson and Seton lakes is the Seton River of this row. If it is not, that stream is closed Jan 1-Jun 30 and the app shows it open. |
 | SHUMWAY LAKE 3-20 | Tap on Jun 1: "Keep up to 5 a day here". The rule's state is `not_yet_mapped`. | "No Fishing north of fishing boundary signs located at south end of lake, Apr 1-Oct 31" (p.32) | Almost the whole lake is closed Apr 1-Oct 31. The app reads open with keep 5. |
-| SHUSWAP LAKE (incl. Little Shuswap Lake) 3-26 | Tap on Apr 1: Shuswap Lake and Little Shuswap Lake read "Keep up to 1 a day here". Map A, B and C closures and the Salmon Arm Bay closure are notes on undrawn parts. (Little River, map A's river part, is right: closed.) | "No Fishing Mar 15-May 14 … west of a line between signs at Henstridge Road and Wharf Road to a line … of Little Shuswap Lake (map A)"; "No Fishing in the entire area north of Albas, Mar 15-May 14 (map B)"; "No Fishing east of a line between … Murdock and Semaphore points, to Hwy 1 bridge, Mar 15-May 14 (map C)"; "No fishing in Salmon Arm Bay … Sept 1-Dec 31" (p.32, maps p.28) | Four closed areas read open, with keep 1. |
-| STEIN RIVER 3-16 | Tap on Jun 15: closed (regional spring closure Jan 1-Jun 30) | Row: "No Fishing Jan 1-May 31; no trout under 25 cm" (p.32) | As Guichon Creek: the row's closure ends May 31, and the app keeps June closed. Not proven. |
-| TRANQUILLE LAKE 3-29 | Rainbow trout 8 a day, and it "lifts" the regional "Trout and char — 5 per day" and "no more than 1 over 50 cm" for rainbow trout | "Rainbow trout daily quota = 8; kokanee daily quota = 10" (p.32) | The book does not lift the regional "1 over 50 cm". Dropping it is not proven. |
+| SHUSWAP LAKE (incl. Little Shuswap Lake) 3-26 | Tap on Apr 1: Shuswap Lake and Little Shuswap Lake read "Keep up to 1 a day here". Map A's "rainbow trout and char catch and release, May 15-Mar 14" is also only a note on the lake parts: a tap on Jun 1 reads "Keep up to 1" (found by the second review). Map A, B and C closures and the Salmon Arm Bay closure are notes on undrawn parts. (Little River, map A's river part, is right: closed.) | "No Fishing Mar 15-May 14 … west of a line between signs at Henstridge Road and Wharf Road to a line … of Little Shuswap Lake (map A)"; "No Fishing in the entire area north of Albas, Mar 15-May 14 (map B)"; "No Fishing east of a line between … Murdock and Semaphore points, to Hwy 1 bridge, Mar 15-May 14 (map C)"; "No fishing in Salmon Arm Bay … Sept 1-Dec 31" (p.32, maps p.28) | Four closed areas read open, with keep 1. |
 | TULIP LAKE 3-20 | As Hamilton Lake | "Youth/Disabled Accompanied Water April 1-Sept 30" (p.32) | Not proven (same as Hamilton Lake). |
 | WHITE LAKE 3-26 | Tap on Jan 15: "Keep up to 2 a day here". The closure is a note on an undrawn part. | "No Fishing within 400 m of the mouth of Cedar Creek as designated by signs, Dec 1-June 30" (p.32) | The answer reads open at Cedar Creek mouth. |
 
-Three causes, not 22:
+After the second review (PR #1055, review of 2026-12-17), 14 ✗ hold and 8 first-pass ✗ are owner rulings (below).
+The 14 come from three causes:
 
-- **Closed parts of a lake read open** (Adams, Leighton, Loon, Mahood, Shumway, Shuswap, White). A closure that
-  names part of a lake is kept as a note on an undrawn part, so the tap's answer for the lake is the open one.
-- **A water row's shorter closure does not replace the regional spring closure** (Nahatlatch, Guichon, Stein,
-  Nicola). The book's row says the water is closed until May 31 (or from Mar 1), and the app keeps the regional
-  Jan 1-Jun 30 closure.
-- **Not proven** (Adams River signs, Clearwater bridge, Fraser boundary, Heffley parts, Seton stretch, Tranquille
-  size cap, the five youth/disabled waters): the app's place or effect cannot be read from the book.
+- **Closed parts of a lake read open** (Adams, Leighton, Loon, Mahood, Shumway, Shuswap, White). A closure (or, at
+  Shuswap map A, a catch and release) on part of a lake is a "not yet mapped" note (ruling E2), so the tap's answer for
+  the lake is the open one. One known gap, not 7 data errors.
+- **Youth/Disabled waters read open to adults** (Hamilton, Isobel, Rose, Tulip, Paul Creek). The rule that closes them
+  to anglers 16 and over is in no tap frame; `answers/licence.py` builds angler closures only for non-residents.
+- **Words the book does not print** (Adams River "200 m" signs: a user pin with a 200 m offset; Clearwater "old North
+  Thompson Highway bridge": probably the right place, the curated note maps "old Clearwater Bridge" to it).
 
-## Checked ✓ (151 waters)
+## First-pass ✗ that an owner ruling answers (8, not errors)
+
+| water | first pass said | ruling (pipeline/docs/RULINGS.md) |
+|---|---|---|
+| FRASER RIVER | The book puts the Region 3 boundary at Spuzzum Creek. A Region 3 rule on a stretch below it is not proven. | Z4 |
+| GUICHON CREEK | The row's own closure ends May 31, one month before the regional one. The app keeps June closed. Not proven which one the book means. | L1, L20 |
+| HEFFLEY LAKE | The book binds the row to parts of the lake. The app shows it on the whole lake. | G8 (test_q29) |
+| NAHATLATCH RIVER | The book says the river is closed until May 31, then open. The app shows June 1-30 as closed. | L2 |
+| NICOLA RIVER | The row closes the lower river from Mar 1, so it is open in Jan-Feb, and bull trout are catch and release. The app closes it to bull trout and all other fish in Jan-Feb. Not proven. | L1, C2 |
+| SETON RIVER | Not proven that the stream between Anderson and Seton lakes is the Seton River of this row. If it is not, that stream is closed Jan 1-Jun 30 and the app shows it open. | L17 |
+| STEIN RIVER | As Guichon Creek: the row's closure ends May 31, and the app keeps June closed. Not proven. | L2 |
+| TRANQUILLE LAKE | The book does not lift the regional "1 over 50 cm". Dropping it is not proven. | Q5 |
+
+## Checked ✓ (151 waters, plus the 8 ruled above)
 
 Limits, sizes, dates, gear/bait, species and where each rule starts and ends match the book (and the tap where the
 rule has a date or a stretch):
