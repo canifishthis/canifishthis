@@ -20,8 +20,6 @@ describe("with-backup-rules", () => {
   <include domain="file" path="spots/spots-v2.spots.bak"/>
   <include domain="file" path="spots/spots-v2.converted"/>
   <include domain="file" path="spots/folders.json"/>
-  <include domain="file" path="spots/spots.spots"/>
-  <include domain="file" path="spots/spots.spots.bak"/>
   <include domain="file" path="spots/layers.json"/>
   <include domain="file" path="spots/notify.json"/>
   <include domain="file" path="spots/low-data.txt"/>
@@ -43,8 +41,6 @@ describe("with-backup-rules", () => {
     <include domain="file" path="spots/spots-v2.spots.bak"/>
     <include domain="file" path="spots/spots-v2.converted"/>
     <include domain="file" path="spots/folders.json"/>
-    <include domain="file" path="spots/spots.spots"/>
-    <include domain="file" path="spots/spots.spots.bak"/>
     <include domain="file" path="spots/layers.json"/>
     <include domain="file" path="spots/notify.json"/>
     <include domain="file" path="spots/low-data.txt"/>
@@ -59,8 +55,6 @@ describe("with-backup-rules", () => {
     <include domain="file" path="spots/spots-v2.spots.bak"/>
     <include domain="file" path="spots/spots-v2.converted"/>
     <include domain="file" path="spots/folders.json"/>
-    <include domain="file" path="spots/spots.spots"/>
-    <include domain="file" path="spots/spots.spots.bak"/>
     <include domain="file" path="spots/layers.json"/>
     <include domain="file" path="spots/notify.json"/>
     <include domain="file" path="spots/low-data.txt"/>

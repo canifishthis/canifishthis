@@ -21,6 +21,7 @@ import { ACCESS_WORDS } from "./access";
 import { WATER_VIEW_LABEL } from "./waterViews";
 import { FRESHNESS_WORDS, type SourceFreshness } from "./menu/freshness";
 import { MENU_WORDS } from "./menu/words";
+import { MORE_WHERE, showsOn } from "./menu/where";
 import { GEAR_LEGEND, METHOD_WORDS, type GearMark } from "./method";
 import { syncVM, type SyncKind, type SyncVM } from "./more";
 import { RUN_STATES, RUN_WORDS, type RunState } from "./runTiming";
@@ -342,7 +343,7 @@ export function helpVM(platform: "web" | "app" = "app"): readonly HelpSection[] 
       key: `sync-${k}`, swatch: { kind: "sync", sync: SYNC_EXAMPLE[k]() }, name: SYNC_NAME[k], note: HELP_WORDS.sync[k] }))),
       ...(platform === "web" ? { title: HELP_WORDS.syncOnWeb } : {}) },
     // (T909) the web's search bar draws no bell, so its Help names none
-    ...(platform === "web" ? [] : [sec("bell", [{ key: "bell", swatch: { kind: "bell" }, name: HELP_WORDS.bell.name, note: HELP_WORDS.bell.note }])]),
+    ...(!showsOn(MORE_WHERE.help.bell, platform) ? [] : [sec("bell", [{ key: "bell", swatch: { kind: "bell" }, name: HELP_WORDS.bell.name, note: HELP_WORDS.bell.note }])]),
     sec("badges", FRESH_KINDS.map((k) => ({
       key: `fresh-${k}`, swatch: { kind: "fresh", fresh: k }, name: FRESHNESS_WORDS[k], note: HELP_WORDS.fresh[k] }))),
   ];

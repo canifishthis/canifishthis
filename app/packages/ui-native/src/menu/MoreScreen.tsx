@@ -36,6 +36,7 @@ import { hitProps } from "../regs/hit";
 import { linkTo } from "../openLink";
 import { SettingsPage, type MobileDataControl } from "./SettingsPage";
 import { arrowFocusProps } from "../arrowFocus";
+import { surface } from "../surface";
 
 export type { MobileDataControl };
 
@@ -67,7 +68,7 @@ const Wide = createContext(false);
 
 export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, sync = null, onSync }: MoreScreenProps) {
   // (T234) a phone that can notify lists More → Notifications
-  const vm = menuVM({ data, contact, notifications: useNotifications() !== null });
+  const vm = menuVM({ data, contact, notifications: useNotifications() !== null, surface: surface() });
   const wide = useLayoutClass() !== "phone";
   // (T703) the Settings screen: opened here (it holds no state the Shell needs); a back layer while open (MenuPage)
   const [settings, setSettings] = useState(false);

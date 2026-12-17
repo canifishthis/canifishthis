@@ -6,12 +6,12 @@
  * swatch with its name, and a note only where the name needs one), then a few one-line facts on offline and updates with
  * the Offline maps and walkthrough buttons, then the refresh button, the bell and the badges. (T1292) One line on top says where each map's own key is.
  */
-import { Platform, View } from "react-native";
-import { phoneScreensOnWeb } from "../storeShots";
+import { View } from "react-native";
+import { surface } from "../surface";
 import { useLayoutClass } from "@app/ui";
 import { zoomButtonsShown } from "../MapRail";
 import { Text } from "../Text";
-import { HELP_MAP_KEY, HELP_WORDS, WALKTHROUGH_WORDS, helpFacts, helpRowAloud, helpVM, type HelpRow, type HelpSection,
+import { HELP_MAP_KEY, HELP_WORDS, MORE_WHERE, showsOn, WALKTHROUGH_WORDS, helpFacts, helpRowAloud, helpVM, type HelpRow, type HelpSection,
          type HelpSwatch } from "@app/core";
 import { gearEdgeColour, notFishingColours, runStateColour, salmonCasingColour, salmonStatusColour, tidalColours } from "@app/map/colours";
 import { Button } from "../Button";
@@ -93,7 +93,7 @@ export function HelpPage({ palette, theme, onWalkthrough, onOffline }: {
   onOffline?: () => void;
 }) {
   // (T319) a store-shots web build shows the app's lines (`storeShots.ts`)
-  const where = Platform.OS === "web" && !phoneScreensOnWeb() ? "web" : "app";
+  const where = surface();
   const sections = helpVM(where);
   const key = sections.filter((s) => HELP_MAP_KEY.includes(s.key));
   const rest = sections.filter((s) => !HELP_MAP_KEY.includes(s.key));
@@ -108,12 +108,12 @@ export function HelpPage({ palette, theme, onWalkthrough, onOffline }: {
       <View testID="help-facts" style={{ gap: SPACE.s2 }}>
         <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{F.title}</Text>
         {helpFacts(where, zoomStack).map((t, i) => <Text key={i} style={{ ...TYPE.body, color: palette.ink }}>{t}</Text>)}
-        {onOffline && where === "app" && (
+        {onOffline && showsOn(MORE_WHERE.help.offlineButton, where) && (
           <View testID="help-offline">
             <Button palette={palette} kind="ghost" label={F.offlineMaps} onPress={onOffline} />
           </View>
         )}
-        {onWalkthrough && (
+        {onWalkthrough && showsOn(MORE_WHERE.help.walkthrough, where) && (
           <View testID="help-walkthrough">
             <Button palette={palette} kind="ghost" label={WALKTHROUGH_WORDS.again} onPress={onWalkthrough} />
           </View>

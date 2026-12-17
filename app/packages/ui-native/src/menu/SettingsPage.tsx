@@ -11,17 +11,18 @@
  * One component tree for the web and the phone. A menu page (`MenuPage`): a back layer, so the ‹, Android's back and the
  * browser's back all return to More. Decides nothing: the choices and their words are core's.
  */
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { useCrashSetting, useNet, useNetBps, useZoomButtonsSetting, useUnitsSetting } from "@app/ui";
-import { labelled, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
+import { labelled, MORE_WHERE, showsOn, CRASH_WORDS, UNITS_WORDS, dataModeLine, MENU_WORDS, MOBILE_DATA_WORDS, NET_WORDS, ZOOM_BUTTONS_WORDS, WATER_STATUS_LINE, WATER_STATUSES, type MobileDataSetting } from "@app/core";
 import { TYPE } from "../type";
 import { SPACE, THEMES, type Palette, type ThemeName, round } from "../theme";
 import { DottedSwatch } from "../Chrome";
 import { hitProps } from "../regs/hit";
 import { MenuPage } from "./MenuPage";
 import { SwitchControl } from "../Switch";
+import { surface } from "../surface";
 import { UnitsChoice } from "../UnitsChoice";
 
 /** (T298) The mobile-data setting as Settings shows it: the choice, and how to change it. */
@@ -54,28 +55,30 @@ export function SettingsPage({ open, onBack, palette, theme, onTheme, metered = 
   const zoom = useZoomButtonsSetting();
   const units = useUnitsSetting();
   const { net } = useNet();
-  // (T298, owner 2026-10-30) the low-bandwidth mode is a website setting: on a phone every regulation is on the device, and
-  // large downloads are the "Download over mobile data" setting's
-  const low = !!net && Platform.OS === "web";
+  // (T1306) each control is on the surfaces `MORE_WHERE.settings` names: the low-bandwidth mode is a website setting
+  // (T298, owner 2026-10-30), the mobile-data setting a phone's (every regulation is on the device, and large downloads are its)
+  const on = (k: keyof typeof MORE_WHERE.settings) => showsOn(MORE_WHERE.settings[k], surface());
+  const mobile = on("mobileData") ? metered : null;
+  const low = !!net && on("lowData");
   return (
     <MenuPage open={open} title={W.label} onBack={onBack} palette={palette} from={MENU_WORDS.title} testID="menu-page-settings">
       {open ? (
         <View style={{ gap: SPACE.s4 }}>
-          {(metered || low) && (
+          {(mobile || low) && (
             <Section title={W.sections.data} palette={palette} testID="settings-data">
-              {metered && <MeteredSetting palette={palette} metered={metered} first />}
-              {low && <LowDataRow palette={palette} first={!metered} />}
+              {mobile && <MeteredSetting palette={palette} metered={mobile} first />}
+              {low && <LowDataRow palette={palette} first={!mobile} />}
             </Section>
           )}
-          {crash && (
+          {crash && on("crash") && (
             <Section title={W.sections.privacy} palette={palette} testID="settings-privacy">
               <CrashRow palette={palette} crash={crash} />
             </Section>
           )}
           <Section title={W.sections.display} palette={palette} testID="display-palette">
-            <DisplayTiles palette={palette} theme={theme} onTheme={onTheme} />
-            {zoom && <ZoomRow palette={palette} zoom={zoom} />}
-            {units && <UnitsRow palette={palette} units={units} />}
+            {on("colours") && <DisplayTiles palette={palette} theme={theme} onTheme={onTheme} />}
+            {zoom && on("zoomButtons") && <ZoomRow palette={palette} zoom={zoom} />}
+            {units && on("units") && <UnitsRow palette={palette} units={units} />}
           </Section>
         </View>
       ) : null}

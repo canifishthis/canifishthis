@@ -4,14 +4,17 @@
  * No second thing that looks like a button (the old "Updates" row wore a sync icon and did nothing on a tap), and an
  * offline source is said in words, not left blank.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SYNC_WORDS, syncVM, UPDATE_WORDS, type DataInput } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
+import { drawPhoneScreensOnWeb } from "../storeShots";
 
-afterEach(cleanup);
+// (T1306) the phone's More: the update service's lines and the mobile-data setting are the app's
+beforeEach(() => drawPhoneScreensOnWeb(true));
+afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 const NOW = Date.now();
 const DATA: DataInput = {
   sources: { synopsis: { title: "Synopsis", date: null }, basemap: { date: "2026-03-05" } },
