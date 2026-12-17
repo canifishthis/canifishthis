@@ -11,34 +11,41 @@ Read only: nothing under `data/` changed.
 
 - The book first: Region 7A is book pages 58-61 (PDF pages 64-67; PDF page = book page + 6). Each table page was
   read as text and as a picture (for the tributary, stocked, CW and Youth/Disabled marks).
-- "App says": **not the staging file.** This cloud session's network does not allow `data-staging.canifishthis.ca`
-  (the proxy refused it; the session started on the Default environment, not CanIFishThis, and cannot be moved).
-  The manifest was read in a browser (data release `r-b533cb47afd5`, `regs-7a-2d46fb228cf8.sqlite.gz`), but the
-  sqlite file could not be loaded. So the app side is the curated rows that build it:
-  `data/curated/regulations/synopsis/region-7a.json` (Zone A) and the page 59-61 rows of `region-7.json`. Last
-  change to `region-7a.json` on main: 2026-12-15 (#910), the day staging was published. **Not checked:** what the
-  build did to these rows (the lifts, the cut points on the map, the words on screen). A Mac or CanIFishThis-env
-  session should repeat the ✗ rows against the regs-7a file.
+- "App says": **the staging file.** `https://data-staging.canifishthis.ca/release/manifest.json` (data release
+  `r-b533cb47afd5`) -> `regs-7a-2d46fb228cf8.sqlite.gz` (sha256 checked), with `water`, the other `regs-*` files and
+  `regs-sid` it needs, read through the Python reference decoder:
+  `pipeline.deliver.store.release.province_store(<release dir>).export_subset()`. Per row: every rule the file holds for
+  the row's entry, and the waters and parts it lands on (part runs and each part's regional zone checked too).
+- An earlier pass of this audit (same branch) read the curated rows instead, because that session could not reach
+  staging. This pass redid the app side of every water from the staging file.
 - Each "✓ (ruling …)" leans on `pipeline/docs/RULINGS.md`, which wins over my own reading.
+- **Not checked from this file:** which lake polygon is which on the map (for example that "Morfee Lakes" is the south
+  lake), the words the screens build from these rules, and the stocked marks (they come from stocking data, not this file).
 
 ## Result
 
-123 waters (every row of pages 59-61) and the Zone A page (58). **8 ✗**, all in "where", none in a limit, size,
-date or gear number. Pages: [59](p59.md) (2 ✗), [60](p60.md) (4 ✗), [61](p61.md) (2 ✗).
+123 waters (every row of pages 59-61) and the Zone A page (58). **7 ✗**, all in "where", none in a limit, size,
+date or gear number. Pages: [59](p59.md) (3 ✗), [60](p60.md) (2 ✗), [61](p61.md) (2 ✗).
 
 Zone A page 58 (spring stream closure, single barbless and bait ban in streams, set lining, quotas, bull trout and
-lake trout release rules, kokanee, burbot, whitefish, sturgeon, possession): all ✓.
+lake trout release rules, kokanee, burbot, whitefish, sturgeon, possession): all ✓ in the staging file, each bound to
+every Zone A water of its kind (979 streams, 966 lakes, 1,961 waters in all).
 
-The worst three (a closed place that the map colours open; only a note says closed):
+The worst three:
 
 1. Nation Arm (Williston), row 77: closed Apr 1-June 30 west of the sign line below the Nation River Bridge, and
-   bull trout C&R there. Not drawn.
-2. Nulki Lake, row 81: closed Apr 1-May 31 west of the signs near Corkscrew Creek. Not drawn.
-3. Davis Bay (Williston), row 25: closed all year within 500 m of the Davis FSR bridge. Not drawn.
+   bull trout C&R there. The app holds both only as an "in part" note; the map shows the place open.
+2. Endako River, row 36: the 7-12 row has no rules in the app. The whole river is one Region 6 part with Region 6's
+   rules. The closure dates match, but any 7-12 stretch misses Zone A's stream rules (bait ban, single barbless,
+   trout/char 2 from streams). Needs a look at where the region line crosses the river.
+3. Nulki Lake, row 81: closed Apr 1-May 31 west of the signs near Corkscrew Creek. Only an "in part" note; not drawn.
 
-The rest: the Williston Causeway Road bait-ban zone is not drawn (row 119); the 400 m sign spots on Chichouyenily
-(row 17) and Weston (row 115) creeks are guesses with no ruling; McMillan (69) and Mugaha (73) creeks carry a
-"stocked" mark the book does not print.
+The rest: Davis Bay's 500 m closed circle (row 25) and the Williston Causeway Road bait-ban zone (row 119) are notes,
+not drawn; the sign spots on Chichouyenily (row 17) and Weston (row 115) creeks are put at 400 m above Williston Lake,
+a guess with no ruling.
 
-Side note (not ✗): Chuchi, Indata, Tchentlo and Tsayta lakes are all named "Nation Lakes" in the app, while each has
-its own rules (Chuchi: lake trout 2 a day; the others: possession 2).
+Changed from the earlier (curated) pass: Endako is now ✗ (the staging file binds no 7A rules to it); McMillan (69)
+and Mugaha (73) are now ✓ (the stray "Stocked" symbol in the curated rows does not reach the regs-7a file).
+
+Side note (not ✗): Chuchi, Indata, Tchentlo and Tsayta lakes are four separate waters in the app, but all four are
+named "Nation Lakes", while each has its own rules (Chuchi: lake trout 2 a day; the others: possession 2).
