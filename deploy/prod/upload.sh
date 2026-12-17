@@ -80,11 +80,13 @@ cpr "$R/tiles/$TILES" "$D/release/tiles/$TILES" --transfers 16 --header-upload "
 cpr "$R/tiles/$TILES" "$D/release/tiles/$TILES" --transfers 16 --header-upload "$IMM" --include "*.pbf" \
   --header-upload "Content-Type: application/x-protobuf"
 # (T1604) every tile patch the manifest names, as staging sends them (deploy/staging/upload.sh), before the pointer
+# read into a variable first: a failing `q` stops the script here (set -e), before the pointer (a `done < <(q ...)` hides its status)
+PATCHES=$(q "'\n'.join(p['url'] for p in (m['tiles'].get('patches') or []))")
 while IFS= read -r PATCH; do
   if [[ -n $PATCH ]]; then   # (not `[[ ]] && cp_`: its status 1 on the empty line would end the loop, and the script under set -e)
     cp_ "$R/$PATCH" "release/$PATCH" --header-upload "$IMM" --header-upload "Content-Type: application/octet-stream"
   fi
-done < <(q "'\n'.join(p['url'] for p in (m['tiles'].get('patches') or []))")
+done <<<"$PATCHES"
 cpr "$R/$ASSETS" "$D/map-assets/v1" --transfers 16 --header-upload "$IMM" --exclude "assets.json" --exclude "*.pbf"
 cpr "$R/$ASSETS" "$D/map-assets/v1" --transfers 16 --header-upload "$IMM" --include "*.pbf" \
   --header-upload "Content-Type: application/x-protobuf"
