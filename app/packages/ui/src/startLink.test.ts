@@ -42,8 +42,18 @@ describe("parseStartLink (T41: the web test deep link)", () => {
     expect(() => parseStartLink("?regs=wbk:-22&horizon=11", NOW)).toThrow(/horizon/);   // a typo is still refused, naming the key
   });
 
-  it("(T369) `part=` is not a link key (no older link form is read: owner 2026-11-03); the tools' `ix=` is a part; a place alone is a reach's", () => {
-    expect(parseStartLink("?regs=gnis:19986&part=2&view=map", NOW)).toEqual(parseStartLink("?regs=gnis:19986&view=map", NOW));
+  it("(T369, T1609) `part=` is the same index as the tools' `ix=` (as the phone's app link reads it); beside a place or another part it throws", () => {
+    const frame = (q: string) => waterFrame(parseStartLink(q, NOW)!.route);
+    expect(frame("?regs=gnis:19986&part=2&view=map")).toEqual(frame("?regs=gnis:19986&ix=2&view=map"));
+    expect(frame("?regs=gnis:19986&part=2&view=map")!.part).toBe(2);
+    expect(parseStartLink("?regs=gnis:19986&part=2&view=map", NOW)!.partKey).toBe(2);
+    expect(parseStartLink("?regs=gnis:19986&ix=2&view=map", NOW)!.partKey).toBeUndefined();
+    expect(parseStartLink("?regs=gnis:19986&part=2&ix=2", NOW)!.plain).toBeUndefined();   // naming a part is not plain
+    const why = (q: string) => { try { parseStartLink(q, NOW); return "no throw"; } catch (e) { return (e as Error).message; } };
+    expect([why("?regs=gnis:1&part=x"), why("?regs=gnis:1&blk=1&m=2&part=1"), why("?regs=gnis:1&part=1&ix=2")]).toEqual([
+      "start link: part=x is not a part index",
+      "start link: part=1 is not a part beside a place (blk, m): a link names one or the other",
+      "start link: part=1 is not the same part as ix= (a link names one part)"]);
     const tool = parseStartLink("?regs=gnis:3137&ix=2&view=map", NOW)!;
     expect([waterFrame(tool.route), tool.notice]).toEqual([
       waterFrame(reduce(HOME, openWater({ item: "gnis:3137" as ItemId, part: 2, view: "map" }))), null]);
