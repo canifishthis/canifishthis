@@ -43,7 +43,7 @@
  *                        and a service call that throws is reported (W46). The iPhone and Android 13 and older have no service: they resume on open.
  */
 import { reportFailure } from "@app/core";
-import { CORRIDOR_NOTICE_WORDS as NOTICE, waitNotice } from "@app/core/corridor-notice-words";
+import { CORRIDOR_NOTICE_WORDS as NOTICE } from "@app/core/corridor-notice-words";
 import { CORRIDOR_ZOOMS, type Corridor, type CorridorStore } from "@app/core/corridors";
 import { corridorFromRecord, corridorRecord, corridorUnread } from "@app/core/corridor-save";
 import type { CorridorPacks, PackStatus } from "@app/map/corridor-packs";
@@ -236,7 +236,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     serving = false;
     const failedNow = endedFailed.splice(0), doneNow = endedDone.splice(0), heldNow = endedHeld.splice(0);
     if (failedNow.length > 0) call((s) => s.fail({ title: NOTICE.failTitle, text: NOTICE.failText }));
-    else if (heldNow.length > 0) { holdShown = true; call((s) => s.hold(waitNotice(heldNow.map((c) => c.name)))); }   // a held one still needs the reader; a saved one is in Offline maps
+    else if (heldNow.length > 0) { holdShown = true; call((s) => s.hold({ title: NOTICE.waitTitle, text: NOTICE.waitText })); }   // a held one still needs the reader; a saved one is in Offline maps
     else if (doneNow.length > 0) {
       const names = doneNow.map((c) => c.name);
       call((s) => s.finish({ title: NOTICE.doneTitle(names), text: NOTICE.doneText }));

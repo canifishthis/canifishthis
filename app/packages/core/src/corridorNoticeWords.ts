@@ -32,33 +32,12 @@ export const CORRIDOR_NOTICE_WORDS = {
   /** Android stops a long download after about 6 hours */
   timeoutTitle: "The download stopped",
   timeoutText: "Open the app and it will go on.",
+  /**
+   * (T1549, owner 2026-12-16 "Yes, in 1.0.1"; look picked 2026-12-17, "A: plain (Rec.)") THE NOTICE WHILE A DOWNLOAD WAITS FOR
+   * WI-FI ("Download large updates on Wi-Fi only" is on, the phone on mobile data). The shade shows it after the bar goes; it stays
+   * until the download goes on or ends. The download does NOT go on by itself with the app closed (the Maps SDK runs only inside
+   * the app), so the words say the reader opens the app on Wi-Fi.
+   */
+  waitTitle: "Waiting for Wi-Fi",
+  waitText: "Open the app on Wi-Fi and the download goes on.",
 } as const;
-
-/**
- * (T1549, owner 2026-12-16 "Yes, in 1.0.1") THE NOTICE WHILE A DOWNLOAD WAITS FOR WI-FI ("Download large updates on Wi-Fi only"
- * is on and the phone is on mobile data). The shade shows it after the bar goes; it stays until the download goes on or ends.
- * The download does NOT go on by itself with the app closed (the Maps SDK runs only inside the app), so every look says the
- * reader opens the app on Wi-Fi, or leaves it out. Four WHOLE looks for the owner (AGENTS 34d); A is built meanwhile.
- * `EXPO_PUBLIC_WAIT_NOTICE_LOOK=A|B|C|D` picks one in a build for the proof pictures; only the picked look ships, the switch goes.
- */
-const subject = (names: readonly string[]): string => names.length === 1 ? names[0]! : `${names.length} satellite areas`;
-export const WAIT_NOTICE_LOOKS = {
-  /** A: the owner's own words as the title, one plain line */
-  A: (_: readonly string[]) => ({ title: "Waiting for Wi-Fi", text: "Open the app on Wi-Fi and the download goes on." }),
-  /** B: the same, the title also says which area */
-  B: (n: readonly string[]) => ({ title: `${subject(n)}: waiting for Wi-Fi`, text: "Open the app on Wi-Fi and the download goes on." }),
-  /** C: says paused, and what to do */
-  C: (_: readonly string[]) => ({ title: "Download paused", text: "Connect to Wi-Fi and open the app to go on." }),
-  /** D: says what is not saved yet */
-  D: (n: readonly string[]) => ({
-    title: "Waiting for Wi-Fi",
-    text: `${n.length === 1 ? `${n[0]} is` : `${n.length} satellite areas are`} not saved yet. Open the app on Wi-Fi to go on.`,
-  }),
-} as const;
-export type WaitNoticeLook = keyof typeof WAIT_NOTICE_LOOKS;
-
-/** the look this build shows: the switch's value if it names one, else A */
-export function waitNotice(names: readonly string[], look: string | undefined = process.env.EXPO_PUBLIC_WAIT_NOTICE_LOOK): { title: string; text: string } {
-  const k = look && look in WAIT_NOTICE_LOOKS ? (look as WaitNoticeLook) : "A";
-  return WAIT_NOTICE_LOOKS[k](names);
-}
