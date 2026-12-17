@@ -36,6 +36,7 @@ import { hitProps } from "../regs/hit";
 import { linkTo } from "../openLink";
 import { SettingsPage, type MobileDataControl } from "./SettingsPage";
 import { arrowFocusProps } from "../arrowFocus";
+import { surface } from "../surface";
 
 export type { MobileDataControl };
 
@@ -67,7 +68,7 @@ const Wide = createContext(false);
 
 export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, sync = null, onSync }: MoreScreenProps) {
   // (T234) a phone that can notify lists More → Notifications
-  const vm = menuVM({ data, contact, notifications: useNotifications() !== null });
+  const vm = menuVM({ data, contact, notifications: useNotifications() !== null, surface: surface() });
   const wide = useLayoutClass() !== "phone";
   // (T703) the Settings screen: opened here (it holds no state the Shell needs); a back layer while open (MenuPage)
   const [settings, setSettings] = useState(false);
@@ -227,13 +228,6 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
             );
           })}
         </View>
-        {/* (T253) the web's background prefetch, quietly: which regions an unnamed-stream tap reads from the device */}
-        {vm.offline && (
-          <Text testID="data-offline" style={{ ...TYPE.small, color: palette.faint, paddingHorizontal: GUTTER,
-                                               paddingBottom: SPACE.s3, ...(vm.updates ? {} : { paddingTop: SPACE.s2 }) }}>
-            {vm.offline}
-          </Text>
-        )}
       </Group>
     </>
   );

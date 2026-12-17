@@ -12,11 +12,12 @@ import { createNotifySettings, createPushRegistrar, NOTIFY_DEFAULT, type NotifyS
 import { LayoutWidthContext, NotifyRoot, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
+import { drawPhoneScreensOnWeb } from "../storeShots";
 import { NotificationsPage } from "./NotificationsPage";
 import { AlertMe, type AlertTarget } from "../AlertMe";
 import { CoachScrollContext, type CoachScroller } from "../coachScroll";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 const NOW = Date.now();
 const DATA: DataInput = {
   sources: { synopsis: { title: "Synopsis", date: null }, basemap: { date: "2026-03-05" } },
@@ -81,7 +82,7 @@ const flush = () => act(async () => { for (let i = 0; i < 4; i++) await new Prom
 const line = () => screen.getByTestId("alert-form-line").textContent;
 
 describe("More → Notifications (T234, T527)", () => {
-  it("is listed on the More tab only where the app can notify", () => {
+  it("is listed on the More tab only where the app can notify, and never on the website's (T1306)", () => {
     const { c } = controls();
     const more = (ctl: NotifyControls | null) => (
       <LayoutWidthContext.Provider value={null}>
@@ -90,6 +91,10 @@ describe("More → Notifications (T234, T527)", () => {
         </NotifyRoot>
       </LayoutWidthContext.Provider>
     );
+    const web = render(more(c));
+    expect(screen.queryByTestId("menu-item-notifications")).toBeNull();
+    web.unmount();
+    drawPhoneScreensOnWeb(true);
     const { unmount } = render(more(c));
     expect(screen.getByTestId("menu-item-notifications").textContent).toContain(MENU_WORDS.items.notifications.label);
     unmount();

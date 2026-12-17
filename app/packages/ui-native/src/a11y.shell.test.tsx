@@ -77,7 +77,8 @@ function findings(): string[] {
 
 const WATER = (view: string): Route => ({ mode: "water", from: HOME,
   stack: [{ item: "gnis:8634" as never, part: null, tapSid: null, at: null, view: view as never }] });
-const MENU_PAGES = ["Offline maps", "Help", "Glossary", "Sources and licences", "About", "Report a problem"];
+// (T1306) Offline maps is the phone's page: the website's More lists none (its own state is in STATES_T258)
+const MENU_PAGES = ["Help", "Glossary", "Sources and licences", "About", "Report a problem"];
 
 /** each state: how to reach it from a start route */
 const STATES: [string, Route, (() => Promise<void>) | null][] = [
@@ -140,6 +141,11 @@ const STATES_T258: [string, (width: number) => Promise<void>, RegExp][] = [
     mount(HOME, w); await settle();
     act(() => { fireEvent.click(screen.getByTestId("inseason-bell")); }); await settle();
   }, /Notifications/],
+  ["(T1306) More → Offline maps, the phone's page (the website's More has no such row)", async (w) => {
+    drawPhoneScreensOnWeb(true);
+    mount({ ...HOME, tab: "more" }, w); await settle();
+    press("Offline maps"); await settle();
+  }, /Offline maps/],
   ["the first-run notice", async (w) => { mount(HOME, w, { firstRun: memory(null) }); await settle(); }, /Before you fish/],
   ["(T888) the newer-version popup on opening", async (w) => {
     mount(HOME, w, { appUpdateStore: memory(), appUpdater: { channel: "play", installed: "0.8.1", start: async () => "downloading",

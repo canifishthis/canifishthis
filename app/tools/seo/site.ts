@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import type { RegsStore } from "@app/data/regs";
 import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@app/ui";
 import { spotPageHtml, spotPageScript } from "./spotPageBuild";
-import { aboutBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, esc, headOf, NOT_LEGAL, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
+import { aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, esc, headOf, NOT_LEGAL, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
 import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
 import { TOPICS, topicLines, type TopicKey } from "./topics";
@@ -25,7 +25,7 @@ import { gaugeFindScript, gaugeWordsProblems, searchGauges, chartInputsOf, chart
 import type { StationClim } from "@app/data";
 
 export interface PageRec {
-  readonly path: string; readonly kind: "water" | "region" | "letter" | "topic" | "changes" | "about" | "privacy" | "gauge" | "gauges";
+  readonly path: string; readonly kind: "water" | "region" | "letter" | "topic" | "changes" | "about" | "privacy" | "licences" | "gauge" | "gauges";
   /** the page; "" for a water page the build wrote out itself (T279: compressed, by a render thread; 19,000 panes are not held) */
   readonly html: string; readonly hash: string;
   readonly title: string; readonly description: string; readonly size: PageSize;
@@ -398,6 +398,13 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     const title = "Privacy policy", description = `What ${site.name} does and does not do with your information: no accounts, no ads, no tracking; location, photos and spots stay on your device.`;
     unique(titles, `${title} · ${site.name}`, "/privacy"); unique(descriptions, description, "/privacy");
     add("privacy", "/privacy", shellOf("/privacy", `${title} · ${site.name}`, description, privacyBody(site, asOf), pageLd(site, "/privacy", `${title} · ${site.name}`, asOf, [["Home", "/"], ["Privacy policy", "/privacy"]])));
+  }
+
+  // ── Open-source licences (T1100 item 3): the app's Sources list, as a page ─────────────────────────────────────────
+  {
+    const title = "Open-source licences", description = `The open-source code and fonts ${site.name} is built with, each with its licence and a copy of the licence text.`;
+    unique(titles, `${title} · ${site.name}`, "/open-source"); unique(descriptions, description, "/open-source");
+    add("licences", "/open-source", shellOf("/open-source", `${title} · ${site.name}`, description, licencesBody(site, asOf), pageLd(site, "/open-source", `${title} · ${site.name}`, asOf, [["Home", "/"], ["Open-source licences", "/open-source"]])));
   }
 
   // ── gates over the HTML ────────────────────────────────────────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@ import type { RegsLoader } from "@app/data/regs";
 import { BackLayerContext, CrashSettingRoot, createCrashSetting, ERROR_LOG, LayoutWidthContext, routeWhere, useBack, useMenu, useRoute, type Back, type BackLayers,
          type MenuControls } from "@app/ui";
 import { LIGHT, type ThemeName } from "../theme";
+import { drawPhoneScreensOnWeb } from "../storeShots";
 import { GlossaryPage } from "./GlossaryPage";
 import { MenuContext } from "./MenuContext";
 import { MoreScreen, type MobileDataControl } from "./MoreScreen";
@@ -26,7 +27,7 @@ import { createTabStore } from "../regs/tabStore";
 import vedder1010 from "../regs/fixtures/vedder_1010.json";
 import { TEST_SOURCES, TEST_TROUT_SOURCES } from "../regs/testing/sources";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); ERROR_LOG.clear(); });
+afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); vi.restoreAllMocks(); ERROR_LOG.clear(); });
 
 /**
  * (T859) A release that holds a glossary, for the real MenuHost: `useGlossary` answers this one loader with its terms
@@ -95,7 +96,8 @@ const text = (id: string) => screen.getByTestId(id).textContent;
 const said = (id: string) => screen.getByTestId(id).getAttribute("aria-label");
 
 describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
-  it("top to bottom: Back, the title, Data, Settings and the pages as rows, Contact — the only list", () => {
+  it("top to bottom: Back, the title, Data, Settings and the pages as rows, Contact — the only list (the website's: no Offline " +
+     "maps, T1306)", () => {
     render(<App out={{}} />);
     expect({
       back: [text("more-back"), said("more-back")],
@@ -106,7 +108,6 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
       headings: ["More", "Data", "Contact"],
       rows: [
         "SettingsDownloads, crash reports and display",
-        "Offline mapsWhat is kept on this device, region by region",
         "HelpWhat the colours, lines and symbols mean",
         "GlossaryWhat the regulations' words mean",
         "Sources and licencesWho publishes the data, and under which licence",
@@ -114,6 +115,17 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
         "Report a problemSomething wrong, missing or confusing",
       ],
     });
+  });
+
+  it("(T1306) the phone's list: Offline maps is a row of its own, after Settings; the website's list has none", () => {
+    drawPhoneScreensOnWeb(true);
+    render(<App out={{}} />);
+    expect(screen.getAllByTestId(/^menu-item-/).map((e) => e.getAttribute("data-testid"))).toEqual(
+      ["menu-item-settings", "menu-item-offline", "menu-item-help", "menu-item-glossary", "menu-item-sources", "menu-item-about",
+       "menu-item-report"]);
+    cleanup(); drawPhoneScreensOnWeb(false);
+    render(<App out={{}} />);
+    expect(screen.queryByTestId("menu-item-offline")).toBeNull();
   });
 
   it("(T858) ↓ in the menu list moves the focus to the next control (the list's arrow keys are on its scroll view)", () => {
@@ -335,6 +347,7 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
   });
 
   it("with the phone's mobile-data choice and a reporter: Data, Privacy and Display, in that order, the controls where they were", () => {
+    drawPhoneScreensOnWeb(true);
     const set: string[] = [];
     const mem = { v: null as string | null };
     const crash = createCrashSetting({ read: () => mem.v, write: (t) => { mem.v = t; } });
@@ -406,7 +419,7 @@ describe("a page", () => {
     let r = false;
     act(() => { r = out.back!.back(); });
     settle();
-    expect([r, screen.queryByTestId("menu-page-about"), screen.getAllByTestId(/^menu-item-/).length]).toEqual([true, null, 7]);
+    expect([r, screen.queryByTestId("menu-page-about"), screen.getAllByTestId(/^menu-item-/).length]).toEqual([true, null, 6]);
     act(() => { r = out.back!.back(); });
     expect(r).toBe(false);
   });

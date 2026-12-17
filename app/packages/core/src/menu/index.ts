@@ -34,3 +34,4 @@ export * from "./report";
 export * from "./licences";
 export * from "./notices";
 export * from "./legal";
+export * from "./where";
