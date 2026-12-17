@@ -14,7 +14,7 @@
 import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { factsMapFrame, fitCamera, INFO_MAP_WORDS, infoMapLock, type AlongRow } from "@app/core";
-import { mapError, type StreamMapModel } from "@app/ui";
+import { mapError, useLayoutClass, type StreamMapModel } from "@app/ui";
 import { ErrorState } from "../ErrorState";
 import { infoMarkColours, reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -29,6 +29,7 @@ import { Badge, BadgeRow } from "../Badge";
 import { useCappedScale } from "../textScale";
 import { SmallMapKey } from "./SmallMapKey";
 import { STREAM_CARD_GROUPS, STREAM_CARD_MODES } from "../InfoPanels";
+import { zoomButtonsShown } from "../MapRail";
 import { KEY_TARGET } from "../shell/MapKey";
 import { LegendRow } from "../Legend";
 
@@ -96,6 +97,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its reach line or numbers
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
+  const zoomControls = zoomButtonsShown(useLayoutClass());   // (T1510) as the Facts map: none on a phone-wide window
   return (
     <View testID={testID} style={{ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, backgroundColor: palette.card,
                                    overflow: "hidden" }}>
@@ -103,7 +105,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
       {showMap && (
         <View testID={`${testID}-map`} accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)}
               style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line }}>
-          <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls
+          <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls={zoomControls}
                    view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
           <MapLayersMini palette={palette} testID={`${testID}-layers`} />
         </View>
