@@ -248,3 +248,62 @@ def test_a_walked_past_piece_is_not_walked_water():
 def test_a_channel_whose_lower_end_rejoins_an_unwalked_piece_stays_out():
     """J leaves the walked T2 but flows on into M, a piece of T no walk reached: its DOWNSTREAM neighbour counts."""
     assert "J:0" not in _walk()
+
+
+# T1164 item 2: A SIDE CHANNEL THAT DRAINS INTO ANOTHER BASIN STAYS OUT (`tributaries.A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_
+# STAYS_OUT`; owner 2026-11-27 on MacMillan Creek's channel into Diana Lake: "so we jsut decided that macmillan doesnt
+# get skeena riles so this is mute"). Mutation: the flag False -> H (and V above it) and N are taken again.
+
+def _macmillan():
+    """R:0 (100) the reach; its tributary T is T1:0 <- T2:0 (100-1). T's channels (1100, code 100-1): H leaves T2 into
+    lake Z, whose outlet Y (300) is another basin's stream (MacMillan's channel, Diana Lake), with V (100-1-9) feeding H;
+    K leaves T2 into lake Z2, whose outlet Y2 (100-7) is still R's basin; N leaves T2 into lake Z3, whose outlet Y3 has
+    no code; P leaves T2 into a pond with no outlet (Forsyth)."""
+    side = ("1100",)
+    nodes = [_line("R:0", order=6, wsc="100"), _line("T1:0", order=3, wsc="100-1"), _line("T2:0", order=3, wsc="100-1"),
+             _line("H:0", order=1, wsc="100-1", types=side), _line("V:0", order=1, wsc="100-1-9"),
+             _lake("lake:Z", wsc="900"), _line("Y:0", order=2, wsc="300"),
+             _line("K:0", order=1, wsc="100-1", types=side), _lake("lake:Z2", wsc="900"), _line("Y2:0", order=2, wsc="100-7"),
+             _line("N:0", order=1, wsc="100-1", types=side), _lake("lake:Z3", wsc="900"), _line("Y3:0", order=2, wsc=""),
+             _line("P:0", order=1, wsc="100-1", types=side), _lake("lake:P", wsc="900")]
+    edges = [("T1:0", "R:0", "confluence"), ("T2:0", "T1:0", "continuation"),
+             ("T2:0", "H:0", "confluence"), ("V:0", "H:0", "confluence"), ("H:0", "lake:Z", "lake_in"),
+             ("lake:Z", "Y:0", "lake_out"),
+             ("T2:0", "K:0", "confluence"), ("K:0", "lake:Z2", "lake_in"), ("lake:Z2", "Y2:0", "lake_out"),
+             ("T2:0", "N:0", "confluence"), ("N:0", "lake:Z3", "lake_in"), ("lake:Z3", "Y3:0", "lake_out"),
+             ("T2:0", "P:0", "confluence"), ("P:0", "lake:P", "lake_in")]
+    reg = {"gnis:T": SimpleNamespace(kind="stream", section_ids=["T1:0", "T2:0", "H:0", "K:0", "N:0", "P:0"]),
+           "gnis:R": SimpleNamespace(kind="stream", section_ids=["R:0"])}
+    return _g(nodes, edges), reg
+
+
+def _mac_walk():
+    g, reg = _macmillan()
+    return T.tributaries_of_reach(g, {"R:0"}, registry=reg)
+
+
+def test_a_channel_draining_into_another_basin_stays_out_with_what_feeds_it():
+    """H's water leaves through lake Z by Y, a stream of code 300: not the reach's basin. H is not taken, nor V above it."""
+    got = _mac_walk()
+    assert not {"H:0", "V:0", "lake:Z", "Y:0"} & got and {"T1:0", "T2:0"} <= got
+
+
+def test_a_channel_draining_through_a_lake_back_into_the_basin_goes_with_its_water():
+    """K's lake drains by Y2 (100-7), a stream of the reach's basin: K is taken."""
+    assert "K:0" in _mac_walk()
+
+
+def test_a_channel_into_a_pond_with_no_outlet_goes_with_its_water():
+    """P ends in a pond that drains nowhere (Forsyth's shape): no outflow, taken as T1146 built it."""
+    assert "P:0" in _mac_walk()
+
+
+def test_a_channel_draining_into_a_stream_with_no_code_stays_out():
+    """N's lake drains by Y3, which has no watershed code: where it goes is unknown, so N stays out."""
+    assert "N:0" not in _mac_walk()
+
+
+def test_the_outflow_switch_off_takes_every_channel(monkeypatch):
+    monkeypatch.setattr(T, "A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT", False)
+    got = _mac_walk()
+    assert {"H:0", "V:0", "K:0", "N:0", "P:0"} <= got
