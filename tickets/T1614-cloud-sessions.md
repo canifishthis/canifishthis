@@ -29,4 +29,5 @@ Item 3 seen in a fresh session; the local start is unchanged (the hook exits at 
 Size: S. Owner: starts the proving session.
 
 ## Proof, cloud lane B1 (2026-12-17)
-Item 3 NOT met: the session started in a shallow clone with no `app/node_modules`, no `.venv` and no `core.hooksPath`, so the SessionStart hook had not run (or had failed silently). Running `bash scripts/cloud-session.sh` by hand worked (installs in about a minute). Gate result below.
+Two sessions of lane B1 ran. The first, on the Default environment, started in a shallow clone with no `app/node_modules`, no `.venv` and no `core.hooksPath`: the SessionStart hook had not run. `bash scripts/cloud-session.sh` by hand fixed it (about a minute).
+The second, started on CanIFishThis, needed no manual step: full history, `.venv`, `app/node_modules` and `core.hooksPath=.githooks` were there at the first command. In it `scripts/before_push.py --no-tier` passed (about 5 min) and `pnpm -C app check` ran about 25 min: 11,575 tests passed; the only 5 failures were `RegsScreen.test.tsx` timings that expect the old 300 ms hold (T1461), fixed in the same PR (that file re-run: 709 passed). Proxy refused only `redirector.gvt1.com` (Chrome component update), harmless.
