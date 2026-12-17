@@ -12,10 +12,12 @@ export JAVA_HOME=${JAVA_HOME:-$AS/jbr/Contents/Home}
 KOTLINC=${KOTLINC:-$AS/plugins/Kotlin/kotlinc/bin/kotlinc}
 STDLIB=$(dirname "$KOTLINC")/../lib/kotlin-stdlib.jar
 JSONJAR=${JSONJAR:-$(ls ~/.gradle/caches/modules-2/files-2.1/org.json/json/20180813/*/json-20180813.jar | head -1)}
+# (T1445) the brotli decoder the Android reader links (org.brotli:dec, in the gradle cache once the app has built)
+BROTLIJAR=${BROTLIJAR:-$(ls ~/.gradle/caches/modules-2/files-2.1/org.brotli/dec/0.1.2/*/dec-0.1.2.jar | head -1)}
 K="$M/android/src/main/java/ca/canifishthis/tileserver"
-"$KOTLINC" -nowarn -cp "$JSONJAR" "$K"/PmTilesReader.kt "$K"/MvtIds.kt "$K"/TileHttpServer.kt "$M/tools/harness-kotlin/Harness.kt" -d "$OUT/kclasses"
+"$KOTLINC" -nowarn -cp "$JSONJAR:$BROTLIJAR" "$K"/PmTilesReader.kt "$K"/MvtIds.kt "$K"/TileHttpServer.kt "$M/tools/harness-kotlin/Harness.kt" -d "$OUT/kclasses"
 cat > "$OUT/harness-kotlin" <<W
 #!/usr/bin/env bash
-exec "$JAVA_HOME/bin/java" -cp "$OUT/kclasses:$STDLIB:$JSONJAR" HarnessKt "\$@"
+exec "$JAVA_HOME/bin/java" -cp "$OUT/kclasses:$STDLIB:$JSONJAR:$BROTLIJAR" HarnessKt "\$@"
 W
 chmod +x "$OUT/harness-kotlin"

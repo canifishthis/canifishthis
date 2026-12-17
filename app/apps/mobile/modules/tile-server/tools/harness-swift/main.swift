@@ -20,6 +20,16 @@ if a[1] == "ids" {
     }.joined(separator: ";")
     print("\(line)\t\(hex(SHA256.hash(data: Data(t))))\t\(desc)")
   }
+} else if a[1] == "bench" {
+  // (T1445) `bench <archive> <list> [repeats]`: microseconds per tile read + decompress (reads are from the page cache)
+  let r = try PmTilesReader(path: a[2])
+  let tiles = try String(contentsOfFile: a[3], encoding: .utf8).split(separator: "\n").map { $0.split(separator: "/").map { Int($0)! } }
+  let reps = a.count > 4 ? Int(a[4])! : 20
+  var bytes = 0
+  let t0 = DispatchTime.now().uptimeNanoseconds
+  for _ in 0..<reps { for p in tiles { bytes += try r.tile(p[0], p[1], p[2])?.count ?? 0 } }
+  let us = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1000 / Double(reps * tiles.count)
+  print(String(format: "%.1f us/tile over %d tiles x %d (%d MB decoded)", us, tiles.count, reps, bytes / 1_000_000))
 } else if a[1] == "serve" || a[1] == "serve-late" {
   let server = TileServer(log: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) }, onTile: { tag, z, x, y, layers in
     FileHandle.standardError.write(Data("onTileIds tag=\(tag) \(z)/\(x)/\(y) \(layers.mapValues { $0.count })\n".utf8))

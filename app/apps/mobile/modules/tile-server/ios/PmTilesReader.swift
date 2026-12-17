@@ -39,6 +39,27 @@ enum Gzip {
   }
 }
 
+/// (T1445) PMTiles compression 3. Apple's Compression framework decodes brotli (iOS 15+) but a brotli stream carries no
+/// size, so the output buffer grows until the decoder stops short of it.
+enum Brotli {
+  static func decode(_ b: [UInt8]) throws -> [UInt8] {
+    if b.isEmpty { return [] }
+    var cap = max(b.count * 6, 4096)
+    while cap <= 1 << 28 {
+      var out = [UInt8](repeating: 0, count: cap)
+      let n = b.withUnsafeBufferPointer { src in
+        out.withUnsafeMutableBufferPointer { dst in
+          compression_decode_buffer(dst.baseAddress!, cap, src.baseAddress!, b.count, nil, COMPRESSION_BROTLI)
+        }
+      }
+      guard n > 0 else { throw TileServerError(message: "not valid brotli data") }
+      if n < cap { return Array(out[0..<n]) }
+      cap *= 4
+    }
+    throw TileServerError(message: "brotli tile larger than 256 MB")
+  }
+}
+
 struct PmDirectory {
   var tileId: [UInt64] = []
   var runLength: [UInt64] = []
@@ -124,6 +145,7 @@ enum PmTiles {
     switch kind {
     case 0, 1: return b
     case 2: return try Gzip.inflate(b)
+    case 3: return try Brotli.decode(b)
     default: throw TileServerError(message: "compression \(kind) is not supported")
     }
   }
@@ -171,8 +193,8 @@ final class PmTilesReader {
     let ic = Int(h[97])
     let tc = Int(h[98])
     guard h[99] == 1 else { throw fail("tile type \(h[99]) is not MVT (vector tiles)") }
-    for (what, c) in [("internal", ic), ("tile", tc)] where !(0...2).contains(c) {
-      throw fail("\(what) compression \(c) is not supported (none or gzip only)")
+    for (what, c) in [("internal", ic), ("tile", tc)] where !(0...3).contains(c) {
+      throw fail("\(what) compression \(c) is not supported (none, gzip or brotli only)")
     }
     guard u64(8) + u64(16) <= size, metaOffset + metaLength <= size, u64(56) + u64(64) <= size else {
       throw fail("the header's sections run past the end of the file (truncated?)")

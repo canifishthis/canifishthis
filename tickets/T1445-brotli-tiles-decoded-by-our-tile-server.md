@@ -4,7 +4,7 @@ Status: OPEN — later (1.0.1): follows T1443, moved there by the owner 2026-12-
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | OPEN | — | later (1.0.1), after T1443; plus T1588, T699 (merged, T1599) |
+| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | OPEN | — | decoders built + proved (Swift, Kotlin); left: codec pick, web decoder, build step, data + tile_version; plus T1588, T699 (merged, T1599) |
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -40,3 +40,27 @@ From tickets/T699-trim-tiles-and-basemap.md (full text in the archive after the 
 2. Scope when picked up: zoom ranges, attribute columns per layer and simplification per zoom for the tiles and the basemap (about 412 MB at the 2026-11-12 survey); measure each saving on the live release first, against what the map loses. No shipped change and no tile rebuild until the owner un-defers it; tiles and bundle share a vintage.
 3. T891 part two folds in (owner "Fold into T699 later"): braids simplified harder at low and middle zoom in the tile build, keeping rule-bearing pieces tappable at high zoom; pictures first (Lillooet at Tipella, lower Fraser, Squamish, Skeena).
 4. From T461: the tidal-water polygon simpler and quieter. The quieter look is built (f3038a255). Left: measure vertices and bytes of `tidal_water` per tile at z9-z14 and its frame-time share over the Fraser estuary and Howe Sound; simplify at the tile build (per-zoom tolerance, drop slivers, merge stream footprints); the tap answer must not move. Rides a tile rebuild that ships with a release.
+
+## Progress 2026-12-16 (batch B6, lane b6-size): the two phone decoders, measured
+- Built: PMTiles compression 3 (brotli) in `PmTilesReader.swift` (Apple `Compression`, built in) and `PmTilesReader.kt`
+  (`org.brotli:dec:0.1.2`, pure Java, 96 KB, added to the module's `build.gradle`). The server still refuses 4 (zstd).
+- Real size, every tile of the live atlas + basemap re-encoded at brotli q11 beside them (`tools/brotli-reencode.py`; the
+  live files untouched): atlas 136.19 -> 130.62 MB (-5.58), basemap 118.46 -> 110.67 MB (-7.79): **-13.4 MB of 254.7 (5.3 %)**.
+  A zstd + 32 KB dictionary measured -28.7 MB (speed.md): brotli is less than half of that.
+- Proof: 448 tiles (253 atlas, 195 basemap, across zooms) read from the brotli archives by the Swift and Kotlin harnesses are
+  byte-identical (sha256 per tile + feature ids) to the node reference on the original gzip archives.
+- Decode per tile on the Mac (harness `bench`, us, 40 passes, read + decompress): atlas Swift 18.7 gzip / 22.0 brotli, Kotlin
+  (JVM) 23.4 / 54.8; basemap Swift 21.8 / 28.2, Kotlin 29.2 / 74.3. At most +45 us a tile, +1.8 ms for a 40-tile screen, against a
+  450-750 ms first draw. A real phone's number is not measured (no emulator tonight).
+- NOT done (next step, in this order): (1) the owner picks the codec: brotli (-13.4 MB, no native library, web needs a
+  decoder) or zstd + dictionary (-28.7 MB, native library on both phones, speed.md); the compression byte is one choice for
+  all three platforms. (2) Web: `pmtiles` js throws on brotli; `ready.ts` builds `new Protocol()`, so it needs a PMTiles with a
+  `decompress` that sends byte 3 to a self-hosted decoder (no CDN). (3) The build step: re-encode in the tile build
+  (`brotli-reencode.py` is the working core), bump `tile_version` and the format gate; tiles + app ship together. (4) A phone
+  run of first draw and a pan. Run the parity check: `tools/build-harnesses.sh <out>`, then `reference.mjs ids` on the gzip
+  archive against `harness-swift|harness-kotlin ids` on the brotli one.
+
+## Owner's codec answer (2026-12-16)
+Owner, verbatim: "Is zstd slower? Brotli for now maybe zstd in future if no draw backs"
+
+c1 note: zstd decodes faster than brotli; its drawback is a native zstd library on both phones plus a web decoder. Kept as a later ticket.

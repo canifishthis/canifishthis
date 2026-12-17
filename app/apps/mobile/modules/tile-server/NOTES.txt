@@ -11,7 +11,7 @@ ids each served tile holds (the colouring paints sections by MVT feature id). It
   secret per process), opens the PMTiles file at `path` (`file://` URI or absolute path) and returns its TileJSON url
   `http://127.0.0.1:<port>/<secret>/<tag>.json` and a small positive `tag`. The same path again gives the same answer (a
   file whose size or mtime changed is re-opened under the same tag). A missing, unreadable, non-v3, non-MVT or
-  unsupported-compression file **throws**, naming the path and the reason (AGENTS W46).
+  unsupported-compression file (none, gzip, brotli; T1445: brotli is read, no shipped archive uses it yet) **throws**, naming the path and the reason (AGENTS W46).
 - `watch(tag, sourceLayers)` from then on every tile of that archive served sends one `onTileIds` event (every request, no
   memory of repeats; a later call replaces the list; an unknown tag throws), AND every tile of it served before (the last
   2048, kept per archive) is reported again, off the caller's thread: the map asks for the tiles in view before the

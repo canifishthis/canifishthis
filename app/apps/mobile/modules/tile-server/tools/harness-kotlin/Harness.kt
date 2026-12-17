@@ -25,6 +25,16 @@ fun main(a: Array<String>) {
             }
             println("$line\t${hex(sha(t))}\t$desc")
         }
+    } else if (a[0] == "bench") {
+        // (T1445) `bench <archive> <list> [repeats]`: microseconds per tile read + decompress, after one warm-up pass
+        val r = PmTilesReader(a[1])
+        val tiles = File(a[2]).readLines().filter { it.isNotEmpty() }.map { l -> l.split("/").map { it.toInt() } }
+        val reps = if (a.size > 3) a[3].toInt() else 20
+        var bytes = 0L
+        for (p in tiles) bytes += r.tile(p[0], p[1], p[2])?.size ?: 0
+        val t0 = System.nanoTime()
+        for (i in 0 until reps) for (p in tiles) bytes += r.tile(p[0], p[1], p[2])?.size ?: 0
+        println("%.1f us/tile over %d tiles x %d (%d MB decoded)".format((System.nanoTime() - t0) / 1000.0 / (reps * tiles.size), tiles.size, reps, bytes / 1_000_000))
     } else if (a[0] == "serve" || a[0] == "serve-late") {
         val server = TileServer({ System.err.println(it) }, { tag, z, x, y, layers ->
             System.err.println("onTileIds tag=$tag $z/$x/$y ${layers.mapValues { it.value.size }}")

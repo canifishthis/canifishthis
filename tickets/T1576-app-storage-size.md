@@ -39,3 +39,11 @@ your satellite space used"). So about 420 MB of the 610 MB user data has no line
   'Other' row (Recommended)": "Storage used" is everything the app keeps on the phone, plus one row "Map cache and
   other data · N MB"; 34d looks built in the app first. Not picked: lighter forest fills, basemap one zoom out,
   "Free up" button.
+
+## Progress 2026-12-16 (batch B6, lane b6-size): where it stands now, from the build output
+- Picks T1584-T1591 are merged (rc.6): the live tiles are now atlas 136.19 + basemap 118.46 = **254.7 MB** (was 263.0 on his
+  page; `data/generated/tiles`, decimal MB). Still open from savings.md and not ticketed or picked: R1 run timing gzipped
+  (-4.8), P2 rule-book photos (+1.4), A4 z12 dropped (-33 EST, T1589 postponed), K1 coho (-2.6, a look: 34d), C1 a better
+  tile codec (-28.7 EST) which is T1445.
+- T1445 measured the brotli half for real (-13.4 MB, 5.3 % of the tiles; see its Progress) and built both phone decoders;
+  the owner's codec pick (brotli -13.4 or zstd + dictionary -28.7) is the next gate for the biggest remaining saving.

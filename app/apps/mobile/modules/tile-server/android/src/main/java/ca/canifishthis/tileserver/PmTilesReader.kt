@@ -101,6 +101,12 @@ object PmTiles {
         } catch (e: java.io.IOException) {
             throw TileServerException("not valid gzip data (${e.message})")
         }
+        // T1445: brotli (PMTiles compression 3): the 96 KB `org.brotli:dec` decoder, pure Java
+        3 -> try {
+            org.brotli.dec.BrotliInputStream(ByteArrayInputStream(b)).use { it.readBytes() }
+        } catch (e: java.io.IOException) {
+            throw TileServerException("not valid brotli data (${e.message})")
+        }
         else -> throw TileServerException("compression $kind is not supported")
     }
 }
@@ -142,7 +148,7 @@ class PmTilesReader(val path: String) {
             internalCompression = h[97].toInt() and 0xff
             tileCompression = h[98].toInt() and 0xff
             for ((what, c) in listOf("internal" to internalCompression, "tile" to tileCompression)) {
-                if (c !in 0..2) throw fail("$what compression $c is not supported (none or gzip only)")
+                if (c !in 0..3) throw fail("$what compression $c is not supported (none, gzip or brotli only)")
             }
             rootOffset = le64(h, 8)
             rootLength = le64(h, 16)
