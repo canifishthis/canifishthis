@@ -9,9 +9,14 @@ chat. Docs: https://code.claude.com/docs/en/claude-code-on-the-web and .../cloud
 
 ## The environment (claude.ai/code, the owner's; named CanIFishThis)
 
+A Project's threads start on the project's environment (Default unless set in Project settings), not on the one last
+picked; give the project the environment below, or Default the same settings. Project threads do not run the
+repo's `.claude/settings.json` hooks: the setup script does their unshallow and hooks path.
+
 - Network: Limited, package managers allowed, plus `data-staging.canifishthis.ca` (staging's R2 bucket, read-only).
-- Setup script: pin pnpm 9.12.0, `pnpm install --frozen-lockfile` in `app/`, a `.venv` from `requirements.txt` with
-  `-c constraints.txt`. No environment variables and no network secrets: no key of this project goes to the cloud.
+- Setup script: in `canifishthis/`, pin pnpm 9.12.0, `pnpm install --frozen-lockfile` in `app/`, a `.venv` from `requirements.txt` with
+  `-c constraints.txt`, then `git fetch --unshallow --filter=blob:none` and `core.hooksPath .githooks` (each `|| true`).
+  No environment variables and no network secrets: no key of this project goes to the cloud.
 - `.claude/settings.json` runs `scripts/cloud-session.sh` at every start (a no-op on the Mac): full git history,
   `.githooks`, and the installs again if the setup script's cache missed them.
 
@@ -43,8 +48,9 @@ heavy.sh jobs, emulators and the simulator, data builds, `release`, the staging 
 
 ## Pull requests
 
-1. Ticket numbers: `node app/tools/ledger.mjs --claim-ref` (a git ref push; untested from the cloud: if refused, ask
-   the Mac chat to claim).
+1. Ticket numbers: the cloud proxy refuses `ledger.mjs --claim-ref` (it lets only branches through; seen 2026-12-16).
+   Work on a branch named for the work (e.g. `audit/r1`), name no new ticket id, and leave the claim to the Mac chat,
+   which claims the number and adds the ticket file on the branch before it arms the PR.
 2. Branch, commit and push as on the Mac (AGENTS W47, W48); open the PR with REST:
    `gh api repos/canifishthis/canifishthis/pulls -f title=… -f head=<branch> -f base=main -f body=…`.
 3. Do not enqueue: the owner taps "Merge when ready" in the GitHub app, or the Mac chat runs `before_pr.sh --enqueue`
