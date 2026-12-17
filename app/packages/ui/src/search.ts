@@ -301,13 +301,10 @@ export function resultGroups(r: { waters: readonly NameHit[]; places: readonly P
                                   cuts?: readonly CutHit[] }):
     ResultGroup[] {
   const groups = waterGroups(r);
-  // (T927) THE BOUNDARY PLACES rank below the names as typed and above a typo's: after the waters, or before them when
-  // the waters were found only by a close spelling
+  // (T927) THE BOUNDARY PLACES come after the waters, always, even when the waters were found only by a close spelling
+  // (owner 2026-12-17: "In search where rules change should show up below the waterbodies")
   if (!r.cuts?.length) return groups;
-  const cuts: ResultGroup = { kind: "cuts", title: SEARCH_FIND.cutsHead, cuts: r.cuts };
-  const at = groups.findIndex((g) => g.kind === "waters");
-  if (at < 0) return [...groups, cuts];
-  return r.fuzzy ? [...groups.slice(0, at), cuts, ...groups.slice(at)] : [...groups, cuts];
+  return [...groups, { kind: "cuts", title: SEARCH_FIND.cutsHead, cuts: r.cuts }];
 }
 
 function waterGroups(r: { waters: readonly NameHit[]; places: readonly PlaceHit[];
