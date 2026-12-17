@@ -1,0 +1,4 @@
+# cloud-b2 restart page (B2 More + notices)
+Branch claude/project-thread-j2jc3u, one WIP commit pushed, no PR.
+Done in code (tests NOT all run): T1306 one table app/packages/core/src/menu/where.ts (MORE_WHERE, showsOn), surface() in ui-native/src/surface.ts, wired in more.ts, help.ts, MoreScreen, MenuHost, HelpPage, SettingsPage; changelog `only: "app"` tag; new more.where.test.ts. T1338 backup lists done (with-backup-rules.js, backupRecords.ts, their tests).
+Left: run vitest on packages/ui-native, core, data/spots, tools (a background run was cut off); pnpm -C app check; before_push.py --no-tier; T1306 row list to owner (web prefetch line "Offline data" kept on web: ask); T1100 item 3 (licence page on the site, tools/seo/build.ts); tickets updated; PR by REST, unarmed (W69: changes what a reader sees).
