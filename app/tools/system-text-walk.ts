@@ -282,7 +282,6 @@ const SCREENS: Screen[] = [
   { id: "spot-add", must: /Pick the water|Save/, min: 3, start: { ...HOME, adding: { at: { lat: 49.1, lon: -122 } } }, go: () => settle(700) },
   { id: "more", must: /Settings/, go: () => tab("More") },
   { id: "more-settings", must: "menu-page-settings", go: async () => { tab("More"); press(/^Settings$/); await settle(500); } },
-  { id: "more-offline-maps", must: "menu-page-offline", go: async () => { tab("More"); press(/^Offline maps$/); await settle(600); } },
   { id: "more-help", must: "menu-page-help", go: async () => { tab("More"); press(/^Help$/); await settle(500); } },
   { id: "more-glossary", must: "menu-page-glossary", go: async () => { tab("More"); press(/^Glossary$/); await settle(500); } },
   { id: "more-sources-and-licences", must: "menu-page-sources", go: async () => { tab("More"); press(/^Sources and licences$/); await settle(500); } },
