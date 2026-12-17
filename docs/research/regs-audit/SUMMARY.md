@@ -79,7 +79,7 @@ book says 5, and no 1-over-35 cm grayling cap (already T1279). Nearly every othe
    Also the open BOOK-QUESTIONS entry on Trout Lake's tributaries (Glenn, Wilkie, Asher).
 4. Region 5: Hotnarko River reads closed all year (T8), but T8's own example in RULINGS says the Atnarko closure does
    not close the Hotnarko. Which is right, the app or the example?
-   Filed as T1625 (2026-12-17): the synopsis quoted, the app's answer, a reading; waits on the owner.
+   Filed as T1625. Owner, 2026-12-17, verbatim: "App is right (Rec.)"; RULINGS T8's example corrected (T1625).
 5. Region 8: Shannon Lake's netted-off part: do the lake's bass 8 and perch 20 hold there too?
 6. Across regions: the "in part" closures (kind 1) stay a note by design. Should the answer at least say "closed in
    part" until the parts are drawn?
