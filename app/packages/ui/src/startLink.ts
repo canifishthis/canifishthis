@@ -8,7 +8,7 @@
  * (T369, owner 2026-11-03) A LINK ADDRESSES A PLACE, NOT A PART NUMBER: `blk` + `m` (place.ts), the FWA stream key and a
  * distance along it, resolved in the release the app holds (`@app/ui/place` `resolveStartLink`, web-only) to the water and part there — named or
  * not (an unnamed reach's link is `?blk=&m=` alone). A water of one part, a lake and a split lake's closure area need no
- * place: the item is the address (no older link form is read: owner 2026-11-03). `ix=` is the browser tools' key — a part index in the release the
+ * place: the item is the address (no older link form is read: owner 2026-11-03). (T1609) `part=<n>` is not an older form: the phone's app link has read it since T1034 and the review tool writes it, so the web reads it too (checked against the water's parts, `resolveStartLink`); the app itself still writes a place. `ix=` is the browser tools' key — a part index in the release the
  * tool was cut against (a test affordance; the app never writes it).
  *
  * It decides nothing: the water opens through `openWater` (the one way in), the day is the Shell's one day, the angler
