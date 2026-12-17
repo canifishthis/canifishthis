@@ -28,6 +28,7 @@ import re
 import sys
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
+from pipeline.common.safe_write import atomic_write
 
 #: the verdicts that become tickets
 TICKET_VERDICTS = ("wrong", "unsure")
@@ -388,7 +389,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.out:
         a.out.mkdir(parents=True, exist_ok=True)
         for name, text in got:
-            (a.out / name).write_text(text, encoding="utf-8")
+            atomic_write(a.out / name, text)
         print(f"{len(got)} ticket(s) -> {a.out}", file=sys.stderr)
     else:
         sys.stdout.write(SEPARATOR.join(text for _, text in got))

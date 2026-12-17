@@ -18,13 +18,13 @@ import argparse
 import html
 import http.cookiejar
 import json
-import os
 import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from pipeline.common.safe_write import atomic_write
 
 LICENCE = "owner says OGL, catalogue says Access Only, unconfirmed"
 BASE = "https://a100.gov.bc.ca/pub/fidq"
@@ -103,9 +103,7 @@ def main(argv=None) -> int:
             continue
         res = fetch_group(g)
         res["licence"] = LICENCE
-        tmp = dst.with_suffix(".tmp")
-        tmp.write_text(json.dumps(res, sort_keys=True))
-        os.replace(tmp, dst)
+        atomic_write(dst, json.dumps(res, sort_keys=True))
         states[g] = res["state"]
         print(f"{k + 1}/{len(gs)} {g} {res['state']} {len(res['records'])}", flush=True)
     summary = {"licence": LICENCE, "groups": len(gs), "states": {s: sorted(g for g in gs if states[g] == s)

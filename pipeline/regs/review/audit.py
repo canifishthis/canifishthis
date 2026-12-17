@@ -41,6 +41,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
+from pipeline.common.safe_write import atomic_write
 
 FORMAT = "marks-audit/1"
 
@@ -1167,9 +1168,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"audit: cannot run — {type(ex).__name__}: {ex}", file=sys.stderr)
         return 2
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(md, encoding="utf-8")
+    atomic_write(a.out, md)
     js = a.out.with_suffix(".json")
-    js.write_text(json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+    atomic_write(js, json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
     print(f"audit: {sum(doc['counts'].values())} finding(s) -> {a.out} and {js}"
           + (f" ({len(doc['since']['new'])} new, {len(doc['since']['resolved'])} resolved)" if prev else ""))
     for s, n in doc["counts"].items():

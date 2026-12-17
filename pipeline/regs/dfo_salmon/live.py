@@ -73,7 +73,6 @@ import argparse
 import hashlib
 import json
 import logging
-import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -82,6 +81,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from pipeline.common.curated import GENERATED, ROOTS
 from pipeline.common.feed_formats import DFO_STATE_KEYS, FEED_FORMATS, FEED_MIN_APP
+from pipeline.common.safe_write import atomic_write
 from pipeline.deliver import salmon as S
 from pipeline.regs.dfo_salmon import fetch as F
 
@@ -460,10 +460,7 @@ def _read(p: Path, default):
 
 
 def _write(p: Path, obj) -> None:
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    atomic_write(p, json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n")
 
 
 def _reindex(c: dict, prev: dict, verdicts: S._Interner, gears: S._Interner) -> dict:

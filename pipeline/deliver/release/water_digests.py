@@ -51,6 +51,7 @@ import json
 import sys
 from pathlib import Path
 from typing import Callable, Dict, Optional, Tuple
+from pipeline.common.safe_write import atomic_write
 
 FORMAT = "water-digests/1"
 FILENAME = "water-digests.json.gz"
@@ -218,9 +219,7 @@ def encode(lst: dict) -> bytes:
 
 def write(lst: dict, path: Path) -> Path:
     path = Path(path)
-    tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_bytes(encode(lst))
-    tmp.replace(path)
+    atomic_write(path, encode(lst))
     return path
 
 

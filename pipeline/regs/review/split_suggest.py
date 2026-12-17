@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Optional
 
 from pipeline.common.curated import GENERATED
+from pipeline.common.safe_write import atomic_write
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = GENERATED.review / "entry-split-suggestions.json"
@@ -483,7 +484,7 @@ def run(out: Path = OUT) -> dict:
     doc = {"_about": (__doc__ or "").split("\n\n")[0].replace("\n", " ") +
            " Regenerate: .venv/bin/python -m pipeline.regs.review.split_suggest",
            "generated": "2026-10-27", "counts": counts, "items": items}
-    out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+    atomic_write(out, json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     return doc
 
 

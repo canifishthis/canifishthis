@@ -61,6 +61,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Mapping, Optional
 
+from pipeline.common.safe_write import atomic_write
 from pipeline.regs.inseason import matches as M
 
 #: a lake / wetland item: whole-item only (its sections have no line)
@@ -680,12 +681,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def write_resolved(dst: Path, text: str) -> None:
-    """The generated resolution, atomically (a temp file beside it, then a rename)."""
-    import os
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dst.with_name(dst.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, dst)
+    """The generated resolution, atomically (`safe_write.atomic_write`)."""
+    atomic_write(dst, text)
 
 
 if __name__ == "__main__":

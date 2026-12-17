@@ -54,6 +54,7 @@ from pathlib import Path
 from typing import Callable
 
 from pipeline.gauges.feed.publish import UA, daily_gaps, day_runs
+from pipeline.common.safe_write import atomic_write
 
 HYDAT_DAILY = "https://wateroffice.ec.gc.ca/services/daily_data/csv/inline"
 REALTIME = "https://wateroffice.ec.gc.ca/services/real_time_data/csv/inline"
@@ -270,8 +271,7 @@ def backfill(out: Path, today: date | None = None, stations: list[str] | None = 
             if old is None or (old[1] is None and old[2] is None):
                 have[d] = row
         doc["daily"] = [have[d] for d in sorted(have)]
-        (out / f"{st}.json").write_text(json.dumps(doc, separators=(",", ":")),
-                                        encoding="utf-8")
+        atomic_write(out / f"{st}.json", json.dumps(doc, separators=(",", ":")))
 
     filled = sum(len(v) for v in got.values())
     return {"stations": len(ids), "requests": net.requests, "failed": len(net.failed),

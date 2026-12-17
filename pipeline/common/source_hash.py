@@ -23,6 +23,7 @@ import json
 import os
 import re
 from pathlib import Path
+from pipeline.common.safe_write import atomic_write
 
 #: the cache's file name; the build keeps it beside its manifest
 NAME = "source-hashes.json"
@@ -129,6 +130,4 @@ def _write(cache: Path, known: dict) -> None:
     """Atomically (a per-process temp file + `os.replace`); two writers at once lose at most an entry (a rehash)."""
     p = Path(cache)
     p.parent.mkdir(parents=True, exist_ok=True)                 # the writer creates its directory (AGENTS 41)
-    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps({"format": FORMAT, "files": known}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    atomic_write(p, json.dumps({"format": FORMAT, "files": known}, indent=1, sort_keys=True) + "\n")

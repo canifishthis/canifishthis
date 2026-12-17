@@ -63,6 +63,7 @@ from pipeline.gauges.generate.match import (
 )
 from pipeline.gauges.generate.waterbody_type import load_types
 from pipeline.gauges.matches import MATCH_FILE, read_match
+from pipeline.common.safe_write import atomic_write
 from pipeline.deliver.tiles.names import normalise
 
 #: Highest first. A promote may only ever RAISE a row's trust, never lower it.
@@ -349,7 +350,7 @@ def main(argv: list[str] | None = None) -> int:
               "with --accept-demotions once a person has reviewed every line above.")
         return 2
 
-    a.candidates.write_text(dump(CANDIDATES_ABOUT, new_c), "utf-8")
+    atomic_write(a.candidates, dump(CANDIDATES_ABOUT, new_c))
     from pipeline.common.curated_write import write_any       # T600: the curated matches: backed up and logged
     write_any(a.out, dump(MATCHES_ABOUT, new_p), tool="pipeline.gauges.generate.promote",
               source=f"{len(changed)} row(s) changed" + (f", only {' '.join(a.only)}" if a.only else ""))

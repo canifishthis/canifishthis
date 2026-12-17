@@ -42,6 +42,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from pipeline.common.curated import REPO_ROOT, SOURCE
+from pipeline.common.safe_write import atomic_write
 
 ASSETS_VERSION = 1
 PIN = "028c18f713baecad011301ff7a69acc39bcc2ae7"           # protomaps/basemaps-assets main, 2025-10-31
@@ -104,9 +105,7 @@ def fetch(workers: int = 8) -> Path:
             return f"{rel}: {e}"
         out = d / rel
         out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_name(out.name + ".part")
-        tmp.write_bytes(body)
-        tmp.rename(out)
+        atomic_write(out, body)
         return None
 
     if todo:
@@ -165,9 +164,7 @@ def write_pack(folder: Path) -> Path:
             ti.size, ti.mtime, ti.mode, ti.uid, ti.gid, ti.uname, ti.gname = len(b), 0, 0o644, 0, 0, "", ""
             tar.addfile(ti, io.BytesIO(b))
     out = pack_path(folder)
-    tmp = out.with_name(out.name + ".part")
-    tmp.write_bytes(zlib.compress(raw.getvalue(), 9))
-    tmp.rename(out)
+    atomic_write(out, zlib.compress(raw.getvalue(), 9))
     return out
 
 

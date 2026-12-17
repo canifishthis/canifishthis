@@ -17,10 +17,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Mapping, Sequence
+from pipeline.common.safe_write import atomic_write
 
 LICENCE_FLAG = "owner says OGL, catalogue says Access Only, unconfirmed"
 
@@ -144,9 +144,7 @@ def main(argv=None) -> int:
     out["inputs"] = {"groups": len(files), "records": len(records)}
     dest = acc.proposals_path("stocking")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(".tmp")
-    tmp.write_text(json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
-    os.replace(tmp, dest)
+    atomic_write(dest, json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
     print(json.dumps({k: out[k] for k in ("counts", "first_time", "clean_by_name_evidence", "inputs")}))
     print(f"wrote {dest}")
     return 0
