@@ -14,32 +14,42 @@ and ends. Unsure counts as ✗, never "?". Change nothing under data/."
   each row: the rule words the app shows (the `rule` and `lic` labels of the row's entry), and the waters and stretches
   each rule lands on (rulesets per part, with their tributary lists). Split points were checked by their km from the
   mouth where the book gives a distance.
-- Result: 214 rows, 203 ✓, 11 ✗ (6 sure, 5 unsure; unsure counts as ✗). No row is missing and no extra row is in the
+- Result: 214 rows, 211 ✓, 3 ✗ (2 sure, 1 unsure). The first pass marked 11 ✗; an independent second review
+  (PR #1052, 2026-12-17) found 7 of those are owner rulings and 1 is probably right. Checked against
+  `pipeline/docs/RULINGS.md` and `GOTCHAS.md`. No row is missing and no extra row is in the app: 214 book rows,
+  214 app entries.
   app: 214 book rows, 214 app entries.
 - No ticket: `ledger.mjs --claim-ref` was refused (git 403) in the first session.
 
 ## The errors (✗)
 
-Sure:
-
 | row | page | what is wrong |
 |---|---|---|
-| (Lower) CAMPBELL LAKE'S TRIBUTARIES | p14 | "Tributaries" runs up through Strathcona Dam: the Feb 1-Jul 15 closure lands on 34 waters, among them Buttle Lake and Upper Campbell Lake streams (Elk River, Ralph River, Wolf River, Myra Creek …) and Campbell River above Strathcona Dam. |
-| JOHN HART LAKE'S TRIBUTARIES | p16 | The same: the Apr 15-Jul 15 closure lands on the same 34 waters and on Campbell River up through Lower Campbell, Upper Campbell and Buttle lakes. |
-| CAMPBELL RIVER | p14 | "John Hart Dam power station" is placed at the dam (km 8.5, John Hart Lake outlet). The power house is below the canyon (about 50.044 N, 125.311 W, beside the app's own power-line mark). So the app closes Elk Falls up to the dam and leaves power house up to Elk Falls open (fly only, boats allowed). Check on a map. |
-| PUNTLEDGE RIVER | p18 | "No Fishing tributaries" lands on 36 waters through Comox Lake and up the upper Puntledge (Cumberland, Beech, Boston creeks …). Streams above the diversion dam get both "No fishing" and "Fly fishing only": the app shows them closed; the book says fly fishing only, "including tributaries". |
-| MAIN LAKE (Quadra Island) | p17 | The row is also bound to Mine Lake. |
-| MINE LAKE | p17 | So Mine Lake gets bait ban and single barbless hook Nov 1-Apr 30, which its own row does not have. |
+| CAMPBELL RIVER | p14 | Sure. "John Hart Dam power station" is placed at the dam (km 8.5, John Hart Lake outlet); Elk Falls is at km 7.5. The power house is below the canyon (about 50.044 N, 125.311 W, beside the app's own power-line mark). So the app closes Elk Falls up to the dam and shows power house up to Elk Falls open (fly only, boats allowed). The second review: a cut at the OSM tailrace (5.64 km) is already proposed in `pipeline/regs/review/split_suggest.py` (T623 F2), waiting for the owner's tick. |
+| PUNTLEDGE RIVER | p18 | Sure. The row prints "No Fishing tributaries" and "Fly fishing only upstream of the BC Hydro diversion dam …, including tributaries". The app closes the streams above the dam all year (31 named waters, through Comox Lake: Cumberland, Boston, Beech creeks show closed). The row's own "including tributaries" on the fly-only line says those are open. |
+| EVE RIVER | p15 | Unsure. The signs are the owner's pin at the Eve River Main crossing, 12.4 km from the mouth; the book says about 5.4 km below the Hwy 19 bridge. Neither point measured. |
 
-Unsure (the app may be right):
+## Odd but ruled (the app does what the owner decided)
 
-| row | page | why unsure |
+| row | page | ruling |
 |---|---|---|
-| CHEMAINUS RIVER | p14 | Banon Creek (the boundary creek) gets both the downstream and upstream closures, so it shows closed Dec 1-Sep 30. |
-| EVE RIVER | p15 | Signs placed at km 12.4 from the mouth; the book says 5.4 km below the Hwy 19 bridge. Not measured. |
-| GOLD RIVER | p16 | Ucona River is among the tributaries closed Dec 1-Aug 15; it may enter the estuary, not the river. |
-| MAMIN RIVER | p17 | "Third bridge about 10 km above the tidal boundary" is at km 16.7 from the mouth. |
-| NANAIMO RIVER | p17 | See below: the book's "Oct 15" is struck through. |
+| (Lower) CAMPBELL LAKE'S TRIBUTARIES | p14 | T19 (RULINGS.md; GOTCHAS §6): a lake's tributary rule climbs through every lake above. The Feb 1-Jul 15 closure reaches Buttle and Upper Campbell lakes' creeks (Elk, Ralph, Wolf rivers, Myra Creek …) and stops at Buttle's "except Thelwood Creek". |
+| JOHN HART LAKE'S TRIBUTARIES | p16 | T19, same climb for the Apr 15-Jul 15 closure. |
+| CHEMAINUS RIVER | p14 | T9: "Bannon Creek takes both Chemainus closures." |
+| MAIN LAKE, MINE LAKE | p17 | O11 (GOTCHAS): FWA names the Mine Lake polygon "Main Lake" (same GNIS id); owner: "keep on both add to gotchas". |
+| NANAIMO RIVER | p17 | O17 (GOTCHAS): the struck "15" stays Oct 15; owner: "it is probably a format issue and is okay". |
+| MAMIN RIVER | p17 | Owner's pin (T708, 2026-11-13), low confidence: the 3rd road crossing, 16.7 km along the stream, 9.0 km in a straight line from the tidal crossing. |
+
+Probably right: GOLD RIVER (p16). The Ucona joins the Gold below the Muchalat in fresh water (FWA; the Gold's tidal
+limit is at its mouth), and the row leaves out only the Muchalat and Heber.
+
+## Open for the owner (not ruled by this audit)
+
+- T19 and the Buttle Lake streams: by T19 the two dated closures above climb into Buttle Lake's creeks (Ralph River
+  shows closed on Mar 1), while the book gives "Buttle Lake's tributaries" their own row, "Fly fishing only". Keep the
+  climb there, or should Buttle's own row stop it?
+- The same question for the Cameron River: Little Qualicum River's "No Fishing - All tributaries" climbs through
+  Cameron Lake and closes the Cameron River and its creeks.
 
 Worth a look, marked ✓: Quatse, Somass, Sproat, Stamp rivers read the row's bait-ban dates as lifting the region's
 all-year stream bait ban for the other months. Strathcona Park "no powered boats" also lands on the short Campbell River
@@ -52,8 +62,7 @@ checked further.
   Aug 10); Rogers Creek has its row (No fishing Dec 1-Apr 30); St. Mary Lake is MU 1-1; Reginald and Rowbotham say
   "release all".
 - Nanaimo River, Cedar Road Bridge to Hwy 19 bridge: the app shows Sep 1-Oct 15. Both copies of the book (2025-11 and the
-  2026-08 revision, PDF p.19) print "Sept 1-Oct 15" with a line through the "15", and no other date. Still not clear what
-  the line means: ask the Province.
+  2026-08 revision, PDF p.19) print "Sept 1-Oct 15" with a line through the "15". Already ruled: O17 keeps Oct 15.
 
 ## Regional rules (book p.13, PDF p.15), read from the page
 
