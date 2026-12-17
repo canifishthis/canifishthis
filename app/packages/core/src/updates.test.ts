@@ -1,6 +1,6 @@
 /** (T231) The data updates in words, and the sync icon's states over them — whole strings pinned. */
 import { describe, expect, it } from "vitest";
-import { dataVM, syncVM, type DataInput } from "./more";
+import { syncVM } from "./more";
 import { updateLogText, updateLogVM } from "./updateLog";
 import { bellLabel, dataUpdatePopupVM, failedSources, failureWords, syncErrorVM, updatedToast, updateSourcesVM, UPDATE_WORDS,
          type UpdateSourceInput } from "./updates";
