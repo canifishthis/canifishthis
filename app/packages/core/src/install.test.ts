@@ -1,7 +1,7 @@
 /** P11: the start-up and first-run words, composed here and pinned whole (AGENTS 33). */
 import { describe, expect, it } from "vitest";
 import { UPDATE_WORDS } from "./updates";
-import { APPLY_WORDS, applyLine, downloadFraction, DOWNLOAD_NOTE_WORDS, failedStartLine, keepsTryingByItself, restartsByItself, stillLine, DOWNLOAD_SAYINGS, INSTALL_WORDS, installLine, MOBILE_DATA_WORDS, mobileDataDecision, mobileDataFrom,
+import { APPLY_WORDS, applyLine, downloadFraction, DOWNLOAD_NOTE_WORDS, failedStartLine, keepsTryingByItself, restartsByItself, stillLine, DOWNLOAD_SAYINGS, INSTALL_WORDS, WEB_RELOAD_WORDS, installLine, MOBILE_DATA_WORDS, mobileDataDecision, mobileDataFrom,
          rolledBackLine, SAYING_MS, sayingAt, SETUP_WORDS, setupFraction, setupLine, SMALL_DOWNLOAD_BYTES, spaceLine, startStage } from "./install";
 
 describe("the first-run download line", () => {
@@ -22,6 +22,10 @@ describe("the start-up stages", () => {
     expect(startStage("paint")).toBe("Opening the map…");
     expect(startStage("fonts")).toBe("Loading type…");
     expect(startStage("nope")).toBe("");
+  });
+  it("(T1465) the web's too-old words: reload the page, one Reload button", () => {
+    expect(WEB_RELOAD_WORDS.line).toBe("New data needs a new page. Reload this page.");
+    expect(WEB_RELOAD_WORDS.button).toBe("Reload");
   });
   it("the words a failed start shows", () => {
     expect(INSTALL_WORDS.failed).toBe("The map data could not be loaded.");

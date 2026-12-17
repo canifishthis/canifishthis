@@ -278,3 +278,10 @@ export function sayingAt(n: number): string {
   const L = DOWNLOAD_SAYINGS.length;
   return DOWNLOAD_SAYINGS[((Math.floor(n) % L) + L) % L]!;
 }
+
+/** (T1465, owner pick B 2026-12-17) the web's words when a release needs a newer app: the web fixes it by reloading
+ *  the page, so it says that and has one Reload button (the phone's words say "update the app") */
+export const WEB_RELOAD_WORDS = {
+  line: "New data needs a new page. Reload this page.",
+  button: "Reload",
+} as const;
