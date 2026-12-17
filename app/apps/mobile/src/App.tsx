@@ -719,7 +719,7 @@ export default function App() {
           </Text>
           {WEB && tooOld ? (
             <ErrorState palette={palette} size="body" align="center" testID="boot-reload" message={WEB_RELOAD_WORDS.line}
-                        onRetry={() => globalThis.location.reload()}
+                        onRetry={reloadPage}
                         retryLabel={WEB_RELOAD_WORDS.button} retryTestID="boot-reload-action" />
           ) : bootUpdateVM ? (
             <ErrorState palette={palette} size="body" align="center" testID="boot-app-update"
