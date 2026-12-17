@@ -83,6 +83,7 @@ Node scripts and their tests for the app workspace, run from `app/`. Every top-l
 | `bad-net.mjs` | the bad-connection harness (1-2 bars, flaky); `request-walk.mjs` imports it |
 | `a11y-walk.mjs` | axe and keyboard walk of every scene (one-off, ran for T243) |
 | `label-shots.mjs` | what names the map draws, and are any outside BC (one-off, ran for T299) |
+| `state-paint-proof.mjs` | the T1365 browser proof: a mode switch on a feature-state paint crashes MapLibre with the old write and not with `keepStateful` (headless Chrome, maplibre-gl) |
 | `spot-shots.mjs` | a saved spot's page with and without photos (one-off, ran for T284) |
 | `small-0121-a-shots.mjs` | the web app's More, tour card, gauge card, forecast row and badge at 360 and 1280 wide (one-off, ran for T1485-T1487, T1499) |
 | `prefetch-measure.mjs` | the background prefetch's tap-to-regulations time (one-off, ran for T253) |

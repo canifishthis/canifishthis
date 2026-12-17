@@ -73,7 +73,7 @@ class FakeGl {
   addSource(id: string, s: { data: unknown }) { web.data[id] = s.data; this.style.sources[id] = s; }
   addLayer(l: { id: string; source?: string }) { this.style.layers.push(l); }
   removeLayer(id: string) { this.style.layers = this.style.layers.filter((l) => l.id !== id); }
-  setPaintProperty() {} setLayoutProperty() {} setLayerZoomRange() {} setFilter() {}
+  setPaintProperty() {} getPaintProperty() { return undefined; } setLayoutProperty() {} setLayerZoomRange() {} setFilter() {}
   addControl() {} hasImage() { return false; } addImage() {} removeImage() {} remove() {}
   getContainer() { return { clientWidth: 400, clientHeight: 800 }; }
   /** the element whose cursor the hover sets (GL JS's canvas container) */

@@ -7,6 +7,7 @@ import type { MapHandle, MapRenderer } from "../contract";
 import type { WebRenderer } from "./renderer";
 import { LABEL_SOURCE_LAYERS, type LabelTarget, type TileSections } from "../colouring";
 import { COPY_SOURCE, type CopyTarget, type WaterCopy } from "../water-copy";
+import { keepStateful } from "../state-stable";
 import { featureOfSection, sectionOfFeature } from "../tile-keys";
 
 /**
@@ -77,7 +78,8 @@ export function layerHandle(m: maplibregl.Map, r: MapRenderer): MapHandle {
       if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", v ? "visible" : "none");
     },
     setPaint: (id: string, prop: string, value: unknown) => {
-      if (m.getLayer(id)) m.setPaintProperty(id, prop as never, value as never);
+      // (T1365) a feature-state paint stays an expression: see state-stable.ts
+      if (m.getLayer(id)) m.setPaintProperty(id, prop as never, keepStateful(m.getPaintProperty(id, prop as never), value) as never);
     },
   };
 }
