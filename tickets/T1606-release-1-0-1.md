@@ -42,6 +42,12 @@ Carried: T1600 (the owner's phone pass) runs on the 1.0.1 rc if not done on 1.0.
 ## Work
 1. Lanes by files (app UI / map and offline / pipeline and data / release scripts), at most 4, Sonnet; Opus for T1140
    and the data line (regulation answers). UI lanes load the ui-change skill; picks as pictures to the owner first.
+1a. The rest, in batches by files (owner 2026-12-16: "combine the items then into similar ones to reduce pr churn"):
+   one lane and one PR per batch, plus one close PR for the batch. B1-B3 are web-visible and go first.
+   B1 regs page (ui): T1461, T1380, T1601, T1426 item 4. B2 More and notices (ui): T1306, T1100, T1338.
+   B3 map (ui): T1469, T1510, T1415. B4 one-bank closures (Opus, reviewed): T1125.
+   B5 downloads and storage (phone): T1549, T1582, T1595. B6 app size (phone): T1576, T1445.
+   B7 phone speed: T733, T1506. B8 platform and store: T726, T1261, T1014 (owner copy). Plus the T1465 web wording pick.
 2. One data build for T883/T1196 and T1474's boundary fix (#990, on main since rc.6).
 3. Web first (owner 2026-12-16): v1.0.1 to the staging site and data; the owner checks, production web is his (A7).
    The store builds (Play internal + TestFlight internal) come later, on his word.
