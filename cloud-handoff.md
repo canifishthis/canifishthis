@@ -5,6 +5,10 @@ Start here. Every PR below is for 1.0.1 (T1606), opened UNARMED from the cloud; 
 Dawson, 2026-12-17, verbatim: "Ideally a lot of prs shouldn't need Mac follow up tho. Any issues would be discovered later"
 and "As long as we split our work properly". So: arm group 1 as is; phone checks go to the release pass, not before arming.
 
+## 0. What the cloud did not run (one list, 2026-12-17)
+tickets/T1600-files/cloud-mac-checks.md (PR #1089): before merge, at the next data build, release pass (shared / web
+app / mobile app), full tier. Cloud rules: docs/runbooks/cloud-sessions.md "Cloud rules". Next release is 1.1.0.
+
 ## 1. Arm now (reviewed, nothing left before merge)
 - #1068 MERGED 2026-12-17 (Dawson armed it). Docs: all nine regs audits + docs/research/regs-audit/SUMMARY.md (T1616-T1624 kept, one per region).
   Replaces #1048, #1050-#1058 (closed, not merged). Report only: no fixes, no data/ change.
