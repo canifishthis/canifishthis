@@ -6,7 +6,7 @@ Dawson, 2026-12-17, verbatim: "Ideally a lot of prs shouldn't need Mac follow up
 and "As long as we split our work properly". So: arm group 1 as is; phone checks go to the release pass, not before arming.
 
 ## 1. Arm now (reviewed, nothing left before merge)
-- #1068 docs: all nine regs audits + docs/research/regs-audit/SUMMARY.md (T1616-T1624 kept, one per region).
+- #1068 MERGED 2026-12-17 (Dawson armed it). Docs: all nine regs audits + docs/research/regs-audit/SUMMARY.md (T1616-T1624 kept, one per region).
   Replaces #1048, #1050-#1058 (closed, not merged). Report only: no fixes, no data/ change.
 - #1059 T1125 one-bank closures (W69 review: "OK to arm"). Dawson picked "A: show nothing (today)". Later, not
   blocking: item 4 device walk; item 6 only once the bundle log prints `polygon_reach`.
