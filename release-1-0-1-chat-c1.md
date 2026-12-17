@@ -35,3 +35,9 @@ T1609, T1610 (441 corridor waters, owner decision), T1611, T1612.
 - A red or conflicting PR sits OPEN for hours: poll gh api graphql after every enqueue.
 - Lanes hand back early; tell them to finish and report once. Never pipe a gating run into tail.
 - Lanes collide on dev ports 39217/39218: brief a free port.
+
+## Split with the cloud (owner via the cloud chat, 2026-12-16 night)
+Owner, verbatim (relayed): "can you tell that chat to do all the mac items tonight and then we will start other items in cloud?"
+- Mac (this chat, tonight): T1594 (5580), B5 T1549/T1582/T1595 (n1_pixel_b 5584, lock heavy-job-4), B8 T726/T1261/T1014 (iOS sim; T1014 owner copy parked), B6 T1576/T1445, then B7 T733/T1506 + T1415 on 5580 after T1594.
+- Cloud (see origin/notes:cloud-plan.md): B1-B4, T1465 web words, T1609, T1612, the regs audit. Cloud PRs open UNARMED; a Mac chat reviews (W69) and arms them.
+- Data build phase 2 + staging web release: Mac, after the cloud batches (B4/T1125 may change pipeline data).
