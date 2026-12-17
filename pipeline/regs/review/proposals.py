@@ -1014,10 +1014,10 @@ def _cut_already_there(n, have: Mapping, src: "Sources") -> Optional[str]:
 
 def closed_area_cut(n, have: Mapping, src: "Sources") -> tuple[Optional[str], Optional[str]]:
     """T573: A CLOSED AREA'S NEW END, by the T755 split hunt's rules (`dfo_salmon.suggest`): (the existing cut it IS,
-    or None; why it cannot be a cut, or None). An existing cut on the same blue line within `SAME_CUT_M` (25 m, by
+    or None; why it cannot be a cut, or None). An existing cut on the same blue line within `REUSE_CUT_M` (25 m, by
     the built atlas's `splits.resolved.json`) is reused; an end at the line's end (measure <= `LINE_END_M`) is
     refused — a cut there breaks both halves, and a closed stretch needs two real ends."""
-    from pipeline.regs.dfo_salmon.suggest import LINE_END_M, SAME_CUT_M
+    from pipeline.regs.dfo_salmon.suggest import LINE_END_M, REUSE_CUT_M
     m = getattr(n, "measure", None)
     if m is not None and not n.offset_m and float(m) <= LINE_END_M:
         return None, (f"the closed area's end {n.ref} is on its line's end (m {float(m):.1f}): no cut there — "
@@ -1029,7 +1029,7 @@ def closed_area_cut(n, have: Mapping, src: "Sources") -> tuple[Optional[str], Op
     if not p.exists():
         return None, None
     rows = [r for r in json.loads(src.text(p)) if str(r.get("blk")) == str(blk) and r.get("split_id") in have
-            and r.get("route_measure") is not None and abs(float(r["route_measure"]) - float(m)) <= SAME_CUT_M]
+            and r.get("route_measure") is not None and abs(float(r["route_measure"]) - float(m)) <= REUSE_CUT_M]
     return (min(rows, key=lambda r: abs(float(r["route_measure"]) - float(m)))["split_id"] if rows else None), None
 
 
@@ -1255,7 +1255,7 @@ def build(decided, src: Sources, *, applied: Optional[set] = None) -> list[dict]
         dup = pl["dup"]
         if dup is None and g.get("closed"):
             # T573: a closed area's end follows the T755 hunt's rules — an existing cut on its line within
-            # `SAME_CUT_M` IS that cut, and no cut is made on a line's end
+            # `REUSE_CUT_M` IS that cut, and no cut is made on a line's end
             dup, why = closed_area_cut(n, have, src)
             if why:
                 problems.append(why)

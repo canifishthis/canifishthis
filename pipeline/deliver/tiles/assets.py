@@ -143,7 +143,7 @@ def write_pack(folder: Path) -> Path:
     """(T919 c) Pack an assets folder into ONE file beside it, every byte held to its `assets.json` first (a folder whose
     files are not the list's is refused, naming the file: the pack must never carry bytes the list does not name).
     Deterministic: the same folder gives the same bytes (sorted members, zeroed stamps; a zlib stream has no name or
-    time). Written to `.part` and renamed."""
+    time). Written through `safe_write.atomic_write`."""
     folder = Path(folder)
     listing = folder / "assets.json"
     files = json.loads(listing.read_text())["files"]

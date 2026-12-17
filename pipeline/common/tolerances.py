@@ -53,7 +53,7 @@ THE SAME CUT — three different questions, deliberately three names (T560 item 
                        (`review.marks.same_anchor`): both are readings of printed words, compared with each other.
     REUSE_CUT_M        25: a new point this close (route metres, same blue line) to a cut the atlas already has IS that
                        cut, flagged and never a second cut beside it: a tidal point (`review.proposals`, T212) or a
-                       hunted DFO cut (`dfo_salmon.suggest`, owner 2026-11-15). Its examples: Nanaimo 0.06 m, Ksi
+                       hunted DFO cut (`dfo_salmon.suggest.REUSE_CUT_M`, owner 2026-11-15). Its examples: Nanaimo 0.06 m, Ksi
                        Gingolx 4 m, Chapman 3.6 m, Stave 0.7 m. The 10 compares two proposals with each other; this
                        compares a new point with a cut already placed.
     REANCHOR_OFFER_M   25: a lake edge or the line's own mouth this close to an authored cut draws a re-anchor

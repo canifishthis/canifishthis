@@ -45,7 +45,7 @@ COPIES = [
     ("pipeline.atlas.splits.coast", "END_M", "SLIVER_M"),
     ("pipeline.regs.review.marks", "SAME_CUT_M", "SAME_PROPOSED_CUT_M"),
     ("pipeline.regs.review.proposals", "TIDAL_REUSE_M", "REUSE_CUT_M"),
-    ("pipeline.regs.dfo_salmon.suggest", "SAME_CUT_M", "REUSE_CUT_M"),
+    ("pipeline.regs.dfo_salmon.suggest", "REUSE_CUT_M", "REUSE_CUT_M"),
     ("pipeline.atlas.splits.sectionizer", "PROPOSAL_M", "REANCHOR_OFFER_M"),
 ]
 

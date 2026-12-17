@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 from pipeline.common.safe_write import atomic_write
@@ -127,7 +126,7 @@ def read(cache: Path) -> dict:
 
 
 def _write(cache: Path, known: dict) -> None:
-    """Atomically (a per-process temp file + `os.replace`); two writers at once lose at most an entry (a rehash)."""
+    """Atomically (`safe_write.atomic_write`: a temp file per write); two writers at once lose at most an entry (a rehash)."""
     p = Path(cache)
     p.parent.mkdir(parents=True, exist_ok=True)                 # the writer creates its directory (AGENTS 41)
     atomic_write(p, json.dumps({"format": FORMAT, "files": known}, indent=1, sort_keys=True) + "\n")
