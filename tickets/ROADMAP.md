@@ -26,6 +26,8 @@ T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warni
 - Added 2026-12-16 (owner: "anything we think is good in patch can go in"): T558 item 4, T1415, T1164, T1074, T1166;
   on the data build T1473, T1520, T1280, T1126.
 - Added 2026-12-17 (owner: "Add this as ticket for 1.0.1"): T1629 the Facts map jumps on a tab switch.
+- Added 2026-12-17 (owner: "Those three plus T1109"; this release is now 1.1.0, "No we can make next release 1.1.0"):
+  T1206 gauge chart ranges, T1559 "Who says so" sheets, T1169 item 3, T1109 ask before a download on mobile data.
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
 
 ## 3. Tooling, after 1.0.1
@@ -51,12 +53,13 @@ T1046 Play production access (applied 12-08) → T514, T1082. App Store: T1071 w
 T1122 and T1132 (privacy words), T739 (push proof, holds T996). Then T1153 (the web offers the store app).
 Deadlines: T1467, T1479 (above).
 
-## 6. 1.1.0: new features, after the store launch (order to be set by the owner)
+## 6. Next release: new features (order to be set by the owner; moved here 2026-12-17: "items not brought in should
+then be moved to next release")
 T200 stocked lakes (owner: next, first), T714 share spots, T234 notifications (holds T1110, T1124), T528 flood
-advisories, T1109 ask before a mobile-data download, T1206 chart time ranges, T1095 fish measurements, T1119 boat
-launches, T1318 best-day prediction, T930 First Nations names, T1287 five-band Conditions colours, T1559 "Who says
-so" sheets, T890 word density, T1522 sharper offline satellite, T1543 corridor gaps, T1180 lake zones, T1256 name
-candidates, T1169 signed data (security), T1615 zstd tiles after brotli (owner: "maybe zstd in future").
+advisories, T1095 fish measurements, T1119 boat launches, T1318 best-day prediction, T930 First Nations names, T1287
+five-band Conditions colours, T890 word density, T1522 sharper offline satellite, T1543 corridor gaps, T1180 lake
+zones, T1256 name candidates, T1169 signed data (security; item 3 is in T1606), T1615 zstd tiles after brotli (owner:
+"maybe zstd in future").
 
 ## 7. Kept, no date (owner 2026-12-15: "keep all"; parked until he pulls one)
 T219 lake depth from scanned charts, T223 accounts, T389 reach links without `lines`, T447 artist icon, T635

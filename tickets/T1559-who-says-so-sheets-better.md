@@ -1,6 +1,6 @@
 # T1559 — The "Who says so" sheets read better
 
-Status: OPEN — later
+Status: OPEN — in T1606 (owner 2026-12-17: "Those three plus T1109")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

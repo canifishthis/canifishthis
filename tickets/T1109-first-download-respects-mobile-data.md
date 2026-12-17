@@ -1,6 +1,6 @@
 # T1109 — The first download respects mobile data: ask before downloading on data, and ask again if Wi-Fi drops
 
-Status: OPEN.
+Status: OPEN — in T1606, beside T1549 (owner 2026-12-17: "Those three plus T1109"); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
