@@ -1,5 +1,7 @@
 # Cloud plan (2026-12-16, from the main-checkout chat): which open tickets fit a cloud session
 
+**2026-12-17 night: tonight's cloud PRs, what to arm and what is left are in `cloud-handoff.md` (git show origin/notes:cloud-handoff.md). Start there.**
+
 Owner, verbatim (2026-12-16): "cloud then sometimes ill hotspot my mac"; "we can also use cloud then do a bigger test
 with heavy before the release and fix any issues introduced etc."
 Triage from the one-line ledger view only (docs/views/LEDGER.md); read each ticket before starting it.
