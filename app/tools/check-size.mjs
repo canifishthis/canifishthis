@@ -57,7 +57,6 @@ export const LOGS = [
   "docs/repo-move/OUTSIDE-GIT.md",              // the repo-move chat's record
   "docs/repo-move/PREP.md",                     // the same
   "docs/agents/ROADMAP-after-0.9.0.md",         // the planning chat's live page
-  "docs/app-integration/T1108-files/handoff-2026-11-25-offline-satellite-and-reversible-engine.md",   // a handoff, one entry per part
 ];
 const isLog = (p) => LOGS.some((l) => (l.endsWith("/") ? p.startsWith(l) : p === l));
 
@@ -66,7 +65,6 @@ const isLog = (p) => LOGS.some((l) => (l.endsWith("/") ? p.startsWith(l) : p ===
 export const LOOKUP = [
   "CHANGELOG.md",                              // written by the release from the commits; the release keeps its newest versions (T1490)
   "docs/archive/changelog/",                   // the changelog's older versions, moved out by the release (T1493)
-  "docs/app-integration/T1140-files/multi-part-waters.md",   // a record a program printed once (T1140 step 1), read by no one whole
   "tools/curation-review/API.md",                    // generated: tools/curation-review/api_routes.py --write
   "data/LICENSE-ODbL.md",                      // a licence text
   "data/curated/regulations/reference/",       // the book's words, read by the parser

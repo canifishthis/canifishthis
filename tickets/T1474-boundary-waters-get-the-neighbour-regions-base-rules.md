@@ -1,11 +1,10 @@
 # T1474 — Waters that touch a region line get the neighbour region's base rules
 
-Status: IN PROGRESS — data rebuilt in rc.6 (candidate r-133751c05352, binding diff accepted by the owner 2026-12-15); left (owner): check the 17 waters on the rc before prod
-driven development changes")
+Status: IN PROGRESS — data rebuilt in rc.6 (candidate r-133751c05352, binding diff accepted by the owner 2026-12-15), in production since 1.0.0; left (owner): check the 17 waters in T1600's 1.0.1 phone pass (line 63); ticket sweep 2026-12-17 (owner: "All as proposed")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1474 | Waters that touch a region line get the neighbour region's base rules | IN PROGRESS | — | owner: check the 17 waters on the rc.6 phone before prod |
+| T1474 | Waters that touch a region line get the neighbour region's base rules | IN PROGRESS | — | owner: check the 17 waters in T1600's 1.0.1 pass (line 63) |
 
 Source: the 0.12.0 binding diff (2026-12-09, candidate r-5fdc1a49235d vs live r-cb33c6f1a341; maps in `T1474-files/`).
 Lines that lie inside ONE region now ALSO bind a neighbour region's base rules, where the live release did not:
