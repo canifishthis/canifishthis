@@ -110,7 +110,7 @@ describe("(T883 item 2) railsOf: Python's rail, the row's answer line", () => {
   const ZONE = row(["LW", "MW"], { kind: "keep", pool: {} as HydRow["pool"], daily: 15 });
   const ZONE_LINE = { result: "So: 15 a day here, for all of Zone B together." } as FlowVM;
 
-  it("(#1034 review) sets Python answers differently: each rail ends with its own answer; core's pool line only where it agrees", () => {
+  it("(PR 1034 review) sets Python answers differently: each rail ends with its own answer; core's pool line only where it agrees", () => {
     const seen: unknown[] = [];
     restore = setFailureSink((e) => seen.push(e));
     expect(shape(railsOf(ZONE, card, inputs({ LW, MW }), ZONE_LINE))).toEqual([
@@ -122,7 +122,7 @@ describe("(T883 item 2) railsOf: Python's rail, the row's answer line", () => {
     expect(seen).toEqual([]);
   });
 
-  it("(#1034 review) core's line that does not agree with Python's answer: reported, Python's answer drawn", () => {
+  it("(PR 1034 review) core's line that does not agree with Python's answer: reported, Python's answer drawn", () => {
     const seen: unknown[] = [];
     restore = setFailureSink((e) => seen.push(e));
     // every set the same answer, but core's line says another number
