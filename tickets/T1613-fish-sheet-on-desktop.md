@@ -1,10 +1,10 @@
 # T1613 — The fish sheets (Sources, Identification) sit better on a desktop screen
 
-Status: IN PROGRESS — 1.0.1; owner picked B, built in the PR that records it (a `centred` Sheet prop set by SheetHost for sheets with tabs)
+Status: DONE — e7e886a93, 15df4eb19 (#1044); 1.0.1. The owner picked B, a 640 px centred dialog for the fish sheets only: a `centred` Sheet prop set by SheetHost for sheets with tabs; Layers and the rule sheets keep T1607's panel; SheetWide.test.tsx pins which are dialogs.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1613 | The fish sheets (Sources, Identification) sit better on a desktop screen | IN PROGRESS | — | B built (640 px centred dialog, fish sheets only); merge, then close |
+| T1613 | The fish sheets (Sources, Identification) sit better on a desktop screen | DONE | e7e886a93, 15df4eb19 | — |
 
 Source: owner, 2026-12-16, looking at the Whitefish Sources sheet on Elbow Creek at 1280 wide (after T1607 made every
 sheet a 400 px right panel): "side bar for the fish sources is weird...  i dont like that. can we make it sit better
