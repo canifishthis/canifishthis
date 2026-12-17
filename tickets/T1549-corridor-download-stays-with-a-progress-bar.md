@@ -1,10 +1,10 @@
 # T1549 — Download keeps the save window open and shows a progress bar
 
-Status: OPEN — 1.0.1: the "Waiting for Wi-Fi" shade notice (owner 2026-12-16 "Yes, in 1.0.1"); the rest shipped in 1.0.0
+Status: DONE — dd0f876d0 (#899) 33acd2ac9 56e372080 (#894) b4bb9d323 (#1069) 5e56f3397 f7f8cd2b1 (T1626); 1.0.1: the "Waiting for Wi-Fi" shade notice is look A, resume after a restart proved
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1549 | After Download the save window stays (no jump back to the map view) and a bar shows the download going | OPEN — 1.0.1 | dd0f876d0 (#899) 33acd2ac9 56e372080 (#894) | #894 merge; owner: the Wi-Fi wait notice |
+| T1549 | After Download the save window stays (no jump back to the map view) and a bar shows the download going | DONE | dd0f876d0 (#899) 33acd2ac9 56e372080 (#894) b4bb9d323 (#1069) 5e56f3397 | — |
 
 Lane N (Android keeps the download going, built): `modules/bg-download` CorridorDownloadService (dataSync foreground service) + `saver.ts` hookup +
 words `CORRIDOR_NOTICE_WORDS` (proposals); Play declaration words in `tickets/T1549-files/play-fgs-declaration.md`; proof scenario
@@ -47,13 +47,15 @@ Proof: kept devices, a real download (light, dark, text 1.3), offline after it, 
 Built: when the Wi-Fi-only hold ends the bar, `saver.ts` tells the job `hold(words)`; `CorridorDownloadJob.hold` ends the job and posts one
 notice (id 7493, not ongoing, swipeable, a tap opens the app) that goes when a download starts, the held area is removed, or an end/stop
 comes. The download does not go on by itself with the app closed, so the words say "open the app on Wi-Fi". The WORDS are a
-proposal (34d), four looks in `core` `WAIT_NOTICE_LOOKS`, built with a build switch `EXPO_PUBLIC_WAIT_NOTICE_LOOK=A|B|C|D` (default A):
-A "Waiting for Wi-Fi" + "Open the app on Wi-Fi and the download goes on."; B the same with the area in the title; C "Download paused" +
-"Connect to Wi-Fi and open the app to go on."; D "Waiting for Wi-Fi" + "<area> is not saved yet. Open the app on Wi-Fi to go on."
-Pictures: scenario `t1549-wait-notice`. Pick pending; the switch goes with the pick.
+proposal (34d), four looks were built behind a build switch. PICKED 2026-12-17 (below): A. The switch and looks B-D are gone; `core`
+`CORRIDOR_NOTICE_WORDS.waitTitle` / `waitText` hold A: "Waiting for Wi-Fi" + "Open the app on Wi-Fi and the download goes on."
+Pictures: scenario `t1549-wait-notice`. The words promise the download goes on after a reopen: that needed T1626 (rnmapbox
+`toGeometry` read only Polygon, so a restarted app could not resume a MultiPolygon pack); fixed there. Proof: on `n1_pixel_b` 2026-12-17, scenario `t1549-wait-notice`: the held download resumed after a force-stop and a
+reopen on Wi-Fi and ended saved (Cheakamus River 303.9 MB), PASS 5/5 (details in T1626).
 
 ## Owner
 
+- [x] 2026-12-17 — the Wi-Fi wait notice look (A plain / B area in the title / C paused / D not saved yet) → "A: plain (Rec.)" (2026-12-17).
 - [x] 2026-12-13 — Claude's reading (the window stays; a bar with words; done state closes on Close/Done; Cancel stops and drops
   the part; a failure says so and reports; bar look and words are a proposal; closing the window mid-download keeps it going in
   the background with the grey ring, finishing in More > Offline maps; only Cancel cancels; words "42% · 18 of 43 MB"; named and

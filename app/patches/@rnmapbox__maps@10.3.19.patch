@@ -52,6 +52,30 @@ index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..1654d3b68583a371aa2f8b0e7ed79ed7
          if (geometries.size != 2) {
              return geometryCollection
          }
+diff --git a/android/src/main/java/com/rnmapbox/rnmbx/utils/extensions/JSONObject.kt b/android/src/main/java/com/rnmapbox/rnmbx/utils/extensions/JSONObject.kt
+index 2cfb831..d527bda 100644
+--- a/android/src/main/java/com/rnmapbox/rnmbx/utils/extensions/JSONObject.kt
++++ b/android/src/main/java/com/rnmapbox/rnmbx/utils/extensions/JSONObject.kt
+@@ -6,6 +6,8 @@ import com.facebook.react.bridge.ReadableMap
+ import com.facebook.react.bridge.WritableMap
+ import com.mapbox.bindgen.Value
+ import com.mapbox.geojson.Geometry
++import com.mapbox.geojson.GeometryCollection
++import com.mapbox.geojson.MultiPolygon
+ import com.mapbox.geojson.Polygon
+ import com.rnmapbox.rnmbx.utils.Logger
+ import org.json.JSONArray
+@@ -14,6 +16,10 @@ import org.json.JSONObject
+ fun JSONObject.toGeometry(): Geometry? {
+     when (this.optString("type")) {
+         "polygon", "Polygon" -> return Polygon.fromJson(this.toString())
++        // canifishthis T1626: a saved pack's bounds are read back from its metadata here after an app restart (getPacks). Upstream
++        // knew only Polygon, so a corridor's MultiPolygon came back null and resuming failed "no bounds in pack".
++        "MultiPolygon" -> return MultiPolygon.fromJson(this.toString())
++        "GeometryCollection" -> return GeometryCollection.fromJson(this.toString())
+         else -> {
+             Logger.w("JSONObject", "Unexpected geometry: ${this.toString()}")
+             return null
 diff --git a/ios/RNMBX/Offline/RNMBXOfflineModule.m b/ios/RNMBX/Offline/RNMBXOfflineModule.m
 index 18083931f899bd403126bed135ef24cd9ab2fb0b..096859db945cfdf9e0085b29c33d7ff0d876540e 100644
 --- a/ios/RNMBX/Offline/RNMBXOfflineModule.m
