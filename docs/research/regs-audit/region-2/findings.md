@@ -50,3 +50,75 @@ species and where it applies. ✗ = it does not, or I could not be sure.
 | COGBURN CREEK | ✱ | 2-18 | No fishing May 1-Jun 30, with Talc and Settler creeks | No Fishing May 1-June 30 | ✓ |
 | COLVIN CREEK | | 2-5 | No fishing | No Fishing | ✓ |
 | COQUIHALLA RIVER | ✱ | 2-17 | Above the upper tunnel: closed Nov 1-Jun 30, fly only and bait ban Jul 1-Oct 31; closed at the Othello Tunnels all year; below the lower tunnel: closed Apr 1-Oct 31, trout/char incl. steelhead release and bait ban Nov 1-Mar 31 | same | ✓ |
+
+## Book p.23 (PDF p.25)
+
+| water | marks | MU | app says | synopsis says (p.23) | verdict, why wrong |
+|---|---|---|---|---|---|
+| COQUITLAM RIVER | | 2-8 | Closed above the Mary Hill Bypass Bridge May 1-Jun 30; "No powered boats on parts" (shown on every stretch); hatchery trout 2 a day, 20-30 cm only, Lougheed Hwy bridge to Mary Hill Bypass bridge, Jul 1-Oct 15 | same | ✓ (the parts are not named in the book either; the words keep "on parts") |
+| COMO (Welcome) LAKE | fish | 2-8 | Trout/char 2; single barbless hook | same | ✓ |
+| CORBOLD CREEK | | 2-8 | Bait ban | same | ✓ |
+| COUGAR CANYON CREEK | | 2-4 | No fishing | same | ✓ |
+| CRANBERRY LAKE | | 2-12 | Single barbless hook; no powered boats | same | ✓ |
+| CULTUS LAKE | | 2-3 | No wild trout over 50 cm; 1 bull trout, none under 60 cm; "no vessels on parts"; 5 km/h at north end (not drawn); kokanee release | same | ✓ (words keep "on parts") |
+| DAVIS LAKE | | 2-8 | No powered boats | same | ✓ |
+| DEER LAKE (Burnaby) | fish | 2-8 | Trout/char 2; single barbless; no powered boats | same | ✓ |
+| DEER LAKE (Sasquatch Park) | fish | 2-18 | Electric motor only, max 7.5 kW | same | ✓ |
+| DODD LAKE | | 2-12 | Wild trout/char 2, no wild trout over 40 cm; single barbless | same | ✓ |
+| EAGLE CREEK | ✱ | 2-8 | No fishing on Eagle Creek (the one below Dick Lake), climbing to Dick Creek (RULINGS T18) | No Fishing | ✓ (two other Eagle Creeks in 2-8 and 2-19; the Brunette one is closed anyway as a Brunette tributary) |
+| ELAHO RIVER | | 2-6 | Bait ban | same | ✓ |
+| ELGIN CREEK | ✱ | 2-4 | No fishing | same | ✓ |
+| EMILY ("TURTLE") LAKE | | 2-16 | Single barbless hook | same | ✓ |
+| "ERROCK" ("Squakum") LAKE | | 2-8 | Engine power 7.5 kW (10 hp) | same; official name Lake Errock | ✓ |
+| FERGUS CREEK | ✱ | 2-4 | No fishing | same | ✓ |
+| FLORENCE LAKE | | 2-8 | Trout/char release; bait ban; single barbless | same | ✓ |
+| FOLEY LAKE | | 2-3 | Electric motor only, max 7.5 kW | same | ✓ |
+| FRANCIS LAKE | fish | 2-19 | No powered boats | same | ✓ |
+| FRASER RIVER (upstream of the CPR Bridge at Mission) | | 2-4 | Dead fin fish bait for sturgeon; Landstrom Bar sign zone closed May 1-Oct 31; night closure (1 h after sunset to 1 h before sunrise) on the non-tidal river in Region 2 and the three side channels; Jesperson's, Herrling and Seabird north side channels closed May 15-Jul 31; no fishing for steelhead on the mainstem Aug 15-Dec 31 (to the Region 2 line); boats under 20 m must not impede ships | same five lines | ✗ where: Maria Slough takes the row's sturgeon bait and boat lines but NOT the night closure. If the slough is part of this row (the app says so for two lines), the "non-tidal portion of the Fraser River" closure should reach it too; if it is not, neither should the other two. Unsure which. |
+| FROSST CREEK | | 2-3 | No fishing Oct 15-Apr 15 | same | ✓ |
+| GARDEN BAY LAKE | | 2-5 | Single barbless; electric motor only, max 7.5 kW | same | ✓ |
+| GOAT LAKE | ✱ | 2-12 | No fishing Nov 1-Mar 31, lake and its inflow | same | ✓ |
+| GRACE LAKE | fish | 2-19 | No powered boats | same | ✓ |
+| GREEN LAKE | | 2-9 | Closed Dec 1-Mar 31; kokanee, trout and char release; bait ban; single barbless; 10 km/h on parts; no towing on parts | same | ✓ |
+| GREEN TIMBERS LAKE | fish | 2-4 | Trout/char 2 | same | ✓ |
+| HARRISON LAKE | | 2-18 | No wild trout over 50 cm; 1 bull trout, none under 60 cm; 10 km/h at south end (not drawn) | same | ✓ |
+| HARRISON RIVER (Fraser up to Harrison Lake) | | 2-18 | Night closure, river only; dead fin fish bait for sturgeon; speed limit or no powered boats in small bays (not drawn) | same | ✓ |
+| HASLAM LAKE | | 2-12 | Electric motor only, max 7.5 kW | same | ✓ |
+| HASTINGS CREEK | ✱ | 2-8 | No fishing, with Kilmer and Thames creeks | same | ✓ |
+| HATZIC LAKE AND SLOUGH | ✱ | 2-8 | No fishing for white sturgeon in Hatzic Lake and its 18 tributaries (owner ruling T19 (3)); 8 and 50 km/h "on parts" | No Fishing for Sturgeon in Hatzic Lake; speed restriction on parts (8 and 50 km/h) | ✓ |
+| HICKS LAKE | fish | 2-18 | Engine power 7.5 kW (10 hp) | same | ✓ |
+| HOPE SLOUGH | | 2-8 | Electric motor only, max 7.5 kW | same | ✓ |
+| HORSESHOE LAKE | | 2-12 | Wild trout/char 2, no wild trout over 40 cm; single barbless | same | ✓ |
+| HOTEL LAKE | fish | 2-5 | Electric motor only, max 7.5 kW | same | ✓ |
+| HYDE CREEK | | 2-8 | No fishing (creek only) | same | ✓ |
+| HYLAND CREEK | ✱ | 2-4 | No fishing above 152nd St, with Henry Bose and Reedville creeks | same | ✓ |
+| INDIAN RIVER | | 2-8 | Bait ban Dec 1-Sep 30 | same | ✓ |
+| INLAND LAKE | ✱ | 2-12 | Closed Nov 1-Mar 31; single barbless Apr 1-Oct 31; no cutthroat 40 cm or more; engine 7.5 kW | same | ✓ (no inflow is drawn to walk) |
+| IRELAND LAKE | | 2-12 | Wild trout/char 2, no wild trout over 40 cm; single barbless | same | ✓ |
+| IVEY (Horseshoe) LAKE | fish ✱ | 2-11 | Closed Dec 1-Mar 31; trout/char release; bait ban; single barbless | same | ✓ |
+| JERRY SULINA PARK POND | | 2-8 | Single barbless hook | same | ✓ |
+| "JONES" LAKE | | 2-3 | A pointer, no rules | See Wahleach Lake | see WAHLEACH LAKE |
+| KANAKA CREEK | | 2-8 | Closed May 1-Jun 30; closed Cliff Park Falls to 112th Ave all year | same | ✓ |
+| KAWKAWA LAKE | | 2-17 | Closed Dec 1-Feb 28; kokanee 4 | same | ✓ |
+| KHARTOUM LAKE | | 2-12 | Wild trout/char 2, none 40 cm or more; rainbow + hatchery steelhead 6 together; wild steelhead release; single barbless | same | ✓ |
+| KLEIN LAKE | | 2-5 | Electric motor only, max 7.5 kW; wheelchair accessible | same | ✓ |
+
+## Book p.24 (PDF p.26)
+
+| water | marks | MU | app says | synopsis says (p.24) | verdict, why wrong |
+|---|---|---|---|---|---|
+| KOKOMO LAKE | | 2-5 | Electric motor only, max 7.5 kW | same | ✓ |
+| LAFARGE (Pinetree Gravel Pit) LAKE | fish | 2-8 | Trout/char 2; single barbless | same | ✓ |
+| LEVETTE LAKE | | 2-6 | Electric motor only, max 7.5 kW | same | ✓ |
+| LIGHTNING LAKE (Manning Park) | | 2-1 | No powered boats | same | ✓ |
+| LILLOOET LAKE | | 2-10 | No wild trout over 50 cm; 1 bull trout, none under 60 cm | same | ✓ |
+| LILLOOET LAKE, LILLOOET RIVER | ✱ | 2-9 | The note only (the channel between the lakes is river) | the same note, no rule | ✓ |
+| LILY ("Paq") LAKE | | 2-5 | Trout/char release; bait ban; single barbless; electric motor only | same | ✓ |
+| LITTLE CAMPBELL RIVER | | 2-4 | A pointer to the Campbell River, no rules | See Campbell River | ✓ |
+| LITTLE LILLOOET LAKE | | 2-10 | Trout/char release; single barbless | same | ✓ |
+| LITTLE MUDDY CREEK | | 2-1 | No fishing | same | ✓ |
+| LITTLE STAWAMUS CREEK | ✱ | 2-8 | No fishing, with its 6 tributaries | same | ✓ |
+| LIUMCHEN CREEK | | 2-3 | No fishing below the lower falls (1 km) | same | ✓ |
+| LOIS LAKE | | 2-12 | Wild trout/char 2, none 40 cm or more; rainbow + hatchery steelhead 6 together; wild steelhead release; single barbless | same | ✓ |
+| LONZO ("Marshall") CREEK | ✱ | 2-4 | Closed Feb 1-Jun 15; trout/char 20-30 cm only Jun 16-Jan 31; Youth/Disabled Accompanied Water all year (closed to anglers 16+ but disabled residents and companions) | same | ✓ |
+| LOST LAKE (near Whistler) | fish | 2-8 | Electric motor only, max 7.5 kW, on Lost Lake at Whistler (MU 2-9) | same, printed MU 2-8 | ✓ (the book's MU looks wrong; the app took the Whistler lake its name says) |
