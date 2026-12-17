@@ -39,15 +39,8 @@ What an angler reads. Model: Opus (AGENTS; memory "subagent models").
   T1602 per-member facts.
 - Map shapes and cuts: T678, T708, T1150, T1199, T1254, T1319 (with T1320), T1457, T1529 city streams, T1562
   boundary side channel, T281 in-part lake areas, T55 sloughs (owner marks).
-- Audit findings (filed 2026-12-17): T1616 Region 6 regs audit.
-- Audit findings (filed 2026-12-17): T1617 Region 8 regs audit.
-- Audit findings (filed 2026-12-17): T1618 Region 1 regs audit.
-- Audit findings (filed 2026-12-17): T1619 Region 2 regs audit.
-- Audit findings (filed 2026-12-17): T1620 Region 7A regs audit.
-- Audit findings (filed 2026-12-17): T1621 Region 3 regs audit.
-- Audit findings (filed 2026-12-17): T1622 Region 4 regs audit.
-- Audit findings (filed 2026-12-17): T1623 Region 5 regs audit.
-- Audit findings (filed 2026-12-17): T1624 Region 7B regs audit.
+- Audit findings (filed 2026-12-17; all nine in docs/research/regs-audit/SUMMARY.md): T1618 Region 1, T1619 Region 2,
+  T1621 Region 3, T1622 Region 4, T1623 Region 5, T1616 Region 6, T1620 Region 7A, T1624 Region 7B, T1617 Region 8.
 - 1.0.2 (filed 2026-12-16): T1612 the header and the water map name a part from one entry list.
 - Sources and checks: T1610 441 streams missing from the atlas, T593, T631, T633, T782, T827, T974, T1065, T1105, T1329, T1472, T1352 depth wedge, T1583
   smaller rule data, T1442 obstacle details into the data.
