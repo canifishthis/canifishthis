@@ -52,3 +52,7 @@ T1324 spots show no change at all but Lac la Hache's lake (they sit on land); Ho
 Left (phones; the emulators were busy that night): the same nine spots z11-z16 on `n1_pixel_mapbox` and `n1_iphone_mapbox`
 (Mapbox), Today vs the look the owner picks; and the real app shell on the web (this used the map alone, not the tabs).
 Owner: pick A, B, C or Today (way 2, a line along the lake, and way 3, outline labels above z12, are not built).
+
+## Owner
+- [x] 2026-12-17 — pick A, B, C or Today: "A: zoom-12 grid (Rec.)" (the PR's own code).
+- [x] 2026-12-17 — the phone pictures (Mapbox) of the pick move to the release pass. Owner, word for word: "Ideally a lot of prs shouldn't need Mac follow up tho. Any issues would be discovered later".
