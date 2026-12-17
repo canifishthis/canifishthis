@@ -37,7 +37,8 @@ under Kootenay Lake - Main Body.
 | Cultus Creek | No fishing below the Laib Creek confluence; the rule reaches no other water | CULTUS CREEK ✱ "No Fishing downstream of Laib Creek" (p.36) | Unsure: the row has ✱, but no tributary inherits it. Either no named stream joins below Laib Creek, or the tributaries are missing. |
 | Duncan River | Below Duncan Lake: bait ban reaches 81 tributary waters and the rainbow 5 / bull trout 2 quotas reach 13, but the two exemptions (from the spring closure and from the winter bull trout release) reach none | DUNCAN RIVER ✱: "Exempt from spring closure, exempt from regional Nov 1-Mar 31 bull trout catch and release, bait ban"; "Rainbow trout daily quota = 5 (any size), bull trout daily quota = 2 (any size)" (p.36) | Unsure: one ✱ row, but the app carries only part of it to the tributaries. If the ✱ covers the row, the tributaries are open Apr 1-Jun 14 in the book and closed in the app. |
 | Echoes Lake (near Kimberley) | Each of the two Echoes Lakes: 1 trout/char a day (none under 50 cm) | "trout/char daily quota = 1 in the aggregate from both lakes (none under 50 cm)" (p.36) | The app does not say the 1 is shared by both lakes, so an angler can read it as 1 from each lake. |
-| Flathead River and Flathead River's tributaries | "Trout and char other than Dolly Varden/bull trout — 1 per day (none under 30 cm)" | "Trout daily quota = 1 (none under 30 cm)" (p.36) | The book says trout. The app adds the char (brook trout, lake trout) to the 1-a-day limit. Unsure which is meant. |
+| Flathead River, Flathead River's tributaries, Kootenay River (upstream of Koocanusa) | "Trout and char other than Dolly Varden/bull trout — 1 per day (none under 30 cm)" | Flathead: "Trout daily quota = 1 (none under 30 cm)" (p.36); Kootenay: "no trout under 30 cm and no bull trout under 75 cm" (p.37) | The book says trout. The app adds the char (brook trout, lake trout) to the 1-a-day limit. Unsure which is meant. |
+| Kootenay Lake - Upper West Arm and Lower West Arm | Each arm: kokanee 5 a day on its open days. The book's NOTE became a second copy of the Lower West Arm's "Kokanee — 5 per day, on Saturdays and Sundays" (and part of the Upper West Arm's 5-a-day rule) | "NOTE: The combined daily quota for kokanee from the Upper West Arm (when open to kokanee harvest) and the Lower West Arm (when open to kokanee harvest) cannot exceed 5" (p.37, both rows) | The shared limit is lost: on Apr 1-3 or Jul 1-2 that fall on a weekend, the app lets an angler read 5 from each arm, 10 in all. |
 
 ## Checked and right
 
@@ -64,6 +65,21 @@ downstream of Elko Dam; Elk River's tributaries (91 waters; the listed exception
 below the bridge not Classified); Erie Lake; Findlay Creek ✱; Fisher Maiden Lake; Fording River both rows; Forsyth
 Creek; French Slough; Garbutt Lake (sent to Norbury Lake).
 
+Page 37: Goat River ✱ (release Leadville-Cameron mainstem only, bait ban on 35 tributaries but not Kitchener
+Creek); Gold Creek ✱; Grave Creek ✱; Grizzly Lake; Haha Lake; Halfway River (falls 10 km above the lake, book says
+about 11); Hall Lake; Hellroaring Creek; Hiawatha Lake; Hill Creek; Horseshoe Lake; Idlewild Lake; Illecillewaet
+River; Irishman Creek; Jade Lake; Jim Smith Lake; Jordan River ✱ (Kirkup Creek closed); Joseph Creek (not
+Classified); Kaslo River; Keen Creek; Kikomun Creek Park (5 lakes); Kinbasket Lake (Bush Arm bridge in words);
+Kinbasket Lake's tributaries (102 waters, not the Columbia above the reservoir); Kitchener Creek (open Apr 1-Jun 14,
+checked in the decided answer); Koch Creek (sent to Slocan River, checked there); Koocanusa Reservoir; Kootenay
+Lake all parts; Kootenay Lake - Main Body (unlimited rods from a boat, kokanee 0, bull trout 1, rainbow 10 any size,
+stamp and 20 a year over 50 cm); Kootenay Lake's tributaries (207 waters, not the Kootenay River to the border);
+Kootenay River downstream of the Idaho border (closure at Creston, the two exemptions checked in the decided answer
+for Brilliant-Corra Linn and the border stretch, burbot release with 75 tributaries, walleye 16 and pike and bass
+unlimited below Brilliant Dam); Kootenay River upstream of Koocanusa (bait ban all year, winter release, burbot
+release, the two quota stretches, the park part left to Parks Canada, Class II only above the White River);
+Kuskanax Creek.
+
 ## Progress
 
-Waters checked: 68 (pp.35-36 done).
+Waters checked: 102 (pp.35-37 done).
