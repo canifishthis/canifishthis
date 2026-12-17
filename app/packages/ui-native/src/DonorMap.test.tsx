@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { MapProps } from "@app/map";
-import { donorView, type DonorRow, type PanelAnswer } from "@app/ui";
+import { donorView, LayoutWidthContext, type DonorRow, type PanelAnswer } from "@app/ui";
 import { LIGHT } from "./theme";
 
 const seen: MapProps[] = [];
@@ -55,9 +55,11 @@ function vmOf() {
 const toneOf = (i: number | null) =>
   i === null ? LIGHT.accent : i === 1 ? LIGHT.quiet : LIGHT.donor[i % LIGHT.donor.length]!;
 
-const draw = () =>
-  render(<DonorMap vm={vmOf()} at={{ atlas: "a", basemap: "b" }} theme="light"
-                   palette={LIGHT} toneOf={toneOf} height={routeMapHeight(360)} />);
+const draw = (width: number | null = null) =>
+  render(<LayoutWidthContext.Provider value={width}>
+           <DonorMap vm={vmOf()} at={{ atlas: "a", basemap: "b" }} theme="light"
+                     palette={LIGHT} toneOf={toneOf} height={routeMapHeight(360)} />
+         </LayoutWidthContext.Provider>);
 
 describe("<DonorMap>", () => {
   it("asks the map for each route, with its role and its gauge's tone", () => {
@@ -93,9 +95,13 @@ describe("<DonorMap>", () => {
     expect(screen.queryByText("08MH001 · 60%")).toBeNull();
   });
 
-  it("can be zoomed: its zoom buttons are on, though it is bare", () => {
+  it("(T1510) is the Facts small map: bare, with the credits chip, and no + / − on a phone (owner T1212), they stay on a wide window", () => {
     draw();
     expect(seen.at(-1)!.bare).toBe(true);
+    expect(seen.at(-1)!.creditsChip).toBe(true);
+    expect(seen.at(-1)!.zoomControls).toBe(false);
+    cleanup();
+    draw(1400);
     expect(seen.at(-1)!.zoomControls).toBe(true);
   });
 
