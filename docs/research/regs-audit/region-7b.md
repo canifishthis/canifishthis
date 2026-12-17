@@ -10,7 +10,7 @@ Read only: nothing under `data/` changed. Branch `audit/r7b` (the ticket claim p
 
 - Synopsis side: read from the page images of book pages 64-66 (PDF pages 70-72, pdftoppm), not from the parsed rows,
   and checked again against fresh page images in this session. ✱ = "Includes tributaries" on the row.
-- App side: 40 of 58 waters compared. Release `r-b533cb47afd5` from
+- App side: 50 of 58 waters compared. Release `r-b533cb47afd5` from
   https://data-staging.canifishthis.ca/release/manifest.json: `water`, every `regs-*` and `regs-sid`, each checked
   against its manifest sha256, put back together with the repo's own reference reader
   (`pipeline.deliver.store.release.province_store(...)` -> `.answers()`, `.export_subset()`).
@@ -19,7 +19,7 @@ Read only: nothing under `data/` changed. Branch `audit/r7b` (the ticket claim p
   Apr 20, May 20, Jun 20, Jul 5, Aug 1, Aug 20, Sep 20, Oct 20, Nov 15), compared with a plain Zone B lake (Boot Lake)
   and a plain Peace-watershed stream (Wendy Creek) so only what the row changes shows. Gear and boat rules from the
   rule list and the `gear` section. Where a rule starts and ends: the part runs and splits each rule binds.
-- Errors so far: 4 rows ✗.
+- Errors so far: 5 rows ✗.
 
 ## Region rules (book p.64), to check against every water with no row
 
@@ -77,16 +77,16 @@ grayling, bull trout, lake trout.
 | 38 | MUNCHO LAKE (7-51) | Lake trout 2 a day, 40-60 cm only; single barbless hook | Lake trout daily = 2 (none under 40 cm and none over 60 cm); single barbless hook (65) | ✓ |
 | 39 | MURRAY RIVER (7-21) | Release grayling from Kinuseo Falls to the signs 2 km down | Arctic grayling C&R from Kinuseo Falls to signs about 2 km downstream (65) | ✓ |
 | 40 | NORTH CAMERON LAKE (7-31) | No powered boats, on two lakes both named North Cameron Lake | No powered boats (65) | ✗ unsure: two polygons carry the name (see Cameron Lakes) |
-| 41 | ONE ISLAND LAKE (7-20) | not compared yet | See ice hut warning, page 63 (65) | ✗ not compared yet |
-| 42 | PEACE RIVER (Hwy 29 bridge to Site C dam) (7-31) | not compared yet | Kokanee daily = 10; Arctic grayling C&R incl. tributaries; mountain whitefish C&R incl. tributaries; lake trout daily = 3; No Fishing from mouth of Halfway River to signs about 5 km up and 5 km down, Mar 1-June 30; No Fishing between Peace Canyon Dam and Hwy 29 Bridge (66) | ✗ not compared yet |
-| 43 | PEACE RIVER (Site C dam to signs 1,200 m downstream) (7-31) | not compared yet | No Fishing (66) | ✗ not compared yet |
-| 44 | PEACE RIVER (downstream of signs 1,200 m below Site C dam) (7-31) | not compared yet | Arctic grayling C&R; kokanee daily = 10 (66) | ✗ not compared yet |
-| 45 | PINE RIVER ✱ (7-32) | not compared yet | Catch and release all fish upstream of the Hasler Road Bridge; with tributaries (66) | ✗ not compared yet |
-| 46 | RADAR LAKE (7-20) | not compared yet | No powered boats (66) | ✗ not compared yet |
-| 47 | RAINBOW LAKES (7-52) | not compared yet | No Fishing within 100 m of sign at outlet, May 15-July 31; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single hook (66) | ✗ not compared yet |
-| 48 | ROBB LAKE (7-57) | not compared yet | Bull trout daily = 1 (any size) (66) | ✗ not compared yet |
-| 49 | SIMPSON LAKE (7-31) | not compared yet | Trout/char daily = 2 (none over 40 cm); bait ban, single barbless hook (66) | ✗ not compared yet |
-| 50 | SOUTH CAMERON LAKE (7-31) | not compared yet | No powered boats (66) | ✗ not compared yet |
+| 41 | ONE ISLAND LAKE (7-20) | Note: see ice hut warning, page 63 | See ice hut warning, page 63 (65) | ✓ |
+| 42 | PEACE RIVER (Hwy 29 bridge to Site C dam) (7-31) | Hwy 29 bridge to Site C dam: kokanee 10 a day; lake trout 3 a day; grayling and whitefish released, with 84 tributaries; closed Mar 1-Jun 30 from 5 km below to 5 km above the Halfway River. Peace Canyon Dam to Hwy 29 bridge (0.9 km): closed all year | Kokanee daily = 10; Arctic grayling C&R incl. tributaries; mountain whitefish C&R incl. tributaries; lake trout daily = 3; No Fishing from mouth of Halfway River to signs about 5 km up and 5 km down, Mar 1-June 30; No Fishing between Peace Canyon Dam and Hwy 29 Bridge (66) | ✓ |
+| 43 | PEACE RIVER (Site C dam to signs 1,200 m downstream) (7-31) | Closed all year (1.2 km) | No Fishing (66) | ✓ |
+| 44 | PEACE RIVER (downstream of signs 1,200 m below Site C dam) (7-31) | To the Clayhurst Ecological Reserve: release grayling; kokanee 10 a day. In the reserve (3 km to the Alberta line): closed (provincial ecological reserve rule, p.9) | Arctic grayling C&R; kokanee daily = 10 (66) | ✓ |
+| 45 | PINE RIVER ✱ (7-32) | Release all game fish upstream of Hasler Road Bridge, with 38 tributaries above it | Catch and release all fish upstream of the Hasler Road Bridge; with tributaries (66) | ✓ |
+| 46 | RADAR LAKE (7-20) | No powered boats | No powered boats (66) | ✓ |
+| 47 | RAINBOW LAKES (7-52) | On both lakes: closed May 15-Jul 31 "in part" (words only); rainbow trout 2 a day and 2 in possession, none over 50 cm; bait ban; single hook | No Fishing within 100 m of sign at outlet, May 15-July 31; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single hook (66) | ✓ |
+| 48 | ROBB LAKE (7-57) | Bull trout 1 a day, any size (the zone's "1 over 50 cm" lifted; the Peace release replaced) | Bull trout daily = 1 (any size) (66) | ✓ |
+| 49 | SIMPSON LAKE (7-31) | Trout and char 2 a day, none over 40 cm; bait ban; single barbless hook | Trout/char daily = 2 (none over 40 cm); bait ban, single barbless hook (66) | ✓ |
+| 50 | SOUTH CAMERON LAKE (7-31) | No powered boats, on the lake named "Cameron Lakes" | No powered boats (66) | ✗ unsure the app's "Cameron Lakes" is the south lake (see Cameron Lakes) |
 | 51 | STEWART LAKE (7-32) | not compared yet | Engine 7.5 kW (10 hp) (66) | ✗ not compared yet |
 | 52 | STONY LAKE (7-19) | not compared yet | Engine 7.5 kW (10 hp) (66) | ✗ not compared yet |
 | 53 | SUNDANCE LAKE (7-32) | not compared yet | Thin ice warning (aeration) (66) | ✗ not compared yet |
