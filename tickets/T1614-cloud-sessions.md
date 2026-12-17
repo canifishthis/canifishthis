@@ -15,6 +15,12 @@ there is a way to do ui stuff etc...? thoughts make a new prompt to explore this
 - [x] 2026-12-16 — which way (A Remote Control / B cloud only / C Mac + cloud lanes / D pause) → "cloud then sometimes ill hotspot my mac" (2026-12-16)
 - [x] 2026-12-16 — "ideallly it should use real data off r2 too": the web app reads staging's R2 bucket (public, no keys)
 - [x] 2026-12-16 — made the claude.ai environment "CanIFishThis" (Limited network + data-staging.canifishthis.ca)
+- [x] 2026-12-17 — five cloud rules (Test on the Mac levels, what a change affects, UI by the ui-change skill, data
+  builds read only, one ticket per thread) → "All as proposed" (2026-12-17). Built: docs/runbooks/cloud-sessions.md
+  "Cloud rules" and T1600-files/cloud-mac-checks.md.
+- [ ] 2026-12-17 — the ticket-format line for what a ticket affects, checked by CI: "It should be part of ticket
+  format needed by ci"; "that ticketing change could go alongside what this ticket touches. Mobile app, web app, data,
+  both, etc." It lands in one change with the release-bucket field (thread "Decide which 1.1.0 items to pull in").
 - [ ] 2026-12-16 — add the repo to the environment's Repositories list, so new sessions clone it
 
 ## Work

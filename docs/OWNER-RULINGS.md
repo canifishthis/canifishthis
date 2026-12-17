@@ -19,6 +19,8 @@ any fixes we end up making including other region issues will go into a future b
 - Parser runs are his alone: Claude never starts the LLM parser or anything that spends credits (CLAUDE.md).
 - Part names: every part of a water has a real name or a distance, never a number: "there should be no partt x of n
   nameas anywhewre in the app" (T1158; T780, 2026-11-20).
+- Cloud work: five rules (Test on the Mac levels, what a change affects, UI by the ui-change skill, data builds read only,
+  one ticket per thread): "All as proposed" (2026-12-17, T1614); they are in docs/runbooks/cloud-sessions.md.
 - Questions after midnight wait for the morning, unless urgent: "questions uo to midnight is okay then batch them
   after (unless urgent)" (2026-11-25, T1159).
 

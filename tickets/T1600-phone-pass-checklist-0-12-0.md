@@ -6,6 +6,8 @@ Status: OPEN — owner: one phone pass on the 0.12.0 build (see ## Owner)
 |---|---|---|---|---|
 | T1600 | 0.12.0 phone pass: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on the 0.12.0 build through the checklist; a failed line becomes a new ticket |
 
+Affects: web app, mobile app
+
 Source: T1599 ticket clean-up 2026-12-15. The owner's answer, verbatim: "One checklist (Rec.)" (2026-12-15). The question
 was: 42 tickets are built and in the 0.12.0 rcs, only his look is left. Result: all of them close now; their look lines
 are the checklist below (as T1373 did for 0.11.0); a failed line becomes a new ticket. T1373's unticked 0.11.0 lines
@@ -17,6 +19,8 @@ are carried in here, and T1373 closes.
 
 ## How to read this
 - Each line: what to open, what should read right, (the ticket the line came from). Pixel = Android phone.
+- What the cloud PRs did not run or see (Mac runs, data builds, phone and web looks), for the next release
+  (1.1.0, owner 2026-12-17): [cloud-mac-checks.md](T1600-files/cloud-mac-checks.md). Cloud PRs add their lines there.
 - Test both light and dark, and normal and largest text, where a line says so.
 - A line that fails becomes a new ticket. A line that passes needs no word.
 - "Waits for rc.6" lines belong to tickets that stay open (their work is not in an rc tag yet); do them on the rc.6 build.

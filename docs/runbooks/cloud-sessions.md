@@ -56,6 +56,37 @@ heavy.sh jobs, emulators and the simulator, data builds, `release`, the staging 
 3. Do not enqueue: the owner taps "Merge when ready" in the GitHub app, or the Mac chat runs `before_pr.sh --enqueue`
    and watches the queue. Read the checks with `gh api repos/canifishthis/canifishthis/commits/<sha>/check-runs`.
 
+## Cloud rules (owner, 2026-12-17)
+
+Owner's worry, verbatim: "I am a little nervous about this cloud work. Since we don't have the same checks and agent
+requirements etc etc I'm worried it would cause regression." And: "Not every pr needs Mac tests but some definitely do
+and we need to define when clearly." He picked "All as proposed" for the five rules below, and added: "make sure to fix
+all tickets to have what it effects item etc" and "It should be part of ticket format needed by ci". Each rule comes
+from a cloud PR of 2026-12-16/17.
+
+1. **Test on the Mac.** Every cloud PR body ends with a "Test on the Mac" section at one of three levels, and its
+   lines go into [T1600's cloud page](../../tickets/T1600-files/cloud-mac-checks.md):
+   - **Before merge:** the change can alter what anglers are told through the data (bindings, the reach walk,
+     `POLICY_VERSION`, `data/curated/`), what the map draws (a tile rebuild), or the data writers, release, upload or
+     CI scripts. The Mac runs the binding diff, the tile build or the data and slow tiers, then arms. CI runs none
+     of these. (#1087 binding diff not read; #1063 tiles not rebuilt; #1084 data writers and a fixture re-cut.)
+   - **Release pass:** only a phone shows it (timing, gestures, device storage, screen readers). Not blocking.
+     (#1064 the 1.5 s hold; #1083 the report store on a device; #1061 `part=` on a phone.)
+   - **None:** docs, logic covered by tests that ran, or a web change shot on staging. Say "none" and why.
+   Also say what did not run: the full app vitest run often stops at the cloud's time limit (#1061, #1063, #1082, #1087).
+2. **What it affects.** Every ticket and every PR say where the change shows: web app, mobile app, both apps, data,
+   or repo only. This goes by where you see it, not by folder: ui-native code reaches both apps. Owner, 2026-12-17:
+   "that ticketing change could go alongside what this ticket touches. Mobile app, web app, data, both, etc." The
+   ticket-format line and its `check-tickets.mjs` check land together with the release-bucket field (T1614 Owner).
+3. **UI work.** Any change you can see loads the ui-change skill, even one the owner dictated (new beyond AGENTS 34d):
+   2 to 4 whole options built in the web app (on staging data in the cloud), shot from the real screen, and checked against past picks in the tickets and
+   docs/OWNER-RULINGS.md. A UI thread runs on the CanIFishThis environment. A thread that cannot reach staging stops and
+   says so: it does not ship without pictures (#1082 went out with none).
+4. **Data builds.** The cloud reads staging data and data builds only, and never changes them. A bug found there goes
+   to the owner in the thread with its evidence, and becomes a ticket only after his yes. Regs audits only report.
+5. **One ticket, one thread.** Before starting, read the open PRs and `claude/*` branches for the ticket: T1609/T1612
+   and T1306 were each coded twice (branches `0ldjw8` and `gpg6bh`, never merged).
+
 ## Hand-off to the Mac
 
 A cloud orchestrator keeps its restart page on the `notes` branch (`ledger.mjs --note <chat>`) like a local one. Back on
