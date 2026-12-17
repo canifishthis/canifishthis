@@ -442,6 +442,21 @@ def one_bank_unread_lines(counts: Mapping[str, object]) -> List[str]:
     return out
 
 
+def report_one_bank(out_dir: Path, diagnostics: Iterable[dict]) -> List[str]:
+    """(T1125 item 3) THE REACH RUN'S ONE-BANK REPORT: the tally (`one_bank_counts`) written into the run's report.json as
+    `dfo_one_bank` (where the release's checks read it, `pipeline.release.one_bank_unread`), and the lines the run prints:
+    the tally line, then one `!!` line per place holding a tributary kept with no side read (`one_bank_unread_lines`).
+    The report.json must exist (the run's tables are written first): a missing one raises, naming it (W46)."""
+    ob = one_bank_counts(diagnostics)
+    rp = Path(out_dir) / "report.json"
+    rep = json.loads(rp.read_text(encoding="utf-8"))
+    rep["dfo_one_bank"] = ob
+    rp.write_text(json.dumps(rep, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return ([f"  dfo one-bank {ob['places']:,} place(s) with tributaries: {ob['kept']:,} kept, "
+             f"{ob[TRIB_OTHER_BANK]:,} on the other bank, {ob[TRIB_SIDE_UNDETERMINED]:,} with no side read"]
+            + [f"!!   {line}" for line in one_bank_unread_lines(ob)])
+
+
 def stale_bindings(ef, registry) -> List[str]:
     """T337 (owner 2026-11-05: the DFO matches are done and verified): a water's `item_ids` are the owner's binding, kept
     as written; this build only CHECKS each still names an item of its registry (an absorbed item already reads as its

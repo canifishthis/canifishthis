@@ -166,17 +166,9 @@ def main() -> int:
               "section(s) (T632)")
         # (T1029, review #112) the one-bank tributary walk's tally: in report.json, and every tributary kept with no side
         # read WARNED on (owner 2026-11-27: kept closed, and warned; the release's checks list it again; T1084 lists
-        # FWA's UNKNOWN streams)
-        ob = dfo_salmon.one_bank_counts(dfo_diags)
-        print(f"  dfo one-bank {ob['places']:,} place(s) with tributaries: {ob['kept']:,} kept, "
-              f"{ob[dfo_salmon.TRIB_OTHER_BANK]:,} on the other bank, {ob[dfo_salmon.TRIB_SIDE_UNDETERMINED]:,} "
-              "with no side read")
-        for line in dfo_salmon.one_bank_unread_lines(ob):
-            print(f"!!   {line}")
-        rp = Path(args.out) / "report.json"
-        rep = json.loads(rp.read_text(encoding="utf-8"))
-        rep["dfo_one_bank"] = ob
-        rp.write_text(json.dumps(rep, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        # FWA's UNKNOWN streams); T1125: one function, tested
+        for line in dfo_salmon.report_one_bank(Path(args.out), dfo_diags):
+            print(line)
         d = dfo_salmon.write(Path(args.out), rows)
         n = dfo_salmon.write_diagnostics(Path(args.out), dfo_diags)
         print(f"  dfo salmon   {sum(r['mapped'] for r in rows):,} of {len(rows):,} locations placed (digest {d}), "

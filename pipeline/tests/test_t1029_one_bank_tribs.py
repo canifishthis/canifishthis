@@ -167,3 +167,38 @@ def test_a_tributary_kept_with_no_side_read_stays_closed_and_is_warned_on(monkey
     for bad in (None, [], "x"):
         with pytest.raises(TypeError):
             one_bank_unread_lines(bad)
+
+
+def test_the_reach_run_prints_the_tally_and_writes_it_into_report_json(monkeypatch, tmp_path):
+    """(T1125 item 3) the reach run's one-bank report, as `reach.cli` prints and writes it: the tally line, one `!!` line
+    per place holding a tributary with no side read, and `dfo_one_bank` in report.json beside what the run wrote there
+    (the release's checks read it back). Where every side is read: the tally line alone. No report.json: raises."""
+    import json
+    from pipeline.atlas.reach.dfo_salmon import ONE_BANK_UNREAD_WARNING, report_one_bank
+    from pipeline.release import one_bank_unread
+    import pipeline.release as R
+    (tmp_path / "report.json").write_text(json.dumps({"digest": "d"}))
+    _rows, diags = _resolve(monkeypatch, _graph(NODES, EDGES), "on west bank between signs at Kitimat hatchery outfall")
+    printed = report_one_bank(tmp_path, diags)
+    assert printed == [
+        "  dfo one-bank 1 place(s) with tributaries: 5 kept, 2 on the other bank, 2 with no side read",
+        f"!!   {ONE_BANK_UNREAD_WARNING} 6:kit:bank: 2 tributary section(s) KEPT with no side read, so they stay in the "
+        "place under its rule (owner 2026-11-27: \"keep it closed\"): c:0, d:0 — look at each on the map (FWA's side "
+        "NONE / UNKNOWN, or the creek reaches the stretch on both banks) and write what you find in a ticket"]
+    rep = json.loads((tmp_path / "report.json").read_text())
+    assert rep == {"digest": "d", "dfo_one_bank": {
+        "places": 1, "kept": 5, TRIB_OTHER_BANK: 2, TRIB_SIDE_UNDETERMINED: 2,
+        "undetermined_by_place": {"6:kit:bank": ["c:0", "d:0"]}}}
+    # the release's check reads back what was written: the same warning, once
+    monkeypatch.setattr(R, "reach_dir", lambda: tmp_path)
+    assert one_bank_unread()[0] == [printed[1].removeprefix("!!   ")]
+    # every side read: the tally line alone, and the tally says none
+    read = {**NODES, "c:0": (S, "RIGHT", ""), "stem:900": (S, "", "R-")}
+    _rows, diags = _resolve(monkeypatch, _graph(read, EDGES), "on west bank between signs at Kitimat hatchery outfall")
+    assert report_one_bank(tmp_path, diags) == [
+        "  dfo one-bank 1 place(s) with tributaries: 5 kept, 2 on the other bank, 0 with no side read"]
+    assert json.loads((tmp_path / "report.json").read_text())["dfo_one_bank"]["undetermined_by_place"] == {}
+    # W46: a run with no report.json is never reported as none
+    (tmp_path / "report.json").unlink()
+    with pytest.raises(FileNotFoundError):
+        report_one_bank(tmp_path, diags)
