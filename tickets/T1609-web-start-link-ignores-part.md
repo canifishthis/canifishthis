@@ -6,6 +6,8 @@ Status: OPEN — 1.0.2 — fixed in the cloud lane's PR (276be4620); left: merge
 |---|---|---|---|---|
 | T1609 | The web's start link never reads `part=`: `?regs=X&part=1` lands on the Map on the web, on part 1 on the phone | OPEN | 276be4620 | 1.0.2 — left (Mac): merge the PR; phone check of `?regs=X&part=1` |
 
+Affects: web app
+
 Source: the W69 review of T1140's landing (#1010, 2026-12-16), through the coordinator. It predates #1010 and is not
 fixed there.
 

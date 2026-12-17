@@ -6,6 +6,8 @@ Status: POSTPONED — owner 2026-12-15, verbatim: "C: Park it" (leave open for a
 |---|---|---|---|---|
 | T1589 | Province map: drop z12, the phone enlarges z11 | POSTPONED | — | owner parked 12-15; retry after T1588 |
 
+Affects: mobile app
+
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the
 province map streams and lakes?": "Drop basemap's copy (Recommended)"; when: "All data changes in rc6 but it isn't a rush
 doesn't need to be done tonight". Measurements: [T1576-files/savings.md](T1576-files/savings.md).

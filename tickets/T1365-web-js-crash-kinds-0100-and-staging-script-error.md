@@ -8,6 +8,8 @@ Release: NEXT update, not the 0.11.0 patch (owner 2026-12-02, asked in the 0.11.
 |---|---|---|---|---|
 | T1365 | Triage four new web crash kinds (rules worker, feature-state expression, isContextLost, Script error) | PARTIAL — 3 of 4 done; rest 1.0.1 | 5bf10a066, 4a5b4ae95 | 1.0.1: f80d4555 FIXED 4a5b4ae95 (keepStateful, browser-proved by app/tools/state-paint-proof.mjs); left:  deploy the feeds worker to STAGING then (owner) production; watch 7 days; plus T1017 (merged) |
 
+Affects: web app
+
 Source: `python -m pipeline reports --since 2026-12-01` (2026-12-02). Production, 0.10.0 build 45, release r-cdf4f2afe5fe, route `map`:
 - 28bea43655db815f (1, 12-02 01:20): `Error regs rules: the rules worker failed: no message; the rules are inflated on the page's thread` (one install f5c6984f…). The worker's `onerror` carries no message: the page falls back to inflating on its own thread, which is said but the cause is not.
 - f80d45554ca11ac0 (1, 12-02 01:16, same install): `TypeError this.expression.evaluate is not a function`, stack `updatePaintArray ← setFeatureState ← initializeTileState ← _tileLoaded`: a paint property whose expression is not an expression object when a feature state is set after a tile loads (a style swap or a bad layer property?). T1005 listed the same message once.

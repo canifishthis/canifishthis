@@ -6,6 +6,8 @@ Status: OPEN — 1.0.2 — fixed in the cloud lane's PR; left: merge
 |---|---|---|---|---|
 | T1612 | The header and the water map name a part from the same set of entries | OPEN | 1038190d1 | 1.0.2 — left (Mac): merge the PR |
 
+Affects: shared
+
 Source: the independent review of #1021 (T1473, 1.0.1 lane C, 2026-12-16). Not fixed there; no live water shows it today.
 
 ## What is wrong

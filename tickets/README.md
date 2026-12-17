@@ -23,11 +23,16 @@ use that as the sole source of future work."
   |---|---|---|---|---|
   | Tnn | title | OPEN | — | the next step, a pointer (240 characters at most) |
 
+  Affects: shared | web app | mobile app | repo only   (one or more, comma-joined; every ticket not DONE/DROPPED)
+
   Source: where it came from (owner quote + date, file:line, commit).
   ## Work            what to do
   ## Acceptance      how we know it is done (tests, mutation pins, shots, numbers)
   Depends: … Size: S/M/L. Owner: no | yes (what for). Default: the call we build with until the owner answers.
   ```
+- **Affects** (T1614, owner 2026-12-17: "It should be part of ticket format needed by ci"): where the change shows.
+  `shared` = core, data or pipeline, seen in both apps; `web app` or `mobile app` = that app only; `repo only` = no app
+  change (tooling, CI, process). `check-tickets.mjs` refuses an open ticket without one.
 - **Status values** (the `Status:` line sits under the title of every ticket):
   - `OPEN` — not started.
   - `IN PROGRESS` — a lane is on it; name the lane/worktree.

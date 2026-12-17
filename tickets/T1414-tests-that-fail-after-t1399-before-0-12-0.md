@@ -6,6 +6,8 @@ Status: OPEN — the data tier's 4 fixed (#596); left (Claude): the 0.12.0 cut's
 |---|---|---|---|---|
 | T1414 | Tests that still fail after T1399 and the new clone, before the 0.12.0 release | OPEN | — | the cut's step 5 re-pins (below); the pins PR: bathymetry_pdfs, steelhead_waters |
 
+Affects: repo only
+
 ## Why
 On 12-04, a re-cut rehearsal ran on 7e7afeb30: all 6 steps passed and 2 golden pages change (page-oracle.json,
 edge_unnamed.json). A run of the data tier on the full build found the tests below failing. They are not

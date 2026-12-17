@@ -6,6 +6,8 @@ Status: OPEN — 1.0.1 (owner 2026-12-15, T1599: small leftovers, "split"). Item
 |---|---|---|---|---|
 | T1125 | One-bank closures (T1029): a bank place that cannot be drawn, creeks with no side read, tests, the device walk | OPEN — 1.0.1 |  | 1.0.1: the device walk on Android and iPhone (4); the polygon bank-edge stripe (6) |
 
+Affects: shared
+
 Source: the 0.9.1 chat's T1029 lane (PR #112, look A, merged 2026-11-25), sent to the planning chat 02:12. Not
 checked by the planning chat. Related: T1029, T1074 (rule 28 and runtime map layers).
 

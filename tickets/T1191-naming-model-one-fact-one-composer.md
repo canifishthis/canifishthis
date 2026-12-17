@@ -6,6 +6,8 @@ Status: IN PROGRESS (b012/6-naming) — facts (b012/6-facts, merged 0950db265), 
 |---|---|---|---|---|
 | T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | IN PROGRESS (b012/6-naming) | 16490836f, cfe0c9c4b, 0950db265, 734324a5d | chips UI, search rows, SEO, projection, hand lists, data build + binding diff; plus T1245 (merged, T1599) |
 
+Affects: shared
+
 Source: the owner's naming rulings, 2026-11-26 (planning chat), verbatim; the notes `naming-pathway-audit` (the audit),
 `naming-model-design` (README rounds 1-3 and the sheets P1..P3-6). Related: #312 and T1172 (the words already built),
 T1181, T1196, T1176 (superseded), T1180, T1240, T1199.

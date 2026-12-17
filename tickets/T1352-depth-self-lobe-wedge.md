@@ -6,6 +6,8 @@ Status: OPEN.
 |---|---|---|---|---|
 | T1352 | Depth: a deep spot drawn one colour too shallow where a line's gap is refused as a self-lobe | OPEN | — | after 0.11.0: allow a self-lobe join only when it changes nothing outside its own gap; proof on Murtle, Shawnigan, Tatlayoko; plus T1296 leftovers D, E, F, H, I |
 
+Affects: shared
+
 Source: owner 2026-11-30 on the T1296 pictures (`T1296/diag-2026-11-30/selflobe/selflobe_phone_sheet.png`), "Ship as is, fix after"; review `T1296/reports/review-depth-freeze.md` finding 1; corpus count `~/dev/personal/T1296-side/selflobe/selflobe.jsonl` (lane R, code 5d851b329).
 
 The band producer (`pipeline/bathymetry/depth_bands.py`, ring analysis) refuses a gap join that closes a piece on itself

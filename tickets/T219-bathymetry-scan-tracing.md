@@ -6,6 +6,8 @@ Status: POSTPONED (deferred, owner 2026-11-05; T437 aligned with the ledger) —
 |---|---|---|---|---|
 | T219 | bathymetry: trace contours from the open scanned charts for the top-fished lakes | POSTPONED (deferred, owner 2026-11-05) | — | not yet (owner 2026-10-27); raster scans, georef works, depth labelling needs a review UI; ★ tier size |
 
+Affects: shared
+
 Source: owner 2026-10-27 on T201's research (docs/research/bathymetry.md, source 1). The input is the OGL-BC
 "Bathymetric Maps - Open" set: 2,741 CSV rows, 2,246 WSA waterbodies (2,216 by name). T218 ships the 28 lakes that
 are already digitised. This ticket covers the rest, tiered by how much each lake is fished.

@@ -6,6 +6,8 @@ Status: OPEN — filed 2026-12-04 from T1411's review (step 1, #597); not starte
 |---|---|---|---|---|
 | T1415 | The Mapbox satellite probe asks for a real tile, not only whether api.mapbox.com answers | OPEN | — | probe a real Mapbox Satellite tile with the build's token, so a revoked or rate-limited token reads as "no satellite" |
 
+Affects: mobile app
+
 Source: the coordinator's follow-up to T1411 step 1 (2026-12-04): "the Mapbox imagery probe only checks
 api.mapbox.com is up, so a revoked/rate-limited token gives a blank satellite while the app says it's available —
 probe a real tile. File only, don't build."

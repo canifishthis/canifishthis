@@ -6,6 +6,8 @@ Status: OPEN — later (owner 2026-12-13: "add this as a future ticket to look i
 |---|---|---|---|---|
 | T1562 | Boundary waters: a side channel joining a straddle (a–b) at one end only | OPEN | — | look into how many there are and what the regs say; owner decides |
 
+Affects: shared
+
 Source: T1474 (PR #885). T1474 cuts a river at a (where a unit line meets it) and b (where it leaves); a–b is in both
 units, and a side channel is in both only if it joins the river between a and b. A channel that leaves the river BEFORE a
 (outside the straddle) and rejoins it BETWEEN a and b was built as one unit only (the one it lies in): both ends must

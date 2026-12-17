@@ -6,6 +6,8 @@ Status: OPEN — 0.10.1 hardening; scoped 2026-11-25, the owner picked the fulle
 |---|---|---|---|---|
 | T1132 | A performance monitor in the app, and the privacy words and store forms for it | OPEN — 0.10.1 hardening; scoped 2026-11-25, the owner picked the fullest set, the crash switch, 30 days, memory band + cores | | two steps: the middle set first, then MetricKit and Android slow frames; privacy words to the owner |
 
+Affects: mobile app
+
 Source: owner 2026-11-25, in the iOS chat's App Store walk-through at App Privacy (relayed). He kept "Performance
 Data" ticked although the app sends none today (the iOS chat recommended unticking), in his words: "keep ticked but
 next release will add to rpivacy page and add the performance monitor". So from the 0.10.0 App Store submission the

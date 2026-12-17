@@ -6,6 +6,8 @@ Status: PARTIAL (left (Claude): the basemap rebuild that ships it, rc.6) — the
 |---|---|---|---|---|
 | T1443 | Forest green as a low-zoom picture layer on both maps (the Windy way) | PARTIAL | 743e68c7b | the basemap rebuild with cut 8 (rc.6) |
 
+Affects: shared
+
 **2026-12-14: the picture layer is no longer the plan.** The owner re-explored the forest options and picked E: the
 vector wood stays (colours as today), its small pieces go (`basemap_grid.WOOD_CUT`, cut 8 of `basemap.py`). Measured
 in [forest-options.md](T1443-files/forest-options.md). Branch b012/4-forest is kept for reference only.

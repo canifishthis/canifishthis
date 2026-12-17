@@ -6,6 +6,8 @@ Status: IN PROGRESS — built in the cloud (9eec334ec); left (Claude): PR review
 |---|---|---|---|---|
 | T1338 | Spots: drop the pre-0.11.0 spots file from the phone backup | IN PROGRESS | 9eec334ec | PR open; the Mac arms it |
 
+Affects: mobile app
+
 Why: T1317 stores spots in `spots/spots-v2.spots` and converts the old `spots/spots.spots` once, never changing it. The old
 file stays in Android's backup for 0.11.0 only, so a phone restored from a backup made before 0.11.0 still converts.
 Work: remove `spots/spots.spots` and `spots/spots.spots.bak` from `app/apps/mobile/plugins/with-backup-rules.js` `SPOTS`

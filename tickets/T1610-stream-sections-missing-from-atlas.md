@@ -6,6 +6,8 @@ Status: OPEN — owner: see ## Owner; default: Claude categorises the 367 first
 |---|---|---|---|---|
 | T1610 | 441 stream waters list a section the atlas tile has no line for | OPEN | — | Claude: categorise the 367; owner: atlas gap or sections outside B.C. |
 
+Affects: shared
+
 Source: T1593's Result (`tar -xzOf tickets/archive/closed-2026.tar.gz T1593-satellite-save-outlines-still-not-joined.md`;
 lane B of 1.0.1, 2026-12-16). Evidence: `sweep2.txt` (one line per water, the 441 are the `READ` lines) in the T1593 lane's
 scratchpad, `/private/tmp/claude-502/s/951979175770/scratchpad/t1593/` (may be cleared; rerun the sweep from the Result's recipe).

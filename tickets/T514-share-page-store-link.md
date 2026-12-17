@@ -6,6 +6,8 @@ Status: PARTIAL — the switch is built 2026-11-11 (one value, `OPEN_IN_APP_URL`
 |---|---|---|---|---|
 | T514 | Share page "Open in the app" → Play Store listing once public (web app until then) | PARTIAL | — | owner 2026-11-08; switch built (OPEN_IN_APP_URL, default web app); left (Claude): set it when the Play listing is public (T495 step 5) |
 
+Affects: web app
+
 Owner 2026-11-08: "link can open website for now but have a ticket in production app release to link to it as well".
 
 ## What

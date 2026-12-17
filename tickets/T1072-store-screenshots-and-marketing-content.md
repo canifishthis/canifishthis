@@ -6,6 +6,8 @@ Status: IN PROGRESS — the set (5df48ff10, PR #192) and the words (PRs #170, #1
 |---|---|---|---|---|
 | T1072 | Better store screenshots and marketing content, before the full release (both stores) | IN PROGRESS — set and words on main; the owner uploads to both stores; items 3-4 dropped for now (owner 2026-11-25) | 5df48ff10 | planning chat 2026-11-24 |
 
+Affects: mobile app
+
 History moved by subject (the ticket holds the ask, the state and the owner block): `T1072-files/part-1-built.md` (part 1 built, the review round and the owner additions).
 
 Source: owner 2026-11-24 (planning chat), verbatim: "improving our screen shots and marketing content that is before

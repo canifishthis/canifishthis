@@ -6,6 +6,8 @@ Status: OPEN — design saved, not built; after 0.10.0.
 |---|---|---|---|---|
 | T1260 | Side-channel loops that a creek flows into (what T1242's loop removal left out) | OPEN — design saved, not built | — | pick it up after 0.10.0: the owner's picks (limit, keep-kinds, link vs tail vs draw-only), then build and diff bindings; plus T1247 (merged) |
 
+Affects: shared
+
 Source: the owner, 2026-11-27, verbatim, in order:
 - the goal: "the goal is to mostly have every stream be simply a single line the whoel way down ... sometimes taking the tail?"
 - on the creek's end: "instead of the tail option could we make this a function in the build step so we could swap it if we want but could do gap when close to stream (with an added line to the feeder stream to connect it so it doesnt show a gap) or if far away we use. the tail? idk..."

@@ -6,6 +6,8 @@ Status: OPEN — in T1606, beside T1549 (owner 2026-12-17: "Those three plus T11
 |---|---|---|---|---|
 | T1109 | The first download respects mobile data: ask before downloading on data, and ask again if Wi-Fi drops | OPEN — 0.10.1 (proposed); owner picks the words | | owner 2026-11-25, a tester's feedback |
 
+Affects: mobile app
+
 Source: owner 2026-11-25 ~00:50 (planning chat), feedback from one tester, relayed: "we need to make sure the initial
 app download respects mobile data and if the user loses wifi or is on data it should ask the user if it is okay to
 download etc" and "this was feedback from one user". Related: T756 (a "Wait for Wi-Fi" queue exists for the big

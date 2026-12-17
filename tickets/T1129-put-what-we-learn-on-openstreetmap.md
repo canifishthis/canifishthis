@@ -6,6 +6,8 @@ Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "openstreetmap 
 |---|---|---|---|---|
 | T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | all (Claude); see the catalogue (T1412) |
 
+Affects: repo only
+
 Source: owner 2026-11-25 (planning chat): "add a new ticket for this ... putting what we learn on osm", with a
 thread of 2026-11-19 pasted, in which he proposed the import to an OpenStreetMap contributor and got advice back.
 The repo is public: the thread is summarised here, without account names. Related: T224 (name variants from local

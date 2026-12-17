@@ -57,6 +57,28 @@ export const LEFT_CELL_MAX = 240;
 /** The status keywords README.md "How the system works" defines. Longest first: IN PROGRESS before a prefix match. */
 export const STATUSES = ["IN PROGRESS", "IN REVIEW", "BLOCKED", "POSTPONED", "PARTIAL", "DROPPED", "OPEN", "DONE"];
 
+/**
+ * (T1614) Where an open ticket's change shows, owner 2026-12-17: "It should be part of ticket format needed by ci".
+ * One `Affects:` line in the ticket's head (before its first `## `): one or more of these, comma-joined.
+ * shared = core, data or pipeline, seen in both apps; web app / mobile app = that app only; repo only = no app change.
+ */
+export const AFFECTS = ["shared", "web app", "mobile app", "repo only"];
+
+/** What is wrong with a ticket's `Affects:` line (none = one line in its head, known words, no repeat). */
+export function affectsProblems(id, text) {
+  const head = text.split("\n");
+  const end = head.findIndex((l) => l.startsWith("## "));
+  const lines = (end < 0 ? head : head.slice(0, end)).filter((l) => /^Affects:/.test(l));
+  if (!lines.length) return [`${id}: no "Affects:" line above its first "## " heading: say where the change shows (${AFFECTS.join(", ")}; T1614)`];
+  if (lines.length > 1) return [`${id}: ${lines.length} "Affects:" lines: keep one`];
+  const words = lines[0].replace(/^Affects:\s*/, "").replace(/\.$/, "").split(",").map((w) => w.trim());
+  const bad = words.filter((w) => !AFFECTS.includes(w));
+  if (bad.length) return [`${id}: Affects "${bad.join(", ")}" is not one of ${AFFECTS.join(", ")}`];
+  if (new Set(words).size !== words.length) return [`${id}: Affects names a word twice`];
+  if (words.includes("repo only") && words.length > 1) return [`${id}: Affects "repo only" stands alone`];
+  return [];
+}
+
 const ID = /^T\d+[a-z]?/;
 const HASH = /\b[0-9a-f]{7,40}\b/;
 // not after a word character or a hyphen: "Q-T57a" is an owner-question label, not ticket T57a
@@ -141,6 +163,7 @@ export function checkLedger({ tickets, subjects, unfiled = "", extraProblems = [
     const kw = statusKeyword(value);
     if (!kw) { problems.push(`${id}: Status "${value}" is not one of ${STATUSES.join(", ")}`); continue; }
     if (kw === "DONE" && !HASH.test(value)) problems.push(`${id}: Status DONE names no commit hash in ${name}`);
+    if (kw !== "DONE" && kw !== "DROPPED") problems.push(...affectsProblems(id, text));
     const owner = ownerAsks(text, id);
     problems.push(...owner.problems);
     const open = owner.asks.filter((a) => a.open);

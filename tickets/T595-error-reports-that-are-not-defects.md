@@ -8,6 +8,8 @@ Holds the crash-kinds-awaiting-a-verdict family since 2026-12-04 (T1412).
 |---|---|---|---|---|
 | T595 | Error reports that are not defects stop arriving as errors (no Play service, test bed untagged, network, old app) | IN REVIEW — owner: see ## Owner | b1f252e7c 5af74464c 40d8abb75 | worker deployed; leftovers done in T603 (46afd5ad1); /crashes needs the run token: the owner's two curls; plus T596, T1005, T1055, T1094, T1195, T1402 (merged) |
 
+Affects: shared
+
 Source: worker `GET /crashes` read 2026-11-10 (40 kinds since 10-29). Owner: "get feed worker reports and errors and make
 sure all are covered."
 

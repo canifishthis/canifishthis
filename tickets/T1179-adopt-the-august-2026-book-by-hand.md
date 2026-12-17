@@ -6,6 +6,8 @@ Status: OPEN — after the re-cut (owner 2026-11-26); extends T1168 items 3-4; n
 |---|---|---|---|---|
 | T1179 | Adopt the August 2026 book by hand: a sub-agent applies the changes, the planning chat audits | OPEN — after the re-cut (owner 2026-11-26); extends T1168 items 3-4; no parser run | — | a sub-agent applies the new book's changes to the curated files by hand (no parser); the planning chat audits them; `drop` boolean + note on Little Qualicum and Lizard Lake; Cowichan, Heber; plus T1168 (merged, T1599) |
 
+Affects: shared
+
 Source: the owner, 2026-11-26 (P11): "adopt it eexcept we dont need a parser run you can run a subagent to produce the changes then youi can
 audit it and make sure it parsed it right. drop the dropped rows by adding a drop boolean to the entries witrh a note why. also can we
 add gotchas for them being dropped with info." Replaces T1168 items 3-4 (the stale rules and the adoption path); T1168 keeps the licence

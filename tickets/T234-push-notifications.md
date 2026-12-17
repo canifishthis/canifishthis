@@ -6,6 +6,8 @@ Status: OPEN — due now: the phone checks of the built alerts (S); later alert 
 |---|---|---|---|---|
 | T234 | notifications, phone-only: v1 gauge alerts + new data ready; v1.1 reader-set alerts (above/below/±% in 24 h), cadence (once per water per day default, own gap), More → Notifications cards + editor, new-app-version notice, changelog (About → What's new, bell bullets) | OPEN | 13b963619, 77790b907, 8b7b45866, dd0a49dde, 665dcb49b, 3dbc91380, 981c60cf5 | due: the phone checks of the built alerts (S); later alert kinds and FCM stay parked; plus T1110, T1124 (merged, T1599) |
 
+Affects: mobile app
+
 Source: owner 2026-10-28: "add ability to have push notifications for regulation changes too, or set push
 notifications for specific condition changes or forecasted changes."
 

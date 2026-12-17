@@ -6,6 +6,8 @@ Status: OPEN.
 |---|---|---|---|---|
 | T1254 | Port Moody: tidal waters need a better cut to shore | OPEN | — | pictures of Mossom Creek and the Port Moody waters for the owner; design the generic "furthest land" cut for tidal water; after 0.10.0 |
 
+Affects: shared
+
 Source: the owner, 2026-11-27, verbatim: "tidal limit is rail bridge again I think. like noons also mossom creek has a lot
 of stream line in the ocean that tidal needs a better cut to shore (the tidal generic furthest land cut idea. same with other waters in that port moody area too."
 

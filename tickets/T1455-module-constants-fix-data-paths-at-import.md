@@ -6,6 +6,8 @@ Status: OPEN — filed 2026-12-07 from the T1454 review; left (Claude): fix the 
 |---|---|---|---|---|
 | T1455 | Module constants fix curated and generated paths at import (the T1454 kind, ~50 places) | OPEN | — | review-app constants first, then the rest and a scanner |
 
+Affects: repo only
+
 Source: the independent review of T1454 (#678), 2026-12-07. T1454 fixed one constant (`covered.DEFAULT_OVERRIDES`);
 the review listed every other module-scope `= CURATED.…` / `= GENERATED.…` assignment, each fixed to the root active at
 first import. In one process with one root nothing changes; where the root moves (the review app's T422 sandbox, a

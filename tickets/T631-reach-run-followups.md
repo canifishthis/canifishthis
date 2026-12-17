@@ -6,6 +6,8 @@ Status: PARTIAL — items 1 and 3 done (197686263, a3518f5d2); item 5 answered b
 |---|---|---|---|---|
 | T631 | Reach run follow-ups: binding diff on DFO-only changes, check flag for unplaced pieces, id dry-run before promote | PARTIAL — left (Claude): items 2, 4, 6–8 | 197686263, a3518f5d2 | item 1: the release check keys the diff by run files, a DFO-only change is diffed; item 3 done; item 2 held 2026-11-12 night (not small: new bundle table + release file + new page … (detail: ticket file) |
 
+Affects: shared
+
 Source: T546 report 2026-11-11.
 
 Done: item 1 (`pipeline/release.py` `stage_checks` keys the binding diff by the run files' content, `run_content` /

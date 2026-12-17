@@ -6,6 +6,8 @@ Status: OPEN — data release
 |---|---|---|---|---|
 | T1602 | Data: a facts table per panel member (from T1560) | OPEN — data release | — | add a `panel_member` table (distance, side, magnitudes, share, trust) to the release so the connection facts return for every headline gauge |
 
+Affects: shared
+
 Source: T1560 (the connection section shows another gauge), closed DONE in the T1599 clean-up 2026-12-15. Its "DATA TICKET DRAFT (post-rc.3 rebuild, no number yet)" was never filed; this is that draft.
 
 The release carries distance, side, magnitudes, share and trust for `section_gauge` only (the one gauge matched to the reach). The headline is the whole panel's estimate, so the connection facts cannot be shown for the other panel gauges. In rc.3 the facts table (distance, here, at the gauge, share, so it shows, the sentence) was dropped from the card, with the owner's word ("Ship it (Recommended)", 2026-12-13); the member map draws the headline's core members without per-member facts.

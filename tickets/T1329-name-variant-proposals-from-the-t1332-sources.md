@@ -6,6 +6,8 @@ Status: OPEN — 542 proposals in `data/generated/research/T1332/names/proposals
 |---|---|---|---|---|
 | T1329 | Review the name variants the T1332 sources found, with the owner | OPEN | — | walk the 542 proposals with the owner (kind by kind, high value first), then write the accepted ones; owner: see ## Owner |
 
+Affects: shared
+
 Source: owner 2026-11-30, on the T1332 research: "have the subagent look out for missing name variants listed in any" and,
 on the result, "add all these to a ticket with enough info an agent could later help me go through them all".
 

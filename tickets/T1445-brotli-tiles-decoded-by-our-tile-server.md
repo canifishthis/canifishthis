@@ -6,6 +6,8 @@ Status: OPEN — later (1.0.1): follows T1443, moved there by the owner 2026-12-
 |---|---|---|---|---|
 | T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | OPEN | — | decoders built + proved (Swift, Kotlin); left: codec pick, web decoder, build step, data + tile_version; plus T1588, T699 (merged, T1599) |
 
+Affects: mobile app
+
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
 `T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.md`, speed `T1324-files/speed-a-b.md`.

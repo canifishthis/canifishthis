@@ -6,6 +6,8 @@ Status: IN PROGRESS — Claude part DONE (phone proof 2026-12-13, #893); owner S
 |---|---|---|---|---|
 | T1386 | Mapbox usage warnings through the feeds worker, long before any charge (after the trial) | IN PROGRESS | feat/T1386-mapbox-usage-guard | Claude part done (phone proof 12-13); owner signs privacy page + store data-safety |
 
+Affects: shared
+
 Source: owner 2026-12-03, in the T1155 chat, verbatim: "we need to make sure we build in protections for over usage
 that would notify me long before through the worker. this is an after trial task". Related: T1155 (the trial and its
 token plan), `app/workers/feeds/` (the worker), `FEED_NOTIFY_URL` (how the worker already tells the owner, AGENTS 64).

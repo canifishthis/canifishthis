@@ -6,6 +6,8 @@ Status: PARTIAL — the page is written (`docs/OWNER-RULINGS.md`, 2026-11-26); o
 |---|---|---|---|---|
 | T1158 | A standing-rulings page of the owner's pattern-setting answers; every default is checked against it before it is built | PARTIAL — the page is written; owner: see ## Owner | — | owner: read `docs/OWNER-RULINGS.md` once; then the AGENTS line and the tickets README line (item 2); S |
 
+Affects: repo only
+
 Source: the read-only "fewer questions" pass of 2026-11-25 night (notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `fewer-questions.md`, a
 35-row table of the questions asked during 0.10.0 and a 14-row sample for 0.9.0). Its main finding: **the "Part N
 of M" hold of 0.10.0 was avoidable.** The label was Claude's own recommended default and contradicted an older

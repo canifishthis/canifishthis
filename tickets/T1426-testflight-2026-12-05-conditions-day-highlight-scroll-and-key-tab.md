@@ -6,6 +6,8 @@ Status: PARTIAL (left (Claude): item 4, the endless scroll, after 0.12.0; its le
 |---|---|---|---|---|
 | T1426 | TestFlight 2026-12-05: five iPhone items (day buttons, table highlight, endless scroll, key tab) | PARTIAL | c37703d40, e84b6d49f | left (Claude): item 4 (endless scroll), after 0.12.0 |
 
+Affects: mobile app
+
 Source: five TestFlight feedback items from one tester on 0.11.0 (51), iOS 26, 2026-12-05 (six with the "min max" one,
 which is T1417). The items, in the tester's order:
 1. "The other days don't get highlighted when I click on them, but their descriptions change." (a day row; the same

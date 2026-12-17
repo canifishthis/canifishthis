@@ -7,6 +7,8 @@ Holds the Conditions colours and gauge words family since 2026-12-04 (T1412).
 |---|---|---|---|---|
 | T1287 | The Conditions map and forecast tiles are coloured by the five bands | OPEN — tier 3, only on the owner's word on credits | — | options with pictures (three themes, colour-blind review), then the build; plus T1312, T1044 (merged) |
 
+Affects: shared
+
 Owner 2026-11-28: "Tile uses the band color but also change the map colors too". Flat steps at the band edges.
 
 ## Merged in 2026-12-04 (T1412)

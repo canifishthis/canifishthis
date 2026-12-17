@@ -6,6 +6,8 @@ Status: PARTIAL — 8858f9125: 8 alerts fixed; left (Claude): owner closes the r
 |---|---|---|---|---|
 | T1527 | CodeQL: polynomial regex (ReDoS) alerts in shipped app code and the DFO parser | PARTIAL — 8 fixed, rest triaged | 8858f9125 | the rest: close in GitHub as "own data" (owner's click); plus T1528 (merged, T1599) |
 
+Affects: shared
+
 Source: T1141 (CodeQL and Dependency Graph first results, read with `gh api` on 2026-12-11).
 CodeQL open alerts, shipped code: `js/polynomial-redos` x24 in `app/packages/core/src` (regs/*, searchIndex, sourceNames, routeMap,
 appUpdate, menu/contact), `app/packages/data/src` (feed/http, notify/push, spots/dayFlow) and `app/packages/ui/src/release.ts`; `py/redos` x5 in

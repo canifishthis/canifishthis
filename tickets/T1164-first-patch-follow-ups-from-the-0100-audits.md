@@ -6,6 +6,8 @@ Status: PARTIAL — item 1 built (0e63889ef, ec748430d, 1c35257ee, 351987f66; PR
 |---|---|---|---|---|
 | T1164 | First patch: the low findings of the two independent 0.10.0 audits (walk outflow guard, distance words, privacy list, an error boundary) | PARTIAL — item 1 built, in review | 0e63889ef, ec748430d, 1c35257ee, 351987f66 | items 2-5 (walk guard, distance words, in-season diff, privacy list); item 1 follow-up: the gate misses throws in core presenters; S–M |
 
+Affects: shared, web app
+
 Source: the two independent read-only audits of 0.10.0 on 2026-11-25 night (notes: `tickets/archive/night-notes-2026-11-25.tar.gz`
 `audit-0100-app.md`, `audit-0100-pipeline.md`). Their HIGH and MED findings were handled in the release that
 night (the tidal-stretch crash in the part-names change, fixed in its lane before any push; the privacy page's

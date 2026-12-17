@@ -6,6 +6,8 @@ Status: OPEN — the owner picked the words and the timing 2026-12-03 (## Owner)
 |---|---|---|---|---|
 | T1105 | Sources "Technical detail" should show the effective value when an inherited closure yields to a nearer row | OPEN — words picked 2026-12-03; with the next data release | | left (Claude): build way A (a per-part bundle field) and the top line, with the next data release |
 
+Affects: shared
+
 Source: 0.9.1 chat 2026-11-24 ~23:55, a proposal left unbuilt by T1053 (draft PR #166): with the head-lake walk and
 the "own row wins" rule (`read.ladder.ALL_YEAR_INHERITED_CLOSURE_YIELDS`), an inherited all-year "No Fishing" can
 give way to the stream's own row or a nearer tributary row. The Sources sheet's Technical detail still lists the

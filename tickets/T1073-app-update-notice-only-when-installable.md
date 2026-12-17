@@ -6,6 +6,8 @@ Status: PARTIAL — built, store-gated notice (the device check accepted as ship
 |---|---|---|---|---|
 |  T1073 | The "app update" notice shows only when this phone can actually install the update | PARTIAL | 0e10879e8, 3ab7492ec | TestFlight install cannot be told at run time (needs native + phone build; follow-up); plus T1175 (merged) |
 
+Affects: mobile app
+
 Source: owner 2026-11-24 (planning chat), verbatim: "inside the app (for someone on closed and internal) got a
 notification for the app update when it went onto internal but it wont let install happen then so the notification is
 fake. should only show if thge user can actually download (maybe for 0.9.2)". Seen during the 0.9.0 release: the build

@@ -6,6 +6,8 @@ Status: IN PROGRESS — scope open to patch-worthy items (owner 2026-12-16); lan
 |---|---|---|---|---|
 | T1606 | Release 1.0.1: the fixes and the app items picked after 1.0.0 | IN PROGRESS | — | 3-4 lanes on disjoint files; T1493 in its own lane beside; T1140 + data line reviewed; web release first, stores later |
 
+Affects: shared
+
 Source: owner 2026-12-16, after 1.0.0 reached production (T1603): "okay can we do another once over ti see what falls
 into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the closed T1411.
 

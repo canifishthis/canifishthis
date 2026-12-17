@@ -6,6 +6,8 @@ Status: OPEN — left (Claude): items 2-5 below, carried from T1140 when its lan
 |---|---|---|---|---|
 | T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | left (Claude): items 2-5, unscheduled (not in 1.0.1) |
 
+Affects: shared
+
 Source: T1140 (closed 2026-12-16 with its landing, #1010). Its "Work left" 2-5 were never built; they are moved here
 word for word, numbered as there. Their history, the owner's words and the measures are in T1140 (archived).
 

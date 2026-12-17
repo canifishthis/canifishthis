@@ -8,6 +8,8 @@ Holds the Play Console warnings family since 2026-12-04 (T1412).
 |---|---|---|---|---|
 | T1261 | Play Console warning: deprecated edge-to-edge APIs (Android 15) | OPEN | — | find which library calls the deprecated APIs (build check), then fix or upgrade it; no release assigned; plus T1262, T1263 (merged) |
 
+Affects: mobile app
+
 Source: the owner, 2026-11-27, read in Google Play Console (Android, closed testing), verbatim: "Your app uses deprecated APIs or parameters for edge-to-edge
 One or more of the APIs you use or parameters that you set for edge-to-edge and window display have been deprecated in Android 15. To fix this, migrate away from these APIs or parameters."
 

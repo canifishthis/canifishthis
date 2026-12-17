@@ -6,6 +6,8 @@ Status: OPEN — in T1606 (owner 2026-12-17: "Those three plus T1109")
 |---|---|---|---|---|
 | T1559 | Make the "Who says so ›" sheets (Gear, Method and the other tabs) clearer and more useful; they stay | OPEN | — | proposal (AGENTS 34d): options built in the app, owner picks |
 
+Affects: shared
+
 Source: owner 2026-12-13 ~00:25 MST, answering T1550 ("drop Who says so on Gear and Method?"), verbatim: "Keep it but ticket
 making the sheets better in future".
 

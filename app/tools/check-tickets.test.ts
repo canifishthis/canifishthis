@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { repoData } from "../conformance/src/repoData";
 // A plain .mjs gate (it runs under node as `pnpm tickets`), imported for its functions.
-import { CLOSED, LEGACY_RESTART, RESTART_DIR, RESTART_MAX, RUNBOOK_MAKES, START_HERE_MAX, LEFT_CELL_MAX, checkDocs, checkLedger, citedPaths, idOfFile, ledgerRows, readDocs, readRepo, ruleIds, runbookPaths, statusKeyword } from "./check-tickets.mjs";
+import { CLOSED, LEGACY_RESTART, RESTART_DIR, RESTART_MAX, RUNBOOK_MAKES, START_HERE_MAX, LEFT_CELL_MAX, AFFECTS, checkDocs, checkLedger, citedPaths, idOfFile, ledgerRows, readDocs, readRepo, ruleIds, runbookPaths, statusKeyword } from "./check-tickets.mjs";
 import { LEDGER_POINTER, ROW_HEADER, ROW_SEP, ledgerViews, readWorkTree, setRow, stripRow, ticketRow } from "./ledger.mjs";
 
 type Legacy = { readme: string; doneLedger: string | null; retired: string[] };
@@ -161,6 +161,42 @@ describe("the guard fires (mutation)", () => {
   });
 });
 
+// ---- T1614: every open ticket says where its change shows (owner 2026-12-17: "It should be part of ticket format needed by ci") ----
+describe("T1614 the Affects line", () => {
+  const id = "T1614";
+  const withAffects = (line: string | null) =>
+    withTicket(noGit, id, (t) => t.replace(/^Affects:.*$\n?/m, line === null ? "" : `${line}\n`));
+  it("the real open tickets all carry one", () => {
+    expect(checkLedger(noGit)).toEqual([]);
+    expect(noGit.tickets.find((t) => idOfFile(t.name) === id)!.text).toMatch(/^Affects: repo only$/m);
+  });
+  it("fails when the line is gone", () => {
+    expect(checkLedger(withAffects(null))).toEqual([
+      'T1614: no "Affects:" line above its first "## " heading: say where the change shows (shared, web app, mobile app, repo only; T1614)',
+    ]);
+  });
+  it("fails when the line sits under a heading", () => {
+    const moved = withTicket(withAffects(null), id, (t) => `${t}\n## Late\nAffects: shared\n`);
+    expect(checkLedger(moved)).toEqual([
+      'T1614: no "Affects:" line above its first "## " heading: say where the change shows (shared, web app, mobile app, repo only; T1614)',
+    ]);
+  });
+  it("fails on a word it does not know, a repeat, repo only with others, and two lines", () => {
+    expect(checkLedger(withAffects("Affects: phone"))).toEqual(['T1614: Affects "phone" is not one of shared, web app, mobile app, repo only']);
+    expect(checkLedger(withAffects("Affects: web app, web app"))).toEqual(["T1614: Affects names a word twice"]);
+    expect(checkLedger(withAffects("Affects: repo only, shared"))).toEqual(['T1614: Affects "repo only" stands alone']);
+    expect(checkLedger(withAffects("Affects: shared\nAffects: web app"))).toEqual(['T1614: 2 "Affects:" lines: keep one']);
+  });
+  it("takes any mix of the app words", () => {
+    expect(AFFECTS).toEqual(["shared", "web app", "mobile app", "repo only"]);
+    expect(checkLedger(withAffects("Affects: shared, web app, mobile app"))).toEqual([]);
+  });
+  it("is not asked of a closed ticket", () => {
+    expect(real.tickets.find((t) => idOfFile(t.name) === "T84")!.text).not.toMatch(/^Affects:/m);
+    expect(checkLedger(noGit)).toEqual([]);
+  });
+});
+
 // ---- T1081: a closed ticket is a line of closed.tsv (its text is in archive/*.tar.gz), no file, no claim ----
 describe("T1081 archived tickets", () => {
   const line = (id: string, over: Partial<Closed> = {}): Closed => ({ id, title: "x", status: "DONE", commits: "abc1234", release: "", left: "—", archive: "closed-2026", tokens: "", ...over });
@@ -275,7 +311,9 @@ describe("T1041 the old places hold no row and no item", () => {
 /** T84 with its status line and ledger row both set to `status` (the two keywords must agree). */
 const withT84 = (status: string): Input => {
   const kw = ["IN REVIEW", "PARTIAL", "IN PROGRESS", "DONE"].find((k) => status.startsWith(k))!;
-  return withTicket(withRow(noGit, "T84", withStatus(rowOf(noGit, "T84"), kw)), "T84", (t) => t.replace(/^Status:.*$/m, `Status: ${status}`));
+  // an open ticket carries its Affects line (T1614); the fixture is DONE and has none
+  const affects = (t: string) => (kw === "DONE" ? t : t.replace("Source: made up.", "Affects: repo only\n\nSource: made up."));
+  return withTicket(withRow(noGit, "T84", withStatus(rowOf(noGit, "T84"), kw)), "T84", (t) => affects(t.replace(/^Status:.*$/m, `Status: ${status}`)));
 };
 
 describe("T539 a status names its step", () => {

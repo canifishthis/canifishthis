@@ -6,6 +6,8 @@ Status: OPEN — built ahead, switched on when both store apps are public (owner
 |---|---|---|---|---|
 | T1153 | On a phone browser the web app offers the store app (after both apps are fully released) | OPEN — built ahead, switched on when both store apps are public (owner 2026-11-25) | — | planning chat 2026-11-25; needs the App Store release (T1071) and Play production access; pictures of the prompt to the owner first |
 
+Affects: web app
+
 Source: owner 2026-11-25 evening (planning chat), verbatim: "also the webapp should pop up that the user should
 download app when on mobile (once we release both apps fully)". Related: T1152, T1071, T1128, T1073 (a notice must
 only offer what the phone can actually install), `map-ui-layout-rule`, `self-host-everything`.

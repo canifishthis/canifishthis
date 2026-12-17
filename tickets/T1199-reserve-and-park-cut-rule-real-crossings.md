@@ -6,6 +6,8 @@ Status: IN PROGRESS (b012/6-naming) — pick D built: the closed banner names th
 |---|---|---|---|---|
 | T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | IN PROGRESS (b012/6-naming) | 6b68a661a, 734324a5d | the data build; plus T1149 (merged, T1599) |
 
+Affects: shared
+
 Source: the owner, 2026-11-26 (planning chat), verbatim. On the cut rule: "we need to figure out a way that everything
 get simplified a lot.... like the skeena river er example is crazy... we want to maybe do braid simplification here
 too? also we need to have just a couple proposals with all the info and then i can select how it is right now having

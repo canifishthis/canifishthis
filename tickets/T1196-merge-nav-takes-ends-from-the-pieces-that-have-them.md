@@ -6,6 +6,8 @@ Status: IN PROGRESS — app change in 0.12.0; the pipeline line built (c57c359da
 |---|---|---|---|---|
 | T1196 | `mergeNav` takes a joined span's ends from the pieces that have them; then Klinaklini p1 and MacMillan p2 stop reading "Mouth → Source" | IN PROGRESS | 50e449c8f, c57c359da | the 1.0.1 data build carries the pipeline line; its diff shows MacMillan p2 only |
 
+Affects: shared
+
 Source: the owner, 2026-11-26 (planning chat), on the #312 final table, verbatim: Klinaklini / MacMillan "Mouth →
 Source": "Plain \"Side channel\" / \"3 side channels\" (Recommended)". #312's round 4 did not build it: the reviewer
 confirmed that a null end throws in installed apps when `mergeNav` joins pieces. Related: T1172 / #312 (names), T1176,
