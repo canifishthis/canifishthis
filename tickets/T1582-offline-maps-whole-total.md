@@ -1,10 +1,10 @@
 # T1582 — Offline maps shows the whole total: "Storage used" from the phone, plus an "Other" row
 
-Status: OPEN — owner 2026-12-14 picked it (T1576, page option A); for a release after 0.12.0
+Status: DONE — 12ca89d70, 9c6dea42d, af47e25f8 (on main since rc.6, so in 1.0.1). Look D built; page within 1 MB of the phone's own figure on both Android emulators and the iPhone
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1582 | Offline maps: Storage used = all the app keeps; a "Map cache and other data" row | OPEN | — | built (look D); PR in review |
+| T1582 | Offline maps: Storage used = all the app keeps; a "Map cache and other data" row | DONE | 12ca89d70, 9c6dea42d, af47e25f8 | — |
 
 Source: T1576 ([measure.md](T1576-files/measure.md)). The owner's page said "Storage used 513.7 MB" while Android said
 User data 610 MB: the page adds the release and the saved areas from the manifest and Mapbox's counts
