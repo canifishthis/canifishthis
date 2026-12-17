@@ -1,6 +1,6 @@
 # T1469 — A big lake keeps its name when zoomed in on part of it
 
-Status: IN PROGRESS — left: owner picks a look (A-C) from the pictures; phone pictures (Mapbox) of the pick
+Status: IN PROGRESS — owner picked A (2026-12-17); left: phone pictures (Mapbox) of the pick, in the release pass
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
