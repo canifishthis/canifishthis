@@ -6,6 +6,8 @@ Status: IN PROGRESS — left (Claude): phone pictures of the small map (bigger "
 |---|---|---|---|---|
 | T1510 | one small-map component for the gauge map, Facts and the map cards; a larger "you are here"; no +/-; credits | IN PROGRESS | feat/T1497-map-chrome-picks | Claude: phone pictures of the small map (bigger "you are here", no +/-, credits), on rc.3; review and merge are done |
 
+**Built (cloud lane B3, 2026-12-17):** the gauge map (`DonorMap`), the member map and the Map-tab stream card now draw `+`/`-` by the one window rule Facts uses (`zoomButtonsShown`: none on a phone, pinch stays; owner T1212), and the gauge map has the credits chip (T1497) like the others; test in `DonorMap.test.tsx`. Left: phone pictures on a device (Mac).
+
 **Built (0.12.1 sweep, lane L2):** Built in the same PR: "you are here" is a pin on a ring (ring 19 px in the accent at 20 % with a 3 px edge, pin 1.45 x, words 14 px instead of 12), on both engines (the shared route-overlay style). The gauge map's "+"/"-" and its one-component unification are not in this PR.
 
 Source: owner 2026-12-09, phone screenshot of Stave River → Conditions, the gauge map under "Alert me" (0.12.0 Play
