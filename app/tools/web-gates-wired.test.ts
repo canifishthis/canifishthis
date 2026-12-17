@@ -1,0 +1,33 @@
+/**
+ * (T1465) THE WEB CARRIES THE APP'S VERSION INTO ITS TWO GATES: what `src/gates.ts` returns (App.tsx calls it for the
+ * feed gate and the boot's options) is tested for behaviour, web and phone alike. The gates' own rules are tested in
+ * `core/feedGate.test.ts`, `feed/gate.test.ts` and `release-boot.test.ts` (the web's boot refuses a newer release).
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { FeedNeedsNewerApp, resolveAppVersion } from "@app/core";
+import { appFeedGate, bootGate } from "../apps/mobile/src/gates";
+
+const APP = resolveAppVersion({ version: "1.0.0" });
+
+describe("T1465: the web's feed gate and boot gate", () => {
+  it("the boot is given the app's version on the web and on a phone", () => {
+    expect(bootGate(APP, null)).toEqual({ appVersion: APP });
+    const f = (async () => new Response("")) as typeof fetch;
+    expect(bootGate(APP, f)).toEqual({ fetch: f, appVersion: APP });
+  });
+  it("the feed gate refuses an index stamped for a newer app and passes one for this app", () => {
+    const g = appFeedGate(APP);
+    expect(() => g.check({ minAppVersion: "1.0.1" }, "gauges")).toThrow(FeedNeedsNewerApp);
+    expect(g.needs()).toBe("1.0.1");
+    expect(() => g.check({ minAppVersion: "1.0.0" }, "gauges")).not.toThrow();
+    expect(g.needs()).toBeNull();
+  });
+  it("App.tsx builds both through gates.ts, with no web exception", () => {
+    const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
+    expect(src).toContain("appFeedGate(APP_VERSION)");
+    expect(src).toMatch(/\.\.\.bootGate\(APP_VERSION, WEB \? null : DATA_FETCH\)/);
+    expect(src).not.toContain("EXPO_PUBLIC_RELEASE_GATE");
+  });
+});
