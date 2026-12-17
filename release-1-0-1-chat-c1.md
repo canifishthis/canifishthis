@@ -20,8 +20,12 @@ T1613, T1140, T1473 (open only for Will Creek), T1475, T1593, T1598, T1605 (full
 ## Open owner asks
 - T1465 web wording: a web reader refused as too old sees the phone's "Update the app to get new regulations", with no button. Build 2-4 options (e.g. "Reload the page…" with a Reload button) and ask.
 
-## Not started (1.0.1 scope)
-T1415, T1582, T733, T1506, T1445, T1510, T1461, T1469, T1426, T1338, T1306, T1601, T1549, T1100, T1380, T1125, T726, T1576, T1595, T1261, T1014 (owner copy), T1280/T1164 items 2-3 (dropped from the data line: untraced / moot).
+## Not started: 8 batches (owner: "combine the items then into similar ones to reduce pr churn"; T1606 Work 1a, #1046)
+One lane + one PR per batch, one close PR per batch. B1-B3 first (web-visible).
+B1 regs page (ui): T1461, T1380, T1601, T1426 item 4. B2 More + notices (ui): T1306, T1100, T1338. B3 map (ui): T1469, T1510, T1415.
+B4 one-bank closures (Opus, reviewed): T1125. B5 downloads + storage (phone): T1549, T1582, T1595. B6 app size: T1576, T1445.
+B7 phone speed: T733, T1506. B8 platform + store: T726, T1261, T1014 (owner copy). T1280, T1164 items 2-3 are left out.
+All in-flight PRs from c1 merged (checked 12-16 night). T1493 owes "fixed in #1027" in its ticket.
 Then: data build phase 2 (on the release branch: fast-fail; heavy.sh build --hold-latest; release --staging --dry-run --rehearse-follows; release --staging; expect an empty binding diff), then the staging web release. Production is the owner's.
 
 ## New tickets for later
