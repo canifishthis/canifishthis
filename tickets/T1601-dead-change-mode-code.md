@@ -19,3 +19,6 @@ Source: T1189 (Info tab, built and shipped in v0.10.0, closed in the T1599 clean
 - The request-walk pin exists and passes.
 
 Depends: none. Size: S. Owner: no. Default: delete.
+
+## Cloud lane B1 finding (2026-12-17): NOT dead, nothing deleted
+The ticket's premise does not hold on this tree. T1189 (2026-11-28) dropped Change, but T1304/T1401 (2026-12-04, owner "A: 4th segment + Key chip") put it back: Change is the fourth segment of the Conditions picker on the map and in the card (`footPickers.ts` `CONDITIONS_PICKER`, `ConditionsFoot`, `CardPicker`), `horizon=change` links parse (`appLink.test.ts`), the map's `change` colour family is in `build-style.mjs` and `DonorPanel` draws its ramp. `ConditionsPanel` is the water card's Conditions view (`WaterViews`), and `data/src/panel.ts` is read by the spots code. Deleting any of it would remove a shipped feature. Left for the owner: is Change meant to go (then say so and this becomes a real feature removal), or is the ticket stale (then close it)? The request-walk pin (item 2) is still owed and unbuilt.
