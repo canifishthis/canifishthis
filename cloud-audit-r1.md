@@ -1,8 +1,8 @@
-# cloud-audit-r1 (Region 1 regs audit), 2026-12-17
+# cloud-audit-r1 (Region 1 regs audit), 2026-12-17: DONE
 
-Handed over: a new thread on the CanIFishThis environment takes the app side.
-Branch: claude/project-thread-40uade, draft PR #1048 (opened before the hand-over; reuse it or close it).
-Claim-ref refused (git 403); no ticket.
-Pages: docs/research/regs-audit/region-1/ (README + p14..p19).
-Done: synopsis side, 214 rows read from the rendered PDF pages; hidden older text layer on PDF p17 (see README).
-Left: read regs-1 from the staging manifest and fill 'app says' per row, ✓ or ✗ with why.
+PR: #1052 (branch claude/project-thread-cpnv6w; carries #1048's commit, so #1048 can be closed).
+Pages: docs/research/regs-audit/region-1/ (README + p14..p19), both columns filled.
+App side read from staging r-b533cb47afd5 (regs-1, water, water-shared) on the CanIFishThis environment.
+Result: 214 rows, 203 ✓, 11 ✗ (6 sure, 5 unsure). Worst: Campbell system tributary closures run up through the dams;
+Puntledge "no fishing tributaries" reaches Comox Lake streams; John Hart power station placed at the dam.
+Left: nothing for this audit. Fixes (data/curated) are new tickets, not started.
