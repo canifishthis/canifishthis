@@ -72,12 +72,12 @@ Legend: ✱ = includes tributaries (read from the page image), CW = Classified W
 | 39 | Hevenor ("McQueen") Creek ✱ (6-30) | bait ban; open all year; trout 1 (no minimum size) (p.51) | bait ban; winter closure lifted (open all year); trout/char 1, the 30 cm minimum lifted; ✱ (unnamed tributaries) | ✓ |
 | 40 | Hill-Tout Lake (6-9) | No fishing (p.51) | no fishing | ✓ |
 | 41 | Insect Creek ✱ (6-15) | no fishing Jan 1-June 15; bait ban (p.51) | no fishing Jan 1-June 15; bait ban; ✱ (unnamed tributaries) | ✓ |
-| 42 | Ishkheenickh River (6-14) | see Ksi Hlginx River (p.51) | not read | ✗ |
-| 43 | Iskut River (6-21) | no fishing below Forest Kerr Canyon Apr 1-30; no powered boats Natadesleen-Kinaskan lakes (p.51) | not read | ✗ |
-| 44 | Johanson Lake (6-18) | No fishing (p.51) | not read | ✗ |
-| 45 | Kathlyn Lake (6-9) | no powered boats (p.51) | not read | ✗ |
-| 46 | Khutzeymateen River ✱ (6-14) | No fishing (p.51) | not read | ✗ |
-| 47 | Kildala River ✱ (6-3) | bait ban June 1-Oct 15 (p.51) | not read | ✗ |
-| 48 | Kispiox River ✱ CW (6-30) | NR aliens unguided no Sat/Sun Sept 1-Oct 31; bait ban; no angling from boats, no powered boats; Class II + stamp Sept 1-Oct 31 (p.51) | not read | ✗ |
-| 49 | Kiteen River (6-15) | bait ban (p.51) | not read | ✗ |
-| 50 | Kitimat River ✱ (6-3) | no fishing W half between signs at hatchery outfall; no fishing in tributaries and above Hwy 37 bridge Mar 16-May 31; bait ban; hatchery rainbow (<50 cm) 5, no min size, all year; hatchery steelhead (>50 cm) 2, annual 10, stop after quota; no powered boats; under review, check in-season (p.51) | not read | ✗ |
+| 42 | Ishkheenickh River (6-14) | see Ksi Hlginx River (p.51) | no rules of its own (pointer row) | ✓ |
+| 43 | Iskut River (6-21) | no fishing below Forest Kerr Canyon Apr 1-30; no powered boats Natadesleen-Kinaskan lakes (p.51) | no fishing Apr 1-30 below Forest Kerr Canyon, AND on its tributaries (rule marked includes_tributaries: 19 named creeks, 4,180 sections); no powered boats Natadesleen-Kinaskan | ✗ tributaries: the row has no ✱ and the clause names none, yet the app closes the tributaries below the canyon in April |
+| 44 | Johanson Lake (6-18) | No fishing (p.51) | no fishing | ✓ |
+| 45 | Kathlyn Lake (6-9) | no powered boats (p.51) | no powered boats | ✓ |
+| 46 | Khutzeymateen River ✱ (6-14) | No fishing (p.51) | no fishing, ✱ (Carm Creek, Kateen River, unnamed) | ✓ |
+| 47 | Kildala River ✱ (6-3) | bait ban June 1-Oct 15 (p.51) | bait ban June 1-Oct 15, ✱ | ✓ |
+| 48 | Kispiox River ✱ CW (6-30) | NR aliens unguided no Sat/Sun Sept 1-Oct 31; bait ban; no angling from boats, no powered boats; Class II + stamp Sept 1-Oct 31 (p.51) | NR aliens Sat/Sun Sept 1-Oct 31; bait ban; no angling from boats; no powered boats; Class II + stamp Sept 1-Oct 31; all ✱ (19 named tributaries) | ✓ |
+| 49 | Kiteen River (6-15) | bait ban (p.51) | bait ban | ✓ |
+| 50 | Kitimat River ✱ (6-3) | no fishing W half between signs at hatchery outfall; no fishing in tributaries and above Hwy 37 bridge Mar 16-May 31; bait ban; hatchery rainbow (<50 cm) 5, no min size, all year; hatchery steelhead (>50 cm) 2, annual 10, stop after quota; no powered boats; under review, check in-season (p.51) | west half closed between the hatchery-outfall signs: said in words, the stretch is drawn open; tributaries and above Hwy 37 closed Mar 16-May 31; bait ban; hatchery rainbow 5 (<50, no min, all year); hatchery steelhead 2 (>50), stop after quota; no powered boats; ✱ | ✗ where (words only): the west-half closure is not drawn |
