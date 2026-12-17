@@ -1,13 +1,13 @@
 # cloud-b4 restart page (T1125 one-bank closures), 2026-12-17
 
-Handed to a new thread on the CanIFishThis environment (this one ran on Default: no staging host, could not switch).
+Second thread (CanIFishThis environment). Branch `claude/project-thread-06hzcj`, PR #1059, OPEN and UNARMED (W69: needs one
+independent review; the Mac or the owner arms it).
 
-- Branch `claude/project-thread-a6qlc5`, commit fc07f2944, pushed. No PR opened (coordinator: the new thread opens it).
-- Done: item 3. `reach.dfo_salmon.report_one_bank` (reach.cli calls it) writes report.json `dfo_one_bank` and returns
-  the printed lines; pinned by test_t1029_one_bank_tribs.py::test_the_reach_run_prints_the_tally_and_writes_it_into_report_json.
-  Ticket item 3 struck. Gate: before_push.py --no-tier passed (13 steps); test_t1029 + test_release_command 204 passed.
-- Left: item 1 (Nakina bank place words). The place is DORMANT (`unmapped[].d: 1`, no rules on DFO's page), so core
-  drops it from card and cue (`salmonBankLabels`, `pickSalmon`). Owner picks from 2-4 web shots on staging data (34d).
-- Items 4 (device walk) and 6 (polygon stripe, only when the bundle log prints `polygon_reach`): Mac / later.
-- T1614 note: the SessionStart hook did not run here (session cwd /home/user, CLAUDE_PROJECT_DIR empty): no .venv,
-  no node_modules, shallow clone. Running scripts/cloud-session.sh by hand fixed it.
+- Item 3: done (fc07f2944, from the first thread).
+- Item 1: read on staging. The Nakina bank place is placed (`bk`) but dormant (`d: 1`). Drawn anyway, it would paint
+  closed (wrong). 3d9ff2d5e pins today's behaviour (nothing shown; the feed brings it back). The owner was asked A (as
+  is, recommended) or B (card line "No DFO rules for this bank today"). B's prototype patch is not committed. If he picks
+  B: build it in core `undrawnChains` / `releaseOnly` / the feed's `unmapped` filter + words in SALMON_WORDS, and never
+  paint the half.
+- Left for the Mac: item 4 (device walk), item 6 (only when the bundle log prints `polygon_reach`).
+- T1614: this session started with .venv and node_modules ready. before_push.py --no-tier passed. pnpm -C app check was not run.
