@@ -5,5 +5,18 @@
       "Bash(*pipeline.regs.parsing.dispatch*)",
       "Bash(*parsing/dispatch.py*)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/cloud-session.sh\"",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
   }
 }
