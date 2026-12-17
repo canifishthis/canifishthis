@@ -1,8 +1,23 @@
 diff --git a/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt b/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
-index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..158ed5d7434a6f598bbeeac0ece029e27dd0c692 100644
+index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..1654d3b68583a371aa2f8b0e7ed79ed7a6f5ee31 100644
 --- a/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
 +++ b/android/src/main/java/com/rnmapbox/rnmbx/modules/RNMBXOfflineModule.kt
-@@ -257,6 +257,22 @@ class RNMBXOfflineModule(private val mReactContext: ReactApplicationContext) :
+@@ -247,16 +247,35 @@ class RNMBXOfflineModule(private val mReactContext: ReactApplicationContext) :
+ 
+         tileStore.removeTileRegion(name, object: TileRegionCallback {
+             override fun run(expected: Expected<TileRegionError, TileRegion>) {
+-                expected.value.also {
++                // canifishthis T1595: upstream wrote `expected.value.also { resolve } ?: reject`; `also` runs on a null
++                // value too, so a failed removeTileRegion RESOLVED and the reject after it was ignored (the app then
++                // dropped its row while the region stayed on disk). Resolve only on a value; reject, named, on an error.
++                expected.value?.also {
+                     tileRegionPacks[name]!!.state = TileRegionPackState.INVALID
+                     promise.resolve(null);
+                 } ?: run {
+-                    promise.reject("deletePack", expected.error?.message ?: "n/a")
++                    promise.reject("deletePack", expected.error?.let { "${it.type}: ${it.message}" } ?: "n/a")
+                 }
+             }
          })
      }
  
@@ -25,7 +40,7 @@ index ed4eab99654a9557b3bd3eb0fc38b2bfc24e5e6d..158ed5d7434a6f598bbeeac0ece029e2
      @ReactMethod
      fun getPacks(promise: Promise) {
          tileStore.getAllTileRegions(object : TileRegionsCallback {
-@@ -510,6 +526,11 @@ class RNMBXOfflineModule(private val mReactContext: ReactApplicationContext) :
+@@ -510,6 +529,11 @@ class RNMBXOfflineModule(private val mReactContext: ReactApplicationContext) :
      private fun convertPointPairToBounds(boundsFC: FeatureCollection): Geometry {
          val geometryCollection = boundsFC.toGeometryCollection()
          val geometries = geometryCollection.geometries()

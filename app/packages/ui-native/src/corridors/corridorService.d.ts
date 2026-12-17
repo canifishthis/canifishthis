@@ -18,6 +18,8 @@ export interface DownloadService {
   fail(n: { title: string; text: string }): Promise<void>;
   /** the end with no notice (a Stop, a Wi-Fi hold) */
   stop(): Promise<void>;
+  /** (T1549, 1.0.1) the end of the bar with a notice that waits: the download is held for Wi-Fi (Android: the job ends, the notice stays until a start, an end or a stop) */
+  hold(n: { title: string; text: string }): Promise<void>;
   /** Android 13+: ask to show notices, once (the module remembers it asked); never throws on a refusal */
   askNotifications(): Promise<void>;
 }

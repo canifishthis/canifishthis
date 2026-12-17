@@ -43,7 +43,7 @@
  *                        and a service call that throws is reported (W46). The iPhone and Android 13 and older have no service: they resume on open.
  */
 import { reportFailure } from "@app/core";
-import { CORRIDOR_NOTICE_WORDS as NOTICE } from "@app/core/corridor-notice-words";
+import { CORRIDOR_NOTICE_WORDS as NOTICE, waitNotice } from "@app/core/corridor-notice-words";
 import { CORRIDOR_ZOOMS, type Corridor, type CorridorStore } from "@app/core/corridors";
 import { corridorFromRecord, corridorRecord, corridorUnread } from "@app/core/corridor-save";
 import type { CorridorPacks, PackStatus } from "@app/map/corridor-packs";
@@ -182,7 +182,9 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   const seen = new Map<string, Corridor["state"]>();
   const endedDone: Corridor[] = [];
   const endedFailed: Corridor[] = [];
+  const endedHeld: Corridor[] = [];
   let serving = false;
+  let holdShown = false;   // the Wi-Fi notice is up: taken down when no area waits any more (removed), or a download starts
   // one chain: the native module runs each call on its own thread, so a stop and the start after it could swap places
   let calls: Promise<void> = Promise.resolve();
   const call = (f: (s: DownloadService) => Promise<void>) => {
@@ -204,7 +206,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     // an id is in one ended list at most, and in none once it downloads again or is gone (a failed one retried and
     // kept is a saved one, never "did not finish")
     const forget = (id: string) => {
-      for (const l of [endedDone, endedFailed]) { const i = l.findIndex((c) => c.id === id); if (i >= 0) l.splice(i, 1); }
+      for (const l of [endedDone, endedFailed, endedHeld]) { const i = l.findIndex((c) => c.id === id); if (i >= 0) l.splice(i, 1); }
     };
     for (const id of seen.keys()) if (!now.some((c) => c.id === id)) forget(id);
     for (const c of now) {
@@ -213,11 +215,16 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
         forget(c.id);
         if (c.state === "kept") endedDone.push(c);
         else if (c.state === "failed") endedFailed.push(c);
+        else if (c.state === "waiting-wifi") endedHeld.push(c);   // (T1549, 1.0.1) held for Wi-Fi: the shade says so
       }
     }
     seen.clear();
     for (const c of now) seen.set(c.id, c.state);
     const active = now.filter((c) => c.state === "downloading");
+    if (holdShown && (active.length > 0 || !now.some((c) => c.state === "waiting-wifi"))) {
+      holdShown = false;
+      if (active.length === 0) call((s) => s.stop());   // nothing waits and nothing runs: the notice goes (a start takes it down itself)
+    }
     if (active.length > 0) {
       const n = notice(active);
       const running = serving;
@@ -227,8 +234,9 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     }
     if (!serving) return;
     serving = false;
-    const failedNow = endedFailed.splice(0), doneNow = endedDone.splice(0);
+    const failedNow = endedFailed.splice(0), doneNow = endedDone.splice(0), heldNow = endedHeld.splice(0);
     if (failedNow.length > 0) call((s) => s.fail({ title: NOTICE.failTitle, text: NOTICE.failText }));
+    else if (heldNow.length > 0) { holdShown = true; call((s) => s.hold(waitNotice(heldNow.map((c) => c.name)))); }   // a held one still needs the reader; a saved one is in Offline maps
     else if (doneNow.length > 0) {
       const names = doneNow.map((c) => c.name);
       call((s) => s.finish({ title: NOTICE.doneTitle(names), text: NOTICE.doneText }));

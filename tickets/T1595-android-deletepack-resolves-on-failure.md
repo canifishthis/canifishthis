@@ -1,6 +1,6 @@
 # T1595 — Android Remove can drop the row while the area stays on disk (rnmapbox deletePack resolves on failure)
 
-Status: OPEN — 1.0.1
+Status: OPEN — 1.0.1; patched (rnmapbox patch `deletePack`), unit test `tools/rnmapbox-delete-pack.test.ts`, device proof `storage` STORAGE_PHASE=two-out; in the B5 PR
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -29,3 +29,10 @@ while the region and its pictures stay in `files/.mapbox/tile_store/`, listed no
 1. In the rnmapbox patch: `expected.value?.also { … } ?: run { reject }` (resolve only on a value), the reject named.
 2. W46: the saver already reports a failed remove and keeps the row (T1581 test "a remove that fails frees nothing").
 3. Deletes user data: W69 review as T1581.
+
+## Built and proved (B5 PR, 1.0.1)
+- The rnmapbox patch now reads `expected.value?.also { resolve } ?: reject("deletePack", "<type>: <message>")`. Unit test
+  `tools/rnmapbox-delete-pack.test.ts` pins the patch lines (the saver's failed-remove path is T1581's test).
+- Device proof, Android `n1_pixel_b` 2026-12-16, scenario `storage` STORAGE_PHASE=two-out: two areas saved (tile_store 235.2 MB), both
+  Removed in a row: tile_store 5.0 MB (empty), frees 121.7 MB and 108.3 MB logged. The failed-remove path itself was not provoked on a
+  device (the SDK gives no way to make `removeTileRegion` fail); W69 review still wanted as T1581.
