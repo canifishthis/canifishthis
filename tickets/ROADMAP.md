@@ -53,7 +53,7 @@ T200 stocked lakes (owner: next, first), T714 share spots, T234 notifications (h
 advisories, T1109 ask before a mobile-data download, T1206 chart time ranges, T1095 fish measurements, T1119 boat
 launches, T1318 best-day prediction, T930 First Nations names, T1287 five-band Conditions colours, T1559 "Who says
 so" sheets, T890 word density, T1522 sharper offline satellite, T1543 corridor gaps, T1180 lake zones, T1256 name
-candidates, T1169 signed data (security).
+candidates, T1169 signed data (security), T1615 zstd tiles after brotli (owner: "maybe zstd in future").
 
 ## 7. Kept, no date (owner 2026-12-15: "keep all"; parked until he pulls one)
 T219 lake depth from scanned charts, T223 accounts, T389 reach links without `lines`, T447 artist icon, T635
