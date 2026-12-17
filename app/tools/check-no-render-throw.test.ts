@@ -6,7 +6,10 @@
  */
 import { describe, expect, it } from "vitest";
 // @ts-expect-error a .mjs tool, no types
-import { ALLOWED, judge, renderThrows, scan } from "./check-no-render-throw.mjs";
+import { ALLOWED, CALLED, calledThrowsIn, judge, renderThrows, scan } from "./check-no-render-throw.mjs";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const at = (src: string, file = "x.tsx"): string[] => (renderThrows(file, src) as { at: string }[]).map((f) => f.at);
 
@@ -86,10 +89,46 @@ describe("T1164 no throw in a render path", () => {
     expect(judge([], allowed)).toEqual(["a.tsx::A: listed in ALLOWED but no longer throws; remove it"]);
   });
 
-  it("the app holds exactly the throws ALLOWED lists, each with its count", () => {
-    const { found, problems } = scan();
+  it("the app holds exactly the throws ALLOWED and CALLED list, each with its count", () => {
+    const { found, called, problems } = scan();
     expect(problems).toEqual([]);
-    const total = (Object.values(ALLOWED) as { count: number }[]).reduce((n, v) => n + v.count, 0);
-    expect([found.length, Object.keys(ALLOWED).length, total]).toEqual([7, 6, 7]);
-  });
+    const total = (list: object) => (Object.values(list) as { count: number }[]).reduce((n, v) => n + v.count, 0);
+    expect([found.length, Object.keys(ALLOWED).length, total(ALLOWED)]).toEqual([7, 6, 7]);
+    expect([called.length, Object.keys(CALLED).length, total(CALLED)]).toEqual([90, 70, 90]);
+  }, 60_000);
+
+  /** a throw in another file a render path calls (T1164 follow-up): `core.ts` holds the helpers, `page.tsx` the component */
+  const across = (core: string, page: string): string[] => {
+    const dir = mkdtempSync(join(tmpdir(), "render-throw-"));
+    writeFileSync(join(dir, "core.ts"), core);
+    writeFileSync(join(dir, "page.tsx"), page);
+    return (calledThrowsIn([join(dir, "page.tsx")], dir) as { at: string }[]).map((f) => f.at);
+  };
+
+  it("a throw in another file's function a component calls is caught, through further calls and methods too", () => {
+    expect(across(`export function partName(i: number): string { if (i < 0) throw new Error("x"); return ""; }`,
+      `import { partName } from "./core";\nexport function Page() { return partName(1); }`)).toEqual(["core.ts::partName"]);
+    expect(across(`function inner(): number { throw new Error("x"); }\nexport const outer = (): number => inner();`,
+      `import { outer } from "./core";\nexport function useThing() { return outer(); }`)).toEqual(["core.ts::inner"]);
+    expect(across(`export class Reader { read(): number { throw new Error("x"); } }`,
+      `import { Reader } from "./core";\nexport function Page() { return new Reader().read(); }`)).toEqual(["core.ts::Reader.read"]);
+    expect(across(`export function each(xs: number[]): number[] { return xs.map((x) => { if (x) throw 1; return x; }); }`,
+      `import { each } from "./core";\nexport function Page() { return each([1]); }`)).toEqual(["core.ts::each"]);
+  }, 60_000);
+
+  it("across files, a caught throw, a handler's call, an async function and a returned closure are not caught", () => {
+    const core = `export function boom(): number { throw new Error("x"); }
+export function guarded(): number { try { throw new Error("x"); } catch { return 0; } }
+export async function load(): Promise<number> { throw new Error("x"); }
+export function later(): () => number { return () => { throw new Error("x"); }; }`;
+    expect(across(core, `import { boom, guarded, load, later } from "./core";
+export function Page() {
+  let v = 0;
+  try { v = boom(); } catch { v = -1; }
+  const go = () => boom();
+  void load();
+  const f = later();
+  return [v, guarded(), go, f];
+}`)).toEqual([]);
+  }, 60_000);
 });
