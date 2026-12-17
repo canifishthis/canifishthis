@@ -16,15 +16,12 @@ T1600 the 1.0.1 phone pass (every look left on the rc tickets), T1474 check the 
 T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warnings, T595 non-defect error reports.
 
 ## 2. 1.0.1, the patch (T1606; scope frozen by the owner 2026-12-16: "Fixes + your app items")
-- Fixes: T1605 full test tier red, **T1140 (HIGH)** a water's plain
-  link says which part it opens, T1595 Android Remove, T1594 offline satellite pictures, T1598 0-byte fonts, T1593
-  satellite outlines, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play update file (owner),
+- Fixes: T1594 offline satellite pictures, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play update file (owner),
   T1196 the data line.
-- App items: T1576 app size, T1582 storage total, T733 Run timing, T1506 depth chart, T1445 smaller tiles,
-  T1461, T1469, T1475, T1426, T1601, T1549 "Waiting for Wi-Fi" notice, T1607 web sheets on a
-  wide screen, T1613 the fish sheets on desktop, and the leftovers T1380, T1125, T1365, T726.
-- Added 2026-12-16 (owner: "anything we think is good in patch can go in"): T558 item 4, T1415, T1164, T1074, T1166;
-  on the data build T1473, T1520, T1280, T1126.
+- App items: T1576 app size, T733 Run timing, T1506 depth chart, T1445 smaller tiles,
+  T1461, T1469, T1426, T1601, and the leftovers T1380, T1125, T1365, T726.
+- Added 2026-12-16 (owner: "anything we think is good in patch can go in"): T558 item 4, T1415, T1164, T1166;
+  on the data build T1473, T1280, T1126.
 - Added 2026-12-17 (owner: "Add this as ticket for 1.0.1"): T1629 the Facts map jumps on a tab switch.
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
 

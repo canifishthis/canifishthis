@@ -634,6 +634,7 @@ export const KEPT_ASSETS = {
   "tickets/T1395-files": "the UI contract (UI-SPEC.md, UI-REVIEW.md): the ui-change skill reads it (T1412)",
   "tickets/T1412-files": "the open-ticket catalogue of 2026-12-04: open T635, T827, T930, T1129 cite it (T1412)",
   "app-integration/T665-main-rivers-map.html": "next-rebuild.md names the held-lines map",
+  "app-integration/T1108-files": "the offline-satellite handoff: T1411-files/corridors-picker-proposal.md cites it as the original reference",
   "tickets/T1411-files": "the corridor proposal and save measures, and the 0.12.0 step-5 pictures: core corridors.ts, corridorSave.ts and open T797, T1380 cite them",
   "tickets/T1324-files": "the tile-size findings and the D pick: open T1442, T1443, T1445 cite them (T1599)",
 };
@@ -646,6 +647,7 @@ export const KEPT_READERS = {
   "tickets/T1395-files": [".claude/skills/ui-change/SKILL.md"],
   "tickets/T1412-files": [`${TICKETS_DIR}/T635-fishways-and-fish-facilities.md`, `${TICKETS_DIR}/T827-salmon-break-it-audit-against-dfo-pages.md`, `${TICKETS_DIR}/T930-first-nations-names-search.md`, `${TICKETS_DIR}/T1129-put-what-we-learn-on-openstreetmap.md`],
   "app-integration/T665-main-rivers-map.html": ["docs/app-integration/next-rebuild.md"],
+  "app-integration/T1108-files": [`${TICKETS_DIR}/T1411-files/corridors-picker-proposal.md`],
   "tickets/T1411-files": ["app/packages/core/src/corridors.ts", "app/packages/core/src/corridorSave.ts", `${TICKETS_DIR}/T797-printed-rules-the-page-never-shows.md`, `${TICKETS_DIR}/T1380-rules-glossary-page-links-and-sources-lists.md`],
   "tickets/T1324-files": [`${TICKETS_DIR}/T1442-obstacle-details-move-from-the-tiles-into-the-data.md`, `${TICKETS_DIR}/T1443-forest-green-as-a-low-zoom-picture-layer.md`, `${TICKETS_DIR}/T1445-brotli-tiles-decoded-by-our-tile-server.md`],
 };

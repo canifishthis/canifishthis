@@ -57,6 +57,7 @@ export const LOGS = [
   "docs/repo-move/OUTSIDE-GIT.md",              // the repo-move chat's record
   "docs/repo-move/PREP.md",                     // the same
   "docs/agents/ROADMAP-after-0.9.0.md",         // the planning chat's live page
+  "docs/app-integration/T1108-files/handoff-2026-11-25-offline-satellite-and-reversible-engine.md",   // a handoff, one entry per part
 ];
 const isLog = (p) => LOGS.some((l) => (l.endsWith("/") ? p.startsWith(l) : p === l));
 
