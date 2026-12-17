@@ -23,17 +23,18 @@ under Kootenay Lake - Main Body.
 
 | water | app says | synopsis says (page) | why wrong |
 |---|---|---|---|
-| Asher Creek | No fishing Jun 15-Oct 31 from the mouth to the South Fork; the app puts the South Fork 3.8 km up from the mouth | "No Fishing downstream of South Fork (approximately 5 km from Trout Lake), June 15-Oct 31" (p.35) | Unsure: the split is 3.8 km up, the book says about 5 km. Check the South Fork point on the map. |
+| Asher Creek | No fishing Jun 15-Oct 31 from the mouth to the South Fork; the South Fork point is 3.8 km up the line, about 3.0 km from the lake edge | "No Fishing downstream of South Fork (approximately 5 km from Trout Lake), June 15-Oct 31" (p.35) | Unsure, low: about 3 km against the book's 5. The point is an owner pin in `cuts.json`; worth one look on the map. |
 | Bighorn (Ram) Creek | Only the regional rules: "Keep up to 2 a day here" for rainbow and cutthroat on Jul 1 and Sep 15, bait allowed | "A tributary of Wigwam River; see Wigwam River ✱" (p.35); Wigwam River: trout/char catch and release, bait ban (both rows), and No Fishing Sept 1-Oct 31 on the upper row (p.40) | No Wigwam rule speaks on Bighorn Creek. The app gives it Wigwam's Class II licence (as a tributary of the lower row) but none of Wigwam's catch-and-release or bait-ban rules. An angler is told he may keep trout where the book says release. |
 | Burton (Trout) Creek | The Jun 15-Oct 31 closure also covers "Caribou Creek slough" | "No Fishing from Woden Creek to Hwy 6 bridge, June 15-Oct 31" (p.35): no slough | The slough is named in neither row. Under Caribou Creek it sits on the closed stretch, but the Burton row reaching it is not in the book. |
 | Columbia River | Speed restriction 10 km/h between **Fairmont** and Columbia Lake | "Speed restriction (10 km/h) from **Mud Lake** to Columbia Lake" (p.35) | The start point is a different place name. Unsure that Fairmont and Mud Lake are the same point. |
 | Columbia River | "No powered boats — in part: in wetlands", on the whole river, Revelstoke and Trail included | "no power boats in wetlands, no towing and engine power restriction - 15 kW (20 hp), in main channel from Fairmont to Donald" (p.35) | Unsure: the book's list sits in the Fairmont-Donald sentence; the app hangs the wetland ban on every part of the river. |
 | Creston Valley WMA waters | The unlimited bass/perch rows reach 30 waters, some as whole creeks: Corn Creek, Boundary Creek "up to the B.C. border", Summit Creek "up to the Liddell Creek confluence", Goat River up to the side channel below Six Mile Creek | "applies to all waters within the CVWMA" (p.36) | Unsure: the WMA boundary is not in the book, and a whole creek may run past it. Check these parts against the WMA polygon. |
-| Cultus Creek, Morrissey Creek, Sullivan River | The row's rules reach no other water | CULTUS CREEK ✱ "No Fishing downstream of Laib Creek" (p.36); MORRISSEY CREEK CW ✱ "No Fishing Sept 1-Oct 31; Trout/char catch and release and bait ban, June 15-Aug 31" (p.38); SULLIVAN RIVER ✱ "No Fishing Sept 1-Oct 31" (p.40) | Unsure: the row has ✱, but no tributary inherits it. Either no named stream joins, or the tributaries are missing. |
+| Morrissey Creek, Sullivan River | The ✱ row reaches no other water: in the app's `water_exit` table no water flows into either | MORRISSEY CREEK CW ✱ "No Fishing Sept 1-Oct 31; Trout/char catch and release and bait ban, June 15-Aug 31" (p.38); SULLIVAN RIVER ✱ "No Fishing Sept 1-Oct 31" (p.40) | Unsure: a stream-network question, not a rules error. If streams do join them, they miss the ✱ row. |
 | Irishman Creek's tributaries (Allin, Colleen, Keina creeks) | Closed all year | Moyie River ✱: "Irishman Creek (Moyie River tributary) closed all year" (p.38); IRISHMAN CREEK "No Fishing", no ✱ (p.37) | Unsure: the Moyie ✱ carries the Irishman Creek closure on to Irishman's own tributaries; Irishman's row has no ✱. |
-| Mobbs Creek | Closed all year, the whole creek | Lardeau River ✱: "No Fishing downstream of fishing boundary signs at Trout Lake outlet, to fishing boundary signs approximately 600m downstream near the confluence of Mobbs Creek" (p.38) | Unsure: the 600 m closure is carried to all of Mobbs Creek because it joins at the bottom sign. The book does not close Mobbs Creek. |
 | Peckhams Lake | Its rule sits on one of the two "Norbury Lakes" polygons (the one that also carries Norbury (Garbutt) Lake's rule); no lake named Peckhams in the app | PECKHAMS LAKE 4-22 "No powered boats" (p.39); NORBURY (Garbutt) LAKE 4-22 "No powered boats" (p.38) | Unsure the polygon is Peckhams Lake. Both rows say the same thing, so no answer changes, but the map may name the wrong lake. |
 | Whiteswan Lake's inlet & outlet streams | Part names: "From the mouth up to the EXCEPT the outlet stream" and "From the EXCEPT the outlet stream up to the Moose Lake outlet" | "No Fishing EXCEPT the outlet stream downstream of the falls 2.4 km downstream of Whiteswan Lake" (p.40) | The rules are right (falls 2.4 km below the lake), but the falls point is named "EXCEPT the outlet stream", so the stretch names on screen are broken words. |
+| Whiteswan Lake's outlet stream below the falls | "Closed here." on May 1: the regional Apr 1-Jun 14 stream closure stays, so it is open only Jun 15-Jul 31 | "No Fishing Aug 1-Mar 31, rainbow trout daily quota = 5 (catch and release all other species) when open" (p.40) | Unsure, owner question: the row may mean open Apr 1-Jul 31. Ruling E26 does not say which. |
+| Wigwam River (upstream row) | Rule text: "upstream of the access road adjacent to km 42" | "upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn (Ram) Forest Service Road" (p.40) | Words only: the lower row's place words. Same cut, no answer changes. |
 
 ## Checked against an owner ruling (not counted as errors)
 
@@ -57,6 +58,9 @@ These read oddly against the plain book, but the app does what `pipeline/docs/RU
   count, and the Lower West Arm's says "Kokanee from the Lower and Upper West Arms together: no more than 5 a day."
 - Echoes Lakes: the card says "only 1 from both lakes together" (P59). Arrow Lakes' combined kokanee: the card's
   regional line says the 15 counts "across every water in Region 4 you fish today".
+- Mobbs Creek, closed all year along its whole length: T9 (a joining water with no row of its own at a confluence
+  cut goes with the cut). The Lardeau's bottom sign is "near the confluence of Mobbs Creek". Cultus Creek's Laib
+  Creek is closed the same way (T9).
 
 ## Checked and right
 
@@ -74,7 +78,7 @@ closure, Robson closure, the exemptions, kokanee 15, walleye 16, pike and bass u
 release, no towing and 15 kW Fairmont-Donald, Upper Arrow drawdown rows below the Hwy 1 bridge).
 
 Page 36: Connor Lake; Connor Lake's tributaries (Forsyth Creek above the lakes closed Apr 1-Jun 30); Cottonwood Lake;
-Crawford Creek (4-6, closed); Crawford Creek (4-33, Jun 15-Oct 31); Cub Lake; Deer Creek; Dorothy Lake; Duck Lake
+Crawford Creek (4-6, closed); Crawford Creek (4-33, Jun 15-Oct 31); Cub Lake; Cultus Creek ✱; Deer Creek; Dorothy Lake; Duck Lake
 (own rows); Duncan Lake's tributaries (60 waters, Upper Duncan included); Duncan River closure Duncan Dam-Lardeau;
 Dutch Creek ✱ (release below Ben Abel Creek, bait ban, burbot release, lifted from the Columbia Lake tributary
 closure); East (Fork) White River; Edwards Lake; Elk River upstream of Elko Dam (the four release stretches match
@@ -136,13 +140,11 @@ Wilson Creek; Windermere Creek; Windermere Lake; Winlaw Creek; Wood River (Hambe
 
 ## Progress
 
-Done: all 224 Region 4 rows (pp.35-40) and the regional page. 11 finding rows above (each ✗; most are "unsure" by
-the brief's rule); 7 more odd readings follow owner rulings and are not counted.
-
+Done: all 224 Region 4 rows (pp.35-40) and the regional page. 12 finding rows above (each ✗; most are "unsure" by
+the brief's rule); 8 more odd readings follow owner rulings, not counted. Second review on PR 1056 applied.
 Worst three:
 1. Bighorn (Ram) Creek: the book sends it to Wigwam River ✱ (catch and release, bait ban); the app says keep 2 a
    day with bait.
-2. Mobbs Creek: the app closes the whole creek all year by carrying the Lardeau's 600 m closure up it; the book
-   closes only the river stretch.
-3. Columbia River: the 10 km/h speed limit starts at Fairmont, the book says Mud Lake; and the wetland power-boat
-   ban sits on the whole river, the book puts it in the Fairmont-Donald sentence.
+2. Irishman Creek's tributaries (Allin, Colleen, Keina creeks): closed all year by the Moyie's ✱ row, though
+   Irishman's own row has no ✱.
+3. Whiteswan Lake's outlet below the falls: closed Apr 1-Jun 14 in the app; the book may mean open Apr 1-Jul 31.
