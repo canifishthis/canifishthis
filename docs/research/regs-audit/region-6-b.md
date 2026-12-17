@@ -43,18 +43,18 @@ Part A (`region-6-a.md`) has the source, the regional rules and the legend. App 
 | 87 | Oweegee Lake (6-16) | rainbow over 50 cm release (p.53) | rainbow must be 50 cm or less | ✓ |
 | 88 | Pettry Lake (6-1) | trout 2; bait ban, single barbless (p.53) | trout/char 2; bait ban; single barbless | ✓ |
 | 89 | Pinkut Creek (6-6) | no fishing below fish fence Aug 15-Sept 15; bait ban (p.53) | no fishing below the fish fence Aug 15-Sept 15; bait ban | ✓ |
-| 90 | Prudhomme Lake, south of Hwy 16 bridge (6-14) | no fishing Aug 1-Oct 31; trout/char 2 (none under 30); bait ban, single barbless (p.53) | not read | ✗ |
-| 91 | Rancheria River's tributaries (6-25) | grayling 3 (1 over 35); whitefish 5; BC/Yukon licence on river and tributary streams, not lakes (p.53) | not read | ✗ |
-| 92 | Ross (Six Mile) Lake ⛟ (6-9) | electric motor only, max 7.5 kW (p.53) | not read | ✗ |
-| 93 | Seaskinnish Creek (6-15) | see Ksi Sgasginist (p.53) | not read | ✗ |
+| 90 | Prudhomme Lake, south of Hwy 16 bridge (6-14) | no fishing Aug 1-Oct 31; trout/char 2 (none under 30); bait ban, single barbless (p.53) | no fishing Aug 1-Oct 31; trout/char 2, none under 30; bait ban; single barbless: on the WHOLE of Prudhomme Lake | ✗ where: book limits the row to the part south of the Hwy 16 bridge; app has no cut at the bridge |
+| 91 | Rancheria River's tributaries (6-25) | grayling 3 (1 over 35); whitefish 5; BC/Yukon licence on river and tributary streams, not lakes (p.53) | grayling 3 (1 over 35) and whitefish 5 on 3 named creeks (Iverson, Toozaza, Alec Chief) and unnamed ones; Yukon licence on 9 streams; but Little Rancheria River itself carries only the one-quota note: no grayling size cap, whitefish stays at the regional 15 | ✗ limits: Little Rancheria River (a Rancheria tributary in B.C.) shows whitefish 15, not 5, and no 1-over-35 cm grayling cap |
+| 92 | Ross (Six Mile) Lake ⛟ (6-9) | electric motor only, max 7.5 kW (p.53) | electric motor only, max 7.5 kW | ✓ |
+| 93 | Seaskinnish Creek (6-15) | see Ksi Sgasginist (p.53) | no rules of its own (pointer row) | ✓ |
 | 94 | "Seeley" Creek, outlet of Seeley Lake (6-9) | bait ban; open all year, no minimum size for trout (p.53) | bait ban; winter closure lifted (open all year); 30 cm minimum lifted | ✓ |
-| 95 | Seeley Lake (6-9) | electric motor only, max 7.5 kW (p.53) | not read | ✗ |
-| 96 | Seymour Lake (6-9) | no powered boats (p.53) | not read | ✗ |
-| 97 | Silverthorne (Erickson) Lake (6-9) | no fishing 50 m of outlet May 1-June 30 (p.53) | not read | ✗ |
-| 98 | Skeena/Kispiox confluence (6-8) | within the 3 signs: no angling from boats (p.53) | not read | ✗ |
-| 99 | Skeena River ✱ (6-10) | bait ban (p.53) | not read | ✗ |
-| 100 | Skeena River mainstem CW (6-10) | Class II "Skeena 2" Exchamsiks to 1.5 km above Kitsumkalum July 1-Sept 30 (stamp only for steelhead); "Section 4" from 1.5 km above Zymoetz July 1-Dec 31, stamp July 1-Dec 31; NR aliens unguided no Sat/Sun Shegunia-Sedan and Chimdemash-1.5 km above Zymoetz July 1-Dec 31 (p.53) | not read | ✗ |
-| 101 | Squirrel Lake (6-1) | trout 2; bait ban, single barbless (p.53) | not read | ✗ |
+| 95 | Seeley Lake (6-9) | electric motor only, max 7.5 kW (p.53) | electric motor only, max 7.5 kW | ✓ |
+| 96 | Seymour Lake (6-9) | no powered boats (p.53) | no powered boats | ✓ |
+| 97 | Silverthorne (Erickson) Lake (6-9) | no fishing 50 m of outlet May 1-June 30 (p.53) | no fishing May 1-June 30 within 50 m of the outlet: a "not yet mapped" note only | ✗ where: outlet 50 m not drawn |
+| 98 | Skeena/Kispiox confluence (6-8) | within the 3 signs: no angling from boats (p.53) | no angling from boats inside the 3-sign zone at the confluence (drawn as its own zone) | ✓ |
+| 99 | Skeena River ✱ (6-10) | bait ban (p.53) | bait ban, ✱ (633 named tributaries) | ✓ |
+| 100 | Skeena River mainstem CW (6-10) | Class II "Skeena 2" Exchamsiks to 1.5 km above Kitsumkalum July 1-Sept 30 (stamp only for steelhead); "Section 4" from 1.5 km above Zymoetz July 1-Dec 31, stamp July 1-Dec 31; NR aliens unguided no Sat/Sun Shegunia-Sedan and Chimdemash-1.5 km above Zymoetz July 1-Dec 31 (p.53) | "Skeena River 2": Class II Jul 1-Sept 30, stamp only for steelhead, Exchamsiks to 1.5 km above Kitsumkalum ✓; NR aliens Sat/Sun Shegunia-Sedan and Chimdemash-1.5 km above Zymoetz, Jul 1-Dec 31 ✓; "Section 4": Class II + stamp Jul 1-Dec 31 from 1.5 km above Zymoetz all the way to the Skeena's source (~485 km) | ✗ where (unsure): the book prints no upper end for Section 4; the app runs it to the source |
+| 101 | Squirrel Lake (6-1) | trout 2; bait ban, single barbless (p.53) | NOTHING: the rules (trout 2, bait ban, single barbless) bind nowhere: "no scoped item is in the registry". The only Squirrel Lake on the map is a Region 5 lake | ✗ missing: Region 6 Squirrel Lake has no rules on the map |
 | 102 | Station Creek (6-9) | bait ban; open all year; trout 1 (no minimum size) (p.53) | not read | ✗ |
 | 103 | Stellako River CW (6-4, 7-12) | no fishing Nov 15-May 14; Class II✱ when open (stamp not required); rainbow release; fly only signs ~250 m to 4 km below the bridge; no powered boats lake to falls; see François Lake outlet (p.53) | not read | ✗ |
 | 104 | Suskwa (Bear) River ✱ CW (6-8) | NR aliens unguided no Sat/Sun all year; bait ban; Class I all year, stamp Sept 1-Oct 31 (p.53) | not read | ✗ |
