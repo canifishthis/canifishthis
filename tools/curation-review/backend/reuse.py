@@ -45,7 +45,11 @@ _ROOT = Path(__file__).resolve().parents[3]
 #: The catalogue region files the app reads (never writes). EVERY curated path here comes from `CURATED`; a test or
 #: a side rebuild moves them ALL at once with `CURATED_ROOT` (a whole copy, `pipeline.common.curated.make_root`,
 #: T422) — the old per-file overrides are refused (`curated.RETIRED_ENV`).
-ENTRIES_DIR = CURATED.regulations.synopsis
+def entries_dir() -> Path:
+    """The catalogue region files, under the curated root active NOW (T1455: never fixed at first import)."""
+    return CURATED.regulations.synopsis
+
+
 # The build the app SERVES. `GENERATED.build()` is the one name for it — see
 # config.yaml `atlas_build`. Hard-coding it here meant the app could serve a build months older than the pipeline and say nothing: every
 # reach still renders, just against a stale graph, so a reviewer signs off on the wrong water.
@@ -54,18 +58,34 @@ ENTRIES_DIR = CURATED.regulations.synopsis
 _BUILD = (Path(os.environ["CURATION_BUILD"]) if os.environ.get("CURATION_BUILD")
           else GENERATED.build())
 REGISTRY_PATH = _BUILD / "registry.json"
-OVERRIDES_PATH = CURATED.regulations.book_name_links
+def overrides_path() -> Path:
+    """The book-name links file, under the curated root active now (T1455)."""
+    return CURATED.regulations.book_name_links
+
+
 SPLITS_RESOLVED_PATH = _BUILD / "splits.resolved.json"
 GRAPH_PKL_PATH = _BUILD / "graph.pkl"
 GEOMS_PKL_PATH = _BUILD / "geometries.pkl"
 WBK_POLYS_PKL_PATH = _BUILD / "waterbody_polys.pkl"
 BASEMAP_PMTILES = SOURCE.basemap                  # the webapp's basemap (web-mercator)
 #: THE hand-curated split source (read here, never written).
-SPLITS_JSON_PATH = CURATED.waters.cuts
-ROW_IMAGES_DIR = GENERATED.regs.extraction / "row_images"  # source synopsis row crops
+def splits_path() -> Path:
+    """The curated cuts file, under the curated root active now (T1455)."""
+    return CURATED.waters.cuts
+
+
+def row_images_dir() -> Path:
+    """The source synopsis row crops, under the generated root active now (T1455)."""
+    return GENERATED.regs.extraction / "row_images"
+
+
 #: THE REVIEWERS' MARKS (T97): the append-only store `pipeline.regs.review.marks` reads — never a
 #: field of an entry (a sandbox's copy under `CURATED_ROOT`).
-MARKS_PATH = CURATED.review.marks
+def marks_path() -> Path:
+    """The marks store, under the curated root active now (T1455; a sandbox's copy under `CURATED_ROOT`)."""
+    return CURATED.review.marks
+
+
 #: THE BUILT VINTAGE the tool holds each entry against (T133): the reach run of the served build
 #: and the release root (the bundle is `pipeline.deliver.bundle.read.BUNDLE`). `CURATION_REACH_DIR`
 #: / `CURATION_RELEASE_ROOT` point them at copies (tests).
@@ -123,14 +143,14 @@ def _place_namer():
 
     KEYED ON splits.json's stamp: it carries every split's label, and a split edited by hand must
     name itself by its new label on the next request, not after a restart."""
-    return _place_namer_for(_stamp((SPLITS_JSON_PATH,)))
+    return _place_namer_for(_stamp((splits_path(),)))
 
 
 @lru_cache(maxsize=1)
 def _place_namer_for(_key: tuple):
     from pipeline.deliver.bundle.place_names import PlaceNamer, area_names, split_labels
     return PlaceNamer(_registry(), split_labels(json.loads(
-        SPLITS_JSON_PATH.read_text(encoding="utf-8"))), area_names(Path(REGISTRY_PATH).parent))
+        splits_path().read_text(encoding="utf-8"))), area_names(Path(REGISTRY_PATH).parent))
 
 
 @lru_cache(maxsize=1)
@@ -262,14 +282,14 @@ def _ident(e: dict) -> dict:
 
 def regions() -> list[str]:
     """Region ids that have a catalogue region file (e.g. ['1','2',...])."""
-    return io.region_ids(ENTRIES_DIR)
+    return io.region_ids(entries_dir())
 
 
 def load_region(region: str) -> dict[str, dict]:
     """Entries for a region. The region files are the SINGLE SOURCE OF TRUTH. Read through the
     corpus' one read point, so an id this registry folded into another
     (`registry.flowing`) names its item here as it does in the reach run and the bundle."""
-    return io.read_entryfile(ENTRIES_DIR / f"region-{region}.json", registry=_registry())
+    return io.read_entryfile(entries_dir() / f"region-{region}.json", registry=_registry())
 
 
 def _all_entries() -> list[tuple[str, dict]]:
@@ -470,8 +490,8 @@ def _used_splits() -> frozenset[str]:
     """Every curated split id something in the corpus uses (`split_use.used_split_ids`) — keyed on
     the files' stamps, so a curated edit is seen on the next request."""
     dfo = sorted(Path(CURATED.dfo_salmon.places).glob("region-*.json"))
-    regions_ = sorted(Path(ENTRIES_DIR).glob("region-*.json"))
-    return _used_splits_for(_stamp((SPLITS_JSON_PATH, REGISTRY_PATH, *regions_, *dfo)))
+    regions_ = sorted(Path(entries_dir()).glob("region-*.json"))
+    return _used_splits_for(_stamp((splits_path(), REGISTRY_PATH, *regions_, *dfo)))
 
 
 @lru_cache(maxsize=1)
@@ -480,7 +500,7 @@ def _used_splits_for(key: tuple) -> frozenset[str]:
     dfo = [json.loads(Path(p).read_text(encoding="utf-8")) for p, *_ in key
            if Path(p).parent == Path(CURATED.dfo_salmon.places)]
     return frozenset(used_split_ids([e for _r, e in _all_entries()],
-                                    json.loads(SPLITS_JSON_PATH.read_text(encoding="utf-8")),
+                                    json.loads(splits_path().read_text(encoding="utf-8")),
                                     dfo=dfo, registry=_registry()))
 
 
@@ -985,9 +1005,9 @@ def _queue_inputs() -> tuple:
     catalogue, catalogue and DFO region files) and the cached objects read from the rest (the
     registry, the vintage, the reach run, the fingerprint contexts, the landed marks) — each of
     those is a new object when its own files change."""
-    return (_stamp((MARKS_PATH, SPLITS_JSON_PATH, OVERRIDES_PATH,
+    return (_stamp((marks_path(), splits_path(), overrides_path(),
                     Path(REGISTRY_PATH).parent / "area_catalog.gpkg")),
-            _dir_stamp(ENTRIES_DIR), _dir_stamp(_dfo_dir()),
+            _dir_stamp(entries_dir()), _dir_stamp(_dfo_dir()),
             _registry(), built(), run_facts(), _review_context(), _splits_context(), applied_keys(),
             *(globals()[n] for n in _QUEUE_READERS))
 
@@ -1087,7 +1107,7 @@ def _review_context():
     registry and the bundle's facts. Keyed on their stamps, so an edited split or a rebuilt bundle
     is read on the next request."""
     from pipeline.deliver.bundle import read as _R
-    return _review_context_for(_stamp((SPLITS_JSON_PATH, OVERRIDES_PATH, Path(_R.BUNDLE),
+    return _review_context_for(_stamp((splits_path(), overrides_path(), Path(_R.BUNDLE),
                                        REGISTRY_PATH)))
 
 
@@ -1097,7 +1117,7 @@ def _review_context_for(_key: tuple):
     from pipeline.regs.review import fingerprint as F
     # No bundle yet is a state, not an error: a mark then holds no bundle half (`reach`/`answer`
     # None) and "awaiting build" cannot arise from it. `Context.on_disk` is the CLIs' context too.
-    ctx = F.Context.on_disk(SPLITS_JSON_PATH, OVERRIDES_PATH, _registry(), _R.BUNDLE)
+    ctx = F.Context.on_disk(splits_path(), overrides_path(), _registry(), _R.BUNDLE)
     ctx.prints_memo = {}                       # entry content -> prints, for this vintage only
     return ctx
 
@@ -1118,7 +1138,7 @@ def _mark_states() -> dict[str, list]:
     """target -> the marks in force on it (`marks.latest`), read from the store now."""
     from pipeline.regs.review import marks as M
     out: dict[str, list] = {}
-    for m in M.latest(M.load(MARKS_PATH)).values():
+    for m in M.latest(M.load(marks_path())).values():
         out.setdefault(m.target, []).append(m)
     return out
 
@@ -1181,7 +1201,7 @@ _MARKS_SEEN_LOCK = threading.Lock()
 
 def marks_stamp() -> tuple:
     """the marks store's file stamp, recorded (length + digest) so a later stamp can be diffed against it"""
-    st = _stamp((MARKS_PATH,))
+    st = _stamp((marks_path(),))
     _marks_record(st)
     return st
 
@@ -1192,10 +1212,10 @@ def _marks_record(st: tuple) -> None:
         if st in _MARKS_SEEN:
             return
     try:
-        data = Path(MARKS_PATH).read_bytes()
+        data = Path(marks_path()).read_bytes()
     except OSError:
         return
-    if _stamp((MARKS_PATH,)) != st:                  # it moved while read: record nothing (a later read will)
+    if _stamp((marks_path(),)) != st:                  # it moved while read: record nothing (a later read will)
         return
     with _MARKS_SEEN_LOCK:
         if len(_MARKS_SEEN) > 32:
@@ -1217,10 +1237,10 @@ def marks_delta(old: tuple, new: tuple) -> dict | None:
     if was is None:
         return None
     try:
-        data = Path(MARKS_PATH).read_bytes()
+        data = Path(marks_path()).read_bytes()
     except OSError:
         return None
-    if _stamp((MARKS_PATH,)) != new:
+    if _stamp((marks_path(),)) != new:
         return None
     n, sha = was
     if len(data) < n or hashlib.sha256(data[:n]).hexdigest() != sha:
@@ -1285,7 +1305,7 @@ def applied_keys() -> frozenset:
     """THE MARKS WHOSE OWN FIX HAS LANDED (`proposals.applied_keys`, owner 2026-10-28): applying a
     mark moves its target's binding, and the mark must still count as done. Keyed on the stamps of
     the marks store, splits.json and the catalogue / DFO region files."""
-    key = (_stamp((MARKS_PATH, SPLITS_JSON_PATH)), _dir_stamp(ENTRIES_DIR), _dir_stamp(_dfo_dir()))
+    key = (_stamp((marks_path(), splits_path())), _dir_stamp(entries_dir()), _dir_stamp(_dfo_dir()))
     with _MARKS_LOCK:                      # one computation, not one per concurrent badge request
         return _applied_keys_for(key)
 
@@ -1301,12 +1321,12 @@ def _applied_keys_for(_key: tuple) -> frozenset:
     from pipeline.regs.review import proposals as P
     # (T434) NO CATCH: an empty set read every landed fix as "binding moved" (T421's refusal, swallowed). A raise is not
     # cached (lru_cache keeps no exception); the request fails with the reason (app.py's FileNotFoundError handler).
-    src = P.Sources(entries_dir=Path(ENTRIES_DIR), dfo_dir=_dfo_dir(),
-                    splits_path=Path(SPLITS_JSON_PATH), build=_BUILD)
+    src = P.Sources(entries_dir=Path(entries_dir()), dfo_dir=_dfo_dir(),
+                    splits_path=Path(splits_path()), build=_BUILD)
     reg = Path(_BUILD) / "registry.json"
     if reg.exists():                         # (T755 follow-up) read once per build, not once per save (~0.3 s)
         src = dataclasses.replace(src, _reg=_raw_registry_for(_stamp((reg,))), _has_reg=True)
-    return frozenset(P.applied_keys(M.load(MARKS_PATH), src))
+    return frozenset(P.applied_keys(M.load(marks_path()), src))
 
 
 @lru_cache(maxsize=1)
@@ -1319,7 +1339,7 @@ def marks_health() -> dict:
     """EVERY MARK IN FORCE ACCOUNTED FOR (owner 2026-10-28, `marks.health`): per scope held /
     landed / stale / orphan, and the orphaned and stale marks listed with what they said — the
     review app's startup banner. A mark is never silently shown undone."""
-    key = (_stamp((MARKS_PATH, SPLITS_JSON_PATH)), _dir_stamp(ENTRIES_DIR), _dir_stamp(_dfo_dir()),
+    key = (_stamp((marks_path(), splits_path())), _dir_stamp(entries_dir()), _dir_stamp(_dfo_dir()),
            id(_review_context()))
     with _MARKS_LOCK:
         return _marks_health_for(*key)
@@ -1329,7 +1349,7 @@ def marks_health() -> dict:
 def _marks_health_for(*_key) -> dict:
     from pipeline.regs.review import marks as M
     entries = {e["entry_id"]: e for _r, e in _all_entries()}
-    return M.health(M.load(MARKS_PATH), entries=entries, ctx=_review_context(),
+    return M.health(M.load(marks_path()), entries=entries, ctx=_review_context(),
                     applied=applied_keys())
 
 
@@ -1445,7 +1465,7 @@ def split_mark_states() -> dict[str, dict]:
     the atlas is rebuilt and promoted)."""
     from pipeline.regs.review import marks as M
     ctx = _review_context()
-    states = M.split_states(M.load(MARKS_PATH), ctx)
+    states = M.split_states(M.load(marks_path()), ctx)
     return {sid: dict(st, vintage=split_vintage(sid)) for sid, st in states.items()}
 
 
@@ -1464,7 +1484,7 @@ def rebuild_target():
     time, so a tool pointed at copies prints commands that rebuild the copies."""
     from pipeline.regs.review import vintage as V
     from pipeline.deliver.bundle import read as _R
-    return V.Target(entries=ENTRIES_DIR, splits=SPLITS_JSON_PATH, build=_BUILD, reach=REACH_DIR,
+    return V.Target(entries=entries_dir(), splits=splits_path(), build=_BUILD, reach=REACH_DIR,
                     bundle=Path(_R.BUNDLE), release=RELEASE_ROOT, tiles=TILES_DIR)
 
 
@@ -1510,13 +1530,13 @@ def _splits_context():
     """A fingerprint context of splits.json and the registry only — what `entry_split_ids` reads.
     The queue asks it for every entry, so it never reads the bundle's facts (`_review_context`
     does, once, for marks). Keyed on the files' stamps like the rest."""
-    return _splits_context_for(_stamp((SPLITS_JSON_PATH, REGISTRY_PATH)))
+    return _splits_context_for(_stamp((splits_path(), REGISTRY_PATH)))
 
 
 @lru_cache(maxsize=1)
 def _splits_context_for(_key: tuple):
     from pipeline.regs.review import fingerprint as F
-    return F.Context(splits=json.loads(SPLITS_JSON_PATH.read_text(encoding="utf-8")),
+    return F.Context(splits=json.loads(splits_path().read_text(encoding="utf-8")),
                      registry=_registry())
 
 
@@ -1587,7 +1607,7 @@ def splits_to_verify() -> frozenset[str]:
     status now) — what a rule binding through one is pre-checked for (`split_to_verify`)."""
     from pipeline.regs.review import marks as M
     from pipeline.regs.review import tiers as T
-    states = M.split_states(M.load(MARKS_PATH), _review_context())
+    states = M.split_states(M.load(marks_path()), _review_context())
     return T.splits_to_verify(_load_splits(), {k: v.get("status") for k, v in states.items()})
 
 
@@ -1671,7 +1691,8 @@ def post_mark(body: dict) -> dict:
                          "(Claude applies them, `apply_proposals`)")
     if scope not in ("entry", "rule", "dfo", "tidal", "slough", "q154", "name", "closed_area"):
         raise ValueError(f"a mark is on an entry or one of its rules, not a {scope}")
-    with writes.LOCK, M.store_lock(MARKS_PATH):          # threads, then other processes
+    store = marks_path()                                # one store for the lock and the commit (T1455)
+    with writes.LOCK, M.store_lock(store):               # threads, then other processes
         batch = None
         if scope == "slough":
             # T55: a slough / canal candidate — the owner's stream / not stream call; `targets` (accept
@@ -1740,7 +1761,7 @@ def post_mark(body: dict) -> dict:
                                           "prints": prints})
             now = None
         marks = batch or [mark]
-        writes.commit([(MARKS_PATH, M.appended(MARKS_PATH, marks))], "mark")
+        writes.commit([(store, M.appended(store, marks))], "mark")
     if scope in ("slough", "q154", "name", "closed_area"):
         return {**_mark_view(mark, mark.prints), "n": len(marks)}
     view = _mark_view(mark, now if scope in ("dfo", "tidal") else _prints(e))
@@ -1774,8 +1795,9 @@ def clear_marks(body: dict) -> dict:
     if bad:
         raise ValueError(f"if_last names {bad}: it may say only {list(_IF_LAST)}")
     today = _dt.date.today().isoformat()
-    with writes.LOCK, M.store_lock(MARKS_PATH):
-        inforce = M.latest(M.load(MARKS_PATH))
+    store = marks_path()                                # one store for the lock, the read and the commit (T1455)
+    with writes.LOCK, M.store_lock(store):
+        inforce = M.latest(M.load(store))
         out, skipped, missing = [], [], []
         for t in targets:
             m = inforce.get((scope, t, rule_id))
@@ -1791,7 +1813,7 @@ def clear_marks(body: dict) -> dict:
                              + (f" (+{len(missing) - 5} more)" if len(missing) > 5 else ""))
         if not out:
             raise ValueError("nothing to clear: no target's mark in force is the one named")
-        writes.commit([(MARKS_PATH, M.appended(MARKS_PATH, out))], "clear")
+        writes.commit([(store, M.appended(store, out))], "clear")
     return {"verdict": "cleared", "status": "unmarked", "n": len(out),
             "targets": [m.target for m in out], "skipped": skipped + missing}
 
@@ -1821,7 +1843,7 @@ def entry_answer_context(entry_id: str) -> dict | None:
         # THE BUNDLE'S COPY IS NOT SHOWN for an entry awaiting its build (T133): it is another
         # vintage's, and a reviewer must not sign off on it as this one's
         return {"vintage": vin, "awaiting": True, "bundle_matches": False}
-    lab = model_api.labels(e, ENTRIES_DIR, _place_namer())
+    lab = model_api.labels(e, entries_dir(), _place_namer())
     now = {r["rule_id"]: lab["rules"][i] for i, r in enumerate(e.get("rules") or [])}
     return {**answer.entry_in_bundle(entry_id, now, _live_counts(entry_id)), "vintage": vin,
             "awaiting": False}
@@ -1839,7 +1861,7 @@ def entry_detail(entry_id: str) -> dict | None:
         item = _item_for_entry(e)
         vintage = entry_vintage(e)          # of the entry AS READ, before labels are stamped on
         reviewed = _entry_mark_state(e, _mark_states())["reviewed"]       # likewise
-        lab = model_api.labels(e, ENTRIES_DIR, _place_namer())
+        lab = model_api.labels(e, entries_dir(), _place_namer())
         e = dict(e,
                  rules=[dict(r, label=lab["rules"][i] or r.get("verbatim", ""))
                         for i, r in enumerate(e.get("rules") or [])],
@@ -2651,7 +2673,7 @@ def split_confidence(sid: str, sp: dict | None = None, b=None) -> str:
     """(T207) A cut's confidence: splits.json's authored value now (`SplitDef.confidence`), else the
     built boundary's, else high."""
     if sp is None:
-        authored = _confidences_for(_stamp((SPLITS_JSON_PATH,))).get(sid)
+        authored = _confidences_for(_stamp((splits_path(),))).get(sid)
     else:
         authored = sp.get("confidence")
     if authored:
@@ -2759,7 +2781,7 @@ LOW_CUT = "low"
 
 def low_cuts_of(entry_id: str) -> list[str]:
     """The low-confidence cuts (splits.json `confidence: low`) the entry's extents name, in order."""
-    return _low_cut_index(_stamp((SPLITS_JSON_PATH, *sorted(ENTRIES_DIR.glob("region-*.json"))))) \
+    return _low_cut_index(_stamp((splits_path(), *sorted(entries_dir().glob("region-*.json"))))) \
         .get(entry_id, [])
 
 
@@ -2788,7 +2810,7 @@ def _low_cut_index(_key: tuple) -> dict[str, list[str]]:
 # splits are baked into the graph's section boundaries; `GET /api/build` lists it until then.
 
 def _load_splits() -> dict:
-    return json.loads(SPLITS_JSON_PATH.read_text(encoding="utf-8"))
+    return json.loads(splits_path().read_text(encoding="utf-8"))
 
 
 # --------------------------------------------------------------------------- T191: extent fix

@@ -174,7 +174,7 @@ _CTX = reuse._Memo()
 def context() -> C.Context:
     from pipeline.common.curated import CURATED
     # (T755 follow-up) the marks reach the context only through the proposed cuts: keyed on when those last changed
-    return _CTX.get((reuse.proposals_stamp(), reuse._stamp((reuse.SPLITS_JSON_PATH, reuse.REGISTRY_PATH,
+    return _CTX.get((reuse.proposals_stamp(), reuse._stamp((reuse.splits_path(), reuse.REGISTRY_PATH,
                                                            CURATED.review.proposal_overrides)), reuse._registry()),
                     _ctx_now)
 
@@ -459,7 +459,7 @@ def _rule_earlier(entry: dict, mark) -> str | None:
 
 def _rule_marks() -> dict:
     from pipeline.regs.review import marks as M
-    return {(m.target, m.rule_id): m for m in M.latest(M.load(reuse.MARKS_PATH)).values() if m.scope == "rule"}
+    return {(m.target, m.rule_id): m for m in M.latest(M.load(reuse.marks_path())).values() if m.scope == "rule"}
 
 
 def rule_check(entry_id: str, rule_id: str) -> dict | None:
@@ -552,7 +552,7 @@ def _places() -> list[dict]:
     # memo never hit and every queue / progress / water read recomputed all 3,686 places (~0.5 s each)
     from pipeline.regs.review import recheck as RC
     inputs = (reuse.marks_stamp(), reuse._stamp((RC.path(),)), dfo._rows(), context(),
-              reuse._dir_stamp(reuse.ENTRIES_DIR))
+              reuse._dir_stamp(reuse.entries_dir()))
     base = _PLACES.get(inputs, lambda: _places_for(inputs))
     # T742 E4 (perf): the write-through's word on a save changes ONLY the places it holds an outcome for — those rows
     # are recomputed over the cached list (the whole list of 3,686 was rebuilt on every saving -> saved)
@@ -858,7 +858,7 @@ def water_reach(water_key: str) -> dict | None:
     if got is None:
         return None
     # kept per water while the marks / DFO rows / served atlas hold
-    held = _WATER_REACH.get((reuse._stamp((reuse.MARKS_PATH,)), dfo._rows(), context()), dict)
+    held = _WATER_REACH.get((reuse._stamp((reuse.marks_path(),)), dfo._rows(), context()), dict)
     if water_key in held:
         return held[water_key]
     by: dict[str, list[str]] = {}

@@ -271,7 +271,7 @@ def test_marks_delta_names_only_what_was_appended(tmp_path, monkeypatch, R):
     reuse = R
     p = tmp_path / "marks.jsonl"
     p.write_text(_line("1:a") + _line("1:b"), encoding="utf-8")
-    monkeypatch.setattr(reuse, "MARKS_PATH", p)
+    monkeypatch.setattr(reuse, "marks_path", lambda: p)
     s0 = reuse.marks_stamp()
     with p.open("a", encoding="utf-8") as fh:
         fh.write(_line("1:c"))
@@ -294,7 +294,7 @@ def test_a_save_that_proposes_no_cut_keeps_the_proposals(tmp_path, monkeypatch, 
     reuse = R
     p = tmp_path / "marks.jsonl"
     p.write_text(_line("1:a"), encoding="utf-8")
-    monkeypatch.setattr(reuse, "MARKS_PATH", p)
+    monkeypatch.setattr(reuse, "marks_path", lambda: p)
     monkeypatch.setattr(reuse, "_PROPOSALS_AT", {})
     monkeypatch.setattr(reuse, "_PROPOSALS_LAST", [])
     first = reuse.proposals_stamp()
@@ -314,7 +314,7 @@ def test_a_confirmed_closed_area_s_new_cuts_move_the_proposals(tmp_path, monkeyp
     reuse = R
     p = tmp_path / "marks.jsonl"
     p.write_text(_line("1:a"), encoding="utf-8")
-    monkeypatch.setattr(reuse, "MARKS_PATH", p)
+    monkeypatch.setattr(reuse, "marks_path", lambda: p)
     monkeypatch.setattr(reuse, "_PROPOSALS_AT", {})
     monkeypatch.setattr(reuse, "_PROPOSALS_LAST", [])
     first = reuse.proposals_stamp()
@@ -332,7 +332,7 @@ def test_a_save_rebuilds_only_the_saved_places_rows(tmp_path, monkeypatch, R):
     import dfo
     p = tmp_path / "marks.jsonl"
     p.write_text(_line("1:river:a"), encoding="utf-8")
-    monkeypatch.setattr(reuse, "MARKS_PATH", p)
+    monkeypatch.setattr(reuse, "marks_path", lambda: p)
     locs = {"1:river:a": ("1", {"location_id": "1:river:a", "water_id": "1:river"}, None),
             "1:river:b": ("1", {"location_id": "1:river:b", "water_id": "1:river"}, None),
             "1:other:c": ("1", {"location_id": "1:other:c", "water_id": "1:other"}, None)}

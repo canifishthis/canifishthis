@@ -25,7 +25,7 @@ ROW_KEYS = ("id", "set", "n", "stratum", "why", "region", "river", "order", "ha"
 
 def _states() -> dict:
     from pipeline.regs.review import marks as M
-    return {m.target: m for m in M.latest(M.load(reuse.MARKS_PATH)).values() if m.scope == "q154"}
+    return {m.target: m for m in M.latest(M.load(reuse.marks_path())).values() if m.scope == "q154"}
 
 
 def _verify(m, row) -> dict:
