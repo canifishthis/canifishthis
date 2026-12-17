@@ -33,6 +33,9 @@ Severity: low (wording). Release: 0.9.2; needs a data release. Model: Opus. Size
 - Count, live release r-b533cb47afd5, every part built as the app builds it (`loadRegsInputs`, `buildRegsPage`,
   `salmonCardFor`, `closedWithSalmon`): on Nov 24 (T1052's day) 294 parts closed part of the year, **133 parts on 122
   waters change** (T1052 said 130 of 296), 161 keep two statements; on Dec 16, 453 closed part-year, 274 parts on 253
-  waters change, 179 kept. Buckley Creek and Black Creek are among them.
+  waters change, 179 kept. Buckley Creek and Black Creek are among them. Both sets of Nov 24, each part with its water
+  and the merged headline: `tickets/T1126-files/part-year-nov24.tsv` (133 merged, 161 kept).
+- #1032 review item 1 (on a closed day the whole Salmon card hides, leaving only its DFO calendar bar): that is the C
+  picture the owner picked ("one line, 2 blocks"), so no change.
 - Tests: `withSalmon.test.ts` (whole strings, decision table, 11 mutants killed, one equivalent),
   `WaterScreen.oneClosure.test.tsx` (the Cowichan through the screen, whole banner string), `salmonHold.render.test.tsx`.
