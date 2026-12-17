@@ -12,6 +12,26 @@ tells the angler in words but does not draw the place: counted ✗ for "where". 
 
 Legend: ✱ = includes tributaries (read from the page image), CW = Classified Waters, ⛟ = stocked lake.
 
+## Result (2026-12-17)
+
+123 waters checked, every row of printed pages 50-54. **19 ✗**, 104 ✓. No ✗ in a date, a gear rule or a licence
+class; the ✗ are where a rule is drawn, plus one missing water and one wrong limit.
+
+- **Missing (1):** Squirrel Lake (#101): its 3 rules bind nowhere ("no scoped item is in the registry"), so the
+  app shows the regional trout 5 and no bait ban or barbless rule there.
+- **Wrong limit (1):** Little Rancheria River (#91): whitefish 15 instead of 5, no 1-over-35 cm grayling cap.
+- **Wrong place (5):** Cranberry canyon end is an estimate (#20); "Diana" Creek drawn on all of Kloiya River (#25);
+  Hays Creek ends at the culvert, not the signs below it (#37); the Nass Aug 8-Sept 15 closure ends at the Meziadin
+  confluence, not the signs below it (#80); Prudhomme Lake has no cut at the Hwy 16 bridge (#90).
+- **Said in words, not drawn (8):** Babine Lake Pinkut 400 m (#3), Buckinghorse (#10) and Klahowya (#54) outlet
+  100 m, François Lake map 1 outlet area (#31), Helene Lake line (#38), Kitimat west half (#50), Silverthorne outlet
+  50 m (#97), Takysie Lake line (#110).
+- **Unsure, so ✗ (4):** Lakelse River mouth (#67), Skeena "Section 4" upper end (#100), Sustut Lakes plural (#105),
+  West Road tributaries (#122).
+
+The worst three: (1) Squirrel Lake has none of its rules; (2) Little Rancheria River's whitefish limit is 3 times the
+book's; (3) the François Lake outlet closure (Nov 15-May 31, rainbow release) is not drawn, so the map shows it open.
+
 ## Regional rules (printed p.49) to check on every water
 
 - Bait ban: Skeena and Nass rivers incl. tributaries, all year. Single barbless hook: all streams, all year.
@@ -26,6 +46,9 @@ Legend: ✱ = includes tributaries (read from the page image), CW = Classified W
   Trout/char 5: only 1 over 50 cm; 3 Dolly Varden/bull trout/lake trout combined; 1 trout from streams July 1-Oct 31.
   Release: Dolly Varden/bull trout from streams all year; trout under 30 cm from streams; trout from streams Nov 1-June 30;
   lake trout from Fraser and Skeena watersheds Sept 15-Nov 30; wild steelhead. Possession = 2 daily quotas.
+
+App side of the regional rules: every quota, release, size, closure and gear line above is in the app's Region 6
+table (`z6:` rules), the lake trout release bound to the Fraser and Skeena basins only. ✓
 
 ## Waters (synopsis order)
 
@@ -52,7 +75,7 @@ Legend: ✱ = includes tributaries (read from the page image), CW = Classified W
 | 19 | Copper River (6-9) | see Zymoetz River (p.50) | no rules of its own (pointer row) | ✓ |
 | 20 | Cranberry River (6-15) | no fishing between signs above and below Cranberry Canyon; Cranberry-Kiteen junction to Nass is Cranberry; bait ban (p.50) | no fishing between "falls (top of canyon)" and "canyon bottom, estimated" (0.5 km); bait ban | ✗ where: the downstream sign is an estimate, not the signs |
 | 21 | Dala River ✱ (6-3) | no fishing June 15-Aug 1; bait ban June 1-14 and Aug 2-Oct 15 (p.50) | no fishing June 15-Aug 1; bait ban June 1-14 and Aug 2-Oct 15; ✱ (Dahlaks Creek) | ✓ |
-| 22 | Damdochax Creek CW (6-17) | bait ban; Class II + stamp Sept 1-Oct 31 (p.50) | bait ban; Class II + stamp Sept 1-Oct 31 | ✓ |
+| 22 | Damdochax Creek CW (6-17) | bait ban; Class II✱ + stamp✱ Sept 1-Oct 31 (✱ printed on the class text) (p.50) | bait ban; Class II + stamp Sept 1-Oct 31, with tributaries (the ✱ on the class text) | ✓ |
 | 23 | Deep Creek (6-15) | No fishing (p.50) | no fishing | ✓ |
 | 24 | Dennis Lake (6-9) | rainbow over 50 cm release (p.50) | rainbow must be 50 cm or less | ✓ |
 | 25 | "Diana" Creek (6-14) | no fishing Aug 1-Oct 31; bait ban; unnamed stream Diana-Prudhomme lakes (p.50) | no fishing Aug 1-Oct 31; bait ban, both drawn on ALL of Kloiya River (source to mouth) | ✗ where: book names only the stream between Diana and Prudhomme lakes |
@@ -73,7 +96,7 @@ Legend: ✱ = includes tributaries (read from the page image), CW = Classified W
 | 40 | Hill-Tout Lake (6-9) | No fishing (p.51) | no fishing | ✓ |
 | 41 | Insect Creek ✱ (6-15) | no fishing Jan 1-June 15; bait ban (p.51) | no fishing Jan 1-June 15; bait ban; ✱ (unnamed tributaries) | ✓ |
 | 42 | Ishkheenickh River (6-14) | see Ksi Hlginx River (p.51) | no rules of its own (pointer row) | ✓ |
-| 43 | Iskut River (6-21) | no fishing below Forest Kerr Canyon Apr 1-30; no powered boats Natadesleen-Kinaskan lakes (p.51) | no fishing Apr 1-30 below Forest Kerr Canyon, AND on its tributaries (rule marked includes_tributaries: 19 named creeks, 4,180 sections); no powered boats Natadesleen-Kinaskan | ✗ tributaries: the row has no ✱ and the clause names none, yet the app closes the tributaries below the canyon in April |
+| 43 | Iskut River (6-21) | no fishing below Forest Kerr Canyon✱ Apr 1-30 (✱ printed after "Canyon"); no powered boats Natadesleen-Kinaskan lakes (p.51) | no fishing Apr 1-30 below Forest Kerr Canyon, with its tributaries (the book prints ✱ after "Canyon"); no powered boats Natadesleen-Kinaskan | ✓ |
 | 44 | Johanson Lake (6-18) | No fishing (p.51) | no fishing | ✓ |
 | 45 | Kathlyn Lake (6-9) | no powered boats (p.51) | no powered boats | ✓ |
 | 46 | Khutzeymateen River ✱ (6-14) | No fishing (p.51) | no fishing, ✱ (Carm Creek, Kateen River, unnamed) | ✓ |

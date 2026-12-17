@@ -1,6 +1,6 @@
 # Regs audit, Region 6 (Skeena), part B: Kitseguecla River to Zymoetz River
 
-Part A (`region-6-a.md`) has the source, the regional rules and the legend. App side not read yet: every row ✗.
+Part A (`region-6-a.md`) has the source, how the app side was read, the regional rules, the legend and the result.
 
 | # | water (MU) | synopsis says (printed page) | app says | verdict |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ Part A (`region-6-a.md`) has the source, the regional rules and the legend. App 
 | 88 | Pettry Lake (6-1) | trout 2; bait ban, single barbless (p.53) | trout/char 2; bait ban; single barbless | ✓ |
 | 89 | Pinkut Creek (6-6) | no fishing below fish fence Aug 15-Sept 15; bait ban (p.53) | no fishing below the fish fence Aug 15-Sept 15; bait ban | ✓ |
 | 90 | Prudhomme Lake, south of Hwy 16 bridge (6-14) | no fishing Aug 1-Oct 31; trout/char 2 (none under 30); bait ban, single barbless (p.53) | no fishing Aug 1-Oct 31; trout/char 2, none under 30; bait ban; single barbless: on the WHOLE of Prudhomme Lake | ✗ where: book limits the row to the part south of the Hwy 16 bridge; app has no cut at the bridge |
-| 91 | Rancheria River's tributaries (6-25) | grayling 3 (1 over 35); whitefish 5; BC/Yukon licence on river and tributary streams, not lakes (p.53) | grayling 3 (1 over 35) and whitefish 5 on 3 named creeks (Iverson, Toozaza, Alec Chief) and unnamed ones; Yukon licence on 9 streams; but Little Rancheria River itself carries only the one-quota note: no grayling size cap, whitefish stays at the regional 15 | ✗ limits: Little Rancheria River (a Rancheria tributary in B.C.) shows whitefish 15, not 5, and no 1-over-35 cm grayling cap |
+| 91 | Rancheria River's tributaries (6-25) | grayling 3 (1 over 35); whitefish 5; BC/Yukon licence on river and tributary streams, not lakes (p.53) | grayling 3 (1 over 35) and whitefish 5 on 3 named creeks (Iverson, Toozaza, Alec Chief) and unnamed ones; Yukon licence on 9 streams; but Little Rancheria River itself carries only the one-quota note: no grayling size cap, whitefish stays at the regional 15 | ✗ limits: Little Rancheria River (a Rancheria tributary in B.C.) shows whitefish 15, not 5, and no 1-over-35 cm grayling cap (RULINGS E13 says the basin's streams; T22 leaves the Rancheria feeders to T1279) |
 | 92 | Ross (Six Mile) Lake ⛟ (6-9) | electric motor only, max 7.5 kW (p.53) | electric motor only, max 7.5 kW | ✓ |
 | 93 | Seaskinnish Creek (6-15) | see Ksi Sgasginist (p.53) | no rules of its own (pointer row) | ✓ |
 | 94 | "Seeley" Creek, outlet of Seeley Lake (6-9) | bait ban; open all year, no minimum size for trout (p.53) | bait ban; winter closure lifted (open all year); 30 cm minimum lifted | ✓ |
@@ -64,18 +64,19 @@ Part A (`region-6-a.md`) has the source, the regional rules and the legend. App 
 | 108 | Tagish Lake (6-27) | lake trout 2, grayling 4, pike 4 (slot limits as Bennett), whitefish 5; BC/Yukon licence (p.53) | lake trout 2 (1 over 90, none 60-90), grayling 4 (1 over 44, none 36-44), pike 4 (1 over 100, none 70-100), daily and possession; whitefish 5; Yukon licence accepted | ✓ |
 | 109 | Tahltan River ✱ (6-22) | no fishing all year signs ~400 m above Tahltan River Bridge to landslide ~750 m above it; no fishing Dec 1-June 30 (p.53) | no fishing all year, 400 m signs to the landslide (750 m); no fishing Dec 1-June 30 on the rest; ✱ | ✓ |
 | 110 | Takysie Lake (6-4) | no fishing NW of line north of Takysie Lake settlement Mar 1-May 31 (p.53) | no fishing Mar 1-May 31 NW of the sign line: a "not yet mapped" note only | ✗ where: line not drawn |
-| 111 | Tatsatua Creek ✱ (6-26) | no fishing Dec 1-June 30 and Aug 20-Sept 15 (p.54) | not read | ✗ |
-| 112 | Tchesinkut Lake (6-4) | lake trout release except February and July; single barbless (p.54) | not read | ✗ |
-| 113 | Telkwa River ✱ CW (6-9) | NR aliens unguided none Sept 1-Oct 31; bait ban; Class II + stamp Sept 1-Oct 31 (p.54) | not read | ✗ |
-| 114 | Teslin Lake (6-25) | lake trout 1 daily and possession (none 60-90); grayling 4 (1 over 44, none 36-44); pike 4 (1 over 100, none 70-100); whitefish 5; BC/Yukon licence (p.54) | not read | ✗ |
-| 115 | Thautil River ✱ (6-9) | no fishing Aug 1-Sept 30; bait ban (p.54) | not read | ✗ |
-| 116 | Toms Lake (6-1) | trout 2; bait ban, single barbless (p.54) | not read | ✗ |
-| 117 | Triumph River (6-3) | no fishing Nov 1-May 31 (p.54) | not read | ✗ |
-| 118 | Tseax River (6-14) | see Ksi Sii Aks (p.54) | not read | ✗ |
-| 119 | Two Mile Creek (6-8) | bait ban; open all year; trout 1 (no minimum size) (p.54) | not read | ✗ |
-| 120 | Unnamed lake ~500 m S of Natalkuz Lake (6-1) | no ice fishing; rainbow release; bait ban, single barbless (p.54) | not read | ✗ |
-| 121 | Wahla Lake (6-2) | rainbow 1 (none over 50) (p.54) | not read | ✗ |
-| 122 | West Road (Blackwater) River's tributaries (6-1) | trout 1; artificial fly only, bait ban; mainstem in Region 5 (p.54) | not read | ✗ |
-| 123 | Zymoetz (Copper) River ✱ CW (6-9) | no fishing McDonell Lake to signs ~3 km down; no fishing in Zymoetz Canyon; no fishing above transmission-line sign Jan 1-June 15; bait ban; above Limonite Cr: Class I + stamp Jul 24-Dec 31, NR aliens unguided no Fri-Sun; below: Class II + stamp Jul 24-May 31, same days (p.54) | not read | ✗ |
+| 111 | Tatsatua Creek ✱ (6-26) | no fishing Dec 1-June 30 and Aug 20-Sept 15 (p.54) | no fishing Dec 1-June 30 and Aug 20-Sept 15 below Tatsamenie Lake; ✱ | ✓ |
+| 112 | Tchesinkut Lake (6-4) | lake trout release except February and July; single barbless (p.54) | lake trout release Aug 1-Jan 31 and Mar 1-June 30 (kept only in Feb and July); single barbless | ✓ |
+| 113 | Telkwa River ✱ CW (6-9) | NR aliens unguided none Sept 1-Oct 31; bait ban; Class II + stamp Sept 1-Oct 31 (p.54) | NR aliens none Sept 1-Oct 31; bait ban; Class II + stamp Sept 1-Oct 31; ✱ | ✓ |
+| 114 | Teslin Lake (6-25) | lake trout 1 daily and possession (none 60-90); grayling 4 (1 over 44, none 36-44); pike 4 (1 over 100, none 70-100); whitefish 5; BC/Yukon licence (p.54) | lake trout 1 daily and possession (none 60-90); grayling 4 (1 over 44, none 36-44); pike 4 (1 over 100, none 70-100); whitefish 5; Yukon licence accepted | ✓ |
+| 115 | Thautil River ✱ (6-9) | no fishing Aug 1-Sept 30; bait ban (p.54) | no fishing Aug 1-Sept 30; bait ban; ✱ (8 named tributaries) | ✓ |
+| 116 | Toms Lake (6-1) | trout 2; bait ban, single barbless (p.54) | trout/char 2; bait ban; single barbless | ✓ |
+| 117 | Triumph River (6-3) | no fishing Nov 1-May 31 (p.54) | no fishing Nov 1-May 31 | ✓ |
+| 118 | Tseax River (6-14) | see Ksi Sii Aks (p.54) | no rules of its own (pointer row) | ✓ |
+| 119 | Two Mile Creek (6-8) | bait ban; open all year; trout 1 (no minimum size) (p.54) | bait ban; winter closure lifted (open all year); trout/char 1, 30 cm minimum lifted | ✓ |
+| 120 | Unnamed lake ~500 m S of Natalkuz Lake (6-1) | no ice fishing; rainbow release; bait ban, single barbless (p.54) | no ice fishing; rainbow release; bait ban; single barbless, on one lake (wbk 329318485) | ✓ |
+| 121 | Wahla Lake (6-2) | rainbow 1 (none over 50) (p.54) | rainbow 1, none over 50 | ✓ |
+| 122 | West Road (Blackwater) River's tributaries (6-1) | trout 1; artificial fly only, bait ban; mainstem in Region 5 (p.54) | trout/char 1; fly only; bait ban: on the tributaries only (1 named, Ulgako Creek, and 202 unnamed sections) | ✗ where (unsure): I could not check that these are all of the West Road tributaries inside Region 6 |
+| 123 | Zymoetz (Copper) River ✱ CW (6-9) | no fishing McDonell Lake to signs ~3 km down; no fishing in Zymoetz Canyon; no fishing above transmission-line sign Jan 1-June 15; bait ban; above Limonite Cr: Class I + stamp Jul 24-Dec 31, NR aliens unguided no Fri-Sun; below: Class II + stamp Jul 24-May 31, same days (p.54) | no fishing McDonell Lake to 3 km down; no fishing in the canyon; no fishing above the transmission-line sign Jan 1-June 15; bait ban; above Limonite: Class I + stamp Jul 24-Dec 31, NR aliens Fri-Sun; below: Class II + stamp Jul 24-May 31, same days; ✱ | ✓ |
 
-Tributary marks were read from a 70 dpi page image: confirm each at full size before calling a tributary error.
+Tributary marks: name-column ✱ checked on 130 dpi page images; inline ✱ (on a clause, not the name) checked at 200 dpi
+where the app gives a clause its tributaries (Iskut, Damdochax, Kitseguecla, Kitsumkalum, Stellako): each is printed.
