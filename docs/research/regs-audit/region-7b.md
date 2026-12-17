@@ -10,7 +10,7 @@ Read only: nothing under `data/` changed. Branch `audit/r7b` (the ticket claim p
 
 - Synopsis side: read from the page images of book pages 64-66 (PDF pages 70-72, pdftoppm), not from the parsed rows,
   and checked again against fresh page images in this session. ✱ = "Includes tributaries" on the row.
-- App side: 20 of 58 waters compared. Release `r-b533cb47afd5` from
+- App side: 30 of 58 waters compared. Release `r-b533cb47afd5` from
   https://data-staging.canifishthis.ca/release/manifest.json: `water`, every `regs-*` and `regs-sid`, each checked
   against its manifest sha256, put back together with the repo's own reference reader
   (`pipeline.deliver.store.release.province_store(...)` -> `.answers()`, `.export_subset()`).
@@ -19,7 +19,7 @@ Read only: nothing under `data/` changed. Branch `audit/r7b` (the ticket claim p
   Apr 20, May 20, Jun 20, Jul 5, Aug 1, Aug 20, Sep 20, Oct 20, Nov 15), compared with a plain Zone B lake (Boot Lake)
   and a plain Peace-watershed stream (Wendy Creek) so only what the row changes shows. Gear and boat rules from the
   rule list and the `gear` section. Where a rule starts and ends: the part runs and splits each rule binds.
-- Errors so far: 1 rows ✗.
+- Errors so far: 2 rows ✗.
 
 ## Region rules (book p.64), to check against every water with no row
 
@@ -57,16 +57,16 @@ grayling, bull trout, lake trout.
 | 18 | DENETIAH CREEK (7-52) | Closed Jul 1-15 | No Fishing July 1-July 15 (65) | ✓ |
 | 19 | DENETIAH LAKE (7-52) | Bait ban | Bait ban (65) | ✓ |
 | 20 | DIMSDALE CREEK (7-19) | Closed all year | No Fishing (65) | ✓ |
-| 21 | DIMSDALE LAKE (7-19) | not compared yet | Trout/char catch and release; bait ban, single barbless hook (65) | ✗ not compared yet |
-| 22 | DINOSAUR LAKE (7-31) | not compared yet | No Fishing from W.A.C. Bennett Dam to 100 m south of Gething Creek and between the anti-vortex dyke and Peace Canyon Dam ✱ (this clause only); no trout/char under 25 cm (bull trout catch and release); single barbless hook (65) | ✗ not compared yet |
-| 23 | FERN LAKE (7-42) | not compared yet | No Fishing June 1-July 15; rainbow trout daily = 2 (none over 50 cm); bait ban (65) | ✗ not compared yet |
-| 24 | GETHING CREEK ✱ (7-31) | not compared yet | No Fishing; with tributaries (65) | ✗ not compared yet |
-| 25 | GWILLIM LAKE (7-21) | not compared yet | Lake trout daily = 2 (none under 40 cm or over 60 cm); bait ban, single barbless hook (65) | ✗ not compared yet |
-| 26 | HALFWAY RIVER (7-34) | not compared yet | No Fishing from confluence with Peace River to signs about 5 km upstream, Mar 1-June 30; Arctic grayling C&R, mountain whitefish C&R (65) | ✗ not compared yet |
-| 27 | HEART LAKE (7-22) | not compared yet | Trout/char daily = 1 (none under 35 cm); electric motor only, max 7.5 kW (65) | ✗ not compared yet |
-| 28 | INGA LAKE (7-34) | not compared yet | Engine 7.5 kW (10 hp); thin ice warning (aeration) (65) | ✗ not compared yet |
-| 29 | JOHNSON CREEK ✱ (7-31) | not compared yet | No Fishing; with tributaries (65) | ✗ not compared yet |
-| 30 | KAKWA LAKE (7-19) | not compared yet | No Fishing Nov 1-Apr 30; trout/char daily = 2 (none under 40 cm) (65) | ✗ not compared yet |
+| 21 | DIMSDALE LAKE (7-19) | Release all trout and char; bait ban; single barbless hook | Trout/char catch and release; bait ban, single barbless hook (65) | ✓ |
+| 22 | DINOSAUR LAKE (7-31) | Whole lake: "No fishing, in part" with the two stretches in words only (not drawn). The ✱ is kept but walks no tributary. The Peace River piece from Bennett Dam to the lake (0.6 km) is closed. No trout/char under 25 cm; release bull trout; single barbless hook | No Fishing from W.A.C. Bennett Dam to 100 m south of Gething Creek and between the anti-vortex dyke and Peace Canyon Dam ✱ (this clause only); no trout/char under 25 cm (bull trout catch and release); single barbless hook (65) | ✗ the two closed stretches are not on the map (the whole lake reads "in part"), and the ✱ closes no inflow of those stretches |
+| 23 | FERN LAKE (7-42) | Closed Jun 1-Jul 15; rainbow trout 2 a day, none over 50 cm; bait ban | No Fishing June 1-July 15; rainbow trout daily = 2 (none over 50 cm); bait ban (65) | ✓ |
+| 24 | GETHING CREEK ✱ (7-31) | Closed all year, with Dowling, Gaylard, Track and White Rock creeks | No Fishing; with tributaries (65) | ✓ |
+| 25 | GWILLIM LAKE (7-21) | Lake trout 2 a day, 40-60 cm only; bait ban; single barbless hook | Lake trout daily = 2 (none under 40 cm or over 60 cm); bait ban, single barbless hook (65) | ✓ |
+| 26 | HALFWAY RIVER (7-34) | Closed Mar 1-Jun 30 from the mouth to the signs 5 km up; release grayling and whitefish on the whole river | No Fishing from confluence with Peace River to signs about 5 km upstream, Mar 1-June 30; Arctic grayling C&R, mountain whitefish C&R (65) | ✓ |
+| 27 | HEART LAKE (7-22) | Trout and char 1 a day, none under 35 cm; electric motor only, max 7.5 kW | Trout/char daily = 1 (none under 35 cm); electric motor only, max 7.5 kW (65) | ✓ |
+| 28 | INGA LAKE (7-34) | Engine 7.5 kW; thin ice warning (aeration) | Engine 7.5 kW (10 hp); thin ice warning (aeration) (65) | ✓ |
+| 29 | JOHNSON CREEK ✱ (7-31) | Closed all year, with Burnt Trail and Coalbed creeks | No Fishing; with tributaries (65) | ✓ |
+| 30 | KAKWA LAKE (7-19) | Closed Nov 1-Apr 30; trout and char 2 a day, none under 40 cm | No Fishing Nov 1-Apr 30; trout/char daily = 2 (none under 40 cm) (65) | ✓ |
 | 31 | KAKWA RIVER (7-19) | not compared yet | No Fishing (65) | ✗ not compared yet |
 | 32 | LETAIN LAKE (7-52) | not compared yet | No Fishing within 100 m of sign at outlet, May 15-July 31; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single hook (65) | ✗ not compared yet |
 | 33 | LIARD RIVER WATERSHED (7-53) | not compared yet | Bull trout C&R from all lakes and streams Aug 15-Oct 15; bull trout daily and possession = 1 (none under 30 or over 50 cm) Oct 16-Aug 14 (65) | ✗ not compared yet |
