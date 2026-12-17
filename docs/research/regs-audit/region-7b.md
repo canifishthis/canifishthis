@@ -10,7 +10,7 @@ Read only: nothing under `data/` changed. Branch `audit/r7b` (the ticket claim p
 
 - Synopsis side: read from the page images of book pages 64-66 (PDF pages 70-72, pdftoppm), not from the parsed rows,
   and checked again against fresh page images in this session. ✱ = "Includes tributaries" on the row.
-- App side: 30 of 58 waters compared. Release `r-b533cb47afd5` from
+- App side: 40 of 58 waters compared. Release `r-b533cb47afd5` from
   https://data-staging.canifishthis.ca/release/manifest.json: `water`, every `regs-*` and `regs-sid`, each checked
   against its manifest sha256, put back together with the repo's own reference reader
   (`pipeline.deliver.store.release.province_store(...)` -> `.answers()`, `.export_subset()`).
@@ -19,7 +19,7 @@ Read only: nothing under `data/` changed. Branch `audit/r7b` (the ticket claim p
   Apr 20, May 20, Jun 20, Jul 5, Aug 1, Aug 20, Sep 20, Oct 20, Nov 15), compared with a plain Zone B lake (Boot Lake)
   and a plain Peace-watershed stream (Wendy Creek) so only what the row changes shows. Gear and boat rules from the
   rule list and the `gear` section. Where a rule starts and ends: the part runs and splits each rule binds.
-- Errors so far: 2 rows ✗.
+- Errors so far: 4 rows ✗.
 
 ## Region rules (book p.64), to check against every water with no row
 
@@ -67,16 +67,16 @@ grayling, bull trout, lake trout.
 | 28 | INGA LAKE (7-34) | Engine 7.5 kW; thin ice warning (aeration) | Engine 7.5 kW (10 hp); thin ice warning (aeration) (65) | ✓ |
 | 29 | JOHNSON CREEK ✱ (7-31) | Closed all year, with Burnt Trail and Coalbed creeks | No Fishing; with tributaries (65) | ✓ |
 | 30 | KAKWA LAKE (7-19) | Closed Nov 1-Apr 30; trout and char 2 a day, none under 40 cm | No Fishing Nov 1-Apr 30; trout/char daily = 2 (none under 40 cm) (65) | ✓ |
-| 31 | KAKWA RIVER (7-19) | not compared yet | No Fishing (65) | ✗ not compared yet |
-| 32 | LETAIN LAKE (7-52) | not compared yet | No Fishing within 100 m of sign at outlet, May 15-July 31; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single hook (65) | ✗ not compared yet |
-| 33 | LIARD RIVER WATERSHED (7-53) | not compared yet | Bull trout C&R from all lakes and streams Aug 15-Oct 15; bull trout daily and possession = 1 (none under 30 or over 50 cm) Oct 16-Aug 14 (65) | ✗ not compared yet |
-| 34 | LOWER BLUE LAKE (7-21) | not compared yet | No Fishing Nov 1-Apr 30; bull trout daily and possession = 1 (none under 40 or over 60 cm), May 1-Aug 14; bait ban, single barbless hook (65) | ✗ not compared yet |
-| 35 | MOBERLY LAKE (7-31) | not compared yet | No Fishing Sept 15-Oct 31; lake trout C&R Nov 1-Sept 14 (65) | ✗ not compared yet |
-| 36 | MOBERLY RIVER (7-32) | not compared yet | Arctic grayling C&R and mountain whitefish C&R downstream of Moberly Lake (65) | ✗ not compared yet |
-| 37 | MONKMAN LAKE (7-21) | not compared yet | No Fishing Nov 1-Apr 30; bull trout daily and possession = 1 (none under 40 or over 60 cm), May 1-Aug 14; bait ban, single barbless hook (65) | ✗ not compared yet |
-| 38 | MUNCHO LAKE (7-51) | not compared yet | Lake trout daily = 2 (none under 40 cm and none over 60 cm); single barbless hook (65) | ✗ not compared yet |
-| 39 | MURRAY RIVER (7-21) | not compared yet | Arctic grayling C&R from Kinuseo Falls to signs about 2 km downstream (65) | ✗ not compared yet |
-| 40 | NORTH CAMERON LAKE (7-31) | not compared yet | No powered boats (65) | ✗ not compared yet |
+| 31 | KAKWA RIVER (7-19) | Closed all year (the B.C. part) | No Fishing (65) | ✓ |
+| 32 | LETAIN LAKE (7-52) | Closed May 15-Jul 31 "in part: within 100 m of fishing boundary sign at outlet" (words only); rainbow trout 2 a day and 2 in possession, none over 50 cm; bait ban; single hook | No Fishing within 100 m of sign at outlet, May 15-July 31; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single hook (65) | ✓ |
+| 33 | LIARD RIVER WATERSHED (7-53) | On 581 waters of the Liard watershed in 7B: bull trout released Aug 15-Oct 15; 1 a day and 1 in possession, 30-50 cm only, Oct 16-Aug 14. The water's name on screen keeps "(see map on page 63)" | Bull trout C&R from all lakes and streams Aug 15-Oct 15; bull trout daily and possession = 1 (none under 30 or over 50 cm) Oct 16-Aug 14 (65) | ✗ rules right; the name shown to anglers carries a book page pointer that means nothing in the app |
+| 34 | LOWER BLUE LAKE (7-21) | Closed Nov 1-Apr 30; bull trout 1 a day and 1 in possession, 40-60 cm, May 1-Aug 14; bait ban; single barbless hook | No Fishing Nov 1-Apr 30; bull trout daily and possession = 1 (none under 40 or over 60 cm), May 1-Aug 14; bait ban, single barbless hook (65) | ✓ |
+| 35 | MOBERLY LAKE (7-31) | Closed Sep 15-Oct 31; release lake trout Nov 1-Sep 14 | No Fishing Sept 15-Oct 31; lake trout C&R Nov 1-Sept 14 (65) | ✓ |
+| 36 | MOBERLY RIVER (7-32) | Release grayling and whitefish below Moberly Lake (own row) and above it (from the Peace River ✱ row) | Arctic grayling C&R and mountain whitefish C&R downstream of Moberly Lake (65) | ✓ |
+| 37 | MONKMAN LAKE (7-21) | Closed Nov 1-Apr 30; bull trout 1 a day and 1 in possession, 40-60 cm, May 1-Aug 14; bait ban; single barbless hook | No Fishing Nov 1-Apr 30; bull trout daily and possession = 1 (none under 40 or over 60 cm), May 1-Aug 14; bait ban, single barbless hook (65) | ✓ |
+| 38 | MUNCHO LAKE (7-51) | Lake trout 2 a day, 40-60 cm only; single barbless hook | Lake trout daily = 2 (none under 40 cm and none over 60 cm); single barbless hook (65) | ✓ |
+| 39 | MURRAY RIVER (7-21) | Release grayling from Kinuseo Falls to the signs 2 km down | Arctic grayling C&R from Kinuseo Falls to signs about 2 km downstream (65) | ✓ |
+| 40 | NORTH CAMERON LAKE (7-31) | No powered boats, on two lakes both named North Cameron Lake | No powered boats (65) | ✗ unsure: two polygons carry the name (see Cameron Lakes) |
 | 41 | ONE ISLAND LAKE (7-20) | not compared yet | See ice hut warning, page 63 (65) | ✗ not compared yet |
 | 42 | PEACE RIVER (Hwy 29 bridge to Site C dam) (7-31) | not compared yet | Kokanee daily = 10; Arctic grayling C&R incl. tributaries; mountain whitefish C&R incl. tributaries; lake trout daily = 3; No Fishing from mouth of Halfway River to signs about 5 km up and 5 km down, Mar 1-June 30; No Fishing between Peace Canyon Dam and Hwy 29 Bridge (66) | ✗ not compared yet |
 | 43 | PEACE RIVER (Site C dam to signs 1,200 m downstream) (7-31) | not compared yet | No Fishing (66) | ✗ not compared yet |
