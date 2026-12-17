@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_NOTICE_WORDS as W, WAIT_NOTICE_LOOKS, waitNotice } from "./corridorNoticeWords";
+import { CORRIDOR_NOTICE_WORDS as W } from "./corridorNoticeWords";
 
 describe("(T1549) the satellite download's notices, whole", () => {
   it("the bar says what is downloading and how far", () => {
@@ -21,19 +21,8 @@ describe("(T1549) the satellite download's notices, whole", () => {
   });
 });
 
-describe("(T1549, 1.0.1) the notice while a download waits for Wi-Fi: four whole looks, A built meanwhile", () => {
-  const one = ["Fraser River"], three = ["A", "B", "C"];
-  it("each look, whole, for one area and for three", () => {
-    expect(WAIT_NOTICE_LOOKS.A(one)).toEqual({ title: "Waiting for Wi-Fi", text: "Open the app on Wi-Fi and the download goes on." });
-    expect(WAIT_NOTICE_LOOKS.B(one)).toEqual({ title: "Fraser River: waiting for Wi-Fi", text: "Open the app on Wi-Fi and the download goes on." });
-    expect(WAIT_NOTICE_LOOKS.B(three).title).toBe("3 satellite areas: waiting for Wi-Fi");
-    expect(WAIT_NOTICE_LOOKS.C(one)).toEqual({ title: "Download paused", text: "Connect to Wi-Fi and open the app to go on." });
-    expect(WAIT_NOTICE_LOOKS.D(one)).toEqual({ title: "Waiting for Wi-Fi", text: "Fraser River is not saved yet. Open the app on Wi-Fi to go on." });
-    expect(WAIT_NOTICE_LOOKS.D(three).text).toBe("3 satellite areas are not saved yet. Open the app on Wi-Fi to go on.");
-  });
-  it("a build with no switch, or a wrong one, shows A; the switch picks the others", () => {
-    expect(waitNotice(one, undefined)).toEqual(WAIT_NOTICE_LOOKS.A(one));
-    expect(waitNotice(one, "Z")).toEqual(WAIT_NOTICE_LOOKS.A(one));
-    expect(waitNotice(one, "C")).toEqual(WAIT_NOTICE_LOOKS.C(one));
+describe("(T1549, 1.0.1) the notice while a download waits for Wi-Fi (owner pick: A, plain)", () => {
+  it("says it is waiting, and what to do", () => {
+    expect([W.waitTitle, W.waitText]).toEqual(["Waiting for Wi-Fi", "Open the app on Wi-Fi and the download goes on."]);
   });
 });

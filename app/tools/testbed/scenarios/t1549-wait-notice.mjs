@@ -1,20 +1,19 @@
 // (T1549, 1.0.1; owner 2026-12-16 "Yes, in 1.0.1") THE SHADE NOTICE WHILE A DOWNLOAD WAITS FOR WI-FI, shot from the real app on the
 // Mapbox phone: "Download large updates on Wi-Fi only" is ON, the phone is on mobile data, a satellite area is saved; the bar goes
-// and the one notice stays (words: core `WAIT_NOTICE_LOOKS`, A-D; the look is baked into the build: `EXPO_PUBLIC_WAIT_NOTICE_LOOK`,
-// named by `T1549_LOOK` in the file names). Light and dark, text 1 and 1.3. Then Wi-Fi comes back: the notice goes, the bar returns.
+// and the one notice stays (words: core `CORRIDOR_NOTICE_WORDS.waitTitle`; the owner picked look A 2026-12-17). Light and dark, text 1 and 1.3. Then Wi-Fi comes back: the notice goes, the bar returns.
 // The device's night mode, font scale, link and Wi-Fi only are PUT BACK in `finally`; the area is removed. Not in `all`.
-// Pictures: t1549-wait-<look>-<light|dark>-t<1|1.3>.png
-//   T1549_LOOK=A node app/tools/testbed/run.mjs t1549-wait-notice --no-r2
+// Pictures: t1549-wait-A-<light|dark>-t<1|1.3>.png
+//   node app/tools/testbed/run.mjs t1549-wait-notice --no-r2
 import fs from 'node:fs';
 import path from 'node:path';
 import { appUp, coldStart, openWater, toMap } from './common.mjs';
 import { SAVE_SIZE_LINE } from '../lib/app-words.mjs';
+import { measure, tileStoreLine } from '../lib/storage.mjs';
 
 const Q = process.env.T1549_Q ?? 'Cheakamus', ROW = process.env.T1549_ROW ?? '.*Cheakamus River.*';
-const LOOK = process.env.T1549_LOOK ?? 'A';
+const LOOK = 'A';
 const PERM = 'android.permission.POST_NOTIFICATIONS';
-/** the title each look shows for one area (core `WAIT_NOTICE_LOOKS`) */
-const TITLE = { A: /Waiting for Wi-Fi/, B: /Cheakamus River: waiting for Wi-Fi/, C: /Download paused/, D: /Waiting for Wi-Fi/ }[LOOK];
+const TITLE = /Waiting for Wi-Fi/;
 
 export const t1549WaitNotice = {
   id: 't1549-wait-notice', inAll: false,
@@ -83,6 +82,30 @@ export const t1549WaitNotice = {
         await coldStart(ctx);   // the held download resumes when the app opens
         await ctx.until(() => !TITLE.test(notes()) || /Downloading|saved/.test(notes()), { ms: 120_000, every: 4000, what: 'the waiting notice to go' });
         return notes().split('\n').filter((l) => /title=/.test(l)).join(' | ').slice(0, 300) || 'no notices';
+      }, { shot: false });
+
+      // (T1626) the app was force-stopped, so the pack came back from `getPacks` with its bounds read from the metadata: a
+      // MultiPolygon read back null ("no bounds in pack") and the held download could not go on. It must END saved, with the
+      // area's pictures on disk (tile_store far past an empty store's ~5 MB), never "did not finish".
+      await ctx.step('after the restart the held download completes: the area is saved and its pictures are on disk', async () => {
+        await offline();
+        const samples = [], rowOf = () => d.screenText().filter((w) => /^(Kept on this device|Download failed|Downloading|Waiting for Wi-Fi)| MB/.test(w)).join(' | ');
+        const saved = () => d.screenText().some((w) => /^Kept on this device/.test(w)) && !d.screenText().some((w) => /^(Download failed|Downloading|Waiting for Wi-Fi)/.test(w));
+        const t0 = Date.now();
+        try {
+          await ctx.until(() => {
+            ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); const r = rowOf(); samples.push(`${Math.round((Date.now() - t0) / 1000)} s: ${r}`);
+            fs.writeFileSync(path.join(ctx.dir, 't1626-resume-samples.txt'), samples.join('\n'));
+            if (/^Download failed|\| Download failed/.test(r)) throw new Error(`the resumed download failed: ${r}`);
+            return saved();
+          }, { ms: 900_000, every: 15_000, what: 'the area to end Kept on this device (no failed, waiting or running word)' });
+        } catch (e) { throw new Error(`${e.message}; last rows: ${samples.slice(-3).join(' // ')}`); }
+        ctx.flow('scroll-to-id', { ID: 'offline-imagery' });
+        const row = rowOf();
+        const line = tileStoreLine(await measure(d));
+        const mb = Number((line.match(/tile_store ([\d.]+) MB/) ?? [])[1] ?? 0);
+        if (mb < 20) throw new Error(`the resumed download left no pictures on disk (${line}); row: ${row}`);
+        return `${row} :: ${line}`;
       }, { shot: false });
     } finally {
       night(false); scale('1'); d.link('full', 'none'); await d.net('wifi');

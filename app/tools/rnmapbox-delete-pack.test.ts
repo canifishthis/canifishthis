@@ -23,3 +23,20 @@ describe("(T1595) the rnmapbox patch's deletePack", () => {
     expect(added.some((l) => /promise\.reject\("deletePack", expected\.error\?\.let \{ "\$\{it\.type\}: \$\{it\.message\}" \} \?: "n\/a"\)/.test(l))).toBe(true);
   });
 });
+
+/**
+ * (T1626) AFTER AN APP RESTART `getPacks` rebuilds each pack's bounds from its metadata with `JSONObject.toGeometry()`, which
+ * upstream answers only for a Polygon. Our corridor packs are MultiPolygon, so `pack.bounds` came back null and
+ * `resumePackDownload` failed "startLoading failed as there are no bounds in pack": a held or interrupted download could not go on.
+ */
+describe("(T1626) the rnmapbox patch's JSONObject.toGeometry", () => {
+  it("reads MultiPolygon and GeometryCollection back, beside Polygon", () => {
+    expect(added.some((l) => /"MultiPolygon" -> return MultiPolygon\.fromJson\(this\.toString\(\)\)/.test(l))).toBe(true);
+    expect(added.some((l) => /"GeometryCollection" -> return GeometryCollection\.fromJson\(this\.toString\(\)\)/.test(l))).toBe(true);
+    expect(added.some((l) => /import com\.mapbox\.geojson\.MultiPolygon$/.test(l))).toBe(true);
+    expect(added.some((l) => /import com\.mapbox\.geojson\.GeometryCollection$/.test(l))).toBe(true);
+  });
+  it("the patch still applies: git can read it against the pinned package", () => {
+    expect(patch.filter((l) => l.startsWith("diff --git a/android/src/main/java/com/rnmapbox/rnmbx/utils/extensions/JSONObject.kt")).length).toBe(1);
+  });
+});
