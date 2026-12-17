@@ -201,6 +201,16 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
  *  no place (a release cut before `section_line` made it) — as it asks, its Map on its frame's part (T747: not whole). */
 async function ownPart(link: StartLink, store: PlaceReads): Promise<StartLink> {
   const f = waterFrame(link.route);
+  // (T1609) a link's `part=` is checked against the water's own parts, as the phone's is (`waterOpener` `item`, T1034): a part that
+  // is not there is said (reported) and the water opens without it, on the link's view
+  if (f && f.item !== null && link.partKey !== undefined && f.part === link.partKey) {
+    const ord = await store.itemOrd(f.item);
+    const n = ord === null ? null : (await store.parts(ord)).length;
+    if (n !== null && link.partKey < n) return link;
+    reportFailure(new Error(`start link: part=${link.partKey} but ${f.item} has ${n ?? "no"} part(s): opened without a part`));
+    const { partKey: _said, ...rest } = link;
+    return { ...rest, route: reduce(HOME, openWater({ item: f.item, view: f.view, ...(f.gauge ? { gauge: f.gauge } : {}) })) };
+  }
   if (!f || f.item === null || f.part !== null || f.tapSid !== null) return link;
   const view = f.view;
   if (f.whole) return link;

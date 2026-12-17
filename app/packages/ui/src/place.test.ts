@@ -13,6 +13,7 @@ import { linkSearch, placeOf, placePartOf, plainLandsOnMap, resolvePartPlace, re
 import { parseStartLink, routeSearch } from "./startLink";
 import { HOME, reduce, waterFrame, type Route, type RouteAction, type WaterFrame, type WaterRoute } from "./route";
 import { carryRoute } from "./carry";
+import { parseAppLink } from "./appLink";
 import { openWater, waterOpener } from "./openWater";
 
 const BLK = 360000001, RIVER = "gnis:1" as ItemId, ORD = 7;
@@ -279,5 +280,29 @@ describe("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link to a w
       expect(f?.parts, q).toBeUndefined();
     }
     expect(top(await open(relA, `?regs=${RIVER}&view=regs`))).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "regs" });
+  });
+});
+
+describe("(T1609) `?regs=X&part=N` opens the same frame on the web as the phone's app link", () => {
+  const relA = release(A, { 0: 10, 1: 11, 2: 12 });
+  const open = (q: string) => resolveStartLink(parseStartLink(q)!, relA, itemFor(A));
+
+  it("a part the water has is opened, on the link's view, never a plain landing on the Map", async () => {
+    const l = await open(`?regs=${RIVER}&part=1`);
+    expect(waterFrame(l.route)).toEqual({ item: RIVER, part: 1, tapSid: null, at: null, view: "regs" });
+    expect(waterFrame((await open(`?regs=${RIVER}&part=2&view=map`)).route)).toEqual({ item: RIVER, part: 2, tapSid: null, at: null, view: "map" });
+    // the phone's reading of the same link
+    const phone = parseAppLink(`https://canifishthis.ca/?regs=${RIVER}&part=1`);
+    expect([phone?.item, phone?.part, phone?.plain]).toEqual([RIVER, 1, undefined]);
+  });
+
+  it("a part the water has not is said (reported) and the water opens without it, as the phone's does", async () => {
+    const seen: string[] = [];
+    const undo = setFailureSink((e) => seen.push((e as Error).message));
+    try {
+      const l = await open(`?regs=${RIVER}&part=9&view=map`);
+      expect(waterFrame(l.route)).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "map" });
+      expect(seen).toEqual([`start link: part=9 but ${RIVER} has 3 part(s): opened without a part`]);
+    } finally { undo(); }
   });
 });
