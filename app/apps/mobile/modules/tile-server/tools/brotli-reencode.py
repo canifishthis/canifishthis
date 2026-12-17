@@ -32,8 +32,13 @@ def main():
     ap.add_argument("--quality", type=int, default=11)
     a = ap.parse_args()
     Q = a.quality
-    if os.path.abspath(a.src) == os.path.abspath(a.dst):
+    if os.path.realpath(a.src) == os.path.realpath(a.dst):
         sys.exit("refusing to write over the input")
+    # the live tiles are never a place to write (AGENTS 17): build beside them
+    live = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 6, "data", "generated", "tiles"))
+    out = os.path.realpath(a.dst)
+    if out == live or out.startswith(live + os.sep) or (os.sep + "data" + os.sep + "generated" + os.sep + "tiles" + os.sep) in out:
+        sys.exit(f"refusing to write inside {live}: write beside the live tiles, never into them")
     with open(a.src, "rb") as f:
         src = MmapSource(f)
         r = Reader(src)

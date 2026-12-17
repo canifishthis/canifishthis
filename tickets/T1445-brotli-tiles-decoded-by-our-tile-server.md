@@ -59,3 +59,8 @@ From tickets/T699-trim-tiles-and-basemap.md (full text in the archive after the 
   (`brotli-reencode.py` is the working core), bump `tile_version` and the format gate; tiles + app ship together. (4) A phone
   run of first draw and a pan. Run the parity check: `tools/build-harnesses.sh <out>`, then `reference.mjs ids` on the gzip
   archive against `harness-swift|harness-kotlin ids` on the brotli one.
+
+## Owner's codec answer (2026-12-16)
+Owner, verbatim: "Is zstd slower? Brotli for now maybe zstd in future if no draw backs"
+
+c1 note: zstd decodes faster than brotli; its drawback is a native zstd library on both phones plus a web decoder. Kept as a later ticket.
