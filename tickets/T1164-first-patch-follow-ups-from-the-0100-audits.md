@@ -4,7 +4,7 @@ Status: PARTIAL — item 1 built (0e63889ef, ec748430d, 1c35257ee, 351987f66) an
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1164 | First patch: the low findings of the two independent 0.10.0 audits (walk outflow guard, distance words, privacy list, an error boundary) | PARTIAL — items 1, 2 built | 0e63889ef, ec748430d, 1c35257ee, 351987f66, 373c2ce1d, 035e9a4f0, d80a012ee | item 2's binding diff on the live atlas (Mac); items 3-4 (distance words, in-season diff); crash/3 needs the feeds worker deployed before an app that sends it (owner: production); S–M |
+| T1164 | First patch: the low findings of the two independent 0.10.0 audits (walk outflow guard, distance words, privacy list, an error boundary) | PARTIAL — items 1, 2 built | 0e63889ef, ec748430d, 1c35257ee, 351987f66, 373c2ce1d, 035e9a4f0, d80a012ee, 2a871765d | item 2's binding diff on the live atlas (Mac); items 3-4 (distance words, in-season diff); crash/3 needs the feeds worker deployed before an app that sends it (owner: production); S–M |
 
 Source: the two independent read-only audits of 0.10.0 on 2026-11-25 night (notes: `tickets/archive/night-notes-2026-11-25.tar.gz`
 `audit-0100-app.md`, `audit-0100-pipeline.md`). Their HIGH and MED findings were handled in the release that
@@ -52,7 +52,7 @@ Finds from the independent review (1.0.1, cloud):
   A phone is left as it was (`faultFocus.native.ts`); a screen reader's focus after a fault is not checked on a phone.
 - CHECKED by reading `App.tsx`: every listener its effects add returns its removal (AppState, taps, app links, the update
   service, sinks), so a remount on the root Try again does not add them twice. No test runs the real `App` remount.
-- BUILT (owner 2026-12-17, below): crash/3 carries `boundary`, the screen whose boundary caught the fault (core `caughtBy`;
+- BUILT 2a871765d (owner 2026-12-17, below): crash/3 carries `boundary`, the screen whose boundary caught the fault (core `caughtBy`;
   the worker takes crash/1-3); the privacy page names it (proposed words). The production worker must take crash/3 before an
   app that sends it ships (A7: the owner deploys). Was: the report cannot say which boundary caught a fault: `reportFailure(error)` carries only the error (the payload is kind, name, scrubbed message and stack, and the route's screen kind). Adding the screen name needs a place in the crash payload and its scrubbing rules.
 

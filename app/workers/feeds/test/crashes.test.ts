@@ -213,8 +213,8 @@ describe("crash/3 (T1164): the screen that caught it", () => {
     expect(kinds(BUCKET)).toHaveLength(1);
     const k = JSON.parse(BUCKET.m.get(kinds(BUCKET)[0]!)!);
     expect(k).toMatchObject({ count: 2, sample: { boundary: "key" } });
-    expect(crashEvent(k, "2026-11-03T11:00:00Z").text).toContain(
-      "js error on the water screen (water 356308001, map view, part 2, caught by the key screen's boundary).");
+    const line = crashEvent(k, "2026-11-03T11:00:00Z").text.split("\n").find((l) => l.startsWith("New error kind"));
+    expect(line).toBe(`New error kind ${k.hash} (fatal): js error on the water screen (water 356308001, map view, part 2, caught by the key screen's boundary).`);
   });
 });
 

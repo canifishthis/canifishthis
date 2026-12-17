@@ -163,6 +163,10 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       + "it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can "
       + "tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, "
       + "so I can count installs and keep Mapbox’s cost in check (see Counting map users).");
+    // (T1164, owner 2026-12-17 "Yes we should") the crash report's screen line, whole, with the part whose boundary caught it
+    expect(text(pv.html)).toContain("the kind of screen you were on — map, conditions, runs, spots, menu or a water page — and, when a water was open, that water’s id number in my data "
+      + "and how its page was set (which view and part, whether the whole water was shown, whether a search or a spot was open), and, when a part of the app could not be drawn, "
+      + "which part it was (for example the map key, a panel or search); never the water’s name, where you were or what you searched for;");
     // (T1386) the install id's use, said whole: what is asked, kept, and for how long
     expect(text(pv.html)).toContain("It is kept in its own store, apart from reports, error records and email addresses, and I do not join them.");
     expect(text(pv.html)).toContain("A month’s list of which installs asked is deleted after 3 months, and an install’s hash is deleted when that install has not asked for 400 days.");
