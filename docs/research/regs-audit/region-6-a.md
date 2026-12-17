@@ -29,8 +29,14 @@ class; the ✗ are where a rule is drawn, plus one missing water and one wrong l
 - **Unsure, so ✗ (4):** Lakelse River mouth (#67), Skeena "Section 4" upper end (#100), Sustut Lakes plural (#105),
   West Road tributaries (#122).
 
-The worst three: (1) Squirrel Lake has none of its rules; (2) Little Rancheria River's whitefish limit is 3 times the
-book's; (3) the François Lake outlet closure (Nov 15-May 31, rainbow release) is not drawn, so the map shows it open.
+The worst three (changed after the second review on PR #1050): (1) the François Lake outlet closure (Nov 15-May 31,
+rainbow release) is not drawn, so in winter the map shows it open with "keep 5"; (2) Little Rancheria River's
+whitefish limit is 15, the book says 5, and it has no 1-over-35 cm grayling cap (open ticket T1279); (3) the Nass
+Aug 8-Sept 15 closure stops at the Meziadin confluence, not at the signs below it.
+
+Already known, not new: Squirrel Lake is BOOK-ERRORS-FOR-THE-PROVINCE item 22 (no such water in its unit, built
+"bound nowhere"); Little Rancheria is T1279. Weak (the second review): Lakelse mouth (#67, at most the last ~300 m)
+and Skeena Section 4 (#100: the app follows the book's words, which print no upper end).
 
 ## Regional rules (printed p.49) to check on every water
 
