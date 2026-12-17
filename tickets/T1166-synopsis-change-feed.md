@@ -6,7 +6,8 @@ Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` sou
 |---|---|---|---|---|
 | T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin and reports source built | 0609073b0 | the feeds worker's button-run workflow runs it weekly (no GitHub cron) |
 
-Affects: shared
+Release: this release
+Affects: data
 
 Source: owner 2026-11-25 night (planning chat), verbatim: "we could have a synopsis feed that entire job is
 fetch synopsis hash and making sure the pdf hasnt changed. because that triggers us updating stuff." It came from

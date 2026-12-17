@@ -1,10 +1,13 @@
-# T1600 — 0.12.0 phone pass: one checklist of every look left on the rc tickets
+# T1600 — The phone pass on this release's rc: one checklist of every look left on the rc tickets
 
-Status: OPEN — owner: one phone pass on the 0.12.0 build (see ## Owner)
+Status: OPEN — owner: one phone pass on this release's rc (see ## Owner)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1600 | 0.12.0 phone pass: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on the 0.12.0 build through the checklist; a failed line becomes a new ticket |
+| T1600 | The phone pass on this release's rc: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on this release's rc through the checklist; a failed line becomes a new ticket |
+
+Release: this release
+Affects: both apps
 
 Source: T1599 ticket clean-up 2026-12-15. The owner's answer, verbatim: "One checklist (Rec.)" (2026-12-15). The question
 was: 42 tickets are built and in the 0.12.0 rcs, only his look is left. Result: all of them close now; their look lines

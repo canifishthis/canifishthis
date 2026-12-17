@@ -23,16 +23,22 @@ use that as the sole source of future work."
   |---|---|---|---|---|
   | Tnn | title | OPEN | — | the next step, a pointer (240 characters at most) |
 
-  Affects: shared | web app | mobile app | repo only   (one or more, comma-joined; every ticket not DONE/DROPPED)
+  Release: this release | next release | future   (one; every ticket not DONE/DROPPED; never a version number)
+  Affects: web app | mobile app | both apps | data | repo only   (one or more, comma-joined; same tickets)
 
   Source: where it came from (owner quote + date, file:line, commit).
   ## Work            what to do
   ## Acceptance      how we know it is done (tests, mutation pins, shots, numbers)
   Depends: … Size: S/M/L. Owner: no | yes (what for). Default: the call we build with until the owner answers.
   ```
-- **Affects** (T1614, owner 2026-12-17: "It should be part of ticket format needed by ci"): where the change shows.
-  `shared` = core, data or pipeline, seen in both apps; `web app` or `mobile app` = that app only; `repo only` = no app
-  change (tooling, CI, process). `check-tickets.mjs` refuses an open ticket without one.
+- **Release and Affects** (T1614, owner 2026-12-17: "change the way that versioning works on tickets so that you can
+  just say next release or future work"; "that ticketing change could go alongside what this ticket touches. Mobile app,
+  web app, data, both, etc."). `Release:` is `this release` (the one being built), `next release` (the one after it) or
+  `future`; only those two releases are planned (owner: "Everything beyond that is future work"). A ticket never names a
+  version: when a release is cut, its number comes from its commits (any `feat` makes a minor, only `fix`/`perf` a
+  patch). When it ships, `next release` tickets become `this release`. `Affects:` is where the change shows: `web app`,
+  `mobile app`, `both apps`, `data` (a data build or the pipeline), `repo only` (tooling, CI, process); `data` may go
+  with app words, `repo only` stands alone. `check-tickets.mjs` refuses an open ticket without both.
 - **Status values** (the `Status:` line sits under the title of every ticket):
   - `OPEN` — not started.
   - `IN PROGRESS` — a lane is on it; name the lane/worktree.

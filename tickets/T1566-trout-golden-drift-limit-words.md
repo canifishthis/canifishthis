@@ -6,6 +6,7 @@ Status: OPEN
 |---|---|---|---|---|
 | T1566 | A trout fixture refresh on today's data changes trout limit words in the goldens (Skeena at Sedan Mill: "counts toward the 5 · 1 total from these 4" → "counts toward the 1"); explain each before it lands | OPEN | — | find whether each changed golden line is a real rule change or a pipeline fault; re-anchor humphrys |
 
+Release: future
 Affects: repo only
 
 Source: main chat 2026-12-14 (T1563). `scripts/trout-refresh.sh --release data/generated/side/trout-refresh/release/r-bdd4b2152647`

@@ -6,7 +6,8 @@ Status: OPEN — design saved, not built; after 0.10.0.
 |---|---|---|---|---|
 | T1260 | Side-channel loops that a creek flows into (what T1242's loop removal left out) | OPEN — design saved, not built | — | pick it up after 0.10.0: the owner's picks (limit, keep-kinds, link vs tail vs draw-only), then build and diff bindings; plus T1247 (merged) |
 
-Affects: shared
+Release: future
+Affects: data
 
 Source: the owner, 2026-11-27, verbatim, in order:
 - the goal: "the goal is to mostly have every stream be simply a single line the whoel way down ... sometimes taking the tail?"

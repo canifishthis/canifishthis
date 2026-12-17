@@ -8,6 +8,7 @@ Holds the iOS polish family since 2026-12-04 (T1412).
 |---|---|---|---|---|
 | T726 | iOS: safe areas, Dynamic Island, portrait lock, dark/light, Dynamic Type, VoiceOver (IOS-9) | OPEN — 1.0.1 | — | 1.0.1: simulator shots on four iPhones, large text and a VoiceOver walk; plus T721, T723 (merged) |
 
+Release: this release
 Affects: mobile app
 
 Source: owner 2026-11-14, verbatim: "Maybe we could make a handoff to start improving the ios versions? Making sure it is

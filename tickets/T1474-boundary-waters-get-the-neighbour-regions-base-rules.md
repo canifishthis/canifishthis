@@ -7,7 +7,8 @@ driven development changes")
 |---|---|---|---|---|
 | T1474 | Waters that touch a region line get the neighbour region's base rules | IN PROGRESS | — | owner: check the 17 waters on the rc.6 phone before prod |
 
-Affects: shared
+Release: this release
+Affects: data
 
 Source: the 0.12.0 binding diff (2026-12-09, candidate r-5fdc1a49235d vs live r-cb33c6f1a341; maps in `T1474-files/`).
 Lines that lie inside ONE region now ALSO bind a neighbour region's base rules, where the live release did not:

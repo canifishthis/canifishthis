@@ -6,7 +6,8 @@ Status: OPEN — data release
 |---|---|---|---|---|
 | T1602 | Data: a facts table per panel member (from T1560) | OPEN — data release | — | add a `panel_member` table (distance, side, magnitudes, share, trust) to the release so the connection facts return for every headline gauge |
 
-Affects: shared
+Release: future
+Affects: data
 
 Source: T1560 (the connection section shows another gauge), closed DONE in the T1599 clean-up 2026-12-15. Its "DATA TICKET DRAFT (post-rc.3 rebuild, no number yet)" was never filed; this is that draft.
 

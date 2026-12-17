@@ -6,7 +6,8 @@ Status: OPEN — after the re-cut data build; no owner question
 |---|---|---|---|---|
 | T1178 | The Nation Arm closure reaches up the Nation River to the Nation River Bridge | OPEN — after the re-cut data build; no owner question | — | a lane: bind the Apr 1-Jun 30 closure and the bull trout release to the river up to the bridge (55.3727 N 123.6897 W, 7-29); answers diff; today it binds only the lake piece |
 
-Affects: shared
+Release: future
+Affects: data
 
 Source: the owner, 2026-11-26, on the P10 note (`P10-out-of-unit-bindings`): "yes this is the nation river bridge (... 16 km up
 the river from Williston Lake ...) we marked it in the lake split." The bridge is the FINLAY-NATION road crossing at **55.3727 N

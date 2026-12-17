@@ -6,6 +6,7 @@ Status: POSTPONED — owner 2026-12-10: "later make sure to ticket it. for later
 |---|---|---|---|---|
 | T1521 | each rc's AAB, R8 mapping, IPA and store shots kept in a private R2 bucket per tag | POSTPONED | — | owner: say when; then the bucket + a scoped token (owner), the upload (Claude) |
 
+Release: future
 Affects: repo only
 
 Source: T1493 plan § 7 answer 8 (owner 2026-12-09: every rc/prod build and its store shots kept in a private R2

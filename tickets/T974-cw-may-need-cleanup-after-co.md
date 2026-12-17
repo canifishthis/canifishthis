@@ -7,7 +7,8 @@ Waters licence").
 |---|---|---|---|---|
 | T974 | Classified Waters "may need" note: clean up (firm unit or drop, remove the optional file and note) once a CO answers T973 | BLOCKED (owner) | | owner 2026-11-20 12:38 |
 
-Affects: shared
+Release: future
+Affects: data
 
 Source: owner 2026-11-20 12:38: "we want to ticket cleaning this up once we get contact with a CO", about T973's
 "may need" note ("Stellako River Class II may apply here: the Endako has its own line without Classified Waters.

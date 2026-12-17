@@ -6,7 +6,8 @@ Status: OPEN — after 0.11.0 (owner 2026-12-01, T1351's binding diff: "Accept, 
 |---|---|---|---|---|
 | T1359 | Williston zone A's rule reaches tributaries in MU 7-29, outside its 7-30/37/38 scope | OPEN | — | find why the tributary walk crosses into 7-29 (Philip Creek drainage); the owner rules whether zone A tributaries stop at its MUs |
 
-Affects: shared
+Release: future
+Affects: data
 
 Found by the independent check of the 0.11.0 binding diff (T1351, 2026-12-01). Williston zone A r4 is scoped to MUs
 7-30/37/38, yet in 0.10.0 it already binds as tributaries 359316697:0 below Robinson Lake and dozens of its sibling

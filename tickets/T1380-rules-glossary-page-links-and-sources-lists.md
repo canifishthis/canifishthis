@@ -6,7 +6,8 @@ Status: PARTIAL — 0.12.0 (UI); glossary page link and Sources pick A built (PR
 |---|---|---|---|---|
 | T1380 | Glossary page-reference buttons easier to tap; Sources' two lists explained or joined | PARTIAL — 1.0.1 | 7ef076c55 | 1.0.1: the Synopsis highlight box (the pipeline must emit a row box per term); phone pictures not made |
 
-Affects: shared
+Release: this release
+Affects: data
 
 Source: two production reports of 2026-12-03, likely one reader minutes apart:
 - e37d95432370ff63 (03:18 UTC, rule): "Make buttons for synopsis page references in glossary easier to click also maybe add

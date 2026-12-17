@@ -6,6 +6,7 @@ Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "openstreetmap 
 |---|---|---|---|---|
 | T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | all (Claude); see the catalogue (T1412) |
 
+Release: future
 Affects: repo only
 
 Source: owner 2026-11-25 (planning chat): "add a new ticket for this ... putting what we learn on osm", with a

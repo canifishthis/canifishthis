@@ -6,6 +6,7 @@ Status: POSTPONED — owner 2026-12-15, verbatim: "C: Park it" (leave open for a
 |---|---|---|---|---|
 | T1589 | Province map: drop z12, the phone enlarges z11 | POSTPONED | — | owner parked 12-15; retry after T1588 |
 
+Release: future
 Affects: mobile app
 
 Owner 2026-12-14 (dialog, three questions), verbatim: savings "C: B + big changes"; on his idea "Could maybe drop the

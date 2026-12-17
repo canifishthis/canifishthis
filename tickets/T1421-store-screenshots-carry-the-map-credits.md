@@ -6,6 +6,7 @@ Status: OPEN — filed 2026-12-04; for 0.12.0 (T1411); owner picked A (shoot fro
 |---|---|---|---|---|
 | T1421 | The App Store screenshots show the map as the phone does, with the Mapbox logo and the credits | OPEN | — | Claude: the phone capture, the re-shoot; then owner: the upload |
 
+Release: this release
 Affects: mobile app
 
 Source: owner 2026-12-04: "make sure ... that the screenshot for apple contain proper watermarking".

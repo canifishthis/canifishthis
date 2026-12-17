@@ -6,7 +6,8 @@ Status: PARTIAL — 9c57fe834: runtime patch bumps by overrides; left (Claude): 
 |---|---|---|---|---|
 | T1525 | Dependabot alerts on runtime packages: bump the lockfile | PARTIAL — patch bumps in | 9c57fe834 | read each alert's parent (`pnpm why`), bump or override, `pnpm install` refreshes the lockfile, app tier green; shipped packages first (Claude); plus T1526 (merged, T1599) |
 
-Affects: shared
+Release: this release
+Affects: both apps
 
 Source: T1141 (CodeQL and Dependency Graph first results, read with `gh api` on 2026-12-11).
 Open Dependabot alerts on `app/pnpm-lock.yaml` (66 open in all; the lockfile holds the versions in parentheses):

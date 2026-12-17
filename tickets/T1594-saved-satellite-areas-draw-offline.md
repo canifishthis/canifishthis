@@ -6,6 +6,7 @@ Status: OPEN — repro and half the cause found 2026-12-17 (below); fix not buil
 |---|---|---|---|---|
 | T1594 | Saved satellite area shows no pictures in airplane mode | OPEN | — | repro done (Android); cause narrowed to the bounded `tiles` source; fix: see Findings; iOS not tried |
 
+Release: this release
 Affects: mobile app
 
 Source: T1581 (PR #947), its `storage` scenario on n1_pixel_b (APK f95a07a6f, 2026-12-15). Lane's words (mine marked):

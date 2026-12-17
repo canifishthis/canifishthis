@@ -5,6 +5,7 @@ Status: OPEN
 |---|---|---|---|---|
 | T1318 | A better best-day prediction for a spot, from conditions and the angler's ratings | OPEN | — | after 0.10.0: research note and options to the owner before any code |
 
+Release: future
 Affects: mobile app
 
 Owner 2026-11-29: "We will also want to use fish prediction basic ideas with pressure etc to be able to better predict best day based on the previous conditions. This model will need a lot of thought I think and looking at research papers." And, on ratings (T1317 F): "Then we could try to predict the clarity from that."

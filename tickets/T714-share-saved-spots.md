@@ -6,7 +6,8 @@ Status: OPEN (after closed testing (owner 2026-11-13: "these are after closed");
 |---|---|---|---|---|
 | T714 | Share a saved spot, and a group of spots, by link or file (today Share sends a water only) | OPEN (after closed testing (owner 2026-11-13: "these are after closed")) | — | owner 2026-11-13; priority for the owner to place; decisions by dialog first (what travels, link vs file vs server, privacy text) |
 
-Affects: web app, mobile app
+Release: future
+Affects: both apps
 
 Source: owner 2026-11-13, on the store description: "we should add a ticket to share saved fishing spots tho and maybe
 every a group of spots". Today Share sends a water link only (water, view, place, day); a spot, its notes and photos

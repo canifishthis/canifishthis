@@ -6,7 +6,8 @@ Status: OPEN — NEXT AFTER CLOSED TESTING (first); in the next version, after a
 |---|---|---|---|---|
 | T200 | stocked lakes: feed the prepared Stocked mode; NEXT AFTER CLOSED TESTING, first (plan: docs/research/stocking.md; matcher = lake code picks, FISS point + name confirm, frozen reviewed file) | OPEN | — | next version (owner 2026-11-27): the stocking matching reviewed with him first; pick 1 (card look) after the T1189 prototype; Credits and NOTICE name GoFishBC (his permission, 2026-11-26) |
 
-Affects: shared
+Release: next release
+Affects: both apps
 
 Source: owner 2026-10-25 ("at the end, alongside the stocked and bathy maps"); decisions.md "OWNER 2026-10-21 — lake
 Stocked / Depth modes: prepared, not fed yet".

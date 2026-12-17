@@ -5,7 +5,8 @@ Status: IN PROGRESS — built in the cloud (9eec334ec); left (Claude): PR review
 |---|---|---|---|---|
 | T1306 | More shows only what applies: website things on the website, app things in the app | IN PROGRESS | 9eec334ec | PR open; owner confirms the row list (below); the Mac arms it |
 
-Affects: shared
+Release: this release
+Affects: both apps
 
 Owner 2026-11-29, on staging (0.10.0), for the next release: "Offline map info and other app only stuff that shouldn't be there is in more on the website. Should only show stuff applicable to website on website. App will show other stuff. Need to be smart here on how this is done to make it easy to maintain."
 Work: 1. list every row and page under More (Settings, Help, About, What's new included) with: website, app, or both; send the list to the owner. 2. ONE table in core says where each row shows, and every surface reads it (no scattered platform checks in components); a row with no entry fails a test, so a new row cannot ship undecided. 3. Help and What's-new text that speaks of app-only things (offline maps, downloads) follows the same table.

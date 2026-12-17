@@ -6,7 +6,8 @@ Status: IN PROGRESS — built (core `closedWithSalmon` part-year path); left (Cl
 |---|---|---|---|---|
 | T1126 | A water closed for part of the year by one book rule says it once (T1052 follow-up, 130 waters) | IN PROGRESS — 1.0.1 | | review, merge |
 
-Affects: shared
+Release: this release
+Affects: both apps
 
 Source: T1052 (owner's staging report of 2026-11-24, wording A merged in 0.9.1) left the part-year case as two
 statements. Owner, relayed by the 0.9.1 chat 2026-11-24: "Yes, merge those too". Not started; missed the 0.9.1 cut

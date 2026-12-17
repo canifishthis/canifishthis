@@ -6,7 +6,8 @@ Status: IN PROGRESS — scope open to patch-worthy items (owner 2026-12-16); lan
 |---|---|---|---|---|
 | T1606 | Release 1.0.1: the fixes and the app items picked after 1.0.0 | IN PROGRESS | — | 3-4 lanes on disjoint files; T1493 in its own lane beside; T1140 + data line reviewed; web release first, stores later |
 
-Affects: shared
+Release: this release
+Affects: data
 
 Source: owner 2026-12-16, after 1.0.0 reached production (T1603): "okay can we do another once over ti see what falls
 into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the closed T1411.
@@ -45,7 +46,7 @@ guard, T1166 synopsis change feed. Riders on the one data build (Opus, reviewed 
 T1280, T1126, T1164 items 2-3.
 Added 2026-12-17 (owner pick, 1.1.0 items): T1206 gauge chart ranges, T1559 "Who says so" sheets, T1169 item 3
 (the web checks the database engine's hash), T1109 ask before a download on mobile data (with T1549).
-Beside it: T1493 (its own lane). The rest of the tooling waits (ROADMAP stage 3).
+Beside it: T1493 (its own lane). The rest of the tooling is in the next release (ROADMAP).
 Carried: T1600 (the owner's phone pass) runs on the 1.0.1 rc if not done on 1.0.0.
 
 ## Work

@@ -6,6 +6,7 @@ Status: OPEN — the data tier's 4 fixed (#596); left (Claude): the 0.12.0 cut's
 |---|---|---|---|---|
 | T1414 | Tests that still fail after T1399 and the new clone, before the 0.12.0 release | OPEN | — | the cut's step 5 re-pins (below); the pins PR: bathymetry_pdfs, steelhead_waters |
 
+Release: this release
 Affects: repo only
 
 ## Why

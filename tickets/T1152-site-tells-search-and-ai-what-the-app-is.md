@@ -6,6 +6,7 @@ Status: OPEN — the first patch after 0.10.0 (owner 2026-11-25: "a soon to be r
 |---|---|---|---|---|
 | T1152 | The site tells search engines and AI assistants what Can I Fish This is today: phone apps, offline, forecasts, layers | OPEN — the first patch after 0.10.0 (owner 2026-11-25: "a soon to be release") | — | planning chat 2026-11-25; step 1 (what is shipped, what the site says today) is read-only and can start any time; plus T1011, T1173 (merged, T1599) |
 
+Release: next release
 Affects: web app
 
 Source: owner 2026-11-25 evening (planning chat), with a Google AI answer pasted in. The answer described Can I

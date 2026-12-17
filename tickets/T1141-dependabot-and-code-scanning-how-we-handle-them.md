@@ -7,6 +7,7 @@ CI/CD part folded into T1493 (owner 2026-12-09): dependabot.yml, the policy line
 |---|---|---|---|---|
 | T1141 | Dependabot and code scanning are on: how their PRs and alerts are handled | PARTIAL — 2026-12-11 lane B: file, policy W70, fflate pin, alert read done | | alerts live in T1525 (runtime deps), T1526 (dev deps), T1527 (ReDoS in shipped code), T1528 (review tool); PR check on `.github/dependabot.yml` once merged |
 
+Release: next release
 Affects: repo only
 
 Source: the repo-move chat's snapshot compare after the transfer, 2026-11-25 15:25. The owner turned on Dependabot

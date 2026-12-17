@@ -6,7 +6,8 @@ Status: OPEN.
 |---|---|---|---|---|
 | T1257 | Steelhead barrier list: streams above a proven barrier go back to the rainbow rules | OPEN | — | a curated, sourced list of dams and falls with no fish passage; the owner's yes per barrier; 0.11.0 |
 
-Affects: shared
+Release: future
+Affects: data
 
 Source: the owner, 2026-11-27, asked whether every stream should read a rainbow over 50 cm as a steelhead, verbatim:
 "should we just say all streams have rainbows over 50 as steelhead? we dont want to give wrong info about being able to keep a "steelhead" they are tightly regulated."

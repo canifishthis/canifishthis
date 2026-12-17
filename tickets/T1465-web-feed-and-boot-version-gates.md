@@ -6,6 +6,7 @@ Status: OPEN — the code half is a Claude step; the web wording waits for the o
 |---|---|---|---|---|
 | T1465 | The web's feed gate and boot gate use the app version, and the web says "reload" | OPEN — 1.0.1 | — | 1.0.1: gate both, with tests; owner picks the web words |
 
+Release: this release
 Affects: web app
 
 Source: the independent review of T1064 item 2 (b012/5a-followups, 2026-12-08). T1064 item 2 gave the web's

@@ -5,7 +5,8 @@ Status: OPEN
 |---|---|---|---|---|
 | T1319 | A side channel with its own rule shows whenever its river shows | OPEN | — | next release: the rule for "special", zoom options with pictures to the owner, then tiles + style; plus T1320 (merged, T1599) |
 
-Affects: shared
+Release: future
+Affects: data
 
 Owner 2026-11-29, Play Internal build 45 (Stave River, the Ruskin Spawning Channel, Salmon view; screenshot kept in the planning notes): "Closed channels on a river (the channel is closed) should be visible when the river is visible so users don't miss it if they don't zoom in. This is only true if they are special in some way regulation wise like this."
 Today: a side channel is drawn only from a closer zoom than its river, so at the river's zoom a closed channel beside open water is not on the map at all.

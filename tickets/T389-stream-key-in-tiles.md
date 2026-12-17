@@ -6,7 +6,8 @@ Status: POSTPONED (deferred, owner 2026-11-06: "might wanna do in future"; needs
 |---|---|---|---|---|
 | T389 | Unnamed reach links write their place from the tiles' stream key (no `lines` download); `lines` only to open a shared unnamed link | POSTPONED (deferred, owner 2026-11-06: maybe later; needs an atlas rebuild) | — | owner 2026-11-04 (after 0.5.0) |
 
-Affects: shared
+Release: future
+Affects: data
 
 T388 took `lines` (1.2 MB gz) off every NAMED water's link. An UNNAMED reach still fetches all of `lines` to WRITE its
 address (tapped section → stream key + metres). If each stream feature in the tiles carried its stream key (`blk`) and

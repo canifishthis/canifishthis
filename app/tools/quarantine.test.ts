@@ -35,6 +35,7 @@ describe("(T1493) quarantine", () => {
     const t = ticketText("T9001", "app/x.test.ts", "a flaky one", "1 in 10 under load", "2026-12-10");
     expect(t).toMatch(/^# T9001 — quarantined: a flaky one\n\nStatus: OPEN\.\n\n\| id \| title \|/);
     expect(t).toContain("| T9001 | quarantined: a flaky one | OPEN | — |");
+    expect(t).toContain("| find the flake's cause, fix it, remove the quarantine marker |\n\nRelease: this release\nAffects: repo only\n\nSource: quarantine opened 2026-12-10");
   });
 
   it("refuses to load for a guard-14 file or a closed ticket", () => {

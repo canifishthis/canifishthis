@@ -6,6 +6,7 @@ Status: OPEN — owner 2026-12-14 (phone, Pixel, 0.12.0 rc.3): for a release AFT
 |---|---|---|---|---|
 | T1576 | App storage 714 MB (user data 610 MB): reduce it | OPEN | — | step 1 measured ([measure.md](T1576-files/measure.md)); step 3 (size in the release report) in review; step 2 picked (A + A, see "Picked by the owner"): build lanes next |
 
+Release: this release
 Affects: mobile app
 
 Source: owner 2026-12-14, screenshot of Android Settings → Apps → Can I Fish? → Storage (0.12.0): App size 78.59 MB,

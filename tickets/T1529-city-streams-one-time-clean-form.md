@@ -6,7 +6,8 @@ Status: OPEN — needs a scoping pass with map pictures first; not 0.12.1 unless
 |---|---|---|---|---|
 | T1529 | City streams: one-time transformation into a clean form, tributaries as unnamed streams like FWA | OPEN | — | scoping pass with map pictures (Claude), then the owner picks |
 
-Affects: shared
+Release: future
+Affects: data
 
 Source: T1413 / T790 item 9, owner 2026-12-11, asked about 9 stale or held continuation links between city streams.
 His words, verbatim: "can we look on a map we should really figure all the city streams out. maybe we should do a one

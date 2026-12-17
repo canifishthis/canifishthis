@@ -6,7 +6,8 @@ Status: IN PROGRESS — owner's pick built (#1021, reviewed); left (Claude): Wil
 |---|---|---|---|---|
 | T1473 | A part wholly inside a non-binding area is named by two boundary ends | IN PROGRESS | 4102c0198 | Will Creek (item 9306 p2, polygon@km17.6) "km 17.6 → km 17.6" (below), not looked at |
 
-Affects: shared
+Release: this release
+Affects: both apps
 
 Source: the 0.12.0 names review (T1191, 2026-12-09). Twelve parts that lie wholly inside an area whose rule does not
 bind them changed from 0.11's "Within <area>" to "<area> boundary (km a) → <area> boundary (km b)": Mackin Creek and

@@ -6,7 +6,8 @@ Status: IN REVIEW — 7a99d3d4c: both scripts send the patches; owner: see ## Ow
 |---|---|---|---|---|
 | T1604 | The uploads never send the tile patches a release names | IN REVIEW — built, awaits the coordinator's review | 7a99d3d4c | the prune already refuses a named patch the bucket lacks (that is how it was found); no new network check |
 
-Affects: shared
+Release: this release
+Affects: data
 
 Found 2026-12-16 (T1603, the 1.0.0 upload rehearsal). `deploy/prod/upload.sh r-b533cb47afd5 --bucket
 bc-fishing-regulations-staging --dry-run` stopped: "prune REFUSED: release/tiles/patches/atlas-deb54c0d7e11b146.16c39578ec8b-

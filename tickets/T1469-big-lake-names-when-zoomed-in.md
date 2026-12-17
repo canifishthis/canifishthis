@@ -6,7 +6,8 @@ Status: IN PROGRESS — owner picked A (2026-12-17); left: phone pictures (Mapbo
 |---|---|---|---|---|
 | T1469 | A big lake keeps its name when zoomed in on part of it | IN PROGRESS | feat/T1469-deep-lake-name-points | Mac: tile rebuild + pictures of the six spots; then the owner picks (code for way 1 is in the PR, unarmed) |
 
-Affects: shared
+Release: this release
+Affects: data
 
 Source: owner, 2026-12-08, shown T1394's one-point labels (lake district z12: Helena Lake named once; Lac la Hache
 unnamed while its point is off screen): "Shop how it is now but 0.12.1 will find a way to make it work zoomed on too".

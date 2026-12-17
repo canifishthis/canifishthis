@@ -6,7 +6,8 @@ Status: OPEN — the owner picked it on 2026-12-17 (T1627 Q5); a lane makes the 
 |---|---|---|---|---|
 | T1628 | Shannon Lake: the lake row's bass 8 and perch 20 hold on the netted-off part too | OPEN | — | an Opus lane: the link change below, a rebuild beside live, the answers diff, a PR (W69 second review: it changes an angler answer) |
 
-Affects: shared
+Release: this release
+Affects: both apps
 
 Roadmap: stage 4, the regulation correctness release (`tickets/ROADMAP.md`). Model: Opus. Size: S.
 

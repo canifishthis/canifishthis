@@ -6,6 +6,7 @@ Status: OPEN — first, before 0.12.1 (owner 2026-12-09: "ci/cd first then the d
 |---|---|---|---|---|
 | T1493 | faster dev loop: one test run per tree, gates that run side by side, fewer manual steps | OPEN | — | plan.md steps 0-13; step 14 (data build round 2) done as T1530 (#845); owner answered Q1-Q10 (plan § 7); plus T1131, T1159, T1165, T1171, T1387 (merged, T1599) |
 
+Release: this release
 Affects: repo only
 
 Source: owner 2026-12-09, verbatim: "Anything else that would be token saving with minimal impact? Ideally make top

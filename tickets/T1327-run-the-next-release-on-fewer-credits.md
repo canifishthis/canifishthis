@@ -6,6 +6,7 @@ CI/CD part folded into T1493 (owner 2026-12-09): E (fewer gate stops, fast-fail 
 |---|---|---|---|---|
 | T1327 | Run the next release on fewer credits: scopes, models, outsourced research, fewer gate stops | OPEN | — | next credit cycle: the owner picks from A to F; each pick becomes its own small ticket |
 
+Release: next release
 Affects: repo only
 
 Owner 2026-11-29: "figure out a plan on how to execute next release with less credits overall. Be smarter on smaller scopes for a chat. Planning each item out well with read only type stuff ... improving ci/Cd failures that slowed us down ... Selecting needed models better ... a way to get a prompt that expects certain stuff back after then I could outsource that to other models on a different subscription. For example research stuff".

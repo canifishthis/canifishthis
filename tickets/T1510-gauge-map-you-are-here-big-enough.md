@@ -6,7 +6,8 @@ Status: IN PROGRESS — left (Claude): phone pictures of the small map (bigger "
 |---|---|---|---|---|
 | T1510 | one small-map component for the gauge map, Facts and the map cards; a larger "you are here"; no +/-; credits | IN PROGRESS | feat/T1497-map-chrome-picks | Claude: phone pictures of the small map (bigger "you are here", no +/-, credits), on rc.3; review and merge are done |
 
-Affects: shared
+Release: this release
+Affects: both apps
 
 **Built (cloud lane B3, 2026-12-17):** the gauge map (`DonorMap`), the member map and the Map-tab stream card now draw `+`/`-` by the one window rule Facts uses (`zoomButtonsShown`: none on a phone, pinch stays; owner T1212), and the gauge map has the credits chip (T1497) like the others; test in `DonorMap.test.tsx`. Left: phone pictures on a device (Mac).
 

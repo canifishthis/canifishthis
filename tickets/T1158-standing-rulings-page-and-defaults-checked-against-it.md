@@ -6,6 +6,7 @@ Status: PARTIAL — the page is written (`docs/OWNER-RULINGS.md`, 2026-11-26); o
 |---|---|---|---|---|
 | T1158 | A standing-rulings page of the owner's pattern-setting answers; every default is checked against it before it is built | PARTIAL — the page is written; owner: see ## Owner | — | owner: read `docs/OWNER-RULINGS.md` once; then the AGENTS line and the tickets README line (item 2); S |
 
+Release: next release
 Affects: repo only
 
 Source: the read-only "fewer questions" pass of 2026-11-25 night (notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `fewer-questions.md`, a

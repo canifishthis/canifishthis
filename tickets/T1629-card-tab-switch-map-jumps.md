@@ -6,6 +6,7 @@ Status: OPEN — 1.0.1
 |---|---|---|---|---|
 | T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | OPEN — 1.0.1 | — | measure the steps on a phone, then hold the window covered until the map is fitted; the UI pick goes to the owner (34d) |
 
+Release: this release
 Affects: mobile app
 
 Source: owner 2026-12-17 (phone, Harrison Lake card on Facts; screenshot in the thread), verbatim: "Also switching

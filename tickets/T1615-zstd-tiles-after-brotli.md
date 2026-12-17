@@ -6,7 +6,8 @@ Status: OPEN — later (after 1.0.1): follows T1445 (brotli), owner 2026-12-16
 |---|---|---|---|---|
 | T1615 | Switch the map tiles from brotli to zstd, if it has no drawbacks | OPEN | — | later, after T1445 ships brotli |
 
-Affects: shared
+Release: next release
+Affects: both apps
 
 ## Owner
 - [ ] 2026-12-16 — on the T1445 codec pick: "Is zstd slower? Brotli for now maybe zstd in future if no draw backs"

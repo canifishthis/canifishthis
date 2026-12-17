@@ -6,6 +6,7 @@ Status: OPEN — 1.0.1: first open no longer waits on the network (169-347 ms he
 |---|---|---|---|---|
 | T733 | Switching to the Run timing tab holds the screen for about a quarter second (the tab's own restyle; every other switch is 0 ms after T716) | OPEN — 1.0.1; final code d1 89 ms, d2 406 ms (load ~22) | 85f6c8d62, d8756f499, 1735b7138, de7389481, f8a959309, 7a1f6a417 | left: 3 quiet first-open runs of the final code (load < 8), Claude |
 
+Release: this release
 Affects: mobile app
 
 Source: T716's measurements, 2026-11-14 (`T716-stream-tap-slow-no-feedback.md`, "Run timing 262 ms: the tab's own

@@ -6,6 +6,7 @@ Status: IN PROGRESS — built in the cloud (9eec334ec); left (Claude): PR review
 |---|---|---|---|---|
 | T1338 | Spots: drop the pre-0.11.0 spots file from the phone backup | IN PROGRESS | 9eec334ec | PR open; the Mac arms it |
 
+Release: this release
 Affects: mobile app
 
 Why: T1317 stores spots in `spots/spots-v2.spots` and converts the old `spots/spots.spots` once, never changing it. The old

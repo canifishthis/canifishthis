@@ -6,7 +6,8 @@ Status: OPEN — item 3 (the web engine hash check) in T1606 (owner 2026-12-17: 
 |---|---|---|---|---|
 | T1169 | Security review 2026-11-25: sign the release manifest, checksum the web database engine, scope the storage keys, and the owner's identity in the repo | OPEN — key scoping (with T1160); signing in the next app build; identity left as it is | — | T1160 scopes the R2 tokens and drops the admin scopes; a build lane: Ed25519-signed manifest verified by the app, the sql.js wasm hash check; the OSM client name; M |
 
-Affects: shared
+Release: this release
+Affects: both apps
 
 Source: the read-only security review of the public repo, 2026-11-25 night (the planning chat holds the full
 notes; they are not in the public archive). Done the same night: 7 Google API keys found in the public git

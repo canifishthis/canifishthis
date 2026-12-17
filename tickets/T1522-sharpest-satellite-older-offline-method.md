@@ -6,6 +6,7 @@ Status: OPEN — later than 0.12.1
 |---|---|---|---|---|
 | T1522 | Saved satellite past z15: try the legacy OfflineRegionManager on the phone | OPEN | — | measure on the phone, owner pick |
 
+Release: future
 Affects: mobile app
 
 Source: owner 2026-12-10, T1505 Q43, verbatim: "ticket older method and for now leave it with close up and the less

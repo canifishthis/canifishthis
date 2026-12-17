@@ -6,7 +6,8 @@ Status: IN PROGRESS — left (Claude): PR review, the Mac arms it; item 3 built 
 |---|---|---|---|---|
 | T1100 | More > Sources and licences: open-source notices missing for the shipped libraries and fonts | IN PROGRESS | 7ef076c55, 110903eba | PR open: item 3 built; the Mac arms it |
 
-Affects: shared
+Release: this release
+Affects: both apps
 
 Source: iOS release chat 2026-11-24 ~23:40, its read of build 0.9.0 (45) at 65f84020c for T1071 (App Privacy and review risk). File: `app/packages/core/src/menu/licences.ts` lines 90–168.
 

@@ -6,7 +6,8 @@ Status: IN PROGRESS (coast cut in the build + one tidal record: addbfd819, 26873
 |---|---|---|---|---|
 | T678 | Tidal in the build: one decision, made once, read everywhere (cut rule: DFO written boundary, then coast crossing, polygon for shading only) | IN PROGRESS | addbfd819, 26873ad75, a5fe40636, 8e8c3e79f | owner 2026-11-11; built, promoted and released (r-0a9930fb8826, with T685); plan 6 answered (no list); L7 2026-11-20: plan 2, plan 5 code and the legacy retirement landed (no … (detail: ticket file); plus T677, T679 (merged, T1599) |
 
-Affects: shared
+Release: future
+Affects: data
 
 Source: owner 2026-11-11: "We need to make sure all the tidal logic and stream removal happens in the build of the
 graph etc if possible. Or where other tidal logic is we want to avoid it being a weird post processing step." And:

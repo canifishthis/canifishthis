@@ -7,6 +7,7 @@ access. Clock: all testers opted in 2026-11-23, earliest apply 2026-12-07.
 |---|---|---|---|---|
 |  T1046 | Play production access: closed-test record, feedback log linked to releases, questionnaire | OPEN — applied 2026-12-08; waiting for Google's answer | T371, T863 | owner 2026-11-23; record in `docs/play-production-access/` ; plus T371 (merged) |
 
+Release: this release
 Affects: mobile app
 
 Source: owner 2026-11-23, verbatim: "can we add stuff to handoff and as a general ticket we now have all users opted

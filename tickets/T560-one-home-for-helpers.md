@@ -6,7 +6,8 @@ Status: PARTIAL — items 2 and 6 (Python) done (cc50a2379, 63a3e6173); items 3 
 |---|---|---|---|---|
 | T560 | One home for shared helpers: id slug, name key, live release reader, atomic write, cut tolerances | PARTIAL — left (Claude): items 1, 4, 7, 8 (item 6 both halves done) | cc50a2379, 63a3e6173, ff787ac34, 0b23c1403 | item 2 (paint sync reads the encoder's twin + the build's threshold), item 6 Python half (`manifest.live`, 8 readers); items 3 (`wsc.code_owner`) and 5 (`tolerances.meets_at`, one … (detail: ticket file); plus T561 (merged, T1599) |
 
-Affects: shared
+Release: next release
+Affects: data
 
 Source: data pipeline review 2026-11-09 (owner-led; 14 areas + a gap check, every finding re-read against the code and release data by a second reviewer). Rank 16 of 17; highest severity 2 of 5.
 
