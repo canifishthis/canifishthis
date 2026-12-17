@@ -1,6 +1,6 @@
 # T1261 — Play Console warning: deprecated edge-to-edge APIs (Android 15)
 
-Status: OPEN.
+Status: OPEN — B8 2026-12-16: no code of ours calls the deprecated APIs; waits on a React Native / Expo upgrade (see the end).
 
 Holds the Play Console warnings family since 2026-12-04 (T1412).
 

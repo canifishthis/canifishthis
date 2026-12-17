@@ -1,6 +1,6 @@
 # T1014 — Play update check: production phones read `play/43.json`, which only the staging bucket holds (HTTP 404)
 
-Status: OPEN — next release batch (the file copy is the owner's: production R2).
+Status: OPEN — code merged (#1066, B8); only the owner's production R2 copy is left (command in the Owner block).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
