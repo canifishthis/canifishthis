@@ -10,7 +10,7 @@ Read only: nothing under `data/` changed. Branch `audit/r7b` (the ticket claim p
 
 - Synopsis side: read from the page images of book pages 64-66 (PDF pages 70-72, pdftoppm), not from the parsed rows,
   and checked again against fresh page images in this session. ✱ = "Includes tributaries" on the row.
-- App side: 10 of 58 waters compared. Release `r-b533cb47afd5` from
+- App side: 20 of 58 waters compared. Release `r-b533cb47afd5` from
   https://data-staging.canifishthis.ca/release/manifest.json: `water`, every `regs-*` and `regs-sid`, each checked
   against its manifest sha256, put back together with the repo's own reference reader
   (`pipeline.deliver.store.release.province_store(...)` -> `.answers()`, `.export_subset()`).
@@ -47,16 +47,16 @@ grayling, bull trout, lake trout.
 | 8 | CARBON LAKE (7-31) | Closed Nov 1-Apr 30; lake trout 1 a day and 1 in possession, none under 30 cm; engine 7.5 kW | No Fishing Nov 1-Apr 30; lake trout daily and possession = 1 (none under 30 cm); engine 7.5 kW (10 hp) (65) | ✓ |
 | 9 | CECIL LAKE (7-33) | No powered boats | No powered boats (65) | ✓ |
 | 10 | CECILIA CREEK (7-19) | Closed all year | No Fishing (65) | ✓ |
-| 11 | CECILIA LAKE (7-19) | not compared yet | No Fishing Nov 1-Apr 30; trout/char daily = 2 (none under 40 cm); bait ban, single barbless hook (65) | ✗ not compared yet |
-| 12 | CHARLIE LAKE (7-33) | not compared yet | Walleye daily and possession = 3; northern pike daily and possession = 3 (65) | ✗ not compared yet |
-| 13 | "CHINAMAN" LAKE (7-35) | not compared yet | See Chunamun Lake (65) | ✗ not compared yet |
-| 14 | CHOWADE RIVER ✱ (7-43) | not compared yet | No Fishing upstream of the Horseshoe Road Bridge, Aug 15-Oct 15; with tributaries (65) | ✗ not compared yet |
-| 15 | CHUNAMUN LAKE (7-35) | not compared yet | No Fishing Nov 1-Apr 30; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single barbless hook (65) | ✗ not compared yet |
-| 16 | CLEARWATER CREEK (7-31) | not compared yet | Catch and release (65) | ✗ not compared yet |
-| 17 | CLEARWATER LAKE (7-31) | not compared yet | No Fishing Nov 1-Apr 30; catch and release May 1-Oct 31 (65) | ✗ not compared yet |
-| 18 | DENETIAH CREEK (7-52) | not compared yet | No Fishing July 1-July 15 (65) | ✗ not compared yet |
-| 19 | DENETIAH LAKE (7-52) | not compared yet | Bait ban (65) | ✗ not compared yet |
-| 20 | DIMSDALE CREEK (7-19) | not compared yet | No Fishing (65) | ✗ not compared yet |
+| 11 | CECILIA LAKE (7-19) | Closed Nov 1-Apr 30; trout and char 2 a day, none under 40 cm; bait ban; single barbless hook | No Fishing Nov 1-Apr 30; trout/char daily = 2 (none under 40 cm); bait ban, single barbless hook (65) | ✓ |
+| 12 | CHARLIE LAKE (7-33) | Walleye 3 a day and 3 in possession; northern pike 3 a day and 3 in possession | Walleye daily and possession = 3; northern pike daily and possession = 3 (65) | ✓ |
+| 13 | "CHINAMAN" LAKE (7-35) | Pointer only, no rules; the lake is the app's Chunamun Lake | See Chunamun Lake (65) | ✓ |
+| 14 | CHOWADE RIVER ✱ (7-43) | Closed Aug 15-Oct 15 upstream of Horseshoe Road Bridge, with Russell Creek. Grayling and whitefish released on the whole river (from the Peace River ✱ row) | No Fishing upstream of the Horseshoe Road Bridge, Aug 15-Oct 15; with tributaries (65) | ✓ |
+| 15 | CHUNAMUN LAKE (7-35) | Closed Nov 1-Apr 30; rainbow trout 2 a day and 2 in possession, none over 50 cm; bait ban; single barbless hook | No Fishing Nov 1-Apr 30; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single barbless hook (65) | ✓ |
+| 16 | CLEARWATER CREEK (7-31) | Release all game fish (not crayfish), all year | Catch and release (65) | ✓ |
+| 17 | CLEARWATER LAKE (7-31) | Closed Nov 1-Apr 30; release all game fish May 1-Oct 31 | No Fishing Nov 1-Apr 30; catch and release May 1-Oct 31 (65) | ✓ |
+| 18 | DENETIAH CREEK (7-52) | Closed Jul 1-15 | No Fishing July 1-July 15 (65) | ✓ |
+| 19 | DENETIAH LAKE (7-52) | Bait ban | Bait ban (65) | ✓ |
+| 20 | DIMSDALE CREEK (7-19) | Closed all year | No Fishing (65) | ✓ |
 | 21 | DIMSDALE LAKE (7-19) | not compared yet | Trout/char catch and release; bait ban, single barbless hook (65) | ✗ not compared yet |
 | 22 | DINOSAUR LAKE (7-31) | not compared yet | No Fishing from W.A.C. Bennett Dam to 100 m south of Gething Creek and between the anti-vortex dyke and Peace Canyon Dam ✱ (this clause only); no trout/char under 25 cm (bull trout catch and release); single barbless hook (65) | ✗ not compared yet |
 | 23 | FERN LAKE (7-42) | not compared yet | No Fishing June 1-July 15; rainbow trout daily = 2 (none over 50 cm); bait ban (65) | ✗ not compared yet |
