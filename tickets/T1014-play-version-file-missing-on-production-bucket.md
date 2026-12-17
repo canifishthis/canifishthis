@@ -26,8 +26,15 @@ environment): `data-staging.canifishthis.ca/app/android/play/43.json` is 200, `d
    installs) stays per environment.
 3. A test (or the script's dry run) that names both destinations.
 
+**2026-12-16 (batch B8, 1.0.1): items 2 and 3 are in code.** `deploy/staging/build-apk.sh` puts `play/<versionCode>.json` to the
+build's own bucket AND the other environment's, in the full build and in `--publish-only` (`put_play_other_env`); `play.json`
+stays per environment. Production R2 is written only with `CONFIRM_PROD=canifishthis.ca` (A7); without it the script
+prints the exact command, loudly, and the build still finishes. The dry run names both destinations; test:
+`pipeline/tests/test_pr_build.py::test_build_apk_publishes_the_per_build_play_file_to_both_buckets_...`. Item 1 stays the
+owner's (production R2): nothing was written.
+
 Depends: none. Size: S. Owner: item 1 (production R2).
 
 ## Owner
 
-- [ ] 2026-11-22 — Copy the Play version file this ticket names from the staging bucket to production R2 (CONFIRM_PROD): 3 production phones get a 404 on their update check. Skip if it was done with the 0.10.0 production commands.
+- [ ] 2026-11-22 — Run (production R2, CONFIRM_PROD): `curl -fsS https://data-staging.canifishthis.ca/app/android/play/43.json -o /tmp/43.json && CONFIRM_PROD=canifishthis.ca npx --prefix app wrangler r2 object put --remote bc-fishing-regulations/app/android/play/43.json --file /tmp/43.json --content-type application/json --cache-control no-cache` (check `curl -sI https://data.canifishthis.ca/app/android/play/43.json` is 200 after; older builds the same way if a production phone still reports a 404). Copy the Play version file this ticket names from the staging bucket to production R2 (CONFIRM_PROD): 3 production phones get a 404 on their update check. Skip if it was done with the 0.10.0 production commands.
