@@ -10,18 +10,19 @@ and ends. Unsure counts as ✗, never "?". Change nothing under data/."
 
 Marks in the tables: ✱ includes tributaries, fish = stocked lake.
 
-186 book rows checked (book p.22-26, PDF p.24-28), plus the regional page (p.21). 177 ✓, 7 ✗, 2 pointer rows whose
+186 book rows checked (book p.22-26, PDF p.24-28), plus the regional page (p.21). 179 ✓ (2 of them odd but ruled by the owner), 5 ✗, 2 pointer rows whose
 rules live on another row. Nothing under `data/` was changed. Findings, in book order: `p22.md` … `p26.md`, then `regional-and-other.md`.
 
 | # | water | what is wrong | kind |
 |---|---|---|---|
-| 1 | Tamihi Creek | the all-year closure ends at a falls cut 660 m up; the book says the falls are about 200 m up | where |
-| 2 | Alouette River | the all-year "upstream of the signs" closure climbs through Alouette Lake and closes Gold, Moyer, Viking and Evans creeks and the river above the lake | where (unsure) |
-| 3 | Fraser River above Mission | Maria Slough takes two of the row's lines but not its night closure | where (unsure) |
-| 4 | McLennan Creek | two creeks closed for one row (owner's interim choice, Province not yet asked back) | where (open question) |
-| 5 | Chapman Creek | the words put the falls "below the power line"; the book says 550 m upstream of it; the cut is marked low confidence | words, maybe where |
-| 6 | Campbell River (2-4) | the signs are placed by a guessed 200 m offset, and the words say "(200 m upstream)" | words, maybe where |
-| 7 | Stave River | the Northrop channel's "including its tributaries containing the fishway" is dropped | words |
+| 1 | Alouette River | the all-year "upstream of the signs" closure climbs through Alouette Lake and closes Gold, Moyer, Viking and Evans creeks and the river above the lake (T19 climbs, T18 says a stretch rule does not; no ruling names this case); "no powered boats on mainstem" also reaches the river above the lake | where (unsure) |
+| 2 | Fraser River above Mission | the side channels split the row's lines: Maria Slough lacks the night closure; Herrling and Seabird North lack the sturgeon bait and boat lines | where (unsure) |
+| 3 | Chapman Creek | the words put the falls "below the power line"; the book says 550 m upstream. The place is the owner's choice; not yet in BOOK-ERRORS | words |
+| 4 | Campbell River (2-4) | the signs are placed by a guessed 200 m offset, and the words say "(200 m upstream)" | words, maybe where |
+| 5 | Stave River | the Northrop channel's "including its tributaries containing the fishway" is dropped | words |
+
+Odd but ruled (owner, not errors): Tamihi Creek's falls (BOOK-ERRORS 9, O15) and McLennan Creek's two creeks
+(BOOK-ERRORS 21). Moved from ✗ after the second review on PR #1053, checked against those pages.
 
 No limit, size, date, gear or species was found wrong on any row. Every ✗ is about where a rule applies or the
 words shown.
