@@ -86,7 +86,7 @@ def test_the_label_layers_are_decorative_points_built_alone():
         "lake_label": ["name", "area_m2", "lt"], "park_label": ["name", "kind", "lt"], "tidal_water_label": ["name", "lt"]}
 
 
-def test_a_big_lake_is_also_named_in_each_z10_tile_it_fills_from_z12_never_in_a_tile_that_has_a_point():
+def test_a_big_lake_is_also_named_in_each_z12_tile_it_fills_from_z13_never_in_a_tile_that_has_a_point():
     # (T1469) ~70 km of lake: many z12 tiles wide (a z12 tile is 0.088 degrees wide), one z8 point
     lake = box(-122.0, 50.00, -121.0, 50.12)
     first = E.label_points(lake)
@@ -100,7 +100,7 @@ def test_a_big_lake_is_also_named_in_each_z10_tile_it_fills_from_z12_never_in_a_
     assert E.deep_label_points(lake, []) == []
 
 
-def test_the_deep_points_are_written_from_z12_and_carry_the_same_attributes(tmp_path):
+def test_the_deep_points_are_written_from_z13_and_carry_the_same_attributes(tmp_path):
     lake = box(-122.0, 50.00, -121.0, 50.12)
     (tmp_path / "lake.geojsonl").write_bytes(
         _line("lake", lake, {"section_id": 1, "name": "Long Lake", "water": "lake", "area_m2": 700000000, "lz": 8}, 8))
