@@ -97,6 +97,21 @@ rclone copy "$R/tiles/$TILES" "$D/release/tiles/$TILES" --s3-no-check-bucket --t
   --exclude "*.pbf"
 rclone copy "$R/tiles/$TILES" "$D/release/tiles/$TILES" --s3-no-check-bucket --transfers 16 --header-upload "$IMM" \
   --include "*.pbf" --header-upload "Content-Type: application/x-protobuf"
+# (T1604) every tile patch the manifest names (`tiles.patches[].url`, release-relative), with the tiles' immutable header, before the
+# pointer: a phone holding an older archive asks for it, and a 404 costs it the size saving and reports a failure. A named patch the
+# disk lacks stops the upload here (rclone copyto fails on a missing source).
+# read into a variable first: a failing `q` stops the script here (set -e), before the pointer (a `done < <(q ...)` hides its status)
+PATCHES=$(q "'\n'.join(p['url'] for p in (m['tiles'].get('patches') or []))")
+while IFS= read -r PATCH; do
+  if [[ -n $PATCH ]]; then   # (not `[[ ]] && cp_`: its status 1 on the empty line would end the loop, and the script under set -e)
+    cp_ "$R/$PATCH" "release/$PATCH" --header-upload "$IMM" --header-upload "Content-Type: application/octet-stream"
+  fi
+done <<<"$PATCHES"
+# (T1604) the clear below must not delete them: each patch this manifest names is spared (the previous manifest's are, with its keys)
+PATCH_KEEP=()
+while IFS= read -r PATCH; do
+  if [[ -n $PATCH ]]; then PATCH_KEEP+=(--exclude "release/$PATCH"); fi
+done <<<"$PATCHES"
 # (T270) the map's fonts + sprites at the fixed path the app falls back to (data host /map-assets/v1/), from the release's own folder
 rclone copy "$R/$(q "m['tiles']['assets']['url']")" "$D/map-assets/v1" --s3-no-check-bucket --transfers 16 --header-upload "$IMM" \
   --exclude "assets.json" --exclude "*.pbf"
@@ -167,7 +182,8 @@ case $rc in
      keys=$(python3 -c "
 import json,sys; m=json.load(open(sys.argv[1]))
 print('release/manifest.previous.json'); print('release/tiles/'+m['tiles']['current']['id']+'/**')
-print('release/'+m['data_release']+'/**'); print('release/'+m['basemap']['url']); print('release/'+m['synopsis']['url'])" "$RT_TMP/prev-manifest.json")
+print('release/'+m['data_release']+'/**'); print('release/'+m['basemap']['url']); print('release/'+m['synopsis']['url'])
+for p in m['tiles'].get('patches') or []: print('release/'+p['url'])" "$RT_TMP/prev-manifest.json")
      while IFS= read -r k; do PREV_KEEP+=(--exclude "$k"); done <<<"$keys" ;;
   1) ;;
   *) echo "upload: could not read $D/release/manifest.previous.json (rclone, above): the pointer was NOT written" >&2; exit 1 ;;
@@ -180,7 +196,7 @@ cp_ "$M" release/manifest.json --header-upload "Cache-Control: no-cache" --heade
 echo "clear $D of what $REL${PREV_REL:+ and the previous $PREV_REL} do not name (except feeds/, private/, runtiming/, test/, app/android/, app/ios/)"
 rclone delete "$D" --s3-no-check-bucket --exclude "feeds/**" --exclude "private/**" --exclude "runtiming/**" --exclude "test/**" --exclude "app/android/**" --exclude "app/ios/**" \
   --exclude "release/manifest.json" --exclude "release/tiles/$TILES/**" --exclude "release/$REL/**" --exclude "release/$BM" \
-  --exclude "release/$SYN" --exclude "map-assets/v1/**" --exclude "/*.wasm" ${PREV_KEEP[@]+"${PREV_KEEP[@]}"}
+  --exclude "release/$SYN" --exclude "map-assets/v1/**" --exclude "/*.wasm" ${PATCH_KEEP[@]+"${PATCH_KEEP[@]}"} ${PREV_KEEP[@]+"${PREV_KEEP[@]}"}
 # (T442) test/ is spared, but its manifest names the release just cleared: pointed at this one, or a test-channel
 # build's fresh install 404s on every file ("The map data could not be loaded"; walk-063)
 # (T537) a failed reset STOPS (it was a WARNING: a fresh test-channel install then 404s — no silent fallbacks)

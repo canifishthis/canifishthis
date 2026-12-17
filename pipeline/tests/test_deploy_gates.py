@@ -485,3 +485,89 @@ def test_every_hiding_left_in_the_deploy_scripts_is_justified():
     # stale: an allowance whose line is gone from a file that is here (a lane's file may land after this one)
     stale = sorted(k for k in set(JUSTIFIED) - seen if (ROOT / k[0]).exists())
     assert not stale, f"stale allowances: {stale}"
+
+
+# ── tile patches (T1604) ────────────────────────────────────────────────────────────────────────────────────────────
+
+def _patch_snippet(body: str) -> str:
+    """The `PATCHES=$(q …)` read and the loop that copies each (the T1604 lines), and the script's `q` helper."""
+    start = body.index("# (T1604)")
+    end = body.index('done <<<"$PATCHES"', start) + len('done <<<"$PATCHES"')
+    block = body[body.index("PATCHES=$(q", start):end]
+    q = next(ln for ln in body.splitlines() if ln.startswith("q() {"))
+    return q + "\n" + block + "\n"
+
+
+@pytest.mark.parametrize("rel", ["deploy/staging/upload.sh", "deploy/prod/upload.sh"])
+@pytest.mark.parametrize("patches,want", [
+    ([{"from": "a.b", "url": "tiles/patches/p1.patch"}, {"from": "c.d", "url": "tiles/patches/p2.patch"}],
+     ["release/tiles/patches/p1.patch", "release/tiles/patches/p2.patch"]),
+    ([], []), (None, [])])
+def test_both_uploads_send_every_tile_patch_the_manifest_names(tmp_path, rel, patches, want):
+    """(T1604) neither upload sent `release/tiles/patches/<name>`: a release naming one 404'd it on the bucket. The block
+    both scripts run, with `cp_` recording what it is asked to copy, copies each `tiles.patches[].url`, under `release/`,
+    with the immutable header, and nothing when the manifest names none (or has no `patches` key)."""
+    body = (ROOT / rel).read_text()
+    tiles = {"current": {"id": "t.t"}} | ({} if patches is None else {"patches": patches})
+    m = tmp_path / "manifest.json"
+    m.write_text(json.dumps({"tiles": tiles}))
+    script = (f'set -euo pipefail\nM={m}\nR=data/release\nIMM="Cache-Control: immutable"\n'
+              'cp_() { echo "COPY $1 -> $2 | ${*:3}"; }\n' + _patch_snippet(body))
+    out = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True).stdout.splitlines()
+    assert [ln.split(" -> ")[1].split(" | ")[0] for ln in out] == want
+    assert all(ln.startswith("COPY data/release/tiles/patches/") and "Cache-Control: immutable" in ln for ln in out)
+
+
+@pytest.mark.parametrize("rel", ["deploy/staging/upload.sh", "deploy/prod/upload.sh"])
+def test_the_patches_go_up_before_the_pointer(rel):
+    body = (ROOT / rel).read_text()
+    assert body.index("# (T1604)") < body.index("release/manifest.json", body.index("# (T1604)"))
+
+
+def _glob_re(g: str) -> "re.Pattern[str]":
+    """rclone's filter glob as a regex: `**` crosses `/`, `*` does not, a leading `/` anchors at the root."""
+    out = ""; i = 0
+    while i < len(g.lstrip("/")):
+        c = g.lstrip("/")[i]
+        if g.lstrip("/")[i:i + 2] == "**": out += ".*"; i += 2; continue
+        out += "[^/]*" if c == "*" else re.escape(c); i += 1
+    return re.compile("^" + out + "$")
+
+
+def test_staging_clear_spares_every_patch_the_current_and_previous_manifest_name(tmp_path):
+    """(T1604) the clear runs after the pointer and deletes whatever it does not exclude: a patch uploaded under
+    `release/tiles/patches/` but not excluded was deleted a moment later, the same 404. This runs the script's own
+    PATCH_KEEP build and the previous-manifest key list, and the real `rclone delete` line's excludes, over the patch
+    keys of both manifests: each must match an exclude (and an unnamed patch must not)."""
+    body = (ROOT / "deploy/staging/upload.sh").read_text()
+    cur = {"tiles": {"current": {"id": "t.new"}, "patches": [{"from": "a", "url": "tiles/patches/atlas-a-n.patch"}]}}
+    prev = {"data_release": "r-prev", "basemap": {"url": "b.pmtiles"}, "synopsis": {"url": "s.pdf"},
+            "tiles": {"current": {"id": "t.old"}, "patches": [{"from": "z", "url": "tiles/patches/atlas-z-o.patch"}]}}
+    (tmp_path / "m.json").write_text(json.dumps(cur)); (tmp_path / "prev-manifest.json").write_text(json.dumps(prev))
+    start = body.index("# (T1604)")
+    end = body.index('done <<<"$PATCHES"', body.index("PATCH_KEEP=()")) + len('done <<<"$PATCHES"')
+    keep = body[body.index("PATCHES=$(q", start):end]
+    pk = body.index("     keys=$(python3")
+    prev_block = body[pk:body.index('done <<<"$keys"', pk) + len('done <<<"$keys"')]
+    clear = body[body.index('rclone delete "$D"'):]
+    clear = clear[:clear.index("\n# (T442)")]
+    script = (f'set -euo pipefail\nM={tmp_path}/m.json\nRT_TMP={tmp_path}\nD=bucket\nTILES=t.new\nREL=r-new\nBM=b.pmtiles\n'
+              'SYN=s.pdf\nR=d\nIMM=x\ncp_() { :; }\nPREV_KEEP=()\n'
+              + next(ln for ln in body.splitlines() if ln.startswith("q() {")) + "\n" + keep + "\n" + prev_block
+              + '\nrclone() { printf "%s\\n" "$@"; }\n' + clear + "\n")
+    out = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True).stdout.splitlines()
+    pats = [_glob_re(out[i + 1]) for i, a in enumerate(out) if a == "--exclude"]
+    for key in ("release/tiles/patches/atlas-a-n.patch", "release/tiles/patches/atlas-z-o.patch"):
+        assert any(r.match(key) for r in pats), f"the clear would delete {key}"
+    assert not any(r.match("release/tiles/patches/atlas-unnamed.patch") for r in pats)
+
+
+@pytest.mark.parametrize("rel", ["deploy/staging/upload.sh", "deploy/prod/upload.sh"])
+def test_a_failing_q_stops_before_the_pointer(tmp_path, rel):
+    """(T1604) `done < <(q …)` hid a failure of `q`: no patches, and the pointer went up anyway. A manifest that cannot be
+    read stops the block, so nothing after it (the pointer) runs."""
+    body = (ROOT / rel).read_text()
+    script = (f'set -euo pipefail\nM={tmp_path}/missing.json\nR=d\nIMM=x\ncp_() {{ echo COPY; }}\n' + _patch_snippet(body)
+              + '\necho POINTER\n')
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+    assert r.returncode != 0 and "POINTER" not in r.stdout
