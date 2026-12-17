@@ -20,7 +20,7 @@ import { WEEKDAYS } from "../calendar.generated";
 import { classBadgeOf } from "./classBadge";
 import { nameUnder, WATER_MAP_WORDS, type PartPlaces } from "../waterNav";
 import { reportOnce } from "../failure";
-import { composeNames, joinFacts, kmSpans, placeChips, type PlaceChip, type PlacePiece } from "../place";
+import { nameEntries, joinFacts, kmSpans, placeChips, type PlaceChip, type PlacePiece } from "../place";
 
 /** (T517) Each part's name as the water map names the entry holding it, by part index: `@app/core` `entryNames` over
  *  the SAME `mergeNav(group, live salmon key)` the map draws (`@app/ui` `useMapEntries`), so the header, the Parts sheet
@@ -61,15 +61,13 @@ function composedName(inp: RegsInputs, partIx: number): string | null {
   const it = inp.item!, pp = inp.partPlace;
   if (!pp?.parts) return null;
   const spans = kmSpans(it.parts.map((q, k) => ({ km: q?.km ?? null, shape: pp.parts!.get(k)?.shape ?? null })));
-  const entries: { ix: number; piece: PlacePiece }[] = [];
+  const entries: { key: number; piece: PlacePiece }[] = [];
   it.parts.forEach((q, k) => {
     const fact = pp.parts!.get(k);
     if (!fact) throw new Error(`regs: ${it.id} part ${k} has no place facts in a release that ships them`);
-    if (fact.shape !== "tidal") entries.push({ ix: k, piece: { fact, lo: q?.lo ?? null, hi: q?.hi ?? null, km: spans[k] ?? null } });
+    if (fact.shape !== "tidal") entries.push({ key: k, piece: { fact, lo: q?.lo ?? null, hi: q?.hi ?? null, km: spans[k] ?? null } });
   });
-  const at = entries.findIndex((e) => e.ix === partIx);
-  if (at < 0) return null;
-  return composeNames(it.name, entries.map((e) => e.piece), inp.statics.ends, pp.areas).names[at]!;
+  return nameEntries(it.name, entries, inp.statics.ends, pp.areas).get(partIx) ?? null;
 }
 const SUB_MAX = 150;
 const nParts = (inp: RegsInputs) => inp.item?.parts.filter(Boolean).length ?? 0;
@@ -81,7 +79,7 @@ const choiceOf = (inp: RegsInputs) => inp.item?.picker?.choices.find((c) => c.pa
  *  (T1191) WHERE THE RELEASE SHIPS THE PLACE FACTS the part is said by the one composer (`partNameOf`, its name with no
  *  map joins): " · <the part's name>", Python's `place` and `runs` no longer said, so the subtitle and the place row never
  *  resolve the part's ends two ways. A release without the facts reads exactly as before (pinned in header.test.ts). */
-export function subtitleOf(inp: RegsInputs): string {
+export function subtitleOf(inp: RegsInputs, names?: PartNames | null): string {
   const it = inp.item;
   if (!it) return "";
   const many = nParts(inp) > 1, g = choiceOf(inp), dp = it.parts[inp.partIx] ?? null;
@@ -91,7 +89,7 @@ export function subtitleOf(inp: RegsInputs): string {
   let tail = "";
   if (many) {
     if (g && g.closed && g.parts.length > 1) tail = WORDS.DOT + WORDS.SUB_CLOSED_ALL_YEAR;
-    else if (dp && inp.partPlace?.parts) tail = WORDS.DOT + cutWords(partNameOf(inp, inp.partIx, null), SUB_MAX);
+    else if (dp && inp.partPlace?.parts) tail = WORDS.DOT + cutWords(partNameOf(inp, inp.partIx, names), SUB_MAX);
     else if (dp) tail = WORDS.DOT + (dp.place ? dp.place + WORDS.DOT : "") + cutWords(dp.runs || dp.label || "", SUB_MAX);
   }
   return `${it.kind}${WORDS.DOT}${n} ${n > 1 ? WORDS.SECTIONS : WORDS.SECTION}${tail}`;
@@ -146,7 +144,7 @@ export function partLabels(inp: RegsInputs, names?: PartNames | null): { full: s
   const g = nParts(inp) > 1 ? choiceOf(inp) : null;
   if (g) {
     const long = g.text, short = partNameOf(inp, inp.partIx, names);
-    return { full: subtitleOf(inp).includes(long) ? long : short, short };
+    return { full: subtitleOf(inp, names).includes(long) ? long : short, short };
   }
   const s = partNameOf(inp, inp.partIx, names);
   return { full: s, short: s };

@@ -34,7 +34,7 @@
 import { endWords, spanName, type EndsTable } from "./ends";
 import { waterNoun, WORDS } from "./regs/words";
 import type { Bbox } from "./searchGeometry";
-import { composeNames, joinFacts, type AreasTable, type PlaceFact } from "./place";
+import { nameEntries, joinFacts, type AreasTable, type PlaceFact } from "./place";
 
 /** One part of the group as the release stores it, its section ids included (`part_section`). */
 export interface NavPart {
@@ -446,9 +446,8 @@ function placeName(g: WaterGroup, i: number): string | null {
   if (!mine.every(([q]) => q.place)) {
     throw new Error(`water map: ${p.itemName} has a part with no place facts in a release that ships them`);
   }
-  const { names } = composeNames(p.itemName, mine.map(([q]) => ({ fact: q.place!, lo: q.lo, hi: q.hi, km: q.km ?? null })),
-                                 g.ends, g.areas);
-  return names[mine.findIndex(([, k]) => k === i)]!;
+  return nameEntries(p.itemName, mine.map(([q, k]) => ({ key: k, piece: { fact: q.place!, lo: q.lo, hi: q.hi, km: q.km ?? null } })),
+                     g.ends, g.areas).get(i)!;
 }
 
 /** Entry `i`'s own name, composed from its ends (`spanName`): what `partName` says where its water has several parts. */
