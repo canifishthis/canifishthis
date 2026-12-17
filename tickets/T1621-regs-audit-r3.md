@@ -1,12 +1,12 @@
 # T1621 — Regs audit Region 3: the findings are read and fixed for the regulation correctness release
 
-Status: OPEN — the audit page is merged with PR #1055; its findings are not yet worked through.
+Status: OPEN — the audit page is merged with PR #1068 (all nine regions; summary in docs/research/regs-audit/SUMMARY.md); its findings are not yet worked through.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1621 | Regs audit Region 3: the findings are read and fixed for the regulation correctness release | OPEN | — | go through the findings page and fix or rule each one (the regulation correctness release, ROADMAP stage 4) |
 
-Filed 2026-12-17 for PR #1055 (a cloud session could not claim a number). A read-only audit of the app's rules against the
+Filed 2026-12-17 for PR #1055 (now in #1068) (a cloud session could not claim a number). A read-only audit of the app's rules against the
 synopsis, Region 3; the findings are in the pages that PR adds under `docs/research/`. Nothing here judges them.
 
 ## Work
