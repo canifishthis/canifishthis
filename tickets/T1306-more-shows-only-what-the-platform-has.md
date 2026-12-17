@@ -20,4 +20,5 @@ Depends: none. Size: M. Owner: confirms the row list. Default: n/a.
 ## Owner
 - [x] 2026-12-17 — the row list ("Built" above): chose "B: Changes needed", then: "Web shouldn't have offline stuff.." → the website's "Offline data" prefetch line is removed (the app never drew it).
 - [x] 2026-12-17 — kept on the website? → chose "B: Remove it from the website".
-- [ ] 2026-12-17 — any other row to move? Offline maps and Notifications were already app only; tell me if a row is still wrong.
+- [x] 2026-12-17 — any other row to move? Offline maps and Notifications were already app only; tell me if a row is still wrong. → the row list ("Built"): "Yes, as listed (Rec.)".
+- [x] 2026-12-17 — the website's "Offline data" prefetch line: "Keep it (Rec.)".
