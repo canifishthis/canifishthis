@@ -13,3 +13,8 @@ android {
     versionName "0.1.0"
   }
 }
+
+dependencies {
+  // T1445: decodes brotli tiles (PMTiles compression 3); pure Java, 96 KB, no native code
+  implementation 'org.brotli:dec:0.1.2'
+}
