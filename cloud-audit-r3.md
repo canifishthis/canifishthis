@@ -1,13 +1,9 @@
-# cloud-audit-r3 (Region 3 regs audit, read only): handed over
+# cloud-audit-r3 (Region 3 regs audit, read only): DONE, PR #1055 open, unarmed
 
-This thread ran on the Default env (staging blocked) and stopped; a new thread on CanIFishThis takes over.
-- Branch audit/r3 is pushed: docs/research/regs-audit/region-3.md holds the brief (owner's words) and an empty findings table.
-- The ticket claim push (ledger --claim-ref) was refused with HTTP 403, so the branch is audit/r3 as the owner said.
-- Book: Region 3 = PDF pages 29-34 = printed pp.27-32 (regional rules p.28, waters pp.29-32). pdftotext -layout
-  mixes up multi-line rows (Adams Lake/River, Clearwater, Fraser): read rendered images
-  (pdftoppm -r 150, cut each page in 3 strips). No ✱ (tributaries) mark on Region 3 rows; fish icon = stocked; CW only on
-  Thompson River (downstream of Kamloops Lake). p.28 right column: steelhead closures also Nahatlatch R. below the lake and
-  Stein R. Jan 1-May 31, Frances and Hannah lakes Jan 1-May 31, Seton R. below Seton Lake Apr 1-May 31.
-- Decoding: pipeline.deliver.store.release.province_store(<release dir with manifest, water, every regs-*, regs-sid>)
-  then .answers() / .export_subset(). The repo's fixture releases are subsets (akey out of sequence): use staging's full files.
-- .venv: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -c constraints.txt (the hook did not make one).
+Branch audit/r3 (ticket claim push refused 403 from cloud). Page: docs/research/regs-audit/region-3.md.
+Ran on an env that reaches staging (release r-b533cb47afd5). 173 waters, 22 ✗, 151 ✓.
+Left for the Mac: arm #1055 (docs only). No code or data changed.
+Possible fix tickets (not filed): (1) part-of-lake closures read open in the tap answer (Shumway worst);
+(2) a row's own shorter closure does not replace the regional spring closure (Nahatlatch "open until Dec 31");
+(3) Nicola Jan-Feb bull trout/whitefish; Tranquille size-cap lift; youth/disabled waters' adult answer.
+Tools used: /tmp scripts (not kept): province_store().answers() + encode.tap with rule_ids from the water file.
