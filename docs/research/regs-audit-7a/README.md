@@ -20,7 +20,9 @@ Read only: nothing under `data/` changed.
   staging. This pass redid the app side of every water from the staging file.
 - Each "✓ (ruling …)" leans on `pipeline/docs/RULINGS.md`, which wins over my own reading.
 - **Not checked from this file:** which lake polygon is which on the map (for example that "Morfee Lakes" is the south
-  lake), the words the screens build from these rules, and the stocked marks (they come from stocking data, not this file).
+  lake), the words the screens build from these rules, the stocked marks (they come from stocking data, not this file), and
+  that the "Williston Lake — Zone A" shape takes in the strip 500 m east/upstream of the Causeway Road.
+- A second, independent review on the PR (2026-12-17) found all 7 ✗ hold, no ✓ wrong and no missed error.
 
 ## Result
 
