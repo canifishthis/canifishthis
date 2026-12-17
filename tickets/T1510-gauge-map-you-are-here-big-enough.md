@@ -37,3 +37,9 @@ What to do:
 
 ## Owner
 - [x] 2026-12-10 — You are here (Q4, Today / A big pin / B pin on a ring / C target mark) → "B: pin on a ring (Recommended)". B; words 12 → 14 px.
+
+## Cloud lane, 2026-12-17 (B3)
+Item 2 done: the gauge map (`DonorMap`) drew + / − on every window, against "definitely drop +/-" (T1212); it now takes
+`zoomButtonsShown(useLayoutClass())` like the Facts map: none on a phone, kept on a tablet or desktop. Test:
+`DonorMap.test.tsx`. Left: item 0 (one small-map component for the gauge map, Facts and the map card; today `DonorMap` and
+`InfoPanels` both wrap `MiniMap` with their own props) and the pictures, on a phone (Mac).

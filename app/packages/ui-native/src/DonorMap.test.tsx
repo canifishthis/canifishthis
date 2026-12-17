@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { MapProps } from "@app/map";
-import { donorView, type DonorRow, type PanelAnswer } from "@app/ui";
+import { donorView, LayoutWidthContext, type DonorRow, type PanelAnswer } from "@app/ui";
 import { LIGHT } from "./theme";
 
 const seen: MapProps[] = [];
@@ -93,9 +93,15 @@ describe("<DonorMap>", () => {
     expect(screen.queryByText("08MH001 · 60%")).toBeNull();
   });
 
-  it("can be zoomed: its zoom buttons are on, though it is bare", () => {
+  it("(T1510, owner T1212 \"definitely drop +/-\") has no + / − on a phone, which pinches; a wide window keeps them", () => {
     draw();
     expect(seen.at(-1)!.bare).toBe(true);
+    expect(seen.at(-1)!.zoomControls).toBe(false);
+    cleanup();
+    render(<LayoutWidthContext.Provider value={1024}>
+      <DonorMap vm={vmOf()} at={{ atlas: "a", basemap: "b" }} theme="light" palette={LIGHT} toneOf={toneOf}
+                height={routeMapHeight(1024)} />
+    </LayoutWidthContext.Provider>);
     expect(seen.at(-1)!.zoomControls).toBe(true);
   });
 

@@ -445,7 +445,8 @@ _AREA_LABEL_WHY = (
     "over and over along the coast, \"Stave Lake\" three times, \"Say Nuth Khaw Yum Park\" twice. The style's label of the "
     "polygon layer reads this one instead (`label.sourceLayer`, layers.source.json), with the polygon layer's own filter, so "
     "the point carries what that filter and the label read and nothing else. Inside the feature's biggest piece (pole of "
-    "inaccessibility), plus one per wide tile it fills (`export.label_points`).\n\n"
+    "inaccessibility), plus one per wide tile it fills (`export.label_points`), and (T1469) one per z12 tile it fills from z13 "
+    "(`export.deep_label_points`), so a view zoomed in on part of a big lake still holds its name.\n\n"
     "DECORATIVE: no identity, not tapped (a tap is the polygon's). Built in a pass of its own (`alone`), no point thinned.")
 
 #: (T1394) the area labels: {point layer: the polygon layer it names} is `export.AREA_LABELS`

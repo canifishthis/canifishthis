@@ -822,6 +822,16 @@ _DISSOLVED = frozenset({"tidal_water_label"})
 #: an estuary is named once.
 LABEL_CELL_ZOOM = 8
 LABEL_CELL_SHARE = 0.10
+#: (T1469) A NAME FOR A VIEW ZOOMED IN ON PART OF A BIG AREA. The z`LABEL_CELL_ZOOM` points are ~100 km apart: a phone at
+#: z11-z13 shows 5-20 km, so most views of a big lake's shore hold none of them (Lac la Hache, 19 km long, never has one
+#: at z12). The same rule on a z`DEEP_CELL_ZOOM` grid (a tile ~6.4 km wide at 49 N): one point in each such tile the area
+#: fills `DEEP_CELL_SHARE` of, never in a tile that already holds a point, drawn only from z`DEEP_FROM_ZOOM`, where a tile is
+#: ~512 px across (a 390 x 844 phone view then holds a point about 3 times in 4, and two now and then). The first grid's
+#: points show from the area's own zoom as before, so z10-z12 views repeat nothing. The trade (more repeats for more
+#: views named, or the other way) is the owner's pick from pictures (T1469); the numbers are in the ticket.
+DEEP_CELL_ZOOM = 12
+DEEP_CELL_SHARE = 0.10
+DEEP_FROM_ZOOM = 13
 
 
 def _cell_box(z: int, x: int, y: int):
@@ -875,6 +885,31 @@ def label_points(g) -> list[list[float]]:
     return out
 
 
+def deep_label_points(g, taken: list[list[float]]) -> list[list[float]]:
+    """(T1469) Where a big area's name is written for a view zoomed in on part of it (lon/lat): inside its biggest piece in
+    each z`DEEP_CELL_ZOOM` tile it covers `DEEP_CELL_SHARE` of, except a tile that already holds a point of `taken` (the
+    `label_points` ones). Pure and sorted: one geometry, one answer."""
+    if not taken:
+        return []
+    minx, miny, maxx, maxy = g.bounds
+    (x0, y1), (x1, y0) = _cell_of(minx, miny, DEEP_CELL_ZOOM), _cell_of(maxx, maxy, DEEP_CELL_ZOOM)
+    held = {_cell_of(lon, lat, DEEP_CELL_ZOOM) for lon, lat in taken}
+    out: list[list[float]] = []
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            if (x, y) in held:
+                continue
+            cell = _cell_box(DEEP_CELL_ZOOM, x, y)
+            piece = g.intersection(cell)
+            if piece.area < DEEP_CELL_SHARE * cell.area:
+                continue
+            best = max((p for p in getattr(piece, "geoms", [piece]) if p.geom_type == "Polygon" and not p.is_empty),
+                       key=lambda p: (p.area, p.bounds), default=None)
+            if best is not None:
+                out.append(_pole(best))
+    return out
+
+
 def export_area_labels(out_dir: Path) -> dict:
     """(T1394, T1396) The `AREA_LABELS` point layers, each DERIVED FROM ITS WRITTEN POLYGON LAYER FILE and nothing else: one
     point per named feature (`label_points`), carrying the label layer's attributes from the feature, first drawn at the
@@ -904,11 +939,16 @@ def export_area_labels(out_dir: Path) -> dict:
                         dissolve.append((g, p, ladder_zoom_of(f)))
                         continue
                     props = {k: p[k] for k in spec.attrs if k in p}
-                    found += [(at, props, ladder_zoom_of(f)) for at in label_points(g)]
+                    here = label_points(g)
+                    found += [(at, props, ladder_zoom_of(f)) for at in here]
+                    found += [(at, props, max(ladder_zoom_of(f), DEEP_FROM_ZOOM)) for at in deep_label_points(g, here)]
         if dissolve:
             g = unary_union([d[0] for d in dissolve])
             props = {k: dissolve[0][1][k] for k in spec.attrs if k in dissolve[0][1]}
-            found += [(at, props, min(d[2] for d in dissolve)) for at in label_points(g)]
+            here = label_points(g)
+            first = min(d[2] for d in dissolve)
+            found += [(at, props, first) for at in here]
+            found += [(at, props, max(first, DEEP_FROM_ZOOM)) for at in deep_label_points(g, here)]
         write, close = _writer(out_dir, spec)
         for at, props, z in sorted(found, key=lambda t: (t[0], json.dumps(t[1], sort_keys=True), t[2])):
             write({"type": "Point", "coordinates": at}, props, z)

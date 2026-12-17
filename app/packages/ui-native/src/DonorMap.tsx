@@ -29,8 +29,9 @@ import { Text } from "./Text";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import type { SectionKey } from "@app/core";
 import type { MapProps, TileEndpoints, TraceProp } from "@app/map";
-import type { DonorMapVM } from "@app/ui";
+import { useLayoutClass, type DonorMapVM } from "@app/ui";
 import { MiniMap } from "./MiniMap";
+import { zoomButtonsShown } from "./MapRail";
 import { TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
 
@@ -69,6 +70,8 @@ export function DonorMap({ vm, at, theme, palette, toneOf, height,
   /** The gauge picked in the list: its route is drawn heavier, the others thinner. */
   selected?: string | null;
 }) {
+  /* (T1510, owner T1212 "definitely drop +/-") the + / − are for wide windows only, as the Facts map's (InfoPanels): a phone pinches */
+  const zoomControls = zoomButtonsShown(useLayoutClass());
   /*
    * WHAT THE MAP COPIES OUT OF THE TILES. Keyed on the routes alone: a horizon change moves
    * the shares (the pins) and must not refetch a tile; a new section, new routes, does.
@@ -90,7 +93,7 @@ export function DonorMap({ vm, at, theme, palette, toneOf, height,
       {/* (T831) testID: the iPhone bench finds the map's frame by it (the pin is counted inside it, not in the key below) */}
       <View testID="donor-route-map" style={{ height, borderRadius: palette.r.box, overflow: "hidden" }}>
         <MiniMap key={vm.key} at={at} palette={palette} theme={theme} camera={vm.camera}
-                 height={height} bare zoomControls view="conditions"
+                 height={height} bare zoomControls={zoomControls} view="conditions"
                  highlight={highlight ?? vm.chain} standing={standing}
                  trace={trace} waterLine={waterLine}
                  /* WATER ONLY: every other layer competes for the pixels the route needs. */
