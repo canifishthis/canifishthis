@@ -10,7 +10,7 @@ Read only: nothing under `data/` changed. Branch `audit/r7b` (the ticket claim p
 
 - Synopsis side: read from the page images of book pages 64-66 (PDF pages 70-72, pdftoppm), not from the parsed rows,
   and checked again against fresh page images in this session. ✱ = "Includes tributaries" on the row.
-- App side: 50 of 58 waters compared. Release `r-b533cb47afd5` from
+- App side: 58 of 58 waters compared (DONE). Release `r-b533cb47afd5` from
   https://data-staging.canifishthis.ca/release/manifest.json: `water`, every `regs-*` and `regs-sid`, each checked
   against its manifest sha256, put back together with the repo's own reference reader
   (`pipeline.deliver.store.release.province_store(...)` -> `.answers()`, `.export_subset()`).
@@ -87,11 +87,36 @@ grayling, bull trout, lake trout.
 | 48 | ROBB LAKE (7-57) | Bull trout 1 a day, any size (the zone's "1 over 50 cm" lifted; the Peace release replaced) | Bull trout daily = 1 (any size) (66) | ✓ |
 | 49 | SIMPSON LAKE (7-31) | Trout and char 2 a day, none over 40 cm; bait ban; single barbless hook | Trout/char daily = 2 (none over 40 cm); bait ban, single barbless hook (66) | ✓ |
 | 50 | SOUTH CAMERON LAKE (7-31) | No powered boats, on the lake named "Cameron Lakes" | No powered boats (66) | ✗ unsure the app's "Cameron Lakes" is the south lake (see Cameron Lakes) |
-| 51 | STEWART LAKE (7-32) | not compared yet | Engine 7.5 kW (10 hp) (66) | ✗ not compared yet |
-| 52 | STONY LAKE (7-19) | not compared yet | Engine 7.5 kW (10 hp) (66) | ✗ not compared yet |
-| 53 | SUNDANCE LAKE (7-32) | not compared yet | Thin ice warning (aeration) (66) | ✗ not compared yet |
-| 54 | SWAN LAKE (7-20) | not compared yet | Walleye daily = 1 (none under 50 cm) (66) | ✗ not compared yet |
-| 55 | TUPPER RIVER (7-20) | not compared yet | No Fishing within 100 m downstream of outlet weir at Swan Lake; walleye C&R (66) | ✗ not compared yet |
-| 56 | WAPITI LAKE (7-19) | not compared yet | Bait ban, single barbless hook (66) | ✗ not compared yet |
-| 57 | WILLISTON LAKE (in Zone B) (7-31, 7-36) | not compared yet | No rainbow trout under 30 cm; mercury warning (p.57) and "stream mouth" (p.80); Arctic grayling C&R ✱ (this clause only); bull trout daily = 1 (none under 30 or over 50 cm), Oct 16-Aug 14; lake trout daily = 3 (none under 30 cm, 1 over 50 cm), Nov 1-Sept 14 (66) | ✗ not compared yet |
-| 58 | WOLVERINE LAKE (7-52) | not compared yet | No Fishing within 100 m of sign at outlet, May 15-July 31; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single hook (66) | ✗ not compared yet |
+| 51 | STEWART LAKE (7-32) | Engine 7.5 kW | Engine 7.5 kW (10 hp) (66) | ✓ |
+| 52 | STONY LAKE (7-19) | Engine 7.5 kW | Engine 7.5 kW (10 hp) (66) | ✓ |
+| 53 | SUNDANCE LAKE (7-32) | Thin ice warning, on two lakes named "Sundance Lakes" | Thin ice warning (aeration) (66) | ✓ |
+| 54 | SWAN LAKE (7-20) | Walleye 1 a day, none under 50 cm (the Swan Lake at the Tupper River) | Walleye daily = 1 (none under 50 cm) (66) | ✓ |
+| 55 | TUPPER RIVER (7-20) | Closed from the Swan Lake outlet to 100 m below the weir; walleye released on the whole river | No Fishing within 100 m downstream of outlet weir at Swan Lake; walleye C&R (66) | ✓ |
+| 56 | WAPITI LAKE (7-19) | Bait ban; single barbless hook | Bait ban, single barbless hook (66) | ✓ |
+| 57 | WILLISTON LAKE (in Zone B) (7-31, 7-36) | No rainbow trout under 30 cm; mercury and stream-mouth note; grayling released, with 34 tributaries; bull trout 1 a day 30-50 cm Oct 16-Aug 14 (released Aug 15-Oct 15); lake trout 3 a day, none under 30 cm, 1 over 50 cm, Nov 1-Sep 14 (released Sep 15-Oct 31 by the zone) | No rainbow trout under 30 cm; mercury warning (p.57) and "stream mouth" (p.80); Arctic grayling C&R ✱ (this clause only); bull trout daily = 1 (none under 30 or over 50 cm), Oct 16-Aug 14; lake trout daily = 3 (none under 30 cm, 1 over 50 cm), Nov 1-Sept 14 (66) | ✓ |
+| 58 | WOLVERINE LAKE (7-52) | Closed May 15-Jul 31 "in part" (words only); rainbow trout 2 a day and 2 in possession, none over 50 cm; bait ban; single hook | No Fishing within 100 m of sign at outlet, May 15-July 31; rainbow trout daily and possession = 2 (none over 50 cm); bait ban, single hook (66) | ✓ |
+
+## Worst three
+
+1. **Dinosaur Lake**: the book closes two stretches (Bennett Dam to 100 m south of Gething Creek; anti-vortex dyke to
+   Peace Canyon Dam) and marks that clause ✱. The app puts "No fishing, in part" on the whole lake with the stretches
+   in words only, so the map cannot show where it is closed, and the ✱ reaches no inflow of those stretches (0
+   tributaries bound). The 0.6 km Peace River piece from the dam to the lake is closed, which is right.
+2. **Cameron lakes**: two lakes in the app are both named "North Cameron Lake" and the South Cameron row sits on a lake
+   named "Cameron Lakes". The rule (no powered boats) is the same on all three, so no answer is wrong, but an angler
+   cannot tell the lakes apart and this audit cannot prove which polygon is the south lake.
+3. Nothing else is wrong. The rest of the rows match the book on limits, sizes, dates, gear, species and reach.
+
+## Other notes (not counted as errors)
+
+- The Liard row's name on screen is "Liard River Watershed (see map on page 63)": a book page pointer in app text.
+- Moberly River above Moberly Lake and the whole Chowade River release grayling and whitefish: not from their own
+  rows but from the Peace River (Hwy 29 to Site C) ✱ "including tributaries". That reads right.
+- Peace River from the Clayhurst Ecological Reserve to the Alberta line is closed by the provincial ecological reserve
+  rule (book p.9), not by a 7B row.
+- Beattie Lake "Trout daily quota = 1": the app reads it as trout and char (AGENTS 46); for bull trout the Liard
+  30-50 cm rule also applies, so a bull trout under 30 cm is still released.
+- Peace Canyon Dam to Hwy 29 bridge is 0.9 km in the app. Where the splits sit on the map was not checked against
+  a map here.
+- Peace River (Hwy 29 to Site C) lake trout rule lists a Zone A quota among the rules it lifts
+  (`z7a:daily_quotas::trout_char_quota.r3`). It does not change any answer in 7B.
