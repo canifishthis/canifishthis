@@ -8,8 +8,10 @@ and ends. Unsure counts as ✗, never "?". Change nothing under data/."
 
 ## Result (2026-12-17, cloud thread "Audit Region 2 regulations")
 
+Marks in the tables: ✱ includes tributaries, fish = stocked lake.
+
 186 book rows checked (book p.22-26, PDF p.24-28), plus the regional page (p.21). 177 ✓, 7 ✗, 2 pointer rows whose
-rules live on another row. Nothing under `data/` was changed. Findings, in book order: `findings.md`.
+rules live on another row. Nothing under `data/` was changed. Findings, in book order: `p22.md` … `p26.md`, then `regional-and-other.md`.
 
 | # | water | what is wrong | kind |
 |---|---|---|---|
