@@ -19,7 +19,7 @@ import { useFonts } from "expo-font";
 // WOFF2 from our own /assets/fonts/ (`fonts.web.ts`). `tools/font-imports.test.ts` holds both to the faces drawn.
 import { FONT_SOURCES } from "./fonts";
 import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, restartsByItself, INSTALL_WORDS, stillLine, MAP_CREDITS, MOBILE_DATA_WORDS, mobileDataDecision, installLine, SETUP_WORDS, setupFraction, setupLine, netBanner, progressWords, rolledBackLine, splashLineFor, startStage, updatedToast, UPDATE_LOG_WORDS, UPDATE_WORDS, versionHeaders,
-         versionLine, createFeedGate, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
+         versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
@@ -57,6 +57,7 @@ import { releaseSplash } from "./splash";
 import { notifications, onTap, setWakeUpdates } from "./notify";
 
 import { MapGuardRoot } from "./mapGuardRoot";
+import { appFeedGate, bootGate } from "./gates";
 import { APP_ENV, APP_VERSION, MAP_GUARD_URL, ENDPOINTS, IMAGERY_TILES, MENU_INFO, CRASH_URL, TEST_REPORTS, pickChannel, storedChannel, REPORT_URL, STORE_SHOTS, UPDATE_CHANNEL, UPDATES_LOG } from "./config";
 
 /*
@@ -258,9 +259,9 @@ export default function App() {
   // (T315) and every station's last week kept on the phone (each station file read, and the publisher's feed-wide
   // newest rows on each feed update): offline, a Conditions chart still draws its measured line, "as of" its age
   // (T676 item 2) ONE FEED GATE, the release gate's version rule: an index stamped for a newer app is refused by its
-  // reader (the capture answers) and raises the update prompt (`updates.needsApp`). The web's feeds are not gated yet:
-  // the release's in-session apply is (T1064 item 2); the feed gate and the web's boot follow in T1465
-  const feedGate = useMemo(() => createFeedGate(WEB && process.env.EXPO_PUBLIC_RELEASE_GATE !== "1" ? null : APP_VERSION), []);
+  // reader (the capture answers) and raises the update prompt (`updates.needsApp`). The web is gated the same (T1465):
+  // a tab left open across a site deploy runs old code against newer feeds
+  const feedGate = useMemo(() => appFeedGate(APP_VERSION), []);
   const feed = useMemo(() => httpFeed(FEED, liveFetch(SHARED_FETCH), {
     indexHeld: true, history: gaugeHistory(openGaugeHistoryStore()),
     online: () => !devOffline.on && connectivity.online(), gate: feedGate }), []);
@@ -343,9 +344,9 @@ export default function App() {
     salmonFeed, deferUpdate: true, net: NET, background: backgroundDownloads, mobileData: mobileGate, beforeBackground,
     // (T722 F6) iOS: the release is kept out of the device's backup (null on Android and the web)
     noBackup: excludeFromBackup,
-    // (T251) a phone's requests name the app; its first install is gated by the release's minAppVersion (the web's boot
-    // is not gated yet: a fresh load runs the site's newest code; T1465)
-    ...(WEB ? {} : { fetch: DATA_FETCH, appVersion: APP_VERSION }),
+    // (T251) a phone's requests name the app; the first install, and the web's boot (T1465: the data can be ahead of the
+    // site), are gated by the release's minAppVersion
+    ...bootGate(APP_VERSION, WEB ? null : DATA_FETCH),
   }), [feed, salmonFeed, mobileGate, beforeBackground]), tries.attempt, tries.quiet);
   const settleTries = tries.settle;
   useEffect(() => settleTries(boot), [boot, settleTries]);

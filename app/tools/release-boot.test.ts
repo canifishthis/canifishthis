@@ -22,7 +22,7 @@
  *                                        water in Region 5 then fetches regs-5 only. Without RELEASE_DIR it says so.
  */
 import { describe, expect, it, vi } from "vitest";
-import { megabytes, setFailureSink } from "@app/core";
+import { megabytes, setFailureSink, UPDATE_WORDS } from "@app/core";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -74,6 +74,26 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     expect(log.filter((u) => DEV_PATH.test(u))).toEqual([]);
     // no tile version folder in the fixture: the map keeps the development endpoints
     expect(releaseTiles(b, DEV_TILES)).toEqual({ ...DEV_TILES, keys: null });     // (T1446) an unkeyed release: ids are handles
+  });
+
+  it("(T1465) the web's boot is gated: a release asking for a newer app than this page is refused with the app-too-old words, and nothing is fetched past the manifest", async () => {
+    const fx = fixtureRelease("plain"), log: string[] = [];
+    const inner = releaseFetch(BASE, fx.dir, log);
+    const asking = (need: string): typeof fetch => (async (u: RequestInfo | URL, i?: RequestInit) => {
+      const r = await inner(u, i);
+      if (!String(u).endsWith("manifest.json")) return r;
+      const m = JSON.parse(await r.text()) as Manifest;
+      return new Response(JSON.stringify({ ...m, minAppVersion: need }), { status: 200 });
+    }) as typeof fetch;
+    const o = { manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: web };
+    const page = (version: string) => ({ version, build: null, sha: null, date: null });
+    await expect(bootRelease({ ...o, fetch: asking("1.0.1"), appVersion: page("1.0.0") }))
+      .rejects.toMatchObject({ message: UPDATE_WORDS.row.appTooOld });
+    expect(log).toEqual([`${BASE}manifest.json`]);
+    // a release the page is new enough for, or equal to, opens; a malformed ask is refused (the page cannot check it)
+    expect((await bootRelease({ ...o, fetch: asking("1.0.0"), appVersion: page("1.0.0") })).manifest.minAppVersion).toBe("1.0.0");
+    await expect(bootRelease({ ...o, fetch: asking("soon"), appVersion: page("9.9.9") }))
+      .rejects.toMatchObject({ message: UPDATE_WORDS.row.appTooOld });
   });
 
   it("(T256) a Regulations-first start (paintFirst false) draws before paint: the manifest alone; paint on the map's ask", async () => {

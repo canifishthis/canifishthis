@@ -2,7 +2,7 @@
 // synthetic update, and a headless Chrome (regs-web/cdp.mjs — the repo's browser driver, no npm dependency) drives the
 // web app on that channel and reads the Updates log: every check lands as a row, the right result each time.
 //
-//   cd app/apps/mobile && EXPO_PUBLIC_APP_ENV=staging EXPO_PUBLIC_UPDATE_CHANNEL=test EXPO_PUBLIC_RELEASE_GATE=1 \
+//   cd app/apps/mobile && EXPO_PUBLIC_APP_ENV=staging EXPO_PUBLIC_UPDATE_CHANNEL=test \
 //     npx expo start --web --port 39251
 //   node app/tools/updates-e2e.mjs [--url http://localhost:39251] [--shots docs/app-integration/T251-shots]
 //   → exit 1 on any FAIL
@@ -11,8 +11,8 @@
 // bumped (gauges changed) · force re-download · a new release (changed → staged → applied) · a corrupt file
 // (sha-mismatch) · a missing file (http-404) · a feed removed (dfo http-404) · a release for a newer app (app too old,
 // and More says "Update the app to get new regulations") · simulate offline (offline ×4) · the export copied. Ends
-// with `reset`, so the test channel is the live copy again. `EXPO_PUBLIC_RELEASE_GATE=1` turns on, for the browser, the
-// minAppVersion gate a phone always has (the web's code ships with its data and is otherwise never gated).
+// with `reset`, so the test channel is the live copy again. The web carries the
+// minAppVersion gates a phone has (T1465).
 import fs from 'node:fs';
 import path from 'node:path';
 import { open } from './regs-web/cdp.mjs';

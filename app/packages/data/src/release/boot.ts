@@ -131,7 +131,7 @@ export interface BootOptions {
   /**
    * (T251) THE RELEASE GATE on a phone: a manifest whose `minAppVersion` is newer than this app is never installed — a
    * first run says "Update the app to get new regulations" (there is nothing older to keep); a later launch keeps the
-   * held set. The web passes none: its app code is deployed with its data.
+   * held set. The web passes it too (T1465): its data can be ahead of its site, and a release for a newer app is not opened.
    */
   appVersion?: AppVersion | null;
   /**
@@ -340,6 +340,9 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     // (T254) on a bad line the manifest is a resilient download: a stalled request is cut and tried again, and while
     // the device is offline the boot waits for it to come back rather than failing
     const m = o.net ? await resilientManifest(o.manifestUrl, f, o.net) : await loadManifest(o.manifestUrl, undefined, f);
+    // (T1465) the data can be ahead of the site (a data release lands before the site deploy): a release that asks for
+    // a newer app than this page is never opened, and the page says so (the same words as a phone's)
+    if (o.appVersion && !releaseAllowed(m.minAppVersion, o.appVersion).ok) throw new BootError(UPDATE_WORDS.row.appTooOld);
     const readable = readsRelease(m, "web");
     if (!readable.ok) throw new UnreadableError(readable.reason);
     const cache = await o.platform.releaseCache();

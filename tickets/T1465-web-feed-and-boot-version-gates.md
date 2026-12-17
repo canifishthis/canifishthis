@@ -21,3 +21,5 @@ to get new regulations") with no button. The web's fix is to reload the page. A 
 get new regulations.", is a UI word change: propose it to the owner (web first, plain words for ESL readers).
 
 Proof: a test per gate, mutation-proved; a picture of the web's prompt.
+
+Done (1.0.1 lane A): both gates take the app version on the web (`App.tsx`: `createFeedGate(APP_VERSION)`, boot `appVersion`; `boot.ts` web branch refuses a release asking for a newer app with the app-too-old words). Tests: `app/tools/release-boot.test.ts` (T1465), `app/tools/web-gates-wired.test.ts`, both mutation-proved. Browser: a manifest asking 1.0.1 against app 1.0.0 shows "New data needs the latest app." / "Update the app to get new regulations"; a gauge feed asking 1.0.1 keeps the last copy and More shows "New data needs the latest app. The app shows the last copy of the data." Both gates are inert today (every `FEED_MIN_APP` is 0.0.0). Owner step left: pick the web-only wording ("Reload the page..."), AGENTS 34d.
