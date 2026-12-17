@@ -87,15 +87,15 @@ export const storage = {
     /** the two grounds this scenario picks, as literal ids (the static check reads each testID whole) */
     const GROUND_ID = { map: 'option-ground\\.map', corridors: 'option-ground\\.corridors' };
     /** (T1581, as t1541-shots does it) in airplane mode: a ground chosen, the camera sent twice to `at`, the picture file */
-    const groundShot = async (name, ground, at) => {
+    const groundShot = async (name, ground, at, zoom = 14) => {
       await toMap(ctx);
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
       ctx.flow('scroll-to-id', { ID: GROUND_ID[ground] }); await d.sleep(800);
       ctx.flow('tap-id', { ID: GROUND_ID[ground] }); await d.sleep(2000);
       ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1500);
-      const cam = () => link(`canifishthis://testbed/camera?lon=${at[0]}&lat=${at[1]}&zoom=14`);
+      const cam = () => link(`canifishthis://testbed/camera?lon=${at[0]}&lat=${at[1]}&zoom=${zoom}`);
       cam(); await d.sleep(3000); cam(); await d.sleep(12_000);
-      return d.screenshot(path.join(ctx.dir, `T1581-${name}-${ground}.png`));
+      return d.screenshot(path.join(ctx.dir, `T1581-${name}-${ground}${zoom === 14 ? '' : `-z${zoom}`}.png`));
     };
     /** (T1581) the kept area in airplane mode, drawn on the Corridors ground (T1501: the one layer that draws the saved
      *  satellite, the normal map outside) and on the Map ground at the same place: the saved satellite is what differs.
@@ -104,9 +104,15 @@ export const storage = {
       if (process.env.STORAGE_DRAW === '0') return { shot: null, line: 'airplane pictures SKIPPED (STORAGE_DRAW=0)' };
       await d.net('offline'); await d.sleep(6000);
       let plain, shot;
+      const zoomLines = [];
       try {
         plain = await groundShot(name, 'map', AT);
         shot = await groundShot(name, 'corridors', AT);
+        // (T1594) STORAGE_ZOOMS=12,13,15: the same two grounds at other zooms, each coverage said in the line (no check)
+        for (const z of (process.env.STORAGE_ZOOMS ?? '').split(',').filter(Boolean).map(Number)) {
+          const [pz, cz] = [await groundShot(name, 'map', AT, z), await groundShot(name, 'corridors', AT, z)];
+          zoomLines.push(`z${z} ${(changed(readPng(pz), readPng(cz), mapBox(readPng(cz))) * 100).toFixed(1)} %`);
+        }
         ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
         ctx.flow('tap-id', { ID: 'option-ground\\.map' }); await d.sleep(800);
         ctx.flow('tap-text', { TEXT: 'Done' }); await d.sleep(1000);
@@ -114,7 +120,7 @@ export const storage = {
       const [p, c] = [readPng(plain), readPng(shot)];
       const sat = changed(p, c, mapBox(c));
       const moved = before ? changed(readPng(before), c, mapBox(c)) : null;
-      const line = `the saved satellite covers ${(sat * 100).toFixed(1)} % of the map's middle offline`
+      const line = `the saved satellite covers ${(sat * 100).toFixed(1)} % of the map's middle offline${zoomLines.length ? ` (other zooms: ${zoomLines.join(', ')})` : ''}`
         + (moved === null ? '' : `, moved ${(moved * 100).toFixed(1)} % from before`);
       if (sat < SAT_AT) throw new Error(`the kept area's satellite does not draw in airplane mode (${line})`);
       if (moved !== null && moved > SAME_AT) throw new Error(`the kept area draws differently from before (${line})`);
