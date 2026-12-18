@@ -9,7 +9,7 @@
  * climatology, which the site build writes into the page.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Horizon } from "@app/core";
+import { CONDITIONS_WORDS, localDate, monthAbbr, type Horizon } from "@app/core";
 import type { Forecast, GaugeFeed, Parameter, Series, StationId, WaterSource } from "@app/data";
 import type { Async } from "./async";
 import { cardParameters, cardQuantity, chartParameter } from "./answers";
@@ -81,6 +81,19 @@ export interface StationChartVM {
   readonly runs: readonly Forecast[];
   readonly run: Forecast | null;
   readonly drawsForecast: boolean;
+  /** (T1206) the week's daily-mean days, said under the chart ("Before 15 Dec …"); null on every other chart */
+  readonly coarseNote: string | null;
+}
+
+/** (T1206) The words for a week series' coarser days: the day its 30-minute readings start, as the axis writes a day. */
+export function coarseNoteOf(s: Series | null): string | null {
+  if (!s || s.fineFrom === undefined) return null;
+  // daily means alone: the whole line is one average a day
+  if (s.fineFrom >= s.at.length) return CONDITIONS_WORDS.weekAllDaily;
+  const t = Date.parse(s.at[s.fineFrom]!);
+  if (!Number.isFinite(t)) return null;
+  const [, mo, dd] = localDate(t).split("-").map(Number) as [number, number, number];
+  return CONDITIONS_WORDS.weekDaily(`${dd} ${monthAbbr(mo - 1)}`);
 }
 
 const NO_DAYS: readonly ChartDay[] = [];
@@ -130,6 +143,7 @@ export function useStationChart(source: ChartSource, station: StationId | null, 
   const runs = series.state === "ready" ? series.value?.forecasts ?? [] : [];
   // (T398) switched off, no run is drawn: nothing below speaks for one (the ELF note, About this forecast)
   const run = (drawsForecast && series.state === "ready" ? series.value?.forecast : null) ?? null;
+  const coarseNote = coarseNoteOf(series.state === "ready" ? series.value : null);
   return { banded, available, picked, pick, shown, silent, options, known, charts, span, setSpan, pickState, setPick,
-           chart, series, runs, run, drawsForecast };
+           chart, series, runs, run, drawsForecast, coarseNote };
 }

@@ -45,7 +45,7 @@ function sourceLogging(asked: string[], hold: readonly string[] = []): WaterSour
     lakeStationsFor: async () => new Map(),
     gaugeForSection: async () => null,
     traceToGauge: async () => [],
-    gaugeSeries: (st: string, span: "72h" | "year", p?: never, m?: string) => {
+    gaugeSeries: (st: string, span: "72h" | "week" | "year", p?: never, m?: string) => {
       asked.push(`${st}:${span}:${p ?? "auto"}`);
       return hold.includes(st) ? new Promise(() => {}) : FIXTURE.gaugeSeries("08MH001" as never, span, p, m);
     },
@@ -74,17 +74,17 @@ const title = () => screen.getByTestId("gauge-title").textContent;
 const LOADING_NOTE = CONDITIONS_WORDS.loadingRecord;
 
 describe("every donor's chart is asked when the panel opens", () => {
-  it("one request per donor per span — this span first, the other after", async () => {
+  it("one request per donor per span — this span first, the others after", async () => {
     const asked: string[] = [];
     await draw(sourceLogging(asked));
-    await waitFor(() => expect(asked).toHaveLength(4));
+    await waitFor(() => expect(asked).toHaveLength(6));
     expect([...asked.slice(0, 2)].sort()).toEqual(["DAM:72h:discharge", "LEAD:72h:discharge"]);
-    expect([...asked.slice(2)].sort()).toEqual(["DAM:year:discharge", "LEAD:year:discharge"]);
+    expect([...asked.slice(2)].sort()).toEqual(["DAM:week:discharge", "DAM:year:discharge", "LEAD:week:discharge", "LEAD:year:discharge"]);
     // switching gauges and spans asks for nothing more: it is all in hand
     pickDam();
     fireEvent.click(screen.getByRole("radio", { name: CONDITIONS_WORDS.span.year }));
     await waitFor(() => expect(screen.getByLabelText(chartLabel("year"))).toBeTruthy());
-    expect(asked).toHaveLength(4);
+    expect(asked).toHaveLength(6);
   });
 });
 
@@ -92,7 +92,7 @@ describe("switching gauges", () => {
   it("draws a prefetched gauge's chart and reading in the same render as the click — no loading frame", async () => {
     const asked: string[] = [];
     await draw(sourceLogging(asked));
-    await waitFor(() => expect(asked).toHaveLength(4));
+    await waitFor(() => expect(asked).toHaveLength(6));
     pickDam();
     // NO await between the click and these: anything that needed a promise to settle is not on screen yet.
     expect(title()).toBe("Dam Creek below the Dam");

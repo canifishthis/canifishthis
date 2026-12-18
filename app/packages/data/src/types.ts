@@ -345,6 +345,11 @@ export interface Series {
    * the last element there would put the dot on New Year's Eve.
    */
   now: { index: number; value: number } | null;
+  /**
+   * (T1206) A "week" series only: the index where the 30-minute readings start. The samples before it are daily means
+   * (the feed keeps 30-minute readings for about 3 days), so the chart says so and reads them as days. Absent: one step.
+   */
+  fineFrom?: number;
   /** The chosen model run continuing past today, or null outside every model's season. */
   forecast: Forecast | null;
   /** Every model running for this station, so a reader can pick. Empty out of season. */

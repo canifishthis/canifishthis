@@ -226,7 +226,7 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
   // and the earlier years (`draftSeriesOf`, the same join with no band). Asked only once the series is known to have no
   // band; no feed to read it from (`draft` null) or no value in it: the chart scales to its own values and says so
   // (`Hydrograph.scale` "reading"). A failed read is reported (`useAsync`, T368).
-  const bandless = span === "72h" && !lineOnly && !!whole && !whole.band.some((b) => b !== null);
+  const bandless = span !== "year" && !lineOnly && !!whole && !whole.band.some((b) => b !== null);
   const yParam = whole?.parameter;
   const yKey = `yearscale:${seriesKey(station, "year", yParam, undefined)}`;
   // The answer carries the key it was asked under: `useAsync` hands back the last key's answer for a render after a switch,
@@ -300,10 +300,12 @@ export function useChartView(source: Pick<WaterSource, "gaugeSeries">, station: 
       scaleTo,
     });
     const p = shape.probe;
+    // (T1206) the week's days before its 30-minute readings are daily means: read as their day
+    const fineT = s.fineFrom === undefined ? NaN : s.fineFrom >= s.at.length ? Infinity : Date.parse(s.at[s.fineFrom]!);
     const readout = p ? {
       x: p.x, y: p.y, kind: p.kind,
       said: chartReadout({ t: p.t, value: p.value, unit: CONDITIONS_WORDS.unit[s.parameter], quantity: s.parameter, kind: p.kind,
-                           daily: span === "year", median: p.median }),
+                           daily: span === "year" || (p.kind === "reading" && p.t < fineT), median: p.median }),
     } : null;
     return { state: "ready", error: null,
              value: { shape, readout, zoomed: !!(shape.view && shape.full && isZoomed(shape.view, shape.full)),
@@ -344,9 +346,9 @@ export function usePrefetchGauges(source: WaterSource, stations: readonly Statio
         .catch(() => null);
     const reading = (st: StationId) =>
       askOnce(source, `reading:${st}`, () => stationReading(source, st), READING_REUSE_MS).catch(() => null);
-    const other: ChartSpan = span === "72h" ? "year" : "72h";
+    const others = (["72h", "week", "year"] as const).filter((o) => o !== span);
     void Promise.all(ids.flatMap((st) => [chart(st, span), reading(st)]))
-      .then(() => { if (alive) for (const st of ids) void chart(st, other); });
+      .then(() => { if (alive) for (const st of ids) for (const o of others) void chart(st, o); });
     return () => { alive = false; };
   }, [source, list, span, picked, model, v]);
 }
