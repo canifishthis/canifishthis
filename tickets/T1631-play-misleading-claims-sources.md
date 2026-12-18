@@ -1,10 +1,10 @@
 # T1631 — Play rejected 1.0.0 for Misleading Claims: the full description must list every source
 
-Status: DONE — 2ea1532da; the description names every source and says it is not a government app; owner pastes it in Play Console
+Status: DONE — 2ea1532da, a599120f1; the description names every source and says it is not a government app; owner pastes it in Play Console
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1631 | Play rejected 1.0.0 for Misleading Claims: the full description must list every source | DONE | 2ea1532da | — |
+| T1631 | Play rejected 1.0.0 for Misleading Claims: the full description must list every source | DONE | 2ea1532da, a599120f1 | — |
 
 Source: owner 2026-12-18, the Play notice for 1.0.0, verbatim in part: "Insufficient Sources Provided
 Your app's description statement makes it seem like there are more than one source of information used without listing
