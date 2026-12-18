@@ -11,7 +11,8 @@ name:"canifishthis"){pullRequest(number:N){state isInMergeQueue mergeStateStatus
 3. #1083 T558 report outbox.   4. #1082 T1632 search order.   5. #1091 T1631 Play description (review fixes in).
 6. #1089 T1614 cloud rules (docs).   7. #1085 ticket sweep (carries #1086).   8. #1088 Release/Affects ticket check
    (carries #1085). 6-8 are a chain, simulated on main with all the others: no conflict, check-tickets passes each step.
-Waits, not now: #1087 (step c), #1090 and #1092 (step d). Already closed: #1075 (superseded by #1085).
+Waits, not now: #1087 (step c), #1090, #1092, #1093 (step d). Closed: #1075 (superseded by #1085). #1090, #1092 and
+#1093 also merge cleanly on top of all of a, with check-tickets passing.
 
 ## b. Full tier (about 2 h; ask Dawson first)
 `make test-all` (through heavy.sh). A failure: a ticket, then the fix PR first.
@@ -40,8 +41,12 @@ TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b.
 2. #1090 T1629/T1630 Facts flicker: `facts-switch` scenario on the PR head with FACTS_LABEL=pr1090, once on main with
    FACTS_LABEL=main (T1629 "The Mac's device check"). Pass: no frame shows the browse map at the old camera or old look;
    no `window gave up` line. Pass: arm. Then Harrison Lake by hand on a phone in the release pass.
-3. B7 and T1415: steps pending from the cloud B7 thread (T733, T1506, T1415 tickets, "Device steps").
-4. T1469 and T1510 phone shots (T1600 lines), on the rc build.
+3. #1093 T1415 satellite probe (a new native module): T1415 "Device steps" step 1, `satellite` scenario with `--build`
+   on 5580 (the build proves the module links). Pass (imagery drawn online, no "Not available", no "probe: refused" in
+   logcat): arm #1093, close T1415 with a docs(T1415) PR.
+4. B7, no code owed: T733 `tab-times`, 3 quiet first-open runs (load under 8) on n1_pixel_b 5584 WITHOUT
+   TESTBED_MAPBOX_AVD; T1506 the no-shift capture. Exact commands in each ticket's "Device steps"; write the figures there.
+5. T1469 and T1510 phone shots (T1600 lines), on the rc build.
 
 ## e. Release candidate
 After a-d merge and the staging release in c: `make rc DRY=1`, then `make rc` (Play internal + TestFlight internal).
