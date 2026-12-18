@@ -3,7 +3,7 @@
  * `naming-model-design`, round 2-3), each pinning the finished words (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { closureLine, composeNames, joinFacts, PlaceError, placeChips, kmSpans, sameNameLines, sameNameOfIndex, type PlacePiece } from "./compose";
+import { closingAreas, closureLine, composeNames, joinFacts, PlaceError, placeChips, kmSpans, sameNameLines, sameNameOfIndex, type PlacePiece } from "./compose";
 import type { AreasTable, PlaceFact } from "./types";
 
 const AREAS: AreasTable = {
@@ -11,6 +11,7 @@ const AREAS: AreasTable = {
   "er:baynes": { kind: "eco_reserve", long: "Baynes Island Ecological Reserve", short: "Baynes Island Eco Reserve" },
   "wma:creston": { kind: "wma", long: "Creston Valley Wildlife Management Area", short: "Creston Valley WMA" },
   "np:yoho": { kind: "national_park", long: "Yoho National Park of Canada", short: "Yoho National Park" },
+  "np:pacific_rim": { kind: "national_park", long: "Pacific Rim National Park Reserve of Canada", short: "Pacific Rim National Park Reserve" },
   "pp:strathcona": { kind: "provincial_park", long: "Strathcona Park", short: "Strathcona Park" },
   "na:slesse": { kind: "no_access", long: "Slesse RTA", short: "Slesse RTA" },
 };
@@ -177,6 +178,25 @@ describe("closureLine: the closure names its area (T1199 pick D)", () => {
     expect(closureLine("No fishing.", "in ecological reserves", yoho, AREAS)).toBe("No fishing.");
     expect(closureLine("No fishing.", null, yoho, AREAS)).toBe("No fishing.");
     expect(closureLine(PC, "in national parks", null, AREAS)).toBe(PC);
+  });
+});
+
+// MUTATION: drop the park reserves row from CLOSURE_KINDS -> Cheewhat's closure names nothing; give it the "after" form ->
+// "No fishing. (Pacific Rim National Park Reserve)"; answer from every closing area, whatever its kind -> the reserve row
+// names Baynes Island.
+describe("(T1611) closingAreas: which park or reserve a closure closes this part by", () => {
+  const ROW = "Pacific Rim, Gwaii Haanas and Gulf Islands National Park Reserves";   // the row's place words (p.9)
+  const cheewhat = fact({ areas: [{ a: "np:pacific_rim", in: "whole", binds: "closes" }, { a: "er:baynes", in: "whole", binds: "closes" }] });
+  it("the park reserves row names the one reserve of its three that closes this part, as a reserve closure reads", () => {
+    expect(closingAreas(ROW, cheewhat, AREAS)).toEqual({ names: ["Pacific Rim National Park Reserve"], form: "in" });
+    expect(closureLine("No fishing for any game fish.", ROW, cheewhat, AREAS)).toBe("No fishing in Pacific Rim National Park Reserve.");
+    expect(closingAreas("in ecological reserves", cheewhat, AREAS)).toEqual({ names: ["Baynes Island Eco Reserve"], form: "in" });
+  });
+  it("an area the part's facts do not name is never named: a whole water inside a park whose facts list none", () => {
+    expect(closingAreas(ROW, fact({ areas: [] }), AREAS)).toBeNull();
+    expect(closingAreas(ROW, fact({ areas: [{ a: "np:pacific_rim", in: "part", binds: "rules" }] }), AREAS)).toBeNull();
+    expect(closingAreas("in national parks", null, AREAS)).toBeNull();
+    expect(closingAreas("in Region 6", cheewhat, AREAS)).toBeNull();
   });
 });
 

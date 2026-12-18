@@ -205,6 +205,21 @@ describe("releaseLoader", () => {
     await L2.warmSlice!("water");
     expect(asked2).toEqual(["water"]);
   });
+  // MUTATION: route `{ slice: true }` as `{}` -> the read before any slice is open asks `water-shared` (no `part_place`)
+  it("(T1611) a presence check of a sliced table is a slice's, never water-shared's; with no slice to ask, the whole", async () => {
+    const ms = manifest({ core: "c", water: "w", "core-2": "c2", "water-2": "w2", "water-shared": "ws" });
+    const base = fakeOpen();
+    const opener = (asked: string[]) => releaseLoader(ms, { bytes: async (n: string) => { asked.push(n); return new Uint8Array(); } },
+                                                      async (n: DbName, bytes: () => Promise<Uint8Array>) => { await bytes(); return base(n); });
+    const a: string[] = [], L = opener(a);
+    L.focus("2");
+    await L.dbFor("water", { slice: true });
+    expect(a).toEqual(["water-2"]);
+    const b: string[] = [], L2 = opener(b);
+    await L2.dbFor("water", {});                              // meta, before a region: the small shared file, as before
+    await L2.dbFor("water", { slice: true });                 // no slice open nor focused: the whole file answers
+    expect(b).toEqual(["water-shared", "water"]);
+  });
   it("refuses a file whose meta is not the manifest's, and does not cache the failure", async () => {
     const L = releaseLoader(m, src, fakeOpen("core/0"));
     await expect(L.db("core")).rejects.toBeInstanceOf(ReleaseError);

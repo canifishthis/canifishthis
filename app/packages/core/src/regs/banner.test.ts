@@ -217,6 +217,19 @@ describe("(T1199 pick D) the closed banner names the park or reserve that closes
                   ...(area ? { partPlace: { fact, areas: AREAS } } : {}) } as unknown as RegsInputs;
     return rawBanner(inp, { status: frame, broad: [R2.get(rix)] } as unknown as Settled)!.chain.map((c) => c.text);
   };
+  // (T1611) the areas each line names ride on the line, for the one all-closed block, which quotes the row instead
+  // MUTATION: drop `areas` from the chain line -> Squamish's reserve part, closed to all fishing, names no reserve
+  const areasOf = (rix: number, unless: number[], area: string | null) => {
+    const frame = shut([[rix, ALL]], unless);
+    const fact = { v: 1, shape: "stem", ch: 0, areas: area ? [{ a: area, in: "whole", binds: "closes" }] : [], why: [], rb: { lo: null, hi: null } };
+    const inp = { ...inputs({ byDay: Array.from({ length: 366 }, () => frame) }), rules: R2,
+                  ...(area ? { partPlace: { fact, areas: AREAS } } : {}) } as unknown as RegsInputs;
+    return rawBanner(inp, { status: frame, broad: [R2.get(rix)] } as unknown as Settled)!.chain.map((c) => c.areas ?? null);
+  };
+  it("(T1611) each line carries the areas it names; none where the facts name none", () => {
+    expect([areasOf(18, [], "er:s"), areasOf(17, [17], "np:yoho"), areasOf(18, [], null), areasOf(18, [], "np:yoho")])
+      .toEqual([[["Skeena River Eco Reserve"]], [["Yoho National Park"]], [null], [null]]);
+  });
   it("a national park page: the line's words, then the park", () => {
     expect(page(17, [17], "np:yoho")).toEqual([`${PC} (Yoho National Park)`]);
   });

@@ -66,6 +66,13 @@ describe("(T1052) closedWithSalmon: one statement where one closure shuts every 
     expect(said(own).chain).toEqual([["The B.C. Synopsis row for National Park Reserves reads “All fresh waters within Pacific Rim National Park Reserve are closed to fishing.”", "Federal / parks", NELSON, "the National Park Reserves row"]]);
   });
 
+  // MUTATION: drop the area line -> Squamish's reserve part never says which reserve closes it (T1611, the gap)
+  it("(T1611 pick A) a park or reserve that closes the part is named first, then the row; the level stays", () => {
+    const squamish = page(banner({ chain: [{ ...banner().chain[0]!, scope: "Federal / parks", areas: ["Baynes Island Eco Reserve"] }] }));
+    const out = closedWithSalmon(squamish, card(), index(rule(NELSON, { row: "National Parks and Ecological Reserves", line: "Fishing is prohibited in Ecological Reserves in B.C." })));
+    expect(said(out).chain).toEqual([["No fishing in Baynes Island Eco Reserve. The B.C. Synopsis row for National Parks and Ecological Reserves reads “Fishing is prohibited in Ecological Reserves in B.C.”", "Federal / parks", NELSON, "the National Parks and Ecological Reserves row"]]);
+  });
+
   // each case keeps the page AS IT IS (the same object): today's two statements
   const kept: [string, (p: RegsPage) => RegsPage, RegsPage?][] = [
     ["the salmon's book closure for part of its year only (not all year)", (p) => closedWithSalmon(p, card({ bookAllYear: [] }), RULES), page()],

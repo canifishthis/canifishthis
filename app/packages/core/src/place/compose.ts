@@ -255,6 +255,9 @@ export function placeChips(fact: PlaceFact, areas: AreasTable, closedAllYear: bo
 const CLOSURE_KINDS: readonly (readonly [RegExp, AreaWords["kind"], "in" | "after"])[] = [
   [/^in national parks$/i, "national_park", "after"],
   [/^in ecological reserves$/i, "eco_reserve", "in"],
+  // (T1611) the Province's row closing named park reserves outright ("Pacific Rim, Gwaii Haanas and Gulf Islands National
+  // Park Reserves", p.9): the reserve of those that closes this part is named, as an eco reserve's is
+  [/national park reserves$/i, "national_park", "in"],
 ];
 
 /**
@@ -266,14 +269,23 @@ const CLOSURE_KINDS: readonly (readonly [RegExp, AreaWords["kind"], "in" | "afte
  */
 export function closureLine(line: string, where: string | null | undefined, fact: PlaceFact | null, areas: AreasTable,
                             unless = false): string {
-  if (!fact || !where) return line;
-  const hit = CLOSURE_KINDS.find(([re]) => re.test(where.trim()));
+  const hit = closingAreas(where, fact, areas);
   if (!hit) return line;
+  return hit.form === "in" && !unless ? PLACE_WORDS.noFishingIn(hit.names) : PLACE_WORDS.closureArea(line, hit.names);
+}
+
+/** The areas of the kind a rule closes (its place words `where`, `CLOSURE_KINDS`) that close this part, by their short
+ *  names, and how a line says them; null where the rule closes no kind of area, or no such area closes the part (the
+ *  part's facts name none: the screen then names nothing). */
+export function closingAreas(where: string | null | undefined, fact: PlaceFact | null, areas: AreasTable):
+    { readonly names: readonly string[]; readonly form: "in" | "after" } | null {
+  if (!fact || !where) return null;
+  const hit = CLOSURE_KINDS.find(([re]) => re.test(where.trim()));
+  if (!hit) return null;
   const [, kind, form] = hit;
   const names = fact.areas.filter((a) => a.binds === "closes").map((a) => area(areas, a.a))
     .filter((w) => w.kind === kind).map((w) => w.short);
-  if (!names.length) return line;
-  return form === "in" && !unless ? PLACE_WORDS.noFishingIn(names) : PLACE_WORDS.closureArea(line, names);
+  return names.length ? { names, form } : null;
 }
 
 /** A search water of a shared name: its regions, the town it is described by (`describeBy`, the search row's), its point. */

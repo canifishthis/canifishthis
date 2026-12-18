@@ -94,6 +94,8 @@ export const WORDS = Object.freeze({
   CLOSED_ALL_FISHING_UNTIL: (md: string) => `Closed to all fishing until ${md}, salmon included`,
   // (a book line that ends its own sentence takes no second full stop)
   BOOK_ROW_READS: (row: string, line: string) => `The ${RULE_BOOK} row for ${row} reads “${line}”${/[.!?]$/.test(line) ? "" : "."}`,
+  /** (T1611 pick A, proposal) the park or reserve that closes the part first, then the book row that closes it */
+  AREA_THEN_ROW: (area: string, row: string) => `${area} ${row}`,
   BOOK_ROW_TRIBS: (row: string, line: string) => `${row}’s row covers its tributaries: “${line}”${/[.!?]$/.test(line) ? "" : "."}`,
   /** (#131 review) what such a line's Source links are about, for a screen reader ("Who says so: the rules behind …") */
   BOOK_ROW_OF: (row: string) => `the ${row} row`,
