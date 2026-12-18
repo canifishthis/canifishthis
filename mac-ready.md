@@ -55,5 +55,5 @@ tickets/T1600-files/cloud-mac-checks.md). Production is Dawson's (A7).
 - #1096: span words "72 h | 1 week | Year" or "72 h + forecast | 1 week | Year" (pick pending); arm after his word.
 - #1097: the park reserves row also changes the ordinary closure line to "No fishing in <reserve>." (Pacific Rim,
   Gwaii Haanas, Gulf Islands): his look on the shots.
-- T1631: paste app/store-listing/full-description.txt into Play Console and resubmit. T1014 the Play update file copy.
+- T1014 the Play update file copy. (T1631: Dawson pasted the description and resubmitted, 2026-12-18: "i did that".)
 - `make test-all` go-ahead; the production feeds worker deploy. T1629 look is A (the ticket's default).
