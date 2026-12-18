@@ -3,7 +3,10 @@
  * name is in the frame's top bar (`WaterTitle`), a sibling of the map view that knows the part; the view publishes the place
  * while it is mounted and the bar reads it. One value, no component state to lift through the route.
  */
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createContext, useEffect, useRef, useSyncExternalStore } from "react";
+
+/** (T1630) false in the card pane beside a water's map: the map's place is the Map view's line, never the card's */
+export const WaterPlaceShownContext = createContext(true);
 
 /**
  * (0.12.1) EACH PUBLISHER OWNS ITS ENTRY. Two water views can be mounted at once (the stack: a river over a lake, then back), and one can

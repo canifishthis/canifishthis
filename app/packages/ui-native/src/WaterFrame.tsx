@@ -36,7 +36,7 @@
  */
 import { createContext, useContext, useRef } from "react";
 import { WATER_TITLE_WORDS } from "@app/core";
-import { tabsAsRail, useLayoutClass } from "@app/ui";
+import { tabsAsRail, useLayoutClass, useWindowClass } from "@app/ui";
 import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
 import { Selectable, Text } from "./Text";
 import { FaceBar, type Face } from "./Faces";
@@ -46,7 +46,7 @@ import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, WATER_FRAME, type Palette } from "./theme";
 import { WaterWhereContext } from "./waterWhere";
 import { useFactsWindowOpen } from "./shell/factsWindow";
-import { useWaterPlace } from "./water/waterPlace";
+import { useWaterPlace, WaterPlaceShownContext } from "./water/waterPlace";
 
 /** The column: the frame's measure, centred. */
 const COLUMN: ViewStyle = { width: "100%", maxWidth: WATER_FRAME.maxWidth, alignSelf: "center" };
@@ -76,7 +76,8 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   // regs header under it (RegsScreen) take the same one
   // (T1607 item 6, owner 2026-12-16 "color header on all tabs" on the phone app and the mobile web, "not desktop webapp") the tint is on EVERY tab
   // of a water below the desktop class (the same look in the app and the mobile web); a desktop's header is plain
-  const desktop = tabsAsRail(useLayoutClass());
+  // (T1630) a desktop window's, also when this frame is a pane narrower than the desktop class
+  const desktop = tabsAsRail(useWindowClass());
   const ground = desktop ? (win ? palette.card : undefined) : palette.tint;
   const header = (
     <View testID="water-frame-header" style={ground ? { backgroundColor: ground } : undefined}>
@@ -135,7 +136,8 @@ export function WaterTitle({ name, palette, source = null, children }: {
   // (T1425 pick B) where the name is shared, the line saying which water this is, right under the name
   const where = useContext(WaterWhereContext);
   // (T1483) the Map tab's part place ("From A to B"), under the name
-  const place = useWaterPlace();
+  const published = useWaterPlace();
+  const place = useContext(WaterPlaceShownContext) ? published : null;
   return (
     // (T1483) with a place line the bar holds the room of a one-line name and a two-line place at this text size, so a part
     // whose place wraps moves nothing below it (the T875 steps), and no word is cut
