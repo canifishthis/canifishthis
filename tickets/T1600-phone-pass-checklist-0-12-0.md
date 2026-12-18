@@ -6,8 +6,6 @@ Status: OPEN — owner: one phone pass on the 0.12.0 build (see ## Owner)
 |---|---|---|---|---|
 | T1600 | 0.12.0 phone pass: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on the 0.12.0 build through the checklist; a failed line becomes a new ticket |
 
-Affects: web app, mobile app
-
 Source: T1599 ticket clean-up 2026-12-15. The owner's answer, verbatim: "One checklist (Rec.)" (2026-12-15). The question
 was: 42 tickets are built and in the 0.12.0 rcs, only his look is left. Result: all of them close now; their look lines
 are the checklist below (as T1373 did for 0.11.0); a failed line becomes a new ticket. T1373's unticked 0.11.0 lines
