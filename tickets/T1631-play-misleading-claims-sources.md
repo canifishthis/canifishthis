@@ -25,7 +25,9 @@ update this and send it again quicklhy?"
   of Canada, BC River Forecast Centre, Freshwater Atlas, BC Data Catalogue, BC Parks and the four city stream layers. The
   other sources are named too (OpenStreetMap, Protomaps, Open-Meteo, Salmon Explorer, Canadian Wildlife Federation),
   and the in-app Sources and licences page is named for the full list. Taken from `core/src/sources.generated.ts`.
-- Feature text is shorter to fit: 3,895 of 4,000 characters.
+- Feature text is shorter to fit: 3,997 of 4,000 characters.
+- Review (W69, 2026-12-18) fixes: DFO NuSEDS (run timing), BC Geographical Names, fish stocking records and the four
+  city links added; BC Parks links its site (bcparks.ca), not its API; line 5 no longer says every source is listed.
 
 ## Proved
 - `tools/store-listing.test.ts` and `tools/not-affiliated.test.ts` pass (33), `test_appstore_page_from_one_source.py` passes,
