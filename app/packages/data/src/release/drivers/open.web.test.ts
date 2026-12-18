@@ -12,6 +12,8 @@ vi.mock("sql.js", async (real) => {
   return { default: (o: unknown) => (++loads.n === 1 ? Promise.reject(new Error("wasm: network")) : actual(o)) };
 });
 
+import { installedSqlJs } from "../../sql/drivers/sqljsEngine";
+import { ENGINE_WASM } from "./engineWasm";
 import { releaseOpener } from "./open.web";
 
 const WASM = new URL("../../../../../node_modules/sql.js/dist/", import.meta.url).pathname;
@@ -25,11 +27,14 @@ describe("open.web: a failed engine load is not kept", () => {
     const bytes = made.export();
     made.close();
 
+    // the opener fetches the engine (no app `net`: one plain fetch) and checks it (T1169 3): here, from the installed sql.js
+    vi.stubGlobal("fetch", (async () => new Response(installedSqlJs(ENGINE_WASM.file).bytes)) as typeof fetch);
     const open = releaseOpener({ wasmBase: WASM, installed: () => null });
     await expect(open("core", async () => bytes)).rejects.toThrow("wasm: network");
     const db = await open("core", async () => bytes);
     expect(await db.all("SELECT k, v FROM meta")).toEqual([{ k: "format", v: "core/1" }]);
     expect(loads.n).toBe(2);
     db.close?.();
+    vi.unstubAllGlobals();
   });
 });

@@ -13,6 +13,8 @@ const reported: unknown[] = [];
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: unknown) => { reported.push(e); } }));
 import { sha256Hex } from "../../sha256";
 import { parseManifest } from "../../manifest";
+import { installedSqlJs } from "../../sql/drivers/sqljsEngine";
+import { ENGINE_WASM } from "./engineWasm";
 import { releaseOpener } from "./open.web";
 import { releaseCache } from "./cache.web";
 import { releaseSource } from "./source.web";
@@ -31,11 +33,14 @@ async function sqliteBytes(): Promise<Uint8Array> {
 describe("open.web: sql.js over the verified bytes", () => {
   it("opens the bytes and answers all / get, with the `Db` row shape", async () => {
     const b = await sqliteBytes();
+    // the opener fetches the engine (no app `net`: one plain fetch) and checks it (T1169 3): here, from the installed sql.js
+    vi.stubGlobal("fetch", (async () => new Response(installedSqlJs(ENGINE_WASM.file).bytes)) as typeof fetch);
     const db = await releaseOpener({ wasmBase: WASM, installed: () => null })("core", async () => b);
     expect(await db.all("SELECT k, v FROM meta")).toEqual([{ k: "format", v: "core/1" }]);
     expect(await db.get("SELECT v FROM meta WHERE k = ?", "format")).toEqual({ v: "core/1" });
     expect(await db.get("SELECT v FROM meta WHERE k = ?", "nope")).toBeUndefined();
     db.close?.();
+    vi.unstubAllGlobals();
   });
 });
 

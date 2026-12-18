@@ -17,13 +17,13 @@
  * reported (`reportFailure`) — never a silent fall back to the JS hash. The phone keeps `fetchVerified` (Hermes has
  * neither API).
  */
-import { reportFailure } from "@app/core";
 import { VerifyError } from "../../fetchVerified";
 import type { Manifest } from "../../manifest";
 import { fetchResilient, PRIORITY, priorityOf, type FetchPriority, type Net } from "../../net";
 import type { FileName, ReleaseSource } from "../loader";
 import { createAheadLane } from "../lane";
 import type { SourceAt } from "./source";
+import { isGzip, verifyWeb, type Expect } from "./webCheck";
 
 export type { SourceAt } from "./source";
 
@@ -47,7 +47,7 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
     const url = `${at.base}${spec.url}`;
     const hit = await at.cache.get(url);
     if (hit) {
-      try { return await verifyWeb(url, hit, spec); } catch (e) { if (!(e instanceof VerifyError)) throw e; /* not the manifest's bytes: fetch them again */ }
+      try { return await verifyWeb(url, hit, spec, "the manifest"); } catch (e) { if (!(e instanceof VerifyError)) throw e; /* not the manifest's bytes: fetch them again */ }
     }
     let raw: Uint8Array;
     // asked ahead and not since by the reader (who asked while the cache was read: it is the reader's from the start)
@@ -95,43 +95,11 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
   };
 }
 
-type Expect = { bytes: number; sha256: string };
-
-/** gzip's first two bytes: the stored `.gz` itself came (the host did not decode it) */
-const isGzip = (b: Uint8Array): boolean => b.length >= 2 && b[0] === 0x1f && b[1] === 0x8b;
-
-/** (T409) A browser API the check needs and does not have: an error, reported — the JS hash is not a quiet second way. */
-class WebVerifyUnsupported extends Error {}
-function needs<T>(what: string, v: T | undefined): T {
-  if (v) return v;
-  const e = new WebVerifyUnsupported(`release check: this browser has no ${what}; the release files cannot be checked`);
-  reportFailure(e);
-  throw e;
-}
-
-const hex = (b: ArrayBuffer): string => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
-
-/** (T409) `verify` in the browser's own code: the raw file, or `VerifyError` naming the difference (the same words). */
-async function verifyWeb(url: string, body: Uint8Array, expect: Expect): Promise<Uint8Array> {
-  const subtle = needs("WebCrypto (crypto.subtle)", (globalThis as { crypto?: Crypto }).crypto?.subtle);
-  let raw = body;
-  if (isGzip(body)) {
-    const DS = needs("DecompressionStream", (globalThis as { DecompressionStream?: typeof DecompressionStream }).DecompressionStream);
-    raw = new Uint8Array(await new Response(new Blob([body as BlobPart]).stream().pipeThrough(new DS("gzip"))).arrayBuffer());
-  }
-  if (raw.length !== expect.bytes)
-    throw new VerifyError(`${url}: ${raw.length} bytes, the manifest says ${expect.bytes}`);
-  const got = hex(await subtle.digest("SHA-256", raw as BufferSource));
-  if (got !== expect.sha256)
-    throw new VerifyError(`${url}: sha256 ${got.slice(0, 12)}…, the manifest says ${expect.sha256.slice(0, 12)}…`);
-  return raw;
-}
-
 /** `fetchVerified` with the browser's check (no app `Net`: one plain fetch). */
 async function fetchOnceWeb(url: string, expect: Expect, fetchImpl: typeof fetch, init: RequestInit): Promise<Uint8Array> {
   const res = await fetchImpl(url, init);
   if (!res.ok) throw new VerifyError(`${url}: HTTP ${res.status}`);
-  return verifyWeb(url, new Uint8Array(await res.arrayBuffer()), expect);
+  return verifyWeb(url, new Uint8Array(await res.arrayBuffer()), expect, "the manifest");
 }
 
 /** A typical release file's gzip ratio, for the meter when the server does not say the encoded length (as `net/verified`). */
@@ -164,7 +132,7 @@ async function fetchVerifiedWeb(url: string, expect: Expect,
         onProgress: (loaded) => net.activity.progress(key, loaded, decoded ? expect.bytes : wireLen),
         onRetry: (e) => net.activity.retry(key, e.attempt),
       });
-      return verifyWeb(url, body, expect);
+      return verifyWeb(url, body, expect, "the manifest");
     };
     try {
       let raw: Uint8Array;
