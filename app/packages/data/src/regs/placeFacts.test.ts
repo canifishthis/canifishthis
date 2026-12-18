@@ -25,6 +25,7 @@ const q = (v: unknown) => `'${JSON.stringify(v).replace(/'/g, "''")}'`;
 function reads(o: { table?: boolean; noStatic?: boolean; rows?: readonly unknown[] } = {}) {
   const asked: string[] = [];
   const w = openInMemory("", `CREATE TABLE static (k TEXT PRIMARY KEY, j BLOB NOT NULL);
+    CREATE TABLE item (item_ord INTEGER PRIMARY KEY); INSERT INTO item VALUES (3);
     ${o.table === false ? "" : `CREATE TABLE part_place (item_ord INTEGER, part_ix INTEGER, j TEXT, PRIMARY KEY (item_ord, part_ix));
       ${(o.rows ?? [STEM, SIDE]).map((f, i) => `INSERT INTO part_place VALUES (3, ${i}, ${q(f)});`).join("")}
       ${o.noStatic ? "" : `INSERT INTO static VALUES ('display.areas', CAST(${q(AREAS)} AS BLOB));`}`}`);
@@ -50,12 +51,13 @@ describe("(T1191) partPlaces: water part_place + display.areas", () => {
     expect(got!.parts.get(1)).toEqual(SIDE);
     expect(got!.areas).toEqual(AREAS);
     await r.partPlaces(3);
-    expect(asked).toEqual(["sqlite_master", "part_place", "static"]);
+    // (T1611) the water's own row first: on the web it opens the slice that answers whether the release has part_place
+    expect(asked).toEqual(["item", "sqlite_master", "part_place", "static"]);
   });
   it("a release cut before part_place: null, asked of sqlite_master, never read, never a made-up fact", async () => {
     const { r, asked } = reads({ table: false });
     expect(await r.partPlaces(3)).toBeNull();
-    expect(asked).toEqual(["sqlite_master"]);
+    expect(asked).toEqual(["item", "sqlite_master"]);
   });
   it("a fact not the spec's, an area with no words, a water with no row: damaged, said", async () => {
     await expect(reads({ rows: [{ ...STEM, v: 2 }] }).r.partPlaces(3)).rejects.toThrow(RegsStoreError);

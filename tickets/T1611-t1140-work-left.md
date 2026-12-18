@@ -1,10 +1,10 @@
 # T1611 — T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening
 
-Status: OPEN — left (Claude): items 2-5 below, carried from T1140 when its landing closed it (2026-12-16)
+Status: OPEN — item 2 built as a proposal (pick A, waiting on the owner's pick); left (Claude): items 3-5, carried from T1140 (2026-12-16)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | left (Claude): items 2-5, unscheduled (not in 1.0.1) |
+| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | item 2: owner picks A-C (pick A built); left (Claude): items 3-5 |
 
 Source: T1140 (closed 2026-12-16 with its landing, #1010). Its "Work left" 2-5 were never built; they are moved here
 word for word, numbered as there. Their history, the owner's words and the measures are in T1140 (archived).
@@ -29,3 +29,16 @@ word for word, numbered as there. Their history, the owner's words and the measu
      Moody)" with a space before the colon.
    - LOW: a city stream that also has an OSM or excluded-FWA name gets no own-name row (`side_channels.py`); the
      build stop still catches an empty name.
+
+## Item 2: the closure block names the area (2026-12-18, cloud thread)
+- Found: T1199 pick D already names the park or reserve in a closure line, but (a) the one all-closed block ("Closed to
+  all fishing all year, salmon included", T1052) quotes the book row instead and drops it (Squamish at Baynes Island,
+  Cheewhat in Pacific Rim), and (b) a page opened straight from a link on the web named nothing: the `part_place`
+  presence check went to `water-shared`, which lacks the table (`focus.ts` `sliceKeys` now answers `slice`).
+- Not covered (data gap): a water wholly inside a park whose place facts list no area (Ottertail River, Yoho) names none.
+- Options shown (web, staging, `files/t1611-closure-area/options.png` in the project): A the line names it, "No fishing in
+  <area>." before the row (Rec.); B the grey level label names it; C the headline names it. Built: A.
+
+## Owner
+- [ ] 2026-12-18 — closure block area: A line (Rec.) / B label / C headline. Answer: (waiting)
+

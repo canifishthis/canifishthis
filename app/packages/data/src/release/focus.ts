@@ -28,6 +28,9 @@ import type { Db, Row } from "../sql/db";
 export interface SliceKeys {
   /** (T370) the read names only region-wide water tables: `water-shared` answers it */
   shared?: true;
+  /** (T1611) whether the release holds a table the slices carry and `water-shared` does not (`part_place`): any slice
+   *  answers it, never `water-shared`, which would say "absent" */
+  slice?: true;
   ords?: readonly number[];
   items?: readonly string[];
   sids?: readonly number[];
@@ -82,6 +85,10 @@ export function sliceKeys(file: Sliced, sql: string, params: readonly (string | 
   if (tables.length === 1 && tables[0] === "sqlite_master") {
     const named = MASTER_NAME_RE.exec(sql)?.[1]?.toLowerCase();
     if (named && !(named in spec)) return null;
+    // (T1611) of a table the slices carry and the region-wide file does not, only a slice says whether the release holds
+    // it: answered by `water-shared` (the read named no key), a page opened from a link said "no place facts" for the
+    // whole visit, and its closure named no park or reserve
+    if (named && file === "water" && spec[named] !== "shared" && spec[named] !== "whole") return { slice: true };
   }
   const keyed = tables.filter((t) => typeof spec[t] === "object");
   const shared = tables.some((t) => spec[t] === "shared");
