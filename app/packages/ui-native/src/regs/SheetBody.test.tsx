@@ -45,9 +45,6 @@ const CASES: [string, SheetBlock, string[]][] = [
     ["Hatchery or wild (adipose fin)", "A fish with its fin is wild."]],
   ["rule", { k: "rule", title: "No netting", level: "This water’s", applies: ["A B.C.-wide rule — everywhere in B.C."], book: [book(8, 10)], open: "rule:zp:p::p.r1" },
     ["No netting", "This water’s", "A B.C.-wide rule — everywhere in B.C.", "B.C. Synopsis p.8 ↗"]],
-  // (T1559) a grouped row: no level (its group head says it), the book's exact words quoted under the title
-  ["rule (grouped)", { k: "rule", title: "No netting", level: "", applies: [], quote: "Netting is prohibited.", book: [book(8, 10)], open: "rule:zp:p::p.r1" },
-    ["No netting", "“Netting is prohibited.”", "B.C. Synopsis p.8 ↗"]],
   ["value", { k: "value", text: [{ t: "num", s: "20", size: "big" }, t("a day")] }, ["20a day"]],
   ["weekBox", { k: "weekBox", day: "Today · Sat", scope: "This water", status: "Weekends: keep 5 · Weekdays: release", says: "Keep up to 5 on Saturdays." },
     ["Today · Sat", "This water", "Weekends: keep 5 · Weekdays: release", "Keep up to 5 on Saturdays."]],
@@ -70,6 +67,9 @@ const CASES: [string, SheetBlock, string[]][] = [
   ["rowTitle", { k: "rowTitle", title: "Black crappie", scope: "Region 2-wide" }, ["Black crappie", "Region 2-wide"]],
   ["group", { k: "group", group: GROUP, titled: true }, [GROUP.title, "See every regulation line ›"]],
   ["list (small, stressed)", { k: "list", tone: "small", items: [{ line: [t("With 4 a day you may have 8.")], strong: "Possession doubles the 4." }] }, ["With 4 a day you may have 8. Possession doubles the 4."]],
+  // (T1559) a grouped row: no level (its group head says it), the book's exact words quoted under the title
+  ["rule (grouped)", { k: "rule", title: "No netting", level: "", applies: [], quote: "Netting is prohibited.", book: [book(8, 10)], open: "rule:zp:p::p.r1" },
+    ["No netting", "“Netting is prohibited.”", "B.C. Synopsis p.8 ↗"]],
 ];
 
 describe("<SheetBlockView>: one case per block kind", () => {
