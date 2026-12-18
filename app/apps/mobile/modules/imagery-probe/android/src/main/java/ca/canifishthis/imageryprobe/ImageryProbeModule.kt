@@ -42,7 +42,8 @@ class ImageryProbeModule : Module() {
           conn.connectTimeout = timeoutMs
           conn.readTimeout = timeoutMs
           conn.useCaches = false
-          conn.instanceFollowRedirects = true
+          // a 3xx is not the tile: read as "down", never followed to some other page that answers 200
+          conn.instanceFollowRedirects = false
           conn.responseCode
         } catch (e: Exception) {
           0  // nothing answered; the exception is not passed on (its message may carry the URL, and with it the token)

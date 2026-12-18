@@ -16,14 +16,23 @@ private final class TokenRefused: GenericException<String> {
   override var reason: String { param }
 }
 
-public class ImageryProbeModule: Module {
-  private lazy var session: URLSession = {
-    let c = URLSessionConfiguration.ephemeral
-    c.requestCachePolicy = .reloadIgnoringLocalCacheData
-    c.urlCache = nil
-    return URLSession(configuration: c)
-  }()
+/** A 3xx is not the tile: it is answered as itself ("down"), never followed to some other page that answers 200. */
+private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+  func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                  newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+    completionHandler(nil)
+  }
+}
 
+/** One session for every call: a global, made once and thread-safe (the module's calls may run on more than one thread). */
+private let SESSION: URLSession = {
+  let c = URLSessionConfiguration.ephemeral
+  c.requestCachePolicy = .reloadIgnoringLocalCacheData
+  c.urlCache = nil
+  return URLSession(configuration: c, delegate: NoRedirects(), delegateQueue: nil)
+}()
+
+public class ImageryProbeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ImageryProbe")
 
@@ -43,7 +52,7 @@ public class ImageryProbeModule: Module {
       var req = URLRequest(url: full, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Double(timeoutMs) / 1000)
       req.httpMethod = "GET"
       // the error is not passed on: its description may carry the URL, and with it the token
-      self.session.dataTask(with: req) { _, response, _ in
+      SESSION.dataTask(with: req) { _, response, _ in
         promise.resolve((response as? HTTPURLResponse)?.statusCode ?? 0)
       }.resume()
     }

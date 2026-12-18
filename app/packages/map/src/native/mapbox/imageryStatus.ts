@@ -24,12 +24,18 @@ const probe = (): ImageryProbeModule => (native ??= requireNativeModule<ImageryP
  */
 export async function imageryTileStatus(url: string, timeoutMs: number,
                                         module: () => ImageryProbeModule = probe): Promise<{ status: number | undefined; why: string }> {
+  // (review) one deadline over the whole request: the native connect and read timeouts each take `timeoutMs`, and a DNS lookup
+  // neither, so a hung request would hold the probe (`useImageryReach` asks one at a time) past it
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<number>((res) => { timer = setTimeout(() => res(0), timeoutMs + 500); });
   try {
-    const status = await module().status(url, timeoutMs);
+    const status = await Promise.race([module().status(url, timeoutMs), late]);
     return status === 0 ? { status: undefined, why: `no answer in ${timeoutMs} ms or no network` } : { status, why: `HTTP ${status}` };
   } catch (e) {
     const why = `the native probe refused: ${e instanceof Error ? e.message : String(e)}`;
     console.error(`[imagery] ${why}`);
     return { status: 401, why };
+  } finally {
+    clearTimeout(timer);
   }
 }

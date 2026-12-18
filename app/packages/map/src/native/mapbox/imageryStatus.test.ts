@@ -25,4 +25,12 @@ describe("imageryTileStatus (T1415)", () => {
       "[imagery] the native probe refused: this build holds no Mapbox token", "[imagery] the native probe refused: not in a test"]);
     err.mockRestore();
   });
+  it("a module that never answers is no answer once the deadline (timeoutMs + 500 ms) has passed", async () => {
+    vi.useFakeTimers();
+    const hangs = () => ({ status: () => new Promise<number>(() => {}) });
+    const r = imageryTileStatus(URL, 1000, hangs);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(await r).toEqual({ status: undefined, why: "no answer in 1000 ms or no network" });
+    vi.useRealTimers();
+  });
 });

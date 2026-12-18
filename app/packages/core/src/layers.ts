@@ -101,7 +101,7 @@ export const LAYER_WORDS = {
     showing: "Showing",
     "no-data": "Coming soon",
     "online-only": "Needs a connection",
-    // (T1415, PROPOSAL for the owner) satellite refused by its provider (token refused or rate-limited) while online
+    // (T1415, owner 2026-12-18 "A: Not available (Rec.)") satellite refused by its provider (token refused or rate-limited) while online
     refused: "Not available",
     "coming-soon": "Coming soon",
     // (T1269, PROPOSAL for the owner's look) the lake file is being read / could not be read: said, never "Coming soon"
@@ -113,7 +113,7 @@ export const LAYER_WORDS = {
   reasons: {
     "no-data": "No data yet. This layer turns on by itself when data arrives.",
     "online-only": IMAGERY.words.offline,
-    // (T1415, PROPOSAL for the owner) not "needs a connection": the reader is online and the provider refused the app
+    // (T1415, owner 2026-12-18 "A: Not available (Rec.)") not "needs a connection": the reader is online and the provider refused the app
     refused: "Satellite is not available right now. Showing the map.",
     "coming-soon": "Coming soon.",
     // (T1269, PROPOSAL for the owner's look) not "No data yet": the lake file is read only when the Layers sheet opens

@@ -1,10 +1,10 @@
 # T1415 — The Mapbox satellite probe asks for a real tile, not only whether api.mapbox.com answers
 
-Status: OPEN — 1.0.1; built in the cloud 2026-12-18 (native probe, words A built as proposed); left (Mac): the device run below; owner: the word pick
+Status: OPEN — 1.0.1; built in the cloud 2026-12-18 (native probe; words A, the owner's pick); left (Claude): the device run below, on the Mac
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1415 | The Mapbox satellite probe asks for a real tile, not only whether api.mapbox.com answers | OPEN | this PR | the device run (Android build, `satellite`); the owner's word pick |
+| T1415 | The Mapbox satellite probe asks for a real tile, not only whether api.mapbox.com answers | OPEN | this PR | the device run (Android build, `satellite`), on the Mac |
 
 Source: the coordinator's follow-up to T1411 step 1 (2026-12-04): "the Mapbox imagery probe only checks
 api.mapbox.com is up, so a revoked/rate-limited token gives a blank satellite while the app says it's available —
@@ -31,9 +31,9 @@ probe a real tile. File only, don't build."
   on that AVD (use a unit test or a stubbed response for the refusal case).
 
 ## Owner
-- [ ] 2026-12-18 — the Layers words when the provider refuses satellite while online (picture: refused-words-options.png,
+- [x] 2026-12-18 — the Layers words when the provider refuses satellite while online (picture: refused-words-options.png,
   web app on staging, Esri tiles answering 403): A "Not available" + "Satellite is not available right now. Showing the
-  map." (Rec.) / B "Off for now" + "Satellite is off for now." / Today "Needs a connection". Built with A meanwhile.
+  map." (Rec.) / B "Off for now" + "Satellite is off for now." / Today "Needs a connection". → "A: Not available (Rec.)" (2026-12-18)
 
 ## Built 2026-12-18 (cloud thread; the path chosen: a native call, so no JavaScript holds the token)
 - The local Expo module `ImageryProbe` (`apps/mobile/modules/imagery-probe`, Kotlin + Swift) adds the build's token (Android's
@@ -44,7 +44,12 @@ probe a real tile. File only, don't build."
 - `useImageryReach` gives `refused`; the Layers sheet says the refusal apart (layers `refused` state), never "needs a
   connection". The web's Esri probe and tiles get the same map (a 401 / 403 / 429 tile is a refusal there too).
 - Requests: one per probe window (on choosing Satellite; every 2 min while up, 30 s while down), never per screen. A tile asked
-  outside the Maps SDK is a Raster Tiles API request on the account, not a monthly user (Mapbox pricing docs).
+  outside the Maps SDK is a Raster Tiles API request on the account, not a monthly user (Mapbox pricing docs). Not cached
+  (the ticket said "cached"): a cached 200 would hide a token revoked since. Cost: about 30 requests per hour of satellite
+  use on one phone, against the Raster Tiles free tier; the owner's to weigh if satellite use grows.
+- The Esri probe's URL is unchanged; its 401 / 403 / 429 now say "Not available" after one request, where any non-2xx was
+  asked twice before. Review (W69, one round): a total deadline over the native request (`timeoutMs` + 500 ms) and no
+  redirects followed (a 3xx reads "down"), both fixed.
 - Tests: core `imagery.test.ts` (status map, reducer), ui `imagery.render.test.tsx`, ui-native `imageryProbe.test.ts` and
   `Satellite.shell.test.tsx` (the sheet's words), map `imageryStatus.test.ts` (a rejecting module is a logged refusal),
   `tools/mapbox-imagery.test.ts`. Not verified: the Kotlin and Swift compile and the real 200 (no emulator in the cloud).
@@ -58,6 +63,6 @@ Scenario `satellite`, the kept emulator `n1_pixel_mapbox`, port 5580, `install -
 2. Pass: online the imagery is drawn and the sheet shows no "Needs a connection" and no "Not available" (the scenario fails
    on either); in airplane mode it says it needs a connection. Online and drawn means the native probe got a 200 with the token.
 3. `adb -s emulator-5580 logcat -d | grep "\[imagery\]"`: no "probe: refused" line online. Paste the result here and close
-   T1415 once the owner has picked the words (one PR, fix(T1415)). iOS: the Swift half compiles in the next iOS build; no
+   T1415 (one PR, docs(T1415)). iOS: the Swift half compiles in the next iOS build; no
    separate run is owed.
 
