@@ -6,6 +6,9 @@ Status: OPEN — after 0.11 (owner); a write-up only, nothing is rewritten
 |---|---|---|---|---|
 | T1143 | The repo's Contributors list: a write-up of what removing the other entries would cost | OPEN — after 0.11 (owner); a write-up only, nothing is rewritten | | owner 2026-11-25 (repo-move chat): "it is a future thing to write. yes. like afgter 0.11" |
 
+Release: future
+Affects: repo only
+
 Source: owner 2026-11-25 about 15:32, in the repo-move chat (relayed). He asked to "drop all contributors except"
 his own account. Access is already only his: collaborators, org members, outside collaborators, teams and
 invitations were all checked by the repo-move chat after the transfer. What remains is GitHub's Contributors list,

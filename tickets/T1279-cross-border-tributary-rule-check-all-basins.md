@@ -6,6 +6,9 @@ Status: OPEN — next release, not 0.10.0; owner: see ## Owner
 |---|---|---|---|---|
 | T1279 | The general cross-border tributary rule: check every basin, then decide basin by basin | OPEN — next release | — | per-basin checks (order below) and the owner's yes per basin; nothing shipped |
 
+Release: future
+Affects: data
+
 Source: finish-up chat (T1240 lane), 2026-11-28. Numbers are from `night-notes-2026-11-28-finish-up/T1240/REPORT.md`,
 section "Build B", unchanged. Related: T1240, T1199. Evidence in the same notes folder `T1240/`: `B-bc-map.png`,
 `B-similkameen-apr1.png`, `B-flathead-sep1.png`, `B-taku-coho-nov1.png`, `B-answers_diff/`, `B-binding_diff.txt`. The rule

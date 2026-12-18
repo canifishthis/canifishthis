@@ -50,7 +50,7 @@ def env(tmp_path_factory):
         sys.modules.pop(mod, None)
     import app as app_mod                                     # noqa: E402
     import reuse                                              # noqa: E402
-    assert reuse.SPLITS_JSON_PATH == splits
+    assert reuse.splits_path() == splits
     from fastapi.testclient import TestClient
     yield {"app": app_mod, "client": TestClient(app_mod.app), "reuse": reuse, "tmp": tmp}
     mp.undo()
@@ -324,10 +324,12 @@ def test_the_only_file_write_is_the_mark_s_commit():
                                                                  ("clear_marks", "commit")],
                                                     "inseason.py": [("resolve_all", "commit"), ("save_match", "commit")]}
     src = (BACKEND / "reuse.py").read_text(encoding="utf-8")
-    assert "writes.commit([(MARKS_PATH, M.appended(MARKS_PATH, out))], \"clear\")" in src
+    assert "writes.commit([(store, M.appended(store, out))], \"clear\")" in src
     # T55: a slough batch ("accept all visible") is several marks in that same one commit
-    assert "writes.commit([(MARKS_PATH, M.appended(MARKS_PATH, marks))], \"mark\")" in src
+    assert "writes.commit([(store, M.appended(store, marks))], \"mark\")" in src
     assert "marks = batch or [mark]" in src
+    # (T1455) the store is the marks store, read at call time, once per write
+    assert src.count("store = marks_path()") == 2
     # T230: the in-season write names exactly the matches file (T679 #11: and its generated resolution), as one commit
     ins = (BACKEND / "inseason.py").read_text(encoding="utf-8")
     # the match save, and (T520) the Re-resolve — the generated resolution only (T679 #11)

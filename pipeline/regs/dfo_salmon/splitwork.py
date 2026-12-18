@@ -27,7 +27,7 @@ import json
 import re
 from pathlib import Path
 
-from pipeline.regs.dfo_salmon.dossier import ENTRIES, item_pin, osm_link
+from pipeline.regs.dfo_salmon.dossier import entries_dir, item_pin, osm_link
 from pipeline.regs.dfo_salmon.fetch import DEFAULT_CACHE, require_cache_dir
 from pipeline.common.curated import GENERATED, SOURCE
 from pipeline.common.names import key as name_key
@@ -154,7 +154,7 @@ def rule_weight() -> dict[str, int]:
             per_fp[loc["fingerprint"]] = per_fp.get(loc["fingerprint"], 0) + len(loc["rules"])
 
     out: dict[str, int] = {}
-    for f in sorted(ENTRIES.glob("region-*.json")):
+    for f in sorted(entries_dir().glob("region-*.json")):
         for loc in json.loads(f.read_text(encoding="utf-8")).get("locations", []):
             n = sum(per_fp.get(fp, 0) for fp in loc.get("fingerprints") or [])
             if n:
@@ -174,7 +174,7 @@ def waters(reg) -> list[dict]:
 
     weights = rule_weight()
     out: list[dict] = []
-    for p in sorted(ENTRIES.glob("region-*.json")):
+    for p in sorted(entries_dir().glob("region-*.json")):
         doc = json.loads(p.read_text(encoding="utf-8"))
         by_id = {w["water_id"]: w for w in doc["waters"]}
         locs: dict[str, list] = {}
@@ -304,7 +304,7 @@ def _rules_for(location_id: str) -> list:
                     # (T787) a hidden row's rule costs nothing: it answers nothing (`deliver.salmon.in_force`)
                     by_fp[l["fingerprint"]] = [label(CatalogueRule(**as_catalogue(r))) for r in l["rules"]
                                                if not r.get("hidden")]
-        for f in sorted(ENTRIES.glob("region-*.json")):
+        for f in sorted(entries_dir().glob("region-*.json")):
             for loc in json.loads(f.read_text(encoding="utf-8")).get("locations", []):
                 _RULES_CACHE[loc["location_id"]] = [
                     x for fp in (loc.get("fingerprints") or []) for x in by_fp.get(fp, [])]
@@ -382,7 +382,7 @@ def page_order() -> dict:
 def _page_pos(loc_id: str) -> int:
     """Where this locator sits on the live page, or a large number if it is not on it."""
     order = page_order()
-    for f in sorted(ENTRIES.glob("region-*.json")):
+    for f in sorted(entries_dir().glob("region-*.json")):
         for loc in json.loads(f.read_text(encoding="utf-8")).get("locations", []):
             if loc["location_id"] == loc_id:
                 hits = [order[fp] for fp in (loc.get("fingerprints") or []) if fp in order]

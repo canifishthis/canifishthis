@@ -6,6 +6,9 @@ Status: OPEN — DESIGN only; rounds 2-4 done, the mix confirmed, B1 the directi
 |---|---|---|---|---|
 | T1180 | Lake zones: a design chat researches a clean way and brings proposals with pictures | OPEN — design only, build nothing | — | rounds 2-4 done; B1 is the direction; explore B1 (controls that do not move), then his picks; Z1 (year-bar run) rides the re-cut |
 
+Release: future
+Affects: both apps
+
 Source: the owner, 2026-11-26: "i think all this lake stuff we need to just leave it how it is now and really have a few agents look into a clean way to do
 this and plan it out and figure out the best way so it isnt janky." The inputs: the planning chat's notes `lake-zones-design` (and `lake-zones-inventory`:
 43 closures on 35 lakes; Babine's circles are already an overlay, only the Gullwing zone is a cut). Related: T812, T885, T281.

@@ -1,10 +1,13 @@
 # T1445 — Brotli-compressed tiles, decoded by our tile server before the map sees them
 
-Status: OPEN — later (1.0.1): follows T1443, moved there by the owner 2026-12-08
+Status: PARTIAL — the two phone decoders built and merged (#1060, e301986c8); codec picked (owner 2026-12-16: brotli); left (Claude): the web decoder, the build step (re-encode, `tile_version`), the data, a phone run of first draw. Into 1.0.1; ticket sweep 2026-12-17 (owner: "All as proposed")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | OPEN | — | decoders built + proved (Swift, Kotlin); left: codec pick, web decoder, build step, data + tile_version; plus T1588, T699 (merged, T1599) |
+| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | PARTIAL | e301986c8 | left (Claude): web decoder, build step, data + tile_version, phone run; plus T1588, T699 (merged, T1599) |
+
+Release: this release
+Affects: data, mobile app
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in

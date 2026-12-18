@@ -207,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     from pipeline.regs.review import marks as M
     if a.cmd == "stale":
         entries = {e["entry_id"]: e for _, e in reuse._all_entries()}
-        got = stale_report(M.load(reuse.MARKS_PATH), entries=entries, ctx=reuse._review_context())
+        got = stale_report(M.load(reuse.marks_path()), entries=entries, ctx=reuse._review_context())
         print(json.dumps({k: (v if k not in ("edited", "build_only") else len(v))
                           for k, v in got.items()}, indent=1))
         for r in got["build_only"][:40]:
@@ -223,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
         targets = json.loads(a.pilot.read_text(encoding="utf-8"))["targets"]
         rules_of = {e["entry_id"]: [r["rule_id"] for r in e.get("rules") or []]
                     for _, e in reuse._all_entries()}
-        got = pilot_report(targets, M.load(reuse.MARKS_PATH), rules_of)
+        got = pilot_report(targets, M.load(reuse.marks_path()), rules_of)
         print(json.dumps({k: v for k, v in got.items() if k != "targets"}, indent=1))
     if a.json:
         a.json.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
