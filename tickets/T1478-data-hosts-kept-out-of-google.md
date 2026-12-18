@@ -4,7 +4,10 @@ Status: IN REVIEW — built and tested 2026-12-13 (branch feat/T1477-T1478-canon
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1478 | Data and feeds hosts crawled by Google: robots.txt + noindex | IN REVIEW | — | staging deploy (rc.3 cut); prod deploy + Search Console (owner) |
+| T1478 | Data and feeds hosts crawled by Google: robots.txt + noindex | IN REVIEW | — | 1.0.0 is in production; owner: Search Console Validate fix |
+
+Release: this release
+Affects: web app
 
 Source: Search Console export 2026-12-09 (`docs/seo/search-console/2026-12-09/`): "Not found (404)" lists
 `data.canifishthis.ca/release/…/core-1-….sqlite.gz`, `data.canifishthis.ca/feeds/live`, `feeds.canifishthis.ca/`,

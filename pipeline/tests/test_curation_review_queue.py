@@ -120,9 +120,9 @@ def test_a_split_added_mid_review_is_checked_through_its_entries(env, queue):
     counts entries alone — and it is checked by proxy: the entry on its water re-queues (its mark
     stale, "binding moved"), and no other entry moves."""
     reuse = env["reuse"]
-    path = Path(reuse.SPLITS_JSON_PATH)
+    path = Path(reuse.splits_path())
     original = path.read_text()
-    store = Path(reuse.MARKS_PATH)
+    store = Path(reuse.marks_path())
     marks_before = store.read_text()
     c = env["client"]
     for target in (ADAM, ASH):
@@ -227,9 +227,9 @@ def test_a_ticket_says_what_changed_since_and_the_cli_says_the_same(env):
     from pipeline.regs.review import marks as M
     from pipeline.regs.review import tickets as TK
     reuse, c = env["reuse"], env["client"]
-    region = Path(reuse.ENTRIES_DIR) / "region-5.json"
+    region = Path(reuse.entries_dir()) / "region-5.json"
     original = region.read_text()
-    store = Path(reuse.MARKS_PATH)
+    store = Path(reuse.marks_path())
     marks_before = store.read_text()
     try:
         r = c.post("/api/marks", json={"scope": "entry", "target": FROG, "answers": {"T": "y", "R": "n"},
@@ -245,7 +245,7 @@ def test_a_ticket_says_what_changed_since_and_the_cli_says_the_same(env):
         # the CLI's computation, over the same files
         ctx = reuse._review_context()
         entries = {x["entry_id"]: x for _, x in reuse._all_entries()}
-        marks = M.load(reuse.MARKS_PATH)
+        marks = M.load(reuse.marks_path())
         st = TK.statuses_now(marks, entries=entries, ctx=ctx)
         assert st[("entry", FROG, None)]["status"] == "stale"
         assert dict(TK.export(marks, entries=entries, splits=TK.split_index(reuse._load_splits()),

@@ -48,7 +48,7 @@ def env(request, tmp_path_factory):
         sys.modules.pop(mod, None)
     import app as app_mod                                     # noqa: E402
     import reuse                                              # noqa: E402
-    assert reuse.ENTRIES_DIR == tmp, "the app must be pointed at the temp copy, not the real files"
+    assert reuse.entries_dir() == tmp, "the app must be pointed at the temp copy, not the real files"
     from fastapi.testclient import TestClient
     yield {"client": TestClient(app_mod.app), "dir": tmp, "reuse": reuse}
     mp.undo()
@@ -202,7 +202,7 @@ def as_built(env, monkeypatch):
 
 @pytest.fixture
 def fresh_marks(env):
-    store = Path(env["reuse"].MARKS_PATH)
+    store = Path(env["reuse"].marks_path())
     store.write_text("")
     yield store
     store.write_text("")
@@ -212,7 +212,7 @@ def fresh_marks(env):
 def test_a_mark_is_held_against_the_fingerprints_not_the_bytes(env, fresh_marks, as_built):
     _the_bundle()
     reuse = env["reuse"]
-    assert reuse.MARKS_PATH == fresh_marks, "marks must go to the temp store"
+    assert reuse.marks_path() == fresh_marks, "marks must go to the temp store"
     path = _file_of(env, BULL)
     before = path.read_bytes()
     r = _mark(env, BULL)

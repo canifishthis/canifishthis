@@ -4,7 +4,10 @@ Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "T930 … could
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T930 | First Nations names as search names in name_variants.json (hand list of big waters, then BC Geographical Names) (owner) | OPEN | — | all (Claude); see the catalogue (T1412); plus T932 (merged, T1599) |
+| T930 | First Nations names as search names in name_variants.json (hand list of big waters, then BC Geographical Names) (owner) | OPEN | — | all (Claude); see the catalogue (`tickets/T1412-files/`); plus T932 (merged, T1599) |
+
+Release: future
+Affects: data
 
 Source: owner 2026-11-19 20:34 (main chat). After T926 (4) was dropped (the curated file holds no First Nations names), asked
 "How would we get the first Nations names otherwise?"; offered four sources (BC Geographical Names; OpenStreetMap

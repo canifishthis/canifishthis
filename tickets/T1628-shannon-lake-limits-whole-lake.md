@@ -6,7 +6,10 @@ Status: OPEN — the owner picked it on 2026-12-17 (T1627 Q5); a lane makes the 
 |---|---|---|---|---|
 | T1628 | Shannon Lake: the lake row's bass 8 and perch 20 hold on the netted-off part too | OPEN | — | an Opus lane: the link change below, a rebuild beside live, the answers diff, a PR (W69 second review: it changes an angler answer) |
 
-Roadmap: stage 4, the regulation correctness release (`tickets/ROADMAP.md`). Model: Opus. Size: S.
+Release: this release
+Affects: data
+
+Roadmap: this release (`tickets/ROADMAP.md`). Model: Opus. Size: S.
 
 Owner 2026-12-17 (T1627 Q5), verbatim: "B: lake limits hold (Rec.)"
 
@@ -15,7 +18,7 @@ Synopsis p.71 (PDF p.77) l.5: "SHANNON LAKE 8-11 Bass daily quota = 8, yellow pe
 "SHANNON LAKE (netted off portion on the south end of the lake) 8-11 Trout daily quota = 1 Youth/Disabled
 Accompanied Water May 1-Jun 15 (see page 4)". Region 8 (p.68): bass and yellow perch "0 quota, CLOSED TO FISHING
 (see tables for exceptions)". The app links "SHANNON LAKE" to "Shannon Lake — proper" (wbk -23) only, so the
-netted-off part (wbk -15) shows bass and perch closed. Breakdown: `tickets/T1627-regs-audit-owner-questions.md` Q5.
+netted-off part (wbk -15) shows bass and perch closed. Breakdown: `tickets/archive/closed-2026.tar.gz:T1627-regs-audit-owner-questions.md` Q5.
 
 ## The change (curated, AGENTS A2 and 36b)
 `data/curated/regulations/book_name_links.json`, the override whose criteria are `name_verbatim: "SHANNON LAKE"`,

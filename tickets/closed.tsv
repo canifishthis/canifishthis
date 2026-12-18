@@ -807,6 +807,7 @@ T878	Sunrise/sunset moves to a small line under the date; the empty place slot c
 T879	"What you can keep": two headers, one table — salmon in the one fish list, each row tagged DFO / B.C. (owner)	DONE	1ea9e5279		owner 2026-11-18 ~20:53; approved ~22:58 ("all are good"); lane app/t879-two-headers-one-table	closed-2026	
 T881	Conditions: the gauge map only where it draws a gauge (none on Babine Lake — Main Body); one map size, the larger, fitted, no Fit / Larger map (owner)	DONE	dc413cf44		owner 2026-11-18 ~21:05	closed-2026	
 T882	Salmon: DFO's "To be determined" says so instead of "Check DFO"; green whenever any salmon is open (owner)	DONE	b2a5f2522		owner 2026-11-18 ~21:18	closed-2026	
+T883	Every fish's "How this was decided" sheet: one readable layout (answer, then the steps that made it, each with its source), trout and other fish alike (owner)	DONE	2e3ec58a8, ff3ba3214		—	closed-2026	
 T884	A fish sheet's big "20 a day" is cut off at the top on an iPhone (owner)	DONE	1444bb102, 7d871755d		owner 2026-11-18 ~21:30	closed-2026	
 T886	"How to tell a hatchery fish": a natural fish (the loader's coho), not a smiling one (owner)	DONE	4a9cc54da, 3f5497585		owner 2026-11-18 ~21:30	closed-2026	
 T887	Salmon map, light mode: keep is a bright green, clearly apart from release, closed and check (owner)	DONE	a35c0f72f		owner 2026-11-18 ~22:33	closed-2026	
@@ -960,6 +961,9 @@ T1067	Release tooling gaps: `app_reads --check` on a format change, and `answers
 T1068	T1027 leftovers: scheduled notifications across an update, the `offline` bench step, a cold-start stall	DROPPED	—		owner 2026-11-30: dropped; item 1 is built (R8 keep rule 8), the rest is low	closed-2026	
 T1069	A Kildala-style polygon route is written in 10 pieces	DROPPED	—		owner 2026-11-30: dropped; an investigation with nothing known to show on screen	closed-2026	
 T1070	Timing-dependent app tests: `chart.render.test.tsx` waits a fixed 30 ms; vitest times out under load	DROPPED	—		owner 2026-11-30: dropped; the flaky tests are T1300 (item D holds the chart test) and T1274	closed-2026	
+T1071	iOS App Store full release: distribution and compliance information	DROPPED	fe1f2b398		—	closed-2026	
+T1072	Better store screenshots and marketing content, before the full release (both stores)	DROPPED	5df48ff10		—	closed-2026	
+T1074	AGENTS rule 28 says map layers come only from `layers.source.json`, but every stream overlay is a runtime layer	DONE	115ff7db1, e89c6cb0d		planning chat 2026-11-24	closed-2026	
 T1075	A lake's Gear line "Not allowed: Water insects and crayfish · Not on lakes." reads oddly	DONE	810d264aa, 42ebec078, 47db6b4dc		— (phone pictures not taken)	closed-2026	
 T1076	The release runbook's "reshoot store pictures" step cannot be followed: the tool needs a store-shots build of the site	DONE	9df3a6922	0.9.0	0.9.0 chat 2026-11-24	closed-2026	
 T1077	"All sources" lists the bait rules' source, but the bait list on the page draws no Source line	DONE	392a36531, f976e68d0 (#331), 0.10.0	0.10.0	—	closed-2026	
@@ -982,6 +986,7 @@ T1096	Methods: the page's ice-fishing clause carries no citation	DONE	1cb808909	
 T1097	Gradle daemons across lanes: `gradlew --stop` ends other lanes' builds; idle daemons hold about 2.4 GB outside heavy.sh	DONE	d2c3163be		—	closed-2026	
 T1098	The privacy page says things the app does not do (install id and email, Apple Maps, headers, token after Don't Allow)	DONE	186730b60 (#179), 63a22b3bf (#270), 0.10.0	0.10.0	—	closed-2026	
 T1099	iPhone: the privacy manifest does not match the App Privacy labels the owner decided	DONE	4f703f6a2 16dd21220		manifest = labels (Product Interaction, Analytics on Device ID, strict linked); test tools/privacy-manifest.test.ts; ships with the next iPhone build	closed-2026	
+T1100	More > Sources and licences: open-source notices missing for the shipped libraries and fonts	DONE	7ef076c55, 110903eba, 5b530bc4b		—	closed-2026	
 T1101	iPhone: About and the version headers show the Android build number	DONE	59f7aa831 2865b2af4		the stamp carries both numbers, config picks with Platform.select; ships with the next iPhone build; not checked on a device	closed-2026	
 T1102	`before_push --changed` skips the reach tests for a change to the DFO salmon reach step (a real break passed the hook)	DONE	0a44b1c75		—	closed-2026	
 T1104	Web: the salmon prefetch asked for a refused slice up to 4 times in a minute	DONE — a refused file (4xx but 408/425/429) is asked once per session leg, reported once; a resume asks again	cc7bcca97, afef6f4f4		—	closed-2026	
@@ -1012,6 +1017,7 @@ T1136	Size budgets with under 5% headroom: web conditions_open, web first_tap, w
 T1137	Two pipeline scanners fail a push from the main checkout on a stray untracked file	DROPPED			— (in T667)	closed-2026	
 T1138	The import scanner reads the word from before a quote inside a string as an import	DROPPED			— (in T667)	closed-2026	
 T1139	An unattended release keeps the Mac awake	DROPPED			—	closed-2026	
+T1140	A water's plain link opens the rules of one part without saying which: the Squamish reads "Closed"	DONE	5d57ac8c2, 54e0c3e15, 82e6de1f4, 643b99fc3, 75540da74, faf2e9ad4, 52bcc0f93		— (Work left 2-5: T1611)	closed-2026	T1140-single-section-mouth
 T1142	A release day eats 30 GB of disk; the next full build would be refused	DROPPED			— (in T1161)	closed-2026	
 T1144	CI on the new org: few runners, five workflows per pull request; clean up the workflows	DROPPED			folded into T1493 (T1493-files/folded.md)	closed-2026	
 T1145	The game-fish status bar and its "Open" word take the same open colour as the salmon bar	DONE — game-fish bar, word, pill, legend swatch and date dot use palette.salmon.open (code 1052c20af, bb023867c; pictures in T1145-shots/, owner to look)	1052c20af, bb023867c		owner looks at T1145-shots; other palette.open users (YesNoList, OfflinePage, LayersSheet) left as found	closed-2026	
@@ -1140,6 +1146,7 @@ T1302	Layers sheet holds only what every map tab shares; Stocked moves to Info	D
 T1303	Switching map tab: the menu shows at once, the colour follows; faster colouring	DONE — the key moves at once, the button busy until the colours land (owner B); kept looks for a tab switched back to	85f6c8d62, 7ab279995, 963c20c61		—	closed-2026	
 T1304	Conditions card: a way back from Change, and day buttons that work	DONE	3557e086c (#577)		—	closed-2026	
 T1305	Water card Map tab: the part's end labels are cut off when it opens	DONE	c3556eaff		—	closed-2026	
+T1306	More shows only what applies: website things on the website, app things in the app	DONE	9eec334ec, 5b530bc4b, 33138235e		—	closed-2026	
 T1307	Info Depth: charted and uncharted lakes look alike, and the colour goes before the chart shows	DONE	c63758df0 (#460): 7cc00eff7 (A grey for no chart, owner 'A: grey for no chart'), 4802ba1fa (B colour holds to z11) (0.11.0)	0.11.0	—	closed-2026	
 T1308	Open tickets get their own line budget, apart from the docs budget	DROPPED	—		folded into T1493 (T1493-files/folded.md)	closed-2026	
 T1310	The data update keeps downloading while the app is in the background	DONE	6904a8092, 882a9881e, ba9cb915e, f0101a4aa, 2308bdf0b, 6cd5ff30b, bdc32fcef	0.11.0	0.11.0 APK batch: rerun `bg-update-minimized` once (bench fix #493 not yet run on a device; command under "Left"). iOS: unit-tested only (benched)	closed-2026	
@@ -1166,6 +1173,7 @@ T1334	Spots: organize saved spots in folders (phone app; a spot in one folder, f
 T1335	Brotli or zstd for the release files: measure what a second decoder would save across the app	DROPPED	—		— (in T1271)	closed-2026	
 T1336	Stage keys miss bc_boundary.geojson and the synopsis PDF; book_name_links admin_targets is read by nothing	DROPPED	—		— (in T1171)	closed-2026	
 T1337	The gauge run writes ~16 shard objects, not 438 station files (R2 Class A bill)	DONE	39ae1a057, 2ef148ff7, cecc33ca5		—	closed-2026	
+T1338	Spots: drop the pre-0.11.0 spots file from the phone backup	DONE	9eec334ec, 5b530bc4b		—	closed-2026	
 T1339	Catch before the PR what T1337's first `before_pr.sh` only found after 19 minutes	DONE (b012/5a)	9a2b4c637		the hook step and import check failed in 2.7 s on a reintroduced extensionless import	closed-2026	
 T1340	Water facts: wrong-lake surveys and stray fish records reach the Info tab	DONE	b78d0e096, fda3df93e, 3beac3443 (#509)		— (proposals A and camping: T1354; the facts rerun: T1351 step 3)	closed-2026	
 T1341	Depth charts: find why closing the chart lines is so hard, and trace them properly	DROPPED	—		—	closed-2026	
@@ -1232,7 +1240,9 @@ T1407	The "Fishing more than one water today?" sheet on the cross-region kokanee
 T1408	The Conditions foot gives the map more room: less white space, the floating line not stacked	DONE	92c4548e5, 2c0ebd556, d1548d6c4, 8668fa496, dff9e872a		—	closed-2026	
 T1409	Faster rehearsal and tests: run the test chunks and suites side by side, skip a repeat fresh copy	DROPPED	4e09f5671		folded into T1493 (T1493-files/folded.md)	closed-2026	
 T1410	Faster atlas and deliver: deliver keyed per output, the slow atlas steps on more cores	DROPPED	—		folded into T1493 step 13 (T1493-files/audit2.md)	closed-2026	
+T1411	Release 0.12.0: Mapbox on the phones with offline satellite corridors first, then the small app work	DONE	d37b00946 (v1.0.0)		—	closed-2026	
 T1412	Ticket tidy 2026-12-04: close done and stale, merge overlaps, archive, then a fresh catalogue	DONE	a4a7f3f07, b4d8fd49c		—	closed-2026	
+T1414	Tests that still fail after T1399 and the new clone, before the 0.12.0 release	DONE	456564a7f, 34f3b2048, 55354b073		—	closed-2026	T1414-pin-pdfs-steelhead a0be34d04b8cf07b
 T1416	Speed audit: where a pull request's time goes, and what to change	DROPPED	24634e09f 32b3cac1a 07e2f0504		folded into T1493 (T1493-files/folded.md)	closed-2026	
 T1417	iOS: the Info map's numbered badges read "min-max" instead of their numbers	DONE	493f6fc3c		—	closed-2026	
 T1418	Every screen checked at the phone's largest text size	DONE	04788b3d7, 835af8b88, ac1ad42ac, 7e3895cff, 89f2bdbaf, 094b40c6c, 9e78e96e4, ee86a3c1d, 6aad8a002, e467c8706, 6c87ef5bc		—	closed-2026	T1418-answers-ios-possession T1418-rules-header-2x T1418-rules-header-chips T1418-rules-land-notes
@@ -1273,10 +1283,12 @@ T1460	A z19 hole outside town turns the web's satellite off	DONE	35f77937a		—	
 T1462	Tiles compatibility lists the tile builds published releases named, not the local folders	DONE	36c264274, 98f1ad6fd, 0fdb4361e		—	closed-2026	d1d41f99e934f3a1 deb54c0d7e11b146
 T1463	Fewer conflicts and failed pushes when several lanes merge at once	DROPPED	—		folded into T1493 (T1493-files/folded.md)	closed-2026	
 T1464	Phone map foot: the credit line is awkward, the scale goes to the top with no background	DONE — 0.12.0	6055fcb0d, 2c3532342, 0f412c247	0.12.0	—	closed-2026	
+T1465	The web's feed gate and boot gate use the app version, and the web says "reload"	DONE	5c0793378, 49141e129		—	closed-2026	
 T1466	The weather and gauge credits come from the source registry, not typed by hand	DONE	076375025		—	closed-2026	
 T1468	Forest back to its sharp look, in less space	DROPPED	—		—	closed-2026	
 T1470	Offline banner covers the day chip, and stays up the whole time out of service	DONE	6b9c9805e, 7024a979f		—	closed-2026	
 T1471	Spot group and Parking marks drawn too small, glyph cut	DONE	75978a8fe		—	closed-2026	
+T1475	Desktop: "Other parts" link beside the location line, not under it	DONE	0fe0ad193		—	closed-2026	
 T1476	Spot "best day" card: make it look better	DONE	835796574, f7bb5ac0f		—	closed-2026	
 T1480	Layers: ground-card tags spill out of their cards (three cards, phone width)	DONE	d339ed5dd		—	closed-2026	
 T1481	UI once-over: walk most screens, find broken layout (T1480-like)	DONE	93c5c829f		—	closed-2026	
@@ -1306,6 +1318,7 @@ T1505	saved satellite as sharp as Mapbox online: measure z16+ offline again, off
 T1507	Facts: drop the map's expand button and the "About this water" section; streams keep the map stuck like lakes	DONE	e346f5df8, ade24e1f0		—	closed-2026	
 T1508	lake runs carry a plain line: dams are not counted (Stave Lake shows runs a dam blocks)	DONE	e346f5df8, ade24e1f0		—	closed-2026	
 T1509	the forecast chart: each model's line drawn differently, named on the chart, its key matching	DONE	e346f5df8, d6feae15e, ade24e1f0		—	closed-2026	
+T1510	one small-map component for the gauge map, Facts and the map cards; a larger "you are here"; no +/-; credits	DONE	5a64f0be5, c56bc3034		—	closed-2026	
 T1511	gauge chart: the "Pinch to zoom" hint whole; the 72 h label true to the span; the two range swatches told apart	DONE	d6feae15e		—	closed-2026	
 T1512	a local closure's page names its authority and quote; never "B.C. SYNOPSIS" or "The B.C. Synopsis row ... reads"	DONE	d6feae15e, 9ab70b9dc		—	closed-2026	
 T1513	in-season notice: header and text in one frame, an obvious open/close control, no dangling "· see"	DONE	1d540ec5f, 9ab70b9dc		—	closed-2026	
@@ -1315,6 +1328,7 @@ T1516	the website gauge page's button opens the water's Conditions on THE SAME g
 T1517	Conditions' "Estimate for this spot" card: one sentence for how it ranks against past years, not two	DONE	a255c5c4f, d6feae15e, ade24e1f0		—	closed-2026	
 T1518	DFO feed: a Canada.ca site-wide banner stays out of every region's header and the angler card; one quiet worker line instead	DONE	e5d81ea72, 78651792a		—	closed-2026	
 T1519	data tier red on main: `test_review_closed_areas` KeyError 'closure' for `3:thompson-river:from-kamloops-lake-outlet-downstre~2`	DROPPED	(this PR)		—	closed-2026	
+T1520	a 5-7 m piece across a region line is held by no region and stamped `out_of_bc`	DONE	72bd6d362, f5e3f867a		—	closed-2026	
 T1523	`bash scripts/app-dev.sh` served no web fonts: /assets/fonts/ was a 404, every web picture drew a serif face	DONE	e8b8c8b1a		—	closed-2026	
 T1524	Each release build carries a speed report on GitHub, so speed is seen release to release	DONE	4bef547fc 6ab5dcc9b		—	closed-2026	
 T1526	Dependabot alerts on dev-only packages: undici, vite, vitest, tinypool	DROPPED	—		—	closed-2026	
@@ -1336,6 +1350,7 @@ T1545	Pick on the map: a tap on any stream (named or unnamed) opens its save win
 T1546	A default bundle build wrote `bc_boundary.geojson` (and its exact cache) into `data/source/`; the promote then counted the untracked file as moved	DONE	16baf078b		—	closed-2026	
 T1547	A JAVA_HOME Gradle cannot run (Temurin 27) gives way to Android Studio's JDK with a clear line; neither runs -> the precheck refuses	DONE	16baf078b		—	closed-2026	
 T1548	Corridors layer: the stream lines use the Satellite layer's look (T923: darker hue, thicker, light casing) so streams read on the saved satellite when zoomed in	DONE	28f1da565, a6468a1c3		—	closed-2026	
+T1549	After Download the save window stays (no jump back to the map view) and a bar shows the download going	DONE	dd0f876d0 (#899) 33acd2ac9 56e372080 (#894) b4bb9d323 (#1069) 5e56f3397		—	closed-2026	
 T1550	The Gear and Method tabs lose their per-section "Who says so ›" sheet link; the direct link to the synopsis page stays	DROPPED	feat/T1550-T1552-regs-content		owner 2026-12-13: keep the links; the sheets get better later in T1559 (filed in PR #877); no code change	closed-2026	T1550-T1552-regs-content
 T1551	The licence line under White sturgeon sits visibly under that fish (inset or tied to it); ask whether salmon and steelhead get their licence line the same way	DONE	6a686de78 f32fa449a		— (salmon/steelhead → T1563)	closed-2026	
 T1552	The "How to tell hatchery ›" link moves from above the table to beside the boxed "Hatchery only" it explains	DONE	6a686de78		—	closed-2026	
@@ -1363,6 +1378,7 @@ T1578	Facts map still slow to open	DONE	f59ace969		— (owner tries Fraser River
 T1579	Satellite-save rings lag on a big stream	DONE	34867ba10		— (owner tries Bridge Creek on rc.5)	closed-2026	
 T1580	Satellite-save Download off when the save is fine	DONE	34867ba10		— (owner tries Bridge Creek on rc.5)	closed-2026	
 T1581	Remove / "Choose another part" frees the area's satellite pictures at once	DONE	7dc41afe6, e8d6aa861, db563df0c, 3d308ae92, 403d5915e; merge ab346be56 (#947)		— (offline draw: T1594; Android deletePack: T1595)	closed-2026	
+T1582	Offline maps: Storage used = all the app keeps; a "Map cache and other data" row	DONE	12ca89d70, 9c6dea42d, af47e25f8		—	closed-2026	
 T1584	The phone's caches stop growing: Mapbox's copy of our tiles, satellite leftovers, the rule-book copy	DONE	64668d48d, 62354645b, 08874a10f, c2e0368fb; merges b91474299 (#951), 32e452ccb (#967)		—	closed-2026	
 T1585	Map files smaller with nothing changed on screen (~22 MB)	DONE	cf59a8ca5; merge 80c709c8d (#961)		— (item 2: T1586; item 3: T1587 h)	closed-2026	
 T1586	The basemap's own water inside B.C. dropped under the province map's waters	DONE	merges c9ed723e7 (#962), 78c94bae4 (#969)		— (the rc.6 data build is the release chat's)	closed-2026	
@@ -1372,6 +1388,18 @@ T1590	An update stops doubling the release on the phone	DONE	5df15ce0b, c7fc31de
 T1591	A culvert's stream name is broken in the source (U+FFFD)	DONE	fba8ed7c9		—	closed-2026	
 T1592	The Vedder's save window: its outline cannot be joined, so Download stays grey	DONE	5d7c2d993, 72d29ac91		— (the rest is T1593)	closed-2026	
 T1593	Satellite save: 46 streams' outlines still not joined after T1592	DONE	b4784fa8a, 472341bec		— (the 441 atlas-gap waters: Result below)	closed-2026	deb54c0d7e11b146
+T1595	Android `deletePack` resolves even when `removeTileRegion` failed: the row goes, the region stays on disk	DONE	b4bb9d323		—	closed-2026	
 T1596	iPhone: a saved spot on the map has no name label, and its mark and the P are small	DONE	a67697e12		the other generated images on iPhone (nativeImages: gauge pill, hatches, access icons) go through the same double scale: check their size	closed-2026	
 T1597	iPhone: Cowichan regs page had no White sturgeon / Crayfish rows that Android showed	DROPPED			none: no bug	closed-2026	ios-2026-12-15T10-23-52
+T1598	A phone never keeps 0-byte map font files	DONE	93c80907e		— (device check: the release chat's rc check)	closed-2026	
 T1599	Ticket clean-up 2026-12-15: close what is done, combine overlaps, keep only work we will do	DONE	aa07a5250, 18a05fe4e, 041acba6d, 3ebdcdc82, fbcafd20e, 0782f1445		—	closed-2026	
+T1604	The uploads never send the tile patches a release names	DONE	7a99d3d4c, 744821373		—	closed-2026	deb54c0d7e11b146
+T1605	The full test tier is red on rc.6's code and data (three items, none from 1.0.0)	DONE — 1.0.1	1d09157dc 90706135c 14e16243a		none	closed-2026	
+T1607	Web on a wide screen: sheets, bottom bars, the Key, the header and the Rules side menu	DONE — 1.0.1	75fa03a15, c5e24b7ef		—	closed-2026	
+T1608	Satellite and corridors: a stream under a lake draws as a normal stream, not the faint grey dotted line	DROPPED	—		—	closed-2026	
+T1609	The web's start link never reads `part=`: `?regs=X&part=1` lands on the Map on the web, on part 1 on the phone	DONE	276be4620, b87b786bd		—	closed-2026	
+T1612	The header and the water map name a part from the same set of entries	DONE	1038190d1, b87b786bd		—	closed-2026	
+T1613	The fish sheets (Sources, Identification) sit better on a desktop screen	DONE	e7e886a93, 15df4eb19		—	closed-2026	
+T1625	Hotnarko River: does the Atnarko all-year closure close it (the app) or not (RULINGS T8's example)?	DONE	d647af00a		—	closed-2026	
+T1626	After an app restart, resuming a saved-area download fails "startLoading failed as there are no bounds in pack"	DONE	f7f8cd2b1 e875ed9ff		—	closed-2026	
+T1627	Regs audit open questions 1, 2, 3 and 5: the synopsis wording, the app today, the choices	DONE	577baabaa		— (Q5's build is T1628)	closed-2026	

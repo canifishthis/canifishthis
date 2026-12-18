@@ -45,7 +45,7 @@ def env(tmp_path):
     import app as app_mod                                     # noqa: E402
     import reuse                                              # noqa: E402
     import writes                                             # noqa: E402
-    assert reuse.ENTRIES_DIR == cat and reuse.SPLITS_JSON_PATH == splits
+    assert reuse.entries_dir() == cat and reuse.splits_path() == splits
     assert writes.BACKUP_ROOT == bak
     from fastapi.testclient import TestClient
     yield {"client": TestClient(app_mod.app), "reuse": reuse, "writes": writes, "tmp": tmp_path,

@@ -6,6 +6,9 @@ Status: PARTIAL — 1.0.1; the window is built as the phone's one path (2026-12-
 |---|---|---|---|---|
 | T1506 | Depth mode → tap a charted lake: the chart shows soon, the Facts page keeps its layout while it loads | PARTIAL | window built 12-13 | the owner checks the window on his phone; the no-shift capture; a cold first open with no browse map behind the card is still slow; plus T1535 (merged, T1599) |
 
+Release: this release
+Affects: both apps
+
 Source: owner 2026-12-09 (0.12.0 Play internal, versionCode 52), verbatim: "If in depth mode and you click a lap
 with a chart the facts page opens quick but then the chart shows up WAY later and it feels jank everything moves
 and it feels slow Need a way to both speed up and make less janky". ("lap" read as lake.)

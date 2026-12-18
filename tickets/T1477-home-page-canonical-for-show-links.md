@@ -4,7 +4,10 @@ Status: IN REVIEW — built and tested 2026-12-13 (branch feat/T1477-T1478-canon
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1477 | Home page has no canonical: `/?show=…` links listed as duplicates | IN REVIEW | — | staging deploy (rc.3 cut); prod deploy + Search Console (owner) |
+| T1477 | Home page has no canonical: `/?show=…` links listed as duplicates | IN REVIEW | — | 1.0.0 is in production; owner: Search Console Validate fix |
+
+Release: this release
+Affects: web app
 
 Source: Search Console export 2026-12-09 (`docs/seo/search-console/2026-12-09/`): all 61 "Duplicate without
 user-selected canonical" URLs are `https://canifishthis.ca/?show=wbk:…` / `?show=gnis:…`, and many `?show=wsc:…`

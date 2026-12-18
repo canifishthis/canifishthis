@@ -1,10 +1,13 @@
 # T1611 — T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening
 
-Status: OPEN — left (Claude): items 2-5 below, carried from T1140 when its landing closed it (2026-12-16)
+Status: OPEN — left (Claude): items 2-4 below (item 5 closed 2026-12-17, see there), carried from T1140 when its landing closed it (2026-12-16)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | left (Claude): items 2-5, unscheduled (not in 1.0.1) |
+| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | left (Claude): items 2-4, unscheduled (not in 1.0.1) |
+
+Release: this release
+Affects: both apps
 
 Source: T1140 (closed 2026-12-16 with its landing, #1010). Its "Work left" 2-5 were never built; they are moved here
 word for word, numbered as there. Their history, the owner's words and the measures are in T1140 (archived).
@@ -20,7 +23,10 @@ word for word, numbered as there. Their history, the owner's words and the measu
    `check_stem_order`. So the "flow pointer is sounder" premise needs re-checking before this is built. Branch
    `fix/T1140-single-section-mouth` (53a96c0e4, the one-section main line oriented by `section_down`) is superseded by
    that commit and was not landed.
-5. Left for hardening (the review of #265's last changes, 2026-11-25; one MED, three LOW):
+5. CLOSED 2026-12-17 (owner: "Yes do that with the 3 tickets."), checked on main 337bc4182: the side-channel words
+   carry no verb now (`part.py` `side_words`: "from", "into", "up to"); the header's missing part is reported
+   (`partsOthersOf`, W46) as built; `spanName` is the 0.9.0 app's, which no one runs; a city stream with no own name
+   is said by its label (`own_name_rows`), as built. Was: Left for hardening (the review of #265's last changes, 2026-11-25; one MED, three LOW):
    - MED: a NAME of several side channels can say "joining" for a channel that does not join (`part.py` `side_words`
      never reads `section_join.how`); no real name does today, but the range labels do (Manson, Squamish).
    - LOW: a keyed part missing from the map's places is reported once and the head drops its "other parts" line:

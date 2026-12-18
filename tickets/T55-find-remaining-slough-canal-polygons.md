@@ -6,6 +6,9 @@ Status: BLOCKED (owner) — shrunk (owner 2026-11-03): what is left here is the 
 |---|---|---|---|---|
 | T55 | sloughs/canals still drawn as lakes | BLOCKED (owner) — only the owner's slough confirmations left; the fold is T322 | fec02c29, 96b0eb73; prior 669fd065, a59f3dc3, ac8a0e1c, d4a22561 | review app "Sloughs" tab: 811 confirmed (801 narrow pre-marks + 10 single; folded by T322); still to call: 135 wide-marsh pre-marks + 314 on the owner list (113 intermittent) → ★ … (detail: ticket file) |
 
+Release: future
+Affects: data
+
 Owner 2026-10-22 (late), decisions.md "sloughs and canals look like streams in Conditions": the book treats sloughs and
 canals as streams. Many such polygons are already marked as stream items; "the rest are still to be found … and stays
 postponed". This ticket is that postponed part. Do not start it with the braid / canal geometry work, which stays

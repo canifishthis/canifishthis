@@ -7,6 +7,9 @@ setup script (owner starts it), then B1 of T1606 runs as a cloud lane.
 |---|---|---|---|---|
 | T1614 | Claude Code cloud sessions can work on this repo | OPEN | — | a fresh cloud session proves the hook (owner starts it) |
 
+Release: this release
+Affects: repo only
+
 Source: owner, 2026-12-16: "also i will have bad service for the next few days. i am wondering if there is a way to do
 development for this as a project in claude? so we can use claude cloud to do a lot of the work and iterating? maybe
 there is a way to do ui stuff etc...? thoughts make a new prompt to explore this."
@@ -15,7 +18,17 @@ there is a way to do ui stuff etc...? thoughts make a new prompt to explore this
 - [x] 2026-12-16 — which way (A Remote Control / B cloud only / C Mac + cloud lanes / D pause) → "cloud then sometimes ill hotspot my mac" (2026-12-16)
 - [x] 2026-12-16 — "ideallly it should use real data off r2 too": the web app reads staging's R2 bucket (public, no keys)
 - [x] 2026-12-16 — made the claude.ai environment "CanIFishThis" (Limited network + data-staging.canifishthis.ca)
+- [x] 2026-12-17 — five cloud rules (Test on the Mac levels, Affects line, UI by the ui-change skill, data builds
+  read only, one ticket per thread) → "All as proposed"; "make sure to fix all tickets to have what it effects item
+  etc"; "It should be part of ticket format needed by ci" (2026-12-17). Built: docs/runbooks/cloud-sessions.md
+  "Cloud rules", the `Affects:` check in `check-tickets.mjs`, an Affects line on every open ticket.
 - [ ] 2026-12-16 — add the repo to the environment's Repositories list, so new sessions clone it
+- [x] 2026-12-17 — ticket versions → "I think we need to change the way that versioning works on tickets so that you can
+  just say next release or future work, etc. And then the ticket that you pull into the next release will determine the
+  version rather than labeling the version for tickets." (2026-12-17); with Affects → "that ticketing change could go
+  alongside what this ticket touches. Mobile app, web app, data, both, etc." (2026-12-17); the next release → "We only
+  want the current version being worked on and the version after that defined in the roadmap. Everything beyond that is
+  future work." (2026-12-17). Built: the `Release:` and `Affects:` lines, check-tickets refuses an open ticket without them.
 
 ## Work
 1. `scripts/cloud-session.sh` as a SessionStart hook (`.claude/settings.json`): a no-op unless `CLAUDE_CODE_REMOTE=true`;

@@ -6,6 +6,9 @@ Status: OPEN — the hardening release, all 11 lines, scoped then (owner 2026-11
 |---|---|---|---|---|
 | T1150 | Added city streams that drain to the sea are filed under the nearest FWA river (Noons, Seymour, Squatters): own code, own water | OPEN — the hardening release, all 11 lines, scoped then (owner 2026-11-25 evening); out of 0.10.0 | — | Turner, Tunnel, Capitol done in T1246; the hardening release: the other 7 shared codes, the regenerated curated file, the registry id resync, his two leave-out rows; plus T1255 Hetts Creek line (merged, T1599) |
 
+Release: future
+Affects: data
+
 Source: the 0.10.0 chat's T1140 naming lane, 2026-11-25. Noons Creek p4 and Seymour River p3 are added municipal
 stream lines filed under those rivers but lying 693 m and 1,068 m from them, touching other creeks; they have no
 flow link, so no join distance can be derived and the naming step stops on them (no silent label). Related: T1140,
