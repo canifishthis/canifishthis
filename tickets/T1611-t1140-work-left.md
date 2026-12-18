@@ -1,10 +1,10 @@
 # T1611 — T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening
 
-Status: OPEN — item 2 built as a proposal (pick A, waiting on the owner's pick); left (Claude): items 3-5, carried from T1140 (2026-12-16)
+Status: OPEN — item 2 built (owner's pick A, PR #1097); left (Claude): items 3-5, carried from T1140 (2026-12-16)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | item 2: owner picks A-C (pick A built); left (Claude): items 3-5 |
+| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | item 2: pick A built, PR #1097 to land; left (Claude): items 3-5 |
 
 Source: T1140 (closed 2026-12-16 with its landing, #1010). Its "Work left" 2-5 were never built; they are moved here
 word for word, numbered as there. Their history, the owner's words and the measures are in T1140 (archived).
@@ -40,8 +40,8 @@ word for word, numbered as there. Their history, the owner's words and the measu
   page's ordinary closure line read "No fishing in <reserve>." (part of the proposal); its area is any national park
   closing the part, not checked against the row's three (they do not overlap today).
 - Options shown (web, staging, `files/t1611-closure-area/options.png` in the project): A the line names it, "No fishing in
-  <area>." before the row (Rec.); B the grey level label names it; C the headline names it. Built: A.
+  <area>." before the row (Rec.); B the grey level label names it; C the headline names it. Built: A (picked).
 
 ## Owner
-- [ ] 2026-12-18 — closure block area: A line (Rec.) / B label / C headline. Answer: (waiting)
+- [x] 2026-12-18 — closure block area: A line (Rec.) / B label / C headline. Answer (2026-12-18): "A: the line names it (Rec.)"
 
