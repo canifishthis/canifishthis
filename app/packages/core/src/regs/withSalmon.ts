@@ -81,7 +81,7 @@ export function closedWithSalmon(page: RegsPage, card: SalmonCardVM | null, rule
     if (!row || !line) throw new OneClosureError(`closedWithSalmon: closure ${c.rule} has no book row name or line`);
     // (T1512) a local authority's closure names the authority and quotes it (`localClosureLine`), never a book row
     const quote = r.via === "trib" ? WORDS.BOOK_ROW_TRIBS(row, line) : WORDS.BOOK_ROW_READS(row, line);
-    // (T1611 pick A) a closure of a park or reserve names it first, in the words the reserve line already says (T1199)
+    // (T1611 pick A, owner 2026-12-18) a closure of a park or reserve names it first, in the words the reserve line already says (T1199)
     return { ...c, text: localClosureLine(r) ?? (c.areas ? WORDS.AREA_THEN_ROW(PLACE_WORDS.noFishingIn(c.areas), quote) : quote), about: WORDS.BOOK_ROW_OF(row) };
   });
   // (T1512) the one block's tag is whose rule closes it: every closure a local authority's (T981) is "Local rule", never the book's
