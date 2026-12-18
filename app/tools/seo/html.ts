@@ -4,7 +4,7 @@
  * critical part inlined, system fonts. (T269) A WATER'S page is not drawn here: it is the app's own regs pane, prerendered
  * (pane.tsx, prerender.ts); this file gives it only its head (`headOf`).
  */
-import { PLAY_BADGE_PATH, PLAY_BADGE_SIZE, playStoreLink, WEB_SPOTS_WORDS, BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
+import { PLAY_BADGE_DRAWN, PLAY_BADGE_PATH, playStoreLink, WEB_SPOTS_WORDS, BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
 import meta from "../../packages/map/style/style.meta.json" with { type: "json" };
 import type { PartModel, WaterModel } from "./model";
 
@@ -354,7 +354,7 @@ export interface Shell {
 export function footPlay(): string {
   const url = playStoreLink();
   if (url === null) return "";
-  const h = 64, w = Math.round((h * PLAY_BADGE_SIZE.width) / PLAY_BADGE_SIZE.height);
+  const { width: w, height: h } = PLAY_BADGE_DRAWN;
   return `<a class="play" id="foot-play" href="${esc(url)}"><img src="${esc(PLAY_BADGE_PATH)}" alt="${esc(WEB_SPOTS_WORDS.playButton)}" width="${w}" height="${h}"></a>` +
     `<p class="tm" data-nosnippet>${esc(WEB_SPOTS_WORDS.playTrademark)}</p>`;
 }

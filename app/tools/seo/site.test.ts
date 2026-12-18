@@ -426,9 +426,10 @@ describe("T195 hubs and dated pages", () => {
       expect((svg!.match(/h0/g) ?? []).length, r.path).toBeGreaterThan(0);
       expect(r.html.indexOf("<svg class=\"dots\""), r.path).toBeLessThan(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`));
       expect(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`), r.path).toBeLessThan(r.html.indexOf("<h2>"));
-      // (T1633) the page's body: the foot's one picture is Google Play's badge, our own file (held whole above)
-      expect(r.html.split("<footer>")[0], r.path).not.toMatch(/<img |https?:\/\/[^"' ]*(tile|mapbox|googleapis|openstreetmap)/i);
-      expect(r.html.split("<footer>")[1]!.match(/<img [^>]*>/g), r.path).toEqual(['<img src="/badges/google-play.png" alt="Get it on Google Play" width="165" height="64">']);
+      // (T1633) the page's one picture is the foot's Google Play badge, our own file (held whole above); with it taken out, none
+      const badge = '<img src="/badges/google-play.png" alt="Get it on Google Play" width="165" height="64">';
+      expect(r.html.split(badge).length - 1, r.path).toBe(1);
+      expect(r.html.replace(badge, ""), r.path).not.toMatch(/<img |https?:\/\/[^"' ]*(tile|mapbox|googleapis|openstreetmap)/i);
       const names = /data-names="([^"]+)"/.exec(r.html)?.[1];
       expect(names, `${r.path}: the search is missing`).toMatch(/^\/assets\/region-\d+\.[0-9a-f]{10}\.json$/);
       const list = JSON.parse(built.files.get(names!.slice(1))!) as [string, string][];

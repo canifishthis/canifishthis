@@ -28,6 +28,8 @@ export const TESTFLIGHT_URL: string | null = "https://testflight.apple.com/join/
  */
 export const PLAY_BADGE_PATH = "/badges/google-play.png";
 export const PLAY_BADGE_SIZE = { width: 646, height: 250 } as const;
+/** (T1633) the size every Play link draws it at, clear space included: the black badge inside is about 43 px tall */
+export const PLAY_BADGE_DRAWN = { height: 64, width: Math.round((64 * PLAY_BADGE_SIZE.width) / PLAY_BADGE_SIZE.height) } as const;
 
 /** The App Store address to link to, or null while the page is not public (the button says the iPhone app is coming). */
 export const appStoreLink = (): string | null => (APP_STORE_PUBLIC ? APP_STORE_URL : null);

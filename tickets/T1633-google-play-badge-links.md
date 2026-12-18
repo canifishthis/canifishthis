@@ -35,5 +35,10 @@ page answered 200 from the cloud on 2026-12-18.
 
 ## Not done / not verified
 
+- The words "Get it on Google Play" (the badge's alt) and the trademark line are Google's, kept as proposals in
+  `WEB_SPOTS_WORDS` until the owner says yes.
+- Water pages are the web app's own pane (no site foot): there the link is the web app's More and Spots cards. Gauge
+  and spot pages draw their block by script, so a reader with JavaScript off sees no Play link there.
+
 - Phone shots (320/360) and text scale 1.3 are left for the Mac; web shots were 1280 and 390 wide, light only.
 - The App Store badge waits for the App Store page (`APP_STORE_PUBLIC`).

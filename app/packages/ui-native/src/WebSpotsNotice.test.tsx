@@ -7,7 +7,7 @@ import { WebSpotsNotice } from "./WebSpotsNotice";
 import { AddSpot, SPOTS_HERE, SpotHost, SpotsScreen } from "./spotParts.web";
 import { LIGHT } from "./theme";
 
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("the web's spots notice (T302)", () => {
   it("says spots live in the phone app, don't show here yet, accounts are coming", () => {
@@ -21,7 +21,7 @@ describe("the web's spots notice (T302)", () => {
     render(<WebSpotsNotice palette={LIGHT} contact="support@canifishthis.ca" />);
     expect(screen.getByTestId("web-spots-coming").textContent).toBe("Coming soon to Google Play and the App Store.");
     expect(screen.getByText(WEB_SPOTS_WORDS.join.lead)).toBeTruthy();
-    expect(screen.queryByText(WEB_SPOTS_WORDS.playButton)).toBeNull();
+    expect(screen.queryByTestId("web-spots-play")).toBeNull();
     expect(screen.queryByText(WEB_SPOTS_WORDS.appStoreButton)).toBeNull();
     for (const b of screen.getAllByRole("button")) expect(b.getAttribute("aria-disabled")).not.toBe("true");
     expect(PLAY_STORE_URL).toBe("https://play.google.com/store/apps/details?id=ca.canifishthis.app");

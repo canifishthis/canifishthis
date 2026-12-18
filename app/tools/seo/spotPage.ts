@@ -10,7 +10,7 @@
  *
  */
 import { SPOT_LINK_WORDS as W, parseSpotLink, spotLinkDay, spotLinkPlace, spotLinkVisitDay, type SharedSpot } from "@app/core/spot-link";
-import { PLAY_BADGE_PATH, PLAY_BADGE_SIZE, STORE_CONTACT, appStoreLink, playStoreLink } from "@app/core/store-links";
+import { PLAY_BADGE_DRAWN, PLAY_BADGE_PATH, STORE_CONTACT, appStoreLink, playStoreLink } from "@app/core/store-links";
 import { getAppBlock } from "@app/core/join-test";
 
 type Kid = Node | string | null | undefined;
@@ -40,7 +40,7 @@ function facts(doc: Document, s: SharedSpot, cls: string): HTMLElement {
 
 /** (T1633) the Play badge link: 64 px tall with its clear space, as the app draws it (ui-native `PlayBadge`) */
 export function playBadge(doc: Document, url: string, alt: string): HTMLElement {
-  const height = 64, width = Math.round((height * PLAY_BADGE_SIZE.width) / PLAY_BADGE_SIZE.height);
+  const { width, height } = PLAY_BADGE_DRAWN;
   return h(doc, "a", { class: "play", href: url, id: "spot-play" },
            h(doc, "img", { src: PLAY_BADGE_PATH, alt, width: String(width), height: String(height) }));
 }
