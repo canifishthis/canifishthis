@@ -72,6 +72,11 @@ describe("(T1052) closedWithSalmon: one statement where one closure shuts every 
     const out = closedWithSalmon(squamish, card(), index(rule(NELSON, { row: "National Parks and Ecological Reserves", line: "Fishing is prohibited in Ecological Reserves in B.C." })));
     expect(said(out).chain).toEqual([["No fishing in Baynes Island Eco Reserve. The B.C. Synopsis row for National Parks and Ecological Reserves reads “Fishing is prohibited in Ecological Reserves in B.C.”", "Federal / parks", NELSON, "the National Parks and Ecological Reserves row"]]);
   });
+  it("(T1611) two areas closing one part are both named", () => {
+    const two = page(banner({ chain: [{ ...banner().chain[0]!, scope: "Federal / parks", areas: ["Baynes Island Eco Reserve", "Skeena River Eco Reserve"] }] }));
+    const out = closedWithSalmon(two, card(), index(rule(NELSON, { row: "National Parks and Ecological Reserves", line: "Fishing is prohibited in Ecological Reserves in B.C." })));
+    expect(said(out).chain[0]![0]).toBe("No fishing in Baynes Island Eco Reserve and Skeena River Eco Reserve. The B.C. Synopsis row for National Parks and Ecological Reserves reads “Fishing is prohibited in Ecological Reserves in B.C.”");
+  });
 
   // each case keeps the page AS IT IS (the same object): today's two statements
   const kept: [string, (p: RegsPage) => RegsPage, RegsPage?][] = [

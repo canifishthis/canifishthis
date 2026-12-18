@@ -226,9 +226,10 @@ describe("(T1199 pick D) the closed banner names the park or reserve that closes
                   ...(area ? { partPlace: { fact, areas: AREAS } } : {}) } as unknown as RegsInputs;
     return rawBanner(inp, { status: frame, broad: [R2.get(rix)] } as unknown as Settled)!.chain.map((c) => c.areas ?? null);
   };
-  it("(T1611) each line carries the areas it names; none where the facts name none", () => {
+  // a national park's "after" line (its permit words) carries none: only an outright closure is said "No fishing in <area>."
+  it("(T1611) each outright closure line carries the areas it names; none where the facts name none", () => {
     expect([areasOf(18, [], "er:s"), areasOf(17, [17], "np:yoho"), areasOf(18, [], null), areasOf(18, [], "np:yoho")])
-      .toEqual([[["Skeena River Eco Reserve"]], [["Yoho National Park"]], [null], [null]]);
+      .toEqual([[["Skeena River Eco Reserve"]], [null], [null], [null]]);
   });
   it("a national park page: the line's words, then the park", () => {
     expect(page(17, [17], "np:yoho")).toEqual([`${PC} (Yoho National Park)`]);
