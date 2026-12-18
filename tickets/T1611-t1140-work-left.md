@@ -39,6 +39,9 @@ word for word, numbered as there. Their history, the owner's words and the measu
   Cheewhat in Pacific Rim), and (b) a page opened straight from a link on the web named nothing: the `part_place`
   presence check went to `water-shared`, which lacks the table (`focus.ts` `sliceKeys` now answers `slice`).
 - Not covered (data gap): a water wholly inside a park whose place facts list no area (Ottertail River, Yoho) names none.
+- Review (W69, 2026-12-18): the park reserves row ("in" form) also makes a Pacific Rim / Gwaii Haanas / Gulf Islands
+  page's ordinary closure line read "No fishing in <reserve>." (part of the proposal); its area is any national park
+  closing the part, not checked against the row's three (they do not overlap today).
 - Options shown (web, staging, `files/t1611-closure-area/options.png` in the project): A the line names it, "No fishing in
   <area>." before the row (Rec.); B the grey level label names it; C the headline names it. Built: A.
 

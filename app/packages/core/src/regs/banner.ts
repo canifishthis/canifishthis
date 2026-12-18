@@ -176,7 +176,9 @@ export function rawBanner(inp: RegsInputs, settled: Settled): RawBanner | null {
     golink: reopen ? WORDS.OPENS_AGAIN_LINK(fmtDay(reopen)) : null,
     chain: list.map((r) => {
       // (T1611) the areas this closure closes the part by, named, for the one all-closed block (`closedWithSalmon`)
-      const names = pp ? closingAreas(r.export.parts?.where, pp.fact, pp.areas)?.names : undefined;
+      // only an outright closure's areas ("in" form): a park's "after" line keeps its own words (T1199)
+      const hit = pp ? closingAreas(r.export.parts?.where, pp.fact, pp.areas) : null;
+      const names = hit?.form === "in" ? hit.names : undefined;
       return { text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r), ...(names ? { areas: names } : {}) };
     }),
     reopen, merged,
