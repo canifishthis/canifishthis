@@ -2,7 +2,8 @@
 
 Publishes the live data the app reads besides the release: gauge readings and forecasts (`src/gauges/`), DFO salmon
 notices (`src/dfo/`), the province's in-season changes (`src/inseason.ts`), the run-timing source check
-(`src/runtiming.ts`), plus push wake-ups (`src/push.ts`), crash and bug reports (`src/crashes.ts`, `src/reports.ts`), the
+(`src/runtiming.ts`), the weekly synopsis check (`src/synopsis.ts`, T1166: it starts `feeds-synopsis.yml`, reads its
+result at `private/feeds/synopsis/check.json` daily, `10 11 * * *`, and emails a changed book), plus push wake-ups (`src/push.ts`), crash and bug reports (`src/crashes.ts`, `src/reports.ts`), the
 daily backup (`src/backup.ts`), status (`GET /status`, `src/status.ts`) and email notifications (`src/events.ts`). The
 Python twins it is held to are `pipeline/gauges/feed/publish.py` and `pipeline/regs/dfo_salmon/live.py` (`parity/`, `test/`).
 
@@ -22,7 +23,7 @@ Python twins it is held to are `pipeline/gauges/feed/publish.py` and `pipeline/r
 
 ## Rules
 
-Never a GitHub schedule: the worker's crons start workflows (`feeds-hydat.yml`, `feeds-runtiming.yml`) or email the
+Never a GitHub schedule: the worker's crons start workflows (`feeds-hydat.yml`, `feeds-runtiming.yml`, `feeds-synopsis.yml`) or email the
 owner. `src/gauges/policy.generated.ts` and `glyphs.generated.ts` are generated (`pipeline.tools.emit.gauge_policy`,
 `tools/card_glyphs.py`); never edit them.
 

@@ -15,7 +15,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WF = ROOT / ".github/workflows"
-FEEDS = {"feeds-hydat.yml": "hydat", "feeds-runtiming.yml": "runtiming"}
+FEEDS = {"feeds-hydat.yml": "hydat", "feeds-runtiming.yml": "runtiming", "feeds-synopsis.yml": "synopsis"}
 
 
 def _load(name):
@@ -49,6 +49,7 @@ def test_the_feeds_workflow_step_names_the_worker_and_ci_paths_may_cite_stay():
     assert "3/3 upload to R2 (feeds/live/clim.json, feeds/hydat/)" in names["feeds-hydat.yml"]
     assert "7/7 upload to R2 (files, then index.json last) — only a real change" in names["feeds-runtiming.yml"]
     assert "6/7 diff against the live run timing" in names["feeds-runtiming.yml"]
+    assert "2/2 upload the result to R2 (private/feeds/synopsis/check.json)" in names["feeds-synopsis.yml"]
 
 
 def test_the_staging_deploy_pushes_the_workers_own_secrets_in_a_step_of_their_own():

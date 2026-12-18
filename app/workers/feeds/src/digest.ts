@@ -13,7 +13,7 @@ import { JOB_NAME, MAX_LINES_PER_KIND, render, sectionFor, type Item, type Rende
 import type { EventKind, FeedEvent } from "./events";
 
 /** the order of a digest: what people said first, then what broke, then the feeds, then the rest as before */
-export const DIGEST_ORDER: readonly EventKind[] = ["report", "crash", "health", "dfo", "inseason", "hydat", "runtiming", "roster", "skill", "card"];
+export const DIGEST_ORDER: readonly EventKind[] = ["report", "crash", "health", "dfo", "inseason", "hydat", "runtiming", "synopsis", "roster", "skill", "card"];
 /** a reporter's words in a block: about three lines of the plain text */
 export const WORDS_MAX = 240;
 /** an error's message in its entry */

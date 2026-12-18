@@ -1,0 +1,133 @@
+name: feeds — synopsis check (has the province changed the book?)
+
+# T1166 (owner 2026-11-25: "we could have a synopsis feed that entire job is fetch synopsis hash and making sure the pdf
+# hasnt changed. because that triggers us updating stuff."). MANUAL ONLY (workflow_dispatch): no schedule, no push
+# trigger. The feeds worker starts it once a week (app/workers/feeds/src/synopsis.ts, the owner's GITHUB_DISPATCH_TOKEN)
+# and reads its result from R2 on its next daily run; a change or an error reaches the owner in the worker's email.
+#
+# What it does:
+#   1. `python -m pipeline.synopsis_feed check --json`: the served gov.bc.ca book against the tracked pin
+#      (data/source/bc_copyright/fishing_synopsis.pin.json) by each page's TEXT and the PDF's own dates, never by bytes
+#      (the served bytes move from day to day with no change in the book). Changes no data.
+#   2. (upload: true) put the result at <bucket>/private/feeds/synopsis/check.json, with the week it answers
+#      (the `week` input: the worker's Monday). A run that could not read the book uploads state "error" and fails.
+#
+# TARGET: staging by default and, for now, ONLY staging (as feeds-hydat.yml). Production is commented out below until
+# the owner enables it.
+#
+# SECRETS (the GitHub Environment `feeds`, main only, as feeds-hydat.yml), in the env of the upload step only:
+#   CLOUDFLARE_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+#
+# By hand: GitHub → Actions → this workflow, or `gh workflow run feeds-synopsis.yml --ref main -f upload=false`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which R2 bucket"
+        type: choice
+        default: staging
+        options:
+          - staging
+          # - production   # OWNER: uncomment to enable
+      upload:
+        description: "Upload the result to R2 private/feeds/synopsis/check.json (false = the run's summary only)"
+        type: boolean
+        default: false
+      week:
+        description: "The week this check answers (YYYY-MM-DD, its Monday; the worker sets it). Empty = this week"
+        type: string
+        default: ""
+
+# (T994 6) least privilege
+permissions:
+  contents: read
+
+concurrency:
+  group: feeds-synopsis
+  cancel-in-progress: false
+
+jobs:
+  synopsis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: feeds
+    env:
+      BUCKET: ${{ inputs.target == 'production' && 'bc-fishing-regulations' || 'bc-fishing-regulations-staging' }}
+      UPLOAD: ${{ inputs.upload }}
+      WEEK: ${{ inputs.week }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - name: Guard — staging only until the owner enables production
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+        run: |
+          case "$BUCKET" in
+            bc-fishing-regulations-staging) echo "target bucket: $BUCKET" ;;
+            *) echo "::error::only bc-fishing-regulations-staging is allowed (got $BUCKET)"; exit 1 ;;
+          esac
+          case "$WEEK" in
+            "") echo "WEEK=$(date -u -d "$(( $(date -u +%u) - 1 )) days ago" +%F)" >> "$GITHUB_ENV" ;;
+            [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            *) echo "::error::week must be YYYY-MM-DD (got '$WEEK')"; exit 1 ;;
+          esac
+          if [ "$UPLOAD" = "true" ]; then
+            [ -n "${AWS_ACCESS_KEY_ID:-}" ] || { echo "::error::R2 keys are not set (see the header)"; exit 1; }
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "requirements.txt\nconstraints.txt" }
+      - run: pip install -r requirements.txt -c constraints.txt
+
+      - name: 1/2 check the served book against the pin
+        id: check
+        run: |
+          mkdir -p out
+          set +e
+          python -m pipeline.synopsis_feed check --json out/check.json
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          # a crash that wrote no result is an error too, never "unchanged"
+          if [ ! -s out/check.json ]; then
+            python3 -c 'import json,sys,datetime; json.dump({"format":"synopsis-check/1","checked_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"state":"error","error":f"the check stopped (exit {sys.argv[1]}) and wrote no result: read the run log"},open("out/check.json","w"))' "$rc"
+          fi
+          python3 -c 'import json,sys; r=json.load(open("out/check.json")); r["week"]=sys.argv[1]; json.dump(r,open("out/check.json","w"),indent=1)' "$WEEK"
+          python3 -c 'import json; r=json.load(open("out/check.json")); print(r.get("summary") or "ERROR: "+r.get("error",""))' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 2/2 upload the result to R2 (private/feeds/synopsis/check.json)
+        if: env.UPLOAD == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          [ -n "${AWS_ACCESS_KEY_ID:-}" ] || { echo "::error::R2 keys are not set (see the header)"; exit 1; }
+          aws s3 cp out/check.json "s3://$BUCKET/private/feeds/synopsis/check.json" --endpoint-url "$R2_ENDPOINT" \
+            --content-type application/json --cache-control no-store --only-show-errors
+
+      - name: A book that could not be read fails the run
+        env:
+          RC: ${{ steps.check.outputs.rc }}
+        run: |
+          # 0 unchanged, 1 changed (the worker tells the owner): both are a run that did its job
+          case "$RC" in 0|1) ;; *) echo "::error::the synopsis check could not read the book (exit $RC; see step 1/2)"; exit 1 ;; esac
+
+  # (T1493 step 0) one gate-log line per job of this run, as feeds-hydat.yml. Measurement only: no environment, no secret.
+  gate-log:
+    needs: [synopsis]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { sparse-checkout: "scripts/gate_log.py", sparse-checkout-cone-mode: false }
+      - name: Gate log
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run feeds-synopsis
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "gate-log-feeds-synopsis-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ runner.temp }}/gate-log.jsonl",
+                retention-days: 90, if-no-files-found: warn, overwrite: true }
