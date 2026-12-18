@@ -12,14 +12,17 @@ import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "./theme";
-import { FactsWindowContext, factsWindowStore, type FactsWindowSpec } from "./shell/factsWindow";
+import { FactsWindowContext, factsWindowStore, useFactsWindowOpen, type FactsWindowSpec } from "./shell/factsWindow";
+import { WaterFrame } from "./WaterFrame";
 import { useFactsWindow } from "./shell/useFactsWindow";
 import { FACTS_WINDOW_WAIT_MS } from "./shell/useFactsWindowSlot";
 
 vi.mock("./MiniMap", () => ({ MiniMap: () => <View><Text testID="mini-map">map</Text></View> }));
-vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()), useItemFacts: () => ({ state: "ready", value: null, error: null }) }));
+const mapError = vi.fn();
+vi.mock("@app/ui", async (orig) => ({ ...(await orig<typeof import("@app/ui")>()), useItemFacts: () => ({ state: "ready", value: null, error: null }),
+                                      mapError: (e: unknown) => mapError(e) }));
 const { WaterInfo } = await import("./WaterViews");
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); mapError.mockClear(); });
 
 const HANDLES = [0xd7, 0x68, 0xd6, 0xe1, 0x35, 0xe6, 0x2b, 0x99];
 const FACTS: LakeFacts = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...HANDLES, 0, 2, 12, 2, 0, 0xd0, 0x2f, 0xb3, 0x0f, 2, 1, 1, 0, 0, 0, 0]), "d768d6e135e62b99");
@@ -57,6 +60,7 @@ describe("(T1629) the window's slot is covered until the fit is drawn", () => {
     expect(screen.queryByTestId(COVER)).toBeNull();
     expect(await screen.findByTestId("mini-map")).toBeTruthy();
     expect(store.claimed()).toBe(false);
+    expect(mapError).toHaveBeenCalledTimes(1);   // W46: reported, never silent
   });
 });
 
@@ -100,5 +104,31 @@ describe("(T1629) the store's reveal", () => {
     act(() => result.current.store!.set(spec("lake:a")));
     expect(result.current.win!.open).toBe(true);
     expect(result.current.win!.fit.key).not.toBe(first);
+  });
+});
+
+describe("(T1629) leaving Facts (ported from the Mac lane's reference)", () => {
+  it("the window is closed in the commit the slot goes, though its ask is taken away a step later", () => {
+    const store = factsWindowStore();
+    const wrap = ({ children }: { children: React.ReactNode }) => <FactsWindowContext.Provider value={store}>{children}</FactsWindowContext.Provider>;
+    const { result } = renderHook(() => useFactsWindowOpen(), { wrapper: wrap });
+    let release = () => {};
+    act(() => { release = store.claim(); store.set(spec("lake:a")); });
+    expect(result.current).toBe(true);
+    act(() => release());   // the slot unmounted: its ask is still in the store
+    expect(store.get()).not.toBeNull();
+    expect(result.current).toBe(false);
+  });
+  it("only the Facts view's frame is see-through while the window stands: another view's frame keeps its ground", () => {
+    const store = factsWindowStore();
+    store.claim(); store.set(spec("lake:a"));
+    const ground = (face: "info" | "regulations") => {
+      render(<FactsWindowContext.Provider value={store}><WaterFrame palette={LIGHT} face={face}><Text>body</Text></WaterFrame></FactsWindowContext.Provider>);
+      const bg = getComputedStyle(screen.getByTestId("water-frame")).backgroundColor;
+      cleanup();
+      return bg;
+    };
+    const dom = (hex: string) => { const e = document.createElement("div"); e.style.backgroundColor = hex; return e.style.backgroundColor; };
+    expect([ground("info") === dom(LIGHT.card), ground("regulations")]).toEqual([false, dom(LIGHT.card)]);
   });
 });

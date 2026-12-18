@@ -78,7 +78,10 @@ const none = () => null;
 
 /** True while a map slot of the page is a window (its own `on`, from its first layout): the page's scroll has its own ground and the swipe is the facts' own. */
 export function useFactsWindowClaimed(): boolean {
-  const store = useContext(FactsWindowContext);
+  return useFactsWindowClaimedBy(useContext(FactsWindowContext));
+}
+/** `useFactsWindowClaimed` for a store in hand (the Shell, which provides the context). */
+export function useFactsWindowClaimedBy(store: FactsWindowStore | null): boolean {
   return useSyncExternalStore(store ? store.subscribe : noSubscribe, store ? store.claimed : noneFalse, noneFalse);
 }
 const noneFalse = () => false;
@@ -91,5 +94,9 @@ export function useFactsWindowRevealed(): boolean {
 
 /** True while the card's map slot is a window (the frame draws no ground of its own over it). */
 export function useFactsWindowOpen(): boolean {
-  return useFactsWindowSpec(useContext(FactsWindowContext)) !== null;
+  const store = useContext(FactsWindowContext);
+  // (T1629) and the slot standing: a view that leaves Facts puts the ground back in the commit the slot goes, not a step later when its
+  // ask is taken away (from the Mac lane's reference)
+  const claimed = useFactsWindowClaimedBy(store);
+  return useFactsWindowSpec(store) !== null && claimed;
 }

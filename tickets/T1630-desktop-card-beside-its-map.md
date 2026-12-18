@@ -6,9 +6,10 @@ Status: IN PROGRESS — option A (owner's pick) on claude/project-thread-487ajj;
 |---|---|---|---|---|
 | T1630 | On a desktop, a water's card is a column with its map beside it, not a phone page scaled up | IN PROGRESS | — | the Facts tab's own small map on a desktop; hide the map pane's "Show regulations"; wide shots |
 
-Release: this release (1.1.0, owner 2026-12-18: "polish too for this release"). Affects: web app.
+Release: this release
+Affects: web app
 
-Source: owner 2026-12-18 (project chat), verbatim: "One thing we really want to work on is polish too for this release. Like making the
+Source: owner 2026-12-18 (project chat; this release, his "polish too for this release"), verbatim: "One thing we really want to work on is polish too for this release. Like making the
 desktop webapp not feel like a mobile app scaled up. Maybe when you click on a stream desktop should have the card open as a column on
 map? Idk but maybe take a few proposals. A potentially good ideally for desktop instead of it being a side bar is to make it so when you
 click on a stream the card opens but we get the map tab open split screen with the other rules, conditions and facts tab? Idk...

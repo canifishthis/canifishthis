@@ -5,11 +5,12 @@
  *
  * (T1629) `covered`: the slot is a window whose fit the browse map has not drawn yet. The slot draws its cover (`FactsWindowCover`) over it
  * until then, so the reader never sees the browse map at the old camera or in the old look. A fit that is not drawn within
- * `FACTS_WINDOW_WAIT_MS` gives the window up (W46: never a cover that stays): the card draws its own map, as with no window.
+ * `FACTS_WINDOW_WAIT_MS` gives the window up (W46: never a cover that stays) and is reported (`mapError`): the card draws its own map.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import type { View } from "react-native";
 import { openProbe } from "@app/data";
+import { mapError } from "@app/ui";
 import { useHeldStep } from "../heldMap";
 import { useFactsWindowRevealed, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
 
@@ -51,7 +52,12 @@ export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: Fa
   const covered = on && !revealed;
   useEffect(() => {
     if (!covered) return undefined;
-    const t = setTimeout(() => { if (openProbe.on()) openProbe.stamp("window gave up"); store?.set(null); setGaveUp(true); }, FACTS_WINDOW_WAIT_MS);
+    const t = setTimeout(() => {
+      if (openProbe.on()) openProbe.stamp("window gave up");
+      // (W46) never silent: the give-up is reported, as a map failure is
+      mapError(new Error(`T1629: the browse map did not draw the Facts window's fit in ${FACTS_WINDOW_WAIT_MS} ms; the card draws its own map`));
+      store?.set(null); setGaveUp(true);
+    }, FACTS_WINDOW_WAIT_MS);
     return () => clearTimeout(t);
   }, [covered, store]);
   return { ref, onLayout, on, covered };

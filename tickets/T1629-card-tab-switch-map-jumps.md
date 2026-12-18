@@ -1,10 +1,10 @@
 # T1629 — Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours
 
-Status: IN REVIEW — work item 2 built on claude/project-thread-487ajj (cloud, not run on a phone); owner: see ## Owner
+Status: IN PROGRESS — PR #1090 (cloud, not run on a phone); left (Claude): the Mac lane runs the device check below
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN REVIEW | — | the phone measure and capture (work 1, Mac); work 3 and 4; the cover's look (owner) |
+| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN PROGRESS | — | the Mac's device check (Harrison Lake, frame by frame); work 3 |
 
 Source: owner 2026-12-17 (phone, Harrison Lake card on Facts; screenshot in the thread), verbatim: "Also switching
 tabs in the card between options like facts and map causes a big very fast fast where map loads in then uu jumps.
@@ -47,18 +47,43 @@ so it never shows a half-made map.
   camera or in the old look, going in or coming back.
 - The owner checks Harrison Lake on his phone (the Mac's release pass).
 
-## Done (2026-12-18, cloud thread; read from the code, not yet seen on a phone)
+## Done (2026-12-18, cloud thread, PR #1090; read from the code, not yet seen on a phone)
 
-Work item 2: the slot draws `FactsWindowCover` (option A: the tint and the loading words) from its claim until the browse map says the
-window's fit is drawn whole (`MapProps.onDrawn`, handed by `BrowseHost` only while the window is open: the camera at rest at the fit and
-this water lit). `store.reveal(key)` lifts it (for the water asked now only); another water, or none, covers it again; a re-measure of the same water does not. A fit not
-drawn within `FACTS_WINDOW_WAIT_MS` (4 s) gives the window up and the card draws its own map (W46). Test: `T1629.facts-window-cover.test.tsx`.
-Not done: work 1 (the phone measure, the Mac), 3 (one measure), 4 (leaving Facts). Unknown until a phone run: whether `onDrawn` waits
-for the Depth look's new style (the recolour) as well as the fit; if not, the reveal also waits for the look (`onLookDrawn`).
+- Work item 2: the slot draws `FactsWindowCover` (look A: the tint and the loading spinner, as Conditions) from its claim until the browse
+  map says the window's fit is drawn whole (`MapProps.onDrawn`, handed by `BrowseHost` only while the window is open: the camera at rest
+  at the fit and this water lit). `store.reveal(key)` lifts it, for the water asked now only; each opening of the window is a new fit key
+  (a quick Facts > Rules > Facts never takes the last draw). A fit not drawn within `FACTS_WINDOW_WAIT_MS` (4 s) gives the window up,
+  reported (`mapError`, W46), and the card draws its own map.
+- Work item 4 (leaving Facts), ported from the Mac lane's cut-off branch `chore/T1629-mac-reference` (reference only, never merged):
+  the window counts as open only while the slot stands (`useFactsWindowOpen`, the Shell's `winOpen`), and only the Facts view's frame is
+  see-through, so the view after Facts has its ground in the same commit.
+- The test bed's `facts-switch` scenario and `facts-switch-frames.py` (also from that branch): every tab switch recorded and cut into
+  frame strips, with the window's probe steps.
+- Tests: `T1629.facts-window-cover.test.tsx`.
 
-Depends: T1506 (the window). Size: M. Owner: yes (the look of the covered slot, 34d). Default: option A.
+Not done: work 3 (one measure instead of two). Unknown until a phone run: whether `onDrawn` waits for the Depth look's new style (the
+recolour) as well as the fit; if a frame shows the old colours, the reveal must also wait for the look (`onLookDrawn`).
+
+## The Mac's device check (Harrison Lake, frame by frame)
+
+On the PR's head, a test-bed build (`--build` once), the kept emulator `n1_pixel_mapbox` on 5580:
+
+    scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build -- \
+      env FACTS_LABEL=pr1090 node app/tools/testbed/run.mjs facts-switch
+
+or the second lane: `HEAVY_LOCK=/Users/dawson.horvath/.claude/heavy-job-4.lock TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584
+TESTBED_MAPBOX_AVD=n1_pixel_b` in front of the same command. Waters: Harrison Lake and Fraser River (the scenario's default
+`FACTS_WATERS`); switches Rules > Facts, Facts > Map, Map > Facts, Facts > Rules, twice, then Facts and ×.
+
+Pass: in every strip `T1629-pr1090-harrison-lake-<n>-<from>-<to>.png`, no frame shows the browse map at the reader's old camera or in
+the old look, going in (only the cover, then the lake fitted in the Depth look) or coming back (the next view's ground at once; after ×,
+the reader's camera). The step lines give `slot claimed` to `window fit` to `window idle`; a `window gave up` line is a fail. Run once with
+`FACTS_LABEL=main` on origin/main for the before strips. Then Harrison Lake by hand on a phone (the release pass).
+
+Depends: T1506 (the window). Size: M.
 
 ## Owner
 
-- [ ] 2026-12-18 — the cover's look while the Facts map is made ready: A tint with the loading words (built), B tint with no words, C a
-  quick fade in once fitted. Needs phone shots (the Mac).
+- [x] 2026-12-18 — the cover's look while the Facts map is made ready: A tint with the loading spinner (built), B tint alone, C a quick
+  fade once fitted → the 1.0.1 brief Dawson posted 2026-12-18: "The cover look is the ticket's default A, as on Conditions, unless the
+  owner says otherwise." (2026-12-18)

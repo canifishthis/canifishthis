@@ -43,6 +43,8 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
       saved.current = null;
       if (camera0) {
         back.current += 1;
+        // test bed only (T1629, `facts-switch`): Back's restore is sent now; the browse map's next rest is `window idle`
+        if (openProbe.on()) { openProbe.stamp("window back"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
         setWin({ open: false, creditsBottom: 0, fit: { key: `facts-back:${back.current}`, bbox: null, camera: camera0, instant: true }, info: null, look: null, lockTo: null, drawn: null });
       }
       return;

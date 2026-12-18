@@ -66,7 +66,7 @@ import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/M
 import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
 import { holdsView } from "./shell/holdViews";
-import { FactsWindowContext } from "./shell/factsWindow";
+import { FactsWindowContext, useFactsWindowClaimedBy } from "./shell/factsWindow";
 import { useFactsWindow } from "./shell/useFactsWindow";
 import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { afterLoadQuiet } from "./shell/settle";
@@ -541,7 +541,9 @@ export function Shell(p: ShellProps) {
   // (T1506) on a phone the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
   const browseRef = useRef<ComponentRef<typeof View>>(null);
   const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON });
-  const winOpen = factsWin.win?.open === true && pageOpen;
+  // (T1629) and the slot STANDING: a view that leaves Facts hides the browse map in the same commit as the slot goes (not a step later)
+  const winClaimed = useFactsWindowClaimedBy(factsWin.store);
+  const winOpen = factsWin.win?.open === true && pageOpen && winClaimed;
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
   const creditsHeld = useRef(0);
