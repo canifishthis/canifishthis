@@ -377,7 +377,7 @@ describe("the chart's words", () => {
 
   it("keeps the control words in one table", () => {
     expect(CONDITIONS_WORDS.quantity).toEqual({ discharge: "Flow", level: "Level" });
-    expect(CONDITIONS_WORDS.span).toEqual({ "72h": "Last 72 hours", year: "This year" });
+    expect(CONDITIONS_WORDS.span).toEqual({ "72h": "Last 72 hours", week: "Last 7 days", year: "This year" });
     expect(CONDITIONS_WORDS.unit).toEqual({ discharge: "m³/s", level: "m" });
   });
 });

@@ -312,11 +312,21 @@ export const CONDITIONS_WORDS = {
     pointer: "Scroll to zoom. Point to read a value.",
   },
   quantity: { discharge: "Flow", level: "Level" },
-  span: { "72h": "Last 72 hours", year: "This year" },
+  /** (T1206, owner 2026-11-26: "3 time periods 72 hrs 1 week and 1 year") the chart's three spans */
+  span: { "72h": "Last 72 hours", week: "Last 7 days", year: "This year" },
   /** (T367) the span's word on the gauge card's compact toggle (the full words are its spoken name) */
-  spanShort: { "72h": "72 h", year: "Year" },
+  spanShort: { "72h": "72 h", week: "1 week", year: "Year" },
   /** (T1511, owner 2026-12-10: '"72 h + forecast"') the 72 h chip when the chart also draws the forecast days, and its spoken name */
   span72Forecast: { short: "72 h + forecast", spoken: "Last 72 hours and the forecast" },
+  /** (T1206, proposal) the week chip's spoken name when the chart also draws the forecast days */
+  spanWeekForecast: { spoken: "Last 7 days and the forecast" },
+  /**
+   * (T1206, proposal) THE WEEK'S COARSER DAYS, SAID: the feed keeps 30-minute readings for about the last 3 days only, so the
+   * days before them are one average a day. Said under the chart, never mixed in silently. `day` as the axis writes it ("14 Dec").
+   */
+  weekDaily: (day: string) => `Before ${day} the line shows one average a day.`,
+  /** (T1206, proposal) a week with no 30-minute readings in the feed: every point is a day's average */
+  weekAllDaily: "The line shows one average a day.",
   /** (T60) The chart's key: the four things that share its frame (Hydrograph `Key` rows); (T920) the middle half of past years;
    *  (T1511, owner 2026-12-10) the two range shades say their years plainly, "normal range" and "10th–90th" are gone */
   key: { reading: "reading", middleHalf: "half of years", band: "9 in 10 years", median: "middle level",
@@ -347,6 +357,7 @@ export const CONDITIONS_WORDS = {
 } as const;
 
 export type ChartSpan = keyof typeof CONDITIONS_WORDS.span;
+
 
 /* --------------------------------------------------------------- no estimate ---- */
 
@@ -944,7 +955,8 @@ export function stageLine(level: number): string {
 
 /** What the chart is of, for its accessible label. */
 export function chartLabel(span: ChartSpan): string {
-  return span === "72h" ? "the last 72 hours" : "the whole year compared with past years";
+  return span === "72h" ? "the last 72 hours" : span === "week" ? "the last 7 days"
+    : "the whole year compared with past years";
 }
 
 /** Why the chart is empty. */
