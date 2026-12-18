@@ -1,10 +1,10 @@
 # T1461 — A regs page that grows after it held still can be read as the reader's own scroll
 
-Status: OPEN — 1.0.1
+Status: IN REVIEW — merged in #1064 (a9244b122); owner: see ## Owner (the phone check, line 72 of T1600's 1.0.1 pass; tune `START_DONE_MS` if it feels slow); ticket sweep 2026-12-17 (owner: "All as proposed")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1461 | A regs page that grows after it held still can be read as the reader's own scroll | OPEN — 1.0.1 | — | BUILT in the cloud (B1): the "done" rule is in; left (Mac): the phone check on a regs page with a slow picture, and tuning `START_DONE_MS` |
+| T1461 | A regs page that grows after it held still can be read as the reader's own scroll | IN REVIEW | a9244b122 | owner: the phone check on the 1.0.1 build (T1600 line 72) |
 
 Release: this release
 Affects: both apps
@@ -26,3 +26,6 @@ on a regs page with a slow picture. Size: S-M. Model: Sonnet. Owner: no.
 - Core `startTick`: a start is DONE only after the page held still `START_DONE_MS` (1.5 s, was `START_STEADY_MS` 300 ms). While the follow lives, growth that moves the target or the landing makes it jump again, so a late picture or font no longer leaves the section off the top. `START_STEADY_MS` stays for the jump-again-after-a-scroll-off rule.
 - Tests (`startFollow.test.ts`): a page that grows 1 s in jumps again and lands on the new top (fails with the old 300 ms); one that holds 1.5 s is done. The older "held at" times moved from 300 ms to 1.5 s.
 - Not done: the phone check, and the value 1.5 s is a first guess to tune there.
+
+## Owner
+- [ ] 2026-12-17 — the phone check of a regs start link on a page that grows late: T1600 line 72.

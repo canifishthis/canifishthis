@@ -1,10 +1,10 @@
 # T1199 — Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside
 
-Status: IN PROGRESS (b012/6-naming) — pick D built: the closed banner names the park or reserve that closes the part (6b68a661a, 734324a5d); shows after the data build
+Status: IN PROGRESS (b012/6-naming) — pick D built: the closed banner names the park or reserve that closes the part (6b68a661a, 734324a5d); shipped with 1.0.0's data (ticket sweep 2026-12-17); left: T1149's items (Bowron, the build check)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | IN PROGRESS (b012/6-naming) | 6b68a661a, 734324a5d | the data build; plus T1149 (merged, T1599) |
+| T1199 | Reserve and park cut rule: cut at real crossings, a 50 m edge band, no piece under 100 m, a stream that never crosses is never inside | IN PROGRESS (b012/6-naming) | 6b68a661a, 734324a5d | pick D shipped with 1.0.0's data (ticket sweep 2026-12-17); left: T1149's items (Bowron, the build check) |
 
 Release: future
 Affects: data

@@ -1,10 +1,10 @@
 # T1455 — Module constants fix curated and generated paths at import (the T1454 kind, ~50 places)
 
-Status: OPEN — filed 2026-12-07 from the T1454 review; left (Claude): fix the review-app ones first, then a guard
+Status: PARTIAL — left (Claude): the 58 in the scanner's ALLOWED list (14 curated, 44 generated) and `app.py` `WRITE_THROUGH`; built: the review app's curated readers and the DFO dossier read at call time, and the scanner (cloud, owner 2026-12-17: "Yes do that with the 3 tickets.")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1455 | Module constants fix curated and generated paths at import (the T1454 kind, ~50 places) | OPEN | — | review-app constants first, then the rest and a scanner |
+| T1455 | Module constants fix curated and generated paths at import (the T1454 kind, ~50 places) | PARTIAL | — | the 58 in `test_t1455_import_time_paths.py` ALLOWED, then `WRITE_THROUGH` |
 
 Release: next release
 Affects: repo only
@@ -30,5 +30,20 @@ test's `curated_root` / `generated_root`) the module reads the other tree, a mix
 - A scanner test fails on a new module-scope `CURATED.` / `GENERATED.` path (beside `pipeline/tests/anchors.py`),
   with its own allowance list, each entry with a reason.
 - `marks.jsonl` stays the review app's only (A8): `MARKS_PATH` moves to call time, nothing writes it differently.
+
+## Built (2026-12-17, cloud)
+- `reuse.py`: `entries_dir()`, `overrides_path()`, `splits_path()`, `row_images_dir()`, `marks_path()` replace the five
+  constants; every reader (backend, `regs/review/gate.py`, tests) calls them. The marks commit still writes only the
+  marks store (the T185 pin reads the new text). `evidence.py`: `row_boxes_path()`, `raw_data_path()`. `dossier.py`:
+  `entries_dir()`, `splits_path()`, `overrides_path()` (and `splitwork.py`, its importer).
+- `pipeline/tests/test_t1455_import_time_paths.py`: fails on a new module-scope `CURATED.` / `GENERATED.` path in
+  `pipeline/` or the review backend, and on an ALLOWED entry that is gone (the list only shrinks); a mutation test; a
+  test that the moved readers follow a root moved after import.
+- Review (independent, 2026-12-17): function defaults are scanned too (`_check_vintage`'s `bundle`). Not seen by the
+  scanner: constants derived from an allowed one (`reuse.REGISTRY_PATH`, `GRAPH_PKL_PATH` = `_BUILD / …`, `entries.py`
+  defaults from `ENTRIES_DIR`): they move with their root constant. The root-move test checks the curated readers;
+  `row_images_dir()` (generated) is not in it.
+- Not changed: `app.py` `WRITE_THROUGH = _wt.from_env(reuse.marks_path())` is still decided once at import (the app is
+  started with its root; the tests re-import it per sandbox). No answer changes: one root gives the same paths.
 
 Model: Opus for the curated readers that bind (dossier, match, reuse), Sonnet for the rest. Size: M. Owner: no.

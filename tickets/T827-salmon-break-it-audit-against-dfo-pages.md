@@ -4,7 +4,7 @@ Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "T827 salmon br
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T827 | A fresh agent tries to break every salmon rule against DFO's own pages | OPEN | — | all (Claude); see the catalogue (T1412) |
+| T827 | A fresh agent tries to break every salmon rule against DFO's own pages | OPEN | — | all (Claude); see the catalogue (`tickets/T1412-files/`) |
 
 Release: future
 Affects: data

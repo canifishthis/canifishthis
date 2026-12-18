@@ -1,10 +1,10 @@
 # T1103 — Item id kinds (`gnis`, `wbk`, `wsc`, …) are hand-kept in four places; one source, generated
 
-Status: OPEN.
+Status: DROPPED — owner 2026-12-17: "Yes do that with the 3 tickets." The T1083 bug's class is guarded already: `app/tools/item-id-links.test.ts` (e65bc413c) round-trips every item id of the release under test, so a kind the app's list lacks fails by name; the fixture release holds no `name:` id now. The one gap left (`check-test-anchors` misses `wsc:`) moved to T1413.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1103 | Item id kinds are hand-kept in four places (the T1083 bug's cause); one generated source; dead `name:` ids in the fixture release | OPEN — 0.10.1 | | 0.9.1 chat 2026-11-24, T1083 lane |
+| T1103 | Item id kinds are hand-kept in four places (the T1083 bug's cause); one generated source; dead `name:` ids in the fixture release | DROPPED | — | — (the `wsc:` anchor gap moved to T1413) |
 
 Release: next release
 Affects: repo only

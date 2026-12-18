@@ -15,20 +15,17 @@ app/tools/ledger.mjs` lists them all in `docs/views/LEDGER.md`. Ideas: `IDEAS.md
 
 ## This release (T1606; cut as 1.1.0 by its feat commits, owner 2026-12-17: "No we can make next release 1.1.0")
 ### Scope (frozen by the owner 2026-12-16: "Fixes + your app items")
-- Fixes: T1605 full test tier red (with T1414), T1604 uploads skip tile patches, **T1140 (HIGH)** a water's plain
-  link says which part it opens, T1595 Android Remove, T1594 offline satellite pictures, T1598 0-byte fonts, T1593
-  satellite outlines, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play update file (owner),
-  T883 + T1196 the data line.
-- App items: T1576 app size, T1582 storage total, T733 Run timing, T1506 depth chart, T1445 smaller tiles, T1510
-  small map, T1461, T1469, T1475, T1426, T1338, T1306, T1601, T1549 "Waiting for Wi-Fi" notice, T1607 web sheets on a
-  wide screen, T1613 the fish sheets on desktop, and the leftovers T1100, T1380, T1125, T1365, T1465, T726.
-- Added 2026-12-16 (owner: "anything we think is good in patch can go in"): T558 item 4, T1415, T1164, T1074, T1166;
-  on the data build T1473, T1520, T1280, T1126.
+- Fixes: T1594 offline satellite pictures, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play
+  update file (owner), T1196 the data line.
+- App items: T1576 app size, T733 Run timing, T1506 depth chart, T1445 smaller tiles, T1461, T1469, T1426, T1601, and
+  the leftovers T1380, T1125, T1365, T726.
+- Added 2026-12-16 (owner: "anything we think is good in patch can go in"): T558 item 4, T1415, T1164, T1166;
+  on the data build T1473, T1280, T1126.
 - Added 2026-12-17 (owner: "Add this as ticket for 1.0.1"): T1629 the Facts map jumps on a tab switch.
 - Added 2026-12-17 (owner: "Those three plus T1109"; this release is now 1.1.0, "No we can make next release 1.1.0"):
   T1206 gauge chart ranges, T1559 "Who says so" sheets, T1169 item 3, T1109 ask before a download on mobile data.
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
-- Also: T1611 (T1140's carried items), T1609, T1614 cloud sessions, T1628 the Shannon Lake link.
+- Also: T1611 (T1140's carried items), T1614 cloud sessions, T1628 the Shannon Lake link.
 
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),
@@ -36,7 +33,7 @@ T1600 the one phone pass (every look left on the rc tickets), T1474 check the 17
 T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warnings, T595 non-defect error reports.
 
 ### Store launch (runs beside; mostly waits on Google, Apple and the owner)
-T1046 Play production access (applied 12-08) → T514, T1082. App Store: T1071 waits on T1072, T1421, T1567 (pictures),
+T1046 Play production access (applied 12-08) → T514, T1082. App Store (1.0.0 submitted, T1603): T1421, T1567 (pictures),
 T1122 and T1132 (privacy words), T739 (push proof, holds T996).
 Deadlines: T1467, T1479 (above).
 
@@ -48,11 +45,11 @@ format ... Since they both touch data, it's a good opportunity to do both togeth
   once with T1615, not twice).
 - Data, the regulation correctness line (was "a 1.0.x patch after 1.0.1"), its first part: T1406 every Classified
   Water part drawn, T795 lakes read closed all year, T1248 Kinbasket tributaries, T1179 the August 2026 book (holds
-  T1168, T1177's leftovers), T1191 naming model, T1612 one entry list for part names, and the nine audit findings
+  T1168, T1177's leftovers), T1191 naming model, and the nine audit findings
   (docs/research/regs-audit/SUMMARY.md): T1618, T1619, T1621, T1622, T1623, T1616, T1620, T1624, T1617.
 - Web: T1153 the web offers the store app (after the store launch).
 - Tooling and small leftovers: T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667,
-  T1073, T1089, T1103, T1141, T1413, T1455, T1539, T1158, T1152, T178, T240 (with T404).
+  T1073, T1089, T1141, T1413, T1455, T1539, T1158, T1152, T178, T240 (with T404).
 
 ## Future work (no release; pulled in by the owner's word)
 - Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T981, T1178, T1257, T1259, T1279, T1359,

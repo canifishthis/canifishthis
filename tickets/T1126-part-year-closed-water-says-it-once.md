@@ -1,10 +1,10 @@
 # T1126 — A water closed for part of the year by one book rule says it once (T1052's follow-up)
 
-Status: IN PROGRESS — built (core `closedWithSalmon` part-year path); left (Claude): PR review, merge; then the owner sees it on the next data/app release.
+Status: IN REVIEW — merged in #1032 (0786e634d); owner: see ## Owner (the look, line 74 of T1600's 1.0.1 phone pass); ticket sweep 2026-12-17 (owner: "All as proposed")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1126 | A water closed for part of the year by one book rule says it once (T1052 follow-up, 130 waters) | IN PROGRESS — 1.0.1 | | review, merge |
+| T1126 | A water closed for part of the year by one book rule says it once (T1052 follow-up, 130 waters) | IN REVIEW | 0786e634d | owner: the look on the 1.0.1 build (T1600 line 74) |
 
 Release: this release
 Affects: data, both apps
@@ -25,6 +25,7 @@ Severity: low (wording). Release: 0.9.2; needs a data release. Model: Opus. Size
 
 - [x] 2026-11-25 — Pick, from pictures, how a part-year closure reads as one statement (the 130 waters). → asked
   "How should the Rules page say it?", shown Black Creek today/A/B/C: "C: one line, 2 blocks (Rec.)" (2026-12-16)
+- [ ] 2026-12-17 — look at a part-year closure on the 1.0.1 build: T1600 line 74.
 
 ## Built (2026-12-16)
 

@@ -9,20 +9,20 @@ Status: OPEN — owner: one phone pass on this release's rc (see ## Owner)
 Release: this release
 Affects: both apps
 
-Source: T1599 ticket clean-up 2026-12-15. The owner's answer, verbatim: "One checklist (Rec.)" (2026-12-15). The question
-was: 42 tickets are built and in the 0.12.0 rcs, only his look is left. Result: all of them close now; their look lines
-are the checklist below (as T1373 did for 0.11.0); a failed line becomes a new ticket. T1373's unticked 0.11.0 lines
-are carried in here, and T1373 closes.
+Source: T1599 ticket clean-up, owner 2026-12-15: "One checklist (Rec.)". 42 tickets built in the 0.12.0 rcs closed;
+their look lines (and T1373's unticked 0.11.0 lines) are the checklist below. Ticket sweep 2026-12-17 (owner: "All as
+proposed"): 1.0.0 is in production, so this became the next pass; lines 69-74 are the looks of tickets closed that day.
 
 ## Owner
 
-- [ ] 2026-12-15 — one phone pass on 0.12.0 through the checklist below; say which lines fail.
+- [x] 2026-12-15 — one phone pass on 0.12.0. → "All as proposed" (2026-12-17, ticket sweep): moved to the line below.
+- [ ] 2026-12-17 — one phone pass on this release's rc (1.1.0) through the checklist below; say which lines fail.
 
 ## How to read this
 - Each line: what to open, what should read right, (the ticket the line came from). Pixel = Android phone.
 - Test both light and dark, and normal and largest text, where a line says so.
 - A line that fails becomes a new ticket. A line that passes needs no word.
-- "Waits for rc.6" lines belong to tickets that stay open (their work is not in an rc tag yet); do them on the rc.6 build.
+- "Waits for its build" lines belong to work not yet in a release build; do them on the first build that carries it.
 
 ## Checklist
 
@@ -127,7 +127,7 @@ are carried in here, and T1373 closes.
 62. The tab swipe and the saved-spot dot tap (T1427); the "Flows into" tag (T1484); the Facts key words (T1491);
     Pick on the map (T1545); a tapped spot link (T1572); the best-day card (T1476); the Parking map list (T1423).
 
-### Waits for rc.6 (their tickets stay open; do these on the rc.6 build)
+### Waits for its build (do these on the first build that carries them)
 63. Waters on a region line: 17 waters in the T1474 list (Rainbow, Cheslatta, West Road, Liard, Contact, Wolverine,
     Spuzzum and others) read the right rules, most now open. (T1474)
 64. Offline maps: "Storage used" matches Android's User data, with a "Map cache and other data" row. After a real save
@@ -136,3 +136,13 @@ are carried in here, and T1373 closes.
 66. Satellite save on the 46 streams that threw before: the save window opens for each. (T1593)
 67. A fresh install: the map draws its labels (names of rivers and lakes). (T1598)
 68. A water with a joined span and a "decided" name: names read right after the data build. (T883)
+
+### Added 2026-12-17 (ticket sweep)
+69. Open `?regs=<water>&part=1` on the phone and on the web: it lands on part 1's Rules page. (T1609)
+70. More, phone and web: the web shows no offline-map, notification or update rows; the phone no low-bandwidth row. (T1306)
+71. A gauge's small map, the Facts map and a map card: a bigger "you are here", no +/- buttons, the credits chip. (T1510)
+72. A regs start link to a section low on a long page with pictures: it lands there and stays put once the page has
+    loaded (a 1.5 s hold; say if it feels slow). (T1461)
+73. Zoom in on part of a big lake (Williston, Babine, Kootenay): its name still shows. (T1469)
+74. A water closed part of the year by one book rule (Black Creek, Buckley Creek): one headline line, "Closed to all
+    fishing until …, salmon included", and both calendars. (T1126)

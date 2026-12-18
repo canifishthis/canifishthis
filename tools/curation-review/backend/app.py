@@ -127,7 +127,7 @@ LOCKED_PATHS = {"/api/q154/": "ponds", "/api/sloughs/queue": "sloughs", "/api/sl
 def closed_domains() -> dict:
     """domain -> its closed entry (`review.closed`), for the marks store this server writes."""
     from pipeline.regs.review import closed as C
-    return C.entries(C.path(reuse.MARKS_PATH))
+    return C.entries(C.path(reuse.marks_path()))
 
 
 def _locked_words(domain: str, e: dict) -> str:
@@ -157,7 +157,7 @@ def review_closed():
 #: curated final file follows the marks with no command and no lock. On only over the curated marks store (or
 #: `CURATION_WRITE_THROUGH=1`); a refused apply keeps the mark and says why on the item.
 import write_through as _wt                                     # noqa: E402
-WRITE_THROUGH = _wt.from_env(reuse.MARKS_PATH)
+WRITE_THROUGH = _wt.from_env(reuse.marks_path())
 #: (T520, owner 2026-11-08: publish from the Mac only) a saved input `sync_inputs` stages — an in-season match, or a
 #: DFO places / wording file the write-through wrote — runs deploy/staging/sync-inputs.sh (`inputs_sync`)
 import inputs_sync as _is                                       # noqa: E402
@@ -209,7 +209,7 @@ _NOT_LANDED_LOCK = threading.Lock()
 def _run_not_landed() -> None:
     from pipeline.regs.review import apply as AP
     try:
-        got = AP.check(marks=reuse.MARKS_PATH)
+        got = AP.check(marks=reuse.marks_path())
         _NOT_LANDED.update({"state": "done", "ok": bool(got.get("ok")), "not_landed": got.get("not_landed") or [],
                             "allowed": len(got.get("allowed") or ())})
     except Exception as ex:                       # shown on the screen, never swallowed (no silent fallbacks)
@@ -311,7 +311,7 @@ def get_ready():
     return {**reuse.readiness(),
             "backend": {"pid": os.getpid(), "started_commit": _STARTED_COMMIT, "head_now": head,
                         "head_moved": moved, "git_error": _STARTED_GIT_ERROR or err,
-                        "marks_path": str(reuse.MARKS_PATH), "write_through": bool(WRITE_THROUGH.enabled)}}
+                        "marks_path": str(reuse.marks_path()), "write_through": bool(WRITE_THROUGH.enabled)}}
 
 
 @app.get("/api/marks/health")
@@ -1439,7 +1439,7 @@ def row_image(filename: str):
     """Serve a source synopsis row-crop image (<generated>/regs/extraction/row_images/<name>.png)."""
     if not re.fullmatch(r"[A-Za-z0-9_]+\.png", filename):
         raise HTTPException(400, "bad filename")
-    path = reuse.ROW_IMAGES_DIR / filename
+    path = reuse.row_images_dir() / filename
     if not path.exists():
         raise HTTPException(404, f"{filename} not found")
     return FileResponse(path, media_type="image/png")
