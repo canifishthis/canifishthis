@@ -23,6 +23,7 @@ import { AccessSwatch, accessKeyCell } from "./info/AccessSwatch";
 import { MapLayersMini } from "./shell/MapLayersMini";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
+import { FactsWindowCover } from "./shell/FactsWindowCover";
 import { SmallMapKey } from "./info/SmallMapKey";
 import { KEY_TARGET } from "./shell/MapKey";
 import { LegendRow } from "./Legend";
@@ -182,6 +183,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} accessibilityLabel={label} pointerEvents={slot.on ? "box-none" : undefined}
             style={fill ? { flex: 1, overflow: "hidden" } : { height, overflow: "hidden" }}>
+        {/* (T1629) the slot's own ground until the browse map has drawn the fit and the look asked of it */}
+        {slot.on && <FactsWindowCover palette={palette} testID={`${testID}-cover`} />}
         {/* (T1362) the lake lit (feature-state `selected`: its ring) and the rest of the map veiled and faded, on both engines */}
         {!slot.on && (
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"

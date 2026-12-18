@@ -4,13 +4,17 @@
  * lock, for `BrowseHost`; when the slot goes (Back, another view, another water) it hands back, once, the camera the reader's map
  * had when the window opened, sent at once (`fit.instant`: the map is shown at it as it comes back in front).
  */
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import type { MutableRefObject } from "react";
 import type { View } from "react-native";
 import { factsWindowFit } from "@app/core";
 import { openProbe } from "@app/data";
 import type { Camera, MapProps } from "@app/map";
-import { factsWindowStore, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
+import { mapError } from "@app/ui";
+import { factsWindowStore, useFactsWindowClaimedBy, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
+
+/** (T1629) How long a slot may stay covered for the browse map to draw its fit and look: past it the map is shown as it is and the failure is reported (W46), never a bare cover. */
+export const FIT_LATE_MS = 4000;
 
 export interface FactsWindowState {
   open: boolean;
@@ -24,7 +28,7 @@ export interface FactsWindowState {
 
 export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObject<Camera>; browseRef: RefObject<ComponentRef<typeof View> | null>;
   /** the window exists on a phone only (the web's map is MapLibre, no such window): the Shell says it */ on: boolean }):
-    { store: FactsWindowStore | null; win: FactsWindowState | null } {
+    { store: FactsWindowStore | null; win: FactsWindowState | null; drawn: (fitKey: string) => void } {
   const { browseKept, camera, browseRef, on } = o;
   const store = useMemo(() => (on ? factsWindowStore() : null), [on]);
   const spec = useFactsWindowSpec(store);
@@ -39,6 +43,8 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
       saved.current = null;
       if (camera0) {
         back.current += 1;
+        // test bed only (T1629, `facts-switch`): Back's restore is sent now; the browse map's next rest is `window idle`
+        if (openProbe.on()) { openProbe.stamp("window back"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
         setWin({ open: false, creditsBottom: 0, fit: { key: `facts-back:${back.current}`, bbox: null, camera: camera0, instant: true }, info: null, look: null, lockTo: null });
       }
       return;
@@ -56,6 +62,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
         keepZoom: saved.current?.zoom });
       // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
       if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
+      store.setDrawn(false);   // (T1629) a new fit: the slot stays covered until the browse map has drawn it
       setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
                info: spec.info, look: spec.look ?? null, lockTo: lock });
     });
@@ -67,7 +74,28 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
     const t = setTimeout(() => setWin((w) => (w && !w.open ? null : w)), 3000);
     return () => clearTimeout(t);
   }, [win]);
-  return { store, win };
+  // (T1629) THE BROWSE MAP SAYS IT HAS DRAWN THE FIT (`BrowseHost` `onDrawn`): the slot's cover comes off, never before
+  const winNow = useRef(win);
+  winNow.current = win;
+  const drawn = useCallback((fitKey: string) => {
+    const w = winNow.current;
+    if (!store || !w?.open || w.fit.key !== fitKey) return;
+    if (openProbe.on()) openProbe.stamp("window drawn");
+    store.setDrawn(true);
+  }, [store]);
+  // a fit that never draws (no size, a map that failed): the cover comes off after FIT_LATE_MS and the failure is reported (W46)
+  const claimed = useFactsWindowClaimedBy(store);
+  const fitKey = win?.open ? win.fit.key : null;
+  useEffect(() => {
+    if (!store || !claimed) return undefined;
+    const t = setTimeout(() => {
+      if (store.drawn()) return;
+      store.setDrawn(true);
+      mapError(new Error(`the Facts window's map did not draw within ${FIT_LATE_MS} ms`));
+    }, FIT_LATE_MS);
+    return () => clearTimeout(t);
+  }, [store, claimed, fitKey]);
+  return { store, win, drawn };
 }
 
 /** Back's restore, held by the browse host: the camera to keep sending (so the map's fit key stays that of the restore) and the shell's own subject at the time. */

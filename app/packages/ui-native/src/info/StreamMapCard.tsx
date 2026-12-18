@@ -23,6 +23,7 @@ import { MiniMap } from "../MiniMap";
 import { MapLayersMini } from "../shell/MapLayersMini";
 import { FactsWindowContext } from "../shell/factsWindow";
 import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
+import { FactsWindowCover } from "../shell/FactsWindowCover";
 import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
@@ -206,6 +207,8 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} pointerEvents={slot.on ? "box-none" : undefined}
             accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
+        {/* (T1629) the slot's own ground until the browse map has drawn the fit and the look asked of it */}
+        {slot.on && <FactsWindowCover palette={palette} testID={`${testID}-cover`} />}
         {!slot.on && (
         <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
                  zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock}

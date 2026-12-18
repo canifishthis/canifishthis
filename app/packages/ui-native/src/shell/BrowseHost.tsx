@@ -42,7 +42,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
-                             lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null }: {
+                             lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onWindowDrawn }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
   insetTop: number; insetBottom: number;
@@ -91,6 +91,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * for, while `open`; after it closes, once, the camera this map had (`open: false`). Null: as before.
    */
   factsWin?: FactsWindowState | null;
+  /** (T1629) the map has drawn the window's fit and look (its `onDrawn`, said with the fit's key): the slot's cover comes off */
+  onWindowDrawn?: (fitKey: string) => void;
 }) {
   const { route, go, tab, back } = nav;
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
@@ -119,6 +121,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   const infoDepth = tab === "runs" && mm.modes.lake === "surveyed";
   // (T1506) the window onto this map: a tap, a press and a pan on it open or save nothing (the Facts map's own did nothing)
   const winOpen = factsWin?.open === true;
+  const winFitKey = winOpen ? factsWin?.fit.key ?? null : null;
+  // (T1629) said while the window stands: the map's `onDrawn` is once per fit and look, and at once to a listener that comes late
+  const windowDrawn = useCallback(() => { if (winFitKey && onWindowDrawn) onWindowDrawn(winFitKey); }, [winFitKey, onWindowDrawn]);
   // WHERE THE CAMERA IS SENT, one subject at a time: the window's frame while it stands; then Back's restore, HELD until the shell's own subject
   // changes (a new fly or search pick or arrival): the map re-fits whenever the fit's key differs from the last one sent, so dropping to the
   // shell's `rail.fly` / `arrive` (its key unchanged since before the card) would send the map back to the old box, and so would the restore
@@ -254,7 +259,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // whenever the route moves), else what search has picked (a water framed, a town flown to), else
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
                      info={factsWin?.info} lockTo={factsWin?.lockTo}
-                     fit={fit}
+                     fit={fit} onDrawn={winFitKey && onWindowDrawn ? windowDrawn : undefined}
                      // WHAT SEARCH LIGHTS, whole, while search is open — on either map; closed, nothing (the Conditions
                      // view lights a gauge's route with the same feature-state and must not inherit a search)
                      // (T716) and closed, the section a tap is opening (the tap's cue), else nothing

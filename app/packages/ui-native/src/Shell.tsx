@@ -66,7 +66,7 @@ import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/M
 import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
 import { holdsView } from "./shell/holdViews";
-import { FactsWindowContext } from "./shell/factsWindow";
+import { FactsWindowContext, useFactsWindowClaimedBy } from "./shell/factsWindow";
 import { useFactsWindow } from "./shell/useFactsWindow";
 import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
 import { afterLoadQuiet } from "./shell/settle";
@@ -541,7 +541,10 @@ export function Shell(p: ShellProps) {
   // (T1506) on a phone the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
   const browseRef = useRef<ComponentRef<typeof View>>(null);
   const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON });
-  const winOpen = factsWin.win?.open === true && pageOpen;
+  // (T1629) and the slot STANDING: a view that leaves Facts hides the browse map in the same commit as the slot goes (not a step later)
+  const winClaimed = useFactsWindowClaimedBy(factsWin.store);
+  const winOpen = factsWin.win?.open === true && pageOpen && winClaimed;
+  useEffect(() => { if (openProbe.on() && factsWin.store) openProbe.stamp(winOpen ? "window shown" : "window hidden"); }, [winOpen, factsWin.store]);   // test bed only (T1629)
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
   const creditsHeld = useRef(0);
@@ -699,7 +702,7 @@ export function Shell(p: ShellProps) {
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   onObstacle={setObstacle} onNotFishing={setNotFishing}
-                  lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} gaugeLit={gaugeLit} tap={tapOpen} factsWin={factsWin.win}
+                  lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} gaugeLit={gaugeLit} tap={tapOpen} factsWin={factsWin.win} onWindowDrawn={factsWin.drawn}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
                   railOver={!pageOpen ? railOverLive : lastBrowse.current?.railOver ?? railOverLive} />)
     : null;

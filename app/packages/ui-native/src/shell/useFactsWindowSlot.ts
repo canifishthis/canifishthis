@@ -28,7 +28,8 @@ export function useFactsWindowSlot(store: FactsWindowStore | null, askWanted: Fa
   useLayoutEffect(() => {
     if (!store || !on) return undefined;
     if (openProbe.on()) openProbe.stamp("slot claimed");
-    return store.claim();
+    const release = store.claim();
+    return () => { if (openProbe.on()) openProbe.stamp("slot released"); release(); };   // test bed only (T1629)
   }, [store, on]);
   useEffect(() => {
     if (!store || !ask || y === null) return;

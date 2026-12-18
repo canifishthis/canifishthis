@@ -70,7 +70,9 @@ export function WaterFrame({ palette, face, onBack, backLabel, title, bleed = fa
   const offset = useRef(new Animated.Value(0)).current;
   // (T1506) the Facts map slot is a window onto the browse map under this page: the frame lays no ground of its own over it
   // (the header and the facts' scroll keep theirs) and lets touches in the slot through to that map
-  const win = useFactsWindowOpen();
+  // (T1629) only the Facts view's frame: another view's frame, drawn in the render that leaves Facts, still saw the slot standing (it goes
+  // in that commit's cleanup) and was see-through for a frame or two, the browse map showing through it
+  const win = useFactsWindowOpen() && face === "info";
   const through = win ? ({ pointerEvents: "box-none" } as const) : {};
   // (T1554, owner 2026-12-13 "A, tint always") the Rules page's whole stuck header is one `tint` ground: this block (back row, view strip, name row) and the
   // regs header under it (RegsScreen) take the same one
