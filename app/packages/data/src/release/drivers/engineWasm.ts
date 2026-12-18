@@ -4,7 +4,7 @@
  * refuses any other bytes: before this, whoever could write the data bucket could hand every web visitor their own code
  * to run. The release manifest does not name the engine (it is not a release file), so the app carries the fingerprint.
  *
- * `engineWasm.test.ts` holds this to the installed sql.js: a sql.js update fails it until the new wasm's length and
+ * `sql/drivers/sqljsEngine.test.ts` holds this to the installed sql.js: a sql.js update fails it until the new wasm's length and
  * sha256 are written here, in the same change. `bytes` also sizes the download's deadline (T256: the RAW size, as the
  * local data server sends it uncompressed).
  */

@@ -3,7 +3,7 @@
  * connection at start) must not leave every later file open failing for the life of the page. sql.js is wrapped so the
  * opener's first load fails and later ones are the real engine.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 type Init = (o: unknown) => Promise<{ Database: new () => { run(s: string): void; export(): Uint8Array; close(): void } }>;
 const loads = vi.hoisted(() => ({ n: 0 }));
@@ -17,6 +17,8 @@ import { ENGINE_WASM } from "./engineWasm";
 import { releaseOpener } from "./open.web";
 
 const WASM = new URL("../../../../../node_modules/sql.js/dist/", import.meta.url).pathname;
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("open.web: a failed engine load is not kept", () => {
   it("the next open, from the same place, loads the engine again and opens", async () => {
@@ -35,6 +37,5 @@ describe("open.web: a failed engine load is not kept", () => {
     expect(await db.all("SELECT k, v FROM meta")).toEqual([{ k: "format", v: "core/1" }]);
     expect(loads.n).toBe(2);
     db.close?.();
-    vi.unstubAllGlobals();
   });
 });

@@ -12,6 +12,7 @@ worker or a site. Each test names the mutation it catches.
   hub rewrite   staging's "Open the app" rewrite is checked afterwards (it was `|| true`)
   r2 read       deploy/lib/r2-object.sh tells "no object" from "rclone failed"
   prod upload   production asks the site-version gate (staging's), and both uploads check HYDAT before any copy
+  web engine    both uploads check the sql.js wasm against the web app's fingerprint before any copy (T1169 3)
   release root  --no-basemap / --no-synopsis are refused for the live release root
   W46 scan      every `|| true` / `2>/dev/null` left in the deploy scripts is one of the justified ones below
 """
@@ -382,6 +383,46 @@ def test_both_uploads_check_hydat_before_any_copy(rel):
     check = body.index("[[ -d data/generated/gauges/hydat_daily ]] || {")
     assert check < _first_copy(body)
     assert "if [[ -d data/generated/gauges/hydat_daily ]]" not in body
+
+
+# ── the web's database engine (T1169 3) ──────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("rel", ["deploy/staging/upload.sh", "deploy/prod/upload.sh"])
+def test_both_uploads_check_the_web_engine_before_any_copy(rel):
+    """(T1169 3) the web refuses a sql.js wasm that is not the one it was built with: an upload of any other would break
+    every web tap. Mutation: drop the call, or move it below the copies."""
+    body = (ROOT / rel).read_text()
+    assert re.search(r"^deploy/engine-wasm-check\.sh$", body, re.M)
+    assert body.index("deploy/engine-wasm-check.sh") < _first_copy(body)
+
+
+def _engine_tree(tmp_path: Path, wasm: bytes, said: str) -> Path:
+    tmp_path.mkdir()
+    shutil.copy(ROOT / "deploy/engine-wasm-check.sh", tmp_path / "check.sh")
+    src = tmp_path / "app/packages/data/src/release/drivers/engineWasm.ts"
+    src.parent.mkdir(parents=True)
+    src.write_text(f'export const ENGINE_WASM = {{\n  file: "sql-wasm-browser.wasm",\n  bytes: {len(wasm)},\n  sha256: "{said}",\n}} as const;\n')
+    w = tmp_path / "app/node_modules/sql.js/dist/sql-wasm-browser.wasm"
+    w.parent.mkdir(parents=True)
+    w.write_bytes(wasm)
+    return tmp_path
+
+
+def test_the_engine_check_passes_the_built_engine_and_refuses_another(tmp_path):
+    """(T1169 3) Mutation: the check always passes (the other wasm is put), or reads no fingerprint and passes."""
+    import hashlib
+    wasm = b"\0asm" + bytes(range(64))
+    sha = hashlib.sha256(wasm).hexdigest()
+    run = lambda d: subprocess.run(["bash", "check.sh"], cwd=d, capture_output=True, text=True)      # noqa: E731
+    good = run(_engine_tree(tmp_path / "good", wasm, sha))
+    assert (good.returncode, good.stdout) == (0, f"engine check: app/node_modules/sql.js/dist/sql-wasm-browser.wasm is the web app's engine ({sha[:12]}…)\n")
+    other = "0" * 64
+    bad = run(_engine_tree(tmp_path / "bad", wasm, other))
+    assert (bad.returncode, bad.stderr) == (1, f"engine check: app/node_modules/sql.js/dist/sql-wasm-browser.wasm is sha256 {sha}, "
+                                               f"app/packages/data/src/release/drivers/engineWasm.ts says {other}; a sql.js update "
+                                               "names its new wasm there (and the web app ships with it); stopped\n")
+    none = run(_engine_tree(tmp_path / "none", wasm, "not-a-sha"))
+    assert (none.returncode, none.stderr) == (1, "engine check: no sha256 line in app/packages/data/src/release/drivers/engineWasm.ts; stopped\n")
 
 
 # ── release root (T788 #5) ──────────────────────────────────────────────────────────────────────────────────────────
