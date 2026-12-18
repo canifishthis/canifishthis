@@ -473,7 +473,9 @@ export type SheetBlock =
   | { k: "list"; items: readonly ListItem[]; ordered?: false; tone?: "small" }   // small: the possession examples (.posx)
   | { k: "fold"; summary: string; body: readonly SheetBlock[]; open: false }   // ALWAYS closed by default
   | { k: "term"; id: string; title: string; body: readonly SheetBlock[] }
-  | { k: "rule"; title: string; level: string; applies: readonly string[]; book: Line; open: SheetKey }
+  | { k: "rule"; title: string; level: string; applies: readonly string[]; book: Line; open: SheetKey;
+      /** (T1559) the book's exact words, drawn quoted under the title */
+      quote?: string }
   | { k: "value"; text: Line }
   | { k: "weekBox"; day: string; scope: string | null; status: string; says: string }
   | { k: "ladder"; q: string | null; result: string | null; steps: readonly LadderStepVM[] }

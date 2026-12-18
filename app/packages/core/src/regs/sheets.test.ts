@@ -10,6 +10,7 @@ import type { GroupVM, PossessionVM, SheetBlock, SheetCtx, SheetVM, SourceLineVM
 import { ruleIndex } from "./rules";
 import { levelTag } from "./level";
 import { sheetLines, sheetOf } from "./sheets";
+import { SRCS_SHEET } from "./words";
 import { dedupe } from "./sheets/other";
 import { RULE_ROWS } from "./testing/ruleRows";
 import { BOOK } from "./testing/speciesBook";
@@ -58,7 +59,7 @@ function ctx(o: { terms?: GlossaryTerm[]; pdf?: Record<number, number>; own?: Gr
   } as unknown as RegsInputs;
   const gear = { mode: null, lines: [{ k: "hook", src: o.hook === undefined ? HOOK_SRC : o.hook }], bait: null };
   return { inp, today: { month: 10, day: 10 },
-    page: { keep: { possession: o.pos === undefined ? POS : o.pos }, gear, methods: null } as unknown as SheetCtx["page"] };
+    page: { header: { name: "Vedder River" }, day: { month: 10, day: 10 }, keep: { possession: o.pos === undefined ? POS : o.pos }, gear, methods: null } as unknown as SheetCtx["page"] };
 }
 const lines = (vm: SheetVM | null) => sheetLines(vm!);
 
@@ -156,18 +157,25 @@ describe("hatch (page v36 adiposeHtml + the hatchery_wild term)", () => {
 });
 
 describe("srcs: (prototype sheetHtml srcs: over T30's source line keys)", () => {
-  it("9/10. one rule row per key the item's source line names, in its order: title, who (level), applies, pages; a key the store lacks is dropped", () => {
+  it("9/10. (T1559) titled for its section, the water and day under it; one rule row per key the item's source line names, grouped by who made it, nearest first, each with the book's exact words and pages; a key the store lacks is dropped", () => {
     const vm = sheetOf(ctx(), "srcs:gl|hook")!;
-    expect(vm.blocks.map((b) => b.k)).toEqual(["rule", "rule"]);
-    expect(lines(vm)).toEqual({ title: "Sources", sub: null, folds: [],
+    expect(vm.blocks.map((b) => b.k)).toEqual(["head", "para", "rule", "head", "para", "rule"]);
+    expect(lines(vm)).toEqual({ title: "Who says so: Gear", sub: "Vedder River · Oct 10", folds: [],
       pages: [{ text: "B.C. Synopsis p.22 ↗", pdf: 24 }, { text: "B.C. Synopsis p.8 ↗", pdf: 10 }, { text: "B.C. Synopsis p.10 ↗", pdf: 12 }],
-      lines: ["No fishing, Jun 1-Jun 30 — downstream of Vedder Crossing Bridge This water’s This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River. Inherited from Chilliwack River: its row covers its tributaries. B.C. Synopsis p.22 ↗",
-        "Do not waste the fish you catch B.C. A B.C.-wide rule — everywhere in B.C. B.C. Synopsis p.8 ↗ B.C. Synopsis p.10 ↗"],
+      lines: ["This water’s own rules · 1 rule", "This water’s own row in the 2025–2027 BC Freshwater Fishing Regulations Synopsis: Chilliwack River. Inherited from Chilliwack River: its row covers its tributaries.",
+        "No fishing, Jun 1-Jun 30 — downstream of Vedder Crossing Bridge “No Fishing June 1-30” B.C. Synopsis p.22 ↗", "All of B.C. · 1 rule", "A B.C.-wide rule — everywhere in B.C.",
+        "Do not waste the fish you catch “Waste the fish you catch.” B.C. Synopsis p.8 ↗ B.C. Synopsis p.10 ↗"],
       nested: ["rule:r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r8", "rule:zp:conduct::conduct.r1"] });
   });
-  it("a rule reached from downstream is named by that water (prototype downWater), not 'Downstream'", () => {
+  it("a rule reached from downstream is grouped under that water (prototype downWater), not 'Downstream'", () => {
     const c = ctx(), trib = { ...c, inp: { ...c.inp, rules: ruleIndex(stored, new Map([[529, "trib" as const]]), BOOK) } } as SheetCtx;
-    expect(lines(sheetOf(trib, "srcs:gl|hook")).lines[0]).toMatch(/^No fishing, Jun 1-Jun 30 — downstream of Vedder Crossing Bridge Chilliwack River This water’s own row/);
+    expect(lines(sheetOf(trib, "srcs:gl|hook")).lines[0]).toBe("From Chilliwack River, downstream · 1 rule");
+  });
+  it("(T1559) every group head's words, whole", () => {
+    expect([SRCS_SHEET.TITLE("Ways to fish"), SRCS_SHEET.WATER, SRCS_SHEET.FROM_DOWN("Duncan River"), SRCS_SHEET.AREA("Kootenay Lake"),
+            SRCS_SHEET.FED, SRCS_SHEET.BC, SRCS_SHEET.COUNT(1), SRCS_SHEET.COUNT(5)])
+      .toEqual(["Who says so: Ways to fish", "This water’s own rules", "From Duncan River, downstream", "Named area: Kootenay Lake",
+                "Federal or park rules", "All of B.C.", "1 rule", "5 rules"]);
   });
   it("an item with no source line on this page opens nothing", () => {
     expect(sheetOf(ctx({ hook: null }), "srcs:gl|hook")).toBeNull();
