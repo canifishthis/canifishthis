@@ -254,6 +254,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // whenever the route moves), else what search has picked (a water framed, a town flown to), else
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
                      info={factsWin?.info} lockTo={factsWin?.lockTo}
+                     // (T1629) the window's fit drawn whole: the card's slot stops covering it
+                     onDrawn={winOpen ? factsWin.drawn ?? undefined : undefined}
                      fit={fit}
                      // WHAT SEARCH LIGHTS, whole, while search is open — on either map; closed, nothing (the Conditions
                      // view lights a gauge's route with the same feature-state and must not inherit a search)

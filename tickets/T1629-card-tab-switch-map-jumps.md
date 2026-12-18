@@ -1,10 +1,10 @@
 # T1629 — Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours
 
-Status: OPEN — 1.0.1
+Status: IN REVIEW — work item 2 built on claude/project-thread-487ajj (cloud, not run on a phone); owner: see ## Owner
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | OPEN — 1.0.1 | — | measure the steps on a phone, then hold the window covered until the map is fitted; the UI pick goes to the owner (34d) |
+| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN REVIEW | — | the phone measure and capture (work 1, Mac); work 3 and 4; the cover's look (owner) |
 
 Source: owner 2026-12-17 (phone, Harrison Lake card on Facts; screenshot in the thread), verbatim: "Also switching
 tabs in the card between options like facts and map causes a big very fast fast where map loads in then uu jumps.
@@ -47,4 +47,18 @@ so it never shows a half-made map.
   camera or in the old look, going in or coming back.
 - The owner checks Harrison Lake on his phone (the Mac's release pass).
 
+## Done (2026-12-18, cloud thread; read from the code, not yet seen on a phone)
+
+Work item 2: the slot draws `FactsWindowCover` (option A: the tint and the loading words) from its claim until the browse map says the
+window's fit is drawn whole (`MapProps.onDrawn`, handed by `BrowseHost` only while the window is open: the camera at rest at the fit and
+this water lit). `store.reveal()` lifts it; another water, or none, covers it again; a re-measure of the same water does not. A fit not
+drawn within `FACTS_WINDOW_WAIT_MS` (4 s) gives the window up and the card draws its own map (W46). Test: `T1629.facts-window-cover.test.tsx`.
+Not done: work 1 (the phone measure, the Mac), 3 (one measure), 4 (leaving Facts). Unknown until a phone run: whether `onDrawn` waits
+for the Depth look's new style (the recolour) as well as the fit; if not, the reveal also waits for the look (`onLookDrawn`).
+
 Depends: T1506 (the window). Size: M. Owner: yes (the look of the covered slot, 34d). Default: option A.
+
+## Owner
+
+- [ ] 2026-12-18 — the cover's look while the Facts map is made ready: A tint with the loading words (built), B tint with no words, C a
+  quick fade in once fitted. Needs phone shots (the Mac).

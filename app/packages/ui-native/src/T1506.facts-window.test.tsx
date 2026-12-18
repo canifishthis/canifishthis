@@ -68,7 +68,7 @@ describe("(T1506) Back restores the reader's camera", () => {
 });
 
 describe("(T1506) Back's restore is held, and wins", () => {
-  const back = (n: number): FactsWindowState => ({ open: false, creditsBottom: 0, info: null, look: null, lockTo: null, fit: { key: `facts-back:${n}`, bbox: null, camera: { lon: -123, lat: 49, zoom: 7 }, instant: true } });
+  const back = (n: number): FactsWindowState => ({ open: false, creditsBottom: 0, info: null, look: null, lockTo: null, drawn: null, fit: { key: `facts-back:${n}`, bbox: null, camera: { lon: -123, lat: 49, zoom: 7 }, instant: true } });
   const open: FactsWindowState = { ...back(0), open: true, fit: { key: "facts:lake:a", bbox: null, camera: { lon: -122.4, lat: 49.35, zoom: 12 }, instant: true } };
   it("after a search or a fly (a shell subject whose key stays the same), the restore stays the fit, also after the 3 s clear: no re-fit to the old box", () => {
     let hold = nextRestoreHold(null, { winOpen: true, win: open, shellKey: "search:cultus" });
