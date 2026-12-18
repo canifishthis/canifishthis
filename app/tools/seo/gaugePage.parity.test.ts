@@ -274,7 +274,10 @@ describe("the gauge page shows what the app shows for one station", () => {
     // (T1194) one component, two callers: the page gives the buttons more room (`gap`) inside its foot card, so the markup differs, the words and buttons do not
     const text = (html: string) => html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
     expect(text(pageHtml)).toBe(text(spots.container.querySelector('[data-testid="get-app"]')!.outerHTML));
-    for (const w of ["Get the app", "Join the Android test", "Join the iPhone test"]) expect(pageHtml, w).toContain(w);
+    for (const w of ["Get the app", "Join the iPhone test"]) expect(pageHtml, w).toContain(w);
+    // (T1633) Google Play is public: its badge, a link named with the badge's words, in the Android button's place
+    expect(pageHtml).not.toContain("Join the Android test");
+    expect(pageHtml).toContain('aria-label="Get it on Google Play"');
   });
 
   it("(T1039) a series the source could not answer: the chart's place says so (shown; the hook reports it)", async () => {
@@ -319,7 +322,7 @@ describe("the gauge page shows what the app shows for one station", () => {
     expect(ok.chart().hasAttribute("data-mounted")).toBe(true);           // the page's own script reads this mark at load
     expect(asked).toContain(`${BASE}/${ST}.json`);
     // (T1039, owner: "same buttons as spots") the Spots tab's own block, both joins, from the page's contact
-    await waitFor(() => expect(ok.doc.querySelector('[data-testid="web-spots-join-android"]')).not.toBeNull());
+    await waitFor(() => expect(ok.doc.querySelector('[data-testid="web-spots-play"]')).not.toBeNull());   // (T1633) Play's badge
     expect(ok.doc.getElementById("gauge-get-app")!.textContent).toContain("Join the iPhone test");
     expect(asked.filter((u) => u.includes("/cards/"))).toEqual([]);
     expect(ok.sent).toEqual([]);

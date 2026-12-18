@@ -3,7 +3,7 @@
  * click") THE TWO STORE ADDRESSES, in one place. The web's "Get the app" buttons (WebSpotsNotice) and the website's
  * "Open in the app" (tools/seo gauges.ts) read these; nothing else spells a store URL.
  *
- * Neither store page is public yet (`PLAY_PUBLIC` is the same switch for Play; `tools/check-store-pages.mjs` curls both and
+ * (T1633) Play's page is public; the App Store's is not yet (`PLAY_PUBLIC` is the same switch for Play; `tools/check-store-pages.mjs` curls both and
  * fails when a flag and its page disagree). The App Store page is NOT public yet (the iPhone app is in TestFlight only; `https://apps.apple.com/app/id6835000455`
  * answered 404 on 2026-11-19). While `APP_STORE_PUBLIC` is false the App Store button is a greyed "coming soon" and
  * never links. TO TURN IT ON: set `APP_STORE_PUBLIC = true` (Play: `PLAY_PUBLIC = true`) (this one line) once the page loads; the button then links.
@@ -12,8 +12,8 @@
 export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=ca.canifishthis.app";
 export const APP_STORE_URL = "https://apps.apple.com/app/id6835000455";
 export const APP_STORE_PUBLIC = false;
-/** Play's page 404s to the public while the app is in closed testing (checked 2026-11-19). Both flags go true at launch. */
-export const PLAY_PUBLIC = false;
+/** (T1633) Play's page is public: the app is on Google Play production (the page answered 200 on 2026-12-18). */
+export const PLAY_PUBLIC = true;
 
 /**
  * (T921, owner 2026-11-19: "in the webapp where it says join apple trial we could have this link") THE PUBLIC TESTFLIGHT
@@ -21,6 +21,13 @@ export const PLAY_PUBLIC = false;
  * iPhone test" opens it (`getAppBlock`). Null: back to the email ask.
  */
 export const TESTFLIGHT_URL: string | null = "https://testflight.apple.com/join/x7uVRt8j";
+
+/**
+ * (T1633) where the website serves Google's "Get it on Google Play" badge (tools/seo build.ts writes it from ui-native's
+ * `store/google-play-badge.png`, the same file the app draws): 646 x 250, the badge and its clear space.
+ */
+export const PLAY_BADGE_PATH = "/badges/google-play.png";
+export const PLAY_BADGE_SIZE = { width: 646, height: 250 } as const;
 
 /** The App Store address to link to, or null while the page is not public (the button says the iPhone app is coming). */
 export const appStoreLink = (): string | null => (APP_STORE_PUBLIC ? APP_STORE_URL : null);

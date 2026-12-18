@@ -24,12 +24,12 @@ describe("join the test (T901)", () => {
   it("a live store: its join becomes its store button in the same spot; the line names only the other", () => {
     const b = getAppBlock(P, null, C, false, null);
     expect(b.coming).toBe("Coming soon to the App Store.");
-    expect(b.slots.map((s) => [s.kind, s.store, s.label])).toEqual([["store", "android", "Google Play"], ["join", "iphone", "Join the iPhone test"]]);
+    expect(b.slots.map((s) => [s.kind, s.store, s.label])).toEqual([["store", "android", "Get it on Google Play"], ["join", "iphone", "Join the iPhone test"]]);
     expect(getAppBlock(null, A, C, false).coming).toBe("Coming soon to Google Play.");
   });
   it("both live: no line, no lead, two store buttons", () => {
     const b = getAppBlock(P, A, C, false);
-    expect([b.coming, b.lead, b.slots.map((s) => s.label)]).toEqual([null, null, ["Google Play", "App Store"]]);
+    expect([b.coming, b.lead, b.slots.map((s) => s.label)]).toEqual([null, null, ["Get it on Google Play", "App Store"]]);
   });
   it("no contact and no Report: no join button (never a dead one); with Report: both", () => {
     expect(getAppBlock(null, null, null, false, null).slots).toEqual([]);

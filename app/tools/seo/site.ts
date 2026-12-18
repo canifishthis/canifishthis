@@ -176,8 +176,8 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     pages.push({ path, kind, html, hash, title, description, size: pageSize(path, html) });
     files.set(outFile(path), html);
   };
-  const shellOf = (path: string, title: string, description: string, body: string, ld: string, image?: string, regionNav = true) =>
-    shell({ title, description, path, body: body + (regionNav ? regionFooter() : ""), jsonld: ld, cssHref, ...(image ? { image } : {}) }, site);
+  const shellOf = (path: string, title: string, description: string, body: string, ld: string, image?: string, regionNav = true, getApp?: false) =>
+    shell({ title, description, path, body: body + (regionNav ? regionFooter() : ""), jsonld: ld, cssHref, ...(image ? { image } : {}), ...(getApp === false ? { getApp } : {}) }, site);
   /** the build date is shown (the JSON-LD `dateModified` must be on the page); it is a date, never "today" */
   const built = () => `Rules from release ${esc(release.id)}, built <time datetime="${asOf}">${asOf}</time>.`;
   const regionFooter = () => regions.length
@@ -365,7 +365,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       bad.push(...gaugeWordsProblems(g, title, description, body).map((x) => `${g.path}: ${x}`));
       // lastmod moves with what the build wrote (name, waters, place), not with the release id the live half names
       add("gauge", g.path, shellOf(g.path, title, description, body, gaugeLd(site, g, title, asOf, gaugeCrumbs(g)),
-          `/gauge/${g.station}/card.png`, false), sha(JSON.stringify(g)));   // (T908, owner 2026-11-19) no "Browse by region": it leads to the hidden site map
+          `/gauge/${g.station}/card.png`, false, false), sha(JSON.stringify(g)));   // (T908, owner 2026-11-19) no "Browse by region": it leads to the hidden site map
     }
     const title = clip(`River levels and flow in BC: ${gauges.length} river gauges — ${site.name}`, 60);
     const description = clip(`Search ${gauges.length} BC river gauges by town, river or lake for the nearest: live flow and level, this year's record, forecasts and weather, with the fishing regulations of each water.`);

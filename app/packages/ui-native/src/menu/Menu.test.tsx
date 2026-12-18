@@ -105,7 +105,8 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
       rows: screen.getAllByTestId(/^menu-item-/).map((e) => e.textContent),
     }).toEqual({
       back: ["Back", "Back"],
-      headings: ["More", "Data", "Contact"],
+      // (T1633) the website's More ends with Get the app (the phone's has none: the test below)
+      headings: ["More", "Data", "Contact", "Get the app"],
       rows: [
         "SettingsDownloads, crash reports and display",
         "HelpWhat the colours, lines and symbols mean",
@@ -123,9 +124,11 @@ describe("the More tab (T48; owner 2026-10-22 refinement; T167)", () => {
     expect(screen.getAllByTestId(/^menu-item-/).map((e) => e.getAttribute("data-testid"))).toEqual(
       ["menu-item-settings", "menu-item-offline", "menu-item-help", "menu-item-glossary", "menu-item-sources", "menu-item-about",
        "menu-item-report"]);
+    expect(screen.queryByTestId("more-get-app")).toBeNull();     // (T1633) a phone has the app: no Get the app
     cleanup(); drawPhoneScreensOnWeb(false);
     render(<App out={{}} />);
     expect(screen.queryByTestId("menu-item-offline")).toBeNull();
+    expect(screen.getByTestId("more-get-app")).toBeTruthy();
   });
 
   it("(T858) ↓ in the menu list moves the focus to the next control (the list's arrow keys are on its scroll view)", () => {

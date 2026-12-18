@@ -15,7 +15,9 @@ describe("the web's spots notice (T302)", () => {
     for (const t of [WEB_SPOTS_WORDS.lead, ...WEB_SPOTS_WORDS.body]) expect(screen.getByText(t)).toBeTruthy();
     expect(screen.queryByText(WEB_SPOTS_WORDS.back)).toBeNull();      // the tab: no way back needed
   });
-  it("T901: neither store public: one plain 'coming soon' line, no disabled buttons, a join button per platform", () => {
+  it("T901: neither store public: one plain 'coming soon' line, no disabled buttons, a join button per platform", async () => {
+    const core = await import("@app/core");
+    const sp = vi.spyOn(core, "playStoreLink").mockReturnValue(null);
     render(<WebSpotsNotice palette={LIGHT} contact="support@canifishthis.ca" />);
     expect(screen.getByTestId("web-spots-coming").textContent).toBe("Coming soon to Google Play and the App Store.");
     expect(screen.getByText(WEB_SPOTS_WORDS.join.lead)).toBeTruthy();
@@ -23,6 +25,7 @@ describe("the web's spots notice (T302)", () => {
     expect(screen.queryByText(WEB_SPOTS_WORDS.appStoreButton)).toBeNull();
     for (const b of screen.getAllByRole("button")) expect(b.getAttribute("aria-disabled")).not.toBe("true");
     expect(PLAY_STORE_URL).toBe("https://play.google.com/store/apps/details?id=ca.canifishthis.app");
+    sp.mockRestore();
   });
   it("T901: once each page is public (its flag), its button is the store link, in the join button's place", async () => {
     const core = await import("@app/core");
@@ -32,13 +35,18 @@ describe("the web's spots notice (T302)", () => {
     render(<WebSpotsNotice palette={LIGHT} contact="support@canifishthis.ca" />);
     expect(screen.queryByTestId("web-spots-coming")).toBeNull();
     expect(screen.queryByText(/Join the/)).toBeNull();
-    fireEvent.click(screen.getByText(WEB_SPOTS_WORDS.playButton));
+    // (T1633) Google Play is Google's badge: a link named with the badge's words
+    expect(screen.getByTestId("web-spots-play").getAttribute("aria-label")).toBe("Get it on Google Play");
+    expect(screen.getByTestId("web-spots-play").getAttribute("role")).toBe("link");
+    fireEvent.click(screen.getByTestId("web-spots-play"));
     expect(open).toHaveBeenLastCalledWith(PLAY_STORE_URL);
     fireEvent.click(screen.getByText(WEB_SPOTS_WORDS.appStoreButton));
     expect(open).toHaveBeenLastCalledWith("https://apps.apple.com/app/id6835000455");
     sp.mockRestore(); sa.mockRestore();
   });
-  it("T901: no contact address: the press opens Report with that subject; no address and no Report: no press at all", () => {
+  it("T901: no contact address: the press opens Report with that subject; no address and no Report: no press at all", async () => {
+    const core = await import("@app/core");
+    const sp = vi.spyOn(core, "playStoreLink").mockReturnValue(null);
     const asks: string[] = [];
     render(<WebSpotsNotice palette={LIGHT} onReport={(t) => asks.push(t)} testflight={null} />);
     fireEvent.click(screen.getByText("Join the Android test"));
@@ -48,6 +56,7 @@ describe("the web's spots notice (T302)", () => {
     cleanup();
     render(<WebSpotsNotice palette={LIGHT} testflight={null} />);
     expect(screen.queryByText(/Join the/)).toBeNull();
+    sp.mockRestore();
   });
   it("T901: one store live: only the other platform keeps its join button, and the line names only it", async () => {
     const core = await import("@app/core");

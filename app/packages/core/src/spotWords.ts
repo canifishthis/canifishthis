@@ -180,8 +180,14 @@ export const WEB_SPOTS_WORDS = {
     "Spots are not on the website yet. Accounts are coming. Then your spots will be on your phone and on the website.",
   ],
   getApp: "Get the app",
-  /** (T901) one button per store; the addresses are core's storeLinks.ts */
-  playButton: "Google Play",
+  /**
+   * (T901) one link per store; the addresses are core's storeLinks.ts. (T1633, owner 2026-12-18: "should have google play
+   * logo too") Google Play's link is Google's own badge, never a redrawn one: `playButton` is the badge's own words (said
+   * to a screen reader, the picture's alt), and `playTrademark` the line Google asks for where there is room (the
+   * website's foot). Both proposals.
+   */
+  playButton: "Get it on Google Play",
+  playTrademark: "Google Play and the Google Play logo are trademarks of Google LLC.",
   appStoreButton: "App Store",
   /** (T901) one plain line naming only the stores still coming (none left: no line) */
   coming: { both: "Coming soon to Google Play and the App Store.", play: "Coming soon to Google Play.",

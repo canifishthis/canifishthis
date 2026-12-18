@@ -10,6 +10,7 @@ import { Text } from "./Text";
 import { appStoreLink, getAppBlock, playStoreLink, TESTFLIGHT_URL, type JoinStore, WEB_SPOTS_WORDS as W } from "@app/core";
 import { Button } from "./Button";
 import { JoinTestCard } from "./JoinTestCard";
+import { PlayBadge } from "./PlayBadge";
 import { TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
 import { linkTo } from "./openLink";
@@ -38,9 +39,12 @@ export function GetAppBlock({ palette, contact = null, onReport, testflight = TE
       <Text accessibilityRole="header" style={{ ...TYPE.name, color: palette.ink, textAlign: "center" }}>{W.getApp}</Text>
       {block.coming && <Text testID="web-spots-coming" style={{ ...TYPE.body, color: palette.sub, textAlign: "center" }}>{block.coming}</Text>}
       {block.lead && <Text style={{ ...TYPE.small, color: palette.sub, textAlign: "center" }}>{block.lead}</Text>}
-      <View testID="web-spots-get-app" style={{ width: "100%", maxWidth: 440, flexDirection: "row", flexWrap: "wrap", gap }}>
-        {block.slots.map((x) => x.kind === "store"
-          ? <Button key={x.store} palette={palette} label={x.label} style={SLOT} testID={x.store === "android" ? "web-spots-play" : "web-spots-app-store"}
+      <View testID="web-spots-get-app" style={{ width: "100%", maxWidth: 440, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap }}>
+        {block.slots.map((x) => x.kind === "store" && x.store === "android"
+          // (T1633) Google Play is Google's own badge, in the button's place
+          ? <View key={x.store} style={{ ...SLOT, alignItems: "center", justifyContent: "center" }}><PlayBadge url={x.url} label={x.label} testID="web-spots-play" /></View>
+          : x.kind === "store"
+          ? <Button key={x.store} palette={palette} label={x.label} style={SLOT} testID="web-spots-app-store"
                     onPress={linkTo(x.url)} />
           : <Button key={x.store} palette={palette} label={x.label} style={SLOT} testID={`web-spots-join-${x.store}`}
                     onPress={x.ask.mailto !== null ? () => setJoining(x.store) : () => onReport?.(`${x.ask.subject}\n\n${x.ask.body}`)} />)}
