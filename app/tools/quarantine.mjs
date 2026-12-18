@@ -53,6 +53,9 @@ Status: OPEN.
 |---|---|---|---|---|
 | ${id} | ${title} | OPEN | — | find the flake's cause, fix it, remove the quarantine marker |
 
+Release: this release
+Affects: repo only
+
 Source: quarantine opened ${today} (T1493 step 1, \`app/tools/quarantine.mjs\`). Test: \`${file}\` "${name}".
 What fails: ${why}
 

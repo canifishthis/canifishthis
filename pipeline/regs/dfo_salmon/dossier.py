@@ -25,13 +25,23 @@ import json
 from pathlib import Path
 from pipeline.common.curated import CURATED, GENERATED, SOURCE
 
-ENTRIES = CURATED.dfo_salmon.places
-SPLITS = CURATED.waters.cuts
-OVERRIDES = CURATED.regulations.book_name_links
+def entries_dir() -> Path:
+    """The DFO places files, under the curated root active now (T1455: never fixed at first import)."""
+    return CURATED.dfo_salmon.places
+
+
+def splits_path() -> Path:
+    """The curated cuts file, under the curated root active now (T1455)."""
+    return CURATED.waters.cuts
+
+
+def overrides_path() -> Path:
+    """The book-name links file, under the curated root active now (T1455)."""
+    return CURATED.regulations.book_name_links
 
 
 def _regions() -> list[dict]:
-    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(ENTRIES.glob("region-*.json"))]
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(entries_dir().glob("region-*.json"))]
 
 
 def unresolved() -> list[tuple[dict, dict]]:
@@ -46,7 +56,7 @@ def unresolved() -> list[tuple[dict, dict]]:
 
 def _splits_for(item_id: str) -> list[dict]:
     """Curated cut-points already on this registry item."""
-    body = json.loads(SPLITS.read_text(encoding="utf-8")).get("waterbodies", [])
+    body = json.loads(splits_path().read_text(encoding="utf-8")).get("waterbodies", [])
     kind, _, val = item_id.partition(":")
     key = {"gnis": "gnis_id", "wbk": "waterbody_key"}.get(kind, kind)
     out = []
@@ -58,9 +68,9 @@ def _splits_for(item_id: str) -> list[dict]:
 
 
 def _overrides_for(name: str) -> list[dict]:
-    if not OVERRIDES.exists():
+    if not overrides_path().exists():
         return []
-    data = json.loads(OVERRIDES.read_text(encoding="utf-8"))
+    data = json.loads(overrides_path().read_text(encoding="utf-8"))
     rows = data if isinstance(data, list) else data.get("overrides", data.get("entries", []))
     n = name.strip().casefold()
     return [r for r in rows if isinstance(r, dict)

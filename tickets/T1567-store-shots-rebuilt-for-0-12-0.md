@@ -6,6 +6,9 @@ Status: IN PROGRESS — the 8 Play phone frames picked and sent; the store video
 |---|---|---|---|---|
 | T1567 | Store shots for Google Play, rebuilt for 0.12.0 | IN PROGRESS — phone capture re-run | | the owner picks the scenes (12 is retired; 0.12.0 features); hand him the 1080x1920 PNGs |
 
+Release: this release
+Affects: repo only
+
 Source: the 0.12.0-rc.3 release chat, 2026-12-14. Related: T704 (the one command), T1072 (the set), T1131 (the
 hand-started workflow), T1189 (12-cond-change retired), T1433 (phone = Mapbox only).
 

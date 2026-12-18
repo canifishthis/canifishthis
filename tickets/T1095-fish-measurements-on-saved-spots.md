@@ -6,6 +6,9 @@ Status: OPEN.
 |---|---|---|---|---|
 | T1095 | Feature request: fish measurements on a saved location, several per location, editable on a revisit (report `0a9136aec3e19ab9`) | OPEN — 0.11, pictures first (owner 2026-11-24) | | planning chat 2026-11-24 |
 
+Release: future
+Affects: mobile app
+
 Source: in-app report `0a9136aec3e19ab9` (staging worker, kind "feature"), 2026-11-24 19:32Z, verbatim: "Add a field
 for fish measurements in locations. Make it so you can add multiple per location and edit even when you revisit."
 Read by `pipeline reports`, planning chat 2026-11-24 22:20 MST. Owner 2026-11-24 22:35 (multiple choice): sent by "A tester"; when:

@@ -157,7 +157,7 @@ def test_the_review_backend_reads_every_generated_input_from_the_copy(tmp_path, 
         import writes
         from pipeline.regs.review import names, proposals, q154, slough, tidal
         got = {"reuse._BUILD": reuse._BUILD, "reuse.REACH_DIR": reuse.REACH_DIR, "reuse.TILES_DIR": reuse.TILES_DIR,
-               "reuse.ROW_IMAGES_DIR": reuse.ROW_IMAGES_DIR, "reuse._proposals_dir": reuse._proposals_dir(),
+               "reuse.row_images_dir()": reuse.row_images_dir(), "reuse._proposals_dir": reuse._proposals_dir(),
                "dfo.SUGGESTIONS_PATH": dfo.SUGGESTIONS_PATH, "dfo._fixes_path": dfo._fixes_path(),
                "dfo._closures_path": dfo._closures_path(), "dfo._closed_geometry_path": dfo._closed_geometry_path(),
                "awaiting_water.PATH": awaiting_water.PATH, "inseason.feed_path": inseason.feed_path(),
@@ -169,7 +169,7 @@ def test_the_review_backend_reads_every_generated_input_from_the_copy(tmp_path, 
                **{f"slough._paths[{i}]": v for i, v in enumerate(slough._paths())}}
         assert {k: v for k, v in got.items() if root not in Path(v).parents} == {}
         # (T1383) the row boxes and their extraction are curated files now, in git: they stay with the curated tree
-        assert root not in Path(evidence.ROW_BOXES_PATH).parents and root not in Path(evidence.RAW_DATA_PATH).parents
+        assert root not in Path(evidence.row_boxes_path()).parents and root not in Path(evidence.raw_data_path()).parents
     finally:
         for m in mods:
             sys.modules.pop(m, None)

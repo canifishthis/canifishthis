@@ -1,12 +1,15 @@
 # T1206 — Gauge chart time ranges: 72 h / 1 week / 1 year, forecast on the first two, measured data not diminished
 
-Status: OPEN. Owner picked option A (three ranges). Built 2026-12-18 in the cloud (branch `claude/project-thread-xofok7`); real
+Status: OPEN — in T1606 (owner 2026-12-17: "Those three plus T1109"). Owner picked option A (three ranges). Built 2026-12-18 in the cloud (branch `claude/project-thread-xofok7`); real
 renders shown to the owner, who picked the whole forecast on both 72 h and 1 week (no horizon cut). The words are proposals until
 he agrees. Phone shots are left for the Mac.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1206 | Gauge chart time ranges: 72 h / 1 week / 1 year, forecast on the first two, measured data not diminished | OPEN | — | owner agrees the new words; phone shots on the Mac |
+
+Release: this release
+Affects: both apps
 
 Source: owner 2026-11-26, verbatim, on the T1194 gauge page: "also i think we might want to change the short term forecast to show slightly more
 data? like it could have the more coarse data from 72hr to 1 week? or we have 3 time periods 72 hrs 1 week and 1 year. the first 2 will show forecast.

@@ -64,7 +64,7 @@ def _locations():
 def _states() -> dict:
     """location_id -> the DFO mark in force on it."""
     from pipeline.regs.review import marks as M
-    return {m.target: m for m in M.latest(M.load(reuse.MARKS_PATH)).values() if m.scope == "dfo"}
+    return {m.target: m for m in M.latest(M.load(reuse.marks_path())).values() if m.scope == "dfo"}
 
 
 def _proposals() -> list[dict]:
@@ -77,7 +77,7 @@ def _proposals() -> list[dict]:
     # once per marks / overrides file (owner 2026-10-28: ~0.7 s, read by every DFO progress badge)
     # (T755 follow-up) keyed on the stamp the proposed cuts last changed at: a save that proposes no cut keeps them
     return _PROPOSALS_MEMO.get((reuse.proposals_stamp(), reuse._stamp((ov,)), M.proposals, M.load),
-                               lambda: M.proposals(M.load(reuse.MARKS_PATH), M.load_overrides(ov)))
+                               lambda: M.proposals(M.load(reuse.marks_path()), M.load_overrides(ov)))
 
 
 _PROPOSALS_MEMO = reuse._Memo()
@@ -91,7 +91,7 @@ def withdrawn_on(items: list[str]) -> list[dict]:
     from pipeline.regs.review import marks as M
     ov = CURATED.review.proposal_overrides
     rows = _WITHDRAWN_MEMO.get((reuse.proposals_stamp(), reuse._stamp((ov,)), M.withdrawn_groups, M.load),
-                               lambda: M.withdrawn_groups(M.proposal_groups(M.load(reuse.MARKS_PATH)),
+                               lambda: M.withdrawn_groups(M.proposal_groups(M.load(reuse.marks_path())),
                                                           M.load_overrides(ov)))
     blks = {str(n.blk) for _nid, n, _g in _line_sections(items)} if items else set()
     return [{"id": g["id"], "name": g["split"].name or g["id"], "why": g["withdrawn"]["note"],
@@ -1103,7 +1103,7 @@ def closure_view(location_id: str) -> dict | None:
     for g in mine:
         for n in g.get("new_splits") or []:
             new.setdefault(n["ref"], n)
-    inforce = {m.target: m for m in MK.latest(MK.load(reuse.MARKS_PATH)).values() if m.scope == "closed_area"}
+    inforce = {m.target: m for m in MK.latest(MK.load(reuse.marks_path())).values() if m.scope == "closed_area"}
     try:
         # the owner's rule: a piece exists only while DFO's LIVE page names its item (per item, across this water's rows)
         pieces = K.attach(entry, geo, live=K.live_keys(entries, entry.get("water_id")),
@@ -1909,7 +1909,7 @@ def real_ids(extra: tuple = (), *, tidal: bool = False, tidal_water: str | None 
     rows = [(p["id"], p["split"], False, None) for p in _proposals()]
     if not extra:
         from pipeline.common.curated import CURATED
-        return _REAL_IDS_MEMO.get((reuse.proposals_stamp(), reuse._stamp((reuse.SPLITS_JSON_PATH, reuse.REGISTRY_PATH,
+        return _REAL_IDS_MEMO.get((reuse.proposals_stamp(), reuse._stamp((reuse.splits_path(), reuse.REGISTRY_PATH,
                                                                           CURATED.review.proposal_overrides)),),
                                   lambda: {g: v["id"] for g, v in P.place_groups(rows, split_preview._sources()).items()})
     rows += [(k, n, tidal, tidal_water) for k, n in extra]
