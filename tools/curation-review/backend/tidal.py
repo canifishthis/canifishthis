@@ -76,14 +76,14 @@ def followups() -> tuple[dict[str, str], str | None]:
     error that stopped it (None). The writer takes the marks' decisions in memory (`review.export.load`, T408).
     Cached on the marks store's, tidal.json's and splits.json's mtimes (a build takes ~0.3 s)."""
     from pipeline.common.curated import CURATED
-    key = _mtimes([Path(reuse.MARKS_PATH), Path(CURATED.waters.tidal_limits), Path(CURATED.waters.cuts)])
+    key = _mtimes([Path(reuse.marks_path()), Path(CURATED.waters.tidal_limits), Path(CURATED.waters.cuts)])
     if _FOLLOWUPS["key"] != key:
         from pipeline.regs.review import export as E
         from pipeline.tools import tidal_limits as TL
         why: dict[str, str] = {}
         err = None
         try:
-            for s in TL.build(E.load(Path(reuse.MARKS_PATH)))[1]:
+            for s in TL.build(E.load(Path(reuse.marks_path())))[1]:
                 why[s["target"]] = f"{why[s['target']]}; {s['why']}" if s["target"] in why else s["why"]
         except (FileNotFoundError, SystemExit, ValueError) as e:      # no marks store / no tidal.json
             err = f"the tidal writer could not run: {e}"
@@ -93,7 +93,7 @@ def followups() -> tuple[dict[str, str], str | None]:
 
 def _states() -> dict:
     from pipeline.regs.review import marks as M
-    return {m.target: m for m in M.latest(M.load(reuse.MARKS_PATH)).values() if m.scope == "tidal"}
+    return {m.target: m for m in M.latest(M.load(reuse.marks_path())).values() if m.scope == "tidal"}
 
 
 _OWNER_CALLS: dict = {"key": None, "by_blk": {}}

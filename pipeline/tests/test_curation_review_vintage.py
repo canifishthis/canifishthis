@@ -71,7 +71,7 @@ def app_env(request, tmp_path_factory):
     from pipeline.deliver.bundle import read as R
     mp.setattr(reuse, "_BUILD", atlas)
     mp.setattr(R, "BUNDLE", str(tmp / "bundle.sqlite"))
-    assert reuse.ENTRIES_DIR == cat and reuse.REACH_DIR == tmp / "reach"
+    assert reuse.entries_dir() == cat and reuse.REACH_DIR == tmp / "reach"
     from fastapi.testclient import TestClient
     from pipeline.common.section_handles import digest_for, registry_digest_for
     env = {"client": TestClient(app_mod.app), "reuse": reuse, "tmp": tmp, "atlas": atlas,
@@ -177,7 +177,7 @@ def test_ready_names_this_backend(app_env):
     b = app_env["client"].get("/api/ready").json()["backend"]
     assert b["pid"] == os.getpid() and b["git_error"] is None
     assert len(b["started_commit"]) == 40 and b["head_moved"] is (b["head_now"] != b["started_commit"])
-    assert b["marks_path"] == str(app_env["reuse"].MARKS_PATH) and isinstance(b["write_through"], bool)
+    assert b["marks_path"] == str(app_env["reuse"].marks_path()) and isinstance(b["write_through"], bool)
 
 
 def test_an_entry_edit_awaits_reach_and_deliver_then_clears_without_a_restart(app_env):

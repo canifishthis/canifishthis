@@ -65,7 +65,7 @@ def _feed_rows(feed: dict) -> dict[str, dict]:
 
 
 def split_ids() -> set[str]:
-    """Every split id in the cuts file the app reads (`reuse.SPLITS_JSON_PATH`)."""
+    """Every split id in the cuts file the app reads (`reuse.splits_path()`)."""
     return set(reuse._split_records())
 
 

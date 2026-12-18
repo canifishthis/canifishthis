@@ -33,8 +33,16 @@ from pipeline.regs.parsing.catalogue import clean_verbatim
 import synopsis_pages
 
 #: the sidecar and its extraction, in git (T1383; moved only with the whole curated tree, `CURATED_ROOT`)
-ROW_BOXES_PATH = CURATED.regulations.row_boxes
-RAW_DATA_PATH = CURATED.regulations.synopsis_raw_data
+def row_boxes_path() -> Path:
+    """The row boxes sidecar, under the curated root active now (T1455: never fixed at first import)."""
+    return CURATED.regulations.row_boxes
+
+
+def raw_data_path() -> Path:
+    """The extraction the sidecar was cut from, under the curated root active now (T1455)."""
+    return CURATED.regulations.synopsis_raw_data
+
+
 ROW_BOXES_COMMAND = "python -m pipeline.regs.extraction.row_boxes"
 ROW_BOXES_VERSION = 1
 
@@ -67,24 +75,24 @@ def _stamp(p: Path) -> tuple:
 
 def row_boxes() -> dict:
     """The sidecar's rows, checked to be this extraction's. Raises `Missing`."""
-    return _row_boxes(_stamp(ROW_BOXES_PATH), _stamp(RAW_DATA_PATH),
+    return _row_boxes(_stamp(row_boxes_path()), _stamp(raw_data_path()),
                       _stamp(synopsis_pages.PDF_PATH))["rows"]
 
 
 @lru_cache(maxsize=1)
 def _row_boxes(key: tuple, raw_key: tuple, pdf_key: tuple = (None, None, None)) -> dict:
     if key[1] is None:
-        raise Missing(f"{ROW_BOXES_PATH} does not exist — make it with `{ROW_BOXES_COMMAND}` "
+        raise Missing(f"{row_boxes_path()} does not exist — make it with `{ROW_BOXES_COMMAND}` "
                       f"(no credits; a few minutes)")
-    doc = json.loads(ROW_BOXES_PATH.read_text(encoding="utf-8"))
+    doc = json.loads(row_boxes_path().read_text(encoding="utf-8"))
     if doc.get("version") != ROW_BOXES_VERSION:
-        raise Missing(f"{ROW_BOXES_PATH} is version {doc.get('version')!r}, the tool reads "
+        raise Missing(f"{row_boxes_path()} is version {doc.get('version')!r}, the tool reads "
                       f"{ROW_BOXES_VERSION} — remake it with `{ROW_BOXES_COMMAND}`")
     if raw_key[1] is not None:
-        now = hashlib.sha256(RAW_DATA_PATH.read_bytes()).hexdigest()
+        now = hashlib.sha256(raw_data_path().read_bytes()).hexdigest()
         if doc.get("raw_data_sha256") != now:
-            raise Missing(f"{ROW_BOXES_PATH} was cut from another extraction than "
-                          f"{RAW_DATA_PATH.name} — remake it with `{ROW_BOXES_COMMAND}`")
+            raise Missing(f"{row_boxes_path()} was cut from another extraction than "
+                          f"{raw_data_path().name} — remake it with `{ROW_BOXES_COMMAND}`")
     # THE BOXES ARE POINTS ON ONE PDF (T134 adversarial review): a new book dropped in
     # data/source before the extraction is re-run keeps the raw data's sha, so that check passes —
     # and every crop would be cut from the new book at the old book's places. The crop is rendered
@@ -92,7 +100,7 @@ def _row_boxes(key: tuple, raw_key: tuple, pdf_key: tuple = (None, None, None)) 
     if pdf_key[1] is not None:
         pdf = hashlib.sha256(Path(pdf_key[0]).read_bytes()).hexdigest()
         if doc.get("pdf_sha256") != pdf:
-            raise Missing(f"{ROW_BOXES_PATH} was cut from another PDF than {pdf_key[0]} — "
+            raise Missing(f"{row_boxes_path()} was cut from another PDF than {pdf_key[0]} — "
                           f"re-run the extraction on it, then `{ROW_BOXES_COMMAND}`")
     return doc
 
@@ -171,7 +179,7 @@ def locate(entry: dict, image_key: str | None) -> dict:
                     "print it, none under this name)", "printed": pages[0] if pages else None}
         b = row_boxes().get(image_key)
         if b is None:
-            raise Missing(f"{image_key} is not in {ROW_BOXES_PATH.name} — remake it with "
+            raise Missing(f"{image_key} is not in {row_boxes_path().name} — remake it with "
                           f"`{ROW_BOXES_COMMAND}`")
         x0, y0, x1, y1 = b["box"]
         div = b["div_x"]
