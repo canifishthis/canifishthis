@@ -2,7 +2,7 @@
  * P11: THE WEB ADAPTERS, run for real in node — sql.js is the same wasm the browser runs, and Cache Storage is the
  * global the browser has (faked here, and absent, and failing).
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import initSqlJs from "sql.js";
 
 /** a stored .gz body, by the platform's own CompressionStream (the boundary keeps fflate out of the web adapters) */
@@ -11,6 +11,7 @@ const gz = async (b: Uint8Array): Promise<Uint8Array<ArrayBuffer>> =>
 
 const reported: unknown[] = [];
 vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core")>()), reportFailure: (e: unknown) => { reported.push(e); } }));
+import { VerifyError } from "../../fetchVerified";
 import { sha256Hex } from "../../sha256";
 import { parseManifest } from "../../manifest";
 import { installedSqlJs } from "../../sql/drivers/sqljsEngine";
@@ -30,6 +31,8 @@ async function sqliteBytes(): Promise<Uint8Array> {
   return out;
 }
 
+afterEach(() => { vi.unstubAllGlobals(); });
+
 describe("open.web: sql.js over the verified bytes", () => {
   it("opens the bytes and answers all / get, with the `Db` row shape", async () => {
     const b = await sqliteBytes();
@@ -40,7 +43,24 @@ describe("open.web: sql.js over the verified bytes", () => {
     expect(await db.get("SELECT v FROM meta WHERE k = ?", "format")).toEqual({ v: "core/1" });
     expect(await db.get("SELECT v FROM meta WHERE k = ?", "nope")).toBeUndefined();
     db.close?.();
-    vi.unstubAllGlobals();
+  });
+
+  it("(T1169 3) with no app `net`, an engine that is not the app's is refused before sql.js runs it", async () => {
+    const b = await sqliteBytes();
+    const good = installedSqlJs(ENGINE_WASM.file).bytes;
+    const swapped = good.slice();
+    swapped[100] = swapped[100]! ^ 0xff;
+    let serve = swapped;
+    vi.stubGlobal("fetch", (async () => new Response(serve.slice())) as typeof fetch);
+    const open = releaseOpener({ wasmBase: "https://r2.nonet.test/", installed: () => null });
+    const refused = await open("core", async () => b).then(() => null, (e: unknown) => e);
+    expect(refused).toBeInstanceOf(VerifyError);
+    expect(String(refused)).toBe(
+      `Error: https://r2.nonet.test/sql-wasm-browser.wasm: sha256 ${sha256Hex(swapped).slice(0, 12)}…, the app says 38c14f6e3792…`);
+    serve = good;
+    const db = await open("core", async () => b);                     // the refused engine was not kept
+    expect(await db.get("SELECT v FROM meta WHERE k = ?", "format")).toEqual({ v: "core/1" });
+    db.close?.();
   });
 });
 

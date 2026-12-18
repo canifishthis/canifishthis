@@ -13,6 +13,7 @@ vi.mock("sql.js", () => ({
   },
 }));
 
+import { VerifyError } from "../../fetchVerified";
 import { createNet, ENGINE_WASM_KEY, PRIORITY } from "../../net";
 import { sha256Hex } from "../../sha256";
 import { installedSqlJs } from "../../sql/drivers/sqljsEngine";
@@ -77,6 +78,7 @@ describe("open.web: the engine's wasm through the gate (T1266 A)", () => {
     engine.wasm = null;
     try {
       const opener = releaseOpener({ wasmBase: "https://r2.swap.test/", installed: () => null, net: createNet() });
+      await expect(opener("core-2", async () => new Uint8Array([1]))).rejects.toBeInstanceOf(VerifyError);
       await expect(opener("core-2", async () => new Uint8Array([1]))).rejects.toThrow(
         `https://r2.swap.test/sql-wasm-browser.wasm: sha256 ${sha256Hex(swapped).slice(0, 12)}…, the app says 38c14f6e3792…`);
       serve = short;
