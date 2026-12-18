@@ -1,3 +1,4 @@
+**2026-12-18: superseded. The Mac starts at mac-ready.md (git show origin/notes:mac-ready.md).**
 # cloud-handoff: tonight's cloud work for 1.0.1 (2026-12-17), for the Mac (1.0.1 orchestrator)
 Start here. Every PR below is for 1.0.1 (T1606), opened UNARMED from the cloud; none is enqueued. Arm with
 `scripts/before_pr.sh --enqueue` and watch the queue (cloud cannot). CI is the authority; the cloud ran only
