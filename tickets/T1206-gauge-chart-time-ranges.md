@@ -41,7 +41,7 @@ Checks for the build: the week's daily-mean step against the 30-minute line must
 - Under the chart on the week: "Before 16 Dec the line shows one average a day." (`weekDaily`, `coarseNoteOf`).
 - The forecast is drawn whole on 72 h and on 1 week (owner 2026-12-18, B below); the year draws the run as before.
 - A gauge with no normal range scales the week to its year, as 72 h (T1043).
-- Chips: "72 h" | "1 week" | "Year"; spoken "… and the forecast" while one is drawn. "72 h + forecast | 1 week + forecast | Year"
+- Chips (owner 2026-12-18, A): "72 h" | "1 week" | "Year"; spoken "… and the forecast" while one is drawn. "72 h + forecast | 1 week + forecast | Year"
   ran off a 320 px phone at 1.3x text (T1203 sweep, gauge page). Prefetch asks all three spans.
 - Shots: web 390 on staging, Chilliwack River (project files `t1206-gauge-ranges/options.png`). Not shot: phone, dark, text scale.
 
@@ -51,7 +51,7 @@ Checks for the build: the week's daily-mean step against the 30-minute line must
 - [x] 2026-11-26 — Look at real renders of the three ranges before it is built in → shown 2026-12-18 (web, staging data).
 - [x] 2026-12-18 — How far ahead the forecast is drawn: A, no further ahead than the span looks back (Recommended), or B, the
   whole run on both 72 h and 1 week (72 h as before)? → "B: Whole forecast on both" (2026-12-18)
-- [ ] 2026-12-18 — The span buttons' words: A "72 h | 1 week | Year" (Recommended; built), or B "72 h + forecast | 1 week | Year"
-  (narrow padding; both pass the 320 px sweep)? Shots: project files `t1206-gauge-ranges/span-buttons-320.png`.
-- [ ] 2026-12-18 — Proposals: the words "1 week", "Last 7 days", "Last 7 days and the forecast",
+- [x] 2026-12-18 — The span buttons' words: A "72 h | 1 week | Year" (Recommended; built), or B "72 h + forecast | 1 week | Year"
+  (narrow padding; both pass the 320 px sweep)? → "A: 72 h | 1 week | Year (Rec.)" (2026-12-18)
+- [ ] 2026-12-18 — Proposals: the words "Last 7 days", "Last 7 days and the forecast",
   "Before <day> the line shows one average a day.", "The line shows one average a day."
