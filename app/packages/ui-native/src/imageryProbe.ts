@@ -1,37 +1,34 @@
 /**
- * ONE IMAGERY TILE: does it answer? The probe `useImageryReach` runs (satellite is online-only, owner 2026-10-21).
- * `fetch` and `AbortController` are the same on both targets. `no-store`, so a browser cache cannot answer for a
- * network that is gone. Never throws: a timeout, a network error or a non-2xx is a no.
+ * ONE IMAGERY TILE: what does it answer? The probe `useImageryReach` runs (satellite is online-only, owner 2026-10-21).
+ * The one request is this platform's (`imageryStatus`, split by file): the web asks it with `fetch`; a phone asks its
+ * native `ImageryProbe` module, which adds the build's Mapbox token itself (T1415: the token never reaches the JavaScript).
+ * Never throws: a timeout, a network error or a status other than 2xx is an answer (`probeAnswer`, @app/core).
  *
- * (T277) A no is asked once more (after `againMs`) before it is said: on a phone the probe is the ONLY signal that the
+ * (T277) A "down" is asked once more (after `againMs`) before it is said: on a phone the probe is the ONLY signal that the
  * imagery is down, and one slow or dropped request (a Wi-Fi handover, a cold DNS) turned satellite off for the 30 s
- * until the next probe. Each no names itself in the log (logcat / the Updates log), so a phone that still says "needs a
- * connection" while online tells why.
+ * until the next probe. (T1415) A refusal (401 / 403: the key or token; 429: rate-limited) is said at once: asking again
+ * would only spend another request on the same answer. Each no names itself in the log (logcat / the Updates log), so a
+ * phone that says satellite is off while online tells why.
  */
-import { IMAGERY } from "@app/core";
+import { IMAGERY, probeAnswer, type ProbeAnswer } from "@app/core";
+import { imageryStatus } from "./imageryStatus";
 
-export function imageryProbe(template: string, timeoutMs = 8000, againMs = 1500): () => Promise<boolean> {
-  // (T1411) the provider in use names its probe: Esri's z0 tile of the template; Mapbox's API host (no token in the JS)
+export function imageryProbe(template: string, timeoutMs = 8000, againMs = 1500): () => Promise<ProbeAnswer> {
+  // (T1411, T1415) the provider in use names its probe: Esri's z0 tile of the template; Mapbox's z0 satellite tile
   const url = IMAGERY.probe(template);
-  const once = async (): Promise<string | null> => {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), timeoutMs);
-    try {
-      const r = await fetch(url, { cache: "no-store", signal: ctl.signal });
-      return r.ok ? null : `HTTP ${r.status}`;
-    } catch (e) {
-      return ctl.signal.aborted ? `no answer in ${timeoutMs} ms` : e instanceof Error ? e.message : String(e);
-    } finally {
-      clearTimeout(t);
-    }
+  const once = async (): Promise<{ answer: ProbeAnswer; why: string }> => {
+    const r = await imageryStatus(url, timeoutMs);
+    return { answer: probeAnswer(r.status), why: r.status === undefined ? r.why : `HTTP ${r.status}` };
   };
   return async () => {
-    let why = await once();
-    if (why === null) return true;
-    await new Promise<void>((r) => setTimeout(r, againMs));
-    why = await once();
-    if (why === null) return true;
-    console.error(`[imagery] satellite tile probe failed twice: ${why}`);
-    return false;
+    let r = await once();
+    if (r.answer === "up") return "up";
+    if (r.answer === "down") {
+      await new Promise<void>((res) => setTimeout(res, againMs));
+      r = await once();
+      if (r.answer === "up") return "up";
+    }
+    console.error(`[imagery] satellite tile probe: ${r.answer} (${r.why})${r.answer === "down" ? ", twice" : ""}`);
+    return r.answer;
   };
 }

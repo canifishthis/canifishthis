@@ -16,9 +16,11 @@
  *     (`probeWhileUp`), the probe also rechecks (4× slower) while it is up: the fallback for what NetInfo cannot see.
  * Nothing is asked while satellite is not chosen, and nothing while the device says it is offline: its online event
  * brings satellite back.
+ * (T1415) A probe or tile the PROVIDER refused (401 / 403: the key or token; 429: rate-limited) is down too, and said
+ * apart (`refused`): the reader's connection is not the cause, so the sheet must not say it is.
  */
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import { IMAGERY, IMAGERY_START, imageryReach, imageryUp } from "@app/core";
+import { IMAGERY, IMAGERY_START, imageryReach, imageryRefused, imageryUp, probeAnswer, type ProbeAnswer } from "@app/core";
 import type { NetHints } from "@app/data";
 import { frontInterval } from "./frontTimer";
 
@@ -56,14 +58,16 @@ export interface ImageryReachInput {
   /** Satellite is the reader's choice — the only time anything is asked. */
   wanted: boolean;
   connectivity: Connectivity;
-  /** One imagery tile: does it answer? A throw is a no. */
-  probe: () => Promise<boolean>;
+  /** One imagery tile: what did it answer (`probeAnswer`, @app/core)? A throw is "down". */
+  probe: () => Promise<ProbeAnswer>;
   /** How often a down imagery is asked again. */
   recheckMs?: number;
 }
 
 export interface ImageryReachVM {
   up: boolean;
+  /** (T1415) down because the provider refused the app (key or token refused, or rate-limited), while online */
+  refused: boolean;
   /** An imagery tile failed with this HTTP status (undefined: no response at all). */
   tileFailed: (status: number | undefined) => void;
 }
@@ -85,10 +89,11 @@ export function useImageryReach({ wanted, connectivity, probe, recheckMs = 30_00
     if (asking.current) return;
     asking.current = true;
     const sentAt = outages.current;
-    void probeNow.current().catch(() => false).then((ok) => {
+    void probeNow.current().catch((): ProbeAnswer => "down").then((answer) => {
       asking.current = false;
+      const ok = answer === "up";
       if (!alive.current || (ok && outages.current !== sentAt)) return;
-      dispatch({ type: ok ? "reached" : "failed" });
+      dispatch({ type: ok ? "reached" : answer === "down" ? "failed" : "refused" });
     });
   }, []);
 
@@ -108,7 +113,11 @@ export function useImageryReach({ wanted, connectivity, probe, recheckMs = 30_00
     // (T1460) no status: a hole the browser hid (no CORS header on the 404) or the network; the probe tells which.
     // Nothing is asked while the device says offline (its own word already holds satellite down).
     if (status === undefined) { if (asksNow.current) check(); return; }
-    if (IMAGERY.outage(status)) { outages.current++; dispatch({ type: "failed" }); }
+    if (IMAGERY.outage(status)) {
+      outages.current++;
+      const answer = probeAnswer(status);
+      dispatch({ type: answer === "refused" || answer === "limited" ? "refused" : "failed" });
+    }
   }, [check]);
-  return { up: imageryUp(s), tileFailed };
+  return { up: imageryUp(s), refused: imageryRefused(s), tileFailed };
 }

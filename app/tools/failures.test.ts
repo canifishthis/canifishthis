@@ -202,7 +202,10 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui-native/src/Walkthrough.tsx": { n: 3, why: PREF },
   "packages/ui-native/src/coachScroll.ts": { n: 1, why: "not laid out yet (T466: the coach's measure moved here from CoachMarks)" },
   "packages/ui-native/src/chartInput.web.ts": { n: 1, why: CAP },
-  "packages/ui-native/src/imageryProbe.ts": { n: 1, why: `satellite imagery down: shown as the imagery state (${ENV})` },
+  // (T1415) the probe's request moved to its platform files: no answer is the answer "down", shown as the imagery state
+  "packages/ui-native/src/imageryStatus.web.ts": { n: 1, why: `satellite imagery down: shown as the imagery state (${ENV})` },
+  // (T1415) the phone's native probe refusing (no token in the build) is logged by name and said as a refusal: "Not available"
+  "packages/map/src/native/mapbox/imageryStatus.ts": { n: 1, why: `satellite refused: logged, and shown as the imagery state (${ENV})` },
   "packages/ui-native/src/menu/ReportPage.tsx": { n: 1, why: `share refused: shown (noShare); ${ENV}` },
   "packages/ui-native/src/motion.ts": { n: 1, why: CAP },
   "packages/ui-native/src/netInfoConnectivity.ts": { n: 3, why: `${CAP} (no NetInfo: never metered)` },

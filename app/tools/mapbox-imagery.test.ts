@@ -44,10 +44,10 @@ describe("(T1411) the phone's satellite is Mapbox's", () => {
     expect(LICENCE_ROWS.filter((r) => /esri/i.test(JSON.stringify(r)))).toEqual([]);
     expect(JSON.stringify(MENU_WORDS)).not.toMatch(/esri/i);
   });
-  it("the tiles are Mapbox's TileJSON url, never an ArcGIS key; the probe asks Mapbox's host (the JS holds no token)", () => {
+  it("the tiles are Mapbox's TileJSON url, never an ArcGIS key; (T1415) the probe asks a real z0 satellite tile, its URL with no token", () => {
     expect(imageryTiles(IMAGERY, null)).toBe("mapbox://mapbox.satellite");
     expect(() => imageryTiles(IMAGERY, "k-123")).toThrow('imagery provider "mapbox" takes no key');
-    expect(IMAGERY.probe("mapbox://mapbox.satellite")).toBe("https://api.mapbox.com/");
+    expect(IMAGERY.probe("mapbox://mapbox.satellite")).toBe("https://api.mapbox.com/v4/mapbox.satellite/0/0/0.jpg70");
   });
   it("the phone's style reads it by url (no Esri template), credited while satellite is drawn and not on the map", () => {
     const src = (basemap: "map" | "satellite") => nativeStyle({ at: { ...AT, imagery: imageryTiles(IMAGERY, null) },
