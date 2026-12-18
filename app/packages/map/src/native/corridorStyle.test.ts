@@ -71,9 +71,8 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
       const base = style();
       const given = { ...base, sources: { ...base.sources, imagery } };
       const s = withCorridors(given, { drawn: [kept], plain: plainGround([kept]) }, "light", noReport, ground) as typeof given;
-      const src = s.sources[SAT] as unknown as Record<string, unknown>;
-      expect(src).toMatchObject({ ...imagery, minzoom: 11 });
-      expect(src.bounds).toEqual([area[0] + 1e-6, area[1] + 1e-6, area[2] - 1e-6, area[3] - 1e-6]);
+      expect((s.sources as Record<string, unknown>)[SAT])
+        .toEqual({ ...imagery, bounds: [area[0] + 1e-6, area[1] + 1e-6, area[2] - 1e-6, area[3] - 1e-6], minzoom: 11 });
     }
   });
 
