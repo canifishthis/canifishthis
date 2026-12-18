@@ -21,12 +21,18 @@ import { WaterViewsContext } from "../ViewSwipe";
 import { View } from "react-native";
 import { LAYOUT_BREAKPOINTS, LayoutWidthContext, useLayoutClass, WindowWidthContext } from "@app/ui";
 import { WaterPlaceShownContext } from "../water/waterPlace";
-import { deskCardWidth, deskSplitShape, type DeskSplitShape } from "./deskSplit";
+import { DESK_SPLIT, deskCardWidth, deskSplitShape, type DeskSplitShape } from "./deskSplit";
+
+import { DESK_SPLIT_ON } from "./deskSplitOn";
+/** (T1630) the split where it is drawn (`deskSplitOn.d.ts`), else none */
+const DESK_SPLIT_HERE = DESK_SPLIT_ON ? DESK_SPLIT : null;
 
 // (T282) loaded later on the web (`part`): not on the first screen's path
 const WaterConditions = part(() => import("../later").then((m) => m.WaterConditions));
 const WaterInfo = part(() => import("../later").then((m) => m.WaterInfo));
 const WaterMap = part(() => import("../later").then((m) => m.WaterMap));
+// (T1630) the desk split's map pane
+const BareMap = part(() => import("../later").then((m) => m.WaterMapBare));
 const WaterMapView = part(() => import("../later").then((m) => m.WaterMapView));
 /**
  * (T910, owner 2026-11-19 "build all 3 on webapp") THE REGULATIONS PAGE, loaded later on the web too: its code (the page,
@@ -168,7 +174,7 @@ export function ConditionsFitProvider({ frame, loader, source, children }: {
 
 /** The water's Map in its frame, or (`bare`, the desk split's map pane) the map alone. */
 function MapFrame({ bare, children, ...p }: ComponentProps<typeof WaterMap> & { bare: boolean }) {
-  return bare ? <View style={{ flex: 1 }}>{children}</View> : <WaterMap {...p}>{children}</WaterMap>;
+  return bare ? <BareMap {...p}>{children}</BareMap> : <WaterMap {...p}>{children}</WaterMap>;
 }
 
 /**
@@ -218,6 +224,6 @@ export function WaterModeHost(p: ComponentProps<typeof WaterBody>) {
 function WaterSplitOrBody(p: ComponentProps<typeof WaterBody>) {
   const ctx = useContext(WaterViewsContext);
   const window = useContext(LayoutWidthContext);
-  const split = deskSplitShape(useLayoutClass(), ctx?.views ?? []);
+  const split = deskSplitShape(useLayoutClass(), ctx?.views ?? [], DESK_SPLIT_HERE);
   return split && window ? <DeskSplit {...p} window={window} split={split} /> : <WaterBody {...p} />;
 }

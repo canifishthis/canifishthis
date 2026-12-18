@@ -36,8 +36,12 @@ Phones and tablets are unchanged: only the desktop class splits, and only a wate
 - What belongs to the WINDOW reads the new `useWindowClass` (`@app/ui` `WindowWidthContext`): a sheet from the card is still the
   desktop's right panel (T1607 B), the day picker is still the popover, and the header is plain, not the phone's tint (T1607 item 6).
 - A link to the Map view (`view=map`) shows Rules beside the map; "Other parts of this water have different rules" opens the map pane's
-  list. The Map tab's place line ("From A to B") stays on the map: the card's name row does not show it (`WaterPlaceShownContext`).
+  list. The card's name row does not repeat the Map tab's place line ("From A to B", `WaterPlaceShownContext`): Rules and Conditions
+  already say the part ("A → B") under the name.
+- The map pane (`WaterMapBare`) keeps the Map view's report link and its no-select; its + / − follow the window's class.
 - Swipes between views are off in the split (a desktop has a mouse).
+- Only in a browser (`Platform.OS` web, a `document`): a phone or tablet app at 1280 dp keeps its own arrangement, and the server-drawn
+  water pages (tools/seo) keep the wide page (their 16 KB budget, T196). On a desktop the app's split replaces that page at the hand-over.
 
 ## Left
 
@@ -45,7 +49,9 @@ Phones and tablets are unchanged: only the desktop class splits, and only a wate
 2. The Facts tab still draws its own small map above the facts: on a desktop that is a second map beside the pane. Proposal: drop it
    in the split (the pane is the map). Not done here.
 3. The map pane's "Show regulations for this part" does nothing new while Rules is already beside it. Proposal: hide it in the split.
-4. Proof not run here: web 1440 and 1920 shots, dark and cvd, text scale 1.3 (ui-change skill 5).
+4. Seen in the second review (W69), not changed: a resize across 1280 remounts the water (scroll kept by neither pane); the Facts
+   window's 4 s give-up counts from the claim.
+5. Proof not run here: web 1440 and 1920 shots, dark and cvd, text scale 1.3 (ui-change skill 5).
 
 ## Acceptance
 

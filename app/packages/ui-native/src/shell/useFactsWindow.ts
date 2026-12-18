@@ -34,6 +34,8 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   /** the reader's camera when the window opened, to put back */
   const saved = useRef<{ lon: number; lat: number; zoom: number } | null>(null);
   const back = useRef(0);
+  /** (T1629) each opening of the window, in the fit's key: a quick Facts -> Rules -> Facts is a new fit, never a draw said for the last one */
+  const opens = useRef(0);
   useEffect(() => {
     if (!store) return;
     if (!spec || !browseKept) {
@@ -49,7 +51,8 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
     if (!view) return;
     // the reader's camera, taken NOW (not in the async measure below: a quick Back and re-open could take the lake's). The browse map
     // is north up with no tilt (MAP_GESTURES rotate and tilt are off), so lon, lat and zoom are the whole camera.
-    if (!saved.current) { const c = camera.current; saved.current = { lon: c.lon, lat: c.lat, zoom: c.zoom }; }
+    if (!saved.current) { const c = camera.current; saved.current = { lon: c.lon, lat: c.lat, zoom: c.zoom }; opens.current += 1; }
+    const open = opens.current;
     let alive = true;
     view.measureInWindow((_x, y, w, h) => {
       if (!alive || !(w > 0 && h > 0)) return;
@@ -58,8 +61,8 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
         keepZoom: saved.current?.zoom });
       // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
       if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
-      setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
-               info: spec.info, look: spec.look ?? null, lockTo: lock, drawn: () => store.reveal() });
+      setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${open}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
+               info: spec.info, look: spec.look ?? null, lockTo: lock, drawn: () => store.reveal(spec.key) });
     });
     return () => { alive = false; };
   }, [store, spec, browseKept, camera, browseRef]);

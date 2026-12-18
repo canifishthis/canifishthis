@@ -17,7 +17,7 @@ import { PausedMap } from "./PausedMap";
 import { MapTopContext } from "./shell/FootLine";
 import { ModalBack } from "./ModalBack";
 import type { MenuInfo } from "./menu/MenuHost";
-import { mapError, useBackLayer, useLayoutClass, type MyLocation } from "@app/ui";
+import { mapError, useBackLayer, useWindowClass, type MyLocation } from "@app/ui";
 import { openLink } from "./openLink";
 import { MapRail, zoomButtonsShown } from "./MapRail";
 import type { Palette } from "./theme";
@@ -150,7 +150,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   // (T1532) the browse map says it to the shell too: the credits' ceiling is under it
   const tellTop = useContext(MapTopContext);
   // (T1212) the web map's + / −: wide windows only; a phone pinches and double-taps (the phone app's map draws none at all)
-  const zoomButtons = zoomButtonsShown(useLayoutClass());
+  const zoomButtons = zoomButtonsShown(useWindowClass());   // (T1630) the window's: a desktop's water map pane is narrower than its class
   // (T1386) the owner's Mapbox switch: the paused card where the map would be
   const held = useHeldStep();
   return (

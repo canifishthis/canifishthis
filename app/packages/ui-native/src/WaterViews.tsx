@@ -18,7 +18,7 @@
  *   Map         the water framed and lit on the map (`focusFor`, the search's framing); the parts and their steps
  *               are P15's. The canvas pans, so here the swipe listens on the header only.
  */
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
@@ -481,5 +481,23 @@ export function WaterMap({ source, item, tapSid = null, loader = null, palette, 
       </View>
       </View>
     </WaterFrame>
+  );
+}
+
+/**
+ * (T1630) THE WATER'S MAP AS THE DESK SPLIT'S PANE: the map with no frame of its own (the card beside it has the header and the name),
+ * still with what `WaterMap` gives its map: the report link in the bar's foot and no selectable text over the canvas.
+ */
+export function WaterMapBare({ source, item, tapSid = null, loader = null, palette, children }: ComponentProps<typeof WaterMap>) {
+  const sheet = useWater(source, item);
+  const store = useRegsStore(loader);
+  const unnamed = useUnnamedName(store.value ?? null, item, tapSid);
+  const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (unnamed.value ?? null);
+  const report = <WaterReportLink where={waterReportWhere({ view: "map", water: item, place: name })} palette={palette}
+                                  testID="report-link-water-map" />;
+  return (
+    <View style={{ flex: 1 }}>
+      <SplitReportContext.Provider value={report}><Selectable on={false}>{children}</Selectable></SplitReportContext.Provider>
+    </View>
   );
 }

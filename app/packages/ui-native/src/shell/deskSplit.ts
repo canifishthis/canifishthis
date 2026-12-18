@@ -16,7 +16,8 @@ export const DESK_CARD = { width: 520 } as const;
 /** (T1630, owner 2026-12-18 "A: card column left, map beside") the shape built */
 export const DESK_SPLIT: DeskSplitShape = "left";
 
-export function deskSplitShape(layout: LayoutClass, views: readonly WaterView[], shape: DeskSplitShape = DESK_SPLIT): DeskSplitShape | null {
+/** `shape` null: no split where this is drawn (not a browser: WaterModeHost's `DESK_SPLIT_HERE`) */
+export function deskSplitShape(layout: LayoutClass, views: readonly WaterView[], shape: DeskSplitShape | null = DESK_SPLIT): DeskSplitShape | null {
   return layout === "desktop" && views.includes("map") ? shape : null;
 }
 

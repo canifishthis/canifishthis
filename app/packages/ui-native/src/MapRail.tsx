@@ -19,7 +19,7 @@ import { TYPE } from "./type";
 import { MAP_EDGE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { useCoachRefs } from "./CoachMarks";
-import { useLayoutClass, useZoomButtonsSetting, type LayoutClass } from "@app/ui";
+import { useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
 import { OpenSettings } from "./OpenSettings";
 import { MapTopContext } from "./shell/FootLine";
 
@@ -82,7 +82,7 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
                   icon: <Icon name="layers" colour={palette.ink} size={RAIL_ICON} /> },
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
-  const wide = zoomButtonsShown(useLayoutClass());
+  const wide = zoomButtonsShown(useWindowClass());   // (T1630) the window's: a desktop's water map pane is narrower than its class
   // is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown`
   const underZoom = Platform.select({ web: true, default: false }) && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)

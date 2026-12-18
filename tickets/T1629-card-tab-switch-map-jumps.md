@@ -51,7 +51,7 @@ so it never shows a half-made map.
 
 Work item 2: the slot draws `FactsWindowCover` (option A: the tint and the loading words) from its claim until the browse map says the
 window's fit is drawn whole (`MapProps.onDrawn`, handed by `BrowseHost` only while the window is open: the camera at rest at the fit and
-this water lit). `store.reveal()` lifts it; another water, or none, covers it again; a re-measure of the same water does not. A fit not
+this water lit). `store.reveal(key)` lifts it (for the water asked now only); another water, or none, covers it again; a re-measure of the same water does not. A fit not
 drawn within `FACTS_WINDOW_WAIT_MS` (4 s) gives the window up and the card draws its own map (W46). Test: `T1629.facts-window-cover.test.tsx`.
 Not done: work 1 (the phone measure, the Mac), 3 (one measure), 4 (leaving Facts). Unknown until a phone run: whether `onDrawn` waits
 for the Depth look's new style (the recolour) as well as the fit; if not, the reveal also waits for the look (`onLookDrawn`).

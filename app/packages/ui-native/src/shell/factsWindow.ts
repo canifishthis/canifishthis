@@ -43,7 +43,7 @@ export interface FactsWindowStore {
    * (T1629) the browse map has drawn the window's fit whole (camera at rest there, this water lit: `MapProps.onDrawn`): until then the slot
    * stays covered, so the reader never sees the map at the old camera or in the old look. Cleared by a new ask for another water, or none.
    */
-  reveal(): void;
+  reveal(key: string): void;
   revealed(): boolean;
   subscribe(f: () => void): () => void;
 }
@@ -57,7 +57,8 @@ export function factsWindowStore(): FactsWindowStore {
     get: () => cur,
     // a re-measure of the same water's slot keeps it shown; another water, or none, covers it again
     set(s) { if (s === cur) return; if (!s || s.key !== cur?.key) shown = false; cur = s; subs.forEach((f) => f()); },
-    reveal() { if (shown || !cur) return; shown = true; subs.forEach((f) => f()); },
+    // only for the water asked now: a draw said for the water before (its window not yet re-fitted) reveals nothing
+    reveal(key) { if (shown || cur?.key !== key) return; shown = true; subs.forEach((f) => f()); },
     revealed: () => shown,
     claim() { claims += 1; subs.forEach((f) => f()); let done = false; return () => { if (done) return; done = true; claims -= 1; subs.forEach((f) => f()); }; },
     claimed: () => claims > 0,
