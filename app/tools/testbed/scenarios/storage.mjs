@@ -25,6 +25,9 @@ const Q2 = process.env.STORAGE_Q2 ?? 'Stawamus';
 const ROW2 = process.env.STORAGE_ROW2 ?? '.*Stawamus River.*';
 // a point on the first river (corridor-save's camera point, on the Mamquam)
 const AT = (process.env.STORAGE_AT ?? '-122.926884,49.702973').split(',').map(Number);
+/** (T1594) a point far from every saved area, online; STORAGE_OUTSIDE=off skips; and how much the Corridors ground may differ there */
+const OUTSIDE = process.env.STORAGE_OUTSIDE === 'off' ? null : (process.env.STORAGE_OUTSIDE ?? '-122.5,49.6').split(',').map(Number);
+const OUTSIDE_AT = 0.05;
 /** (T1581) the kept area's picture may move this share of its pixels at most (the clock, a label redrawn), never more */
 const SAME_AT = 0.05;
 /** (T1581) offline, the Corridors picture of the kept area differs from the Map ground's by at least this share of the
@@ -102,6 +105,16 @@ export const storage = {
      *  With `before`, the Corridors picture must match it. Throws, naming the numbers; else { shot, line }. */
     const keptDraws = async (name, before) => {
       if (process.env.STORAGE_DRAW === '0') return { shot: null, line: 'airplane pictures SKIPPED (STORAGE_DRAW=0)' };
+      // (T1594) ONLINE, away from every saved area (a point 40 km east of the river): the Corridors ground is the Map ground
+      // (the saved satellite is bounded to its areas, no photo outside them: a source read by a TileJSON url once went on
+      // past its area, T1541). The engine's tile requests are not logged; the picture is the measure.
+      let outsideLine = '', outsideBad = false;
+      if (OUTSIDE) {
+        const [mo, co] = [await groundShot(`${name}-outside-online`, 'map', OUTSIDE), await groundShot(`${name}-outside-online`, 'corridors', OUTSIDE)];
+        const share = changed(readPng(mo), readPng(co), mapBox(readPng(co)));
+        outsideLine = `online outside the areas the Corridors ground differs from the Map's by ${(share * 100).toFixed(1)} %`;
+        outsideBad = share > OUTSIDE_AT;
+      }
       await d.net('offline'); await d.sleep(6000);
       let plain, shot;
       const zoomLines = [];
@@ -121,7 +134,8 @@ export const storage = {
       const sat = changed(p, c, mapBox(c));
       const moved = before ? changed(readPng(before), c, mapBox(c)) : null;
       const line = `the saved satellite covers ${(sat * 100).toFixed(1)} % of the map's middle offline${zoomLines.length ? ` (other zooms: ${zoomLines.join(', ')})` : ''}`
-        + (moved === null ? '' : `, moved ${(moved * 100).toFixed(1)} % from before`);
+        + (moved === null ? '' : `, moved ${(moved * 100).toFixed(1)} % from before`) + (outsideLine ? ` · ${outsideLine}` : '');
+      if (outsideBad) throw new Error(`satellite draws outside the saved areas online (${line})`);
       if (sat < SAT_AT) throw new Error(`the kept area's satellite does not draw in airplane mode (${line})`);
       if (moved !== null && moved > SAME_AT) throw new Error(`the kept area draws differently from before (${line})`);
       return { shot, line };

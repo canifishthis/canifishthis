@@ -1,10 +1,10 @@
 # T1594 — A saved satellite area draws its pictures with the phone offline
 
-Status: OPEN — repro and half the cause found 2026-12-17 (below); fix not built
+Status: IN PROGRESS — fix drafted (unarmed; online bounds check and device proof owed); cause and fix below; iOS not proved
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1594 | Saved satellite area shows no pictures in airplane mode | OPEN | — | repro done (Android); cause narrowed to the bounded `tiles` source; fix: see Findings; iOS not tried |
+| T1594 | Saved satellite area shows no pictures in airplane mode | IN PROGRESS | — | fix: keep the source's `url` (drop `boundedTiles`), bounded by `bounds`; Android proved; iOS not tried |
 
 Source: T1581 (PR #947), its `storage` scenario on n1_pixel_b (APK f95a07a6f, 2026-12-15). Lane's words (mine marked):
 "On the Corridors ground offline, the saved Mamquam shows only the water fill inside its outline, with no photo. Run 7
@@ -40,3 +40,14 @@ this case, so this is a broken promise to the angler, not a look.
   (a) url source only while offline (a flag from the connection into `CorridorDraw`; a style swap when it flips online/offline);
   (b) find the `tiles` form the TileStore matches (variant `&pixel_ratio=2`), e.g. through Mapbox's own docs or a native probe.
 - iOS not tried (no simulator run).
+
+## Fix (2026-12-17/18, owner rule: one load path)
+- `corridorStyle.ts`: the saved satellite's per-area source keeps the style source's own `url: mapbox://mapbox.satellite`
+  plus `bounds` and `minzoom` (T1541's `boundedTiles` rewrite to a `tiles` template is gone). One path, no connection flag.
+- Proved on n1_pixel_mapbox (the `storage` scenario, a hack build with the same runtime source: the style source returned as it
+  is): offline saved satellite **42.8 %** (was 6.6 %; z13 24.8 %, z15 63.7 %), the same after a cold start; ONLINE 40 km from
+  every saved area the Corridors ground differs from the Map's by 4.4 % (the new `STORAGE_OUTSIDE` check, bar 5 %), and the
+  picture shows no photo there. Tile requests are not logged by the engine, so "no request outside the bounds" is read from the
+  picture, not counted. The final-code APK's own run was blocked by this Mac's network (live manifest unreadable); rerun the
+  `storage` scenario once online to put the final build's figures here.
+- iOS not tried.
