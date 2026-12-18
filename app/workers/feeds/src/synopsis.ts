@@ -39,12 +39,15 @@ export function parseCheck(text: string): Check {
   const bad = (why: string) => new Error(`${CHECK_KEY} ${why}: ${text.slice(0, 120)}`);
   if (c?.format !== CHECK_FORMAT) throw bad(`is not ${CHECK_FORMAT}`);
   if (typeof c.week !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(c.week)) throw bad("names no week");
+  if (typeof c.checked_at !== "string" || !c.checked_at) throw bad("names no checked_at");
   if (c.state === "error") {
     if (typeof c.error !== "string") throw bad("is an error with no words");
     return c;
   }
   if (c.state !== "unchanged" && c.state !== "changed") throw bad(`has state "${String(c.state)}"`);
-  if (typeof c.summary !== "string" || !Array.isArray(c.changed_pages) || !Array.isArray(c.modified)) throw bad("lacks its comparison");
+  if (typeof c.summary !== "string" || !Array.isArray(c.changed_pages) || !c.changed_pages.every(Number.isInteger) ||
+      !Array.isArray(c.modified) || c.modified.length !== 2 || !c.modified.every((d: unknown) => typeof d === "string") ||
+      typeof c.pinned_on !== "string" || !c.pinned_on) throw bad("lacks its comparison");
   return c;
 }
 
@@ -62,6 +65,8 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
   const o = await bucket.get(CHECK_KEY);
   const check = o ? parseCheck(await o.text()) : null;
   const week = weekOf(now), day = now.toISOString().slice(0, 10), at = now.toISOString();
+  // a later week (a hand run's typo) would quiet every look until that date: told as a failed look instead
+  if (check && check.week > week) throw new Error(`${CHECK_KEY} is for the week of ${check.week}, after this week (${week}): start the check by hand for this week`);
   const evs: FeedEvent[] = [];
   if (check?.state === "changed") {
     evs.push({
@@ -74,7 +79,8 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
     });
   } else if (check?.state === "error") {
     evs.push({
-      key: `synopsis-failed:${check.week}`,
+      // one message per failed run (a hand run that fails again the same week is told too)
+      key: `synopsis-failed:${check.checked_at}`,
       kind: "synopsis",
       at,
       title: "The weekly synopsis check could not read the book",
@@ -91,10 +97,12 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
     evs.push({ key: `synopsis-due:${week}`, kind: "synopsis", at, title: `Start the synopsis check for the week of ${week}`,
                text: `The worker has no GITHUB_DISPATCH_TOKEN, so it cannot start the weekly check. ${last}\n\n${steps}` });
   else if (unfinished(dispatch))
-    evs.push({ key: `synopsis-start:${week}:unfinished${dispatch.state === "started" && dispatch.overdue ? ":overdue" : ""}`, kind: "synopsis", at,
+    evs.push({ key: `synopsis-start:${week}:unfinished${dispatch.state === "started" && dispatch.overdue ? ":overdue" : dispatch.state === "failed" ? `:refused:${day}` : ""}`, kind: "synopsis", at,
                title: `The synopsis check for the week of ${week} has not finished`, text: `${last}\n\n${steps}` });
+  // a refusal is told once a week: the look runs daily, and the production worker is refused every day until the owner
+  // enables the workflow's production target (its error, GitHub's own words, says so)
   else if (dispatch.state === "failed")
-    evs.push({ key: `synopsis-start:${week}:refused:${day}`, kind: "synopsis", at,
+    evs.push({ key: `synopsis-start:${week}:refused`, kind: "synopsis", at,
                title: `The synopsis check for the week of ${week} could not be started`, text: `${last}\n\n${steps}` });
   return evs;
 }

@@ -85,7 +85,7 @@ describe("checkSynopsis", () => {
                   error: "https://www2.gov.bc.ca/… answered HTTP 503" };
     const g = posts();
     const evs = await checkSynopsis(TOKEN, g.f, bucket(err), mem(), day(1));
-    expect(evs).toEqual([{ key: "synopsis-failed:2026-12-14", kind: "synopsis", at: "2026-12-15T11:10:00.000Z",
+    expect(evs).toEqual([{ key: "synopsis-failed:2026-12-14T11:14:00Z", kind: "synopsis", at: "2026-12-15T11:10:00.000Z",
       title: "The weekly synopsis check could not read the book",
       text: `https://www2.gov.bc.ca/… answered HTTP 503\n\nChecked 2026-12-14T11:14:00Z. Look at the run in GitHub → Actions, then start it again by hand: ${BUTTON}` }]);
     expect(g.calls).toHaveLength(0);
@@ -103,23 +103,33 @@ describe("checkSynopsis", () => {
     expect(g.calls).toHaveLength(2);
   });
 
-  it("a refused start is told (a key a day); no token: the button, once a week", async () => {
-    const no = await checkSynopsis(TOKEN, posts(403).f, bucket(null), mem(), MON);
-    expect(no.map((e) => [e.key, e.title])).toEqual([["synopsis-start:2026-12-14:refused:2026-12-14", "The synopsis check for the week of 2026-12-14 could not be started"]]);
-    expect(no[0]!.text).toContain("GitHub answered 403");
-    expect(no[0]!.text).toContain(BUTTON);
+  it("a refused start is told once a week (the production worker is refused daily); no token: the button, once a week", async () => {
+    const s = mem();
+    const no = await checkSynopsis(TOKEN, posts(403).f, bucket(null), s, MON);
+    expect(no).toEqual([{ key: "synopsis-start:2026-12-14:refused", kind: "synopsis", at: "2026-12-14T11:10:00.000Z",
+      title: "The synopsis check for the week of 2026-12-14 could not be started",
+      text: `No check has run yet.\n\nThe worker could not start "feeds-synopsis.yml" (GitHub answered 403: no). It retries every 6 h; or start it by hand:\n${BUTTON}` }]);
+    expect((await checkSynopsis(TOKEN, posts(403).f, bucket(null), s, day(1))).map((e) => e.key)).toEqual(["synopsis-start:2026-12-14:refused"]);
     const none = await checkSynopsis({}, posts().f, bucket(null), mem(), MON);
     expect(none).toEqual([{ key: "synopsis-due:2026-12-14", kind: "synopsis", at: "2026-12-14T11:10:00.000Z",
       title: "Start the synopsis check for the week of 2026-12-14",
       text: `The worker has no GITHUB_DISPATCH_TOKEN, so it cannot start the weekly check. No check has run yet.\n\n${BUTTON}` }]);
   });
 
+  it("a result for a later week (a hand run's typo) throws: told as a failed look, never a quiet week", async () => {
+    await expect(checkSynopsis(TOKEN, posts().f, bucket(unchanged("2027-12-13")), mem(), MON)).rejects.toThrow(
+      `${CHECK_KEY} is for the week of 2027-12-13, after this week (2026-12-14): start the check by hand for this week`);
+  });
+
   it("a result of the wrong shape throws, naming the key; never read as unchanged", async () => {
     for (const [bad, says] of [["{nope", "is not JSON"], [{ ...unchanged("2026-12-14"), format: "x" }, "is not synopsis-check/1"],
                                [{ ...unchanged("2026-12-14"), week: "" }, "names no week"], [{ ...unchanged("2026-12-14"), state: "fine" }, 'has state "fine"'],
-                               [{ ...unchanged("2026-12-14"), changed_pages: undefined }, "lacks its comparison"]] as const) {
+                               [{ ...unchanged("2026-12-14"), changed_pages: undefined }, "lacks its comparison"],
+                               [{ ...unchanged("2026-12-14"), modified: ["a"] }, "lacks its comparison"],
+                               [{ ...unchanged("2026-12-14"), pinned_on: "" }, "lacks its comparison"],
+                               [{ ...unchanged("2026-12-14"), checked_at: undefined }, "names no checked_at"]] as const) {
       await expect(checkSynopsis(TOKEN, posts().f, bucket(bad), mem(), MON)).rejects.toThrow(`${CHECK_KEY} ${says}`);
     }
-    expect(() => parseCheck(JSON.stringify({ format: "synopsis-check/1", week: "2026-12-14", state: "error" }))).toThrow("is an error with no words");
+    expect(() => parseCheck(JSON.stringify({ format: "synopsis-check/1", week: "2026-12-14", checked_at: "2026-12-14T11:14:00Z", state: "error" }))).toThrow("is an error with no words");
   });
 });

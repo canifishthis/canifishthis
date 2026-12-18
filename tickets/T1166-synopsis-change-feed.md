@@ -37,7 +37,8 @@ worker cannot read the PDF's page text (that needs PyMuPDF), so it starts a smal
 staging only, the `feeds` environment's R2 keys), `app/workers/feeds/src/synopsis.ts` and the cron `10 11 * * *`: every
 day the worker reads the result; Monday's run starts the week's check (`week` input; once more after 6 h if no result
 landed, then "has not finished"). It emails, in the daily digest: a changed book once per change (served edit date +
-pages), a check that could not read the book once per week, a refused start, and "start it by hand" with no token.
+pages), each run that could not read the book, a refused start once a week (the production worker is refused until
+the owner enables the workflow's production target), and "start it by hand" with no token. A second-agent review's fixes are in.
 `POST /run/synopsis` runs the look by hand. The first run reports the August 2026 book's 36 pages until T1179 adopts it
 and the pin is redone (`python -m pipeline.synopsis_feed pin --pdf <the new book>`). Not run here: the workflow on
 GitHub, the deployed worker, a real email (no secrets in the cloud).

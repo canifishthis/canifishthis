@@ -68,7 +68,10 @@ jobs:
           esac
           case "$WEEK" in
             "") echo "WEEK=$(date -u -d "$(( $(date -u +%u) - 1 )) days ago" +%F)" >> "$GITHUB_ENV" ;;
-            [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+            [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])
+              # a Monday, and not after this week's: a later week would quiet the worker's look until that date
+              [ "$(date -u -d "$WEEK" +%u)" = 1 ] || { echo "::error::week $WEEK is not a Monday"; exit 1; }
+              [[ ! "$WEEK" > "$(date -u -d "$(( $(date -u +%u) - 1 )) days ago" +%F)" ]] || { echo "::error::week $WEEK is after this week"; exit 1; } ;;
             *) echo "::error::week must be YYYY-MM-DD (got '$WEEK')"; exit 1 ;;
           esac
           if [ "$UPLOAD" = "true" ]; then
@@ -111,8 +114,10 @@ jobs:
         env:
           RC: ${{ steps.check.outputs.rc }}
         run: |
-          # 0 unchanged, 1 changed (the worker tells the owner): both are a run that did its job
-          case "$RC" in 0|1) ;; *) echo "::error::the synopsis check could not read the book (exit $RC; see step 1/2)"; exit 1 ;; esac
+          # unchanged with exit 0, or changed with exit 1 (the worker tells the owner), is a run that did its job; anything
+          # else (an "error" result, a crash, a result that disagrees with the exit) fails it
+          state=$(python3 -c 'import json; print(json.load(open("out/check.json"))["state"])')
+          case "$state:$RC" in unchanged:0|changed:1) ;; *) echo "::error::the synopsis check did not read the book ($state, exit $RC; see step 1/2)"; exit 1 ;; esac
 
   # (T1493 step 0) one gate-log line per job of this run, as feeds-hydat.yml. Measurement only: no environment, no secret.
   gate-log:

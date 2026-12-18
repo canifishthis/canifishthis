@@ -135,7 +135,13 @@ def result(ch: Change | None, error: str | None, checked_at: str, pin: dict | No
     assert ch is not None
     return {"format": RESULT_FORMAT, "checked_at": checked_at, "state": "changed" if ch.any else "unchanged",
             "summary": ch.summary(), "changed_pages": ch.changed_pages, "page_count": list(ch.page_count),
-            "modified": list(ch.modified), "created": list(ch.created), "pinned_on": (pin or {}).get("pinned_on", "")}
+            "modified": list(ch.modified), "created": list(ch.created), "pinned_on": _pinned_on(pin)}
+
+
+def _pinned_on(pin: dict | None) -> str:
+    if not pin or not isinstance(pin.get("pinned_on"), str) or not pin["pinned_on"]:
+        raise FeedError("the pin names no pinned_on date")
+    return pin["pinned_on"]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -155,14 +161,16 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         pin = load_pin()
         ch = compare(pin, read_pdf(a.pdf.read_bytes())) if a.pdf else compare(pin, read_pdf(fetch()))
-    except FeedError as e:
-        print(f"synopsis feed: ERROR: {e}", file=sys.stderr)
+        out = result(ch, None, _now(), pin) if a.json else None
+    except Exception as e:  # noqa: BLE001 — every failure is exit 2 and, with --json, an "error" result (never "unchanged")
+        msg = str(e) if isinstance(e, FeedError) else f"{type(e).__name__}: {e}"
+        print(f"synopsis feed: ERROR: {msg}", file=sys.stderr)
         if a.json:
-            _write(a.json, result(None, str(e), _now()))
+            _write(a.json, result(None, msg, _now()))
         return 2
     print(ch.summary())
     if a.json:
-        _write(a.json, result(ch, None, _now(), pin))
+        _write(a.json, out)
     return 1 if ch.any else 0
 
 

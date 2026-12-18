@@ -121,3 +121,25 @@ def test_check_json_writes_the_result_the_feeds_worker_reads(tmp_path, monkeypat
     r = json.loads(out.read_text())
     assert (r["state"], r["error"]) == ("error", "https://example.invalid answered HTTP 503")
     assert set(r) == {"format", "checked_at", "state", "error"}
+
+
+def test_check_json_a_crash_or_a_pin_without_its_date_is_an_error_result_never_a_change(tmp_path, monkeypatch):
+    """(T1166 review) any failure, not only a FeedError, is exit 2 and state "error": the workflow fails the run on it."""
+    pin = pin_for(pdf(["one"]), tmp_path)
+    real = F.load_pin
+    monkeypatch.setattr(F, "load_pin", lambda path=pin: real(path))
+    out = tmp_path / "check.json"
+
+    def crash(*a, **k):
+        raise RuntimeError("mupdf fell over")
+    monkeypatch.setattr(F, "fetch", crash)
+    assert F.main(["check", "--json", str(out)]) == 2
+    r = json.loads(out.read_text())
+    assert (r["state"], r["error"]) == ("error", "RuntimeError: mupdf fell over")
+
+    monkeypatch.setattr(F, "fetch", lambda *a, **k: pdf(["one"]))
+    undated = json.loads(pin.read_text())
+    del undated["pinned_on"]
+    pin.write_text(json.dumps(undated))
+    assert F.main(["check", "--json", str(out)]) == 2
+    assert json.loads(out.read_text())["error"] == "the pin names no pinned_on date"
