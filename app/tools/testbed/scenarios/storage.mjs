@@ -11,7 +11,8 @@
 //   STORAGE_Q / STORAGE_ROW: the river saved and kept (default Mamquam River); STORAGE_Q2 / STORAGE_ROW2: the one saved
 //   beside it and removed (default Stawamus River); STORAGE_AT: lon,lat on the first river for the airplane pictures;
 //   STORAGE_UPDATE=0 skips the update steps; STORAGE_DRAW=0 skips the airplane pictures (each kept-area line then says
-//   so: the kept area is checked by its row and the store's size alone).
+//   so: the kept area is checked by its row and the store's size alone). (T1594) STORAGE_OUTSIDE: lon,lat far from every
+//   saved area for the online check (default -122.5,49.6; off skips); STORAGE_OUTSIDE_ZOOMS: its zooms (default 11,14).
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkNow, coldStart, openLog, openWater, toBackground, toMap } from './common.mjs';
@@ -28,6 +29,8 @@ const AT = (process.env.STORAGE_AT ?? '-122.926884,49.702973').split(',').map(Nu
 /** (T1594) a point far from every saved area, online; STORAGE_OUTSIDE=off skips; and how much the Corridors ground may differ there */
 const OUTSIDE = process.env.STORAGE_OUTSIDE === 'off' ? null : (process.env.STORAGE_OUTSIDE ?? '-122.5,49.6').split(',').map(Number);
 const OUTSIDE_AT = 0.05;
+/** (T1594) the zooms of that check: z11, the first saved zoom (T1541 saw the url source go past its area there), and z14 */
+const OUTSIDE_ZOOMS = (process.env.STORAGE_OUTSIDE_ZOOMS ?? '11,14').split(',').filter(Boolean).map(Number);
 /** (T1581) the kept area's picture may move this share of its pixels at most (the clock, a label redrawn), never more */
 const SAME_AT = 0.05;
 /** (T1581) offline, the Corridors picture of the kept area differs from the Map ground's by at least this share of the
@@ -110,10 +113,14 @@ export const storage = {
       // past its area, T1541). The engine's tile requests are not logged; the picture is the measure.
       let outsideLine = '', outsideBad = false;
       if (OUTSIDE) {
-        const [mo, co] = [await groundShot(`${name}-outside-online`, 'map', OUTSIDE), await groundShot(`${name}-outside-online`, 'corridors', OUTSIDE)];
-        const share = changed(readPng(mo), readPng(co), mapBox(readPng(co)));
-        outsideLine = `online outside the areas the Corridors ground differs from the Map's by ${(share * 100).toFixed(1)} %`;
-        outsideBad = share > OUTSIDE_AT;
+        const shares = [];
+        for (const z of OUTSIDE_ZOOMS) {
+          const [mo, co] = [await groundShot(`${name}-outside-online`, 'map', OUTSIDE, z), await groundShot(`${name}-outside-online`, 'corridors', OUTSIDE, z)];
+          const share = changed(readPng(mo), readPng(co), mapBox(readPng(co)));
+          shares.push(`z${z} ${(share * 100).toFixed(1)} %`);
+          outsideBad ||= share > OUTSIDE_AT;
+        }
+        outsideLine = `online outside the areas the Corridors ground differs from the Map's by ${shares.join(', ')}`;
       }
       await d.net('offline'); await d.sleep(6000);
       let plain, shot;

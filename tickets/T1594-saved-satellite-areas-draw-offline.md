@@ -1,10 +1,10 @@
 # T1594 — A saved satellite area draws its pictures with the phone offline
 
-Status: IN PROGRESS — fix drafted (unarmed; online bounds check and device proof owed); cause and fix below; iOS not proved
+Status: IN PROGRESS — fix in #1092 (unarmed): online bounds check and device proof owed on the Mac (steps below); iOS not proved
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1594 | Saved satellite area shows no pictures in airplane mode | IN PROGRESS | — | fix: keep the source's `url` (drop `boundedTiles`), bounded by `bounds`; Android proved; iOS not tried |
+| T1594 | Saved satellite area shows no pictures in airplane mode | IN PROGRESS | — | fix: keep the source's `url` (drop `boundedTiles`), bounded by `bounds`; offline proved on a hack build; final-APK run with the online check owed (steps below); iOS not tried |
 
 Source: T1581 (PR #947), its `storage` scenario on n1_pixel_b (APK f95a07a6f, 2026-12-15). Lane's words (mine marked):
 "On the Corridors ground offline, the saved Mamquam shows only the water fill inside its outline, with no photo. Run 7
@@ -51,3 +51,26 @@ this case, so this is a broken promise to the angler, not a look.
   picture, not counted. The final-code APK's own run was blocked by this Mac's network (live manifest unreadable); rerun the
   `storage` scenario once online to put the final build's figures here.
 - iOS not tried.
+
+## The open question: does `bounds` hold the url source ONLINE? (cloud, 2026-12-18)
+- Two device measurements disagree. T1541 (2026-12-11, commit 7e5b427ea): "a source read by its TileJSON url takes the
+  TileJSON's bounds (the world) and the engine ignored the style's (measured 2026-12-11: the satellite went on past the
+  area at z11)". The Mac's hack build (2026-12-17): online, 40 km from every saved area, z14, Corridors differs from Map by
+  4.4 % (bar 5 %), no photo. Not settled from the cloud: no emulator, and the engine's source is closed.
+- A guess, not proven: if the engine takes the TileJSON's zooms (z0 up) but the style's bounds, a parent tile could draw
+  past the area's z11 grid while its children load, which looks like T1541's "past the area at z11". So the check now runs
+  at z11 too (`STORAGE_OUTSIDE_ZOOMS`, default `11,14`), each zoom held to the 5 % bar.
+- If it fails online, stop: the fix needs a source swap while offline (two load paths), which is the owner's word.
+
+## Device steps for the Mac (Android; iOS after)
+1. Build an APK from this PR's head and run the `storage` scenario on 5580 n1_pixel_mapbox, online first:
+   `HEAVY_LOCK=$HOME/.claude/heavy-job-3.lock scripts/heavy.sh testbed-T1594 60 -- bash app/tools/testbed/session.sh
+   --build --max-min 60 -- node app/tools/testbed/run.mjs --no-r2 storage --out <dir>` with `STORAGE_UPDATE=0
+   STORAGE_ZOOMS=12,13,15` set. On 5584 instead: `HEAVY_LOCK=/Users/dawson.horvath/.claude/heavy-job-4.lock
+   TESTBED_AVD=n1_pixel_b TESTBED_MAPBOX_AVD=n1_pixel_b TESTBED_PORT=5584`, the rest the same.
+2. Pass: both kept-area steps (before, and "the app opened again", a cold start) say online outside z11 and z14 at most
+   5.0 % each, offline at least 15 % (expect about 42.8 %), and the second moved at most 5 %; the scenario throws on each.
+3. Look at the `T1581-*-outside-online-corridors-z11.png` shot: no photo anywhere. Write the three figures here, with the
+   APK's commit.
+4. If step 2's online check fails: do not arm #1092; write the figures here for the owner (the trade-off above).
+5. iOS (n1_iphone_mapbox): the same save, airplane mode, cold start, by hand or `scenarios-ios`; say here if not done.
