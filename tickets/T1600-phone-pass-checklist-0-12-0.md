@@ -6,18 +6,14 @@ Status: OPEN — owner: one phone pass on the 1.0.1 build (see ## Owner); was th
 |---|---|---|---|---|
 | T1600 | 1.0.1 phone pass: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on the 1.0.1 build through the checklist; a failed line becomes a new ticket |
 
-Source: T1599 ticket clean-up 2026-12-15. The owner's answer, verbatim: "One checklist (Rec.)" (2026-12-15). The question
-was: 42 tickets are built and in the 0.12.0 rcs, only his look is left. Result: all of them close now; their look lines
-are the checklist below (as T1373 did for 0.11.0); a failed line becomes a new ticket. T1373's unticked 0.11.0 lines
-are carried in here, and T1373 closes.
-2026-12-17 (ticket sweep, owner: "All as proposed"): 1.0.0 is in production and this pass is still open, so it becomes
-the 1.0.1 pass. Every line carries over; lines 69-74 are the looks of tickets closed or set to review that day.
+Source: T1599 ticket clean-up, owner 2026-12-15: "One checklist (Rec.)". 42 tickets built in the 0.12.0 rcs closed;
+their look lines (and T1373's unticked 0.11.0 lines) are the checklist below. Ticket sweep 2026-12-17 (owner: "All as
+proposed"): 1.0.0 is in production, so this became the next pass; lines 69-74 are the looks of tickets closed that day.
 
 ## Owner
 
-- [x] 2026-12-15 — one phone pass on 0.12.0 through the checklist below; say which lines fail. → "All as proposed"
-  (2026-12-17, ticket sweep): moved to the 1.0.1 build, the line below.
-- [ ] 2026-12-17 — one phone pass on 1.0.1 through the checklist below; say which lines fail.
+- [x] 2026-12-15 — one phone pass on 0.12.0. → "All as proposed" (2026-12-17, ticket sweep): moved to the line below.
+- [ ] 2026-12-17 — one phone pass on this release's rc (1.1.0) through the checklist below; say which lines fail.
 
 ## How to read this
 - Each line: what to open, what should read right, (the ticket the line came from). Pixel = Android phone.
