@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ca.canifishthis.imageryprobe'
+version = '0.1.0'
+
+android {
+  namespace "ca.canifishthis.imageryprobe"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}

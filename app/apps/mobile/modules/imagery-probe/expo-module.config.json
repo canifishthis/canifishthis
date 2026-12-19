@@ -1,0 +1,5 @@
+{
+  "platforms": ["android", "apple"],
+  "android": { "modules": ["ca.canifishthis.imageryprobe.ImageryProbeModule"] },
+  "apple": { "modules": ["ImageryProbeModule"] }
+}

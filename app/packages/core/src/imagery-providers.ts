@@ -9,6 +9,12 @@ import { CREDITS, LICENCES } from "./sources.generated";
 export const imageryProbeUrl = (template: string): string =>
   template.replace("{z}", "0").replace("{y}", "0").replace("{x}", "0");
 
+/**
+ * (T1415) The Mapbox Satellite z0 world tile, WITHOUT the token (the native probe adds it): Raster Tiles API
+ * `v4/{tileset}/{z}/{x}/{y}.{format}`, `jpg70` the smallest of its JPEG formats (satellite is a photo; PNG suits it badly).
+ */
+export const MAPBOX_PROBE_TILE = "https://api.mapbox.com/v4/mapbox.satellite/0/0/0.jpg70";
+
 /** Both providers' words: each is online-only today (step 2 of T1411 keeps Mapbox corridors offline). */
 const ONLINE_ONLY_WORDS = {
   offline: "Satellite needs a connection. Showing the map until you are back online; satellite returns by itself.",
@@ -54,7 +60,12 @@ export const ESRI: ImageryProvider = {
  *  - attribution: the tileset's own (© Mapbox © OpenStreetMap © Maxar, "Improve this map") as Mapbox's attribution guide
  *    asks of a mobile map without its "i" button: in text, on the map (the credits chip's card, linked). The Mapbox
  *    wordmark is the engine's own (bottom left, `packages/map/src/chrome.ts` `wordmarkAt`), so there is no badge.
- *  - probe: Mapbox's API host, which answers without a token (a tile asks for one, and the JavaScript holds none).
+ *  - probe: (T1415) one real Mapbox Satellite tile, the z0 world tile (`MAPBOX_PROBE_TILE`), asked by the phone's native
+ *    `ImageryProbe` module (`apps/mobile/modules/imagery-probe`), which adds the build's token itself: the URL here has
+ *    none, and the token never reaches the JavaScript. So a revoked, rotated, URL-restricted (401 / 403) or rate-limited
+ *    (429) token reads as "no satellite", never a blank satellite under an available switch. Until T1415 the probe asked
+ *    only `https://api.mapbox.com/`, which answers without a token. A tile asked outside the Maps SDK is a Raster Tiles
+ *    API request on the account (not a monthly user); `useImageryReach` asks one per probe window, not per screen.
  *  - outage: as Esri's, a 404 is a place without imagery at that zoom (the renderer overzooms the parent).
  */
 export const MAPBOX: ImageryProvider = {
@@ -74,7 +85,7 @@ export const MAPBOX: ImageryProvider = {
           { text: "Improve this map", href: "https://apps.mapbox.com/feedback/#/{lng}/{lat}/{zoom}" }],
   badge: null,
   outage: (status) => status !== 404,
-  probe: () => "https://api.mapbox.com/",
+  probe: () => MAPBOX_PROBE_TILE,
   words: ONLINE_ONLY_WORDS,
 };
 
