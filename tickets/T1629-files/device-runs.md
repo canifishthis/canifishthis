@@ -60,3 +60,16 @@ passed (131 s). Read by hand:
 - x on Harrison Lake: clean (+19 ms the plain ground, +819 ms the browse map at its own view, no jump).
 - x on Fraser River: +92 ms the browse map in the Facts look (the river line, numbered dams), +174 ms the recolour.
 One run: "clean" may be timing luck.
+
+## Device run 4 (Mac, 2026-12-18, on 85459f01a, A: hold the card): Facts > Map clean; x held, but the slot shows the map change
+`facts-switch` on 5580 `n1_pixel_mapbox`, FACTS_LABEL=pr1090, build 85459f01a clean, 1/1, no `window gave up`; fast-fail
+passed (159 s). Read by hand:
+- Facts > Map: clean (Fraser: the plain ground, then the map).
+- x Harrison Lake: the card is held ~0.7 s, but its map slot is not covered: +26 ms ground, +558 ms the browse map in
+  the regs look inside the slot, +609 ms one frame zoomed out in the Facts look (pink outline), +642 ms back; the card
+  closes at +693 ms onto the right map.
+- x Fraser River: the same: +558 ms the regs look in the slot, +659 ms zoomed out with the Facts route in red, +691 ms
+  back; closes at +741 ms onto the right map.
+- App log (Fraser close): `[whole] why:"look"` x3, then `[whole] why:"whole"` fit `facts-back:13` at 59.990, `leave
+  fired` at 00.004; AFTER it: `compose why … look kept` + `style handed` twice (00.006/00.029, 00.061/00.072),
+  `window back` at 00.060, `style loaded` 00.214. NOT armed.
