@@ -19,7 +19,14 @@ const source = {
     return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + n) };
   },
 };
-const pm = new PMTiles(source);
+// (T1445 zstd spike) ZSTD_WEB=1: read through the web decoder (tools/zstd-web.mjs) instead of pmtiles' own gzip
+let pm;
+if (process.env.ZSTD_WEB) {
+  const { zstdDecompress } = await import("./zstd-web.mjs");
+  const holder = {};
+  holder.fn = await zstdDecompress(() => pm);
+  pm = new PMTiles(source, undefined, (b, c) => holder.fn(b, c));
+} else pm = new PMTiles(source);
 
 function rng(seed) {
   let a = seed >>> 0;

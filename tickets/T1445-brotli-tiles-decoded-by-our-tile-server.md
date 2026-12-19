@@ -64,3 +64,6 @@ From tickets/T699-trim-tiles-and-basemap.md (full text in the archive after the 
 Owner, verbatim: "Is zstd slower? Brotli for now maybe zstd in future if no draw backs"
 
 c1 note: zstd decodes faster than brotli; its drawback is a native zstd library on both phones plus a web decoder. Kept as a later ticket.
+
+## zstd spike 2026-12-18 (owner: "Test zstd first (Recommended)")
+GO on all three: zstd + 32 KB dictionary reads byte-identical in Swift, Kotlin and web wasm, 3-7 x faster than brotli, -29.5 MB vs brotli's -13.4 MB; zstd readers go in 1.1.0 ([zstd-spike.md](T1445-files/zstd-spike.md), branch `spike/T1445-zstd`).

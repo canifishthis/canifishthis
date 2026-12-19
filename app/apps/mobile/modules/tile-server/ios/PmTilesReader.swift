@@ -141,11 +141,14 @@ enum PmTiles {
     return d
   }
 
-  static func decompress(_ b: [UInt8], _ kind: Int) throws -> [UInt8] {
+  static func decompress(_ b: [UInt8], _ kind: Int, zstd: ZstdTiles? = nil) throws -> [UInt8] {
     switch kind {
     case 0, 1: return b
     case 2: return try Gzip.inflate(b)
     case 3: return try Brotli.decode(b)
+    case 4:  // T1445 spike: zstd with the archive's dictionary
+      guard let z = zstd else { throw TileServerError(message: "zstd tile without a dictionary") }
+      return try z.decode(b)
     default: throw TileServerError(message: "compression \(kind) is not supported")
     }
   }
@@ -165,6 +168,7 @@ final class PmTilesReader {
   private let internalCompression: Int
   private let tileCompression: Int
   private let tileJsonFull: [String: Any]
+  private let zstd: ZstdTiles?
   private let lock = NSLock()
   private var dirs: [UInt64: PmDirectory] = [:]
   private var dirOrder: [UInt64] = []
@@ -193,8 +197,8 @@ final class PmTilesReader {
     let ic = Int(h[97])
     let tc = Int(h[98])
     guard h[99] == 1 else { throw fail("tile type \(h[99]) is not MVT (vector tiles)") }
-    for (what, c) in [("internal", ic), ("tile", tc)] where !(0...3).contains(c) {
-      throw fail("\(what) compression \(c) is not supported (none, gzip or brotli only)")
+    for (what, c) in [("internal", ic), ("tile", tc)] where !(0...4).contains(c) {
+      throw fail("\(what) compression \(c) is not supported (none, gzip, brotli or zstd only)")
     }
     guard u64(8) + u64(16) <= size, metaOffset + metaLength <= size, u64(56) + u64(64) <= size else {
       throw fail("the header's sections run past the end of the file (truncated?)")
@@ -206,11 +210,23 @@ final class PmTilesReader {
       "bounds": [Double(i32(102)) / 1e7, Double(i32(106)) / 1e7, Double(i32(110)) / 1e7, Double(i32(114)) / 1e7],
       "center": [Double(i32(119)) / 1e7, Double(i32(123)) / 1e7, Int(h[118])],
     ]
+    var z: ZstdTiles?
     do {
       if metaLength > 0 {
         let raw = try PmTilesReader.readRange(fd, metaOffset, Int(metaLength))
-        let obj = try JSONSerialization.jsonObject(with: Data(try PmTiles.decompress(raw, ic)))
-        if let vl = (obj as? [String: Any])?["vector_layers"] { json["vector_layers"] = vl }
+        let obj = try JSONSerialization.jsonObject(with: Data(try PmTiles.decompress(raw, ic))) as? [String: Any]
+        if let vl = obj?["vector_layers"] { json["vector_layers"] = vl }
+        if tc == 4 {
+          guard let b64 = obj?["zstd_dictionary"] as? String, let d = Data(base64Encoded: b64) else {
+            throw TileServerError(message: "zstd tiles but no zstd_dictionary in the metadata")
+          }
+          z = try ZstdTiles(dictionary: [UInt8](d))
+          if let id = (obj?["zstd_dictionary_id"] as? NSNumber)?.uint32Value, id != z!.dictId {
+            throw TileServerError(message: "zstd_dictionary_id \(id) is not the dictionary's id \(z!.dictId)")
+          }
+        }
+      } else if tc == 4 {
+        throw TileServerError(message: "zstd tiles but no metadata (no dictionary)")
       }
     } catch {
       throw fail("unreadable metadata: \(error)")
@@ -228,6 +244,7 @@ final class PmTilesReader {
     self.internalCompression = ic
     self.tileCompression = tc
     self.tileJsonFull = json
+    self.zstd = z
     ok = true  // from here deinit closes the fd
     do { _ = try directory(rootOffset, rootLength) } catch { throw fail("unreadable root directory: \(error)") }
   }
@@ -282,7 +299,7 @@ final class PmTilesReader {
       guard let i = d.find(id) else { return nil }
       if d.runLength[i] > 0 {
         guard dataOffset + d.offset[i] + d.length[i] <= size else { throw TileServerError(message: "tile data runs past the file") }
-        return try PmTiles.decompress(try PmTilesReader.readRange(fd, dataOffset + d.offset[i], Int(d.length[i])), tileCompression)
+        return try PmTiles.decompress(try PmTilesReader.readRange(fd, dataOffset + d.offset[i], Int(d.length[i])), tileCompression, zstd: zstd)
       }
       off = leafOffset + d.offset[i]
       len = d.length[i]

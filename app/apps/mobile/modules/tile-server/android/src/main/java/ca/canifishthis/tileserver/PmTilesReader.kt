@@ -94,7 +94,7 @@ object PmTiles {
         return PmDirectory(tileId, offset, length, runLength)
     }
 
-    fun decompress(b: ByteArray, kind: Int): ByteArray = when (kind) {
+    fun decompress(b: ByteArray, kind: Int, zstd: ZstdTiles? = null): ByteArray = when (kind) {
         0, 1 -> b
         2 -> try {
             GZIPInputStream(ByteArrayInputStream(b)).use { it.readBytes() }
@@ -107,7 +107,31 @@ object PmTiles {
         } catch (e: java.io.IOException) {
             throw TileServerException("not valid brotli data (${e.message})")
         }
+        // T1445 spike: zstd with the archive's dictionary (PMTiles compression 4), zstd-jni
+        4 -> (zstd ?: throw TileServerException("zstd tile without a dictionary")).decode(b)
         else -> throw TileServerException("compression $kind is not supported")
+    }
+}
+
+/**
+ * (T1445 spike) The archive's zstd dictionary, loaded once (a DDict), plus one decompression context per thread (a
+ * context is not thread-safe; the server's pool is 4 threads). Built from the archive metadata's `zstd_dictionary`.
+ * zstd itself refuses a frame made with another dictionary (its frame header carries the dictionary id).
+ */
+class ZstdTiles(dictBytes: ByteArray) {
+    private val dict = try { com.github.luben.zstd.ZstdDictDecompress(dictBytes) } catch (e: Exception) {
+        throw TileServerException("zstd dictionary unreadable (${e.message})")
+    }
+    val dictId: Long = com.github.luben.zstd.Zstd.getDictIdFromDict(dictBytes)
+    private val ctx = ThreadLocal.withInitial { com.github.luben.zstd.ZstdDecompressCtx().loadDict(dict) }
+
+    fun decode(b: ByteArray): ByteArray {
+        if (b.isEmpty()) return b
+        val n = com.github.luben.zstd.Zstd.getFrameContentSize(b)
+        if (n < 0 || n > (1 shl 28)) throw TileServerException("zstd tile has no usable content size ($n)")
+        try { return ctx.get().decompress(b, n.toInt()) } catch (e: com.github.luben.zstd.ZstdException) {
+            throw TileServerException("not valid zstd data for this archive's dictionary (${e.message})")
+        }
     }
 }
 
@@ -124,6 +148,7 @@ class PmTilesReader(val path: String) {
     private val internalCompression: Int
     private val tileCompression: Int
     private val tileJsonBase: JSONObject
+    private val zstd: ZstdTiles?
     private val dirs = object : LinkedHashMap<Long, PmDirectory>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, PmDirectory>?) = size > MAX_DIRS
     }
@@ -148,7 +173,7 @@ class PmTilesReader(val path: String) {
             internalCompression = h[97].toInt() and 0xff
             tileCompression = h[98].toInt() and 0xff
             for ((what, c) in listOf("internal" to internalCompression, "tile" to tileCompression)) {
-                if (c !in 0..3) throw fail("$what compression $c is not supported (none, gzip or brotli only)")
+                if (c !in 0..4) throw fail("$what compression $c is not supported (none, gzip, brotli or zstd only)")
             }
             rootOffset = le64(h, 8)
             rootLength = le64(h, 16)
@@ -167,14 +192,23 @@ class PmTilesReader(val path: String) {
             json.put("maxzoom", maxZoom)
             json.put("bounds", org.json.JSONArray(listOf(i32(h, 102) / 1e7, i32(h, 106) / 1e7, i32(h, 110) / 1e7, i32(h, 114) / 1e7)))
             json.put("center", org.json.JSONArray(listOf(i32(h, 119) / 1e7, i32(h, 123) / 1e7, h[118].toInt() and 0xff)))
+            var z: ZstdTiles? = null
             try {
                 if (metaLength > 0) {
                     val meta = JSONObject(String(PmTiles.decompress(readRange(metaOffset, metaLength.toInt()), internalCompression), Charsets.UTF_8))
                     if (meta.has("vector_layers")) json.put("vector_layers", meta.get("vector_layers"))
-                }
+                    if (tileCompression == 4) {
+                        if (!meta.has("zstd_dictionary")) throw TileServerException("zstd tiles but no zstd_dictionary in the metadata")
+                        z = ZstdTiles(java.util.Base64.getDecoder().decode(meta.getString("zstd_dictionary")))
+                        if (meta.has("zstd_dictionary_id") && meta.getLong("zstd_dictionary_id") != z.dictId) {
+                            throw TileServerException("zstd_dictionary_id ${meta.getLong("zstd_dictionary_id")} is not the dictionary's id ${z.dictId}")
+                        }
+                    }
+                } else if (tileCompression == 4) throw TileServerException("zstd tiles but no metadata (no dictionary)")
             } catch (e: Exception) {
                 throw fail("unreadable metadata: ${e.message}")
             }
+            zstd = z
             tileJsonBase = json
             try { directory(rootOffset, rootLength) } catch (e: Exception) { throw fail("unreadable root directory: ${e.message}") }
             ok = true
@@ -223,7 +257,7 @@ class PmTilesReader(val path: String) {
             if (i < 0) return null
             if (d.runLength[i] > 0) {
                 if (dataOffset + d.offset[i] + d.length[i] > size) throw TileServerException("tile data runs past the file")
-                return PmTiles.decompress(readRange(dataOffset + d.offset[i], d.length[i].toInt()), tileCompression)
+                return PmTiles.decompress(readRange(dataOffset + d.offset[i], d.length[i].toInt()), tileCompression, zstd)
             }
             off = leafOffset + d.offset[i]
             len = d.length[i]
