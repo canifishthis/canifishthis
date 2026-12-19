@@ -3,7 +3,7 @@
  * `naming-model-design`, round 2-3), each pinning the finished words (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { closingAreas, closureLine, composeNames, joinFacts, PlaceError, placeChips, kmSpans, sameNameLines, sameNameOfIndex, type PlacePiece } from "./compose";
+import { closingAreas, closureLine, composeNames, joinFacts, PlaceError, placeChips, kmSpans, sameNameLines, sameNameOfIndex, waterRegionWords, type PlacePiece } from "./compose";
 import type { AreasTable, PlaceFact } from "./types";
 
 const AREAS: AreasTable = {
@@ -197,6 +197,29 @@ describe("(T1611) closingAreas: which park or reserve a closure closes this part
     expect(closingAreas(ROW, fact({ areas: [{ a: "np:pacific_rim", in: "part", binds: "rules" }] }), AREAS)).toBeNull();
     expect(closingAreas("in national parks", null, AREAS)).toBeNull();
     expect(closingAreas("in Region 6", cheewhat, AREAS)).toBeNull();
+  });
+});
+
+// MUTATION: drop the Haida Gwaii branch of waterRegionWords -> Sandy Creek near Lockeport reads "Vancouver Island" again.
+describe("sameNameLines: Haida Gwaii waters say Haida Gwaii, not Region 1's Vancouver Island (T1636)", () => {
+  const towns = [{ name: "Lockeport", kind: "village", lat: 53.2, lon: -132.0 }, { name: "Duncan", kind: "city", lat: 48.78, lon: -123.7 }];
+  const sandy = (item: string, mus: string[], town: string, lat: number, lon: number) =>
+    ({ item, name: "Sandy Creek", regions: ["1"], mus, town, pt: { lat, lon } });
+  it("units all in 6-12 / 6-13 read Haida Gwaii; a Vancouver Island namesake keeps its region; the two still differ", () => {
+    const got = sameNameLines([sandy("hg", ["6-12"], "Lockeport", 53.2, -132.0), sandy("vi", ["1-6"], "Duncan", 48.8, -123.7)], towns);
+    expect(got.get("hg")).toBe("Haida Gwaii · near Lockeport");
+    expect(got.get("vi")).toBe("Vancouver Island · near Duncan");
+  });
+  it("sameNameOfIndex hands the index's units on", () => {
+    const wt = (item: string, mus: string[], near: string, pt: [number, number]) => [{ item, name: "Sandy Creek", regions: ["1"], mus, near: { name: near } }, [item, pt] as const] as const;
+    const a = wt("hg", ["6-12"], "Lockeport", [-132.0, 53.2]), b = wt("vi", ["1-6"], "Duncan", [-123.7, 48.8]);
+    expect(sameNameOfIndex([a[0], b[0]], new Map([a[1], b[1]]), towns).get("hg")).toBe("Haida Gwaii · near Lockeport");
+  });
+  it("6-13 too; units half in Haida Gwaii keep the region's name; no units known: the region's name", () => {
+    expect(sameNameLines([sandy("a", ["6-13"], "Lockeport", 53.2, -132.0), sandy("b", ["6-12", "6-13"], "Lockeport", 53.3, -132.1)], towns).get("a"))
+      .toMatch(/^Haida Gwaii · /);
+    expect(waterRegionWords(["1"], ["1-6", "6-12"])).toBe("Vancouver Island");
+    expect(waterRegionWords(["1"])).toBe("Vancouver Island");
   });
 });
 
