@@ -19,7 +19,8 @@ Round 1 (key top right; slow card under search) answered: "for desktop map. coul
 also i dont like any of the options for it u sent" / "the slow connection banner needs a way to dismiss too i think" / "no i want other
 examples i clicked those to dismiss selections".
 
-Q1 round 2 (narrow key: A bottom right beside the day tiles, B bottom left, C top right): pending.
+Q1 round 2 (narrow key: A bottom right beside the day tiles, B bottom left, C top right): Dawson 2026-12-19 picked
+"A: Bottom right, beside tiles (Rec.)" (built).
 Q2 round 2 (slow line: A card under search, B card beside search, C strip; all with a close): pending.
 
 ## Built (the recommended A of each)
