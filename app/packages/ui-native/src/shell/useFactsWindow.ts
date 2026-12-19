@@ -11,7 +11,7 @@ import { factsWindowFit } from "@app/core";
 import { openProbe } from "@app/data";
 import { mapError } from "@app/ui";
 import type { Camera, MapProps } from "@app/map";
-import { factsWindowStore, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
+import { factsWindowStore, useFactsWindowClaimedBy, useFactsWindowSpec, type FactsWindowSpec, type FactsWindowStore } from "./factsWindow";
 
 /** (T1629) how long the browse map stays covered after Facts, waiting for the reader's camera to be drawn, before it is shown anyway (reported) */
 export const FACTS_RESTORE_WAIT_MS = 4000;
@@ -26,6 +26,13 @@ export interface FactsWindowState {
   lockTo: MapProps["lockTo"];
   /** (T1629) the browse map's `onDrawn` while the window is open: the fit is drawn, the slot's cover lifts */
   drawn: (() => void) | null;
+  /** (T1629) an open window: the reader's camera to put back and the opening's number, so the close can be derived in the commit the slot goes */
+  back?: { camera: { lon: number; lat: number; zoom: number }; opens: number };
+}
+
+/** (T1629) the state of a window whose slot has gone: the restore, at once, with no marks, look or lock */
+function closedWindow(camera: { lon: number; lat: number; zoom: number }, opens: number): FactsWindowState {
+  return { open: false, creditsBottom: 0, fit: { key: `facts-back:${opens}`, bbox: null, camera, instant: true }, info: null, look: null, lockTo: null, drawn: null };
 }
 
 export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObject<Camera>; browseRef: RefObject<ComponentRef<typeof View> | null>;
@@ -42,26 +49,27 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   const [win, setWin] = useState<FactsWindowState | null>(null);
   /** the reader's camera when the window opened, to put back */
   const saved = useRef<{ lon: number; lat: number; zoom: number } | null>(null);
-  const back = useRef(0);
   /** (T1629) each opening of the window, in the fit's key: a quick Facts -> Rules -> Facts is a new fit, never a draw said for the last one */
   const opens = useRef(0);
-  const [restoring, setRestoring] = useState(false);
-  const restoreDrawn = useCallback(() => setRestoring(false), []);
+  /** (T1629) Back's restore sent (its fit key) and the last restore the browse map said it drew */
+  const [pending, setPending] = useState<string | null>(null);
+  const [drawnKey, setDrawnKey] = useState<string | null>(null);
+  const restoreKey = useRef<string | null>(null);
+  const restoreDrawn = useCallback(() => setDrawnKey(restoreKey.current), []);
   useEffect(() => {
     if (!store) return;
     if (!spec || !browseKept) {
       const camera0 = saved.current;
       saved.current = null;
       if (camera0) {
-        back.current += 1;
         // test bed only (T1629, `facts-switch`): Back's restore is sent now; the browse map's next rest is `window idle`
         if (openProbe.on()) { openProbe.stamp("window back"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
-        setRestoring(true);
-        setWin({ open: false, creditsBottom: 0, fit: { key: `facts-back:${back.current}`, bbox: null, camera: camera0, instant: true }, info: null, look: null, lockTo: null, drawn: null });
+        setPending(`facts-back:${opens.current}`);
+        setWin(closedWindow(camera0, opens.current));
       }
       return;
     }
-    setRestoring(false);   // the window again (Map > Facts before the restore was drawn): its own cover holds the slot
+    setPending(null);   // the window again (Map > Facts before the restore was drawn): its own cover holds the slot
     const view = browseRef.current;
     if (!view) return;
     // the reader's camera, taken NOW (not in the async measure below: a quick Back and re-open could take the lake's). The browse map
@@ -77,7 +85,8 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
       // test bed only: the open probe's marks (`facts-open`): the fit is sent now; the browse map's next rest is `window idle` (`mapbox/View.tsx`)
       if (openProbe.on()) { openProbe.stamp("window fit"); (globalThis as { __t1506Fit?: boolean }).__t1506Fit = true; }
       setWin({ open: true, creditsBottom: Math.max(0, Math.round(h - (spec.windowY - y) - spec.height)), fit: { key: `facts:${spec.key}:${open}:${Math.round(spec.windowY - y)}:${Math.round(h)}`, bbox: null, camera: cam, instant: true },
-               info: spec.info, look: spec.look ?? null, lockTo: lock, drawn: () => store.reveal(spec.key) });
+               info: spec.info, look: spec.look ?? null, lockTo: lock, drawn: () => store.reveal(spec.key),
+               back: saved.current ? { camera: saved.current, opens: open } : undefined });
     });
     return () => { alive = false; };
   }, [store, spec, browseKept, camera, browseRef]);
@@ -87,19 +96,29 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
     const t = setTimeout(() => setWin((w) => (w && !w.open ? null : w)), 3000);
     return () => clearTimeout(t);
   }, [win]);
+  // (T1629) THE CLOSE IS DERIVED IN THE COMMIT THE SLOT GOES: the effect above hands the restore a render later, and in that one render the
+  // browse map (shown at once when a card closes with x) still had the window's camera and the Facts look. The restore's key is the same
+  // as the effect's, so the map is never sent it twice.
+  const claimed = useFactsWindowClaimedBy(store);
+  const shown = useMemo(() => (win?.open && !claimed && win.back ? closedWindow(win.back.camera, win.back.opens) : win), [win, claimed]);
   // (W46) a restore never drawn is reported and the map shown as it is: never a cover that stays
   // (a map behind a page may draw late or not at all: its wait counts only once it is in front, as after the card's x)
+  // the close derived in this commit is a restore not yet drawn too: the browse map is covered from it. By key, so a draw said before
+  // the effect's own `pending` lands is never lost
+  const key = pending ?? (shown !== win && shown && !shown.open ? shown.fit.key : null);
+  restoreKey.current = key;
+  const restoring = key !== null && key !== drawnKey;
   const waiting = restoring && front;
   useEffect(() => {
     if (!waiting) return undefined;
     const t = setTimeout(() => {
       if (openProbe.on()) openProbe.stamp("restore gave up");
       mapError(new Error(`T1629: the browse map did not draw the reader's camera after Facts in ${FACTS_RESTORE_WAIT_MS} ms; shown uncovered`));
-      setRestoring(false);
+      setDrawnKey(restoreKey.current);
     }, FACTS_RESTORE_WAIT_MS);
     return () => clearTimeout(t);
   }, [waiting]);
-  return { store, win, restoring, restoreDrawn };
+  return { store, win: shown, restoring, restoreDrawn };
 }
 
 /** Back's restore, held by the browse host: the camera to keep sending (so the map's fit key stays that of the restore) and the shell's own subject at the time. */

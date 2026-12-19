@@ -90,6 +90,7 @@ describe("(T1629) the store's reveal", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
     const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
+    act(() => { result.current.store!.claim(); });
     act(() => result.current.store!.set(spec("lake:a")));
     expect(result.current.store!.revealed()).toBe(false);
     act(() => result.current.win!.drawn!());
@@ -100,12 +101,35 @@ describe("(T1629) the store's reveal", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
     const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
+    act(() => { result.current.store!.claim(); });
     act(() => result.current.store!.set(spec("lake:a")));
     const first = result.current.win!.fit.key;
     act(() => result.current.store!.set(null));
     act(() => result.current.store!.set(spec("lake:a")));
     expect(result.current.win!.open).toBe(true);
     expect(result.current.win!.fit.key).not.toBe(first);
+  });
+});
+
+describe("(T1629) leaving Facts shows the reader's camera and look in the very commit the slot goes", () => {
+  it("a window still holding its ask (the slot unmounted, its cleanup a step later) already hands the browse map the restore: closed, the reader's camera, no marks, no lock", () => {
+    const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
+    const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
+    const store = result.current.store!;
+    let release = () => {};
+    act(() => { release = store.claim(); });
+    act(() => store.set(spec("lake:a")));
+    expect(result.current.win?.open).toBe(true);
+    const openKey = result.current.win!.fit.key;
+    camera.current = { lon: -122.4, lat: 49.35, zoom: 12 };
+    act(() => release());   // the slot's claim goes; store.set(null) has not run yet
+    expect(store.get()).not.toBeNull();
+    expect(result.current.win).toMatchObject({ open: false, info: null, look: null, lockTo: null, fit: { camera: { lon: -123, lat: 49, zoom: 7 }, instant: true } });
+    const restoreKey = result.current.win!.fit.key;
+    expect(restoreKey).not.toBe(openKey);
+    act(() => store.set(null));   // the effect's own hand-back: the same key, so the map is not sent the restore twice
+    expect(result.current.win?.fit.key).toBe(restoreKey);
   });
 });
 
@@ -140,16 +164,31 @@ describe("(T1629, Mac device run 2026-12-18) leaving Facts is covered until the 
   const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
   it("the window's going sends the restore and holds `restoring` until the browse map's onDrawn says it is drawn", () => {
     const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: true }));
+    let release = () => {};
+    act(() => { release = result.current.store!.claim(); });
     act(() => result.current.store!.set(spec("lake:a")));
     expect([result.current.win!.open, result.current.restoring]).toEqual([true, false]);
-    act(() => result.current.store!.set(null));   // x: the slot is gone
+    act(() => release());   // x: the slot's claim goes, its ask a step later: the derived close is covered already
     expect([result.current.win!.open, result.current.win!.fit.key, result.current.restoring]).toEqual([false, "facts-back:1", true]);
+    act(() => result.current.store!.set(null));
+    expect([result.current.win!.fit.key, result.current.restoring]).toEqual(["facts-back:1", true]);
     act(() => result.current.restoreDrawn());
     expect(result.current.restoring).toBe(false);
     expect(mapError).not.toHaveBeenCalled();
   });
+  it("a draw said in the derived close's commit, before the effect's own hand-back, is kept (by key): no cover left waiting", () => {
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: true }));
+    let release = () => {};
+    act(() => { release = result.current.store!.claim(); });
+    act(() => result.current.store!.set(spec("lake:a")));
+    act(() => release());
+    act(() => result.current.restoreDrawn());
+    act(() => result.current.store!.set(null));
+    expect(result.current.restoring).toBe(false);
+  });
   it("the window opening again ends the restore's wait (its own cover holds the slot)", () => {
     const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
+    act(() => { result.current.store!.claim(); });
     act(() => result.current.store!.set(spec("lake:a")));
     act(() => result.current.store!.set(null));
     expect(result.current.restoring).toBe(true);
@@ -160,6 +199,7 @@ describe("(T1629, Mac device run 2026-12-18) leaving Facts is covered until the 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { result, rerender } = renderHook(({ front }) => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front }),
                                             { initialProps: { front: false } });
+    act(() => { result.current.store!.claim(); });
     act(() => result.current.store!.set(spec("lake:a")));
     act(() => result.current.store!.set(null));   // Facts > Rules: the page stays over the map
     act(() => { vi.advanceTimersByTime(FACTS_RESTORE_WAIT_MS * 2); });

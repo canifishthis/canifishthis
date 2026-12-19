@@ -57,6 +57,7 @@ describe("(T1506) Back restores the reader's camera", () => {
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
     const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
     const store = result.current.store!;
+    act(() => { store.claim(); });   // the slot claims at its first layout, before it asks
     act(() => store.set({ key: "lake:a", box: BOX, maxZoom: 15, windowY: 80, height: 200, room: { top: 52, right: 8, bottom: 52, left: 8 }, info: null }));
     expect(result.current.win?.open).toBe(true);
     expect(result.current.win?.fit.camera).not.toEqual({ lon: -123, lat: 49, zoom: 7 });
@@ -98,6 +99,7 @@ describe("(T1506) the window is a phone's, and the camera is saved at once", () 
     const browseRef = { current: { measureInWindow: () => undefined } };   // the measure never answers before Back
     const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
     const store = result.current.store!;
+    act(() => { store.claim(); });   // the slot claims at its first layout, before it asks
     act(() => store.set({ key: "lake:a", box: BOX, maxZoom: 15, windowY: 80, height: 200, room: { top: 52, right: 8, bottom: 52, left: 8 }, info: null }));
     camera.current = { lon: -122.4, lat: 49.35, zoom: 12 };   // the lake's camera, arriving after the ask
     act(() => store.set(null));

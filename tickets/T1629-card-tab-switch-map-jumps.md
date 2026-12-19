@@ -61,15 +61,25 @@ so it never shows a half-made map.
   frame strips, with the window's probe steps.
 - Tests: `T1629.facts-window-cover.test.tsx`.
 
+- Leaving fix (2026-12-18, after the Mac run; from the code, not seen on a phone): the close is derived in the commit the slot goes
+  (`useFactsWindow` returns the restore as soon as the claim is released: the reader's camera, no marks, look or lock; before, the effect
+  handed it one render later and x showed the browse map in the Facts look at the window's camera for that render; same key, so the map is
+  sent it once). Tests: `T1629.facts-window-cover.test.tsx` "leaving Facts shows the reader's camera and look in the very commit the slot
+  goes". NOT located: the Facts > Map in-between frames (the Map tab's own ground); the Mac run must say whether they remain.
+- Page shift (owner 2026-12-18: "you see the oage load then map comes in after and moves page"): the map's room (`info-depth-map-space`) was
+  held for a charted lake only; an uncharted lake with access marks (Harrison Lake) drew the page without it, then the map pushed the tiles
+  down. It is now held for every lake that gets the pinned map (`lakeMap`). Streams still have none (their map is known only once read).
+  Test: `T1297.info-tab.test.tsx` "an UNCHARTED lake with access marks holds the map's room".
+
 Not done: work 3 (one measure instead of two). Unknown until a phone run: whether `onDrawn` waits for the Depth look's new style (the
 recolour) as well as the fit; if a frame shows the old colours, the reveal must also wait for the look (`onLookDrawn`).
 
-## The leaving fix (2026-12-19, cloud thread, PR #1090; read from the code, not yet seen on a phone)
+## The leaving cover (2026-12-19, cloud thread, PR #1090; read from the code, not yet seen on a phone)
 
 Read of the device run: a phone's map is a Mapbox surface, and a hidden parent (`opacity: 0`) does not hide it everywhere; a new map's
 surface is see-through until its first frame. So:
-- Facts > x: the browse map came to the front still at the lake and in the Facts look (the restore is sent an effect later). Now the
-  Shell covers it (`FactsWindowCover`, look A) from the commit the slot goes until the restore `facts-back:<n>` is drawn whole
+- Facts > x: the browse map came to the front still at the lake and in the Facts look. The close derived in the slot's commit (above)
+  sends the restore at once, but the map still draws it a frame or more later. Now the Shell also covers it (`FactsWindowCover`, look A) from the commit the slot goes until the restore `facts-back:<n>` is drawn whole
   (`useFactsWindow` `restoring`, lifted by the browse map's `onDrawn`). Not drawn within `FACTS_RESTORE_WAIT_MS` (4 s, counted only while
   the map is in front) is reported (`mapError`) and the map shown.
 - Facts > Map: the water map's new surface showed the browse map under it. Now on a phone (`waterMapCoverOn`) the Map view covers its
