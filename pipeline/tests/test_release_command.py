@@ -13,6 +13,14 @@ from pipeline import build as B
 from pipeline import release as R
 from pipeline import release_version as RV
 
+
+@pytest.fixture(autouse=True)
+def _gzip_only_codecs(monkeypatch):
+    """(T1445) these tests are about FORMATS: the tile codec an app version reads (zstd, from 1.1.0) is held in
+    test_zstd_tiles.py, so a cut here compares formats against a tree that reads gzip tiles only."""
+    from pipeline.tools.emit import app_reads
+    monkeypatch.setattr(app_reads, "current_codecs", lambda: ["gzip"])
+
 LIVE, NEW = "r-live00000000", "r-new000000000"
 #: (T1448) the basemap the live release shipped, and the one the sidecar beside the tiles names
 BASEMAP = {"id": "b-old", "url": "basemap/b-old/b-old.pmtiles", "bytes": 212, "sha256": "aa"}

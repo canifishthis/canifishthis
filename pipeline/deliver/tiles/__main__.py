@@ -65,6 +65,9 @@ def parser() -> argparse.ArgumentParser:
                     help="where the released tile folder goes: <root>/tiles/<version>/ (default: data/release)")
     ap.add_argument("--bundle", type=Path, default=GENERATED.bundle / "bundle.sqlite",
                     help="the bundle the finished tiles are checked against (default: the live one)")
+    ap.add_argument("--retrain-dictionary", action="store_true",
+                    help="(T1445) train a NEW zstd dictionary instead of reusing the release before's: every tile's bytes "
+                         "change, so no atlas patch (T1447) applies to the next update: a full download")
     ap.add_argument("--no-release", action="store_true",
                     help="stamp the version but do not copy into data/release/tiles/<version>/ (a scratch build)")
     ap.add_argument("--no-archive", action="store_true",
@@ -129,7 +132,7 @@ def main() -> None:
                           keys=_tile_keys(build_dir, out_dir, a.keys_parent, a.release_root))
         print(f"\n{out}  {out.stat().st_size / 1e6:,.1f} MB   "
               f"tiles took {time.time() - t0:,.0f}s")
-        _version_and_release(build_dir, out_dir, out, a.no_release, a.release_root)
+        _version_and_release(build_dir, out_dir, out, a.no_release, a.release_root, a.retrain_dictionary)
         return
 
     counts: dict[str, int] = {}
@@ -185,7 +188,7 @@ def main() -> None:
                       keys=_tile_keys(build_dir, out_dir, a.keys_parent, a.release_root))
     mb = out.stat().st_size / 1e6
     print(f"\n{out}  {mb:,.1f} MB   total {time.time() - t0:,.0f}s")
-    _version_and_release(build_dir, out_dir, out, a.no_release, a.release_root)
+    _version_and_release(build_dir, out_dir, out, a.no_release, a.release_root, a.retrain_dictionary)
     _check_vintage(out_dir, a.bundle)
 
 
@@ -215,21 +218,48 @@ def _tile_keys(build_dir: Path, out_dir: Path, spec: str, release_root: Path) ->
 
 
 def _version_and_release(build_dir: Path, out_dir: Path, archive: Path, no_release: bool,
-                         release_root: Path = ROOTS.release) -> None:
+                         release_root: Path = ROOTS.release, retrain_dictionary: bool = False) -> None:
     """P18: stamp the tile version into the archive, write the sidecar, and copy archive + mask into
-    `data/release/tiles/<version>/` (the shipped set). The archive in `out_dir` stays where the dev server reads it."""
+    `data/release/tiles/<version>/` (the shipped set). The archive in `out_dir` stays where the dev server reads it.
+
+    (T1445) THE RELEASED ARCHIVE IS ZSTD (`zstd_encode`: tile compression 4, one trained dictionary in its metadata). The
+    gzip archive tippecanoe wrote stays at `archive` (the basemap's cut 13 reads it; every dev tool reads it); the zstd
+    copy is made beside it in a scratch folder, STAMPED FIRST (its version is the hash of ITS bytes: the encoding is part
+    of the version, so a zstd release can never collide with a gzip one of the same tiles), checked by the tile-format
+    guard, and only then released. The gzip archive is stamped with the same version, so the sidecar, the dev archive
+    and the released one say one id.
+
+    The gzip archive's metadata is NORMALISED FIRST (`V.normalise`: tippecanoe's `-o <real path>` becomes `<out>`), so the
+    zstd copy, its hash and the published archive never carry the checkout's path (T305, AGENTS 19).
+
+    THE DICTIONARY IS REUSED, not trained again, when the release before this one has one (`zstd_encode.
+    previous_dictionary`): a new dictionary changes every tile's bytes, and an atlas patch (T1447) copies the tiles an old
+    archive holds, so a retrained dictionary would turn every update into a full download. `retrain_dictionary`
+    (`--retrain-dictionary`) trains a new one on purpose."""
+    import tempfile
     from pipeline.atlas.splits.bc_boundary import drawing_copy
     from pipeline.deliver.tiles import version as V
+    from pipeline.deliver.tiles import zstd_encode as Z
     from pipeline.common import tile_keys as TK
     keys = TK.read_meta(out_dir)                        # (T1446) written by `_tile_keys` before the archive was cut
-    v = V.stamp(archive, build_dir, keys)
-    print(f"tile version {v}")
-    _write_sidecar(build_dir, out_dir, v, keys)
-    if not no_release:
-        from pipeline.deliver.tiles.calm import CALM_FILE
-        d = V.to_release(archive, v, Path(release_root), drawing_copy(SOURCE), calm=out_dir / "layers" / CALM_FILE,
-                         keys_dir=out_dir if keys is not None else None)
-        print(f"released: {d}")
+    with tempfile.TemporaryDirectory(prefix=".zstd-", dir=out_dir) as t:
+        z = Path(t) / "atlas.pmtiles"
+        V.normalise(archive)
+        old = None if retrain_dictionary else Z.previous_dictionary(Path(release_root), "atlas")
+        got = Z.encode(archive, z, dictionary=old)
+        print(f"zstd: dictionary {'reused from the release before' if old else 'trained on this build'}")
+        print(f"zstd: {got['src_bytes']:,} -> {got['dst_bytes']:,} bytes ({got['tiles']:,} tiles, dictionary "
+              f"{got['dictionary_bytes']:,} B, id {got['dictionary_id']})")
+        v = V.stamp(z, build_dir, keys)
+        V.stamp(archive, build_dir, keys, version=v)
+        Z.check(z)
+        print(f"tile version {v}")
+        _write_sidecar(build_dir, out_dir, v, keys)
+        if not no_release:
+            from pipeline.deliver.tiles.calm import CALM_FILE
+            d = V.to_release(z, v, Path(release_root), drawing_copy(SOURCE), calm=out_dir / "layers" / CALM_FILE,
+                             keys_dir=out_dir if keys is not None else None)
+            print(f"released: {d}")
 
 
 def _check_vintage(out_dir: Path, bundle: Path = GENERATED.bundle / "bundle.sqlite") -> None:

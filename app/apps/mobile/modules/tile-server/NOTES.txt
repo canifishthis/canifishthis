@@ -84,5 +84,5 @@ Mutation check: with the `run_length`/offset-0 rule broken (`v == 0 && i > 0` ma
 `tools/fixtures/` (`make-zstd-fixtures.py`: 14 tiles from the live atlas, gzip and four zstd variants; no data/ needed), diffs
 Swift, Kotlin (JVM, zstd-jni's Mac library) and the web decoder (`packages/map/src/web/zstd.ts` under node) against the node
 reference on the gzip archive, then checks that the no-dictionary, wrong-id and other-dictionary archives are refused by name.
-A real archive: `zstd-reencode.py` (beside the live files, never into the tiles dir), then the `ids` diff above. Not proved
+A real archive: `python -m pipeline.deliver.tiles.zstd_encode IN OUT` (beside the live files, never into the tiles dir), then the `ids` diff above. Not proved
 here: the .so on a phone (the JVM run uses the same C in zstd-jni's Mac library), the pod build is in the T1445 ticket.

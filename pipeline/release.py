@@ -2740,11 +2740,38 @@ RUNNERS = {"preflight": stage_preflight, "baseline": stage_baseline, "build": st
            "follows": stage_follows, "promote": stage_promote, "staging": stage_staging}
 
 
+def shipped_codec(kind: str) -> str | None:
+    """(T1445) the tile codec of the archive a release cut NOW would name (`atlas` or `basemap`): the promoted one
+    (`atlas.meta.json` / `basemap.meta.json` in the tiles dir, its archive under the release root), by its header. None for
+    gzip, and for an archive not built yet (the app gate after the build still holds the candidate to what it names)."""
+    import json
+    from pipeline.common.curated import GENERATED, ROOTS
+    from pipeline.deliver.tiles import zstd_encode
+    try:
+        if kind == "atlas":
+            v = json.loads((GENERATED.tiles / "atlas.meta.json").read_text(encoding="utf-8")).get("tile_version")
+            p = ROOTS.release / "tiles" / v / f"atlas-{v}.pmtiles"
+        else:
+            v = json.loads((GENERATED.tiles / "basemap.meta.json").read_text(encoding="utf-8"))["basemap_version"]
+            p = ROOTS.release / "basemap" / v / f"{v}.pmtiles"
+        c = zstd_encode.codec_of(p)
+    except (OSError, ValueError, KeyError, TypeError, SystemExit):
+        return None
+    return None if c == "gzip" else c
+
+
 def code_manifest() -> dict:
     """(T993 item 2) the manifest's `files` as a release built from THIS code will write them (`build.built_formats`):
-    what the app gate asks before a candidate exists."""
+    what the app gate asks before a candidate exists. (T1445) The tile blocks carry `codec` only when the archive a release
+    would name is not gzip (`shipped_codec`): a data-only release on gzip tiles is not held to the zstd minimum."""
     from pipeline.deliver.release.build import built_formats
-    return {"files": {k: {"format": f} for k, f in built_formats().items()}}
+    out: dict = {"files": {k: {"format": f} for k, f in built_formats().items()}}
+    atlas, base = shipped_codec("atlas"), shipped_codec("basemap")
+    if atlas:
+        out["tiles"] = {"current": {"codec": atlas}}
+    if base:
+        out["basemap"] = {"codec": base}
+    return out
 
 
 def derived_min_app() -> str | None:

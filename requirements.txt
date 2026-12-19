@@ -60,6 +60,10 @@ uvicorn[standard]
 curl_cffi
 beautifulsoup4  # HTML table parsing (pipeline/dfo_salmon); already an implicit dep of the archived in-season scraper
 
+# Tiles (T1445): the zstd + dictionary archive step (pipeline/deliver/tiles/zstd_encode.py)
+zstandard
+pmtiles  # the PMTiles reader/writer it re-writes archives with (the tile build itself uses the Go `pmtiles` CLI)
+
 # Progress
 tqdm
 
