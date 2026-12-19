@@ -290,7 +290,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   // (T1332) and the water's facts and its stream map card, so neither moves the page in after it is shown
   // (an unnamed reach, item null, asks no facts: its read never starts, so it is not waited on)
   usePaneReady(section === null ? !waiting
-    : !runs.loading && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading"
+    : !runs.loading && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading" && !(item !== null && sheet.state === "loading")
       // (T1535) a lake's map: the lake file and the lake's box are in, so the map's place is held in the first frame shown
       && !(waterKind === "lake" && lakes && (lakes.file === "loading" || lakes.file === "idle")) && !(lakeMap && boxRead.state === "loading"));
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
@@ -359,6 +359,11 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     </View>
   );
   const pinMap = depthMap || streamPinMap || mapSpace;
+  // (T1629, device run 7) a STREAM's map is not known until its facts and its card are read: `streamMap` is "ready, no card" until it is asked, then "loading".
+  // The page drew its tiles first, then the pinned map came in at the top and pushed it down (Fraser River, +34 ms to +116 ms). So, as for a lake's room, nothing
+  // is drawn under the map's place until it is known whether the stream gets a map; a read that fails or ends with no map shows the page without one (never a spinner)
+  const streamUnknown = waterKind === "stream" && section !== null && !streamPinned && !split
+    && (streamMap.state === "loading" || (item !== null && factsRead.state === "loading"));
   // (T1506) a window onto the browse map under the card is offered and this page's map slot is on a phone: the slot is see-through
   // and the facts' scroll below it has its own ground (the frame lays none)
   const windowed = useFactsWindowClaimed();   // the slot's own `on` (a lake's, or a stream's), not a guess from the store, the pin map and the split
@@ -393,7 +398,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {/* (T1629) while the map's room is a guess (its height is the lake's shape, known with its box) nothing is drawn under it: the tiles drawn
               there stood in the room's place, then moved down when the real height came (device run 2, +33 ms to +66 ms); and the same until the water's sheet
               says what it is (a lake or not: whether a room is held at all) */}
-          {!(mapSpace || (item !== null && sheet.state === "loading")) && <>
+          {!(mapSpace || streamUnknown || (item !== null && sheet.state === "loading")) && <>
           {/* (W46) a water-facts file that could not be read is said, never a card quietly missing its tiles */}
           {section !== null && factsRead.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_CARD_WORDS.factsFailed} testID="info-facts-failed" />

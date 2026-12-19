@@ -115,7 +115,7 @@ describe("(T1629) leaving Facts shows the reader's camera and look in the very c
   it("a window still holding its ask (the slot unmounted, its cleanup a step later) already hands the browse map the restore: closed, the reader's camera, no marks, no lock", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
-    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
+    const { result, rerender } = renderHook(({ front }) => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front }), { initialProps: { front: false } });
     const store = result.current.store!;
     let release = () => {};
     act(() => { release = store.claim(); });
@@ -123,6 +123,7 @@ describe("(T1629) leaving Facts shows the reader's camera and look in the very c
     expect(result.current.win?.open).toBe(true);
     const openKey = result.current.win!.fit.key;
     camera.current = { lon: -122.4, lat: 49.35, zoom: 12 };
+    rerender({ front: true });   // the card closes: the browse map is in front in the commit the slot goes
     act(() => release());   // the slot's claim goes; store.set(null) has not run yet
     expect(store.get()).not.toBeNull();
     expect(result.current.win).toMatchObject({ open: false, info: null, look: null, lockTo: null, fit: { camera: { lon: -123, lat: 49, zoom: 7 }, instant: true } });
@@ -156,6 +157,35 @@ describe("(T1629) leaving Facts (ported from the Mac lane's reference)", () => {
     };
     const dom = (hex: string) => { const e = document.createElement("div"); e.style.backgroundColor = hex; return e.style.backgroundColor; };
     expect([ground("info") === dom(LIGHT.card), ground("regulations")]).toEqual([false, dom(LIGHT.card)]);
+  });
+});
+
+describe("(T1629, device run 7) a tab switch releases the slot under the card still in front: the Facts map never moves in it", () => {
+  const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
+  const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
+  const open = () => {
+    const h = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
+    let release = () => {};
+    act(() => { release = h.result.current.store!.claim(); });
+    act(() => h.result.current.store!.set(spec("lake:a")));
+    return { ...h, release: () => release() };
+  };
+  it("the window stays at the Facts camera and look until two frames after the release, then the restore goes (covered under the next view)", async () => {
+    const { result, release } = open();
+    const factsKey = result.current.win!.fit.key;
+    act(() => release());
+    act(() => result.current.store!.set(null));   // the slot unmounted: claim and ask both gone
+    expect(result.current.win).toMatchObject({ open: true, fit: { key: factsKey } });
+    expect(result.current.restoring).toBe(false);
+    await act(async () => { await new Promise((r) => setTimeout(r, 80)); });   // two frames later
+    expect(result.current.win).toMatchObject({ open: false, look: null, fit: { key: "facts-back:1", camera: { lon: -123, lat: 49, zoom: 7 } } });
+  });
+  it("the Facts slot back within the two frames (Facts > Rules > Facts) keeps the window and sends no restore", async () => {
+    const { result, release } = open();
+    act(() => release());
+    act(() => { result.current.store!.claim(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+    expect(result.current.win?.open).toBe(true);
   });
 });
 

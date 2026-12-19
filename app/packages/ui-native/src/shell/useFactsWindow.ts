@@ -61,8 +61,25 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   const restoreKey = useRef<string | null>(null);
   const [leaving, setLeaving] = useState<{ fire: () => void; sent: boolean; fired: boolean } | null>(null);
   const restoreDrawn = useCallback(() => setDrawnKey(restoreKey.current), []);
+  const claimed = useFactsWindowClaimedBy(store);
+  // (T1629, device run 7) A TAB SWITCH RELEASES THE SLOT WHILE THE CARD IS STILL IN FRONT (`front` false: the browse map is under the page). The phone paints
+  // the page's views a frame or two after the map surface moves, so the Facts map in the slot was seen jumping to the browse camera (Fraser River: zoomed in
+  // round Quesnel) with the Facts tab still drawn. So the restore waits two animation frames after the release (the window stays at the Facts camera and
+  // look); whatever shows next (the Map view's own cover, the Rules page) is up by then. A close that brings the browse map to the front restores at once.
+  const slotOut = !claimed && !front && browseKept && win?.open === true && leaving === null;
+  const [lagged, setLagged] = useState(false);
+  useEffect(() => {
+    if (!slotOut) { setLagged(false); return undefined; }
+    const raf = globalThis.requestAnimationFrame ?? ((f: () => void) => setTimeout(f, 16) as unknown as number);
+    const stop = globalThis.cancelAnimationFrame ?? ((h: number) => clearTimeout(h));
+    let h2 = 0;
+    const h1 = raf(() => { h2 = raf(() => setLagged(true)); });
+    return () => { stop(h1); stop(h2); };
+  }, [slotOut]);
+  const hold = slotOut && !lagged;
   useEffect(() => {
     if (!store) return;
+    if (hold) return;
     if (!spec || !browseKept) {
       const camera0 = saved.current;
       saved.current = null;
@@ -94,7 +111,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
                back: saved.current ? { camera: saved.current, opens: open } : undefined });
     });
     return () => { alive = false; };
-  }, [store, spec, browseKept, camera, browseRef]);
+  }, [store, spec, browseKept, camera, browseRef, hold]);
   // the restore is sent once: a while after the map is back in front the shell hands it nothing (a later fit of the shell's own wins again)
   useEffect(() => {
     if (!win || win.open) return;
@@ -104,8 +121,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   // (T1629) THE CLOSE IS DERIVED IN THE COMMIT THE SLOT GOES: the effect above hands the restore a render later, and in that one render the
   // browse map (shown at once when a card closes with x) still had the window's camera and the Facts look. The restore's key is the same
   // as the effect's, so the map is never sent it twice.
-  const claimed = useFactsWindowClaimedBy(store);
-  const shown = useMemo(() => (win?.open && (!claimed || leaving?.sent) && win.back ? closedWindow(win.back.camera, win.back.opens) : win), [win, claimed, leaving]);
+  const shown = useMemo(() => (win?.open && ((!claimed && !hold) || leaving?.sent) && win.back ? closedWindow(win.back.camera, win.back.opens) : win), [win, claimed, leaving, hold]);
   const now = useRef({ win, claimed });
   now.current = { win, claimed };
   const leave = useCallback((fire: () => void) => {

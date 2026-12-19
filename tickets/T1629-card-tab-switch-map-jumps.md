@@ -103,6 +103,10 @@ Tests: `T1629.facts-window-cover.test.tsx` (leaving and drawn-cover blocks).
   closed for the map), and the slot stays covered while it holds. Test: "× is held" in `T1629.facts-window-cover.test.tsx`.
 - Device run 5 (Fraser): the restore was sent in the commit that first showed the cover, so the Facts map in the slot moved before the cover
   was drawn. Now the cover shows first and the restore goes out two animation frames later (`leaving.sent`). Test: "× is held".
+- Device run 7 (7b79db051): x fixed; Fraser page shift and Facts>Map jump remain. (a) A stream held no room: `WaterViews` now draws nothing under the
+  map's place while the stream's card or facts are read (`streamUnknown`), as a lake's room; no map or a failed read shows the page. (b) A tab switch
+  released the slot under the card still in front and the restore went at once: `useFactsWindow` now keeps the window at the Facts camera two frames
+  (`hold`), then restores; a close (browse map in front) restores at once. Tests: `T1629.stream-map-room`, "a tab switch releases the slot". Not seen on a phone.
 
 ## Owner
 

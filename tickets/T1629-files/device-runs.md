@@ -81,3 +81,7 @@ passed (159 s). Read by hand:
 - x Fraser: +62 ms the Facts map inside the slot moves (zooms in, pans) before the cover at +96 ms; closes onto the
   right map at +630 ms. The restore's camera is sent before the cover is drawn.
 - Log: `[whole] why:"whole"` 53.710, `leave fired` 53.724, `window back` 53.737; no `style handed` after the leave.
+
+## Device run 7 (Mac, 2026-12-18, on 7b79db051): x fixed; Fraser page shift and Facts>Map jump remain
+Harrison Lake clean everywhere. Fraser River Rules > Facts: +34 ms tiles with no map room, +94 to +116 ms the pinned map pushes them down.
+Fraser Facts > Map: +66 to +79 ms the slot's map jumps to the browse camera (Quesnel, Kinbasket) under the Facts page, +100 to +112 ms the Map tab.
