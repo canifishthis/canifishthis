@@ -12,24 +12,21 @@ owner lines); `node app/tools/ledger.mjs` lists them all in `docs/views/LEDGER.m
 
 ## 1. 1.0.0 is in production (2026-12-16, T1603): what is left of it
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),
-T1600 the one phone pass (every look left on the rc tickets), T1474 check the 17 waters, T1443 forest green look,
+T1600 the 1.0.1 phone pass (every look left on the rc tickets), T1474 check the 17 waters, T1443 forest green look,
 T1477 and T1478 (Search Console "Validate fix", owner), T1386 Mapbox usage warnings, T595 non-defect error reports.
 
 ## 2. 1.0.1, the patch (T1606; scope frozen by the owner 2026-12-16: "Fixes + your app items")
-- Fixes: T1605 full test tier red (with T1414), T1604 uploads skip tile patches, **T1140 (HIGH)** a water's plain
-  link says which part it opens, T1595 Android Remove, T1594 offline satellite pictures, T1598 0-byte fonts, T1593
-  satellite outlines, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play update file (owner),
-  T883 + T1196 the data line.
-- App items: T1576 app size, T1582 storage total, T733 Run timing, T1506 depth chart, T1445 smaller tiles, T1510
-  small map, T1461, T1469, T1475, T1426, T1338, T1306, T1601, T1549 "Waiting for Wi-Fi" notice, T1607 web sheets on a
-  wide screen, T1613 the fish sheets on desktop, and the leftovers T1100, T1380, T1125, T1365, T1465, T726.
-- Added 2026-12-16 (owner: "anything we think is good in patch can go in"): T558 item 4, T1415, T1164, T1074, T1166;
-  on the data build T1473, T1520, T1280, T1126.
+- Fixes: T1594 offline satellite pictures, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play update file (owner),
+  T1196 the data line.
+- App items: T1576 app size, T733 Run timing, T1506 depth chart, T1445 smaller tiles,
+  T1461, T1469, T1426, T1601, and the leftovers T1380, T1125, T1365, T726.
+- Added 2026-12-16 (owner: "anything we think is good in patch can go in"): T558 item 4, T1415, T1164, T1166;
+  on the data build T1473, T1280, T1126.
 - Added 2026-12-17 (owner: "Add this as ticket for 1.0.1"): T1629 the Facts map jumps on a tab switch.
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
 
 ## 3. Tooling, after 1.0.1
-T1327 the credit-saving picks (A to F), T558, T560, T603, T667, T1073, T1089, T1103, T1141,
+T1327 the credit-saving picks (A to F), T558, T560, T603, T667, T1073, T1089, T1141,
 T1413, T1455, T1539, T1158, T1152, T178, T240 (with T404).
 
 ## 4. The regulation correctness release (data, a 1.0.x patch after 1.0.1; owner 2026-12-16)
@@ -42,12 +39,11 @@ What an angler reads. Model: Opus (AGENTS; memory "subagent models").
   boundary side channel, T281 in-part lake areas, T55 sloughs (owner marks).
 - Audit findings (filed 2026-12-17; all nine in docs/research/regs-audit/SUMMARY.md): T1618 Region 1, T1619 Region 2,
   T1621 Region 3, T1622 Region 4, T1623 Region 5, T1616 Region 6, T1620 Region 7A, T1624 Region 7B, T1617 Region 8.
-- 1.0.2 (filed 2026-12-16): T1612 the header and the water map name a part from one entry list.
 - Sources and checks: T1610 441 streams missing from the atlas, T593, T631, T633, T782, T827, T974, T1065, T1105, T1329, T1472, T1352 depth wedge, T1583
   smaller rule data, T1442 obstacle details into the data.
 
 ## 5. Store launch (runs beside 3 and 4; mostly waits on Google, Apple and the owner)
-T1046 Play production access (applied 12-08) → T514, T1082. App Store: T1071 waits on T1072, T1421, T1567 (pictures),
+T1046 Play production access (applied 12-08) → T514, T1082. App Store (1.0.0 submitted, T1603): T1421, T1567 (pictures),
 T1122 and T1132 (privacy words), T739 (push proof, holds T996). Then T1153 (the web offers the store app).
 Deadlines: T1467, T1479 (above).
 

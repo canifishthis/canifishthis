@@ -4,7 +4,7 @@ Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "fishways … c
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T635 | Find where the fishways and government fish facilities are (the 23 m and 100 m no-fishing buffers) | OPEN | — | all (Claude); see the catalogue (T1412) |
+| T635 | Find where the fishways and government fish facilities are (the 23 m and 100 m no-fishing buffers) | OPEN | — | all (Claude); see the catalogue (`tickets/T1412-files/`) |
 
 Source: owner 2026-11-11. Book p.9: no fishing "within 23 m downstream of the lower entrance to any fishway, canal, obstacle
 or leap" and "within a 100 m radius of any government facility operated for counting, passing or rearing fish (e.g.,

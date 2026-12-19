@@ -97,8 +97,8 @@ def env(request, tmp_path_factory):
     import reports                                            # noqa: E402
     import reuse                                              # noqa: E402
     # T1192: the reader's own accessor at this test's file (it serves the live atlas, which no whole generated copy can hold)
-    mp.setattr(evidence, "ROW_BOXES_PATH", sidecar)
-    assert reuse.ENTRIES_DIR == cat
+    mp.setattr(evidence, "row_boxes_path", lambda: sidecar)
+    assert reuse.entries_dir() == cat
     # (T931 E) the Reports tab asks the STAGING feeds worker (`reports.fetch`, a network call with a 30 s timeout that
     # answered 503 under load); the route sweep gets a stand-in worker at the network edge, so the route's own reading
     # of the answer still runs and nothing leaves the machine
@@ -152,7 +152,7 @@ def test_the_crop_is_refused_by_name_when_the_sidecar_is_missing(env, monkeypatc
     """No silent fallback: no sidecar is a message with the command that makes it, never another
     picture."""
     import evidence
-    monkeypatch.setattr(evidence, "ROW_BOXES_PATH", env["root"] / "nope.json")
+    monkeypatch.setattr(evidence, "row_boxes_path", lambda: env["root"] / "nope.json")
     v = env["client"].get(f"/api/entries/{ADAM}/review").json()
     assert v["evidence"]["kind"] == "missing"
     assert v["evidence"]["why"] == (f"{env['root'] / 'nope.json'} does not exist — make it with "
@@ -553,10 +553,10 @@ def test_a_sidecar_cut_from_another_pdf_is_refused_by_name(env, monkeypatch, tmp
     the raw data's sha — so the sidecar must name the PDF's bytes too, or every crop is cut from
     the new book at the old one's places."""
     import evidence
-    doc = json.loads(evidence.ROW_BOXES_PATH.read_text())
+    doc = json.loads(evidence.row_boxes_path().read_text())
     other = tmp_path / "row_boxes.json"
     other.write_text(json.dumps({**doc, "pdf_sha256": "0" * 64}))
-    monkeypatch.setattr(evidence, "ROW_BOXES_PATH", other)
+    monkeypatch.setattr(evidence, "row_boxes_path", lambda: other)
     v = env["client"].get(f"/api/entries/{ADAM}/review").json()
     import synopsis_pages
     assert (v["evidence"]["kind"], v["evidence"]["why"]) == (
@@ -581,7 +581,7 @@ def test_a_split_is_not_marked_but_its_old_marks_stay_readable(env):
                                    "reviewer": "tester"})
     assert r.status_code == 422 and "is not marked on its own" in r.text, r.text
     assert "split" not in c.get("/api/mode").json()["checks"]
-    path, store = Path(reuse.SPLITS_JSON_PATH), Path(reuse.MARKS_PATH)
+    path, store = Path(reuse.splits_path()), Path(reuse.marks_path())
     original, marks_before = path.read_text(), store.read_text()
     old = M.Mark(scope="split", target=PLAIN_SPLIT, verdict="verified", answers={"P": "y"},
                  reviewer="earlier", date="2026-10-23", pdf_sha256="0" * 64,

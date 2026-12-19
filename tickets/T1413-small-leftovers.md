@@ -73,6 +73,13 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
 - [x] T862 (search by other names; the search half was T926, f0ff36ea8): checked 2026-12-11 on r-5fdc1a49235d:
   "Baker Lake" gives Baker Lake (8-9) first and Sixteen Mile Lake (5-2) second, its line "also BAKER LAKE"
   (`core/src/search.ts` `searchAlsoLine`, the alias in its stored case). No ticket needed.
+- [ ] T1465 (web too-old words, owner pick B, #1062): the More tab's notice still shows the phone's words on the web;
+  give it the same web line (`WEB_RELOAD_WORDS`, "Reload this page.") as the boot screen.
+- [ ] T883 Left item 3: "this water's rule" is decided per key (a rule of any of the key's waters); a key shared by two
+  named waters says "this water's rule" for the other water's rule too. Look at whether the app should name it.
+- [ ] T1103 (closed 2026-12-17): `app/tools/check-test-anchors.mjs` `WATER_ID` lists gnis|wbk|fwa|blk|area|zp but not
+  `wsc:`, so a raw `wsc:` id in a test is not flagged (`data/src/release/nameSource.test.ts` holds some): add the kind
+  and fix or allow what it then flags.
 
 Size: S each (M together). Owner: the T1258 chip look and the T790 continuation rows only.
 

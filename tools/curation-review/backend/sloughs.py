@@ -24,7 +24,7 @@ CALLS = ("stream", "not stream")
 
 def _states() -> dict:
     from pipeline.regs.review import marks as M
-    return {m.target: m for m in M.latest(M.load(reuse.MARKS_PATH)).values() if m.scope == "slough"}
+    return {m.target: m for m in M.latest(M.load(reuse.marks_path())).values() if m.scope == "slough"}
 
 
 def _verify(m, row) -> dict:

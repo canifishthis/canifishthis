@@ -162,7 +162,7 @@ def tickets() -> list[dict]:
     (`tickets.export`), each with what changed since it was made. Read only: the owner files them."""
     from pipeline.regs.review import marks as M
     from pipeline.regs.review import tickets as TK
-    marks = M.load(reuse.MARKS_PATH)
+    marks = M.load(reuse.marks_path())
     entries = {e["entry_id"]: e for _, e in reuse._all_entries()}
     got = TK.export(marks, entries=entries, splits=TK.split_index(reuse._load_splits()),
                     statuses=TK.statuses_now(marks, entries=entries, ctx=reuse._review_context()))

@@ -44,7 +44,7 @@ def _fwa():
 def _sources():
     """The proposals' sources on the served atlas (the registry that names a tributary's WSC, a lake's
     wbk) — keyed on splits.json's and the registry's stamps, so an edit is read on the next call."""
-    return _sources_for(reuse._stamp((reuse.SPLITS_JSON_PATH, reuse.REGISTRY_PATH)))
+    return _sources_for(reuse._stamp((reuse.splits_path(), reuse.REGISTRY_PATH)))
 
 
 @lru_cache(maxsize=1)
@@ -52,7 +52,7 @@ def _sources_for(_key):
     from pathlib import Path
     from pipeline.regs.review import proposals as P
     src = P.Sources.live(Path(reuse.REGISTRY_PATH).parent)
-    src.splits_path = reuse.SPLITS_JSON_PATH
+    src.splits_path = reuse.splits_path()
     return src
 
 
