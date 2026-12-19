@@ -293,13 +293,24 @@ export interface NamedWater {
   readonly item: string;
   readonly name: string;
   readonly regions: readonly string[];
+  /** (T1636) the management units it touches ("6-12"); absent / empty: not known (the region names it alone) */
+  readonly mus?: readonly string[];
   /** the town it is best described by (`describeBy` over `item_near`), or null (no town near) */
   readonly town: string | null;
   /** `item_place.pt`: needed only where region and town still read alike */
   readonly pt: { readonly lat: number; readonly lon: number } | null;
 }
 
-function regionWords(regions: readonly string[]): string {
+/** (T1636) Haida Gwaii's management units. The synopsis prints its waters in Region 1 (Vancouver Island), so the region alone says the wrong place. */
+const HAIDA_GWAII_MUS: ReadonlySet<string> = new Set(["6-12", "6-13"]);
+
+/**
+ * (T1636) THE ONE PLACE A WATER'S REGION IS PUT INTO WORDS: the region's name ("Cariboo"), except a water whose management
+ * units are all Haida Gwaii's (6-12, 6-13), which is "Haida Gwaii" and not the "Vancouver Island" its Region 1 names.
+ * (Owner 2026-12-18: "Sandy Creek's subtitle says "Vancouver Island · near Lockeport", but Lockeport is on Haida Gwaii".)
+ */
+export function waterRegionWords(regions: readonly string[], mus: readonly string[] = []): string {
+  if (mus.length && mus.every((m) => HAIDA_GWAII_MUS.has(m))) return "Haida Gwaii";
   if (regions.length === 1) {
     const n = REGION_NAMES[regions[0]!.toLowerCase()];
     return n ?? areaPhrase(regions, []);
@@ -335,7 +346,7 @@ export function* sameNameLinesSteps(waters: readonly NamedWater[],
   for (const [k, g] of groups) {
     if (g.length < 2) continue;
     if (++shared % 32 === 0) yield;
-    const said = g.map((w) => PLACE_WORDS.whichOne(regionWords(w.regions), w.town ? PLACE_WORDS.nearTown(w.town) : null));
+    const said = g.map((w) => PLACE_WORDS.whichOne(waterRegionWords(w.regions, w.mus), w.town ? PLACE_WORDS.nearTown(w.town) : null));
     const alike = new Map<string, number[]>();
     said.forEach((s, i) => (alike.get(s) ?? alike.set(s, []).get(s)!).push(i));
     // (T1425, 0.12.0 site build 2026-12-09) every water that needs a km line is told apart in ONE run per region words, never
@@ -344,7 +355,7 @@ export function* sameNameLinesSteps(waters: readonly NamedWater[],
     const byRegion = new Map<string, NamedWater[]>();
     for (const ix of alike.values()) {
       if (ix.length < 2) { out.set(g[ix[0]!]!.item, said[ix[0]!]!); continue; }
-      for (const i of ix) { const r = regionWords(g[i]!.regions); (byRegion.get(r) ?? byRegion.set(r, []).get(r)!).push(g[i]!); }
+      for (const i of ix) { const r = waterRegionWords(g[i]!.regions, g[i]!.mus); (byRegion.get(r) ?? byRegion.set(r, []).get(r)!).push(g[i]!); }
     }
     for (const [r, need] of byRegion) {
       const lost = need.find((w) => !w.pt);
@@ -363,7 +374,7 @@ export function* sameNameLinesSteps(waters: readonly NamedWater[],
  * `item_place` (no points at all) says nothing: an empty map, as before T1425.
  */
 export function sameNameOfIndex(
-    waters: readonly { readonly item: string; readonly name: string; readonly regions: readonly string[];
+    waters: readonly { readonly item: string; readonly name: string; readonly regions: readonly string[]; readonly mus?: readonly string[];
                        readonly near: { readonly name: string } | null }[],
     points: ReadonlyMap<string, readonly [number, number]>,
     places: readonly { name: string; kind: string; lat: number; lon: number }[]): ReadonlyMap<string, string> {
@@ -372,7 +383,7 @@ export function sameNameOfIndex(
 
 /** (T1578) `sameNameOfIndex` as steps (`sliced.ts`): a phone runs it in slices (`runSliced`), never holding the JS thread while a card opens. */
 export function* sameNameOfIndexSteps(
-    waters: readonly { readonly item: string; readonly name: string; readonly regions: readonly string[];
+    waters: readonly { readonly item: string; readonly name: string; readonly regions: readonly string[]; readonly mus?: readonly string[];
                        readonly near: { readonly name: string } | null }[],
     points: ReadonlyMap<string, readonly [number, number]>,
     places: readonly { name: string; kind: string; lat: number; lon: number }[]): Steps<ReadonlyMap<string, string>> {
@@ -380,7 +391,7 @@ export function* sameNameOfIndexSteps(
   const named: NamedWater[] = [];
   for (const w of waters) {
     const p = points.get(w.item);
-    named.push({ item: w.item, name: w.name, regions: w.regions, town: w.near?.name ?? null, pt: p ? { lon: p[0], lat: p[1] } : null });
+    named.push({ item: w.item, name: w.name, regions: w.regions, mus: w.mus, town: w.near?.name ?? null, pt: p ? { lon: p[0], lat: p[1] } : null });
     if (named.length % YIELD_EVERY === 0) yield;
   }
   return yield* sameNameLinesSteps(named, places);
