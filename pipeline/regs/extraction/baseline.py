@@ -30,12 +30,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
+
+from pipeline.common.safe_write import atomic_write
 
 VERSION = 1
 HERE = Path(__file__).resolve().parent / "baseline"
@@ -207,10 +208,7 @@ def write_json(doc: Dict[str, Any], path: Path, one_line_key: Optional[str] = "r
         json.loads(text)                                  # the writer must round-trip
     else:
         text = json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
-    tmp = Path(path).with_suffix(".tmp")
-    tmp.parent.mkdir(parents=True, exist_ok=True)
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    atomic_write(Path(path), text)
 
 
 def rows_digest(manifest: Dict[str, Any]) -> str:

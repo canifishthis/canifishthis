@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from itertools import groupby
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping, Optional
+from pipeline.common.safe_write import atomic_write
 
 BOUND = "bound"
 UNRESOLVED = "unresolved"
@@ -257,8 +258,8 @@ def main(argv: list[str] | None = None) -> int:
         eid, rid = key.split("#", 1)
         print(f"  UNEXPLAINED {key}: {json.dumps(diffs[(eid, rid)])}")
     if a.json:
-        a.json.write_text(json.dumps({"summary": summary, "differences": {
-            f"{e}#{r}": d for (e, r), d in sorted(diffs.items())}}, indent=1) + "\n", encoding="utf-8")
+        atomic_write(a.json, json.dumps({"summary": summary, "differences": {
+            f"{e}#{r}": d for (e, r), d in sorted(diffs.items())}}, indent=1) + "\n")
     return 0 if summary["passes"] else 1
 
 

@@ -11,7 +11,8 @@ ONE PLACE
     SAME_PLACE_M       two computations of ONE point agree to ~1e-9 m; this is float identity, not a positional
                        tolerance (`sectionizer._coincident`, `clean_cut`, `border`).
     SLIVER_M           the shortest piece a cut may leave; two boundaries closer than this are one place
-                       (`sliver_gate.SLIVER_M`, `sectionizer.AUTHORED_MERGE_M`, `clean_cut.DIP_M`).
+                       (`sliver_gate.SLIVER_M`, `sectionizer.AUTHORED_MERGE_M`, `clean_cut.DIP_M`, `coast.END_M`,
+                       `anchors.SAME_ENTRY_M`, `braid_sweep._SELF_M`).
 
 AT THE CUT
     AT_CUT_M           a join within this of a cut stands AT it (`at_cut`; the bundle's cut names, `spans`).
@@ -47,6 +48,19 @@ TOUCHING
     TOUCH_M            two parts of a water closer than this meet (`bundle.topology` part marks and
                        `tools.water_map_export` boundaries draw the same marks).
 
+THE SAME CUT — three different questions, deliberately three names (T560 item 8; each was a literal in its own module)
+    SAME_PROPOSED_CUT_M 10: two PROPOSED new cuts this close (route metres on one blk, or on the ground) are one cut
+                       (`review.marks.same_anchor`): both are readings of printed words, compared with each other.
+    REUSE_CUT_M        25: a new point this close (route metres, same blue line) to a cut the atlas already has IS that
+                       cut, flagged and never a second cut beside it: a tidal point (`review.proposals`, T212) or a
+                       hunted DFO cut (`dfo_salmon.suggest.REUSE_CUT_M`, owner 2026-11-15). Its examples: Nanaimo 0.06 m, Ksi
+                       Gingolx 4 m, Chapman 3.6 m, Stave 0.7 m. The 10 compares two proposals with each other; this
+                       compares a new point with a cut already placed.
+    REANCHOR_OFFER_M   25: a lake edge or the line's own mouth this close to an authored cut draws a re-anchor
+                       PROPOSAL (`sectionizer`, owner 2026-10-24); placement ignores it, the cut stays where it is.
+    Two proposals 7 m apart on one line are one mark; a cut the atlas would still place 7 m from another is two
+    (over `SLIVER_M`): the review merges readings, the atlas cuts what was curated.
+
 CONFLUENCES — three different questions, deliberately three values (the plan's "150/200/250"; the 250 m
 `spans._MEET_M` was deleted by T108, which made `continuation.goes_on` the one answer):
     CONFLUENCE_NEAR_M  150: a point cut labelled "near the X confluence" IS at it when X's mouth lies this close,
@@ -71,6 +85,10 @@ AREA_EDGE_M = 50.0
 AREA_MIN_PIECE_M = 100.0
 AREA_ON_EDGE_M = 1.0
 RUN_WHOLLY_INSIDE_M = 0.5
+
+SAME_PROPOSED_CUT_M = 10.0
+REUSE_CUT_M = 25.0
+REANCHOR_OFFER_M = 25.0
 
 CONFLUENCE_NEAR_M = 150.0
 STUB_M = 100.0

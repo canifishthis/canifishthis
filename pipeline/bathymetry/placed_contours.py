@@ -36,6 +36,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 
+from pipeline.common.safe_write import atomic_write
+
 #: bump when the lines this writes change for the same inputs (the tiles' staleness check reads it)
 #: 2: depth_m to 0.1 mm (was 0.1 m); index on the native unit (T1268, feet ladder). 3: the per-sheet ladder; minzoom
 #: in the placed file. 4: the lighter ladder (INDEX_LINES_MAX 4, the middle tier capped at 3x). 5: an index line
@@ -705,10 +707,8 @@ def write(directory: Path, pieces: list, facts: dict, report: dict, bands: list 
                                "`source` says which: 'vector chart' (a frozen placing's sheet, zip and coverage) or "
                                "'digitised layer' (sheet 'digitised:<survey id>', no zip or coverage, the deepest slice "
                                "as deepest_m, the layer's survey date as draft_date, metres). One producer (AGENTS 56).")
-    (d / "lake_facts.json.tmp").write_text(json.dumps(facts, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(d / "lake_facts.json.tmp", d / "lake_facts.json")
-    (d / "report.json.tmp").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(d / "report.json.tmp", rep)
+    atomic_write(d / "lake_facts.json", json.dumps(facts, indent=1, ensure_ascii=False) + "\n")
+    atomic_write(rep, json.dumps(report, indent=1, ensure_ascii=False) + "\n")
 
 
 def read_sheet(row: Mapping) -> list:

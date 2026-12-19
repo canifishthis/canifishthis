@@ -9,7 +9,7 @@ calls `write` (or `write_any` when its `--out` may also be a scratch path). One 
      text in its place; and the caller's own `validate(text)` (the synopsis files: `CatalogueFile`, in
      `parsing.io.write_entryfile`). A refused write changes nothing.
   3. BACK UP the old file (the last `BACKUPS_KEPT` per file) — AGENTS A2's manual `cp`, made automatic.
-  4. WRITE ATOMICALLY (`atomic_write`: a temp file in the same folder + `os.replace`; the ONE copy of that dance).
+  4. WRITE ATOMICALLY (`atomic_write`, `pipeline.common.safe_write`: the ONE copy of the temp-and-replace dance).
   5. LOG one line (`log.jsonl`): the file, the tool, who, when, the source, the old and new sha256, the backup.
 
 Same bytes as on disk: nothing is written, backed up or logged. Backups and the log are MACHINE output, so they live
@@ -33,27 +33,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
+from pipeline.common.safe_write import atomic_write  # THE safe write (T560 item 7); `W.atomic_write` stays this
+
 #: how many old versions of one curated file the writer keeps
 BACKUPS_KEPT = 20
 #: who writes, when the caller does not say (`by=`): this environment variable, else the login name
 BY_ENV = "CURATED_WRITE_BY"
-
-
-def atomic_write(path: Path, data: str | bytes) -> None:
-    """Write via a temp file in the same folder + `os.replace`, so a crash never leaves a half-written file. THE one
-    implementation (`parsing.io.atomic_write` is this)."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data.encode("utf-8") if isinstance(data, str) else data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
 
 
 def curated_root() -> Path:

@@ -31,6 +31,7 @@ from typing import Optional
 
 from shapely.geometry import LineString, Point
 
+from pipeline.common import tolerances as _tol
 from pipeline.common.models import AnchorType, BlkChain, SplitDef, SplitPoint
 
 
@@ -484,8 +485,8 @@ def _place(sd, chains, by_blk, by_wsc, mu_polys, area_polys, live_blks, border_c
     return ""
 
 
-#: Two cuts of ONE splits.json entry closer than this on one line are one point (`SLIVER_M`, 5 m).
-SAME_ENTRY_M = 5.0
+#: Two cuts of ONE splits.json entry closer than this on one line are one point (`tolerances.SLIVER_M`, T560 item 8).
+SAME_ENTRY_M = _tol.SLIVER_M
 
 
 def same_entry_conflicts(split_defs: list[SplitDef], points: list[SplitPoint],

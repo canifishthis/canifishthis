@@ -44,7 +44,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import os
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -53,6 +52,7 @@ from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
 from pipeline.bathymetry.fetch_vectors import SHEETS
 from pipeline.deliver.lake_facts import core
+from pipeline.common.safe_write import atomic_write
 
 NEAR_M = 100.0
 AREA_MIN, AREA_MAX = 0.5, 2.0
@@ -424,9 +424,7 @@ def main(argv=None) -> int:
                      "source": {n: Path(SOURCE.layer(n)[0]).relative_to(root).as_posix() for n in (SHEETS, *KIND)}}
     dest = accept.proposals_path("charts")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(".tmp")
-    tmp.write_text(json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
-    os.replace(tmp, dest)
+    atomic_write(dest, json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
     print(json.dumps({"counts": out["counts"], "counts_by_verdict": out["counts_by_verdict"],
                       "review": {k: len(v) for k, v in out["review"].items()}, "clean_by_name_evidence": out["clean_by_name_evidence"],
                       "no_code_sheets": len(out["no_code_sheets"])}, indent=1))

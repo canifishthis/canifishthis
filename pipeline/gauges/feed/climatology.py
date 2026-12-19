@@ -54,6 +54,7 @@ from pipeline.common.curated import CURATED, SOURCE
 from pipeline.gauges.feed import datum as datum_file
 from pipeline.gauges.feed.datum import offset_before
 from pipeline.gauges.feed.record import MIN_RECORD_YEARS
+from pipeline.common.safe_write import atomic_write
 
 MIN_OBS = 10
 PENTADS = 73                 # 365 / 5, with the 73rd absorbing day 366
@@ -454,7 +455,7 @@ def main() -> None:
 
     out = build(args.hydat, ids, release, moves)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+    atomic_write(args.out, json.dumps(out, separators=(",", ":")))
     n = len(out["stations"])
     size = args.out.stat().st_size
     yrs = [p["years"] for s in out["stats"].values() for p in s.values()]

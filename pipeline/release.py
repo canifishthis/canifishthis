@@ -185,6 +185,7 @@ from pathlib import Path
 from pipeline import release_follows as RF
 from pipeline import release_version as RV
 from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, ROOTS
+from pipeline.common.safe_write import atomic_write
 
 #: everything release keeps of its own: the ledger, the baseline reach run, each candidate's check outputs
 HOME = GENERATED.bundle.parent / "release"
@@ -1036,9 +1037,7 @@ def load_ledger() -> dict:
 
 def save_ledger(led: dict) -> None:
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
-    tmp = LEDGER.with_suffix(".tmp")
-    tmp.write_text(json.dumps(led, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(LEDGER)
+    atomic_write(LEDGER, json.dumps(led, indent=1, sort_keys=True) + "\n")
 
 
 def rel(p) -> str:

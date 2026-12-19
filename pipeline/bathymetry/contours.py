@@ -16,13 +16,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence
 
 from pipeline.deliver.lake_facts import core
+from pipeline.common.safe_write import atomic_write
 
 LICENCE_FLAG = "owner says OGL, catalogue says Access Only, unconfirmed"
 WFS = ("https://openmaps.gov.bc.ca/geo/pub/wfs?service=WFS&version=2.0.0&request=GetFeature"
@@ -167,9 +167,7 @@ def main(argv=None) -> int:
     var_wbk, var_gnis = variants_by_lake(json.loads(Path(CURATED.waters.name_variants).read_text()))
     out = propose(feats, lakes, var_wbk, var_gnis, _app(a.release, read_app))
     dest = accept.proposals_path("contours")
-    tmp = dest.with_suffix(".tmp")
-    tmp.write_text(json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
-    os.replace(tmp, dest)
+    atomic_write(dest, json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False))
     print(json.dumps(out["counts"]), f"lakes {len(out['proposals'])}; wrote {dest}")
     return 0
 

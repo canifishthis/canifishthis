@@ -88,8 +88,8 @@ SAME_SPOT_M = _tol.AT_CUT_M          # 1 m
 AT_EDGE_M = 300.0
 #: How far a lake edge (or the line's own mouth, offered as a `confluence` anchor) may stand from an
 #: authored cut and still draw a RE-ANCHOR PROPOSAL (owner 2026-10-24: 25 m). Placement ignores it: the
-#: cut stands where it is; only under `AUTHORED_MERGE_M` is the pair also a sliver conflict.
-PROPOSAL_M = 25.0
+#: cut stands where it is; only under `AUTHORED_MERGE_M` is the pair also a sliver conflict. (`tolerances.REANCHOR_OFFER_M`)
+PROPOSAL_M = _tol.REANCHOR_OFFER_M
 #: How far an authored point inside a polygon the registry folds into its stream may move to that
 #: polygon's nearer edge (owner 2026-10-25: the tolerance an authored point may move to avoid a
 #: sliver). Farther in, the build STOPS and names the edge coordinate to curate (`_fold_refusal`).

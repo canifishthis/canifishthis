@@ -36,12 +36,12 @@ import argparse
 import csv
 import io
 import json
-import os
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from pipeline.bathymetry.place_more import LICENCE_FLAG
+from pipeline.common.safe_write import atomic_write
 
 STEP_LABELS = {"baseline": "the repo's fitter", "rigid": "rigid, wider", "two_lake": "two-lake fit",
                "other_lake": "wrong-lake code", "small_stretch": "small stretch (<= 5 %)",
@@ -484,9 +484,7 @@ def _blank(v) -> object:
 
 
 def _write(path: Path, text: str) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(text)
-    os.replace(tmp, path)
+    atomic_write(path, text)
 
 
 def main(argv=None) -> int:

@@ -26,6 +26,7 @@ from pathlib import Path
 
 from pipeline.common.curated import REPO_ROOT
 from pipeline.regs.review.marks import store_lock
+from pipeline.common.safe_write import atomic_write
 
 APP_JSON = Path(REPO_ROOT) / "app" / "apps" / "mobile" / "app.json"
 COUNTER = "build-counter"
@@ -75,9 +76,7 @@ def claim(secrets: Path, app_json: Path = APP_JSON, floor: int = 0) -> tuple[int
     secrets.mkdir(parents=True, exist_ok=True)
     with store_lock(secrets / COUNTER):   # the marks store's lock: a flock on the directory (the file is replaced)
         n, note = peek(secrets, app_json, floor)
-        tmp = secrets / f"{COUNTER}.tmp"
-        tmp.write_text(f"{n}\n", encoding="utf-8")
-        tmp.replace(secrets / COUNTER)
+        atomic_write(secrets / COUNTER, f"{n}\n")
     return n, note
 
 

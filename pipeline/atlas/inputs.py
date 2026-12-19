@@ -52,6 +52,7 @@ import time
 from pathlib import Path
 
 from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT
+from pipeline.common.safe_write import atomic_write
 
 #: {input key: what in the atlas build reads it}. Order is the order problems are listed in.
 ATLAS_INPUTS: dict[str, str] = {
@@ -250,9 +251,7 @@ def recorded(build_dir: Path) -> dict[str, str]:
 def write_meta(build_dir: Path, meta: dict) -> Path:
     """Replace the meta file atomically (a temp file + `os.replace`: also replaces a symlink, never its target)."""
     p = Path(build_dir) / META
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    atomic_write(p, json.dumps(meta, indent=2) + "\n")
     return p
 
 
@@ -482,10 +481,8 @@ def write_complete(out: Path, input_hashes: dict[str, str]) -> Path:
     out = Path(out)
     files = sorted(p.name for p in out.iterdir() if p.name != COMPLETE and not p.name.endswith(".tmp"))
     p = out / COMPLETE
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps({"input_hashes": input_hashes, "files": files,
-                               "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=1) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    atomic_write(p, json.dumps({"input_hashes": input_hashes, "files": files,
+                               "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=1) + "\n")
     return p
 
 
