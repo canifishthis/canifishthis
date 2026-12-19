@@ -7,7 +7,8 @@
  * picture is drawn whole), make it big enough to read, and link it only to the app on Google Play. Drawn at
  * core's `PLAY_BADGE_DRAWN` size with the clear space, the black badge inside is about 43 px tall: the 44 px press target.
  */
-import { Image, Pressable } from "react-native";
+import { Image } from "react-native";
+import { Pressable } from "./Pressable";
 import { PLAY_BADGE_DRAWN } from "@app/core";
 import badge from "./store/google-play-badge.png";
 import { linkTo } from "./openLink";
