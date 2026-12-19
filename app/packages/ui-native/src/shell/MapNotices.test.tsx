@@ -1,11 +1,12 @@
 /** (T1314) The map's notices stand over the map under the search bar and add no height to its column. */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { NetContext, type NetState } from "@app/ui";
+import { LayoutWidthContext, NetContext, type NetState } from "@app/ui";
 import { NET_WORDS } from "@app/core";
 import { MAP_GEOMETRY as G } from "@app/map";
 import { LIGHT } from "../theme";
-import { MapNotices, NOTICES_BELOW_BAR } from "./MapNotices";
+import { MapNotices, NOTICES_BELOW_BAR, noticesBesideSearch } from "./MapNotices";
+import { TOP_BAR } from "../barParts";
 
 afterEach(cleanup);
 const col = { mixedPair: false, unproven: false, vintage: {}, runsProblem: "stale" } as never;
@@ -24,5 +25,14 @@ describe("<MapNotices>", () => {
   it("(T1470) starts below the day chip and the scale under it, never over them", () => {
     const chipBottom = G.cornerTop + G.dayChip;                 // from the search bar's edge: the corner's first row
     expect(NOTICES_BELOW_BAR).toBeGreaterThan(chipBottom + G.cornerGap + 24);
+  });
+  it("(T1637, owner 2026-12-19 \"B: Card beside search\") on a desktop: a card in the top row, beside the search field, with a close", () => {
+    render(<LayoutWidthContext.Provider value={1512}><NetContext.Provider value={net}>
+      <MapNotices col={{ ...(col as object), runsProblem: null } as never} palette={LIGHT} top={96} left={92} onNet={() => {}} />
+    </NetContext.Provider></LayoutWidthContext.Provider>);
+    const st = getComputedStyle(screen.getByTestId("map-notices"));
+    expect([st.top, st.left]).toEqual([`${TOP_BAR.top}px`, `${92 + TOP_BAR.side + TOP_BAR.panel + 2 * TOP_BAR.side}px`]);
+    expect(noticesBesideSearch()).toBe(TOP_BAR.side + TOP_BAR.panel + 2 * TOP_BAR.side);
+    expect(screen.getByTestId("net-status-close").getAttribute("aria-label")).toBe(NET_WORDS.banner.close);
   });
 });
