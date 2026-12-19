@@ -39,10 +39,10 @@ Emulators: 5580 n1_pixel_mapbox, or 5584 n1_pixel_b with HEAVY_LOCK=/Users/dawso
 TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b. Write the figures into each ticket.
 1. #1092 T1594 `storage`: online outside the areas at most 5 % at z11 and z14, offline at least 15 % (expect 42.8 %).
    Pass: arm. Fail: do not arm; the source-swap choice (two load paths) is Dawson's. iOS after.
-2. #1090 T1629 `facts-switch` again on head 3d59fa595 (leaving cover added 2026-12-19), FACTS_LABEL=pr1090, command in
-   T1629. Pass: after the close button, only the cover then the reader's camera; Facts > Map, only the cover then the lake;
-   no "restore gave up" line. Cover lifts at 20 km then jumps to 10 km: send the device's fit log to the T1629 thread.
-   Keep #1090 UNARMED until Dawson decides. Harrison Lake by hand in the release pass.
+2. #1090 T1629: Dawson picked "A: hold the card (Recommended)" after run 3; the T1629 thread is building it. Run 4 of
+   `facts-switch` (FACTS_LABEL=pr1090, command in T1629) only once that thread says the head is ready. Pass: after the
+   close button the card holds until the browse map shows the restored camera and look; no "gave up" line. Arm after.
+   Harrison Lake by hand in the release pass.
 3. #1093 T1415 `satellite --build` on 5580 (proves the new native module links): imagery online, no "Not available",
    no "probe: refused" in logcat. Pass: arm; close T1415 with a docs(T1415) PR.
 4. B7: T733 `tab-times`, 3 quiet first-open runs (load under 8) on 5584 WITHOUT TESTBED_MAPBOX_AVD; T1506 the no-shift
@@ -57,4 +57,4 @@ tickets/T1600-files/cloud-mac-checks.md). Production is Dawson's (A7).
 - #1097: the park reserves row also changes the ordinary closure line to "No fishing in <reserve>." (Pacific Rim,
   Gwaii Haanas, Gulf Islands): his look on the shots.
 - T1014 the Play update file copy. (T1631: Dawson pasted the description and resubmitted, 2026-12-18: "i did that".)
-- `make test-all` go-ahead; the production feeds worker deploy; #1090 (T1629) after the re-run.
+- `make test-all` go-ahead; the production feeds worker deploy; #1090 (T1629) after run 4.
