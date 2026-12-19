@@ -6,6 +6,9 @@ Status: IN PROGRESS — 1.1.0
 |---|---|---|---|---|
 | T1634 | The ticket check hangs CI on a blobless checkout: rename detection fetches old files from GitHub | IN PROGRESS — 1.1.0 | — | merge the fix PR; close by docs(T1634) |
 
+Release: this release
+Affects: repo only
+
 Source: the Mac chat's 1.1.0 queue run, 2026-12-18. Owner's brief, verbatim: "If a PR goes red or conflicts, fix the
 cause. Never skip a guard."
 
