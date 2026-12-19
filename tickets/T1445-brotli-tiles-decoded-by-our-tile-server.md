@@ -82,3 +82,7 @@ Details, numbers and gaps: [zstd-readers.md](T1445-files/zstd-readers.md); the s
 7. Owner 2026-12-19, asked whether the zstd data could ship in 1.1.0 itself (release stamped minAppVersion 1.1.0): he
    picked "Tell me install counts first", then wrote: "we can keep it i am just curious why that method is bad". So the
    split stays: 1.1.0 ships the readers with gzip data; the data switch is a later release.
+8. Owner 2026-12-19, after the "frozen" explanation (an older app keeps its release and says "Update the app to get new
+   regulations" until it updates): "that sounds fine. lets release new data right away then". So the zstd DATA ships in
+   1.1.0 with the readers: tile build step, `tile_version`, release minAppVersion 1.1.0, old-app gate run, device runs on
+   the real candidate (item 6's list, now this release).
