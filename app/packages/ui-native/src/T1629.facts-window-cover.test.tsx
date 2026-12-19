@@ -14,7 +14,9 @@ import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "./theme";
 import { FactsWindowContext, factsWindowStore, useFactsWindowOpen, type FactsWindowSpec } from "./shell/factsWindow";
 import { WaterFrame } from "./WaterFrame";
-import { useFactsWindow } from "./shell/useFactsWindow";
+import { FACTS_RESTORE_WAIT_MS, useFactsWindow } from "./shell/useFactsWindow";
+import { DRAWN_COVER_WAIT_MS, useDrawnCover } from "./shell/drawnCover";
+import { WATER_MAP_COVER_ON } from "./water/waterMapCoverOn";
 import { FACTS_WINDOW_WAIT_MS } from "./shell/useFactsWindowSlot";
 
 vi.mock("./MiniMap", () => ({ MiniMap: () => <View><Text testID="mini-map">map</Text></View> }));
@@ -87,7 +89,7 @@ describe("(T1629) the store's reveal", () => {
     const store = factsWindowStore();
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
-    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true }));
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
     act(() => result.current.store!.set(spec("lake:a")));
     expect(result.current.store!.revealed()).toBe(false);
     act(() => result.current.win!.drawn!());
@@ -97,7 +99,7 @@ describe("(T1629) the store's reveal", () => {
   it("each opening of the window is a new fit key: a quick Facts -> Rules -> Facts never takes the last opening's draw", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
-    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true }));
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
     act(() => result.current.store!.set(spec("lake:a")));
     const first = result.current.win!.fit.key;
     act(() => result.current.store!.set(null));
@@ -130,5 +132,70 @@ describe("(T1629) leaving Facts (ported from the Mac lane's reference)", () => {
     };
     const dom = (hex: string) => { const e = document.createElement("div"); e.style.backgroundColor = hex; return e.style.backgroundColor; };
     expect([ground("info") === dom(LIGHT.card), ground("regulations")]).toEqual([false, dom(LIGHT.card)]);
+  });
+});
+
+describe("(T1629, Mac device run 2026-12-18) leaving Facts is covered until the reader's camera is drawn", () => {
+  const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
+  const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
+  it("the window's going sends the restore and holds `restoring` until the browse map's onDrawn says it is drawn", () => {
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: true }));
+    act(() => result.current.store!.set(spec("lake:a")));
+    expect([result.current.win!.open, result.current.restoring]).toEqual([true, false]);
+    act(() => result.current.store!.set(null));   // x: the slot is gone
+    expect([result.current.win!.open, result.current.win!.fit.key, result.current.restoring]).toEqual([false, "facts-back:1", true]);
+    act(() => result.current.restoreDrawn());
+    expect(result.current.restoring).toBe(false);
+    expect(mapError).not.toHaveBeenCalled();
+  });
+  it("the window opening again ends the restore's wait (its own cover holds the slot)", () => {
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
+    act(() => result.current.store!.set(spec("lake:a")));
+    act(() => result.current.store!.set(null));
+    expect(result.current.restoring).toBe(true);
+    act(() => result.current.store!.set(spec("lake:a")));
+    expect(result.current.restoring).toBe(false);
+  });
+  it("a restore never drawn: the map is shown after the wait and it is reported; behind a page it waits without counting", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { result, rerender } = renderHook(({ front }) => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front }),
+                                            { initialProps: { front: false } });
+    act(() => result.current.store!.set(spec("lake:a")));
+    act(() => result.current.store!.set(null));   // Facts > Rules: the page stays over the map
+    act(() => { vi.advanceTimersByTime(FACTS_RESTORE_WAIT_MS * 2); });
+    expect([result.current.restoring, mapError.mock.calls.length]).toEqual([true, 0]);
+    rerender({ front: true });   // then x: the map comes to the front, still not drawn
+    act(() => { vi.advanceTimersByTime(FACTS_RESTORE_WAIT_MS); });
+    expect([result.current.restoring, mapError.mock.calls.length]).toEqual([false, 1]);   // W46: reported, never a cover that stays
+  });
+});
+
+describe("(T1629) a map covered until its first whole draw (the water's Map view on a phone)", () => {
+  it("covered from the mount; onDrawn is handed only once armed; the first draw lifts it for good", () => {
+    const { result, rerender } = renderHook(({ armed }) => useDrawnCover(true, armed, "test map"), { initialProps: { armed: false } });
+    expect([result.current.covered, result.current.drawn]).toEqual([true, undefined]);
+    rerender({ armed: true });
+    act(() => result.current.drawn!());
+    expect([result.current.covered, result.current.drawn]).toEqual([false, undefined]);
+    rerender({ armed: false });
+    rerender({ armed: true });
+    expect(result.current.covered).toBe(false);
+  });
+  it("off (the web): never covered, hands no onDrawn", () => {
+    const { result } = renderHook(() => useDrawnCover(false, true, "test map"));
+    expect([result.current.covered, result.current.drawn]).toEqual([false, undefined]);
+  });
+  it("a first draw that never comes: shown after the wait, counted from armed, and reported", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { result, rerender } = renderHook(({ armed }) => useDrawnCover(true, armed, "test map"), { initialProps: { armed: false } });
+    act(() => { vi.advanceTimersByTime(DRAWN_COVER_WAIT_MS * 2); });
+    expect([result.current.covered, mapError.mock.calls.length]).toEqual([true, 0]);
+    rerender({ armed: true });
+    act(() => { vi.advanceTimersByTime(DRAWN_COVER_WAIT_MS); });
+    expect([result.current.covered, mapError.mock.calls.length]).toEqual([false, 1]);
+    expect(String(mapError.mock.calls[0]![0])).toBe("Error: T1629: the test map did not draw in 4000 ms; shown uncovered");
+  });
+  it("WATER_MAP_COVER_ON is false on the web (the tests' platform): nothing shows through a canvas", () => {
+    expect(WATER_MAP_COVER_ON).toBe(false);
   });
 });

@@ -42,7 +42,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
                              photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
-                             lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null }: {
+                             lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
   themeName: ThemeName; onTheme: (t: ThemeName) => void; tiles: TileEndpoints; camera: MutableRefObject<Camera>; onCamera?: (c: Camera) => void;
   insetTop: number; insetBottom: number;
@@ -91,6 +91,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
    * for, while `open`; after it closes, once, the camera this map had (`open: false`). Null: as before.
    */
   factsWin?: FactsWindowState | null;
+  /** (T1629) Back's restore not yet drawn (the Shell covers this map): this map's `onDrawn` says the reader's camera is drawn */
+  onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
   const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
@@ -255,7 +257,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // a searched water's arrival; closing search sends nothing — the map stays where search moved it (T730)
                      info={factsWin?.info} lockTo={factsWin?.lockTo}
                      // (T1629) the window's fit drawn whole: the card's slot stops covering it
-                     onDrawn={winOpen ? factsWin.drawn ?? undefined : undefined}
+                     // (T1629) and Back's restore drawn: the Shell's cover over this map lifts
+                     onDrawn={winOpen ? factsWin.drawn ?? undefined : onRestoreDrawn}
                      fit={fit}
                      // WHAT SEARCH LIGHTS, whole, while search is open — on either map; closed, nothing (the Conditions
                      // view lights a gauge's route with the same feature-state and must not inherit a search)

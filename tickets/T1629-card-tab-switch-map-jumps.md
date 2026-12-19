@@ -1,10 +1,10 @@
 # T1629 — Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours
 
-Status: IN PROGRESS — PR #1090; Mac device run 2026-12-18: going in fixed, leaving (x, Map) still flashes; left (Claude): the leaving fix on this PR, then facts-switch again (Dawson 2026-12-18: "Hold for leaving fix")
+Status: IN PROGRESS — PR #1090; Mac device run 2026-12-18: going in fixed, leaving (x, Map) still flashed; the leaving fix is pushed (2026-12-19, not yet seen on a phone); left (Mac): facts-switch again on the PR's head (Dawson 2026-12-18: "Hold for leaving fix")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN PROGRESS | — | the leaving fix (x, Facts > Map) on #1090, re-run facts-switch; work 3 |
+| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN PROGRESS | — | Mac: re-run facts-switch on #1090 (leaving fix pushed); work 3 |
 
 Source: owner 2026-12-17 (phone, Harrison Lake card on Facts; screenshot in the thread), verbatim: "Also switching
 tabs in the card between options like facts and map causes a big very fast fast where map loads in then uu jumps.
@@ -64,6 +64,22 @@ so it never shows a half-made map.
 Not done: work 3 (one measure instead of two). Unknown until a phone run: whether `onDrawn` waits for the Depth look's new style (the
 recolour) as well as the fit; if a frame shows the old colours, the reveal must also wait for the look (`onLookDrawn`).
 
+## The leaving fix (2026-12-19, cloud thread, PR #1090; read from the code, not yet seen on a phone)
+
+Read of the device run: a phone's map is a Mapbox surface, and a hidden parent (`opacity: 0`) does not hide it everywhere; a new map's
+surface is see-through until its first frame. So:
+- Facts > x: the browse map came to the front still at the lake and in the Facts look (the restore is sent an effect later). Now the
+  Shell covers it (`FactsWindowCover`, look A) from the commit the slot goes until the restore `facts-back:<n>` is drawn whole
+  (`useFactsWindow` `restoring`, lifted by the browse map's `onDrawn`). Not drawn within `FACTS_RESTORE_WAIT_MS` (4 s, counted only while
+  the map is in front) is reported (`mapError`) and the map shown.
+- Facts > Map: the water map's new surface showed the browse map under it. Now on a phone (`waterMapCoverOn`) the Map view covers its
+  map until its first whole draw (`shell/drawnCover.ts`), with the pane hold's `onDrawn`; a step's glide later is never covered; 4 s,
+  reported. The web is as before.
+- Not known: the second jump after x (20 km, then 10 km). If the strips still show it after the cover lifts, it is a later fit (the
+  shell's own subject) and needs the device's fit log.
+
+Tests: `T1629.facts-window-cover.test.tsx` (leaving and drawn-cover blocks).
+
 ## The Mac's device check (Harrison Lake, frame by frame)
 
 On the PR's head, a test-bed build (`--build` once), the kept emulator `n1_pixel_mapbox` on 5580:
@@ -76,8 +92,8 @@ TESTBED_MAPBOX_AVD=n1_pixel_b` in front of the same command. Waters: Harrison La
 `FACTS_WATERS`); switches Rules > Facts, Facts > Map, Map > Facts, Facts > Rules, twice, then Facts and ×.
 
 Pass: in every strip `T1629-pr1090-harrison-lake-<n>-<from>-<to>.png`, no frame shows the browse map at the reader's old camera or in
-the old look, going in (only the cover, then the lake fitted in the Depth look) or coming back (the next view's ground at once; after ×,
-the reader's camera). The step lines give `slot claimed` to `window fit` to `window idle`; a `window gave up` line is a fail. Run once with
+the old look, going in (only the cover, then the lake fitted in the Depth look) or coming back (the next view's ground or the cover at once;
+after ×, the cover, then the reader's camera in the map's own look). The step lines give `slot claimed` to `window fit` to `window idle`; a `window gave up` line is a fail. Run once with
 `FACTS_LABEL=main` on origin/main for the before strips. Then Harrison Lake by hand on a phone (the release pass).
 
 Depends: T1506 (the window). Size: M.

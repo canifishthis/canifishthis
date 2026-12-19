@@ -69,6 +69,7 @@ import { holdsView } from "./shell/holdViews";
 import { FactsWindowContext, useFactsWindowClaimedBy } from "./shell/factsWindow";
 import { useFactsWindow } from "./shell/useFactsWindow";
 import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
+import { FactsWindowCover } from "./shell/FactsWindowCover";
 import { afterLoadQuiet } from "./shell/settle";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
@@ -540,10 +541,13 @@ export function Shell(p: ShellProps) {
   const browseKept = useBrowseKept(pageOpen, browseShown.current);
   // (T1506) on a phone the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
   const browseRef = useRef<ComponentRef<typeof View>>(null);
-  const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON });
+  const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON, front: !pageOpen });
   // (T1629) and the slot STANDING: a view that leaves Facts hides the browse map in the same commit as the slot goes (not a step later)
   const winClaimed = useFactsWindowClaimedBy(factsWin.store);
   const winOpen = factsWin.win?.open === true && pageOpen && winClaimed;
+  // (T1629, Mac device run 2026-12-18: after x "a frame of the browse map zoomed in, in the Facts look") LEAVING FACTS, the browse map is
+  // covered from the commit the slot goes (the window still at the lake, `leaving`) until Back's restore is drawn (`restoring`)
+  const winCovered = (factsWin.win?.open === true && !winOpen) || factsWin.restoring;
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
   const creditsHeld = useRef(0);
@@ -702,6 +706,7 @@ export function Shell(p: ShellProps) {
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   onObstacle={setObstacle} onNotFishing={setNotFishing}
                   lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} gaugeLit={gaugeLit} tap={tapOpen} factsWin={factsWin.win}
+                  onRestoreDrawn={factsWin.restoring ? factsWin.restoreDrawn : undefined}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
                   railOver={!pageOpen ? railOverLive : lastBrowse.current?.railOver ?? railOverLive} />)
     : null;
@@ -784,6 +789,7 @@ export function Shell(p: ShellProps) {
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
           pointerEvents={!pageOpen || tapAwaiting || winOpen ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding && !winOpen}>
       <MapTopContext.Provider value={onTop}>{browse}</MapTopContext.Provider>
+      {winCovered && !pane.holding && <FactsWindowCover palette={palette} testID="browse-restore-cover" />}
     </View>
   );
   const waterView = water && (

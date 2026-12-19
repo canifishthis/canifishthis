@@ -55,7 +55,7 @@ describe("(T1506) Back restores the reader's camera", () => {
   it("the window's fit is sent while it stands; its going hands back the camera the map had, once, at once, with no marks or lock", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
-    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true }));
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
     const store = result.current.store!;
     act(() => store.set({ key: "lake:a", box: BOX, maxZoom: 15, windowY: 80, height: 200, room: { top: 52, right: 8, bottom: 52, left: 8 }, info: null }));
     expect(result.current.win?.open).toBe(true);
@@ -96,7 +96,7 @@ describe("(T1506) the window is a phone's, and the camera is saved at once", () 
   it("the reader's camera is taken when the slot asks, not in the async measure: a quick Back restores the reader's, never the lake's", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: () => undefined } };   // the measure never answers before Back
-    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true }));
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
     const store = result.current.store!;
     act(() => store.set({ key: "lake:a", box: BOX, maxZoom: 15, windowY: 80, height: 200, room: { top: 52, right: 8, bottom: 52, left: 8 }, info: null }));
     camera.current = { lon: -122.4, lat: 49.35, zoom: 12 };   // the lake's camera, arriving after the ask
