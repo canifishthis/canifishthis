@@ -13,6 +13,7 @@
  */
 import type { Bbox, LonLat } from "@app/core/corridors";
 import type { TileEndpoints } from "../endpoints";
+import { serverArchive } from "./serverTiles";
 import { atlasTrace, readSections, readSectionsIn, tilesCovering, type ArchiveSource, type Bbox as TraceBox,
          type TraceCache } from "../trace-geometry";
 
@@ -67,7 +68,6 @@ export async function corridorLinesFrom(src: ArchiveSource, cache: TraceCache, s
 }
 
 export async function corridorLines(at: TileEndpoints, sections: readonly number[], box: Bbox): Promise<LonLat[][]> {
-  if (!at.readRange) throw new Error("corridor: no atlas reader on this phone (TileEndpoints.readRange)");
-  const a = atlasTrace(at.atlas, at.readRange);
+  const a = atlasTrace(at.atlas, serverArchive);
   return corridorLinesFrom(a.src, a.cache, sections, box);
 }

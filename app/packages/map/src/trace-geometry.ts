@@ -28,8 +28,7 @@
  */
 import { reportFailure, now as clockNow } from "@app/core";
 import type { SectionKey } from "@app/core";
-import { PMTiles, type Source } from "pmtiles";
-import type { ReadRange } from "./endpoints";
+import { PMTiles, type DecompressFunc } from "pmtiles";
 import { decodeTile, type TileLayer } from "./mvt";
 import { perSectionLayers } from "./sections";
 
@@ -508,38 +507,50 @@ export function collectionBbox(fc: TraceCollection): Bbox | null {
 const archives = new Map<string, { src: ArchiveSource; cache: TraceCache }>();
 
 /**
- * (T831) A `pmtiles` archive source over a byte-range reader (`TileEndpoints.readRange`): a phone's installed `file://`
- * atlas, read where its directories and tiles are, never whole. The archive's key is its path.
+ * (T1445) How this platform reads an archive's tiles beyond gzip: the web sets it (`web/ready.ts`: zstd with the archive's
+ * dictionary); unset, pmtiles js reads what it reads by itself and REFUSES a compression it does not know (a throw, not an
+ * empty tile). Given the archive, because a dictionary lives in its metadata.
  */
-export function rangeSource(path: string, read: ReadRange): Source {
+let archiveDecompress: ((pm: () => PMTiles) => DecompressFunc) | undefined;
+export function setArchiveDecompress(f: ((pm: () => PMTiles) => DecompressFunc) | undefined): void { archiveDecompress = f; }
+
+/**
+ * (T1445) A phone's way to open an archive: through its own tile server, which decodes every compression the archive uses
+ * (`native/serverTiles.ts`). Hermes has no wasm, so pmtiles js could read only gzip there.
+ */
+export type ArchiveOpener = (path: string) => ArchiveSource;
+
+/** An archive read over HTTP by pmtiles js (the web), with the web's reader of zstd tiles when it set one. */
+function pmtilesArchive(url: string): ArchiveSource {
+  const made: { pm?: PMTiles } = {};
+  // The setter is read when a tile is DECODED, not when the archive is made: an overlay that opens its archive before the
+  // web registered its reader (`registerPMTiles`) must still read zstd, never keep the default decoder all session.
+  let mine: DecompressFunc | undefined;
+  const lazy: DecompressFunc = (buf, compression) => {
+    if (!archiveDecompress) return new PMTiles("about:blank").decompress(buf, compression);   // the library's own (refuses byte 4)
+    return (mine ??= archiveDecompress(() => made.pm as PMTiles))(buf, compression);
+  };
+  const pm = new PMTiles(url, undefined, lazy);
+  made.pm = pm;
   return {
-    getKey: () => path,
-    getBytes: async (offset, length) => {
-      const b = await read(path, offset, length);
-      // exactly the bytes read, in a buffer of their own: a view into a larger one would hand pmtiles the rest too
-      const whole = b.byteOffset === 0 && b.byteLength === b.buffer.byteLength;
-      return { data: (whole ? b.buffer : b.slice().buffer) as ArrayBuffer };
+    tile: async (z, x, y) => {
+      const r = await pm.getZxy(z, x, y);
+      return r ? new Uint8Array(r.data) : null;
     },
+    maxZoom: async () => (await pm.getHeader()).maxZoom,
   };
 }
 
 /**
  * The atlas archive as a `TileSource`, one per URL for the session — the same bytes the
- * map's own `pmtiles://` source reads (an HTTP cache shared with it on the web). (T831) With `read`, through that reader
- * (a phone's installed file) instead of `fetch`.
+ * map's own `pmtiles://` source reads (an HTTP cache shared with it on the web). (T1445) With `open`, through it (a phone's
+ * tile server: the installed file's tiles, decoded) instead of pmtiles js.
  */
-export function atlasTrace(url: string, read?: ReadRange): { src: ArchiveSource; cache: TraceCache } {
+export function atlasTrace(url: string, open?: ArchiveOpener): { src: ArchiveSource; cache: TraceCache } {
   let a = archives.get(url);
   if (!a) {
-    const pm = new PMTiles(read ? rangeSource(url, read) : url);
     a = {
-      src: {
-        tile: async (z, x, y) => {
-          const r = await pm.getZxy(z, x, y);
-          return r ? new Uint8Array(r.data) : null;
-        },
-        maxZoom: async () => (await pm.getHeader()).maxZoom,
-      },
+      src: open ? open(url) : pmtilesArchive(url),
       cache: newTraceCache(),
     };
     archives.set(url, a);
@@ -551,13 +562,13 @@ export function atlasTrace(url: string, read?: ReadRange): { src: ArchiveSource;
  * The whole job: the routes' shapes from the atlas at `url`, as an overlay collection.
  * `ms`, `tiles` (every tile the plan read, cached or not) and `fetched` (the cache misses
  * among them) are the measured cost, reported so a caller (and a test) can see it.
- * (T831) `read`: the archive's byte-range reader, when it is not read over HTTP (a phone's file).
+ * (T1445) `open`: a phone's reader of the archive through its tile server (see `atlasTrace`).
  */
-export async function traceOverlay(url: string, routes: readonly TraceRoute[], read?: ReadRange):
+export async function traceOverlay(url: string, routes: readonly TraceRoute[], open?: ArchiveOpener):
     Promise<{ fc: TraceCollection; missing: number[]; fetched: number; tiles: number;
               ms: number }> {
   const t0 = clockNow();
-  const a = atlasTrace(url, read);
+  const a = atlasTrace(url, open);
   const got = await readTrace(routes, a.src, a.cache);
   return { fc: traceCollection(routes, got.shapes), missing: got.missing,
            fetched: got.fetched, tiles: got.asked.length, ms: clockNow() - t0 };

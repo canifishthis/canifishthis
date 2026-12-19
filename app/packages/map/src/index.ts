@@ -14,7 +14,7 @@ export { Map } from "./Map";
 export { MapGuardContext, useMapGuard, type MapGuardState } from "./guard";
 export { MapDepthUnitContext } from "./depth-unit";
 export type { MapProps, Camera, MapSpots, MapStretch } from "./map-props";
-export { type TileEndpoints, type ReadRange } from "./endpoints";
+export { type TileEndpoints } from "./endpoints";
 export { runtimeStyle } from "./runtime-style";
 export { baseAdapter, type MapHandle } from "./contract";
 /** The catalogue a Layers menu is built from. Groups and views come from the generated

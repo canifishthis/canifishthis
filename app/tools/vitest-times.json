@@ -294,7 +294,6 @@
  "packages/data/src/release/drivers/install.native.test.ts": 1.1,
  "packages/data/src/release/drivers/open.web.gate.test.ts": 0,
  "packages/data/src/release/drivers/open.web.test.ts": 0,
- "packages/data/src/release/drivers/range.native.test.ts": 0,
  "packages/data/src/release/drivers/serial.test.ts": 0.1,
  "packages/data/src/release/drivers/web.test.ts": 0.1,
  "packages/data/src/release/flowSmall.test.ts": 0,

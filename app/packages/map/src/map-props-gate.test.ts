@@ -42,7 +42,7 @@ const NATIVE_NOT: Record<string, string> = {
   insetBottom: "web only since T1497: the credits row stands UNDER the foot line at the map's own foot (`footRow(0, ...)`), so the phone has nothing to lift; the web's CSS reads it for the rail and the scale",
   zoomButtons: "web only by design (T1212): the phone's browse map never drew + / −; it zooms by pinch and double tap",
   // `trace` is honoured since T831 (T608B G5 closed): its pins, and its lines read from the installed atlas through the
-  // app's byte-range reader (`TileEndpoints.readRange`).
+  // app's tile server reader (`serverTiles.ts`).
 };
 /** Keys the web does not honour, and why. */
 const WEB_NOT: Record<string, string> = {

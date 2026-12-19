@@ -195,6 +195,23 @@ export function shellGlWorker(root) {
 }
 
 /**
+ * (T1445) THE WEB MAP'S ZSTD DECODER, checked in the export: `apps/mobile/public/tile-zstd-<hash>.wasm` (modules/tile-server/
+ * tools/zstd-wasm/build.sh) is copied by Expo to the site's root and fetched when an archive says compression 4. Refused:
+ * an export without it, or whose file is not the one packages/map/src/web/zstd.ts names (a hash in the name, checked here
+ * against the bytes). Without it every zstd tile fails to load.
+ */
+export function shellZstdWasm(root) {
+  const src = readFileSync(here("../packages/map/src/web/zstd.ts"), "utf8");
+  const name = /ZSTD_WASM_FILE = "([^"]+)"/.exec(src)?.[1];
+  if (!name) throw new Error("web-shell: packages/map/src/web/zstd.ts has no ZSTD_WASM_FILE");
+  const got = join(root, name);
+  if (!existsSync(got)) throw new Error(`web-shell: the export has no ${name}: a zstd tile could not be read (apps/mobile/public/)`);
+  const hash = createHash("sha256").update(readFileSync(got)).digest("hex").slice(0, 8);
+  if (!name.includes(hash)) throw new Error(`web-shell: ${name} holds bytes that hash to ${hash}: rebuild it (zstd-wasm/build.sh)`);
+  return `/${name}`;
+}
+
+/**
  * (T910, owner 2026-11-19 ~11:40) THE HOME PAGE'S DESCRIPTION: `/` had none, the one SEO loss on production (Lighthouse
  * 92). The owner's store words (app/store-listing/listing.json, `websiteHomeDescription`: the one source of the store words, T1072), under 155 characters as the site's pages are.
  * The water pages take it out: their own description is the page's (tools/seo `appDocument`).
@@ -224,6 +241,7 @@ export function shellExport(dir, f = cohoFacts()) {
   const frame0 = Object.fromEntries(THEMES.map((t) => [t, frame0Uri(t)]));
   const fonts = shellFonts(root);
   const glWorker = shellGlWorker(root);
+  shellZstdWasm(root);
   const index = join(root, "index.html");
   // (T1042) the home page names the PNG icons: Google reads a site's favicon from it
   writeFileSync(index, withIconLinks(withHomeHead(paintFirst(withBootCoho(readFileSync(index, "utf8"), bootCoho(f, { frame0 }))))));

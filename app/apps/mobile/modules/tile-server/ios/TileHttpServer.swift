@@ -340,6 +340,10 @@ final class TileServer {
     guard method == "GET" else { return (405, "text/plain", Data()) }
     let pathOnly = target.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
     let parts = pathOnly.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+    // T1445: `?quiet=1` is the app's own JS reading a tile (route lines, corridors): served, but never remembered for the
+    // watch's replay and never reported as a tile the map holds
+    let quiet = target.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).dropFirst().first
+      .map { $0.split(separator: "&").contains("quiet=1") } ?? false
     guard parts.count >= 3, parts[0] == "", parts[1] == secret else { return (404, "text/plain", Data()) }
     lock.lock()
     let port = self.port
@@ -357,6 +361,7 @@ final class TileServer {
     else { return (404, "text/plain", Data()) }
     do {
       guard let tile = try r.tile(z, x, y) else { return (204, "", Data()) }
+      if quiet { return (200, "application/x-protobuf", Data(tile)) }
       remember(tag, z, x, y)
       lock.lock()
       let layers = watched[tag]
