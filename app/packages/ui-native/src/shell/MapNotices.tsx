@@ -7,6 +7,8 @@ import { View } from "react-native";
 import { GEOMETRY, SCALE_RULER } from "@app/map/geometry";
 import type { Palette } from "../theme";
 import { NetBanner } from "../NetBanner";
+import { TOP_BAR } from "../barParts";
+import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { PairBanner } from "./MapLegend";
 import type { MapColouring } from "./useMapColouring";
 
@@ -23,11 +25,15 @@ export const NOTICES_BELOW_BAR = GEOMETRY.cornerTop + GEOMETRY.dayChip + GEOMETR
 export function MapNotices({ col, palette, top, left, onNet }: {
   col: MapColouring; palette: Palette; /** the search bar's bottom edge */ top: number; left: number; onNet: () => void;
 }) {
+  // (T1637, owner 2026-12-19 "slow connection also is badddd on desktop") ON A DESKTOP the slow / offline line is a CARD under the search
+  // field, the field's own left edge and width (`TOP_BAR`), not a strip across the whole map
+  const desktop = tabsAsRail(useLayoutClass());
+  const place = desktop ? { left: left + TOP_BAR.side, width: TOP_BAR.panel, top } : { left, right: CONTROLS_CLEAR, top };
   return (
     <View testID="map-notices" pointerEvents="box-none" // the right edge stays clear: the zoom buttons and the map rail start under the search bar there
-          style={{ position: "absolute", left, right: CONTROLS_CLEAR, top, zIndex: 2 }}>
+          style={{ position: "absolute", ...place, zIndex: 2 }}>
       <PairBanner col={col} palette={palette} />
-      <NetBanner palette={palette} onPress={onNet} />
+      <NetBanner palette={palette} onPress={onNet} card={desktop} />
     </View>
   );
 }
