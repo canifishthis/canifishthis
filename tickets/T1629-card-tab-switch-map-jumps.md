@@ -97,6 +97,10 @@ Tests: `T1629.facts-window-cover.test.tsx` (leaving and drawn-cover blocks).
 - Fraser's early "drawn": a full frame of the OLD style with the camera at rest at the new fit counted as whole. Now not whole while the
   map's new style has no full frame (`native/wholeWhy.ts` "look"); the `[whole]` probe line names `why` and the fit key.
 - Tests: `T1629.facts-window-cover.test.tsx` (held close), `packages/map/src/native/wholeWhy.test.ts`.
+- Device run 4 (hold seen, slot not covered): `leaving` was cleared as the close fired, a render BEFORE the route moved, so the browse map was
+  handed the open Facts window again (Facts look, window camera: the zoomed-out frame; then `window back` and two more style swaps after the
+  close), and the cover lifted at "drawn" while the close waited a render. Now `leaving` stays until the window is gone (the window stays
+  closed for the map), and the slot stays covered while it holds. Test: "× is held" in `T1629.facts-window-cover.test.tsx`.
 
 ## Owner
 

@@ -550,7 +550,8 @@ export function Shell(p: ShellProps) {
   const winOpen = (factsWin.win?.open === true || factsWin.leaving) && pageOpen && winClaimed;
   // (T1629, Mac device run 2026-12-18: after x "a frame of the browse map zoomed in, in the Facts look") LEAVING FACTS, the browse map is
   // covered from the commit the slot goes (the window still at the lake, `leaving`) until Back's restore is drawn (`restoring`)
-  const winCovered = (factsWin.win?.open === true && !winOpen) || factsWin.restoring;
+  // (and while the held close waits: the slot shows the cover, never the browse map changing under it)
+  const winCovered = (factsWin.win?.open === true && !winOpen) || factsWin.restoring || (factsWin.leaving && pageOpen);
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
   const creditsHeld = useRef(0);

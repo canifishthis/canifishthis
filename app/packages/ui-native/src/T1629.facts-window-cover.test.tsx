@@ -162,9 +162,10 @@ describe("(T1629) leaving Facts (ported from the Mac lane's reference)", () => {
 describe("(T1629, owner 2026-12-18 \"A: hold the card\") a close asked while the window stands is held until the browse map has drawn the reader's view", () => {
   const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
   const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
+  let release = () => {};
   const open = () => {
     const h = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true, front: false }));
-    act(() => { h.result.current.store!.claim(); });
+    act(() => { release = h.result.current.store!.claim(); });
     act(() => h.result.current.store!.set(spec("lake:a")));
     return h;
   };
@@ -177,8 +178,11 @@ describe("(T1629, owner 2026-12-18 \"A: hold the card\") a close asked while the
     expect([result.current.leaving, result.current.win!.open, result.current.win!.fit.key, result.current.store!.claimed(), fire.mock.calls.length]).toEqual([true, false, "facts-back:1", true, 0]);
     act(() => result.current.restoreDrawn());
     expect(fire).toHaveBeenCalledTimes(1);
-    expect(result.current.leaving).toBe(false);
-    expect(result.current.restoring).toBe(false);   // the card goes onto a drawn map: no cover after the close
+    // the close fired but the route has not moved yet: the browse map is never handed the Facts window again (device run 4: it flipped back to the Facts look)
+    expect([result.current.win!.open, result.current.leaving, result.current.restoring]).toEqual([false, true, false]);
+    act(() => { release(); });
+    act(() => result.current.store!.set(null));   // the card went: the slot's ask is taken away
+    expect([result.current.win!.open, result.current.leaving]).toEqual([false, false]);
   });
   it("a restore never drawn: the close fires after the wait and it is reported", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

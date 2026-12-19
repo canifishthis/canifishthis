@@ -59,7 +59,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   const [pending, setPending] = useState<string | null>(null);
   const [drawnKey, setDrawnKey] = useState<string | null>(null);
   const restoreKey = useRef<string | null>(null);
-  const [leaving, setLeaving] = useState<{ fire: () => void } | null>(null);
+  const [leaving, setLeaving] = useState<{ fire: () => void; fired: boolean } | null>(null);
   const restoreDrawn = useCallback(() => setDrawnKey(restoreKey.current), []);
   useEffect(() => {
     if (!store) return;
@@ -111,7 +111,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   const leave = useCallback((fire: () => void) => {
     const n = now.current;
     if (!n.win?.open || !n.claimed || !n.win.back) return false;
-    setLeaving({ fire });
+    setLeaving({ fire, fired: false });
     return true;
   }, []);
   // (W46) a restore never drawn is reported and the map shown as it is: never a cover that stays
@@ -131,13 +131,16 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
     }, FACTS_RESTORE_WAIT_MS);
     return () => clearTimeout(t);
   }, [waiting]);
-  // the held close goes on once the restore is drawn (or its wait is out, reported above): the card closes onto the finished map
+  // the held close goes on once the restore is drawn (or its wait is out, reported above): the card closes onto the finished map.
+  // `leaving` stays (so the window stays closed for the browse map, never the Facts look again, and the Shell keeps the slot covered) until the
+  // window itself is gone (device run 4: it was cleared as the close fired, a render before the route moved, and the Facts look came back)
   useEffect(() => {
-    if (!leaving || restoring) return;
+    if (!leaving || leaving.fired || restoring) return;
     if (openProbe.on()) openProbe.stamp("leave fired");
-    setLeaving(null);
+    setLeaving({ ...leaving, fired: true });
     leaving.fire();
   }, [leaving, restoring]);
+  useEffect(() => { if (leaving?.fired && !win?.open) setLeaving(null); }, [leaving, win]);
   return { store, win: shown, restoring, restoreDrawn, leaving: leaving !== null, leave };
 }
 
