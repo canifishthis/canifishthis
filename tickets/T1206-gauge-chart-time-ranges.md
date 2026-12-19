@@ -1,8 +1,7 @@
 # T1206 — Gauge chart time ranges: 72 h / 1 week / 1 year, forecast on the first two, measured data not diminished
 
 Status: OPEN. Owner picked option A (three ranges). Built 2026-12-18 in the cloud (branch `claude/project-thread-xofok7`); real
-renders shown to the owner, who picked the whole forecast on both 72 h and 1 week (no horizon cut). The words are proposals until
-he agrees. Phone shots are left for the Mac.
+renders shown to the owner, who picked the whole forecast on both 72 h and 1 week (no horizon cut). The words are agreed (2026-12-19). Phone shots are left for the Mac.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -53,5 +52,5 @@ Checks for the build: the week's daily-mean step against the 30-minute line must
   whole run on both 72 h and 1 week (72 h as before)? → "B: Whole forecast on both" (2026-12-18)
 - [x] 2026-12-18 — The span buttons' words: A "72 h | 1 week | Year" (Recommended; built), or B "72 h + forecast | 1 week | Year"
   (narrow padding; both pass the 320 px sweep)? → "A: 72 h | 1 week | Year (Rec.)" (2026-12-18)
-- [ ] 2026-12-18 — Proposals: the words "Last 7 days", "Last 7 days and the forecast",
-  "Before <day> the line shows one average a day.", "The line shows one average a day."
+- [x] 2026-12-18 — Proposals: the words "Last 7 days", "Last 7 days and the forecast",
+  "Before <day> the line shows one average a day.", "The line shows one average a day." → "Both fine" (2026-12-19, asked as: the "Last 7 days" label and "Before 16 Dec the line shows one average a day.")
