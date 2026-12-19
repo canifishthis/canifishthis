@@ -6,6 +6,9 @@ Status: IN PROGRESS — scope open to patch-worthy items (owner 2026-12-16); lan
 |---|---|---|---|---|
 | T1606 | Release 1.0.1: the fixes and the app items picked after 1.0.0 | IN PROGRESS | — | 3-4 lanes on disjoint files; T1493 in its own lane beside; T1140 + data line reviewed; web release first, stores later |
 
+Release: this release
+Affects: data, both apps
+
 Source: owner 2026-12-16, after 1.0.0 reached production (T1603): "okay can we do another once over ti see what falls
 into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the closed T1411.
 
@@ -24,6 +27,11 @@ into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the clos
   "these should also go into app later if they effect app. maybe we should add more too. anything we think is good in
   patch can go in but we wont release app yet until it goes into prod after review. however we can start on other
   items" (2026-12-16). Scope is open to patch-worthy items; the app ships only after web prod and his review.
+- [x] 2026-12-17 — the next release is 1.1.0, not 1.0.1 (PR #1087 adds a feat) → "No we can make next release 1.1.0"
+  (2026-12-17)
+- [x] 2026-12-17 — bring the 1.1.0 items in too? owner: "Maybe this means we should bring in the other 1.1.0 items as well,
+  question mark." and "items not brought in should then be moved to next release." → "Those three plus T1109"
+  (2026-12-17): T1206, T1559, T1169 item 3, T1109 come in; the other stage-6 items move to the next release.
 
 ## Scope (owner 2026-12-16: open to any patch-worthy item; additions are listed here as they start)
 Fixes: T1605 full test tier red, T1604 upload skips tile patches, **T1140 (HIGH)** Squamish link, T1595 Android Remove,
@@ -36,7 +44,9 @@ Added 2026-12-16 (Claude, under the owner's "anything we think is good in patch 
 report is dropped and answers "sent"), T1415 satellite probe, T1164 item 5 (privacy page script list), T1074 rule 28
 guard, T1166 synopsis change feed. Riders on the one data build (Opus, reviewed with the data line): T1473, T1520,
 T1280, T1126, T1164 items 2-3.
-Beside it: T1493 (its own lane). The rest of the tooling waits (ROADMAP stage 3).
+Added 2026-12-17 (owner pick, 1.1.0 items): T1206 gauge chart ranges, T1559 "Who says so" sheets, T1169 item 3
+(the web checks the database engine's hash), T1109 ask before a download on mobile data (with T1549).
+Beside it: T1493 (its own lane). The rest of the tooling is in the next release (ROADMAP).
 Carried: T1600 (the owner's phone pass) runs on the 1.0.1 rc if not done on 1.0.0.
 
 ## Work

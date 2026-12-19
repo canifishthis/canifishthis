@@ -34,6 +34,20 @@ export function useLayoutClass(): LayoutClass {
 }
 
 /**
+ * THE WINDOW'S OWN WIDTH, under a pane that provides its own `LayoutWidthContext` (a desktop water's card and map, side by
+ * side: `shell/DeskSplit`). A pane arranges its content by its own room (`useLayoutClass`); what belongs to the WINDOW
+ * (where a sheet opens, the header's ground, the day popover) reads `useWindowClass`. No pane: the layout width.
+ */
+export const WindowWidthContext = createContext<number | null>(null);
+
+/** The layout class of the whole window, whatever pane this is drawn in. */
+export function useWindowClass(): LayoutClass {
+  const windowWidth = useContext(WindowWidthContext);
+  const layoutWidth = useContext(LayoutWidthContext);
+  return layoutClassFor(windowWidth ?? layoutWidth);
+}
+
+/**
  * (T839) WHERE THE FOUR TABS ARE DRAWN: at `desktop` they are a left navigation rail and the bottom bar is not drawn; on
  * a phone or a tablet they are the bottom bar, as ever. Whether they are drawn AT ALL is still `bottomBarShown` (route.ts):
  * the rail follows the bar's rule, so regs mode (a water's page) and the add-a-spot flow have neither.

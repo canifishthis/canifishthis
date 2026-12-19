@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * (T875, owner 2026-11-18: "The ui shifts here when moving upstream in desktop too") THE ▼ / ▲ STEPS STAY PUT. The water's
- * Map tab is mounted through the real Shell on the fixture at a phone (390) and a desktop (1280) window: on a water of one
+ * Map tab is mounted through the real Shell on the fixture at a phone (390) and a tablet (1024, T1630) window: on a water of one
  * part (the Vedder), on the Chilliwack's part with the longest name (two lines, cut there) and on its part with the
  * shortest, and on a water with no exit (the Cowichan), each at 1×, 150 % and the OS's 200 % text; and, on the phone, on the Vedder reached by a step, its bar floored (`useBarFloor`) at the Chilliwack's height
  * and at a taller one (how the owner met it: ▼ into the Vedder, then ▲ back into the Chilliwack). The DOM react-native-web
@@ -80,7 +80,8 @@ const { DARK } = await import("../packages/ui-native/src/theme");
 const { snapshot } = await import("./wide-snapshot");
 
 const VEDDER = "gnis:3062", CHILLIWACK = "gnis:8634", COWICHAN = "gnis:12227";
-const SIZES = { phone: [390, 844], desktop: [1280, 800] } as const;
+// (T1630) the wide case is the tablet's split (T752): a desktop draws the Map as a pane beside the card, its bar the phone's
+const SIZES = { phone: [390, 844], split: [1024, 800] } as const;
 /** A floor taller than any closed bar draws (a step from a bar whose parts list was open is ~230 px taller still). */
 const TALL_FLOOR = 520;
 
@@ -209,12 +210,12 @@ function moved(m: Record<string, M>): string[] {
 }
 
 describe("(T875) the ▼ / ▲ steps stay at one place on screen, part to part and water to water (T1483: no exit row, so a water with no exit stands no lower)", () => {
-  it("at 390 (1× to 125 %, T1418 C from 1.3×) and 1280 (1× to 200 %) text: one part, five parts, no exit and a floored bar put the steps on one pixel", async () => {
+  it("at 390 (1× to 125 %, T1418 C from 1.3×) and 1024 (1× to 200 %) text: one part, five parts, no exit and a floored bar put the steps on one pixel", async () => {
     const m = await measure();
     // the cases are what they say: the lower step's words are no more than two lines at any case, and the bar's steps do not move
     expect(Object.values(m).filter((v) => v.lines > 2)).toEqual([]);
-    // ... and the count is read, not empty: at 1280 the Vedder's lower step is one line, the Chilliwack's longest part's is two
-    expect([m["1280 vedder"]!.lines, m["1280 chilliwack-long"]!.lines]).toEqual([1, 2]);
+    // ... and the count is read, not empty: at 1024 the Vedder's lower step is one line, the Chilliwack's longest part's is two
+    expect([m["1024 vedder"]!.lines, m["1024 chilliwack-long"]!.lines]).toEqual([1, 2]);
     expect(moved(m)).toEqual([]);
   }, 240_000);
 });

@@ -2,6 +2,7 @@
  * WHERE THE READER IS: the route, its one back, the one water opener and the water header's views — the Shell's
  * navigation, read once here and handed down (T62 3.4).
  */
+import type { MutableRefObject } from "react";
 import { GAUGE_PAGE_WORDS, waterExit } from "@app/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
@@ -16,16 +17,27 @@ import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
 import { usePrewarmFacts, usePrewarmRegs } from "./prewarm";
 
-export function useShellNav({ source, loader, systemBack, initialRoute, onRoute }: {
+export function useShellNav({ source, loader, systemBack, initialRoute, onRoute, leaveGate }: {
   source: WaterSource; loader: ReleaseLoader | null; systemBack: SystemBack | null; initialRoute?: Route;
   onRoute?: (r: Route) => void;
+  /** (T1629, owner "A: hold the card") asked before a move that leaves a water (× or ‹ from its first frame): true = held, fired later */
+  leaveGate?: MutableRefObject<((fire: () => void) => boolean) | null>;
 }) {
   /*
    * THE ROUTE (P13): what is on screen is ONE value, moved by one reducer (`@app/ui` route.ts). The tab, the water
    * open, the spot, the add flow and the Conditions drill are read from it; every way of moving dispatches to it.
    * Water mode keeps the browse state underneath (`from`), so back restores it whole.
    */
-  const [route, go] = useRoute(initialRoute);
+  const [route, rawGo] = useRoute(initialRoute);
+  const routeSeen = useRef(route);
+  routeSeen.current = route;
+  // (T1629) a move that leaves the water asks the gate first (the Facts window's close waits for the browse map to draw the reader's view)
+  const go = useCallback((a: Parameters<typeof rawGo>[0]) => {
+    const r = routeSeen.current;
+    const leaves = r.mode === "water" && (a.type === "close" || (a.type === "back" && r.stack.length <= 1));
+    if (leaves && leaveGate?.current?.(() => rawGo(a))) return;
+    rawGo(a);
+  }, [rawGo, leaveGate]);
   // (T50) told of every move, so an app can reopen here after Android recreates its activity
   const tell = useRef(onRoute);
   tell.current = onRoute;

@@ -39,7 +39,7 @@ import { ReadingColumn, RegsSide } from "./RegsWide";
 import { SheetHost } from "./SheetHost";
 import { SourceRow } from "../SourceRow";
 import { recallRegsScroll, regsScrollItem, rememberRegsScroll } from "./scrollMemory";
-import type { LayoutClass, RegsStart } from "@app/ui";
+import { useWindowClass, type LayoutClass, type RegsStart } from "@app/ui";
 import { AnchorContext, useAnchors } from "./useAnchors";
 import { InSeasonBanners } from "./InSeasonBanner";
 import { InSeasonKeepContext } from "./InSeasonYear";
@@ -338,7 +338,9 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // (T1554, owner 2026-12-13 "A, tint always") the whole pinned header (the frame's back row and view strip, this head, the chip row) is one `tint` surface
   // (T1607 item 6, owner 2026-12-16 "header color only on mobile webapp not desktop webapp") the `tint` ground is the phone's and the mobile web's;
   // a desktop's header is the plain card, on every tab
-  const hg = { ground: layout === "desktop" ? palette.card : palette.tint, rule: palette.line };
+  // (T1630) the window's class: a desktop's card pane is narrower than the desktop class, its header still plain
+  const windowClass = useWindowClass();
+  const hg = { ground: windowClass === "desktop" ? palette.card : palette.tint, rule: palette.line };
   const head = <RegsHeader ground={hg.ground} header={header} palette={palette} tabs={store} onDate={onDate} onTab={toTab} onTerm={(id) => openSheet(OPEN.terms([id]))}
                            side={layout === "desktop"} nameSource={nameSource} sun={sun} onParts={onParts} />;
   const sec = (tab: "gear" | "methods" | "licence", slot: Slot) => {

@@ -6,6 +6,9 @@ Status: OPEN — part 1 is now option B (owner 2026-11-27: the braids become Kit
 |---|---|---|---|---|
 | T1259 | Sign-defined river mouths in DFO's freshwater salmon places (Kitsumkalum first) | OPEN | — | part 1 (0.10.0), option B: the braids become Kitsumkalum water; his measured look (braids + the 2.57 km creek) before merge; part 2 (0.11.0) |
 
+Release: future
+Affects: data
+
 Source: the owner, 2026-11-27, about DFO's Region 6 note "Kitsumkalum River (including tributaries) Note: The mouth of
 the Kitsumkalum River is designated by fishing boundary signs located approx. 1.25 km downstream of the CNR bridge and
 approx. 200 m east of the CNR bridge.", verbatim, in order:

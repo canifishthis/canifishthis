@@ -13,7 +13,7 @@ export { NotFishingSheet } from "./NotFishingSheet";
 export { SyncErrorSheet } from "./SyncErrorSheet";
 export { AddSpot, SpotHost, SpotLinkSheet, SpotsScreen } from "./spotParts";
 export { MoreScreen } from "./menu/MoreScreen";
-export { WaterConditions, WaterInfo, WaterMap } from "./WaterViews";
+export { WaterConditions, WaterInfo, WaterMap, WaterMapBare } from "./WaterViews";
 export { WaterMapView } from "./water/WaterMapView";
 export { MenuHost } from "./menu/MenuHost";
 // (T910) the water's Regulations page (shell/WaterModeHost): ~150 KiB of the first script

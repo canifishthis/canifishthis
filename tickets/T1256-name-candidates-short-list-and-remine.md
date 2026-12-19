@@ -6,6 +6,9 @@ Status: OPEN.
 |---|---|---|---|---|
 | T1256 | Name candidates: a short list, a fixed miner, a re-mine | OPEN | — | Names tab short list; fix the miner (path errors, normaliser); re-mine (heavy job); review the OSM data preparation; after 0.10.0 |
 
+Release: future
+Affects: data
+
 Source: the owner, 2026-11-27, on the name-variants candidates file, verbatim: "keep and fix. IF it looks like the
 names could be valuable? could you go through sources etc and see how many are actually potentially new and not in the main name variants file etc etc"
 and, after the measurement: "short list plus remine also 1we could look at the osm data preparation at same time? this i think will be an after 0.10 item?"

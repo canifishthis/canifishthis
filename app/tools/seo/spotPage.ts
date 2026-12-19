@@ -10,7 +10,7 @@
  *
  */
 import { SPOT_LINK_WORDS as W, parseSpotLink, spotLinkDay, spotLinkPlace, spotLinkVisitDay, type SharedSpot } from "@app/core/spot-link";
-import { STORE_CONTACT, appStoreLink, playStoreLink } from "@app/core/store-links";
+import { STORE_BADGES, STORE_CONTACT, badgeDrawn, type BadgeStore, appStoreLink, playStoreLink } from "@app/core/store-links";
 import { getAppBlock } from "@app/core/join-test";
 
 type Kid = Node | string | null | undefined;
@@ -38,6 +38,13 @@ function facts(doc: Document, s: SharedSpot, cls: string): HTMLElement {
   return dl;
 }
 
+/** (T1633) a store's badge link: 64 px tall with its clear space, as the app draws it (ui-native `StoreBadge`) */
+export function storeBadge(doc: Document, store: BadgeStore, url: string, alt: string): HTMLElement {
+  const { width, height } = badgeDrawn(store);
+  return h(doc, "a", { class: "play", href: url, id: store === "android" ? "spot-play" : "spot-app-store" },
+           h(doc, "img", { src: STORE_BADGES[store].path, alt, width: String(width), height: String(height) }));
+}
+
 function getApp(doc: Document): HTMLElement {
   const b = getAppBlock(playStoreLink(), appStoreLink(), STORE_CONTACT, false);
   const box = h(doc, "section", { class: "card spot-app", id: "spot-get-app" }, h(doc, "h2", {}, W.getApp), h(doc, "p", {}, W.getAppLead));
@@ -45,6 +52,8 @@ function getApp(doc: Document): HTMLElement {
   if (b.lead) box.append(h(doc, "p", { class: "small" }, b.lead));
   const opens = h(doc, "div", { class: "opens" });
   for (const slot of b.slots) {
+    // (T1633) a public store is its own badge (its words are the picture's alt), in the button's place
+    if (slot.kind === "store" && !slot.early) { opens.append(storeBadge(doc, slot.store, slot.url, slot.label)); continue; }
     const href = slot.kind === "store" ? slot.url : slot.ask.mailto;
     if (href) opens.append(h(doc, "a", { class: "app", href }, slot.label));
   }

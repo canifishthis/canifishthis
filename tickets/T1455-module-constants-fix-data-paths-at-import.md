@@ -6,6 +6,9 @@ Status: PARTIAL — left (Claude): the 58 in the scanner's ALLOWED list (14 cura
 |---|---|---|---|---|
 | T1455 | Module constants fix curated and generated paths at import (the T1454 kind, ~50 places) | PARTIAL | — | the 58 in `test_t1455_import_time_paths.py` ALLOWED, then `WRITE_THROUGH` |
 
+Release: next release
+Affects: repo only
+
 Source: the independent review of T1454 (#678), 2026-12-07. T1454 fixed one constant (`covered.DEFAULT_OVERRIDES`);
 the review listed every other module-scope `= CURATED.…` / `= GENERATED.…` assignment, each fixed to the root active at
 first import. In one process with one root nothing changes; where the root moves (the review app's T422 sandbox, a

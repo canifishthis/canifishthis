@@ -8,14 +8,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
-import { androidGeoUrl, bcNow, buildRegsPage, noticesVM, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { PLAY_STORE_URL, androidGeoUrl, bcNow, buildRegsPage, noticesVM, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
 import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
 import { buildAll, readConfig, writeSite, type Built } from "./build";
 import { pngSize } from "./share";
-import { SHARE_H, SHARE_W } from "./html";
+import { SHARE_H, SHARE_W, footStores } from "./html";
 import { TODAY } from "./fixture";
 import { headersFile, hostWorker, HSTS, redirectFor, redirectsFile } from "./hosting";
 import { checkJsonLd, waterLd } from "./jsonld";
@@ -269,9 +269,16 @@ describe("T194 sitemap, robots, canonicals, structured data", () => {
     expect(new Set(facts.map((p) => descOf(p.html).replace(/^.*?\): /, ""))).size).toBeGreaterThan(1);   // not one sentence on every page
     for (const [path, html] of built.files) if (path.endsWith(".html")) expect(html, path).toContain(`<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">`);
     expect(built.binary.has("apple-touch-icon.png") && built.binary.has("favicon-48x48.png")).toBe(true);
+    // (T1633) the badges the foot and the spot page draw are the files the app draws
+    for (const [served, file] of [["badges/google-play.png", "google-play-badge.png"], ["badges/app-store.png", "app-store-badge.png"]] as const)
+      expect(Buffer.from(built.binary.get(served)!).equals(readFileSync(new URL(`../../packages/ui-native/src/store/${file}`, import.meta.url))), served).toBe(true);
     // every build-made shared block is kept out of a snippet: the legal box (a hub's, About's) AND the footer on every page
+    // (T1633) the foot opens with Google Play's badge and its trademark line (kept out of a snippet too), except on a gauge
+    // page, which has its own Get the app block
+    const play = `<footer><div class="stores"><a class="play" id="foot-play" href="${PLAY_STORE_URL}"><img src="/badges/google-play.png" alt="Get it on Google Play" width="165" height="64"></a></div>` +
+      `<p class="tm" data-nosnippet>Google Play and the Google Play logo are trademarks of Google LLC.</p><span data-nosnippet>`;
     for (const p of built.build.pages.filter((x) => x.kind !== "water")) {
-      expect(p.html, p.path).toContain("<footer><span data-nosnippet>");
+      expect(p.html, p.path).toContain(p.kind === "gauge" ? "<footer><span data-nosnippet>" : play);
       if (["region", "letter", "topic"].includes(p.kind)) expect(p.html, p.path).toContain(`class="legal" data-nosnippet`);
     }
     for (const p of ["/about"]) expect(built.build.pages.find((x) => x.path === p)!.html, p).toContain(`class="legal" data-nosnippet`);
@@ -420,7 +427,10 @@ describe("T195 hubs and dated pages", () => {
       expect((svg!.match(/h0/g) ?? []).length, r.path).toBeGreaterThan(0);
       expect(r.html.indexOf("<svg class=\"dots\""), r.path).toBeLessThan(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`));
       expect(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`), r.path).toBeLessThan(r.html.indexOf("<h2>"));
-      expect(r.html, r.path).not.toMatch(/<img |https?:\/\/[^"' ]*(tile|mapbox|googleapis|openstreetmap)/i);
+      // (T1633) the page's one picture is the foot's Google Play badge, our own file (held whole above); with it taken out, none
+      const badge = '<img src="/badges/google-play.png" alt="Get it on Google Play" width="165" height="64">';
+      expect(r.html.split(badge).length - 1, r.path).toBe(1);
+      expect(r.html.replace(badge, ""), r.path).not.toMatch(/<img |https?:\/\/[^"' ]*(tile|mapbox|googleapis|openstreetmap)/i);
       const names = /data-names="([^"]+)"/.exec(r.html)?.[1];
       expect(names, `${r.path}: the search is missing`).toMatch(/^\/assets\/region-\d+\.[0-9a-f]{10}\.json$/);
       const list = JSON.parse(built.files.get(names!.slice(1))!) as [string, string][];
@@ -634,5 +644,24 @@ describe("(T1011) a renamed water is found by its former name", () => {
     expect(checkJsonLd(html, site.origin, ["WebPage", "Place"]).filter((x) => /Old Lake/.test(x))).toEqual([]);
     // MUTATION: a page that does not say the former name is refused for its JSON-LD's
     expect(checkJsonLd(html.replace("(formerly Old Lake) ", ""), site.origin, ["WebPage", "Place"])).toContain('"Old Lake" is in the JSON-LD and not on the page');
+  });
+});
+
+describe("(T1633) the foot's store badges", () => {
+  it("once the App Store page is public too: its badge first (Apple's rule), then Google Play's, and both stores' trademark lines", async () => {
+    const core = await import("@app/core");
+    const sa = vi.spyOn(core, "appStoreLink").mockReturnValue(core.APP_STORE_URL);
+    expect(footStores()).toBe(`<div class="stores"><a class="play" id="foot-app-store" href="https://apps.apple.com/app/id6835000455">` +
+      `<img src="/badges/app-store.png" alt="Download on the App Store" width="149" height="64"></a>` +
+      `<a class="play" id="foot-play" href="${PLAY_STORE_URL}"><img src="/badges/google-play.png" alt="Get it on Google Play" width="165" height="64"></a></div>` +
+      `<p class="tm" data-nosnippet>Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries.</p>` +
+      `<p class="tm" data-nosnippet>Google Play and the Google Play logo are trademarks of Google LLC.</p>`);
+    sa.mockRestore();
+  });
+  it("no store public: no badges and no lines", async () => {
+    const core = await import("@app/core");
+    const sp = vi.spyOn(core, "playStoreLink").mockReturnValue(null);
+    expect(footStores()).toBe("");
+    sp.mockRestore();
   });
 });

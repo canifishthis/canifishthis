@@ -1,10 +1,13 @@
 # T1559 — The "Who says so" sheets read better
 
-Status: OPEN — later
+Status: OPEN — in T1606 (owner 2026-12-17: "Those three plus T1109")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1559 | Make the "Who says so ›" sheets (Gear, Method and the other tabs) clearer and more useful; they stay | OPEN | — | A (owner pick 2026-12-18) built; PR to merge |
+
+Release: this release
+Affects: both apps
 
 Source: owner 2026-12-13 ~00:25 MST, answering T1550 ("drop Who says so on Gear and Method?"), verbatim: "Keep it but ticket
 making the sheets better in future".

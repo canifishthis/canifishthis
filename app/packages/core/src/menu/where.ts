@@ -26,6 +26,8 @@ export const showsOn = (where: Where, surface: Surface): boolean => where === "b
 export type DataPart = "sync" | "inseason" | "updates";
 export type SettingsRow = "mobileData" | "lowData" | "crash" | "colours" | "zoomButtons" | "units";
 export type HelpPart = "bell" | "offlineButton" | "walkthrough";
+/** (T1633) More's own blocks other than Data and Contact */
+export type MoreBlock = "getApp";
 
 export const MORE_WHERE = {
   /** the rows of More's list, and the pages behind them */
@@ -72,4 +74,9 @@ export const MORE_WHERE = {
     offlineButton: "app",
     walkthrough: "both",
   } satisfies Record<HelpPart, Where>,
+  /** (T1633, owner 2026-12-18: "add link to website and anywhere else that needs link") More's blocks */
+  blocks: {
+    // the Get the app block (Google Play's badge, the iPhone test): a phone already has the app
+    getApp: "web",
+  } satisfies Record<MoreBlock, Where>,
 } as const;
