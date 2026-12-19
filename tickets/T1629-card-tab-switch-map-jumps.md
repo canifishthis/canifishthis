@@ -101,6 +101,8 @@ Tests: `T1629.facts-window-cover.test.tsx` (leaving and drawn-cover blocks).
   handed the open Facts window again (Facts look, window camera: the zoomed-out frame; then `window back` and two more style swaps after the
   close), and the cover lifted at "drawn" while the close waited a render. Now `leaving` stays until the window is gone (the window stays
   closed for the map), and the slot stays covered while it holds. Test: "× is held" in `T1629.facts-window-cover.test.tsx`.
+- Device run 5 (Fraser): the restore was sent in the commit that first showed the cover, so the Facts map in the slot moved before the cover
+  was drawn. Now the cover shows first and the restore goes out two animation frames later (`leaving.sent`). Test: "× is held".
 
 ## Owner
 

@@ -169,12 +169,15 @@ describe("(T1629, owner 2026-12-18 \"A: hold the card\") a close asked while the
     act(() => h.result.current.store!.set(spec("lake:a")));
     return h;
   };
-  it("× is held: the restore is sent while the slot still stands, the close fires only after the map's draw", () => {
+  it("× is held: the cover first, then the restore while the slot still stands; the close fires only after the map's draw", async () => {
     const { result } = open();
     const fire = vi.fn();
     let held = false;
     act(() => { held = result.current.leave(fire); });
     expect(held).toBe(true);
+    // (device run 5) the commit that shows the cover sends no restore: the window is still the Facts window in it
+    expect([result.current.leaving, result.current.win!.open, result.current.restoring]).toEqual([true, true, false]);
+    await act(async () => { await new Promise((r) => setTimeout(r, 80)); });   // two frames later
     expect([result.current.leaving, result.current.win!.open, result.current.win!.fit.key, result.current.store!.claimed(), fire.mock.calls.length]).toEqual([true, false, "facts-back:1", true, 0]);
     act(() => result.current.restoreDrawn());
     expect(fire).toHaveBeenCalledTimes(1);
@@ -189,6 +192,7 @@ describe("(T1629, owner 2026-12-18 \"A: hold the card\") a close asked while the
     const { result } = open();
     const fire = vi.fn();
     act(() => { result.current.leave(fire); });
+    act(() => { vi.advanceTimersByTime(100); });   // the restore goes out after the cover's frames
     act(() => { vi.advanceTimersByTime(FACTS_RESTORE_WAIT_MS); });
     expect([fire.mock.calls.length, mapError.mock.calls.length]).toEqual([1, 1]);
   });

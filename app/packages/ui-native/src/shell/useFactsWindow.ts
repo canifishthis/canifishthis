@@ -59,7 +59,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   const [pending, setPending] = useState<string | null>(null);
   const [drawnKey, setDrawnKey] = useState<string | null>(null);
   const restoreKey = useRef<string | null>(null);
-  const [leaving, setLeaving] = useState<{ fire: () => void; fired: boolean } | null>(null);
+  const [leaving, setLeaving] = useState<{ fire: () => void; sent: boolean; fired: boolean } | null>(null);
   const restoreDrawn = useCallback(() => setDrawnKey(restoreKey.current), []);
   useEffect(() => {
     if (!store) return;
@@ -105,13 +105,13 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   // browse map (shown at once when a card closes with x) still had the window's camera and the Facts look. The restore's key is the same
   // as the effect's, so the map is never sent it twice.
   const claimed = useFactsWindowClaimedBy(store);
-  const shown = useMemo(() => (win?.open && (!claimed || leaving) && win.back ? closedWindow(win.back.camera, win.back.opens) : win), [win, claimed, leaving]);
+  const shown = useMemo(() => (win?.open && (!claimed || leaving?.sent) && win.back ? closedWindow(win.back.camera, win.back.opens) : win), [win, claimed, leaving]);
   const now = useRef({ win, claimed });
   now.current = { win, claimed };
   const leave = useCallback((fire: () => void) => {
     const n = now.current;
     if (!n.win?.open || !n.claimed || !n.win.back) return false;
-    setLeaving({ fire, fired: false });
+    setLeaving({ fire, sent: false, fired: false });
     return true;
   }, []);
   // (W46) a restore never drawn is reported and the map shown as it is: never a cover that stays
@@ -131,11 +131,21 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
     }, FACTS_RESTORE_WAIT_MS);
     return () => clearTimeout(t);
   }, [waiting]);
+  // (T1629, device run 5) THE COVER FIRST: the restore (the window's camera and look going back) is sent two frames after the commit that
+  // shows the slot's cover, so the reader never sees the Facts map in the slot move before the cover is drawn
+  useEffect(() => {
+    if (!leaving || leaving.sent) return undefined;
+    const raf = globalThis.requestAnimationFrame ?? ((f: () => void) => setTimeout(f, 16) as unknown as number);
+    const stop = globalThis.cancelAnimationFrame ?? ((h: number) => clearTimeout(h));
+    let h2 = 0;
+    const h1 = raf(() => { h2 = raf(() => setLeaving((l) => (l && !l.sent ? { ...l, sent: true } : l))); });
+    return () => { stop(h1); stop(h2); };
+  }, [leaving]);
   // the held close goes on once the restore is drawn (or its wait is out, reported above): the card closes onto the finished map.
   // `leaving` stays (so the window stays closed for the browse map, never the Facts look again, and the Shell keeps the slot covered) until the
   // window itself is gone (device run 4: it was cleared as the close fired, a render before the route moved, and the Facts look came back)
   useEffect(() => {
-    if (!leaving || leaving.fired || restoring) return;
+    if (!leaving || !leaving.sent || leaving.fired || restoring) return;
     if (openProbe.on()) openProbe.stamp("leave fired");
     setLeaving({ ...leaving, fired: true });
     leaving.fire();
