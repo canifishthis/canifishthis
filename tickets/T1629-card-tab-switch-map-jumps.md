@@ -1,6 +1,6 @@
 # T1629 — Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours
 
-Status: IN PROGRESS — PR #1090; Mac device run 2026-12-18: going in fixed, leaving (x, Map) still flashed; the leaving fix is pushed (2026-12-19, not yet seen on a phone); left (Mac): facts-switch again on the PR's head (Dawson 2026-12-18: "Hold for leaving fix")
+Status: IN PROGRESS — PR #1090; Mac device run 8 on 58ab83451 (2026-12-18) passes: going in, Facts > Map and x clean on Harrison Lake and Fraser River (tickets/T1629-files/device-runs.md); left: Harrison Lake by hand in the release pass (Dawson 2026-12-18: "Hold for leaving fix"; "A: hold the card (Recommended)")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|

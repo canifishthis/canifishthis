@@ -85,3 +85,10 @@ passed (159 s). Read by hand:
 ## Device run 7 (Mac, 2026-12-18, on 7b79db051): x fixed; Fraser page shift and Facts>Map jump remain
 Harrison Lake clean everywhere. Fraser River Rules > Facts: +34 ms tiles with no map room, +94 to +116 ms the pinned map pushes them down.
 Fraser Facts > Map: +66 to +79 ms the slot's map jumps to the browse camera (Quesnel, Kinbasket) under the Facts page, +100 to +112 ms the Map tab.
+
+## Device run 8 (Mac, 2026-12-18, on 58ab83451): PASS
+Harrison Lake and Fraser River, 2 rounds each, Rules/Facts/Map then x (out runs/2026-12-19T03-38-47).
+- Rules > Facts: the map room stands from the first drawn frame (+65 ms Fraser, +49 ms Harrison); nothing under it moves.
+- Facts > Map: no frame of the Facts map moving; the Map tab comes in on its ground, then its map (+1.4 s to +1.6 s).
+  Fraser's first Facts > Map drew its map only after about 5 s (ground and a spinner until then); the second drew at +1.6 s.
+- x: the card holds on its ground, then the browse map at the reader's view (Fraser +1190 ms, Harrison +648 ms).
