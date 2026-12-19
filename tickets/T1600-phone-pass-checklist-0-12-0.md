@@ -17,6 +17,8 @@ proposed"): 1.0.0 is in production, so this became the next pass; lines 69-74 ar
 
 ## How to read this
 - Each line: what to open, what should read right, (the ticket the line came from). Pixel = Android phone.
+- What the cloud PRs did not run or see (Mac runs, data builds, phone and web looks), for the next release
+  (1.1.0, owner 2026-12-17): [cloud-mac-checks.md](T1600-files/cloud-mac-checks.md). Cloud PRs add their lines there.
 - Test both light and dark, and normal and largest text, where a line says so.
 - A line that fails becomes a new ticket. A line that passes needs no word.
 - "Waits for its build" lines belong to work not yet in a release build; do them on the first build that carries it.
