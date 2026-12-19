@@ -1329,6 +1329,18 @@ A_SIDE_CHANNEL_GOES_WITH_ITS_WATER = True
 #: and crossings (`fwa_edge_types.is_ditch_lines`: the Serpentine grid, the Baillie-Grohman canal) still never is
 #: (owner Q1: a ditch is not its river). Every other guard holds. False = the mutation pin (no 2300 piece seeds).
 A_CANAL_PIECE_OF_A_RIVER_GOES_WITH_ITS_RIVER = True
+#: T1164 item 2 (owner 2026-11-27 on MacMillan Creek's channel into Diana Lake: "not into skeena also i dont know how the
+#: side channel happened but why does it not have the same regs as the rest of the creek?", then "so we jsut decided that
+#: macmillan doesnt get skeena riles so this is mute"; decision: the channel is not Skeena water): A SIDE CHANNEL THAT
+#: DRAINS INTO ANOTHER BASIN STAYS OUT. Below the channel the water is followed down, through lakes, to the first stream
+#: on each way: that stream must be collected water, the reach or the entry's own water, or carry a watershed code that
+#: is one of the reach's or its channel's item's (or under one). A stream of any other code (Diana Lake's outlet: not
+#: the Skeena), or one with no code, keeps the channel out, and nothing above it is climbed. A channel whose water goes
+#: no further than a pond or lake with no outlet is no outflow and is taken as T1146 built it. Whether Forsyth's, Koksilah's,
+#: Halfway's and Stirling's channels (T1146, T21) still pass is for the binding diff on the live atlas to show (not measured
+#: when built: the cloud has no atlas).
+#: False = the mutation pin (every channel T1146 takes, as before).
+A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT = True
 
 #: ONE SLOT, keyed by the registry object itself (held, so its id stays unique): {section: (stream items owning it)}
 _STREAM_OWNERS: list = [None, None]
@@ -1398,10 +1410,37 @@ def _side_channel_seeds(ctx: "Reach", registry, seen: set[str], kept: set[str], 
                    for x in comp for ei in g.up_adj.get(x, ()) if g.edges[ei].from_node not in comp):
                 continue
             touch = {y for x in comp for y in _touching(g, x) if y in mine and y not in comp}
+            if A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT and _drains_out_of_basin(
+                    ctx, comp, kept, ctx.codes | {g.nodes[y].wsc for y in mine & kept if g.nodes[y].wsc}):
+                continue
             if touch and touch <= kept:
                 for x in comp:
                     out[x] = out[x] & st if x in out else st
     return sorted(out.items(), key=lambda kv: kv[0])
+
+
+def _drains_out_of_basin(ctx: "Reach", comp: set[str], kept: set[str], codes: set[str]) -> bool:
+    """`A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT`: does the channel `comp`'s water reach, down through lakes, a first
+    stream that is not collected (`kept`), not the reach or own water, and whose code is not one of `codes` nor under one
+    (missing: out of basin)? A way that ends in a lake or pond with no outlet decides nothing."""
+    g = ctx.graph
+    inside = kept | ctx.reach | ctx.own
+    seen = set(comp)
+    todo = [g.edges[ei].to_node for x in sorted(comp) for ei in g.down_adj.get(x, ())]
+    while todo:
+        y = todo.pop()
+        if y in seen:
+            continue
+        seen.add(y)
+        if y in inside:
+            continue
+        n = g.nodes.get(y)
+        if n is not None and n.kind == NodeKind.stream:
+            if not _same_water(g, y, codes):
+                return True
+            continue
+        todo.extend(g.edges[ei].to_node for ei in g.down_adj.get(y, ()))
+    return False
 
 
 def lower_bound_cuts(graph: StreamGraph, sections) -> list[tuple[str, float]]:

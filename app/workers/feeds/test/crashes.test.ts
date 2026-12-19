@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import worker from "../src/index";
 import { compose } from "../src/events";
-import { classifyCrash, classifyKind, crashEvents, crashHash, handleCrash, listCrashes, listCrashesCounted, parseClasses, purgeCrashes, validateCrash, CRASH_PER_DAY, CRASH_TEST_PER_DAY, KIND_VERSIONS } from "../src/crashes";
+import { classifyCrash, classifyKind, crashEvent, crashEvents, crashHash, handleCrash, listCrashes, listCrashesCounted, parseClasses, purgeCrashes, validateCrash, CRASH_PER_DAY, CRASH_TEST_PER_DAY, KIND_VERSIONS } from "../src/crashes";
 import type { R2BucketLike } from "../src/io";
 
 /** (T431) the required secret (a worker without it answers 503) */
@@ -194,6 +194,30 @@ const crash2 = (over: Record<string, unknown> = {}) => ({
 });
 const kinds = (b: MemBucket) => [...b.m.keys()].filter((k) => /^private\/crashes\/[0-9a-f]{16}\.json$/.test(k));
 
+// T1164 (owner 2026-12-17 "Yes we should"): crash/3 is crash/2 and the screen whose boundary caught the error
+const crash3 = (over: Record<string, unknown> = {}) => ({ ...crash2(), format: "crash/3", boundary: "key", ...over });
+
+describe("crash/3 (T1164): the screen that caught it", () => {
+  it("is taken with a boundary or null, and refused without one or with a screen the app has not", () => {
+    expect(validateCrash(crash3()).ok).toBe(true);
+    expect(validateCrash(crash3({ boundary: null })).ok).toBe(true);
+    for (const [b, e] of [[crash3({ boundary: undefined }), "bad boundary"], [crash3({ boundary: "Vedder River" }), "bad boundary"],
+                          [crash3({ extra: 1 }), "unknown extra"]] as const)
+      expect(validateCrash(JSON.parse(JSON.stringify(b)))).toEqual({ ok: false, error: e });
+  });
+
+  it("a crash/2 kind met by a crash/3 takes its sample, and its digest line names the screen", async () => {
+    const BUCKET = new MemBucket();
+    expect((await handleCrash(post(crash2()), { BUCKET, REPORT_SALT: SALT }, at("2026-11-03T10:00:00Z"))).status).toBe(201);
+    expect((await handleCrash(post(crash3(), "198.51.100.1"), { BUCKET, REPORT_SALT: SALT }, at("2026-11-03T10:00:01Z"))).status).toBe(201);
+    expect(kinds(BUCKET)).toHaveLength(1);
+    const k = JSON.parse(BUCKET.m.get(kinds(BUCKET)[0]!)!);
+    expect(k).toMatchObject({ count: 2, sample: { boundary: "key" } });
+    const line = crashEvent(k, "2026-11-03T11:00:00Z").text.split("\n").find((l) => l.startsWith("New error kind"));
+    expect(line).toBe(`New error kind ${k.hash} (fatal): js error on the water screen (water 356308001, map view, part 2, caught by the key screen's boundary).`);
+  });
+});
+
 describe("crash/2 (T352)", () => {
   it("is taken beside crash/1, each with exactly its own keys", async () => {
     expect(validateCrash(crash2()).ok).toBe(true);
@@ -202,7 +226,8 @@ describe("crash/2 (T352)", () => {
     const bad: [Record<string, unknown>, string][] = [
       [crash({ install: "0123456789abcdef" }), "unknown install"],             // a crash/2 field on a crash/1
       [crash2({ extra: 1 }), "unknown extra"],
-      [crash2({ format: "crash/3" }), "format must be one of crash/1, crash/2"],
+      [crash2({ format: "crash/4" }), "format must be one of crash/1, crash/2, crash/3"],
+      [crash2({ boundary: "water" }), "unknown boundary"],                     // a crash/3 field on a crash/2
       [crash2({ install: "not-hex" }), "bad install"],
       [crash2({ install: undefined }), "bad install"],
       [crash2({ water: "Vedder River" }), "bad water"],
