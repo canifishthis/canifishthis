@@ -390,6 +390,10 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
           {pageBody}
+          {/* (T1629) while the map's room is a guess (its height is the lake's shape, known with its box) nothing is drawn under it: the tiles drawn
+              there stood in the room's place, then moved down when the real height came (device run 2, +33 ms to +66 ms); and the same until the water's sheet
+              says what it is (a lake or not: whether a room is held at all) */}
+          {!(mapSpace || (item !== null && sheet.state === "loading")) && <>
           {/* (W46) a water-facts file that could not be read is said, never a card quietly missing its tiles */}
           {section !== null && factsRead.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_CARD_WORDS.factsFailed} testID="info-facts-failed" />
@@ -435,6 +439,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {section !== null && more && <MoreAboutFold fold={more} palette={palette} />}
           {/* (T1364) the same link as the Conditions and Map views', through the same menu function; the report names the Info tab */}
           <WaterReportLink where={waterReportWhere({ view: "info", water: item, place: name })} palette={palette} testID="report-link-water-info" />
+          </>}
         </Inset>
       </PageScroll>
   );

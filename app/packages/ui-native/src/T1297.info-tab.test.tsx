@@ -239,6 +239,8 @@ describe("(T1506, T1535) a charted lake's map keeps its place from the first fra
     mount({ ...source("lake", [13]), waterBox: () => new Promise<typeof BOX>((r) => { give = r; }) } as never);
     expect(await screen.findByTestId("info-depth-map-space")).toBeTruthy();
     expect(screen.queryByTestId("info-depth-map")).toBeNull();
+    // nothing under the room until its height is known: the tiles would stand in its place and move when the map came in
+    expect(screen.queryByTestId("info-tiles")).toBeNull();
     give(BOX);
     expect(await screen.findByTestId("info-depth-map")).toBeTruthy();
   });
