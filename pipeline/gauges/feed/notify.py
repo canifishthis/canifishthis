@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
-from pipeline.common.curated_write import atomic_write
+from pipeline.common.safe_write import atomic_write
 
 ENV = "FEED_NOTIFY_URL"
 TIMEOUT = 15

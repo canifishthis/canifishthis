@@ -23,12 +23,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from pipeline.common.safe_write import atomic_write
 
 BASE = "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename="
 AGENT = "Mozilla/5.0 (compatible)"
@@ -61,9 +61,7 @@ def sheets(source=None) -> list[dict]:
 
 
 def _write_json(path: Path, obj) -> None:
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(obj, indent=1, sort_keys=True))
-    os.replace(tmp, path)
+    atomic_write(path, json.dumps(obj, indent=1, sort_keys=True))
 
 
 def fetch(out: Path, names: list[str]) -> dict:
@@ -87,9 +85,7 @@ def fetch(out: Path, names: list[str]) -> dict:
                 raise SystemExit(2)
             continue
         if body[:2] == b"PK":
-            tmp = dest.with_suffix(".part")
-            tmp.write_bytes(body)
-            os.replace(tmp, dest)
+            atomic_write(dest, body)
             status[name] = {"state": "ok", "bytes": len(body)}
         else:
             status[name] = {"state": "missing", "content_type": ctype, "bytes": len(body),
@@ -130,9 +126,7 @@ def main(argv=None) -> int:
         old = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         new = vectors.hash_list(out)
         new["_about"] = old.get("_about") or "The sha256 of every vector depth zip a placing may read (T1267)."
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(new, indent=1) + "\n", encoding="utf-8")
-        os.replace(tmp, path)
+        atomic_write(path, json.dumps(new, indent=1) + "\n")
         print(f"wrote {path} ({len(new['zips'])} zips); review the diff before committing it")
         return 0
     if a.check:

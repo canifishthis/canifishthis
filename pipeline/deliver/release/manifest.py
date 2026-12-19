@@ -50,6 +50,7 @@ from typing import Dict, List, Optional
 
 from pipeline.common import source_dates, sources
 from pipeline.common.curated import SOURCE
+from pipeline.common.safe_write import atomic_write
 from pipeline.deliver import lake_facts as LF
 
 FORMAT = "app-manifest/2"
@@ -103,9 +104,7 @@ LATEST = "LATEST"
 def write_latest(release_root, rid: str) -> None:
     """T72: name `rid` as THE release under `release_root` (one line, the id). Written by the release step only — a
     folder touched later (a copy, a test, an inspection) never becomes current by its mtime."""
-    tmp = Path(release_root) / f".{LATEST}.tmp"
-    tmp.write_text(rid + "\n")
-    tmp.replace(Path(release_root) / LATEST)
+    atomic_write(Path(release_root) / LATEST, rid + "\n")
 
 
 CANDIDATE = "CANDIDATE"
@@ -114,9 +113,7 @@ CANDIDATE = "CANDIDATE"
 def write_candidate(release_root, rid: str) -> None:
     """(T408) Name `rid` as the release WAITING for its checks (`deliver all --hold-latest`, written by `pipeline
     release`). LATEST is untouched; `pipeline release` promotes it (`write_latest`) once every check passes."""
-    tmp = Path(release_root) / f".{CANDIDATE}.tmp"
-    tmp.write_text(rid + "\n")
-    tmp.replace(Path(release_root) / CANDIDATE)
+    atomic_write(Path(release_root) / CANDIDATE, rid + "\n")
 
 
 def latest(release_root) -> Optional[Path]:

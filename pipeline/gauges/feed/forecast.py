@@ -44,6 +44,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pipeline.common.sources import FORECAST_WORDS
+from pipeline.common.safe_write import atomic_write
 
 # THE CENTRE'S CLOCK (T126). Its CSV stamps carry no zone, and they are PACIFIC STANDARD TIME all year — not UTC, and not
 # the PDT the province keeps in summer. Measured 2026-10-22 against the observed hourly readings of every CLEVER station
@@ -544,10 +545,10 @@ def main() -> None:
     a = ap.parse_args()
     got = fetch(a.models)
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(json.dumps(
+    atomic_write(a.out, json.dumps(
         {"fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
          "attribution": ATTRIBUTION, "stations": got},
-        separators=(",", ":")), encoding="utf-8")
+        separators=(",", ":")))
     runs = sum(len(v) for v in got.values())
     print(f"wrote {a.out}  ({len(got)} stations, {runs} runs)")
 

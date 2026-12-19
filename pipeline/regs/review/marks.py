@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, Iterable, Literal, Mapping, Optional, Sequence, Union
 
 from pipeline.common.names import key as name_key
+from pipeline.common.tolerances import SAME_PROPOSED_CUT_M
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -1208,8 +1209,8 @@ def health(marks: Iterable[Mark], *, entries: Mapping[str, Mapping], ctx,
 # Proposed splits, shared (T210)
 # --------------------------------------------------------------------------------------------
 
-#: two proposals this close (metres along one blk, or on the ground) are one cut
-SAME_CUT_M = 10.0
+#: two proposals this close (metres along one blk, or on the ground) are one cut (`tolerances.SAME_PROPOSED_CUT_M`)
+SAME_CUT_M = SAME_PROPOSED_CUT_M
 
 
 def _ground_m(a, b) -> float:

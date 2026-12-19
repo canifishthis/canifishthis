@@ -101,6 +101,8 @@ export const LAYER_WORDS = {
     showing: "Showing",
     "no-data": "Coming soon",
     "online-only": "Needs a connection",
+    // (T1415, owner 2026-12-18 "A: Not available (Rec.)") satellite refused by its provider (token refused or rate-limited) while online
+    refused: "Not available",
     "coming-soon": "Coming soon",
     // (T1269, PROPOSAL for the owner's look) the lake file is being read / could not be read: said, never "Coming soon"
     loading: "Checking",
@@ -111,6 +113,8 @@ export const LAYER_WORDS = {
   reasons: {
     "no-data": "No data yet. This layer turns on by itself when data arrives.",
     "online-only": IMAGERY.words.offline,
+    // (T1415, owner 2026-12-18 "A: Not available (Rec.)") not "needs a connection": the reader is online and the provider refused the app
+    refused: "Satellite is not available right now. Showing the map.",
     "coming-soon": "Coming soon.",
     // (T1269, PROPOSAL for the owner's look) not "No data yet": the lake file is read only when the Layers sheet opens
     loading: "Checking the lake data…",
@@ -204,6 +208,8 @@ export interface LayerFacts {
   readonly lakeFile?: "loading" | "failed";
   /** Can streamed imagery be reached (`useImageryReach().up`)? */
   readonly online: boolean;
+  /** (T1415) it cannot because its provider refused the app (`useImageryReach().refused`), not for want of a connection */
+  readonly refused?: boolean;
   /** (T1411) the satellite corridors this build keeps: false (the web, owner 2026-12-05 "remove corridors from web",
    *  ui-native `HAS_CORRIDORS` by file) lists no Corridors row; a number: a phone's row, and how many it keeps (absent: 0) */
   readonly corridors?: false | number;
@@ -218,7 +224,7 @@ export function availability(e: LayerEntry, f: LayerFacts): Availability {
   if (n?.built === false) return no("coming-soon");
   if (n?.release && !f.carries[n.release])
     return no(f.lakeFile === "failed" ? "load-failed" : f.lakeFile === "loading" ? "loading" : "no-data");
-  if (n?.network && !f.online) return no("online-only");
+  if (n?.network && !f.online) return no(f.refused === true ? "refused" : "online-only");
   return { state: "ok" };
 }
 

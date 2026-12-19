@@ -268,7 +268,7 @@ export function sheetLines(vm: SheetVM, opts: SheetLinesOpts = {}): SheetLines {
         case "fold": out.folds.push({ summary: b.summary, open: false }); str(b.summary); walk(b.body); break;
         case "term": str(b.title); walk(b.body); break;
         case "adipose": b.figures.forEach((f) => line(f.caption)); break;
-        case "rule": parts(b.title, b.level, ...b.applies, b.book); nested.push(b.open); break;
+        case "rule": parts(b.title, ...(b.level ? [b.level] : []), ...(b.quote ? [WORDS.SHEET_QUOTED(b.quote)] : []), ...b.applies, b.book); nested.push(b.open); break;
         case "image": str(b.credit); break;
         case "pictures":
           str(b.pics.flatMap((p) => (p.sil ? [] : [p.caption])).join(" "));

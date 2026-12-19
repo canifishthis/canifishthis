@@ -20,32 +20,74 @@ import type { SheetBlock, SheetCtx, SheetVM, SourceLineVM, SourceRowVM } from ".
 import { clean } from "../names";
 import type { SheetKey } from "../sheetKey";
 import { fmtDay } from "../strip";
-import { ROLE, WORDS } from "../words";
+import { ROLE, SRCS_SHEET, WORDS } from "../words";
+import { text } from "../line";
 
 // ── srcs: ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The source line a `srcs:` key belongs to on this page (T30 Gear: mode / lines / hook / weight / bait; T32 Methods: ways
- *  / boats / always). */
-function sourceLineOf(ctx: SheetCtx, key: SheetKey): SourceLineVM | null {
+ *  / boats / always), and the heading of the section that draws it (T1559: the sheet is titled for it, as the line's
+ *  "Who says so ›" is spoken for it, T60). */
+function sourceLineOf(ctx: SheetCtx, key: SheetKey): { src: SourceLineVM; what: string } | null {
   const { gear, methods } = ctx.page;
-  const all: (SourceLineVM | null | undefined)[] = [gear?.src, gear?.mode?.src, ...(gear?.lines ?? []).map((l) => l.src), gear?.bait?.src,
-    methods?.ways?.src, methods?.boats?.src, methods?.reference?.src];
-  return all.find((s) => s?.open === key) ?? null;
+  const all: [SourceLineVM | null | undefined, string][] = [
+    ...[gear?.src, gear?.mode?.src, ...(gear?.lines ?? []).map((l) => l.src), gear?.bait?.src].map((s): [SourceLineVM | null | undefined, string] => [s, WORDS.TAB_GEAR]),
+    [methods?.ways?.src, methods?.ways?.label ?? ""], [methods?.boats?.src, methods?.boats?.label ?? ""],
+    [methods?.reference?.src, methods?.reference?.title ?? ""]];
+  const hit = all.find(([s]) => s?.open === key);
+  return hit ? { src: hit[0]!, what: hit[1] } : null;
 }
 
-/** One rule as a Sources row (sheetHtml srcs: `.prule`): its title, who says it (the downstream water, else its level),
- *  where it applies, its Rule book pages; it opens the rule's own sheet. */
-export function ruleRow(r: RuleView): SheetBlock {
-  return { k: "rule", title: clean(r.export.label || WORDS.SHEET_RULE), level: downWater(r) || levelWord(r),
-    applies: [r.facts?.applies, r.facts?.applies_trib].filter((a): a is string => !!a), book: ruleBook(r), open: `rule:${r.key}` };
+/** (T1559) THE GROUPS OF A `srcs:` SHEET, nearest maker first: this water's own row, a downstream water's row (one group per
+ *  water), a named area, federal or park, the region's table, all of B.C. (the order `SHEET_SRC_SUB` states for a row's
+ *  sheet). Each group's head names who made its rules and how many; a line every rule of the group shares ("A B.C.-wide
+ *  rule — everywhere in B.C.") is said once under the head, never on each row. */
+const GROUP_ORDER = [0, 1, 2, -1, 3, 4] as const;
+
+function groupHead(r: RuleView): string {
+  if (r.rank === 1) return SRCS_SHEET.FROM_DOWN(downWater(r));
+  if (r.rank === 4) return SRCS_SHEET.BC;
+  if (r.rank === 3) return levelWord(r);
+  if (r.rank === 2) return SRCS_SHEET.AREA(r.export.prov?.entry_name ?? "");
+  if (r.rank === -1) return SRCS_SHEET.FED;
+  return SRCS_SHEET.WATER;
 }
 
-/** sheetHtml srcs: — the rules behind one item's source line, each a row, in the line's order. */
+/** The "where it applies" line most rules of a group share, said once under its head (a lone rule's own line too); a rule
+ *  whose line differs keeps its own. "" when no line is held by more than one rule of a bigger group. */
+function sharedLine(lines: readonly string[]): string {
+  const n = new Map<string, number>();
+  for (const l of lines) if (l) n.set(l, (n.get(l) ?? 0) + 1);
+  const [best, count] = [...n].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  return lines.length === 1 || count > 1 ? best : "";
+}
+
+const appliesOf = (r: RuleView): string[] => [r.facts?.applies, r.facts?.applies_trib].filter((a): a is string => !!a);
+
+function groupedBlocks(rules: readonly RuleView[]): SheetBlock[] {
+  const groups = new Map<string, RuleView[]>();
+  const sorted = [...rules].sort((a, b) => GROUP_ORDER.indexOf(a.rank as never) - GROUP_ORDER.indexOf(b.rank as never));
+  for (const r of sorted) { const h = groupHead(r); groups.set(h, [...(groups.get(h) ?? []), r]); }
+  const out: SheetBlock[] = [];
+  for (const [head, rs] of groups) {
+    const shared = sharedLine(rs.map((r) => appliesOf(r).join(" ")));
+    const body: SheetBlock[] = [...(shared ? [{ k: "para", tone: "small", text: [text(shared)] } as const] : []),
+      ...rs.map((r): SheetBlock => ({ k: "rule", title: clean(r.export.label || WORDS.SHEET_RULE), level: "",
+        applies: appliesOf(r).join(" ") === shared ? [] : appliesOf(r), quote: clean(r.export.verbatim), book: ruleBook(r), open: `rule:${r.key}` }))];
+    const label = `${head}${WORDS.DOT}${SRCS_SHEET.COUNT(rs.length)}`;
+    out.push({ k: "head", text: label }, ...body);
+  }
+  return out;
+}
+
+/** sheetHtml srcs: — the rules behind one item's source line. (T1559) Titled for its section, subtitled with the water and
+ *  the day, its rules grouped by who made them with the book's exact words on each row. */
 export function srcsSheet(ctx: SheetCtx, key: SheetKey): SheetVM | null {
-  const src = sourceLineOf(ctx, key), rules = ctx.inp.rules;
-  if (!src || !rules.byKey) return null;
-  const rows = src.keys.map((k) => rules.byKey!(k)).filter((r): r is RuleView => !!r).map(ruleRow);
-  return { key, title: WORDS.SHEET_SOURCES, sub: null, blocks: rows };
+  const at = sourceLineOf(ctx, key), rules = ctx.inp.rules;
+  if (!at || !rules.byKey) return null;
+  const found = at.src.keys.map((k) => rules.byKey!(k)).filter((r): r is RuleView => !!r);
+  return { key, title: SRCS_SHEET.TITLE(at.what), sub: `${ctx.page.header.name}${WORDS.DOT}${fmtDay(ctx.page.day)}`,
+           blocks: groupedBlocks(found) };
 }
 
 // ── src:rN ───────────────────────────────────────────────────────────────────────────────────────────────────────────

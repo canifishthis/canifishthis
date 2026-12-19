@@ -42,6 +42,8 @@ export interface ImageryReach {
   online: boolean;
   /** A tile or the probe failed since the imagery was last reached. */
   failed: boolean;
+  /** (T1415) the last failure was the provider REFUSING the app (a key or token refused, or rate-limited), not the network */
+  refused: boolean;
 }
 
 export type ImageryEvent =
@@ -49,10 +51,12 @@ export type ImageryEvent =
   | { type: "offline" }
   /** An imagery tile or the probe failed with an outage (the provider's `outage`). */
   | { type: "failed" }
+  /** (T1415) the provider refused the request (`probeAnswer`: 401 / 403 / 429): down, and not for want of a connection */
+  | { type: "refused" }
   /** The probe answered. */
   | { type: "reached" };
 
-export const IMAGERY_START: ImageryReach = { online: true, failed: false };
+export const IMAGERY_START: ImageryReach = { online: true, failed: false, refused: false };
 
 /**
  * The reducer. Coming back ONLINE clears a failure too: the failure most likely was the connection, and if it was not,
@@ -60,14 +64,34 @@ export const IMAGERY_START: ImageryReach = { online: true, failed: false };
  */
 export function imageryReach(s: ImageryReach, e: ImageryEvent): ImageryReach {
   switch (e.type) {
-    case "online": return { online: true, failed: false };
+    case "online": return { online: true, failed: false, refused: false };
     case "offline": return { ...s, online: false };
-    case "failed": return { ...s, failed: true };
-    case "reached": return { ...s, failed: false };
+    case "failed": return { ...s, failed: true, refused: false };
+    case "refused": return { ...s, failed: true, refused: true };
+    case "reached": return { ...s, failed: false, refused: false };
   }
 }
 
 export const imageryUp = (s: ImageryReach): boolean => s.online && !s.failed;
+/** (T1415) down because the provider refused the app, while the device is online: the sheet must not say "needs a connection" */
+export const imageryRefused = (s: ImageryReach): boolean => s.online && s.failed && s.refused;
+
+/**
+ * (T1415) WHAT ONE PROBE ANSWERED, from its HTTP status (`undefined`: no answer at all, the network or a timeout):
+ *  - "up": 2xx, the imagery answers;
+ *  - "refused": 401 / 403, the app's key or token is refused (revoked, rotated, restricted to other URLs);
+ *  - "limited": 429, the provider is rate-limiting the app;
+ *  - "down": anything else (no answer, 5xx, another status): the network or the service.
+ * Only "up" is up. "refused" and "limited" are not the reader's connection, so the sheet does not say they are.
+ */
+export type ProbeAnswer = "up" | "refused" | "limited" | "down";
+export function probeAnswer(status: number | undefined): ProbeAnswer {
+  if (status === undefined) return "down";
+  if (status >= 200 && status < 300) return "up";
+  if (status === 401 || status === 403) return "refused";
+  if (status === 429) return "limited";
+  return "down";
+}
 
 /** The map engines a provider's imagery may be drawn on: the phone's Mapbox, the web's MapLibre GL JS (T1433). */
 type MapEngineId = "maplibre-gl" | "mapbox-native";
@@ -156,4 +180,4 @@ export const IMAGERY_KEPT_SOURCES = "Pictures you have viewed may be kept on thi
 export const withImageryCredit = (lines: readonly string[], drawn: Basemap, p: ImageryProvider): readonly string[] =>
   drawn === "satellite" ? [...lines, imageryCredit(p)] : lines;
 
-export { imageryProbeUrl, ESRI, MAPBOX, IMAGERY_PROVIDERS } from "./imagery-providers";
+export { imageryProbeUrl, ESRI, MAPBOX, IMAGERY_PROVIDERS, MAPBOX_PROBE_TILE } from "./imagery-providers";

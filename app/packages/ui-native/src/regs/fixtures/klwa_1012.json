@@ -8069,9 +8069,21 @@
   "srcs:always": {
    "blocks": [
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
+     "k": "head",
+     "text": "All of B.C. · 21 rules"
+    },
+    {
+     "k": "para",
+     "text": [
+      {
+       "s": "A B.C.-wide rule — everywhere in B.C.",
+       "t": "text"
+      }
      ],
+     "tone": "small"
+    },
+    {
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8108,14 +8120,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:prohibited_methods::prohibited_methods.r3",
+     "quote": "any fish willfully or accidentally snagged must be released immediately",
      "title": "All fish — release all, if snagged, even by accident"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8152,14 +8163,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:further_prohibitions::further_prohibitions.r3",
+     "quote": "If your fish is not suitable for eating or if possession is illegal because of quotas, size limits or closed seasons, return the fish quickly and gently to the water.",
      "title": "Return a fish you cannot keep gently to the water"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8192,14 +8202,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r2",
+     "quote": "Release fish in a harmful manner if you are not going to keep your catch.",
      "title": "Do not release fish in a harmful manner"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8245,14 +8254,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r10",
+     "quote": "\"High-grading\" is illegal.",
      "title": "Do not high-grade"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8285,14 +8293,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r1",
+     "quote": "Waste the fish you catch.",
      "title": "Do not waste the fish you catch"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8325,14 +8332,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r7",
+     "quote": "Do not keep angled fish alive in a \"livewell\" or other device, or on stringers",
      "title": "Do not hold your catch alive (livewell, other device or stringer)"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "pdf": 10,
@@ -8365,14 +8371,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r5",
+     "quote": "Leave the head, tail, and all fins on your catch until you get them to your permanent (ordinary) residence.",
      "title": "Leave the head, tail and fins on your catch until your residence"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8396,14 +8401,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:preparing_catch::preparing_catch.r1",
+     "quote": "Do not can, bottle or fillet fish caught by sport fishing in non-tidal waters except at your permanent residence.",
      "title": "Do not can, bottle or fillet your catch away from your residence"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8427,14 +8431,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:preparing_catch::preparing_catch.r2",
+     "quote": "Do not freeze fish together in an unrecognizable block.",
      "title": "Do not freeze fish in an unrecognizable block"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8458,14 +8461,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:transporting_catch::transporting_catch.r3",
+     "quote": "Ensure your fish can be identified, counted and measured if necessary",
      "title": "Make sure your fish can be identified, counted and measured"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8489,14 +8491,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:transporting_catch::transporting_catch.r2",
+     "quote": "Transport or possess no more than your legal limit.",
      "title": "Do not transport or possess more than your legal limit"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8520,14 +8521,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:transporting_catch::transporting_catch.r1",
+     "quote": "Keep your angling licence handy while travelling.",
      "title": "Have your angling licence at hand when you travel with fish"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8551,14 +8551,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:transporting_catch::transporting_catch.r4",
+     "quote": "If you are transporting fish for someone else: Obtain and carry a signed letter from that person",
      "title": "Carry a signed letter from the angler when you transport fish for someone else"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8582,14 +8581,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:transporting_catch::transporting_catch.r5",
+     "quote": "If you will be exporting the fish from B.C., carry the letter and ensure that it is available for inspection by fishery enforcement and/or customs officers if requested to do so.",
      "title": "Carry the letter and show it on request when you export the fish from B.C."
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8613,14 +8611,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:transporting_catch::transporting_catch.r6",
+     "quote": "Keep in your possession a signed letter from the angler until you have eaten the fish.",
      "title": "Keep a signed letter from the angler until you have eaten fish given to you"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8653,14 +8650,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r3",
+     "quote": "Buy, sell or barter or attempt to buy, sell or barter any fish caught by sport fishing.",
      "title": "Do not buy, sell or barter your catch"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8693,14 +8689,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r4",
+     "quote": "Have any live fish in your possession in the wild, or move any live fish or live aquatic invertebrates around the province, or transplant them into any waters of B.C.",
      "title": "Do not possess or move live fish or invertebrates"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8746,14 +8741,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r9",
+     "quote": "release your aquarium fish to the wild",
      "title": "Do not release your aquarium fish to the wild"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8777,14 +8771,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:further_prohibitions::further_prohibitions.r1",
+     "quote": "place any fishing gear in any water during a No Fishing period",
      "title": "Do not place gear in the water during a No Fishing period"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8808,14 +8801,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:further_prohibitions::further_prohibitions.r2",
+     "quote": "damage or interfere with a trap set for furbearers",
      "title": "Do not damage or interfere with a furbearer trap"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8848,21 +8840,34 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:conduct::conduct.r6",
+     "quote": "Enter or cross cultivated land, posted land, private land, or Indian Reserve land without proper permission.",
      "title": "Do not enter or cross cultivated, posted or private land, or Indian Reserve land, without permission"
     }
    ],
    "key": "srcs:always",
-   "sub": null,
-   "title": "Sources"
+   "sub": "Kootenay Lake — Lower West Arm · Oct 12",
+   "title": "Who says so: Handling fish"
   },
   "srcs:bait": {
    "blocks": [
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
+     "k": "head",
+     "text": "All of B.C. · 2 rules"
+    },
+    {
+     "k": "para",
+     "text": [
+      {
+       "s": "A B.C.-wide rule — everywhere in B.C.",
+       "t": "text"
+      }
      ],
+     "tone": "small"
+    },
+    {
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8899,14 +8904,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:bait::bait.r5",
+     "quote": "No person shall use as bait or possess for that purpose any freshwater invertebrate (this includes the aquatic stage of any insect, such as dragonfly nymphs or caddisfly larvae) at a lake.",
      "title": "No invertebrate, in lakes"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8943,21 +8947,34 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:bait::bait.r1",
+     "quote": "The use of fin fish (dead or alive) or parts of fin fish other than roe is prohibited throughout the province",
      "title": "No fin fish other than roe"
     }
    ],
    "key": "srcs:bait",
-   "sub": null,
-   "title": "Sources"
+   "sub": "Kootenay Lake — Lower West Arm · Oct 12",
+   "title": "Who says so: Gear"
   },
   "srcs:gl|hook": {
    "blocks": [
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
+     "k": "head",
+     "text": "All of B.C. · 1 rule"
+    },
+    {
+     "k": "para",
+     "text": [
+      {
+       "s": "A B.C.-wide rule — everywhere in B.C.",
+       "t": "text"
+      }
      ],
+     "tone": "small"
+    },
+    {
+     "applies": [],
      "book": [
       {
        "box": [
@@ -8994,21 +9011,34 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r6",
+     "quote": "to which only one hook, one artificial lure OR one artificial fly is attached",
      "title": "At most 1 hook, lure or fly per line"
     }
    ],
    "key": "srcs:gl|hook",
-   "sub": null,
-   "title": "Sources"
+   "sub": "Kootenay Lake — Lower West Arm · Oct 12",
+   "title": "Who says so: Gear"
   },
   "srcs:gl|lines": {
    "blocks": [
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
+     "k": "head",
+     "text": "All of B.C. · 1 rule"
+    },
+    {
+     "k": "para",
+     "text": [
+      {
+       "s": "A B.C.-wide rule — everywhere in B.C.",
+       "t": "text"
+      }
      ],
+     "tone": "small"
+    },
+    {
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9032,21 +9062,34 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r1",
+     "quote": "angle with one fishing line",
      "title": "At most 2 lines (rods) per angler (lake, alone in a boat); at most 1 line (rod) per angler"
     }
    ],
    "key": "srcs:gl|lines",
-   "sub": null,
-   "title": "Sources"
+   "sub": "Kootenay Lake — Lower West Arm · Oct 12",
+   "title": "Who says so: Gear"
   },
   "srcs:gl|weight": {
    "blocks": [
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
+     "k": "head",
+     "text": "All of B.C. · 1 rule"
+    },
+    {
+     "k": "para",
+     "text": [
+      {
+       "s": "A B.C.-wide rule — everywhere in B.C.",
+       "t": "text"
+      }
      ],
+     "tone": "small"
+    },
+    {
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9070,21 +9113,34 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r4",
+     "quote": "Angle with a fishing line to which more than 1 kg of weight is attached (this does not apply to downrigger weights).",
      "title": "At most 1kg weight per line (not downrigger weights)"
     }
    ],
    "key": "srcs:gl|weight",
-   "sub": null,
-   "title": "Sources"
+   "sub": "Kootenay Lake — Lower West Arm · Oct 12",
+   "title": "Who says so: Gear"
   },
   "srcs:ways": {
    "blocks": [
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
+     "k": "head",
+     "text": "All of B.C. · 12 rules"
+    },
+    {
+     "k": "para",
+     "text": [
+      {
+       "s": "A B.C.-wide rule — everywhere in B.C.",
+       "t": "text"
+      }
      ],
+     "tone": "small"
+    },
+    {
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9108,14 +9164,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r7",
+     "quote": "angle with one fishing line to which only one hook, one artificial lure OR one artificial fly is attached",
      "title": "Angling may be used"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9139,14 +9194,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:allowable_methods::allowable_methods.r1",
+     "quote": "angle with a downrigger, provided the fishing line is attached to the downrigger by a quick-release mechanism",
      "title": "Downrigger must be quick release to line"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9170,14 +9224,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:terminal_tackle::terminal_tackle.r5",
+     "quote": "Use a light in any manner to attract fish, unless the light is submerged and attached to the fishing line within 1 m of the hook.",
      "title": "Light must be submerged, attached to line; light within 1 m of the hook"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9201,14 +9254,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:allowable_methods::allowable_methods.r2",
+     "quote": "ice fish with one line and one lure, artificial fly or other terminal attractor",
      "title": "Ice fishing may be used"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9245,14 +9297,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:allowable_methods::allowable_methods.r3",
+     "quote": "It is your legal responsibility to warn other people of the existence of your ice hole and remove your ice hut before ice breakup.",
      "title": "Remove your ice hut before breakup; Warn others of your ice hole, while ice fishing"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9276,14 +9327,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:crayfish_trapping::crayfish_trapping.r1",
+     "quote": "trap crayfish with any number or size of traps for personal consumption.",
      "title": "Crayfish trapping may be used"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9320,8 +9370,9 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:crayfish_trapping::crayfish_trapping.r2",
+     "quote": "You must release all fin fish caught in your trap.",
      "title": "All fish other than crayfish — release all, taken by crayfish trapping"
     },
     {
@@ -9364,8 +9415,9 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:set_lining::set_lining.r1b",
+     "quote": "You may only fish with a set line (an unattended line) in lakes of Region 6 and Region 7A.",
      "title": "No set lining"
     },
     {
@@ -9408,14 +9460,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:spear_fishing::spear_fishing.r3",
+     "quote": "No spear fishing of any kind is permitted in Region 1, 2, and 4.",
      "title": "No spear fishing — Regions 1, 2 and 4 — lifts “Spear fishing may be used”"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9439,14 +9490,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:prohibited_methods::prohibited_methods.r1",
+     "quote": "Fish with nets, including dip nets, minnow nets, gill nets or cast nets.",
      "title": "No netting"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9470,14 +9520,13 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:prohibited_methods::prohibited_methods.r2",
+     "quote": "Snag (foul hook) fish (see definition, page 80).",
      "title": "No snagging"
     },
     {
-     "applies": [
-      "A B.C.-wide rule — everywhere in B.C."
-     ],
+     "applies": [],
      "book": [
       {
        "box": [
@@ -9501,14 +9550,15 @@
       }
      ],
      "k": "rule",
-     "level": "B.C.",
+     "level": "",
      "open": "rule:zp:prohibited_methods::prohibited_methods.r4",
+     "quote": "Chumming — attempting to attract fish by depositing any substance in the water, is prohibited.",
      "title": "No chumming"
     }
    ],
    "key": "srcs:ways",
-   "sub": null,
-   "title": "Sources"
+   "sub": "Kootenay Lake — Lower West Arm · Oct 12",
+   "title": "Who says so: Ways to fish"
   }
  },
  "status": "open",

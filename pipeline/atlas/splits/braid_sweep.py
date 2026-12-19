@@ -55,7 +55,7 @@ from typing import Iterable, Optional
 from shapely.geometry import LineString, Point
 
 from pipeline.common.models import FlowEdge, NodeKind, SplitPoint, StreamGraph
-from pipeline.common.tolerances import meets_at
+from pipeline.common.tolerances import SLIVER_M, meets_at
 
 #: half the chord the cut line is square to (m): the "median tangent" averages ±100 m of the host
 TANGENT_M = 100.0
@@ -65,8 +65,8 @@ REACH_M = 3000.0
 END_M = 10.0
 #: a network is walked no further than this many pieces (a delta's whole plain is not a braid)
 MAX_MEMBERS = 400
-#: a re-crossing of the host closer than this to the cut point is the cut point itself (m)
-_SELF_M = 5.0
+#: a re-crossing of the host closer than this to the cut point is the cut point itself (m): one place (`SLIVER_M`)
+_SELF_M = SLIVER_M
 
 #: POLICY: the topology gate (rule 2). False cuts any own-water channel the line crosses — the mutation pin
 #: that shows a bulge / South Atnarko fixture is then cut.

@@ -14,7 +14,7 @@ import { useMemo, useState } from "react";
 import { Share, Switch, TextInput, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { contactVM, diagnosticRows, emailProblem, mailtoUrl, MENU_WORDS, PRIVACY_URL, REPORT_REASONS, reportMessage, type DiagKey,
+import { contactVM, diagnosticRows, emailProblem, mailtoUrl, MENU_WORDS, PRIVACY_URL, REPORT_LIMITS, REPORT_REASONS, reportMessage, type DiagKey,
          type Diagnostics, type ReportReason } from "@app/core";
 import { useReportSend, type ReportSender } from "@app/ui";
 import { Button } from "../Button";
@@ -89,6 +89,8 @@ export function ReportPage({ diagnostics, contact, palette, sender = null }: {
       <View style={{ gap: SPACE.s2 }}>
         <Text style={{ ...TYPE.section, color: palette.sub }}>{ask.what}</Text>
         <TextInput maxFontSizeMultiplier={CAPPED_SCALE} testID="report-what" value={what} onChangeText={setWhat} multiline placeholder={ask.hint}
+                   // (T558) the box stops at the length the report endpoint takes, so nothing typed is cut on Send
+                   maxLength={REPORT_LIMITS.text}
                    accessibilityLabel={ask.what} placeholderTextColor={palette.faint} textAlignVertical="top"
                    style={{ ...TYPE.body, color: palette.ink, minHeight: 112, borderWidth: 1.5, borderColor: palette.ink,
                             borderRadius: palette.r.box, padding: SPACE.s3, backgroundColor: palette.card }} />

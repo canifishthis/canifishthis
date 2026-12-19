@@ -77,6 +77,17 @@ describe("availability: built -> release -> network", () => {
     ]);
   });
 
+  it("(T1415) satellite refused by its provider while online says so, never 'needs a connection'; the tag and line whole", () => {
+    const tile = (f: typeof OFFLINE) => layersVM("map", { ...LAYER_DEFAULTS, ground: "ground.satellite" }, f).ground.tiles.find((t) => t.id === "ground.satellite")!.tag;
+    expect([availability(e("ground.satellite"), { ...OFFLINE, refused: true }),
+            availability(e("ground.map"), { ...OFFLINE, refused: true }),
+            tile({ ...OFFLINE, refused: true }), tile(OFFLINE)]).toEqual([
+      { state: "refused", reason: "Satellite is not available right now. Showing the map." },
+      { state: "ok" },
+      "Not available", "Needs a connection",
+    ]);
+  });
+
   it("MUTATION PIN: Stocked is read from its OWN fact (stocked, not surveyed)", () => {
     const only = (k: "stocked" | "surveyed") => ({ ...NONE, carries: { stocked: k === "stocked", surveyed: k === "surveyed" } });
     expect([availability(e("water.stocked"), only("stocked")).state, availability(e("water.stocked"), only("surveyed")).state])

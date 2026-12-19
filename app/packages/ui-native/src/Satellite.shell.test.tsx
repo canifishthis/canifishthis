@@ -38,14 +38,14 @@ vi.mock("./connectivity", () => ({
   connectivity: { watches: true, probeWhileUp: false, online: () => device.online,
                   subscribe: (on: (o: boolean) => void) => { device.cb = on; return () => { device.cb = null; }; } },
 }));
-/** The one-tile probe: answers while `reachable`. */
-const probe = { reachable: true, calls: 0 };
+/** The one-tile probe: answers "up" while `reachable`, else `no` ("down", or a T1415 refusal). */
+const probe: { reachable: boolean; no: "down" | "refused" | "limited"; calls: number } = { reachable: true, no: "down", calls: 0 };
 vi.mock("./imageryProbe", () => ({
-  imageryProbe: () => async () => { probe.calls += 1; return probe.reachable; },
+  imageryProbe: () => async () => { probe.calls += 1; return probe.reachable ? "up" : probe.no; },
 }));
 const { Shell } = await import("./Shell");
 
-afterEach(() => { cleanup(); device.online = true; device.cb = null; probe.reachable = true; probe.calls = 0; });
+afterEach(() => { cleanup(); device.online = true; device.cb = null; probe.reachable = true; probe.no = "down"; probe.calls = 0; });
 beforeAll(() => {
   Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
   Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });
@@ -117,4 +117,17 @@ describe("satellite, online-only, through the Shell", () => {
     expect({ ...look(), probes: probe.calls })
       .toEqual({ ground: "ground map", chosen: "Map", note: null, showing: false, probes: 0 });
   });
+
+  it("(T1415) satellite refused by its provider while online: the drawn map, 'Not available' and its own line, never 'needs a connection'",
+    async () => {
+      mount();
+      act(() => { fireEvent.click(screen.getByLabelText("Choose layers")); });
+      probe.reachable = false;
+      probe.no = "refused";
+      act(() => { fireEvent.click(screen.getByRole("radio", { name: "Satellite" })); });
+      await flush();
+      expect({ ...look(), tag: screen.getByRole("radio", { name: "Satellite" }).textContent })
+        .toEqual({ ground: "ground map", chosen: "Satellite", note: "Satellite is not available right now. Showing the map.", showing: true,
+                   tag: "SatellitePhoto map · needs internetNot available" });
+    });
 });

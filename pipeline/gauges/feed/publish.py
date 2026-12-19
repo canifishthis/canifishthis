@@ -63,6 +63,7 @@ from pipeline.gauges.feed.forecast import ATTRIBUTION as FORECAST_ATTRIBUTION
 from pipeline.gauges.feed.forecast import CENTRE_ZONE as _CENTRE_ZONE
 from pipeline.gauges.feed.forecast import instant as _instant
 from pipeline.gauges.liveness import STATION_LIST, listed_stations, roster_drift, stations_to_ask  # noqa: F401
+from pipeline.common.safe_write import atomic_write
 
 BASE = "https://dd.weather.gc.ca/today/hydrometric/csv/BC"
 UA = "BC-FishRegs-Hydro/1.0"
@@ -631,7 +632,7 @@ def accumulate_temperatures(out: Path, temps: dict[str, tuple[str, float]],
         vals.append(round(c, 2))
         if len(vals) > TEMP_SAMPLES_PER_PENTAD:
             del vals[:len(vals) - TEMP_SAMPLES_PER_PENTAD]
-    path.write_text(json.dumps(hist, separators=(",", ":")))
+    atomic_write(path, json.dumps(hist, separators=(",", ":")))
     return hist
 
 
@@ -1008,7 +1009,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         if (old := daily_gaps(daily, day)[1]):
             beyond_window[st] = day_runs(old)
 
-        (out / f"{r['station']}.json").write_text(json.dumps({
+        atomic_write(out / f"{r['station']}.json", json.dumps({
             "format": FEED_FORMAT,
             "minAppVersion": MIN_APP,      # (T676 item 2) every gauge file names the oldest app that reads it
             "fetchedAt": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -1041,7 +1042,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
             # are made of — CLEVER and COFFEE combined where both reach a day, else the one that does, else ELF marked
             # as a low-water model. Ratios to today (base 1). Absent when no fresh run can say.
             **({"change": changed[1]} if changed[1] else {}),
-        }, separators=(",", ":")), encoding="utf-8")
+        }, separators=(",", ":")))
         stamps = [t for t in [newest] + [c.get("issuedAt") for c in changed[0].values()] if t]
         newest = max(stamps) if stamps else newest
 
@@ -1063,7 +1064,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
     maintenance = maintenance_notices(release=release, latest=latest_release, drift=drift,
                                       previous=before, at=fetched_at, roster=roster,
                                       check_error=latest_error)
-    (out / "index.json").write_text(json.dumps({
+    atomic_write(out / "index.json", json.dumps({
         "format": FEED_FORMAT,
         "minAppVersion": MIN_APP,
         "fetchedAt": fetched_at,
@@ -1088,7 +1089,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         # seasonal station, or one retired since the bundle's roster. The key is left out
         # when the list could not be fetched: unknown, never "nobody".
         **({"listed": sorted(listed)} if listed is not None else {}),
-    }, separators=(",", ":")), encoding="utf-8")
+    }, separators=(",", ":")))
 
     # NO stats.json (P20, owner Q16): nothing read it. A record length shown beside a percentile comes from the
     # bundle's climatology, never from a second file that can fall out of step with it.

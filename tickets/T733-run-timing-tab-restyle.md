@@ -1,6 +1,6 @@
 # T733 — Switching to the Run timing tab holds the screen for about a quarter second
 
-Status: OPEN — 1.0.1: first open no longer waits on the network (169-347 ms held before -> none, de7389481); the final code (7a1f6a417) is not yet confirmed under 100 ms in quiet runs; left (Claude): 3 quiet first-open runs of the final code (load < 8)
+Status: OPEN — 1.0.1: first open no longer waits on the network (169-347 ms held before -> none, de7389481); the final code (7a1f6a417) is not yet confirmed under 100 ms in quiet runs; left (Claude): on the Mac, 3 quiet first-open runs of the final code (load < 8), steps in "Device steps"
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -122,3 +122,17 @@ event chain as b1-b3, no extra compose. The c/d runs: `app/tools/testbed/out/run
 Numbers for the final code so far (first open, longest hold): before 7a1f6a417 (recheck parsing the capture back) c1 354 ms,
 c2 302 ms; at 7a1f6a417 d1 89 ms (load ~7.5 at its end), d2 406 ms (load ~22; one work item 256 ms against 7). Three quiet
 re-runs (load < 8) were queued 2026-12-11 and stopped before any ran (machine load ~27-30, three chats): still owed.
+
+## Device steps for the Mac (written 2026-12-18 from a cloud thread; nothing here needs thinking)
+No code is owed: 7a1f6a417 is on main. Only the three quiet runs. Scenario `tab-times`, emulator `n1_pixel_b` on port 5584, lane 4.
+`tab-times` times a FIRST open after a fresh install, so `TESTBED_MAPBOX_AVD` is NOT set: n1_pixel_b then gets the uninstall the
+2026-12-11 A/B runs had (one Mapbox monthly user per run, logged). Start each run only at load average under 8 (`uptime`).
+1. Build once from main (any commit at or after 7a1f6a417), run 1:
+   `HEAVY_LOCK=/Users/dawson.horvath/.claude/heavy-job-4.lock TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_APK_TAG=t733e
+   TABTIME_LAPS=1 scripts/heavy.sh t733 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs
+   tab-times --no-r2 --out app/tools/testbed/out/runs/t733-e1`
+2. Runs 2 and 3: the same line without `--build`, `--out …/t733-e2` and `…/t733-e3`.
+3. Read each report's Run timing row: "first open: longest hold" and "tap to colours". Pass: all three holds under 100 ms (no hold
+   of 50+ counts as 0), as b1-b3. Write the three numbers and each run's load average into the table above, then close T733
+   (one PR, docs(T733)). A run over 100 ms at load under 8: keep T733 open and write the run's `[work]` lines here.
+

@@ -12,7 +12,7 @@ Design notes (each line is here because of a measured property of the source):
 * **Validation gate before write.** A 200 that is a WAF interstitial, a maintenance
   page, or a truncated body is a *failed attempt*, not a snapshot. A good snapshot on
   disk is never replaced by a bad fetch.
-* **Atomic write.** `.tmp` + `os.replace`, so a killed run cannot leave half a page.
+* **Atomic write.** `safe_write.atomic_write`, so a killed run cannot leave half a page.
 
 CLI
 ---
@@ -27,7 +27,6 @@ import argparse
 import hashlib
 import json
 import logging
-import os
 import random
 import re
 import sys
@@ -38,6 +37,8 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
 from project_config import get_config
+
+from pipeline.common.safe_write import atomic_write
 
 logger = logging.getLogger(__name__)
 
@@ -321,9 +322,7 @@ def fetch_region(
         prev = _load_manifest(cache_dir).get(slug)
         snap.changed = force or not dest.exists() or (prev or {}).get("sha256") != digest
         if snap.changed:
-            tmp = dest.with_suffix(".tmp")
-            tmp.write_text(body, encoding="utf-8")
-            os.replace(tmp, dest)
+            atomic_write(dest, body)
 
     return snap
 
@@ -385,10 +384,7 @@ def _load_manifest(cache_dir: Path) -> dict:
 
 def _write_manifest(cache_dir: Path, manifest: dict) -> None:
     p = manifest_path(cache_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    atomic_write(p, json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 
 
 FETCH_COMMAND = ".venv/bin/python -m pipeline.regs.dfo_salmon.fetch"
@@ -437,9 +433,7 @@ def archive(history_dir: Path, slug: str, html: str, at: str) -> Optional[Path]:
     stamp = re.sub(r"\D", "", at)[:14].ljust(14, "0")
     d.mkdir(parents=True, exist_ok=True)
     dest = d / f"region{slug}_{stamp}.html"
-    tmp = dest.with_suffix(".tmp")
-    tmp.write_text(html, encoding="utf-8")
-    os.replace(tmp, dest)
+    atomic_write(dest, html)
     return dest
 
 

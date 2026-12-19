@@ -367,9 +367,9 @@ def load_existing_entry_ids(dir_: Path | None = None) -> set[str]:
 
 def atomic_write(path: Path, text: str) -> None:
     """Write via a temp file + os.replace so a crash never leaves a half-written (corrupt) file. The one
-    implementation is `pipeline.common.curated_write.atomic_write` (T600); a CURATED file goes through
+    implementation is `pipeline.common.safe_write.atomic_write` (T560 item 7); a CURATED file goes through
     `curated_write.write` instead (validate, back up, log)."""
-    from pipeline.common.curated_write import atomic_write as _atomic
+    from pipeline.common.safe_write import atomic_write as _atomic
     _atomic(Path(path), text)
 
 

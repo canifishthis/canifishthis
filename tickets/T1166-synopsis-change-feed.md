@@ -1,10 +1,10 @@
 # T1166 — A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item
 
-Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` source are built; left (Claude): the feeds worker's button-run workflow that runs it weekly
+Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` source are built; the weekly worker run is built (cloud PR); left (Claude): merge it, then watch the first Monday run after the next staging RC deploys the worker
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin and reports source built | 0609073b0 | the feeds worker's button-run workflow runs it weekly (no GitHub cron) |
+| T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin, reports source and weekly worker run built | 0609073b0 | merge the cloud PR; watch the first Monday run after the next staging RC |
 
 Release: this release
 Affects: data
@@ -32,3 +32,16 @@ error is reported as an error (tests for the three). Severity: medium. Model: So
 
 ## 1.0.1 (2026-12-16)
 Built: `pipeline/synopsis_feed.py` (`pin`, `check`), the pin `data/source/bc_copyright/fishing_synopsis.pin.json`, and the `synopsis` source of `python -m pipeline reports`. Fed the repo book it reports none; fed gov.bc.ca's 2026-08 copy it reports 36 changed pages by text hash (the ticket's 37 was read by eye on rendered pages; the list is pinned in `pipeline/tests/test_synopsis_feed.py`), plus the PDF's new dates; a fetch error is an error. Left: the weekly run through the worker's button-run workflow.
+
+## The weekly run (2026-12-18, cloud)
+Owner, 2026-12-18, verbatim: "I think number 2 is just a worker change that emails me right? Thoughts?" Nearly: the
+worker cannot read the PDF's page text (that needs PyMuPDF), so it starts a small workflow that does. Built:
+`.github/workflows/feeds-synopsis.yml` (manual only; `check --json`, the result to `private/feeds/synopsis/check.json`,
+staging only, the `feeds` environment's R2 keys), `app/workers/feeds/src/synopsis.ts` and the cron `10 11 * * *`: every
+day the worker reads the result; Monday's run starts the week's check (`week` input; once more after 6 h if no result
+landed, then "has not finished"). It emails, in the daily digest: a changed book once per change (served edit date +
+pages), each run that could not read the book, a refused start once a week (the production worker is refused until
+the owner enables the workflow's production target), and "start it by hand" with no token. A second-agent review's fixes are in.
+`POST /run/synopsis` runs the look by hand. The first run reports the August 2026 book's 36 pages until T1179 adopts it
+and the pin is redone (`python -m pipeline.synopsis_feed pin --pdf <the new book>`). Not run here: the workflow on
+GitHub, the deployed worker, a real email (no secrets in the cloud).

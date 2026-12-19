@@ -9,6 +9,8 @@ import path from 'node:path';
 import { coldStart, toMap } from './common.mjs';
 
 const NEEDS = /NEEDS A CONNECTION|Satellite needs a connection/;
+// (T1415) online, the probe asks a real Mapbox tile with the build's token: a refusal (401 / 403 / 429) shows these, and fails the run
+const REFUSED = /NOT AVAILABLE|Not available|Satellite is not available right now/;
 const IMAGERY_LOG = /imagery|arcgis|World_Imagery|satellite|Mbgl|MapLibre|HTTP/i;
 
 /** Satellite on (the row is a toggle: a run that left it on is turned off and on again). */
@@ -35,7 +37,7 @@ export const satellite = {
       ctx.device.screenshot(path.join(ctx.dir, 'T277-satellite-online.png'));
       const log = ctx.device.adb(['logcat', '-d']).toString().split('\n').filter((l) => IMAGERY_LOG.test(l)).slice(-60);
       fs.writeFileSync(path.join(ctx.dir, 'T277-online-logcat.txt'), log.join('\n') + '\n');
-      const said = w.find((x) => NEEDS.test(x));
+      const said = w.find((x) => NEEDS.test(x) || REFUSED.test(x));
       if (said) throw new Error(`online, the sheet says: ${said}`);
       return `sheet: ${w.filter((x) => /satellite|imagery|esri/i.test(x)).join(' | ').slice(0, 200)} · log lines ${log.length}`;
     });

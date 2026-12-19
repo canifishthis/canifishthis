@@ -5,7 +5,8 @@ definitions that must not drift between stages.
 
 - `curated.py`: `CURATED` / `GENERATED` / `SOURCE`, the ONLY way to name a data path (roots in `config.yaml`, names on its fields, validated by pydantic at
   first access so a wrong key fails at import, naming it). Never a path literal (AGENTS 36, 41; `scripts/check_data_paths.py` fails CI on one).
-  A loader for a curated file RAISES on a missing file (37). `curated_write.py` writes curated files.
+  A loader for a curated file RAISES on a missing file (37). `curated_write.py` writes curated files; `safe_write.py` (`atomic_write`) is the one
+  temp-and-replace write for every other file people or the app depend on (T560 item 7, guard `test_safe_write.py`).
 - Identity and names: `section_handles.py` (the handle table every artifact keys sections by), `entry_id.py`, `names.py` / `name_sources.py` /
   `search_key.py`, `split_ids.py`, `registry_kinds.py`, `water_kind.py`, `fishing_water.py` (water that is not fishing water, stamped by the atlas).
 - Guards: `vintage.py` (tiles and bundle come from one atlas and one registry; a promoted atlas is immutable), `stepcache.py` (input-keyed reuse of a

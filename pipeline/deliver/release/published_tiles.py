@@ -33,6 +33,7 @@ import json
 import sys
 from pathlib import Path
 from typing import Dict, FrozenSet, Optional
+from pipeline.common.safe_write import atomic_write
 
 #: the committed record, beside the module (like `app_reads.json`)
 RECORD = Path(__file__).resolve().parent / "published_tiles.json"
@@ -105,9 +106,7 @@ def dump(builds: Builds, path: Optional[Path] = None) -> None:
     text = "{\n" + f' "$about": {json.dumps(out["$about"], ensure_ascii=False)},\n "builds": {{\n' + ",\n".join(
         f'  {json.dumps(k)}: {json.dumps(v, separators=(",", ":"))}' for k, v in out["builds"].items()) + "\n }\n}\n"
     path = Path(path or RECORD)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(text, encoding="utf-8")
-    tmp.replace(path)
+    atomic_write(path, text)
 
 
 def add(builds: Builds, tile_id: str, hidden: Optional[FrozenSet[int]]) -> Builds:

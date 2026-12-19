@@ -29,6 +29,7 @@ import statistics
 import sys
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence
+from pipeline.common.safe_write import atomic_write
 
 #: How many pilot targets each tier gives (PLAN §4 phase 5: 30 across the tiers) — every one an
 #: ENTRY (T184: the S0 split-point tier is gone; a zone entry, tier Z, is marked rule by rule).
@@ -218,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
         got["vintage"] = reuse.built().summary()
         print(pilot_markdown(got, url=a.url))
         if a.md:
-            a.md.write_text(pilot_markdown(got, url=a.url), encoding="utf-8")
+            atomic_write(a.md, pilot_markdown(got, url=a.url))
     else:
         targets = json.loads(a.pilot.read_text(encoding="utf-8"))["targets"]
         rules_of = {e["entry_id"]: [r["rule_id"] for r in e.get("rules") or []]
@@ -226,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         got = pilot_report(targets, M.load(reuse.marks_path()), rules_of)
         print(json.dumps({k: v for k, v in got.items() if k != "targets"}, indent=1))
     if a.json:
-        a.json.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        atomic_write(a.json, json.dumps(got, indent=1, ensure_ascii=False) + "\n")
     return 0 if a.cmd != "stale" or not got["build_only"] else 1
 
 

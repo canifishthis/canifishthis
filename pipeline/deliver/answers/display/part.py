@@ -609,7 +609,7 @@ def _end_short(doc: dict, e: Optional[str], side: str) -> str:
 
 #: T517: a feature this close (metres, on the ground) to a gauge cut stands AT it ("Tanswanket Creek confluence");
 #: farther, the end is said as near it ("near the Tanswanket Creek confluence")
-SAME_PLACE_M = 200
+AT_FEATURE_M = 200
 
 
 def _named_token(doc: dict, e: Optional[str]) -> Optional[str]:
@@ -617,7 +617,7 @@ def _named_token(doc: dict, e: Optional[str]) -> Optional[str]:
     ends at (its code and station name stay an alternate: `end_variants`, the mark's `alt`): the regulation's own split
     at the same place (`same_place_as`), else the NEAREST NAMED FEATURE on the ground (`near`, the bundle's
     `topology.gauge_near`: a tributary's confluence or a named cut of the water, within `topology.NEAR_M`), said as
-    near it beyond `SAME_PLACE_M`; else BY ITS KM from the mouth ("km 121.9": the place has no name — a deliberate
+    near it beyond `AT_FEATURE_M`; else BY ITS KM from the mouth ("km 121.9": the place has no name — a deliberate
     rule, pinned in test_part_geo). A gauge cut at several places with neither stops the build."""
     splits = doc.get("splits") or {}
     sp = splits.get(e or "")
@@ -626,7 +626,7 @@ def _named_token(doc: dict, e: Optional[str]) -> Optional[str]:
     if sp.get("same_place_as") and sp["same_place_as"] in splits:
         return sp["same_place_as"]
     if sp.get("near"):
-        return sp["near"] if sp["near_m"] <= SAME_PLACE_M else "near:" + sp["near"]
+        return sp["near"] if sp["near_m"] <= AT_FEATURE_M else "near:" + sp["near"]
     if sp.get("km") is None:
         raise AnswersError(f"gauge cut {e!r}: no regulation split, no named feature near it and no one km to say it by")
     return f"km:{round(float(sp['km']), 1):g}"

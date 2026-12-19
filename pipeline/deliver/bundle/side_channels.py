@@ -87,7 +87,7 @@ MAX_SNAP_M = 50.0
 #: The share of a part that must lie in one area for the part to be said inside it.
 INSIDE_SHARE = 0.95
 #: How near (metres) a channel's end must lie to a water body to TOUCH it (lines end on the polygons' edges).
-TOUCH_M = 1.0
+BODY_TOUCH_M = 1.0
 #: The water kinds a channel can flow into on its river's main line: named lakes.
 LAKE_KINDS = ("lake", "reservoir")
 #: Area kinds of the catalogue that are never a part's name (a region, an MU group, a sign zone: lines, not places).
@@ -167,12 +167,12 @@ def downstream_ends(channel: List[object], down: Optional[object]) -> List[objec
 
 def touched(ends: List[object], own: List[Tuple[int, object]], lakes: List[Tuple[str, object]],
             unnamed: Sequence[Tuple[str, object]] = ()) -> Optional[tuple]:
-    """What water body of its river a channel's downstream end touches (within `TOUCH_M`): ("lake", lake item id, the
+    """What water body of its river a channel's downstream end touches (within `BODY_TOUCH_M`): ("lake", lake item id, the
     end) for a named lake its main line runs through — first, a lake beats the river's own polygon it lies in — else
     ("own", sid, the end) for the river's own polygon section, else ("unnamed", lake handle, the end) for an unnamed lake
     its main line runs through; None when it touches none. Ties: the lowest id, then the end's place."""
     for kind, bodies in (("lake", lakes), ("own", own), ("unnamed", unnamed)):
-        hits = sorted(((key, e) for e in ends for key, g in bodies if e.distance(g) <= TOUCH_M),
+        hits = sorted(((key, e) for e in ends for key, g in bodies if e.distance(g) <= BODY_TOUCH_M),
                       key=lambda h: (h[0], h[1].bounds))
         if hits:
             return kind, hits[0][0], hits[0][1]
@@ -229,7 +229,7 @@ def stem_marks(db: sqlite3.Connection, graph, ids: Sequence[str]) -> Dict[int, L
 def check_stem_order(db: sqlite3.Connection, geo: Dict[int, object], marks: Dict[int, list], *, log=print) -> dict:
     """(T1172) THE ORDER A MAIN LINE IS DRAWN IN, CHECKED, never trusted — `join_measure` reads a one-section main
     line's mouth from its first vertex. Every stem section (`off_stem` 0, a line, with a span) of every stream: one with
-    a stem section below it must START there (its first vertex within `TOUCH_M` of that section); one with none below
+    a stem section below it must START there (its first vertex within `BODY_TOUCH_M` of that section); one with none below
     it is held to the FWA measures of the tributaries joined to it (`stem_marks`): a junction is said `MARK_M` from
     where its measure puts it counted from the first vertex — or, drawn backwards, from the last. Any section drawn
     backwards stops the build, every one named. A section neither test can reach (no stem section below, no junction
@@ -258,7 +258,7 @@ def check_stem_order(db: sqlite3.Connection, geo: Dict[int, object], marks: Dict
             below = sorted(b for b in by_hi.get(span[s][0], ()) if b != s)
             if below:
                 d0 = min(geo[b].distance(p0) for b in below)
-                if d0 > TOUCH_M:
+                if d0 > BODY_TOUCH_M:
                     d1 = min(geo[b].distance(p1) for b in below)
                     bad.append(f"{iid} ({name}) section {s}: its first vertex is {d0:.0f} m from the stem section below "
                                f"it {below} (its last {d1:.0f} m)")
@@ -451,13 +451,13 @@ def write(db: sqlite3.Connection, geo: Dict[int, object], build_dir: Path, cov, 
             from shapely.ops import unary_union
             line = unary_union([g for _a, _b, g in stem])
             lakes = sorted((lake_items[int(j)], lake_shape[lake_items[int(j)]]) for j in lake_tree.query(line)
-                           if lake_shape[lake_items[int(j)]].distance(line) <= TOUCH_M)
+                           if lake_shape[lake_items[int(j)]].distance(line) <= BODY_TOUCH_M)
         on_stem: List[Tuple[str, object]] = []
         if un_tree is not None:
             from shapely.ops import unary_union
             line = unary_union([g for _a, _b, g in stem])
             on_stem = sorted((un_keys[int(j)], unnamed[un_keys[int(j)]]) for j in un_tree.query(line)
-                             if unnamed[un_keys[int(j)]].distance(line) <= TOUCH_M)
+                             if unnamed[un_keys[int(j)]].distance(line) <= BODY_TOUCH_M)
         for comp in _components(loose, touch):
             shapes = [geo[s] for s in comp if s in geo]
             if len(shapes) != len(comp):

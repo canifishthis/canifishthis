@@ -115,6 +115,11 @@ export function openReportOutboxStore(): { read(): string | null; write(text: st
   return fileStore("report-outbox.json");
 }
 
+/** (T558 item 4) Queued problem reports the endpoint refused for good, kept for the reader, a file of its own. */
+export function openReportRefusedStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("report-refused.json");
+}
+
 /** (T242) The "Send crash reports" switch ("on" | "off"; nothing stored = on), a small file of its own. */
 export function openCrashSettingStore(): { read(): string | null; write(text: string): void } {
   return fileStore("crash-reports.txt");

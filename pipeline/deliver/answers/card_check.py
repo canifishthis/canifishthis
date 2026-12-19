@@ -55,6 +55,7 @@ from pipeline.common import entry_id as EID
 
 # THE KEEPING ENGINE lives in `engine.py` (plan 2.20); its names are this gate's vocabulary too
 from pipeline.deliver.answers.engine import CAP, INF, PLACES, Engine, Fish
+from pipeline.common.safe_write import atomic_write
 
 
 # --------------------------------------------------------------------------------------------
@@ -1109,9 +1110,7 @@ def main(argv=None) -> int:
         out.unlink(missing_ok=True)              # a stale stamp never outlives a failed run
         got = check_shipped(a.bundle, a.export_dir, answers)
         st = stamp_of(got)
-        tmp = out.with_name(out.name + ".tmp")
-        tmp.write_text(json.dumps(st, indent=1) + "\n")
-        tmp.replace(out)
+        atomic_write(out, json.dumps(st, indent=1) + "\n")
         print(json.dumps(st["card_check"]))
     else:
         got = check_built(a.bundle, a.export_dir, a.items.split(",") if a.items else None)

@@ -1669,7 +1669,7 @@ def cut_shores(b: _Build) -> None:
     _leaves = _shore.edge_leave_measures(graph, geoms, _view)
     # (T1530 N4) the cheap test first, so a line is made only for a line that ends (both tests read, neither writes)
     ends = sorted(bk for bk, n in mouth_node.items()
-                  if not _shore.leaves_at_mouth(graph, n, _leaves, _coast.STUB_M) and bk in chains)
+                  if not _shore.leaves_at_mouth(graph, n, _leaves, _coast.TIDAL_STUB_M) and bk in chains)
     sea_mouth = frozenset(bk for bk, s in zip(ends, cg.in_sea([shapely.get_point(chains[bk].geometry, 0) for bk in ends])) if s)
     e1450 = _coast.edge1450_tops(b.fids)
     cache: dict = {}

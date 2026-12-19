@@ -26,6 +26,7 @@ from typing import BinaryIO, Dict, Iterable, List, Optional, Tuple
 
 from pipeline.deliver.binary import put_varint, read_varint
 from pipeline.deliver.tiles import pmtiles_dir as P
+from pipeline.common.safe_write import atomic_write
 
 MAGIC = b"BCTP"
 VERSION = 1
@@ -166,9 +167,7 @@ def ensure(release_root: Path, frm: str, to: str) -> Optional[Path]:
             import io
             apply(fo, raw, io.BytesIO())
         p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + ".part")
-        tmp.write_bytes(raw)
-        tmp.rename(p)
+        atomic_write(p, raw)
         print(f"tiles: patch {frm} -> {to}: {len(raw) / 1e6:,.2f} MB (the atlas is {new.stat().st_size / 1e6:,.1f} MB)")
     return p
 
