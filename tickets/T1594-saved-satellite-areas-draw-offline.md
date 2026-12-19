@@ -1,6 +1,6 @@
 # T1594 — A saved satellite area draws its pictures with the phone offline
 
-Status: IN PROGRESS — fix in #1092 (unarmed): online bounds check and device proof owed on the Mac (steps below); iOS not proved
+Status: IN PROGRESS — fix in #1092: Android proved on the Mac 2026-12-18 (device run below, online check passes); iOS not proved
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -74,3 +74,11 @@ this case, so this is a broken promise to the angler, not a look.
    APK's commit.
 4. If step 2's online check fails: do not arm #1092; write the figures here for the owner (the trade-off above).
 5. iOS (n1_iphone_mapbox): the same save, airplane mode, cold start, by hand or `scenarios-ios`; say here if not done.
+
+
+## Device run (Mac, 2026-12-18, n1_pixel_b 5584, APK from 08c5d826e): PASS
+- Both kept-area steps (before, and "the app opened again", a cold start): online outside the areas, Corridors differs from
+  the Map by z11 3.4 %, z14 4.4 % (bar 5 %); offline the saved satellite covers 42.8 % (z12 13.1 %, z13 24.8 %, z15 63.7 %);
+  moved 0.3 % across the cold start. The second area removed freed 77.8 MB at once, the first kept whole (tile_store 235.1 -> 157.2 MB).
+- The `T1581-kept-{before,after}-outside-online-corridors-z11.png` shots: the plain Map ground, no photo anywhere.
+- Step 5 (iOS) NOT done.
