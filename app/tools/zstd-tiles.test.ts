@@ -8,11 +8,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PMTiles, Protocol } from "pmtiles";
-import { atlasTrace, setArchiveDecompress } from "../trace-geometry";
-import { ArchiveTable, ZSTD_WASM_FILE, archiveDecompress, dictionaryDecoder, openArchive, tileZstd, zstdWasmUrl } from "./zstd";
+import { atlasTrace, setArchiveDecompress } from "../packages/map/src/trace-geometry";
+import { ArchiveTable, ZSTD_WASM_FILE, archiveDecompress, dictionaryDecoder, openArchive, tileZstd, zstdWasmUrl } from "../packages/map/src/web/zstd";
 
-const FIX = new URL("../../../../apps/mobile/modules/tile-server/tools/fixtures/", import.meta.url);
-const PUBLIC = new URL("../../../../apps/mobile/public/", import.meta.url);
+const FIX = new URL("../apps/mobile/modules/tile-server/tools/fixtures/", import.meta.url);
+const PUBLIC = new URL("../apps/mobile/public/", import.meta.url);
 const file = (name: string) => new Uint8Array(readFileSync(new URL(name, FIX)));
 const WASM = new Uint8Array(readFileSync(new URL(ZSTD_WASM_FILE, PUBLIC)));
 const LIST = readFileSync(new URL("mini.list", FIX), "utf8").trim().split("\n").map((l) => l.split("/").map(Number) as [number, number, number]);
@@ -68,7 +68,7 @@ describe("a zstd archive", () => {
   it("is refused when the decoder file did not load, naming the file and the status", async () => {
     vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
     vi.resetModules();
-    const fresh = await import("./zstd");   // a fresh page: the compiled module is remembered per module
+    const fresh = await import("../packages/map/src/web/zstd");   // a fresh page: the compiled module is remembered per module
     const made: { pm?: PMTiles } = {};
     made.pm = new PMTiles(memory("mini-zstd.pmtiles"), undefined, fresh.archiveDecompress(() => made.pm as PMTiles));
     await expect(made.pm.getZxy(...TILES[0]!)).rejects.toThrow(`the zstd decoder /${ZSTD_WASM_FILE} did not load (HTTP 404)`);
