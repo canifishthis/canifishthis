@@ -6,12 +6,10 @@ scripts/before_pr.sh --enqueue)`, then confirm: `gh api graphql -f query='{repos
 name:"canifishthis"){pullRequest(number:N){state isInMergeQueue mergeStateStatus}}}'`. MERGED or queued; else fix.
 
 ## a. PRs (state at 2026-12-19 04:15Z)
-MERGED: #1083, #1084, #1085, #1086, #1093, #1094, #1098, #1100. Closed, replaced: #1096 -> #1103, #1097 -> #1104, #1075.
+MERGED: #1083, #1084, #1085, #1086, #1093, #1094, #1098, #1100. Closed, replaced: #1096 -> #1103, #1097 -> #1104, #1095 -> #1105, #1075.
 Armed, check MERGED or queued: #1088, #1090, #1092, #1101.
 Arm now, in this order, each once `ci ok` is green: #1082 T1632, #1091 T1631, #1089 T1614 docs, #1104 T1611 closure
-names, #1103 T1206 gauge spans (Dawson's pick A "72 h | 1 week | Year"), #1102 docs(T1415) close.
-#1095 T1169: arm only AFTER #1088 has MERGED (its branch carries #1088; two queued PRs with the same commits drop each
-other with "invalid merge commit", as #1096 and #1097 did).
+names, #1103 T1206 gauge spans (Dawson's pick A "72 h | 1 week | Year"), #1105 T1169 web engine check, #1102 docs(T1415).
 Wait: #1099 T1633 Play badge (Dawson picked placement A): arm once its thread has pushed the iPhone badge behind a switch
 and CI is green. #1087 (step c).
 ## b. Full tier: `make test-all` (about 2 h, heavy.sh; ask Dawson first). A failure: a ticket, then its fix PR.
