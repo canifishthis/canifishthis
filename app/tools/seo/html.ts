@@ -4,7 +4,7 @@
  * critical part inlined, system fonts. (T269) A WATER'S page is not drawn here: it is the app's own regs pane, prerendered
  * (pane.tsx, prerender.ts); this file gives it only its head (`headOf`).
  */
-import { PLAY_BADGE_DRAWN, PLAY_BADGE_PATH, playStoreLink, WEB_SPOTS_WORDS, BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
+import { STORE_BADGES, appStoreLink, badgeDrawn, playStoreLink, WEB_SPOTS_WORDS, BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
 import meta from "../../packages/map/style/style.meta.json" with { type: "json" };
 import type { PartModel, WaterModel } from "./model";
 
@@ -79,7 +79,7 @@ ul{padding-left:1.1rem}li{margin:.25rem 0}li.sub{list-style:none;margin-left:-1.
 .warn{border-left:3px solid var(--accent);padding:.3rem .7rem;background:var(--soft)}
 .gv #gauge-chart{margin:.4rem 0;min-height:550px}
 .wx{border-collapse:collapse;width:100%;font-size:.9rem}.wx th,.wx td{text-align:left;padding:.25rem .4rem;border-bottom:1px solid var(--line)}
-.tag{font-size:.8rem;color:var(--muted)}footer{border-top:1px solid var(--line);margin-top:2rem;padding:1rem;text-align:center;font-size:.9rem;color:var(--muted)}footer .play{display:inline-block}footer .play img{display:block}footer .tm{margin:0 0 .8rem;font-size:.8rem}
+.tag{font-size:.8rem;color:var(--muted)}footer{border-top:1px solid var(--line);margin-top:2rem;padding:1rem;text-align:center;font-size:.9rem;color:var(--muted)}footer .stores{display:flex;flex-wrap:wrap;justify-content:center}footer .play img{display:block}footer .tm{margin:0 0 .8rem;font-size:.8rem}
 `;
 
 /** The page title, 60 characters at most: "<Water> fishing regulations, B.C. — Can I Fish This?", shortened by dropping words (the brand, then "fishing"); the name is never cut. */
@@ -347,16 +347,20 @@ export interface Shell {
 }
 
 /**
- * (T1633, owner 2026-12-18: "can we add link to website and anywhere else that needs link?") THE FOOT'S GOOGLE PLAY LINK:
- * Google's own badge (core's PLAY_BADGE_PATH, 64 px tall with its clear space, as the app draws it) and the trademark line
- * Google asks for where there is room. None while the Play page is not public (`playStoreLink`).
+ * (T1633, owner 2026-12-18: "can we add link to website and anywhere else that needs link?") THE FOOT'S STORE LINKS: each
+ * public store's own badge (core's STORE_BADGES, 64 px tall with its clear space, as the app draws them; the App Store
+ * first, Apple's rule) and the trademark lines the stores ask for where there is room. None while no store page is public.
  */
-export function footPlay(): string {
-  const url = playStoreLink();
-  if (url === null) return "";
-  const { width: w, height: h } = PLAY_BADGE_DRAWN;
-  return `<a class="play" id="foot-play" href="${esc(url)}"><img src="${esc(PLAY_BADGE_PATH)}" alt="${esc(WEB_SPOTS_WORDS.playButton)}" width="${w}" height="${h}"></a>` +
-    `<p class="tm" data-nosnippet>${esc(WEB_SPOTS_WORDS.playTrademark)}</p>`;
+export function footStores(): string {
+  const W = WEB_SPOTS_WORDS;
+  const stores = ([["iphone", appStoreLink(), W.appStoreButton, W.appStoreTrademark, "foot-app-store"],
+                   ["android", playStoreLink(), W.playButton, W.playTrademark, "foot-play"]] as const).filter((s) => s[1] !== null);
+  if (stores.length === 0) return "";
+  const badges = stores.map(([store, url, alt, , id]) => {
+    const { width: w, height: h } = badgeDrawn(store);
+    return `<a class="play" id="${id}" href="${esc(url!)}"><img src="${esc(STORE_BADGES[store].path)}" alt="${esc(alt)}" width="${w}" height="${h}"></a>`;
+  }).join("");
+  return `<div class="stores">${badges}</div>` + stores.map((s) => `<p class="tm" data-nosnippet>${esc(s[3])}</p>`).join("");
 }
 
 /** The head's page tags: title, description, canonical, robots, social cards, verification, JSON-LD. */
@@ -381,5 +385,5 @@ export function shell(s: Shell, site: Site): string {
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `${headOf(s, site)}<style>${CRITICAL}</style><link rel="stylesheet" href="${esc(s.cssHref)}"></head><body>` +
     `<header class="top"><div><a href="/">${esc(site.name)}</a><a href="/about">About</a></div></header>` +
-    `<main>${s.body}</main><footer>${s.getApp === false ? "" : footPlay()}<span data-nosnippet>${esc(NOT_LEGAL)}</span> <a href="/privacy">Privacy policy</a> <a href="/open-source">Open-source licences</a></footer></body></html>`;
+    `<main>${s.body}</main><footer>${s.getApp === false ? "" : footStores()}<span data-nosnippet>${esc(NOT_LEGAL)}</span> <a href="/privacy">Privacy policy</a> <a href="/open-source">Open-source licences</a></footer></body></html>`;
 }

@@ -24,6 +24,10 @@ page answered 200 from the cloud on 2026-12-18.
   is on the App Store yet (Apple's badge may only link the App Store page). Owner answer, verbatim (the card): "Still
   TestFlight only". The iPhone side stays "Join the iPhone test" until the App Store page is public.
 
+- [x] 2026-12-19 — then, verbatim: "Will be ready soon though". Built Apple's "Download on the App Store" badge behind
+  `APP_STORE_PUBLIC` (still false): the day the App Store page loads, set it true and the badge shows everywhere Google's
+  does, the App Store first (Apple's rule), with Apple's trademark line in the site's foot. Until then: TestFlight button.
+
 ## What changed (option A, the owner's pick)
 
 1. `PLAY_PUBLIC = true` (core `storeLinks.ts`): every Get the app block's Android slot is the store link, not "Join the
@@ -36,6 +40,10 @@ page answered 200 from the cloud on 2026-12-18.
    app card at the end of the web app's More (`MORE_WHERE.blocks.getApp: "web"`; a phone has none), and the foot of
    every website page but the gauge and spot pages, which have their own block (`footPlay`, html.ts), with Google's
    trademark line `WEB_SPOTS_WORDS.playTrademark` (proposal). The site serves the same PNG at `/badges/google-play.png`.
+
+4. (2026-12-19) Apple's badge: the black US SVG from developer.apple.com/assets/elements/badges, drawn unchanged at 43 px
+   tall with a quarter-height clear space into `store/app-store-badge.png` (604 x 260). One `StoreBadge` draws both
+   (was `PlayBadge`); core's `STORE_BADGES` / `badgeDrawn` hold both files and sizes; the site serves `/badges/app-store.png`.
 
 ## Not done / not verified
 

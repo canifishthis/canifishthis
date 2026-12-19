@@ -23,13 +23,22 @@ export const PLAY_PUBLIC = true;
 export const TESTFLIGHT_URL: string | null = "https://testflight.apple.com/join/x7uVRt8j";
 
 /**
- * (T1633) where the website serves Google's "Get it on Google Play" badge (tools/seo build.ts writes it from ui-native's
- * `store/google-play-badge.png`, the same file the app draws): 646 x 250, the badge and its clear space.
+ * (T1633) THE STORES' OWN BADGES, each a PNG of the store's artwork with its clear space (a quarter of the badge's height,
+ * both stores' rule) round it: Google's "Get it on Google Play" (`en_badge_web_generic.png`, unchanged) and Apple's
+ * "Download on the App Store" (the black US badge SVG from developer.apple.com, drawn at 43 px tall at 4x, nothing
+ * changed). ui-native's `store/` holds the files the app draws; the website serves the same files at `path` (tools/seo
+ * build.ts). Both are drawn `BADGE_HEIGHT` tall, so the two black badges inside are the same height (about 43 px): Google
+ * asks for its badge to be no smaller than another store's.
  */
-export const PLAY_BADGE_PATH = "/badges/google-play.png";
-export const PLAY_BADGE_SIZE = { width: 646, height: 250 } as const;
-/** (T1633) the size every Play link draws it at, clear space included: the black badge inside is about 43 px tall */
-export const PLAY_BADGE_DRAWN = { height: 64, width: Math.round((64 * PLAY_BADGE_SIZE.width) / PLAY_BADGE_SIZE.height) } as const;
+export type BadgeStore = "android" | "iphone";
+export const STORE_BADGES = {
+  android: { path: "/badges/google-play.png", file: "google-play-badge.png", width: 646, height: 250 },
+  iphone: { path: "/badges/app-store.png", file: "app-store-badge.png", width: 604, height: 260 },
+} as const satisfies Record<BadgeStore, { path: string; file: string; width: number; height: number }>;
+export const BADGE_HEIGHT = 64;
+/** the size a store's badge is drawn at, its clear space included */
+export const badgeDrawn = (store: BadgeStore): { readonly width: number; readonly height: number } =>
+  ({ height: BADGE_HEIGHT, width: Math.round((BADGE_HEIGHT * STORE_BADGES[store].width) / STORE_BADGES[store].height) });
 
 /** The App Store address to link to, or null while the page is not public (the button says the iPhone app is coming). */
 export const appStoreLink = (): string | null => (APP_STORE_PUBLIC ? APP_STORE_URL : null);

@@ -22,7 +22,7 @@ describe("the web's spots notice (T302)", () => {
     expect(screen.getByTestId("web-spots-coming").textContent).toBe("Coming soon to Google Play and the App Store.");
     expect(screen.getByText(WEB_SPOTS_WORDS.join.lead)).toBeTruthy();
     expect(screen.queryByTestId("web-spots-play")).toBeNull();
-    expect(screen.queryByText(WEB_SPOTS_WORDS.appStoreButton)).toBeNull();
+    expect(screen.queryByLabelText(WEB_SPOTS_WORDS.appStoreButton)).toBeNull();
     for (const b of screen.getAllByRole("button")) expect(b.getAttribute("aria-disabled")).not.toBe("true");
     expect(PLAY_STORE_URL).toBe("https://play.google.com/store/apps/details?id=ca.canifishthis.app");
     sp.mockRestore();
@@ -40,7 +40,10 @@ describe("the web's spots notice (T302)", () => {
     expect(screen.getByTestId("web-spots-play").getAttribute("role")).toBe("link");
     fireEvent.click(screen.getByTestId("web-spots-play"));
     expect(open).toHaveBeenLastCalledWith(PLAY_STORE_URL);
-    fireEvent.click(screen.getByText(WEB_SPOTS_WORDS.appStoreButton));
+    // (T1633) the App Store is Apple's badge the same way, first in the row (Apple's rule)
+    expect(screen.getByTestId("web-spots-app-store").getAttribute("aria-label")).toBe("Download on the App Store");
+    expect(screen.getAllByRole("link").map((e) => e.getAttribute("data-testid"))).toEqual(["web-spots-app-store", "web-spots-play"]);
+    fireEvent.click(screen.getByTestId("web-spots-app-store"));
     expect(open).toHaveBeenLastCalledWith("https://apps.apple.com/app/id6835000455");
     sp.mockRestore(); sa.mockRestore();
   });
