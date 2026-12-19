@@ -1,8 +1,7 @@
-# mac-ready: the Mac's whole to-do list for 1.1.0, in order (cloud, updated 2026-12-19 00:50Z; the app is live on Play)
-Dawson, verbatim: "give me prompt for cloud to get everything ready for mac later". The Mac arms PRs, runs long jobs
-and does device work. #1082-#1099 are all CI green, mergeable and UNARMED, reviewed where W69 applies. Simulated on main
-in the order below, all 18 merge with no conflict and check-tickets passes after each. Next release is 1.1.0 (Dawson:
-"No we can make next release 1.1.0"). Never the parser (A1); production and CONFIRM_PROD are Dawson's (A7).
+# mac-ready: the Mac's whole to-do list for 1.1.0, in order (cloud, updated 2026-12-19 02:12Z; the app is live on Play)
+The Mac arms PRs, runs long jobs and does device work. #1082-#1099: reviewed where W69 applies; in the order below
+all 18 merge with no conflict and check-tickets passes after each. Next release is 1.1.0 (Dawson: "No we can make next
+release 1.1.0"). Never the parser (A1); production and CONFIRM_PROD are Dawson's (A7).
 Arm one PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N origin/<branch> && (cd ../arm-N &&
 scripts/before_pr.sh --enqueue)`, then confirm: `gh api graphql -f query='{repository(owner:"canifishthis",
 name:"canifishthis"){pullRequest(number:N){state isInMergeQueue mergeStateStatus}}}'`. MERGED or queued; else fix.
@@ -40,8 +39,10 @@ Emulators: 5580 n1_pixel_mapbox, or 5584 n1_pixel_b with HEAVY_LOCK=/Users/dawso
 TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b. Write the figures into each ticket.
 1. #1092 T1594 `storage`: online outside the areas at most 5 % at z11 and z14, offline at least 15 % (expect 42.8 %).
    Pass: arm. Fail: do not arm; the source-swap choice (two load paths) is Dawson's. iOS after.
-2. #1090 T1629 `facts-switch`, FACTS_LABEL=pr1090 on the PR head and FACTS_LABEL=main on main: no frame shows the
-   browse map at the old camera or look, no `window gave up`. Pass: arm. Harrison Lake by hand in the release pass.
+2. #1090 T1629 `facts-switch` again on head 3d59fa595 (leaving cover added 2026-12-19), FACTS_LABEL=pr1090, command in
+   T1629. Pass: after the close button, only the cover then the reader's camera; Facts > Map, only the cover then the lake;
+   no "restore gave up" line. Cover lifts at 20 km then jumps to 10 km: send the device's fit log to the T1629 thread.
+   Keep #1090 UNARMED until Dawson decides. Harrison Lake by hand in the release pass.
 3. #1093 T1415 `satellite --build` on 5580 (proves the new native module links): imagery online, no "Not available",
    no "probe: refused" in logcat. Pass: arm; close T1415 with a docs(T1415) PR.
 4. B7: T733 `tab-times`, 3 quiet first-open runs (load under 8) on 5584 WITHOUT TESTBED_MAPBOX_AVD; T1506 the no-shift
@@ -52,9 +53,8 @@ TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b. Write th
 
 ## e. Release candidate. After a-d and the staging release: `make rc DRY=1`, then `make rc`. Then the phone pass (T1600 and
 tickets/T1600-files/cloud-mac-checks.md). Production is Dawson's (A7).
-
 ## Waits on Dawson
 - #1097: the park reserves row also changes the ordinary closure line to "No fishing in <reserve>." (Pacific Rim,
   Gwaii Haanas, Gulf Islands): his look on the shots.
 - T1014 the Play update file copy. (T1631: Dawson pasted the description and resubmitted, 2026-12-18: "i did that".)
-- `make test-all` go-ahead; the production feeds worker deploy. T1629 look is A (the ticket's default).
+- `make test-all` go-ahead; the production feeds worker deploy; #1090 (T1629) after the re-run.
