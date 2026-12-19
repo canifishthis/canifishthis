@@ -1,5 +1,5 @@
 /** (T911) Join the test opens a card: one line, Email me (the mailto), Copy email (Copied, or the refusal said and the address shown). */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Linking } from "react-native";
 import { joinTestAsk, setFailureSink, WEB_SPOTS_WORDS } from "@app/core";
@@ -9,6 +9,8 @@ import { LIGHT } from "./theme";
 
 const C = "support@canifishthis.ca";
 const P = WEB_SPOTS_WORDS.join.popup;
+// (T1633) Google Play is public now; these are the join card's own cases, so Play is held not public here
+beforeEach(async () => { const core = await import("@app/core"); vi.spyOn(core, "playStoreLink").mockReturnValue(null); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("the Join the test card (T911)", () => {

@@ -24,12 +24,12 @@ describe("join the test (T901)", () => {
   it("a live store: its join becomes its store button in the same spot; the line names only the other", () => {
     const b = getAppBlock(P, null, C, false, null);
     expect(b.coming).toBe("Coming soon to the App Store.");
-    expect(b.slots.map((s) => [s.kind, s.store, s.label])).toEqual([["store", "android", "Google Play"], ["join", "iphone", "Join the iPhone test"]]);
+    expect(b.slots.map((s) => [s.kind, s.store, s.label])).toEqual([["store", "android", "Get it on Google Play"], ["join", "iphone", "Join the iPhone test"]]);
     expect(getAppBlock(null, A, C, false).coming).toBe("Coming soon to Google Play.");
   });
-  it("both live: no line, no lead, two store buttons", () => {
+  it("both live: no line, no lead, two store badges, the App Store first (Apple's rule, T1633)", () => {
     const b = getAppBlock(P, A, C, false);
-    expect([b.coming, b.lead, b.slots.map((s) => s.label)]).toEqual([null, null, ["Google Play", "App Store"]]);
+    expect([b.coming, b.lead, b.slots.map((s) => s.label)]).toEqual([null, null, ["Download on the App Store", "Get it on Google Play"]]);
   });
   it("no contact and no Report: no join button (never a dead one); with Report: both", () => {
     expect(getAppBlock(null, null, null, false, null).slots).toEqual([]);
@@ -45,7 +45,7 @@ describe("join the test (T901)", () => {
     // even with no contact and no Report, the invite is a live press
     expect(getAppBlock(null, null, null, false, T).slots.map((s) => s.store)).toEqual(["iphone"]);
     // a public App Store page wins over the invite
-    expect(getAppBlock(null, A, C, false, T).slots[1]).toEqual({ kind: "store", store: "iphone", label: "App Store", url: A });
+    expect(getAppBlock(null, A, C, false, T).slots[1]).toEqual({ kind: "store", store: "iphone", label: "Download on the App Store", url: A });
   });
   it("(T921) the shipped invite is the owner's TestFlight link", () => {
     expect(getAppBlock(null, null, C, false).slots[1]).toMatchObject({ url: "https://testflight.apple.com/join/x7uVRt8j" });

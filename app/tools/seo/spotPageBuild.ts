@@ -28,6 +28,6 @@ export async function spotPageScript(): Promise<string> {
 
 /** The page: a heading and the words for a reader whose script did not run; the script draws the spot into #spot. */
 export function spotPageHtml(site: Site, cssHref: string, scriptHref: string): string {
-  return shell({ title: `${W.pageTab} — ${site.name}`, description: W.pageTitle, path: "/spot/", cssHref, robots: "noindex,nofollow",
+  return shell({ title: `${W.pageTab} — ${site.name}`, description: W.pageTitle, path: "/spot/", cssHref, robots: "noindex,nofollow", getApp: false,
     body: `<div id="spot"><h1>${esc(W.pageTitle)}</h1><noscript><p>${esc(W.noScript)}</p></noscript></div><script src="${esc(scriptHref)}" defer></script>` }, site);
 }

@@ -52,7 +52,8 @@ describe("the spot, drawn", () => {
   it("the text is text: markup in a name or note makes no element", () => {
     const evil = raw({ la: 49, lo: -123, n: '<img src=x onerror="window.__hit=1">', a: "<script>window.__hit=2</script><b>x</b>", v: [[1_700_000_000, 3, 0, "<b>v</b>"]] });
     const root = draw(evil);
-    expect(root.querySelector("img")).toBeNull();
+    // (T1633) the one picture is the Play badge, the page's own
+    expect([...root.querySelectorAll("img")].map((i) => i.outerHTML)).toEqual(['<img src="/badges/google-play.png" alt="Get it on Google Play" width="165" height="64">']);
     expect(root.querySelector("script")).toBeNull();
     expect(root.querySelector("b")).toBeNull();
     expect(root.querySelector("#spot-name")!.textContent).toBe('<img src=x onerror="window.__hit=1">');
