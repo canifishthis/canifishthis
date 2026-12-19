@@ -84,9 +84,21 @@ export function netState() {
 async function waitOnline(want, ms = 45_000) {
   const end = Date.now() + ms;
   let kicked = false;
+  let dataOff = false;
   while (Date.now() < end) {
     const s = netState();
-    if (s === want && probe()) return;
+    if (s === want && probe()) {
+      if (!dataOff) return;
+      // Wi-Fi is up and reaches the data origin: mobile data back on (the `wifi` state is Wi-Fi AND data); a Wi-Fi
+      // that has reached the internet stays the default network
+      sh('svc data enable'); dataOff = false;
+      await sleep(2000);
+      if (netState() === want) return;
+      continue;
+    }
+    // (T1635) Wi-Fi wanted, the device on mobile data: Android passes over a Wi-Fi whose internet check failed (the
+    // host's link blipped as the radios came back) and keeps mobile data for minutes. Data off until Wi-Fi is back.
+    if (want === 'WIFI' && s === 'MOBILE' && !dataOff) { sh('svc data disable'); dataOff = true; }
     // (T314/T315 reruns) the emulator's radios sometimes stick after airplane mode (Wi-Fi never back, or up with no
     // route): once, halfway, turn the wanted radio off and on again
     if (!kicked && end - Date.now() < ms / 2) {
@@ -96,6 +108,7 @@ async function waitOnline(want, ms = 45_000) {
     }
     await sleep(1500);
   }
+  if (dataOff) sh('svc data enable');
   throw new Error(`network did not reach ${want} (now ${netState()})`);
 }
 
