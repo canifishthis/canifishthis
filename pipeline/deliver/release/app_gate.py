@@ -22,8 +22,6 @@ import os
 import sys
 from pathlib import Path
 
-from pipeline.deliver.tiles import zstd_encode
-
 
 def ver(s: str) -> tuple:
     return tuple(int(x) for x in s.split("-")[0].split("+")[0].split("."))
@@ -41,21 +39,33 @@ def table() -> dict[str, dict[str, list[str]]]:
 MUST_KNOW = frozenset({"tile-keys"})
 
 
-#: (T1445) THE TILE CODECS A RELEASE MAY NAME AND THE OLDEST APP THAT READS EACH. The manifest's `tiles.current` and
-#: `basemap` blocks carry `codec` when their archive is not gzip (`manifest.codec_key`); an app below the version here
-#: throws on the archive at open ("tile compression 4 is not supported"), so a release naming it must be stamped with at
-#: least that minimum app, and an older app keeps the release it holds ("Update the app to get new regulations"). A codec
-#: not in this table is read by no app: refused by name, never passed. gzip has no key: every app reads it.
-CODEC_MIN_APP = {zstd_encode.CODEC: zstd_encode.MIN_APP}
+def codec_rows() -> dict[str, list[str]]:
+    """(T1445) {app version: the tile codecs it reads} from the committed table (`app_reads.json` `tile_codecs`, written when
+    the version is cut). A row with none reads gzip only."""
+    from pipeline.tools.emit.app_reads import load
+    return {v: list(row.get("tile_codecs", ["gzip"])) for v, row in load()["apps"].items()}
 
 
 def codecs(manifest: dict) -> list[str]:
-    """The non-gzip tile codecs the manifest's atlas and basemap blocks name, sorted."""
+    """The non-gzip tile codecs the manifest's atlas and basemap blocks name, sorted. (`manifest.codec_key` writes the key;
+    gzip has none: every app reads it.)"""
     blocks = ((manifest.get("tiles") or {}).get("current"), manifest.get("basemap"))
     return sorted({b["codec"] for b in blocks if b and b.get("codec")})
 
 
-def needs(manifest: dict, apps: dict[str, dict[str, list[str]]]) -> dict[str, str | None]:
+def codec_need(codec: str, rows: dict[str, list[str]]) -> str | None:
+    """The oldest recorded app from which EVERY recorded app reads `codec`; None when the newest recorded app does not (a
+    codec ships only after the app that reads it is recorded, the rule every format follows)."""
+    need = None
+    for v in sorted(rows, key=ver, reverse=True):
+        if codec not in rows[v]:
+            break
+        need = v
+    return need
+
+
+def needs(manifest: dict, apps: dict[str, dict[str, list[str]]],
+          codec_table: dict[str, list[str]] | None = None) -> dict[str, str | None]:
     """{format: the oldest recorded app from which EVERY recorded app reads it} for each format the manifest ships —
     None where the newest recorded app does not read it. The rule is the app's `readsRelease`: a file an app's contract
     does not know is a newer release's and is not read, so it asks nothing of that app."""
@@ -70,23 +80,27 @@ def needs(manifest: dict, apps: dict[str, dict[str, list[str]]]) -> dict[str, st
         # several files share a format (the regional slices): the format needs the newest of their answers
         if fmt not in out or need is None or (out[fmt] is not None and ver(need) > ver(out[fmt])):
             out[fmt] = need
-    for codec in codecs(manifest):
-        out[f"tile compression {codec}"] = CODEC_MIN_APP.get(codec)
+    if codecs(manifest):
+        rows = codec_rows() if codec_table is None else codec_table
+        for codec in codecs(manifest):
+            out[f"tile compression {codec}"] = codec_need(codec, rows)
     return out
 
 
-def oldest_reader(manifest: dict, apps: dict[str, dict[str, list[str]]] | None = None) -> str | None:
+def oldest_reader(manifest: dict, apps: dict[str, dict[str, list[str]]] | None = None,
+                  codec_table: dict[str, list[str]] | None = None) -> str | None:
     """The oldest recorded app that reads ALL of the manifest's formats (and every newer one does too); None when the
     newest recorded app cannot read one of them."""
-    got = needs(manifest, table() if apps is None else apps)
+    got = needs(manifest, table() if apps is None else apps, codec_table)
     return None if any(v is None for v in got.values()) else max(got.values(), key=ver, default=None)
 
 
-def problems(manifest: dict, min_app_version: str | None = None, apps: dict | None = None) -> list[str]:
+def problems(manifest: dict, min_app_version: str | None = None, apps: dict | None = None,
+             codec_table: dict[str, list[str]] | None = None) -> list[str]:
     """Every format that needs a newer app than the oldest one allowed; [] when the release may ship."""
     apps = table() if apps is None else apps
     have = min_app_version or manifest.get("minAppVersion")
-    got = needs(manifest, apps)
+    got = needs(manifest, apps, codec_table)
     first, newest = min(apps, key=ver), max(apps, key=ver)
     overall = None if any(v is None for v in got.values()) else max(got.values(), key=ver, default=None)
     out = []

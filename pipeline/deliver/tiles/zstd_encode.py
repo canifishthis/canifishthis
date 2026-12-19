@@ -17,8 +17,8 @@ first), every tile is compressed with the same level and dictionary, tiles are w
 gzipped with mtime 0. The same input archive gives the same bytes, whatever the machine's cores or the time.
 
 (T1445) THE RELEASE STAMPS IT: a manifest block whose archive is zstd carries `codec: "zstd"` (`codec_of`, written by
-`release.manifest`), and `release.app_gate` refuses such a release whose minimum app is older than `MIN_APP` (the first
-app that reads byte 4). Gzip blocks carry no `codec` key, so every earlier release keeps its id.
+`release.manifest`), and `release.app_gate` refuses such a release whose minimum app is older than the first RECORDED
+app version that reads zstd (`app_reads.json` `tile_codecs`), or when none is recorded. Gzip blocks carry no `codec` key, so every earlier release keeps its id.
 """
 from __future__ import annotations
 
@@ -29,6 +29,8 @@ import hashlib
 import os
 import random
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 #: PMTiles v3 tile compression bytes (spec): the header's byte 98
@@ -36,9 +38,14 @@ NONE, GZIP, BROTLI, ZSTD = 1, 2, 3, 4
 NAMES = {0: "unknown", NONE: "none", GZIP: "gzip", BROTLI: "brotli", ZSTD: "zstd"}
 #: the codec a release is built with (the one value the build writes; the gate and the manifest read it from here)
 CODEC = "zstd"
-#: the first app version whose readers decode compression byte 4 (T1445, PR #1106): a release with zstd tiles is stamped
-#: with at least this minimum app, or refused (`app_gate.problems`)
-MIN_APP = "1.1.0"
+#: THE TILE CODECS THE APP IN THIS TREE READS (its readers: Android `PmTilesReader.kt`, iOS `PmTilesReader.swift`, web
+#: `packages/map/src/web/zstd.ts`; pinned to them by `test_zstd_tiles`). `app_reads` writes it into each app version's row
+#: when the version is cut (`tile_codecs`); `app_gate` derives the oldest app that reads a codec from those rows, so a
+#: release names zstd tiles only once the app that reads them is recorded. Not a version typed here.
+READ_CODECS = ("gzip", "zstd")
+#: tile compression threads (AGENTS 18: a tile build is heavy; zstandard releases the GIL, so threads, not processes:
+#: no worker re-imports the parent module)
+MAX_WORKERS = 4
 LEVEL, DICT_SIZE, TRAIN, SEED = 19, 32768, 4000, 1445
 DICT_KEY, DICT_ID_KEY = "zstd_dictionary", "zstd_dictionary_id"
 
@@ -57,23 +64,30 @@ def codec_of(path: Path) -> str:
     return NAMES.get(tile_compression(path), f"unknown({tile_compression(path)})")
 
 
-_CC = None
-
-
-def _init(dict_bytes: bytes, level: int) -> None:
-    global _CC
-    import zstandard as zstd
-    _CC = zstd.ZstdCompressor(level=level, dict_data=zstd.ZstdCompressionDict(dict_bytes), write_content_size=True)
-
-
-def _enc(job):
-    tid, raw = job
-    return tid, _CC.compress(raw)
+def previous_dictionary(release_root: Path, which: str) -> bytes | None:
+    """The zstd dictionary of the release LATEST names (`which`: "atlas" or "basemap"), or None when that release's block
+    is not zstd or has no archive here. A build reuses it (`encode(dictionary=...)`): a new dictionary changes every tile's
+    bytes, so no atlas patch (T1447) could copy a tile from the archive a phone holds."""
+    import json
+    root = Path(release_root)
+    from pipeline.deliver.release.manifest import live
+    try:
+        m = json.loads((live(root) / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, SystemExit):               # no release is live yet (a first build): train
+        return None
+    block = (m.get("tiles") or {}).get("current") if which == "atlas" else m.get("basemap")
+    if not block or block.get("codec") != CODEC or not (root / block["url"]).is_file():
+        return None
+    from pmtiles.reader import MmapSource, Reader
+    with open(root / block["url"], "rb") as f:
+        b64 = Reader(MmapSource(f)).metadata().get(DICT_KEY)
+    return base64.b64decode(b64, validate=True) if b64 else None
 
 
 def encode(src: Path, dst: Path, *, level: int = LEVEL, dict_size: int = DICT_SIZE, train: int = TRAIN,
-           seed: int = SEED, workers: int | None = None) -> dict:
-    """`src` (a gzip archive; never touched) -> `dst` (zstd + a dictionary trained on `train` of its own tiles).
+           seed: int = SEED, workers: int | None = None, dictionary: bytes | None = None) -> dict:
+    """`src` (a gzip archive; never touched) -> `dst` (zstd + a dictionary trained on `train` of its own tiles, or the
+    given `dictionary`: then none is trained and the same tiles give the same bytes as under that dictionary).
     `dst` is written beside itself and renamed, so a failed run leaves no half archive. Returns the record
     {dictionary_id, dictionary_bytes, tiles, src_bytes, dst_bytes}."""
     import zstandard as zstd
@@ -94,33 +108,30 @@ def encode(src: Path, dst: Path, *, level: int = LEVEL, dict_size: int = DICT_SI
         tiles = sorted((zxy_to_tileid(*zxy), data) for zxy, data in all_tiles(source))
         if not tiles:
             raise SystemExit(f"zstd: {src} holds no tiles")
-        order = list(range(len(tiles)))
-        random.Random(seed).shuffle(order)
-        sample = [gzip.decompress(tiles[i][1]) for i in order[:train]]
-        d = zstd.train_dictionary(dict_size, sample, level=level, threads=1)
+        if dictionary is None:
+            order = list(range(len(tiles)))
+            random.Random(seed).shuffle(order)
+            sample = [gzip.decompress(tiles[i][1]) for i in order[:train]]
+            d = zstd.train_dictionary(dict_size, sample, level=level, threads=1)
+        else:
+            d = zstd.ZstdCompressionDict(dictionary)
         db = d.as_bytes()
         meta = {**meta, DICT_KEY: base64.b64encode(db).decode(), DICT_ID_KEY: d.dict_id()}
-        jobs = ((tid, gzip.decompress(data)) for tid, data in tiles)
-        workers = workers if workers is not None else (os.cpu_count() or 1)
+        workers = max(1, min(workers if workers is not None else (os.cpu_count() or 1), MAX_WORKERS))
+        local = threading.local()
+
+        def enc(job):
+            tid, gz = job
+            if not hasattr(local, "cc"):                 # a compressor is not thread-safe: one per thread
+                local.cc = zstd.ZstdCompressor(level=level, dict_data=zstd.ZstdCompressionDict(db), write_content_size=True)
+            return tid, local.cc.compress(gzip.decompress(gz))
+
         part.unlink(missing_ok=True)
         try:
-            with write(str(part)) as w:
-                if workers <= 1:
-                    _init(db, level)
-                    out = map(_enc, jobs)
-                    pool = None
-                else:
-                    import multiprocessing as mp
-                    # spawn, never fork: a child forked after pyproj/geopandas loaded crashes (the T792 note)
-                    pool = mp.get_context("spawn").Pool(workers, initializer=_init, initargs=(db, level))
-                    out = pool.imap(_enc, jobs, chunksize=32)
-                try:
-                    for tid, data in out:               # imap keeps the order: tile-id order, one dedup, one layout
+            with write(str(part)) as w, ThreadPoolExecutor(workers) as pool:
+                for i in range(0, len(tiles), 256):      # a batch at a time (bounded memory); map keeps tile-id order
+                    for tid, data in pool.map(enc, tiles[i:i + 256]):
                         w.write_tile(tid, data)
-                finally:
-                    if pool is not None:
-                        pool.close()
-                        pool.join()
                 hdr = {k: h[k] for k in ("tile_type", "min_lon_e7", "min_lat_e7", "max_lon_e7", "max_lat_e7",
                                           "center_zoom", "center_lon_e7", "center_lat_e7")}
                 hdr["tile_compression"] = Compression.ZSTD
@@ -178,6 +189,12 @@ def digest(path: Path) -> str:
     return h.hexdigest()
 
 
+def live_tiles_dir() -> Path:
+    """The live tiles dir (it also holds the basemap): the CLI never writes inside it."""
+    from pipeline.common.curated import GENERATED
+    return Path(GENERATED.tiles).resolve()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("src", type=Path)
@@ -186,12 +203,18 @@ def main(argv=None) -> int:
     ap.add_argument("--dict-size", type=int, default=DICT_SIZE)
     ap.add_argument("--train", type=int, default=TRAIN)
     ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--dictionary-from", type=Path, metavar="ARCHIVE",
+                    help="reuse this zstd archive's dictionary instead of training one")
     a = ap.parse_args(argv)
-    from pipeline.common.curated import GENERATED
-    live = Path(GENERATED.tiles).resolve()
+    live = live_tiles_dir()
     if a.dst.resolve().is_relative_to(live):
         sys.exit(f"zstd: refusing to write inside {live}: write beside the live tiles, never into them")
-    got = encode(a.src, a.dst, level=a.level, dict_size=a.dict_size, train=a.train, seed=a.seed)
+    old = None
+    if a.dictionary_from:
+        from pmtiles.reader import MmapSource, Reader
+        with open(a.dictionary_from, "rb") as f:
+            old = base64.b64decode(Reader(MmapSource(f)).metadata()[DICT_KEY], validate=True)
+    got = encode(a.src, a.dst, level=a.level, dict_size=a.dict_size, train=a.train, seed=a.seed, dictionary=old)
     check(a.dst)
     print(f"{a.src}: {got['src_bytes']} bytes -> {a.dst}: {got['dst_bytes']} bytes "
           f"(zstd{a.level} + {got['dictionary_bytes']} B dictionary, id {got['dictionary_id']}, {got['tiles']} tiles)")

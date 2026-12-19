@@ -93,6 +93,16 @@ def _edit_metadata(archive: Path, meta: dict) -> None:
         Path(fh.name).unlink(missing_ok=True)
 
 
+def normalise(archive: Path) -> None:
+    """(T305, T1445) Rewrite `archive`'s metadata with no build-specific path in it, against ITS OWN path (in place). The
+    zstd copy is cut from the archive AFTER this, so tippecanoe's `-o <the real out path>` is `<out>` in every archive a
+    release carries and in the version's hash, whatever checkout or directory built it."""
+    raw = read_metadata(archive)
+    norm = normalised_metadata(raw, archive)
+    if norm != raw:
+        _edit_metadata(archive, norm)
+
+
 def stamp(archive: Path, build_dir: Path, keys: dict | None = None, version: str | None = None) -> str:
     """Stamp the version into `archive` (in place) and return it. The temp path tippecanoe recorded is normalised
     first (T305), so the same tiles always hash to the same version. (T1445) `version`: stamp THIS id instead of

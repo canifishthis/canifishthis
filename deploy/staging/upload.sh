@@ -7,6 +7,12 @@
 # goes up when it differs; then sync-inputs.sh (the list in pipeline.deliver.sync_inputs: DFO entries + wording, roster, in-season matches).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# (T1445) MIN_APP_VERSION set but EMPTY is refused, before anything: the stamp step below would take it as "remove the
+# minimum" and a zstd release (stamped 1.1.0) would reach staging with none (W46: no silent fallback). Unset it, or give a version.
+if [ "${MIN_APP_VERSION+set}" = set ] && [ -z "$MIN_APP_VERSION" ]; then
+  echo "upload: refused — MIN_APP_VERSION is set but empty; unset it (the manifest's stamp holds) or give x.y.z" >&2
+  exit 1
+fi
 BUCKET=bc-fishing-regulations-staging            # hardcoded: this script must never name a production bucket
 D="r2:$BUCKET"
 REL=${1:-$(cat data/release/LATEST)}

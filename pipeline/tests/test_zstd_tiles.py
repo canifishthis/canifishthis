@@ -22,6 +22,7 @@ from pipeline.tests.pmtiles_fixture import gzip_archive, tile_bytes
 #: the five archives the readers' own check runs on (tools/zstd-check.sh): one good, three broken, one gzip
 FIX = Path(REPO_ROOT) / "app" / "apps" / "mobile" / "modules" / "tile-server" / "tools" / "fixtures"
 SMALL = dict(dict_size=2048, train=300)
+_REAL_ENCODE = Z.encode
 
 
 def _sha(p: Path) -> str:
@@ -66,10 +67,9 @@ def test_the_encoder_refuses_what_it_cannot_re_encode(tmp_path):
 
 
 def test_the_cli_never_writes_into_the_live_tiles_dir(tmp_path, monkeypatch):
-    from pipeline.common.curated import GENERATED
     src = gzip_archive(tmp_path / "in.pmtiles")
     with pytest.raises(SystemExit, match="refusing to write inside"):
-        Z.main([str(src), str(Path(GENERATED.tiles) / "zzz-never-written.pmtiles")])
+        Z.main([str(src), str(Z.live_tiles_dir() / "zzz-never-written.pmtiles")])
 
 
 @pytest.mark.parametrize("name,cause", [("mini-zstd-nodict", "no zstd_dictionary"), ("mini-zstd-wrongid", "zstd_dictionary_id"),
@@ -112,37 +112,131 @@ def test_the_basemap_is_released_as_zstd_under_the_hash_of_its_zstd_bytes(tmp_pa
     assert B.release_zstd(released, rel, tiles) == meta                # --release-only on a zstd archive: as it is
 
 
-def test_the_atlas_build_releases_a_stamped_zstd_archive_and_stamps_the_gzip_one_the_same(tmp_path, monkeypatch):
+def _flow(monkeypatch, tmp_path, name, *, root_dir=None, retrain=False, n=400):
+    """Run the atlas build's version-and-release step on a small archive whose metadata names its real out path (what
+    tippecanoe writes); returns what the released copy looked like."""
     from pipeline.common import section_handles as SH
     from pipeline.deliver.tiles import __main__ as T
-    out = tmp_path / "out"
-    out.mkdir()
-    a = gzip_archive(out / "atlas.pmtiles")
-    gz_sha = _sha(a)
+    base = tmp_path / name
+    out = base / "out"
+    out.mkdir(parents=True)
+    a = gzip_archive(out / "atlas.pmtiles", n=n, meta={"generator_options": f"tippecanoe -o {out / 'atlas.pmtiles'} -z12 {base}/tiles-lowband-abc123/x.json"})
+    seen: dict = {"gz_sha": _sha(a), "archive": a}
     monkeypatch.setattr(SH, "digest_for", lambda b: "0123456789abcdef")
     monkeypatch.setattr(SH, "registry_digest_for", lambda b: "reg")
     monkeypatch.setattr(T, "_write_sidecar", lambda b, o, v, k=None: seen.update(sidecar=v))
-    monkeypatch.setattr("pipeline.atlas.splits.bc_boundary.drawing_copy", lambda s: tmp_path / "bc.geojson")
-    seen: dict = {}
+    monkeypatch.setattr("pipeline.atlas.splits.bc_boundary.drawing_copy", lambda s: base / "bc.geojson")
 
     def fake_release(z, v, root, boundary, calm=None, keys_dir=None):
-        seen.update(version=v, codec=Z.codec_of(z), dict=V.read_metadata(z).get(Z.DICT_ID_KEY), meta=V.read_metadata(z),
-                    sha=_sha(z))
+        seen.update(version=v, codec=Z.codec_of(z), meta=V.read_metadata(z), sha=_sha(z))
         return root / "tiles" / v
     monkeypatch.setattr(V, "to_release", fake_release)
-    real = Z.encode
-    monkeypatch.setattr(Z, "encode", lambda s, d, **kw: real(s, d, workers=1, **SMALL))
-    T._version_and_release(tmp_path / "build", out, a, False, tmp_path / "release")
-    v = seen["version"]
-    assert v == seen["sidecar"] and v.startswith("0123456789abcdef.") and seen["codec"] == "zstd" and seen["dict"]
+    real = _REAL_ENCODE
+
+    def encode(s, d, **kw):
+        seen["dictionary"] = kw.get("dictionary")
+        return real(s, d, workers=1, **{**SMALL, **kw})
+    monkeypatch.setattr(Z, "encode", encode)
+    T._version_and_release(base / "build", out, a, False, root_dir or base / "release", retrain)
+    seen["out"] = out
+    return seen
+
+
+def test_the_atlas_build_releases_a_stamped_zstd_archive_and_stamps_the_gzip_one_the_same(tmp_path, monkeypatch):
+    seen = _flow(monkeypatch, tmp_path, "one")
+    v, a = seen["version"], seen["archive"]
+    assert v == seen["sidecar"] and v.startswith("0123456789abcdef.") and seen["codec"] == "zstd" and seen["meta"][Z.DICT_ID_KEY]
     assert seen["meta"]["tile_version"] == v
-    assert not v.endswith(gz_sha[:12])                                              # not the gzip archive's hash: the encoding is in the version
+    assert not v.endswith(seen["gz_sha"][:12])                                      # the encoding is in the version
     assert V.read_metadata(a)["tile_version"] == v and Z.codec_of(a) == "gzip"      # the dev archive: gzip, same stamp
     assert Z.DICT_KEY not in V.read_metadata(a)
-    assert not [p for p in out.iterdir() if p.name.startswith(".zstd-")]            # the scratch folder is gone
+    assert not [p for p in seen["out"].iterdir() if p.name.startswith(".zstd-")]    # the scratch folder is gone
 
 
-# ---- the release gate: a zstd release needs minimum app 1.1.0 --------------------------------------------------------
+def test_the_version_and_the_published_archive_never_carry_the_checkouts_path(tmp_path, monkeypatch):
+    """T305 / AGENTS 19: tippecanoe's `-o <real out path>` is `<out>` in the zstd copy, so two checkouts building the same
+    tiles get ONE version, and no home path is published. (Encoding before normalising kept the real path.)"""
+    one = _flow(monkeypatch, tmp_path, "checkout-a")
+    two = _flow(monkeypatch, tmp_path, "checkout-b")
+    opts = one["meta"]["generator_options"]
+    assert "<out>" in opts and str(tmp_path) not in json.dumps(one["meta"]) and str(tmp_path) not in json.dumps(two["meta"])
+    assert one["version"] == two["version"] and one["sha"] == two["sha"]
+
+
+# ---- a stable dictionary: a rebuild's unchanged tiles stay byte-identical, so atlas patches (T1447) keep working -------
+
+def _released_zstd(tmp_path, name="rel"):
+    """A release root whose LATEST names a zstd atlas and basemap: returns (root, the archive path, its dictionary)."""
+    root = tmp_path / name
+    a = root / "tiles" / "t1" / "atlas-t1.pmtiles"
+    a.parent.mkdir(parents=True)
+    Z.encode(gzip_archive(tmp_path / f"{name}-g.pmtiles"), a, workers=1, **SMALL)
+    b = root / "basemap" / "b1" / "b1.pmtiles"
+    b.parent.mkdir(parents=True)
+    b.write_bytes(a.read_bytes())
+    (root / "r1").mkdir()
+    (root / "r1" / "manifest.json").write_text(json.dumps({"tiles": {"current": {"url": "tiles/t1/atlas-t1.pmtiles", "codec": "zstd"}},
+                                                             "basemap": {"url": "basemap/b1/b1.pmtiles", "codec": "zstd"}}))
+    (root / "LATEST").write_text("r1\n")
+    from pmtiles.reader import MmapSource, Reader
+    with open(a, "rb") as f:
+        meta = Reader(MmapSource(f)).metadata()
+    return root, a, base64.b64decode(meta[Z.DICT_KEY])
+
+
+def test_the_dictionary_of_the_release_before_is_found_and_a_gzip_or_missing_release_has_none(tmp_path):
+    root, _a, db = _released_zstd(tmp_path)
+    assert Z.previous_dictionary(root, "atlas") == db and Z.previous_dictionary(root, "basemap") == db
+    assert Z.previous_dictionary(tmp_path / "nowhere", "atlas") is None
+    m = json.loads((root / "r1" / "manifest.json").read_text())
+    m["tiles"]["current"].pop("codec")
+    (root / "r1" / "manifest.json").write_text(json.dumps(m))
+    assert Z.previous_dictionary(root, "atlas") is None and Z.previous_dictionary(root, "basemap") == db
+
+
+def test_a_rebuild_reuses_the_dictionary_unless_told_to_retrain(tmp_path, monkeypatch):
+    root, _a, db = _released_zstd(tmp_path)
+    assert _flow(monkeypatch, tmp_path, "reuse", root_dir=root)["dictionary"] == db
+    assert _flow(monkeypatch, tmp_path, "retrain", root_dir=root, retrain=True)["dictionary"] is None
+    assert _flow(monkeypatch, tmp_path, "first")["dictionary"] is None             # no release before: trained
+
+
+def test_a_small_tile_change_keeps_the_patch_path_alive_only_with_the_same_dictionary(tmp_path):
+    """Two builds of nearly the same tiles: under ONE dictionary the unchanged tiles are byte-identical and the T1447
+    patch is small; under a fresh dictionary nothing is shared and the patch is dropped (`patch.MAX_SHARE`)."""
+    from pipeline.deliver.tiles import patch as P
+    import gzip as gz
+    from pmtiles.tile import Compression, TileType, zxy_to_tileid
+    from pmtiles.writer import write
+
+    def archive(path, changed):
+        with write(str(path)) as w:
+            for i in range(2000):
+                body = tile_bytes(i) + (b"CHANGED" if changed and i == 7 else b"")
+                w.write_tile(zxy_to_tileid(11, i % 2048, i // 2048), gz.compress(body, mtime=0))
+            w.finalize({"tile_type": TileType.MVT, "tile_compression": Compression.GZIP, "min_lon_e7": 0, "min_lat_e7": 0,
+                        "max_lon_e7": 10, "max_lat_e7": 10, "center_zoom": 9, "center_lon_e7": 5, "center_lat_e7": 5}, {"name": "f"})
+        return path
+    g1, g2 = archive(tmp_path / "g1.pmtiles", False), archive(tmp_path / "g2.pmtiles", True)
+    Z.encode(g1, tmp_path / "z1.pmtiles", workers=1, **SMALL)
+    from pmtiles.reader import MmapSource, Reader
+    with open(tmp_path / "z1.pmtiles", "rb") as f:
+        db = base64.b64decode(Reader(MmapSource(f)).metadata()[Z.DICT_KEY])
+    Z.encode(g2, tmp_path / "same.pmtiles", workers=1, dictionary=db)
+    Z.encode(g2, tmp_path / "same2.pmtiles", workers=3, dictionary=db)
+    assert _sha(tmp_path / "same.pmtiles") == _sha(tmp_path / "same2.pmtiles")      # same tiles + dictionary: same bytes
+    Z.encode(g2, tmp_path / "fresh.pmtiles", workers=1, **{**SMALL, "seed": 7, "train": 200})
+    size = (tmp_path / "same.pmtiles").stat().st_size
+    kept = len(P.build(tmp_path / "z1.pmtiles", tmp_path / "same.pmtiles"))
+    lost = len(P.build(tmp_path / "z1.pmtiles", tmp_path / "fresh.pmtiles"))
+    assert kept < P.MAX_SHARE * size < lost
+
+
+# ---- the release gate: a zstd release needs the oldest RECORDED app that reads zstd ----------------------------------
+
+#: what app_reads.json says once 1.1.0 is cut: 1.0.0 reads gzip only, 1.1.0 reads gzip and zstd
+ROWS = {"1.0.0": ["gzip"], "1.1.0": ["gzip", "zstd"]}
+
 
 def _release(codec="zstd", min_app=None):
     m = {"files": {}, "tiles": {"current": {"id": "t", "codec": codec} if codec else {"id": "t"}}, "basemap": {"id": "b"}}
@@ -153,30 +247,78 @@ def _release(codec="zstd", min_app=None):
 
 def test_a_zstd_release_with_a_lower_minimum_app_is_refused_by_name():
     for low in ("1.0.0", "0.12.0", "1.0.9"):
-        got = G.problems(_release(), low)
+        got = G.problems(_release(), low, codec_table=ROWS)
         assert len(got) == 1 and "tile compression zstd needs app >= 1.1.0" in got[0] and low in got[0]
         assert "MIN_APP_VERSION=1.1.0" in got[0]
-    assert G.problems(_release(min_app="1.0.0")) != []                 # the manifest's own stamp is held to it too
-    assert G.problems(_release(), "1.1.0") == [] and G.problems(_release(), "1.2.0") == []
-    assert G.problems(_release(min_app="1.1.0")) == []
+    assert G.problems(_release(min_app="1.0.0"), codec_table=ROWS) != []          # the manifest's own stamp is held to it too
+    assert G.problems(_release(), "1.1.0", codec_table=ROWS) == [] and G.problems(_release(), "1.2.0", codec_table=ROWS) == []
+    assert G.problems(_release(min_app="1.1.0"), codec_table=ROWS) == []
+
+
+def test_the_zstd_minimum_comes_from_the_record_not_a_typed_number():
+    """The committed table records no app that reads zstd yet (1.1.0 is cut later): a zstd release is refused at ANY stamp,
+    exactly as a format no recorded app reads is. The minimum is whatever the record says once the row is there."""
+    assert all("zstd" not in v for v in G.codec_rows().values())
+    got = G.problems(_release(), "99.0.0")
+    assert len(got) == 1 and "tile compression zstd is read by no current app" in got[0]
+    assert G.codec_need("zstd", {"1.0.0": ["gzip"], "1.2.0": ["gzip", "zstd"], "1.1.0": ["gzip", "zstd"]}) == "1.1.0"
+    assert G.codec_need("zstd", {"1.0.0": ["gzip", "zstd"], "1.1.0": ["gzip"]}) is None     # the newest must read it
+
+
+def test_cutting_the_app_version_that_reads_zstd_records_it_and_needs_the_owners_reads_moved():
+    from pipeline.tools.emit import app_reads as AR
+    doc = {"apps": {"1.0.0": {"reads": {"water": ["water/3"]}}}}
+    with pytest.raises(AR.CutRefused, match=r"tile-codec: \['gzip'\] -> \['gzip', 'zstd'\]"):
+        AR.for_cut(doc, "1.1.0", {"water": ["water/3"]})
+    new, said = AR.for_cut(doc, "1.1.0", {"water": ["water/3"]}, reads_moved="T1445: zstd tile readers")
+    assert new["apps"]["1.1.0"]["tile_codecs"] == ["gzip", "zstd"] and "tile-codec" in said
+    rows = {v: r.get("tile_codecs", ["gzip"]) for v, r in new["apps"].items()}
+    assert G.codec_need("zstd", rows) == "1.1.0"                                    # the gate derives 1.1.0 from the row
+    assert G.problems(_release(), "1.0.0", codec_table=rows) and not G.problems(_release(), "1.1.0", codec_table=rows)
+
+
+def test_the_codecs_the_tree_reads_are_the_codecs_its_readers_decode():
+    """`READ_CODECS` is what lands in the cut's row: held to the three readers, so it cannot say zstd without them."""
+    kt = (Path(REPO_ROOT) / "app/apps/mobile/modules/tile-server/android").rglob("PmTilesReader.kt")
+    sw = (Path(REPO_ROOT) / "app/apps/mobile/modules/tile-server/ios/PmTilesReader.swift")
+    web = Path(REPO_ROOT) / "app/packages/map/src/web/zstd.ts"
+    assert Z.READ_CODECS == ("gzip", "zstd")
+    assert all("Zstd" in p.read_text() for p in kt) and "Zstd" in sw.read_text() and web.is_file()
 
 
 def test_an_unstamped_zstd_release_is_refused_and_a_gzip_one_is_not_asked_for_more():
-    assert any("tile compression zstd" in p for p in G.problems(_release()))
-    assert G.problems(_release(codec=None), "1.0.0") == [] and G.problems(_release(codec=None)) == []
+    assert any("tile compression zstd" in p for p in G.problems(_release(), codec_table=ROWS))
+    assert G.problems(_release(codec=None), "1.0.0", codec_table=ROWS) == [] and G.problems(_release(codec=None)) == []
 
 
-def test_the_basemap_block_alone_holds_the_release_to_1_1_0():
+def test_the_basemap_block_alone_holds_the_release_to_the_zstd_minimum():
     m = {"files": {}, "tiles": {"current": {"id": "t"}}, "basemap": {"id": "b", "codec": "zstd"}}
-    assert G.codecs(m) == ["zstd"] and G.problems(m, "1.0.0") and not G.problems(m, "1.1.0")
+    assert G.codecs(m) == ["zstd"] and G.problems(m, "1.0.0", codec_table=ROWS) and not G.problems(m, "1.1.0", codec_table=ROWS)
 
 
 def test_a_codec_no_app_reads_is_refused_by_name_never_passed():
-    got = G.problems(_release(codec="lz4"), "9.9.9")
+    got = G.problems(_release(codec="lz4"), "9.9.9", codec_table=ROWS)
     assert len(got) == 1 and "tile compression lz4 is read by no current app" in got[0]
 
 
-def test_the_minimum_app_derived_before_the_build_already_says_1_1_0():
+def test_only_a_release_naming_zstd_is_held_to_the_zstd_minimum(monkeypatch):
+    """A data-only release on gzip tiles derives the minimum it always did; one that would name zstd tiles is held."""
     from pipeline import release as R
-    assert G.ver(R.derived_min_app()) >= G.ver(Z.MIN_APP) == (1, 1, 0)
-    assert G.oldest_reader(R.code_manifest()) == R.derived_min_app()
+    monkeypatch.setattr(R, "shipped_codec", lambda kind: None)
+    assert "tiles" not in R.code_manifest() and "basemap" not in R.code_manifest()
+    assert R.derived_min_app() == G.oldest_reader({"files": R.code_manifest()["files"]})
+    monkeypatch.setattr(R, "shipped_codec", lambda kind: "zstd")
+    m = R.code_manifest()
+    assert m["tiles"]["current"]["codec"] == "zstd" and m["basemap"]["codec"] == "zstd"
+    assert G.needs(m, G.table(), ROWS)["tile compression zstd"] == "1.1.0"
+
+
+def test_the_staging_upload_refuses_an_empty_min_app_version_before_anything(tmp_path):
+    """MIN_APP_VERSION set but empty would reach the stamp step as --min-app-version "" and DELETE a zstd release's 1.1.0."""
+    import os
+    import subprocess
+    env = {**os.environ, "MIN_APP_VERSION": ""}
+    r = subprocess.run(["bash", str(Path(REPO_ROOT) / "deploy/staging/upload.sh"), "r-none"], env=env, capture_output=True, text=True)
+    assert r.returncode == 1 and "MIN_APP_VERSION is set but empty" in r.stderr
+    body = (Path(REPO_ROOT) / "deploy/staging/upload.sh").read_text()
+    assert body.index("is set but empty") < body.index("no $M")                     # the guard is the first thing

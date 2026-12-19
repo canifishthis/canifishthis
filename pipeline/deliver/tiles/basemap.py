@@ -499,17 +499,19 @@ def to_release(archive: Path, release_root: Path, meta_dir: Path) -> dict:
     return meta
 
 
-def release_zstd(archive: Path, release_root: Path, meta_dir: Path) -> dict:
+def release_zstd(archive: Path, release_root: Path, meta_dir: Path, retrain_dictionary: bool = False) -> dict:
     """(T1445) `to_release` of the ZSTD copy of `archive`: the released basemap is zstd (`zstd_encode`: tile compression 4,
     its dictionary in the metadata), and its id (`basemap-<sha12>`) is the hash of THOSE bytes, so a zstd basemap is never
     the id of a gzip one. `archive` (gzip, as the build wrote it) is left as it is; an archive that is already zstd (a
-    `--release-only` rerun) is released as it is. The tile-format guard runs before anything is copied."""
+    `--release-only` rerun) is released as it is. The tile-format guard runs before anything is copied. The release
+    before this one's dictionary is reused (`zstd_encode.previous_dictionary`) unless `retrain_dictionary`."""
     from pipeline.deliver.tiles import zstd_encode as Z
     with tempfile.TemporaryDirectory(prefix=".zstd-", dir=Path(archive).parent) as t:
         out = archive
         if Z.tile_compression(archive) == Z.GZIP:
             out = Path(t) / "basemap.pmtiles"
-            got = Z.encode(archive, out)
+            old = None if retrain_dictionary else Z.previous_dictionary(Path(release_root), "basemap")
+            got = Z.encode(archive, out, dictionary=old)
             print(f"  zstd: {got['src_bytes']:,} -> {got['dst_bytes']:,} bytes ({got['tiles']:,} tiles, dictionary "
                   f"{got['dictionary_bytes']:,} B, id {got['dictionary_id']})")
         Z.check(out)
@@ -539,6 +541,8 @@ def main(argv=None) -> int:
     ap.add_argument("--release-only", action="store_true",
                     help="do not rebuild: release the archive already at --out (stamp its version, copy it)")
     ap.add_argument("--no-release", action="store_true", help="build only (a scratch build)")
+    ap.add_argument("--retrain-dictionary", action="store_true",
+                    help="(T1445) train a NEW zstd dictionary instead of reusing the release before's")
     ap.add_argument("--atlas", type=Path, default=GENERATED.tiles / "atlas.pmtiles",
                     help="the atlas whose water the basemap's own river water is dropped under (cut 13, T1586; "
                          "default: the tiles dir's)")
@@ -576,7 +580,7 @@ def main(argv=None) -> int:
                 shutil.move(str(cut), str(a.out))
             print(f"  13. river water under the atlas's: {n:,} fragments dropped")
     if not a.no_release:
-        release_zstd(a.out, a.release_root, a.out.parent)
+        release_zstd(a.out, a.release_root, a.out.parent, a.retrain_dictionary)
     return 0
 
 

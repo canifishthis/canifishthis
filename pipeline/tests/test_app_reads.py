@@ -6,6 +6,14 @@ from pipeline.deliver.release import app_gate as G
 from pipeline.deliver.release import site_gate as SG
 from pipeline.tools.emit import app_reads as A
 
+
+@pytest.fixture(autouse=True)
+def _gzip_only_codecs(monkeypatch):
+    """(T1445) these tests are about FORMATS: the tile codec an app version reads (zstd, from 1.1.0) is held in
+    test_zstd_tiles.py, so a cut here compares formats against a tree that reads gzip tiles only."""
+    from pipeline.tools.emit import app_reads
+    monkeypatch.setattr(app_reads, "current_codecs", lambda: ["gzip"])
+
 #: three app versions: 0.3.0 learned paint/5 (and still takes paint/4), 0.7.0 moved water to water/3 and added `lines`
 APPS = {"0.2.0": {"paint": ["paint/4"], "water": ["water/1"], "water-1": ["water-slice/1"]},
         "0.3.0": {"paint": ["paint/5", "paint/4"], "water": ["water/1"], "water-1": ["water-slice/1"]},

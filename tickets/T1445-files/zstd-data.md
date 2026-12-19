@@ -17,10 +17,10 @@ Owner 2026-12-19: "that sounds fine. lets release new data right away then". The
   an archive already zstd (`--release-only`) is released as it is. Nothing is written into the live tiles dir by anything new.
 - Manifest: `tiles.current` and `basemap` carry `"codec": "zstd"` (`manifest.codec_key`, which also runs the guard); gzip blocks
   carry no key, so every earlier release keeps its id (`rebase.said_of`). The app ignores the key (its readers read byte 4).
-- Gate: `app_gate.CODEC_MIN_APP` (`zstd` -> `zstd_encode.MIN_APP` = 1.1.0). `needs`/`problems`/`oldest_reader` ask it, so
+- Gate: the minimum is derived from `app_reads.json` (`tile_codecs` of each cut row; `app_gate.codec_need`), not typed. The row is written when `release --cut 1.1.0 --reads-moved ...` runs; until then zstd releases are refused. `needs`/`problems`/`oldest_reader` ask it, so
   `release.check_min_app`, the stage-checks gate, `deploy/*/upload.sh` and `site_gate` all do. A zstd release stamped lower than
   1.1.0 (or unstamped) is REFUSED: "tile compression zstd needs app >= 1.1.0 but the oldest app allowed is X"; an unknown codec
-  is refused as read by no app. `release.code_manifest` names zstd, so the minimum app DERIVED before the build is already 1.1.0.
+  is refused as read by no app. `release.code_manifest` names zstd only when the archive the release would name is zstd (`shipped_codec`).
 - Older app: unchanged and already tested (`core/appVersion.ts releaseAllowed`, `update/service.ts`, `updates.test.ts`): an app
   below `minAppVersion` keeps its release and says "Update the app to get new regulations". No UI built.
 - Tile patches: a patch between a gzip and a zstd archive shares no tile bytes, so `patch.MAX_SHARE` already drops it (full download).
