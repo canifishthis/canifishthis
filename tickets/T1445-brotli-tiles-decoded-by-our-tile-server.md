@@ -79,3 +79,6 @@ Details, numbers and gaps: [zstd-readers.md](T1445-files/zstd-readers.md); the s
 4. Mac chat, left: run both phones on the zstd release ([zstd-device.md](T1445-files/zstd-device.md)), say the pass line in words here.
 5. Phone JS reads (route lines, info marks, corridors) now go through the phone's tile server (decoded tiles by loopback `fetch`, `?quiet=1`), so byte-4 archives read there too; byte-range reader removed. Needs the Mac chat's phone run (pass line 5 in zstd-device.md).
 6. Still not built: tile build step (`zstd-reencode.py` is the core), `tile_version`, release minAppVersion 1.1.0 (app gate), library notice (BSD) page.
+7. Owner 2026-12-19, asked whether the zstd data could ship in 1.1.0 itself (release stamped minAppVersion 1.1.0): he
+   picked "Tell me install counts first", then wrote: "we can keep it i am just curious why that method is bad". So the
+   split stays: 1.1.0 ships the readers with gzip data; the data switch is a later release.
