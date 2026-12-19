@@ -1,7 +1,7 @@
-# mac-ready: the Mac's whole to-do list for 1.1.0, in order (cloud, updated 2026-12-18 evening)
+# mac-ready: the Mac's whole to-do list for 1.1.0, in order (cloud, updated 2026-12-19 00:50Z; the app is live on Play)
 Dawson, verbatim: "give me prompt for cloud to get everything ready for mac later". The Mac arms PRs, runs long jobs
-and does device work. #1082-#1098 are all CI green, mergeable and UNARMED, reviewed where W69 applies. Simulated on main
-in the order below, all 17 merge with no conflict and check-tickets passes after each. Next release is 1.1.0 (Dawson:
+and does device work. #1082-#1099 are all CI green, mergeable and UNARMED, reviewed where W69 applies. Simulated on main
+in the order below, all 18 merge with no conflict and check-tickets passes after each. Next release is 1.1.0 (Dawson:
 "No we can make next release 1.1.0"). Never the parser (A1); production and CONFIRM_PROD are Dawson's (A7).
 Arm one PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N origin/<branch> && (cd ../arm-N &&
 scripts/before_pr.sh --enqueue)`, then confirm: `gh api graphql -f query='{repository(owner:"canifishthis",
@@ -12,8 +12,10 @@ name:"canifishthis"){pullRequest(number:N){state isInMergeQueue mergeStateStatus
 5. #1091 T1631 Play description  6. #1094 T1166 weekly synopsis check (worker + manual workflow)  7. #1089 T1614 docs
 8. #1085 ticket sweep (carries #1086)  9. #1088 Release/Affects check (carries #1085)
 10. #1095 T1169 web engine check  11. #1097 T1611 closure names  12. #1098 T1559 "Who says so" sheets
-    (10-11 and #1096 carry #1088: arm them after it). Closed: #1075 (superseded by #1085).
-Wait: #1096 (Dawson's word pick, below), #1087 (step c), #1090, #1092, #1093 (step d).
+13. #1096 T1206 gauge 72 h / 1 week / Year (Dawson picked A "72 h | 1 week | Year"). 10, 11, 13 carry #1088: after it.
+    #1096's red CodeQL is not required: alerts already on main in tools/curation-review, seen through #1086's carried diff.
+Wait: #1099 T1633 Play badge (Dawson picked placement A): arm only once its thread has pushed the iPhone badge behind a
+switch on the same branch and CI is green. #1087 (step c), #1090, #1092, #1093 (step d). Closed: #1075.
 
 ## b. Full tier (about 2 h; ask Dawson first)
 `make test-all` (through heavy.sh). A failure: a ticket, then the fix PR first.
@@ -45,14 +47,13 @@ TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b. Write th
    capture. No code owed.
 5. Phone shots, light + dark + colour-blind + 1.3x text, on the rc build: #1096 gauge 72 h / 1 week / Year (Chilliwack);
    #1097 the closure line (Squamish River reserve part; Cheewhat River, Pacific Rim); #1098 "Who says so" sheets (Vedder
-   River Gear); T1469 and T1510 (T1600 lines).
+   River Gear); #1099 the Play badge at 320 and 360 wide (Spots, More, gauge pages); T1469 and T1510 (T1600 lines).
 
 ## e. Release candidate
 After a-d and the staging release: `make rc DRY=1`, then `make rc`. Then the phone pass (T1600 and
 tickets/T1600-files/cloud-mac-checks.md). Production is Dawson's (A7).
 
 ## Waits on Dawson
-- #1096: span words "72 h | 1 week | Year" or "72 h + forecast | 1 week | Year" (pick pending); arm after his word.
 - #1097: the park reserves row also changes the ordinary closure line to "No fishing in <reserve>." (Pacific Rim,
   Gwaii Haanas, Gulf Islands): his look on the shots.
 - T1014 the Play update file copy. (T1631: Dawson pasted the description and resubmitted, 2026-12-18: "i did that".)
