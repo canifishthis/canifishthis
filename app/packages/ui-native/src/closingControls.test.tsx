@@ -69,7 +69,7 @@ function Owner({ draw }: { draw: (open: boolean, close: () => void) => ReactNode
 type Frozen = Omit<RegsPage, "sheet"> & { sheets: Record<string, SheetVM | null> };
 const FROZEN = vedder1010 as unknown as Frozen;
 const VEDDER = { ...FROZEN, sheet: (k: SheetKey) => FROZEN.sheets[k] ?? null } as unknown as RegsPage;
-const SOURCES_KEY = Object.keys(FROZEN.sheets).find((k) => FROZEN.sheets[k]?.title === "Sources") as SheetKey | undefined;
+const SOURCES_KEY = Object.keys(FROZEN.sheets).find((k) => k.startsWith("srcs:")) as SheetKey | undefined;   // (T1559) a section's "Who says so" sheet
 
 interface Row { name: string; wide?: number; draw: (open: boolean, close: () => void) => ReactNode; press: string[] }
 const P = LIGHT;
