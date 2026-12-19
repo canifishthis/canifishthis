@@ -20,10 +20,10 @@ reads it; `pipeline.tools.source_pins pin` copies it into the pin.
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 from typing import Dict, Optional
+from pipeline.common.safe_write import atomic_write
 
 ABOUT = ("T561/T1333: the day this source file's bytes are from (`layers`: each layer of a GeoPackage, else one "
          "entry for the file), and its licence record (`_licence`, pipeline.common.sources). Written by the tool "
@@ -56,9 +56,7 @@ def _write(path, doc: dict) -> None:
     p = sidecar(path)
     order = {k: i for i, k in enumerate(("_about", "_licence", "layers", "upstream"))}
     out = {k: doc[k] for k in sorted(doc, key=lambda k: (order.get(k, len(order)), k))}
-    tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, p)
+    atomic_write(p, json.dumps(out, indent=2, ensure_ascii=False) + "\n")
 
 
 def upstream(path) -> Optional[dict]:

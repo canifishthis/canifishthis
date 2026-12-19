@@ -1,13 +1,21 @@
 // (T1506) THE FACTS MAP AS A WINDOW ONTO THE BROWSE MAP, opened as the owner opens it: Facts tab, Depth, the lake framed by a search
 // preview, search closed, a TAP on the lake on the map (no search "Open"). Per cycle: cold start, that open (cold), the card closed,
 // the same open again (warm). The app's `[info]` lines say when each step happened (`window idle` while the browse map is kept under the card, `map idle` when the card makes its own map). With FACTS_SHOTS=1 (one cycle): the card's meminfo (TOTAL PSS), screenshots light and dark, mid view-swipe, after Back.
+// (T1506 step 4) With FACTS_FRAMES=1 the first cold open is recorded (`screenrecord` writes a frame only when the screen changes) from
+// before the tap until it settles, and cut into the screens shown (`pane-frames.py open`): <label>-open.mp4, -open-s<n>.png, the
+// side-by-side -open-strip.png and -open-screens.json. The no-shift proof is read there: once the Facts page shows, nothing below its
+// map moves when the map arrives (the slot is held from the first frame, T1535).
 //
-//   node app/tools/testbed/run.mjs facts-window   (FACTS_LAKE="Cultus Lake", FACTS_ROW="Lake · .*", FACTS_CYCLES=2, FACTS_LABEL=a name for the run files)
+//   node app/tools/testbed/run.mjs facts-window   (FACTS_LAKE="Cultus Lake", FACTS_ROW="Lake · .*", FACTS_CYCLES=2, FACTS_LABEL=a name for the run files, FACTS_FRAMES=1)
 import fs from 'node:fs';
 import path from 'node:path';
 import { coldStart } from './common.mjs';
 import { look, shown, tap } from '../lib/screen.mjs';
 import { changed, readPng } from '../lib/png.mjs';
+import { execFileSync } from 'node:child_process';
+import { record } from './pane.mjs';
+
+const FRAMES_PY = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'pane-frames.py');
 
 const LAKE = process.env.FACTS_LAKE ?? 'Cultus Lake';
 const ROW = process.env.FACTS_ROW ?? 'Lake · .*';
@@ -39,7 +47,7 @@ export const factsWindow = {
       await d.sleep(4000);
     }
     /** the lake framed by a search preview, search closed, the map tapped: the card opens on its Facts view */
-    async function open(what, shots) {
+    async function open(what, shots, frames = false) {
       d.logcatClear();
       for (let t = 1; ; t++) { try { ctx.flow('search', { Q: LAKE }); break; } catch (e) { if (t >= 3) throw e; await d.sleep(2000); } }
       for (let t = 1; ; t++) { try { ctx.flow('tap-text', { TEXT: ROW }); break; } catch (e) { if (t >= 3) throw e; await d.sleep(3000); } }
@@ -48,6 +56,10 @@ export const factsWindow = {
       await d.sleep(3500);
       if (shots) shot('map-before-tap');
       d.logcatClear();
+      // (T1506 step 4) the open recorded from 1.5 s before the tap; 14 s covers the cold window idle (~4 s) with room
+      const rec = frames ? record(d, path.join(ctx.dir, `${LABEL}-open.mp4`), 14) : null;
+      if (rec) await d.sleep(1500);
+      const tapAt = rec ? Date.now() - rec.t0 : 0;
       ctx.flow('tap-point', { POINT: AT });
       const end = Date.now() + 25_000;
       let seenAt = 0;
@@ -58,6 +70,10 @@ export const factsWindow = {
         await d.sleep(400);
       }
       await ctx.timer(3000, 'the card and its map settle before the log is read');
+      if (rec) {
+        const mp4 = await rec.stop();
+        ctx.finding(`${LABEL} the open, frame by frame: ${execFileSync('python3', ['-I', FRAMES_PY, 'open', mp4, String(tapAt / 1000)]).toString().trim()}`);
+      }
       const js = d.logcatJs();
       const ev = parse(js, 'info');
       const z = ev.find((e) => e.ev === 'render')?.at;
@@ -77,7 +93,7 @@ export const factsWindow = {
         await ctx.timer(8000, 'a cold start draws its map');
         await toDepth();
         const first = i === 1 && process.env.FACTS_SHOTS === '1';
-        const cold = await open('cold', first);
+        const cold = await open('cold', first, i === 1 && process.env.FACTS_FRAMES === '1');
         if (first) {
           shot('card-light');
           const mem = summary(d);

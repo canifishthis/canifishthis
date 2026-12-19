@@ -46,6 +46,7 @@ from pipeline.regs.dfo_salmon.parse import parse_region
 from pipeline.regs.dfo_salmon.untangle import Untangled, classify_scope, untangle
 from pipeline.regs.dfo_salmon import side_streams as _side_streams
 from pipeline.common.curated import GENERATED
+from pipeline.common.safe_write import atomic_write
 
 logger = logging.getLogger(__name__)
 
@@ -329,19 +330,19 @@ def emit_html(slug: str, html: str, out_dir: Path) -> tuple[int, int]:
     (out_dir / "locations").mkdir(parents=True, exist_ok=True)
     (out_dir / "rules").mkdir(parents=True, exist_ok=True)
 
-    (out_dir / "locations" / f"region-{slug}.json").write_text(json.dumps({
+    atomic_write(out_dir / "locations" / f"region-{slug}.json", json.dumps({
         "region": slug, "region_number": PAGES[slug].region, "region_name": PAGES[slug].name,
         "url": parsed.url, "date_modified": parsed.date_modified,
         "structure": sig,
         "locations": [l.to_dict() for l in locs],
-    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    }, indent=2, ensure_ascii=False) + "\n")
 
-    (out_dir / "rules" / f"region-{slug}.json").write_text(json.dumps({
+    atomic_write(out_dir / "rules" / f"region-{slug}.json", json.dumps({
         "region": slug, "date_modified": parsed.date_modified, "scrape_format": SCRAPE_FORMAT,
         "page": page_stamp(html), "notes": parse_header(html, slug), "header_format": HEADER_FORMAT,   # T482
         "preamble": parsed.preamble,
         "rules": [r.to_dict() for r in rules],
-    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    }, indent=2, ensure_ascii=False) + "\n")
 
     return len(locs), len(rules)
 

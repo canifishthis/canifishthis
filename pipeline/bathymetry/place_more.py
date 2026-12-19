@@ -20,10 +20,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List
+from pipeline.common.safe_write import atomic_write
 
 LICENCE_FLAG = "owner says OGL, catalogue says Access Only, unconfirmed"
 GAPS = (300.0, 1000.0)
@@ -150,9 +150,7 @@ def main(argv=None) -> int:
            "counts": dict(sorted(st.items())), "units": dict(sorted(units.items())),
            "feet": sorted({r["zip"] for r in rows if r.get("units") == "feet"}), "rows": rows}
     dest = GENERATED.mkdir("bathymetry") / ("placing_all.json" if not a.only else "placing_only.json")
-    tmp = dest.with_suffix(".tmp")
-    tmp.write_text(json.dumps(out, indent=1, sort_keys=True))
-    os.replace(tmp, dest)
+    atomic_write(dest, json.dumps(out, indent=1, sort_keys=True))
     print(json.dumps({k: out[k] for k in ("counts", "units")}), f"rows {len(rows)}; wrote {dest}")
     return 0
 

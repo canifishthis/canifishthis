@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from pipeline.common.curated import CURATED, GENERATED
+from pipeline.common.safe_write import atomic_write
 
 @dataclass(frozen=True)
 class StationMatch:
@@ -128,7 +129,7 @@ def write_match(matches: list[StationMatch], path: Path) -> Path:
     """Write the RAW match (never a curated file: `refuse_curated`). Sorted by station, so a diff
     reads as a list of gauges. No default path: the old default was the curated file (T94)."""
     refuse_curated(path)
-    path.write_text(json.dumps({
+    atomic_write(path, json.dumps({
         "_about": "Where each hydrometric station sits: its own published coordinate plus "
                   "the FWA key for the water it is on — `wsc` for a stream, `wbk` for a "
                   "lake. NOT node ids, which are build output and move whenever a river is "
@@ -138,7 +139,7 @@ def write_match(matches: list[StationMatch], path: Path) -> Path:
                   "hand-edit. Read by `python -m pipeline.gauges.generate.promote`, which writes "
                   "the curated matches.json the atlas and the bundle read (T94).",
         "stations": [asdict(m) for m in sorted(matches, key=lambda m: m.station)],
-    }, indent=1) + "\n", encoding="utf-8")
+    }, indent=1) + "\n")
     return path
 
 
@@ -260,10 +261,10 @@ def write_record(build_dir: Path, *, cut: bool, sha: str | None, cuts_sha: str |
     is in the graph, so no version of the file can disagree with it. `cuts_sha` is the cut set's
     digest (`cuts_digest_of`): a later matches file that changes no cut is the same graph."""
     p = Path(build_dir) / RECORD
-    p.write_text(json.dumps({"matches_sha256": sha if cut else None, "cut": bool(cut),
+    atomic_write(p, json.dumps({"matches_sha256": sha if cut else None, "cut": bool(cut),
                              "cuts_sha256": cuts_sha if cut else None,
                              "stamped_after_build": bool(stamped_after_build)},
-                            indent=1, sort_keys=True) + "\n", encoding="utf-8")
+                            indent=1, sort_keys=True) + "\n")
     return p
 
 

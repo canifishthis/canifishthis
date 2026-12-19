@@ -37,6 +37,7 @@ from typing import Callable, Iterable
 from pipeline.gauges.feed.change import (AHEAD_DAYS, CENTRE_ZONE, FLOOD_MODELS, LOW_WATER_MODEL, combine_day,
                                          day_means, gauge_scale, stale)
 from pipeline.gauges.feed.forecast import instant
+from pipeline.common.safe_write import atomic_write
 
 #: Month files kept. Fourteen: a whole year of seasons (freshet, low water, fall storms) plus the month on either side,
 #: so a season can be scored against the same season's runs a year later.
@@ -140,7 +141,7 @@ def append_runs(out: Path, forecast: dict | None, now: datetime, observed: dict[
             continue
         for f in files:
             if f.suffix == ".jsonl":                       # a closed month: gzipped once, the plain file removed
-                (folder / f"{m}.jsonl.gz").write_bytes(gzip.compress(f.read_bytes(), mtime=0))
+                atomic_write(folder / f"{m}.jsonl.gz", gzip.compress(f.read_bytes(), mtime=0))
                 f.unlink()
     return {"added": len(lines), "file": str(path), "bytes": path.stat().st_size if path.exists() else 0}
 

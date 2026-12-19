@@ -46,6 +46,7 @@ import urllib.request
 from pathlib import Path
 from pipeline.common.curated import SOURCE
 from pipeline.common.curated import REPO_ROOT
+from pipeline.common.safe_write import atomic_write
 
 ROOT = REPO_ROOT
 
@@ -105,7 +106,7 @@ def load_types(path: Path | None = None) -> dict[str, str | None]:
 
 def _save(rows: dict[str, str | None], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({
+    atomic_write(path, json.dumps({
         "_about": "ECCC's own `Type of water body` for each station, scraped once from the "
                   "Water Office real-time page. INDEPENDENT of anything this pipeline "
                   "derives, which is the whole reason it exists — `wsc`, `wbk` and the "
@@ -115,7 +116,7 @@ def _save(rows: dict[str, str | None], path: Path) -> None:
                   "`python -m pipeline.gauges.generate.waterbody_type` when the roster gains a "
                   "station; it resumes and never re-fetches what it already has.",
         "stations": dict(sorted(rows.items())),
-    }, indent=1) + "\n", encoding="utf-8")
+    }, indent=1) + "\n")
 
 
 def main() -> int:

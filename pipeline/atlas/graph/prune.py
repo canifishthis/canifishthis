@@ -326,7 +326,7 @@ def _nearest_exit(geoms, graph: StreamGraph, live: list, old_target: str) -> str
 
 
 #: Two line ends closer than this meet (metres, EPSG:3005). FWA's own junctions coincide exactly.
-TOUCH_M = 1.0
+ENDS_MEET_M = 1.0
 #: A closure search gives up after this many pieces (it keeps nothing it did not finish).
 _CLOSE_CAP = 5000
 
@@ -347,7 +347,7 @@ def _nbrs(graph: StreamGraph, nid: str) -> set[str]:
     return out
 
 
-def dangling_ends(graph: StreamGraph, geoms: dict, drop: set[str], tol: float = TOUCH_M):
+def dangling_ends(graph: StreamGraph, geoms: dict, drop: set[str], tol: float = ENDS_MEET_M):
     """[(surviving piece, [dropped pieces its end touches], "up" | "down")] — every end of a SURVIVING stream line that
     touches a dropped piece and no surviving line. It is an end the prune made: before it the water went
     on there. A real source or mouth touches no dropped piece and is never listed.
@@ -392,7 +392,7 @@ def dangling_ends(graph: StreamGraph, geoms: dict, drop: set[str], tol: float = 
 
 
 def close_dangling_ends(graph: StreamGraph, geoms: dict | None, drop: set[str],
-                        tol: float = TOUCH_M) -> set[str]:
+                        tol: float = ENDS_MEET_M) -> set[str]:
     """The dropped pieces to put back so that no surviving line ends where the water goes on.
 
     For each `dangling_ends` end, the SHORTEST run of dropped pieces (by length) that carries the water

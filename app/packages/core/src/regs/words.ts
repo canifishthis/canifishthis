@@ -685,3 +685,11 @@ export const SYNOPSIS_WORDS = Object.freeze({
  *  the word, so "Open" and "Closed" start at one place. It is drawn, never said: the word says it. */
 export const answerMark = (status: string): "✓" | "✕" | "" =>
   status === "open" || status === "release" ? "✓" : status === "closed" ? WORDS.CLOSED_MARK as "✕" : "";
+
+/** (T1559, proposal) A section's "Who says so ›" sheet: its title, and its group heads by who made the rules. */
+export const SRCS_SHEET = Object.freeze({
+  TITLE: (what: string) => `Who says so: ${what}`,
+  WATER: "This water’s own rules", FROM_DOWN: (water: string) => `From ${water}, downstream`,
+  AREA: (name: string) => `Named area: ${name}`, FED: "Federal or park rules", BC: "All of B.C.",
+  COUNT: (n: number) => (n === 1 ? "1 rule" : `${n} rules`),
+});

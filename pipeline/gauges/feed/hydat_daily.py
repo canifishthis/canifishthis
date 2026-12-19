@@ -23,6 +23,7 @@ from datetime import date
 from pathlib import Path
 
 from pipeline.gauges.feed.climatology import _sig4
+from pipeline.common.safe_write import atomic_write
 
 FORMAT = "hydat-daily/1"
 WINDOW_YEARS = 30
@@ -86,7 +87,7 @@ def main() -> None:
     total = 0
     for st, doc in files.items():
         s = json.dumps(doc, separators=(",", ":"))
-        (a.out / f"{st}.json").write_text(s)
+        atomic_write(a.out / f"{st}.json", s)
         total += len(s)
     print(f"{len(files)} stations, {total / 1e6:.1f} MB (release {release})")
 

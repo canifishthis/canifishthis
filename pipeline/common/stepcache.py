@@ -44,6 +44,7 @@ from pathlib import Path
 
 from pipeline import _trace
 from pipeline.common.curated import REPO_ROOT
+from pipeline.common.safe_write import atomic_write
 
 #: (T1171) the build-record machinery (`_trace.RECORD_MACHINERY`): left out of the atlas's code record
 RECORD_MACHINERY = True
@@ -588,9 +589,7 @@ class StepCache:
                     return f"not kept: {name} changed while it was copied"
             rec = {"step": step, "argv": argv, "env": env_fingerprint(), "declared": declared, "staging": before,
                    "paths": paths, "fingerprint": fp, "outputs": outputs}
-            tmp = rp.with_suffix(".tmp")
-            tmp.write_text(json.dumps(rec, sort_keys=True) + "\n", encoding="utf-8")
-            os.replace(tmp, rp)
+            atomic_write(rp, json.dumps(rec, sort_keys=True) + "\n")
             return f"kept ({len(outputs)} output(s), {len(paths['modules'])} modules, {len(paths['reads'])} reads)"
 
     @staticmethod

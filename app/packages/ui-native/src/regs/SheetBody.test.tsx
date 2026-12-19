@@ -67,6 +67,9 @@ const CASES: [string, SheetBlock, string[]][] = [
   ["rowTitle", { k: "rowTitle", title: "Black crappie", scope: "Region 2-wide" }, ["Black crappie", "Region 2-wide"]],
   ["group", { k: "group", group: GROUP, titled: true }, [GROUP.title, "See every regulation line ›"]],
   ["list (small, stressed)", { k: "list", tone: "small", items: [{ line: [t("With 4 a day you may have 8.")], strong: "Possession doubles the 4." }] }, ["With 4 a day you may have 8. Possession doubles the 4."]],
+  // (T1559) a grouped row: no level (its group head says it), the book's exact words quoted under the title
+  ["rule (grouped)", { k: "rule", title: "No netting", level: "", applies: [], quote: "Netting is prohibited.", book: [book(8, 10)], open: "rule:zp:p::p.r1" },
+    ["No netting", "“Netting is prohibited.”", "B.C. Synopsis p.8 ↗"]],
 ];
 
 describe("<SheetBlockView>: one case per block kind", () => {

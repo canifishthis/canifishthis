@@ -3,14 +3,14 @@
  * and the drawn map shows otherwise, with the reader's choice kept. The reachability rule and the words are pure, here.
  */
 import { describe, expect, it } from "vitest";
-import { basemapInUse, IMAGERY, IMAGERY_CREDIT, IMAGERY_START, imageryProbeUrl, imageryReach, imageryUp,
+import { basemapInUse, IMAGERY, IMAGERY_CREDIT, IMAGERY_START, imageryProbeUrl, imageryReach, imageryRefused, imageryUp, probeAnswer,
          withImageryCredit, type ImageryEvent, type ImageryProvider } from "./imagery";
 
 const run = (events: ImageryEvent[], start = IMAGERY_START) => events.reduce(imageryReach, start);
 
 describe("imagery reachability", () => {
   it("starts up: a device that has not said it is offline is assumed online, and nothing has failed", () => {
-    expect(IMAGERY_START).toEqual({ online: true, failed: false });
+    expect(IMAGERY_START).toEqual({ online: true, failed: false, refused: false });
     expect(imageryUp(IMAGERY_START)).toBe(true);
   });
 
@@ -23,6 +23,18 @@ describe("imagery reachability", () => {
     expect([run([{ type: "failed" }]), run([{ type: "failed" }, { type: "reached" }]),
             run([{ type: "failed" }, { type: "online" }])].map(imageryUp))
       .toEqual([false, true, true]);
+  });
+
+  it("(T1415) a refusal is down and said apart; a later outage, an answer or coming back online clears the refusal; offline hides it", () => {
+    const at = (events: ImageryEvent[]) => { const s = run(events); return `${imageryUp(s)} ${imageryRefused(s)}`; };
+    expect([at([{ type: "refused" }]), at([{ type: "refused" }, { type: "failed" }]), at([{ type: "refused" }, { type: "reached" }]),
+            at([{ type: "refused" }, { type: "online" }]), at([{ type: "refused" }, { type: "offline" }])])
+      .toEqual(["false true", "false false", "true false", "true false", "false false"]);
+  });
+
+  it("(T1415) a probe's HTTP status: 2xx up; 401 / 403 refused (the key or token); 429 limited; no answer, 404, 5xx down", () => {
+    expect([200, 204, 401, 403, 429, undefined, 0, 404, 500, 503].map(probeAnswer))
+      .toEqual(["up", "up", "refused", "refused", "limited", "down", "down", "down", "down", "down"]);
   });
 
   it("a reached probe does not override the device saying it is offline", () => {

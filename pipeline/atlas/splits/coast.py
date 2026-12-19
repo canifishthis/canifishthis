@@ -16,11 +16,11 @@ definition". The order of sources (the owner's edits do not outrank the default)
          key). Only the piece drawn inside the river's water is tidal. A river drawn as a single line there has no
          water area: nothing on the creek is tidal. A creek entering a FRESH part is never looked at.
      FWA's own vertex for the same place (the top of the line's lowest edge-1450 run, `edge1450_tops`) is recorded
-     beside it and taken as the cut when it is the same place (`SAME_PLACE_M`); it never decides.
+     beside it and taken as the cut when it is the same place (`EDGE_VERTEX_M`); it never decides.
   3. The DFO subarea polygon is MAP SHADING ONLY. It never makes a cut.
 
 Also decided here, in the same pass:
-  * A FRESH STUB under `STUB_M` at a line's top counts as tidal: the whole line is tidal (owner A).
+  * A FRESH STUB under `TIDAL_STUB_M` at a line's top counts as tidal: the whole line is tidal (owner A).
   * A line wholly in tidal water STAYS IN THE GRAPH, marked tidal (owner B): `whole` rows, never deleted.
   * THE FRASER'S OWN CHANNELS AND ARMS below its tidal boundary are tidal for their length (owner, verbatim: "We still
     want all channels and stuff of Fraser below it's tidal boundary as tidal"): a named line on the Fraser's own
@@ -36,6 +36,7 @@ from __future__ import annotations
 
 from typing import Callable, Mapping
 
+from pipeline.common import tolerances as _tol
 from pipeline.common.models import AnchorType, NodeKind, SplitPoint, StreamGraph
 
 #: the cut family (`SplitPoint.source`, `sectionizer.AUTO_SOURCES`) and id prefix: the shore's, kept (T665 readers)
@@ -46,7 +47,7 @@ RULE = "coast/2"
 #: every rule whose atlas carries the one tidal record (`built_by_coast_rule`)
 RULES = ("coast/1", RULE)
 #: owner A (2026-11-11): a fresh run under this many metres at a line's top counts as tidal (the in-line gap bridge too)
-STUB_M = 25.0
+TIDAL_STUB_M = 25.0
 #: the station spacing of the scan along a line for the water's edge (`water_edge`); = `clean_cut.DIP_M`: a dip out of
 #: the water shorter than this between two stations is positional error and is not an edge
 STEP_M = 5.0
@@ -58,9 +59,9 @@ REACH_M = 50.0
 REACH_MOUTH_M = 1.0
 #: an edge this close to the line's mouth IS the mouth (`tolerances.SLIVER_M`, the same end rule as `tidal.END_M`: a
 #: cut there would make a piece the sliver gate refuses): the line enters tidal water at its end, nothing on it is tidal
-END_M = 5.0
+END_M = _tol.SLIVER_M
 #: FWA's edge-1450 vertex within this many metres of the water's edge is the same place: the cut takes FWA's vertex
-SAME_PLACE_M = 1.0
+EDGE_VERTEX_M = 1.0
 #: THE FRASER'S OWN WATERSHED CODE, as the graph carries it (`FidRow.wsc`, trimmed): owner 2026-10-29 "all items with
 #: same wsc as the fraser below mission should be dropped as tidal", restated 2026-11-11 for channels and arms
 FRASER_WSC = "100-000000"
@@ -72,7 +73,7 @@ A_LINE_ENTERING_TIDAL_WATER_IS_CUT_AT_ITS_COAST_CROSSING = True
 #: the river polygon the mouth sits in), never FWA's edge-1450 vertex where the two differ. False is the pin: the
 #: vertex decides wherever FWA drew one
 THE_CUT_IS_THE_RECEIVING_WATERS_EDGE = True
-#: POLICY (owner A, 2026-11-11): a fresh stub under STUB_M at the top is tidal. False is the pin
+#: POLICY (owner A, 2026-11-11): a fresh stub under TIDAL_STUB_M at the top is tidal. False is the pin
 A_FRESH_STUB_AT_THE_TOP_IS_TIDAL = True
 #: POLICY (owner 2026-11-11): the Fraser's own named channels and arms below its boundary are tidal for their length
 THE_FRASERS_CHANNELS_BELOW_ITS_BOUNDARY_ARE_TIDAL = True
@@ -212,7 +213,7 @@ def coast_rule(graph: StreamGraph, *, tidal, e1450: Mapping[str, float], edge: C
     enters (`water_edge`), `via` being `SEA` (a line ending in the sea: the sea around it) or `RIVER` (a line entering
     tidal water: the river polygon its mouth sits in), and what that water is (`SEA`, `RIVER`, or `NO_WATER_AREA`,
     the measure then being the mouth). `e1450`: `edge1450_tops`, FWA's own vertex for the same place (recorded; the
-    cut when within `SAME_PLACE_M`). `sea_mouth`: the blks whose mouth lies in the sea with no outlet. `governed`: blks
+    cut when within `EDGE_VERTEX_M`). `sea_mouth`: the blks whose mouth lies in the sea with no outlet. `governed`: blks
     of a water a rank-1 row governs (never cut here). `held`: `{blk: {keep: cut|whole|fresh, cut_m?}}` the owner's
     rulings on single lines. `existing`: `shore.standing_boundaries` (a crossing within `clean_cut.DIP_M` of one is
     that boundary). `leaves_at`: `shore.edge_leave_measures` (outlets judged where each edge leaves the line).
@@ -244,7 +245,7 @@ def coast_rule(graph: StreamGraph, *, tidal, e1450: Mapping[str, float], edge: C
                 if t is not None and t.blk == blk:
                     continue
                 m = leaves_at(i) if leaves_at is not None else (n.down_m if n is ns[0] else None)
-                if m is not None and m <= ns[0].down_m + STUB_M:
+                if m is not None and m <= ns[0].down_m + TIDAL_STUB_M:
                     out.append(i)
             if leaves_at is None:
                 break
@@ -366,7 +367,7 @@ def coast_rule(graph: StreamGraph, *, tidal, e1450: Mapping[str, float], edge: C
             row.update(water=water, edge_m=round(cw, 2), edge1450_m=None if ce is None else round(float(ce), 2))
             if not THE_CUT_IS_THE_RECEIVING_WATERS_EDGE:
                 c = float(mouth if ce is None else ce)
-            elif ce is not None and abs(float(ce) - cw) <= SAME_PLACE_M:
+            elif ce is not None and abs(float(ce) - cw) <= EDGE_VERTEX_M:
                 c = float(ce)                                         # the same place: FWA's own vertex on that edge
             else:
                 c = cw
@@ -374,7 +375,7 @@ def coast_rule(graph: StreamGraph, *, tidal, e1450: Mapping[str, float], edge: C
             if c - mouth <= END_M:
                 rows[blk] = {**row, "not_cut": AT_MOUTH}
                 continue
-            if top - c < (STUB_M if A_FRESH_STUB_AT_THE_TOP_IS_TIDAL else _EPS):
+            if top - c < (TIDAL_STUB_M if A_FRESH_STUB_AT_THE_TOP_IS_TIDAL else _EPS):
                 whole[blk] = {"blk": blk, "name": name, "why": "stub" if top - c > _EPS else "coast"}
                 rows[blk] = {**row, "not_cut": STUB}
                 changed.add(blk)

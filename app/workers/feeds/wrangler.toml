@@ -87,6 +87,7 @@ crons = [
   "25 9 * * *",                  # T246: the daily backup (02:25 PDT), src/backup.ts
   "55 10 1 * *",                 # T178: the monthly model score (reports only), src/gauges/score.ts
   "40 10 * * 1",                 # T412: the weekly run-timing source check (NuSEDS), src/runtiming.ts
+  "10 11 * * *",                 # T1166: daily, the weekly synopsis check (result read; Monday starts the week's run), src/synopsis.ts
   "20 * * * *",                  # T1386: hourly, the month's Mapbox phone users counted; 25 / 50 / 75 % of 25,000 told (src/mapguard.ts)
   "50 * * * *",                  # T851: hourly, the DFO regions the last run could not read (only when retry.json says so)
 ]

@@ -42,12 +42,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
 import sys
 from pathlib import Path
 
 from pipeline.common.feed_formats import FEED_FORMATS
 from pipeline.regs.inseason import matches as M
+from pipeline.common.safe_write import atomic_write
 
 FORMAT = FEED_FORMATS["inseason_links"]    # (T556) typed once, in pipeline/common/feed_formats.py
 #: a water's own ends: core says them by the sentence's shape ("Upstream of …"), never by words
@@ -183,10 +183,9 @@ def main(argv: list[str] | None = None) -> int:
         raise Refused("inseason.publish: refused —\n  " + "\n  ".join(bad))
     out = a.out or (GENERATED.inseason / "feed")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "matches.json").write_text(json.dumps(links, ensure_ascii=False, separators=(",", ":")) + "\n",
-                                      encoding="utf-8")
+    atomic_write(out / "matches.json", json.dumps(links, ensure_ascii=False, separators=(",", ":")) + "\n")
     if a.feed:
-        shutil.copyfile(a.feed, out / "index.json")
+        atomic_write(out / "index.json", Path(a.feed).read_bytes())
     print(f"in-season links ({FORMAT}): {len(links['notices'])} notice(s), checked on {rel.name} -> "
           f"{out / 'matches.json'}", file=sys.stderr)
     return 0

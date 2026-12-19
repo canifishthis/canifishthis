@@ -1,6 +1,6 @@
 # T1506 — A lake's depth chart on Facts opens fast, and the page does not jump when it arrives
 
-Status: PARTIAL — 1.0.1; the window is built as the phone's one path (2026-12-13); left (Claude): the owner checks it on his phone, then the no-shift capture
+Status: PARTIAL — 1.0.1; the window is built as the phone's one path (2026-12-13); left (Claude): the no-shift capture on the Mac (bench ready, "Device steps"), then the owner checks it on his phone
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -87,3 +87,20 @@ out; the slot is pinned above the scroll, so it only moves when the layout does.
 From tickets/T1535-app-warms-up-so-first-taps-are-fast.md (full text in the archive after the next archive pass).
 1. The phone app warms up what a first tap needs (owner 2026-12-11, build 53: "first load of a lake in facts took foreverrrrrr to load. we need to have a way that the app (maybe not webapp) but definitely the app should be able to warm up stuff so clicks are super snappy right away.").
 2. Measure first (AGENTS 42): cold first open of a lake's Facts against the second on `n1_pixel_mapbox` (data read, decode, map/style load, screen mount). Then warm up after start-up in idle time whatever the measure blames (open data files, parse indexes, pre-mount tab screens, warm the Mapbox style). Phone first; web only if cheap. Shares the depth-chart part with this ticket. Proof: before / after cold numbers. Release 0.12.1.
+
+## Device steps for the Mac (written 2026-12-18 from a cloud thread; nothing here needs thinking)
+Built in the cloud: `facts-window` takes `FACTS_FRAMES=1`: the first cold open (Depth mode, a map tap on the lake) is recorded
+from 1.5 s before the tap and cut by `pane-frames.py open` into the screens shown (`<label>-open-strip.png`, `-open-s<n>.png`,
+`-open-screens.json`). Not run: the cloud has no emulator. Scenario `facts-window`, the kept emulator `n1_pixel_mapbox`, port
+5580, `install -r` only (no new monthly user).
+1. `FACTS_FRAMES=1 FACTS_SHOTS=1 FACTS_CYCLES=1 FACTS_LABEL=noshift TESTBED_AVD=n1_pixel_mapbox TESTBED_PORT=5580
+   scripts/heavy.sh t1506 30 -- bash app/tools/testbed/session.sh --build -- node app/tools/testbed/run.mjs facts-window`
+   (busy lane 1? the same line on 5584: `HEAVY_LOCK=/Users/dawson.horvath/.claude/heavy-job-4.lock TESTBED_AVD=n1_pixel_b
+   TESTBED_MAPBOX_AVD=n1_pixel_b TESTBED_PORT=5584`).
+2. Read the finding "noshift the open, frame by frame" and `noshift-open-strip.png`. Pass: from the first screen that shows
+   the Facts page, the page below the map slot (the facts, the depth key) is in the same place in every later screen; only
+   the slot's inside changes (loading box, then the map). A screen where anything below the slot moves: keep T1506 open and
+   put the strip's screen numbers here.
+3. Write the numbers (screens, settled ms, Back's "% of the middle changed") here. Then only the owner's phone check is left:
+   it goes to the release pass, not before arming (cloud rule). The cold open with no browse map behind the card stays open.
+
