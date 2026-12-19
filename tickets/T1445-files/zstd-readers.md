@@ -38,10 +38,13 @@ Built on the spike ([zstd-spike.md](zstd-spike.md)). READERS ONLY: no tile build
 
 ## NOT run, and gaps for the data step (all go in T1445's open row)
 - No phone or emulator run (the Mac chat: [zstd-device.md](zstd-device.md)); no iOS device build, no IPA size; no Play AAB.
-- **PHONE JS READS THE ATLAS TOO**: `trace-geometry.ts` (route lines, info marks, corridors: `useAtlasOverlays`, `useCorridorGround`,
-  `corridorLines`) opens the atlas and basemap with pmtiles js in Hermes, which has no wasm: a byte-4 archive THROWS there
-  ("Compression method not supported"; same for brotli). The data release must not ship zstd until those reads go through the
-  tile server's decoded tiles (loopback http) or equal. Not built here (a native-side change, its own ticket).
+- **PHONE JS READS THE ATLAS TOO, FIXED IN THIS PR (owner: "A: fix it in 1.1.0")**: `trace-geometry.ts` (route lines, info marks,
+  corridors: `useAtlasOverlays`, `useCorridorGround`, `corridorLines`) used pmtiles js in Hermes, which has no wasm: a byte-4
+  archive threw there. Now the phone reads DECODED tiles from its own tile server by `fetch` (`native/serverTiles.ts`: the
+  TileJSON once, then each tile with `?quiet=1`, so the colouring neither hears of it nor replays it). The old byte-range
+  reader (`range.native.ts`, `TileEndpoints.readRange`) is gone. Pinned by `app/tools/zstd-tiles.test.ts` (zstd = gzip tile for
+  tile through the stub server, 204 = miss, error status throws), `adapter-contract.render.test.tsx` and
+  `tools/replay-check.sh` (Swift: a quiet read is served and not reported). Still to see: the Mac chat's phone runs.
 - No tile build step, no `tile_version` / minAppVersion bump, no release app-gate row: the data release (later).
 - Third-party PMTiles viewers cannot open a dictionary archive (spike drawbacks). zstd-jni and zstd are BSD: the app has no
   third-party notice page for libraries to add them to (only fonts/icons in `app/LICENSES/`): owner's call.

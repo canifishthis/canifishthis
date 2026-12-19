@@ -41,4 +41,8 @@ EXPO_PUBLIC_DATA_BASE=http://localhost:39317 scripts/heavy.sh testbed-ios 30 -- 
    "Dictionary mismatch" line.
 4. Android: the release APK's lib folder holds `libzstd-jni-1.6.0-2.so` and the R8 release run did not crash at the first tile
    (`UnsatisfiedLinkError` or `NoSuchFieldError` would be a keep-rule gap: rule 12 of `plugins/r8-keep-rules.pro`).
-5. Stop the data server (its PID); delete `$SCRATCH/zrel` when done (it is 230 MB).
+5. OVERLAYS (the phone's JS reads, now through the tile server): on the zstd release, on both phones, route lines (open a route
+   map), info marks (the info card's reach line, numbers and access marks) and the corridors (ground and lines) all draw,
+   and no read error is reported (the crash log and the sim/logcat hold no "tile server: tile ... answered" line). The same
+   views on the gzip build are the picture to compare with.
+6. Stop the data server (its PID); delete `$SCRATCH/zrel` when done (it is 230 MB).

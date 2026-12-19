@@ -26,6 +26,8 @@ metadata). `/<secret>/<tag>/{z}/{x}/{y}.mvt` the tile **decompressed**, `applica
 204 and no body when the archive has no such tile (or the zoom is outside its range); 404 for a wrong secret, unknown tag or
 bad path; 405 for other methods; 500 (counted, logged) when a read fails. One request per connection (`Connection: close`),
 a pool of 4. Offline: only loopback is used.
+(T1445) `?quiet=1` on a tile url: the app's own JS reading a tile (route lines, info marks, corridors: `serverTiles.ts`). Served
+the same, but not remembered for the watch's replay and never reported as `onTileIds`. Pinned by `tools/replay-check.sh`.
 
 Files: `PmTilesReader` and `MvtIds` (`.kt` / `.swift`) hold the format code with no Android / iOS imports; `TileHttpServer`
 (plain `java.net` / BSD sockets) is the HTTP side; `TileServerModule` is the only file that touches Expo.

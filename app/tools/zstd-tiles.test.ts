@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PMTiles, Protocol } from "pmtiles";
 import { atlasTrace, setArchiveDecompress } from "../packages/map/src/trace-geometry";
+import { serverArchive } from "../packages/map/src/native/serverTiles";
 import { ArchiveTable, ZSTD_WASM_FILE, archiveDecompress, dictionaryDecoder, openArchive, tileZstd, zstdWasmUrl } from "../packages/map/src/web/zstd";
 
 const FIX = new URL("../apps/mobile/modules/tile-server/tools/fixtures/", import.meta.url);
@@ -134,7 +135,7 @@ describe("the protocol the map registers", () => {
 });
 
 describe("the overlays' own reads of the atlas (trace-geometry.ts)", () => {
-  it("refuse a zstd archive by name where nothing set the reader (a phone's JS), and read it where the web did", async () => {
+  it("refuse a zstd archive by name where nothing set the reader, and read it where the web did", async () => {
     stubSite("mini-zstd.pmtiles");
     const [z, x, y] = TILES[2]!;
     await expect(atlasTrace("https://t.example/unset/mini-zstd.pmtiles").src.tile(z, x, y)).rejects.toThrow("Compression method not supported");
@@ -142,5 +143,71 @@ describe("the overlays' own reads of the atlas (trace-geometry.ts)", () => {
     const got = await atlasTrace("https://t.example/set/mini-zstd.pmtiles").src.tile(z, x, y);
     const want = await new PMTiles(memory("mini-gzip.pmtiles")).getZxy(z, x, y);
     expect(Buffer.from(got!).equals(Buffer.from(want!.data))).toBe(true);
+  });
+});
+
+/**
+ * (T1445) THE PHONE'S JS READS A BYTE-4 ARCHIVE THROUGH ITS TILE SERVER. The phone's overlays (route lines, info marks,
+ * corridor ground and lines) ask `serverArchive` (native/serverTiles.ts) for DECODED tiles over loopback HTTP. The server
+ * here stands in for the native one: it decodes with the web's reader (the two native decoders are pinned byte for byte
+ * by tools/zstd-check.sh), answers 204 for a tile the archive lacks, and records every url it was asked.
+ */
+describe("the phone's overlay reads through the tile server (native/serverTiles.ts)", () => {
+  const BASE = "http://127.0.0.1:8123";
+  /** a tile server over the named archives; `fail` makes it answer that status for every tile */
+  function tileServerOver(archives: Record<string, PMTiles>, fail?: number) {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (input: string) => {
+      const url = String(input);
+      asked.push(url);
+      const j = /^http:\/\/127\.0\.0\.1:8123\/([^/]+)\.json$/.exec(url);
+      if (j) return new Response(JSON.stringify({ tiles: [`${BASE}/t/${j[1]}/{z}/{x}/{y}.pbf`], maxzoom: 12 }), { status: 200 });
+      const t = /\/t\/([^/]+)\/(\d+)\/(\d+)\/(\d+)\.pbf\?quiet=1$/.exec(url);
+      if (!t) return new Response("", { status: 404 });
+      if (fail) return new Response("", { status: fail });
+      const got = await archives[decodeURIComponent(t[1]!)]!.getZxy(Number(t[2]), Number(t[3]), Number(t[4]));
+      return got ? new Response(got.data, { status: 200 }) : new Response(null, { status: 204 });
+    });
+    return asked;
+  }
+  const both = () => ({ "file:///d/gz.pmtiles": new PMTiles(memory("mini-gzip.pmtiles")), "file:///d/zs.pmtiles": zstdArchive("mini-zstd.pmtiles") });
+
+  it("gives every tile of a zstd archive exactly what the gzip archive gives, a miss as null", async () => {
+    tileServerOver(both());
+    const gz = serverArchive("file:///d/gz.pmtiles");
+    const zs = serverArchive("file:///d/zs.pmtiles");
+    for (const [z, x, y] of TILES) {
+      const want = await gz.tile(z, x, y);
+      expect(want, `${z}/${x}/${y} is in the reference`).toBeTruthy();
+      expect(Buffer.from((await zs.tile(z, x, y))!).equals(Buffer.from(want!)), `${z}/${x}/${y}`).toBe(true);
+    }
+    expect([await zs.tile(13, 1, 1), await zs.maxZoom()]).toEqual([null, 12]);
+  });
+
+  it("asks quietly, so the map's colouring never hears of an overlay read", async () => {
+    const asked = tileServerOver(both());
+    await serverArchive("file:///d/zs.pmtiles").tile(...TILES[0]!);
+    expect(asked.filter((u) => u.includes("/t/"))).toEqual([`${BASE}/t/${encodeURIComponent("file:///d/zs.pmtiles")}/${TILES[0]!.join("/")}.pbf?quiet=1`]);
+  });
+
+  it("reads the TileJSON once for all of an archive's tiles", async () => {
+    const asked = tileServerOver(both());
+    const zs = serverArchive("file:///d/zs.pmtiles");
+    await zs.tile(...TILES[0]!); await zs.tile(...TILES[1]!); await zs.maxZoom();
+    expect(asked.filter((u) => u.endsWith(".json"))).toHaveLength(1);
+  });
+
+  it("throws, naming the tile, the archive and the status, when the server answers an error (never an empty tile)", async () => {
+    tileServerOver(both(), 500);
+    await expect(serverArchive("file:///d/zs.pmtiles").tile(...TILES[0]!))
+      .rejects.toThrow(`tile server: tile ${TILES[0]!.join("/")} of file:///d/zs.pmtiles answered 500`);
+  });
+
+  it("throws when the TileJSON cannot be read, and tries again on the next read", async () => {
+    vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
+    const a = serverArchive("file:///d/zs.pmtiles");
+    await expect(a.tile(...TILES[0]!)).rejects.toThrow("answered 503");
+    tileServerOver(both());
+    expect(await a.tile(...TILES[0]!)).toBeTruthy();
   });
 });

@@ -21,8 +21,7 @@ import { ACCESS_CLUSTER_PROPERTIES, accessClusterImage, accessFeatures, accessMa
 import { colour } from "./chrome";
 import { joinPieces, orientStem, pointAlong, sliceParts } from "./info-geometry";
 import { resolveTheme } from "./style";
-import type { ReadRange } from "./endpoints";
-import { atlasTrace, readSections, type Bbox, type SectionShape } from "./trace-geometry";
+import { atlasTrace, readSections, type ArchiveOpener, type Bbox, type SectionShape } from "./trace-geometry";
 
 export const INFO_REACH_SOURCE = "t1332-info-reach";
 export const INFO_NUMBER_SOURCE = "t1332-info-numbers";
@@ -106,14 +105,14 @@ export function infoData(p: InfoMapProp, shapes: ReadonlyMap<number, Pick<Sectio
 }
 
 /**
- * The whole read: the sections out of the atlas at `url` (the same archive and cache the route overlay reads; `read`, a
- * phone's byte-range reader), then `infoData`. Nothing to draw, or no box: empty, with no tile read.
+ * The whole read: the sections out of the atlas at `url` (the same archive and cache the route overlay reads; `open`, a
+ * phone's reader through its tile server), then `infoData`. Nothing to draw, or no box: empty, with no tile read.
  */
-export async function infoOverlay(url: string, p: InfoMapProp, read?: ReadRange):
+export async function infoOverlay(url: string, p: InfoMapProp, open?: ArchiveOpener):
     Promise<{ reach: InfoCollection; numbers: InfoCollection; missing: number[] }> {
   const ids = infoSections(p);
   if (!ids.length || !p.box || (!p.reach && !p.marks.length)) return { reach: EMPTY_INFO, numbers: EMPTY_INFO, missing: [] };
-  const a = atlasTrace(url, read);
+  const a = atlasTrace(url, open);
   const got = await readSections(ids, [...p.box] as Bbox, a.src, a.cache);
   return { ...infoData(p, got.shapes), missing: got.missing };
 }

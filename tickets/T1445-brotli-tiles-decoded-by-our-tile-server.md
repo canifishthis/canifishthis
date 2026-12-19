@@ -77,5 +77,5 @@ Details, numbers and gaps: [zstd-readers.md](T1445-files/zstd-readers.md); the s
 2. A zstd archive with no dictionary, a wrong id or the wrong dictionary is REFUSED by name (phones at open, web at the first tile). Pinned by `tools/zstd-check.sh` (5 fixtures, Swift + Kotlin + web: 0 differing lines, 9 refusals) and `app/tools/zstd-tiles.test.ts``.
 3. Real archives: 0 differing lines on 6,000+ tiles of atlas and basemap for all three readers. iOS simulator build and Android release APK (R8 on) built; web decoded real tiles in Chrome.
 4. Mac chat, left: run both phones on the zstd release ([zstd-device.md](T1445-files/zstd-device.md)), say the pass line in words here.
-5. Blocker for the DATA step: phone JS (route lines, info marks, corridors) reads the atlas and basemap with pmtiles js and no wasm; a byte-4 archive throws there. Needs its own ticket before any zstd archive ships.
+5. Phone JS reads (route lines, info marks, corridors) now go through the phone's tile server (decoded tiles by loopback `fetch`, `?quiet=1`), so byte-4 archives read there too; byte-range reader removed. Needs the Mac chat's phone run (pass line 5 in zstd-device.md).
 6. Still not built: tile build step (`zstd-reencode.py` is the core), `tile_version`, release minAppVersion 1.1.0 (app gate), library notice (BSD) page.
