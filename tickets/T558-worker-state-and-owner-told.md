@@ -1,6 +1,6 @@
 # T558 — Feeds worker: a failed state read is not written back empty; the owner hears when crons, backup or email stop; queued reports are not lost
 
-Status: PARTIAL — afbdaf2d2 (W3 reads), 924221934 (W8 + item 5), dd7032d6c (W9), 026ca775b (W13 etag), 069d61d45 (item 3 channel), e777f33e8 (item 2 daily jobs watched), cb1ac2397 (item 6 no window), 306056ce9 (item 4 worker half). item 4 app half cbe329ae9; left (Claude): item 2's outside heartbeat (a second worker), item 7 (review app), item 8 (report/3 locator).
+Status: PARTIAL — afbdaf2d2 (W3 reads), 924221934 (W8 + item 5), dd7032d6c (W9), 026ca775b (W13 etag), 069d61d45 (item 3 channel), e777f33e8 (item 2 daily jobs watched), cb1ac2397 (item 6 no window), 306056ce9 (item 4 worker half). item 4 app half cbe329ae9 + refused reports kept (cloud PR); left (Claude): item 2's outside heartbeat (a second worker), item 4's screen for refused reports, item 7 (review app), item 8 (report/3 locator).
 
 Holds the feeds-worker-audit family since 2026-12-04 (T1412).
 
@@ -21,7 +21,15 @@ window (cb1ac2397); W9 purge failures (dd7032d6c).
 2. **Outside heartbeat** (Severity 3) (a second worker; no GitHub schedule): an outside check (the site or data worker, or an uptime
    ping on /status.json `updated`) that alerts when no feed has run within its cadence, so the whole worker stopping is
    noticed.
-4. **App outbox half.** (Severity 3, reaches an angler.) app/packages/data/src/report/outbox.ts:66-73: any status other than 2xx, 5xx, 408, 429 is
+4. **App outbox half.** Built: cbe329ae9 (only our worker's 400/413 + `error` is final; send() answers the real outcome).
+   Built (cloud, PR for 1.0.1): a queued report refused while flushing in the background, that no send() waits on, is
+   kept with the worker's words (`outbox.refused()`, its own store, until `dismiss(id)`); flush takes out the report it
+   POSTed by id (a send() during the POST, with the queue full, dropped the wrong one); the cap never drops a report in
+   flight or one a send() waits on, and every drop is reported; a store whose read fails is not written over. The
+   form's What happened box stops at REPORT_LIMITS.text (4000; the payload already cut the rest on Send, unseen).
+   LEFT (later, owner): a screen that shows `refused()` to the reader (UI: options as pictures to the owner first).
+   Owner 2026-12-17: "Yes add limit other wise leave the report for later." Was:
+   (Severity 3, reaches an angler.) app/packages/data/src/report/outbox.ts:66-73: any status other than 2xx, 5xx, 408, 429 is
    'refused'. flush() (outbox.ts:96-104) removes a refused report from the queue and returns only the sent count; its
    one background caller discards even that (update/service.ts:457 `void o.outbox.flush().catch(() => {})`). No
    reportFailure. send() with a non-empty queue (outbox.ts:80-84) then answers `{kind:'sent'}` because the id is no
