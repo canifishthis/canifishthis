@@ -1,10 +1,10 @@
 # T1634 — The ticket check hangs CI on a blobless checkout: rename detection fetches old files from GitHub
 
-Status: IN PROGRESS — 1.1.0
+Status: DONE — 595bde861; the ticket check reads first adds without rename detection; no lazy blob fetch in CI (#1100)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1634 | The ticket check hangs CI on a blobless checkout: rename detection fetches old files from GitHub | IN PROGRESS — 1.1.0 | — | merge the fix PR; close by docs(T1634) |
+| T1634 | The ticket check hangs CI on a blobless checkout: rename detection fetches old files from GitHub | DONE | 595bde861 | — |
 
 Release: this release
 Affects: repo only

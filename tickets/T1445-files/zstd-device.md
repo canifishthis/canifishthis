@@ -47,3 +47,18 @@ EXPO_PUBLIC_DATA_BASE=http://localhost:39317 scripts/heavy.sh testbed-ios 30 -- 
    and no read error is reported (the crash log and the sim/logcat hold no "tile server: tile ... answered" line). The same
    views on the gzip build are the picture to compare with.
 6. Stop the data server (its PID); delete `$SCRATCH/zrel` when done (it is 230 MB).
+
+## Results (Mac chat, 2026-12-18/19; scratch zstd release from LATEST r-b533cb47afd5, data server :39317)
+Android n1_pixel (5584), release APK with R8 at 756b69109 (later commits are ticket-only); iPhone n1_iphone_mapbox, sim build 2adf36a07.
+1. First draw. Android: fresh install downloaded and verified both zstd archives, map up 34 s after launch, cold start PASS.
+   iPhone: cold start 3/3 map drawn (599, 632, 611 ms), start view PASS, conditions PASS.
+2. Pan. Android: round 1 surface p50 16.7 / p95 32.6 / p99 66.8 ms; round 2 p50 16.7 / p95 20.7 / p99 38.1 ms.
+   iPhone: JS lag max 18 ms, 0 stalls >50 ms. NOT MEASURED: the gzip baseline (the emulator stayed on mobile data, the app
+   never downloaded; no gzip pan figures were ever recorded).
+3. Tile server errors 0 in every Android scenario; no "zstd" / "Dictionary mismatch" line in logcat or the sim log.
+4. `libzstd-jni-1.6.0-2.so` in the APK (16 KB aligned on every ABI); the R8 run did not crash. The APK also holds
+   `libzstd-kmp.so` (731 KB) from another dependency: not checked whether main's APK has it.
+5. Overlays. iPhone: the Coquitlam Facts small map draws its route line and the marks 1, 2-3; the Android route map drew on
+   12-18. The test bed's info-pan (small map not found by id) and corridors (key rows empty at every step) FAIL the SAME way
+   on gzip data with the same APK (2026-12-19), so those failures are not zstd (the test or a main bug: its own ticket).
+   Local feeds 404 (gauges, in-season, DFO) are expected on a local data server.

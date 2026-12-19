@@ -26,3 +26,10 @@ commits = [
   "db8afca7381ba43c34c7b6573e2836226f185fdc",
 ]
 targetRules = ["gcp-api-key"]
+
+# (T1445) the vendored upstream zstd 1.5.7 source (iOS decoder): xxhash.h's AVX-512 code names variables `data_key_lo` /
+# `data_key_hi`, which the generic-api-key rule reads as keys (2 hits, no secret). Scoped to that file and that rule only.
+[[allowlists]]
+description = "vendored zstd xxhash.h variable names, T1445"
+paths = ['''app/apps/mobile/modules/tile-server/ios/zstd/common/xxhash\.h''']
+targetRules = ["generic-api-key"]
