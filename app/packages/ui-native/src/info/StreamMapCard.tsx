@@ -23,6 +23,7 @@ import { MiniMap } from "../MiniMap";
 import { MapLayersMini } from "../shell/MapLayersMini";
 import { FactsWindowContext } from "../shell/factsWindow";
 import { useFactsWindowSlot } from "../shell/useFactsWindowSlot";
+import { FactsWindowCover } from "../shell/FactsWindowCover";
 import { MAP_EDGE, round, SPACE, type Palette } from "../theme";
 import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { Badge, BadgeRow } from "../Badge";
@@ -211,6 +212,8 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
                  zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock}
                  modes={STREAM_CARD_MODES} groups={STREAM_CARD_GROUPS} highlight={sections as never} focus selection="dim" />
         )}
+        {/* (T1629) the window covered until the browse map has drawn its fit */}
+        {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={fill} />
         {/* (T1536 A, owner 2026-12-11) the reach line's key is ON the map, behind the Key button (the one key pattern) */}
         {keyPlace !== "inline" && keyEl}

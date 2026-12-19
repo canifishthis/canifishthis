@@ -23,6 +23,7 @@ import { AccessSwatch, accessKeyCell } from "./info/AccessSwatch";
 import { MapLayersMini } from "./shell/MapLayersMini";
 import { FactsWindowContext } from "./shell/factsWindow";
 import { useFactsWindowSlot } from "./shell/useFactsWindowSlot";
+import { FactsWindowCover } from "./shell/FactsWindowCover";
 import { SmallMapKey } from "./info/SmallMapKey";
 import { KEY_TARGET } from "./shell/MapKey";
 import { LegendRow } from "./Legend";
@@ -189,6 +190,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
                  waterLine={{ sections }} highlight={sections} focus selection="dim"
                  info={info} onError={onError} lockTo={lockTo} />
         )}
+        {/* (T1629) the window covered until the browse map has drawn its fit */}
+        {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
         <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {framed && name !== "" && (
           // (T1362) THE NAME ON THE MAP: a framed chip at the top-left, MAP_EDGE in, the card's fill, ink text, an ink border and the

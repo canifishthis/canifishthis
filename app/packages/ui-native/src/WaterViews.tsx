@@ -18,7 +18,7 @@
  *   Map         the water framed and lit on the map (`focusFor`, the search's framing); the parts and their steps
  *               are P15's. The canvas pans, so here the swipe listens on the header only.
  */
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
@@ -290,7 +290,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   // (T1332) and the water's facts and its stream map card, so neither moves the page in after it is shown
   // (an unnamed reach, item null, asks no facts: its read never starts, so it is not waited on)
   usePaneReady(section === null ? !waiting
-    : !runs.loading && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading"
+    : !runs.loading && (item === null || factsRead.state !== "loading") && streamMap.state !== "loading" && !(item !== null && sheet.state === "loading")
       // (T1535) a lake's map: the lake file and the lake's box are in, so the map's place is held in the first frame shown
       && !(waterKind === "lake" && lakes && (lakes.file === "loading" || lakes.file === "idle")) && !(lakeMap && boxRead.state === "loading"));
   const line = (words: string, testID: string) => <Text testID={testID} style={{ ...TYPE.body, color: palette.ink }}>{words}</Text>;
@@ -349,14 +349,21 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     <StreamPinnedMap model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
                      width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} paneHeight={pane.height} />
   );
+  // (T1629) any lake that gets the pinned map (charted, or uncharted with access marks), not the charted alone: an uncharted lake's Facts page drew without
+  // its map's room, then the map came in above the tiles and pushed the page down.
   // (T1506, T1535) a charted lake's map keeps its place from the first frame: only while the lake's box is being read (the pane hold waits for it first, so this is the late case; a read that ends null or fails falls back to the page without a map, never a spinner) a plain box of the map's height stands
   // where it will be, with its loading words, so nothing below it moves when it arrives
-  const mapSpace = !pinned && !streamPinned && !split && !!chart && boxRead.state === "loading" && sheet.state === "ready" && section !== null && (
+  const mapSpace = !pinned && !streamPinned && !split && lakeMap && boxRead.state === "loading" && sheet.state === "ready" && section !== null && (
     <View testID="info-depth-map-space" style={{ height: frame?.height ?? DEPTH_MAP_HEIGHT, backgroundColor: palette.tint, borderBottomWidth: 1, borderBottomColor: palette.line2, justifyContent: "center" }}>
       <LoadingState palette={palette} size={64} label={WATER_SCREEN_WORDS.loading} style={{ alignItems: "center" }} />
     </View>
   );
   const pinMap = depthMap || streamPinMap || mapSpace;
+  // (T1629, device run 7) a STREAM's map is not known until its facts and its card are read: `streamMap` is "ready, no card" until it is asked, then "loading".
+  // The page drew its tiles first, then the pinned map came in at the top and pushed it down (Fraser River, +34 ms to +116 ms). So, as for a lake's room, nothing
+  // is drawn under the map's place until it is known whether the stream gets a map; a read that fails or ends with no map shows the page without one (never a spinner)
+  const streamUnknown = waterKind === "stream" && section !== null && !streamPinned && !split
+    && (streamMap.state === "loading" || (item !== null && factsRead.state === "loading"));
   // (T1506) a window onto the browse map under the card is offered and this page's map slot is on a phone: the slot is see-through
   // and the facts' scroll below it has its own ground (the frame lays none)
   const windowed = useFactsWindowClaimed();   // the slot's own `on` (a lake's, or a stream's), not a guess from the store, the pin map and the split
@@ -388,6 +395,10 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
         {/* the frame's own gutter (`WaterInset`): a view never sets one (tools/water-frame.test.ts) */}
         <Inset style={{ paddingTop: 12, paddingBottom: 32, gap: 12 }}>
           {pageBody}
+          {/* (T1629) while the map's room is a guess (its height is the lake's shape, known with its box) nothing is drawn under it: the tiles drawn
+              there stood in the room's place, then moved down when the real height came (device run 2, +33 ms to +66 ms); and the same until the water's sheet
+              says what it is (a lake or not: whether a room is held at all) */}
+          {!(mapSpace || streamUnknown || (item !== null && sheet.state === "loading")) && <>
           {/* (W46) a water-facts file that could not be read is said, never a card quietly missing its tiles */}
           {section !== null && factsRead.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_CARD_WORDS.factsFailed} testID="info-facts-failed" />
@@ -433,6 +444,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {section !== null && more && <MoreAboutFold fold={more} palette={palette} />}
           {/* (T1364) the same link as the Conditions and Map views', through the same menu function; the report names the Info tab */}
           <WaterReportLink where={waterReportWhere({ view: "info", water: item, place: name })} palette={palette} testID="report-link-water-info" />
+          </>}
         </Inset>
       </PageScroll>
   );
@@ -481,5 +493,23 @@ export function WaterMap({ source, item, tapSid = null, loader = null, palette, 
       </View>
       </View>
     </WaterFrame>
+  );
+}
+
+/**
+ * (T1630) THE WATER'S MAP AS THE DESK SPLIT'S PANE: the map with no frame of its own (the card beside it has the header and the name),
+ * still with what `WaterMap` gives its map: the report link in the bar's foot and no selectable text over the canvas.
+ */
+export function WaterMapBare({ source, item, tapSid = null, loader = null, palette, children }: ComponentProps<typeof WaterMap>) {
+  const sheet = useWater(source, item);
+  const store = useRegsStore(loader);
+  const unnamed = useUnnamedName(store.value ?? null, item, tapSid);
+  const name = (sheet.state === "ready" ? sheet.value?.name ?? null : null) ?? (unnamed.value ?? null);
+  const report = <WaterReportLink where={waterReportWhere({ view: "map", water: item, place: name })} palette={palette}
+                                  testID="report-link-water-map" />;
+  return (
+    <View style={{ flex: 1 }}>
+      <SplitReportContext.Provider value={report}><Selectable on={false}>{children}</Selectable></SplitReportContext.Provider>
+    </View>
   );
 }

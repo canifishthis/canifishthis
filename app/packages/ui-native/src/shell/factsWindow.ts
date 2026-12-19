@@ -39,16 +39,27 @@ export interface FactsWindowStore {
   /** a map slot that IS a window says so from its first layout (before its place is measured and its ask made): the page turns see-through with it */
   claim(): () => void;
   claimed(): boolean;
+  /**
+   * (T1629) the browse map has drawn the window's fit whole (camera at rest there, this water lit: `MapProps.onDrawn`): until then the slot
+   * stays covered, so the reader never sees the map at the old camera or in the old look. Cleared by a new ask for another water, or none.
+   */
+  reveal(key: string): void;
+  revealed(): boolean;
   subscribe(f: () => void): () => void;
 }
 
 export function factsWindowStore(): FactsWindowStore {
   let cur: FactsWindowSpec | null = null;
   let claims = 0;
+  let shown = false;
   const subs = new Set<() => void>();
   return {
     get: () => cur,
-    set(s) { if (s === cur) return; cur = s; subs.forEach((f) => f()); },
+    // a re-measure of the same water's slot keeps it shown; another water, or none, covers it again
+    set(s) { if (s === cur) return; if (!s || s.key !== cur?.key) shown = false; cur = s; subs.forEach((f) => f()); },
+    // only for the water asked now: a draw said for the water before (its window not yet re-fitted) reveals nothing
+    reveal(key) { if (shown || cur?.key !== key) return; shown = true; subs.forEach((f) => f()); },
+    revealed: () => shown,
     claim() { claims += 1; subs.forEach((f) => f()); let done = false; return () => { if (done) return; done = true; claims -= 1; subs.forEach((f) => f()); }; },
     claimed: () => claims > 0,
     subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },
@@ -67,12 +78,25 @@ const none = () => null;
 
 /** True while a map slot of the page is a window (its own `on`, from its first layout): the page's scroll has its own ground and the swipe is the facts' own. */
 export function useFactsWindowClaimed(): boolean {
-  const store = useContext(FactsWindowContext);
+  return useFactsWindowClaimedBy(useContext(FactsWindowContext));
+}
+/** `useFactsWindowClaimed` for a store in hand (the Shell, which provides the context). */
+export function useFactsWindowClaimedBy(store: FactsWindowStore | null): boolean {
   return useSyncExternalStore(store ? store.subscribe : noSubscribe, store ? store.claimed : noneFalse, noneFalse);
 }
 const noneFalse = () => false;
 
+/** (T1629) True once the browse map has drawn the window's fit: the slot's cover lifts. */
+export function useFactsWindowRevealed(): boolean {
+  const store = useContext(FactsWindowContext);
+  return useSyncExternalStore(store ? store.subscribe : noSubscribe, store ? store.revealed : noneFalse, noneFalse);
+}
+
 /** True while the card's map slot is a window (the frame draws no ground of its own over it). */
 export function useFactsWindowOpen(): boolean {
-  return useFactsWindowSpec(useContext(FactsWindowContext)) !== null;
+  const store = useContext(FactsWindowContext);
+  // (T1629) and the slot standing: a view that leaves Facts puts the ground back in the commit the slot goes, not a step later when its
+  // ask is taken away (from the Mac lane's reference)
+  const claimed = useFactsWindowClaimedBy(store);
+  return useFactsWindowSpec(store) !== null && claimed;
 }

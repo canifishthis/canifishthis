@@ -120,7 +120,8 @@ describe("(T856, T1189) where the Trout & char / Salmon switch is", () => {
 const railLayout = () => {
   const wrap = screen.getByTestId("nav-rail").parentElement!;
   return { rail: getComputedStyle(wrap).position, outer: getComputedStyle(wrap.parentElement!).flexDirection,
-           foot: getComputedStyle(screen.getByTestId("map-foot")).left, inset: screen.getByTestId("stub-inset").textContent };
+           // the browse map's: the first map in the tree (T1630: a desktop water held over it has its own Map pane, a second map)
+           foot: getComputedStyle(screen.getByTestId("map-foot")).left, inset: screen.getAllByTestId("stub-inset")[0]!.textContent };
 };
 const FLOATING = { rail: "absolute", outer: "column", foot: `${NAV_RAIL.width}px`, inset: String(NAV_RAIL.width) };
 

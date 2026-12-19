@@ -79,13 +79,15 @@ const ways = {
     await ways["search, the result's Open"]();
     fireEvent.click(screen.getAllByRole("tab").find((t) => /Rules/.test(t.textContent ?? ""))!);
     await settle();
-    fireEvent.click(screen.getAllByRole("tab").find((t) => /^Map$/.test(t.textContent ?? ""))!);
+    // (T1630) a desktop has no Map tab: its Map is the pane beside the card, drawn all along
+    const mapTab = screen.getAllByRole("tab").find((t) => /^Map$/.test(t.textContent ?? ""));
+    if (mapTab) fireEvent.click(mapTab);
     return drawn();
   },
 };
 
 describe("(T747) the water's Map frames the part its bar names, on every way in", () => {
-  for (const [label, w, h] of [["a phone", 390, 844], ["a wide desktop screen", 1512, 738], ["the split pane (T752)", 1280, 720]] as const) {
+  for (const [label, w, h] of [["a phone", 390, 844], ["a wide desktop screen (T1630: the Map pane beside the card)", 1512, 738], ["the split pane (T752: a tablet)", 1024, 720]] as const) {
     it(`on ${label}: a search Open draws what the part's own frame draws (the part framed); the route's whole frames the whole water`, async () => {
       size(w, h);
       const got: Record<string, unknown> = {};
