@@ -1,10 +1,10 @@
 # T1629 — Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours
 
-Status: IN PROGRESS — PR #1090 (cloud, not run on a phone); left (Claude): the Mac lane runs the device check below
+Status: IN PROGRESS — PR #1090; Mac device run 2026-12-18: going in fixed, leaving (x, Map) still flashes; left (Dawson): arm as is or hold for a leaving fix
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN PROGRESS | — | the Mac's device check (Harrison Lake, frame by frame); work 3 |
+| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN PROGRESS | — | Dawson: arm as is or hold (leaving still flashes); work 3 |
 
 Source: owner 2026-12-17 (phone, Harrison Lake card on Facts; screenshot in the thread), verbatim: "Also switching
 tabs in the card between options like facts and map causes a big very fast fast where map loads in then uu jumps.
@@ -87,3 +87,14 @@ Depends: T1506 (the window). Size: M.
 - [x] 2026-12-18 — the cover's look while the Facts map is made ready: A tint with the loading spinner (built), B tint alone, C a quick
   fade once fitted → the 1.0.1 brief Dawson posted 2026-12-18: "The cover look is the ticket's default A, as on Conditions, unless the
   owner says otherwise." (2026-12-18)
+
+## Device run (Mac, 2026-12-18): going in fixed, coming back not; NOT armed
+`facts-switch` on 5584 `n1_pixel_b`, FACTS_LABEL=pr1090 on 91d74b5e9 and FACTS_LABEL=main on origin/main 337bc4182 (the
+scenario files applied uncommitted). Both 1/1, no `window gave up`. Into Facts, window fit / idle: pr1090 Harrison
+34-40 / 543-641 ms, Fraser 35-46 / 281-347 ms; main Harrison 27-31 / 573-892 ms, Fraser 34-39 / 292-349 ms.
+- Rules > Facts (going in): main shows the browse map at the old camera in the regs look, then the recolour (+83 ms);
+  pr1090 shows only the cover, then the lake fitted in the Depth look. Fixed.
+- Facts > x: pr1090 and main the same: a frame of the browse map zoomed in, in the Facts look (launch icons), then the
+  camera jumps twice (20 km, then 10 km). Pass line "after x, the reader's camera" not met.
+- Facts > Map: in-between frames on both (pr1090 +179/+227 ms a zoomed-in camera, launch icons then the regs fill).
+Strips stay on the Mac (no proof pictures in git); the owner has them in chat. Left: his call (below), then work 3.
