@@ -1,10 +1,13 @@
-# T1600 — 1.0.1 phone pass: one checklist of every look left on the rc tickets
+# T1600 — The phone pass on this release's rc: one checklist of every look left on the rc tickets
 
-Status: OPEN — owner: one phone pass on the 1.0.1 build (see ## Owner); was the 0.12.0 pass, moved 2026-12-17
+Status: OPEN — owner: one phone pass on this release's rc (see ## Owner)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1600 | 1.0.1 phone pass: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on the 1.0.1 build through the checklist; a failed line becomes a new ticket |
+| T1600 | The phone pass on this release's rc: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on this release's rc through the checklist; a failed line becomes a new ticket |
+
+Release: this release
+Affects: both apps
 
 Source: T1599 ticket clean-up, owner 2026-12-15: "One checklist (Rec.)". 42 tickets built in the 0.12.0 rcs closed;
 their look lines (and T1373's unticked 0.11.0 lines) are the checklist below. Ticket sweep 2026-12-17 (owner: "All as

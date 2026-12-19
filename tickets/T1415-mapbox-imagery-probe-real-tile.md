@@ -6,6 +6,9 @@ Status: OPEN — 1.0.1; built in the cloud 2026-12-18 (native probe; words A, th
 |---|---|---|---|---|
 | T1415 | The Mapbox satellite probe asks for a real tile, not only whether api.mapbox.com answers | OPEN | this PR | close by docs(T1415) once #1093 merges (device run passed) |
 
+Release: this release
+Affects: mobile app
+
 Source: the coordinator's follow-up to T1411 step 1 (2026-12-04): "the Mapbox imagery probe only checks
 api.mapbox.com is up, so a revoked/rate-limited token gives a blank satellite while the app says it's available —
 probe a real tile. File only, don't build."

@@ -6,6 +6,9 @@ Status: IN PROGRESS — PR #1090; Mac device run 8 on 58ab83451 (2026-12-18) pas
 |---|---|---|---|---|
 | T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN PROGRESS | — | Mac: re-run facts-switch on #1090 (leaving fix pushed); work 3 |
 
+Release: this release
+Affects: mobile app
+
 Source: owner 2026-12-17 (phone, Harrison Lake card on Facts; screenshot in the thread), verbatim: "Also switching
 tabs in the card between options like facts and map causes a big very fast fast where map loads in then uu jumps.
 Just feels unprofessional. Add this as ticket for 1.0.1" and "Also in it the map you can see recolors too...

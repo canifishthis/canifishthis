@@ -6,6 +6,9 @@ Status: IN PROGRESS — fix in #1092: Android proved on the Mac 2026-12-18 (devi
 |---|---|---|---|---|
 | T1594 | Saved satellite area shows no pictures in airplane mode | IN PROGRESS | — | fix: keep the source's `url` (drop `boundedTiles`), bounded by `bounds`; offline proved on a hack build; final-APK run with the online check owed (steps below); iOS not tried |
 
+Release: this release
+Affects: mobile app
+
 Source: T1581 (PR #947), its `storage` scenario on n1_pixel_b (APK f95a07a6f, 2026-12-15). Lane's words (mine marked):
 "On the Corridors ground offline, the saved Mamquam shows only the water fill inside its outline, with no photo. Run 7
 failed on this check. No Remove or free had run in that session yet, so T1581 did not cause it."

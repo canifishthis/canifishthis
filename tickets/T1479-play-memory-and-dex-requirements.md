@@ -6,6 +6,9 @@ Status: OPEN — before 2027-02-15 (owner 2026-12-09 asked to look at the Play d
 |---|---|---|---|---|
 | T1479 | Play memory + DEX requirements (2027-02-15): check we pass | OPEN | — | measured 12-09: peak 426 MB fg, 330 MB bg (limits 2048 / 1024); left: bitmaps on a phone (Claude); owner: Android vitals Memory + bundle explorer DEX; items 3-4 (T360, T740) |
 
+Release: this release
+Affects: mobile app
+
 Source: Play developer update email (2026-12-09) and its pages: blog "app-broader-memory-limits" (2026-08-19) and Play
 help answer 18852573 ("Preview: Memory Usage Optimization"). From 2027-02-15 an app over the limits may lose
 visibility, get update limits or paused installs.

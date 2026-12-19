@@ -6,6 +6,9 @@ Status: IN REVIEW — built and tested 2026-12-13 (branch feat/T1477-T1478-canon
 |---|---|---|---|---|
 | T1478 | Data and feeds hosts crawled by Google: robots.txt + noindex | IN REVIEW | — | 1.0.0 is in production; owner: Search Console Validate fix |
 
+Release: this release
+Affects: web app
+
 Source: Search Console export 2026-12-09 (`docs/seo/search-console/2026-12-09/`): "Not found (404)" lists
 `data.canifishthis.ca/release/…/core-1-….sqlite.gz`, `data.canifishthis.ca/feeds/live`, `feeds.canifishthis.ca/`,
 `data-staging.canifishthis.ca/`; "Crawled - currently not indexed" lists `data.canifishthis.ca/feeds/cards/08NM083.json`

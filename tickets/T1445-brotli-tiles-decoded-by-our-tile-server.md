@@ -6,6 +6,9 @@ Status: PARTIAL — the two phone decoders built and merged (#1060, e301986c8); 
 |---|---|---|---|---|
 | T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | PARTIAL | e301986c8 | left (Claude): web decoder, build step, data + tile_version, phone run; plus T1588, T699 (merged, T1599) |
 
+Release: this release
+Affects: data, mobile app
+
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
 `T1324-files/size-report.md`, ids proof `T1324-files/ids-proof.md`, speed `T1324-files/speed-a-b.md`.
