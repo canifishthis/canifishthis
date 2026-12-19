@@ -1,10 +1,10 @@
 # T1629 — Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours
 
-Status: IN PROGRESS — PR #1090; Mac device run 2026-12-18: going in fixed, leaving (x, Map) still flashes; left (Dawson): arm as is or hold for a leaving fix
+Status: IN PROGRESS — PR #1090; Mac device run 2026-12-18: going in fixed, leaving (x, Map) still flashes; left (Claude): the leaving fix on this PR, then facts-switch again (Dawson 2026-12-18: "Hold for leaving fix")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN PROGRESS | — | Dawson: arm as is or hold (leaving still flashes); work 3 |
+| T1629 | Switching a card's tabs to Facts shows the map in the wrong place, then it jumps and recolours | IN PROGRESS | — | the leaving fix (x, Facts > Map) on #1090, re-run facts-switch; work 3 |
 
 Source: owner 2026-12-17 (phone, Harrison Lake card on Facts; screenshot in the thread), verbatim: "Also switching
 tabs in the card between options like facts and map causes a big very fast fast where map loads in then uu jumps.
@@ -84,6 +84,9 @@ Depends: T1506 (the window). Size: M.
 
 ## Owner
 
+- [x] 2026-12-18 — #1090 arm as is, hold for a fix of leaving Facts, or drop from 1.1.0 → "Hold for leaving fix" (Mac
+  chat dialog, 2026-12-18): #1090 stays unarmed until x and Facts > Map show no Facts-look or in-between frame.
+
 - [x] 2026-12-18 — the cover's look while the Facts map is made ready: A tint with the loading spinner (built), B tint alone, C a quick
   fade once fitted → the 1.0.1 brief Dawson posted 2026-12-18: "The cover look is the ticket's default A, as on Conditions, unless the
   owner says otherwise." (2026-12-18)
@@ -97,4 +100,4 @@ scenario files applied uncommitted). Both 1/1, no `window gave up`. Into Facts, 
 - Facts > x: pr1090 and main the same: a frame of the browse map zoomed in, in the Facts look (launch icons), then the
   camera jumps twice (20 km, then 10 km). Pass line "after x, the reader's camera" not met.
 - Facts > Map: in-between frames on both (pr1090 +179/+227 ms a zoomed-in camera, launch icons then the regs fill).
-Strips stay on the Mac (no proof pictures in git); the owner has them in chat. Left: his call (below), then work 3.
+Strips stay on the Mac (no proof pictures in git); the owner has them in chat. Left: his call, then work 3.
