@@ -1,10 +1,10 @@
 # T1415 — The Mapbox satellite probe asks for a real tile, not only whether api.mapbox.com answers
 
-Status: OPEN — 1.0.1; built in the cloud 2026-12-18 (native probe; words A, the owner's pick); left (Claude): the device run below, on the Mac
+Status: OPEN — 1.0.1; built in the cloud 2026-12-18 (native probe; words A, the owner's pick); device run PASSED on the Mac 2026-12-18 (below); left (Claude): close it by a docs(T1415) PR once #1093 merges
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1415 | The Mapbox satellite probe asks for a real tile, not only whether api.mapbox.com answers | OPEN | this PR | the device run (Android build, `satellite`), on the Mac |
+| T1415 | The Mapbox satellite probe asks for a real tile, not only whether api.mapbox.com answers | OPEN | this PR | close by docs(T1415) once #1093 merges (device run passed) |
 
 Source: the coordinator's follow-up to T1411 step 1 (2026-12-04): "the Mapbox imagery probe only checks
 api.mapbox.com is up, so a revoked/rate-limited token gives a blank satellite while the app says it's available —
@@ -66,3 +66,9 @@ Scenario `satellite`, the kept emulator `n1_pixel_mapbox`, port 5580, `install -
    T1415 (one PR, docs(T1415)). iOS: the Swift half compiles in the next iOS build; no
    separate run is owed.
 
+
+## Device run (Mac, 2026-12-18)
+On 5584 `n1_pixel_b` (lane 1 busy with T1594), the build of c73870a37 (`--build`: `modules/imagery-probe` compiled and
+linked; Maps SDK 11.33.0, @rnmapbox/maps 10.3.19). `satellite`: PASS 3/3 in 117 s. Online: imagery drawn, sheet
+"Satellite | Satellite", no "Needs a connection", no "Not available". Airplane mode: "NEEDS A CONNECTION". `[imagery]`
+lines online: 0 in logcat and 0 in the app log, so no "probe: refused" (the probe logs only refused, limited or down).
