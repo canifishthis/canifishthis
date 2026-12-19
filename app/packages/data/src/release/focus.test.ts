@@ -68,6 +68,14 @@ describe("sliceKeys", () => {
     expect(sliceKeys("core", CROSS.HAS_ITEM_ALIAS.sql, [])).toBeNull();
     expect(sliceKeys("core", "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'see_pointer'", [])).toBeNull();
   });
+
+  // MUTATION: drop the `slice` answer -> `{}`, which `dbFor` gives `water-shared` before any slice is open: it holds no
+  // `part_place`, and a page opened from a link said "no place facts" for the whole visit
+  it("(T1611) whether the release holds a table the slices carry and water-shared does not is a slice's answer", () => {
+    expect(sliceKeys("water", CROSS.HAS_PART_PLACE.sql, [])).toEqual({ slice: true });
+    expect(sliceKeys("water", "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'rule'", [])).toEqual({});
+    expect(sliceKeys("water", "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'meta'", [])).toEqual({});
+  });
 });
 
 // (layers.json: data may not name node:sqlite; the node driver layer opens it)

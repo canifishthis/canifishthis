@@ -29,6 +29,7 @@ import { clean } from "./names";
 import { LOCAL_WORDS, WORDS } from "./words";
 import { localClosureLine } from "./banner";
 import { fmtDay } from "./strip";
+import { PLACE_WORDS } from "../place";
 
 /** A closure the banner cites that the part's rules do not hold: the page and its rules disagree (a programming error). */
 export class OneClosureError extends Error {
@@ -79,7 +80,9 @@ export function closedWithSalmon(page: RegsPage, card: SalmonCardVM | null, rule
     const r = views[i]!, row = r.export.prov.entry_name, line = clean(r.export.verbatim);   // as `describe` reads it
     if (!row || !line) throw new OneClosureError(`closedWithSalmon: closure ${c.rule} has no book row name or line`);
     // (T1512) a local authority's closure names the authority and quotes it (`localClosureLine`), never a book row
-    return { ...c, text: localClosureLine(r) ?? (r.via === "trib" ? WORDS.BOOK_ROW_TRIBS(row, line) : WORDS.BOOK_ROW_READS(row, line)), about: WORDS.BOOK_ROW_OF(row) };
+    const quote = r.via === "trib" ? WORDS.BOOK_ROW_TRIBS(row, line) : WORDS.BOOK_ROW_READS(row, line);
+    // (T1611 pick A, owner 2026-12-18) a closure of a park or reserve names it first, in the words the reserve line already says (T1199)
+    return { ...c, text: localClosureLine(r) ?? (c.areas ? WORDS.AREA_THEN_ROW(PLACE_WORDS.noFishingIn(c.areas), quote) : quote), about: WORDS.BOOK_ROW_OF(row) };
   });
   // (T1512) the one block's tag is whose rule closes it: every closure a local authority's (T981) is "Local rule", never the book's
   const local = views.every((r) => !!r.facts?.cited);

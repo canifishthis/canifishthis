@@ -689,8 +689,11 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
     }),
 
     partPlaces: (ord) => once("partPlaces", ord, async () => {
-      if (!(await hasPartPlace())) return null;
       const w = await base.water();
+      // (T1611) the water's own row first: on the web it opens the slice holding it, so whether the release carries
+      // `part_place` is that slice's answer (`sliceKeys` `slice`), never `water-shared`'s nor a fetch of the whole water
+      await w.get("SELECT 1 AS x FROM item WHERE item_ord = ?", ord);
+      if (!(await hasPartPlace())) return null;
       const rows = await w.all(CROSS.PART_PLACES.sql, ord);
       if (!rows.length) throw damaged(`water ${ord} has no part_place row`);
       return partPlacesOf(rows.map((r) => ({ part_ix: r.part_ix, j: r.j })), await areaWords(), ord);
