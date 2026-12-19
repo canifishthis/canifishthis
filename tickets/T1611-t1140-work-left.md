@@ -1,10 +1,10 @@
 # T1611 — T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening
 
-Status: OPEN — item 2 built (owner's pick A, PR #1104); left (Claude): items 3-4 (item 5 closed 2026-12-17, see there), carried from T1140 (2026-12-16)
+Status: OPEN — item 2 built (owner's pick A, PR #1104, look kept 2026-12-18); left (Claude): items 3-4 (item 5 closed 2026-12-17, see there), carried from T1140 (2026-12-16)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | item 2: pick A built, PR #1104 to land; left (Claude): items 3-4 |
+| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | item 2: pick A landed (#1104), look kept; left (Claude): items 3-4 |
 
 Release: this release
 Affects: both apps
@@ -50,4 +50,8 @@ word for word, numbered as there. Their history, the owner's words and the measu
 
 ## Owner
 - [x] 2026-12-18 — closure block area: A line (Rec.) / B label / C headline. Answer (2026-12-18): "A: the line names it (Rec.)"
+- [x] 2026-12-18 — the look on the landed #1104 (web shots at 390 and 1280: Squamish at Baynes Island, Cheewhat in
+  Pacific Rim, Sandy Creek in Gwaii Haanas, Greenburn Creek in the Southern Gulf Islands; the three park pages read
+  "No fishing in <reserve>." before the row): Keep as is (Rec.) / drop the line on parks / shorter park names. Answer
+  (2026-12-18): "Keep as is (Recommended)"
 
