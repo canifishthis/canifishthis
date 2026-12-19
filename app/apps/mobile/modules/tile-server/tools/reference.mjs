@@ -19,7 +19,14 @@ const source = {
     return { data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + n) };
   },
 };
-const pm = new PMTiles(source);
+// (T1445) ZSTD_WEB=1: read through the web map's own decoder (packages/map/src/web/zstd.ts, run by node's type stripping,
+// with the wasm read from the site's public/ folder) instead of pmtiles' default decompress, which refuses byte 4.
+let pm;
+if (process.env.ZSTD_WEB) {
+  const { archiveDecompress, ZSTD_WASM_FILE } = await import("../../../../../packages/map/src/web/zstd.ts");
+  const wasm = readFileSync(new URL(`../../../public/${ZSTD_WASM_FILE}`, import.meta.url));
+  pm = new PMTiles(source, undefined, archiveDecompress(() => pm, wasm));
+} else pm = new PMTiles(source);
 
 function rng(seed) {
   let a = seed >>> 0;

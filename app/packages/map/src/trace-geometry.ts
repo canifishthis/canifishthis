@@ -28,7 +28,7 @@
  */
 import { reportFailure, now as clockNow } from "@app/core";
 import type { SectionKey } from "@app/core";
-import { PMTiles, type Source } from "pmtiles";
+import { PMTiles, type DecompressFunc, type Source } from "pmtiles";
 import type { ReadRange } from "./endpoints";
 import { decodeTile, type TileLayer } from "./mvt";
 import { perSectionLayers } from "./sections";
@@ -524,6 +524,14 @@ export function rangeSource(path: string, read: ReadRange): Source {
 }
 
 /**
+ * (T1445) How this platform reads an archive's tiles beyond gzip: the web sets it (`web/ready.ts`: zstd with the archive's
+ * dictionary); unset, pmtiles js reads what it reads by itself and REFUSES a compression it does not know (a throw, not an
+ * empty tile). Given the archive, because a dictionary lives in its metadata.
+ */
+let archiveDecompress: ((pm: () => PMTiles) => DecompressFunc) | undefined;
+export function setArchiveDecompress(f: (pm: () => PMTiles) => DecompressFunc): void { archiveDecompress = f; }
+
+/**
  * The atlas archive as a `TileSource`, one per URL for the session — the same bytes the
  * map's own `pmtiles://` source reads (an HTTP cache shared with it on the web). (T831) With `read`, through that reader
  * (a phone's installed file) instead of `fetch`.
@@ -531,7 +539,11 @@ export function rangeSource(path: string, read: ReadRange): Source {
 export function atlasTrace(url: string, read?: ReadRange): { src: ArchiveSource; cache: TraceCache } {
   let a = archives.get(url);
   if (!a) {
-    const pm = new PMTiles(read ? rangeSource(url, read) : url);
+    const source = read ? rangeSource(url, read) : url;
+    // (T1445) the web hands in its reader of zstd tiles; a phone's JS reads only what pmtiles js reads on its own
+    const made: { pm?: PMTiles } = {};
+    made.pm = new PMTiles(source, undefined, archiveDecompress?.(() => made.pm as PMTiles));
+    const pm = made.pm;
     a = {
       src: {
         tile: async (z, x, y) => {

@@ -1,0 +1,146 @@
+/**
+ * (T1445) THE WEB READS ZSTD TILES with the archive's own dictionary, and REFUSES an archive it cannot read. The five
+ * fixtures (apps/mobile/modules/tile-server/tools/fixtures, made by make-zstd-fixtures.py from the live atlas) hold the same 14
+ * tiles: gzip (the reference), zstd with its dictionary, and three broken zstd archives. The phones read the same files
+ * (`tools/zstd-check.sh`): the byte-for-byte answers there are this test's answers.
+ */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PMTiles, Protocol } from "pmtiles";
+import { atlasTrace, setArchiveDecompress } from "../trace-geometry";
+import { ArchiveTable, ZSTD_WASM_FILE, archiveDecompress, dictionaryDecoder, openArchive, tileZstd, zstdWasmUrl } from "./zstd";
+
+const FIX = new URL("../../../../apps/mobile/modules/tile-server/tools/fixtures/", import.meta.url);
+const PUBLIC = new URL("../../../../apps/mobile/public/", import.meta.url);
+const file = (name: string) => new Uint8Array(readFileSync(new URL(name, FIX)));
+const WASM = new Uint8Array(readFileSync(new URL(ZSTD_WASM_FILE, PUBLIC)));
+const LIST = readFileSync(new URL("mini.list", FIX), "utf8").trim().split("\n").map((l) => l.split("/").map(Number) as [number, number, number]);
+const TILES = LIST.slice(0, 14);
+
+/** an archive held in memory, read by byte range like the browser reads one (key = its name) */
+function memory(name: string): { getKey(): string; getBytes(o: number, l: number): Promise<{ data: ArrayBuffer }> } {
+  const b = file(name);
+  return { getKey: () => name, getBytes: async (o, l) => ({ data: b.slice(o, o + l).buffer }) };
+}
+const zstdArchive = (name: string, wasm: BufferSource = WASM) => {
+  const made: { pm?: PMTiles } = {};
+  made.pm = new PMTiles(memory(name), undefined, archiveDecompress(() => made.pm as PMTiles, wasm));
+  return made.pm;
+};
+
+afterEach(() => { vi.unstubAllGlobals(); });
+
+describe("the zstd decoder file", () => {
+  it("is named by its own content hash, so a rebuilt decoder is never paired with a cached older one", () => {
+    expect(createHash("sha256").update(WASM).digest("hex").slice(0, 8)).toBe(ZSTD_WASM_FILE.slice("tile-zstd-".length, -".wasm".length));
+    expect(zstdWasmUrl()).toBe(`/${ZSTD_WASM_FILE}`);
+  });
+});
+
+describe("a zstd archive", () => {
+  it("gives every tile byte for byte what the gzip archive of the same tiles gives, and none for a missing tile", async () => {
+    const gz = new PMTiles(memory("mini-gzip.pmtiles"));
+    const zs = zstdArchive("mini-zstd.pmtiles");
+    expect((await zs.getHeader()).tileCompression).toBe(4);
+    for (const [z, x, y] of TILES) {
+      const want = await gz.getZxy(z, x, y);
+      const got = await zs.getZxy(z, x, y);
+      expect(want, `${z}/${x}/${y} is in the reference`).toBeTruthy();
+      expect(Buffer.from(got!.data).equals(Buffer.from(want!.data)), `${z}/${x}/${y}`).toBe(true);
+    }
+    expect(await zs.getZxy(13, 1, 1)).toBeUndefined();
+  });
+
+  it("is refused by name when it holds no dictionary", async () => {
+    await expect(zstdArchive("mini-zstd-nodict.pmtiles").getZxy(...TILES[0]!)).rejects.toThrow("zstd tiles but no zstd_dictionary in the archive's metadata");
+  });
+
+  it("is refused by name when its dictionary id is not the one the metadata names", async () => {
+    await expect(zstdArchive("mini-zstd-wrongid.pmtiles").getZxy(...TILES[0]!)).rejects.toThrow(/zstd_dictionary_id \d+ is not the dictionary's id \d+/);
+  });
+
+  it("is refused by name when its dictionary is not the one its tiles were made with", async () => {
+    await expect(zstdArchive("mini-zstd-otherdict.pmtiles").getZxy(...TILES[0]!))
+      .rejects.toThrow("not valid zstd data for this archive's dictionary (Dictionary mismatch: the tile was made with another dictionary)");
+  });
+
+  it("is refused when the decoder file did not load, naming the file and the status", async () => {
+    vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
+    vi.resetModules();
+    const fresh = await import("./zstd");   // a fresh page: the compiled module is remembered per module
+    const made: { pm?: PMTiles } = {};
+    made.pm = new PMTiles(memory("mini-zstd.pmtiles"), undefined, fresh.archiveDecompress(() => made.pm as PMTiles));
+    await expect(made.pm.getZxy(...TILES[0]!)).rejects.toThrow(`the zstd decoder /${ZSTD_WASM_FILE} did not load (HTTP 404)`);
+  });
+
+  it("refuses a compression it has no reader for, as the library does, never an empty tile", async () => {
+    const d = archiveDecompress(() => zstdArchive("mini-zstd.pmtiles"));
+    await expect(d(new ArrayBuffer(4), 3)).rejects.toThrow("Compression method not supported");
+  });
+});
+
+describe("the decoder on its own", () => {
+  it("refuses a dictionary whose id differs from the metadata's, and a metadata with none", async () => {
+    const meta = await zstdArchive("mini-zstd.pmtiles").getMetadata() as Record<string, unknown>;
+    await expect(dictionaryDecoder({ ...meta, zstd_dictionary_id: 1 }, WASM)).rejects.toThrow("zstd_dictionary_id 1 is not the dictionary's id");
+    await expect(dictionaryDecoder({ ...meta, zstd_dictionary: "" }, WASM)).rejects.toThrow("no zstd_dictionary");
+    const z = await dictionaryDecoder(meta, WASM);
+    expect(z.dictId).toBe(meta.zstd_dictionary_id);
+  });
+
+  it("refuses garbage as a tile, by name", async () => {
+    const meta = await zstdArchive("mini-zstd.pmtiles").getMetadata() as Record<string, unknown>;
+    const z = await tileZstd(WASM, Uint8Array.from(atob(meta.zstd_dictionary as string), (c) => c.charCodeAt(0)));
+    expect(() => z.decode(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]))).toThrow(/^(not valid zstd data|zstd tile has no usable content size)/);
+    expect(z.decode(new Uint8Array(0)).length).toBe(0);
+  });
+});
+
+/** the site as the browser sees it: the archive by byte range at one address, the decoder at the site's root */
+function stubSite(name: string) {
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: { headers?: Headers }) => {
+    asked.push(String(url));
+    if (String(url) === zstdWasmUrl()) return new Response(WASM, { status: 200 });
+    const m = /bytes=(\d+)-(\d+)/.exec(init?.headers?.get("range") ?? "");
+    const b = file(name);
+    const [a, e] = m ? [Number(m[1]), Number(m[2])] : [0, b.length - 1];
+    return new Response(b.slice(a, e + 1), { status: 206, headers: { "Content-Length": String(e + 1 - a) } });
+  });
+  return asked;
+}
+
+describe("the protocol the map registers", () => {
+  it("draws a zstd archive's tile through `pmtiles://`, opening it with the dictionary reader and fetching the decoder once", async () => {
+    const asked = stubSite("mini-zstd.pmtiles");
+    const p = new Protocol();
+    p.tiles = new ArchiveTable();
+    const [z, x, y] = TILES[3]!;
+    const url = `pmtiles://https://tiles.example/mini-zstd.pmtiles/${z}/${x}/${y}`;
+    const got = await p.tile({ url, type: "arrayBuffer" } as never, new AbortController() as never) as unknown as { data: Uint8Array };
+    const want = await new PMTiles(memory("mini-gzip.pmtiles")).getZxy(z, x, y);
+    expect(Buffer.from(got.data).equals(Buffer.from(want!.data))).toBe(true);
+    await p.tile({ url: `pmtiles://https://tiles.example/mini-zstd.pmtiles/${TILES[5]!.join("/")}`, type: "arrayBuffer" } as never, new AbortController() as never);
+    expect(asked.filter((u) => u === zstdWasmUrl())).toHaveLength(1);
+  });
+
+  it("opens each archive once and with its own reader", () => {
+    const t = new ArchiveTable();
+    expect(t.get("https://a.example/a.pmtiles")).toBe(t.get("https://a.example/a.pmtiles"));
+    expect(t.get("https://a.example/a.pmtiles")).not.toBe(t.get("https://b.example/b.pmtiles"));
+    expect(openArchive("https://c.example/c.pmtiles")).toBeInstanceOf(PMTiles);
+  });
+});
+
+describe("the overlays' own reads of the atlas (trace-geometry.ts)", () => {
+  it("refuse a zstd archive by name where nothing set the reader (a phone's JS), and read it where the web did", async () => {
+    stubSite("mini-zstd.pmtiles");
+    const [z, x, y] = TILES[2]!;
+    await expect(atlasTrace("https://t.example/unset/mini-zstd.pmtiles").src.tile(z, x, y)).rejects.toThrow("Compression method not supported");
+    setArchiveDecompress(archiveDecompress);
+    const got = await atlasTrace("https://t.example/set/mini-zstd.pmtiles").src.tile(z, x, y);
+    const want = await new PMTiles(memory("mini-gzip.pmtiles")).getZxy(z, x, y);
+    expect(Buffer.from(got!).equals(Buffer.from(want!.data))).toBe(true);
+  });
+});
