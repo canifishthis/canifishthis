@@ -51,6 +51,7 @@ pikepdf==10.17.0
 pillow==13.0.0
 playwright==1.62.0
 pluggy==1.6.0
+pmtiles==3.8.2
 protobuf==6.33.6
 psutil==7.2.2
 pyarrow==24.0.0
@@ -94,3 +95,4 @@ uvloop==0.22.1
 vulture==2.16
 watchfiles==1.2.0
 websockets==16.0
+zstandard==0.26.0

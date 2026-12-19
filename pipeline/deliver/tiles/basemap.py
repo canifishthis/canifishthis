@@ -499,6 +499,23 @@ def to_release(archive: Path, release_root: Path, meta_dir: Path) -> dict:
     return meta
 
 
+def release_zstd(archive: Path, release_root: Path, meta_dir: Path) -> dict:
+    """(T1445) `to_release` of the ZSTD copy of `archive`: the released basemap is zstd (`zstd_encode`: tile compression 4,
+    its dictionary in the metadata), and its id (`basemap-<sha12>`) is the hash of THOSE bytes, so a zstd basemap is never
+    the id of a gzip one. `archive` (gzip, as the build wrote it) is left as it is; an archive that is already zstd (a
+    `--release-only` rerun) is released as it is. The tile-format guard runs before anything is copied."""
+    from pipeline.deliver.tiles import zstd_encode as Z
+    with tempfile.TemporaryDirectory(prefix=".zstd-", dir=Path(archive).parent) as t:
+        out = archive
+        if Z.tile_compression(archive) == Z.GZIP:
+            out = Path(t) / "basemap.pmtiles"
+            got = Z.encode(archive, out)
+            print(f"  zstd: {got['src_bytes']:,} -> {got['dst_bytes']:,} bytes ({got['tiles']:,} tiles, dictionary "
+                  f"{got['dictionary_bytes']:,} B, id {got['dictionary_id']})")
+        Z.check(out)
+        return to_release(out, release_root, meta_dir)
+
+
 def main(argv=None) -> int:
     # DELIBERATELY ITS OWN ENTRY POINT, and nothing else calls it.
     #
@@ -559,7 +576,7 @@ def main(argv=None) -> int:
                 shutil.move(str(cut), str(a.out))
             print(f"  13. river water under the atlas's: {n:,} fragments dropped")
     if not a.no_release:
-        to_release(a.out, a.release_root, a.out.parent)
+        release_zstd(a.out, a.release_root, a.out.parent)
     return 0
 
 

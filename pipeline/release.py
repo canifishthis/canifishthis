@@ -2744,7 +2744,10 @@ def code_manifest() -> dict:
     """(T993 item 2) the manifest's `files` as a release built from THIS code will write them (`build.built_formats`):
     what the app gate asks before a candidate exists."""
     from pipeline.deliver.release.build import built_formats
-    return {"files": {k: {"format": f} for k, f in built_formats().items()}}
+    from pipeline.deliver.tiles import zstd_encode
+    # (T1445) the tile build writes zstd archives (`zstd_encode.CODEC`): the minimum app derived before the build knows it
+    return {"files": {k: {"format": f} for k, f in built_formats().items()},
+            "tiles": {"current": {"codec": zstd_encode.CODEC}}, "basemap": {"codec": zstd_encode.CODEC}}
 
 
 def derived_min_app() -> str | None:

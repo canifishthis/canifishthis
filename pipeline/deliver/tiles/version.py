@@ -93,9 +93,12 @@ def _edit_metadata(archive: Path, meta: dict) -> None:
         Path(fh.name).unlink(missing_ok=True)
 
 
-def stamp(archive: Path, build_dir: Path, keys: dict | None = None) -> str:
+def stamp(archive: Path, build_dir: Path, keys: dict | None = None, version: str | None = None) -> str:
     """Stamp the version into `archive` (in place) and return it. The temp path tippecanoe recorded is normalised
-    first (T305), so the same tiles always hash to the same version. (T1446) `keys`: the key table's record the archive's
+    first (T305), so the same tiles always hash to the same version. (T1445) `version`: stamp THIS id instead of
+    deriving one from the archive's bytes: the tile build hashes the ZSTD archive it releases (the encoding is part of
+    the version: gzip and zstd bytes of the same tiles are two immutable versions) and gives that id to the gzip build
+    archive beside it, so the sidecar, the dev server's archive and the released one all say the same version. (T1446) `keys`: the key table's record the archive's
     ids were written with (`tile_keys.json`); its `tile_keys` is the version's prefix. Its handles must be this atlas's."""
     from pipeline.common.section_handles import digest_for, registry_digest_for
     handles16 = digest_for(build_dir)
@@ -104,7 +107,8 @@ def stamp(archive: Path, build_dir: Path, keys: dict | None = None) -> str:
     raw = read_metadata(archive)
     if normalised_metadata(raw, archive) != raw:
         _edit_metadata(archive, normalised_metadata(raw, archive))
-    version = version_id(keys["tile_keys"] if keys is not None else handles16, sha256_file(archive, 12))
+    if version is None:
+        version = version_id(keys["tile_keys"] if keys is not None else handles16, sha256_file(archive, 12))
     meta = stamped_metadata(read_metadata(archive), version, handles16, registry_digest_for(build_dir), keys)
     _edit_metadata(archive, meta)
     got = read_metadata(archive)
