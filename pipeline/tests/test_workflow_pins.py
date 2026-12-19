@@ -173,7 +173,7 @@ def test_every_workflow_has_least_privilege_and_no_input_is_spliced_into_shell()
 
 
 def test_no_register_only_push_trigger_and_actions_are_off_node_20():
-    for name in ("feeds-hydat.yml", "feeds-runtiming.yml"):
+    for name in ("feeds-hydat.yml", "feeds-runtiming.yml", "feeds-synopsis.yml"):
         assert list(_on(_load(name))) == ["workflow_dispatch"], name
     # (T1493 J) a pin is `@<sha> # vX.Y.Z`: the version is read from the trailing comment
     old = re.compile(r"actions/(checkout|setup-node)@\w+ # v[1-4]\b|actions/setup-python@\w+ # v[1-5]\b"

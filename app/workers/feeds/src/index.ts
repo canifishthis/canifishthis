@@ -38,6 +38,7 @@ import { READING_MAX_AGE_HOURS } from "../../../packages/core/src/gauge-policy.g
 import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./mapguard";
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
+import { checkSynopsis } from "./synopsis";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
 import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
 
@@ -823,12 +824,31 @@ async function runTimingCheck(env: Env, now = new Date()): Promise<{ ok: boolean
   return failed ? { ok: false, error: failed, told } : { ok: true, event, told };
 }
 
+/** (T1166) the daily synopsis look (src/synopsis.ts): tells a changed book or a failed weekly check, and starts this week's
+ *  check while the week has no result. A failed look is told too (`synopsis-look-failed:<day>`). */
+async function synopsisCheck(env: Env, now = new Date()): Promise<{ ok: boolean; error?: string; events?: string[]; told: { failed: number; error?: string } }> {
+  let evs: FeedEvent[] = [];
+  let error: string | undefined;
+  try {
+    evs = await checkSynopsis(env, (u, i) => fetch(u, i), env.BUCKET, r2Store(env.BUCKET, "private/feeds/dispatch-synopsis/"), now);
+  } catch (e) {
+    error = String((e as Error)?.message ?? e).slice(0, 500);
+    const at = now.toISOString();
+    evs = [{ key: `synopsis-look-failed:${at.slice(0, 10)}`, kind: "synopsis", at, title: "The daily synopsis look failed",
+             text: `${error}\n\nRetry: POST /run/synopsis on the feeds worker (Bearer RUN_TOKEN).` }];
+  }
+  const told = await tell("synopsis", env, now, evs);
+  console.log(JSON.stringify({ job: "synopsis", ok: !error, events: evs.map((e) => e.key), error, told }));
+  return error ? { ok: false, error, told } : { ok: true, events: evs.map((e) => e.key), told };
+}
+
 /** (T431) which job a cron string starts: its minute field names it (wrangler.toml [triggers]; test/scheduled.test.ts). */
-export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" {
+export function cronJob(cron: string): Job | "backup" | "skill" | "runtiming" | "dfo-retry" | "mapguard" | "synopsis" {
   if (cron.startsWith("25 ")) return "backup";   // + the report purge
   if (cron.startsWith("50 ")) return "dfo-retry"; // (T851) hourly: a failed DFO run's regions again, only when one is due
   if (cron.startsWith("55 ")) return "skill";
   if (cron.startsWith("40 ")) return "runtiming";
+  if (cron.startsWith("10 ")) return "synopsis"; // (T1166) daily: the weekly synopsis check's result read, this week's started
   if (cron.startsWith("20 ")) return "mapguard"; // (T1386) hourly: the month's Mapbox phone users counted, the marks told
   return cron.startsWith("15 ") ? "dfo" : cron.startsWith("45 ") ? "inseason" : "gauges";
 }
@@ -986,6 +1006,12 @@ async function route(req: Request, env: Env): Promise<Response> {
       const r = await runTimingCheck(env);
       return Response.json(r, { status: r.ok ? 200 : 500 });
     }
+    if (url.pathname === "/run/synopsis" && req.method === "POST") {
+      // (T1166) the daily synopsis look by hand
+      if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
+      const r = await synopsisCheck(env);
+      return Response.json(r, { status: r.ok ? 200 : 500 });
+    }
     if (url.pathname === "/run/forget-report" && req.method === "POST") {
       // (T559) a report deleted on request (privacy page: "within 30 days"): the live object and every backup copy
       if (!authed(req, env)) return new Response("Forbidden", { status: 403 });
@@ -1024,11 +1050,13 @@ export default {
     setDeployId(env.CF_VERSION_METADATA?.id);
     // cron strings are in wrangler.toml [triggers]: the minute field names the job
     //   "15 …" DFO, "45 …" in-season, "25 …" the daily backup (T246) + report purge (T271), "55 …" the monthly model
-    //   score (T178), "40 …" the weekly run-timing source check (T412), anything else the gauges
+    //   score (T178), "40 …" the weekly run-timing source check (T412), "10 …" the daily synopsis look (T1166), anything
+    //   else the gauges
     const job = cronJob(ev.cron);
     if (job === "backup") { ctx.waitUntil(Promise.allSettled([backup(env), purge(env)])); return; }
     if (job === "skill") { ctx.waitUntil(skill(env)); return; }
     if (job === "runtiming") { ctx.waitUntil(runTimingCheck(env)); return; }
+    if (job === "synopsis") { ctx.waitUntil(synopsisCheck(env)); return; }
     if (job === "mapguard") { ctx.waitUntil(mapGuard(env)); return; }
     if (job === "dfo-retry") {
       ctx.waitUntil(dfoRetry(env).then((r) => console.log(JSON.stringify({ job: "dfo-retry", ...r })),

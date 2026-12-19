@@ -43,9 +43,10 @@ describe("scheduled(): which job each cron starts", () => {
       "55 10 1 * *": "skill",
       "50 * * * *": "dfo-retry",
       "20 * * * *": "mapguard",
+      "10 11 * * *": "synopsis",
       ...Object.fromEntries(CRONS.filter((c) => c.startsWith("40 ")).map((c) => [c, "runtiming"])),
     });
-    expect(new Set(Object.values(got))).toEqual(new Set(["gauges", "dfo", "inseason", "backup", "skill", "runtiming", "dfo-retry", "mapguard"]));
+    expect(new Set(Object.values(got))).toEqual(new Set(["gauges", "dfo", "inseason", "backup", "skill", "runtiming", "dfo-retry", "mapguard", "synopsis"]));
   });
 });
 
@@ -94,6 +95,31 @@ describe("scheduled() → the weekly run-timing check (T412)", () => {
     expect(err.mock.calls.map((c) => String(c[0]))).toContain(JSON.stringify({ job: "runtiming", notifyFailed: 1 }));
     const state = JSON.parse(BUCKET.m.get("private/feeds/notify/state.json")!);
     expect(state.pending.map((e: { key: string }) => e.key)).toEqual([expect.stringMatching(/^runtiming-failed:/)]);
+  });
+});
+
+// (T1166) the daily synopsis look's wiring: the "10 …" cron reads the weekly check's result; one it cannot read is told
+describe("scheduled() → the daily synopsis look (T1166)", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it("a result it cannot read is told as a failed look, and nothing is started", async () => {
+    const calls: { url: string; body: string }[] = [];
+    vi.stubGlobal("fetch", async (u: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(u instanceof Request ? u.url : u), body: String(init?.body ?? "") });
+      return new Response("ok", { status: 200 });
+    });
+    const BUCKET = new MemBucket();
+    BUCKET.m.set("private/feeds/synopsis/check.json", "{nope");
+    const waits: Promise<unknown>[] = [];
+    const cron = CRONS.find((c) => cronJob(c) === "synopsis")!;
+    await worker.scheduled({ cron }, { BUCKET, GITHUB_DISPATCH_TOKEN: "t", FEED_NOTIFY_URL: "https://hook.example/feeds" } as never,
+                           { waitUntil: (p) => void waits.push(p) });
+    expect(waits).toHaveLength(1);
+    const r = (await waits[0]) as { ok: boolean; error?: string };
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/^private\/feeds\/synopsis\/check\.json is not JSON: /);
+    expect(calls.map((c) => c.url)).toEqual(["https://hook.example/feeds"]);
+    expect(calls[0]!.body).toContain("The daily synopsis look failed");
   });
 });
 

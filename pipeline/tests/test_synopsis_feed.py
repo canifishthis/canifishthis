@@ -89,3 +89,57 @@ def test_the_repo_pin_matches_the_pinned_book_and_the_2026_08_copy_differs_on_th
     assert not F.compare(pin, F.read_pdf((SOURCE.synopsis_pdf).read_bytes())).any
     ch = F.compare(pin, F.read_pdf((SOURCE.synopsis_pdf_2026_08).read_bytes()))
     assert ch.changed_pages == CHANGED_2026_08 and ch.modified[1].startswith("D:20260825")
+
+
+def test_check_json_writes_the_result_the_feeds_worker_reads(tmp_path, monkeypatch):
+    """(T1166) `check --json`: changed / unchanged with the page list, and a fetch error as state "error" (exit 2)."""
+    pin = pin_for(pdf(["one", "two"]), tmp_path)
+    real = F.load_pin
+    monkeypatch.setattr(F, "load_pin", lambda path=pin: real(path))
+    served = {"book": pdf(["one", "TWO"])}
+
+    def fetch(url=F.URL, opener=None, timeout=0):
+        if served["book"] is None:
+            raise F.FeedError("https://example.invalid answered HTTP 503")
+        return served["book"]
+    monkeypatch.setattr(F, "fetch", fetch)
+    out = tmp_path / "check.json"
+
+    assert F.main(["check", "--json", str(out)]) == 1
+    r = json.loads(out.read_text())
+    assert (r["format"], r["state"], r["changed_pages"], r["page_count"], r["pinned_on"]) == \
+        ("synopsis-check/1", "changed", [2], [2, 2], "2026-12-16")
+    assert r["summary"] == "the synopsis changed: changed pages: PDF pp. 2"
+
+    served["book"] = pdf(["one", "two"])
+    assert F.main(["check", "--json", str(out)]) == 0
+    r = json.loads(out.read_text())
+    assert (r["state"], r["changed_pages"], r["summary"]) == ("unchanged", [], "the synopsis is unchanged")
+
+    served["book"] = None
+    assert F.main(["check", "--json", str(out)]) == 2
+    r = json.loads(out.read_text())
+    assert (r["state"], r["error"]) == ("error", "https://example.invalid answered HTTP 503")
+    assert set(r) == {"format", "checked_at", "state", "error"}
+
+
+def test_check_json_a_crash_or_a_pin_without_its_date_is_an_error_result_never_a_change(tmp_path, monkeypatch):
+    """(T1166 review) any failure, not only a FeedError, is exit 2 and state "error": the workflow fails the run on it."""
+    pin = pin_for(pdf(["one"]), tmp_path)
+    real = F.load_pin
+    monkeypatch.setattr(F, "load_pin", lambda path=pin: real(path))
+    out = tmp_path / "check.json"
+
+    def crash(*a, **k):
+        raise RuntimeError("mupdf fell over")
+    monkeypatch.setattr(F, "fetch", crash)
+    assert F.main(["check", "--json", str(out)]) == 2
+    r = json.loads(out.read_text())
+    assert (r["state"], r["error"]) == ("error", "RuntimeError: mupdf fell over")
+
+    monkeypatch.setattr(F, "fetch", lambda *a, **k: pdf(["one"]))
+    undated = json.loads(pin.read_text())
+    del undated["pinned_on"]
+    pin.write_text(json.dumps(undated))
+    assert F.main(["check", "--json", str(out)]) == 2
+    assert json.loads(out.read_text())["error"] == "the pin names no pinned_on date"

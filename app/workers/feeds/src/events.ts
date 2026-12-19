@@ -22,7 +22,7 @@ import { isVersioned, readStored, writeMerged, type Fetch, type Store } from "./
 import { apkSection, render, sectionFor, type ApkInfo, type RenderCtx } from "./email";
 import { renderDigest } from "./digest";
 
-export type EventKind = "hydat" | "roster" | "inseason" | "dfo" | "health" | "report" | "crash" | "skill" | "runtiming" | "card";
+export type EventKind = "hydat" | "roster" | "inseason" | "dfo" | "health" | "report" | "crash" | "skill" | "runtiming" | "synopsis" | "card";
 export interface FeedEvent {
   key: string;
   kind: EventKind;
@@ -89,6 +89,7 @@ const KIND_TITLE: Record<EventKind, string> = {
   crash: "New app errors",
   skill: "Forecast model scores",
   runtiming: "Run timing",
+  synopsis: "The fishing synopsis",
 };
 
 /** The outbox. Absent: a fresh one. (T558) A failed read or a body of the wrong shape THROWS (readStored): written back
@@ -129,7 +130,7 @@ export function mergeState(base: NotifyState, orig: NotifyState, mine: NotifySta
 }
 
 // (T627) "card" was missing: a gauge-card event was in no email, and a digest recorded it as told all the same
-const ORDER: EventKind[] = ["dfo", "inseason", "health", "report", "crash", "hydat", "runtiming", "roster", "skill", "card"];
+const ORDER: EventKind[] = ["dfo", "inseason", "health", "report", "crash", "hydat", "runtiming", "synopsis", "roster", "skill", "card"];
 const DEFAULT_CTX: RenderCtx = { env: "staging", statusUrl: null };
 
 /** Events → messages through the one template (src/email.ts): one email per kind per run (all DFO places, all in-season

@@ -186,7 +186,8 @@ def test_the_gate_log_checks_out_the_rc_commit_not_the_dispatching_branch():
 import pytest
 
 
-@pytest.mark.parametrize("name,job_names", [("store-shots", {"shoot", "pr"}), ("feeds-hydat", {"hydat"}), ("feeds-runtiming", {"runtiming"})])
+@pytest.mark.parametrize("name,job_names", [("store-shots", {"shoot", "pr"}), ("feeds-hydat", {"hydat"}), ("feeds-runtiming", {"runtiming"}),
+                                             ("feeds-synopsis", {"synopsis"})])
 def test_the_other_manual_workflows_write_a_gate_log_with_no_environment_or_secret(name, job_names):
     wf = yaml.safe_load((ROOT / f".github/workflows/{name}.yml").read_text())
     job = wf["jobs"]["gate-log"]
