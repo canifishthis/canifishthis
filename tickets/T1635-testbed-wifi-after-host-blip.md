@@ -1,10 +1,10 @@
 # T1635 — The test bed's Wi-Fi wait gives up when the emulator comes back on mobile data after a host blip
 
-Status: IN PROGRESS — 1.1.0
+Status: DONE — a10dfcbdb dab112595; the Wi-Fi wait turns mobile data off until Wi-Fi is back; the storage save wait puts Wi-Fi back (#1101)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1635 | The test bed's Wi-Fi wait gives up when the emulator comes back on mobile data after a host blip | IN PROGRESS — 1.1.0 | — | merge; then #1092's storage run passes its cold-start step; close by docs(T1635) |
+| T1635 | The test bed's Wi-Fi wait gives up when the emulator comes back on mobile data after a host blip | DONE | a10dfcbdb dab112595 | — |
 
 Release: this release
 Affects: repo only
