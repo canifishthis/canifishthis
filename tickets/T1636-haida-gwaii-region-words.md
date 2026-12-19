@@ -1,10 +1,10 @@
 # T1636 — A Haida Gwaii water is named "Vancouver Island" in the shared-name line
 
-Status: OPEN — fix built (PR to land)
+Status: DONE — cfee430b7; a Haida Gwaii water reads "Haida Gwaii · near <town>" in the shared-name line (#1108)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1636 | A Haida Gwaii water is named "Vancouver Island" in the shared-name line | OPEN | — | PR to land |
+| T1636 | A Haida Gwaii water is named "Vancouver Island" in the shared-name line | DONE | cfee430b7 | — |
 
 Release: this release
 Affects: both apps
