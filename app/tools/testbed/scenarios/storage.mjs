@@ -11,7 +11,8 @@
 //   STORAGE_Q / STORAGE_ROW: the river saved and kept (default Mamquam River); STORAGE_Q2 / STORAGE_ROW2: the one saved
 //   beside it and removed (default Stawamus River); STORAGE_AT: lon,lat on the first river for the airplane pictures;
 //   STORAGE_UPDATE=0 skips the update steps; STORAGE_DRAW=0 skips the airplane pictures (each kept-area line then says
-//   so: the kept area is checked by its row and the store's size alone).
+//   so: the kept area is checked by its row and the store's size alone). (T1594) STORAGE_OUTSIDE: lon,lat far from every
+//   saved area for the online check (default -122.5,49.6; off skips); STORAGE_OUTSIDE_ZOOMS: its zooms (default 11,14).
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkNow, coldStart, openLog, openWater, toBackground, toMap } from './common.mjs';
@@ -25,6 +26,11 @@ const Q2 = process.env.STORAGE_Q2 ?? 'Stawamus';
 const ROW2 = process.env.STORAGE_ROW2 ?? '.*Stawamus River.*';
 // a point on the first river (corridor-save's camera point, on the Mamquam)
 const AT = (process.env.STORAGE_AT ?? '-122.926884,49.702973').split(',').map(Number);
+/** (T1594) a point far from every saved area, online; STORAGE_OUTSIDE=off skips; and how much the Corridors ground may differ there */
+const OUTSIDE = process.env.STORAGE_OUTSIDE === 'off' ? null : (process.env.STORAGE_OUTSIDE ?? '-122.5,49.6').split(',').map(Number);
+const OUTSIDE_AT = 0.05;
+/** (T1594) the zooms of that check: z11, the first saved zoom (T1541 saw the url source go past its area there), and z14 */
+const OUTSIDE_ZOOMS = (process.env.STORAGE_OUTSIDE_ZOOMS ?? '11,14').split(',').filter(Boolean).map(Number);
 /** (T1581) the kept area's picture may move this share of its pixels at most (the clock, a label redrawn), never more */
 const SAME_AT = 0.05;
 /** (T1581) offline, the Corridors picture of the kept area differs from the Map ground's by at least this share of the
@@ -102,6 +108,20 @@ export const storage = {
      *  With `before`, the Corridors picture must match it. Throws, naming the numbers; else { shot, line }. */
     const keptDraws = async (name, before) => {
       if (process.env.STORAGE_DRAW === '0') return { shot: null, line: 'airplane pictures SKIPPED (STORAGE_DRAW=0)' };
+      // (T1594) ONLINE, away from every saved area (a point 40 km east of the river): the Corridors ground is the Map ground
+      // (the saved satellite is bounded to its areas, no photo outside them: a source read by a TileJSON url once went on
+      // past its area, T1541). The engine's tile requests are not logged; the picture is the measure.
+      let outsideLine = '', outsideBad = false;
+      if (OUTSIDE) {
+        const shares = [];
+        for (const z of OUTSIDE_ZOOMS) {
+          const [mo, co] = [await groundShot(`${name}-outside-online`, 'map', OUTSIDE, z), await groundShot(`${name}-outside-online`, 'corridors', OUTSIDE, z)];
+          const share = changed(readPng(mo), readPng(co), mapBox(readPng(co)));
+          shares.push(`z${z} ${(share * 100).toFixed(1)} %`);
+          outsideBad ||= share > OUTSIDE_AT;
+        }
+        outsideLine = `online outside the areas the Corridors ground differs from the Map's by ${shares.join(', ')}`;
+      }
       await d.net('offline'); await d.sleep(6000);
       let plain, shot;
       const zoomLines = [];
@@ -121,7 +141,8 @@ export const storage = {
       const sat = changed(p, c, mapBox(c));
       const moved = before ? changed(readPng(before), c, mapBox(c)) : null;
       const line = `the saved satellite covers ${(sat * 100).toFixed(1)} % of the map's middle offline${zoomLines.length ? ` (other zooms: ${zoomLines.join(', ')})` : ''}`
-        + (moved === null ? '' : `, moved ${(moved * 100).toFixed(1)} % from before`);
+        + (moved === null ? '' : `, moved ${(moved * 100).toFixed(1)} % from before`) + (outsideLine ? ` · ${outsideLine}` : '');
+      if (outsideBad) throw new Error(`satellite draws outside the saved areas online (${line})`);
       if (sat < SAT_AT) throw new Error(`the kept area's satellite does not draw in airplane mode (${line})`);
       if (moved !== null && moved > SAME_AT) throw new Error(`the kept area draws differently from before (${line})`);
       return { shot, line };
