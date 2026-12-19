@@ -61,6 +61,16 @@ so it never shows a half-made map.
   frame strips, with the window's probe steps.
 - Tests: `T1629.facts-window-cover.test.tsx`.
 
+- Leaving fix (2026-12-18, after the Mac run; from the code, not seen on a phone): the close is derived in the commit the slot goes
+  (`useFactsWindow` returns the restore as soon as the claim is released: the reader's camera, no marks, look or lock; before, the effect
+  handed it one render later and x showed the browse map in the Facts look at the window's camera for that render; same key, so the map is
+  sent it once). Tests: `T1629.facts-window-cover.test.tsx` "leaving Facts shows the reader's camera and look in the very commit the slot
+  goes". NOT located: the Facts > Map in-between frames (the Map tab's own ground); the Mac run must say whether they remain.
+- Page shift (owner 2026-12-18: "you see the oage load then map comes in after and moves page"): the map's room (`info-depth-map-space`) was
+  held for a charted lake only; an uncharted lake with access marks (Harrison Lake) drew the page without it, then the map pushed the tiles
+  down. It is now held for every lake that gets the pinned map (`lakeMap`). Streams still have none (their map is known only once read).
+  Test: `T1297.info-tab.test.tsx` "an UNCHARTED lake with access marks holds the map's room".
+
 Not done: work 3 (one measure instead of two). Unknown until a phone run: whether `onDrawn` waits for the Depth look's new style (the
 recolour) as well as the fit; if a frame shows the old colours, the reveal must also wait for the look (`onLookDrawn`).
 

@@ -88,6 +88,7 @@ describe("(T1629) the store's reveal", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
     const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true }));
+    act(() => { result.current.store!.claim(); });
     act(() => result.current.store!.set(spec("lake:a")));
     expect(result.current.store!.revealed()).toBe(false);
     act(() => result.current.win!.drawn!());
@@ -98,12 +99,35 @@ describe("(T1629) the store's reveal", () => {
     const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
     const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
     const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true }));
+    act(() => { result.current.store!.claim(); });
     act(() => result.current.store!.set(spec("lake:a")));
     const first = result.current.win!.fit.key;
     act(() => result.current.store!.set(null));
     act(() => result.current.store!.set(spec("lake:a")));
     expect(result.current.win!.open).toBe(true);
     expect(result.current.win!.fit.key).not.toBe(first);
+  });
+});
+
+describe("(T1629) leaving Facts shows the reader's camera and look in the very commit the slot goes", () => {
+  it("a window still holding its ask (the slot unmounted, its cleanup a step later) already hands the browse map the restore: closed, the reader's camera, no marks, no lock", () => {
+    const camera = { current: { lon: -123, lat: 49, zoom: 7 } };
+    const browseRef = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(0, 0, 390, 700) } };
+    const { result } = renderHook(() => useFactsWindow({ browseKept: true, camera, browseRef: browseRef as never, on: true }));
+    const store = result.current.store!;
+    let release = () => {};
+    act(() => { release = store.claim(); });
+    act(() => store.set(spec("lake:a")));
+    expect(result.current.win?.open).toBe(true);
+    const openKey = result.current.win!.fit.key;
+    camera.current = { lon: -122.4, lat: 49.35, zoom: 12 };
+    act(() => release());   // the slot's claim goes; store.set(null) has not run yet
+    expect(store.get()).not.toBeNull();
+    expect(result.current.win).toMatchObject({ open: false, info: null, look: null, lockTo: null, fit: { camera: { lon: -123, lat: 49, zoom: 7 }, instant: true } });
+    const restoreKey = result.current.win!.fit.key;
+    expect(restoreKey).not.toBe(openKey);
+    act(() => store.set(null));   // the effect's own hand-back: the same key, so the map is not sent the restore twice
+    expect(result.current.win?.fit.key).toBe(restoreKey);
   });
 });
 

@@ -232,6 +232,16 @@ describe("(T1506, T1535) a charted lake's map keeps its place from the first fra
     await waitFor(() => expect(screen.queryByTestId("info-depth-map-space")).toBeNull());
     expect(screen.queryByTestId("info-depth-map")).toBeNull();
   });
+  it("(T1629) an UNCHARTED lake with access marks holds the map's room from the first frame too, so the page does not move when the map comes in", async () => {
+    let give: (b: typeof BOX) => void = () => undefined;
+    held.facts = { species: [], reach: null, falls: [], dams: [], rapids: [], stream: null, stream_lakes: [], lake: null, access: null, access_osm: null,
+                   falls_osm: [], fishways: [], access_points: [{ kind: "launch", lon: -122.41, lat: 49.35, name: "North launch", source: "rec", camp_sites: null, possibly_private: null }] };
+    mount({ ...source("lake", [13]), waterBox: () => new Promise<typeof BOX>((r) => { give = r; }) } as never);
+    expect(await screen.findByTestId("info-depth-map-space")).toBeTruthy();
+    expect(screen.queryByTestId("info-depth-map")).toBeNull();
+    give(BOX);
+    expect(await screen.findByTestId("info-depth-map")).toBeTruthy();
+  });
   it("a lake with no chart has no space held", async () => {
     mount(source("lake", [99]), { lakes: { file: "ready", facts: FACTS } });
     await screen.findByTestId("info-runs-failed");   // the page is drawn (its runs line says so) before the absence is asserted

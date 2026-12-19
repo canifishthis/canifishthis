@@ -349,9 +349,11 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     <StreamPinnedMap model={streamMap.value!} tiles={tiles!} theme={theme ?? "light"} palette={palette} basemap={basemap}
                      width={splitMap ? pane.width : phoneWidth} name={chipped ? name ?? "" : null} fill={!!splitMap} paneHeight={pane.height} />
   );
+  // (T1629) any lake that gets the pinned map (charted, or uncharted with access marks), not the charted alone: an uncharted lake's Facts page drew without
+  // its map's room, then the map came in above the tiles and pushed the page down.
   // (T1506, T1535) a charted lake's map keeps its place from the first frame: only while the lake's box is being read (the pane hold waits for it first, so this is the late case; a read that ends null or fails falls back to the page without a map, never a spinner) a plain box of the map's height stands
   // where it will be, with its loading words, so nothing below it moves when it arrives
-  const mapSpace = !pinned && !streamPinned && !split && !!chart && boxRead.state === "loading" && sheet.state === "ready" && section !== null && (
+  const mapSpace = !pinned && !streamPinned && !split && lakeMap && boxRead.state === "loading" && sheet.state === "ready" && section !== null && (
     <View testID="info-depth-map-space" style={{ height: frame?.height ?? DEPTH_MAP_HEIGHT, backgroundColor: palette.tint, borderBottomWidth: 1, borderBottomColor: palette.line2, justifyContent: "center" }}>
       <LoadingState palette={palette} size={64} label={WATER_SCREEN_WORDS.loading} style={{ alignItems: "center" }} />
     </View>
