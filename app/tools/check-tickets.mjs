@@ -320,7 +320,10 @@ export function readRepo(repoRoot) {
   const git = (...args) => execFileSync("git", ["-C", repoRoot, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   // (T1081) the folder moved (docs/... to tickets/): its history began at the old path, so both are asked
   // Subjects before the tickets folder used T-numbers of an older plan (e.g. "T3a"); they are not tickets.
-  const firsts = git("log", "--diff-filter=A", "--format=%H", "--", TICKETS_DIR, LEGACY_TICKETS_DIR).trim().split("\n").filter(Boolean);
+  // (T1634) --no-renames: rename detection reads old file contents, which a blobless CI checkout fetches from GitHub
+  // one by one (a stalled link hung the gate 5 min and dropped PRs from the queue). Only the oldest add is used, and
+  // a rename can only add newer commits to this list, so the answer is the same.
+  const firsts = git("log", "--no-renames", "--diff-filter=A", "--format=%H", "--", TICKETS_DIR, LEGACY_TICKETS_DIR).trim().split("\n").filter(Boolean);
   if (!firsts.length) throw new Error(`no commit adds ${TICKETS_DIR}; cannot scope commit subjects`);
   const first = firsts[firsts.length - 1];
   const subjects = git("log", "--format=%s", "HEAD", "--not", `${first}^@`).split("\n").filter(Boolean);
