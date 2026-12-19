@@ -4,7 +4,7 @@
  * from any SQLite with the pipeline bundle's columns. (Its second reader, the dev bundle's, was retired in T61.)
  */
 import { bandAt, boxOfParts, CHANGE_POLICY, calendarDayOfYear, localDate, describeBy, metresOfBucket, rankPointers, rankWaters, relOfCode, shownParameter, type Band,
-         type Bbox, type NearPlace, now as clockNow } from "@app/core";
+         type Bbox, type ChartSpan, type NearPlace, now as clockNow } from "@app/core";
 import { forecastFor, type Observations } from "../feed/http";
 import type { Aged, GaugeLink, GaugeWaters, ItemId, NameHit, NearHit, Parameter, PanelRoute, PointerHit, SectionId,
               Series, StationId } from "../index";
@@ -186,7 +186,7 @@ export function f16(h: number): number {
  * The one expression the release source's `gaugeSeries` and the gauge page's source (`stationChartSource`) answer with, so
  * the page and the app chart one gauge from the same arithmetic.
  */
-export function climSeries(bands: Uint8Array | null | undefined, obs: Observations | null, span: "72h" | "year",
+export function climSeries(bands: Uint8Array | null | undefined, obs: Observations | null, span: ChartSpan,
                            param: Parameter, model?: string): Aged<Series> | null {
   return seriesOf(pentadsOf(bands, CLIM_CODEC), obs, span, param, model);
 }
@@ -208,8 +208,10 @@ export function climSeries(bands: Uint8Array | null | undefined, obs: Observatio
  *          are NO observations here and that is honest rather than missing: the daily
  *          record for the current year is not published anywhere we read. The shape of
  *          the year and where today sits in it is the question, and it is answered.
+ *   week   (T1206) the last 7 days: the feed's daily means for the days before its 30-minute
+ *          readings start, then those readings (`fineFrom` says where), over the envelope.
  */
-export function seriesOf(pentads: (Band | null)[], obs: Observations | null, span: "72h" | "year",
+export function seriesOf(pentads: (Band | null)[], obs: Observations | null, span: ChartSpan,
                          param: Parameter, model?: string, draft = false): Aged<Series> | null {
   const hasClim = pentads.some((b) => b !== null);
   if (draft && !obs) return null;
@@ -295,6 +297,7 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
   }
 
   if (!obs) return null;
+  if (span === "week") return weekOf(pentads, obs, param, chosen, runs);
   const values = param === "level" ? obs.level : obs.discharge;
   // Each observation takes the envelope for the day its own timestamp falls in,
   // interpolated between pentads, so a series spanning weeks bends rather than steps.
@@ -312,13 +315,51 @@ export function seriesOf(pentads: (Band | null)[], obs: Observations | null, spa
   };
 }
 
+/** (T1206) How far back the week span looks from its last reading. */
+const WEEK_MS = 7 * 86_400_000;
+
+/**
+ * (T1206) THE WEEK: 7 days back from the last reading. The feed keeps 30-minute readings for about 3 days only (`recent`);
+ * the days before the first of them come from its daily means (`daily`), one point a day. A daily mean is placed at 20:00 UTC
+ * on its day (about midday in B.C.), so it sits in the middle of its own day and is read as that day (`chartReadout`, daily).
+ * The days the 30-minute readings cover are never also drawn from the daily means: one record per instant. A daily point
+ * more than 7 days before the last reading is left out.
+ */
+function weekOf(pentads: (Band | null)[], obs: Observations, param: Parameter, chosen: Series["forecast"],
+                runs: Series["forecasts"]): Aged<Series> | null {
+  const fine = param === "level" ? obs.level : obs.discharge;
+  const fineAt = obs.at;
+  const end = fineAt.length ? Date.parse(fineAt[fineAt.length - 1]!) : clockNow();
+  const firstDay = fineAt.length ? localDate(Date.parse(fineAt[0]!)) : "9999-12-31";
+  const dayAt = (day: string) => `${day}T20:00:00Z`;
+  const days = obs.daily.filter(([day]) => Date.parse(dayAt(day)) >= end - WEEK_MS && day < firstDay);
+  const at = [...days.map(([day]) => dayAt(day)), ...fineAt];
+  const values = [...days.map(([, lv, q]) => {
+    const v = param === "level" ? lv : q;
+    return v !== null && Number.isFinite(v) ? v : null;
+  }), ...fine];
+  const band = at.map((t) => bandAt(pentads, calendarDayOfYear(t)));
+  const idx = lastIndex(values);
+  return {
+    fetchedAt: obs.fetchedAt,
+    ...(obs.kept ? { kept: true as const } : {}),
+    value: {
+      step: "1h", from: at[0] ?? obs.from, parameter: param,
+      // daily means alone (no 30-minute readings) still say so: every point is before `fineFrom`
+      at, values, band, ...(days.length ? { fineFrom: days.length } : {}),
+      now: idx < 0 ? null : { index: idx, value: values[idx]! },
+      forecast: chosen, forecasts: runs, priorYears: [], change: obs.change ?? null,
+    },
+  };
+}
+
 /**
  * (T256) THE CHART BEFORE ITS ENVELOPE: the feed's observations and forecast as `seriesOf` lays them out, with no
  * normal-range band — what the Conditions chart draws while the release's climatology (`climate`, ~1.4 MB) is still on
  * its way on a poor line. NEVER an answer to keep: the UI asks it under its own key, and the series with the band
  * replaces it. Null with no observations. `param` absent: the quantity the observations declare (`shownParameter`).
  */
-export function draftSeriesOf(obs: Observations | null, span: "72h" | "year", param?: Parameter,
+export function draftSeriesOf(obs: Observations | null, span: ChartSpan, param?: Parameter,
                               model?: string): Aged<Series> | null {
   return seriesOf(Array.from({ length: 73 }, () => null), obs, span, param ?? shownParameter(obs ?? {}), model, true);
 }

@@ -4,7 +4,7 @@
  * critical part inlined, system fonts. (T269) A WATER'S page is not drawn here: it is the app's own regs pane, prerendered
  * (pane.tsx, prerender.ts); this file gives it only its head (`headOf`).
  */
-import { BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
+import { STORE_BADGES, appStoreLink, badgeDrawn, playStoreLink, WEB_SPOTS_WORDS, BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
 import meta from "../../packages/map/style/style.meta.json" with { type: "json" };
 import type { PartModel, WaterModel } from "./model";
 
@@ -71,7 +71,7 @@ ul{padding-left:1.1rem}li{margin:.25rem 0}li.sub{list-style:none;margin-left:-1.
 .mapcard .dots{display:block;width:100%;height:auto;max-height:26rem}.mapcard .dots path{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;opacity:.75}
 .mapcard .app{display:block;margin:0;border-radius:0;text-align:center;padding:.85rem 1rem}
 .find label{display:block;font-weight:600;margin-bottom:.3rem}.find input{box-sizing:border-box;width:100%;font:inherit;padding:.65rem .7rem;border:1.5px solid var(--ink);border-radius:0;background:var(--card);color:var(--ink)}
-.spot-card{margin-top:.4rem}.spot-card h1{margin-top:0}.spot-card>.spot-facts:first-child{margin-top:0}.spot-facts{margin:.8rem 0;display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1rem}.spot-facts dt{color:var(--muted);font-size:.9rem}.spot-facts dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.spot-visits{margin:.4rem 0;padding-left:1.1rem}.spot-app{margin-top:1.4rem}.spot-app h2{margin-top:0}#spot .app{display:block;text-align:center;box-sizing:border-box;min-height:44px;border-radius:0;margin:.6rem 0}.spot-app .opens .app{flex:1;min-width:9rem}
+.spot-card{margin-top:.4rem}.spot-card h1{margin-top:0}.spot-card>.spot-facts:first-child{margin-top:0}.spot-facts{margin:.8rem 0;display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1rem}.spot-facts dt{color:var(--muted);font-size:.9rem}.spot-facts dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.spot-visits{margin:.4rem 0;padding-left:1.1rem}.spot-app{margin-top:1.4rem}.spot-app h2{margin-top:0}#spot .app{display:block;text-align:center;box-sizing:border-box;min-height:44px;border-radius:0;margin:.6rem 0}.spot-app .opens .app{flex:1;min-width:9rem}.opens .play{display:inline-flex;align-items:center}.opens .play img{display:block}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.sugg{list-style:none;margin:0;padding:0;border:0}.sugg:not(:empty){border:1px solid var(--line);border-top:0}.sugg li{margin:0;border-top:1px solid var(--line)}.sugg li:first-child{border-top:0}.sugg a{display:block;padding:.6rem .7rem;text-decoration:none;color:var(--ink)}.gres .gh{font-size:.9rem;font-weight:600;color:var(--muted);margin:1.3rem 0 .4rem}.gres .sugg a:hover,.gres .sugg a:focus-visible{background:var(--soft)}.gres .sugg a{padding:.7rem .8rem .15rem}.gres .sugg li{background:var(--card)}.find input:focus{outline:2px solid var(--accent);outline-offset:2px}.find .row{margin-bottom:.2rem}.find .said{margin:.5rem 0 0}.gres .gsep{font-size:.8rem;color:var(--muted);padding:.4rem .8rem;background:var(--soft)}.gres .sugg .tag{display:block;padding:0 .8rem .7rem;font-size:.85rem;color:var(--muted)}.mapline{margin:1rem 0 1.4rem}.mapline p{color:var(--muted)}.mapline .app{margin:0;display:block;text-align:center;flex:1}
 .yb svg{display:block;width:100%;height:auto}.yb text{font-size:10px;fill:var(--muted)}.yb .o{fill:var(--open)}.yb .c{fill:var(--closed)}.yb ul{margin:.4rem 0 0}
 .gv details{margin:.5rem 0}.gv summary{cursor:pointer;font-weight:600}.gv .wxfold,.gv .keyfold,.gv .fdfold{border-top:1px solid var(--line);padding-top:.4rem}.gv .keyfold summary,.gv .fdfold summary{font-weight:400;font-size:.9rem;color:var(--muted)}
@@ -79,7 +79,7 @@ ul{padding-left:1.1rem}li{margin:.25rem 0}li.sub{list-style:none;margin-left:-1.
 .warn{border-left:3px solid var(--accent);padding:.3rem .7rem;background:var(--soft)}
 .gv #gauge-chart{margin:.4rem 0;min-height:550px}
 .wx{border-collapse:collapse;width:100%;font-size:.9rem}.wx th,.wx td{text-align:left;padding:.25rem .4rem;border-bottom:1px solid var(--line)}
-.tag{font-size:.8rem;color:var(--muted)}footer{border-top:1px solid var(--line);margin-top:2rem;padding:1rem;text-align:center;font-size:.9rem;color:var(--muted)}
+.tag{font-size:.8rem;color:var(--muted)}footer{border-top:1px solid var(--line);margin-top:2rem;padding:1rem;text-align:center;font-size:.9rem;color:var(--muted)}footer .stores{display:flex;flex-wrap:wrap;justify-content:center}footer .play img{display:block}footer .tm{margin:0 0 .8rem;font-size:.8rem}
 `;
 
 /** The page title, 60 characters at most: "<Water> fishing regulations, B.C. — Can I Fish This?", shortened by dropping words (the brand, then "fishing"); the name is never cut. */
@@ -273,7 +273,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `when it is off nothing is sent. An error report holds only:</p><ul>` +
     `<li>the app version, whether it is a test or live build, your phone’s system name and version (or “web”), and the data release the app was using;</li>` +
     `<li>the kind of screen you were on — map, conditions, runs, spots, menu or a water page — and, when a water was open, that water’s id number in my data ` +
-    `and how its page was set (which view and part, whether the whole water was shown, whether a search or a spot was open); never the water’s name, where you were or what you searched for;</li>` +
+    `and how its page was set (which view and part, whether the whole water was shown, whether a search or a spot was open), and, when a part of the app could not be drawn, which part it was (for example the map key, a panel or search); never the water’s name, where you were or what you searched for;</li>` +
     `<li>an install id: a random number the app makes once on your device, so I can tell whether several errors came from one install or from many. ` +
     `It is not your device’s identifier or advertising identifier and is made from nothing about you or your device; the same id goes with a problem report you send, and if you type an email address in that report it is stored with the id in one record (see Reporting a problem). ` +
     `Uninstalling the app (or clearing its data) deletes it, and a new one is made;</li>` +
@@ -342,6 +342,25 @@ export function notFoundBody(site: Site, regions: readonly number[]): string {
 export interface Shell {
   readonly title: string; readonly description: string; readonly path: string; readonly body: string;
   readonly jsonld?: string; readonly image?: string; readonly cssHref: string; readonly robots?: string;
+  /** (T1633) false: the page has its own Get the app block (a gauge page, the spot page), so the foot has no Play badge */
+  readonly getApp?: false;
+}
+
+/**
+ * (T1633, owner 2026-12-18: "can we add link to website and anywhere else that needs link?") THE FOOT'S STORE LINKS: each
+ * public store's own badge (core's STORE_BADGES, 64 px tall with its clear space, as the app draws them; the App Store
+ * first, Apple's rule) and the trademark lines the stores ask for where there is room. None while no store page is public.
+ */
+export function footStores(): string {
+  const W = WEB_SPOTS_WORDS;
+  const stores = ([["iphone", appStoreLink(), W.appStoreButton, W.appStoreTrademark, "foot-app-store"],
+                   ["android", playStoreLink(), W.playButton, W.playTrademark, "foot-play"]] as const).filter((s) => s[1] !== null);
+  if (stores.length === 0) return "";
+  const badges = stores.map(([store, url, alt, , id]) => {
+    const { width: w, height: h } = badgeDrawn(store);
+    return `<a class="play" id="${id}" href="${esc(url!)}"><img src="${esc(STORE_BADGES[store].path)}" alt="${esc(alt)}" width="${w}" height="${h}"></a>`;
+  }).join("");
+  return `<div class="stores">${badges}</div>` + stores.map((s) => `<p class="tm" data-nosnippet>${esc(s[3])}</p>`).join("");
 }
 
 /** The head's page tags: title, description, canonical, robots, social cards, verification, JSON-LD. */
@@ -366,5 +385,5 @@ export function shell(s: Shell, site: Site): string {
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `${headOf(s, site)}<style>${CRITICAL}</style><link rel="stylesheet" href="${esc(s.cssHref)}"></head><body>` +
     `<header class="top"><div><a href="/">${esc(site.name)}</a><a href="/about">About</a></div></header>` +
-    `<main>${s.body}</main><footer><span data-nosnippet>${esc(NOT_LEGAL)}</span> <a href="/privacy">Privacy policy</a> <a href="/open-source">Open-source licences</a></footer></body></html>`;
+    `<main>${s.body}</main><footer>${s.getApp === false ? "" : footStores()}<span data-nosnippet>${esc(NOT_LEGAL)}</span> <a href="/privacy">Privacy policy</a> <a href="/open-source">Open-source licences</a></footer></body></html>`;
 }

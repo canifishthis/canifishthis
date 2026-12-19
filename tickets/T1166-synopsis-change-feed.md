@@ -6,6 +6,9 @@ Status: PARTIAL — 0609073b0: the check, the pin and the `pipeline reports` sou
 |---|---|---|---|---|
 | T1166 | A synopsis feed: its whole job is to notice when the province changes the book (text, not bytes) and raise an item | PARTIAL — check, pin, reports source and weekly worker run built | 0609073b0 | merge the cloud PR; watch the first Monday run after the next staging RC |
 
+Release: this release
+Affects: data
+
 Source: owner 2026-11-25 night (planning chat), verbatim: "we could have a synopsis feed that entire job is
 fetch synopsis hash and making sure the pdf hasnt changed. because that triggers us updating stuff." It came from
 T1157: the book on gov.bc.ca was republished (made 2026-07-29, edited 2026-08-25) and nobody noticed for three

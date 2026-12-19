@@ -6,6 +6,9 @@ Status: OPEN — ticket only; waits on the owner's next scrape (human run)
 |---|---|---|---|---|
 | T593 | Keep DFO's heading bytes verbatim in the scrape | OPEN — waits on the owner's next scrape (a new stored field re-keys DFO entries; check marks' fingerprints then) | — | T532 leftover h |
 
+Release: future
+Affects: data
+
 Source: T532 round 7 (the Morice heading), leftover h.
 
 ## Today

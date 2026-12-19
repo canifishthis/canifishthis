@@ -68,7 +68,7 @@ describe("(T752) the water's Map tab is a split from the tablet breakpoint up", 
   }, 60_000);
 
   it("the text column holds the steps, Show regulations and the report link (no name, no whole-water button), and comes before the map", async () => {
-    await open(1280, 720);
+    await open(1024, 720);   // (T1630) a tablet: a desktop draws the Map as a pane beside the card instead
     const text = screen.getByTestId("water-map-text"), pane = screen.getByTestId("water-map-pane");
     expect(text.compareDocumentPosition(pane) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     for (const id of ["water-map-regs", "report-link-water-map"]) expect(within(text).getByTestId(id)).not.toBeNull();
@@ -78,7 +78,7 @@ describe("(T752) the water's Map tab is a split from the tablet breakpoint up", 
   }, 60_000);
 
   it("the parts list opens in place and scrolls inside the column; a click steps to the part and the steps stay outside it", async () => {
-    await open(1280, 720);
+    await open(1024, 720);   // (T1630) a tablet: a desktop draws the Map as a pane beside the card instead
     const text = screen.getByTestId("water-map-text");
     fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
     await settle();

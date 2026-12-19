@@ -11,7 +11,7 @@
  * map keeps the most recently used `CAP` of them. A failure is never kept — the next asker tries again.
  */
 import { FEED_TTL_MS, type Parameter, type StationId } from "@app/data";
-import { NO_RECORD_LINE, now as clockNow } from "@app/core";
+import { NO_RECORD_LINE, now as clockNow, type ChartSpan } from "@app/core";
 
 /** How long an answer is reused: the feed's own file reuse (`TTL_MS` in data/src/feed/http.ts). */
 export const ANSWER_TTL_MS = FEED_TTL_MS;
@@ -65,7 +65,7 @@ export function clearAnswers(): void {
 }
 
 /** One series' identity — the chart, the model chips and the prefetch all ask under this one key. */
-export function seriesKey(station: StationId | null, span: "72h" | "year", parameter: Parameter | undefined,
+export function seriesKey(station: StationId | null, span: ChartSpan, parameter: Parameter | undefined,
                           model: string | undefined): string {
   return `series:${station}:${span}:${parameter ?? "auto"}:${model ?? "auto"}`;
 }

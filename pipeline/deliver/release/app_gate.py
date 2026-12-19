@@ -22,6 +22,8 @@ import os
 import sys
 from pathlib import Path
 
+from pipeline.deliver.tiles import zstd_encode
+
 
 def ver(s: str) -> tuple:
     return tuple(int(x) for x in s.split("-")[0].split("+")[0].split("."))
@@ -39,6 +41,20 @@ def table() -> dict[str, dict[str, list[str]]]:
 MUST_KNOW = frozenset({"tile-keys"})
 
 
+#: (T1445) THE TILE CODECS A RELEASE MAY NAME AND THE OLDEST APP THAT READS EACH. The manifest's `tiles.current` and
+#: `basemap` blocks carry `codec` when their archive is not gzip (`manifest.codec_key`); an app below the version here
+#: throws on the archive at open ("tile compression 4 is not supported"), so a release naming it must be stamped with at
+#: least that minimum app, and an older app keeps the release it holds ("Update the app to get new regulations"). A codec
+#: not in this table is read by no app: refused by name, never passed. gzip has no key: every app reads it.
+CODEC_MIN_APP = {zstd_encode.CODEC: zstd_encode.MIN_APP}
+
+
+def codecs(manifest: dict) -> list[str]:
+    """The non-gzip tile codecs the manifest's atlas and basemap blocks name, sorted."""
+    blocks = ((manifest.get("tiles") or {}).get("current"), manifest.get("basemap"))
+    return sorted({b["codec"] for b in blocks if b and b.get("codec")})
+
+
 def needs(manifest: dict, apps: dict[str, dict[str, list[str]]]) -> dict[str, str | None]:
     """{format: the oldest recorded app from which EVERY recorded app reads it} for each format the manifest ships —
     None where the newest recorded app does not read it. The rule is the app's `readsRelease`: a file an app's contract
@@ -54,6 +70,8 @@ def needs(manifest: dict, apps: dict[str, dict[str, list[str]]]) -> dict[str, st
         # several files share a format (the regional slices): the format needs the newest of their answers
         if fmt not in out or need is None or (out[fmt] is not None and ver(need) > ver(out[fmt])):
             out[fmt] = need
+    for codec in codecs(manifest):
+        out[f"tile compression {codec}"] = CODEC_MIN_APP.get(codec)
     return out
 
 

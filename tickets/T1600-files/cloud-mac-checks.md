@@ -1,0 +1,58 @@
+# T1600 page: what the cloud PRs of 2026-12-16 and 12-17 did not run or see
+
+The cloud has no data, no atlas, no phones and no heavy.sh, and its full app test run often stops at a time limit.
+Each line: what to run or open, what should hold, (PR, ticket). Levels as in `docs/runbooks/cloud-sessions.md`
+"Test on the Mac" (owner, 2026-12-17: "All as proposed"). A failed line becomes a new ticket.
+
+## 1. Before merge (open PRs: the Mac runs these, then arms)
+
+### Shared
+1. #1087 (T1164 item 2): build beside live (AGENTS 17) and read the binding diff. MacMillan Creek's channel into
+   Diana Lake (360244113:889) drops the Skeena River's row. Forsyth, Koksilah, Halfway (into its pond) and Stirling
+   (into Acme Lake) keep theirs, or each flip goes to the owner. Note any channel whose lake drains into the reach's
+   own river (an ancestor code): the PR refuses it as "another basin", and that reading is not ruled yet.
+2. #1084 (T560): about 40 data writers now go through one `atomic_write`. Run the data tier (`--with-data`) and
+   `-m slow`. Re-cut the mini release on the Mac: it must match the PR's re-cut (97 fixture files, "answers
+   unchanged"). Time one per-station gauge feed write (one fsync per file, not measured).
+3. #1086 (T1455): the data tier of the curation review tests (`test_curation_review_*`, `--with-data`). Open the
+   review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
+
+4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
+   reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
+
+## 2. At the next data or tile build (merged; check when the build runs)
+
+### Shared
+5. #1059 (T1125 item 3): the reach run prints the one-bank tally, and report.json holds `dfo_one_bank` with the same
+   numbers.
+6. #1063 (T1469): the rebuilt tiles carry the big-lake name points from z13. Measure the z12 tile size (AGENTS 42:
+   T1438 says z12 is already the heaviest).
+7. #1085 (T797): read E6 on the live data. The sweep set its status without checking it.
+
+## 3. Release pass (phone and web; these do not block a merge)
+
+### Shared (both apps)
+8. #1082 (search): search a misspelt water ("Squamsh"). The waters come first and "Where rules change" sits below
+   them, on the phone and on the web.
+9. #1061, #1063, #1064, #1065: T1600 lines 69-73 (part link, More rows, small maps, start link hold, big-lake names).
+
+### Web app
+10. #1065 (T1100): after the next staging site deploy, `/open-source` opens as a page (not plain text) and every
+   footer links it.
+11. #1087 (T1164): use the keyboard on a water page and force a screen fault. The focus lands on "Try again". Focus
+    held elsewhere before the fault stays where it was.
+
+### Mobile app
+12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
+    once back online. The What happened box stops at 4000 characters.
+13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
+14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
+15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
+
+## 4. Full test tier (every cloud PR)
+16. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
+    main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
+    finish in #1061, #1063, #1082 or #1087.
+
+## Nothing to test
+#1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

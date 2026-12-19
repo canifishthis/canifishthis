@@ -261,19 +261,19 @@ export function makeFixtureSource(now = Date.parse("2026-08-30T12:00:00Z")): Wat
       // year would be four empty months on the right.
       // A day per point on the year axis, mirroring the bundle source: the envelope is
       // five-day but the line across it is daily.
-      const n = span === "72h" ? 72 : 273;
+      const n = span !== "year" ? 72 : 273;
       return {
         fetchedAt: now,
         value: {
-          step: span === "72h" ? "1h" : "1d",
-          from: span === "72h" ? "2026-08-27T07:00:00Z" : "2026-01-01",
+          step: span !== "year" ? "1h" : "1d",
+          from: span !== "year" ? "2026-08-27T07:00:00Z" : "2026-01-01",
           parameter: param,
-          at: Array.from({ length: n }, (_, i) => span === "72h"
+          at: Array.from({ length: n }, (_, i) => span !== "year"
             ? new Date(Date.UTC(2026, 7, 27, 7 + i)).toISOString()
             : new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)),
-          values: Array.from({ length: n }, () => (span === "72h" ? value : null)),
+          values: Array.from({ length: n }, () => (span !== "year" ? value : null)),
           band: Array.from({ length: n }, () => band),
-          now: { index: span === "72h" ? n - 1 : 241, value },
+          now: { index: span !== "year" ? n - 1 : 241, value },
           // A REAL SERIES, thirty daily steps with bounds — not one number. A fixture
           // carrying a single point could not have caught the triangle the chart drew.
           forecast: level ? null : ELF,

@@ -7,7 +7,7 @@ import { PMTILES } from "../tile-access";
 import { snapBox } from "@app/core/corridor-ground";
 import type { CorridorGround } from "./corridorGround";
 import { CORRIDOR_DOT_SOURCE, CORRIDOR_GROUND_PREFIX, CORRIDOR_GROUND_SOURCE, CORRIDOR_LAYERS, KEPT_CASE_WIDTH, KEPT_WIDTH,
-         CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, boundedTiles, copyFilter, withCorridors } from "./corridorStyle";
+         CORRIDOR_PLAIN_SOURCE, CORRIDOR_SOURCE, copyFilter, withCorridors } from "./corridorStyle";
 import nativeSrc from "./usePhoneStyle.ts?raw";
 
 const style = () => runtimeStyle({ atlas: "a", basemap: "b", outside: "o" } as never, "light", {}, PMTILES) as
@@ -44,7 +44,7 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
     expect(at("imagery")).toBeGreaterThan(sat);                 // the Satellite layer's own raster: untouched, after the basemap
     const l = s.layers[sat]! as { type?: string; source?: string; minzoom?: number };
     const own = s.sources[(s.layers[at("imagery")] as { source?: string }).source!]!;
-    expect([l.type, l.minzoom, s.sources[l.source!]]).toEqual(["raster", 11, { ...boundedTiles(own), bounds: [area[0] + 1e-6, area[1] + 1e-6, area[2] - 1e-6, area[3] - 1e-6], minzoom: 11 }]);
+    expect([l.type, l.minzoom, s.sources[l.source!]]).toEqual(["raster", 11, { ...own, bounds: [area[0] + 1e-6, area[1] + 1e-6, area[2] - 1e-6, area[3] - 1e-6], minzoom: 11 }]);
     // a copy: the basemap layer's own paint, its filter with the source layer added, the ground's source
     const park = s.layers.find((x) => x.id === "landuse_park")! as Record<string, unknown>;
     const copy = s.layers[at(`${CORRIDOR_GROUND_PREFIX}landuse_park`)]! as Record<string, unknown>;
@@ -65,11 +65,15 @@ describe("(T1411, option B) the corridors in a phone's style", () => {
             s.layers.some((l) => l.id === CORRIDOR_LAYERS.outline)]).toEqual([false, true]);
   });
 
-  it("(T1541) a satellite read by a TileJSON url gets its tiles named, so the engine keeps it to its bounds; Esri's tiles stay", () => {
-    expect(boundedTiles({ type: "raster", url: "mapbox://mapbox.satellite", tileSize: 256, attribution: "x" }))
-      .toEqual({ type: "raster", tiles: ["mapbox://tiles/mapbox.satellite/{z}/{x}/{y}{ratio}.webp"], tileSize: 256, attribution: "x" });
-    const esri = { type: "raster", tiles: ["https://server.arcgisonline.com/t/{z}/{y}/{x}"], tileSize: 256 };
-    expect(boundedTiles(esri)).toBe(esri);
+  it("(T1594) a satellite read by a TileJSON url keeps that url (the saved region's own source: a `tiles` template found no saved tile offline), bounded to its area; Esri's tiles stay", () => {
+    for (const imagery of [{ type: "raster", url: "mapbox://mapbox.satellite", tileSize: 256 },
+                           { type: "raster", tiles: ["https://server.arcgisonline.com/t/{z}/{y}/{x}"], tileSize: 256 }]) {
+      const base = style();
+      const given = { ...base, sources: { ...base.sources, imagery } };
+      const s = withCorridors(given, { drawn: [kept], plain: plainGround([kept]) }, "light", noReport, ground) as typeof given;
+      expect((s.sources as Record<string, unknown>)[SAT])
+        .toEqual({ ...imagery, bounds: [area[0] + 1e-6, area[1] + 1e-6, area[2] - 1e-6, area[3] - 1e-6], minzoom: 11 });
+    }
   });
 
   it("(T1541) a copy's filter: legacy stays legacy, an expression stays an expression, none is the source layer alone", () => {

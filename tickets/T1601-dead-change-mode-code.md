@@ -6,6 +6,9 @@ Status: OPEN — 1.0.1
 |---|---|---|---|---|
 | T1601 | Remove the dead Change-mode code the Info tab (T1189) left | OPEN — 1.0.1 | — | delete the unreachable Change code and the `change` colour domain; add the owed request-walk pin for "conditions \| a forecast day" |
 
+Release: this release
+Affects: both apps
+
 Source: T1189 (Info tab, built and shipped in v0.10.0, closed in the T1599 clean-up 2026-12-15): "Left for a later cleanup: the Change code that nothing can reach now". T1189 dropped Change everywhere a day is picked, and a link naming Change opens on Now.
 
 ## Work

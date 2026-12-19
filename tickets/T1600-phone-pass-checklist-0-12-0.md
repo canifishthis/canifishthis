@@ -1,10 +1,13 @@
-# T1600 — 1.0.1 phone pass: one checklist of every look left on the rc tickets
+# T1600 — The phone pass on this release's rc: one checklist of every look left on the rc tickets
 
-Status: OPEN — owner: one phone pass on the 1.0.1 build (see ## Owner); was the 0.12.0 pass, moved 2026-12-17
+Status: OPEN — owner: one phone pass on this release's rc (see ## Owner)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1600 | 1.0.1 phone pass: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on the 1.0.1 build through the checklist; a failed line becomes a new ticket |
+| T1600 | The phone pass on this release's rc: one checklist of every look left on the rc tickets | OPEN | — | owner: one phone pass on this release's rc through the checklist; a failed line becomes a new ticket |
+
+Release: this release
+Affects: both apps
 
 Source: T1599 ticket clean-up, owner 2026-12-15: "One checklist (Rec.)". 42 tickets built in the 0.12.0 rcs closed;
 their look lines (and T1373's unticked 0.11.0 lines) are the checklist below. Ticket sweep 2026-12-17 (owner: "All as
@@ -17,6 +20,8 @@ proposed"): 1.0.0 is in production, so this became the next pass; lines 69-74 ar
 
 ## How to read this
 - Each line: what to open, what should read right, (the ticket the line came from). Pixel = Android phone.
+- What the cloud PRs did not run or see (Mac runs, data builds, phone and web looks), for the next release
+  (1.1.0, owner 2026-12-17): [cloud-mac-checks.md](T1600-files/cloud-mac-checks.md). Cloud PRs add their lines there.
 - Test both light and dark, and normal and largest text, where a line says so.
 - A line that fails becomes a new ticket. A line that passes needs no word.
 - "Waits for its build" lines belong to work not yet in a release build; do them on the first build that carries it.

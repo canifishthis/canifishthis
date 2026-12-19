@@ -1,10 +1,13 @@
 # T1445 — Brotli-compressed tiles, decoded by our tile server before the map sees them
 
-Status: PARTIAL — brotli phone decoders merged (#1060, e301986c8); zstd + dictionary readers on all three platforms in the 1.1.0 PR (data step left); codec picked (owner 2026-12-16: brotli, 12-18: zstd); left (Claude): the web decoder, the build step (re-encode, `tile_version`), the data, a phone run of first draw. Into 1.0.1; ticket sweep 2026-12-17 (owner: "All as proposed")
+Status: PARTIAL — brotli phone decoders merged (#1060, e301986c8); zstd + dictionary readers on all three platforms in the 1.1.0 PR (data step left); codec picked (owner 2026-12-16: brotli, 12-18: zstd); left (Claude): build step, `tile_version` and the 1.1.0 gate are built in the stacked data PR (items 9-12); still to do: a real build, the staging old-app run, a phone run of first draw. Into 1.0.1; ticket sweep 2026-12-17 (owner: "All as proposed")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | PARTIAL | e301986c8 | left: zstd readers PR (Mac chat: both-phone run, [zstd-device.md](T1445-files/zstd-device.md)); then phone JS atlas reads (Hermes has no wasm), build step, data + tile_version + minAppVersion 1.1.0; plus T1588, T699 (merged, T1599) |
+
+Release: this release
+Affects: data, mobile app
 
 Source: T1324 follow-up, owner 2026-12-06 picked option D (212 MB of tiles, from 434) from web + phone pictures
 (`T1324-files/pick-web-and-phone.jpg`): "lets do D then the blur really didnt seem bad?". Measured in
@@ -78,7 +81,7 @@ Details, numbers and gaps: [zstd-readers.md](T1445-files/zstd-readers.md); the s
 3. Real archives: 0 differing lines on 6,000+ tiles of atlas and basemap for all three readers. iOS simulator build and Android release APK (R8 on) built; web decoded real tiles in Chrome.
 4. Mac chat, left: run both phones on the zstd release ([zstd-device.md](T1445-files/zstd-device.md)), say the pass line in words here.
 5. Phone JS reads (route lines, info marks, corridors) now go through the phone's tile server (decoded tiles by loopback `fetch`, `?quiet=1`), so byte-4 archives read there too; byte-range reader removed. Needs the Mac chat's phone run (pass line 5 in zstd-device.md).
-6. Still not built: tile build step (`zstd-reencode.py` is the core), `tile_version`, release minAppVersion 1.1.0 (app gate), library notice (BSD) page.
+6. Still not built (items 9-11 build the first three): library notice (BSD) page. [Was: tile build step, `tile_version`, release minAppVersion 1.1.0.]
 7. Owner 2026-12-19, asked whether the zstd data could ship in 1.1.0 itself (release stamped minAppVersion 1.1.0): he
    picked "Tell me install counts first", then wrote: "we can keep it i am just curious why that method is bad". So the
    split stays: 1.1.0 ships the readers with gzip data; the data switch is a later release.
@@ -86,3 +89,7 @@ Details, numbers and gaps: [zstd-readers.md](T1445-files/zstd-readers.md); the s
    regulations" until it updates): "that sounds fine. lets release new data right away then". So the zstd DATA ships in
    1.1.0 with the readers: tile build step, `tile_version`, release minAppVersion 1.1.0, old-app gate run, device runs on
    the real candidate (item 6's list, now this release).
+9. Built 2026-12-19 (PR stacked on #1106, W69 review wanted: gate logic): the tile build writes zstd. One encoder `pipeline/deliver/tiles/zstd_encode.py` (the spike script is gone), deterministic; atlas and basemap releases are zstd archives with the dictionary in their metadata; a tile-format guard refuses a missing dictionary, wrong id, "Dictionary mismatch" or another codec. Details: [zstd-data.md](T1445-files/zstd-data.md).
+10. `tile_version` / basemap id are the hash of the ZSTD bytes (the encoding is in the version; same 16 + 12 hex shape, no app change). Manifest `tiles.current` and `basemap` carry `codec: "zstd"` (gzip: no key, old release ids unchanged).
+11. The gate: a zstd release needs minimum app 1.1.0 (`app_gate.CODEC_MIN_APP`); lower or unstamped is REFUSED by name, an unknown codec too; the minimum derived before a build already says 1.1.0. An older app keeps its release and shows "Update the app to get new regulations" (existing app code and tests, unchanged).
+12. NOT run: no real atlas/basemap build or encode of live data, no release, no upload, no old-app run on staging, no device run. Left (Claude/Mac chat): one real build + `--check` of the result, the staging gate run with a real old app, phone and web runs on the candidate, the BSD notice page.

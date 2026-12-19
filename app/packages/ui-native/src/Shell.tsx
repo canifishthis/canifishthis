@@ -66,9 +66,10 @@ import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/M
 import { GaugeScreen } from "./GaugeScreen";
 import { PaneReadyContext, useBrowseKept, usePaneHold } from "./shell/paneReveal";
 import { holdsView } from "./shell/holdViews";
-import { FactsWindowContext } from "./shell/factsWindow";
+import { FactsWindowContext, useFactsWindowClaimedBy } from "./shell/factsWindow";
 import { useFactsWindow } from "./shell/useFactsWindow";
 import { FACTS_WINDOW_ON } from "./shell/factsWindowOn";
+import { FactsWindowCover } from "./shell/FactsWindowCover";
 import { afterLoadQuiet } from "./shell/settle";
 import type { ShellProps } from "./shell/props";
 import { HOME, useMapColouring } from "./shell/useMapColouring";
@@ -122,8 +123,9 @@ const GEAR_QUIET_MS = 15_000;
 export function Shell(p: ShellProps) {
   const { source, palette, theme, tiles, spots = [], onSaveSpot, weather, feed, photos, loader = null, locate = null,
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
+  const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
-                           onRoute: p.onRoute });
+                           onRoute: p.onRoute, leaveGate });
   /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
    *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
   const [settled, setSettled] = useState(!(p.prefetch && loader));
@@ -540,8 +542,16 @@ export function Shell(p: ShellProps) {
   const browseKept = useBrowseKept(pageOpen, browseShown.current);
   // (T1506) on a phone the card's Facts map slot is a window onto this kept map (`shell/factsWindow.ts`)
   const browseRef = useRef<ComponentRef<typeof View>>(null);
-  const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON });
-  const winOpen = factsWin.win?.open === true && pageOpen;
+  const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON, front: !pageOpen });
+  // (T1629) and the slot STANDING: a view that leaves Facts hides the browse map in the same commit as the slot goes (not a step later)
+  const winClaimed = useFactsWindowClaimedBy(factsWin.store);
+  // (T1629, owner "A: hold the card") a close asked while the window stands is held: the card stays as it is, the browse map under its slot takes the reader's view
+  leaveGate.current = factsWin.leave;
+  const winOpen = (factsWin.win?.open === true || factsWin.leaving) && pageOpen && winClaimed;
+  // (T1629, Mac device run 2026-12-18: after x "a frame of the browse map zoomed in, in the Facts look") LEAVING FACTS, the browse map is
+  // covered from the commit the slot goes (the window still at the lake, `leaving`) until Back's restore is drawn (`restoring`)
+  // (and while the held close waits: the slot shows the cover, never the browse map changing under it)
+  const winCovered = (factsWin.win?.open === true && !winOpen) || factsWin.restoring || (factsWin.leaving && pageOpen);
   // (T1532, T1534 A) the map's credits row stands over the foot (`creditsBottom`: a desktop's bar only); held while a page is open, as
   // `footH` is (T717)
   const creditsHeld = useRef(0);
@@ -700,6 +710,7 @@ export function Shell(p: ShellProps) {
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   onObstacle={setObstacle} onNotFishing={setNotFishing}
                   lookKey={look.lookKey} look={lookStore as HeldLookStore<unknown>} cue={tapCue} gaugeLit={gaugeLit} tap={tapOpen} factsWin={factsWin.win}
+                  onRestoreDrawn={factsWin.restoring ? factsWin.restoreDrawn : undefined}
                   // (T856) the map kept under a page keeps the inset it was left with (T717), so Back moves nothing
                   railOver={!pageOpen ? railOverLive : lastBrowse.current?.railOver ?? railOverLive} />)
     : null;
@@ -782,6 +793,7 @@ export function Shell(p: ShellProps) {
           // still reach the map, or the detector, seeing none, confirms the first as a click and the water opens
           pointerEvents={!pageOpen || tapAwaiting || winOpen ? "auto" : "none"} aria-hidden={pageOpen && !pane.holding && !winOpen}>
       <MapTopContext.Provider value={onTop}>{browse}</MapTopContext.Provider>
+      {winCovered && !pane.holding && <FactsWindowCover palette={palette} testID="browse-restore-cover" />}
     </View>
   );
   const waterView = water && (

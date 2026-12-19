@@ -60,6 +60,8 @@ else
   echo "site gate: NOT ASKED — the rehearsal bucket $BUCKET names no site (SITE_URL=<the site that reads it> asks it)"
 fi
 say "promote $REL to $D (staging serves the same manifest)"
+# (T1169 3) the wasm uploaded below is the engine the web app checks for: before anything is sent
+deploy/engine-wasm-check.sh
 IMM="Cache-Control: public, max-age=31536000, immutable"
 cp_() { rclone copyto "$1" "$D/$2" --s3-no-check-bucket ${DRY[@]+"${DRY[@]}"} "${@:3}"; }
 cpr() { rclone copy "$1" "$2" --s3-no-check-bucket ${DRY[@]+"${DRY[@]}"} "${@:3}"; }

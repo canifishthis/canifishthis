@@ -130,6 +130,7 @@ OWN_REPLACE_ALLOWED = {
     "pipeline/deliver/__main__.py": "moves a finished delivery's files into the release (a staged move of many files)",
     "pipeline/deliver/bundle/forked_tables.py": "an unnamed scratch file (mkstemp then unlink), never a target",
     "pipeline/deliver/release/build.py": "renames a finished release folder into place",
+    "pipeline/deliver/tiles/zstd_encode.py": "the PMTiles writer streams a 100+ MB archive into its .part file (T1445)",
     "pipeline/deliver/release/prod_prune.py": "a scratch key list for the remote tool, never a target",
     "pipeline/deliver/release/rebase.py": "renames a staged release folder into place",
     "pipeline/deliver/release/regs_fixture.py": "a scratch SQLite file, never a target",

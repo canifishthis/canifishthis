@@ -10,6 +10,7 @@ import json
 import pytest
 
 from pipeline.deliver.release.manifest import tiles_block
+from pipeline.tests.pmtiles_fixture import gzip_archive
 
 H = "d768d6e135e62b99"
 
@@ -17,7 +18,7 @@ H = "d768d6e135e62b99"
 def _set(root, v):
     d = root / "tiles" / v
     d.mkdir(parents=True)
-    (d / f"atlas-{v}.pmtiles").write_bytes(v.encode())
+    gzip_archive(d / f"atlas-{v}.pmtiles", n=2, meta={"v": v})   # (T1445) a real archive: the manifest reads its codec
     (d / "bc_outside.geojson").write_text("{}")
 
 

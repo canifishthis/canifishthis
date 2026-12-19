@@ -5,8 +5,8 @@
 // would lose every report for good. This pins the two halves together: every enum list compared as a set, every value
 // sent through the worker's own validator, and a payload with every field filled accepted and inside the byte limit.
 import { describe, expect, it } from "vitest";
-import { CRASH_FORMAT, CRASH_KINDS, CRASH_LIMITS, CRASH_SHEETS, ROUTE_KINDS, crashPayload, createReplacedState, exitPayload, replacedTriage, type CrashContext } from "@app/ui";
-import { REPORT_FORMAT, REPORT_LIMITS, REPORT_REASONS, WATER_VIEWS, REPLACED_NAMES, refreshNotMade, replacedError, reportPayload, type Diagnostics, type ReportContext } from "@app/core";
+import { CRASH_BOUNDARIES, CRASH_FORMAT, CRASH_KINDS, CRASH_LIMITS, CRASH_SHEETS, ROUTE_KINDS, crashPayload, createReplacedState, exitPayload, replacedTriage, type CrashContext } from "@app/ui";
+import { caughtBy, REPORT_FORMAT, REPORT_LIMITS, REPORT_REASONS, WATER_VIEWS, REPLACED_NAMES, refreshNotMade, replacedError, reportPayload, type Diagnostics, type ReportContext } from "@app/core";
 import * as worker from "../workers/feeds/src/crashes";
 import * as reports from "../workers/feeds/src/reports";
 
@@ -21,13 +21,14 @@ const ctx = (over: Partial<CrashContext> = {}): CrashContext => ({
 const crash = (over: Partial<CrashContext> = {}, kind: (typeof CRASH_KINDS)[number] = "js") =>
   crashPayload({ error: new TypeError("x is undefined"), kind, fatal: false, ctx: ctx(over), now: NOW });
 
-describe("crash/2: the app's payload is one the worker takes", () => {
+describe("crash/3: the app's payload is one the worker takes", () => {
   it("the formats and enums are the same sets on both sides", () => {
     expect(CRASH_FORMAT).toBe(worker.CRASH_FORMAT);
     expect(set(CRASH_KINDS)).toEqual(set(worker.CRASH_KINDS));
     expect(set(ROUTE_KINDS)).toEqual(set(worker.ROUTE_KINDS));
     expect(set(WATER_VIEWS)).toEqual(set(worker.VIEWS));
     expect(set(CRASH_SHEETS)).toEqual(set(worker.SHEETS));
+    expect(set(CRASH_BOUNDARIES)).toEqual(set(worker.BOUNDARIES));
     for (const [k, v] of Object.entries(CRASH_LIMITS)) expect([k, worker.CRASH_LIMITS[k as keyof typeof worker.CRASH_LIMITS]]).toEqual([k, v]);
   });
 
@@ -38,7 +39,10 @@ describe("crash/2: the app's payload is one the worker takes", () => {
       ...WATER_VIEWS.map((view) => crash({ view })),
       ...CRASH_SHEETS.map((sheet) => crash({ sheet })),
       crash({ water: null, view: null, part: null, sheet: null, whole: false }),
+      // (T1164) every screen a boundary can name
+      ...CRASH_BOUNDARIES.map((b) => crashPayload({ error: caughtBy(new TypeError("x is undefined"), b), kind: "js", fatal: false, ctx: ctx(), now: NOW })),
     ];
+    expect(sent.filter((p) => p.boundary !== null).map((p) => p.boundary)).toEqual([...CRASH_BOUNDARIES]);
     for (const p of sent) expect([p.kind, p.route, p.view, p.sheet, worker.validateCrash(JSON.parse(JSON.stringify(p)))]).toMatchObject([p.kind, p.route, p.view, p.sheet, { ok: true }]);
   });
 

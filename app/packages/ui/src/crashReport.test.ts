@@ -1,7 +1,7 @@
 // T242: the crash payload is pinned whole (every field), nothing identifying survives the scrub, the switch off sends
 // nothing, offline drops, a repeat is sent once, a fatal error is kept and sent at the next start, handlers chain.
 import { describe, expect, it, vi } from "vitest";
-import { setFailureSink } from "@app/core";
+import { caughtBy, setFailureSink } from "@app/core";
 import { answerWords, backgroundKill, createCrashReporter, SENT_WAIT_MS, createCrashSetting, crashPayload, crashWhere, exitPayload, installCrashHandlers, installId, NO_WHERE, reportFailure, reportPastExits, routeKind,
          scrubMessage, scrubStack, type CrashWhere } from "./crashReport";
 import { HOME, type Route } from "./route";
@@ -18,17 +18,26 @@ const boom = () => {
 };
 
 describe("crashPayload (T242)", () => {
+  it("(T1164, owner 2026-12-17 \"Yes we should\") names the screen whose boundary caught the error, else null", () => {
+    expect(crashPayload({ error: caughtBy(boom(), "key"), kind: "js", fatal: false, ctx, now: NOW }).boundary).toBe("key");
+    expect(crashPayload({ error: boom(), kind: "js", fatal: false, ctx, now: NOW }).boundary).toBeNull();
+    // a thrown string cannot be marked: no screen, never a guessed one
+    expect(crashPayload({ error: caughtBy("boom", "water"), kind: "js", fatal: false, ctx, now: NOW }).boundary).toBeNull();
+    // a frozen error is left as it is, and the boundary's report still goes
+    expect(crashPayload({ error: caughtBy(Object.freeze(boom()), "water"), kind: "js", fatal: false, ctx, now: NOW }).boundary).toBeNull();
+  });
+
   it("is exactly these fields, scrubbed", () => {
     const p = crashPayload({ error: boom(), kind: "js", fatal: true, ctx, now: NOW });
     expect(p).toEqual({
-      format: "crash/2", created: "2026-10-29T20:00:00.000Z", kind: "js", fatal: true, background: false, route: "water",
-      water: "356308001", view: "map", part: 2, whole: true, sheet: null, install: "0123456789abcdef",
+      format: "crash/3", created: "2026-10-29T20:00:00.000Z", kind: "js", fatal: true, background: false, route: "water",
+      water: "356308001", view: "map", part: 2, whole: true, sheet: null, install: "0123456789abcdef", boundary: null,
       app: "0.1.0 (build 12)", env: "staging", platform: "android 35", release: "r-0fa7927b16e5",
       name: "TypeError",
       message: "undefined is not an object (evaluating '…') at #,# for …",
       stack: "at render (Shell.tsx:12:34)\nat Shell (entry-abc123.js:1:99999)\nat anonymous (address at index.android.bundle:1:123456)",
     });
-    expect(Object.keys(p).sort()).toEqual(["app", "background", "created", "env", "fatal", "format", "install", "kind", "message", "name",
+    expect(Object.keys(p).sort()).toEqual(["app", "background", "boundary", "created", "env", "fatal", "format", "install", "kind", "message", "name",
                                            "part", "platform", "release", "route", "sheet", "stack", "view", "water", "whole"]);
   });
   it("(T352) keeps a short quoted module number, and scrubs everything else as before", () => {
@@ -173,7 +182,7 @@ describe("the reporter (T242)", () => {
     t.r.report(boom(), { kind: "js", fatal: false });
     await tick();
     expect(t.sent).toHaveLength(1);
-    expect(t.sent[0]).toMatchObject({ format: "crash/2", route: "menu", fatal: false, background: false, install: "0123456789abcdef" });
+    expect(t.sent[0]).toMatchObject({ format: "crash/3", route: "menu", fatal: false, background: false, install: "0123456789abcdef" });
     expect(t.fetch.mock.calls[0]![0]).toBe("https://w.example/crash");
   });
   it("switched off sends nothing, and forgets a kept error", async () => {
@@ -409,8 +418,8 @@ describe("(iOS crash lane) an iOS exit record, its payload and the server's answ
   const IOS_CTX = { app: "0.7.9 (31)", env: "staging", platform: "ios 26.5", release: "r-f749475d0962", install: "0123456789abcdef", ...WATER };
   it("is pinned whole: kind native, fatal, no stack, no water (the screen is the next run's)", () => {
     expect(exitPayload(IOS, IOS_CTX)).toEqual({
-      format: "crash/2", created: "2026-11-14T20:16:36.123Z", kind: "native", fatal: true, background: false,
-      route: "other", water: null, view: null, part: null, whole: false, sheet: null, install: "0123456789abcdef",
+      format: "crash/3", created: "2026-11-14T20:16:36.123Z", kind: "native", fatal: true, background: false,
+      route: "other", water: null, view: null, part: null, whole: false, sheet: null, install: "0123456789abcdef", boundary: null,
       app: "0.7.9 (31)", env: "staging", platform: "ios 26.5", release: "r-f749475d0962",
       name: "NativeExit", message: "CRASH_NATIVE while foreground, 274 MB in use, status 11: SIGSEGV", stack: "",
     });

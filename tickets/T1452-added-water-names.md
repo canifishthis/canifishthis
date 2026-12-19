@@ -6,6 +6,9 @@ Status: OPEN — left (owner): say if this is wanted and what the names should s
 |---|---|---|---|---|
 | T1452 | "Added streams" / "added lakes" are unclear names | OPEN | — | owner: wanted? which names; then Claude: a plan |
 
+Release: future
+Affects: data
+
 Source: owner, 2026-12-06, after T1437 (Thunderbird Creek): "i feel like added stream and added lake is bad names
 kinda and we hav osm stream too etc.. later issue tho". On the same day, about T1437: "this all feels too complicated
 maybe we should lean out added streams idk...".

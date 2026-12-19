@@ -85,7 +85,7 @@ const precedes = (a: Element, b: Element) =>
   (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 describe("the gauge switch sits by the plot", () => {
-  it("runs switch → the gauge's reading → Flow | Level and 72 h | Year on one row → the chart → its legend, all above the donor list", async () => {
+  it("runs switch → the gauge's reading → Flow | Level and 72 h | 1 week | Year on one row → the chart → its legend, all above the donor list", async () => {
     await draw();
     // the card, and its title the switch (the old kicker "AT LEAD CREEK NEAR TOWN" and the chip wrap are gone)
     expect(screen.getByTestId("gauge-card")).toBeTruthy();
@@ -95,7 +95,7 @@ describe("the gauge switch sits by the plot", () => {
     await waitFor(() => expect(screen.getByTestId("chart-legend")).toBeTruthy());
     const row = screen.getByTestId("chart-toggles");
     expect([...row.querySelectorAll("[role=radiogroup]")].map((g) => g.getAttribute("aria-label"))).toEqual(["Quantity", "Span"]);
-    expect([...row.querySelectorAll("[role=radio]")].map((r) => r.textContent)).toEqual(["Flow", "Level", "72 h", "Year"]);
+    expect([...row.querySelectorAll("[role=radio]")].map((r) => r.textContent)).toEqual(["Flow", "Level", "72 h", "1 week", "Year"]);
     const order = [
       screen.getByTestId("gauge-pick"),
       screen.getByTestId("gauge-title"),

@@ -1,11 +1,11 @@
 """THE MANIFEST (`app-manifest/2`, MINIMAL-PACKAGING §6.2): what an app reads first, on every launch.
 
     {"format": "app-manifest/2", "data_release": "<id>",
-     "tiles":   {"compatible": ["<handles16>.*" | "<keys16>.*"], "current": {id, url, bytes, sha256} | null, "assets": …, "mask": …,
+     "tiles":   {"compatible": ["<handles16>.*" | "<keys16>.*"], "current": {id, url, bytes, sha256, codec?} | null, "assets": …, "mask": …,
                 "patches": [{from, url, bytes, sha256}] (T1447, absent: none)},
                (T919 c) `assets`: {id, url (the folder), files_sha256, pin, pack: {url, bytes, sha256, unpacked} (the folder as one file;
                `unpacked`: the bytes its members take on disk)}
-     "basemap": {id, url, bytes, sha256} | null,
+     "basemap": {id, url, bytes, sha256, codec?} | null,     (T1445 `codec`: "zstd" when the archive is zstd, absent for gzip)
      "files":   {"<name>": {url, bytes, gz, sha256, format, section_handles}, …},
      "regulations": {"valid_until": "<date>" | null, "versions": {…}},
      "synopsis": {id, url, bytes, sha256} | null,   (T215: OUR copy of the synopsis PDF, raw, beside the data files)
@@ -243,6 +243,16 @@ def tiles_compatible(handles16: str, current: str, proven: frozenset, published=
     return ok if bad else None
 
 
+def codec_key(archive: Path) -> dict:
+    """(T1445) `{"codec": "zstd"}` for a zstd archive, `{}` for gzip: the tile-format guard (`zstd_encode.check`) runs here
+    too, so a manifest never names an archive the app's readers refuse (no dictionary, wrong id, a tile the dictionary
+    cannot decode). Gzip carries no key, so every release cut before zstd keeps its id (`rebase.said_of`); the release
+    gate (`app_gate`) reads the key and holds a zstd release to `zstd_encode.MIN_APP`."""
+    from pipeline.deliver.tiles import zstd_encode as Z
+    c = Z.check(archive)
+    return {} if c == "gzip" else {"codec": c}
+
+
 def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
     """`tiles.current/assets/mask` from the tile set the PROMOTED tiles are, or None (unstamped or not built yet); and
     `compatible` when it must name exact tile builds (T1276, `tiles_compatible`).
@@ -275,7 +285,8 @@ def tiles_block(release_root, handles16: str, tiles_meta) -> Optional[dict]:
     def entry(p: Path) -> dict:
         return {"url": f"tiles/{v.name}/{p.relative_to(v)}", "bytes": p.stat().st_size,
                 "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-    out = {"current": {"id": v.name, **entry(v / f"atlas-{v.name}.pmtiles")}, "mask": entry(v / "bc_outside.geojson")}
+    out = {"current": {"id": v.name, **entry(v / f"atlas-{v.name}.pmtiles"), **codec_key(v / f"atlas-{v.name}.pmtiles")},
+           "mask": entry(v / "bc_outside.geojson")}
     # (T1276) the pieces the bundle proved are the ones the tiles beside `tiles_meta` hide (the build reads that set)
     from pipeline.deliver.bundle.calm import load as calm_of
     from pipeline.deliver.tiles.calm import read_record
@@ -328,4 +339,4 @@ def basemap_block(release_root, basemap_meta) -> dict:
     sha = sha256_file(p)
     if sha != m.get("sha256") or p.stat().st_size != m.get("bytes"):
         raise SystemExit(f"release: {p} is not the basemap {meta} describes — re-run the basemap release")
-    return {"id": vid, "url": f"basemap/{vid}/{vid}.pmtiles", "bytes": p.stat().st_size, "sha256": sha}
+    return {"id": vid, "url": f"basemap/{vid}/{vid}.pmtiles", "bytes": p.stat().st_size, "sha256": sha, **codec_key(p)}

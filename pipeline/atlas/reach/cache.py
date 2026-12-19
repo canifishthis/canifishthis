@@ -272,5 +272,12 @@ from __future__ import annotations
 #:     crossing with no creek above keeps its side's units (`border.A_LONE_CROSSING_KEEPS_ITS_SIDE`). The Cheslatta,
 #:     Rainbow and its channels, Contact Creek and a Region 2 tributary lose the neighbour region's base rules. Decided in the atlas, so
 #:     no classify.py outcome changed; the bump marks the binding diff. On top of 57.
-POLICY_VERSION = "58"
+#: 59: (T1164 item 2; owner 2026-11-27 on MacMillan Creek's channel into Diana Lake, "so we jsut decided that macmillan
+#:     doesnt get skeena riles so this is mute"; RULINGS T25) A SIDE CHANNEL THAT DRAINS INTO ANOTHER BASIN STAYS OUT
+#:     (`tributaries.A_SIDE_CHANNEL_INTO_ANOTHER_BASIN_STAYS_OUT`): T1146's side-channel seed is refused when the first
+#:     stream below the channel (through lakes) is not walked water and its watershed code is neither the reach's nor the
+#:     channel's item's (nor under one), or is missing; a channel ending in a pond with no outlet is taken as before.
+#:     Reverses T1146 for MacMillan's channel; the binding diff on the live atlas is not yet read (cloud: no data).
+#:     No classify.py outcome changed; the bump marks the binding diff. On top of 58.
+POLICY_VERSION = "59"
 

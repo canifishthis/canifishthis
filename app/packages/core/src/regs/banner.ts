@@ -15,7 +15,7 @@
  * prototype buildKeep's "say each sentence once" pass and the closechain rewrite (with its integration-1 fix: a sentence
  * the rewrite would leave with no words is kept whole).
  */
-import { closureLine } from "../place";
+import { closingAreas, closureLine } from "../place";
 import { ruleBookLine } from "./book";
 import { partNameOf } from "./header";
 import { describe } from "./describe";
@@ -174,7 +174,13 @@ export function rawBanner(inp: RegsInputs, settled: Settled): RawBanner | null {
       // (T1078) closed all year by closures that close it together: the run sentence for the year, then the chain
       : !reopen && list.length > 1 ? WORDS.NO_FISHING_RUN(WORDS.ALL_YEAR_SPAN) + WORDS.TOGETHER : null,
     golink: reopen ? WORDS.OPENS_AGAIN_LINK(fmtDay(reopen)) : null,
-    chain: list.map((r) => ({ text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r) })),
+    chain: list.map((r) => {
+      // (T1611) the areas this closure closes the part by, named, for the one all-closed block (`closedWithSalmon`)
+      // only an outright closure's areas ("in" form): a park's "after" line keeps its own words (T1199)
+      const hit = pp ? closingAreas(r.export.parts?.where, pp.fact, pp.areas) : null;
+      const names = hit?.form === "in" ? hit.names : undefined;
+      return { text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r), ...(names ? { areas: names } : {}) };
+    }),
     reopen, merged,
   };
 }

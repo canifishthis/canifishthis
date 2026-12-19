@@ -178,6 +178,8 @@ export interface BannerVM {
   readonly big: readonly string[];          // headline phrases left after "say each sentence once" (often empty)
   readonly paras: readonly string[];
   readonly chain: readonly { text: string; scope: string; rule: RuleKey; book: Line;
+    /** (T1611) the areas this outright closure (`closingAreas` form "in") closes the part by, by name; absent: none named */
+    areas?: readonly string[];
     /** (T1052) what the line's Source links are about for a screen reader, where `text` is too long to name it ("Nelson
      *  Creek’s row"); absent: `text` */
     about?: string }[];  // .closechain li

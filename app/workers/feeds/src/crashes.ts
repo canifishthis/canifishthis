@@ -6,7 +6,8 @@
 //                       and earlier phones keep sending it): the app build, env, platform, data release, the route KIND
 //                       (map / conditions / runs / spots / menu / water), the error's name, a scrubbed message and the
 //                       stack; (T352) crash/2 adds the open water's item id and its pane (view, part, section handle,
-//                       whole, sheet), a random install id and `background`. Validated per version (size, shape, every
+//                       whole, sheet), a random install id and `background`; (T1164, owner 2026-12-17 "Yes we should")
+//                       crash/3 adds the screen whose boundary caught it (`boundary`). Validated per version (size, shape, every
 //                       key known to THAT version), rate-limited per IP, then folded into ONE object per error kind.
 //                       (T352) env "local" (a developer's build, not a tester) is answered 202 and not stored.
 //   one object per kind private/crashes/<hash>.json — {hash, first, last, count, versions, installs, sample}. The hash is
@@ -31,8 +32,8 @@ export const CRASHES_PREFIX = "private/crashes/";
 /** (T559) the per-address counters: `purgeLimits` (reports.ts) deletes them once their day is over */
 const LIMITS_PREFIX = LIMIT_PREFIXES[1];
 /** (T352) the newest format; `CRASH_FORMATS` are every one accepted */
-export const CRASH_FORMAT = "crash/2";
-export const CRASH_FORMATS = ["crash/1", "crash/2"] as const;
+export const CRASH_FORMAT = "crash/3";
+export const CRASH_FORMATS = ["crash/1", "crash/2", "crash/3"] as const;
 /** (T291) error kinds a TOOL sent (`test: true`): stored apart, not in the digest, deleted 7 days after last seen. Staging only. */
 export const TEST_CRASHES_PREFIX = "private/crashes-test/";
 export const CRASH_KINDS = ["js", "promise", "render", "native"] as const;
@@ -40,6 +41,9 @@ export const ROUTE_KINDS = ["map", "conditions", "runs", "spots", "menu", "water
 /** (T352) crash/2's pane facts. (T1189) `info`: a card's Info view (the app reports the view key it is on); a worker without it would refuse that crash's report */
 export const VIEWS = ["regs", "conditions", "info", "map"] as const;
 export const SHEETS = ["search", "spot", "adding"] as const;
+/** (T1164) crash/3: the screen whose boundary caught the error (the app's core `SCREEN_NAMES`, compared in `tools/wire.test.ts`) */
+export const BOUNDARIES = ["map", "conditions", "runs", "spots", "more", "water", "spot", "newSpot", "app",
+  "page", "sheet", "search", "key", "gauge"] as const;
 /** at most this many distinct install ids kept per kind (enough to count testers; the rest only move `count`) */
 export const KIND_INSTALLS = 100;
 export const CRASH_LIMITS = { bytes: 8192, name: 60, message: 200, stack: 2000, field: 100 } as const;
@@ -73,7 +77,12 @@ interface CrashPayloadV2 extends Omit<CrashPayloadV1, "format"> {
   whole: boolean;
   sheet: (typeof SHEETS)[number] | null;
 }
-export type CrashPayload = CrashPayloadV1 | CrashPayloadV2;
+/** (T1164) crash/3: crash/2 and the screen whose boundary caught it (null: none did) */
+interface CrashPayloadV3 extends Omit<CrashPayloadV2, "format"> {
+  format: "crash/3";
+  boundary: (typeof BOUNDARIES)[number] | null;
+}
+export type CrashPayload = CrashPayloadV1 | CrashPayloadV2 | CrashPayloadV3;
 export interface CrashKind {
   format: "crash-kind/1";
   test?: true;
@@ -95,13 +104,14 @@ export interface CrashKind {
   /** (T1374) when the kind last left the `crawler` class (a reader, or an untagged report, met it): its digest line is
    *  told again under a key of its own (`tellKey`), once per such time */
   reopened?: string;
-  sample: Omit<CrashPayloadV1, "format"> | Omit<CrashPayloadV2, "format">;
+  sample: Omit<CrashPayloadV1, "format"> | Omit<CrashPayloadV2, "format"> | Omit<CrashPayloadV3, "format">;
 }
 
 const json = (body: unknown, status: number) => jsonResponse(body, status, CORS);
 
 const V1_KEYS = ["format", "created", "kind", "fatal", "route", "name", "message", "stack", "test", ...STR_FIELDS] as const;
 const V2_KEYS = [...V1_KEYS, "background", "install", "water", "view", "part", "whole", "sheet"] as const;
+const V3_KEYS = [...V2_KEYS, "boundary"] as const;
 const INSTALL_RE = /^[0-9a-f]{16}$/;
 const ITEM_RE = /^[\w:.-]{1,100}$/;
 const nullOr = <T>(v: unknown, ok: (x: unknown) => x is T): boolean => v === null || ok(v);
@@ -111,9 +121,10 @@ export function validateCrash(raw: unknown): { ok: true; crash: CrashPayload } |
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "not a crash report" };
   const r = raw as Record<string, unknown>;
   if (!(CRASH_FORMATS as readonly unknown[]).includes(r.format)) return { ok: false, error: `format must be one of ${CRASH_FORMATS.join(", ")}` };
-  const v2 = r.format === "crash/2";
+  const v3 = r.format === "crash/3";
+  const v2 = r.format === "crash/2" || v3;
   // every key known to THIS version: a crash/1 with a crash/2 field is refused, as is any unknown key
-  const known = new Set<string>(v2 ? V2_KEYS : V1_KEYS);
+  const known = new Set<string>(v3 ? V3_KEYS : v2 ? V2_KEYS : V1_KEYS);
   for (const k of Object.keys(r)) if (!known.has(k)) return { ok: false, error: `unknown ${k}` };
   if (typeof r.created !== "string" || r.created.length > 40 || Number.isNaN(Date.parse(r.created))) return { ok: false, error: "bad created" };
   if (!(CRASH_KINDS as readonly string[]).includes(r.kind as string)) return { ok: false, error: "bad kind" };
@@ -134,6 +145,7 @@ export function validateCrash(raw: unknown): { ok: true; crash: CrashPayload } |
     if (!nullOr(r.sheet, (x): x is string => (SHEETS as readonly unknown[]).includes(x))) return { ok: false, error: "bad sheet" };
     if (!nullOr(r.part, isInt)) return { ok: false, error: "bad part" };
   }
+  if (v3 && !nullOr(r.boundary, (x): x is string => (BOUNDARIES as readonly unknown[]).includes(x))) return { ok: false, error: "bad boundary" };
   return { ok: true, crash: r as unknown as CrashPayload };
 }
 
@@ -142,7 +154,7 @@ export function validateCrash(raw: unknown): { ok: true; crash: CrashPayload } |
  * a crash/1 (0.4.0 and earlier) is read from its exit line ("LOW_MEMORY while background, …"), the only place it said it.
  */
 export function isBackgroundKill(c: CrashPayload): boolean {
-  if (c.format === "crash/2") return c.background;
+  if (c.format !== "crash/1") return c.background;
   return c.kind === "native" && /^(LOW_MEMORY|SIGNALED) while (?!foreground\b|visible\b)/.test(c.message);
 }
 
@@ -337,11 +349,12 @@ export async function handleCrash(req: Request, env: ReportEnv, now: Date = new 
   const seen = Object.hasOwn(kind.versions, v.crash.app);
   if (seen || Object.keys(kind.versions).length < KIND_VERSIONS)
     Object.defineProperty(kind.versions, v.crash.app, { value: (seen ? kind.versions[v.crash.app]! : 0) + 1, enumerable: true, writable: true, configurable: true });
-  if (v.crash.format === "crash/2") {
+  if (v.crash.format !== "crash/1") {
     const ins = kind.installs ?? [];
     if (!ins.includes(v.crash.install) && ins.length < KIND_INSTALLS) ins.push(v.crash.install);
     kind.installs = ins;
-    if (!("install" in kind.sample)) kind.sample = sample;     // a kind first seen from crash/1: the richer sample
+    // a kind first seen from crash/1 (or, T1164, crash/2 and now met by a crash/3): the richer sample
+    if (!("install" in kind.sample) || (v.crash.format === "crash/3" && !("boundary" in kind.sample))) kind.sample = sample;
   }
   // (T1374) a crawler's kind that a reader (or an untagged report) has now met: told again, as new
   if (wasCrawler && classifyKind(kind) !== "crawler") kind.reopened = at;
@@ -460,7 +473,8 @@ export function crashEvent(c: CrashKind, at: string): FeedEvent {
   // (T352) crash/2: the open water and its pane, and how many installs have seen it
   const pane = "install" in s
     ? [s.water ? `water ${s.water}` : null, s.view ? `${s.view} view` : null, s.part !== null ? `part ${s.part}` : null,
-       s.whole ? "whole water" : null, s.sheet ? `${s.sheet} open` : null]
+       s.whole ? "whole water" : null, s.sheet ? `${s.sheet} open` : null,
+       "boundary" in s && s.boundary ? `caught by the ${s.boundary} screen's boundary` : null]
       .filter(Boolean).join(", ")
     : "";
   return {

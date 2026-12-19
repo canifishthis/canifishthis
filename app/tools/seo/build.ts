@@ -24,7 +24,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openRegsStore } from "@app/data/regs";
 import { openRegsFixture, openReleaseDir, regsFixtureDir } from "@app/data/release/node";
-import { bcNow, sameNameOfIndex, type IndexPlace, type IndexWater, type SearchIndexData } from "@app/core";
+import { STORE_BADGES, bcNow, sameNameOfIndex, type IndexPlace, type IndexWater, type SearchIndexData } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import { makeReleaseSource } from "@app/data/release";
 import type { FishImages } from "@app/ui-native";
@@ -206,6 +206,8 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   files.set(".well-known/assetlinks.json", assetLinksFile());
   if (a.iosTeamId) files.set(".well-known/apple-app-site-association", appSiteAssociationFile(a.iosTeamId));
   withFavicon(files, binary);
+  // (T1633) the stores' badges, the files the app draws, for the website's Get the app links (core's STORE_BADGES)
+  for (const b of Object.values(STORE_BADGES)) binary.set(b.path.slice(1), readFileSync(join(APP, "packages/ui-native/src/store", b.file)));
   // (T1100) the open-source licence texts, served by us at /licences/<slug>.txt (the Sources page links them; `pnpm notices` keeps them current)
   const NOTICE_DIR = join(APP, "LICENSES/packages");
   for (const f of readdirSync(NOTICE_DIR)) files.set(`licences/${f}`, readFileSync(join(NOTICE_DIR, f), "utf8"));

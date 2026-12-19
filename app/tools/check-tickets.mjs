@@ -57,6 +57,63 @@ export const LEFT_CELL_MAX = 240;
 /** The status keywords README.md "How the system works" defines. Longest first: IN PROGRESS before a prefix match. */
 export const STATUSES = ["IN PROGRESS", "IN REVIEW", "BLOCKED", "POSTPONED", "PARTIAL", "DROPPED", "OPEN", "DONE"];
 
+/**
+ * (T1614) Two planning lines in an open ticket's head (before its first `## `, outside code fences), owner 2026-12-17:
+ * "It should be part of ticket format needed by ci"; "that ticketing change could go alongside what this ticket
+ * touches. Mobile app, web app, data, both, etc."; "change the way that versioning works on tickets so that you can just
+ * say next release or future work". A ticket names no version: the release's number comes from its commits when cut.
+ * Affects: one or more of AFFECTS, comma-joined. both apps = the same change in the web app and the mobile app;
+ * data = a data build or the pipeline; repo only = no app or data change (tooling, CI, process).
+ * Release: one of RELEASES. Only this release and the next are planned (owner 2026-12-17); the rest is future.
+ */
+export const AFFECTS = ["web app", "mobile app", "both apps", "data", "repo only"];
+export const RELEASES = ["this release", "next release", "future"];
+
+/** The lines of a ticket's head (above its first `## `), code fences left out. */
+function headLines(text) {
+  const out = [];
+  let fence = null; // the marker that opened the code fence we are in
+  for (const l of text.split("\n")) {
+    const mark = /^\s*(```|~~~)/.exec(l)?.[1];
+    if (mark && (fence === null || fence === mark)) { fence = fence === null ? mark : null; continue; }
+    if (fence) continue;
+    if (l.startsWith("## ")) return out;
+    out.push(l);
+  }
+  return out;
+}
+
+/** The value of the one `<key>:` line in the head, or a problem. */
+function planLine(id, text, key, words) {
+  const lines = headLines(text).filter((l) => l.startsWith(`${key}:`));
+  if (!lines.length) return { problem: `${id}: no "${key}:" line above its first "## " heading (${words.join(", ")}; T1614)` };
+  if (lines.length > 1) return { problem: `${id}: ${lines.length} "${key}:" lines: keep one` };
+  return { value: lines[0].slice(key.length + 1).trim().replace(/\s*\.$/, "") };
+}
+
+/** What is wrong with a ticket's `Affects:` line (none = one line in its head, known words, no repeat). */
+export function affectsProblems(id, text) {
+  const { problem, value } = planLine(id, text, "Affects", AFFECTS);
+  if (problem) return [problem];
+  const words = value.split(",").map((w) => w.trim());
+  if (words.includes("")) return [`${id}: Affects "${value}" has an empty word`];
+  const bad = words.filter((w) => !AFFECTS.includes(w));
+  if (bad.length) return [`${id}: Affects "${bad.join(", ")}" is not one of ${AFFECTS.join(", ")}`];
+  if (new Set(words).size !== words.length) return [`${id}: Affects names a word twice`];
+  if (words.includes("repo only") && words.length > 1) return [`${id}: Affects "repo only" stands alone`];
+  if (words.includes("both apps") && (words.includes("web app") || words.includes("mobile app")))
+    return [`${id}: Affects "both apps" already holds the web app and the mobile app`];
+  return [];
+}
+
+/** What is wrong with a ticket's `Release:` line (none = one line in its head, one of RELEASES). */
+export function releaseProblems(id, text) {
+  const { problem, value } = planLine(id, text, "Release", RELEASES);
+  if (problem) return [problem];
+  if (!RELEASES.includes(value)) return [`${id}: Release "${value}" is not one of ${RELEASES.join(", ")} (a ticket names no version; T1614)`];
+  return [];
+}
+
 const ID = /^T\d+[a-z]?/;
 const HASH = /\b[0-9a-f]{7,40}\b/;
 // not after a word character or a hyphen: "Q-T57a" is an owner-question label, not ticket T57a
@@ -141,6 +198,7 @@ export function checkLedger({ tickets, subjects, unfiled = "", extraProblems = [
     const kw = statusKeyword(value);
     if (!kw) { problems.push(`${id}: Status "${value}" is not one of ${STATUSES.join(", ")}`); continue; }
     if (kw === "DONE" && !HASH.test(value)) problems.push(`${id}: Status DONE names no commit hash in ${name}`);
+    if (kw !== "DONE" && kw !== "DROPPED") problems.push(...releaseProblems(id, text), ...affectsProblems(id, text));
     const owner = ownerAsks(text, id);
     problems.push(...owner.problems);
     const open = owner.asks.filter((a) => a.open);

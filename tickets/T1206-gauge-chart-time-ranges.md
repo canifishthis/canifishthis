@@ -1,10 +1,15 @@
 # T1206 — Gauge chart time ranges: 72 h / 1 week / 1 year, forecast on the first two, measured data not diminished
 
-Status: OPEN. Owner picked option A (three ranges); real renders for his look before it is built in; built AFTER the 0.10.0 re-cut unless he says otherwise. Nothing built. Depends on T1194 (the shared gauge page) so the website and the app change together.
+Status: OPEN — in T1606 (owner 2026-12-17: "Those three plus T1109"). Owner picked option A (three ranges). Built 2026-12-18 in
+the cloud (PR #1103); real renders shown to the owner, who picked the whole forecast on both 72 h and 1 week (no horizon cut). The
+words are agreed (2026-12-19). Phone shots are left for the Mac.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1206 | Gauge chart time ranges: 72 h / 1 week / 1 year, forecast on the first two, measured data not diminished | OPEN | — | option A picked; real renders for his look, then build after the 0.10.0 re-cut |
+| T1206 | Gauge chart time ranges: 72 h / 1 week / 1 year, forecast on the first two, measured data not diminished | OPEN | — | phone shots on the Mac |
+
+Release: this release
+Affects: both apps
 
 Source: owner 2026-11-26, verbatim, on the T1194 gauge page: "also i think we might want to change the short term forecast to show slightly more
 data? like it could have the more coarse data from 72hr to 1 week? or we have 3 time periods 72 hrs 1 week and 1 year. the first 2 will show forecast.
@@ -30,7 +35,26 @@ Pick: **A with B's horizon rule** (his three ranges, forecast on 72 h and 1 week
 
 Checks for the build: the week's daily-mean step against the 30-minute line must be labelled as coarser (no silent mixing of resolutions); a gauge with fewer than 7 days of record says so; the website chart and the app chart are one component so both change at once.
 
+## What was built (2026-12-18)
+
+- `ChartSpan` is `72h | week | year` (core `CONDITIONS_WORDS.span`); data's `seriesOf` gains a `week` branch (`weekOf`): the feed's
+  daily means for the days 7 back from the last reading that come BEFORE the first 30-minute reading, then those readings, and
+  `Series.fineFrom` says where the readings start. The feed's `recent` holds about 2.5-3 days (08MH103: 116 half-hours).
+- A daily mean sits at 20:00 UTC on its day (about midday in B.C.); the read-out says only its day (`chartReadout` daily).
+- Under the chart on the week: "Before 16 Dec the line shows one average a day." (`weekDaily`, `coarseNoteOf`).
+- The forecast is drawn whole on 72 h and on 1 week (owner 2026-12-18, B below); the year draws the run as before.
+- A gauge with no normal range scales the week to its year, as 72 h (T1043).
+- Chips (owner 2026-12-18, A): "72 h" | "1 week" | "Year"; spoken "… and the forecast" while one is drawn. "72 h + forecast | 1 week + forecast | Year"
+  ran off a 320 px phone at 1.3x text (T1203 sweep, gauge page). Prefetch asks all three spans.
+- Shots: web 390 on staging, Chilliwack River (project files `t1206-gauge-ranges/options.png`). Not shot: phone, dark, text scale.
+
 ## Owner
 
 - [x] 2026-11-26 — Which time-range change: A (three ranges), B (forecast cut to the measured span), C (split plot), or A with B's rule? → "Three ranges: 72 h, 1 week, 1 year (Recommended)" (2026-11-26)
-- [ ] 2026-11-26 — Look at real renders of the three ranges before it is built in (to be made; it is built after the 0.10.0 re-cut unless he says otherwise).
+- [x] 2026-11-26 — Look at real renders of the three ranges before it is built in → shown 2026-12-18 (web, staging data).
+- [x] 2026-12-18 — How far ahead the forecast is drawn: A, no further ahead than the span looks back (Recommended), or B, the
+  whole run on both 72 h and 1 week (72 h as before)? → "B: Whole forecast on both" (2026-12-18)
+- [x] 2026-12-18 — The span buttons' words: A "72 h | 1 week | Year" (Recommended; built), or B "72 h + forecast | 1 week | Year"
+  (narrow padding; both pass the 320 px sweep)? → "A: 72 h | 1 week | Year (Rec.)" (2026-12-18)
+- [x] 2026-12-18 — Proposals: the words "Last 7 days", "Last 7 days and the forecast",
+  "Before <day> the line shows one average a day.", "The line shows one average a day." → "Both fine" (2026-12-19, asked as: the "Last 7 days" label and "Before 16 Dec the line shows one average a day.")

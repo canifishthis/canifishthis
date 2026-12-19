@@ -8,7 +8,7 @@
  *     in the body (those are the map card's), the fold in the river's words.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { streamMapView, type RunSheetVM, type WaterFactsOf } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -124,8 +124,9 @@ describe("(T1332 U-map) a stream's map card", () => {
     cleanup();
     held.stream = { state: "loading", value: null, error: null };
     mount("stream", null, RIVER_FACTS);
-    await screen.findByTestId("info-tiles");
-    expect(screen.queryByTestId("stream-map-card")).toBeNull();
+    await act(async () => {});
+    // (T1629, device run 7) while it is not known whether the stream gets a map, nothing is drawn under the map's place: no card, no tiles yet
+    expect([screen.queryByTestId("stream-map-card"), screen.queryByTestId("info-tiles")]).toEqual([null, null]);
     cleanup();
     held.stream = { state: "failed", value: null, error: new Error("lines: refused") };
     mount("stream", null, RIVER_FACTS);

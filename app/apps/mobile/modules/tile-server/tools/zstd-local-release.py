@@ -6,7 +6,7 @@ the release is symlinked.
     python zstd-local-release.py OUT [--live /path/to/canifishthis]      (needs `pip install zstandard pmtiles`)
     TILES_DIR=OUT/tiles RELEASE_ROOT=OUT/release TILE_PORT=39218 pnpm tiles     (from app/; the data server)
 
-OUT must not be inside data/. It gets: tiles/{atlas,basemap}.pmtiles (zstd-reencode.py of the gzip archives LATEST's manifest names, sha256-checked, one
+OUT must not be inside data/. It gets: tiles/{atlas,basemap}.pmtiles (pipeline.deliver.tiles.zstd_encode (the pipeline's one encoder) of the gzip archives LATEST's manifest names, sha256-checked, one
 trained dictionary each, in their metadata), tiles/atlas.meta.json (the generated one when it is LATEST's build, else just LATEST's tile_version), release/ (LATEST and the other release folders
 symlinked; the folder LATEST names holds symlinks to every file but `manifest.json`, which is a copy whose tiles.current
 and basemap entries carry the new bytes and sha256, and whose tile patches are dropped: a patch is made from gzip bytes).
@@ -33,7 +33,6 @@ def main():
     if out.startswith(os.path.join(live, "data") + os.sep):
         sys.exit(f"refusing OUT inside {live}/data: write beside the live files, never into them")
     rel_live = os.path.join(live, "data", "release")
-    here = os.path.dirname(os.path.abspath(__file__))
     # The sources are LATEST's own archives, named by its manifest and checked against the sha256 it states: data/generated/
     # tiles/ holds the CANDIDATE of the last build (after a --hold-latest build it is not LATEST's), and pairing one build's
     # tiles with another build's bundle is a release the app would refuse or, worse, draw wrongly.
@@ -50,7 +49,7 @@ def main():
             sys.exit(f"LATEST {latest}: {name} {gz} has sha256 {got}, the manifest says {entry['sha256']}: refusing to build from it")
         dst = os.path.join(out, "tiles", f"{name}.pmtiles")
         if not os.path.exists(dst):
-            subprocess.run([sys.executable, os.path.join(here, "zstd-reencode.py"), gz, dst], check=True)
+            subprocess.run([sys.executable, "-m", "pipeline.deliver.tiles.zstd_encode", gz, dst], check=True, cwd=live)
     # atlas.meta.json is the build's own file (not in the release): the generated one only when it is LATEST's build
     meta = os.path.join(out, "tiles", "atlas.meta.json")
     gen = os.path.join(live, "data", "generated", "tiles", "atlas.meta.json")
@@ -89,7 +88,7 @@ def main():
     for key, name in (("tiles", "atlas"), ("basemap", "basemap")):
         entry = m["tiles"]["current"] if key == "tiles" else m["basemap"]
         z = os.path.join(out, "tiles", f"{name}.pmtiles")
-        entry["bytes"], entry["sha256"] = os.path.getsize(z), sha256(z)
+        entry["bytes"], entry["sha256"], entry["codec"] = os.path.getsize(z), sha256(z), "zstd"
         url = os.path.join(root, entry["url"])
         os.makedirs(os.path.dirname(url), exist_ok=True)
         if os.path.lexists(url):

@@ -50,7 +50,9 @@ def test_the_derived_min_app_is_what_a_built_release_needs():
     # (T1446) a release beside keyed tiles ships `tile-keys` (the mini release cuts no tile archive, so it has none)
     m = _mini_manifest()
     m["files"]["tile-keys"] = {"format": RB.FORMATS["tile-keys"]}
-    assert R.derived_min_app() == oldest_reader(m) is not None
+    # (T1445) and zstd tiles: the tile build writes them (`code_manifest`), the mini release cuts no archive
+    m["tiles"], m["basemap"] = {"current": {"codec": "zstd"}}, {"codec": "zstd"}
+    assert R.derived_min_app() == oldest_reader(m) == "1.1.0"
 
 
 def test_the_default_is_the_stamp_raised_never_lowered(monkeypatch):

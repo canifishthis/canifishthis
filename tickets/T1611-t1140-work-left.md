@@ -1,10 +1,13 @@
 # T1611 — T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening
 
-Status: OPEN — left (Claude): items 2-4 below (item 5 closed 2026-12-17, see there), carried from T1140 when its landing closed it (2026-12-16)
+Status: OPEN — item 2 built (owner's pick A, PR #1104, look kept 2026-12-18); left (Claude): items 3-4 (item 5 closed 2026-12-17, see there), carried from T1140 (2026-12-16)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | left (Claude): items 2-4, unscheduled (not in 1.0.1) |
+| T1611 | T1140's work left after its landing: the closure block's area, simpler braids, the join measure, hardening | OPEN | — | item 2: pick A landed (#1104), look kept; left (Claude): items 3-4 |
+
+Release: this release
+Affects: both apps
 
 Source: T1140 (closed 2026-12-16 with its landing, #1010). Its "Work left" 2-5 were never built; they are moved here
 word for word, numbered as there. Their history, the owner's words and the measures are in T1140 (archived).
@@ -32,3 +35,23 @@ word for word, numbered as there. Their history, the owner's words and the measu
      Moody)" with a space before the colon.
    - LOW: a city stream that also has an OSM or excluded-FWA name gets no own-name row (`side_channels.py`); the
      build stop still catches an empty name.
+
+## Item 2: the closure block names the area (2026-12-18, cloud thread)
+- Found: T1199 pick D already names the park or reserve in a closure line, but (a) the one all-closed block ("Closed to
+  all fishing all year, salmon included", T1052) quotes the book row instead and drops it (Squamish at Baynes Island,
+  Cheewhat in Pacific Rim), and (b) a page opened straight from a link on the web named nothing: the `part_place`
+  presence check went to `water-shared`, which lacks the table (`focus.ts` `sliceKeys` now answers `slice`).
+- Not covered (data gap): a water wholly inside a park whose place facts list no area (Ottertail River, Yoho) names none.
+- Review (W69, 2026-12-18): the park reserves row ("in" form) also makes a Pacific Rim / Gwaii Haanas / Gulf Islands
+  page's ordinary closure line read "No fishing in <reserve>." (part of the proposal); its area is any national park
+  closing the part, not checked against the row's three (they do not overlap today).
+- Options shown (web, staging, `files/t1611-closure-area/options.png` in the project): A the line names it, "No fishing in
+  <area>." before the row (Rec.); B the grey level label names it; C the headline names it. Built: A (picked).
+
+## Owner
+- [x] 2026-12-18 — closure block area: A line (Rec.) / B label / C headline. Answer (2026-12-18): "A: the line names it (Rec.)"
+- [x] 2026-12-18 — the look on the landed #1104 (web shots at 390 and 1280: Squamish at Baynes Island, Cheewhat in
+  Pacific Rim, Sandy Creek in Gwaii Haanas, Greenburn Creek in the Southern Gulf Islands; the three park pages read
+  "No fishing in <reserve>." before the row): Keep as is (Rec.) / drop the line on parks / shorter park names. Answer
+  (2026-12-18): "Keep as is (Recommended)"
+
