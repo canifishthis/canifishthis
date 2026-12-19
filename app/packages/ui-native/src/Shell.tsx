@@ -123,8 +123,9 @@ const GEAR_QUIET_MS = 15_000;
 export function Shell(p: ShellProps) {
   const { source, palette, theme, tiles, spots = [], onSaveSpot, weather, feed, photos, loader = null, locate = null,
           menuInfo, checkRelease = null, releaseNamed = null, hydat, updates = null } = p;
+  const leaveGate = useRef<((fire: () => void) => boolean) | null>(null);
   const nav = useShellNav({ source, loader, systemBack: p.systemBack ?? null, initialRoute: p.initialRoute,
-                           onRoute: p.onRoute });
+                           onRoute: p.onRoute, leaveGate });
   /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
    *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
   const [settled, setSettled] = useState(!(p.prefetch && loader));
@@ -544,7 +545,9 @@ export function Shell(p: ShellProps) {
   const factsWin = useFactsWindow({ browseKept, camera, browseRef, on: FACTS_WINDOW_ON, front: !pageOpen });
   // (T1629) and the slot STANDING: a view that leaves Facts hides the browse map in the same commit as the slot goes (not a step later)
   const winClaimed = useFactsWindowClaimedBy(factsWin.store);
-  const winOpen = factsWin.win?.open === true && pageOpen && winClaimed;
+  // (T1629, owner "A: hold the card") a close asked while the window stands is held: the card stays as it is, the browse map under its slot takes the reader's view
+  leaveGate.current = factsWin.leave;
+  const winOpen = (factsWin.win?.open === true || factsWin.leaving) && pageOpen && winClaimed;
   // (T1629, Mac device run 2026-12-18: after x "a frame of the browse map zoomed in, in the Facts look") LEAVING FACTS, the browse map is
   // covered from the commit the slot goes (the window still at the lake, `leaving`) until Back's restore is drawn (`restoring`)
   const winCovered = (factsWin.win?.open === true && !winOpen) || factsWin.restoring;

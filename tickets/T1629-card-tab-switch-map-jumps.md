@@ -90,6 +90,14 @@ surface is see-through until its first frame. So:
 
 Tests: `T1629.facts-window-cover.test.tsx` (leaving and drawn-cover blocks).
 
+## Hold the card on x (owner A, 2026-12-19, cloud thread; from the code, not yet seen on a phone)
+- × and ‹ from the first frame of a water ask `useFactsWindow.leave` first (`useShellNav` `leaveGate`): the route does not move; the browse map
+  under the slot takes the reader's camera and look (the slot shows `FactsWindowCover` meanwhile, as when it opens) and the close fires
+  when the restore is drawn, or after `FACTS_RESTORE_WAIT_MS` (reported). The card closes onto a drawn map; no cover after the close.
+- Fraser's early "drawn": a full frame of the OLD style with the camera at rest at the new fit counted as whole. Now not whole while the
+  map's new style has no full frame (`native/wholeWhy.ts` "look"); the `[whole]` probe line names `why` and the fit key.
+- Tests: `T1629.facts-window-cover.test.tsx` (held close), `packages/map/src/native/wholeWhy.test.ts`.
+
 ## Owner
 
 - [x] 2026-12-18 — x on a river still flashes the Facts look (~80 ms): A hold the card until the browse map is ready,

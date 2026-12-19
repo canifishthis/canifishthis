@@ -42,7 +42,11 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
       /** (T1629) Back's restore sent and not yet drawn: the browse map is covered (the Shell's `FactsWindowCover`), never seen at the Facts camera or look */
       restoring: boolean;
       /** the browse map's `onDrawn` while `restoring`: the reader's camera is drawn, the cover lifts */
-      restoreDrawn: () => void }{
+      restoreDrawn: () => void;
+      /** (T1629, owner "A: hold the card") a close asked while the window stands: true from then until the restore is drawn (the card stays up) */
+      leaving: boolean;
+      /** the route's close/back asks here first: true = held, `fire` is called once the browse map has drawn the reader's camera and look (or the wait is out) */
+      leave: (fire: () => void) => boolean }{
   const { browseKept, camera, browseRef, on, front } = o;
   const store = useMemo(() => (on ? factsWindowStore() : null), [on]);
   const spec = useFactsWindowSpec(store);
@@ -55,6 +59,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   const [pending, setPending] = useState<string | null>(null);
   const [drawnKey, setDrawnKey] = useState<string | null>(null);
   const restoreKey = useRef<string | null>(null);
+  const [leaving, setLeaving] = useState<{ fire: () => void } | null>(null);
   const restoreDrawn = useCallback(() => setDrawnKey(restoreKey.current), []);
   useEffect(() => {
     if (!store) return;
@@ -100,7 +105,15 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   // browse map (shown at once when a card closes with x) still had the window's camera and the Facts look. The restore's key is the same
   // as the effect's, so the map is never sent it twice.
   const claimed = useFactsWindowClaimedBy(store);
-  const shown = useMemo(() => (win?.open && !claimed && win.back ? closedWindow(win.back.camera, win.back.opens) : win), [win, claimed]);
+  const shown = useMemo(() => (win?.open && (!claimed || leaving) && win.back ? closedWindow(win.back.camera, win.back.opens) : win), [win, claimed, leaving]);
+  const now = useRef({ win, claimed });
+  now.current = { win, claimed };
+  const leave = useCallback((fire: () => void) => {
+    const n = now.current;
+    if (!n.win?.open || !n.claimed || !n.win.back) return false;
+    setLeaving({ fire });
+    return true;
+  }, []);
   // (W46) a restore never drawn is reported and the map shown as it is: never a cover that stays
   // (a map behind a page may draw late or not at all: its wait counts only once it is in front, as after the card's x)
   // the close derived in this commit is a restore not yet drawn too: the browse map is covered from it. By key, so a draw said before
@@ -108,7 +121,7 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
   const key = pending ?? (shown !== win && shown && !shown.open ? shown.fit.key : null);
   restoreKey.current = key;
   const restoring = key !== null && key !== drawnKey;
-  const waiting = restoring && front;
+  const waiting = restoring && (front || leaving !== null);
   useEffect(() => {
     if (!waiting) return undefined;
     const t = setTimeout(() => {
@@ -118,7 +131,14 @@ export function useFactsWindow(o: { browseKept: boolean; camera: MutableRefObjec
     }, FACTS_RESTORE_WAIT_MS);
     return () => clearTimeout(t);
   }, [waiting]);
-  return { store, win: shown, restoring, restoreDrawn };
+  // the held close goes on once the restore is drawn (or its wait is out, reported above): the card closes onto the finished map
+  useEffect(() => {
+    if (!leaving || restoring) return;
+    if (openProbe.on()) openProbe.stamp("leave fired");
+    setLeaving(null);
+    leaving.fire();
+  }, [leaving, restoring]);
+  return { store, win: shown, restoring, restoreDrawn, leaving: leaving !== null, leave };
 }
 
 /** Back's restore, held by the browse host: the camera to keep sending (so the map's fit key stays that of the restore) and the shell's own subject at the time. */
