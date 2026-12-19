@@ -20,6 +20,10 @@ page answered 200 from the cloud on 2026-12-18.
   website's foot; B badge only where Get the app already is; C as A, but the website's badge in the top bar.
   Owner answer, verbatim (2026-12-18, the card): "A: Get the app, More, site foot".
 
+- [x] 2026-12-19 — owner asked, verbatim: "can we add iphone button too? the same look?". Asked whether the iPhone app
+  is on the App Store yet (Apple's badge may only link the App Store page). Owner answer, verbatim (the card): "Still
+  TestFlight only". The iPhone side stays "Join the iPhone test" until the App Store page is public.
+
 ## What changed (option A, the owner's pick)
 
 1. `PLAY_PUBLIC = true` (core `storeLinks.ts`): every Get the app block's Android slot is the store link, not "Join the
