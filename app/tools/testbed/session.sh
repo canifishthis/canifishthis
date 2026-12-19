@@ -6,9 +6,10 @@
 #
 #   --build        rebuild the APK (else reuse app/tools/testbed/out/app-testbed-mapbox.apk when it exists)
 #   --max-min N    the command's wall-clock cap (default 45): past it the command is stopped and the session ends
-#   --local        (T354/T360) build/run an APK reading THIS machine's data server (`pnpm tiles`, :39217 or TESTBED_LOCAL_PORT, as 10.0.2.2:
-#                  the emulator's own name for this machine) instead of staging: for a release that is promoted locally
-#                  but not uploaded (SALMON_NEEDS)
+#   --local        (T354/T360) build/run an APK reading THIS machine's data server (`pnpm tiles`, :39217 or TESTBED_LOCAL_PORT)
+#                  instead of staging: for a release that is promoted locally but not uploaded (SALMON_NEEDS). (T1445) Read
+#                  as the phone's 127.0.0.1, `adb reverse`d to this machine: the release app's network security config
+#                  (T1155) allows cleartext only to the loopback, so 10.0.2.2 is refused (TESTBED_LOCAL_HOST names another)
 #   --allow-stale "<reason>"  (T534) use a kept APK although its stamp says another commit than HEAD, a dirty tree, or no stamp:
 #                  the reason is printed. Without it such an APK is refused BEFORE the heavy lock.
 #   --no-r8="<reason>"  (T1003) build with R8 OFF (own APK name, `-nor8`): a comparison build only. Every shipped build has
@@ -114,8 +115,8 @@ if (( BUILD )) || [[ ! -f $APK ]]; then
   rm -rf android/app/build/generated/assets/createBundleReleaseJsAndAssets android/app/build/generated/res/createBundleReleaseJsAndAssets \
          android/app/build/intermediates/assets/release
   touch "$OUT/gradle-used"
-  # --local: the emulator's name for this machine; then the channel (T1573: `test` on staging's origin only, lib/update-channel.sh)
-  if [[ $ENV == local ]]; then export EXPO_PUBLIC_DATA_BASE=http://${TESTBED_LOCAL_HOST:-10.0.2.2}:${TESTBED_LOCAL_PORT:-39217}; fi
+  # --local: the phone's loopback, carried to this machine by `adb reverse` (below); then the channel (T1573: `test` on staging's origin only, lib/update-channel.sh)
+  if [[ $ENV == local ]]; then export EXPO_PUBLIC_DATA_BASE=http://${TESTBED_LOCAL_HOST:-127.0.0.1}:${TESTBED_LOCAL_PORT:-39217}; fi
   source "$ROOT/app/tools/testbed/lib/update-channel.sh"
   CHANNEL=$(testbed_channel)
   source "$ROOT/app/tools/testbed/lib/test-tag.sh"   # (T595) every test-bed build is tagged `test`
@@ -211,7 +212,12 @@ if [[ -n $STUB ]]; then adb -s "$SERIAL" reverse "tcp:$STUB_PORT" "tcp:$STUB_POR
 export TESTBED_STUB_PORT=$STUB_PORT TESTBED_STUB=${STUB:-}
 if [[ $ENV == local ]]; then
   curl -sf -o /dev/null http://localhost:${TESTBED_LOCAL_PORT:-39217}/release/LATEST || { log "--local: no data server on :${TESTBED_LOCAL_PORT:-39217} (pnpm tiles)"; exit 1; }
-  log "local data: http://${TESTBED_LOCAL_HOST:-10.0.2.2}:${TESTBED_LOCAL_PORT:-39217} (this machine)"
+  # (T1445) the loopback host reaches this machine only through adb reverse (W46: a failed reverse stops the session)
+  if [[ ${TESTBED_LOCAL_HOST:-127.0.0.1} == 127.0.0.1 || ${TESTBED_LOCAL_HOST:-} == localhost ]]; then
+    adb -s "$SERIAL" reverse "tcp:${TESTBED_LOCAL_PORT:-39217}" "tcp:${TESTBED_LOCAL_PORT:-39217}" >/dev/null \
+      || { log "--local: adb reverse of :${TESTBED_LOCAL_PORT:-39217} failed"; exit 1; }
+  fi
+  log "local data: http://${TESTBED_LOCAL_HOST:-127.0.0.1}:${TESTBED_LOCAL_PORT:-39217} (this machine)"
 fi
 
 # 3. THE BATCH (capped; no command: build/boot/install only, then shut down)

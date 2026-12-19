@@ -25,7 +25,8 @@ HEAVY_LOCK=/Users/dawson.horvath/.claude/heavy-job.lock TESTBED_AVD=n1_pixel TES
   scripts/heavy.sh testbed 30 -- bash app/tools/testbed/session.sh --build --local -- node app/tools/testbed/run.mjs install pan
 ```
 `n1_pixel` takes a fresh install (`install` erases the app); the kept Mapbox AVD refuses it. `--build` makes a release APK with R8
-on (the same as every shipped one) and `10.0.2.2:39317` as the data base.
+on (the same as every shipped one) and `127.0.0.1:39317` as the data base, `adb reverse`d to this machine (the
+release app allows cleartext only to the loopback, T1155; the first run on 10.0.2.2 was refused, 2026-12-18).
 
 ## 4. iPhone simulator (kept device n1_iphone_mapbox is only installed over)
 ```bash
