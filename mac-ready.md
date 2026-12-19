@@ -39,10 +39,8 @@ Emulators: 5580 n1_pixel_mapbox, or 5584 n1_pixel_b with HEAVY_LOCK=/Users/dawso
 TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b. Write the figures into each ticket.
 1. #1092 T1594 `storage`: online outside the areas at most 5 % at z11 and z14, offline at least 15 % (expect 42.8 %).
    Pass: arm. Fail: do not arm; the source-swap choice (two load paths) is Dawson's. iOS after.
-2. #1090 T1629: Dawson picked "A: hold the card (Recommended)"; the Mac's 85459f01a builds it. Owed before run 4: a back
-   press during the hold (useBack sets latest.current before go(BACK)) can background the app at HOME or pop one more
-   level; fix: a back layer in Shell that takes the press while held. Then run 4 of `facts-switch` (FACTS_LABEL=pr1090,
-   T1629). Pass: card holds until the map shows the restored camera and look; no "gave up" line. Arm after.
+2. #1090 T1629: ARMED (04:00Z). Cloud test fix 4add10a3d (InfoCard.test.tsx, tiles held while loading); merges on a
+   green `ci ok`. Check it is MERGED or queued. Harrison Lake by hand in the release pass.
 3. #1093 T1415 `satellite --build` on 5580 (proves the new native module links): imagery online, no "Not available",
    no "probe: refused" in logcat. Pass: arm; close T1415 with a docs(T1415) PR.
 4. B7: T733 `tab-times`, 3 quiet first-open runs (load under 8) on 5584 WITHOUT TESTBED_MAPBOX_AVD; T1506 the no-shift
