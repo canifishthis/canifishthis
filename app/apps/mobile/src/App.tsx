@@ -24,7 +24,7 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
@@ -395,7 +395,7 @@ export default function App() {
   const updateLog = useMemo(() => (UPDATES_LOG ? createUpdateLog({ store: openUpdateLogStore() }) : null), []);
   // (T237) problem reports: POSTed to the report endpoint, or kept on the device and sent with the service's retry
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
-    url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
+    url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   const updates = useMemo(() => createUpdateService({
     fetch: DATA_FETCH,
     outbox: reportOutbox,
