@@ -6,6 +6,9 @@ Status: IN PROGRESS — 1.1.0
 |---|---|---|---|---|
 | T1635 | The test bed's Wi-Fi wait gives up when the emulator comes back on mobile data after a host blip | IN PROGRESS — 1.1.0 | — | merge; then #1092's storage run passes its cold-start step; close by docs(T1635) |
 
+Release: this release
+Affects: repo only
+
 Source: the Mac chat's #1092 (T1594) device runs, 2026-12-18. Owner's brief, verbatim: "If a PR goes red or
 conflicts, fix the cause. Never skip a guard."
 
