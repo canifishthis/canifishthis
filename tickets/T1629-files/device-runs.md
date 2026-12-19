@@ -73,3 +73,11 @@ passed (159 s). Read by hand:
 - App log (Fraser close): `[whole] why:"look"` x3, then `[whole] why:"whole"` fit `facts-back:13` at 59.990, `leave
   fired` at 00.004; AFTER it: `compose why … look kept` + `style handed` twice (00.006/00.029, 00.061/00.072),
   `window back` at 00.060, `style loaded` 00.214. NOT armed.
+
+## Device run 5 (Mac, 2026-12-18, on 16e7b0fb7): all clean but one frame pair on a river's x
+`facts-switch` on 5580, build 16e7b0fb7 clean, 1/1, no `window gave up`; fast-fail passed (196 s).
+- Page shift: gone (Harrison +16 ms header, +49 ms the tiles in place). Facts > Map: clean.
+- x Harrison: clean (+31 ms the slot covered, +580 ms the browse map at the reader's view, nothing after).
+- x Fraser: +62 ms the Facts map inside the slot moves (zooms in, pans) before the cover at +96 ms; closes onto the
+  right map at +630 ms. The restore's camera is sent before the cover is drawn.
+- Log: `[whole] why:"whole"` 53.710, `leave fired` 53.724, `window back` 53.737; no `style handed` after the leave.
