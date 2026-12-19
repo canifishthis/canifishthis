@@ -150,15 +150,40 @@ class ZstdTiles(dictBytes: ByteArray) {
         throw TileServerException("zstd dictionary unreadable (${e.message})")
     }
     val dictId: Long = com.github.luben.zstd.Zstd.getDictIdFromDict(dictBytes)
-    private val ctx = ThreadLocal.withInitial { com.github.luben.zstd.ZstdDecompressCtx().loadDict(dict) }
+    // every context made, so `close` can free them: a ThreadLocal alone would leave them to the garbage collector
+    private val made = java.util.concurrent.ConcurrentLinkedQueue<com.github.luben.zstd.ZstdDecompressCtx>()
+    private val ctx = ThreadLocal.withInitial {
+        val c = com.github.luben.zstd.ZstdDecompressCtx()
+        c.loadDict(dict)
+        made.add(c)
+        c
+    }
+    // a decode holds the read side, `close` the write side: no context is freed under a decode
+    private val gate = java.util.concurrent.locks.ReentrantReadWriteLock()
+    private var closed = false
 
     fun decode(b: ByteArray): ByteArray {
         if (b.isEmpty()) return b
         val n = com.github.luben.zstd.Zstd.getFrameContentSize(b)
         if (n < 0 || n > (1 shl 28)) throw TileServerException("zstd tile has no usable content size ($n)")
-        try { return ctx.get().decompress(b, n.toInt()) } catch (e: RuntimeException) {  // ZstdException and the native layer's RuntimeException
+        gate.readLock().lock()
+        try {
+            if (closed) throw TileServerException("zstd decoder used after its archive was closed")
+            return ctx.get().decompress(b, n.toInt())
+        } catch (e: RuntimeException) {  // ZstdException and the native layer's RuntimeException
             throw TileServerException("not valid zstd data for this archive's dictionary (${e.message})")
-        }
+        } finally { gate.readLock().unlock() }
+    }
+
+    /** Frees the native contexts and the dictionary (the archive was swapped out, or the server stopped). Idempotent. */
+    fun close() {
+        gate.writeLock().lock()
+        try {
+            if (closed) return
+            closed = true
+            while (true) { (made.poll() ?: break).close() }
+            dict.close()
+        } finally { gate.writeLock().unlock() }
     }
 }
 
@@ -249,7 +274,7 @@ class PmTilesReader(val path: String) {
         }
     }
 
-    fun close() = file.close()
+    fun close() { try { zstd?.close() } finally { file.close() } }
 
     /** TileJSON 3.0.0 for this archive, its tiles at `tilesTemplate` (with {z}/{x}/{y}). */
     fun tileJson(tilesTemplate: String): ByteArray {

@@ -9,7 +9,7 @@ release manifest are SCRATCH files; the data server serves them, the live tiles 
 python3 -m venv $SCRATCH/v && $SCRATCH/v/bin/pip install zstandard pmtiles      # once
 scripts/heavy.sh zstd-reencode 20 -- $SCRATCH/v/bin/python app/apps/mobile/modules/tile-server/tools/zstd-local-release.py $SCRATCH/zrel
 ```
-Prints the sizes (atlas 136,192,625 -> 122,012,017; basemap 118,462,773 -> 103,161,107). It refuses an OUT inside `data/`.
+It reads the archives LATEST's manifest names (`data/release/<LATEST>/manifest.json`), not `data/generated/` (after a `--hold-latest` build that is the candidate), and refuses if a sha256 differs from the manifest. Prints the sizes (atlas 136,192,625 -> 122,012,017; basemap 118,462,773 -> 103,161,107). It refuses an OUT inside `data/`.
 Never replace the tiles dir; `$SCRATCH/zrel/{tiles,release}` is all it writes. The release is the live LATEST with its tile
 sha256/bytes changed and tile patches dropped, so a FRESH install downloads and verifies the zstd archives.
 

@@ -512,7 +512,7 @@ const archives = new Map<string, { src: ArchiveSource; cache: TraceCache }>();
  * empty tile). Given the archive, because a dictionary lives in its metadata.
  */
 let archiveDecompress: ((pm: () => PMTiles) => DecompressFunc) | undefined;
-export function setArchiveDecompress(f: (pm: () => PMTiles) => DecompressFunc): void { archiveDecompress = f; }
+export function setArchiveDecompress(f: ((pm: () => PMTiles) => DecompressFunc) | undefined): void { archiveDecompress = f; }
 
 /**
  * (T1445) A phone's way to open an archive: through its own tile server, which decodes every compression the archive uses
@@ -523,7 +523,14 @@ export type ArchiveOpener = (path: string) => ArchiveSource;
 /** An archive read over HTTP by pmtiles js (the web), with the web's reader of zstd tiles when it set one. */
 function pmtilesArchive(url: string): ArchiveSource {
   const made: { pm?: PMTiles } = {};
-  const pm = new PMTiles(url, undefined, archiveDecompress?.(() => made.pm as PMTiles));
+  // The setter is read when a tile is DECODED, not when the archive is made: an overlay that opens its archive before the
+  // web registered its reader (`registerPMTiles`) must still read zstd, never keep the default decoder all session.
+  let mine: DecompressFunc | undefined;
+  const lazy: DecompressFunc = (buf, compression) => {
+    if (!archiveDecompress) return new PMTiles("about:blank").decompress(buf, compression);   // the library's own (refuses byte 4)
+    return (mine ??= archiveDecompress(() => made.pm as PMTiles))(buf, compression);
+  };
+  const pm = new PMTiles(url, undefined, lazy);
   made.pm = pm;
   return {
     tile: async (z, x, y) => {

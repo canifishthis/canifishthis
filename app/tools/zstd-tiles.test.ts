@@ -203,11 +203,52 @@ describe("the phone's overlay reads through the tile server (native/serverTiles.
       .rejects.toThrow(`tile server: tile ${TILES[0]!.join("/")} of file:///d/zs.pmtiles answered 500`);
   });
 
+  it("forgets the TileJSON when a tile read cannot reach the server or is refused, and asks it again", async () => {
+    for (const how of ["network", 404, 403, 401] as const) {
+      let fail = true;
+      const base = tileServerOver(both());
+      const good = globalThis.fetch;
+      vi.stubGlobal("fetch", async (u: string) => {
+        if (fail && String(u).includes("/t/")) { if (how === "network") throw new TypeError("Network request failed"); return new Response("", { status: how }); }
+        return good(u);
+      });
+      const a = serverArchive("file:///d/zs.pmtiles");
+      await expect(a.tile(...TILES[0]!)).rejects.toThrow();
+      fail = false;
+      expect(await a.tile(...TILES[0]!), String(how)).toBeTruthy();
+      expect(base.filter((u) => u.endsWith(".json")).length, `${how}: the TileJSON was read again`).toBe(2);
+    }
+  });
+
   it("throws when the TileJSON cannot be read, and tries again on the next read", async () => {
     vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
     const a = serverArchive("file:///d/zs.pmtiles");
     await expect(a.tile(...TILES[0]!)).rejects.toThrow("answered 503");
     tileServerOver(both());
     expect(await a.tile(...TILES[0]!)).toBeTruthy();
+  });
+});
+
+describe("(T1445 review) the web overlays read zstd however late the reader is registered", () => {
+  it("an archive opened BEFORE the reader was set still reads zstd once it is set, and refuses before", async () => {
+    stubSite("mini-zstd.pmtiles");
+    const [z, x, y] = TILES[1]!;
+    setArchiveDecompress(undefined);
+    const src = atlasTrace("https://t.example/late/mini-zstd.pmtiles").src;   // made first
+    await expect(src.tile(z, x, y)).rejects.toThrow("Compression method not supported");
+    setArchiveDecompress(archiveDecompress);                                   // registered later
+    const got = await src.tile(z, x, y);
+    const want = await new PMTiles(memory("mini-gzip.pmtiles")).getZxy(z, x, y);
+    expect(Buffer.from(got!).equals(Buffer.from(want!.data))).toBe(true);
+  });
+});
+
+describe("(T1445 review) the web refuses a zstd tile that claims an absurd size", () => {
+  it("names the size and the limit", async () => {
+    const meta = await zstdArchive("mini-zstd.pmtiles").getMetadata() as Record<string, unknown>;
+    const z = await dictionaryDecoder(meta, WASM);
+    // a frame header: magic, descriptor 0xE0 (single segment, 8-byte size), content size 2^29
+    const frame = new Uint8Array([0x28, 0xb5, 0x2f, 0xfd, 0xe0, 0, 0, 0, 0x20, 0, 0, 0, 0, 0]);
+    expect(() => z.decode(frame)).toThrow("zstd tile claims 536870912 bytes decoded, over the 268435456 limit");
   });
 });

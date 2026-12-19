@@ -38,6 +38,9 @@ const ZSTD_ERROR: Record<number, string> = {
   32: "Dictionary mismatch: the tile was made with another dictionary",
 };
 
+/** The largest decoded tile read, as on the phones (`1 << 28`). */
+export const MAX_TILE_BYTES = 1 << 28;
+
 /** One archive's decoder: its dictionary loaded into a fresh wasm instance. */
 export interface TileZstd {
   /** the dictionary's id as zstd reads it from the dictionary itself */
@@ -80,6 +83,8 @@ export async function tileZstd(wasm: BufferSource | WebAssembly.Module, dict: Ui
       heap().set(src, ip);
       const n = x.content_size(ip, src.length);
       if (n < 0) throw new Error("zstd tile has no usable content size");
+      // the phones refuse the same (2^28): a corrupt size field must not make the page ask for gigabytes
+      if (n > MAX_TILE_BYTES) throw new Error(`zstd tile claims ${n} bytes decoded, over the ${MAX_TILE_BYTES} limit`);
       if (n > oc) {
         oc = Math.max(n, oc * 2);
         op = x.reserve(oc);
