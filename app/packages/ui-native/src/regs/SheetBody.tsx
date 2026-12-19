@@ -60,7 +60,7 @@ export function SheetBlockView(p: { b: SheetBlock; layout?: LayoutClass;
     case "list": return <List items={b.items} tone={b.tone} palette={palette} actions={actions} />;
     case "fold": return <Fold summary={b.summary} palette={palette}>{body(b.body)}</Fold>;
     case "term": return <TermSection title={b.title} palette={palette}>{body(b.body)}</TermSection>;
-    case "rule": return <RuleRow title={b.title} level={b.level} applies={b.applies} book={b.book} open={b.open} palette={palette} actions={actions} />;
+    case "rule": return <RuleRow title={b.title} level={b.level} applies={b.applies} book={b.book} open={b.open} quote={b.quote} palette={palette} actions={actions} />;
     case "value": return <View style={{ marginTop: 8 }}><LineText line={b.text} style={TYPE.regsBodyBold} color={palette.ink} palette={palette} actions={actions} /></View>;
     case "weekBox": return <WeekBox day={b.day} scope={b.scope} status={b.status} says={b.says} palette={palette} />;
     case "ladder": return <LadderView q={b.q} result={b.result} steps={b.steps} palette={palette} actions={actions} />;
