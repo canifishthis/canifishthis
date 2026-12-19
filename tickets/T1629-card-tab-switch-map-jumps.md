@@ -111,3 +111,14 @@ scenario files applied uncommitted). Both 1/1, no `window gave up`. Into Facts, 
   camera jumps twice (20 km, then 10 km). Pass line "after x, the reader's camera" not met.
 - Facts > Map: in-between frames on both (pr1090 +179/+227 ms a zoomed-in camera, launch icons then the regs fill).
 Strips stay on the Mac (no proof pictures in git); the owner has them in chat. Left: his call, then work 3.
+
+## Device run 2 (Mac, 2026-12-18, on aa75e8509): none of the three fixed; NOT armed
+`facts-switch` on 5584 `n1_pixel_b`, FACTS_LABEL=pr1090, build aa75e8509 clean (Maps SDK 11.33.0), 1/1, no `window
+gave up`; fast-fail passed (125 s). Frame strips read by hand:
+- Facts > x: Harrison Lake +35 ms the browse map zoomed in, in the Facts look (launch icons, no lake colour), then
+  +102 ms 20 km, +569 ms 10 km. Fraser River +109 ms the Facts river line with its numbered dams on the browse map,
+  then the colours replace it. Same as run 1: the restore still lands after a frame of the old camera and look.
+- Facts > Map: Harrison Lake +102 / +152 ms the Map tab's map at the Facts camera with launch icons, +169 ms blank,
+  then the zoom out and the lake (+1318 ms).
+- The Facts page shift: Harrison Lake +33 ms the tiles drawn with no map room, +66 ms the room opens and pushes them
+  down. Not fixed on the device, though the unit test passes.
