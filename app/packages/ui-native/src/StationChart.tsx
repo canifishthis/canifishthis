@@ -38,8 +38,10 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
   const { chart, charts, shown, options, span, runs, run, drawsForecast } = vm;
   const view = charts && chart.state === "ready" ? chart.value : null;
   const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
-  // (T1511, owner: '"72 h + forecast"') the chart draws the forecast days too, so the chip says it; plain "72 h" when a gauge has none
-  const span72 = drawsForecast ? W.span72Forecast : { short: W.spanShort["72h"], spoken: W.span["72h"] };
+  // (T1511) the chart draws the forecast days too, so the chip's spoken name says it. (T1206, proposal) the chips are the short
+  // words alone: "72 h + forecast | 1 week + forecast | Year" ran off a 320 px phone at larger text (T1203 sweep)
+  const said72 = drawsForecast ? W.span72Forecast.spoken : W.span["72h"];
+  const saidWeek = drawsForecast ? W.spanWeekForecast.spoken : W.span.week;
   return (
     <>
       {/* (T920, owner 2026-11-19: "level/flow selector is messy") THE CHART'S TWO TOGGLES, the old segmented look, together
@@ -51,7 +53,8 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
                                   options={options.map((p) => [p, W.quantity[p]] as const)} />}
         <ChartControls<ChartSpan> palette={palette} value={span} label={W.controls.span} testID="chart-span" coach="cond:span"
                                   onPick={vm.setSpan}
-                                  options={[["72h", span72.short, span72.spoken],
+                                  options={[["72h", W.spanShort["72h"], said72],
+                                            ["week", W.spanShort.week, saidWeek],
                                             ["year", W.spanShort.year, W.span.year]] as const} />
       </View>
       {chart.state === "loading" && charts && (
@@ -73,6 +76,10 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
                       realtime={runs.length > 0 ? { on: !drawsForecast, onPress: () => vm.setPick(realtimeOnly) } : undefined}
                       label={chartLabel(span)} />
         </View>
+      )}
+      {/* (T1206) the week's days before its 30-minute readings are one average a day: said, never mixed in silently */}
+      {view && !hideChart && vm.coarseNote && (
+        <Text testID="chart-coarse" style={{ ...TYPE.meta, color: palette.sub }}>{vm.coarseNote}</Text>
       )}
       {view?.pending && (
         <Text style={{ ...TYPE.meta, color: palette.faint }} accessibilityLiveRegion="polite">{W.loadingRecord}</Text>

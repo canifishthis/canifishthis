@@ -3,7 +3,7 @@
  * a screen asks for it, and every one is in the conformance suite, which runs against every implementation.
  * Named for what it reads — waters, gauges, places — and not regulations, which the release loader reads (T62 3.7).
  */
-import type { Bbox, IndexWater, SearchIndexData, WaterFix } from "@app/core";
+import type { Bbox, ChartSpan, IndexWater, SearchIndexData, WaterFix } from "@app/core";
 import type {
   Aged, BasinMember, BundleCounts, BundleInfo, GaugeLink, GaugeWaters, ItemId, LakeInfo, NameHit, NearHit, Panel, Parameter, PanelRoute, PlaceHit, PlaceId, PointerHit, Reading, Release, SectionId, Series, StationId, Water,
 } from "./types";
@@ -199,7 +199,7 @@ export interface WaterSource {
    * cannot know and must not guess. Passing one explicitly is the toggle in the sheet.
    */
   /** `model` names one BC River Forecast Centre run; omitted, the freshest is chosen. */
-  gaugeSeries(station: StationId, span: "72h" | "year",
+  gaugeSeries(station: StationId, span: ChartSpan,
               parameter?: Parameter, model?: string): Promise<Aged<Series> | null>;
   /** Which quantities this station has an envelope for, so a toggle can offer only those. */
   gaugeParameters(station: StationId): Promise<readonly Parameter[]>;

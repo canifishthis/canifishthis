@@ -3,7 +3,7 @@
  * quantities it can be charted in.
  */
 import { useMemo } from "react";
-import type { GaugeTrace } from "@app/core";
+import type { ChartSpan, GaugeTrace } from "@app/core";
 import { FEED_TTL_MS } from "@app/data";
 import type { Horizon, Parameter, WaterSource, SectionId, Series, StationId } from "@app/data";
 import { useAsync, usePoll, type Async } from "../async";
@@ -213,7 +213,7 @@ export function useGaugeGeoJSON(
  * first's promise — `useAsync` alone shares nothing between callers.
  */
 export function useSeries(
-  source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, span: "72h" | "year",
+  source: Pick<WaterSource, "gaugeSeries">, station: StationId | null, span: ChartSpan,
   parameter?: Parameter, model?: string, enabled = true,
 ): Async<Series | null> {
   const key = seriesKey(station, span, parameter, model);
