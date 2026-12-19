@@ -17,4 +17,7 @@ android {
 dependencies {
   // T1445: decodes brotli tiles (PMTiles compression 3); pure Java, 96 KB, no native code
   implementation 'org.brotli:dec:0.1.2'
+  // T1445: decodes zstd tiles with the archive's trained dictionary (PMTiles compression 4); native (JNI, BSD-2), one .so per
+  // ABI (0.23 MB deflated on arm64), minSdk 21; ships its own consumer R8 rules (plugins/r8-keep-rules.pro, rule 9)
+  implementation 'com.github.luben:zstd-jni:1.6.0-2@aar'
 }

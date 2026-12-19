@@ -250,6 +250,9 @@ class TileServer(
     private fun respond(method: String, target: String): Reply {
         if (method != "GET") return Reply(405, "text/plain", ByteArray(0))
         val parts = target.substringBefore('?').split("/")
+        // T1445: `?quiet=1` is the app's own JS reading a tile (route lines, corridors): served, but never remembered for the
+        // watch's replay and never reported as a tile the map holds
+        val quiet = target.substringAfter('?', "").split('&').contains("quiet=1")
         if (parts.size < 3 || parts[0] != "" || parts[1] != secret) return notFound()
         val port = synchronized(lock) { port }
         if (parts.size == 3 && parts[2].endsWith(".json")) {
@@ -268,6 +271,7 @@ class TileServer(
         val r = reader(tag) ?: return notFound()
         try {
             val tile = r.tile(z, x, y) ?: return Reply(204, "", ByteArray(0))
+            if (quiet) return Reply(200, "application/x-protobuf", tile)
             remember(tag, z, x, y)
             val layers = synchronized(lock) { watched[tag] }
             if (layers != null) report(tag, r, z, x, y, tile, layers)

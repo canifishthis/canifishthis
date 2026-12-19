@@ -47,7 +47,7 @@
  *     source and its lines to `trace`, as the web's `setTrace` writes them: baked into each style (`nativeStyle`'s
  *     `tracePins` / `traceLines`: the binding never pushes a mounted source's data into a source the style declares) and
  *     changed in place after. The lines are copied out of the atlas as on the web (`traceOverlay`), read through the
- *     app's file reader (`at.readRange`, `useAtlasOverlays.ts`): `fetch` cannot read a range of an installed `file://` archive.
+ *     app's tile server (`serverTiles.ts`, `useAtlasOverlays.ts`): `fetch` cannot read a range of an installed `file://` archive.
  */
 import "./mapbox/setup";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

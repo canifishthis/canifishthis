@@ -17,12 +17,15 @@ import { fileURLToPath } from "node:url";
 import { latestId } from "../conformance/src/latestRelease.mjs";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
+// (T1445) `TILES_DIR=<dir>` serves another folder's atlas.pmtiles, atlas.meta.json and basemap.pmtiles (a re-encoded set made
+// beside the live one: modules/tile-server/tools/zstd-local-release.sh), never replacing the live files
+const TILES = process.env.TILES_DIR ? `${process.env.TILES_DIR.replace(/\/$/, "")}/` : `${repo}data/generated/tiles/`;
 const ARCHIVES = {
-  "/atlas.pmtiles": `${repo}data/generated/tiles/atlas.pmtiles`,
+  "/atlas.pmtiles": `${TILES}atlas.pmtiles`,
   // The tiles' sidecar: its stamped `tile_version` proves the drawn tiles pair with the release (`pairingOf`) while
   // the manifest names no tile set of its own.
-  "/atlas.meta.json": `${repo}data/generated/tiles/atlas.meta.json`,
-  "/basemap.pmtiles": `${repo}data/generated/tiles/basemap.pmtiles`,
+  "/atlas.meta.json": `${TILES}atlas.meta.json`,
+  "/basemap.pmtiles": `${TILES}basemap.pmtiles`,
   // The outside-BC mask. A file rather than a tile layer so changing how it looks does
   // not need a fifteen-minute rebuild — see pipeline/deliver/tiles/boundary.py.
   "/bc_outside.geojson": `${repo}data/generated/outline/bc_outside.geojson`,

@@ -30,6 +30,7 @@ const glRequire = createRequire(at("packages/map/package.json"));
 const GL_DIST = join(glRequire.resolve("maplibre-gl/package.json"), "../dist");
 const { glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js") as {
   glWorkerDir: (v: string) => string; glWorkerFiles: (dist: string) => string[] };
+const ZSTD_WASM = /ZSTD_WASM_FILE = "([^"]+)"/.exec(readFileSync(new URL("../packages/map/src/web/zstd.ts", import.meta.url), "utf8"))![1]!;
 const GL_DIR = glWorkerDir((JSON.parse(readFileSync(join(GL_DIST, "../package.json"), "utf8")) as { version: string }).version);
 const GL_FILES = glWorkerFiles(GL_DIST);
 /** an export's index.html as Expo writes it (the map's two stylesheets, the app's deferred script) */
@@ -185,6 +186,8 @@ describe("the web's opening is the coho (T844)", () => {
       writeFileSync(join(dir, "_expo/static/js/web/index-1.js"), `var f=${JSON.stringify(faces)};`);
       // (T1252) the GL worker folder Metro copies into public/ and the export carries
       if (worker) { mkdirSync(join(dir, GL_DIR), { recursive: true }); for (const f of GL_FILES) writeFileSync(join(dir, GL_DIR, f), readFileSync(join(GL_DIST, f))); }
+      // (T1445) the zstd decoder Expo copies from public/ to the site's root
+      writeFileSync(join(dir, ZSTD_WASM), readFileSync(at(`apps/mobile/public/${ZSTD_WASM}`)));
       return dir;
     };
     it("(T910) carries frame 0 in the page: `pnpm splash`'s files byte for byte, no request", () => {
@@ -211,6 +214,13 @@ describe("the web's opening is the coho (T844)", () => {
       rmSync(dir, { recursive: true, force: true });
       exported(); mkdirSync(join(dir, "assets/x"), { recursive: true }); writeFileSync(join(dir, "assets/x/A.ttf"), "");
       expect(() => shellExport(dir)).toThrow(/still carries 1 TTF/);
+    });
+    it("(T1445) checks the zstd decoder is in the export, the file zstd.ts names; refuses one without it or with other bytes", () => {
+      expect(() => shellExport(exported())).not.toThrow();
+      rmSync(join(dir, ZSTD_WASM));
+      expect(() => shellExport(dir)).toThrow(`has no ${ZSTD_WASM}`);
+      writeFileSync(join(dir, ZSTD_WASM), "not wasm");
+      expect(() => shellExport(dir)).toThrow(/hash to/);
     });
     it("(T1252) checks GL's worker is in the export, the installed GL's own; refuses one without it or with another file", () => {
       expect(shellExport(exported()).glWorker).toBe(`/${GL_DIR}/maplibre-gl-worker.mjs`);

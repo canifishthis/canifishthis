@@ -42,7 +42,7 @@
       // CommonJS interop is what react-native-web's server render needs); react-native-web is the app's own
       // web renderer, which tools/seo/pane.tsx server-renders the app's pane with.
       "ignoreDependencies": ["react-native", "react-native-gesture-handler", "@maplibre/maplibre-gl-style-spec",
-                             "maplibre-gl", "@protomaps/basemaps", "vite", "vite-node", "react-native-web"]
+                             "maplibre-gl", "@protomaps/basemaps", "pmtiles" /* (T1445) tools/zstd-tiles.test.ts reads archives through the same pmtiles the web map uses */, "vite", "vite-node", "react-native-web"]
     },
     // (T1433) engine-imagery/ is a platform pair (index.web.ts / index.native.ts): both are entries, as in the packages below.
     "packages/core": { "entry": ["src/**/*.{native,web}.ts"], "project": ["src/**/*.ts"] },
