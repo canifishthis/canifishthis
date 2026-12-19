@@ -27,6 +27,9 @@ import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
 import { Icon } from "../icons";
 import { useHeldStep } from "../heldMap";
+import { FactsWindowCover } from "../shell/FactsWindowCover";
+import { useDrawnCover } from "../shell/drawnCover";
+import { WATER_MAP_COVER_ON } from "./waterMapCoverOn";
 import { useCorridorSave } from "../corridors/useCorridorSave";
 import { PICK_SAVE } from "../corridors/pickWait";
 import { reachBox, useReachGroup } from "@app/ui/reachMap";
@@ -155,7 +158,13 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   // with that part lit and framed (`usePaneMap`, armed only once the view model hands the map its part: a first draw of
   // nothing never counts) — what a pane held over the browse map waits for (`shell/paneReveal.ts`)
   usePaneReady(status !== WATER_MAP_WORDS.loading);
-  const onDrawn = usePaneMap(vm !== null || tidal !== null || status === WATER_MAP_WORDS.unavailable);
+  const armed = vm !== null || tidal !== null || status === WATER_MAP_WORDS.unavailable;
+  const paneDrawn = usePaneMap(armed);
+  // (T1629) a phone covers this map until its first whole draw: a new map's surface shows the kept browse map through it till then
+  const cover = useDrawnCover(WATER_MAP_COVER_ON, armed, "water's map");
+  const coverDrawn = cover.drawn;
+  const onDrawn = useMemo(() => (paneDrawn && coverDrawn ? () => { paneDrawn(); coverDrawn(); } : paneDrawn ?? coverDrawn),
+    [paneDrawn, coverDrawn]);
   /*
    * (T731, owner 2026-11-14: "you click upstream or downstream it is like menus briefly close at bottom and cause a flash
    * of a resize then rerender") A STEP CHANGES THE BAR IN PLACE. A step into another water (▲ / ▼ `onCross`, a split
@@ -238,6 +247,7 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                      if (vm && (vm.selected.includes(sid) || vm.water.includes(sid))) act({ type: "section", sid });
                      else onOtherSection(sid as SectionId, lat !== undefined && lon !== undefined ? { lat, lon } : null);
                    }} />
+        {cover.covered && <FactsWindowCover palette={palette} testID="water-map-cover" />}
         {/* (T731) a kept bar is the part stepped FROM: the mark the step closed is not drawn again */}
         {!kept && vm?.pop && <MarkPop vm={vm} palette={palette} act={act} />}
       </View>

@@ -6,6 +6,9 @@ Status: IN REVIEW — merged in #1064 (a9244b122); owner: see ## Owner (the phon
 |---|---|---|---|---|
 | T1461 | A regs page that grows after it held still can be read as the reader's own scroll | IN REVIEW | a9244b122 | owner: the phone check on the 1.0.1 build (T1600 line 72) |
 
+Release: this release
+Affects: both apps
+
 Source: T1060 item 4's rest, moved out of 0.12.0 batch 1 by the owner 2026-12-07 ("0.12.1"). Batch 1 (e88644b50) fixed
 the first half: a jump records the page end it may clamp to, so a clamped start jump is not taken for the reader's
 scroll when the page grows before the scroll event.

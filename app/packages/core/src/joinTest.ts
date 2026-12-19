@@ -31,7 +31,7 @@ export type GetAppSlot =
 /**
  * (T901, owner 2026-11-19) THE "GET THE APP" BLOCK, decided once for the app and the website: a plain line naming only the
  * stores still coming (`coming`), a small lead (`lead`, only above join buttons), and per platform one button in the same
- * spot, Android then iPhone: the store's link once its page is public, else "Join the test" where there is a way to act on
+ * spot, Android then iPhone (both stores public: the App Store first, Apple's rule, T1633): the store's link once its page is public, else "Join the test" where there is a way to act on
  * it (an email to the contact, or the Report form: `canReport`). No way to act: no button (never a dead one).
  */
 export function getAppBlock(play: string | null, appStore: string | null, contact: string | null | undefined, canReport: boolean,
@@ -48,6 +48,8 @@ export function getAppBlock(play: string | null, appStore: string | null, contac
     const ask = joinTestAsk(store, contact);
     if (ask.mailto !== null || canReport) slots.push({ kind: "join", store, label: ask.button, ask });
   }
+  // (T1633) both stores' badges: Apple asks for the App Store badge first in a row of store badges
+  if (slots.every((s) => s.kind === "store" && !s.early) && slots.length === 2) slots.reverse();
   const coming = play === null && appStore === null ? W.coming.both : play === null ? W.coming.play : appStore === null ? W.coming.appStore : null;
   return { coming, lead: slots.some((s) => s.kind === "join" || (s.kind === "store" && s.early)) ? W.join.lead : null, slots };
 }

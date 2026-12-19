@@ -6,6 +6,9 @@ Status: IN REVIEW — owner picked A (2026-12-17), merged in #1063 (5a64f0be5); 
 |---|---|---|---|---|
 | T1469 | A big lake keeps its name when zoomed in on part of it | IN REVIEW | feat/T1469-deep-lake-name-points, 76ffd1d65, 5a64f0be5 | owner: the look on the 1.0.1 build (T1600 line 73) |
 
+Release: this release
+Affects: data
+
 Source: owner, 2026-12-08, shown T1394's one-point labels (lake district z12: Helena Lake named once; Lac la Hache
 unnamed while its point is off screen): "Shop how it is now but 0.12.1 will find a way to make it work zoomed on too".
 

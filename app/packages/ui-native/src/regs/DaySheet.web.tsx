@@ -11,7 +11,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Modal, View, useWindowDimensions } from "react-native";
 import { SHEET_WORDS, WORDS, reportOnce } from "@app/core";
-import { tabsAsRail, useBackLayer, useLayoutClass } from "@app/ui";
+import { tabsAsRail, useBackLayer, useWindowClass } from "@app/ui";
 import { DayCalendar } from "../DayCalendar";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
@@ -34,7 +34,7 @@ function anchorEl(testID: string): HTMLElement | undefined {
 }
 
 export function DaySheet({ open, onClose, palette, day, onDay, range, now, anchor }: DaySheetProps) {
-  const desktop = tabsAsRail(useLayoutClass());
+  const desktop = tabsAsRail(useWindowClass());
   const larger = useCappedScale() > 1;   // (T1203) see DaySheet.native.tsx: the phone sheet's body scrolls at a large text size
   // the popover's one back (the browser's back and Escape); below desktop the <Sheet> registers its own
   const pop = desktop && open;

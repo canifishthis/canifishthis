@@ -15,6 +15,7 @@ import type { NativeLookTracker } from "./lookTracker";
 import type { MapProps } from "../map-props";
 import { DEPTH_FINE_LAYERS, visibleSections } from "../sections";
 import { COPY_LINE } from "../water-copy";
+import { notWholeBecause } from "./wholeWhy";
 import { camProbe } from "./camProbe";
 import type { holdStore } from "./labelHold";
 import type { Live } from "./live";
@@ -105,13 +106,12 @@ export function useDrawn(live: Live, p: Pick<MapProps, "highlight" | "fit" | "on
   const wholeKey = `${litText}|${fit?.key ?? ""}`;
   live.whole.current = () => {
     // (test bed only, the open probe's build) why a full render was or was not the whole one
-    const why = !live.styledNow.current || !live.rendered.current ? "unstyled"
-      : highlight && litWritten.current !== `${litText}|${gen}` ? "unlit"
-      : fit && (live.fitted.current !== fit.key || live.fitMoving.current) ? "moving"
-      // (T876) the labels wait while the zoom moves: not whole until they are back (the next full frame after it says so)
-      : hold.machine.isHeld() ? "labels" : null;
+    const why = notWholeBecause({ styled: live.styledNow.current, rendered: live.rendered.current,
+      unlit: !!highlight && litWritten.current !== `${litText}|${gen}`,
+      moving: !!fit && (live.fitted.current !== fit.key || live.fitMoving.current),
+      lookWaiting: looks.waiting(), labelsHeld: hold.machine.isHeld() });
     if (drawnNow.current && (globalThis as { __openProbe?: boolean }).__openProbe)
-      console.log(`[whole] ${JSON.stringify({ t: clockNow(), why: why ?? "whole", h: live.size.current.height })}`);
+      console.log(`[whole] ${JSON.stringify({ t: clockNow(), why: why ?? "whole", h: live.size.current.height, fit: fit?.key ?? null })}`);
     // (T1433) said ONCE per lit + fit pair: Mapbox's one idle is both a full frame and the full render, and each asks
     if (why || wholeSaid.current === wholeKey) return;
     wholeSaid.current = wholeKey;

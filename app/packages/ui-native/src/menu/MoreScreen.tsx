@@ -35,6 +35,7 @@ import { Icon } from "../icons";
 import { hitProps } from "../regs/hit";
 import { linkTo } from "../openLink";
 import { SettingsPage, type MobileDataControl } from "./SettingsPage";
+import { GetAppBlock } from "../GetAppBlock";
 import { arrowFocusProps } from "../arrowFocus";
 import { surface } from "../surface";
 
@@ -77,6 +78,12 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
     <>
       <Pages vm={vm} palette={palette} onPick={onPick} onSettings={() => setSettings(true)} />
       <ContactBlock vm={vm.contact} palette={palette} />
+      {/* (T1633) the website's Get the app (Google Play's badge, the iPhone test): the block the Spots tab and the gauge pages draw */}
+      {vm.getApp && (
+        <View style={{ marginTop: SPACE.s4 }}><Group palette={palette} testID="more-get-app">
+          <View style={{ paddingHorizontal: GUTTER, paddingVertical: SPACE.s3 }}><GetAppBlock palette={palette} contact={contact} /></View>
+        </Group></View>
+      )}
     </>
   );
   return (

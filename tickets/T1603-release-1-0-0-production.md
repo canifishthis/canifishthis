@@ -6,6 +6,9 @@ Status: IN PROGRESS — 1.0.0: everything up to production is done; production i
 |---|---|---|---|---|
 | T1603 | Release 1.0.0: rc.6 as 1.0.0, ready for the owner's production steps | IN PROGRESS — 1.0.0 | 2572e8ae4 d37b00946 af0b3cbdc | owner: production steps (site first), the T1605 call, scene 12, changelog draft, iOS check |
 
+Release: this release
+Affects: repo only
+
 Owner, verbatim (2026-12-16): "i think the app seems good could we just get ready for prod releasE?", "bump 0.12 to 1.0.0
 and make sure it is a prod build with prod data we need to do prod data release and prod webapp release", "new chat
 should get as much done as it can over night ready for me to do the big prod releases".

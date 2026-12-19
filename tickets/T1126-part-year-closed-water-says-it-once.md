@@ -6,6 +6,9 @@ Status: IN REVIEW — merged in #1032 (0786e634d); owner: see ## Owner (the look
 |---|---|---|---|---|
 | T1126 | A water closed for part of the year by one book rule says it once (T1052 follow-up, 130 waters) | IN REVIEW | 0786e634d | owner: the look on the 1.0.1 build (T1600 line 74) |
 
+Release: this release
+Affects: data, both apps
+
 Source: T1052 (owner's staging report of 2026-11-24, wording A merged in 0.9.1) left the part-year case as two
 statements. Owner, relayed by the 0.9.1 chat 2026-11-24: "Yes, merge those too". Not started; missed the 0.9.1 cut
 (0.9.1 chat 2026-11-25 02:12). The counts are in T1052: 296 waters closed part of the year, of which 130 by the same

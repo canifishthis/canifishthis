@@ -6,6 +6,9 @@ Status: DROPPED — owner 2026-12-17: "Yes do that with the 3 tickets." The T108
 |---|---|---|---|---|
 | T1103 | Item id kinds are hand-kept in four places (the T1083 bug's cause); one generated source; dead `name:` ids in the fixture release | DROPPED | — | — (the `wsc:` anchor gap moved to T1413) |
 
+Release: next release
+Affects: repo only
+
 Source: 0.9.1 chat 2026-11-24 ~23:40, finds of the T1083 lane (PR #164: the app refused `wsc:` ids because one list
 lacked the kind; 557 `wsc:` waters).
 

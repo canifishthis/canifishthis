@@ -248,12 +248,13 @@ describe("(T927) the book's boundary places", () => {
   const water = (item: string, name: string): NameHit => ({ item: item as ItemId, name, kind: "stream", matchedAs: null,
     pieces: 1, size: null, areaHa: null, near: null } as NameHit);
 
-  it("come after the names as typed, and before the waters found only by a close spelling", () => {
+  it("come after the waters, also when the waters were found only by a close spelling", () => {
     const typed = resultGroups({ waters: [water("a", "Greendale Creek")], places: [smithers.place], cuts: [trestle] });
     expect(typed.map((g) => [g.kind, g.title])).toEqual(
       [["places", "Place"], ["waters", "1 named water"], ["cuts", "Where rules change"]]);
     const fuzzy = resultGroups({ waters: [water("a", "Greendale Creek")], places: [], cuts: [trestle], fuzzy: true });
-    expect(fuzzy.map((g) => g.kind)).toEqual(["cuts", "waters"]);
+    expect(fuzzy.map((g) => [g.kind, g.title])).toEqual(
+      [["waters", "1 named water, some with similar spelling"], ["cuts", "Where rules change"]]);
     expect(resultGroups({ waters: [], places: [], cuts: [trestle] }).map((g) => g.kind)).toEqual(["cuts"]);
   });
 

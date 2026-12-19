@@ -6,6 +6,9 @@ Status: OPEN — waits for the owner's pick (a new speed item, not on the T1530 
 |---|---|---|---|---|
 | T1539 | atlas build: `sectionizer._fold_wbks` (~59 s profiled over 18 calls) | OPEN | — | owner pick; profile its callers, then an algorithm change with byte parity |
 
+Release: next release
+Affects: repo only
+
 Source: T1530 atlas lane, 2026-12-11: `_fold_wbks` costs about 59 s profiled across 18 calls in the main atlas
 build (the profile of main 1c32ddc32, `T1530-files/ranked.md`). Not on the owner's T1530 pick, so left.
 

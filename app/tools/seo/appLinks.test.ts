@@ -85,7 +85,7 @@ describe("T514 / T901 the store addresses", () => {
     expect(PLAY_STORE_URL).toBe(`https://play.google.com/store/apps/details?id=${APP_PACKAGE}`);
     expect(APP_STORE_URL).toMatch(/^https:\/\/apps\.apple\.com\/app\/id\d+$/);
   });
-  it("neither store page is public yet (both buttons are the tests')", () => {
-    expect(appStoreLink()).toBeNull(); expect(playStoreLink()).toBeNull();
+  it("(T1633) Play's page is public (its badge links it); the App Store's is not yet (the iPhone button is the test's)", () => {
+    expect(appStoreLink()).toBeNull(); expect(playStoreLink()).toBe(PLAY_STORE_URL);
   });
 });

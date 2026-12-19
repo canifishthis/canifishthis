@@ -17,7 +17,7 @@ import { Animated, Easing, Modal, ScrollView, View, useWindowDimensions, type Sc
 import { Selectable, Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { GestureDetector, GestureHandlerRootView, ScrollView as GHScrollView, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
-import { useBackLayer, useLayoutClass, useSheetDrag, type LayoutClass } from "@app/ui";
+import { useBackLayer, useLayoutClass, useSheetDrag, useWindowClass, type LayoutClass } from "@app/ui";
 import { SHEET_WORDS } from "@app/core";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
@@ -84,6 +84,8 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
 }) {
   const { height: windowHeight } = useWindowDimensions();
   const shellLayout = useLayoutClass();
+  // (T1630) a sheet opened from a pane narrower than its desktop window is still the window's right panel
+  const windowClass = useWindowClass();
   /*
    * DRAG TO DISMISS (G1), from the grabber and the title row, or — with a scrolling body — from the content when it
    * is scrolled to its top. The sheet follows the finger downward; past a third of its height or on a downward flick it
@@ -112,7 +114,7 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
   const requestClose = useBackLayer(open, onClose);
   // (T1607, owner 2026-12-16 "B: right side panel (Rec.)") at the desktop class EVERY sheet is a panel at the window's right; a tablet's `dialog`
   // sheets stay the centred dialog (T45); a phone's sheets stay the bottom sheet
-  const desktop = (layout ?? shellLayout) === "desktop";
+  const desktop = (layout ?? shellLayout) === "desktop" || windowClass === "desktop";
   const wide = desktop || (dialog && (layout ?? shellLayout) !== "phone");
   // (T1613) the right panel, except a `centred` sheet at the desktop class
   const panel = desktop && !centred;

@@ -196,6 +196,8 @@ export interface MoreVM {
                       readonly options: readonly { readonly k: "light" | "dark" | "cvd"; readonly t: string }[] };
   readonly rows: readonly MenuItemVM[];
   readonly contact: { readonly title: string; readonly vm: ContactVM };
+  /** (T1633) the Get the app block under Contact (`MORE_WHERE.blocks.getApp`: the website only) */
+  readonly getApp: boolean;
 }
 
 /**
@@ -217,6 +219,7 @@ export function menuVM(i: { data: DataInput; contact: string | null;
     display: { title: d.title, palette: d.palette, note: d.cvd, options: d.options },
     rows: MORE_ROWS.filter((k) => showsOn(MORE_WHERE.pages[k], surface) && (k !== "notifications" || i.notifications)).map((k) => ({ k, ...MENU_WORDS.items[k] })),
     contact: { title: MENU_WORDS.contact.title, vm: contactVM(i.contact) },
+    getApp: showsOn(MORE_WHERE.blocks.getApp, surface),
   };
 }
 
