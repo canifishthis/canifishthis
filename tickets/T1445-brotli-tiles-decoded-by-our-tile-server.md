@@ -68,6 +68,9 @@ c1 note: zstd decodes faster than brotli; its drawback is a native zstd library 
 ## Owner's zstd answers (verbatim, 2026-12-18)
 "we want all platforms to read it we could release data later. but also maybe go straight to the more compression one then ?" then he picked "Test zstd first (Recommended)". The spike passed on all three at the desk, so the zstd readers go in 1.1.0; the data comes later.
 
+## Owner's answer on the phone JS reads (2026-12-18, verbatim)
+"A: fix it in 1.1.0 (Recommended)". The option read: "One more lane: the phone's JS reads tiles through our tile server (which already decodes zstd) instead of pmtiles js. Then one device run on both phones covers map + overlays, review, arm. 1.1.0 truly reads zstd everywhere; the data switch later is gated to 1.1.0+." So item 5 below is built in this PR (lane: phone JS tile reads through the tile server).
+
 ## zstd readers (PR, 1.1.0): built 2026-12-18
 Details, numbers and gaps: [zstd-readers.md](T1445-files/zstd-readers.md); the spike: [zstd-spike.md](T1445-files/zstd-spike.md).
 1. Readers for PMTiles compression 4 (zstd + the archive's dictionary in its metadata) on Android (zstd-jni), iOS (vendored zstd 1.5.7) and web (our 55 KB wasm). Brotli and gzip readers unchanged. minSdk 24, so a hand-made base64 decoder.
