@@ -7,8 +7,8 @@ scripts/before_pr.sh --enqueue)`, then confirm: `gh api graphql -f query='{repos
 name:"canifishthis"){pullRequest(number:N){state isInMergeQueue mergeStateStatus}}}'`. MERGED or queued; else fix.
 
 ## 0. Re-queue first (2026-12-19 01:58Z; dropped by the queue, not for their code). #1083 is MERGED.
-In order, once `ci ok` is green: #1084, #1086 (queue check timed out), #1088, #1095, #1097, #1096 (threads merged main
-back in). At 01:58Z #1088, #1095, #1097 showed auto-merge armed again: confirm they are queued, re-arm the rest.
+In order, once `ci ok` is green: #1084, #1086, #1082, #1085 (queue ticket check timed out), #1088, #1095, #1097,
+#1096 (threads merged main back in). At 01:58Z #1088, #1095, #1097 showed auto-merge armed again: confirm they are queued, re-arm the rest.
 ## a. Arm now, in this order
 1. #1084 T560 safe-write (pipeline)  2. #1086 T1455 paths (pipeline)  3. (#1083 merged)  4. #1082 T1632 search
 5. #1091 T1631 Play description  6. #1094 T1166 weekly synopsis check (worker + manual workflow)  7. #1089 T1614 docs
