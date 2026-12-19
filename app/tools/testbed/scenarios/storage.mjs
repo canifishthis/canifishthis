@@ -76,9 +76,20 @@ export const storage = {
       await offlinePage();
       ctx.flow('scroll-to-id', { ID: 'offline-imagery' }); await d.sleep(1000);   // the area rows are under the region list
       await ctx.until(() => ctx.hasId('offline-imagery'), { ms: 30_000, what: 'the satellite area rows (offline-imagery)' });
-      await ctx.until(() => d.screenText().some((w) => /^Kept on this device · /.test(w) || /Download failed/.test(w))
-                            && !d.screenText().some((w) => /Downloading|Waiting/.test(w)),
-        { ms: 15 * 60_000, every: 5000, what: 'Kept on this device' });
+      let wifiBack = 0;
+      await ctx.until(async () => {
+        const text = d.screenText();
+        // (T1635) the emulator's Wi-Fi dropped to mobile data while the Wi-Fi-only save waits (the app is right to wait):
+        // Wi-Fi back on as a reader would, at most once a minute, and said in the log
+        if (text.some((w) => /Waiting for Wi-Fi/.test(w)) && d.netState() === 'MOBILE' && Date.now() - wifiBack > 60_000) {
+          wifiBack = Date.now();
+          console.log('[storage] the emulator fell to mobile data during the save: Wi-Fi back on (T1635)');
+          await d.net('wifi').catch((e) => console.log(`[storage] Wi-Fi not back: ${e.message}`));
+          return false;
+        }
+        return text.some((w) => /^Kept on this device · /.test(w) || /Download failed/.test(w))
+               && !text.some((w) => /Downloading|Waiting/.test(w));
+      }, { ms: 15 * 60_000, every: 5000, what: 'Kept on this device' });
       if (d.screenText().some((w) => /Download failed/.test(w))) throw new Error('the satellite download failed');
       return estimate;
     };

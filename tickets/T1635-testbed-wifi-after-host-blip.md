@@ -24,6 +24,12 @@ While Wi-Fi is wanted and the device sits on mobile data, mobile data goes off, 
 reaches the data origin, data goes back on (the `wifi` state is Wi-Fi and data) and Wi-Fi stays the default. A wait
 that still times out turns data back on before it throws. The `cellular` and `offline` states are unchanged.
 
+Second case (runs 4 and 6, the Mac's link up at every 15 s sample): the emulator fell from Wi-Fi to mobile data in the
+middle of the 152 MB save, and the Wi-Fi-only save sat "Waiting for Wi-Fi" until the 15 min wait ran out. The storage
+scenario's save wait now puts Wi-Fi back (`net('wifi')`, at most once a minute) when the screen says "Waiting for Wi-Fi"
+and the device is on mobile data, and logs `[storage] the emulator fell to mobile data during the save: Wi-Fi back on`.
+The app waiting for Wi-Fi was right each time; a save that never resumes on Wi-Fi still fails the step.
+
 ## Proof
 
 #1092's `storage` run with this change applied (Mac, n1_pixel_b): written below when it has run.
