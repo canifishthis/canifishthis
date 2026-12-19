@@ -7,8 +7,11 @@ Arm one PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N 
 scripts/before_pr.sh --enqueue)`, then confirm: `gh api graphql -f query='{repository(owner:"canifishthis",
 name:"canifishthis"){pullRequest(number:N){state isInMergeQueue mergeStateStatus}}}'`. MERGED or queued; else fix.
 
+## 0. Re-queue first (2026-12-19 01:58Z; dropped by the queue, not for their code). #1083 is MERGED.
+In order, once `ci ok` is green: #1084, #1086 (queue check timed out), #1088, #1095, #1097, #1096 (threads merged main
+back in). At 01:58Z #1088, #1095, #1097 showed auto-merge armed again: confirm they are queued, re-arm the rest.
 ## a. Arm now, in this order
-1. #1084 T560 safe-write (pipeline)  2. #1086 T1455 paths (pipeline)  3. #1083 T558 report outbox  4. #1082 T1632 search
+1. #1084 T560 safe-write (pipeline)  2. #1086 T1455 paths (pipeline)  3. (#1083 merged)  4. #1082 T1632 search
 5. #1091 T1631 Play description  6. #1094 T1166 weekly synopsis check (worker + manual workflow)  7. #1089 T1614 docs
 8. #1085 ticket sweep (carries #1086)  9. #1088 Release/Affects check (carries #1085)
 10. #1095 T1169 web engine check  11. #1097 T1611 closure names  12. #1098 T1559 "Who says so" sheets
@@ -16,9 +19,7 @@ name:"canifishthis"){pullRequest(number:N){state isInMergeQueue mergeStateStatus
     #1096's red CodeQL is not required: alerts already on main in tools/curation-review, seen through #1086's carried diff.
 Wait: #1099 T1633 Play badge (Dawson picked placement A): arm only once its thread has pushed the iPhone badge behind a
 switch on the same branch and CI is green. #1087 (step c), #1090, #1092, #1093 (step d). Closed: #1075.
-
-## b. Full tier (about 2 h; ask Dawson first)
-`make test-all` (through heavy.sh). A failure: a ticket, then the fix PR first.
+## b. Full tier: `make test-all` (about 2 h, heavy.sh; ask Dawson first). A failure: a ticket, then its fix PR.
 
 ## c. #1087 and data build phase 2 (after #1084 and #1086 merge)
 #1087 T1164 changes what anglers read (POLICY_VERSION 59): read its binding diff BEFORE arming it. In a checkout of
@@ -49,8 +50,7 @@ TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b. Write th
    #1097 the closure line (Squamish River reserve part; Cheewhat River, Pacific Rim); #1098 "Who says so" sheets (Vedder
    River Gear); #1099 the Play badge at 320 and 360 wide (Spots, More, gauge pages); T1469 and T1510 (T1600 lines).
 
-## e. Release candidate
-After a-d and the staging release: `make rc DRY=1`, then `make rc`. Then the phone pass (T1600 and
+## e. Release candidate. After a-d and the staging release: `make rc DRY=1`, then `make rc`. Then the phone pass (T1600 and
 tickets/T1600-files/cloud-mac-checks.md). Production is Dawson's (A7).
 
 ## Waits on Dawson
