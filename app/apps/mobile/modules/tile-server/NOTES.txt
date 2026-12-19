@@ -11,7 +11,7 @@ ids each served tile holds (the colouring paints sections by MVT feature id). It
   secret per process), opens the PMTiles file at `path` (`file://` URI or absolute path) and returns its TileJSON url
   `http://127.0.0.1:<port>/<secret>/<tag>.json` and a small positive `tag`. The same path again gives the same answer (a
   file whose size or mtime changed is re-opened under the same tag). A missing, unreadable, non-v3, non-MVT or
-  unsupported-compression file (none, gzip, brotli; T1445: brotli is read, no shipped archive uses it yet) **throws**, naming the path and the reason (AGENTS W46).
+  unsupported-compression file (none, gzip, brotli, zstd; T1445: brotli and zstd are read, no shipped archive uses either yet) **throws**, naming the path and the reason (AGENTS W46). A zstd archive (compression byte 4) carries its trained dictionary in its JSON metadata (`zstd_dictionary` base64, `zstd_dictionary_id`); open refuses one with no dictionary, an id that is not the dictionary's, or a first tile that the dictionary cannot decode ("Dictionary mismatch"). Decoders: Android `zstd-jni` (build.gradle), iOS the vendored zstd 1.5.7 decoder (`ios/zstd/`, `ios/Zstd.swift`, podspec).
 - `watch(tag, sourceLayers)` from then on every tile of that archive served sends one `onTileIds` event (every request, no
   memory of repeats; a later call replaces the list; an unknown tag throws), AND every tile of it served before (the last
   2048, kept per archive) is reported again, off the caller's thread: the map asks for the tiles in view before the
@@ -26,6 +26,8 @@ metadata). `/<secret>/<tag>/{z}/{x}/{y}.mvt` the tile **decompressed**, `applica
 204 and no body when the archive has no such tile (or the zoom is outside its range); 404 for a wrong secret, unknown tag or
 bad path; 405 for other methods; 500 (counted, logged) when a read fails. One request per connection (`Connection: close`),
 a pool of 4. Offline: only loopback is used.
+(T1445) `?quiet=1` on a tile url: the app's own JS reading a tile (route lines, info marks, corridors: `serverTiles.ts`). Served
+the same, but not remembered for the watch's replay and never reported as `onTileIds`. Pinned by `tools/replay-check.sh`.
 
 Files: `PmTilesReader` and `MvtIds` (`.kt` / `.swift`) hold the format code with no Android / iOS imports; `TileHttpServer`
 (plain `java.net` / BSD sockets) is the HTTP side; `TileServerModule` is the only file that touches Expo.
@@ -74,4 +76,13 @@ Mutation check: with the `run_length`/offset-0 rule broken (`v == 0 && i > 0` ma
 - No run on a device or emulator: the SDK's real request pattern, the iOS background/foreground socket loss (the Mac only
   simulates a closed listener), `OnActivityEntersForeground`, the cleartext config above.
 - Gzip on Swift is Apple's `Compression` raw-deflate behind a hand-walked gzip header; one gzip member only (PMTiles writers
-  emit that). brotli / zstd archives throw at open.
+  emit that). A brotli or zstd archive is read by its own decoder (T1445); any other compression throws at open.
+
+## The zstd readers (T1445): `tools/zstd-check.sh`
+
+`ZSTDJAR=<zstd-jni-1.6.0-2.jar> tools/zstd-check.sh <outdir>` builds both harnesses and, on the committed fixtures in
+`tools/fixtures/` (`make-zstd-fixtures.py`: 14 tiles from the live atlas, gzip and four zstd variants; no data/ needed), diffs
+Swift, Kotlin (JVM, zstd-jni's Mac library) and the web decoder (`packages/map/src/web/zstd.ts` under node) against the node
+reference on the gzip archive, then checks that the no-dictionary, wrong-id and other-dictionary archives are refused by name.
+A real archive: `zstd-reencode.py` (beside the live files, never into the tiles dir), then the `ids` diff above. Not proved
+here: the .so on a phone (the JVM run uses the same C in zstd-jni's Mac library), the pod build is in the T1445 ticket.

@@ -23,7 +23,6 @@ import { requestMapZoom } from "./zoom-request";
 import { MARK_LABEL, MARK_RING, MARK_SOURCE, PIN_DOT, PIN_SOURCE } from "./point-marks";
 import { SPOT_SOURCE } from "./native/spot-marks";
 import { encodeTile } from "./mvt.fixture";
-import { encodePmtiles } from "./pmtiles.fixture";
 import { project } from "./trace-geometry";
 
 /** Every SDK call that matters to the contract, in order, as one string each. */
@@ -956,36 +955,42 @@ describe.each(["web", "native"] as const)("T831 the route map's gauge dots and y
 });
 
 /**
- * (T831) THE ROUTE LINES ON A PHONE. The web copies a route's reaches out of the atlas over HTTP (`traceOverlay`); a
- * phone's atlas is an installed file, so the app hands the map a byte-range reader (`at.readRange`) and the lines are
- * read through it — here over a real `.pmtiles` archive held in memory — into the style's own `trace` source.
+ * (T831, T1445) THE ROUTE LINES ON A PHONE. The web copies a route's reaches out of the atlas over HTTP (`traceOverlay`);
+ * a phone's atlas is an installed file, so the lines are read from its own tile server (`native/serverTiles.ts`: the
+ * TileJSON, then each DECODED tile with `?quiet=1`) — here a fetch stub standing in for the server, over a real encoded
+ * tile — into the style's own `trace` source.
  */
-describe("T831 native: the route lines, read through the injected atlas reader", () => {
+describe("T831 native: the route lines, read through the phone's tile server", () => {
   const [X, Y] = [660, 1404];
   const tileCentre = { lon: project(12, X, Y, 1, [0.5, 0.5])[0], lat: project(12, X, Y, 1, [0.5, 0.5])[1] };
-  const ARCHIVE = encodePmtiles([{ z: 12, x: X, y: Y,
-    data: encodeTile({ stream: [{ id: 311274, type: 2, parts: [[[0, 2048], [4096, 2048]]] }] }, 4096) }], 40_000);
+  const TILE = encodeTile({ stream: [{ id: 311274, type: 2, parts: [[[0, 2048], [4096, 2048]]] }] }, 4096);
   const routes = [{ role: "down" as const, tone: "tone-blue", path: [311274 as never], from: tileCentre, to: tileCentre }];
   const LINE = { type: "Feature", properties: { role: "down", tone: "tone-blue", order: 1, on: false, kind: "line" },
                  geometry: { type: "MultiLineString", coordinates: [[project(12, X, Y, 4096, [0, 2048]), project(12, X, Y, 4096, [4096, 2048])]] } };
   let n = 0;
+  let status = 200;
+  const asked: string[] = [];
+  beforeEach(() => {
+    status = 200; asked.length = 0;
+    vi.stubGlobal("fetch", async (input: string) => {
+      const url = String(input);
+      asked.push(url);
+      if (/\.json\?/.test(url)) return new Response(JSON.stringify({ tiles: ["http://127.0.0.1:8123/t/{z}/{x}/{y}.pbf"], maxzoom: 12 }), { status: 200 });
+      if (status !== 200) return new Response("", { status });
+      return url.includes(`/t/12/${X}/${Y}.pbf`) ? new Response(TILE as BlobPart, { status: 200 }) : new Response(null, { status: 204 });
+    });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
   /** A fresh archive path per test: the overlay keeps one archive (and its sections) per path for the session. */
-  const reader = () => {
-    const asked: string[] = [];
-    const readRange = async (path: string, offset: number, length: number) => {
-      asked.push(path);
-      return ARCHIVE.subarray(offset, offset + length);
-    };
-    return { at: { ...AT, atlas: `file:///d/t831-${++n}/atlas.pmtiles`, readRange }, asked };
-  };
+  const reader = () => ({ at: { ...AT, atlas: `file:///d/t831-${++n}/atlas.pmtiles` }, asked });
   const lines = () => native.geojson.trace as { features: unknown[] } | undefined;
 
   it("a route map's lines are copied out of the atlas through the app's reader, into the style's `trace` source", async () => {
     const { at, asked } = reader();
     render(<NativeMap {...base({ at, data: undefined, highlight: undefined, trace: { key: "r1", routes, pins: [] } })} />);
     await waitFor(() => expect(lines()?.features.length).toBe(1));
-    expect({ asked: [...new Set(asked)], lines: lines() })
-      .toEqual({ asked: [at.atlas], lines: { type: "FeatureCollection", features: [LINE] } });
+    expect({ asked: [...new Set(asked)].map((u) => u.replace(/\/\d+\.json\?/, "/N.json?")), lines: lines() })
+      .toEqual({ asked: [`http://127.0.0.1:8123/N.json?${at.atlas}`, `http://127.0.0.1:8123/t/12/${X}/${Y}.pbf?quiet=1`], lines: { type: "FeatureCollection", features: [LINE] } });
   });
 
   it("a theme swap keeps the route: its lines and pins are in the new style", async () => {
@@ -1008,12 +1013,25 @@ describe("T831 native: the route lines, read through the injected atlas reader",
     expect(lines()).toEqual({ type: "FeatureCollection", features: [] });
   });
 
-  it("no reader handed: no line is drawn, and the map says why (never a fetch of the installed file)", async () => {
-    const onError = vi.fn();
-    render(<NativeMap {...base({ data: undefined, highlight: undefined, onError, trace: { key: "r1", routes, pins: [] } })} />);
-    await waitFor(() => expect(onError).toHaveBeenCalled());
-    expect([String(onError.mock.calls[0]![0]?.message), lines()?.features])
-      .toEqual(["route map: no atlas reader on this phone (TileEndpoints.readRange), so no route lines are drawn", []]);
+  it("the tiles come from the tile server, each asked quietly, never from the installed file", async () => {
+    const { at } = reader();
+    render(<NativeMap {...base({ at, data: undefined, highlight: undefined, trace: { key: "r1", routes, pins: [] } })} />);
+    await waitFor(() => expect(lines()?.features.length).toBe(1));
+    expect(asked.filter((u) => u.includes("/t/")).every((u) => u.endsWith("?quiet=1"))).toBe(true);
+    expect(asked.some((u) => u.startsWith("file:"))).toBe(false);
+  });
+
+  it("the server answers an error: no line is drawn, and the failure is reported naming the tile, the archive and the status", async () => {
+    status = 500;
+    const { at } = reader();
+    const sent: unknown[] = [];
+    const undo = setFailureSink((e) => sent.push(e));
+    try {
+      render(<NativeMap {...base({ at, data: undefined, highlight: undefined, trace: { key: "r1", routes, pins: [] } })} />);
+      await waitFor(() => expect(sent.length).toBeGreaterThan(0));
+    } finally { undo(); }
+    expect([/tile server: tile 12\/660\/1404 of file:\/\/\/d\/t831-\d+\/atlas\.pmtiles answered 500/.test(String((sent[0] as Error).message)), lines()?.features])
+      .toEqual([true, []]);
   });
 });
 
