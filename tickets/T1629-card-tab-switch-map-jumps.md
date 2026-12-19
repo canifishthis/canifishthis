@@ -142,10 +142,9 @@ gave up`; fast-fail passed (125 s). Frame strips read by hand:
 ## Device run 2 follow-up (cloud, 2026-12-19; from the code and the strips)
 - Page shift: the room existed from +33 ms but at a guessed height (`DEPTH_MAP_HEIGHT`; the lake's own height comes with its box), and the tiles
   drawn under it moved down at +66 ms. Now nothing is drawn under the room (or while the water's sheet is not in) until its height is known.
-  Test: `T1297.info-tab.test.tsx` "an UNCHARTED lake with access marks holds the map's room" (also asserts no tiles under it).
+  Test: `T1297.info-tab.test.tsx` "an UNCHARTED lake with access marks holds the map's room".
 - x and Facts > Map: NOT fixed. The strips fit the Mac's read: the React state is right, the native Mapbox view shows its last frame (the Facts
   camera and look) until its camera/style call lands (~70-100 ms). Only a cover or a held old screen hides that, and either is a look/feel choice
-  (AGENTS 34d), so none is built. Options: A the card stays up until the browse map reports the restored camera and look (x about 100 ms slower,
-  no new look); B the browse map is covered by its own ground until then; C leave as is. Facts > Map: which view draws the Facts camera with
+  (AGENTS 34d), so none is built. Options: A the card stays up until the browse map reports the restored camera and look (x about 100 ms slower, no new look); B the browse map is covered by its own ground until then; C leave as is. Facts > Map: which view draws the Facts camera with
   launch icons is not found in the code (the Map tab's own map or the kept browse map); a log line `[map] mount/style/camera` per map id with
   the view's testID in the `facts-switch` run would settle it.
