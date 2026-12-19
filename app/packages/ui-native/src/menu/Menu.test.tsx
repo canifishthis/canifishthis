@@ -554,6 +554,13 @@ describe("(T859) a menu page at desktop width is a card over the page", () => {
     expect((screen.getByTestId("report-what") as HTMLTextAreaElement).value).toBe("Join the Android test\n\nHi");
   });
 
+  it("(T558) What happened stops at the report endpoint's 4000 characters", () => {
+    const out: { menu?: ReturnType<typeof useMenu> } = {};
+    render(<App out={out} />);
+    act(() => { out.menu!.report({}); }); settle();
+    expect((screen.getByTestId("report-what") as HTMLTextAreaElement).maxLength).toBe(4000);
+  });
+
   it("one tree across the breakpoint: a report's typed draft survives the window crossing 1280 px both ways", () => {
     const { rerender } = render(<App out={{}} width={1279} />);
     pick("menu-item-report");
