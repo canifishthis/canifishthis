@@ -13,15 +13,22 @@ vi.mock("sql.js", () => ({
   },
 }));
 
+import { VerifyError } from "../../fetchVerified";
 import { createNet, ENGINE_WASM_KEY, PRIORITY } from "../../net";
+import { sha256Hex } from "../../sha256";
+import { installedSqlJs } from "../../sql/drivers/sqljsEngine";
+import { ENGINE_WASM } from "./engineWasm";
 import { releaseOpener } from "./open.web";
+
+/** (T1169 3) the real engine's bytes: the opener refuses any other */
+const WASM = installedSqlJs(ENGINE_WASM.file).bytes;
 
 describe("open.web: the engine's wasm through the gate (T1266 A)", () => {
   it("is asked as an answer, and an extra asked meanwhile waits until the engine is in", async () => {
     let send!: () => void;
     const held = new Promise<void>((r) => { send = r; });
     const urls: string[] = [];
-    vi.stubGlobal("fetch", (async (u: string) => { urls.push(u); await held; return new Response(new Uint8Array([0, 97, 115, 109])); }) as typeof fetch);
+    vi.stubGlobal("fetch", (async (u: string) => { urls.push(u); await held; return new Response(WASM); }) as typeof fetch);
     try {
       const net = createNet();
       const order: string[] = [];
@@ -35,7 +42,7 @@ describe("open.web: the engine's wasm through the gate (T1266 A)", () => {
       await extra;
       expect(urls).toEqual(["https://r2.test/sql-wasm-browser.wasm"]);
       expect(order).toEqual(["salmon-2"]);
-      expect(engine.wasm).toEqual(new Uint8Array([0, 97, 115, 109]));
+      expect(engine.wasm).toEqual(WASM);
     } finally { vi.unstubAllGlobals(); }
   });
 
@@ -44,7 +51,7 @@ describe("open.web: the engine's wasm through the gate (T1266 A)", () => {
     let answer = 404;
     vi.stubGlobal("fetch", (async (u: string) => {
       urls.push(u);
-      return answer === 404 ? new Response("gone", { status: 404 }) : new Response(new Uint8Array([0, 97, 115, 109]));
+      return answer === 404 ? new Response("gone", { status: 404 }) : new Response(WASM);
     }) as typeof fetch);
     try {
       const net = createNet();
@@ -59,6 +66,28 @@ describe("open.web: the engine's wasm through the gate (T1266 A)", () => {
       answer = 200;
       await opener("core-2", async () => new Uint8Array([1]));     // the failed engine was not kept
       expect(urls).toEqual(["https://r2.fail.test/sql-wasm-browser.wasm", "https://r2.fail.test/sql-wasm-browser.wasm"]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("(T1169 3) a wasm that is not the app's engine is refused, never handed to sql.js, and the next tap tries again", async () => {
+    const swapped = WASM.slice();
+    swapped[100] = swapped[100]! ^ 0xff;
+    const short = WASM.slice(0, -1);
+    let serve: Uint8Array<ArrayBuffer> = swapped;
+    vi.stubGlobal("fetch", (async () => new Response(serve.slice())) as typeof fetch);
+    engine.wasm = null;
+    try {
+      const opener = releaseOpener({ wasmBase: "https://r2.swap.test/", installed: () => null, net: createNet() });
+      await expect(opener("core-2", async () => new Uint8Array([1]))).rejects.toBeInstanceOf(VerifyError);
+      await expect(opener("core-2", async () => new Uint8Array([1]))).rejects.toThrow(
+        `https://r2.swap.test/sql-wasm-browser.wasm: sha256 ${sha256Hex(swapped).slice(0, 12)}…, the app says 38c14f6e3792…`);
+      serve = short;
+      await expect(opener("core-2", async () => new Uint8Array([1]))).rejects.toThrow(
+        `https://r2.swap.test/sql-wasm-browser.wasm: ${WASM.length - 1} bytes, the app says ${WASM.length}`);
+      expect(engine.wasm).toBeNull();                              // sql.js never saw either
+      serve = WASM;
+      await opener("core-2", async () => new Uint8Array([1]));
+      expect(engine.wasm).toEqual(WASM);
     } finally { vi.unstubAllGlobals(); }
   });
 });

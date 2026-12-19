@@ -9,11 +9,20 @@ import initSqlJs, { type Database } from "sql.js";
 import { ENGINE_WASM_KEY, fetchResilient, PRIORITY } from "../../net";
 import type { Db, Row } from "../../sql/db";
 import type { Opener } from "../loader";
+import { ENGINE_WASM } from "./engineWasm";
 import type { OpenAt } from "./open";
+import { verifyWeb } from "./webCheck";
 
 export type { OpenAt } from "./open";
 
 let engine: { base: string; sql: ReturnType<typeof initSqlJs> } | null = null;
+
+/** The wasm with no app `net` (one plain fetch): checked the same way; there is no unchecked way to load the engine. */
+async function fetchOnce(url: string): Promise<Uint8Array> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
 
 function wrap(db: Database): Db {
   const run = (query: string, params: unknown[], first: boolean): Row[] => {
@@ -40,19 +49,24 @@ function wrap(db: Database): Db {
 export function releaseOpener(at: OpenAt): Opener {
   return async (_name, bytes) => {
     if (!engine || engine.base !== at.wasmBase) {
+      const url = `${at.wasmBase}${ENGINE_WASM.file}`;
       // (T254) with the app's `net`, the wasm comes through `fetchResilient`: a tap made while offline waits for the line
-      // (and opens by itself when it is back) instead of failing at once on the engine's own one-shot fetch
+      // (and opens by itself when it is back) instead of failing at once on a one-shot fetch
       const net = at.net ?? null;
-      // (T256) its deadline is sized by the RAW wasm (659 kB): a host that sends it uncompressed (the local data server)
-      // cut every 2G try at the 330 kB gzip size's deadline; a moving download is never cut either way
-      const sql = net
+      // (T256) its deadline is sized by the RAW wasm: a host that sends it uncompressed (the local data server) cut every
+      // 2G try at the gzip size's deadline; a moving download is never cut either way
+      const body = net
         // (T1266 A) through the fetch gate at the answer's turn: it is what the tap's card waits on, and the extras (the
         // Salmon colouring) wait behind it
         ? net.gate.run(ENGINE_WASM_KEY, PRIORITY.answer,
-                       () => fetchResilient(`${at.wasmBase}sql-wasm-browser.wasm`, { wireBytes: 660_000, meter: net.meter,
-                                                                                    isOnline: net.online, waitOnline: net.waitOnline }))
-            .then((b) => initSqlJs({ wasmBinary: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer }))
-        : initSqlJs({ locateFile: (f: string) => `${at.wasmBase}${f}` });
+                       () => fetchResilient(url, { wireBytes: ENGINE_WASM.bytes, meter: net.meter,
+                                                   isOnline: net.online, waitOnline: net.waitOnline }))
+        : fetchOnce(url);
+      // (T1169 3) the engine is code the page runs: only the bytes the app was built with (`ENGINE_WASM`) are handed to
+      // sql.js; any other bytes are refused (`VerifyError`, thrown to the tap like a failed download), never run
+      const sql = body
+        .then((b) => verifyWeb(url, b, ENGINE_WASM, "the app"))
+        .then((b) => initSqlJs({ wasmBinary: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer }));
       const mine = { base: at.wasmBase, sql };
       // a failed load (the wasm is a network fetch) is NOT kept: the next open loads the engine again
       mine.sql.catch(() => { if (engine === mine) engine = null; });
