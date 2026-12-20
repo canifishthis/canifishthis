@@ -256,10 +256,10 @@ def test_a_zstd_release_with_a_lower_minimum_app_is_refused_by_name():
 
 
 def test_the_zstd_minimum_comes_from_the_record_not_a_typed_number():
-    """The committed table records no app that reads zstd yet (1.1.0 is cut later): a zstd release is refused at ANY stamp,
-    exactly as a format no recorded app reads is. The minimum is whatever the record says once the row is there."""
-    assert all("zstd" not in v for v in G.codec_rows().values())
-    got = G.problems(_release(), "99.0.0")
+    """A table that records no app reading zstd refuses a zstd release at ANY stamp, exactly as a format no recorded app
+    reads is. The minimum is whatever the record says once the row is there. (T1445) The table is the test's own: the
+    committed one gains its 1.1.0 row at the cut, so it cannot pin "no zstd yet" on both main and the release branch."""
+    got = G.problems(_release(), "99.0.0", codec_table={"1.0.0": ["gzip"]})
     assert len(got) == 1 and "tile compression zstd is read by no current app" in got[0]
     assert G.codec_need("zstd", {"1.0.0": ["gzip"], "1.2.0": ["gzip", "zstd"], "1.1.0": ["gzip", "zstd"]}) == "1.1.0"
     assert G.codec_need("zstd", {"1.0.0": ["gzip", "zstd"], "1.1.0": ["gzip"]}) is None     # the newest must read it
