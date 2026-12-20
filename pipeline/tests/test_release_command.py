@@ -1008,6 +1008,9 @@ def test_site_after_tag_defers_the_site_gate_and_the_smoke_to_the_rc_tags_workfl
     assert world["made_tags"][-1] == ("v0.9.0-rc.1", "abc123") and rec["rc_pushed"] == "v0.9.0-rc.1"  # the workflow's start
     assert "staging-deploy.yml on v0.9.0-rc.1" in out and "DEFERRED (--site-after-tag)" in out    # the chores say it too
     assert "the staging smoke was DEFERRED" in R.prod_instructions(NEW, rec)                    # production is told
+    world["calls"].clear()
+    assert _staging(site_after_tag="hotspot, T1641") == 0 and world["made_tags"][-1] == ("v0.9.0-rc.1", "abc123")
+    assert json.loads(R.LEDGER.read_text())["releases"][NEW]["rc_pushed"] == "v0.9.0-rc.1"    # a rerun keeps it
     for mode in (["--prod", NEW], ["--final", "0.9.0"], ["--rc-check"], ["--cut", "9.9.9"]):
         with pytest.raises(SystemExit):
             R.main([*mode, "--site-after-tag", "hotspot"])
@@ -3241,6 +3244,10 @@ def test_site_after_tag_replaces_the_site_chore_and_keeps_the_rest(monkeypatch):
     """(T1641 review) the after-release chores say the site is the rc tag's run, not 'checked in preflight'."""
     monkeypatch.setattr(R, "after_chores", lambda rid: "after the release:\n  goldens: g\n  site:    old\n  feeds:   f")
     assert R.site_deferred_chore(R.Ctx()) == ""
-    got = R.site_deferred_chore(R.Ctx(site_after_tag="hotspot")).split("\n")
+    led = {"releases": {NEW: {"rc_pushed": "v0.9.0-rc.2", "tags": {"v0.9.0-rc.2": "abc"}}}}
+    got = R.site_deferred_chore(R.Ctx(site_after_tag="hotspot", led=led, rid=NEW)).split("\n")
     assert got[:2] == ["after the release:", "  goldens: g"] and got[3] == "  feeds:   f"
-    assert got[2].startswith("  site:    DEFERRED (--site-after-tag)") and "staging-deploy" in got[2]
+    assert got[2].startswith("  site:    DEFERRED (--site-after-tag): v0.9.0-rc.2's staging-deploy run")
+    led["releases"][NEW]["rc_pushed"] = None                     # no new rc: no run, the dispatch is named instead
+    got = R.site_deferred_chore(R.Ctx(site_after_tag="hotspot", led=led, rid=NEW)).split("\n")
+    assert got[2].startswith("  site:    NOT deployed") and "-f tag=v0.9.0-rc.2" in got[2]
