@@ -51,13 +51,14 @@ describe("(T1191) partPlaces: water part_place + display.areas", () => {
     expect(got!.parts.get(1)).toEqual(SIDE);
     expect(got!.areas).toEqual(AREAS);
     await r.partPlaces(3);
-    // (T1611) the water's own row first: on the web it opens the slice that answers whether the release has part_place
-    expect(asked).toEqual(["item", "sqlite_master", "part_place", "static"]);
+    // (T1611) the water's own row and the presence check are one read (on the web it opens the slice that answers
+    // whether the release has part_place); `display.areas` is read once, beside the rows (the prewarm asks it earlier)
+    expect(asked).toEqual(["sqlite_master", "part_place", "static"]);
   });
   it("a release cut before part_place: null, asked of sqlite_master, never read, never a made-up fact", async () => {
     const { r, asked } = reads({ table: false });
     expect(await r.partPlaces(3)).toBeNull();
-    expect(asked).toEqual(["item", "sqlite_master"]);
+    expect(asked).toEqual(["sqlite_master"]);
   });
   it("a fact not the spec's, an area with no words, a water with no row: damaged, said", async () => {
     await expect(reads({ rows: [{ ...STEM, v: 2 }] }).r.partPlaces(3)).rejects.toThrow(RegsStoreError);
