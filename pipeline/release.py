@@ -2661,7 +2661,7 @@ def tag_release(ctx: Ctx, rid: str, r: dict) -> str:
     r["tags"] = tags
     r["ship_commit"], r["app_version"] = ship, version
     # (T1641) the rc tag THIS run pushed, if any: only a pushed v*-rc.* starts staging-deploy.yml
-    r["rc_pushed"] = next((t for t in send if t != data_tag), None)
+    r["rc_pushed"] = next((t for t in send if t != data_tag), None) or r.get("rc_pushed")   # a rerun keeps it
     if data_only:
         r["data_only"] = True
     save_ledger(ctx.led)
@@ -2756,8 +2756,12 @@ def site_deferred_chore(ctx: Ctx) -> str:
     """(T1641) after a --site-after-tag run the site chore is the rc tag's workflow run, not the Mac's site-all.sh."""
     if ctx.site_after_tag is None:
         return ""
-    said = ("  site:    DEFERRED (--site-after-tag): the rc tag's staging-deploy run deploys it and runs the whole smoke; "
-            "read that run (gh run list --workflow staging-deploy.yml)")
+    r = (ctx.led.get("releases") or {}).get(ctx.rid or "") or {}
+    rcs = sorted((t for t in r.get("tags") or {} if t.startswith("v")), key=lambda t: int(t.rsplit(".", 1)[1]))
+    said = (f"  site:    DEFERRED (--site-after-tag): {r['rc_pushed']}'s staging-deploy run deploys it and runs the whole "
+            "smoke; read that run (gh run list --workflow staging-deploy.yml)" if r.get("rc_pushed") else
+            "  site:    NOT deployed (--site-after-tag, and no new rc tag started a staging-deploy run): "
+            + (f"gh workflow run staging-deploy.yml -f tag={rcs[-1]}" if rcs else "deploy/staging/site-all.sh"))
     return "\n".join(said if ln.startswith("  site:") else ln for ln in after_chores(ctx.rid).split("\n"))
 
 
