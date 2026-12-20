@@ -1,10 +1,10 @@
 # T1638 — A regulations page reads 4 more SQLite calls than it did at T980 (T286 budget broken)
 
-Status: IN PROGRESS — perf/T1638-regs-page-calls; the page is back to 26 / 30 / 29 calls (Norrish / Fraser / Cultus); left (Claude): PR to main, then the queue merges it
+Status: DONE — 4eb3390d9; the place facts cost a regulations page 4 fewer SQLite calls; Cultus Lake page 29 / tap 43 (#1114)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1638 | A regulations page reads 4 more SQLite calls than it did at T980 (T286 budget broken) | IN PROGRESS | — | left (Claude): PR to main, then the queue merges it |
+| T1638 | A regulations page reads 4 more SQLite calls than it did at T980 (T286 budget broken) | DONE | 4eb3390d9 | — |
 
 Release: this release
 Affects: both apps
