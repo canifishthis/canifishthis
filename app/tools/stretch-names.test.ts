@@ -140,7 +140,7 @@ describe.skipIf(!at.dir)("(T517) every part is one connected run, named by its o
     // "Side channel (…)" / "N side channels" are one part again (a named water takes its own channels' rules now, so
     // the channels joined the main part), and 6 waters are newly cut by DFO salmon place ends. The floor keeps room
     expect(bad).toEqual([]);
-    expect(waters).toBeGreaterThan(450);
+    expect(waters).toBeGreaterThan(450); // a floor with room, per the release notes above (r-b533cb47afd5: 467)
     // r-b533cb47afd5 (T1639), of 1,366 end-keyed entries on 467 waters: 142 "Inside <area>" by a binding area, 17 by T1473,
     // 6 "Main channel", 9 side-channel names, 1,192 by their ends. Floors, so a release that loses a kind is seen
     expect([kinds.inside! > 100, kinds.lone! > 0, kinds.main! > 0, kinds.side! > 0, kinds.ends! > 1000]).toEqual([true, true, true, true, true]);
