@@ -987,6 +987,29 @@ def test_an_old_staging_site_stops_at_preflight_not_after_the_upload(world, caps
     assert _staging() == 0 and world["site_min_apps"][-1] == "0.7.0"     # (T666 item 4) remembered from the first run
 
 
+def test_site_after_tag_defers_the_site_gate_and_the_smoke_to_the_rc_tags_workflow(world, capsys):
+    """(T1641) 1.1.0 rc1 raised the min app, and the new site (1.1 GB) could not go up from the Mac over a hotspot. The rc
+    tag's staging-deploy workflow builds the site on the uploaded release and runs the whole smoke, so the escape defers
+    the site gate and the smoke after the upload to it, said, and tags; it is never remembered and never production's."""
+    world["site_problems"] = ["the staging site is app 1.0.0, older than 1.1.0 … deploy/staging/site-all.sh"]
+    assert _staging(min_app_version="0.7.0") == 1 and "STOPPED at preflight" in capsys.readouterr().err
+    world["calls"].clear()
+    with pytest.raises(SystemExit):
+        _staging(site_after_tag=" ")
+    assert _staging(site_after_tag="hotspot, T1641") == 0
+    out = capsys.readouterr().out
+    assert "staging site gate DEFERRED (--site-after-tag): hotspot, T1641" in out
+    assert "smoke after the upload DEFERRED" in out and "staging-deploy" in out
+    assert _names(world)[-1] == "upload" and "smoke" not in _names(world)        # no smoke on the old site
+    assert _env_of(world, "upload")["SITE_CHECK_SKIP"] == "release --site-after-tag: hotspot, T1641"
+    rec = json.loads(R.LEDGER.read_text())["releases"][NEW]
+    assert rec["staged_at"] and rec["smoke_deferred"] == "hotspot, T1641" and "smoked_at" not in rec
+    assert "site_after_tag" not in json.dumps(json.loads(R.LEDGER.read_text()).get("run") or {})   # an escape: not kept
+    for mode in (["--prod", NEW], ["--rc-check"], ["--cut", "9.9.9"]):
+        with pytest.raises(SystemExit):
+            R.main([*mode, "--site-after-tag", "hotspot"])
+
+
 def test_the_live_stamp_is_the_min_app_when_none_was_ever_given(world):
     assert _staging() == 0 and world["site_min_apps"][-1] == "0.5.0"
 
