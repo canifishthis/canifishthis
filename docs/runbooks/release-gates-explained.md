@@ -182,6 +182,12 @@ and when it is safe). "Never" means there is no escape, or you should not use it
 - Do: deploy the staging site from the release branch first (`deploy/staging/site-all.sh`), then rerun.
 - Go past: `SITE_CHECK_SKIP=<reason>` in front of the command (printed; the upload honours it too). Never for a
   release the site will serve.
+- Or (T1641, an app release whose min app rises and whose site cannot go up first: 1.1.0 rc1 on a hotspot):
+  `--site-after-tag REASON`. The gate and the smoke after the upload are deferred to the rc tag's staging-deploy run,
+  which deploys the site on the uploaded release and runs the whole smoke; until it lands (~20 min) the staging WEB app
+  refuses the data (phones are not affected). It is refused on a data-only branch (no rc tag, so no run); a rerun that
+  pushes no new rc says the `gh workflow run staging-deploy.yml -f tag=<rc>` to start. Read that run before production:
+  `release --prod` says so.
 
 #### pieces (also asked again in stage 4)
 - Protects: closed areas inside a salmon place are drawn by the feeds worker. A release that binds a piece the worker
@@ -341,6 +347,7 @@ owner's (2026-11-22: "only me unless i say otherwise that time"); the rehearsals
 | `--no-follow-tests REASON` | no | almost never | a real failure (it comes back) |
 | `NOT_LANDED_OK` / `WRONG_SAVE_OK` row | (a code row) | you say this mark or save waits / ships as is | — |
 | `SITE_CHECK_SKIP` / `PROD_SITE_CHECK_SKIP` | no | never for a site that serves the release | — |
+| `--site-after-tag REASON` (T1641) | no | an app release's first rc whose new site cannot go up from the Mac; the rc tag's staging-deploy run deploys it and smokes | a data-only release; a run whose rc tag already exists |
 | `--no-rc-check=REASON` (phone builds) | no | an emergency build the owner asked for off the newest rc | a store build that will be promoted |
 
 ## Simplification ideas (proposals, not built)
