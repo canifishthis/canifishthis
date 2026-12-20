@@ -1790,6 +1790,10 @@ def check_site(ctx: Ctx) -> Finding:
     # the smoke test after the upload. Checked here, before the build; the upload checks again with the release's own
     # format needs (deploy/staging/upload.sh, `deliver.release.site_gate`). (T993 item 2) with the formats the release
     # will carry: the candidate's manifest once built, else the code's (0.8.5 stop 5: a 0.8.3 site under a 0.8.4 release)
+    if ctx.site_after_tag is not None and data_only_branch():
+        return Finding(False, "--site-after-tag on a data-only branch: it pushes no rc tag, so no staging-deploy run "
+                       "would deploy the site (and a data-only release never raises the min app)",
+                       "drop --site-after-tag and deploy the staging site first (deploy/staging/site-all.sh)")
     if ctx.site_after_tag is not None:
         # (T1641) a release that raises the min app needs the new site first, and the Mac's site upload (1.1 GB) could
         # not go over a phone hotspot (1.1.0 rc1): the rc tag's staging-deploy workflow builds the site on the uploaded
@@ -2656,6 +2660,8 @@ def tag_release(ctx: Ctx, rid: str, r: dict) -> str:
     tags.update(want)
     r["tags"] = tags
     r["ship_commit"], r["app_version"] = ship, version
+    # (T1641) the rc tag THIS run pushed, if any: only a pushed v*-rc.* starts staging-deploy.yml
+    r["rc_pushed"] = next((t for t in send if t != data_tag), None)
     if data_only:
         r["data_only"] = True
     save_ledger(ctx.led)
@@ -2726,7 +2732,15 @@ def smoke(ctx: Ctx, rid: str, r: dict) -> str:
         r["smoke_deferred"] = ctx.site_after_tag
         r["staged_at"] = now()
         save_ledger(ctx.led)
-        return f"{rid} uploaded to staging, smoke deferred to the staging-deploy workflow; " + tag_release(ctx, rid, r)
+        said = tag_release(ctx, rid, r)
+        if r.get("rc_pushed"):
+            return (f"{rid} uploaded to staging; {said}; the site deploy and the whole smoke run in staging-deploy.yml on "
+                    f"{r['rc_pushed']} (gh run list --workflow staging-deploy.yml)")
+        rcs = sorted((t for t in r.get("tags") or {} if t.startswith("v")), key=lambda t: int(t.rsplit(".", 1)[1]))
+        cmd = f"gh workflow run staging-deploy.yml -f tag={rcs[-1]}" if rcs else "deploy/staging/site-all.sh"
+        print(f"    WARNING: no new rc tag was pushed, so no staging-deploy run starts: the site is NOT deployed and the "
+              f"smoke has NOT run. Start it: {cmd}", flush=True)
+        return f"{rid} uploaded to staging; {said}; NO site deploy or smoke started: run {cmd}"
     with timed(ctx, "smoke"):
         rc = run_cmd(smoke_cmd())
     if rc:
@@ -2736,6 +2750,15 @@ def smoke(ctx: Ctx, rid: str, r: dict) -> str:
     r["smoked_at"] = r["staged_at"] = now()
     save_ledger(ctx.led)
     return f"{rid} uploaded to staging, smoke passed; " + tag_release(ctx, rid, r)
+
+
+def site_deferred_chore(ctx: Ctx) -> str:
+    """(T1641) after a --site-after-tag run the site chore is the rc tag's workflow run, not the Mac's site-all.sh."""
+    if ctx.site_after_tag is None:
+        return ""
+    said = ("  site:    DEFERRED (--site-after-tag): the rc tag's staging-deploy run deploys it and runs the whole smoke; "
+            "read that run (gh run list --workflow staging-deploy.yml)")
+    return "\n".join(said if ln.startswith("  site:") else ln for ln in after_chores(ctx.rid).split("\n"))
 
 
 def after_chores(rid: str) -> str:
@@ -2983,7 +3006,7 @@ def staging(ctx: Ctx) -> int:
     save_ledger(ctx.led)
     secs = round(time.time() - t0)
     say_summary(f"release: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s)")
-    print(f"\nrelease: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s).\n{after_chores(ctx.rid)}"
+    print(f"\nrelease: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s).\n{site_deferred_chore(ctx) or after_chores(ctx.rid)}"
           f"\n  merge back (T995): the release branch's commits go back into {TRUNK} by a PR:\n      "
           f"{merge_back_cmd(release_branch())}")
     return 0
@@ -3222,8 +3245,13 @@ def dry_run(ctx: Ctx) -> int:
           + ("--push given (it pushes its own)" if ctx.push else
              "it stops once with the push command (or pass --push)"))
     print(f"[6/{n}] promote    LATEST {live} -> the candidate (after every check passes)")
-    print(f"[7/{n}] staging    MIN_APP_VERSION={min_app or ''} {' '.join(upload_cmd(cand if built else '<r-id>'))}"
+    print(f"[7/{n}] staging    MIN_APP_VERSION={min_app or ''} "
+          + (f"SITE_CHECK_SKIP='release --site-after-tag: {ctx.site_after_tag}' " if ctx.site_after_tag is not None else "")
+          + f"{' '.join(upload_cmd(cand if built else '<r-id>'))}"
           + (f"  ({target} staged {r['staged_at']})" if r.get("staged_at") else ""))
+    if ctx.site_after_tag is not None:
+        print(f"{P}smoke after the upload DEFERRED (--site-after-tag): the rc tag's staging-deploy run deploys the site "
+              "and runs the whole smoke")
     try:
         rb, ver = release_branch(), app_version()
         tags = (f"data/<r-id> only (a data-only release, app {ver} unchanged)" if data_only_branch() else  # path-label: a git tag name (data/<r-id>), not a path
@@ -3436,8 +3464,18 @@ def stay_awake(on_battery: str | None = None) -> str:
     return f"keeping the Mac awake while this runs (caffeinate -i -s): keep the lid open, on power{note}"
 
 
+def deferred_smoke_note(r: dict) -> str:
+    """(T1641) a release staged with --site-after-tag: its smoke ran (or not) in the rc tag's staging-deploy run, not here."""
+    if not r.get("smoke_deferred") or r.get("smoked_at"):
+        return ""
+    rc = r.get("rc_pushed") or "its rc tag"
+    return (f"NOTE: the staging smoke was DEFERRED (--site-after-tag: {r['smoke_deferred']}): read the staging-deploy run "
+            f"on {rc} before production (gh run list --workflow staging-deploy.yml); it ran the site deploy and the "
+            "whole smoke\n")
+
+
 def prod_instructions(rid: str, r: dict) -> str:
-    return (f"production is HUMAN-ONLY. To publish {rid} (checked {r.get('checks', {}).get('at')}, staged "
+    return deferred_smoke_note(r) + (f"production is HUMAN-ONLY. To publish {rid} (checked {r.get('checks', {}).get('at')}, staged "
             f"{r.get('staged_at')}), in YOUR terminal:\n"
             f"    deploy/prod/upload.sh {rid} --bucket bc-fishing-regulations-staging --dry-run     # rehearse, nothing sent\n"
             f"    CONFIRM_PROD={rid} python -m pipeline release --prod {rid}\n"
@@ -3653,6 +3691,8 @@ def prod(rid: str, ask=input, on_battery: str | None = None) -> int:
         print(f"release --prod: {rid} never passed `python -m pipeline release --staging` (its checks and the staging "
               f"upload are not in {LEDGER}); production ships only a release that did", file=sys.stderr)
         return 1
+    if deferred_smoke_note(r):
+        print("release --prod: " + deferred_smoke_note(r), end="", flush=True)
     fp = fingerprint(rid)
     if fp != r.get("fingerprint"):
         print(f"release --prod: {rid} changed on disk since its checks (fingerprint {fp}, checked {r.get('fingerprint')}) "
