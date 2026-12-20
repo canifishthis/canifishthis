@@ -71,13 +71,13 @@ async function keyed(store: InputsStore, key: AkeyRow, day: Day, weekday: Weekda
 
 /**
  * (T286, T980) WHAT EVERY TAP'S PAGE READS WHOLE, ONCE PER STORE (`loadRegsInputs`' first reads): statics, rules,
- * licensing, the section notes (T796) and the carried units (T973), with regs-sid and core open. The phone's prewarm
+ * licensing, the section notes (T796), the carried units (T973) and the place words (T1191), with regs-sid and core open. The phone's prewarm
  * (ui `prewarmRegs`) asks it before the reader taps, and the T286 count (`openCost.release.test.ts`) counts a tap after
  * it: ONE list, so the two cannot drift (T980: T973's `cw-through` was opened and read whole by the first tap, +5 calls,
  * because it was on neither).
  */
 export async function warmRegsStore(st: RegsStore): Promise<void> {
-  await Promise.all([st.statics(), st.rules(), st.lics(), st.sid(), st.core(), st.sectionNotes(), st.carriedUnits()]);
+  await Promise.all([st.statics(), st.rules(), st.lics(), st.sid(), st.core(), st.sectionNotes(), st.carriedUnits(), st.areaWords()]);
 }
 
 /** The tap → `RegsInputs`. Throws `RegsInputsError` for a water or part the store does not hold, a `RegsStoreError` for a
