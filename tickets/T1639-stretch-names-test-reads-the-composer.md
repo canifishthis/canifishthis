@@ -1,10 +1,10 @@
 # T1639 — stretch-names.test.ts pins the place composer's names, which its read path never loaded before T1611
 
-Status: OPEN — test-only PR; left (owner): confirm RULINGS E35's open line (below); left (Claude): merge the PR
+Status: OPEN — test-only PR; owner kept "Inside <area>" (E35); left (Claude): merge the PR
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1639 | stretch-names.test.ts pins the place composer's names, which its read path never loaded before T1611 | OPEN | — | merge the PR; owner: confirm E35's open line for main-stem parts inside a reserve or park |
+| T1639 | stretch-names.test.ts pins the place composer's names, which its read path never loaded before T1611 | OPEN | — | merge the PR |
 
 Release: this release
 Affects: repo only
@@ -38,8 +38,9 @@ the old ends name. Two alike parts are told apart by km (rule 3), e.g. Kulaht Cr
 - Mutation checks: Inside for a non-binding area, side channels never "inside", and no place facts each fail it.
 
 ## Owner
-- [ ] 2026-12-19 — RULINGS E35 (2026-11-28) still says "NOT COVERED, an open owner question: main-stem parts and whole
+- [x] 2026-12-19 — RULINGS E35 (2026-11-28) still says "NOT COVERED, an open owner question: main-stem parts and whole
   waters are named by their ends (T517)". Since 1.0.0 the composer names 142 such parts "Inside <area>" (Fort Nelson
   River "Inside Fort Nelson River Eco Reserve", Beaverfoot River "Inside Yoho National Park", Kulaht Creek "Inside
   Pacific Rim National Park Reserve (km 0–0.5)" / "(km 0.8–1.1)"). Keep "Inside <area>" (then E35's line is closed) or
   go back to the ends?
+  Answer (dialog, 2026-12-19, verbatim): "Keep "Inside <area>" (Recommended)". Recorded in RULINGS E35.
