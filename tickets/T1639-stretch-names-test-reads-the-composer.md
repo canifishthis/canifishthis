@@ -1,10 +1,10 @@
 # T1639 — stretch-names.test.ts pins the place composer's names, which its read path never loaded before T1611
 
-Status: OPEN — test-only PR; owner kept "Inside <area>" (E35); left (Claude): merge the PR
+Status: DONE — 6955a4f7c b4594b3b1 4ea18753d; the test pins the place composer's names; owner kept "Inside <area>" (RULINGS E35) (#1115)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1639 | stretch-names.test.ts pins the place composer's names, which its read path never loaded before T1611 | OPEN | — | merge the PR |
+| T1639 | stretch-names.test.ts pins the place composer's names, which its read path never loaded before T1611 | DONE | 6955a4f7c b4594b3b1 4ea18753d | — |
 
 Release: this release
 Affects: repo only
