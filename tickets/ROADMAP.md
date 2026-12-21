@@ -1,4 +1,4 @@
-# Roadmap: this release, the next release, and future work (T1599, T1606, T1614)
+# Roadmap: this release, the next release, 1.2.0, and future work (T1599, T1606, T1614)
 
 Owner 2026-12-15: "we want only the things we wll actually do ticketed ... we want to basically amke sure our roadmap
 is clean". Owner 2026-12-17: "We only want the current version being worked on and the version after that defined in
@@ -37,19 +37,25 @@ T1046 Play production access (applied 12-08) → T514, T1082. App Store (1.0.0 s
 T1122 and T1132 (privacy words), T739 (push proof, holds T996).
 Deadlines: T1467, T1479 (above).
 
-## Next release (proposed 2026-12-17; the owner sets the order)
-Owner 2026-12-17: "the release after 1.1.0 will have the stocked lakes, and it will also have the new compression
-format ... Since they both touch data, it's a good opportunity to do both together." One data build carries it all.
-- Data, the owner's two: T200 stocked lakes (first), T1615 zstd tiles (after T1445's brotli in this release).
-- Data, riding the same tiles build: T1119 boat launches and docks (a changed basemap makes phones re-download, so
-  once with T1615, not twice).
-- Data, the regulation correctness line (was "a 1.0.x patch after 1.0.1"), its first part: T1406 every Classified
-  Water part drawn, T795 lakes read closed all year, T1248 Kinbasket tributaries, T1179 the August 2026 book (holds
-  T1168, T1177's leftovers), T1191 naming model, and the nine audit findings
-  (docs/research/regs-audit/SUMMARY.md): T1618, T1619, T1621, T1622, T1623, T1616, T1620, T1624, T1617.
-- Web: T1153 the web offers the store app (after the store launch).
-- Tooling and small leftovers: T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667,
-  T1073, T1089, T1141, T1413, T1455, T1539, T1158, T1152, T178, T240 (with T404).
+## Next release (small items, a patch after 1.1.0; owner 2026-12-21: "Could we add smaller items to next release after 1.1.0.")
+Only small items that need no data build. One `feat` commit makes it a minor, so a new feature waits for 1.2.0.
+- Web: T1152 the site says what the app is today (the owner reads the words first).
+- Phone: T1073 update notice on TestFlight, T1543 small gaps in saved satellite areas (pulled in 2026-12-21, a proposal).
+- Both: T1413 small leftovers.
+- Tooling: T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667, T1089, T1141, T1455, T1539, T1158,
+  T178, T240 (with T404).
+
+## After that: 1.2.0 (owner 2026-12-21; its tickets say `Release: future` until the next release ships)
+Owner, verbatim: "The regulation fixes need me to go through them because a lot of them might not be real errors I need to
+look to see. That is a later task. This will also come with adopting the August book." and "All the Austin stuff and August
+book can go into 1.2.0 with stocked lakes." ("Austin" read as "audit", dictated.) One data build carries it all.
+- T200 stocked lakes (the matching reviewed with him first).
+- T1179 the August 2026 book (holds T1168, T1177's leftovers).
+- The nine audits, after he has gone through the findings (docs/research/regs-audit/SUMMARY.md): T1618, T1619, T1621,
+  T1622, T1623, T1616, T1620, T1624, T1617.
+- Riding the same data build (Claude's proposal): T1406 every Classified Water part drawn, T795 the reserve check, T1248
+  Kinbasket tributaries, T1191 naming model; and one basemap change, not two: T1119 boat launches, T1615 zstd basemap.
+- T1153 the web offers the store app (a new feature; needs both store apps public).
 
 ## Future work (no release; pulled in by the owner's word)
 - Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T981, T1178, T1257, T1259, T1279, T1359,
@@ -60,7 +66,7 @@ format ... Since they both touch data, it's a good opportunity to do both togeth
   T1329, T1472, T1352 depth wedge, T1583 smaller rule data, T1442 obstacle details into the data.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
   T1318 best-day prediction, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
-  sharper offline satellite, T1543 corridor gaps, T1180 lake zones, T1256 name candidates, T1169 signed data
+  sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data
   (security; item 3 is in this release).
 - Kept, no date (owner 2026-12-15: "keep all"): T219 lake depth from scanned charts, T223 accounts, T389 reach links
   without `lines`, T447 artist icon, T635 fishways and hatcheries, T1129 give back to OpenStreetMap, T1143
