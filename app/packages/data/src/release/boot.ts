@@ -372,8 +372,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     // (T1706) the release opened: the files of the ones before it go (each release is its own urls, up to 65 MB, and none was
     // ever deleted). Not waited for. A tab still open on an older release downloads again what it needs
     void cache.keepOnly?.(Object.values(m.files).flatMap((x) => (x ? [`${o.releaseBase}${x.url}`] : []))).catch(reportFailure);
-    const held: Held = { tiles: m.tiles.current?.id ?? null, basemap: m.basemap?.id ?? null,
-                         assets: m.tiles.assets?.id ?? null, release: m.data_release, files: {} };
+    // (T1692) the whole set, as the install names one: with its files left out, the release in use read as a new one
+    const held = pointerFor(m);
     const stage = async (next: Manifest, onProgress?: (p: Progress) => void): Promise<StageOutcome> => {
       if (sameSet(pointerFor(next), pointerFor(m))) return { kind: "in-use" };
       const r = readsRelease(next, "web");
