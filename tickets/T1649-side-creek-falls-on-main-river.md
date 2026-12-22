@@ -1,10 +1,10 @@
 # T1649 — Check again: falls and dams of side creeks listed on the main river
 
-Status: OPEN — check again first; no fix before the owner has seen the check
+Status: OPEN — checked again 2026-12-22, it holds for most rows; no fix before the owner decides
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1649 | Check again: falls and dams of side creeks listed on the main river | OPEN | — | check the 89 rows, then propose a rule that reads the survey's stream code |
+| T1649 | Check again: falls and dams of side creeks listed on the main river | OPEN | — | the owner decides if a rule is worth a data build |
 
 Release: future
 Affects: data
@@ -35,7 +35,33 @@ Beside it, other causes:
 - Helmcken Falls says 14 m (FISS 23526: 13.7 m). Published height: 141 m.
 - Allendale Lake Dam (D220102-00) and Clark Meadows dam (D220121-00) are "Decommissioned" in the live dam layer now.
 
-## Check
+## Result of the check (2026-12-22, by a second agent that went row by row)
+It holds for most rows, but 89 was not the right number. **70 are on the wrong river (43 sure, 27 likely), 16 are right, 3 are
+unclear** ([one verdict per row](T1649-files/obstacles-on-wrong-stream.csv)). After taking out four the app does not list (20041, 21241,
+21607, 29170) and one double (19108 and 29051 are one row), 84 rows are left, **65 of them wrong**.
+- The right ones: an old code for the same stream (Ryan, Wasp, Goose, Bird), a wrong survey code (Mission Creek dam 33777,
+  Hamilton Creek dam 27630, Seven Mile 25622, Hibbard 26051), falls mapped on the river itself (Framstead, Nanaimo, Trent), and the
+  five with the same name.
+- The list missed some: 19636 (Chilliwack, in the table above) and 19 others that differ from their code. Those 19 have no verdict.
+- Map marks: all 89 stand within 2 m of the surveyed place. Three labels name the wrong river (27630, 25622, 33777).
+- "There is a dam on this river" shows on 18 of the 23 dam rows' pages, 16 of them for a wrong dam. Taking that dam away
+  clears the sentence on 7: Hope Slough, Chilliwack Creek, Coldwater, Salmon, Alouette, Saar and Bulkley.
+
+The rule tried on paper, on all 6,447 falls and dams:
+
+| | Look within 300 m | Within 100 m only |
+|---|---|---|
+| Moves to another line | 725 | 459 |
+| Moves to or from another water in the app | 429 | 311 |
+| Wrong rows it moves (of 70) | 59 | 46 |
+| Known wrong moves | 6 | 5 |
+| Doubtful moves | 15 | 7 |
+
+Of 35 moves picked at random, 32 were right, 2 wrong and 1 unclear. 100 m is safer, 300 m repairs more. Either one needs two
+guards, not tested yet: keep the river when its name already matches the survey, and refuse a river that drops less than the
+falls. Points at a creek mouth can still get a wrong km (Seton Dam is 3.8 km up the Seton River).
+
+## Check (done, except where the result says so)
 1. Go through the 89 rows on a map; 16 were matched by name and height only and may be another point.
 2. Check the mark on the map as well: it stands at the surveyed place, so only the river list should be wrong.
 3. Test a rule on paper: take the line whose `WATERSHED_CODE_50K` matches the FISS code within 300 m, else the nearest.
