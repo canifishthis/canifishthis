@@ -19,12 +19,16 @@ Source: the bug hunt of 2026-12-22 (kinds-1, kinds-2). Dawson answered yes to bo
 Which documents an angler needs is still the stored answer: `onlyDocuments` (`licence.ts`) reads the child's own, and
 `documents.ts` takes the other documents' lines off the rows, the Salmon head and the trout sheet.
 
-Checked on release r-82fc4a03690c, every rule set on three days, three kinds of child (18,432 pages): 0 B.C. child pages
-name a stamp or licence; every visiting child page with an own limit lists the 16+ answer's documents.
+Checked on release r-82fc4a03690c, every rule set on three days, three kinds of child (18,432 pages): no line asks a B.C.
+child for a stamp or licence; every visiting child page with a stored own limit lists the 16+ answer's documents. Near Creston
+that own limit comes with T1658's data (PR 1178, the next build). The header still names the water's class ("Class I water ·
+Classified Waters Licence"): it describes the water. All 30,705 adult page-days checked by the second reviewer are unchanged.
 
 New words, proposals until he answers: "For your own limit you also need:" (`LIC.YOUTH_ALSO`), and the stored sentence "No
 licence or stamp needed, and you don't have to fish with a licence holder. You keep your own limit." drawn for the first time.
 
 ## Owner
+- [ ] 2026-12-22 — A B.C. child holds no licence, yet the trout sheet says "record each on your licence right away" (the yearly
+  limit stays). Is that wrong for a child, and what should it say? Found in review, not a confirmed bug: not changed here.
 - [x] 2026-12-22 — Are these two bugs? → yes to each on the findings page (2026-12-22)
 - [ ] 2026-12-22 — The two new lines: A as built, B only words the app has, C today's? Asked on the findings page.

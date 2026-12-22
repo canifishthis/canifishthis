@@ -155,8 +155,8 @@ type Item = NeedItemVM & { readonly docs: readonly string[]; readonly own?: bool
 
 /** A stored profile answer (not a profile the frame leaves empty). */
 export const isAnswer = (p: unknown): p is ProfileAnswer => !!p && typeof p === "object" && "documents" in p;
-/** (T1672) The only documents this under-16 can ever need here, where the stored answer gives them their own limit with no adult
- *  and nothing bought for it (the B.C. resident: none, or the Creston Valley's permit alone); nothing on the page may ask
+/** (T1672) The only documents this under-16 can ever need here, where the stored answer needs no adult with them (the B.C.
+ *  resident: none, or the Creston Valley's permit alone); nothing on the page may ask
  *  for another. Null: the 16+ documents can apply (an adult; a visiting child, whose own limit is bought). Never decided here. */
 export function onlyDocuments(inp: RegsInputs, who: Who): ReadonlySet<string> | null {
   const F = inp.frames?.licence, P = F?.profiles[profileOf(who, inp.statics)];
