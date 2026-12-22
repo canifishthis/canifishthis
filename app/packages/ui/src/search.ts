@@ -13,8 +13,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
   NEAR_KM, SEARCH_BAR, SEARCH_FIND, boxAround, duplicateNames, extentOf, searchKey, rankNear, seeLine, townBox, waterCaption,
-  waterStatusOn, watersNear, pointResult,
-  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type StatusIndex, type WaterStatus } from "@app/core";
+  finfishOn, waterStatusOn, waterStatusWithDfo, watersNear, pointResult,
+  type AreaAsk, type PointResult, type Bbox, type Extent, type LatLon, type SalmonFacts, type StatusIndex, type WaterStatus } from "@app/core";
 import type { ItemId, NameHit, NearHit, PlaceHit, PointerHit, WaterSource, SectionId } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { idOfSource, sameNameLinesOf, useSearch, warmSearchIndex, type CutHit, type SearchResults } from "./hooks";
@@ -440,4 +440,18 @@ const EMPTY_RESULTS: SearchResults = { waters: [], places: [], pointers: [] };
 export function rowStatus(item: ItemId, index: StatusIndex | null,
                           on: Date): WaterStatus | null {
   return waterStatusOn(index, item, on);
+}
+
+/**
+ * (T1733) THE ROW'S STATUS AS THE MAP DRAWS THE WATER: `rowStatus`, with the day's DFO closures of all fishing over it. The water's sections
+ * are read only on a day DFO closes some stretch so; until they are in, the row says nothing rather than the book's answer alone.
+ * `facts`: the salmon the map holds (null: none read, and the map draws the book alone too).
+ */
+export function useRowStatus(source: WaterSource, item: ItemId, index: StatusIndex | null, facts: SalmonFacts | null, on: Date): WaterStatus | null {
+  const book = rowStatus(item, index, on);
+  const asks = book !== null && book !== "closed" && finfishOn(facts, on);
+  const water = useAsync(() => source.water(item), `row-sections:${idOfSource(source)}:${item}`, asks);
+  if (!asks) return book;
+  // a read that failed is reported by `useAsync`; a water this release does not hold has no sections to ask about
+  return water.state === "ready" ? waterStatusWithDfo(index, item, (water.value?.sections ?? []).map(Number), facts, on) : null;
 }
