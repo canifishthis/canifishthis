@@ -121,7 +121,7 @@ export function visitPageView(spot: Spot, id: string, now: number, /** (T1458) t
     title: visitTitle(v.visitedAt, now),
     subtitle: SPOT_PAGE_WORDS.visit.subtitle(spot.waterName, n, all.length),
     stars: starsOf(v.rating), clarity: clarityOf(v.clarity),
-    stale: other === null ? null : SPOT_PAGE_WORDS.visit.staleDay(other),
+    stale: other === null ? null : SPOT_PAGE_WORDS.visit.staleDay(other, now),
     summary: { ...summary, tileIcons: { air: skyIcon(v.weather?.code ?? null) } },
     table: visitTable({ visitedAt: v.visitedAt, weather: v.weather, leadUp: v.leadUp ?? null,
                         flowAt: flow?.atHour ? flow.discharge : null,
