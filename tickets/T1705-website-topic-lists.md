@@ -21,6 +21,7 @@ Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All finding
 | website-1 | every list page got a new "last changed" date at every build | the build date in the page's data no longer counts |
 | r3-live-4 | waters of one name read alike in every list and in the search | each says where it is |
 | r3-live-6 | titles ended "— Can I Fish…" | the app's name whole, or not at all |
+| r2-site-3 | when the app could not load its data, its message and "Try again" stayed under the still water page | the still page goes as soon as the app says it could not load |
 
 ## How each list is made (`app/tools/seo/topics.ts`)
 - Salmon: a section of the water has a DFO place listed by its water. The region's "everything else" row does not count: with it
