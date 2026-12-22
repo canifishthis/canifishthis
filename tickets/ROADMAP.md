@@ -37,8 +37,14 @@ T1046 Play production access (applied 12-08) → T514, T1082. App Store (1.0.0 s
 T1122 and T1132 (privacy words), T739 (push proof, holds T996).
 Deadlines: T1467, T1479 (above).
 
-## Next release (small items, a patch after 1.1.0; owner 2026-12-21: "Could we add smaller items to next release after 1.1.0.")
-Only small items that need no data build. One `feat` commit makes it a minor, so a new feature waits for 1.2.0.
+## Next release (small items and one data build; owner 2026-12-21: "Could we add smaller items to next release after 1.1.0.")
+Bigger since 2026-12-22. Owner: "Maybe next release should just be bigger?", then his pick on the card: "Yes, fixes you already
+ruled on". One data build carries the data fixes he has ruled on; no other data work joins without his word. One `feat` commit
+makes it a minor, so a new feature waits for 1.2.0.
+- Data, in the one build:
+  - T1179 the December 2026 book (PR 1135), and three late rulings: marshes are lakes, Robb Lake, Campbell River (PR 1141).
+  - T1645 salmon closures printed only in DFO notices: the Yukon drainage and Silver Salmon River (PR 1132 first).
+  - T1653 no set lines on six lakes in two regions (owner 2026-12-22: "Add as ticket for next release").
 - Web: T1152 the site says what the app is today (the owner reads the words first).
 - Phone: T1073 update notice on TestFlight, T1543 small gaps in saved satellite areas (pulled in 2026-12-21, a proposal).
 - Both: T1413 small leftovers, T1652 the map says when its rules have ended (owner 2026-12-22: "All 3 items sounds good").
@@ -48,9 +54,9 @@ Only small items that need no data build. One `feat` commit makes it a minor, so
 ## After that: 1.2.0 (owner 2026-12-21; its tickets say `Release: future` until the next release ships)
 Owner, verbatim: "The regulation fixes need me to go through them because a lot of them might not be real errors I need to
 look to see. That is a later task. This will also come with adopting the August book." and "All the Austin stuff and August
-book can go into 1.2.0 with stocked lakes." ("Austin" read as "audit", dictated.) One data build carries it all.
+book can go into 1.2.0 with stocked lakes." ("Austin" read as "audit", dictated.) On 2026-12-22 he moved the book to the next
+release; stocked lakes and the findings he has not gone through stay here. A second data build carries them.
 - T200 stocked lakes (the matching reviewed with him first).
-- T1179 the August 2026 book (holds T1168, T1177's leftovers).
 - The nine audits, after he has gone through the findings (docs/research/regs-audit/SUMMARY.md): T1618, T1619, T1621,
   T1622, T1623, T1616, T1620, T1624, T1617.
 - Riding the same data build (Claude's proposal): T1406 every Classified Water part drawn, T795 the reserve check, T1248

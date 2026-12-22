@@ -75,7 +75,7 @@ Page numbers are the printed ones. Back to the [summary](SUMMARY.md).
 - **Book, p.8:** set lines only "in lakes of Region 6 and Region 7A".
 - **Where:** Kinbasket (1206; Regions 4 and 7A), Ross (1215) and Ahbau (1418; both 5 and 7A), Geese (1456), Captain Harry
   and one unnamed lake (1980; all three 5 and 6).
-- **Ruling gap:** Z4 takes the stricter region per fish. Nothing says so for gear.
+- **Ruling:** Z4c (2026-12-22), the stricter region wins for gear too. So set lines should not be allowed here.
 
 ## Too strict: the app forbids what the book allows
 
