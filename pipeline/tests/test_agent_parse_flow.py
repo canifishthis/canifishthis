@@ -5,6 +5,7 @@ import json
 
 from pipeline.common.models import RegistryBoundary, RegistryItem
 from pipeline.regs.parsing.batch_exporter import export
+from pipeline.regs.parsing.io import row_marks
 from pipeline.regs.matching.matcher import match_rows
 from pipeline.atlas.registry import load_registry, write_registry
 
@@ -132,3 +133,20 @@ def test_two_rows_sharing_one_item_with_identical_regs_are_both_exported(tmp_pat
     ids = [it["entry_id"] for it in items]
     assert ids == ["r5:atnarko_river@5-4", "r5:atnarko@5-4"]      # kept apart by the row, not the item
     assert len(set(ids)) == 2
+
+
+# MUTATION: compare the words alone -> a row that only gained "Incl. Tribs" is never sent to the parse
+def test_only_changed_exports_a_row_whose_printed_mark_moved(tmp_path):
+    """(T1658) the same words and the same marks (in any order): skipped; another mark: exported."""
+    river = _rows()[0]
+    eid = "r5:atnarko_river@5-4"
+
+    def skipped(name, marks, stored):
+        out = export([{**river, "symbols": marks}], _registry(), tmp_path / name, batch_size=40, overrides={},
+                     existing_ids={eid}, force=False, only_changed=True, existing_regs={eid: river["raw_regs"]},
+                     existing_marks={eid: row_marks(stored)})
+        return out["skipped_existing"], out["pending_count"]
+    assert skipped("same", ["Classified", "Incl. Tribs"], ["Incl. Tribs", "Classified"]) == ([0], 0)
+    assert skipped("none", [], None) == ([0], 0)
+    assert skipped("gained", ["Incl. Tribs"], None) == ([], 1)
+    assert skipped("lost", [], ["Incl. Tribs"]) == ([], 1)
