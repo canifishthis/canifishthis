@@ -43,6 +43,8 @@ echo "site-all: release $R ($([[ $BUILD_ONLY == 1 ]] && echo "build only, $D" ||
 # 1. cheap checks ------------------------------------------------------------------------------------------------------
 [[ -f $D/manifest.json ]] || { echo "site-all: $D/manifest.json is missing (LATEST names a release that is not here)" >&2; exit 1; }
 for f in deploy/staging/site.sh deploy/staging/site-all.sh; do bash -n "$f"; done
+# (T1493) an app older than the release's oldest app draws no map: refused before the build, not found by the smoke after it
+[[ $BUILD_ONLY == 1 ]] || .venv/bin/python -m pipeline.deliver.release.site_gate "$D/manifest.json" --building app/apps/mobile/app.json
 # (2026-11-14) THE SITE IS BUILT FROM A COMMIT: an export of a working tree holding other lanes' uncommitted app/ edits
 # went to staging once (a tap opened nothing). A dirty app/ is refused unless SITE_DIRTY_OK=<reason>, printed here; build
 # from a clean worktree (`git worktree add --detach <dir> <sha>`). site.sh asks again (T788 #4: it did not on its own),

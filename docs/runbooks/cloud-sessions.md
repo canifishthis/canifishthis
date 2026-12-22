@@ -53,8 +53,12 @@ heavy.sh jobs, emulators and the simulator, data builds, `release`, the staging 
    which claims the number and adds the ticket file on the branch before it arms the PR.
 2. Branch, commit and push as on the Mac (AGENTS W47, W48); open the PR with REST:
    `gh api repos/canifishthis/canifishthis/pulls -f title=… -f head=<branch> -f base=main -f body=…`.
-3. Do not enqueue: the owner taps "Merge when ready" in the GitHub app, or the Mac chat runs `before_pr.sh --enqueue`
-   and watches the queue. Read the checks with `gh api repos/canifishthis/canifishthis/commits/<sha>/check-runs`.
+3. Queue your own PR only when no Mac test is needed before it merges (level "Release pass" or "None", rule 1 below),
+   `ci ok` is green on its last commit and any second review it needs (W69) is done. Owner, 2026-12-21, verbatim: "Yes
+   cloud can queue if no Mac needed". By REST: `gh api -X PUT repos/canifishthis/canifishthis/pulls/<n>/ccr/auto_merge
+   -f merge_method=merge` (not tried yet, 2026-12-21; if it is refused, say so in the PR and leave it to the owner). A
+   "Before merge" PR waits: the owner taps "Merge when ready" in the GitHub app, or the Mac chat runs `before_pr.sh
+   --enqueue`. Read the checks with `gh api repos/canifishthis/canifishthis/commits/<sha>/check-runs`.
 
 ## Cloud rules (owner, 2026-12-17)
 

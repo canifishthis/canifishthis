@@ -19,6 +19,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
+- T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
+   main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 

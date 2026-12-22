@@ -13,29 +13,29 @@ URL=https://bc-fishing-feeds-staging.horvath-dawson.workers.dev
 (cd app/workers/feeds && npx vitest run --root .)
 # (T994 #19) the secret list is read ONCE, its exit checked: `2>/dev/null | grep -q` read an expired login as "not set"
 # (and `grep -q` could SIGPIPE wrangler under pipefail). Then each required secret is looked for in what it said.
-SECRETS=$(npx --prefix app wrangler secret list -c app/workers/feeds/wrangler.toml) || {
-  echo "feeds.sh: could not list the staging feeds worker's secrets (wrangler, above: logged in? npx --prefix app wrangler login)" >&2; exit 1; }
+SECRETS=$(npx --prefix app wrangler@4.171.1 secret list -c app/workers/feeds/wrangler.toml) || {
+  echo "feeds.sh: could not list the staging feeds worker's secrets (wrangler, above: logged in? npx --prefix app wrangler@4.171.1 login)" >&2; exit 1; }
 # (T431) REPORT_SALT is a required secret (src/reports.ts `noSalt`: without it every report and crash is answered 503)
 if ! grep -q 'REPORT_SALT' <<<"$SECRETS"; then
   echo "REPORT_SALT is not set on the staging feeds worker. Set it once (runbooks/secrets.md), then re-run:" >&2
-  echo "  openssl rand -hex 32 | npx --prefix app wrangler secret put REPORT_SALT -c app/workers/feeds/wrangler.toml" >&2
+  echo "  openssl rand -hex 32 | npx --prefix app wrangler@4.171.1 secret put REPORT_SALT -c app/workers/feeds/wrangler.toml" >&2
   exit 1
 fi
 # (T558) NOTIFY_EMAIL_TO is a required secret too: without it every owner message is only logged (src/events.ts send)
 if ! grep -q 'NOTIFY_EMAIL_TO' <<<"$SECRETS"; then
   echo "NOTIFY_EMAIL_TO is not set on the staging feeds worker: nobody would be told of a failing feed. Set it once:" >&2
-  echo "  npx --prefix app wrangler secret put NOTIFY_EMAIL_TO -c app/workers/feeds/wrangler.toml" >&2
+  echo "  npx --prefix app wrangler@4.171.1 secret put NOTIFY_EMAIL_TO -c app/workers/feeds/wrangler.toml" >&2
   exit 1
 fi
 C=app/workers/feeds/wrangler.toml
 # (T559) the backups keep the privacy page's dates only while the backup bucket's daily/ copies expire within 30 days
 # (app/workers/feeds/src/backup.ts DAILY_KEEP_DAYS; personal records are never copied to monthly/)
 BK=$(sed -n 's/^BACKUP_BUCKET_NAME = "\(.*\)"/\1/p' "$C")
-LC=$(npx --prefix app wrangler r2 bucket lifecycle list "$BK")
+LC=$(npx --prefix app wrangler@4.171.1 r2 bucket lifecycle list "$BK")
 DAILY_DAYS=$(printf '%s\n' "$LC" | awk '/^prefix:/ {p=$2} /^action:/ && p=="daily/" && /Expire objects after/ {print $(NF-1); exit}')
 [[ -n "$DAILY_DAYS" && "$DAILY_DAYS" -le 30 ]] || {
   echo "the backup bucket $BK has no daily/ expiry of 30 days or less (found: '${DAILY_DAYS:-none}'): the privacy page's 180/90-day" >&2
-  echo "promises would not hold in the backups. Set it: npx --prefix app wrangler r2 bucket lifecycle add $BK daily-30d daily/ --expire-days 30" >&2
+  echo "promises would not hold in the backups. Set it: npx --prefix app wrangler@4.171.1 r2 bucket lifecycle add $BK daily-30d daily/ --expire-days 30" >&2
   exit 1; }
 # (T757 item 7) the mirror of upload.sh's pieces gate: a worker whose code does not serve dfo.pieces is refused while
 # the LIVE release binds a closed-area piece (it would make the app drop the live feed). A worker that serves the shape passes
@@ -49,7 +49,7 @@ WSHAPE=$(node deploy/lib/worker-shape.mjs) || WSHAPE=
 .venv/bin/python -m pipeline.deliver.release.pieces_gate --worker-deploy --live-manifest "$LIVE_M" \
   --releases "${RELEASES_DIR:-data/release}" --worker-shape "$WSHAPE"
 # (T994 #19) a failed deploy shows ALL of wrangler's words (only its last 4 lines were shown); a good one, its last 4
-npx --prefix app wrangler deploy -c app/workers/feeds/wrangler.toml > "$DEPLOY_LOG" 2>&1 \
+npx --prefix app wrangler@4.171.1 deploy -c app/workers/feeds/wrangler.toml > "$DEPLOY_LOG" 2>&1 \
   || { awk '!/npm warn/' "$DEPLOY_LOG" >&2; echo "feeds.sh: wrangler deploy failed (above)" >&2; exit 1; }
 awk '!/npm warn/' "$DEPLOY_LOG" | tail -4
 T=$(tr -d '\n' < app/workers/feeds/.run-token)
