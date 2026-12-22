@@ -6,7 +6,7 @@ Status: OPEN — not started; 0.12.2 or later
 |---|---|---|---|---|
 | T1543 | T1541 follow-ups: z11 edge line, runway lines, style size, the pictures not yet shot | OPEN | — | all |
 
-Release: future
+Release: next release
 Affects: mobile app
 
 Source: T1541 (#846) as built, its lane report and the review of 2026-12-12. The owner said ship T1541 as built
