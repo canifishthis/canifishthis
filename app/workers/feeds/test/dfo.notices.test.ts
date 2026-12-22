@@ -19,10 +19,10 @@ const page = (slug: string) => readFileSync(join(FIX, `pages/region${slug}-eng.h
 const CASES = JSON.parse(readFileSync(join(FIX, "notices-cases.json"), "utf-8")) as { notice: FisheryNotice; cases: { name: string; change: object; ok: boolean }[] };
 const N = CASES.notice;
 const file = (...notices: unknown[]) => JSON.stringify({ format: FEED_FORMATS.dfoNotices, notices });
-const run = async (feed: MemStore, priv: ReturnType<typeof privStore>, now: string, o: { regions?: string[]; fail?: boolean; logs?: string[] } = {}) => {
+const run = async (feed: MemStore, priv: ReturnType<typeof privStore>, now: string, o: { regions?: string[]; fail?: boolean | string; logs?: string[] } = {}) => {
   const got = await runDfo({ fetch: async () => new Response(""), feed, priv, now, regions: o.regions ?? ["4", "6"], log: (x) => o.logs?.push(x),
                              entries: async (s) => readFileSync(join(FIX, `entries/region-${s}.json`), "utf-8"),
-                             fetcher: async (s) => { if (o.fail) throw new Error("down"); return [page(s), null]; } });
+                             fetcher: async (s) => { if (o.fail === true || o.fail === s) throw new Error("down"); return [page(s), null]; } });
   return { got, ix: JSON.parse(feed.m.get("index.json")!) };
 };
 const shown = (ix: { issues: SalmonIssues }, item: string) => salmonIssueBanners({ feedIssues: ix.issues, chains: [] }, item, new Set()).filter((b) => b.key.startsWith("notice:"));
@@ -56,6 +56,16 @@ describe("(T1645) approved fishery notices", () => {
     expect(shown(down.ix, "gnis:1").length).toBe(1);
     await priv.put("notices.json", file());
     expect(shown((await run(feed, priv, "2026-12-27T14:15:00Z")).ix, "gnis:1")).toEqual([]);
+  });
+
+  it.each([["there", true], ["missing", false]])("stands after one page fails and is asked again alone, with its file %s", async (_, there) => {
+    const feed = new MemStore(), priv = privStore();
+    await priv.put("notices.json", file(N));
+    await run(feed, priv, "2026-12-22T14:15:00Z");
+    if (!there) priv.m.delete("notices.json");
+    const seen = [await run(feed, priv, "2026-12-23T14:15:00Z", { fail: "6" }), await run(feed, priv, "2026-12-23T15:50:00Z", { regions: ["6"] }),
+                  await run(feed, priv, "2026-12-24T14:15:00Z"), await run(feed, priv, "2026-12-25T14:15:00Z")];
+    expect(seen.map((r) => shown(r.ix, "gnis:1").length)).toEqual([1, 1, 1, 1]);
   });
 
   it("shows from its first day in B.C. to 150 days after its last", () => {
