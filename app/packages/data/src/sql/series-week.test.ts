@@ -2,7 +2,7 @@
  * (T1206) THE WEEK SPAN: the feed's daily means for the days before its 30-minute readings, then those readings — never
  * both for one day — and `fineFrom` saying where the readings start.
  */
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { seriesOf } from "./shared";
 import type { Observations } from "../feed/http";
 
@@ -15,6 +15,9 @@ const obs = (over: Partial<Observations> = {}): Observations => ({
   forecasts: {}, priorYears: {}, change: null, ...over } as unknown as Observations);
 
 describe("the week series", () => {
+  // with no readings the week ends at the clock's now, so the clock stands at the feed's (T1652: it failed from late December 2026)
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-18T12:00:00-08:00") }); });
+  afterAll(() => { vi.useRealTimers(); });
   it("is the daily means of the 7 days back, before the readings, then the readings", () => {
     const s = seriesOf([], obs(), "week", "discharge")!.value;
     expect(s.at).toEqual(["2026-12-11T20:00:00Z", "2026-12-12T20:00:00Z", "2026-12-15T20:00:00Z",

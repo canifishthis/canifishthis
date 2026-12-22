@@ -9,7 +9,7 @@
  * says "Other parts of this water have different rules", whose press opens the Map with its list of parts open. A water
  * of ONE part is pinned byte for byte to what origin/main drew before T1140.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ItemId } from "@app/data";
 import type { MapProps } from "@app/map";
@@ -173,6 +173,9 @@ const pinText = (s: string) => s.replace(/\b(rgba?|hsla?)\(([^)]*)\)/g, "‹$1 $
   .replace(/(?<![\w&$/])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g, "‹hex $1›");
 
 describe("(T1140) a water of ONE part is unchanged, byte for byte", () => {
+  // the fixture's book is in force on this day: past its last day the page leads with the out-of-date sentence (T1652)
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 1, 12) }); });
+  afterAll(() => { vi.useRealTimers(); });
   it("Glenn Creek's Regulations header and page text are what origin/main drew before T1140", async () => {
     render(<WaterScreen source={source} loader={loader} item={"gnis:10457" as ItemId} part={null} day={DAY} palette={LIGHT} />);
     let was = "";

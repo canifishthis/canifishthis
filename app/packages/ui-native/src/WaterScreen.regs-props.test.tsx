@@ -4,7 +4,7 @@
  * store cannot open: "Regulations unavailable" with the reason, never a blank or a guess. The committed fixture release
  * (T10): the Keep tab of the part named, with its header tabs; Gear / Methods / Licence keep a placeholder.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId, SectionId } from "@app/data";
@@ -19,6 +19,10 @@ const LOADED = { timeout: 20_000 } as const;
 afterEach(cleanup);
 
 describe("<WaterScreen> regulations", () => {
+  // the fixture's book is in force on this day; past its last day the page leads with the out-of-date sentence (T1652)
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 1, 12) }); });
+  afterAll(() => { vi.useRealTimers(); });
+
   it("no loader: says the regulations are unavailable", async () => {
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} />);
     await waitFor(() => expect(screen.getByText("Chilliwack River")).toBeTruthy(), LOADED);
