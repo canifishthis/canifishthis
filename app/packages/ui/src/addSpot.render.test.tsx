@@ -4,6 +4,7 @@
  * `ui-native/src/add/AddSpot.test.tsx`.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { setFailureSink } from "@app/core";
 import type { WaterSource } from "@app/data";
@@ -158,6 +159,28 @@ describe("(T1731) an alert or a link tapped while a spot is being added", () => 
     act(() => { leaveGate.current!(() => opened.push("alert")); });
     act(() => out.api!.discard());
     expect([opened, onCancel.mock.calls.length]).toEqual([["alert"], 1]);
+  });
+
+  // MUTATION: open it as soon as the save answers -> it starts from the page being left, and an open that waits on a lookup is dropped
+  it("tapped while the spot is being saved: opened from the saved spot's page, once that page is drawn", async () => {
+    const leaveGate = gate(), from: string[] = [], out: { api?: AddSpotApi } = {};
+    let saved!: () => void, page = "";
+    const saving = new Promise<void>((done) => { saved = done; });
+    function Add({ onSaved }: { onSaved: () => Promise<void> }) {
+      out.api = useAddSpot({ source: {} as WaterSource, at: PARK, visitOf: null, spots: [], locate: null, onSaved, onVisitSaved: () => {}, onCancel: () => {}, onAllSpots: () => {}, leaveGate });
+      return null;
+    }
+    function App() {
+      const [now, setNow] = useState("add");
+      page = now;
+      return now === "add" ? <Add onSaved={async () => { await saving; setNow("saved spot"); }} /> : null;
+    }
+    render(<App />);
+    act(() => out.api!.setAbout("Good bank"));
+    act(() => { void out.api!.skipAnyway(); });
+    act(() => { leaveGate.current!(() => from.push(page)); });
+    await act(async () => { saved(); await saving; });
+    expect([page, from]).toEqual(["saved spot", ["saved spot"]]);
   });
 
   it("on a map of the page: the map closes, so the question is seen", () => {
