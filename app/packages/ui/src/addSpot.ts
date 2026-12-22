@@ -247,12 +247,19 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     void cap.cancel();
     (go ?? o.onCancel)();
   };
-  /** saved: on to what was tapped while the save ran, else where `done` went */
+  /** saved: on to what was tapped while the save ran, else where `done` went. Opened once the page `done` went to has replaced this one: an
+   *  open notes the page it starts from, and one that waits on a lookup is dropped when that page has changed since (`openWater`) */
+  const onGone = useRef<(() => void) | null>(null), mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; onGone.current?.(); };
+  }, []);
   const andTapped = <A extends unknown[]>(done: (...a: A) => void | Promise<void>) => async (...a: A) => {
     await done(...a);
     const go = tapped.current;
     tapped.current = null;
-    go?.();
+    if (mounted.current) onGone.current = go;
+    else go?.();
   };
   const onSaved = andTapped(o.onSaved), onVisitSaved = andTapped(o.onVisitSaved);
   const { leaveGate } = o, unsaved = held || cap.busy;
