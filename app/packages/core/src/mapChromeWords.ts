@@ -17,6 +17,13 @@ export const MAP_CHROME_WORDS = {
   placeFrom: (from: string, to: string) => `From ${from} to ${to}`,
 } as const;
 
+/** (T1658, proposal) a dam, bridge or other place picked in search that its water's map could not be opened at: said over the
+ *  whole water, so no stretch reads as the answer for the place. "unread": it could not be read, not "it is not there" */
+export const PLACE_MISSED_WORDS = {
+  gone: "The place you picked was not found on the map, so the whole water is shown. Pick your part from the list.",
+  unread: "The place you picked could not be loaded (no connection?), so the whole water is shown. Pick your part from the list.",
+} as const;
+
 /** (T1483) a part's place for the top bar: "A → B" reads "From A to B"; a part named another way is said as it is */
 export const placeLine = (shown: string): string => {
   const [a, b, ...rest] = shown.split(" → ");

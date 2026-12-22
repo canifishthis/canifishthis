@@ -31,7 +31,7 @@ import { bcNow, reportFailure } from "@app/core";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { PartLine, RegsReads } from "@app/data/regs";
 import type { ReleaseLoader } from "@app/data/release";
-import { lineMid, openLineReads, type LineReads, type StreamPlace } from "@app/data/regs/place";
+import { CUT_PLACE_NEAR_M, lineMid, openLineReads, type LineReads, type StreamPlace } from "@app/data/regs/place";
 import { openWater, waterOfSection } from "./openWater";
 import { HOME, reduce, waterFrame, type Route, type WaterFrame } from "./route";
 import { routeSearch, type AddressState, type StartLink } from "./startLink";
@@ -123,20 +123,38 @@ export async function resolvePartPlace(store: PlaceReads, item: ItemId, ord: num
 }
 
 /**
- * (T927) THE PART OF A WATER HOLDING A PLACE — a boundary place picked in search — by the named link's own lookup
- * (`resolvePartPlace`: the part whose run holds the stream key + metres). null: the water is not in this release, or no
- * part of it holds the place. `reads`: the open release's place reads, asked when a place is first opened.
+ * (T1658) THE RUN A BOUNDARY PLACE OPENS: the one that holds it, else the nearest on its stream within CUT_PLACE_NEAR_M. A dam
+ * is where a stretch ENDS: it stands on the run's top metre (Revelstoke Dam) or a little past it (Duncan Dam, 122 m), with
+ * a reservoir of no part above. null: no run of the water is that near.
  */
-export function placePartOf(reads: () => Promise<PlaceReads>): (item: ItemId, p: StreamPlace) => Promise<number | null> {
+export function runAtPlace(runs: readonly PartLine[], p: StreamPlace): PartLine | null {
+  const past = (r: PartLine): number => (p.m < r.m0 ? r.m0 - p.m : p.m < r.m1 ? -1 : p.m - r.m1);   // -1: the run holds it
+  let best: PartLine | null = null;
+  for (const r of runs)
+    if (r.blk === p.blk && past(r) <= CUT_PLACE_NEAR_M && (best === null || past(r) < past(best))) best = r;
+  return best;
+}
+
+/** (T1658) What a boundary place opens: the part it stands on (null: the water has one part, nothing to choose), or
+ *  `missed`: the place is on no part of the water, and the reader is told. */
+export interface PlacedPart { readonly part: number | null; readonly missed: boolean }
+
+/**
+ * (T927) THE PART OF A WATER A PLACE STANDS ON — a boundary place picked in search (`runAtPlace`). Missed: the water is not in
+ * this release, or no part of it is near the place. `reads`: the open release's place reads, asked when a place is first
+ * opened.
+ */
+export function placePartOf(reads: () => Promise<PlaceReads>): (item: ItemId, p: StreamPlace) => Promise<PlacedPart> {
   return async (item, p) => {
     const store = await reads();
     const ord = await store.itemOrd(item);
-    const part = ord === null ? null : (await resolvePartPlace(store, item, ord, await store.partLines(ord), p))?.part ?? null;
-    // (T927 review) the water still opens (on its own part), and the miss is REPORTED, as a failed read is: a boundary
-    // place search found is always on its water in the release it came from
+    if (ord !== null && (await store.navRows(ord)).geo.length <= 1) return { part: null, missed: false };
+    const part = ord === null ? null : runAtPlace(await store.partLines(ord), p)?.partIx ?? null;
+    // (T927 review) the miss is REPORTED, as a failed read is: a boundary place search found is on its water in the
+    // release it came from. (T1658) And said on screen (`OpenerOptions.placeMissed`): the water opens whole
     if (part === null)
-      reportFailure(new Error(`place: ${item} ${ord === null ? "is not in this release" : `has no part holding ${p.blk} @ ${p.m} m`}`));
-    return part;
+      reportFailure(new Error(`place: ${item} ${ord === null ? "is not in this release" : `has no part near ${p.blk} @ ${p.m} m`}`));
+    return { part, missed: part === null };
   };
 }
 

@@ -2944,6 +2944,9 @@ export const WEB_BUDGET: Record<string, { files: readonly string[]; gate: number
 export const NEAR_HANDICAP_KM: Record<string, number> = {"city": 0, "hamlet": 5, "locality": 6, "neighbourhood": 4, "quarter": 4, "suburb": 3, "town": 0.5, "village": 3};
 export const NEAR_HANDICAP_UNKNOWN_KM = 6;
 
+/** (T1658) How far (m) past the end of a part's stream a boundary place in search may stand and still open that part. */
+export const CUT_PLACE_NEAR_M = 1500;
+
 /** Units of the columns the release transforms (the decoders read these). */
 export const PACK_UNITS: Record<string, string> = {
   "access": "access/1: 'BCAX', u8 1, 8 bytes section_handles, then an access half (pipeline/deliver/release/paint.py)",

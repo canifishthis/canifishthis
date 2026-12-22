@@ -151,10 +151,12 @@ export interface OpenerOptions {
   unnamed?: (sid: SectionId) => void;
   /**
    * (T927) The part of a water holding a PLACE on it (a boundary place picked in search: the FWA stream key and metres,
-   * AGENTS 5) — the link's own lookup (`place.ts` `resolvePartPlace`). null: no part of it holds the place (the water
-   * opens on its own part). Absent: a place opens the water as a name would.
+   * AGENTS 5; `place.ts` `placePartOf`). (T1658) `missed`: no part of it is near the place — the water opens whole, never
+   * on another part, and `placeMissed` is told. Absent: a place opens the water as a name would.
    */
-  placePart?: (item: ItemId, at: StreamPlace) => Promise<number | null>;
+  placePart?: (item: ItemId, at: StreamPlace) => Promise<{ part: number | null; missed: boolean }>;
+  /** (T1658) A picked place opened its water without its part: "gone" (no part near it), "unread" (the read failed). */
+  placeMissed?: (item: ItemId, why: "gone" | "unread") => void;
   /**
    * (T925, from T737) A water opened by its id (a search result, a spot, a link) is known at once: what its page reads
    * beside its rules (`regs.ts` `warmWaterPage`: geo) is asked now — a hint, it decides nothing. T221's solo question did
@@ -225,12 +227,18 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
     // desktop strip (243 px tall) the whole Skeena read as the province. ⤢ "Whole river" is one press away.
     searched: (item, at = null) => {
       if (at && o.placePart) {
-        // (T927) a boundary place: the water opens on the part holding it (a failed lookup opens it on its own part,
-        // reported); a later open overtakes it, as any open that waits
+        // (T927) a boundary place: the water opens on the part it stands on; a later open overtakes it, as any open that
+        // waits. (T1658) A place with no part, or one that could not be read: the WHOLE water, its list of parts open, and the reader is told —
+        // its first part would read as the answer for the place (Revelstoke Dam opened the U.S. border)
         o.warm?.(item);
-        const part = o.placePart;
-        return settle(async () => openWater({ item, view: "map", fromSearch: true,
-                                              part: await part(item, at).catch(reported(null)) })).then(() => undefined);
+        const placed = o.placePart(item, at).catch(reported(null));
+        return settle(async () => {
+          const p = await placed;
+          return openWater({ item, view: "map", fromSearch: true, ...(p && !p.missed ? { part: p.part } : { whole: true, parts: true }) });
+        }).then(async (opened) => {
+          const p = await placed;
+          if (opened && (!p || p.missed)) o.placeMissed?.(item, p ? "gone" : "unread");
+        });
       }
       latest += 1; o.warm?.(item); go(openWater({ item, view: "map", fromSearch: true })); return Promise.resolve();
     },
@@ -240,7 +248,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
 /** The Shell's handle on `openWater` / `openTap`, dispatching to the route. */
 export function useOpenWater(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                              o: OpenerOptions = {}): WaterOpener {
-  const { now, group, partOf, unnamed, warm, placePart, partCount, plainMap } = o;
-  return useMemo(() => waterOpener(source, go, { now, group, partOf, unnamed, warm, placePart, partCount, plainMap }),
-                 [source, go, now, group, partOf, unnamed, warm, placePart, partCount, plainMap]);
+  const { now, group, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap } = o;
+  return useMemo(() => waterOpener(source, go, { now, group, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap }),
+                 [source, go, now, group, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap]);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CREDITS_FOLD_MS, KEY_WORD_MIN_WIDTH, MAP_CHROME_WORDS as W, placeLine } from "./mapChromeWords";
+import { CREDITS_FOLD_MS, KEY_WORD_MIN_WIDTH, MAP_CHROME_WORDS as W, PLACE_MISSED_WORDS, placeLine } from "./mapChromeWords";
 
 describe("(T1497, T1483) the map chrome's words, whole", () => {
   it("the credits button and the confirm sheet say these strings", () => {
@@ -14,6 +14,12 @@ describe("(T1497, T1483) the map chrome's words, whole", () => {
     expect(placeLine("Hope → Agassiz")).toBe("From Hope to Agassiz");
     expect(placeLine("Inside Baynes Island Ecological Reserve")).toBe("Inside Baynes Island Ecological Reserve");
     expect(placeLine("A → B → C")).toBe("A → B → C");
+  });
+  it("(T1658) a place picked in search that the map could not be opened at", () => {
+    expect(PLACE_MISSED_WORDS).toEqual({
+      gone: "The place you picked was not found on the map, so the whole water is shown. Pick your part from the list.",
+      unread: "The place you picked could not be loaded (no connection?), so the whole water is shown. Pick your part from the list.",
+    });
   });
   it("the numbers: five seconds, a 360 px window", () => {
     expect([CREDITS_FOLD_MS, KEY_WORD_MIN_WIDTH]).toEqual([5000, 360]);

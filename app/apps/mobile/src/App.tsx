@@ -396,6 +396,9 @@ export default function App() {
   // (T1038) its day, horizon, page start, angler and `whole` as the web's start link hands them; a past day is said
   const [noticeShut, setNoticeShut] = useState(false);
   const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  // (T1658) a dam or bridge picked in search that could not be found on its water: said in the same line
+  const [placeNote, setPlaceNote] = useState<string | null>(null);
+  const showPlaceNote = useCallback((l: string | null) => { setPlaceNote(l); if (l) setNoticeShut(false); }, []);
   useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
                                                      setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } })), []);
   // (T1330) the place the restart left from (the resume note): opened once, through the same link path
@@ -630,7 +633,7 @@ export default function App() {
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
   // (T1038) a phone link's notice (the web's start notice, same words) is said in the same line
-  const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut);
+  const startNotice = shownNotice(placeNote ?? startNoticeLine(start ?? null), linkNotice, noticeShut);
 
   const dataSource = data?.source ?? null;
   // (T1423) the spots (phone only; the web's is empty): store, photos, writes, refresh, follow, the day's flow
@@ -788,7 +791,7 @@ export default function App() {
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} openUpdate={openUpdate}
+               initialRoute={place.route ?? start?.route} onRoute={holdPlace} onPlaceNote={showPlaceNote} openRequest={openRequest} openUpdate={openUpdate}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
                cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}

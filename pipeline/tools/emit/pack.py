@@ -83,6 +83,9 @@ export const WEB_BUDGET: Record<string, {{ files: readonly string[]; gate: numbe
 export const NEAR_HANDICAP_KM: Record<string, number> = {json.dumps(C.NEAR_HANDICAP_KM, sort_keys=True)};
 export const NEAR_HANDICAP_UNKNOWN_KM = {json.dumps(C.NEAR_HANDICAP_UNKNOWN_KM)};
 
+/** (T1658) How far (m) past the end of a part's stream a boundary place in search may stand and still open that part. */
+export const CUT_PLACE_NEAR_M = {json.dumps(C.CUT_PLACE_NEAR_M)};
+
 /** Units of the columns the release transforms (the decoders read these). */
 export const PACK_UNITS: Record<string, string> = {json.dumps(C.UNITS, indent=2, sort_keys=True)};
 
