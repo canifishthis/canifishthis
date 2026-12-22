@@ -32,10 +32,17 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const routeSeen = useRef(route);
   routeSeen.current = route;
   // (T1629) a move that leaves the water asks the gate first (the Facts window's close waits for the browse map to draw the reader's view)
+  // (T1682) and the moves asked for after it wait with it, in order: "Show on map" and a tapped link close the water, then go somewhere,
+  // and asked while the water was still open that second move did nothing. A × or ‹ pressed again meanwhile is that same close
+  const held = useRef<(() => void)[] | null>(null);
+  /** Now, or once a held close has fired: what follows a close that is not itself a move (the browse map framed on a box). */
+  const afterClose = useCallback((f: () => void) => { if (held.current) held.current.push(f); else f(); }, []);
   const go = useCallback((a: Parameters<typeof rawGo>[0]) => {
     const r = routeSeen.current;
     const leaves = r.mode === "water" && (a.type === "close" || (a.type === "back" && r.stack.length <= 1));
-    if (leaves && leaveGate?.current?.(() => rawGo(a))) return;
+    if (held.current) { if (a.type !== "close" && a.type !== "back") held.current.push(() => rawGo(a)); return; }
+    const fire = () => { const after = held.current ?? []; held.current = null; rawGo(a); after.forEach((f) => f()); };
+    if (leaves && leaveGate?.current?.(fire)) { held.current = []; return; }
     rawGo(a);
   }, [rawGo, leaveGate]);
   // (T50) told of every move, so an app can reopen here after Android recreates its activity
@@ -152,7 +159,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
         // (a named water's only: an unnamed reach has no Map)
         ...(frameViews(frame).includes("map") ? { onParts: () => go({ type: "view", view: "map", parts: true }) } : {}) }
     : null;
-  return { route, go, browse, tab, frame, item, adding, openSpot, toTab, back, escapeBack, backLayers, edge, opener, mapTab,
+  return { route, go, afterClose, browse, tab, frame, item, adding, openSpot, toTab, back, escapeBack, backLayers, edge, opener, mapTab,
            waterViews, carrying };
 }
 
