@@ -9,11 +9,13 @@ Tributaries]"). `licensing.first_classified_downstream` is the pass; this is its
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from pipeline.atlas.reach import licensing as L
 from pipeline.atlas.reach.licensing import LicensingPlacement, first_classified_downstream
-from pipeline.common.models import FlowEdge, NodeKind, StreamGraph, StreamNode
+from pipeline.common.models import BoundaryKind, FlowEdge, NodeKind, SectionBoundary, StreamGraph, StreamNode
 from pipeline.common.models.registry import RegistryItem
 from pipeline.regs.parsing.catalogue import Designation
 
@@ -252,7 +254,7 @@ def test_mutation_switching_the_walk_past_exception_off_drops_it(world, monkeypa
 
 
 def test_one_entry_two_designations_each_section_takes_the_reach_it_joins(world):
-    """F1 (the Zymoetz): ONE entry prints unit A on the lower stretch (B) and unit B above it
+    """F1 (the Zymoetz's shape): ONE entry prints one unit on the lower stretch (B) and another above it
     (B_hi), and both designations walk the same tributaries. The entry's water is each walker's
     own water — but not the reach of its sibling designation: C joins B (A's), C2 joins B_hi
     (B's). Before the fix both kept both, and 115 Limonite/Zymoetz sections read two units."""
@@ -277,6 +279,72 @@ def test_one_entry_two_designations_each_section_takes_the_reach_it_joins(world)
     assert {(d.rule_id, d.payload["to"]) for d in diags
             if d.kind == "first_classified_downstream"} == {("a", f"{BULKLEY}#b"),
                                                           ("b", f"{BULKLEY}#a")}
+
+
+# --- T1676: a creek whose mouth is the cut, and a stream that splits -------------------------------------------------
+
+def _two_units_and_a_creek_at(world, at_m):
+    """The river's two stretches with a unit each, the cut at 1000 m, and a creek the splitter filed with the upper piece
+    (`at_measure >= the cut`) whose mouth is at `at_m`, with a stream above it."""
+    g, reg = world
+    cut = SectionBoundary(boundary_id="split:creek", kind=BoundaryKind.split, route_measure=1000, label="the creek", source="t")
+    g.nodes["B"] = replace(g.nodes["B"], upper_bound=cut)
+    g.nodes["B_hi"] = replace(g.nodes["B_hi"], lower_bound=cut)
+    for nid in ("L", "L_up"):
+        g.nodes[nid] = _node(nid, nid, 0, 100, "Limonite Creek")
+    for a, b, m in (("L", "B_hi", at_m), ("L_up", "L", 50)):
+        g.edges.append(FlowEdge(from_node=a, to_node=b, kind="confluence", at_measure=m))
+        g.up_adj.setdefault(b, []).append(len(g.edges) - 1)
+        g.down_adj.setdefault(a, []).append(len(g.edges) - 1)
+    recs = {(BULKLEY, "below"): _desig("II", "zymoetz_b"), (BULKLEY, "above"): _desig("I", "zymoetz_a")}
+    walked = ("C", "C2", "L", "L_up")
+    out, _d = first_classified_downstream(
+        [LicensingPlacement(BULKLEY, "below", "designation", "sections", sections=("B", *walked), via_tributary=walked),
+         LicensingPlacement(BULKLEY, "above", "designation", "sections", sections=("B_hi", *walked), via_tributary=walked)],
+        recs, g, reg, {"gnis:b": ((BULKLEY, ()),)}, lambda s: "lake" if s.startswith("lake:") else "stream")
+    return {p.record_id: set(p.sections) for p in out}
+
+
+def test_a_creek_whose_mouth_is_the_cut_takes_the_unit_below_it(world):
+    """r3-atlas-1 (p.54): the Zymoetz is unit A "upstream of Limonite Creek" and unit B "downstream" of it. The creek's
+    water runs only into the lower stretch, so it and the streams above it are unit B (Li5)."""
+    assert _two_units_and_a_creek_at(world, 1000) == {"below": {"B", "C", "L", "L_up"}, "above": {"B_hi", "C2"}}
+
+
+def test_a_creek_above_the_cut_keeps_the_unit_above_it(world):
+    assert _two_units_and_a_creek_at(world, 1002) == {"below": {"B", "C"}, "above": {"B_hi", "C2", "L", "L_up"}}
+
+
+def test_mutation_a_creek_at_the_cut_read_as_the_splitter_files_it(world, monkeypatch):
+    monkeypatch.setattr(L, "A_CREEK_AT_THE_CUT_FLOWS_BELOW_IT", False)
+    assert _two_units_and_a_creek_at(world, 1000)["above"] == {"B_hi", "C2", "L", "L_up"}
+
+
+@pytest.mark.parametrize("on", [True, False], ids=["the main flow decides", "mutation: the piece listed first decides"])
+@pytest.mark.parametrize("asked_first", ["Q", "N"])
+def test_where_a_stream_splits_the_main_flow_decides_whatever_piece_is_asked_first(world, monkeypatch, on, asked_first):
+    """reach-2: N flows on to Q, and both send water to R, which runs into the Bulkley (B); Q's side branch P reaches the
+    Suskwa (K). R was marked as seen when N listed it, so Q's main flow was skipped and its side branch decided."""
+    monkeypatch.setattr(L, "A_WALK_ASKS_THE_MAIN_FLOW_FIRST", on)
+    g, reg = world
+    g.edges = [e for e in g.edges if e.from_node not in ("N", "N2", "M", "lake:ML", "G", "G_up", "K")]
+    for nid in ("Q", "R", "P"):
+        g.nodes[nid] = _node(nid, nid, 0, 100)
+    g.edges += [FlowEdge(from_node=a, to_node=b, kind=k, at_measure=10) for a, b, k in (
+        ("N", "Q", "continuation"), ("N", "R", "confluence"), ("Q", "R", "continuation"), ("Q", "P", "confluence"),
+        ("R", "B", "confluence"), ("P", "K", "confluence"))]
+    g.up_adj, g.down_adj = {}, {}
+    for i, e in enumerate(g.edges):
+        g.up_adj.setdefault(e.to_node, []).append(i)
+        g.down_adj.setdefault(e.from_node, []).append(i)
+    walked = (asked_first, *(x for x in ("N", "Q") if x != asked_first))
+    out, _d = first_classified_downstream(
+        [LicensingPlacement(BULKLEY, "d", "designation", "sections", sections=("B", *walked), via_tributary=walked),
+         LicensingPlacement(SUSKWA, "d", "designation", "sections", sections=("K",), via_tributary=())],
+        RECORDS, g, reg, OWNED, lambda s: "lake" if s.startswith("lake:") else "stream")
+    got = {p.entry_id: set(p.sections) for p in out}
+    right = {BULKLEY: {"B", "N", "Q"}, SUSKWA: {"K"}}
+    assert got == right if on or asked_first == "Q" else got == {BULKLEY: {"B"}, SUSKWA: {"K", "N", "Q"}}
 
 
 # --- T944: A DEAD END FLOWS WHERE ITS WATER FLOWS (`tributaries.A_DEAD_END_FLOWS_WHERE_ITS_WATER_FLOWS`) ---------
