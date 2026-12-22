@@ -94,7 +94,7 @@ export interface BuildArgs {
    * and `jobs` job threads (compression, share cards), as `threadCounts` decided; absent → rendered here, kept in `files`
    * (a test's few)
    */
-  readonly threads?: { readonly n: number; readonly jobs: number; readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly at: number };
+  readonly threads?: { readonly n: number; readonly jobs: number; readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly at: number; readonly gaps: boolean };
   readonly only?: ReadonlySet<string>;
   /** no water page is rendered (a stub stands in): for `--snapshot-only`, whose output is the snapshot alone */
   readonly bare?: boolean;
@@ -157,7 +157,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     waterPage = (m, head, file) => pool!.page(m.id, m.focus, head, file);
     cssParts = () => pool!.css();
   } else {
-    const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader,
+    const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader, gaps: true,
                                      ...(a.images ? { fishImages: a.images.fish } : {}) });
     // one render at a time: a render owns the hooks' answers (site.ts asks for every page at once)
     let chain: Promise<unknown> = Promise.resolve();
@@ -321,7 +321,7 @@ export async function main(args: readonly string[]): Promise<void> {
   // many: `--threads N|auto` against the cores and the free memory (threads.ts), said here
   let counts: ThreadCounts | null = null;
   if (app) { counts = threadCounts(opt(args, "--threads") ?? "auto"); console.log(`seo: ${counts.said}`); }
-  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial, at: bcNoon(now) } : undefined;
+  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial, at: bcNoon(now), gaps: fixture } : undefined;
   // (T724) no Team ID → no apple-app-site-association, said once; `--require-ios-links` (a production build) makes it an error
   const iosTeamId = readIosTeamId();
   if (!iosTeamId) {

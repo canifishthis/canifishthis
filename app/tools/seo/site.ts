@@ -15,6 +15,7 @@ import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
 import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
 import { TOPICS, topicLines, type TopicKey } from "./topics";
 import { assignSlugs, type SlugMap, type Steps } from "./slug";
+import { hasRules } from "./prerender";
 import { verifyAgainstApp } from "./verify";
 import { regionYear, yearCardHtml } from "./regionYear";
 import { pageSize, type PageSize } from "./budget";
@@ -35,8 +36,12 @@ export interface PageRec {
  * only its numbers and what the thread's gates found (the same `checkWaterPage`).
  */
 export type WaterMade = { readonly html: string } | { readonly html: null; readonly size: PageSize; readonly problems: readonly string[] };
-/** The gate a water page's HTML must pass (JSON-LD held to the page; a water page, the app's pane, carries no breadcrumb). */
-export const checkWaterPage = (html: string, origin: string): string[] => checkJsonLd(html, origin, ["WebPage", "Place"]);
+/**
+ * The gate a water page's HTML must pass: (T1643) its rules are on it, and its JSON-LD is held to the page (a water page, the
+ * app's pane, carries no breadcrumb).
+ */
+export const checkWaterPage = (html: string, origin: string): string[] =>
+  [...(hasRules(html) ? [] : ["the page has no rules on it"]), ...checkJsonLd(html, origin, ["WebPage", "Place"])];
 
 export interface Snapshot {
   readonly release: string; readonly asOf: string;

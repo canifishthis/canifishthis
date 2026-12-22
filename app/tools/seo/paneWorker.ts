@@ -20,6 +20,8 @@ export interface ThreadData {
   readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly origin: string;
   /** (T1643) the build's moment (epoch ms): what the app's clock reads on every page, however long the build takes */
   readonly at: number;
+  /** the test fixture's release (pane.tsx `PaneInputs.gaps`) */
+  readonly gaps: boolean;
   readonly doc: Pick<AppDocument, "critical" | "cssHref" | "preload">;
 }
 export type ToThread = { t: "page"; n: number; id: string; region: string | null; head: string; file: string } | { t: "css" } | { t: "stop" };
@@ -36,7 +38,7 @@ export async function serve(port: MessagePort, d: ThreadData): Promise<void> {
   };
   const images = await import("../../apps/mobile/src/fishImages.generated");
   const panes = new PaneRenderer({ source: makeReleaseSource(loader), loader,
-                                   fishImages: images.FISH_IMAGES as FishImages });
+                                   fishImages: images.FISH_IMAGES as FishImages, gaps: d.gaps });
   let chain = Promise.resolve();
   port.on("message", (m: ToThread) => {
     chain = chain.then(async () => {

@@ -51,6 +51,9 @@ export function shortHash(s: string): string {
   return h.toString(36);
 }
 
+/** (T1643) The page draws its rules: the Regulations view's own scroll box, as an element (its bare name is in every page's hand-over script). */
+export const hasRules = (html: string): boolean => /<[a-z]+ [^>]*data-testid="regs-scroll"/.test(html);
+
 const split = (html: string): string[] => html.split(/(<[^>]+>)/);
 
 /**
