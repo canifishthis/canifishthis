@@ -17,7 +17,7 @@ Thirteen bugs the bug hunt found and the owner answered "Yes, a bug" to on the A
 | parsing-1 | a changed row counted as "already ingested", so its new rule was never read | a row is done only when the catalogue holds its words and marks; the runbook points at the new book |
 | parsing-2 | credits ran out in a repass and its findings were gone | run `repass` again: it goes on where it stopped |
 | parsing-3 | a parse in two runs left the first part unchecked | `unreviewed.json` lists them, `status` prints how many |
-| parsing-5 | a re-parse dropped a canal or lake a curator added | it stays, one line for each |
+| parsing-5 | a re-parse dropped a canal or lake a curator added | the waters of the edited entry stand; each one the new match sees otherwise is named |
 | parsing-6 | one bad answer stopped the ingest | it is refused when it arrives (kept in `rejected/`), the others go on |
 | parsing-7 | the gate took a turned-around size limit, a wrong count for a size, an invented "no limit" | all three are refused |
 | parsing-8 | a row with moved line breaks was paid for again | one comparison of words for both steps |

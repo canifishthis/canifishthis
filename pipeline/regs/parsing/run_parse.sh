@@ -156,7 +156,7 @@ if waiting:
           + (f" … (all in {work / io.UNREVIEWED})" if len(waiting) > 10 else ""))
 left, _ = io.repass_left(work)
 if left:
-    print(f"  ⚠ a repass stopped before {len(left)} flagged entr(y/ies). Go on with it (spends credits):")
+    print(f"  ⚠ {len(left)} flagged entr(y/ies) wait for a repass (one that stopped, or a review before the last export; spends credits):")
     print("     bash pipeline/regs/parsing/run_parse.sh repass")
 try:
     flagged = io.read_review_findings(work)

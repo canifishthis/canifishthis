@@ -577,3 +577,24 @@ def test_a_count_over_or_under_a_size_must_be_the_sentences_own(quote, band, sai
 def test_no_limit_must_be_printed(quote, ok):
     _, errors = _gated(_entry([_quota(verbatim=quote, take=None, unlimited=True)], regs=quote), quote)
     assert any("prints no \"unlimited\"" in e for e in errors) is not ok
+
+
+@pytest.mark.parametrize("quote, take, bands, bad", [
+    # a band with no count of its own has the rule's
+    ("Daily quota = 5 (only 1 over 50 cm)", 5, [{"min_cm": 50}], True),
+    ("Daily quota = 5, none over 50 cm", 5, [{"min_cm": 50}], True),
+    ("Daily quota = 5, none over 50 cm", 5, [{"max_cm": 50}], False),
+    ("1 over 50 cm (2 hatchery steelhead over 50 cm allowed)", None, [{"min_cm": 50, "take": 2}], False),
+    ("Daily quota = 2, only 1 over 50 cm and the other 1 must be 50 cm or less", None,
+     [{"min_cm": 50, "take": 1}, {"max_cm": 50, "take": 1}], False),
+    ("Daily quota = 2, only 1 over 50 cm", None, [{"max_cm": 50, "take": 1}], True),
+])
+def test_a_band_reads_the_rules_count_and_the_other_side_of_a_size(quote, take, bands, bad):
+    _, errors = _gated(_entry([_quota(verbatim=quote, take=take, lengths=bands)], regs=quote), quote)
+    assert any("and the sentence prints" in e for e in errors) is bad, errors
+
+
+@pytest.mark.parametrize("quote", ["No rainbow trout over 50 cm, daily quota = 2", "No more than 2 per day, daily limit"])
+def test_a_no_before_another_word_is_not_no_limit(quote):
+    _, errors = _gated(_entry([_quota(verbatim=quote, take=None, unlimited=True)], regs=quote), quote)
+    assert any("prints no \"unlimited\"" in e for e in errors)

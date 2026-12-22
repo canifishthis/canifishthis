@@ -220,7 +220,8 @@ def yearless_links(page_html: str, base: str = PAGE) -> list[str]:
     for _, href, words in LINK.findall(page_html):
         text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", words)).replace("\xa0", " "))
         name = urllib.parse.urlparse(html.unescape(href)).path.rsplit("/", 1)[-1]
-        if not years_of(text) and not re.search(r"\bsection\b", text, re.I) and (
+        part = re.search(r"section|region|guide", f"{text} {name}", re.I)
+        if not years_of(text) and not part and (
                 re.search(r"fishing regulations? synopsis", text, re.I) or re.search(r"synopsis", name, re.I)):
             out.add(urllib.parse.urljoin(base, html.unescape(href)))
     return sorted(out)
@@ -279,23 +280,35 @@ def check_served(pin_path: Path | None = None, url: str = URL, opener=None, page
     EVERY ADDRESS THE PAGE GIVES FOR IT IS READ. The page links the book a dozen times; when only some of those links
     move, the old address still serves last week's file, and reading that one alone was "unchanged". The first address
     whose book differs from the pin is the answer. A link that names no years is read too: its own book says them, and
-    one older than the pinned book is an old one still linked, not a change."""
+    one older than the pinned book is an old one still linked, not a change.
+
+    A link that cannot be read never hides what another one says: a change found is reported. With none found, an unread
+    address of the book is an error (nobody knows what it holds), and a link with no years that answers 404 is only said."""
     pin = load_pin() if pin_path is None else load_pin(pin_path)
     links = (read_links or read_page)(opener=page_opener)
     books = [b for _, b in links if b]
     newest = [u for u, b in links if b == links[0][1]]
     first = url if url in newest else newest[0]
-    ch = compare(pin, read_pdf(fetch(first, opener)), first, books)
-    for u in [*dict.fromkeys(u for u in newest if u != first), *(u for u, b in links if not b and u != first)]:
-        if ch.any:
-            break
-        now = read_pdf(fetch(u, opener))
+    found, unread = None, []
+    for u in dict.fromkeys([first, *newest, *(u for u, b in links if not b)]):
+        try:
+            now = read_pdf(fetch(u, opener))
+        except FeedError as e:
+            if u not in newest and "answered HTTP 404" in str(e):
+                print(f"synopsis feed: the page links {u}, which is gone (404)", file=sys.stderr)
+            else:
+                unread.append(e)
+            continue
         if u not in newest and later(pin["book"], now.book):
             continue
-        other = compare(pin, now, u, books)
-        if other.differs:
-            ch = other
-    return ch
+        ch = compare(pin, now, u, books)
+        if ch.differs or (u == first and ch.any):
+            return ch
+        found = found or ch
+    if unread:
+        raise unread[0]
+    assert found is not None            # `first` was read, or its error was raised
+    return found
 
 
 RESULT_FORMAT = "synopsis-check/2"

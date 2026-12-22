@@ -293,8 +293,8 @@ CARRIED_ENTRY_FIELDS = ("extents", "includes_tributaries", "tidal", "anadromous_
 def carry_curation(on_disk: dict, new: CatalogueEntry) -> tuple[CatalogueEntry, list[str]]:
     """`new` (a re-parse) with the curated placement of `on_disk` (the edited copy) carried onto it.
 
-    Entry level: `CARRIED_ENTRY_FIELDS`, the disk copy's value (or its absence), and every water of its `matched` the
-    new match lacks. Per record: a rule
+    Entry level: `CARRIED_ENTRY_FIELDS`, the disk copy's value (or its absence), and the waters it is
+    `matched` to. Per record: a rule
     (by `rule_id`) or licensing record (by `id`) whose quote is unchanged (squashed) takes the disk
     copy's `PLACEMENT_FIELDS` — it is the same statement, so where the curator put it still holds.
     A record whose quote changed, or that the re-parse dropped, carries nothing: it is named in the
@@ -309,11 +309,14 @@ def carry_curation(on_disk: dict, new: CatalogueEntry) -> tuple[CatalogueEntry, 
             nd[f] = on_disk[f]
         else:
             nd.pop(f, None)
-    # A WATER A CURATOR ADDED to the row (a canal, a second lake) is in no match the parser makes: kept, each one said
-    added = [i for i in on_disk.get("matched") or [] if i not in (nd.get("matched") or [])]
-    if added:
-        nd["matched"] = [*(nd.get("matched") or []), *added]
-        notes += [f"kept water {i}: on the edited entry, not in the new match" for i in added]
+    # THE WATERS OF THE EDITED ENTRY STAND: a curator adds one the parser never matches (a canal, a second lake) and takes
+    # a wrong one off. Every water the two disagree on is said.
+    was_on, now_on = list(on_disk.get("matched") or []), list(nd.get("matched") or [])
+    if was_on:
+        nd["matched"] = was_on
+        notes += [f"kept water {i}: on the edited entry, not in the new match" for i in was_on if i not in now_on]
+        notes += [f"NOT added water {i}: in the new match, not on the edited entry — add it by hand if it belongs"
+                  for i in now_on if i not in was_on]
     for group, key in (("rules", "rule_id"), ("licensing", "id")):
         old = {r.get(key): r for r in on_disk.get(group) or []}
         seen = set()

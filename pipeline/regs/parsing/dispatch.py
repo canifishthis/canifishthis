@@ -95,7 +95,10 @@ def _dispatch_reviews(batches_dir: Path, responses_dir: Path, reviews_dir: Path,
     """Second pass: an INDEPENDENT reviewer subagent per parsed batch (render + dispatch)."""
     from pipeline.regs.parsing.review_exporter import render_from_files
     reviews_dir.mkdir(parents=True, exist_ok=True)
-    read: list[list[str]] = []              # the entries of each batch a reviewer has read now
+    read: list[list[str]] = []              # the entries of each batch a reviewer has read
+
+    def rows_of(bid: int) -> list[str]:
+        return [it["entry_id"] for it in io.load_batch_items(batches_dir / f"batch_{bid:03d}.json").values()]
 
     def _one(bid: int):
         response_path = responses_dir / f"batch_{bid:03d}.json"
@@ -104,6 +107,8 @@ def _dispatch_reviews(batches_dir: Path, responses_dir: Path, reviews_dir: Path,
         prompt_path = reviews_dir / f"batch_{bid:03d}.review.prompt.txt"
         out_path = reviews_dir / f"batch_{bid:03d}.review.json"
         if out_path.exists() and not force:
+            if io.read_reviews(reviews_dir.parent)[bid]["state"] in ("pass", "changes_requested"):
+                read.append(rows_of(bid))
             return bid, "review exists (skipped)"
         prompt_path.write_text(render_from_files(batches_dir / f"batch_{bid:03d}.json", response_path),
                                encoding="utf-8")
@@ -124,8 +129,7 @@ def _dispatch_reviews(batches_dir: Path, responses_dir: Path, reviews_dir: Path,
         obj["reviewed_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         out_path.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
         if not obj.get("error"):
-            read.append([it["entry_id"] for it in
-                         io.load_batch_items(batches_dir / f"batch_{bid:03d}.json").values()])
+            read.append(rows_of(bid))
         if obj.get("error"):
             return bid, f"✗ REVIEW FAILED (unreadable reply) -> {out_path.name}; rerun with --rereview"
         return bid, f"reviewed -> {out_path.name}"
@@ -136,13 +140,13 @@ def _dispatch_reviews(batches_dir: Path, responses_dir: Path, reviews_dir: Path,
             for fut in as_completed(futs):
                 bid, msg = fut.result()
                 print(f"  review batch {bid:03d}: {msg}")
-                while read:
-                    io.note_unreviewed(reviews_dir.parent, drop=read.pop())
         except CreditExhausted:
             for f in futs:
                 f.cancel()
             print("  ⚠ CREDIT/USAGE LIMIT during review — stopping. Re-run to resume "
                   "(existing reviews are skipped).")
+    # after the pool: a review that finished while another one ran out of credits counts too
+    io.note_unreviewed(reviews_dir.parent, drop=[eid for rows in read for eid in rows])
 
 
 def _write_run_state(path: Path, model: str, all_bids: list[int], responses_dir: Path,

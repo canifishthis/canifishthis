@@ -291,3 +291,29 @@ def test_yearless_links_are_the_whole_book_never_a_section():
             '<a href="/region_1.pdf">Region 1 Synopsis Section (PDF)</a><a href="/ethics.pdf">Ethics</a>'
             '<a href="/c.pdf">2025-2027 Freshwater Fishing Regulations Synopsis</a>')
     assert F.yearless_links(page, "https://x.example/p") == ["https://x.example/a/fishing_synopsis.pdf", "https://x.example/b.pdf"]
+
+
+def test_a_dead_link_never_hides_a_change_and_an_unread_address_is_never_unchanged(tmp_path, capsys):
+    old = pdf(["one", "two"])
+    pin = pin_for(old, tmp_path)
+
+    def opener(gone, books):
+        def ask(req, timeout=0):
+            if req.full_url == gone:
+                raise urllib.error.HTTPError(gone, 404, "gone", {}, None)
+            return Resp(books[req.full_url])
+        return ask
+    both = links((F.URL, "2025-2027"), (NEW, "2025-2027"))
+    assert F.check_served(pin, read_links=both, opener=opener(F.URL, {NEW: pdf(["one", "TWO"])})).changed_pages == [2]
+    with pytest.raises(F.FeedError, match="answered HTTP 404"):
+        F.check_served(pin, read_links=both, opener=opener(NEW, {F.URL: old}))
+    ch = F.check_served(pin, read_links=links((F.URL, "2025-2027"), (NEW, "")), opener=opener(NEW, {F.URL: old}))
+    assert not ch.any and f"links {NEW}, which is gone (404)" in capsys.readouterr().err
+
+
+def test_the_page_reader_hands_on_the_links_with_no_years():
+    page = (b'<a href="https://x.example/a.pdf">2025-2027 Freshwater Fishing Regulations Synopsis</a>'
+            b'<a href="https://x.example/fishing_synopsis_b.pdf"><img></a>'
+            b'<a href="https://x.example/region_3_synopsis.pdf">Region 3 - Thompson</a>')
+    assert F.read_page(opener=lambda req, timeout=0: Resp(page)) == [
+        ("https://x.example/a.pdf", "2025-2027"), ("https://x.example/fishing_synopsis_b.pdf", "")]

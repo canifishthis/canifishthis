@@ -338,11 +338,14 @@ def main() -> None:
             print(f"RESUMING the repass that stopped: {len(left)} flagged entr(y/ies) have no answer yet, and their batches "
                   f"are still in {out_dir / 'batches'}. Nothing was exported again.")
             return
-    if left and not args.flagged:
-        # this export replaces the batches of a repass that stopped half way: what it had not reached is kept for the next
-        keep_repass(left, "", True)
-        print(f"  a repass is unfinished: the findings on {len(left)} entr(y/ies) are kept in {out_dir / io.REPASS} "
-              "(run_parse.sh repass takes them)")
+    if not args.flagged:
+        # this export deletes the reviews, and the batches of a repass that stopped half way: every finding no repass has
+        # acted on yet is kept for the next one
+        left = {**left, **io.read_review_findings(out_dir)}
+        if left:
+            keep_repass(left, "", True)
+            print(f"  the review findings on {len(left)} entr(y/ies) that no repass has reached are kept in "
+                  f"{out_dir / io.REPASS} (run_parse.sh repass takes them)")
     if args.flagged:
         # READ BEFORE EXPORTING. `export()` replaces the batches and deletes every review older
         # than them — the findings this repass exists to act on. They are joined to entry ids

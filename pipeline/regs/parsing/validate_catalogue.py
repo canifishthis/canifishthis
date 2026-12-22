@@ -442,8 +442,10 @@ def number_printed(value, verbatim: str) -> bool:
 _SIDES = {"over": "over", "above": "over", "longer than": "over", "greater than": "over", "larger than": "over",
           "under": "under", "below": "under", "shorter than": "under", "less than": "under", "smaller than": "under"}
 _SIDE = "|".join(_SIDES)
-_SIZE_COUNT = re.compile(rf"\b(none|no more than \w+|\w+) ((?:{_SIDE}) \d+(?:\.\d+)?(?: ?cm)?(?: (?:or|and|nor) (?:{_SIDE}) \d+(?:\.\d+)?)*)",
-                         re.IGNORECASE)
+_COUNT = "|".join(["none", r"\d+", *_COUNT_WORDS.values()])
+#: a count, up to three words naming the fish ("2 hatchery steelhead over 50 cm"), then the sizes it is for
+_SIZE_COUNT = re.compile(rf"\b({_COUNT})(?: (?!cm\b|or\b|and\b|to\b|per\b)[a-z/]+){{0,3}}? ((?:{_SIDE}) \d+(?:\.\d+)?(?: ?cm)?"
+                         rf"(?: (?:or|and|nor) (?:{_SIDE}) \d+(?:\.\d+)?(?: ?cm)?)*)", re.IGNORECASE)
 
 
 def size_counts(verbatim: str) -> dict[tuple[str, float], set[int]]:
@@ -452,31 +454,38 @@ def size_counts(verbatim: str) -> dict[tuple[str, float], set[int]]:
     out: dict[tuple[str, float], set[int]] = {}
     numbers = {w: n for n, w in _COUNT_WORDS.items()}
     for m in _SIZE_COUNT.finditer(re.sub(r"[\s*]+", " ", verbatim or "")):
-        word = m.group(1).lower().split()[-1]
-        n = 0 if word in ("none", "0") else int(word) if word.isdigit() else numbers.get(word)
-        if n is None:
-            continue
+        word = m.group(1).lower()
+        n = 0 if word == "none" else int(word) if word.isdigit() else numbers[word]
         for side, size in re.findall(rf"({_SIDE}) (\d+(?:\.\d+)?)", m.group(2), re.IGNORECASE):
             out.setdefault((_SIDES[side.lower()], float(size)), set()).add(n)
     return out
 
 
-def band_against_its_sentence(band, printed: dict[tuple[str, float], set[int]]) -> str:
+#: a size with its side AFTER it: "the other 2 must be 60 cm or less"
+_OR_LESS = {"under": "less|under|smaller|shorter", "over": "more|over|larger|longer|greater"}
+
+
+def band_against_its_sentence(band, rule_take, verbatim: str) -> str:
     """Why one `lengths` band says other than the sentence's own count for its size ("" when it does not): the other
-    count, or the count of the OTHER side ("none over 50" stored as none under 50)."""
-    if band.take is None or (band.min_cm is None) == (band.max_cm is None):
+    count, or the count of the OTHER side ("none over 50" stored as none under 50). A band with no count of its own has
+    the rule's (`rule_take`)."""
+    take = band.take if band.take is not None else rule_take
+    if take is None or (band.min_cm is None) == (band.max_cm is None):
         return ""                                       # no count, or a slot between two sizes: not said this way
+    printed = size_counts(verbatim)
     side, size = ("over", band.min_cm) if band.min_cm is not None else ("under", band.max_cm)
     other = "under" if side == "over" else "over"
     said, across = printed.get((side, float(size))), printed.get((other, float(size)))
     if said is not None:
-        return "" if band.take in said else f"says {band.take} {side} {size:g} cm and the sentence prints {min(said)}"
-    if across is not None and band.take in across:
-        return f"says {band.take} {side} {size:g} cm and the sentence prints that count for {other} {size:g} cm"
+        return "" if take in said else f"says {take} {side} {size:g} cm and the sentence prints {min(said)}"
+    own_words = re.search(rf"(?<![\d.]){size:g} ?cm or (?:{_OR_LESS[side]})\b", verbatim, re.IGNORECASE)
+    if across is not None and take in across and not own_words:
+        return f"says {take} {side} {size:g} cm and the sentence prints that count for {other} {size:g} cm"
     return ""
 
 
-_NO_LIMIT = re.compile(r"\bunlimited\b|\bno\b[^.;]{0,40}\b(?:limit|quota)s?\b", re.IGNORECASE)
+#: "unlimited", "no limit", "no daily or possession limit": up to four words between, none of them "more" and no comma
+_NO_LIMIT = re.compile(r"\bunlimited\b|\bno(?:\s+(?!more\b|less\b|over\b|under\b)[a-z/-]+){0,4}\s+(?:limit|quota)s?\b", re.IGNORECASE)
 
 
 def dates_off_their_line(entry: CatalogueEntry) -> list[str]:
@@ -537,9 +546,8 @@ def post_model_checks(entry: CatalogueEntry) -> list[tuple[list, str]]:
         # for: a bound the sentence never stated is a size limit invented by the parser.
         for j, b in enumerate(rule.lengths or []):
             numbers += [(f"lengths[{j}].min_cm", b.min_cm), (f"lengths[{j}].max_cm", b.max_cm)]
-        printed_sizes = size_counts(rule.verbatim)
         for j, b in enumerate(rule.lengths or []):
-            wrong = band_against_its_sentence(b, printed_sizes)
+            wrong = band_against_its_sentence(b, rule.take, rule.verbatim)
             if wrong:
                 out.append((["rules", i, "lengths", j, "take"],
                             f"{rule.rule_id}: lengths[{j}] {wrong} ({rule.verbatim[:70]!r})"))

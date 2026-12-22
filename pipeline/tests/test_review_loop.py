@@ -246,6 +246,43 @@ def test_a_repass_that_ran_out_of_credits_goes_on_where_it_stopped(tmp_path, mon
         main("--flagged")
 
 
+def test_an_export_between_a_review_and_its_repass_keeps_the_findings(tmp_path, monkeypatch, capsys):
+    work, main = _repass_work(tmp_path, monkeypatch)
+    main("--force")                                                  # a plain parse: it deletes the reviews
+    assert not list((work / "reviews").glob("*.json"))
+    assert "the review findings on 2 entr(y/ies) that no repass has reached are kept" in capsys.readouterr().out
+    main("--flagged")
+    assert sorted(io.repass_left(work)[0]) == ["r5:alpha_creek@5-4", "r5:beta_creek@5-4"]
+
+
+def test_a_repass_of_another_extraction_is_exported_again_not_resumed(tmp_path, monkeypatch, capsys):
+    work, main = _repass_work(tmp_path, monkeypatch)
+    main("--flagged")
+    m = json.loads((work / "manifest.json").read_text())
+    (work / "manifest.json").write_text(json.dumps({**m, "rows_digest": "another"}))
+    capsys.readouterr()
+    main("--flagged")
+    assert "RESUMING" not in capsys.readouterr().out
+    assert json.loads((work / "manifest.json").read_text())["rows_digest"] == m["rows_digest"]
+
+
+def test_a_repass_stopped_inside_its_export_keeps_its_findings(tmp_path, monkeypatch):
+    import pipeline.regs.parsing.batch_exporter as be
+    work, main = _repass_work(tmp_path, monkeypatch)
+    real = be.export
+
+    def dies(*a, **k):
+        real(*a, **k)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(be, "export", dies)
+    monkeypatch.setattr(be, "render_batch_prompt", lambda ctxs: "p")
+    with pytest.raises(KeyboardInterrupt):
+        main("--flagged")
+    m = json.loads((work / "manifest.json").read_text())
+    (work / "manifest.json").write_text(json.dumps({**m, "repass": ""}))      # as if it had died before its manifest
+    assert len(io.repass_left(work)[0]) == 2
+
+
 def test_a_dry_export_has_its_own_folder():
     """parsing-11: `parse-dry`, "safe for anyone to run", deleted the last run's answers and findings."""
     script = Path("pipeline/regs/parsing/run_parse.sh").read_text(encoding="utf-8")

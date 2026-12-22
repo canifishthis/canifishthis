@@ -163,6 +163,9 @@ def test_a_row_the_book_prints_twice_is_exported_once_with_both_pages(tmp_path):
     got = export([river, again], _registry(), tmp_path / "b", batch_size=40, overrides={}, existing_ids={eid}, force=False,
                  only_changed=True, existing_regs={eid: again["raw_regs"]})
     assert got["pending_count"] == 0
+    with pytest.raises(ValueError, match="with other words or marks"):
+        export([river, {**again, "symbols": ["Incl. Tribs"]}], _registry(), tmp_path / "d", batch_size=40, overrides={},
+               existing_ids=set(), force=True)
     with pytest.raises(ValueError, match="prints this row more than once .pages 17, 18. with other words or marks"):
         export([river, {**again, "raw_regs": "Bait ban."}], _registry(), tmp_path / "c", batch_size=40, overrides={},
                existing_ids=set(), force=True)

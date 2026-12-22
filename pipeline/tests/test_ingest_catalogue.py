@@ -550,3 +550,23 @@ def test_one_unreadable_answer_does_not_stop_the_others(tmp_path, monkeypatch, c
                   rows_path=rows, marks_path=marks) == 1
     out = capsys.readouterr().out
     assert "FAIL batch_001.r.json: every row must be" in out and "wrote 1 entries -> region-3.json" in out
+
+
+def test_a_water_the_curator_took_off_stays_off_and_is_named(tmp_path):
+    from pipeline.regs.parsing.ingest_catalogue import carry_curation
+    _, new = _ingest_once(tmp_path)
+    entry = new["r3:tranquille@3-29"].model_copy(update={"matched": ["gnis:right", "gnis:wrong"]})
+    got, notes = carry_curation({**io.dump_entry(entry), "matched": ["gnis:right"]}, entry)
+    assert list(got.matched) == ["gnis:right"]
+    assert notes == ["NOT added water gnis:wrong: in the new match, not on the edited entry — add it by hand if it belongs"]
+
+
+def test_a_batch_reviewed_before_its_ingest_is_known_as_reviewed(tmp_path):
+    from pipeline.regs.parsing.ingest_catalogue import reviewed_entries
+    for sub in ("batches", "responses", "reviews"):
+        (tmp_path / sub).mkdir()
+    for b, verdict in enumerate(("pass", None, "unreadable")):
+        (tmp_path / "batches" / f"batch_{b:03d}.json").write_text(json.dumps({"items": [{"index": b, "entry_id": f"e{b}"}]}))
+        if verdict:
+            (tmp_path / "reviews" / f"batch_{b:03d}.review.json").write_text(json.dumps({"verdict": verdict}))
+    assert reviewed_entries([str(p) for p in (tmp_path / "batches").iterdir()]) == {"e0"}
