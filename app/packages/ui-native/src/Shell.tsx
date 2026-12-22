@@ -217,6 +217,9 @@ export function Shell(p: ShellProps) {
   // (T369 D12) held by the app when it asks (`cameraHold`): the refs outlive a recreated activity's remount
   const camera = p.cameraHold ? (p.cameraHold.browse ??= ownCamera) : ownCamera;
   const waterCamera = p.cameraHold ? (p.cameraHold.water ??= ownWaterCamera) : ownWaterCamera;
+  /** (T1707) the browse map has been on screen this run: until then its camera is only the start value (`reportCamera`) */
+  const browsed = useRef(false);
+  if (route.mode === "browse") browsed.current = true;
   const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null });
   const { searching, session, searchMemory, field } = search;
   /** (owner 2026-10-29) the page started ON a water (a landing): the map is readied behind it once idle (below) */
@@ -897,7 +900,7 @@ export function Shell(p: ShellProps) {
                    dropOverlay={dropUp && guide.open ? guideCard : undefined}
                    // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
                    // own map while it is in front, else the browse map's
-                   camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, route.mode === "browse")} />
+                   camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}

@@ -18,7 +18,9 @@ export interface ReportDrafts {
 }
 
 /** The day, the gauge or the map's colours may change while the reader looks: the report is still about the same place. */
-const keyOf = (w: ReportWhere): string => JSON.stringify([w.screen ?? null, w.place ?? null, w.water ?? null, w.part ?? null, w.ask ?? null]);
+const keyOf = (w: ReportWhere): string => JSON.stringify([w.screen ?? null, w.place ?? null, w.water ?? null, w.part ?? null,
+  // a stream with no name has no water id: the line tapped tells it from the next one
+  w.water ? null : w.section ?? null, w.ask ?? null]);
 
 export function reportDrafts(): ReportDrafts {
   const kept = new Map<string, KeptReport>();

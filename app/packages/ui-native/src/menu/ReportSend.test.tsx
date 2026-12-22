@@ -20,12 +20,12 @@ const MAP = { layer: "regulations · map", horizon: 3 as const, zoom: 9.437, lat
 
 const WHERE = { screen: "water · regulations", place: "Vedder River", water: "356308001", part: 2, section: 812345, day: "Today, Oct 28" };
 
-function Host({ info, route = ROUTE, open = "report", map = null, other }: { info: MenuInfo; other?: typeof WHERE; route?: Route; open?: "report" | "about";
+function Host({ info, route = ROUTE, open = "report", map = null, other, where = WHERE }: { info: MenuInfo; where?: typeof WHERE; other?: typeof WHERE; route?: Route; open?: "report" | "about";
                                                                     map?: typeof MAP | null }) {
   const menu = useMenu();
   return (
     <>
-      <button data-testid="open" onClick={() => (open === "report" ? menu.report(WHERE) : menu.show("about"))} />
+      <button data-testid="open" onClick={() => (open === "report" ? menu.report(where) : menu.show("about"))} />
       {other && <button data-testid="open-other" onClick={() => menu.report(other)} />}
       <MenuHost menu={menu} palette={LIGHT} loader={null} info={info} tiles="10cbcb72e9f907cf.edc12ab96087" route={route}
                 day={null} mode="salmon" map={map} />
@@ -170,6 +170,23 @@ describe("Send report (T237)", () => {
     expect(screen.getByTestId("report-done-text").textContent).toBe("Thank you — your report was sent.");
     escape(); click("open");
     expect(shown()).toEqual(["", ""]);
+  });
+
+  it("(T1707) a form closed while its report is on the way keeps no draft of it; two streams with no name keep one each", async () => {
+    let arrive: (r: ReportSendResult) => void = () => {};
+    const s: ReportSender = { send: () => new Promise((r) => { arrive = r; }) };
+    const creek = (section: number) => ({ ...WHERE, place: "Unnamed stream", water: null as unknown as string, part: null as unknown as number, section });
+    render(<Host info={{ appBuild: null, contact: null, report: s }} where={creek(1)} other={creek(2)} />);
+    const what = () => (screen.getByTestId("report-what") as HTMLTextAreaElement).value;
+    const escape = () => { act(() => { fireEvent.keyUp(document, { key: "Escape" }); }); settle(); };
+    click("open"); type("report-what", "First creek"); escape();
+    click("open-other"); const second = what(); escape();
+    click("open"); const first = what();
+    act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
+    escape();
+    await act(async () => { arrive({ kind: "queued", offline: true }); });
+    click("open");
+    expect([second, first, what()]).toEqual(["", "First creek", ""]);
   });
 
   it("refused: says why and keeps the form", async () => {

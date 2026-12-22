@@ -46,9 +46,7 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
   const [off, setOff] = useState<Partial<Record<DiagKey, boolean>>>(kept?.off ?? {});
   const done = tx.state.kind === "sent" || tx.state.kind === "queued";
   useEffect(() => {
-    if (!drafts) return;
-    if (done) drafts.forget(at);
-    else drafts.keep(at, { reason, what, email, mayContact, off });
+    if (drafts && !done) drafts.keep(at, { reason, what, email, mayContact, off });
   }, [drafts, at, done, reason, what, email, mayContact, off]);
   const [shareFailed, setShareFailed] = useState(false);
   const rows = useMemo(() => diagnosticRows(diagnostics), [diagnostics]);
@@ -61,7 +59,7 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
   const contactShown = email.trim().length > 0 && !emailBad;
   const preview = reportPreview(message, tx.send ? { email, contact: contactShown && mayContact } : null);
   const sendNow = tx.send && ready && !emailBad && tx.state.kind !== "sending"
-    ? () => tx.send!({ reason, what, email, contact: contactShown && mayContact, diagnostics, on }) : undefined;
+    ? () => tx.send!({ reason, what, email, contact: contactShown && mayContact, diagnostics, on }, () => drafts?.forget(at)) : undefined;
   const reasons = useMemo(() => REPORT_REASONS.map((k) => ({ k, t: w.reasons[k] })), [w]);
   const ask = w.whatFor[reason] ?? { what: w.what, hint: w.whatHint };
 
