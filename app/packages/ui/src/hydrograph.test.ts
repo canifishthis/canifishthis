@@ -328,6 +328,10 @@ describe("(T1684) what is drawn stays in the picture, and only what was measured
     // short holes are bridged; a station that reports every six hours has none
     expect(chart([1, 2, null, 3, 4].map((v) => v), { readingsFrom: 0 }).line.match(/M/g)).toHaveLength(2);
     expect(buildHydrograph({ values: [5, 6, 7, 8], bands: [], xLabels: [], at: at([0, 360, 720, 1080]), readingsFrom: 0 }).line.match(/M/g)).toHaveLength(1);
+    // a day that has no average is a hole, before the readings and between them and the last average
+    const days = (m: number[]) => buildHydrograph({ values: m.map(() => 5), bands: [], xLabels: [], at: at(m), readingsFrom: m.length - 2 }).line.match(/M/g);
+    expect(days([0, 2880, 3600, 3630])).toHaveLength(2);
+    expect(days([0, 1440, 4800, 4830])).toHaveLength(2);
     // the week's daily points, a day apart, stay one line up to the readings
     expect(buildHydrograph({ values: [5, 6, 7, 8, 8], bands: [], xLabels: [], at: at([0, 1440, 2880, 4000, 4030]), readingsFrom: 3 }).line.match(/M/g)).toHaveLength(1);
   });

@@ -198,6 +198,9 @@ export function yearScale(year: { values: readonly (number | null)[];
   return { lo: at(YEAR_SCALE_PCT[0]), hi: at(YEAR_SCALE_PCT[1]) };
 }
 
+/** (T1684) Two daily averages further apart than this have a day between them that nobody measured. */
+const DAY_HOLE_MS = 36 * 3_600_000;
+
 /** (T1684) How long a hole must be to break the line: three hours, or four of the station's own usual steps where it reports less often. */
 function holeAfter(stamps: readonly number[], vals: readonly (number | null)[], from: number): number {
   const at = stamps.filter((_, i) => i >= from && vals[i] != null);
@@ -446,7 +449,8 @@ export function buildHydrograph(input: BuildInput): Hydrograph {
   };
   vals.forEach((v, i) => {
     if (v === null || !Number.isFinite(v)) { close(); return; }
-    if (before >= 0 && before >= (input.readingsFrom ?? 0) && stamps[i]! - stamps[before]! > holes) close();
+    // a day missing from the daily averages is a hole too: they stand a day apart
+    if (before >= 0 && stamps[i]! - stamps[before]! > (before >= (input.readingsFrom ?? 0) ? holes : Math.max(holes, DAY_HOLE_MS))) close();
     run.push(pt(i, v));
     before = i;
   });

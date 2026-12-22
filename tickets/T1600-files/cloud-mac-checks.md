@@ -72,6 +72,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     address before the press; note whether Mapbox sends one (its set-up runs at app start).
     T1682, any phone, once: open a lake with a depth chart from Rules, Facts, "Show on map": the Runs tab opens on that lake. With the same
     lake's Facts open, tap a link to a gauge's page: the gauge's page opens.
+    T1685, T1689, T1684, any phone, once: a river's Conditions, 72 h, 1 week and Year: the line, its numbers and the date bar draw (a
+    reading alone is a dot). Leave the app open past midnight, or change the phone's date: "Now" and the days move on.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on

@@ -335,16 +335,18 @@ function finedOf(pentads: (Band | null)[], obs: Observations, param: Parameter, 
   const firstDay = fineAt.length ? localDate(Date.parse(fineAt[0]!)) : "9999-12-31";
   const dayAt = (day: string) => `${day}T20:00:00Z`;
   const said = (lv: number | null, q: number | null) => (param === "level" ? lv : q);
-  const days = obs.daily.filter(([day, lv, q]) => Date.parse(dayAt(day)) >= end - back && day < firstDay
-    // the 72 h chart starts at a day it has the average of, never at an empty one
-    && (back === WEEK_MS || said(lv, q) !== null));
+  const inSpan = obs.daily.filter(([day]) => Date.parse(dayAt(day)) >= end - back && day < firstDay);
+  // the 72 h chart starts at a day it has the average of, never at an empty one; an empty day after it stays, as the hole it is
+  const first = back === WEEK_MS ? 0 : inSpan.findIndex(([, lv, q]) => said(lv, q) !== null);
+  const days = first < 0 ? [] : inSpan.slice(first);
   const at = [...days.map(([day]) => dayAt(day)), ...fineAt];
   const values = [...days.map(([, lv, q]) => {
     const v = said(lv, q);
     return v !== null && Number.isFinite(v) ? v : null;
   }), ...fine];
   const band = at.map((t) => bandAt(pentads, calendarDayOfYear(t)));
-  const idx = lastIndex(values);
+  // (T1684) a day's average before the readings is never what the water does now: "Now" is a reading, or nothing
+  const idx = lastIndex(fine) < 0 ? -1 : days.length + lastIndex(fine);
   return {
     fetchedAt: obs.fetchedAt,
     ...(obs.kept ? { kept: true as const } : {}),

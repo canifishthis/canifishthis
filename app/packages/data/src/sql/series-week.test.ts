@@ -44,6 +44,11 @@ describe("the week series", () => {
     // no average for that day: the readings alone, not an empty start
     const none = seriesOf([], obs({ ...day, daily: [["2026-12-15", null, null]] as never }), "72h", "discharge")!.value;
     expect([none.at, none.fineFrom]).toEqual([day.at, undefined]);
+    // an outage after that day is a hole in the chart, and "Now" is a reading or nothing: never a day's average
+    const later = { at: ["2026-12-18T00:00:00-08:00", "2026-12-18T02:20:00-08:00"], discharge: [null, null], level: [1, 1.2],
+                    daily: [["2026-12-15", 1, null], ["2026-12-16", 1, 9], ["2026-12-17", 1, null]] as never };
+    const out = seriesOf([], obs(later), "72h", "discharge")!.value;
+    expect([out.at[0], out.values, out.fineFrom, out.now]).toEqual(["2026-12-16T20:00:00Z", [9, null, null, null], 2, null]);
   });
   it("is null with no observations", () => {
     expect(seriesOf([], null, "week", "discharge")).toBeNull();
