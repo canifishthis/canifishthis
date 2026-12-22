@@ -80,11 +80,12 @@ export class PanePool {
     return { job, reply };
   }
 
-  /** Draw this water's pane now; its page is asked for later (`page`), and is told then if the drawing failed. */
+  /** Draw this water's pane now; its page is asked for later (`page`). One that failed ends the build: the next call throws it. */
   draw(id: string): void {
+    if (this.failed) throw this.failed;
     const { job, reply } = this.ask({ t: "pane", id });
     const pane = reply.then((m) => m.pane!);
-    pane.catch(() => {});   // said by `page`
+    pane.catch((e: Error) => { this.failed ??= e; });
     this.ahead.set(id, { job, pane });
   }
 
