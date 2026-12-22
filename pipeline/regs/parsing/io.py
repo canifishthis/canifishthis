@@ -414,8 +414,9 @@ def _indent_of(path: Path) -> int:
     return (len(lines[1]) - len(lines[1].lstrip(" "))) or 1
 
 
-def write_entryfile(path: Path, region: str, entries: Iterable) -> None:
-    """Atomically write one region file of catalogue entries.
+def write_entryfile(path: Path, region: str, entries: Iterable, *, was: str | None = None) -> None:
+    """Atomically write one region file of catalogue entries. `was`: the version `entries` was read from
+    (`curated_write.sha_of`, taken before the read); another program's later write is never overwritten.
 
     ORDER: a file that is sorted by entry_id (every water table) stays sorted. The zone files
     (`region-7a`, `region-7b`, `region-provincial`) are in the book's order, not the id's, and
@@ -437,4 +438,4 @@ def write_entryfile(path: Path, region: str, entries: Iterable) -> None:
     doc = {"region": region, "entries": rows}
     CatalogueFile.model_validate(json.loads(json.dumps(doc)))
     from pipeline.common.curated_write import write_any       # T600: a curated region file is backed up and logged
-    write_any(path, json.dumps(doc, indent=_indent_of(path), ensure_ascii=False) + "\n", source=f"region {region}")
+    write_any(path, json.dumps(doc, indent=_indent_of(path), ensure_ascii=False) + "\n", source=f"region {region}", was=was)

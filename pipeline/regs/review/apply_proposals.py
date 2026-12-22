@@ -281,6 +281,13 @@ def run(argv: list[str] | None = None) -> tuple[int, list[dict]]:
             rc = 1
             continue
         before = {path: src.text(path) for path in paths}
+        moved = [P._rel(path) for path in paths if path.read_text(encoding="utf-8") != before[path]]
+        if moved:                                  # another program's edit landed after this run read the file
+            why = f"{', '.join(moved)} changed while this ran — run it again"
+            print(f"!! {p['id']}: {why}; not applied")
+            events.append({"id": p["id"], "status": "refused", "marks": _who(p), "why": why})
+            rc = 1
+            continue
         for path in paths:
             write_any(path, texts[path], tool="pipeline.regs.review.apply_proposals", source=f"proposal {p['id']}")
         got = _git("commit", "-m", message(p), "--", *[str(x) for x in paths])

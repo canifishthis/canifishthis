@@ -1,3 +1,4 @@
+import { enterSaves } from "../keys";
 import { useEffect, useRef, useState } from "react";
 import { api, type EntryRefused } from "../api";
 import type { Check, MarkPost, MarkView } from "../types";
@@ -9,6 +10,8 @@ export interface MarkTarget {
   scope: "entry" | "rule";
   target: string;
   rule_id?: string | null;
+  /** the digest of the entry on screen (`EntryDetail.digest`) */
+  seen: string;
   checks: Check[];
   /** checks that cannot be answered now, and why */
   held: Partial<Record<Check, string>>;
@@ -61,7 +64,7 @@ export function useMarking({ key, mark, onRecorded, link, onToggleMap, resetOn, 
     const answers = Object.fromEntries(mark.checks.filter((c) => state.answers[c])
       .map((c) => [c, state.answers[c]!]));
     const body: MarkPost = {
-      scope: mark.scope, target: mark.target, rule_id: mark.rule_id ?? null, answers,
+      scope: mark.scope, target: mark.target, rule_id: mark.rule_id ?? null, entry_before: mark.seen, answers,
       problem: state.problem || null, note: state.note, reviewer: reviewer.trim(),
       seconds: Math.round((Date.now() - since.current) / 100) / 10,
       ...(extra?.tributaries && Object.keys(extra.tributaries).length
@@ -106,11 +109,7 @@ export function useMarking({ key, mark, onRecorded, link, onToggleMap, resetOn, 
         return;
       }
       if (ev.key === "Enter") {
-        // Enter on a focused button or link is that control's own click
-        if ((ev.target as HTMLElement | null)?.closest?.("button, a")) return;
-        if (ev.repeat) return;
-        void L.submit();
-        ev.preventDefault();
+        if (enterSaves(ev)) { void L.submit(); ev.preventDefault(); }
         return;
       }
       if (ev.key === "o" && L.link) { window.open(L.link, "_blank", "noopener"); ev.preventDefault(); return; }

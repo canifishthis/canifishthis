@@ -51,6 +51,14 @@ QUINSAM = {"anchor": "confluence", "name": "Quinsam River", "item_id": "gnis:278
            "measure": 4199.5}
 
 
+@pytest.fixture(autouse=True)
+def made_on_the_places_as_they_are(monkeypatch):
+    """These marks carry a stand-in print ("b"): they are made on the files as they stand (`proposals._edited_since`)."""
+    real = P._edited_since
+    monkeypatch.setattr(P, "_edited_since",
+                        lambda m, *a: False if m.prints.records[0].binding == "b" else real(m, *a))
+
+
 def _entry_prints(rules=()):
     return {"text": "t", "records": [{"key": "entry", "meaning": "m", "binding": "b"}]
             + [{"key": f"rule:{r}", "meaning": "m", "binding": "b"} for r in rules]}

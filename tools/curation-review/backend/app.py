@@ -444,6 +444,9 @@ class MarkPayload(BaseModel):
     #: T525 (scope dfo): the place's extent the owner was shown — its curated extents and its own tributary flag
     #: (`dfo.extent_now`'s `seen`); a DFO mark made on an extent that has moved since is refused (`dfo.mark_for`)
     extent_before: dict | None = None
+    #: (scope entry or rule) the digest of the entry the reviewer was shown (`entry_detail`'s `digest`): a mark on an
+    #: entry that has changed since is refused (`reuse.post_mark`)
+    entry_before: str | None = None
     #: T532 (scope dfo or rule): the checklist the mark answers — `marks.Checklist` {digest, rows}; refused when its
     #: digest is not the place's now (the words or the extent moved since the owner looked)
     checklist: dict | None = None
@@ -548,6 +551,11 @@ def _post_mark(body: MarkPayload):
         data.pop("extent_before")
     elif body.extent_before is None:
         data.pop("extent_before")
+    if body.scope not in ("entry", "rule"):
+        if body.entry_before is not None:
+            raise HTTPException(422, [{"path": "entry_before",
+                                       "msg": "only a mark on an entry or a rule names the entry it was made on"}])
+        data.pop("entry_before")
     if body.scope != "dfo":
         if body.members:
             raise HTTPException(422, [{"path": "members", "msg": "only a DFO save lists older wordings"}])

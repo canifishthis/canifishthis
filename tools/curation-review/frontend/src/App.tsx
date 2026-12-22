@@ -22,6 +22,7 @@ import { TopNav } from "./components/TopNav";
 import { P1_HASH, P1Quick } from "./components/P1Quick";
 import { clearIdsParam, idsParam, IdsBar } from "./components/IdsBar";
 import { failed } from "./failures";
+import { whileSelected } from "./keys";
 
 /** T164: the URL hash opens the DFO review mode (`#dfo/<location_id>`) */
 const inDfo = () => decodeURIComponent(window.location.hash.slice(1)).startsWith(DFO_HASH);
@@ -138,17 +139,19 @@ export default function App() {
     loadRows();
   }, [loadRows]);
 
+  /** read an entry, and show it only while it is still the one selected */
+  const readEntry = useCallback((entryId: string, and?: (d: EntryDetailT) => void) =>
+    api.entry(entryId).then(whileSelected(selectedRef, entryId, (d) => { and?.(d); setDetail(d); })), []);
+
   const loadDetail = useCallback((entryId: string) => {
     setSelected(entryId);
+    selectedRef.current = entryId;
     openedAt.current = Date.now();
     // the open entry is in the URL, so a reload or a shared link lands on it (resume in place)
     if (decodeURIComponent(window.location.hash.slice(1)) !== entryId)
       window.history.replaceState(null, "", `#${encodeURIComponent(entryId)}`);
-    api
-      .entry(entryId)
-      .then(setDetail)
-      .catch((e) => setError(String(e)));
-  }, []);
+    readEntry(entryId).catch((e) => setError(String(e)));
+  }, [readEntry]);
 
   // Open what the URL names (#r5:dean_river@5-9), in its own region — on load, and whenever the
   // hash changes (a pasted link, the browser's back button). A reload resumes there.
@@ -173,16 +176,16 @@ export default function App() {
       only("");
       if (!id) return;
       setSelected(id);
+      selectedRef.current = id;
       openedAt.current = Date.now();
-      api.entry(id)
-        // the entry's own region, unless the one queue (every region) is showing
-        .then((d) => { setRegion((r) => (r === ALL_REGIONS ? r : d.region)); setDetail(d); })
+      // the entry's own region, unless the one queue (every region) is showing
+      readEntry(id, (d) => setRegion((r) => (r === ALL_REGIONS ? r : d.region)))
         .catch((e) => setError(String(e)));
     };
     open();
     window.addEventListener("hashchange", open);
     return () => window.removeEventListener("hashchange", open);
-  }, []);
+  }, [readEntry]);
 
   // Where the open entry sits in the list, and its neighbours — so a reviewer can walk the
   // whole queue in order without going back to the list.
@@ -232,12 +235,12 @@ export default function App() {
         if (p.entries.length + p.splits.length < waiting) {
           loadRows();
           loadProgress();
-          if (selected) api.entry(selected).then(setDetail).catch(failed("the entry"));
+          if (selected) readEntry(selected).catch(failed("the entry"));
         }
       }).catch(failed("the pending build"));
     }, 60_000);
     return () => window.clearInterval(t);
-  }, [waiting, loadRows, loadProgress, selected]);
+  }, [waiting, loadRows, loadProgress, readEntry, selected]);
 
   // A mark was recorded. When the entry is done: its time is the reviewer's pace, and the next one
   // opens (j). The marked row stays listed (`keepSelected`).
@@ -249,8 +252,8 @@ export default function App() {
     api.regions().then(setRegions).catch(failed("the regions"));
     if (!selected) return;
     if (final && navRef.current.nav.onNext) navRef.current.nav.onNext();
-    else api.entry(selected).then(setDetail).catch(failed("the entry"));
-  }, [loadRows, loadProgress, loadIds, selected]);
+    else readEntry(selected).catch(failed("the entry"));
+  }, [loadRows, loadProgress, loadIds, readEntry, selected]);
 
   if (cascade) {
     return <CascadeView />;
@@ -311,7 +314,7 @@ export default function App() {
           loadProgress();
           loadIds();
           api.regions().then(setRegions).catch(failed("the regions"));
-          if (selected) api.entry(selected).then(setDetail).catch(failed("the entry"));
+          if (selected) readEntry(selected).catch(failed("the entry"));
           loadPending();
           setReloadKey((k) => k + 1);
         }}
