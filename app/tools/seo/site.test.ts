@@ -9,6 +9,9 @@ import { inflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { parse } from "./layouts";
+import { LAYOUTS } from "./prerender";
+import type { LayoutClass } from "@app/ui";
 import { PLAY_STORE_URL, androidGeoUrl, bcNow, buildRegsPage, noticesVM, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
@@ -96,6 +99,35 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       for (const [, href] of links) expect(href, p.path).toBe(`/?show=${id}`);
       expect(pane(p.html), p.path).not.toMatch(/role="button"[^>]*data-testid="water-(back|close)"/);
     }
+  });
+
+  it("(T1140) a water of several parts is its Map on a phone and a tablet, as the app lands it, and its Regulations on a desktop; one part is its Regulations everywhere", () => {
+    type Drawn = { id: string; selected: string | null; on: LayoutClass[] };
+    /** every element with a test id and the layouts it is drawn on (`vh-<layout>` on it or on anything round it hides it there) */
+    const drawn = (html: string): Drawn[] => {
+      const out: Drawn[] = [];
+      const walk = (nodes: ReturnType<typeof parse>, on: readonly LayoutClass[]) => {
+        for (const n of nodes) {
+          if (n.t !== "el") continue;
+          const as = new Map(n.attrs.get("phone")!), cls = (as.get("class") ?? "").split(" ");
+          const here = on.filter((l) => !cls.includes(`vh-${l}`)), id = as.get("data-testid");
+          if (id) out.push({ id, selected: as.get("aria-selected") ?? null, on: here });
+          walk(n.children, here);
+        }
+      };
+      walk(parse(pane(html), "phone"), LAYOUTS);
+      return out;
+    };
+    const on = (html: string, is: (d: Drawn) => boolean) => { const all = drawn(html).filter(is).flatMap((d) => d.on); return LAYOUTS.filter((l) => all.includes(l)); };
+    const at = (path: string) => waters().find((p) => p.path === path)!.html;
+    const views = (html: string) => ["water-map-parts-list", "water-place", "water-map-status", "regs-scroll"].map((id) => [id, on(html, (d) => d.id === id)]);
+    const chosen = (html: string) => ["water-view-regs", "water-view-map"].map((id) => [id, on(html, (d) => d.id === id && d.selected === "true")]);
+    expect(views(at("/water/chilliwack-river"))).toEqual([["water-map-parts-list", ["phone", "tablet"]], ["water-place", ["phone", "tablet"]],
+      ["water-map-status", []], ["regs-scroll", ["desktop"]]]);
+    expect(chosen(at("/water/chilliwack-river"))).toEqual([["water-view-regs", ["desktop"]], ["water-view-map", ["phone", "tablet"]]]);
+    const one = built.build.models.find((m) => m.parts.length === 1)!;
+    expect(views(at(`/water/${built.build.slugMap.waters[one.id]!.slug}`))).toEqual([["water-map-parts-list", []], ["water-place", []],
+      ["water-map-status", []], ["regs-scroll", ["phone", "tablet", "desktop"]]]);
   });
 
   it("each page's verdict is the app's answer for that water (and a planted wrong verdict is caught)", async () => {

@@ -45,7 +45,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     held elsewhere before the fault stays where it was.
 
 17. T1140, frozen river pages: on a real phone's browser, after the next staging site deploy, open `/water/chilliwack-river`. The
-    Rules picture gives way to the Map with its list of parts, and the page answers taps.
+    page opens on the Map view with its list of parts, only the map itself fills in, and the page answers taps.
+    Dawson, 2026-12-22: "We want multi part waters to always open to map from Google but frozen sounds like it would be jumpy?"
 
 ### Mobile app
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
