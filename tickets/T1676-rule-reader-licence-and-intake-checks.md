@@ -15,7 +15,7 @@ the map and data builds or when a book row is taken in, so nothing changes on a 
 | ref | what was wrong | now |
 |---|---|---|
 | r3-atlas-1 | Limonite Creek and the streams above it carried Class I, unit Zymoetz River A, the stretch above its mouth | Class II, unit Zymoetz River B, the stretch it flows into (RULINGS Li5) |
-| reach-2 | where a stream splits, the side branch could decide the licence unit, by the order pieces were asked | the main flow decides, whatever is asked first |
+| reach-2 | where a stream splits, the side branch could decide the licence unit, by the order pieces were asked | the main flow decides, whatever is asked first (pieces that flow into each other in a ring can still depend on it: the comparison below shows if any real water does) |
 | bundle-1 | a release that lost to its own row’s quota still emptied the region’s rules, and could leave a fish with none | a beaten release releases nothing (Q24); a dated one stands over the row’s undated quota on its dates (Q12). No answer of today changes |
 | r3-words-1 | places named "EXCEPT the outlet stream", "… Thompson River locat" and "… = transmission-line sign" | "falls 2.4 km downstream of Whiteswan Lake", "easterly border of the Skihist Ecological Reserve", "Zymoetz Canyon lower entrance (transmission-line sign)"; the check found a fourth, "boundary signs = QFN" (Big Qualicum River), now "boundary signs at the Qualicum First Nation fence" |
 | r3-words-2 | the sturgeon closure’s title ended in "(r4x)" | "every non-tidal water outside the licensed Fraser watershed"; a rule id in a place’s words is refused |
@@ -26,6 +26,8 @@ the map and data builds or when a book row is taken in, so nothing changes on a 
 - The atlas (reach step) and data build. Then `test_phase3_rulings.py` (needs the bundle): Limonite Creek is unit B only.
 - Compare `licensing_section.jsonl` and `licensing_carried.jsonl` before and after: only Limonite Creek and the streams above it
   should change unit. Any other stream is reach-2 or a second creek at a unit’s line: look at it before the data goes out.
+- Look at Sitkatapa Creek (Region 5): its mouth is the line between units "Burnt Bridge Creek" and "Atnarko/Bella Coola Rivers".
+  It must hold one unit. Both are Class II on the same dates, so nobody is misled either way.
 - `waterGroup.fixture.test.ts` and `waterNav.test.ts` hold the old Zymoetz name until the stored test release is made again.
 
 ## Owner
