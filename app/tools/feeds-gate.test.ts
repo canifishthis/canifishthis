@@ -23,8 +23,8 @@ describe("the feeds worker's suites gate CI and the staging deploy", () => {
     const sh = read("deploy/staging/feeds.sh");
     expect(sh).toMatch(/^set -euo pipefail$/m);
     const tests = sh.indexOf(`(cd app/workers/feeds && ${WORKER_TESTS})`);
-    const salt = sh.indexOf("wrangler secret list");
-    const deploy = sh.indexOf("wrangler deploy");
+    const salt = sh.search(/wrangler@[\d.]+ secret list/);
+    const deploy = sh.search(/wrangler@[\d.]+ deploy/);
     expect(tests).toBeGreaterThan(0);
     expect(salt).toBeGreaterThan(tests);
     expect(deploy).toBeGreaterThan(salt);

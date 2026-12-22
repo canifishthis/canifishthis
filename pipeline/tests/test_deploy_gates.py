@@ -460,15 +460,15 @@ def test_the_feeds_deploy_reads_its_secret_list_once_and_checks_it(rel):
     """`wrangler secret list 2>/dev/null | grep -q REPORT_SALT`: an expired login read as "not set" (and grep -q could
     SIGPIPE wrangler). Mutation: pipe it into grep again."""
     run = "\n".join(ln for ln in (ROOT / rel).read_text().splitlines() if not ln.lstrip().startswith("#"))
-    assert run.count("wrangler secret list") == 1
-    assert re.search(r'^SECRETS=\$\(npx --prefix app wrangler secret list -c [^)]+\) \|\| \{', run, re.M)
+    assert len(re.findall(r"wrangler(?:@[\d.]+)? secret list", run)) == 1
+    assert re.search(r'^SECRETS=\$\(npx --prefix app wrangler(?:@[\d.]+)? secret list -c [^)]+\) \|\| \{', run, re.M)
     assert "secret list" not in "".join(ln for ln in run.splitlines() if "| grep" in ln)
 
 
 def test_staging_feeds_shows_a_failed_deploy_whole():
     run = (ROOT / "deploy/staging/feeds.sh").read_text()
-    assert "wrangler deploy -c app/workers/feeds/wrangler.toml 2>&1 | grep" not in run
-    assert 'wrangler deploy -c app/workers/feeds/wrangler.toml > "$DEPLOY_LOG" 2>&1' in run
+    assert not re.search(r"wrangler(?:@[\d.]+)? deploy -c app/workers/feeds/wrangler\.toml 2>&1 \| grep", run)
+    assert re.search(r'wrangler@[\d.]+ deploy -c app/workers/feeds/wrangler\.toml > "\$DEPLOY_LOG" 2>&1', run)
 
 
 # ── the W46 scan: what is left of `|| true` / `2>/dev/null` in the deploy scripts is justified ──────────────────────

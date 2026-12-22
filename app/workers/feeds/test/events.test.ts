@@ -540,9 +540,10 @@ describe("no channel (T558 item 3)", () => {
     for (const env of ["staging", "prod"]) {
       const sh = readFileSync(join(__dirname, `../../../../deploy/${env}/feeds.sh`), "utf-8");
       // (T994 #19) the list is read once with its exit checked, then searched: a failed list is not "not set"
-      expect(sh).toMatch(/^SECRETS=\$\(npx --prefix app wrangler secret list[^\n]*\) \|\| \{/m);
+      expect(sh).toMatch(/^SECRETS=\$\(npx --prefix app wrangler(?:@[\d.]+)? secret list[^\n]*\) \|\| \{/m);
       expect(sh).toMatch(/grep -q 'NOTIFY_EMAIL_TO' <<<"\$SECRETS"/);
-      expect(sh.indexOf("NOTIFY_EMAIL_TO")).toBeLessThan(sh.lastIndexOf("wrangler deploy -c"));
+      const deploys = [...sh.matchAll(/wrangler(?:@[\d.]+)? deploy -c/g)];
+      expect(sh.indexOf("NOTIFY_EMAIL_TO")).toBeLessThan(deploys.at(-1)!.index);
     }
   });
 });
