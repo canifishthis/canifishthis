@@ -61,6 +61,8 @@ describe("what More lists on the website and in the app", () => {
     // the release needs newer code, then a live feed alone does
     expect(said("web", { sources: [feed], release })).toEqual([RELOAD, null]);
     expect(said("web", { sources: [feed, { ...feed, k: "dfo", needsApp: "9.9.9" }], release: null })).toEqual([RELOAD, null]);
+    // a feed with no row of its own (run timing) asks for it
+    expect(said("web", { sources: [feed], release: null, needsApp: "9.9.9" })).toEqual([RELOAD, null]);
     expect(said("app", { sources: [feed], release })).toEqual([null, "Update the app to get new regulations"]);
     expect(said("web", { sources: [feed], release: { phase: "current", progress: null } })).toEqual([null, null]);
     expect(said("web", { sources: [{ ...feed, error: "HTTP 500" }], release: { phase: "ready", progress: null } })).toEqual([null, null]);

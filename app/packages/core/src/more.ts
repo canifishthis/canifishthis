@@ -103,8 +103,9 @@ export interface DataBlockVM {
 export interface DataInput extends SourcesInput {
   /** The data release the server names now (re-read by the sync icon), when it differs from the one in use; else null. */
   newRelease: string | null;
-  /** (T231) the update service's sources and release download, or absent (no service) */
-  updates?: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null } | null;
+  /** (T231) the update service's sources and release download, or absent (no service). `needsApp`: the version any live feed
+   *  asks for, the feeds with no row here (run timing) too */
+  updates?: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null; needsApp?: string | null } | null;
   /** (T1306) where it is drawn: `MORE_WHERE` says which rows and lines show there; absent: the phone's (every row) */
   surface?: Surface;
 }
@@ -170,7 +171,7 @@ export function dataVM(s: DataInput): DataBlockVM {
     newRelease: s.newRelease !== null ? W.newRelease : null,
     updates: s.updates && showsOn(MORE_WHERE.data.updates, surface) ? updateSourcesVM({ ...s.updates, now: s.now }) : null,
     reload: s.updates && showsOn(MORE_WHERE.data.reload, surface)
-      && appTooOld({ release: s.updates.release, needsApp: s.updates.sources.find((x) => x.needsApp)?.needsApp }) ? WEB_RELOAD_WORDS.line : null,
+      && appTooOld({ release: s.updates.release, needsApp: s.updates.needsApp ?? s.updates.sources.find((x) => x.needsApp)?.needsApp }) ? WEB_RELOAD_WORDS.line : null,
   };
 }
 
