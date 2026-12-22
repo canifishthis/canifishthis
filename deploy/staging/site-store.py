@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,8 +27,8 @@ DIST = ROOT / "app/dist"
 STORE = DIST / "site-store"
 TREES = ("web-staging", "seo")
 WORKFLOW = ".github/workflows/staging-deploy.yml"
-#: what the export and the page build read from the environment (app/apps/mobile, tools/seo/build.ts `readIosTeamId`)
-SETTINGS = re.compile(r"^(EXPO_|CIFT_|NODE_ENV$|NODE_OPTIONS$)")
+#: what the export and the page build read from the environment (app/apps/mobile, tools/seo/build.ts `readIosTeamId`), and the runner's image
+SETTINGS = re.compile(r"^(EXPO_|CIFT_|NODE_ENV$|NODE_OPTIONS$|EAS_|Image(OS|Version)$)")
 
 
 class NotUsed(Exception):
@@ -57,7 +58,9 @@ def decides(day: str) -> dict[str, str]:
     settings |= {"node": run("node", "--version"), "ios-team-id file": ios.read_text() if ios.exists() else ""}
     # as build.ts `previousSnapshot`: the kept snapshots of other releases (this build writes its own)
     before = {p.name: file_sha(p) for p in sorted((DIST / "seo-snapshots").glob("*.json")) if p.stem != release}
-    return {"commit": run("git", "rev-parse", "HEAD"), "release": release,
+    # the export writes the tags at its commit and the UTC day into the app (app/apps/mobile/version-stamp.js)
+    stamp = [sorted(run("git", "tag", "--points-at", "HEAD").split()), datetime.now(UTC).date().isoformat()]
+    return {"commit": run("git", "rev-parse", "HEAD"), "release": release, "tags or UTC day": sha(json.dumps(stamp).encode()),
             "manifest": file_sha(ROOT / "data/release" / release / "manifest.json"), "day": day,
             "settings": sha(json.dumps(settings, sort_keys=True).encode()), "earlier builds": sha(json.dumps(before).encode()) if before else "none"}
 
@@ -84,10 +87,10 @@ def why_none(name: str) -> str:
     """how the newest stored build differs"""
     stored = [a["name"] for a in api("artifacts?per_page=100")["artifacts"] if a["name"].startswith("site_") and not a["expired"]]
     if not stored:
-        return "no finished build is stored"
+        return "no finished build of exactly this is stored"
     mine, theirs = name.split("_"), stored[0].split("_")
     differs = [w for w, a, b in zip(("commit", "data release", "day"), mine[1:4], theirs[1:4], strict=True) if a != b]
-    return f"none is stored for exactly this; the newest ({stored[0]}) has another {', '.join(differs) or 'setting, manifest or earlier build'}"
+    return f"none is stored for exactly this; the newest ({stored[0]}) has another {', '.join(differs) or 'setting, tag, manifest or earlier build'}"
 
 
 def find() -> None:

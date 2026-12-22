@@ -77,7 +77,7 @@ def _snapshot(m):
 
 CHANGES = {
     "commit": _commit, "manifest": lambda m: (m.ROOT / f"data/release/{RID}/manifest.json").write_text('{"a":1}'),
-    "earlier builds": _snapshot, "settings": lambda m: setattr(m, "node", "v2")}
+    "tags or UTC day": lambda m: m.git("tag", "v1.1.0-rc.1"), "earlier builds": _snapshot, "settings": lambda m: setattr(m, "node", "v2")}
 
 
 @pytest.mark.parametrize("what", [*CHANGES, "day", "environment", "release"])
@@ -183,7 +183,7 @@ def test_a_build_stored_by_anything_but_the_staging_deploy_is_never_used(store, 
 
 def test_the_log_says_why_there_is_none(store, monkeypatch, capsys):
     _github(store, monkeypatch, [])
-    assert _find(store)["run"] == "" and "site-store: a full build: no finished build is stored\n" in capsys.readouterr().out
+    assert _find(store)["run"] == "" and "site-store: a full build: no finished build of exactly this is stored\n" in capsys.readouterr().out
     name = store.name_of(store.decides(DAY))
     other = "_".join(["site", "f" * 12, RID, "2026-12-21", "0" * 16])
     _github(store, monkeypatch, [_artifact(other)])
@@ -191,7 +191,7 @@ def test_the_log_says_why_there_is_none(store, monkeypatch, capsys):
     assert f"a full build: none is stored for exactly this; the newest ({other}) has another commit, day\n" in capsys.readouterr().out
     _github(store, monkeypatch, [_artifact(name[:-16] + "0" * 16)])
     _find(store)
-    assert "has another setting, manifest or earlier build\n" in capsys.readouterr().out
+    assert "has another setting, tag, manifest or earlier build\n" in capsys.readouterr().out
 
     def down(_):
         raise subprocess.CalledProcessError(1, "gh")

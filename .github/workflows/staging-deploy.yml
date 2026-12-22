@@ -156,13 +156,17 @@ jobs:
       - id: store
         name: A finished build of exactly this (deploy/staging/site-store.py)
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: python3 deploy/staging/site-store.py find
+        # an rc tag from before T1643 has no such script: its own site-all.sh does it all, in the deploy step below
+        run: |
+          if [[ ! -f deploy/staging/site-store.py ]]; then echo "::notice::this commit is from before T1643: no build is reused or stored"; exit 0; fi
+          python3 deploy/staging/site-store.py find
       # one that cannot be fetched is said by the next step, which then builds
       - if: steps.store.outputs.run != ''
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: "${{ steps.store.outputs.name }}", run-id: "${{ steps.store.outputs.run }}", github-token: "${{ github.token }}", path: app/dist/site-store }
       - id: pages
+        if: steps.store.outputs.day != ''
         name: The site's pages (deploy/staging/site-all.sh --pages)
         env:
           SITE_DAY: "${{ steps.store.outputs.day }}"
@@ -174,8 +178,8 @@ jobs:
           rm -f app/dist/site-store/used
           deploy/staging/site-all.sh --pages ${STORED:+--stored}
           if [[ -f app/dist/site-store/used ]]; then echo "keep=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          python3 deploy/staging/site-store.py pack
-          echo "keep=true" >> "$GITHUB_OUTPUT"
+          if python3 deploy/staging/site-store.py pack; then echo "keep=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::the finished build could not be packed (above): it is deployed, not stored"; rm -rf app/dist/site-store; fi
       # kept before the deploy: what fails after this does not draw the pages again. Failing to keep it is shown, and stops nothing
       - if: steps.pages.outputs.keep == 'true'
         continue-on-error: true
@@ -185,11 +189,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BUILT: "${{ steps.store.outputs.day }}"
           CHROME: /usr/bin/google-chrome
           CHROME_FLAGS: --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --disable-dev-shm-usage
         run: |
           : "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is not set}" "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID is not set}"
-          deploy/staging/site.sh
+          if [[ -n $BUILT ]]; then deploy/staging/site.sh; else deploy/staging/site-all.sh; fi
 
   # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table on the
   # run's summary page and kept 90 days, so the staging deploy's time is measured like the CI areas'. Measurement only: no
