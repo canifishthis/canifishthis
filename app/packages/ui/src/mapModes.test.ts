@@ -65,6 +65,14 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       basin: "plain" });
   });
 
+  it("(T1688) while the colours are on their way the water is grey (waiting), never the blue of a rule class; a failed read is plain", () => {
+    const look = (over: Partial<MapModeInput>) => { const m = at(over).modes; return `${m.stream} ${m.lake} ${m.lake_flowing} ${m.wetland_flowing}`; };
+    expect(look({ statusOk: false, waiting: true })).toBe("waiting waiting waiting waiting");
+    expect(look({ paired: false, waiting: true, tab: "conditions" })).toBe("waiting waiting waiting waiting");
+    expect(look({ waiting: true })).toBe("profile profile profile profile");
+    expect(look({ statusOk: false, waiting: false })).toBe("plain plain plain plain");
+  });
+
   it("ONE WATER COLOURING (owner 2026-10-21 late): a lake measure colours the lakes by it and EVERY other water neutral", () => {
     const look = (water: "regulations" | "stocked", over: Partial<MapModeInput> = {}) => {
       const m = at({ water, ...over }).modes;

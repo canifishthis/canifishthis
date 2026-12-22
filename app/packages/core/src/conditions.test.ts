@@ -347,7 +347,7 @@ describe("the chart's words", () => {
 
   it("explains an empty chart per span", () => {
     expect(noChartSentence("year")).toBe("The app cannot show the whole year for this gauge. This gauge has no range of past years for the Flow or Level you chose.");
-    expect(noChartSentence("72h")).toBe("This gauge has sent no recent readings.");
+    expect(noChartSentence("72h")).toBe("The app has no recent readings from this gauge.");
   });
 
   it("names a forecast run, its issue time local and labelled (P16)", () => {
@@ -389,6 +389,13 @@ describe("a quiet gauge: what it says and when it last spoke (owner 2026-10-21)"
     expect(donorReads(row({ percentile: null, observedAt: "2026-10-18T20:30:00-08:00" }), { ref: REF }))
       .toBe("Not reporting today.");
     expect(donorReads(row({ percentile: null }), { ref: REF })).toBe("Not reporting today.");
+  });
+  it("(T1688) a reading past the age a rank is given for says its age, never that it cannot be compared", () => {
+    const at = "2026-10-20T20:30:00-08:00", h = (n: number) => Date.parse(at) + n * 3_600_000;
+    const said = (n: number) => donorReads(row({ percentile: null, observedAt: at }), { ref: h(n), now: h(n) });
+    expect([said(5.9), said(6.5), said(7.9), said(8.1)]).toEqual([
+      "This gauge reports today. The app cannot compare the gauge's reading with past years.", "The last reading is 6 hours old.",
+      "The last reading is 7 hours old.", "Not reporting today."]);
   });
   it("does not call a gauge that reported today silent", () => {
     expect(donorReads(row({ percentile: null, observedAt: "2026-10-20T20:30:00-08:00" }), { ref: REF }))

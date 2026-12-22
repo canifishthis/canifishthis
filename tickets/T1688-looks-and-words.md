@@ -1,0 +1,30 @@
+# T1688 — Map colours and words that said the wrong thing
+
+Status: IN PROGRESS — built, in its pull request
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1688 | Map colours and words that said the wrong thing | IN PROGRESS | — | Dawson's pick of the looks and words, then the pull request |
+
+Release: next release
+Affects: both apps
+
+Source: the bug hunt of 2026-12-22 (proof of each: its page of findings). Dawson confirmed each one there on 2026-12-22 ("yes" to every row
+below). He asked first, verbatim: "Can we confirm they are bugs like ask me with questions split into obvious bug to not obvious and the
+seriousness and we can go through whether they are bugs?" / "Before fixing them".
+
+## Fixed here
+| hunt ref | what was wrong |
+|---|---|
+| r2-web-6 | The Rules map drew every river in the "Region rules only" blue until its colours were ready. It draws them grey until then |
+| r5-map-1 | On the Runs map a lake with fish passing through was the "None recorded" grey. It has the "passing through" colour, and the key shows it |
+| r5-map-3 | On the Depth map the Key button's bars were black, purple and teal. They are the map's own three blues (the look of T1498) |
+| r3-year-1 | A water's map coloured for a past day did not name the day. It names any day that is not today |
+| web-use-6 | When live readings failed, an online computer said "Offline" and "saved on this phone". The words say what is true |
+| r3-flow-3 | A gauge silent for 6 to 8 hours said the app cannot compare it. It says how old its last reading is |
+| core-b-3 | The runs table did not say that a pink run comes only in odd or even years. It does |
+
+## Owner
+- [x] 2026-12-22 — Are these bugs? → "yes" to each, on the findings page (2026-12-22)
+- r3-year-1, his note there, verbatim (2026-12-22): "The map card shouldn't have color. Maybe? Would be easy solution. "
+- [ ] The looks and words below, asked with pictures on the findings page; built as the first option of each

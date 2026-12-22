@@ -175,6 +175,10 @@ describe("run timing", () => {
     expect(said(2026, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", false, 2]], false, "Not in the water Sep 13–17"]);
     expect(said(2027, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", true, 2]], true, "In the water Sep 13–17"]);
     expect(said(2026, 50)[0]).toEqual([["Fraser River (even)", true, 1], ["Fraser River (odd)", false, 2]]);
+    // (T1688) one line alone says which years, in the water or not
+    const odd = new RunTimingFacts(index, { ...both, runs: [both.runs[1]!] }, { ...paint, sid: [10], p: [0], km: [0], profiles: [{ r: [0], s: 0, m: [] }] });
+    expect([2026, 2027].map((y) => runsTable(runSheet(odd, 10, runSpecies(odd), 51, y))!.fish[0]!.nowWords))
+      .toEqual(["Not in the water Sep 13–17 · odd years only", "In the water Sep 13–17 · odd years only"]);
   });
 
   it("says no run of the species is recorded — never no fish", () => {

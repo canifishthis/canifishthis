@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { parseManifest, type Held, type Manifest } from "@app/data";
 import type { StatusIndex } from "@app/core";
-import { releaseStatus, usePairing, useStatusIndex, type PairingInput } from "./release";
+import { releaseStatus, usePairing, useStatusRead, type PairingInput } from "./release";
 
 afterEach(cleanup);
 
@@ -31,7 +31,7 @@ describe("usePairing across an applied update", () => {
   });
 });
 
-describe("useStatusIndex across an applied update", () => {
+describe("useStatusRead across an applied update", () => {
   const A = { day: "a" } as unknown as StatusIndex, B = { day: "b" } as unknown as StatusIndex;
   const loader = (release: string, handles: string | undefined, index: StatusIndex, gate: Promise<void>) =>
     ({ release, handles, paint: async () => { await gate; return { status: index }; } });
@@ -40,7 +40,7 @@ describe("useStatusIndex across an applied update", () => {
     let open!: () => void;
     const gate = new Promise<void>((r) => { open = r; });
     const seen: (StatusIndex | null)[] = [];
-    const h = renderHook(({ s }) => { const v = useStatusIndex(s); seen.push(v); return v; },
+    const h = renderHook(({ s }) => { const v = useStatusRead(s).index; seen.push(v); return v; },
                          { initialProps: { s: releaseStatus(loader("t287-1", H, A, Promise.resolve())) } });
     await waitFor(() => expect(h.result.current).toBe(A));
     seen.length = 0;
@@ -53,7 +53,7 @@ describe("useStatusIndex across an applied update", () => {
   it("another numbering is a new question: nothing drawn until the new index is in", async () => {
     let open!: () => void;
     const gate = new Promise<void>((r) => { open = r; });
-    const h = renderHook(({ s }) => useStatusIndex(s),
+    const h = renderHook(({ s }) => useStatusRead(s).index,
                          { initialProps: { s: releaseStatus(loader("t287-3", H, A, Promise.resolve())) } });
     await waitFor(() => expect(h.result.current).toBe(A));
     h.rerender({ s: releaseStatus(loader("t287-4", "0123456789abcdef", B, gate)) });

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
-         useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
+         useStatusRead, statusFeed, useHorizon, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
 import { useMapGuard, type Camera, type TileEndpoints } from "@app/map";
@@ -123,11 +123,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // checked, and no tile version to prove the pair with: nothing is coloured, and one quiet line says why
   const unproven = vintage.ok === null && vintage.unproven;
   /*
-   * THE DAY'S STATUS, on the Map tab, from the release's paint (`useStatusIndex`; checked against
+   * THE DAY'S STATUS, on the Map tab, from the release's paint (`useStatusRead`; checked against
    * the release's handles when decoded). Until it has loaded the water stays plain: "not asked" is
    * never drawn as "base".
    */
-  const statusIndex = useStatusIndex(status);
+  const { index: statusIndex, loading: statusLoading } = useStatusRead(status);
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
@@ -252,6 +252,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1501) only the Corridors layer draws them
   const corridors = useCorridors({ layer: layers.effective.corridors, front: frontMap });
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
+                           waiting: !mixedPair && !unproven && (!paired || statusLoading),
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
                            basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere, corridorsDrawn: corridors.draw !== null, satelliteOff: !satelliteOn,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });

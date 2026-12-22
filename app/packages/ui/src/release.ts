@@ -55,11 +55,12 @@ export function releaseStatus(loader: { release: string; handles?: string; paint
  * THE DAY'S STATUS OF EVERY SECTION AND WATER — the index, once it has loaded. Null until then, and while it cannot be
  * had: every surface then draws no status at all, which is what `statusOn` / `waterStatusOn` in @app/core return for it.
  * A failure is not kept (`statusOf`), so a later mount asks again.
+ * (T1688) `loading`: it is still being read; false with no index is a read that failed, or nothing to read.
  */
-export function useStatusIndex(status: StatusSource | null): StatusIndex | null {
+export function useStatusRead(status: StatusSource | null): { index: StatusIndex | null; loading: boolean } {
   const got = useAsync(async () => (status ? statusOf(status) : null), `status-index:${status?.key ?? ""}`, !!status,
                        status?.same ? `status-index~${status.same}` : undefined);
-  return got.state === "ready" ? got.value : null;
+  return { index: got.state === "ready" ? got.value : null, loading: !!status && got.state === "loading" };
 }
 
 /** What the pairing is checked from. */

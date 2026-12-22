@@ -17,7 +17,7 @@ import { monthAbbr, weekdayAbbr, type Standing } from "./flow";
 import { FORECAST_DAYS } from "./gauge-policy.generated";
 import { byWeekdays } from "./staleness";
 import { aboutWord } from "./trace";
-import { readingCurrentNow } from "./freshness";
+import { READING_MAX_AGE_MS, readingCurrentNow } from "./freshness";
 import { CHANGE_EXPLAINER, CHANGE_MARK, CHANGE_POLICY, changeHeadline, changeRange, changeRatio, changeReads,
          changeSentence } from "./change";
 import { now as clockNow } from "./clock";
@@ -291,10 +291,10 @@ export const CONDITIONS_WORDS = {
   loadingRecord: "Loading the record",
   /** (T256) the chart drawn from the feed before the release's climatology (its normal-range band) has landed */
   envelopeLoading: "Loading the range of past years for this time of year",
-  /** (T315) offline, the chart drawn from the readings kept on the phone: as of when they were last fetched */
+  /** (T315) the chart drawn from the readings kept on the device, offline or (T1688) while the feed cannot be read: as of when they were last fetched */
   keptAsOf: (fetchedAt: number | null) => (fetchedAt !== null && Number.isFinite(fetchedAt)
-    ? `Offline. The line shows readings saved on this phone on ${localStamp(fetchedAt)}.`
-    : "Offline. The line shows readings saved on this phone. The app does not know when the readings were saved."),
+    ? `The app could not get new readings. The line shows readings saved on this device on ${localStamp(fetchedAt)}.`
+    : "The app could not get new readings. The line shows readings saved on this device. The app does not know when the readings were saved."),
   controls: { quantity: "Quantity", span: "Span", model: FORECAST_MODEL_CONTROL, gauge: "Gauge" },
   /** The gauge switcher's kicker, right above the chart it switches (owner 2026-10-21). */
   chartGauge: "CHART THIS GAUGE",
@@ -597,6 +597,13 @@ export function donorWeightLine(r: DonorFacts): string {
   return donorCounted(r) ? `${donorShare(r)} of the estimate comes from this gauge` : "not counted today";
 }
 
+/** (T1688) "The last reading is 7 hours old." once it is past the age a rank is given for; null while it is not. */
+function lateReading(observedAt: string | null | undefined, o: DonorAsk): string | null {
+  const ref = o.now ?? o.ref, t = observedAt ? Date.parse(observedAt) : NaN;
+  return ref !== undefined && Number.isFinite(t) && ref - t > READING_MAX_AGE_MS
+    ? `The last reading is ${Math.floor((ref - t) / 3_600_000)} hours old.` : null;
+}
+
 /**
  * What the gauge itself reads, in the headline's words — `donorState`, said.
  *
@@ -618,7 +625,8 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
       return o.horizon === "change" ? "There is no forecast for this gauge now."
         : "There is no forecast for this gauge for this day.";
     case "other-quantity": return OTHER_QUANTITY_WORDS[s.has].reads;
-    case "unranked": return "This gauge reports today. The app cannot compare the gauge's reading with past years.";
+    // (T1688) the publisher takes the rank off a reading past `READING_MAX_AGE_MS`: that is its age, never a missing record
+    case "unranked": return lateReading(r.observedAt, o) ?? "This gauge reports today. The app cannot compare the gauge's reading with past years.";
     case "quiet": return "Not reporting today.";
     default: return unreachable(s);
   }
@@ -964,7 +972,7 @@ export function chartLabel(span: ChartSpan): string {
 export function noChartSentence(span: ChartSpan): string {
   return span === "year"
     ? "The app cannot show the whole year for this gauge. This gauge has no range of past years for the Flow or Level you chose."
-    : "This gauge has sent no recent readings.";
+    : "The app has no recent readings from this gauge.";
 }
 
 export interface ForecastRunFacts { model: string; horizonDays: number }

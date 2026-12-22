@@ -179,7 +179,7 @@ const SAYS: Readonly<Record<"estimate" | "none", readonly string[]>> = {
     "72 h",
     "1 week",
     "Year",
-    "This gauge has sent no recent readings.",
+    "The app has no recent readings from this gauge.",
     "SOURCES",
     "Hydrometric data: Environment and Climate Change Canada",
     "Forecast data provided by the BC River Forecast Centre",

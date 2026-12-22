@@ -182,7 +182,10 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
                seasons: lanes.filter((l) => l.pentads.slice(lo, hi).some(Boolean)).map((l) => l.season) };
     });
     const now = lanes.some((l) => l.now);
-    const nowWords = now ? RUN_WORDS.inWater(p) : RUN_WORDS.notInWater(p);
+    // (T1688) pink of one line only: which years, beside the day's word
+    const broods = new Set(g.rows.map((r) => r.row.brood ?? null));
+    const brood = broods.size === 1 ? [...broods][0]! : null;
+    const nowWords = [now ? RUN_WORDS.inWater(p) : RUN_WORDS.notInWater(p), ...(brood ? [RW.brood[brood]] : [])].join(" · ");
     const name = g.code && g.code in FISH_SEEN_NAMES ? FISH_SEEN_NAMES[g.code as keyof typeof FISH_SEEN_NAMES] : sp;
     const laneWords = lanes.map((l) => RW.lane(l.name,
       monthRanges(months.map((c) => c.seasons.includes(l.season)))));
