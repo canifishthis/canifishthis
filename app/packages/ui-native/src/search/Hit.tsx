@@ -11,6 +11,9 @@ import { hitProps } from "../regs/hit";
 import { goStop } from "./keys";
 import { stopProps } from "./listKeys";
 
+/** A row's status mark: a true circle, the size it always was. */
+const CIRCLE = { width: 8, height: 8, borderRadius: round(8) } as const;
+
 /**
  * One result. SELECT, THEN GO (`searchStep`): a tap (or Enter) on the row selects it — the main map frames and lights
  * it — and never navigates. Only the SELECTED water row carries the open action: a › at the row's end, labelled
@@ -90,7 +93,7 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
                 style={{ ...TYPE.name, fontSize: 20, lineHeight: 23, color: palette.ink, flexShrink: 1 }}>
             {name}
           </Text>
-          {dots.map((d) => <View key={d.word} style={{ width: 8, height: 8, borderRadius: round(8), backgroundColor: d.colour }} />)}
+          {dots.map((d) => <View key={d.word} style={{ ...CIRCLE, backgroundColor: d.colour }} />)}
         </View>
         {/* The alias line. Without it a matched alias looks like the wrong water. */}
         {alias ? (
