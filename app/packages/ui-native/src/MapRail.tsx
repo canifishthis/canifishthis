@@ -18,6 +18,7 @@ import { Icon } from "./icons";
 import { TYPE } from "./type";
 import { MAP_EDGE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
+import { TOP_BAR } from "./barParts";
 import { useCoachRefs } from "./CoachMarks";
 import { lowWindow, useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
 import { OpenSettings } from "./OpenSettings";
@@ -42,6 +43,8 @@ export function zoomButtonsShown(layout: LayoutClass): boolean {
  */
 export const RAIL_BELOW = 8;
 export const RAIL_BELOW_ZOOM = RAIL_BELOW + (2 + 2 * SIZE + 1) + MAP_GEOMETRY.cornerGap;
+/** (T1687) Its width as a row of two, and the gap before it: what the search field leaves free in a low window. */
+export const RAIL_ROW = 2 * SIZE + 3 + MAP_GEOMETRY.cornerGap;
 /** Its right edge: `MAP_EDGE` (16 px), the search field's edge; under the zoom stack, that stack's (controls.css: the same 16 px). */
 export const RAIL_RIGHT = MAP_EDGE;
 export const RAIL_RIGHT_ZOOM = MAP_EDGE;
@@ -83,8 +86,9 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
   const wide = zoomButtonsShown(useWindowClass());   // (T1630) the window's: a desktop's water map pane is narrower than its class
-  // (T1687) in a low window (a phone browser held sideways) the buttons stand side by side, clear of the panel at the foot
-  const low = lowWindow(useWindowDimensions().height);
+  // (T1687) in a low window (a phone browser held sideways) the buttons stand side by side, and on a map with the search field
+  // beside it (the field leaves them the room, `RAIL_ROW`): the panel at the foot reaches up to the field there
+  const low = lowWindow(useWindowDimensions().height), beside = low && top > 0;
   // is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown`
   const underZoom = Platform.select({ web: true, default: false }) && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
@@ -102,7 +106,7 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
   return (
     <View ref={column} testID="map-rail-column" pointerEvents="box-none"
           onLayout={(e) => tellTop?.("rail", Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}
-          style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
+          style={{ position: "absolute", right: underZoom ? RAIL_RIGHT_ZOOM : RAIL_RIGHT, top: beside ? TOP_BAR.top : top + (underZoom ? RAIL_BELOW_ZOOM : RAIL_BELOW),
                    alignItems: "flex-end", gap: MAP_GEOMETRY.cornerGap }}>
     {zoomOn && (
       <View testID="map-rail-zoom" accessibilityRole="toolbar" accessibilityLabel={ZOOM_BUTTONS_WORDS.label}

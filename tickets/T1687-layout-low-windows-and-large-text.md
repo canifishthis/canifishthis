@@ -24,7 +24,7 @@ seriousness and we can go through whether they are bugs?" / "Before fixing them"
 | r6-sheets-7 | A boundary mark's card is never taller than its map: its title and × stay, its lists scroll |
 | r6-sheets-8 | Gauge names in the list go on to a second line |
 | web-use-10 | In a low window (under 480 px high) a water's Map tab keeps over half for the map, and the short card scrolls |
-| r4-monkey-3 | In a low window the map's buttons stand side by side, clear of the panel at the foot |
+| r4-monkey-3 | In a low window the map's buttons stand side by side, beside the search field, which leaves them room |
 | web-use-7 | Behind an open page the map's buttons take no focus on the web |
 | r4-monkey-5 | With Imperial, a river's drainage area is in square miles ("sq mi", new); its heights are in metres and feet, as a lake's |
 
