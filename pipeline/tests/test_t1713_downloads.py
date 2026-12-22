@@ -15,6 +15,7 @@ import pytest
 from shapely.geometry import LineString, box
 
 from data import fetch_data as F
+from pipeline.tests import under_test
 
 
 class _Answer(io.BytesIO):
@@ -232,13 +233,12 @@ def test_a_source_left_out_unsaid_is_refused_by_name():
 def test_the_readmes_command_builds_every_source_of_the_committed_file(monkeypatch):
     from pipeline.atlas import fwa
     from pipeline.atlas.waters.added_streams import build_dataset as D
-    from pipeline.common.curated import CURATED
     built = []
     monkeypatch.setattr(D, "build", lambda sources, tree: built.append(sources))
     monkeypatch.setattr(fwa, "source_tree", lambda d: None)
     monkeypatch.setattr("sys.argv", ["build_dataset"])
     D.main()
-    now = json.loads(CURATED.waters.added_streams.read_text(encoding="utf-8"))["streams"]
+    now = json.loads(under_test.curated().waters.added_streams.read_text(encoding="utf-8"))["streams"]
     assert built == [D.sources_in(now)] and len(built[0]) > 1
 
 
@@ -256,8 +256,8 @@ def test_a_layer_of_graph_gpkg_asks_for_graph_gpkg(argv, writes):
 def test_every_curated_water_file_the_notice_names_exists():
     import re
     from pipeline.common import sources
-    from pipeline.common.curated import CURATED
+    folder = under_test.curated().waters.added_streams.parent
     words = Path(sources.__file__).read_text(encoding="utf-8")
-    line = re.search(r"data/curated/waters/(found_names\.json, [^;)]*?\.json)\b,?\n", words).group(1)
+    line = re.search(folder.name + r"/(found_names\.json, [^;)]*?\.json)\b,?\n", words).group(1)
     names = line.split(", ")
-    assert "cuts.json" in names and [n for n in names if not (CURATED.waters.added_streams.parent / n).exists()] == []
+    assert "cuts.json" in names and [n for n in names if not (folder / n).exists()] == []
