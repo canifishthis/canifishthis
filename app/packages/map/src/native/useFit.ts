@@ -3,7 +3,7 @@
  * changes (T443), and refined from the water's own shape as its tiles arrive. The web's twin is `../web/useFit.ts`.
  */
 import { useEffect, useRef } from "react";
-import { fitCamera, fitZoomLimit, fitZoomOf, padBbox, refineFit, unionBbox, type Bbox, now as clockNow } from "@app/core";
+import { coverRoom, fitCamera, fitCameraIn, fitZoomLimit, fitZoomOf, padBbox, refineFit, uncovered, unionBbox, type Bbox, now as clockNow } from "@app/core";
 import type { MapRenderer } from "../contract";
 import type { MapProps } from "../map-props";
 import { cameraMs } from "../motion";
@@ -58,6 +58,12 @@ export function useFit(live: Live, p: Pick<MapProps, "fit" | "highlight"> & {
       // (T929) sent as a centre and a zoom worked out from the size the map was LAID OUT at (`fitCamera`), never as the
       // binding's fitBounds: that fits to the native frame as it is when the command lands, and on iOS a "Show all parts"
       // pick's refit landed before the 48 pt strip had grown back (zoom 4, the part a speck). Android reads the same.
+      if (fit.cover && height > 0) {
+        const room = coverRoom(fit.cover, height, p);
+        const free = fitZoomOf(b, width - room.left - room.right, height - room.top - room.bottom, 0);
+        renderer.easeTo(fitCameraIn(b, fitZoomLimit(fit, free), width, height, room), { duration: cameraMs(450) });
+        return;
+      }
       const limit = fitZoomLimit(fit, fitZoomOf(b, width, height, p));
       renderer.easeTo(fitCamera(b, limit, width, height, p), { duration: cameraMs(450) });
     };
@@ -78,7 +84,7 @@ export function useFit(live: Live, p: Pick<MapProps, "fit" | "highlight"> & {
       if (!alive || !moved || !ids.length || !live.rendered.current) return;
       moved = false;
       const found = await renderer.waterBox(ids);
-      const next = refineFit(await renderer.bounds() as Bbox, found, rounds);
+      const next = refineFit(uncovered(await renderer.bounds() as Bbox, fit.cover, live.size.current.height), found, rounds);
       if (!alive) return;
       if (next) { rounds += 1; go(padBbox(next, 0.4)); } else live.refine.current = null;
     };

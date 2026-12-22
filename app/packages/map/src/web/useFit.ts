@@ -1,7 +1,7 @@
 /**
  * THE CAMERA SENT TO A SUBJECT (`fit`) on the web map, refined to the water's own shape as its tiles arrive.
  */
-import { fitAtMost, fitZoomLimit, fitZoomOf, padBbox, refineFit, unionBbox, type Bbox } from "@app/core";
+import { coverRoom, fitAtMost, fitCameraIn, fitZoomLimit, fitZoomOf, padBbox, refineFit, uncovered, unionBbox, type Bbox } from "@app/core";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import type { MapProps } from "../map-props";
 import { syncSize } from "./size";
@@ -46,6 +46,12 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
       const el = m.getContainer();
       const pad = Math.round(Math.min(56, el.clientWidth * 0.12, el.clientHeight * 0.12));
       const padding = Math.max(pad, 8);
+      if (fit.cover) {
+        const w = el.clientWidth, h = el.clientHeight, room = coverRoom(fit.cover, h, padding);
+        const free = fitZoomOf(b, w - room.left - room.right, h - room.top - room.bottom, 0);
+        r.easeTo(fitCameraIn(b, fitZoomLimit(fit, free), w, h, room), { duration: cameraMs(450) });
+        return;
+      }
       const limit = fitZoomLimit(fit, fitZoomOf(b, el.clientWidth, el.clientHeight, padding));
       r.fitBounds(fitAtMost(b, limit, el.clientWidth, el.clientHeight, padding), { padding, duration: cameraMs(450) });
     };
@@ -66,7 +72,7 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
       const ids = (lit.current ?? []).map(Number).filter(Number.isFinite);
       if (!alive || !ids.length) return;
       const found = await r.waterBox(ids);
-      const next = refineFit(await r.bounds(), found, rounds);
+      const next = refineFit(uncovered(await r.bounds() as Bbox, fit.cover, m.getContainer().clientHeight), found, rounds);
       if (!alive) return;
       if (next) { rounds += 1; go(padBbox(next, 0.4)); }
       else m.off("idle", measure);
