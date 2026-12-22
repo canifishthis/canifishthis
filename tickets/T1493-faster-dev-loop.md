@@ -70,6 +70,8 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
   do both tho" (both = staging deploys that work, then fewer Python tests on app-only PRs; `spec-staging-tags.md`, top).
   Owed by the owner: a new `CLOUDFLARE_API_TOKEN` in the Environment `staging`, and `main` among its allowed branches.
   Before 1.1.0's rc.1: put this on `release/1.1.0` too, or deploy the rc by hand from main (the tag runs its own commit's workflow).
+- Website-only releases (T1165's part), owner 2026-12-21: picked "Website-only changes" on the card; built after 1.1.0 ships,
+  with his tap on each live deploy. The plan: `T1493-files/spec-web-release.md`.
 
 ## Finds (open)
 
@@ -121,6 +123,7 @@ From tickets/T1387-secrets-in-one-cloud-store.md (full text in the archive after
 
 ## Owner
 
+- [ ] 2026-12-21 — Website-only releases, before step 4: create a Cloudflare token for the production site Worker only and add it to the new GitHub Environment (Claude gives the steps then); agree the words of A7's new line. (`T1493-files/spec-web-release.md`)
 - [ ] 2026-11-25 — Tell the repo-move chat the production worker's check result with the new token (still owed since 15:25), and revoke the old token. (from T1041)
 - [ ] 2026-11-25 — The worker token `GITHUB_DISPATCH_TOKEN` expires 2027-11-25 (you: "365 days away is expiry"; your token page says 1 year): re-issue it on the org and put it on both workers before then; the planning chat reminds you two weeks before. (from T1041)
 - [ ] 2026-11-23 — Keep the push connection alive: in the main checkout `git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_personal -o ServerAliveInterval=15 -o ServerAliveCountMax=8"` (or `ServerAliveInterval 15` under `Host github.com-personal` in ~/.ssh/config). (from T1041)
