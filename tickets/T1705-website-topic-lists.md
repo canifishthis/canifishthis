@@ -28,6 +28,8 @@ Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All finding
   nearly every water is on the list. A closure of the rule book does not count either.
 - Closures: a "no fishing" rule or a closure for some anglers that is the water's own row (rank 0), or a closure to all fishing by a
   park, a reserve or a city (rank -1). Region, zone and province rules (ranks 2 to 4) do not count.
+  An entry of a zone's own table that some waters are bound to counts only where it stops all fishing: the Fraser watershed's white
+  sturgeon closure put 902 open creeks on the list (r10-prs-web-1). Two winter closures of all fishing stay (296 waters): q-words-32.
 - Steelhead, trout and boats: the page's sentences, as before, on the first day of every stretch of the year its rules change on.
 - Bait ban and fly only: the year strip, as before (T672).
 
@@ -37,7 +39,7 @@ All 19,777 waters, no problem reported by the build's own checks. Waters on each
 | list | before | now |
 |---|---|---|
 | Salmon | 1 | 1,188 (Region 6: 940, Region 1: 114, Region 2: 72, Region 5: 55, Region 3: 7, Regions 7 and 8: 1 each) |
-| Closures | 19,776 | 4,146 |
+| Closures | 19,776 | 4,146 (3,244 once sturgeon is out: worked out, not built again) |
 | Steelhead | 6,464 | 6,976 |
 | Trout and char | 18,441 | 18,811 |
 | Boats | 7,788 | 7,850 |

@@ -70,12 +70,14 @@ async function yearSentenceTopics(store: RegsStore, key: AkeyRow, item: string, 
 /**
  * Whether a rule bound to a water is a closure OF THAT WATER: it stops fishing, for some fish or for some anglers, and it is
  * the water's own row in the book (rank 0), or a closure of all fishing where the water lies set by another authority (rank -1:
- * a national park, an ecological reserve, a city park). A region's or a zone's closure (ranks 2 to 4) is not.
+ * a national park, an ecological reserve, a city park). A region's or a zone's closure (ranks 2 to 4) is not, and an entry of a zone's own
+ * table ("z5:…") that some waters are bound to counts only where it stops all fishing: white sturgeon closed in the whole Fraser
+ * watershed put 902 open creeks in Region 5's list.
  */
-export function isOwnClosure(r: { readonly type: string; readonly fields: Record<string, unknown>; readonly prov: { readonly rank: number } }): boolean {
+export function isOwnClosure(r: { readonly entry_id: string; readonly type: string; readonly fields: Record<string, unknown>; readonly prov: { readonly rank: number } }): boolean {
   if (r.fields.may_target !== false && r.type !== "angler_closure") return false;
-  const species = r.fields.species;
-  return r.prov.rank === 0 || (r.prov.rank === -1 && Array.isArray(species) && species.length === 1 && species[0] === "ALL_GAME_FISH");
+  const species = r.fields.species, all = Array.isArray(species) && species.length === 1 && species[0] === "ALL_GAME_FISH";
+  return r.prov.rank === 0 ? all || !/^z\d/.test(r.entry_id) : r.prov.rank === -1 && all;
 }
 
 /** Whether a section's DFO salmon names a place on this water: one DFO lists by its water, not the region's "everything else"

@@ -24,13 +24,17 @@ describe("sentenceTopics: steelhead, trout and boats by the page's words", () =>
 });
 
 describe("(T1705) isOwnClosure: a closure of the water's own", () => {
-  const rule = (rank: number, fields: Record<string, unknown>, type = "retention_limit") => ({ type, fields, prov: { rank } });
+  const rule = (rank: number, fields: Record<string, unknown>, type = "retention_limit", entry_id = "r5:some_creek") => ({ entry_id, type, fields, prov: { rank } });
   const NONE = { may_target: false, take: 0, species: ["ALL_GAME_FISH"] };
   it("is the water's own row, closed to fishing or to some anglers", () => {
     expect([rule(0, NONE), rule(0, { ...NONE, species: ["BULL_TROUT"] }), rule(0, {}, "angler_closure")].map(isOwnClosure)).toEqual([true, true, true]);
   });
   it("is a park's or a reserve's closure to all fishing, not a protected fish's", () => {
     expect([rule(-1, NONE), rule(-1, { ...NONE, species: ["NOOKSACK_DACE"] })].map(isOwnClosure)).toEqual([true, false]);
+  });
+  // MUTATION: count every rank 0 entry -> white sturgeon's closure lists every creek of the Fraser watershed
+  it("a zone table's entry bound to some waters: one that stops all fishing, not one for a single fish", () => {
+    expect([rule(0, NONE, "retention_limit", "z5:a_zone_entry"), rule(0, { ...NONE, species: ["WSG"] }, "retention_limit", "z5:a_zone_entry")].map(isOwnClosure)).toEqual([true, false]);
   });
   it("is not a zone's, a region's or the province's closure, nor a catch and release rule", () => {
     expect([rule(2, NONE), rule(3, NONE), rule(4, NONE), rule(0, { may_target: true, take: 0 })].map(isOwnClosure)).toEqual([false, false, false, false]);
