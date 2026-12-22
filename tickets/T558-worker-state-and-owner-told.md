@@ -39,14 +39,14 @@ window (cb1ac2397); W9 purge failures (dd7032d6c).
    longer queued, even when it was refused. Fix: treat only 400/413 with a JSON `error` body from our worker as
    permanent; keep everything else queued; on a permanent refusal call reportFailure and keep the text for the reader;
    send() returns the real outcome.
-7. **Review app Reports tab** (with T609's W18 and W10). BUILT (cloud PR, 2026-12-22), waits for the owner's pick and the
-   Mac: the tab reads production's reports and staging's, each from its own worker with its own token file
+7. **Review app Reports tab** (with T609's W18 and W10). BUILT (PR #1136, 2026-12-22), waits for the Mac test: the tab reads production's reports and staging's, each from its own worker with its own token file
    (`pipeline.reports.WORKERS`: `.run-token.prod`, `.run-token`); one that fails says why in its own group and never
    hides the other; `truncated` / `skipped` are said on screen; it looks back 180 days, as long as reports are kept (was
    90); a list that is not whole no longer drops kept reports; a read-only Crashes sub-tab (GET /crashes, the defects).
    Layout question to the owner (pictures in the thread, 2026-12-22): A two groups, live app first (recommended, built);
    B one list by date with a tag; C one list at a time with a switch. The words ("Live app", "This list is cut. ...")
-   are proposals. Owner: not answered yet.
+   are proposals. Owner 2026-12-22, on the card "Pick how the Reports tab shows the live app and staging": "A: two groups,
+   live app first".
    LEFT (owner): triage state in a file beside the marks. AGENTS 66 says the review app writes one thing, a mark, and
    "never add a write route", so the status stays in the browser until he changes that rule.
    LEFT (Claude, worker): `listReportsCounted` says `truncated: false` when the days read hold exactly 500 reports and
