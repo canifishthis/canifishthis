@@ -427,6 +427,14 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 - Asked: "on a lake that crosses a region line, does the stricter region also win for gear, such as set lines?" Owner:
   "Yes for lakes crosses boundaries the stricter wins" (RULINGS Z4c). T1653.
 
+### Fish and season questions, taps on the findings page (2026-12-22)
+- **Lake trout in Gwillim and Muncho** (goes with O5): "Only one over 50 cm". T1663.
+- **Seeley Creek:** "Stop at the lake". T1664.
+- **A closure "upstream of X" that covers tributaries, and the lake at the river's top:** "Yes, closed too". T1665.
+- **"Morgan" Lake near Pat Lake:** "Yes, move them". **"Little Mitten" Lake, to the 8.2 ha lake:** "Yes, move them", note "Double
+  check it but sure" (checked, it holds). T1662.
+- **The 42 river ponds he marked "stream":** "Yes, build them". T1659.
+
 ## Known, not new (the audit's finds he had already ruled on)
 - A lake divided into closure areas is deferred (his lake splits); the lake page already says "Open, except some parts".
 - Waters whose rules bind nowhere (Squirrel Lake 6-1, Frog, Redfern) are the known unfound waters.
