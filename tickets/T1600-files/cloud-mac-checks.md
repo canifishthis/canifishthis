@@ -78,3 +78,4 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
+The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.
