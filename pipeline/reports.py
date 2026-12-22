@@ -323,7 +323,8 @@ def synopsis_section(texts: dict[str, str], opener=None, fetch=None) -> Section:
     from pipeline import synopsis_feed as F
     sec = Section("synopsis")
     try:
-        ch = F.compare(F.load_pin(), F.read_pdf((fetch or F.fetch)(F.URL, opener)))
+        # (T1166) the book the Province's page links (a new book may be at a new address); `fetch` (tests) reads URL only
+        ch = F.compare(F.load_pin(), F.read_pdf(fetch(F.URL, opener))) if fetch else F.check_served(opener=opener, page_opener=opener)
     except F.FeedError as e:
         sec.error = one_line(e, 240)
         return sec
