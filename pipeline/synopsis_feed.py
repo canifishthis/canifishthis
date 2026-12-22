@@ -1,6 +1,8 @@
 """(T1166) THE SYNOPSIS FEED: notice when the province changes the book, by TEXT and not by bytes.
 
-    python -m pipeline.synopsis_feed pin [--pdf FILE]     write the pin from the pinned book (`SOURCE.synopsis_pdf`)
+    python -m pipeline.synopsis_feed pin [--pdf FILE] [--url URL]
+                                                          write the pin from the pinned book (`SOURCE.synopsis_pdf`) and
+                                                          where the Province serves it
     python -m pipeline.synopsis_feed check [--pdf FILE] [--json OUT]
                                                           compare the served book (or FILE) with the pin; exit 1 when it
                                                           changed, 2 on an error; OUT gets the result either way (`result`)
@@ -41,7 +43,7 @@ URL = ("https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/out
 PAGE = "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations"
 FORMAT = "synopsis-pin/1"
 #: the years a book covers, "2025 - 2027" / "2025 to 2027" / "2025-2027" (a non-breaking space read as a space)
-YEARS = re.compile(r"\b(20\d\d)\s*(?:-|–|to)\s*(20\d\d)\b")
+YEARS = re.compile(r"\b(20\d\d)\s*(?:-|–|—|to)\s*((?:20)?\d\d)\b")
 #: the cover's "EFFECTIVE APRIL 1, 2025 THROUGH MARCH 31, 2027": the last day the book is in force
 THROUGH = re.compile(r"THROUGH\s+([A-Z]+)\s+(\d{1,2}),\s*(20\d\d)", re.I)
 MONTHS = ("january february march april may june july august september october november december").split()
@@ -60,9 +62,24 @@ class Reading:
     valid_to: str = ""          # the cover's last day in force, "2027-03-31"; "" when it says none
 
 
+def all_years(text: str) -> list[str]:
+    """Every book span in `text` ("2027 - 2029", "2027 to 2029", "2027-29" → "2027-2029"): an end 1-3 years after the start."""
+    out = []
+    for m in YEARS.finditer(text.replace("\xa0", " ")):
+        a, b = int(m.group(1)), int(m.group(2)) if len(m.group(2)) == 4 else int(m.group(1)[:2] + m.group(2))
+        if b - a in (1, 2, 3):
+            out.append(f"{a}-{b}")
+    return out
+
+
 def years_of(text: str) -> str:
-    m = YEARS.search(text.replace("\xa0", " "))
-    return f"{m.group(1)}-{m.group(2)}" if m and int(m.group(2)) - int(m.group(1)) in (1, 2, 3) else ""
+    found = all_years(text)
+    return found[0] if found else ""
+
+
+def later(a: str, b: str) -> bool:
+    """Is book `a` a later book than `b` (by its first year)?"""
+    return bool(a) and bool(b) and int(a[:4]) > int(b[:4])
 
 
 def valid_to_of(text: str) -> str:
@@ -80,18 +97,20 @@ class Change:
     modified: tuple[str, str] = ("", "")
     book: tuple[str, str] = ("", "")                             # the years each covers (pinned, served)
     url: str = URL                                               # where the checked book is (the page's link)
+    pinned_url: str = URL                                        # where the pinned book was
     page_books: list[str] = field(default_factory=list)          # every book the Province's page links, by its years
 
     @property
     def new_book(self) -> str:
-        """The years of a NEW book (not an edit of the pinned one): the served PDF's, else one the page links; ""."""
-        if self.book[1] and self.book[1] != self.book[0]:
+        """The years of a NEW book, one LATER than the pinned one (an older book still linked during a changeover is not
+        new): the served PDF's, else the latest the page links; ""."""
+        if later(self.book[1], self.book[0]):
             return self.book[1]
-        return next((b for b in sorted(self.page_books, reverse=True) if b != self.book[0]), "")
+        return next((b for b in sorted(self.page_books, reverse=True) if later(b, self.book[0])), "")
 
     @property
     def moved(self) -> bool:
-        return self.url != URL
+        return self.url != self.pinned_url
 
     @property
     def any(self) -> bool:
@@ -103,8 +122,10 @@ class Change:
         parts = []
         if self.new_book:
             parts.append(f"a NEW book is out: {self.new_book} (the pinned book is {self.book[0]})")
-        elif self.book[0] != self.book[1]:
+        elif not self.book[1]:
             parts.append(f"the served book names no years (the pinned book is {self.book[0]})")
+        elif self.book[0] != self.book[1]:
+            parts.append(f"the served book is an OLDER book, {self.book[1]} (the pinned book is {self.book[0]})")
         if self.moved:
             parts.append(f"the Province's page links the book at a new address: {self.url}")
         if self.changed_pages:
@@ -130,15 +151,23 @@ def read_pdf(data: bytes) -> Reading:
     cover = texts[0] if texts else ""
     return Reading(meta.get("creationDate") or "", meta.get("modDate") or "",
                    [hashlib.sha256(t.encode("utf-8")).hexdigest()[:16] for t in texts],
-                   years_of(meta.get("title") or "") or years_of(cover), valid_to_of(cover))
+                   _book_years(years_of(cover), years_of(meta.get("title") or "")), valid_to_of(cover))
 
 
-def pin_of(r: Reading, pinned_on: str) -> dict:
+def _book_years(cover: str, title: str) -> str:
+    """The cover's years first (a new book made by editing the old file may keep the old title); the later of the two
+    when they differ, so a new cover with a stale title is still the new book."""
+    if cover and title and cover != title:
+        return cover if later(cover, title) else title
+    return cover or title
+
+
+def pin_of(r: Reading, pinned_on: str, url: str = URL) -> dict:
     if not r.book or not r.valid_to:
         raise FeedError(f"the book names {'no years' if not r.book else 'no last day in force'} on its title or cover: "
                         "add them to the pin by hand")
     return {"format": FORMAT, "pinned_on": pinned_on, "created": r.created, "modified": r.modified,
-            "book": r.book, "valid_to": r.valid_to, "pages": {str(i + 1): h for i, h in enumerate(r.pages)}}
+            "book": r.book, "valid_to": r.valid_to, "url": url, "pages": {str(i + 1): h for i, h in enumerate(r.pages)}}
 
 
 def load_pin(path: Path = PIN) -> dict:
@@ -148,8 +177,9 @@ def load_pin(path: Path = PIN) -> dict:
         raise FeedError(f"{path.name} is not readable ({e}); make it: python -m pipeline.synopsis_feed pin") from e
     if pin.get("format") != FORMAT or not isinstance(pin.get("pages"), dict):
         raise FeedError(f"{path.name} is not {FORMAT}")
-    if not years_of(str(pin.get("book", ""))) or not re.fullmatch(r"20\d\d-\d\d-\d\d", str(pin.get("valid_to", ""))):
-        raise FeedError(f"{path.name} names no book years (\"book\": \"2025-2027\") or last day (\"valid_to\")")
+    if not years_of(str(pin.get("book", ""))) or not re.fullmatch(r"20\d\d-\d\d-\d\d", str(pin.get("valid_to", ""))) \
+            or not str(pin.get("url", "")).startswith("https://"):
+        raise FeedError(f"{path.name} names no book years (\"book\": \"2025-2027\"), last day (\"valid_to\") or address (\"url\")")
     return pin
 
 
@@ -159,18 +189,18 @@ def compare(pin: dict, now: Reading, url: str = URL, page_books: list[str] | Non
     # pages past the shorter book are changed too (added or removed)
     changed += list(range(min(len(old), len(now.pages)) + 1, max(len(old), len(now.pages)) + 1))
     return Change(changed, (len(old), len(now.pages)), (pin["created"], now.created), (pin["modified"], now.modified),
-                  (pin["book"], now.book), url, sorted(set(page_books or [])))
+                  (pin["book"], now.book), url, pin["url"], sorted(set(page_books or [])))
 
 
 #: a link on the page: its address and its words
-LINK = re.compile(r"<a\b[^>]*?href=\"([^\"]+\.pdf)\"[^>]*>(.*?)</a>", re.I | re.S)
+LINK = re.compile(r"<a\b[^>]*?href=([\"'])([^\"']+?\.pdf(?:[?#][^\"']*)?)\1[^>]*>(.*?)</a>", re.I | re.S)
 
 
 def page_links(page_html: str, base: str = PAGE) -> list[tuple[str, str]]:
     """(address, years) of every link on the Province's page to a WHOLE synopsis: its words name the "Fishing
     Regulations Synopsis" and its years; a region's "Synopsis Section" is not the book. Newest years first."""
     out = []
-    for href, words in LINK.findall(page_html):
+    for _, href, words in LINK.findall(page_html):
         text = html.unescape(re.sub(r"<[^>]+>", " ", words)).replace("\xa0", " ")
         text = re.sub(r"\s+", " ", text)
         if re.search(r"fishing regulations? synopsis", text, re.I) and not re.search(r"\bsection\b", text, re.I) \
@@ -192,7 +222,22 @@ def read_page(page: str = PAGE, opener=None, timeout: int = 60) -> list[tuple[st
     links = page_links(body, page)
     if not links:
         raise FeedError(f"{page} links no Freshwater Fishing Regulations Synopsis PDF with its years: the page changed")
+    # a later book the page NAMES but that no link was read as (a link of a shape page_links does not know) is said, never
+    # missed: the old book's link still matching would otherwise make it a quiet week
+    named = named_books(body)
+    if named and later(named[0], links[0][1]):
+        raise FeedError(f"{page} names a {named[0]} synopsis but no link to it was read (the newest link read is "
+                        f"{links[0][1]}): look at the page, then teach page_links its link")
     return links
+
+
+def named_books(page_html: str) -> list[str]:
+    """Every book span the page's words put within 120 characters of "synopsis", newest first."""
+    text = html.unescape(re.sub(r"<[^>]+>", " ", page_html)).replace("\xa0", " ")
+    found = set()
+    for m in re.finditer(r"synopsis", text, re.I):
+        found.update(all_years(text[max(0, m.start() - 120): m.end() + 120]))
+    return sorted(found, reverse=True)
 
 
 def fetch(url: str = URL, opener=None, timeout: int = 120) -> bytes:
@@ -232,6 +277,7 @@ def result(ch: Change | None, error: str | None, checked_at: str, pin: dict | No
             "summary": ch.summary(), "changed_pages": ch.changed_pages, "page_count": list(ch.page_count),
             "modified": list(ch.modified), "created": list(ch.created), "pinned_on": _pinned_on(pin),
             "book": list(ch.book), "new_book": ch.new_book, "valid_to": (pin or {})["valid_to"], "url": ch.url,
+            "pinned_url": ch.pinned_url,
             "page_books": ch.page_books}
 
 
@@ -245,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m pipeline.synopsis_feed", description=__doc__.split("\n\n")[0])
     ap.add_argument("what", choices=("pin", "check"))
     ap.add_argument("--pdf", type=Path, help="a local file instead of the pinned book (pin) or the served one (check)")
+    ap.add_argument("--url", default=URL, help="pin only: where the Province serves this book (default: URL)")
     ap.add_argument("--json", type=Path, help="check only: write the result here, an error included (`result`)")
     a = ap.parse_args(argv)
     if a.json and a.what != "check":
@@ -252,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.what == "pin":
             from datetime import date
-            PIN.write_text(json.dumps(pin_of(read_pdf((a.pdf or BOOK).read_bytes()), date.today().isoformat()),
+            PIN.write_text(json.dumps(pin_of(read_pdf((a.pdf or BOOK).read_bytes()), date.today().isoformat(), a.url),
                                       indent=1, sort_keys=True) + "\n", encoding="utf-8")
             print(f"wrote {PIN.relative_to(REPO)}")
             return 0

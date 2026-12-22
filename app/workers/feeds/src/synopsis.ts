@@ -22,12 +22,10 @@ export const AFTER_A_CHANGE =
   "Read the changed pages RENDERED, not by their text layer (it mixes rows; T1157's method). Nothing in the app changed by itself. " +
   "Once the new book is adopted, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book>.";
 
-/** Where the book was before the check read the Province's page: a book elsewhere is the page's new address. */
-export const URL_BEFORE = "https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf";
 /** What to do with a new book (docs/runbooks/annual-synopsis.md). */
 export const NEW_BOOK_STEPS =
   "Nothing in the app changed by itself. Follow docs/runbooks/annual-synopsis.md to bring the new book in. " +
-  "Once it is the app's book, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book>.";
+  "Once it is the app's book, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book> --url <its address>.";
 const MONTH_WORDS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "2027-03-31" → "March 31, 2027" */
 export const dayWords = (d: string): string => `${MONTH_WORDS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`;
@@ -51,8 +49,8 @@ export type Check =
       new_book: string;
       /** the pinned book's last day in force, YYYY-MM-DD */
       valid_to: string;
-      /** where the checked book is (the page's link) */
-      url: string }
+      /** where the checked book is (the page's link), and where the pinned one was */
+      url: string; pinned_url: string }
   | { format: string; week: string; checked_at: string; state: "error"; error: string };
 
 /** The workflow's result, or throws naming what is wrong (a result of another shape is never read as "unchanged"). */
@@ -74,7 +72,8 @@ export function parseCheck(text: string): Check | null {
       typeof c.pinned_on !== "string" || !c.pinned_on) throw bad("lacks its comparison");
   if (!Array.isArray(c.book) || c.book.length !== 2 || !/^\d{4}-\d{4}$/.test(String(c.book[0])) || typeof c.book[1] !== "string" ||
       typeof c.new_book !== "string" || typeof c.valid_to !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(c.valid_to) ||
-      typeof c.url !== "string" || !c.url) throw bad("lacks its book (years, new book, last day, address)");
+      !/^(\d{4}-\d{4})?$/.test(String(c.book[1])) || !/^(\d{4}-\d{4})?$/.test(String(c.new_book)) ||
+      typeof c.url !== "string" || !c.url || typeof c.pinned_url !== "string" || !c.pinned_url) throw bad("lacks its book (years, new book, last day, address)");
   return c;
 }
 
@@ -97,14 +96,16 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
   const evs: FeedEvent[] = [];
   if (check && check.state !== "error" && check.new_book) {
     evs.push({
-      // one message per new book: its years
-      key: `synopsis-new-book:${check.new_book}`,
+      // one message per new book: its years, and again once the PDF itself is the new book (the page may name it first)
+      key: `synopsis-new-book:${check.new_book}:${check.book[1] === check.new_book ? "served" : "linked"}`,
       kind: "synopsis",
       at,
       title: `A NEW fishing book is out: ${check.new_book} (the app has the ${check.book[0]} book)`,
       text: `The Province has a new Freshwater Fishing Regulations Synopsis for ${check.new_book}. This is a new book, not an edit of the ${check.book[0]} book. ` +
         `The app's rules come from the ${check.book[0]} book, in force to ${dayWords(check.valid_to)}.\n\n` +
-        `The book: ${check.url}\nWhat the check saw: ${check.summary}.\nChecked ${check.checked_at}.\n\n${NEW_BOOK_STEPS}`,
+        `The book: ${check.url} (${check.book[1] === check.new_book ? `the PDF there is the ${check.new_book} book`
+          : `the Province's page names it, but the PDF there is ${check.book[1] ? `still the ${check.book[1]} book` : "a book that names no years"}; you will hear again when it is the new book`}).\n` +
+        `What the check saw: ${check.summary}.\nChecked ${check.checked_at}.\n\n${NEW_BOOK_STEPS}`,
     });
   } else if (check?.state === "changed") {
     evs.push({
@@ -112,7 +113,7 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
       key: `synopsis:${check.modified[1]}:${pagesKey(check.changed_pages)}`,
       kind: "synopsis",
       at,
-      title: `The Province edited the ${check.book[0]} fishing book (${check.changed_pages.length ? `${check.changed_pages.length} pages` : check.url !== URL_BEFORE ? "a new address" : "its dates"})`,
+      title: `The Province edited the ${check.book[0]} fishing book (${check.changed_pages.length ? `${check.changed_pages.length} pages` : check.url !== check.pinned_url ? "a new address" : "its dates"})`,
       text: `${check.summary}.\n\nChecked ${check.checked_at} against the book pinned ${check.pinned_on}.\n\n${AFTER_A_CHANGE}`,
     });
   } else if (check?.state === "error") {

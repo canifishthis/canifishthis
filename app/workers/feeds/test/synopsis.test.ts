@@ -3,7 +3,9 @@
 // whose run was refused or landed nothing. A result of the wrong shape throws: never read as "unchanged".
 import { describe, expect, it } from "vitest";
 import { DEFAULT_REF, OVERDUE_MS } from "../src/dispatch";
-import { BUTTON, CHECK_KEY, checkSynopsis, dayWords, parseCheck, REMIND_DAYS, URL_BEFORE, weekOf, WORKFLOW } from "../src/synopsis";
+import { BUTTON, CHECK_KEY, checkSynopsis, dayWords, parseCheck, REMIND_DAYS, weekOf, WORKFLOW } from "../src/synopsis";
+
+const URL_BEFORE = "https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf";
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -23,7 +25,7 @@ const MON = new Date("2026-12-14T11:10:00Z");
 const day = (n: number) => new Date(MON.getTime() + n * 86_400_000);
 const unchanged = (week: string) => ({ format: "synopsis-check/2", week, checked_at: `${week}T11:14:00Z`, state: "unchanged",
   summary: "the synopsis is unchanged", changed_pages: [], page_count: [88, 88], modified: ["a", "a"], created: ["c", "c"], pinned_on: "2026-12-16",
-  book: ["2025-2027", "2025-2027"], new_book: "", valid_to: "2027-03-31", url: URL_BEFORE, page_books: ["2025-2027"] });
+  book: ["2025-2027", "2025-2027"], new_book: "", valid_to: "2027-03-31", url: URL_BEFORE, pinned_url: URL_BEFORE, page_books: ["2025-2027"] });
 const changed = (week: string) => ({ ...unchanged(week), state: "changed",
   summary: "the synopsis changed: changed pages: PDF pp. 2, 3; PDF modified D:20251118135325-08'00' -> D:20260825152610-07'00'",
   changed_pages: [2, 3], modified: ["D:20251118135325-08'00'", "D:20260825152610-07'00'"] });
@@ -148,20 +150,32 @@ describe("checkSynopsis: a new book", () => {
   it("is told once, as a new book with its address and what to do, not as an edit", async () => {
     const evs = await checkSynopsis(TOKEN, posts().f, bucket(newBook("2026-12-14")), mem(), day(1));
     expect(evs).toEqual([{
-      key: "synopsis-new-book:2027-2029",
+      key: "synopsis-new-book:2027-2029:served",
       kind: "synopsis",
       at: "2026-12-15T11:10:00.000Z",
       title: "A NEW fishing book is out: 2027-2029 (the app has the 2025-2027 book)",
       text: "The Province has a new Freshwater Fishing Regulations Synopsis for 2027-2029. This is a new book, not an edit of the 2025-2027 book. " +
         "The app's rules come from the 2025-2027 book, in force to March 31, 2027.\n\n" +
-        `The book: ${NEW}\nWhat the check saw: the synopsis changed: a NEW book is out: 2027-2029 (the pinned book is 2025-2027); ` +
+        `The book: ${NEW} (the PDF there is the 2027-2029 book).\nWhat the check saw: the synopsis changed: a NEW book is out: 2027-2029 (the pinned book is 2025-2027); ` +
         `the Province's page links the book at a new address: ${NEW}; changed pages: PDF pp. 1, 2.\nChecked 2026-12-14T11:14:00Z.\n\n` +
         "Nothing in the app changed by itself. Follow docs/runbooks/annual-synopsis.md to bring the new book in. " +
-        "Once it is the app's book, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book>.",
+        "Once it is the app's book, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book> --url <its address>.",
     }]);
     // next week: the same key (told once); and no "no new book yet" reminder beside it, even near the end
     const late = new Date("2027-03-22T11:10:00Z");
-    expect((await checkSynopsis(TOKEN, posts().f, bucket(newBook(weekOf(late))), mem(), late)).map((e) => e.key)).toEqual(["synopsis-new-book:2027-2029"]);
+    expect((await checkSynopsis(TOKEN, posts().f, bucket(newBook(weekOf(late))), mem(), late)).map((e) => e.key)).toEqual(["synopsis-new-book:2027-2029:served"]);
+  });
+
+  it("the page names the new book before its PDF is there: told as linked, and told again once the PDF is the new book", async () => {
+    const linked = { ...newBook("2026-12-14"), book: ["2025-2027", "2025-2027"], url: URL_BEFORE };
+    const [e] = await checkSynopsis(TOKEN, posts().f, bucket(linked), mem(), day(1));
+    expect(e!.key).toBe("synopsis-new-book:2027-2029:linked");
+    expect(e!.text).toContain(`The book: ${URL_BEFORE} (the Province's page names it, but the PDF there is still the 2025-2027 book; you will hear again when it is the new book).\n`);
+  });
+
+  it("a new_book or served years that are not a book span are refused", async () => {
+    for (const bad of [{ new_book: "x" }, { book: ["2025-2027", "soon"] }, { pinned_url: "" }])
+      await expect(checkSynopsis(TOKEN, posts().f, bucket({ ...unchanged("2026-12-14"), ...bad }), mem(), MON)).rejects.toThrow("lacks its book");
   });
 
   it("an edit that moved the book to a new address says so in its title", async () => {

@@ -199,14 +199,50 @@ def test_the_page_naming_a_new_book_is_a_new_book_even_while_the_old_address_ser
     assert ch.summary() == "the synopsis changed: a NEW book is out: 2027-2029 (the pinned book is 2025-2027)"
 
 
+def test_an_older_book_still_linked_after_the_new_one_is_pinned_is_not_a_new_book(tmp_path):
+    """(review) the owner pins 2027-2029 while the page still links 2025-2027 too: quiet, not "a NEW book: 2025-2027"."""
+    pin = pin_for(pdf(["one", "two"], (2027, 2029)), tmp_path)
+    ch = F.check_served(pin, read_links=links((F.URL, "2027-2029"), ("https://x.example/old.pdf", "2025-2027")),
+                        opener=lambda req, timeout=0: Resp(pdf(["one", "two"], (2027, 2029))))
+    assert not ch.any and ch.new_book == ""
+
+
+def test_a_book_pinned_at_a_new_address_is_quiet_there(tmp_path):
+    new = "https://www2.gov.bc.ca/assets/gov/fishing_synopsis_2027-2029.pdf"
+    p = tmp_path / "pin.json"
+    p.write_text(json.dumps(F.pin_of(F.read_pdf(pdf(["one"], (2027, 2029))), "2027-03-01", new)))
+    ch = F.check_served(p, read_links=links((new, "2027-2029")), opener=lambda req, timeout=0: Resp(pdf(["one"], (2027, 2029))))
+    assert not ch.any and not ch.moved and ch.summary() == "the synopsis is unchanged"
+
+
+def test_a_new_cover_with_the_old_title_is_the_new_book():
+    d = pymupdf.open()
+    d.new_page().insert_text((72, 72), COVER.format(a=2027, b=2029))
+    d.set_metadata({"title": "Freshwater Fishing Regulations Synopsis 2025 - 2027"})
+    r = F.read_pdf(d.tobytes())
+    assert (r.book, r.valid_to) == ("2027-2029", "2029-03-31")
+
+
+def test_book_spans_in_other_shapes_and_dates_that_are_not_spans():
+    assert F.all_years("2027 — 2029; 2027-29; 2027 to 2029; 2026-12-22; 20251118; 2025-2031") == ["2027-2029"] * 3
+
+
+def test_a_later_book_the_page_names_but_no_link_was_read_for_is_an_error_not_a_quiet_week():
+    page = (b'<a href="https://x.example/fishing_synopsis.pdf">Download the 2025-2027 Freshwater Fishing Regulations Synopsis</a>'
+            b'<a href="https://x.example/new.aspx">The 2027-2029 synopsis is here</a>')
+    with pytest.raises(F.FeedError, match="names a 2027-2029 synopsis but no link to it was read"):
+        F.read_page(opener=lambda req, timeout=0: Resp(page))
+
+
 def test_page_links_reads_the_whole_book_links_only_newest_first():
     page = (
         '<a href="https://x.example/fishing_synopsis.pdf">Download the 2025-2027 Freshwater Fishing Regulations Synopsis (PDF, 24MB)</a>'
         '<a href="/assets/new_synopsis.pdf" target="_blank">o<strong>nline version of the 2027&nbsp;to&nbsp;2029&nbsp;Freshwater '
         'Fishing Regulations Synopsis</strong></a>'
         '<a href="https://x.example/region_1.pdf">Region 1 Synopsis Section (PDF, 1.2MB)</a>'
-        '<a href="https://x.example/other.pdf">Ethics for Anglers (PDF 255KB)</a>')
-    assert F.page_links(page, "https://www2.gov.bc.ca/gov/content/x") == [
+        '<a href="https://x.example/other.pdf">Ethics for Anglers (PDF 255KB)</a>'
+        "<a href='https://x.example/q.pdf?v=2'>Freshwater Fishing Regulations Synopsis 2029 - 31</a>")
+    assert F.page_links(page, "https://www2.gov.bc.ca/gov/content/x") == [("https://x.example/q.pdf?v=2", "2029-2031"),
         ("https://www2.gov.bc.ca/assets/new_synopsis.pdf", "2027-2029"), ("https://x.example/fishing_synopsis.pdf", "2025-2027")]
 
 
@@ -217,6 +253,7 @@ def test_a_page_that_links_no_book_is_an_error_not_unchanged():
 
 def test_a_pin_without_its_book_years_is_an_error(tmp_path):
     p = tmp_path / "pin.json"
-    p.write_text(json.dumps({"format": F.FORMAT, "pages": {}, "created": "", "modified": "", "pinned_on": "2026-12-16"}))
-    with pytest.raises(F.FeedError, match="names no book years"):
+    p.write_text(json.dumps({"format": F.FORMAT, "pages": {}, "created": "", "modified": "", "pinned_on": "2026-12-16",
+                             "book": "2025-2027", "valid_to": "2027-03-31"}))
+    with pytest.raises(F.FeedError, match="names no book years .* or address"):
         F.load_pin(p)
