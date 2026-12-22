@@ -30,7 +30,7 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, sweepStore,
+import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, sweepMaps, sweepStore,
          synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
@@ -210,7 +210,8 @@ export function queueItems(m: Manifest, held: Held | null, base: string): BgItem
   return [
     ...dataFiles(m, held).map((f) => ({ url: `${base}${f.url}`, file: "data", bytes: f.e.bytes, path: f.path, whole: true })),
     // (T1447) the tiles' patch in place of the archive when one rebuilds it from the held tiles
-    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path }; }),
+    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path,
+      ...(b.patch ? { instead: `${base}${b.url}` } : {}) }; }),
   ];
 }
 
@@ -562,6 +563,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   // (T1590) what a stage stopped part way left in the store, that no record names: deleted before any stage starts (a
   // record that cannot be read deletes nothing, said); a failure is reported and the boot goes on
   await sweepStore(dev.fs).catch((e: unknown) => { reportFailure(e); });
+  // (T1697) and the map files of an update a newer release overtook
+  await sweepMaps(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
 
   const now = held;
   // (T919 c) a pack an install killed after its swap left behind: spent, removed (a failure is reported, the boot goes on)
