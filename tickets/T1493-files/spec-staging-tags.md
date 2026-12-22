@@ -1,5 +1,10 @@
 # T1493 spec: staging deploys from the rc tag (plan step 9; § 7.4, § 7.8; G9, G12)
 
+**Changed 2026-12-21 (the CI review; owner: "I think do both tho").** All six runs so far died at `wrangler secret list`
+("No access to the specified resource"). Now: `check-access.sh` asks the token first, in seconds; the site no longer waits
+on the worker's success; a push to main that touches the app deploys the site alone, on the release staging serves, unless an rc is in
+test (`ci-commit.sh`); wrangler is one exact version. The Environment must allow `main` too. Below is the first design.
+
 **What.** Pushing `vX.Y.Z-rc.N` (or `workflow_dispatch` with a `tag` input) deploys the staging site and the staging feeds
 worker from a GitHub runner, with no hand step. Prod stays on the Mac: no prod path is added or changed (A7). Data stays on
 the Mac: the rc run (G9) has already put the release on staging R2; the runner reads it, never builds it. The A7 amendment

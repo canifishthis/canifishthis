@@ -195,18 +195,18 @@ def test_the_worker_shape_reads_the_real_status_module():
 
 
 @pytest.mark.parametrize("script,deploy", [
-    ("deploy/staging/feeds.sh", "npx --prefix app wrangler deploy -c app/workers/feeds/wrangler.toml"),
-    ("deploy/prod/feeds.sh", 'npx --prefix app wrangler deploy -c "$C"\n'),
+    ("deploy/staging/feeds.sh", r"npx --prefix app wrangler@[\d.]+ deploy -c app/workers/feeds/wrangler\.toml"),
+    ("deploy/prod/feeds.sh", r'npx --prefix app wrangler deploy -c "\$C"\n'),
 ])
 def test_both_feeds_deploys_ask_the_gate_before_wrangler_deploy(script, deploy):
     body = (ROOT / script).read_text()
     run = "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#")) + "\n"
-    at = run.index(deploy)
+    at = re.search(deploy, run).start()
     gate = run.index("pipeline.deliver.release.pieces_gate --worker-deploy")
     shape = run.index("node deploy/lib/worker-shape.mjs")
     live = run.index("/release/manifest.json")
     assert shape < gate < at and live < gate
-    assert len(re.findall(r"wrangler deploy -c (?!.*--dry-run)", run)) == 1      # no other real deploy to dodge it
+    assert len(re.findall(r"wrangler(?:@[\d.]+)? deploy -c (?!.*--dry-run)", run)) == 1      # no other real deploy to dodge it
     # (T757) the folder the gate reads the live release from is the caller's to name, one variable
     call = run[gate:run.index("\n", run.index("--worker-shape", gate))]
     assert '--releases "${RELEASES_DIR:-data/release}"' in call

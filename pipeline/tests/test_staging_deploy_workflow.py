@@ -1,4 +1,4 @@
-"""(T1493 step 9, spec-staging-tags.md) the staging deploy workflow: only a tag or a dispatch starts it, its secrets sit in
+"""(T1493 step 9, spec-staging-tags.md) the staging deploy workflow: only an rc tag, a push to main or a dispatch starts it, its secrets sit in
 the `staging` Environment (G12), it calls the deploy scripts rather than copying their checks, and it names no production."""
 from __future__ import annotations
 
@@ -13,9 +13,19 @@ WF = yaml.safe_load(TEXT)
 ON = WF.get("on", WF.get(True))
 
 
-def test_only_a_rc_tag_or_a_dispatch_starts_it():
+def test_only_a_rc_tag_a_push_to_main_or_a_dispatch_starts_it():
     assert set(ON) == {"push", "workflow_dispatch"}
-    assert ON["push"] == {"tags": ["v*-rc.*"]}
+    assert ON["push"] == {"tags": ["v*-rc.*"], "branches": ["main"],
+                          "paths": ["app/**", "!app/workers/**", "deploy/staging/**", "deploy/lib/**",
+                                    ".github/workflows/staging-deploy.yml"]}
+
+
+def test_no_other_workflow_reaches_the_staging_secrets():
+    """the Environment lets `main` in, so any workflow on main that named it could read its secrets"""
+    named = {f.name for f in (ROOT / ".github/workflows").glob("*.yml")
+             for j in yaml.safe_load(f.read_text())["jobs"].values()
+             if "staging" in str(j.get("environment", ""))}
+    assert named == {"staging-deploy.yml"}
 
 
 def test_every_job_that_reads_a_secret_is_in_the_staging_environment():
@@ -33,11 +43,28 @@ def test_the_deploys_call_the_scripts_and_wait_for_the_tag_check():
     assert "feeds-worker" in WF["jobs"]["site"]["needs"]
 
 
+def test_the_token_is_checked_before_any_setup_and_the_site_goes_out_when_the_worker_does_not():
+    """2026-12: all six runs died at feeds.sh's `secret list`, after the whole setup, and the site was skipped each time."""
+    J = WF["jobs"]
+    assert J["access"]["needs"] == "tag" and J["access"]["if"] == "needs.tag.outputs.deploy == 'true'"
+    assert [s.get("uses", "").split("@")[0] for s in J["access"]["steps"]] == ["actions/checkout", ""], "no setup before it"
+    assert "deploy/staging/check-access.sh" in J["access"]["steps"][1]["run"]
+    assert J["access"]["steps"][1]["env"]["WHAT"] == "${{ needs.tag.outputs.rc == 'true' && 'site feeds' || 'site' }}"
+    assert J["feeds-worker"]["needs"] == ["tag", "access"] and J["feeds-worker"]["if"] == "needs.tag.outputs.rc == 'true'"
+    assert J["site"]["needs"] == ["tag", "access", "feeds-worker"]
+    assert J["site"]["if"] == ("!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success'")
+
+
 def test_the_deploys_run_the_guarded_sha_never_a_branch_and_no_production_is_named():
     for n in ("feeds-worker", "site"):
         assert WF["jobs"][n]["steps"][0]["with"]["ref"] == "${{ needs.tag.outputs.sha }}", n   # a sha, never a branch or a tag
     assert not re.search(r"deploy/prod|CONFIRM_PROD|canifishthis\.ca|bc-fishing-regulations(?!-staging)", TEXT)
-    assert WF["concurrency"]["cancel-in-progress"] is False
+    # a queue per deploy job, never cancelled half way; none on the whole run, where a later push to main would push a
+    # waiting rc deploy out before ci-commit.sh could hold it back
+    assert "concurrency" not in WF
+    assert {n: j.get("concurrency") for n, j in WF["jobs"].items() if "concurrency" in j} == {
+        "feeds-worker": {"group": "staging-deploy-feeds-worker", "cancel-in-progress": False},
+        "site": {"group": "staging-deploy-site", "cancel-in-progress": False}}
 
 
 # ---- the workflow's text: no secret at job level, nothing spliced into shell, one resolved sha ----------------------
@@ -64,13 +91,24 @@ def test_a_secret_is_in_a_step_env_never_a_job_env():
     assert "STAGING_RUN_TOKEN" not in yaml.safe_dump(WF["jobs"]["site"])
 
 
-def test_the_tag_job_guards_and_the_deploy_jobs_use_its_sha():
-    tag = "".join(st.get("run", "") for st in _steps("tag"))
-    assert r"-rc\.[0-9]+$" in tag and "merge-base --is-ancestor" in tag and "refs/remotes/origin/release/" in tag
-    assert WF["jobs"]["tag"]["outputs"]["sha"] == "${{ steps.t.outputs.sha }}"
+def test_the_tag_job_asks_the_script_and_the_deploy_jobs_use_its_sha():
+    tag = _steps("tag")
+    assert tag[0]["with"] == {"ref": "${{ github.sha }}", "fetch-depth": 0}, "every tag and branch: the script reads them"
+    assert tag[1]["run"] == "deploy/staging/ci-commit.sh"
+    assert tag[1]["env"] == {"TAG": "${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}",
+                             "HAND": "${{ github.event_name == 'workflow_dispatch' }}"}
+    assert WF["jobs"]["tag"]["outputs"] == {k: "${{ steps.t.outputs.%s }}" % k for k in ("sha", "rc", "deploy")}
     for n in ("feeds-worker", "site"):
-        assert "tag" in WF["jobs"][n]["needs"] and "tag" in WF["jobs"]
         assert _steps(n)[0]["with"]["ref"] == "${{ needs.tag.outputs.sha }}", n
+
+
+def test_the_staging_scripts_run_one_exact_wrangler():
+    """an unpinned `npx wrangler` runs whatever npm published last, with the token in its env"""
+    found = {f.name: re.findall(r"npx --prefix app wrangler(\S*)", (ROOT / "deploy/staging" / f.name).read_text())
+             for f in (ROOT / "deploy/staging" / n for n in ("feeds.sh", "site.sh", "push-worker-secrets.sh"))}
+    assert all(found.values()), found
+    pins = {v for vs in found.values() for v in vs}
+    assert len(pins) == 1 and re.fullmatch(r"@\d+\.\d+\.\d+", *pins), found
 
 
 # ---- deploy/staging/ci-release.sh, against a stand-in rclone and a small release ------------------------------------
@@ -154,6 +192,136 @@ def test_ci_release_refuses_a_release_that_does_not_match(tmp_path, what):
     assert r.returncode != 0 and "ci-release" in r.stderr + r.stdout, what
 
 
+# ---- deploy/staging/ci-commit.sh, in a small git tree ---------------------------------------------------------------
+def _tree(tmp_path):
+    """main (two commits) and release/2.0.0 (one of its own), as the runner's checkout holds them; returns git and the shas"""
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null"}
+    for k in ("AUTHOR", "COMMITTER"):
+        env |= {f"GIT_{k}_NAME": "t", f"GIT_{k}_EMAIL": "t@t"}
+
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=tmp_path, env=env, check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    sha = {}
+    for name, base in (("old", None), ("main", None), ("rel", "old"), ("stray", "old")):
+        if base:
+            git("checkout", "-q", "--detach", sha[base])
+        git("commit", "-q", "--allow-empty", "-m", name)
+        sha[name] = git("rev-parse", "HEAD")
+    git("update-ref", "refs/remotes/origin/main", sha["main"])
+    git("update-ref", "refs/remotes/origin/release/2.0.0", sha["rel"])
+    return git, sha
+
+
+def _commit(tmp_path, tag="", hand="false", sha=""):
+    out = tmp_path / "gh-output"
+    out.write_text("")
+    r = subprocess.run(["bash", str(ROOT / "deploy/staging/ci-commit.sh")], cwd=tmp_path, capture_output=True, text=True,
+                       env={**os.environ, "TAG": tag, "HAND": hand, "GITHUB_SHA": sha, "GITHUB_OUTPUT": str(out)})
+    return r, dict(ln.split("=", 1) for ln in out.read_text().splitlines())
+
+
+def test_an_rc_tag_on_main_or_a_release_branch_deploys_worker_and_site(tmp_path):
+    git, sha = _tree(tmp_path)
+    for n, at in (("v2.0.0-rc.1", "rel"), ("v2.0.0-rc.2", "old")):
+        git("tag", "-a", "-m", "x", n, sha[at])
+        r, out = _commit(tmp_path, tag=n, sha=sha["main"])
+        assert r.returncode == 0, r.stderr
+        assert out == {"sha": sha[at], "rc": "true", "deploy": "true"}
+
+
+@pytest.mark.parametrize("tag,says", [
+    ("v2.0.0-rc.9", "is on neither main nor a release/* branch"), ("v2.0.0-rc.8", "there is no tag v2.0.0-rc.8"),
+    ("v2.0.0", "'v2.0.0' is not vX.Y.Z-rc.N"), ("main", "'main' is not vX.Y.Z-rc.N")])
+def test_any_other_tag_is_refused(tmp_path, tag, says):
+    git, sha = _tree(tmp_path)
+    git("tag", "v2.0.0-rc.9", sha["stray"])
+    git("tag", "v2.0.0", sha["main"])
+    r, out = _commit(tmp_path, tag=tag, sha=sha["main"])
+    assert r.returncode == 1 and says in r.stdout and out == {}
+
+
+@pytest.mark.parametrize("tags,held", [
+    ([], False), (["v1.9.0"], False),
+    (["v1.9.0", "v2.0.0-rc.1"], True), (["v2.0.0-rc.1"], True), (["v1.9.0", "v1.10.0-rc.1"], True),
+    (["v2.0.0-rc.1", "v2.0.0"], False),
+    (["v1.9.0-rc.6", "v2.0.0-rc.1", "v2.0.0"], False),      # an rc that never shipped (0.12.0) holds nothing later
+])
+def test_a_push_to_main_deploys_the_site_only_and_never_over_an_rc_in_test(tmp_path, tags, held):
+    git, sha = _tree(tmp_path)
+    for t in tags:
+        git("tag", t, sha["old"])
+    r, out = _commit(tmp_path, sha=sha["main"])
+    assert r.returncode == 0, r.stderr
+    assert out == {"sha": sha["main"], "rc": "false", "deploy": "false" if held else "true"}
+    assert ("is in test" in r.stdout) == held
+    r, out = _commit(tmp_path, sha=sha["main"], hand="true")          # a person's choice goes through, and says so
+    assert out["deploy"] == "true" and ("::warning::started by hand" in r.stdout) == held
+
+
+def test_without_a_tag_only_a_commit_on_main_is_deployed(tmp_path):
+    _, sha = _tree(tmp_path)
+    r, out = _commit(tmp_path, sha=sha["rel"], hand="true")
+    assert r.returncode == 1 and "is not on main" in r.stdout and out == {}
+
+
+# ---- deploy/staging/check-access.sh, against a stand-in curl --------------------------------------------------------
+CURL = textwrap.dedent('''\
+    #!/usr/bin/env python3
+    import json, os, sys
+    a = sys.argv[1:]
+    with open(os.environ["ASKED"], "a") as f: f.write(json.dumps({"argv": a, "stdin": sys.stdin.read()}) + "\\n")
+    refused = os.environ["REFUSE"] and os.environ["REFUSE"] in a[-1]
+    if os.environ["REFUSE"] == "network": print("curl: (6) no host", file=sys.stderr); sys.exit(6)
+    with open(a[a.index("-o") + 1], "w") as f:
+        f.write(os.environ["ANSWER"] if refused else '{"success": true}')
+    print(403 if refused else 200, end="")
+    ''')
+DENIED = json.dumps({"success": False, "errors": [{"code": 10000, "message": "Authentication error"}]})
+
+
+def _access(tmp_path, *what, refuse="", body=DENIED, token="tok-secret"):
+    (tmp_path / "bin").mkdir(exist_ok=True)
+    (tmp_path / "bin/curl").write_text(CURL)
+    (tmp_path / "bin/curl").chmod(0o755)
+    asked = tmp_path / "asked"
+    asked.write_text("")
+    r = subprocess.run(["bash", str(ROOT / "deploy/staging/check-access.sh"), *what], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "ASKED": str(asked), "ANSWER": body,
+                            "REFUSE": refuse, "CLOUDFLARE_API_TOKEN": token, "CLOUDFLARE_ACCOUNT_ID": "acc"})
+    return r, [json.loads(ln) for ln in asked.read_text().splitlines()]
+
+
+def test_the_token_check_asks_what_the_deploy_needs_and_never_shows_the_token(tmp_path):
+    r, asked = _access(tmp_path, "site", "feeds")
+    assert r.returncode == 0, r.stdout + r.stderr
+    base = "https://api.cloudflare.com/client/v4/accounts/acc/"
+    assert [a["argv"][-1] for a in asked] == [
+        base + "workers/scripts/bc-fishing-regulations-staging/settings",
+        base + "workers/domains/records?page=0&per_page=5&service=bc-fishing-regulations-staging&environment=production",
+        base + "workers/scripts/bc-fishing-feeds-staging/secrets",
+        base + "r2/buckets/bc-fishing-regulations-staging-backup/lifecycle"]
+    assert {a["stdin"] for a in asked} == {'header = "Authorization: Bearer tok-secret"\n'}
+    assert "tok-secret" not in r.stdout + r.stderr + json.dumps([a["argv"] for a in asked])
+    assert len(_access(tmp_path, "site")[1]) == 2
+
+
+@pytest.mark.parametrize("refuse,body,says", [
+    ("secrets", DENIED, "the secret names of the feeds worker bc-fishing-feeds-staging: HTTP 403 Authentication error (code 10000)"),
+    ("lifecycle", "<html>", "bc-fishing-regulations-staging-backup: HTTP 403 (no error list in the answer)"),
+    ("network", "", "no answer from Cloudflare for the site worker")])
+def test_a_refused_token_stops_the_run_and_names_what_it_cannot_read(tmp_path, refuse, body, says):
+    r, asked = _access(tmp_path, "site", "feeds", refuse=refuse, body=body)
+    assert r.returncode == 1 and says in r.stdout and "nothing was deployed" in r.stderr
+    assert len(asked) == 4, "every question is asked, so one run names all that is missing"
+
+
+def test_the_token_check_needs_a_token_and_a_known_target(tmp_path):
+    r, asked = _access(tmp_path, "site", token="")
+    assert r.returncode != 0 and "CLOUDFLARE_API_TOKEN is not set" in r.stderr and asked == []
+    assert _access(tmp_path)[0].returncode == 2 and _access(tmp_path, "prod")[0].returncode == 2
+
+
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 UPLOAD = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 
@@ -172,7 +340,7 @@ def _gate_log_job_is_pinned(job, area):
 
 def test_the_gate_log_job_measures_every_run_and_holds_no_secret_or_environment():
     job = WF["jobs"]["gate-log"]
-    assert set(job["needs"]) == {"tag", "feeds-worker", "site"}
+    assert set(job["needs"]) == {"tag", "access", "feeds-worker", "site"}
     _gate_log_job_is_pinned(job, "staging-deploy")
 
 
@@ -180,7 +348,9 @@ def test_the_gate_log_checks_out_the_rc_commit_not_the_dispatching_branch():
     steps = _steps("gate-log")
     assert steps[0]["with"]["ref"] == "${{ needs.tag.outputs.sha || github.sha }}"
     env = next(s for s in steps if s.get("name") == "Gate log")["env"]
-    assert env["GATE_SHA"] == "${{ needs.tag.outputs.sha }}" and "refs/tags/" in env["GATE_REF"]
+    assert env["GATE_SHA"] == "${{ needs.tag.outputs.sha }}"
+    assert env["GATE_REF"] == ("${{ needs.tag.outputs.rc == 'true' && format('refs/tags/{0}', inputs.tag || github.ref_name)"
+                               " || '' }}")
 
 
 import pytest

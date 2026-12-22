@@ -64,6 +64,12 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
 - Owner 12-10: "i dont want github paid": no GitHub Team; step 2's runner queueing is cut by fewer, longer shards.
 - staging-deploy gate-log: #1023 (653160957a041c340f6e6b736f94b37aeafed0be). Gate-log lines for store-shots, feeds-hydat and feeds-runtiming: #1027 (in review). mutation.yml is left without one on purpose: a second job there would add to the 31 jobs per PR (GitHub Free allows 20), and `ci_rows` skips the still-running job, so a step in its own job logs nothing.
 
+- CI and deploy review, 2026-12-21 (a cloud thread; owner: "Can we have a model review the ci/cd and entire deploy
+  structure etc? I feel like we could improve a lot on making the cycle development time faster and better."). His answers,
+  verbatim: "Copy api token from repo to staging env. Yes cloud can queue if no Mac needed . What is the staging stuff? I think
+  do both tho" (both = staging deploys that work, then fewer Python tests on app-only PRs; `spec-staging-tags.md`, top).
+  Owed by the owner: a new `CLOUDFLARE_API_TOKEN` in the Environment `staging`, and `main` among its allowed branches.
+
 ## Finds (open)
 
 - The staging gate-log checkout had no `ref:`, so a `workflow_dispatch` run logged the dispatching branch's tree, sha and branch instead of the rc tag's. Measurement only. Fix in #1027 (in review): `ref: needs.tag.outputs.sha || github.sha`, and `gate_log.py` reads `GATE_SHA` / `GATE_REF`.

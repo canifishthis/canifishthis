@@ -4,20 +4,26 @@ name: staging deploy
 # TAG (`vX.Y.Z-rc.N`), with no hand step. The rc run on the Mac has already put the release on staging R2 (G9); this reads
 # it, never builds it. The deploy scripts are the ones the Mac runs (deploy/staging/feeds.sh, site-all.sh), called, not
 # copied. STAGING ONLY: no production bucket, worker or site is named here (A7: prod stays on the Mac). Never a schedule.
-# Secrets live only in the GitHub Environment `staging` (G12), whose deployment tags are limited to v*-rc.*: no pull
-# request, merge group or branch run can reach them (this workflow has no such trigger). Each secret is in the env of
+# (T1493) A PUSH TO MAIN that touches the app deploys the SITE only, on the release staging already serves: staging shows
+# what merged without waiting for an rc. While an rc is in test it deploys nothing and says so (ci-commit.sh).
+# Secrets live only in the GitHub Environment `staging` (G12), whose deployment refs are limited to v*-rc.* and main: no
+# pull request or merge group run can reach them (this workflow has no such trigger). Each secret is in the env of
 # the ONE step that reads it (never job-level: pnpm install scripts and actions would see it).
-# The `tag` job resolves the tag to a sha once; the deploy jobs check out that sha, so a moved tag deploys nothing new.
+# The `tag` job resolves the commit once; the deploy jobs check out that sha, so a moved tag or branch deploys nothing new.
 
 on:
   push:
     tags: ["v*-rc.*"]
+    branches: [main]
+    # (branch pushes only: GitHub reads no path filter on a tag) what the site is built from and deployed by
+    paths: ["app/**", "!app/workers/**", "deploy/staging/**", "deploy/lib/**", ".github/workflows/staging-deploy.yml"]
   workflow_dispatch:
     inputs:
-      tag: { description: "the rc tag to deploy (vX.Y.Z-rc.N)", required: true, type: string }
+      tag: { description: "the rc tag to deploy (vX.Y.Z-rc.N); empty: main's site, even while an rc is in test", required: false, type: string }
 
-# a deploy in flight finishes; the next one waits its turn (never cancelled half way)
-concurrency: { group: staging-deploy, cancel-in-progress: false }
+# Each deploy job has its own queue (`concurrency` below): one in flight finishes, never cancelled half way, and the next waits.
+# GitHub keeps ONE waiting job per queue, the newest: a burst of merges deploys the last. A main run joins the site's queue
+# only when no rc is in test, so it never pushes a waiting rc deploy out.
 
 permissions:
   contents: read
@@ -26,29 +32,47 @@ env:
   TZ: America/Vancouver
 
 jobs:
-  # no secrets here: is it an rc tag, and is its commit on main or a release branch; outputs the commit, resolved once
+  # no secrets here: which commit, resolved once, and what of it is deployed. The script is this workflow's own commit's: on
+  # a dispatch an older rc tag's tree may not hold it
   tag:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs: { sha: "${{ steps.t.outputs.sha }}" }
+    outputs: { sha: "${{ steps.t.outputs.sha }}", rc: "${{ steps.t.outputs.rc }}", deploy: "${{ steps.t.outputs.deploy }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: "refs/tags/${{ inputs.tag || github.ref_name }}", fetch-depth: 0 }
+        with: { ref: "${{ github.sha }}", fetch-depth: 0 }
       - id: t
-        name: The tag is an rc tag on main or a release branch
-        env: { TAG: "${{ inputs.tag || github.ref_name }}" }
+        name: The commit, and what of it is deployed (deploy/staging/ci-commit.sh)
+        env:
+          TAG: "${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}"
+          HAND: "${{ github.event_name == 'workflow_dispatch' }}"
+        run: deploy/staging/ci-commit.sh
+
+  # the Cloudflare token first, in seconds, before any setup: a refused one stops both deploys here
+  access:
+    needs: tag
+    if: needs.tag.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: "${{ github.sha }}", sparse-checkout: "deploy/staging\napp/workers/feeds/wrangler.toml", sparse-checkout-cone-mode: false }
+      - name: The Cloudflare token reaches what is deployed (deploy/staging/check-access.sh)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WHAT: "${{ needs.tag.outputs.rc == 'true' && 'site feeds' || 'site' }}"
         run: |
-          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || { echo "::error::'$TAG' is not vX.Y.Z-rc.N"; exit 1; }
-          sha=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
-          [[ $sha == "$(git rev-parse HEAD)" ]] || { echo "::error::checkout is not the tag's commit"; exit 1; }
-          for ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*'); do
-            if git merge-base --is-ancestor "$sha" "$ref"; then echo "$TAG = $sha, on $ref"; echo "sha=$sha" >> "$GITHUB_OUTPUT"; exit 0; fi
-          done
-          echo "::error::$TAG ($sha) is on neither main nor a release/* branch"; exit 1
+          read -ra what <<<"$WHAT"
+          deploy/staging/check-access.sh "${what[@]}"
 
   # feeds.sh: the worker's vitest first (W46), the secret list (REPORT_SALT required), the gates, wrangler deploy, the feed jobs
+  # (an rc only: main's worker code waits for the rc)
   feeds-worker:
-    needs: tag
+    needs: [tag, access]
+    if: needs.tag.outputs.rc == 'true'
+    concurrency: { group: staging-deploy-feeds-worker, cancel-in-progress: false }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: staging
@@ -96,8 +120,12 @@ jobs:
           deploy/staging/feeds.sh
 
   # site-all.sh: its cheap checks, the web export, the SEO build and its refusals, site.sh, the staging smoke
+  # After the worker, so the smoke sees the new one, but not stopped by it: a failed worker deploy leaves the run red and
+  # the old worker up, and the site still goes out
   site:
-    needs: [tag, feeds-worker]
+    needs: [tag, access, feeds-worker]
+    if: "!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success'"
+    concurrency: { group: staging-deploy-site, cancel-in-progress: false }
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: staging
@@ -127,21 +155,21 @@ jobs:
   # run's summary page and kept 90 days, so the staging deploy's time is measured like the CI areas'. Measurement only: no
   # environment and no secret (the github.token reads this run's jobs), the gate-log step never fails the run; a failed checkout or upload still can.
   gate-log:
-    needs: [tag, feeds-worker, site]
+    needs: [tag, access, feeds-worker, site]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { contents: read, actions: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        # the rc tag's commit, as the deploy jobs check out (a workflow_dispatch run starts on the dispatching branch, whose
+        # the commit the deploy jobs check out (a workflow_dispatch run starts on the dispatching branch, whose
         # tree, sha and ref would be logged instead); when `tag` failed there is no sha: the run's own commit
         with: { ref: "${{ needs.tag.outputs.sha || github.sha }}", sparse-checkout: "scripts/gate_log.py", sparse-checkout-cone-mode: false }
       - name: Gate log
         env:
           GH_TOKEN: "${{ github.token }}"
           GATE_SHA: "${{ needs.tag.outputs.sha }}"
-          GATE_REF: "${{ needs.tag.outputs.sha && format('refs/tags/{0}', inputs.tag || github.ref_name) || '' }}"
+          GATE_REF: "${{ needs.tag.outputs.rc == 'true' && format('refs/tags/{0}', inputs.tag || github.ref_name) || '' }}"
         run: GATE_TREE=$(git rev-parse 'HEAD^{tree}') python3 scripts/gate_log.py ci-run staging-deploy
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

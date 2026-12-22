@@ -43,7 +43,14 @@ Actions.
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | the staging R2 writes of feeds-hydat, feeds-runtiming | Cloudflare → R2 → Manage API tokens → Create: Object Read and Write, the staging bucket only. Set both, then delete the old token |
 | `PROD_R2_ACCESS_KEY_ID`, `PROD_R2_SECRET_ACCESS_KEY` | the production option of feeds-hydat (commented out) | **Not set yet.** Made at the first production launch (`docs/runbooks/release-by-hand.md`), the same way, prod bucket only |
 | `MAPBOX_PUBLIC_TOKEN` | Every phone build (Mapbox is the phone map since T1433; the build reads the environment variable of the same name; token `canifishthis`). No CI job reads it today: tests that run the app config pass a fake | A copy of `~/.canifishthis/mapbox-token`: `gh secret set MAPBOX_PUBLIC_TOKEN < ~/.canifishthis/mapbox-token` |
-| `CLOUDFLARE_API_TOKEN` | **no workflow reads it** | Delete it (`gh secret delete CLOUDFLARE_API_TOKEN`), or keep it for production deploys from GitHub later |
+
+**Environment `staging`** (repo → Settings → Environments; only `staging-deploy.yml` names it; allowed refs: tags
+`v*-rc.*` and the branch `main`). It holds `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+`STAGING_RUN_TOKEN` (the staging `RUN_TOKEN`), when set `REPORT_SALT` and `NOTIFY_EMAIL_TO` (the worker's own values), and:
+
+| Name | Used by | How to replace |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | staging-deploy: the staging site and feeds worker | Cloudflare → My Profile → API Tokens → Create → the template "Edit Cloudflare Workers", this account and the zone canifishthis.ca only, plus Workers R2 Storage: Read. `deploy/staging/check-access.sh` asks it first on every run and names what it cannot read |
 
 ## This Mac: `~/.canifishthis/` (outside the repo)
 
