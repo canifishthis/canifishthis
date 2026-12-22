@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { CELL_COLUMNS, KNOWN_VERSIONS } from "@app/core";
 import type { Db } from "../sql/db";
-import { openRegsFixture, openTroutFixture } from "../sql/drivers/releaseDir";
+import { openMiniRelease, openRegsFixture, openTroutFixture } from "../sql/drivers/releaseDir";
 import type { ReleaseLoader } from "../release/loader";
 import { loadRegsInputs, targetFor } from "./inputs";
 import { openRegsStore } from "./store";
@@ -68,9 +68,9 @@ describe.each([
 });
 
 describe("the inputs of a keyed tap always carry the trout cell (null or the frame), never leave it out", () => {
-  it("gnis:3062 on Jul 15", async () => {
-    const st = await openRegsStore(spied(openRegsFixture).loader);
-    const inp = await loadRegsInputs(st, await targetFor(st, "gnis:3062", null), { month: 7, day: 15 }, "Wednesday", 2026);
+  it("(T667) the mini release's Mock Creek on Jul 15", async () => {
+    const st = await openRegsStore(openMiniRelease());
+    const inp = await loadRegsInputs(st, await targetFor(st, "gnis:990002", null), { month: 7, day: 15 }, "Wednesday", 2026);
     expect(inp.cell).not.toBeNull();
     expect("trout" in inp.cell!).toBe(true);
     expect(inp.trout === null || Array.isArray(inp.trout?.covers)).toBe(true);
