@@ -17,17 +17,17 @@
  * send. Those were frozen as if recorded, so the refresh never asked again and the spot was never offered one. Now each
  * such day is asked for again, and only it is filled (`fillDays`): a day the spot holds is never overwritten.
  */
-import { leadUpDays, now as clockNow } from "@app/core";
+import { leadUpDays, localDate, now as clockNow, recordOfOtherDay } from "@app/core";
 import type { WaterSource } from "../index";
 import type { FlowHours, LeadUp, Spot, SpotWeather, Visit, VisitSpot, WeatherSample, WeatherWindow } from "./model";
-import { FEED_REACH_MS, flowHoursFor, type WeatherSource } from "./capture";
+import { FEED_REACH_MS, FLOW_SAMPLE_SLACK_MS, flowHoursFor, type CaptureInput, type WeatherSource } from "./capture";
 import { windowHours } from "./weather";
 import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
 import { DAY_FLOW_WORDS, DAY_PANEL_WORDS, LEAD_UP_WORDS } from "./words";
-import { dayFlowAskable, fillDayFlow, fillDayPanel, fillLive, liveFillable, needsDayFlow, needsDayPanel,
+import { dayFlowAskable, dayFlowStation, fillDayFlow, fillDayPanel, fillLive, liveFillable, needsDayFlow, needsDayPanel, readingIsTheDays, visitDay,
          type HydatDaily, type LiveIndex } from "./dayFlow";
-import { spotVisits, visitSpot, withVisit } from "./visits";
+import { rereadVisitRecord, spotVisits, visitSpot, withVisit } from "./visits";
 
 /**
  * Is anything on this spot still unknown, and worth another try? T294: on ANY of its visits — each visit is a record
@@ -45,8 +45,23 @@ function needsRefreshVisit(spot: VisitSpot): boolean {
   // will never change it. The weather, and the week before, are retryable.
   // T170: and the visit day's flow, when the reading is not the day's and it has never been asked for
   // Q161: and the trip day's gauge panel, when it is still to read or was read on the day the spot was saved
-  return spot.weather === null || leadUpMissing(spot.leadUp) || needsDayFlow(spot) || needsDayPanel(spot);
+  return spot.weather === null || leadUpMissing(leadUpOf(spot)) || needsDayFlow(spot) || needsDayPanel(spot);
 }
+
+/**
+ * (T1701) The week a visit holds, with the station the spot keeps where the week names none: a visit from a share link was filled
+ * before it was known here, and its week said "no gauge speaks for this water" for good. The same object when nothing is laid on.
+ */
+function leadUpOf(spot: VisitSpot): LeadUp | null {
+  const had = spot.leadUp ?? null, station = spot.gauge?.station;
+  return had && had.station === null && station ? { ...had, station } : had;
+}
+
+/**
+ * (T1701) THE VISIT'S DAY WAS CHANGED WITH NO LINE, so its record is still of the day it had (core `recordOfOtherDay`): read again
+ * when online, as "Read the day again" does. Never a visit whose reading was taken on its day: that reading is kept.
+ */
+const ofOtherDay = (v: VisitSpot): boolean => recordOfOtherDay(v) !== null && !readingIsTheDays(v);
 
 /**
  * One line for the UI. Null when there is nothing outstanding. T294: a spot read as one visit (`visitSpot`) is that
@@ -63,8 +78,8 @@ export function refreshReason(spot: Spot | VisitSpot): string | null {
 
 function visitReason(spot: VisitSpot): string | null {
   if (spot.weather === null) return "No weather was recorded — it can be filled in from the day this was pinned.";
-  if (leadUpUnread(spot.leadUp)) return LEAD_UP_WORDS.notRecorded;
-  if (leadUpMissing(spot.leadUp)) return LEAD_UP_WORDS.someDaysPending;
+  if (leadUpUnread(leadUpOf(spot))) return LEAD_UP_WORDS.notRecorded;
+  if (leadUpMissing(leadUpOf(spot))) return LEAD_UP_WORDS.someDaysPending;
   if (needsDayFlow(spot)) return DAY_FLOW_WORDS.notRecorded;
   if (needsDayPanel(spot)) return DAY_PANEL_WORDS.notRecorded;
   return null;
@@ -87,6 +102,10 @@ export async function refreshSpot<S extends Spot | VisitSpot>(spot: S, weather: 
   // T294: every visit, each as of its own day, written back to that visit alone
   let next: Spot = spot;
   for (const v of spotVisits(spot)) {
+    if (source && ofOtherDay(visitSpot(next, v.id))) {
+      const read = await rereadVisitRecord(next, v.id, { source, weather, feed: feed as CaptureInput["feed"], history, visitedAt: v.visitedAt });
+      if (read.ok) next = read.spot;                    // not read: the old record stays, and the page says whose day it is
+    }
     const before = visitSpot(next, v.id);
     const after = await refreshVisit(before, weather, source, feed, history);
     if (after !== before) next = withVisit(next, v.id, after);
@@ -98,16 +117,22 @@ export async function refreshSpot<S extends Spot | VisitSpot>(spot: S, weather: 
 async function refreshVisit(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                             feed?: FeedIndex,
                             history?: { hydat?: HydatDaily; online?: () => boolean }): Promise<VisitSpot> {
-  if (!needsRefreshVisit(spot) && !dayFlowAskable(spot) && !(source && flowHoursFillable(spot))
+  if (!needsRefreshVisit(spot) && !dayFlowAskable(spot) && !(source && flowHoursFillable(spot)) && !flowHoursOfOtherDay(spot)
       && !windowFillable(spot)) return spot;
   let next = spot;
+  if (flowHoursOfOtherDay(spot)) {
+    // (T1701) hours kept from the day the visit had before its day was changed: this day's while the feed still holds them, else none
+    const { flowHours: old, ...rest } = next;
+    const got = source ? await flowHoursFor(source, old!.station, spot.visitedAt, clockNow()) : null;
+    next = got ? { ...rest, flowHours: got } : rest;
+  }
   if (spot.weather === null) {
     // `visitedAt`, never `createdAt`: a spot typed up a week later must be backfilled with
     // the weather of the day at the water, not of the evening at the kitchen table.
     const got = await weather.at(spot.lat, spot.lon, new Date(spot.visitedAt));
     if (got) next = { ...next, weather: got };   // still no answer: leave the record honest
   }
-  if (leadUpMissing(spot.leadUp)) {
+  if (leadUpMissing(leadUpOf(spot))) {
     const filled = await fillLeadUp(spot, weather, source, feed);
     if (filled) next = { ...next, leadUp: filled };
   }
@@ -148,9 +173,8 @@ const HOUR_MS = 3600_000;
  */
 export function spotWantsRefresh(spot: Spot | VisitSpot, now: number = clockNow()): boolean {
   if (needsRefresh(spot)) return true;
-  const visits: (Pick<Visit, "visitedAt" | "createdAt" | "weather"> & { flowHours?: FlowHours })[] =
-    "visitId" in spot ? [spot] : spot.visits;
-  return visits.some((v) => flowHoursFillable(v, now) || windowFillable(v, now));
+  const visits: VisitSpot[] = "visitId" in spot ? [spot] : spot.visits.map((v) => visitSpot(spot, v.id));
+  return visits.some((v) => flowHoursFillable(v, now) || windowFillable(v, now) || flowHoursOfOtherDay(v) || ofOtherDay(v));
 }
 
 /**
@@ -201,6 +225,19 @@ export function flowHoursFillable(v: Pick<Visit, "visitedAt"> & { flowHours?: Fl
 }
 
 /**
+ * (T1701) Are the visit's stored flow hours of ANOTHER day than the visit's? A visit whose day was changed before T1701 kept them.
+ * By each sample's own time, back at the visit's instant, with the capture's slack (a visit a minute from midnight is not one).
+ */
+export function flowHoursOfOtherDay(v: Pick<Visit, "visitedAt"> & { flowHours?: FlowHours }): boolean {
+  const fh = v.flowHours;
+  if (!fh) return false;
+  return ([[fh.before, -1], [fh.at, 0], [fh.after, 1]] as const).some(([cell, k]) => {
+    const t = cell?.at ? Date.parse(cell.at) - k * HOUR_MS : NaN;
+    return Number.isFinite(t) && Math.abs(t - v.visitedAt) > FLOW_SAMPLE_SLACK_MS && localDate(t) !== visitDay(v);
+  });
+}
+
+/**
  * (T1317 B) The visit's empty hours filled from the live series, by the capture's own rule (`flowHoursIn`: the nearest
  * observation within a quarter hour, inside the series' observed span). A stored hour is never overwritten; the same
  * object back when nothing was learned.
@@ -216,10 +253,10 @@ async function fillFlowHours(had: FlowHours, source: WaterSource, visitedAt: num
 /** The week before, with only its missing halves and days fetched; null when nothing new was learned. */
 async function fillLeadUp(spot: VisitSpot, weather: WeatherSource, source?: WaterSource,
                           feed?: FeedIndex): Promise<LeadUp | null> {
-  const had = spot.leadUp ?? null;
+  const had = leadUpOf(spot);
   const days = leadUpDays(spot.visitedAt);
   // The station the spot recorded: a spot keeps no section (AGENTS 5), so it cannot be looked up again.
-  const station = had ? had.station : spot.reading?.station ?? spot.trace?.station ?? null;
+  const station = had ? had.station : dayFlowStation(spot);
   const hw = had?.weather ?? null, hg = had?.gauge ?? null;
   const w = hw && !hw.some(weatherDayPending) ? hw
     : fillDays(hw, await weekWeather(weather, spot.lat, spot.lon, days), weatherDayPending);

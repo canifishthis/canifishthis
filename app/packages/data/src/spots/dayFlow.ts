@@ -58,7 +58,7 @@ const slotOf = (month: number, day: number) =>
 /**
  * (T274) HYDAT's daily means from OUR data host: `<feedBase>/<station>.json` (R2 `feeds/hydat/`), one small file per
  * station, kept for the session. No request leaves for ECCC. The file holds flow only (a level never stands in) and the
- * newest 30 years: a day before it is "later" (no record), a year after its last is "none" (not published yet), a
+ * newest 30 years: a day before it is "later" (no record), a day after its last is "none" (not published yet), a
  * station with no file is "none". A fetch failure rejects (the caller says offline).
  */
 export function storedHydat(feedBase: string, fetchFn: typeof fetch = fetch): HydatDaily {
@@ -85,8 +85,12 @@ export function storedHydat(feedBase: string, fetchFn: typeof fetch = fetch): Hy
       const row = doc.q[y - doc.from];
       if (y < doc.from) return { kind: "later", next: `${doc.from}-01-01` };
       if (!row) return { kind: "none" };
-      const v = row[slotOf(Number(date.slice(5, 7)), Number(date.slice(8, 10)))];
-      return { kind: "day", discharge: typeof v === "number" ? v : null, level: null };
+      const slot = slotOf(Number(date.slice(5, 7)), Number(date.slice(8, 10)));
+      const v = row[slot];
+      if (typeof v === "number") return { kind: "day", discharge: v, level: null };
+      // (T1701) HYDAT publishes a year in parts: past the last day of its last year it has said nothing yet, so not "no record"
+      if (y === doc.from + doc.q.length - 1 && !row.slice(slot).some((x) => typeof x === "number")) return { kind: "none" };
+      return { kind: "day", discharge: null, level: null };
     },
   };
 }
@@ -124,7 +128,9 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
   const ranked = (v: number, from: "feed" | "hydat"): DayFlowAnswer =>
     ({ kind: "flow", discharge: v, percentile: percentileInBand(v, day.band), place: placeInBand(v, day.band),
        source: from });
-  if (got && got.fetchedAt !== null && series) {
+  // (T1701) the phone's kept copy (`feed/history`) stands in for a feed that was not reached: it may hold part of the days, so
+  // nothing is settled from it
+  if (got && got.fetchedAt !== null && !got.kept && series) {
     // a day on or after the day the feed was written is not over in its record (S1's rule): never freeze a morning
     if (date >= localDate(got.fetchedAt)) return { kind: "pending" };
     if (day.v !== null) return ranked(day.v, date.slice(0, 4) === series.from.slice(0, 4) ? "feed" : "hydat");
@@ -138,9 +144,12 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
   return h.level !== null ? { kind: "no-discharge" } : { kind: "no-record" };
 }
 
-/** The station a spot's flow is from: the one it recorded (a spot keeps no section, AGENTS 5). */
+/**
+ * The station a spot's flow is from: the one the visit recorded (a spot keeps no section, AGENTS 5), else the one the spot keeps
+ * (`gauge`, T1701: a visit that came with a share link records no station of its own, and the spot knows it).
+ */
 export const dayFlowStation = (spot: VisitSpot): string | null =>
-  spot.reading?.station ?? spot.leadUp?.station ?? spot.trace?.station ?? null;
+  spot.reading?.station ?? spot.leadUp?.station ?? spot.trace?.station ?? spot.gauge?.station ?? null;
 
 /** The visit's own local day. */
 export const visitDay = (spot: Pick<VisitSpot, "visitedAt">): string => localDate(spot.visitedAt);
@@ -156,15 +165,23 @@ export function readingIsTheDays(spot: VisitSpot): boolean {
   return localDate(Number.isFinite(t) ? t : spot.createdAt) === visitDay(spot);
 }
 
+/** (T1701) The stored flow of the VISIT'S day; null when the record is of the day the visit had before its day was changed. */
+export const dayFlowOf = (spot: Pick<VisitSpot, "visitedAt" | "dayFlow">): DayFlow | null =>
+  spot.dayFlow && spot.dayFlow.date === visitDay(spot) ? spot.dayFlow : null;
+
 /** A spot whose visit day's flow has never been asked for, and should be: it has a station and no reading of the day. */
 export function needsDayFlow(spot: VisitSpot): boolean {
-  return !!dayFlowStation(spot) && !readingIsTheDays(spot) && !spot.dayFlow;
+  return !!dayFlowStation(spot) && !readingIsTheDays(spot) && !dayFlowOf(spot);
 }
 
-/** Worth asking (again): never asked, or asked before HYDAT had the day. A settled answer is not asked again. */
+/**
+ * Worth asking (again): never asked, or asked before HYDAT had the day. A settled answer is not asked again; a "no record" stored
+ * before T1701 (no `settled` on it) is, once: a day HYDAT had not reached yet in a part-published year was stored as one.
+ */
 export function dayFlowAskable(spot: VisitSpot): boolean {
-  return !!dayFlowStation(spot) && !readingIsTheDays(spot)
-    && (!spot.dayFlow || spot.dayFlow.state === "not-published");
+  if (!dayFlowStation(spot) || readingIsTheDays(spot)) return false;
+  const df = dayFlowOf(spot);
+  return !df || df.state === "not-published" || (df.state === "none" && df.why === "no-record" && !df.settled);
 }
 
 /**
@@ -182,7 +199,7 @@ export async function fillDayFlow(spot: VisitSpot, ports: DayFlowPorts, now: num
                                percentile: answer.percentile, place: answer.place, source: answer.source,
                                filledAt: now }
     : answer.kind === "no-discharge" || answer.kind === "no-record"
-      ? { state: "none", station, date, why: answer.kind, askedAt: now }
+      ? { state: "none", station, date, why: answer.kind, askedAt: now, ...(answer.kind === "no-record" ? { settled: true as const } : {}) }
     : answer.kind === "not-published" ? { state: "not-published", station, date, askedAt: now }
     : null;
   return { spot: rec ? { ...spot, dayFlow: rec, updatedAt: now } : spot, answer };
@@ -268,7 +285,9 @@ export function needsDayPanel(spot: VisitSpot): boolean {
   if (readingIsTheDays(spot)) return false;
   // (T314) a spot saved OFFLINE on its own day holds its members pending too (`pendingPanel`): filled live that day
   // (`fillLive`), from the day's record after it
-  if (spot.panelDay) return spot.panelDay.state === "pending";
+  if (spot.panelDay?.state === "pending") return true;
+  // (T1701) read for the day the visit had before its day was changed: this day's is still to read
+  if (spot.panelDay) return spot.panelDay.date !== visitDay(spot) && !!spot.panel;
   return isBackdated(spot) && !!spot.panel;
 }
 
@@ -280,19 +299,20 @@ export async function fillDayPanel(spot: VisitSpot, ports: DayFlowPorts, now: nu
   const got = await panelOnDay(members, date, ports);
   if (got.state === "day") return { ...spot, panel: got.answer, panelDay: { state: "day", date }, updatedAt: now };
   // still not readable: a spot saved before Q161 is marked pending (its save-day panel is never shown for the trip)
-  return spot.panelDay ? spot : { ...spot, panelDay: { state: "pending", date, members }, updatedAt: now };
+  return spot.panelDay?.state === "pending" ? spot : { ...spot, panelDay: { state: "pending", date, members }, updatedAt: now };
 }
 
 /**
  * WHAT "What the water was doing" SHOWS for a saved spot (decided here, drawn by `SpotScreen`):
  *   live     saved on its trip day (or its reading is the trip day's own): its panel and reading as read then;
  *   day      a backdated spot whose panel is the trip day's — each gauge's daily mean that day;
- *   pending  a backdated spot whose trip-day panel is still to read: its save-day panel and reading are not shown;
+ *   pending  a backdated spot whose trip-day panel is still to read (or was read for the day it had before its day was
+ *            changed, T1701): its save-day panel and reading are not shown;
  *   flow     a backdated spot with no panel: the gauge's own flow that day is under "Flow that day".
  */
 export function savedGauges(spot: VisitSpot): "live" | "day" | "pending" | "flow" {
   if (readingIsTheDays(spot)) return "live";
-  if (spot.panelDay?.state === "day" && spot.panel) return "day";
+  if (spot.panelDay?.state === "day" && spot.panel) return spot.panelDay.date === visitDay(spot) ? "day" : "pending";
   if (spot.panelDay?.state === "pending") return "pending";      // (T314) a same-day spot saved offline too
   if (!isBackdated(spot)) return "live";
   return spot.panel ? "pending" : "flow";

@@ -8,7 +8,7 @@ import { bandWord, bcMidnight, CONDITIONS_WORDS, spotDay, standing, traceSentenc
          readingIn, shownParameter, spotIsoDay, spotStamp, type DeclaresQuantity, type ShownQuantity } from "@app/core";
 import { spotLabel, type DailyGauge, type DailyWeather, type DayPlace, type VisitSpot, type SpotReading, type WeatherWindow } from "./model";
 import { OPEN_METEO_ATTRIBUTION } from "./weather";
-import { isBackdated, readingIsTheDays } from "./dayFlow";
+import { dayFlowOf, dayFlowStation, isBackdated, readingIsTheDays } from "./dayFlow";
 import { isCleared } from "./idbCleared";
 
 /* ---- S1: the week before the visit ------------------------------------------------------------------------------ */
@@ -422,12 +422,13 @@ export function noVisitRowLines(spot: Pick<VisitSpot, "title" | "waterName" | "l
 
 /** The row's one condition word (T819 item 11), from the same record `gaugePart` reads. */
 function conditionWord(spot: VisitSpot): string {
-  if (isBackdated(spot) && !readingIsTheDays(spot)) {
-    const df = spot.dayFlow;
+  const df = dayFlowOf(spot);
+  // (T1701) the day's own flow is the word whenever it was asked for, also on a visit moved to a later day
+  if (!readingIsTheDays(spot) && (df || isBackdated(spot))) {
     if (df?.state === "filled")
       return rankedWord(df.percentile, `${figure(df.discharge)} ${UNIT.discharge}`);
     if (df?.state === "none") return ROW_WORDS.noFlowThatDay;
-    return spot.reading?.station || df ? ROW_WORDS.notReadYet : ROW_WORDS.noGauge;
+    return dayFlowStation(spot) || df ? ROW_WORDS.notReadYet : ROW_WORDS.noGauge;
   }
   const g = spot.reading, f = spotReadingFigure(g);
   if (!g || !f) return ROW_WORDS.noGauge;

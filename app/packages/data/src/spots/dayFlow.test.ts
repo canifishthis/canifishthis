@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { percentileInBand, type Band } from "@app/core";
-import { dayFlowAskable, fillDayFlow, flowOnDay, storedHydat, needsDayFlow, readingIsTheDays,
+import { dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, readingIsTheDays, savedGauges,
          type HydatDaily, type HydatDay } from "./dayFlow";
 import { needsRefresh, refreshReason, refreshSpot } from "./refresh";
 import { visitConditions } from "./likeVisit";
@@ -41,6 +41,12 @@ describe("storedHydat — the station's file from our data host, no ECCC", () =>
     expect([await hydat.day("08MH001", "1990-08-15"), await hydat.day("08MH001", "2026-08-15")]).toEqual([
       { kind: "later", next: "1995-01-01" }, { kind: "none" }]);
     expect(await port({}, 404).hydat.day("08XX999", "1996-08-15")).toEqual({ kind: "none" });
+  });
+
+  it("(T1701) a day past the last one of the file's last year is not published yet; a hole before it is no record", async () => {
+    const { hydat } = port(STORED);                                         // 1996 stops at 15 August
+    expect([await hydat.day("08MH001", "1996-08-14"), await hydat.day("08MH001", "1996-08-16"), await hydat.day("08MH001", "1995-12-31")]).toEqual([
+      { kind: "day", discharge: null, level: null }, { kind: "none" }, { kind: "day", discharge: null, level: null }]);
   });
 
   it("an HTTP failure rejects (the caller says offline), never 'nothing there'", async () => {
@@ -126,6 +132,14 @@ describe("flowOnDay — the feed's record first, then HYDAT when online", () => 
       .rejects.toThrow("HTTP 500");
     const broken = { ...source(), gaugeParameters: async () => { throw new Error("disk I/O error"); } } as never;
     await expect(flowOnDay("08MH001", "2024-08-15", { source: broken })).rejects.toThrow("disk I/O error");
+  });
+
+  it("(T1701) the phone's kept copy of the feed settles nothing: HYDAT is asked, else it is not known yet", async () => {
+    const kept = source({ ...series({ "2026-10-20": 90 }), kept: true });
+    expect([await flowOnDay("08MH001", "2026-10-20", { source: kept }),
+            await flowOnDay("08MH001", "2026-10-20", { source: kept, hydat: hydat({ kind: "none" }) }),
+            await flowOnDay("08MH001", "2026-10-20", { source: kept, hydat: hydat({ kind: "day", discharge: 50, level: null }) })]).toEqual([
+      { kind: "offline" }, { kind: "not-published" }, { kind: "flow", discharge: 50, percentile: 0.625, place: 0.625, source: "hydat" }]);
   });
 
   it("the feed unreachable (no age): its envelope still ranks HYDAT's value; its days are not read", async () => {
@@ -220,6 +234,30 @@ describe("the visit day's flow on a spot", () => {
     const off = await fillDayFlow(s, { source: source(), hydat: hydat({ kind: "day", discharge: 1, level: null }),
                                        online: () => false });
     expect([off.spot, off.answer, needsDayFlow(off.spot)]).toEqual([s, { kind: "offline" }, true]);
+  });
+});
+
+describe("(T1701) a stored answer is of the visit's own day", () => {
+  it("a 'no record' stored before HYDAT's part years were told apart is asked once more, then settled", async () => {
+    const old = backdated({ dayFlow: { state: "none", station: "08MH001", date: "2024-08-15", why: "no-record", askedAt: SAVED } });
+    expect(dayFlowAskable(old)).toBe(true);
+    const again = await fillDayFlow(old, { source: source(), hydat: hydat({ kind: "day", discharge: null, level: null }) }, SAVED);
+    expect([again.spot.dayFlow, dayFlowAskable(again.spot)]).toEqual([
+      { state: "none", station: "08MH001", date: "2024-08-15", why: "no-record", askedAt: SAVED, settled: true }, false]);
+    const waits = await fillDayFlow(old, { source: source(), hydat: hydat({ kind: "none" }) }, SAVED);
+    expect(waits.spot.dayFlow?.state).toBe("not-published");
+  });
+
+  it("a visit moved to another day while offline: the old day's flow and panel are not this day's, and are read again", async () => {
+    const h = hydat({ kind: "day", discharge: 19.6, level: null });
+    const was = await refreshSpot(backdated(), sky, source(), undefined, { hydat: h });
+    const moved: Spot = { ...was, visitedAt: VISIT - 3 * 86_400_000, leadUp: null };
+    expect([savedGauges(was), savedGauges(moved), needsDayPanel(moved), needsDayFlow(moved), visitConditions(moved).flow])
+      .toEqual(["day", "pending", true, true, null]);
+    const off = await fillDayPanel(moved, { source: source() });
+    expect(off.panelDay).toMatchObject({ state: "pending", date: "2024-08-12" });
+    const got = await refreshSpot(moved, sky, source(), undefined, { hydat: h });
+    expect([got.dayFlow?.date, got.panelDay, savedGauges(got)]).toEqual(["2024-08-12", { state: "day", date: "2024-08-12" }, "day"]);
   });
 });
 

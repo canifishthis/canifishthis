@@ -4,11 +4,14 @@
  * a spot is. The conversion of an older app's spots is `migrate.test.ts`.
  */
 import { describe, expect, it, vi } from "vitest";
-import { percentileInBand, setFailureSink, type Band } from "@app/core";
+import { leadUpDays, percentileInBand, setFailureSink, type Band } from "@app/core";
 import { panelOfAnswer } from "./dayFlow";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { captureSpot } from "./capture";
-import { refreshSpot, needsRefresh, refreshReason } from "./refresh";
+import { flowHoursOfOtherDay, refreshSpot, needsRefresh, refreshReason, spotWantsRefresh } from "./refresh";
+import { visitConditions } from "./likeVisit";
+import { spotFromSharedLink } from "./sharedSpot";
+import { spotRowLines } from "./words";
 import { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, withRereadRecord, spotOf, spotOnly, spotVisits,
          visitIdOf, visitSpot, withVisit } from "./visits";
 import { allPhotos } from "./photos";
@@ -351,4 +354,81 @@ describe("rereadVisitRecord — a visit's day was changed (T1317 review)", () =>
     expect(withRereadRecord(gone, r.spot, "s1", day)).toBe(gone);
     expect(withRereadRecord(moved, r.spot, "s1", day)).toBe(moved);
   });
+});
+
+describe("(T1701) a visit whose day was changed holds nothing of the day it had", () => {
+  const H = 3_600_000, DAY = 24 * H;
+  const iso = (t: number) => new Date(t).toISOString();
+  const hours = (at: number, q: number) => ({ station: "08MH001", before: { at: iso(at - H), discharge: q - 1 },
+    at: { at: iso(at), discharge: q }, after: { at: iso(at + H), discharge: q + 1 } });
+  /** every day's weather is the day's own: `rain` mm a day, unless the line is down */
+  const wx = (rain: number, up = true) => ({
+    at: async (_a: number, _b: number, when: Date) => (up ? { tempC: 5, at: iso(when.getTime()).slice(0, 16), window: null } as never : null as never),
+    days: async (_a: number, _b: number, days: readonly string[]) =>
+      (up ? days.map((date) => ({ date, maxC: 9, minC: 1, precipMm: rain, windMaxKph: 5, code: 3, cloudPct: 50, pressureHpa: 1010 })) : null) });
+  /** a spot saved for an earlier day (so its reading is not the day's), with 30 mm a day behind it */
+  const saved = async () => {
+    const s = spotOf(await captureSpot({ source: SRC, weather: wx(30), at: { lat: 49.1, lon: -121.96 }, item: null, section: 1 as SectionId,
+      waterName: "Chilliwack River", title: "", now: NOW, visitedAt: NOW - 3 * DAY, feed: { index: async () => LIVE }, id: () => "s1" }));
+    return { ...s, visits: [{ ...s.visits[0]!, notes: "mine", flowHours: hours(NOW - 3 * DAY, 30) }] } as Spot;
+  };
+  const visit = (s: Spot) => visitSpot(s, "s1");
+
+  it("read again: the flow hours go with the rest of the record", async () => {
+    const r = await rereadVisitRecord(await saved(), "s1", { source: SRC, weather: wx(0), visitedAt: NOW - 10 * DAY, now: NOW });
+    expect([r.ok, visit(r.spot).flowHours, visit(r.spot).notes]).toEqual([true, undefined, "mine"]);
+  });
+
+  it("moved offline: not compared with the coming days, and read again by the refresh when back online", async () => {
+    const r = await rereadVisitRecord(await saved(), "s1", { source: SRC, weather: wx(0, false), visitedAt: NOW - 5 * DAY, now: NOW });
+    expect(r.ok).toBe(false);
+    expect(visitConditions(visit(r.spot))).toEqual({ flow: null, tempC: null, rainMm: null, windKph: null, cloudPct: null, pressureHpa: null });
+    expect(spotWantsRefresh(r.spot, NOW)).toBe(true);
+    const got = await refreshSpot(r.spot, wx(0), SRC, { index: async () => LIVE });
+    expect([visitConditions(visit(got)).rainMm, visit(got).leadUp!.weather!.map((d) => d.date), visit(got).notes, got.visits.length])
+      .toEqual([0, leadUpDays(NOW - 5 * DAY), "mine", 1]);
+    // the line still down: the record is kept as it was
+    expect(visit(await refreshSpot(r.spot, wx(0, false), SRC)).weather).toEqual(visit(r.spot).weather);
+  });
+
+  it("never a visit whose reading was taken on its day, whatever its week says", async () => {
+    const s = await captureSpot({ source: SRC, weather: wx(30), at: { lat: 49.1, lon: -121.96 }, item: null, section: 1 as SectionId,
+      waterName: "Chilliwack River", title: "", now: NOW, visitedAt: NOW, feed: { index: async () => LIVE }, id: () => "s1" }).then(spotOf);
+    const odd: Spot = { ...s, visits: [{ ...s.visits[0]!, leadUp: { ...s.visits[0]!.leadUp!, weather: await wx(30).days(0, 0, leadUpDays(NOW - DAY)) } }] };
+    const got = await refreshSpot(odd, wx(0), SRC, { index: async () => LIVE });
+    expect([visit(got).reading, visit(got).leadUp!.weather]).toEqual([visit(odd).reading, visit(odd).leadUp!.weather]);
+  });
+
+  it("flow hours kept from the old day by an earlier app are cleared by a refresh; a visit's own are not, a minute from midnight too", async () => {
+    const s = await saved();
+    const moved: Spot = { ...s, visits: [{ ...s.visits[0]!, flowHours: hours(NOW - 4 * DAY, 99) }] };
+    expect([flowHoursOfOtherDay(visit(s)), flowHoursOfOtherDay(visit(moved)), spotWantsRefresh(moved, NOW)]).toEqual([false, true, true]);
+    const got = visit(await refreshSpot(moved, wx(30), SRC));
+    expect([got.flowHours?.at?.discharge ?? null, got.notes]).toEqual([null, "mine"]);
+    const midnight = new Date(2026, 9, 20, 0, 1).getTime();
+    expect(flowHoursOfOtherDay({ visitedAt: midnight, flowHours: hours(midnight - 5 * 60_000, 30) })).toBe(false);
+  });
+});
+
+describe("(T1701) a visit that came with a share link is read from the spot's own gauge", () => {
+  it("its flow and week are filled from the station the spot keeps, also when an earlier refresh settled it with none", async () => {
+    const day = new Date(2026, 9, 21, 9).getTime();
+    const spot = spotFromSharedLink({ v: 1, name: "Pool", note: "", lat: 49.1, lon: -121.96, station: "08MH001",
+      visits: [{ at: day, stars: null, clarity: null, notes: "" }] } as never, NOW, () => "s1");
+    const src = { ...SRC, gaugeSeries: async () => yearOf({ "2026-10-20": 30, "2026-10-21": 18 }) } as unknown as WaterSource;
+    const id = spot.visits[0]!.id;
+    const settled: Spot = { ...spot, visits: [{ ...spot.visits[0]!, leadUp: { weather: [], station: null, gauge: null } }] };
+    for (const s of [spot, settled]) {
+      expect(needsRefresh(s)).toBe(true);
+      const v = visitSpot(await refreshSpot(s, sky, src), id);
+      expect([v.leadUp?.station, v.leadUp?.gauge?.at(-1)?.discharge, v.dayFlow]).toMatchObject(["08MH001", 30, { state: "filled", discharge: 18 }]);
+      expect(spotRowLines(v, NOW)[1]).not.toBe("No gauge");
+    }
+  });
+});
+
+it("(T1701) the list's word is the day's flow on a visit moved to a later day too", () => {
+  const v = visitSpot({ ...OLD, visits: [later("v1", T(20), { createdAt: T(19), dayFlow: { state: "filled", station: "08MH001", date: "2026-10-20",
+    discharge: 20, percentile: null, place: null, source: "feed", filledAt: NOW } })] }, "v1");
+  expect(spotRowLines(v, NOW)[1]).toBe("20 m³/s");
 });

@@ -248,7 +248,7 @@ async function readingNow(source: CaptureInput["source"], station: string, now: 
 }
 
 /** the fields of a visit that are the record of its day */
-const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater"] as const;
+const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater", "flowHours"] as const;
 
 /**
  * (T1317 review) A VISIT'S DAY WAS CHANGED: read the record again for the new day, through the same capture a backdated visit uses

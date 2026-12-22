@@ -16,6 +16,11 @@ export function recordOfOtherDay(r: { visitedAt: number; weather?: { at: string 
     const last = week[week.length - 1]!.date;
     return last === leadUpDays(r.visitedAt).at(-1) ? null : localDate(bcMidnight(last) + DAY + DAY / 2);
   }
-  const at = r.weather?.at?.slice(0, 10);
-  return at && isIsoDay(at) && at !== localDate(r.visitedAt) ? at : null;
+  // the weather is asked for with no zone, so its time is UTC (T1701: read as B.C.'s, an evening visit's was the next day's)
+  const at = r.weather?.at;
+  if (!at || !isIsoDay(at.slice(0, 10))) return null;
+  const t = Date.parse(/T\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(at) ? `${at}Z` : at);
+  if (!Number.isFinite(t)) return null;
+  const day = localDate(t);
+  return day === localDate(r.visitedAt) ? null : day;
 }

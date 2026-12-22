@@ -145,7 +145,8 @@ export function VisitPage(p: VisitPageProps) {
         </Block>
       </View>
 
-      {!editing && p.onRefresh && needsRefresh(record) && (
+      {/* (T1701) a record of another day is read again as a whole by the button below: one ask, not two */}
+      {!editing && p.onRefresh && !(vm.stale && p.onReread) && needsRefresh(record) && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: palette.r.box, backgroundColor: palette.tint }}>
           <Text style={{ ...TYPE.small, flex: 1, color: palette.sub }}>{refreshReason(record)}</Text>
           <Button palette={palette} kind="small" label={SPOT_WORDS.refresh} a11yLabel={SPOT_WORDS.refreshSpot} onPress={p.onRefresh} busy={p.refreshing} />
