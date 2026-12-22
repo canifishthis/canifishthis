@@ -43,8 +43,8 @@ def test_the_deploys_call_the_scripts_and_wait_for_the_tag_check():
     assert "feeds-worker" in WF["jobs"]["site"]["needs"]
 
 
-def test_the_token_is_checked_before_any_setup_and_the_site_goes_out_when_the_worker_does_not():
-    """2026-12: all six runs died at feeds.sh's `secret list`, after the whole setup, and the site was skipped each time."""
+def test_the_token_is_checked_before_any_setup_and_an_rcs_site_needs_its_worker():
+    """2026-12: all six runs died at feeds.sh's `secret list`, after the whole setup."""
     J = WF["jobs"]
     assert J["access"]["needs"] == "tag" and J["access"]["if"] == "needs.tag.outputs.deploy == 'true'"
     assert [s.get("uses", "").split("@")[0] for s in J["access"]["steps"]] == ["actions/checkout", ""], "no setup before it"
@@ -52,7 +52,17 @@ def test_the_token_is_checked_before_any_setup_and_the_site_goes_out_when_the_wo
     assert J["access"]["steps"][1]["env"]["WHAT"] == "${{ needs.tag.outputs.rc == 'true' && 'site feeds' || 'site' }}"
     assert J["feeds-worker"]["needs"] == ["tag", "access"] and J["feeds-worker"]["if"] == "needs.tag.outputs.rc == 'true'"
     assert J["site"]["needs"] == ["tag", "access", "feeds-worker"]
-    assert J["site"]["if"] == ("!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success'")
+    assert J["site"]["if"] == ("!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success' && "
+                               "(needs.tag.outputs.rc != 'true' || needs.feeds-worker.result == 'success')")
+
+
+def test_a_main_site_job_asks_again_when_its_turn_comes_before_any_secret_or_setup():
+    """`Re-run failed jobs` reuses the tag job's old answer, and a release may have started since."""
+    assert _steps("site")[0]["with"]["fetch-depth"] == 0
+    assert _steps("site")[1] == {
+        "name": "Main may still take staging (deploy/staging/ci-commit.sh, asked again now)",
+        "if": "needs.tag.outputs.rc != 'true'", "run": "deploy/staging/ci-commit.sh still",
+        "env": {"TAG": "", "HAND": "${{ github.event_name == 'workflow_dispatch' }}"}}
 
 
 def test_the_deploys_run_the_guarded_sha_never_a_branch_and_no_production_is_named():
@@ -206,6 +216,8 @@ def _tree(tmp_path):
     for name, base in (("old", None), ("main", None), ("rel", "old"), ("stray", "old")):
         if base:
             git("checkout", "-q", "--detach", sha[base])
+        _app(tmp_path, "2.0.0")
+        git("add", "app")
         git("commit", "-q", "--allow-empty", "-m", name)
         sha[name] = git("rev-parse", "HEAD")
     git("update-ref", "refs/remotes/origin/main", sha["main"])
@@ -213,10 +225,16 @@ def _tree(tmp_path):
     return git, sha
 
 
-def _commit(tmp_path, tag="", hand="false", sha=""):
+def _app(root, version):
+    f = root / "app/apps/mobile/app.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"expo": {"version": version}}))
+
+
+def _commit(tmp_path, tag="", hand="false", sha="", *args):
     out = tmp_path / "gh-output"
     out.write_text("")
-    r = subprocess.run(["bash", str(ROOT / "deploy/staging/ci-commit.sh")], cwd=tmp_path, capture_output=True, text=True,
+    r = subprocess.run(["bash", str(ROOT / "deploy/staging/ci-commit.sh"), *args], cwd=tmp_path, capture_output=True, text=True,
                        env={**os.environ, "TAG": tag, "HAND": hand, "GITHUB_SHA": sha, "GITHUB_OUTPUT": str(out)})
     return r, dict(ln.split("=", 1) for ln in out.read_text().splitlines())
 
@@ -241,28 +259,58 @@ def test_any_other_tag_is_refused(tmp_path, tag, says):
     assert r.returncode == 1 and says in r.stdout and out == {}
 
 
-@pytest.mark.parametrize("tags,held", [
-    ([], False), (["v1.9.0"], False),
-    (["v1.9.0", "v2.0.0-rc.1"], True), (["v2.0.0-rc.1"], True), (["v1.9.0", "v1.10.0-rc.1"], True),
-    (["v2.0.0-rc.1", "v2.0.0"], False),
-    (["v1.9.0-rc.6", "v2.0.0-rc.1", "v2.0.0"], False),      # an rc that never shipped (0.12.0) holds nothing later
+RC = "is being released (no v{} tag yet)"
+BACK = "is not merged back into main (main is app 2.0.0)"
+
+
+@pytest.mark.parametrize("tags,branches,held", [
+    ([], [], ""), (["v2.0.0"], ["2.0.0"], ""), (["v1.9.0"], ["1.9.0", "data-2026-12-01"], ""),
+    (["v1.9.0"], ["2.0.0"], "2.0.0 " + RC.format("2.0.0")),                      # cut, its rc tag not pushed yet
+    (["v1.9.0", "v2.0.0-rc.1"], ["2.0.0"], "2.0.0 " + RC.format("2.0.0")), (["v2.0.0-rc.1"], [], "2.0.0 " + RC.format("2.0.0")),
+    (["v1.9.0", "v1.10.0-rc.1"], [], "1.10.0 " + RC.format("1.10.0")),
+    (["v2.0.0-rc.1", "v2.0.0"], ["2.0.0"], ""),
+    (["v1.9.0-rc.6", "v2.0.0-rc.1", "v2.0.0"], ["1.9.0", "2.0.0"], ""),           # one that never shipped (0.12.0)
+    (["v2.1.0-rc.1", "v2.1.0"], ["2.1.0"], "2.1.0 " + BACK),                      # shipped, main still the older app
 ])
-def test_a_push_to_main_deploys_the_site_only_and_never_over_an_rc_in_test(tmp_path, tags, held):
+def test_a_push_to_main_deploys_the_site_only_and_never_over_a_release_in_progress(tmp_path, tags, branches, held):
     git, sha = _tree(tmp_path)
+    git("update-ref", "-d", "refs/remotes/origin/release/2.0.0")
     for t in tags:
         git("tag", t, sha["old"])
+    for b in branches:
+        git("update-ref", f"refs/remotes/origin/release/{b}", sha["rel"])
     r, out = _commit(tmp_path, sha=sha["main"])
     assert r.returncode == 0, r.stderr
     assert out == {"sha": sha["main"], "rc": "false", "deploy": "false" if held else "true"}
-    assert ("is in test" in r.stdout) == held
-    r, out = _commit(tmp_path, sha=sha["main"], hand="true")          # a person's choice goes through, and says so
-    assert out["deploy"] == "true" and ("::warning::started by hand" in r.stdout) == held
+    said = f"{held}: staging keeps it, and main at {sha['main']} is not deployed"
+    assert (f"::notice::{said}" in r.stdout.splitlines()) == bool(held)
+    r, out = _commit(tmp_path, "", "false", sha["main"], "still")                 # the site job, when its turn comes
+    assert (r.returncode, f"::error::{said}" in r.stdout.splitlines()) == ((1, True) if held else (0, False))
+    r, out = _commit(tmp_path, "", "true", sha["main"], "still")                  # a person's choice goes through, said
+    assert r.returncode == 0 and out["deploy"] == "true" and ("::warning::" + held in r.stdout and bool(held)) == bool(held)
 
 
 def test_without_a_tag_only_a_commit_on_main_is_deployed(tmp_path):
     _, sha = _tree(tmp_path)
     r, out = _commit(tmp_path, sha=sha["rel"], hand="true")
     assert r.returncode == 1 and "is not on main" in r.stdout and out == {}
+
+
+def test_a_site_older_than_the_releases_oldest_app_is_refused_before_the_build(tmp_path, capsys):
+    from pipeline.deliver.release import site_gate
+    m = tmp_path / "manifest.json"
+    m.write_text(json.dumps({"data_release": "r-x", "minAppVersion": "2.0.0"}))
+    argv = [str(m), "--building", str(tmp_path / "app/apps/mobile/app.json")]
+    for v, code in (("1.10.0", 1), ("2.0.0", 0), ("2.1.0", 0)):
+        _app(tmp_path, v)
+        assert site_gate.main(argv) == code, v
+        got = capsys.readouterr()
+        assert f"site gate: this tree is app {v}; the release needs app >= 2.0.0" in got.out
+        assert ("this tree's app is 1.10.0, older than 2.0.0 (the oldest app r-x lets apply it)" in got.err) == bool(code)
+    text = (ROOT / "deploy/staging/site-all.sh").read_text()
+    call = ('[[ $BUILD_ONLY == 1 ]] || .venv/bin/python -m pipeline.deliver.release.site_gate "$D/manifest.json" '
+            '--building app/apps/mobile/app.json\n')
+    assert text.count(call) == 1 and text.index(call) < text.index("\n# 2. export")
 
 
 # ---- deploy/staging/check-access.sh, against a stand-in curl --------------------------------------------------------

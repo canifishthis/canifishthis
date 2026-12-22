@@ -69,6 +69,7 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
   verbatim: "Copy api token from repo to staging env. Yes cloud can queue if no Mac needed . What is the staging stuff? I think
   do both tho" (both = staging deploys that work, then fewer Python tests on app-only PRs; `spec-staging-tags.md`, top).
   Owed by the owner: a new `CLOUDFLARE_API_TOKEN` in the Environment `staging`, and `main` among its allowed branches.
+  Before 1.1.0's rc.1: put this on `release/1.1.0` too, or deploy the rc by hand from main (the tag runs its own commit's workflow).
 
 ## Finds (open)
 

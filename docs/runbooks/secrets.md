@@ -43,6 +43,7 @@ Actions.
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | the staging R2 writes of feeds-hydat, feeds-runtiming | Cloudflare → R2 → Manage API tokens → Create: Object Read and Write, the staging bucket only. Set both, then delete the old token |
 | `PROD_R2_ACCESS_KEY_ID`, `PROD_R2_SECRET_ACCESS_KEY` | the production option of feeds-hydat (commented out) | **Not set yet.** Made at the first production launch (`docs/runbooks/release-by-hand.md`), the same way, prod bucket only |
 | `MAPBOX_PUBLIC_TOKEN` | Every phone build (Mapbox is the phone map since T1433; the build reads the environment variable of the same name; token `canifishthis`). No CI job reads it today: tests that run the app config pass a fake | A copy of `~/.canifishthis/mapbox-token`: `gh secret set MAPBOX_PUBLIC_TOKEN < ~/.canifishthis/mapbox-token` |
+| `CLOUDFLARE_API_TOKEN` | nothing at repo level | It must not exist here (deleted 2026-12-10): any workflow run could read it, and a staging deploy would use it silently when the Environment below has none. `gh secret list` shows it → `gh secret delete CLOUDFLARE_API_TOKEN` |
 
 **Environment `staging`** (repo → Settings → Environments; only `staging-deploy.yml` names it; allowed refs: tags
 `v*-rc.*` and the branch `main`). It holds `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,

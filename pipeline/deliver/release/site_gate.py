@@ -6,6 +6,9 @@ caught (2026-11-09): release r-d14bdb180f55 went up with minAppVersion 0.7.0 whi
 older build (0.6.9): the site's app refused the release and the smoke test failed AFTER the upload ("The map data could
 not be loaded"). The site must be at least the oldest app the release lets apply it, so the site is redeployed FIRST.
 
+THE OTHER WAY ROUND (T1493): `--building app/apps/mobile/app.json` asks it of the site about to be DEPLOYED on a release
+that is already up (deploy/staging/site-all.sh): main's older app on a newer release's data draws no map.
+
 The live site's version: its index.html names the web bundle (`/_expo/static/js/web/index-<hash>.js`), and that bundle
 carries the version stamp inlined at export (`version-stamp.js` → `resolveAppVersion({version:"X.Y.Z",build:"N",...})`).
 A site whose version cannot be read is a refusal too (never a silent pass); SITE_CHECK_SKIP=<reason> skips the gate and
@@ -110,13 +113,32 @@ def check(manifest: dict | None, min_app: str | None, *, site: str = STAGING_SIT
     return problems(v, how, need, rid, site), f"{how}; the release needs app >= {need or 'any'}"
 
 
+def building(manifest: dict, app_json: Path) -> tuple[list[str], str]:
+    """(problems, what was found) for a site about to be built from this tree on the manifest's release."""
+    v = json.loads(app_json.read_text(encoding="utf-8"))["expo"]["version"]
+    need = required(manifest, None)
+    said = f"this tree is app {v}; the release needs app >= {need or 'any'}"
+    if need and ver(v) < ver(need):
+        return [f"this tree's app is {v}, older than {need} (the oldest app {manifest.get('data_release')} lets apply it): "
+                "the site would draw no map (\"The map data could not be loaded\"). Deploy it from the release's branch, "
+                "or merge that branch into main first"], said
+    return [], said
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("manifest", type=Path)
     ap.add_argument("--min-app-version", default=os.environ.get("MIN_APP_VERSION") or None)
     ap.add_argument("--site", default=STAGING_SITE)
+    ap.add_argument("--building", type=Path, metavar="APP_JSON", help="ask it of the site about to be built from this tree")
     a = ap.parse_args(argv)
     m = json.loads(a.manifest.read_text(encoding="utf-8"))
+    if a.building:
+        bad, said = building(m, a.building)
+        print(f"site gate: {said}")
+        for p in bad:
+            print(f"site: refused before anything was built — {p}", file=sys.stderr)
+        return 1 if bad else 0
     bad, said = check(m, a.min_app_version, site=a.site, rid=m.get("data_release"))
     print(f"site gate: {said}")
     for p in bad:

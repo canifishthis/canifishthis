@@ -5,7 +5,7 @@ name: staging deploy
 # it, never builds it. The deploy scripts are the ones the Mac runs (deploy/staging/feeds.sh, site-all.sh), called, not
 # copied. STAGING ONLY: no production bucket, worker or site is named here (A7: prod stays on the Mac). Never a schedule.
 # (T1493) A PUSH TO MAIN that touches the app deploys the SITE only, on the release staging already serves: staging shows
-# what merged without waiting for an rc. While an rc is in test it deploys nothing and says so (ci-commit.sh).
+# what merged without waiting for an rc. While a release is in progress it deploys nothing and says so (ci-commit.sh).
 # Secrets live only in the GitHub Environment `staging` (G12), whose deployment refs are limited to v*-rc.* and main: no
 # pull request or merge group run can reach them (this workflow has no such trigger). Each secret is in the env of
 # the ONE step that reads it (never job-level: pnpm install scripts and actions would see it).
@@ -19,11 +19,11 @@ on:
     paths: ["app/**", "!app/workers/**", "deploy/staging/**", "deploy/lib/**", ".github/workflows/staging-deploy.yml"]
   workflow_dispatch:
     inputs:
-      tag: { description: "the rc tag to deploy (vX.Y.Z-rc.N); empty: main's site, even while an rc is in test", required: false, type: string }
+      tag: { description: "the rc tag to deploy (vX.Y.Z-rc.N); empty: main's site, even while a release is in progress", required: false, type: string }
 
 # Each deploy job has its own queue (`concurrency` below): one in flight finishes, never cancelled half way, and the next waits.
-# GitHub keeps ONE waiting job per queue, the newest: a burst of merges deploys the last. A main run joins the site's queue
-# only when no rc is in test, so it never pushes a waiting rc deploy out.
+# GitHub keeps ONE waiting job per queue, the newest: a burst of merges deploys the last. A push to main joins the site's
+# queue only when no release is in progress, so it does not push a waiting rc deploy out; a run by hand can: look first.
 
 permissions:
   contents: read
@@ -120,11 +120,11 @@ jobs:
           deploy/staging/feeds.sh
 
   # site-all.sh: its cheap checks, the web export, the SEO build and its refusals, site.sh, the staging smoke
-  # After the worker, so the smoke sees the new one, but not stopped by it: a failed worker deploy leaves the run red and
-  # the old worker up, and the site still goes out
+  # An rc's site waits for its worker, and a red worker (its tests, the pieces gate, REPORT_SALT) stops it (W46). Main's
+  # site has no worker to wait for.
   site:
     needs: [tag, access, feeds-worker]
-    if: "!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success'"
+    if: "!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success' && (needs.tag.outputs.rc != 'true' || needs.feeds-worker.result == 'success')"
     concurrency: { group: staging-deploy-site, cancel-in-progress: false }
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -132,6 +132,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ needs.tag.outputs.sha }}", fetch-depth: 0 }
+      - name: Main may still take staging (deploy/staging/ci-commit.sh, asked again now)
+        if: needs.tag.outputs.rc != 'true'
+        env: { TAG: "", HAND: "${{ github.event_name == 'workflow_dispatch' }}" }
+        run: deploy/staging/ci-commit.sh still
       - uses: ./.github/actions/app-setup
       - name: rclone
         run: sudo apt-get install -y --no-install-recommends rclone
