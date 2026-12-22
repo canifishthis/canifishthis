@@ -4,7 +4,7 @@ Status: OPEN — built in the cloud; waits for the data build and the owner's pi
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1720 | Drinking water areas: the bylaw's no-fishing rule on the waters themselves | OPEN | — | the Mac's build and binding diff before merge, the owner's pick (A, B or C), the pictures on a phone |
+| T1720 | Drinking water areas: the bylaw's no-fishing rule on the waters themselves | OPEN | — | PR 1181: the Mac's build and binding diff before merge, the owner's pick (A, B or C), the pictures on a phone |
 
 Release: next release
 Affects: data

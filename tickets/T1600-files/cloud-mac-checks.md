@@ -16,7 +16,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    unchanged"). Time one per-station gauge feed write (one fsync per file, not measured).
 3. #1086 (T1455): the data tier of the curation review tests (`test_curation_review_*`, `--with-data`). Open the
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
-- #PRNUM (T1720): build beside live and read the binding diff. Only waters inside the Capilano, Seymour and Coquitlam watersheds and the
+- #1181 (T1720): build beside live and read the binding diff. Only waters inside the Capilano, Seymour and Coquitlam watersheds and the
    Greater Victoria Water Supply Area move, plus Cornett Lakes, each to closed all year. The Seymour, Coquitlam and Capilano rivers keep
    their own rows below the areas; Phyllis, Houlgate and Old Wolf creeks do not move. The `salmon` size gate passes.
 
