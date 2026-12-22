@@ -24,7 +24,7 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, type SharedSpot, bcNow, now as clockNow, regsLapsedMap, reportFailure, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, type SharedSpot, bcNow, now as clockNow, regsLapsedMap, reportFailure, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
@@ -474,6 +474,7 @@ export function Shell(p: ShellProps) {
   const appUpdate = useAppUpdate(p.appUpdater ?? null, p.appUpdateStore ?? null,
                                  // (T676 item 2) a release or a live feed this app is too old for: the same prompt
                                  { offline: netState.mode.offline, tooOld: appTooOld(syncState.updates),
+                                   needs: appVersionNeeded(syncState.updates),
                                    ask: p.openUpdate ?? 0, resume: resumed, held: popupsHeld, bell: bellUp });
   // (T1330) the downloaded-data popup: held back as the app-update popup is, and behind it while it is up
   const dataPopup = useDataUpdatePopup(syncState.updates?.release ?? null, popupsHeld || !!appUpdate?.popup);

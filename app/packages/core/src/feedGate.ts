@@ -140,3 +140,15 @@ export function appTooOld(u: { readonly release?: { readonly phase: string } | n
                              | null | undefined): boolean {
   return !!u && (u.release?.phase === "app-too-old" || !!u.needsApp);
 }
+
+/**
+ * (T1073, from T1175) THE APP VERSION THAT READS ALL OF IT: the highest version asked for by the refused release and the
+ * refused live feeds, or null (nothing refused, or a release refused for its format that names no version). The strong
+ * update prompt offers Update only for a store build that reaches it (`appUpdateVM`).
+ */
+export function appVersionNeeded(u: { readonly release?: { readonly phase: string; readonly needsApp?: string | null } | null;
+                                      readonly needsApp?: string | null } | null | undefined): string | null {
+  const release = u?.release?.phase === "app-too-old" ? u.release.needsApp || null : null;
+  const feed = u?.needsApp || null;
+  return release && feed ? (higher(release, feed) ? release : feed) : release ?? feed;
+}
