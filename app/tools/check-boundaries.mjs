@@ -3,38 +3,66 @@
  * Enforces layers.json. This is the rule that would have prevented the v1 client drift
  * (4 shared-logic files, 1,041 lines diverged between webapp/ and mobile/).
  *
- * Deliberately dependency-free and ~60 lines: a boundary check nobody can read is a
- * boundary check nobody maintains.
+ * The imports are read by TypeScript's own parser (`importsOf`), the one the app already has: a pattern over the text
+ * cannot tell an import from a sentence that says "from" before a quote (T1138).
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import ts from "typescript";
 
 // The app root by default. `CHECK_ROOT` points the gate at another tree: its own tests write their fixtures into a
 // scratch copy OUTSIDE the app, never into packages/ where every other tree-scanning test walks (T156: a `_plat.ts`
 // written here was deleted under check-colours / one-speaker mid-walk, ENOENT, in a parallel run).
 const root = process.env.CHECK_ROOT ? process.env.CHECK_ROOT.replace(/\/?$/, "/") : new URL("..", import.meta.url).pathname;
 const spec = JSON.parse(readFileSync(join(root, "layers.json"), "utf8"));
-// Covers: `import x from "y"`, bare `import "y"`, `export … from "y"`,
-// `require("y")`, and dynamic `import("y")`. The bare form matters — it is how a
-// side-effecting platform import sneaks past a naive `from`-only regex.
-//
-// THE CLAUSE MAY NOT CONTAIN `(`, `)` OR `;`, which is what stops the lazy fill running off
-// the end of a declaration and into the file. `export function DonorPanel(` starts a match
-// that used to consume the entire component body looking for a ` from "`, and found one in
-// JSX — `{cond ? "from" : "forecast from"}{" "}` — reporting the module as importing `}{`.
-// A real import or re-export clause is specifiers and commas: no parentheses, no semicolon.
-// Newlines are still allowed, because a long specifier list is routinely wrapped.
-const CLAUSE = String.raw`[^;()]*?`;
-const IMPORT_RE = new RegExp(
-  [
-    String.raw`(?:^|[\n;])\s*import\s+${CLAUSE}\sfrom\s*["']([^"']+)["']`,
-    String.raw`(?:^|[\n;])\s*import\s*["']([^"']+)["']`,                      // import "y"
-    String.raw`(?:^|[\n;])\s*export\s+${CLAUSE}\sfrom\s*["']([^"']+)["']`,
-    String.raw`\brequire\s*\(\s*["']([^"']+)["']`,                           // require("y")
-    String.raw`\bimport\s*\(\s*["']([^"']+)["']`,                            // import("y")
-  ].join("|"),
-  "g",
-);
+
+/** Whether `e` is called as a `require`: `require`, `module.require`, and a wrapper named for it (`$require`, `#require`). */
+const isRequire = (e) => {
+  while (ts.isParenthesizedExpression(e)) e = e.expression;
+  return (ts.isIdentifier(e) || ts.isPropertyAccessExpression(e)) && /(^|\W)require$/.test((e.name ?? e).text);
+};
+
+/** The string `n` begins with, or null: "y" itself, and the "y" of `"y" as string`, `"y/" + name`, `("y")`, `"a" | "b"`. */
+const leadingString = (n) => {
+  while (n && !ts.isStringLiteralLike(n)) n = ts.forEachChild(n, (c) => c);
+  return n ?? null;
+};
+
+/**
+ * (T1138) EVERY MODULE A FILE NAMES IN AN IMPORT, in file order: `import x from "y"`, bare `import "y"` (how a
+ * side-effecting platform import sneaks in), `import x = require("y")`, `export … from "y"`, `require("y")`, dynamic
+ * `import("y")` and the type `import("y").T`. A call whose module is not one plain string is read by the string it begins
+ * with (`leadingString`: `require("y/" + name)` names y); one that begins with no string (`require(name)`) names nothing
+ * this gate can hold.
+ *
+ * Parsed, never matched in the text. The patterns this replaced were bounded and re-bounded (a doc comment, a JSX string,
+ * then a What's-new sentence each read as an import), and every bound is a way for a real import to slip through. A string,
+ * a template's text, a comment and JSX text are not imports here; code inside a template's `${…}` is.
+ *
+ * A file that does not parse FAILS the gate by name: the parser recovers by guessing, and a guess could drop an import.
+ */
+function importsOf(file, src) {
+  const kind = file.endsWith(".ts") ? ts.ScriptKind.TS : file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.JSX;
+  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, false, kind);
+  const [broken] = sf.parseDiagnostics;
+  if (broken) {
+    const { line } = sf.getLineAndCharacterOfPosition(broken.start);
+    throw new Error(`${relative(root, file)}:${line + 1} does not parse, so its imports cannot be read: ` +
+      ts.flattenDiagnosticMessageText(broken.messageText, " "));
+  }
+  const out = [];
+  const take = (n) => { const s = leadingString(n); if (s) out.push(s.text); };
+  const visit = (n) => {
+    if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) take(n.moduleSpecifier);
+    else if (ts.isExternalModuleReference(n)) take(n.expression);
+    else if (ts.isImportTypeNode(n)) take(n.argument);
+    else if ((ts.isCallExpression(n) || ts.isNewExpression(n)) &&
+             (n.expression.kind === ts.SyntaxKind.ImportKeyword || isRequire(n.expression))) take(n.arguments?.[0]);
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out;
+}
 
 /** Block and line comments out, string literals left alone. */
 function stripComments(src) {
@@ -112,15 +140,9 @@ for (const { layer, rules, dir } of layerRoots) {
   try { files = walk(dir); } catch { continue; }   // layer not created yet
   files = files.filter((f) => layerFor(f)?.layer === layer);
   for (const file of files) {
-    // Comments are stripped FIRST. The import regex matches `… from "x"` wherever it
-    // appears, and a sentence in a doc comment that happens to contain that shape was
-    // reported as an illegal import of a fragment of English. A boundary checker that
-    // fails on prose teaches people to stop writing prose.
-    const src = stripComments(readFileSync(file, "utf8"));
     const isTest = /\.(test|spec)\.[tj]sx?$/.test(file);
     const extra = isTest ? (spec.testOnlyImports ?? []) : [];
-    for (const m of src.matchAll(IMPORT_RE)) {
-      const dep = m.slice(1).find((g) => g !== undefined);
+    for (const dep of importsOf(file, readFileSync(file, "utf8"))) {
       if (!dep || dep.startsWith(".")) continue;             // relative = same layer, fine
       const bare = dep.startsWith("@") ? dep.split("/").slice(0, 2).join("/") : dep.split("/")[0];
       const banned = rules.banned.some((b) => bare === b || dep === b);
@@ -181,11 +203,10 @@ const engineOf = (p) => engines.find((e) => p === e || p.startsWith(e + "/"));
 for (const file of engineFiles) {
   if (/\.(test|spec)\.[tj]sx?$/.test(file)) continue;
   if (engineOf(file)) continue;   // the engine's own files may name its SDK (layers.json holds what they import)
-  const src = stripComments(readFileSync(file, "utf8"));
+  const text = readFileSync(file, "utf8"), src = stripComments(text);
   const bad = ENGINE_WORDS.filter((w) => w.re.test(src)).map((w) => w.what);
-  for (const m of src.matchAll(IMPORT_RE)) {
-    const dep = m.slice(1).find((g) => g !== undefined);
-    if (dep?.startsWith(".") && !file.startsWith(ENGINE_HOME + "/") && inEngine(join(dirname(file), dep)))
+  for (const dep of importsOf(file, text)) {
+    if (dep.startsWith(".") && !file.startsWith(ENGINE_HOME + "/") && inEngine(join(dirname(file), dep)))
       bad.push(`imports "${dep}" from an engine folder, outside the phone map`);
   }
   for (const what of bad) {
