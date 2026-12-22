@@ -8,6 +8,9 @@ import type { TabKey } from "../TabBar";
 import type { SpotDraft } from "../spot/SpotPage";
 import type { VisitDraft } from "../spot/VisitPage";
 
+/** Where a leave asked for while an edit is unsaved goes: a tab, or (T1709) what a tapped alert or link opens. */
+export type PendingLeave = TabKey | { readonly go: () => void };
+
 /** The spot edit's state, held across the spot screen's life. */
 export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | null) {
   // Non-null only while editing. The draft lives here rather than in SpotScreen so that
@@ -33,7 +36,9 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
   const [savingVisit, setSavingVisit] = useState(false);
   // P01: a failed save or delete, said on the spot's screen; and a tab change asked for while an edit is unsaved
   const [spotError, setSpotError] = useState<string | null>(null);
-  const [pendingTab, setPendingTab] = useState<TabKey | null>(null);
+  const [pendingTab, setPendingTab] = useState<PendingLeave | null>(null);
+  // (T1709) asked before a tapped alert or link leaves the open spot: true = held, its question is on the spot's page (`SpotHost`)
+  const leaveGate = useRef<((go: () => void) => boolean) | null>(null);
   // (T1317) the visit whose page is open (null: the spot's page, and the latest visit for the Shell's day-flow); held here so the
   // Shell's day-flow reads the same visit the page shows
   const [shownVisit, setShownVisit] = useState<string | null>(null);
@@ -43,7 +48,7 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
     if (visitEdit) dropVisitEdit();
     setEdit(null); setSpotError(null); setPendingTab(null); setShownVisit(null);
   });
-  return { edit, setEdit, visitEdit, setVisitEdit, visitSave, dropVisitEdit, savingVisit, setSavingVisit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, shownVisit,
+  return { edit, setEdit, visitEdit, setVisitEdit, visitSave, dropVisitEdit, savingVisit, setSavingVisit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, leaveGate, shownVisit,
            setShownVisit };
 }
 

@@ -22,11 +22,11 @@ import { FolderPick } from "../spot/FolderPick";
 import { SpotPage } from "../spot/SpotPage";
 import { SpotShareSheet } from "../spot/SpotShareSheet";
 import { VisitPage } from "../spot/VisitPage";
-import { TABS, TabBar, type TabKey } from "../TabBar";
+import { TABS, TabBar } from "../TabBar";
 import { NavRail } from "../NavRail";
 import type { Palette } from "../theme";
 import type { ShellNav } from "./useShellNav";
-import type { useSpotEdit } from "./useSpotEdit";
+import type { PendingLeave, useSpotEdit } from "./useSpotEdit";
 import { useSpotFolders } from "./useSpotFolders";
 import { openDirections } from "../directions";
 
@@ -69,7 +69,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   sharePort?: SharePort | null;
 }) {
   const units = useUnits();   // (T1458) the visit's weather in the reader's units
-  const { edit, setEdit, visitEdit, setVisitEdit, visitSave, dropVisitEdit, savingVisit, setSavingVisit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, shownVisit,
+  const { edit, setEdit, visitEdit, setVisitEdit, visitSave, dropVisitEdit, savingVisit, setSavingVisit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, leaveGate, shownVisit,
           setShownVisit } = spotEdit;
   const { route, tab, back, toTab } = nav;
   const tabsRail = tabsAsRail(useLayoutClass());
@@ -107,6 +107,11 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   /** the tab asked for, read when a save ENDS (it can be pressed while the save reads the new day) */
   const pendingRef = useRef(pendingTab);
   pendingRef.current = pendingTab;
+  // (T1709) an alert or a link tapped over an unsaved edit asks first, as a tab does (P01)
+  useEffect(() => {
+    leaveGate.current = dirty ? (go) => { setPickingParking(false); setPickingFolder(null); setPendingTab({ go }); return true; } : null;
+    return () => { leaveGate.current = null; };
+  }, [dirty, leaveGate, setPendingTab]);
   /** Save; true only when it was written (a caller that goes on after it goes on only then) */
   const saveOr = async (next: Spot): Promise<boolean> => {
     try { await onSaveSpot!(next); setSpotError(null); return true; }
@@ -143,7 +148,10 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   const endVisitEdit = () => { if (visitEdit) dropVisitEdit(); };
   const endEdits = () => { endSpotEdit(); endVisitEdit(); };
   const close = () => { endEdits(); setSpotError(null); setPendingTab(null); setShownVisit(null); back(); };
-  const goTab = (k: TabKey) => { endEdits(); setSpotError(null); setPendingTab(null); toTab(k); };
+  const goTab = (k: PendingLeave) => {
+    endEdits(); setSpotError(null); setPendingTab(null);
+    if (typeof k === "string") toTab(k); else k.go();
+  };
 
   if (pickingParking !== false && edit && tiles) {
     return (

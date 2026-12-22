@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { BackLayerContext, type BackLayers } from "@app/ui";
 import { useState } from "react";
 import type { Folder, FolderStore, Spot, Visit } from "@app/data/spots";
-import { diagnosticRows, environmentError, setFailureSink, MENU_WORDS, MY_LOCATION, reportPayload, type ReportWhere } from "@app/core";
+import { diagnosticRows, environmentError, setFailureSink, MENU_WORDS, MY_LOCATION, reportPayload, SPOT_WORDS, type ReportWhere } from "@app/core";
 import { LIGHT } from "../theme";
 import { SpotHost } from "./SpotHost";
 import { useSpotEdit } from "./useSpotEdit";
@@ -33,8 +33,10 @@ function mount(over: Partial<React.ComponentProps<typeof SpotHost>> = {}) {
                                back: () => { stack.at(-1)?.(); return stack.length > 0; } };
   const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab: vi.fn() } as never;
   const onSaveSpot = vi.fn(async (_s: Spot) => {});
+  const gate: { ask?: (go: () => void) => boolean } = {};
   function Harness() {
     const spotEdit = useSpotEdit(over.photos, SPOT.id);
+    gate.ask = (go) => spotEdit.leaveGate.current?.(go) ?? false;
     return (
       <BackLayerContext.Provider value={layers}>
         <SpotHost viewing={SPOT} spotEdit={spotEdit} nav={nav} palette={LIGHT} camera={{ current: { lat: 0, lon: 0, zoom: 1 } }} like={null}
@@ -42,8 +44,38 @@ function mount(over: Partial<React.ComponentProps<typeof SpotHost>> = {}) {
       </BackLayerContext.Provider>);
   }
   render(<Harness />);
-  return { systemBack: () => act(() => { stack.at(-1)?.(); }), onSaveSpot, nav: nav as unknown as { back: ReturnType<typeof vi.fn> } };
+  /** an alert or a link tapped while the spot is open, as the Shell asks: true when its open is held */
+  const tapped = (go: () => void) => { let held = false; act(() => { held = gate.ask!(go); }); return held; };
+  return { tapped, systemBack: () => act(() => { stack.at(-1)?.(); }), onSaveSpot, nav: nav as unknown as { back: ReturnType<typeof vi.fn> } };
 }
+
+describe("(T1709) an alert or a link tapped over a spot", () => {
+  const typed = async (over: Partial<React.ComponentProps<typeof SpotHost>> = {}) => {
+    const m = mount(over);
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    fireEvent.change(name()!, { target: { value: "Half typed" } });
+    return m;
+  };
+  const question = () => screen.queryByText("You have unsaved changes.") !== null;
+  const name = () => screen.queryByLabelText(SPOT_WORDS.name) as HTMLInputElement | null;
+
+  it("nothing unsaved: it opens at once, nothing asked", () => {
+    const { tapped } = mount();
+    expect([tapped(() => {}), question()]).toEqual([false, false]);
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    expect([tapped(() => {}), question()]).toEqual([false, false]);
+  });
+
+  it("an unsaved edit: asked first; Keep editing drops the tap, Discard opens it", async () => {
+    const go = vi.fn(), { tapped } = await typed();
+    expect([tapped(go), question()]).toEqual([true, true]);
+    fireEvent.click(screen.getByText("Keep editing"));
+    expect([go.mock.calls.length, question(), name()!.value]).toEqual([0, false, "Half typed"]);
+    expect(tapped(go)).toBe(true);
+    fireEvent.click(screen.getByText("Discard"));
+    expect([go.mock.calls.length, name()]).toEqual([1, null]);
+  });
+});
 
 describe("<SpotHost> the spot's page and a visit's page", () => {
   it("opens a visit's page from its card, and the SYSTEM BACK returns to the spot's page", () => {

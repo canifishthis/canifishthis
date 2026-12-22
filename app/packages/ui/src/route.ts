@@ -312,6 +312,9 @@ export function reduce(r: Route, a: RouteAction): Route {
   if (r.spot !== undefined) {       // (T131) a spot over the water: back drops it; × and a tab leave the water too
     switch (a.type) {
       case "openSpot": return { ...r, spot: a.id };
+      // (T1709) an alert or a link tapped under the spot: the spot closes and that water opens. A lookup begun before the spot opened
+      // never comes here: the opener drops it when the route has moved (`settle`)
+      case "openWater": { const { spot: _gone, ...water } = r, next = reduce(water, a); return next === water ? r : next; }
       case "back": { const { spot: _gone, ...water } = r; return water; }
       case "close": return r.via ?? r.from;
       case "tab": return reduce(r.from, a);
