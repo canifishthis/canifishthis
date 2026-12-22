@@ -6,7 +6,9 @@
  * belongs to the spot only once the spot is saved. So:
  *   - a photo added and then removed, or added in an edit that is discarded, is deleted at once;
  *   - a photo the saved spot already had is never deleted here: the store deletes it when the spot is saved without
- *     it (`openSpotsWith`), so discarding the edit brings it back.
+ *     it (`openSpotsWith`), so discarding the edit brings it back;
+ *   - (T1700) a photo that arrives after its edit was cancelled or saved is deleted, never added to the next edit. The
+ *     pages keep Save off while one is on its way (`busy`), so a save never leaves it behind.
  *
  * The picker itself is the app's (`apps/mobile/src/pickPhoto.native.ts` / `.web.ts`): this package names no platform.
  */
@@ -60,25 +62,28 @@ export function usePhotoEdit(photos: SpotPhotos | undefined): PhotoEdit {
     begin: (id, saved) => {
       session.current = { id, saved: [...saved], added: new Set() };
       setError(null);
+      setBusy(false);
       setRefs([...saved]);
     },
     add: async (from) => {
       if (!photos) return;
+      // the edit that asked, known BEFORE the picker opens: it can answer after Cancel, or after another visit's edit began
+      const s = session.current;
       setError(null);
       setBusy(true);
       try {
         const picked = await photos.pick(from);
-        if (!picked) return;                                       // closed without a choice
-        const s = session.current;
+        if (!picked || session.current !== s) return;              // closed without a choice, or its edit has ended
         // `taken` holds the saved photos too, so a number removed in this edit is never reused for a new file
         const ref = await photos.store.add(s.id, picked, [...new Set([...s.saved, ...cur.current, ...s.added])]);
+        if (session.current !== s) { await drop([ref]); return; }   // stored too late: no visit holds it
         s.added.add(ref);
         setRefs([...cur.current, ref]);
       } catch (e) {
         reportFailure(e);
-        setError(photoFailed(e));
+        if (session.current === s) setError(photoFailed(e));
       } finally {
-        setBusy(false);
+        if (session.current === s) setBusy(false);
       }
     },
     remove: async (ref) => {
@@ -89,14 +94,16 @@ export function usePhotoEdit(photos: SpotPhotos | undefined): PhotoEdit {
     discard: async () => {
       const s = session.current;
       const added = [...s.added];
-      s.added.clear();
+      session.current = { id: s.id, saved: s.saved, added: new Set() };   // a new session: a photo still on its way finds its own gone
       setError(null);
+      setBusy(false);
       setRefs(s.saved);
       await drop(added);
     },
     committed: () => {
       const s = session.current;
       session.current = { id: s.id, saved: [...cur.current], added: new Set() };
+      setBusy(false);
     },
   };
 }
