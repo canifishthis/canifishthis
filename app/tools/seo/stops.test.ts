@@ -33,7 +33,7 @@ setFailureSink((e) => said.push(e));
 let fx: Awaited<ReturnType<typeof openFixture>>, item: ItemId;
 beforeAll(async () => {
   fx = await openFixture();
-  for (const ord of await listWaterOrds(fx.store)) { const m = await waterModel(fx.store, ord, TODAY); if (m) { item = m.id as ItemId; break; } }
+  for (const ord of await listWaterOrds(fx.store)) { const m = await waterModel(fx.store, null, ord, TODAY); if (m) { item = m.id as ItemId; break; } }
 }, 60_000);
 
 /** the fixture's source, every read of it answered by `answer` */
