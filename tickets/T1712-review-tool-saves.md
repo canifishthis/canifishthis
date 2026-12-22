@@ -4,7 +4,7 @@ Status: OPEN — built, waiting to merge.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1712 | The review tool never loses, misplaces or misreports a save | OPEN | — | the pull request; `ingest_catalogue` names the version it read (`was=`) once T1711 is in; the tests that need built data, and a look at the screens, on the Mac |
+| T1712 | The review tool never loses, misplaces or misreports a save | OPEN | — | the pull request; the tests that need built data, and a look at the screens, on the Mac |
 
 Release: next release
 Affects: repo only
