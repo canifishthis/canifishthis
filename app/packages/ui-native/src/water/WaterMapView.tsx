@@ -15,13 +15,13 @@
  */
 import { LoadingState } from "../LoadingState";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { ScrollView, useWindowDimensions, View, type ViewInstance } from "react-native";
+import { ScrollView, View, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, placeLine } from "@app/core";
 import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { inSeasonSections, lowWindow, markTap, withLabelRoom, useAsync, useBackLayer, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
+import { inSeasonSections, markTap, withLabelRoom, useAsync, useBackLayer, useFrameViewQuiet, useInSeasonCovers, useKeptWhilePending, useRegsStore, useReleaseLines, useSalmonKey, useTidalWaterMap, useWaterMap,
          type WaterMapPartVM, type WaterMapVM, type WaterMapAction } from "@app/ui";
 import { MapScreen } from "../MapScreen";
 import { useSplitReport, useWaterMapSplit, WaterInset, WaterSplit } from "../WaterFrame";
@@ -39,6 +39,7 @@ import { CAPPED_SCALE, LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
 import { SPACE, type Palette } from "../theme";
 import { useCoachTarget } from "../CoachMarks";
+import { useLowWindow } from "../lowWindow";
 import { useBarFloor } from "./useBarFloor";
 import { PANE_HOLD_MS, usePaneMap, usePaneReady } from "../shell/paneReveal";
 import { arrowFocusProps } from "../arrowFocus";
@@ -146,13 +147,15 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   // (`GROWN_MAP`): the part's name whole, ▼ / ▲ stacked full width, "Show regulations", the satellite row, and a
   // "More about this water" row holding the parts, the where line, the exit and the report. The default size is as before.
   const grown = textScale >= LABEL_SCALE && !split;
-  const low = lowWindow(useWindowDimensions().height) && !split;
+  const low = useLowWindow() && !split;
   const [more, setMore] = useState(false);
   // (review) another water opens with its More row shut (the view is not remounted for a new water)
   useEffect(() => { setMore(false); }, [item]);
   // (T688) a wholly tidal water lists no part, so the map has no view model: it frames the water itself and says what is
   // true (a tidal water), instead of keeping the last water's camera under "not available"
-  const td = useTidalWaterMap(store.value ?? null, item, !!store.value && wm.state === "ready" && vm === null, part);
+  // (T1687) the part the frame is on, as `useWaterMap` reads it: named by the link, or the tap's
+  const framePart = useFrameViewQuiet(store.value ?? null, { item, part, tapSid, at: null }).value?.part ?? part;
+  const td = useTidalWaterMap(store.value ?? null, item, !!store.value && wm.state === "ready" && vm === null, framePart);
   const tidal = td.value;
   const status = store.error || wm.error || td.error ? WATER_MAP_WORDS.unavailable
     : wm.state === "loading" || store.state === "loading" || td.state === "loading" ? WATER_MAP_WORDS.loading

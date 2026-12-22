@@ -585,6 +585,9 @@ export function Shell(p: ShellProps) {
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  // (T1687, web) the controls of the map kept under an open page are out of the keyboard's and a screen reader's way too: Tab
+  // went through seven unseen map buttons before "Back". Never while a tap or the Facts window still needs the map
+  useInert(browseRef, pageOpen && !pane.holding && !winOpen && !tapAwaiting);
   // (T1556) a gauge tap rings its dot; the ring goes out when the gauge page is not on top (Back / close)
   const gaugeLit = useMemo(() => gaugeLitStore(), []);
   useEffect(() => { if (route.mode !== "gauge") gaugeLit.drop(); }, [route.mode === "gauge", gaugeLit]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -798,9 +801,6 @@ export function Shell(p: ShellProps) {
       {winCovered && !pane.holding && <FactsWindowCover palette={palette} testID="browse-restore-cover" />}
     </View>
   );
-  // (T1687, web) the controls of the map kept under an open page are out of the keyboard's and a screen reader's way too: Tab
-  // went through seven unseen map buttons before "Back". Never while a tap or the Facts window still needs the map
-  useInert(browseRef, pageOpen && !pane.holding && !winOpen && !tapAwaiting);
   const waterView = water && (
     <View key="water" collapsable={false} style={pane.holding ? heldStyle(held?.tabs ? tabsH : 0) : { flex: 1 }} pointerEvents={pane.holding ? "none" : winOpen ? "box-none" : "auto"}
           aria-hidden={pane.holding}>

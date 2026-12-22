@@ -194,14 +194,18 @@ function MapFrame({ bare, children, ...p }: ComponentProps<typeof WaterMap> & { 
 function DeskSplit(p: ComponentProps<typeof WaterBody> & { window: number; split: DeskSplitShape }) {
   const ctx = useContext(WaterViewsContext)!;
   // (T1687) "Other parts of this water have different rules": the map is already beside the card, so a press opens its list
-  // there and the card stays on the tab it is on; each press asks again, so a list the reader closed opens
-  const [asked, setAsked] = useState<{ item: string | null; n: number }>({ item: null, n: 0 });
-  const partsAsked = asked.item === p.frame.item ? asked.n : 0;
+  // there and the card stays on the tab it is on; each press asks again, so a list the reader closed opens. The ask is spent when
+  // the frame moves on (a step, a picked row, another water): the next part starts with its list shut. It counts from 2, so it is
+  // never the link's own ask (`parts`, which counts as 1)
+  const here = `${p.frame.item}:${p.frame.part ?? ""}:${p.frame.tapSid ?? ""}`;
+  const [asked, setAsked] = useState<{ at: string | null; n: number }>({ at: null, n: 1 });
+  if (asked.at !== null && asked.at !== here) setAsked({ at: null, n: asked.n });
+  const partsAsked = asked.at === here ? asked.n : 0;
   const cardView = p.frame.view === "map" ? "regs" : p.frame.view;
   const card = deskCardWidth(p.window, p.split);
   const mapW = p.window - card;
   const cardCtx = { ...ctx, views: ctx.views.filter((v) => v !== "map"), on: cardView, swipe: null, bodySwipe: null,
-                    ...(ctx.onParts ? { onParts: () => setAsked({ item: p.frame.item, n: partsAsked + 1 }) } : {}) };
+                    ...(ctx.onParts ? { onParts: () => setAsked((a) => ({ at: here, n: a.n + 1 })) } : {}) };
   const mapCtx = { ...ctx, swipe: null, bodySwipe: null };
   const cardPane = (
     <View testID="desk-card" style={{ width: card, borderColor: p.palette.line,

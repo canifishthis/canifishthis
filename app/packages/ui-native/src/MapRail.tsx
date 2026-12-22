@@ -10,7 +10,7 @@
 import { MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
 import { MAP_GEOMETRY, requestMapZoom } from "@app/map";
 import { useContext, useEffect, useRef } from "react";
-import { Platform, useWindowDimensions, View, type HostInstance } from "react-native";
+import { Platform, View, type HostInstance } from "react-native";
 import type { ReactNode } from "react";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -19,8 +19,9 @@ import { TYPE } from "./type";
 import { MAP_EDGE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { TOP_BAR } from "./barParts";
+import { useLowWindow } from "./lowWindow";
 import { useCoachRefs } from "./CoachMarks";
-import { lowWindow, useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
+import { useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
 import { OpenSettings } from "./OpenSettings";
 import { MapTopContext } from "./shell/FootLine";
 
@@ -88,7 +89,7 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
   const wide = zoomButtonsShown(useWindowClass());   // (T1630) the window's: a desktop's water map pane is narrower than its class
   // (T1687) in a low window (a phone browser held sideways) the buttons stand side by side, and on a map with the search field
   // beside it (the field leaves them the room, `RAIL_ROW`): the panel at the foot reaches up to the field there
-  const low = lowWindow(useWindowDimensions().height), beside = low && top > 0;
+  const low = useLowWindow(), beside = low && top > 0;
   // is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown`
   const underZoom = Platform.select({ web: true, default: false }) && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)

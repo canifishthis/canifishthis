@@ -46,6 +46,15 @@ describe("the map's buttons", () => {
     size(390, 844);
     expect(rail()).toEqual(["68px", "column"]);
   });
+  it("an upright phone stays as it is while its keyboard is open: only what is seen gets lower, not the page", () => {
+    size(390, 844);
+    const seen = Object.assign(new EventTarget(), { width: 390, height: 330, scale: 1 });
+    vi.stubGlobal("visualViewport", seen);
+    act(() => { window.dispatchEvent(new Event("resize")); });
+    render(<MapRail palette={LIGHT} onLayers={() => {}} me={me} top={60} />);
+    expect(rail()).toEqual(["68px", "column"]);
+    vi.unstubAllGlobals();
+  });
   it("a water's own map has no search field: the row starts at the map's top, as the column does", () => {
     size(667, 375);
     render(<MapRail palette={LIGHT} onLayers={() => {}} me={me} />);

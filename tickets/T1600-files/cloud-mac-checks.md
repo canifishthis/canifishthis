@@ -70,6 +70,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Started in airplane mode, then back online with no tap: the page comes up within about a minute. An update over 1.0.0 never
     shows it. Android: `install` and `bg-install`; iPhone: `first-relaunch`. A network capture shows no request to our map count or crash
     address before the press; note whether Mapbox sends one (its set-up runs at app start).
+- T1687 (low windows and sheets), both apps: on the smallest iPhone and a small Android at the largest text, open a sheet with a long
+    title: Done stays on screen and the text scrolls. Tap a boundary mark on the Stamp River's map: its title and × stay. Turn the
+    phone sideways in its browser: the search field and the map buttons stand side by side and clear of the notch, and typing in the
+    search does not change the field's width. Open a saved spot from the Spots tab and go back.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on

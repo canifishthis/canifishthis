@@ -271,7 +271,7 @@ export function Sheet({ open, onClose, title, palette, children, scroll = false,
         <Animated.View testID="sheet-panel" onLayout={(e) => { height.current = e.nativeEvent.layout.height; }} accessibilityViewIsModal={!overlay}
                        style={{ backgroundColor: palette.card,
                                 borderTopWidth: 1.5, borderColor: palette.ink,
-                                ...(windowHeight > 0 ? { maxHeight: windowHeight } : null),   // (T1687) the body gives way, never the title row
+                                ...(scroll && windowHeight > 0 ? { maxHeight: windowHeight } : null),   // (T1687) the scrolling body gives way, never the title row
                                 opacity: reduced ? dim : 1, transform: [{ translateY: Animated.add(y, slide) }] }}>
           <GestureDetector gesture={pull} touchAction="none">
             <View testID="sheet-handle" style={{ paddingTop: 10 }}>

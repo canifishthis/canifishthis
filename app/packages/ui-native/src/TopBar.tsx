@@ -45,7 +45,7 @@ import { CLOSE_KEEPS_FOCUS, closedFieldClick } from "./searchFocus";
 import { TYPE, CAPPED_SCALE } from "./type";
 import { type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
-import { lowWindow } from "@app/ui";
+import { useLowWindow } from "./lowWindow";
 import { RAIL_RIGHT, RAIL_ROW } from "./MapRail";
 import type { FieldA11y, KeyMods } from "./search/keys";
 
@@ -87,7 +87,7 @@ export interface TopBarProps {
 
 export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextInputInstance>> = forwardRef<TextInputInstance, TopBarProps>(function TopBar(
   { palette, placeholder, sync, onSync, notices = null, open, query, onQuery, onOpen, onClose, onListKey, fieldA11y }, ref) {
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions(), low = useLowWindow();
   const panel = searchPanelWidth(width);
   // the field holds the focus (open, or focused but closed): its edge turns accent either way — its one focus mark
   const [focused, setFocused] = useState(false);
@@ -98,7 +98,7 @@ export const TopBar: ForwardRefExoticComponent<TopBarProps & RefAttributes<TextI
     // raised over the sheet and its dim so it still paints on top
     <View testID="top-bar" pointerEvents="box-none"
           style={{ position: "absolute", top: TOP_BAR.top, left: TOP_BAR.side, zIndex: 2,
-                   ...(panel === null ? { right: lowWindow(height) ? RAIL_RIGHT + RAIL_ROW : TOP_BAR.side } : { width: panel }) }}>
+                   ...(panel === null ? { right: low ? RAIL_RIGHT + RAIL_ROW : TOP_BAR.side } : { width: panel }) }}>
       <View testID="search-field" ref={coach} collapsable={false}
             style={{ backgroundColor: palette.card, borderWidth: 1.5, borderRadius: palette.r.box,
                      borderColor: open || focused ? palette.accent : palette.ink, ...palette.lift }}>
