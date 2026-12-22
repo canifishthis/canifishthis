@@ -430,6 +430,8 @@ export const NOTIFY_WORDS = {
     /** (T554 item 1) the alert's gauge gave no usable reading at the last check */
     silent: (ms: number) => `gauge not reporting since ${localStamp(ms)}`,
     off: "off",
+    /** (T1698) PROPOSAL until the owner agrees: under an alert that is on while the top switch is off */
+    allOff: "All notifications are off",
   },
   /**
    * (T1575, owner 2026-12-14, pick A) THE CROSSING NOTICE, in short sentences: what happened, the reading now, how it

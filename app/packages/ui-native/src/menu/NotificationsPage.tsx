@@ -154,6 +154,8 @@ function AlertRow({ n, r, palette, first }: { n: NotificationsVM; r: GaugeAlertR
                    borderTopWidth: first ? 0 : 1, borderTopColor: palette.line }}>
       <View style={{ flex: 1 }}>
         <SwitchRow palette={palette} testID={`notify-alert-on-${r.id}`} first label={line} aloud={W.alerts.switchAloud(line)}
+                   // (T1698) this alert's own switch stays as set, but nothing rings while the top switch is off
+                   hint={r.on && !n.state.on ? W.alerts.allOff : undefined}
                    on={r.on} onPress={() => { void n.setRuleOn(r.id, !r.on); }} />
       </View>
       <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-remove-${r.id}`}

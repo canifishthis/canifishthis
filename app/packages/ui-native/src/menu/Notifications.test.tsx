@@ -234,9 +234,12 @@ describe("More → Notifications (T234, T527)", () => {
     fireEvent.click(screen.getByTestId("notify-alert-on-r1"));
     await flush();
     expect([settings.read().rules[0]!.on, settings.read().on, platform.ask.mock.calls.length]).toEqual([true, false, 0]);
+    // (T1698) and its row says why nothing will ring
+    expect(screen.getByTestId("notify-alert-on-r1").textContent).toMatch(/All notifications are offOn$/);
     fireEvent.click(screen.getByTestId("notify-master"));
     await flush();
     expect([settings.read().on, platform.ask.mock.calls.length]).toEqual([true, 1]);
+    expect(screen.queryByText("All notifications are off")).toBeNull();
   });
 
   it("(T1698) a gauge that cannot be read: a plain sentence, Try again and Cancel, never the error's own words; Cancel while it loads", async () => {
