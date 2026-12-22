@@ -10,17 +10,17 @@ import { createHash } from "node:crypto";
 import type { RegsStore } from "@app/data/regs";
 import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@app/ui";
 import { spotPageHtml, spotPageScript } from "./spotPageBuild";
-import { aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, esc, headOf, NOT_LEGAL, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
+import { aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, esc, headOf, NOT_LEGAL, branded, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
 import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
-import { TOPICS, topicLines, type TopicKey } from "./topics";
+import { TOPICS, topicReader, type TopicKey } from "./topics";
 import { assignSlugs, type SlugMap, type Steps } from "./slug";
 import { hasRules } from "./prerender";
 import { verifyAgainstApp } from "./verify";
 import { regionYear, yearCardHtml } from "./regionYear";
 import { pageSize, type PageSize } from "./budget";
 import { dotPicture, namesFile, regionLead } from "./regionMap";
-import type { IndexPlace, IndexWater, SearchIndexData } from "@app/core";
+import type { IndexPlace, IndexWater, SalmonFacts, SearchIndexData } from "@app/core";
 import { gaugeSearchFile } from "./gaugeSearch";
 import { gaugeFindScript, gaugeWordsProblems, searchGauges, chartInputsOf, chartScript, clientScript, findScript, LIVE, gaugeBody, gaugeDescription, gaugeModels, gaugesIndexBody, gaugeTitle, siteGaugeCardSvg, stationsFile, type GaugeModel, type GaugeRows } from "./gauges";
 import type { StationClim } from "@app/data";
@@ -65,6 +65,8 @@ export interface BuildOpts {
   readonly slugMap: SlugMap; readonly previous: Snapshot | null;
   /** a region with more waters than this lists them on A-Z pages, not on its hub (default 400) */
   readonly hubSplitAt?: number;
+  /** (T1705) the release's DFO salmon, for the salmon list (topics.ts); null: the release has none */
+  readonly salmon: SalmonFacts | null;
   /**
    * (T269) THE WATER PAGE: the app's own document with the water's regs pane prerendered in it (build.ts over pane.tsx and
    * prerender.ts), given the page's head tags. There is no other water page.
@@ -127,8 +129,8 @@ function groupByLetter(ws: readonly WaterModel[]): Map<string, WaterModel[]> {
   return new Map([...g].sort((a, b) => (a[0] === "0" ? 1 : b[0] === "0" ? -1 : a[0] < b[0] ? -1 : 1)));
 }
 
-/** stable under a changed date: the "as of" times are what a rebuild on another day moves */
-const stable = (html: string) => html.replace(/<time [^>]*>[^<]*<\/time>/g, "<time/>");
+/** stable under a changed date: the "as of" times, and (T1705) the same date in the JSON-LD, are what a rebuild on another day moves */
+const stable = (html: string) => html.replace(/<time [^>]*>[^<]*<\/time>/g, "<time/>").replace(/"dateModified":"[^"]*"/g, '"dateModified":""');
 
 /** (T622 G2) what a water's share picture says under its name: nothing that depends on the day it was drawn */
 export const SHARE_LINE = "Season, what you can keep, gear and limits";
@@ -206,7 +208,9 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   const gauges = o.gauges ? gaugeModels(o.gauges, (item) => { const m = byId.get(item); return m ? { id: m.id, name: m.name, path: waterPath(m) } : null; }, o.gaugeClim) : [];
   const waterHash = new Map<string, string>(), waterRules = new Map<string, string>();
   const made: { path: string; hash: string; title: string; description: string; page: Promise<WaterMade> }[] = [];
-  const waterTopics = new Map<string, Map<TopicKey, string[]>>();
+  /** (T1705) each water's topics, region by region: what its parts in that region have */
+  const waterTopics = new Map<string, ReadonlyMap<number, ReadonlySet<TopicKey>>>();
+  const topicsOf = topicReader(store, on, o.salmon);
   const nameCount = new Map<string, number>(), sameQual = new Map<string, WaterModel[]>();
   for (const m of models) {
     nameCount.set(m.name, (nameCount.get(m.name) ?? 0) + 1);
@@ -234,8 +238,6 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     const hash = sha(JSON.stringify(m.parts.map((p) => [p.label, p.sections.filter((s) => s.title !== "Why it is closed").map((s) => [s.title, s.items.filter((i) => !i.dated)])])));
     waterHash.set(m.id, hash);
     waterRules.set(m.id, rulesSha(await rulesKey(store, m.ord)));
-    // the topic lines feed the hubs (each a sentence the water's own pane shows)
-    waterTopics.set(m.id, topicLines(m));
     const head = headOf({ title, description, path, jsonld: waterLd(m, path, title, site, was), image: `/share/${slugOf(m.id)}.png` }, site);
     // (T279) asked at once, all of them: the build's render threads take them in parallel; kept in order below
     const page = o.waterPage(m, head, outFile(path));
@@ -253,7 +255,12 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   waterPages.catch(() => {});   // awaited below: said there
 
   // ── topic hubs: waters by what their rules say (steelhead, salmon, trout, bait ban, fly only, closed, boats) ──────────────────
-  const topicWaters = (r: number, k: TopicKey) => inRegion(r).filter((m) => waterTopics.get(m.id)?.has(k));
+  for (const m of models) {
+    if (o.drawAhead) await new Promise((turn) => setImmediate(turn));   // as above: the render threads are drawing
+    const parts = await topicsOf(m.ord, m.id, m.parts);
+    waterTopics.set(m.id, new Map(m.regions.map((r) => [r, new Set(m.parts.filter((p) => p.regions.includes(r)).flatMap((p) => [...parts.get(p.partIx)!]))])));
+  }
+  const topicWaters = (r: number, k: TopicKey) => inRegion(r).filter((m) => waterTopics.get(m.id)?.get(r)?.has(k));
   const TOPIC_CAP = 600;
 
   // ── region hubs (T195) ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -265,20 +272,24 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     ? `<div class="card"><p>To see which waters are open, open the map. It opens on the current day and colours every water for it.</p>` +
       `<a class="app" href="${esc(mapLink(site, boxOf.get(r)!))}">Open the map of ${esc(regionLabel(r))}</a></div>` : "";
   /** (T1011) a water in a list, with its former name where it was renamed ("Tŝilhqox Biny, formerly Chilko Lake") */
-  const listItem = (m: WaterModel) => `<li><a href="${waterPath(m)}">${esc(m.name)}</a>${formerly.has(m.id) ? ` <span class="tag">formerly ${esc(formerly.get(m.id)!.join(" / "))}</span>` : ""}</li>`;
+  const tagged = (s: string) => ` <span class="tag">${esc(s)}</span>`;
+  /** (T1705) and, where several waters have its name, the shared-name line its title carries ("Cariboo · near 100 Mile House") */
+  const whereOf = (m: WaterModel) => o.sameNames?.lines.get(m.id) ?? null;
+  const listItem = (m: WaterModel) => `<li><a href="${waterPath(m)}">${esc(m.name)}</a>` +
+    `${formerly.has(m.id) ? tagged(`formerly ${formerly.get(m.id)!.join(" / ")}`) : ""}${whereOf(m) ? tagged(whereOf(m)!) : ""}</li>`;
   const findJs = findScript(), findHref = `/assets/region-find.${sha(findJs, 10)}.js`;
   files.set(findHref.slice(1), findJs);
   for (const r of regions) {
     const ws = inRegion(r), path = regionPath(r), name = regionLabel(r);
     const list = (xs: readonly WaterModel[]) => `<ul class="cols">${xs.map(listItem).join("")}</ul>`;
     const letters = ws.length > (o.hubSplitAt ?? 400) ? groupByLetter(ws) : null;
-    const title = clip(`${name} fishing regulations (BC) — ${site.name}`, 60);
+    const title = branded(`${name} fishing regulations (BC)`, site);
     // (T1010, owner 2026-11-22: option B) the first screen: a dot picture of the region's waters, the "Open the map" button under
     // it (the app, framed on the region), and a search for a water; the crawlable lists below
     const pic = boxOf.has(r) ? dotPicture(models, r, boxOf.get(r)!) : null;
     let lead = mapCard(r);
     if (pic) {
-      const names = namesFile(ws, waterPath, formerly), namesHref = `/assets/region-${r}.${sha(names, 10)}.json`;
+      const names = namesFile(ws, waterPath, formerly, whereOf), namesHref = `/assets/region-${r}.${sha(names, 10)}.json`;
       files.set(namesHref.slice(1), names);
       lead = regionLead(name, pic, `<a class="app" href="${esc(mapLink(site, boxOf.get(r)!))}">Open the map of ${esc(name)}</a>`, namesHref, findHref, { crash: LIVE.crash, env: LIVE.env, release: release.id });
     } else if (boxOf.has(r)) bad.push(`${path}: no water has a place to draw the picture of the region`);
@@ -288,7 +299,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       `<p>${ws.length} waters in ${esc(name)} with the full rules in plain words, from release ${esc(release.id)}.</p>` +
       `<ul>` +
       TOPICS.filter((t) => topicWaters(r, t.key).length).map((t) => `<li><a href="${path}/${t.key}">${esc(t.hub)} in ${esc(name)}</a> (${topicWaters(r, t.key).length})</li>`).join("") + `</ul>` +
-      yearCardHtml(name, regionYear(ws)) +
+      yearCardHtml(name, regionYear(ws, r)) +
       (letters ? `<h2>Waters in ${esc(name)} by first letter</h2><ul class="cols">${[...letters].map(([l, xs]) => `<li><a href="${path}/waters-${l.toLowerCase()}">${l === "0" ? "Other" : l} (${xs.length})</a></li>`).join("")}</ul>`
         : `<h2>All waters in ${esc(name)}</h2>${list(ws)}`) +
       `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official synopsis before you fish.</p></div>`;
@@ -297,7 +308,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     add("region", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], [name, path]])));
     for (const [l, xs] of letters ?? []) {
       const lp = `${path}/waters-${l.toLowerCase()}`, lname = l === "0" ? "other names" : `names starting with ${l}`;
-      const lt = clip(`${name} waters, ${l === "0" ? "other" : l} — ${site.name}`, 60);
+      const lt = branded(`${name} waters, ${l === "0" ? "other" : l}`, site);
       const ld = clip(`${xs.length} waters in ${name} with ${lname}: the full rules for each, in plain words.`);
       const lb = `<nav class="crumbs"><a href="/">Home</a> › <a href="${path}">${esc(name)}</a> › ${l === "0" ? "Other" : l}</nav><h1>${esc(name)} waters: ${esc(lname)}</h1>` +
         `<p>${xs.length} waters, from release ${esc(release.id)}.</p>${mapCard(r)}${list(xs)}` +
@@ -310,8 +321,8 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   for (const t of TOPICS) {
     const rows = regions.map((r) => [r, topicWaters(r, t.key)] as const).filter(([, w]) => w.length);
     if (!rows.length) continue;
-    const ipath = `/topic/${t.key}`, ititle = clip(`${t.hub} in B.C. — ${site.name}`, 60);
-    const total = rows.reduce((n, [, w]) => n + w.length, 0);
+    const ipath = `/topic/${t.key}`, ititle = branded(`${t.hub} in B.C.`, site);
+    const total = new Set(rows.flatMap(([, w]) => w.map((m) => m.id))).size;   // (T1705) a water in two regions is one water
     const idesc = clip(`${t.hub} for ${total} B.C. freshwater waters, by region, each linking to the rule in plain words from the provincial synopsis.`);
     const ibody = `<nav class="crumbs"><a href="/">Home</a> › ${esc(t.hub)}</nav><h1>${esc(t.hub)} in B.C.</h1>` +
       `<p>${total} waters have a rule on this, listed by region. Each water page has the full rule.</p>` +
@@ -321,7 +332,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     add("topic", ipath, shellOf(ipath, ititle, idesc, ibody, pageLd(site, ipath, ititle, asOf, [["Home", "/"], [t.hub, ipath]])));
     for (const [r, ws] of rows) {
       const p = `${regionPath(r)}/${t.key}`, nm = regionLabel(r);
-      const title = clip(`${t.hub} in ${nm}, B.C. — ${site.name}`, 60);
+      const title = branded(`${t.hub} in ${nm}, B.C.`, site);
       const desc = clip(`${t.hub} in ${nm}: ${ws.length} waters with a rule on this, each linking to the rule in plain words.`);
       const ls = ws.slice(0, TOPIC_CAP);
       const body = `<nav class="crumbs"><a href="/">Home</a> › <a href="${regionPath(r)}">${esc(nm)}</a> › ${esc(t.hub)}</nav><h1>${esc(t.hub)} in ${esc(nm)}, B.C.</h1>` +
@@ -350,7 +361,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     // nothing differs (two cuts of the same rules): no page — an empty "changes" page is thin content, not news
     if (changed.length + added.length + gone.length + reworded > 0) {
     const ul = (xs: readonly WaterModel[]) => `<ul class="cols">${xs.map((m) => `<li><a href="${waterPath(m)}">${esc(m.name)}</a></li>`).join("")}</ul>`;
-    const path = "/changes", title = clip(`BC fishing regulation changes this release — ${site.name}`, 60);
+    const path = "/changes", title = branded(`BC fishing regulation changes this release`, site);
     const body = `<nav class="crumbs"><a href="/">Home</a> › Changes</nav><h1>Fishing regulation changes in this release</h1>` +
       `<p class="asof">As of <time datetime="${asOf}">${asOf}</time>: release ${esc(release.id)} compared with release ${esc(prev.release)} (<time datetime="${prev.asOf}">${prev.asOf}</time>).</p>` +
       `<h2>Rules changed (${changed.length})</h2>${ul(changed)}<h2>New waters (${added.length})</h2>${ul(added)}` +
@@ -381,7 +392,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       add("gauge", g.path, shellOf(g.path, title, description, body, gaugeLd(site, g, title, asOf, gaugeCrumbs(g)),
           `/gauge/${g.station}/card.png`, false, false), sha(JSON.stringify(g)));   // (T908, owner 2026-11-19) no "Browse by region": it leads to the hidden site map
     }
-    const title = clip(`River levels and flow in BC: ${gauges.length} river gauges — ${site.name}`, 60);
+    const title = branded(`River levels and flow in BC: ${gauges.length} river gauges`, site);
     const description = clip(`Search ${gauges.length} BC river gauges by town, river or lake for the nearest: live flow and level, this year's record, forecasts and weather, with the fishing regulations of each water.`);
     // (T1107) the search: core's index over the gauge file, loaded by the page on first use
     let find: Parameters<typeof gaugesIndexBody>[2] = null;
