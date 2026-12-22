@@ -41,7 +41,7 @@ Deadlines: T1467, T1479 (above).
 Only small items that need no data build. One `feat` commit makes it a minor, so a new feature waits for 1.2.0.
 - Web: T1152 the site says what the app is today (the owner reads the words first).
 - Phone: T1073 update notice on TestFlight, T1543 small gaps in saved satellite areas (pulled in 2026-12-21, a proposal).
-- Both: T1413 small leftovers.
+- Both: T1413 small leftovers, T1652 the map says when its rules have ended (owner 2026-12-22: "All 3 items sounds good").
 - Tooling: T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667, T1089, T1141, T1455, T1539, T1158,
   T178, T240 (with T404).
 
