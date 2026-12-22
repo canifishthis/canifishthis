@@ -39,7 +39,9 @@ function answers(r: ReachRow | null): Answer[] {
 }
 
 /** How far an answer reaches, to order two: none 0, a lower limit its km (an unknown one just above none), whole ∞. */
-const reachOf = (a: Answer): number => (a.kind === "none" ? 0 : a.kind === "whole" ? Infinity : a.km ?? 1e-9);
+const reachOf = (a: Answer): number => (a.kind === "none" ? 0 : a.kind === "whole" ? Infinity : a.km || 1e-9);
+/** (T1688) the reach rounds to 0 km: falls stand at the mouth (Falls River), so "Up to 0 km" is said in words */
+const atMouth = (a: Answer): boolean => a.km !== null && km1(a.km) === km1(0);
 const same = (a: Answer, b: Answer) => a.kind === b.kind && a.km === b.km;
 
 /**
@@ -51,12 +53,12 @@ export function reachTile(r: ReachRow | null, noun: string): InfoTile | null {
   if (!as.length) return null;
   const [near, far] = as.length === 2 && reachOf(as[0]!) > reachOf(as[1]!) ? [as[1]!, as[0]!] : [as[0]!, as[as.length - 1]!];
   const answer = far.kind === "whole" ? R.whole(noun) : far.kind === "none" ? R.cannot
-    : far.km !== null ? R.lower(km1(far.km)) : R.lowerPart;
+    : atMouth(far) ? R.atMouth : far.km !== null ? R.lower(km1(far.km)) : R.lowerPart;
   const other: Fish = far.fish === "salmon" ? "steelhead" : "salmon";
   const sub = as.length === 1 ? R.onlyModelled(R[far.fish], R[other])
     : same(near, far) ? R.both
     : near.kind === "none" ? R.cannotSub(R[near.fish])
-    : near.km !== null ? R.to(R[near.fish], km1(near.km)) : R.toPart(R[near.fish]);
+    : atMouth(near) ? R.atMouthSub(R[near.fish]) : near.km !== null ? R.to(R[near.fish], km1(near.km)) : R.toPart(R[near.fish]);
   // the label names the fish whose reach the answer is: steelhead when they go farther or are the only fish modelled
   const steelheadAnswer = far.fish === "steelhead" && (as.length === 1 || !same(near, far));
   const question = steelheadAnswer ? INFO_CARD_WORDS.tiles.seaRunSteelhead : INFO_CARD_WORDS.tiles.seaRun;
@@ -82,7 +84,7 @@ export function reachWords(r: ReachRow | null, noun: string): ReachWords | null 
   const T = R.table;
   const rows = as.map((a) => ({
     fish: a.fish === "salmon" ? "Salmon" : "Steelhead",
-    value: a.kind === "whole" ? T.whole(noun) : a.kind === "none" ? T.none : a.km !== null ? T.upTo(km1(a.km)) : T.lowerPart,
+    value: a.kind === "whole" ? T.whole(noun) : a.kind === "none" ? T.none : atMouth(a) ? R.atMouth : a.km !== null ? T.upTo(km1(a.km)) : T.lowerPart,
   }));
   return { title: T.title, rows, dam: r!.salmon_dam_below || r!.steelhead_dam_below ? R.dam(noun) : null, note: R.note };
 }

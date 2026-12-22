@@ -24,8 +24,10 @@ seriousness and we can go through whether they are bugs?" / "Before fixing them"
 | r3-flow-3 | A gauge silent for 6 to 8 hours said the app cannot compare it. It says how old its last reading is |
 | core-b-3 | The runs table did not say that a pink run comes only in odd or even years. It does |
 | release-files-2 | Every management region was in the map tiles twice. Its fix is in the tile build, in its own pull request |
+| r8-facts-1 | 297 creeks with falls at the mouth said "Salmon go up: Up to 0 km". They say "Only at the mouth" (proposed words) |
 
 ## Owner
 - [x] 2026-12-22 — Are these bugs? → "yes" to each, on the findings page (2026-12-22)
   His note on r3-year-1, verbatim: "The map card shouldn't have color. Maybe? Would be easy solution. "
 - [ ] 2026-12-22 — The looks and words above, asked with pictures on the findings page; built as the first option of each
+- [ ] 2026-12-22 — What should the app say when falls stop the fish right at the mouth (picture 6)? A "Only at the mouth" (built) / B "Cannot swim up" / C as today, "Up to 0 km"

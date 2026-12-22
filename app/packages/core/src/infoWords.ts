@@ -99,6 +99,9 @@ export const INFO_CARD_WORDS = {
     lower: (km: string) => `Up to ${km} km`,
     /** NEW: a lower limit the model puts off the main stem (no km to say) */
     lowerPart: "Lower part",
+    /** (T1688) falls stand at the mouth: the distance rounds to 0 km. Proposed */
+    atMouth: "Only at the mouth",
+    atMouthSub: (fish: string) => `${fish} only at the mouth`,
     cannot: "Cannot swim up",
     /** the nearer fish's own limit, under the farther one's */
     to: (fish: string, km: string) => `${fish} up to ${km} km`,
