@@ -35,7 +35,7 @@ from typing import FrozenSet, Iterable, List, Optional, Tuple
 GUTTERS = (202.0, 374.0)
 #: Pages whose figures are a table: label and value are in different columns, so only bare numbers are checked.
 TABLE_PAGES = frozenset({5})
-_FOOT = 0.95          # the running footer (page number, edition) is the bottom 5 % of the page
+_FOOT = 0.96          # the running footer (page number, edition) starts at 0.97 of the page; the text columns end by 0.956
 _SAME_LINE = 3.0      # words whose tops differ by less than this are one printed line (a bold label sits ~1 pt off)
 
 _MON = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
