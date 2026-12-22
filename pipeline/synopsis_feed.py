@@ -109,14 +109,14 @@ class Change:
         return next((b for b in sorted(self.page_books, reverse=True) if later(b, self.book[0])), "")
 
     @property
-    def moved(self) -> bool:
+    def new_address(self) -> bool:
         return self.url != self.pinned_url
 
     @property
     def any(self) -> bool:
         return bool(self.changed_pages) or self.page_count[0] != self.page_count[1] or \
             self.created[0] != self.created[1] or self.modified[0] != self.modified[1] or \
-            self.book[0] != self.book[1] or bool(self.new_book) or self.moved
+            self.book[0] != self.book[1] or bool(self.new_book) or self.new_address
 
     def summary(self) -> str:
         parts = []
@@ -126,7 +126,7 @@ class Change:
             parts.append(f"the served book names no years (the pinned book is {self.book[0]})")
         elif self.book[0] != self.book[1]:
             parts.append(f"the served book is an OLDER book, {self.book[1]} (the pinned book is {self.book[0]})")
-        if self.moved:
+        if self.new_address:
             parts.append(f"the Province's page links the book at a new address: {self.url}")
         if self.changed_pages:
             parts.append("changed pages: PDF pp. " + ", ".join(map(str, self.changed_pages)))

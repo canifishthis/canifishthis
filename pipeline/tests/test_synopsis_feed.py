@@ -173,7 +173,7 @@ def test_the_repo_book_names_its_years_and_last_day_and_the_pin_holds_them():
 def test_a_new_book_at_the_same_address_is_a_new_book_not_an_edit(tmp_path):
     pin = pin_for(pdf(["one", "two"]), tmp_path)
     ch = F.check_served(pin, read_links=ON_PAGE, opener=lambda req, timeout=0: Resp(pdf(["one", "two"], (2027, 2029))))
-    assert ch.any and ch.new_book == "2027-2029" and not ch.moved and ch.book == ("2025-2027", "2027-2029")
+    assert ch.any and ch.new_book == "2027-2029" and not ch.new_address and ch.book == ("2025-2027", "2027-2029")
     assert ch.summary() == "the synopsis changed: a NEW book is out: 2027-2029 (the pinned book is 2025-2027); changed pages: PDF pp. 1"
 
 
@@ -186,7 +186,7 @@ def test_a_new_book_at_a_new_address_is_found_through_the_page_and_read_there(tm
         asked.append(req.full_url)
         return Resp(pdf(["one", "two"], (2027, 2029)) if req.full_url == new else pdf(["one", "two"]))
     ch = F.check_served(pin, read_links=links((new, "2027-2029"), (F.URL, "2025-2027")), opener=opener)
-    assert asked == [new] and ch.url == new and ch.moved and ch.new_book == "2027-2029"
+    assert asked == [new] and ch.url == new and ch.new_address and ch.new_book == "2027-2029"
     assert ch.summary() == ("the synopsis changed: a NEW book is out: 2027-2029 (the pinned book is 2025-2027); the Province's page "
                             f"links the book at a new address: {new}; changed pages: PDF pp. 1")
 
@@ -195,7 +195,7 @@ def test_the_page_naming_a_new_book_is_a_new_book_even_while_the_old_address_ser
     """The page's link words say 2027-2029 but its address still serves the 2025-27 PDF (a page updated first)."""
     pin = pin_for(pdf(["one", "two"]), tmp_path)
     ch = F.check_served(pin, read_links=links((F.URL, "2027-2029")), opener=lambda req, timeout=0: Resp(pdf(["one", "two"])))
-    assert ch.any and ch.new_book == "2027-2029" and ch.changed_pages == [] and not ch.moved
+    assert ch.any and ch.new_book == "2027-2029" and ch.changed_pages == [] and not ch.new_address
     assert ch.summary() == "the synopsis changed: a NEW book is out: 2027-2029 (the pinned book is 2025-2027)"
 
 
@@ -212,7 +212,7 @@ def test_a_book_pinned_at_a_new_address_is_quiet_there(tmp_path):
     p = tmp_path / "pin.json"
     p.write_text(json.dumps(F.pin_of(F.read_pdf(pdf(["one"], (2027, 2029))), "2027-03-01", new)))
     ch = F.check_served(p, read_links=links((new, "2027-2029")), opener=lambda req, timeout=0: Resp(pdf(["one"], (2027, 2029))))
-    assert not ch.any and not ch.moved and ch.summary() == "the synopsis is unchanged"
+    assert not ch.any and not ch.new_address and ch.summary() == "the synopsis is unchanged"
 
 
 def test_a_new_cover_with_the_old_title_is_the_new_book():
