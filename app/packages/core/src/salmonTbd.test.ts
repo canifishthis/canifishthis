@@ -97,6 +97,14 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
     expect(salmonStripOf(c, null)!.word).toBe("Open");
   });
 
+  it("(T1678) an opening that runs into undecided days ends on its own last day, never on a later closure's first", () => {
+    const at = (month: number, d: number) => {
+      const on = new Date(2026, month - 1, d);
+      return salmonStripOf(card(100, on), { runs: [{ bits: 0 }], line: [], todayAt: Math.round((Date.UTC(2026, month - 1, d) - Date.UTC(2026, 0, 1)) / 864e5) / 365 })!.soon;
+    };
+    expect([at(9, 1), at(9, 20), at(9, 22)]).toEqual([null, { kind: "soon", text: "Open until Sep 22" }, { kind: "soon", text: "Open until Sep 22" }]);
+  });
+
   it("every species 'To be determined' (as printed): the folded row says 'to be determined'", () => {
     const c = card(700, NOV18);
     expect([c.headline, rowsOf(c), salmonGlance(c).value]).toEqual(["To be determined by DFO", ["Chinook · coho · sockeye · pink · chum: To be determined"], "to be determined"]);

@@ -1803,7 +1803,8 @@ export interface SalmonStripVM {
   readonly word: string;
   /** the provincial bar's "today" / "on Oct 28", said after the word the same way */
   readonly when: string | null;
-  /** the next change, as the game-fish bar says it ("Opens Nov 16" / "Closed from Nov 1"), else null */
+  /** the next change, as the game-fish bar says it ("Opens Nov 16" / "Closed from Nov 1"), or the last
+   *  day of today's word before days that are neither ("Open until Sep 22", T1678), else null */
   readonly soon: { readonly kind: "soonOpen" | "soon"; readonly text: string } | null;
   /** (T934) `gear`: the B.C. gear bits the run's days carry (fly only 4, artificial flies 8, bait ban 16; 0 none), on days
    *  salmon may be fished only (open / release): a closed day is the closed stripe */
@@ -1858,9 +1859,16 @@ export function salmonStripOf(card: SalmonCardVM, general: {
       const dr = days[(i + k) % BOOK_YEAR_DAYS];
       if (dr === "open" || dr === "release") { soon = { kind: "soonOpen", text: WORDS.OPENS(bookDayWords((i + k) % BOOK_YEAR_DAYS)) }; break; }
     }
-  } else if (bar.today === "open" || bar.today === "release") {
-    for (let k = 1; k <= SOON_DAYS; k++)
-      if (days[(i + k) % BOOK_YEAR_DAYS] === "closed") { soon = { kind: "soon", text: WORDS.CLOSED_FROM(bookDayWords((i + k) % BOOK_YEAR_DAYS)) }; break; }
+  } else if (general && (bar.today === "open" || bar.today === "release")) {
+    // (T1678) the FIRST day that is not today's answer: closed is said by its first day; any other (DFO has not decided yet,
+    // release only) ends today's word by its last — the Thompson said "Closed from Oct 1" though its opening ends Sep 22
+    for (let k = 1; k <= SOON_DAYS; k++) {
+      const at = (i + k) % BOOK_YEAR_DAYS;
+      if (days[at] === DRAWN[bar.today]) continue;
+      soon = { kind: "soon", text: days[at] === "closed" ? WORDS.CLOSED_FROM(bookDayWords(at))
+        : SALMON_WORDS.status[bar.today] + WORDS.UNTIL(bookDayWords((at + BOOK_YEAR_DAYS - 1) % BOOK_YEAR_DAYS)) };
+      break;
+    }
   }
   const present = new Set(runs.map((r) => r.drawn));
   return {
