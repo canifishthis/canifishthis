@@ -189,7 +189,7 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
   if (!link.place) return atGauge ? atGauge() : ownPart(link, store);
   const view = link.place.view;
   const at = await placeAt(store, itemFor, named?.item ?? null, link.place);
-  if (atGauge && at && at.part === home!.part) return atGauge();
+  if (atGauge && (!at || at.part === home!.part)) return atGauge();
   if (!at) {
     const f = waterFrame(link.route);
     return { ...link, place: null, tap: null, notice: "place-gone",
@@ -201,7 +201,8 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
     ? { item: null, tapSid: at.sid, at: link.tap?.at ?? null, view }
     : { item: at.item, part: at.part, view,
         // (T369 D7) ⤢ is in the address (`whole=1`): the frame comes back whole, on its part
-        ...tap, ...(gauge ? { gauge } : {}), whole: view === "map" && (at.part === null || !!waterFrame(link.route)?.whole) }));
+        // (T1683) a gauge on ANOTHER part is no tap: a tap with a gauge says "at that gauge's section" (`routeSearch`)
+        ...(gauge ? { gauge } : tap), whole: view === "map" && (at.part === null || !!waterFrame(link.route)?.whole) }));
   return { ...link, route, place: null, tap: null, arrive: at.item ?? link.arrive };
 }
 

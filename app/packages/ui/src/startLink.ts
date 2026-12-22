@@ -87,6 +87,9 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
   // (T369) the day and horizon are the address's only when the Shell says them (`extra`); else as they were
   for (const k of ROUTE_KEYS) if (extra || (k !== "date" && k !== "horizon")) q.delete(k);
   const f = waterFrame(r);
+  // (T1683) a card opened at its gauge's own section (`openGaugeHome`: a tap AND a gauge): the gauge says where, so no place is
+  // written. A reload and the phone app both find that stretch from it, also after a data update has cut the river anew
+  const atGauge = !!f && f.item !== null && !!f.gauge && f.view === "conditions" && f.tapSid !== null;
   if (f && (f.item !== null || place)) {
     // (T1083) the start link reads the same kinds (`ITEM_ID_KINDS`): an id it would refuse is reported here, where it
     // is written, not only on the reload that lands on the bare map; once a run per id (the address is written on
@@ -94,10 +97,10 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
     if (f.item !== null && !isItemId(f.item))
       reportOnce(`address-item:${f.item}`, new Error(`address: regs=${f.item} is not an item id the start link reads (ITEM_ID_KINDS)`));
     if (f.item !== null) q.set("regs", f.item);
-    if (place) { q.set("blk", String(place.blk)); q.set("m", String(place.m)); }
+    if (place && !atGauge) { q.set("blk", String(place.blk)); q.set("m", String(place.m)); }
     // (T369 D5) a TAPPED frame says so, and where on the water the tap landed ("you are here")
     // (an unnamed reach is always a tap: only its point is said)
-    if (f.tapSid !== null) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
+    if (f.tapSid !== null && !atGauge) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
     // (T1140 review) the Regulations of a water of SEVERAL parts with no place says its view: a plain `?regs=` lands such a
     // water on its Map, so a reload or a share of this page would not come back to it
     if (f.view !== "regs" || (several && f.part === null && f.tapSid === null && !place)) q.set("view", f.view);

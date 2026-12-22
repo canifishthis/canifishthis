@@ -1,7 +1,8 @@
 /** (T1194) A gauge's route and address: `?gauge=<station>` is the same screen the tap opens; the address round-trips. */
 import { describe, expect, it } from "vitest";
 import type { ItemId, SectionId, StationId } from "@app/data";
-import { HOME, openGauge, openWater, parseStartLink, reduce, routeSearch, waterFrame, waterOpener, type GaugeHome, type GaugeHomeOf, type Route } from "./index";
+import { HOME, openGauge, openWater, parseStartLink, reduce, routeSearch, waterFrame, waterOpener, type GaugeHome, type GaugeHomeOf, type Route, type RouteAction } from "./index";
+import { parseAppLink } from "./appLink";
 import { linkSearch, resolveStartLink, type PlaceReads } from "./place";
 
 const tapped = (s: string): Route => reduce(reduce(HOME, { type: "tab", tab: "conditions" }), openGauge(s as StationId));
@@ -63,7 +64,7 @@ describe("(T1683) a gauge opens its own stretch", () => {
   const drive = (from: Route) => {
     let r = from;
     const o = waterOpener({ itemForSection: async () => null }, (a) => { r = reduce(r, a); }, { now: () => r, gaugeHome: homes });
-    return { o, route: () => r };
+    return { o, route: () => r, go: (a: RouteAction) => { r = reduce(r, a); } };
   };
   const conditions = reduce(HOME, { type: "tab", tab: "conditions" });
 
@@ -78,6 +79,23 @@ describe("(T1683) a gauge opens its own stretch", () => {
       const d = drive(tapped(s));
       expect([await d.o.gauge(s as StationId), d.route()]).toEqual([false, tapped(s)]);
     }
+  });
+  it("a link tapped with search open still opens it: search closing is no move; the reader going elsewhere is", async () => {
+    const searching = reduce(HOME, { type: "search", open: true });
+    const d = drive(searching), asked = d.o.item("gnis:7" as ItemId, "conditions", null, false, "08NH126" as StationId);
+    d.go({ type: "search", open: false });
+    expect([await asked, waterFrame(d.route())]).toEqual([true, FRAME]);
+    const e = drive(searching), dropped = e.o.item("gnis:7" as ItemId, "conditions", null, false, "08NH126" as StationId);
+    e.go({ type: "tab", tab: "spots" });
+    expect([await dropped, waterFrame(e.route())]).toEqual([false, null]);
+  });
+  it("its own water picked on its page opens at its section; another water it serves opens as any", async () => {
+    const d = drive(tapped("08MH032")), { gauge: _own, ...at } = FRAME;
+    await d.o.served("08MH032" as StationId, "gnis:7" as ItemId);
+    expect(waterFrame(d.route())).toEqual(at);
+    const e = drive(tapped("08MH032"));
+    await e.o.served("08MH032" as StationId, "gnis:8" as ItemId);
+    expect(waterFrame(e.route())).toMatchObject({ item: "gnis:8", part: null, tapSid: null, view: "conditions" });
   });
   it("a phone link to the water on that gauge: the same frame; one that names a part keeps it", async () => {
     const d = drive(HOME);
@@ -97,10 +115,14 @@ describe("(T1683) a gauge opens its own stretch", () => {
     const link = await open("?regs=gnis:7&view=conditions&gauge=08NH126");
     expect(waterFrame(link)).toEqual(FRAME);
     const address = await linkSearch(store, link);
-    expect(address).toBe("?regs=gnis:7&blk=9&m=50&here=50.20000,-116.90000&view=conditions&gauge=08NH126");
+    expect(address).toBe("?regs=gnis:7&view=conditions&gauge=08NH126");
     expect(waterFrame(await open(address))).toEqual(FRAME);
+    // the same address is one the phone app reads: a shared card opens there too, on that gauge
+    expect(parseAppLink(`https://canifishthis.ca/${address}`)).toMatchObject({ item: "gnis:7", view: "conditions", pick: "08NH126", problems: [] });
+    // an older address that says a place this release has lost: the gauge still says where
+    expect(waterFrame(await open("?regs=gnis:7&blk=9&m=9999&view=conditions&gauge=08NH126"))).toEqual(FRAME);
     // a place on ANOTHER part wins: the reader moved there, or the link says so
-    expect(waterFrame(await open("?regs=gnis:7&blk=9&m=150&view=conditions&gauge=08NH126"))).toMatchObject({ part: 5, gauge: "08NH126" });
+    expect(waterFrame(await open("?regs=gnis:7&blk=9&m=150&view=conditions&gauge=08NH126"))).toMatchObject({ part: 5, tapSid: null, gauge: "08NH126" });
     expect(await open("?regs=gnis:7&view=conditions&gauge=08MH032")).toEqual(tapped("08MH032"));
   });
 });

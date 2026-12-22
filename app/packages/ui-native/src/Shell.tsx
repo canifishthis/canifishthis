@@ -808,8 +808,8 @@ export function Shell(p: ShellProps) {
   // (T1194) a gauge's own page, over the kept Conditions map (`GaugeScreen`); Back returns to the map as it was
   const gaugeView = route.mode === "gauge" && (
     <View key="gauge" collapsable={false} style={{ flex: 1 }}>
-      {screen("gauge", route.station, <GaugeScreen station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
-                onBack={back} onOpenWater={(item) => void nav.opener.item(item as ItemId, "conditions")}
+      {screen("gauge", route.station, <GaugeScreen key={route.station} station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
+                onBack={back} onOpenWater={(item) => void nav.opener.served(route.station, item as ItemId)}
                 // (T1560, T1683) its water's card, at the stretch it stands on, this gauge chosen; the gauge page left first, so Back is the map
                 onOpenHome={() => nav.opener.gauge(route.station)} />, back)}
     </View>

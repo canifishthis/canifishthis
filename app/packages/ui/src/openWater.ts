@@ -129,6 +129,8 @@ export interface WaterOpener {
    * so Back is the map. False: no card can show it (or the open went stale), and the gauge's own page stays.
    */
   gauge(station: StationId): Promise<boolean>;
+  /** (T1683) A water picked on a gauge's own page: at the section the gauge stands on, when it stands on that water; else as any open. */
+  served(station: StationId, item: ItemId): Promise<boolean>;
   /**
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
    * opens on its Map (T203), framed on its part (T747) — (T925) a water of one part too: the map shows what it covers.
@@ -192,6 +194,14 @@ export interface OpenerOptions {
   plainMap?: (item: ItemId) => Promise<boolean>;
 }
 
+/**
+ * The reader is where an open was asked from. (T1683) Search closing is no move: a link tapped with search open closes it in the
+ * same moment it asks, and the open was dropped.
+ */
+const stillAt = (start: Route, now: Route): boolean => now === start
+  || (start.mode === "browse" && now.mode === "browse" && start.search && !now.search
+      && start.tab === now.tab && start.spot === now.spot && start.adding === now.adding);
+
 /** The opener (`useOpenWater`'s value), React-free: what a test drives. */
 export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                             o: OpenerOptions = {}): WaterOpener {
@@ -204,7 +214,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
     const groupOf = o.group && (start === undefined || start.mode === "water")
       ? (item: ItemId) => o.group!(item).catch(reported(undefined)) : undefined;
     const a = await ask(groupOf);
-    if (a === null || mine !== latest || (o.now && o.now() !== start)) return false;
+    if (a === null || mine !== latest || (o.now && start && !stillAt(start, o.now()))) return false;
     openProbe.mark("go");
     if (first) go(first);
     go(a);
@@ -249,6 +259,11 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       o.warm?.(h.item);
       return openGaugeHome(h);
     }, { type: "close" }),
+    served: (station, item) => settle(async () => {
+      o.warm?.(item);
+      const h = await o.gaugeHome?.(station).catch(reported(null));
+      return openWater(h?.item === item ? { item, tapSid: h.sid, at: h.at, part: h.part, view: "conditions" } : { item, view: "conditions" });
+    }),
     cancel: () => { latest += 1; },
     // (T203) a result opens the water's Map, from Conditions or Regs alike — (T925) a water of one part too (T221 had
     // opened that one on its Regulations, with no Map view). (T747, owner 2026-11-14: "it is the section view but it is
