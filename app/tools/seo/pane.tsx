@@ -19,7 +19,7 @@ import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishI
 // react-native-web's record of pictures already loaded: a server render draws a picture only when it is in there
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
 import { HOME, LayoutWidthContext, loadRegsStore, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
-import { plainLandsOnMap } from "@app/ui/place";
+import { placeReads, plainLandsOnMap } from "@app/ui/place";
 import { setFailureSink } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
@@ -154,7 +154,7 @@ export class PaneRenderer {
   private async pane(item: ItemId): Promise<string> {
     const byLayout = new Map<LayoutClass, string>();
     // (T1140) the app lands a water of several parts on its Map, and a phone or tablet has the Map as a view of its own
-    const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);
+    const several = await plainLandsOnMap(placeReads(await loadRegsStore(this.p.loader), this.p.loader), item);
     for (const layout of LAYOUTS) {
       const onMap = several && layout !== "desktop";
       const [light, dark] = [await this.render(item, layout, "light", onMap), await this.render(item, layout, "dark", onMap)];

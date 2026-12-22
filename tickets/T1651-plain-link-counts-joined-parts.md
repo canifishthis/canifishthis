@@ -34,5 +34,4 @@ A water of two parts with one `grp` and `run` opens its Rules from a plain link;
 - Parts split on salmon alone: the release's own salmon decides (`shippedSalmon`), never the live DFO feed, which could hold a start
   for 30 s (review, W69). So while a live notice splits one of the 7, its link still opens Regulations.
 - The address of a river the release holds in several parts keeps `view=regs`, so a reload comes back to Regulations.
-- Not fixed here: on a phone the web page of a river of several parts (`/water/<slug>`) stays a picture: its hand-over waits for
-  Regulations while the app opens the Map (`tools/seo/prerender.ts` `HANDOFF`). Another pull request.
+- The website's own pages (`/water/<slug>`, `tools/seo/pane.tsx`) ask the same rule, so the build draws Regulations for the 7 rivers.
