@@ -199,9 +199,9 @@ async function mapPaints(b, name) {
   const tiles = reqs.filter((r) => /\.pmtiles(\?|$)/.test(r.url));
   must(tiles.length > 0, 'no .pmtiles request');
   const badTiles = tiles.filter((r) => r.failed || (r.status && ![200, 206, 304].includes(r.status)));
-  must(!badTiles.length, `tile requests failed: ${badTiles.slice(0, 3).map((r) => `${r.url} ${r.status ?? r.failed}`).join(', ')}`);
+  must(!badTiles.length, `tile requests failed: ${badTiles.slice(0, 3).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
   const bad = reqs.filter((r) => (r.status >= 400 || r.failed) && !/favicon\.ico$/.test(r.url) && !/cdn-cgi|cloudflareinsights/.test(r.url));
-  must(!bad.length, `failed requests: ${bad.slice(0, 4).map((r) => `${r.url} ${r.status ?? r.failed}`).join(', ')}`);
+  must(!bad.length, `failed requests: ${bad.slice(0, 4).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
   return { shot: s, detail: `${p.colours} colours, ${tiles.length} tile requests, ${reqs.length} requests` };
 }
 const titleOf = (b) => b.evaluate(`${tidQ('water-title')}?.innerText ?? ''`);
@@ -248,7 +248,7 @@ async function browser() {
         await dismiss(b);
         const read = b.requests.slice(before).filter((r) => re.test(r.url));
         const bad = b.requests.slice(before).filter((r) => r.status >= 400 || r.failed);
-        must(!bad.length, `failed requests: ${bad.slice(0, 3).map((r) => `${r.url} ${r.status ?? r.failed}`).join(', ')}`);
+        must(!bad.length, `failed requests: ${bad.slice(0, 3).map((r) => `${r.url} ${[r.status, r.failed].filter(Boolean).join(' ')}`).join(', ')}`);
         const s = await shot(b, file);
         const p = await pixels(b, s.data, standard.data);
         must(p.colours >= 150, `the ${label} map looks blank (${p.colours} colours)`);
