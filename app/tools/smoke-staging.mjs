@@ -98,7 +98,10 @@ async function http() {
   // release is a warning while the min app version is the same, a failure when it moved (the site's app could refuse
   // the data). Both ids are printed. Production's site has no stamp (deploy/prod/site.sh): there the check is skipped.
   if (!PROD) await check('site release matches the manifest release', async () => {
-    const st = await json(`${SITE}/site-release.json`);
+    // right after a deploy the edge still answers with the old site for a few seconds (2026-12-22: 3 s after it): asked again for a
+    // minute while it names another release, then judged as it stands
+    let st = await json(`${SITE}/site-release.json`);
+    for (let i = 0; i < 12 && st.release !== manifest.data_release; i++) { await sleep(5000); st = await json(`${SITE}/site-release.json`); }
     must(st.release, `${SITE}/site-release.json names no release`);
     // (2026-11-14) and the commit it was built from (site-all.sh refuses a dirty app/ unless SITE_DIRTY_OK): dirty warns
     const built = st.commit ? `built from ${st.commit.slice(0, 9)}${st.dirty ? ' + UNCOMMITTED app/ edits' : st.dirty === false ? ' (clean)' : ''}` : 'no commit stamp';
@@ -306,7 +309,7 @@ async function browser() {
     });
     await step('phone: rule book link opens the synopsis PDF', async () => {
       last = '08-pdf';
-      await navigate(b, `${SITE}/?regs=gnis:3062`);
+      await navigate(b, `${SITE}/?regs=gnis:3062&view=regs`);   // (T1140) a plain link to a water of several parts opens its Map
       await until(b, `!!${tidQ('regs-header')}`, 90000, 'the Vedder River regulations');
       await dismiss(b);
       const before = b.requests.length;
