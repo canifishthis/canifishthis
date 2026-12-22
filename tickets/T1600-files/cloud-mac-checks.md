@@ -67,7 +67,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     shows it. Android: `install` and `bg-install`; iPhone: `first-relaunch`. A network capture shows no request to our map count or crash
     address before the press; note whether Mapbox sends one (its set-up runs at app start).
 
-19. T1658, before #1167 merges: on an Android phone, damage a saved release file (one byte), start the app: it opens and repairs itself.
+19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
 20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
 21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
     between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
