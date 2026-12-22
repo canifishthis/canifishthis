@@ -55,6 +55,8 @@ export function mapChrome(theme: string): MapChrome {
     ink: colour(theme, "color.ui.ink"),
     card: colour(theme, "color.ui.card"),
     tint: colour(theme, "color.ui.tint"),
+    line: colour(theme, "color.ui.line"),
+    line2: colour(theme, "color.ui.line2"),
     sub: colour(theme, "color.ui.sub"),
     accent: colour(theme, "color.ui.accent"),
     shadow: translucent(theme, "color.ui.shadow", "opacity.ui.shadow"),
