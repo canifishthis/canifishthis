@@ -85,13 +85,27 @@ export class PaneRenderer {
     for (const u of uris) if (u) ImageUriCache.add(u);
   }
 
-  /** Render until the page asks nothing new: each pass answers what the last asked (the hooks' own `run`s). */
-  private async settle(at: string, el: ReactElement): Promise<void> {
+  /**
+   * One version of the page (a layout in light or dark), as react-native-web's own server render makes it (its app container,
+   * its class names): drawn until it asks nothing new, each pass answering what the last asked (the hooks' own `run`s), and
+   * the first drawing with no open question is the page. (T1643) That drawing was thrown away and made again: a third of the time.
+   */
+  private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark"): Promise<string> {
+    const at = `${item} (${layout}, ${theme})`;
+    // (T910) the water's Regulations page is a lazy part on the web (ui-native `part`, later.ts): the server render asks
+    // for it first, so the pane is the page, never its loading face
+    await preloadParts();
+    drawn = tree(this.p, item, layout, theme);
     for (let i = 0; i < 12; i++) {
       const asked = new Map<string, () => Promise<unknown>>();
+      const app = registry.getApplication(APP_KEY, {});
+      let html: string;
       setPrerenderAnswers({ answers: this.answers, asked });
-      try { renderToStaticMarkup(el); } finally { setPrerenderAnswers(null); }
-      if (!asked.size) return;
+      try { html = renderToString(app.element); } finally { setPrerenderAnswers(null); }
+      if (!asked.size) {
+        if (!hasRules(html)) throw new Error(`seo: ${at} was drawn without its rules; the build stops`);
+        return html;
+      }
       await Promise.all([...asked].map(([k, run]) => this.answer(at, k, run)));
     }
     throw new Error(`seo: ${at} kept asking new questions after 12 renders`);
@@ -116,22 +130,6 @@ export class PaneRenderer {
     finally { clearTimeout(timer); }
     if (v === LATE) throw new Error(`seo: ${at} asked "${key}" and had no answer in ${this.waitMs / 1000} s; the build stops`);
     this.answers.set(key, { state: "ready", value: v, error: null });
-  }
-
-  /** One render, as react-native-web's own server render makes it (its app container, its class names). */
-  private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark"): Promise<string> {
-    const at = `${item} (${layout}, ${theme})`, el = tree(this.p, item, layout, theme);
-    // (T910) the water's Regulations page is a lazy part on the web (ui-native `part`, later.ts): the server render asks
-    // for it first, so the pane is the page, never its loading face
-    await preloadParts();
-    await this.settle(at, el);
-    drawn = el;
-    const app = registry.getApplication(APP_KEY, {});
-    setPrerenderAnswers({ answers: this.answers, asked: new Map() });
-    let html: string;
-    try { html = renderToString(app.element); } finally { setPrerenderAnswers(null); }
-    if (!hasRules(html)) throw new Error(`seo: ${at} was drawn without its rules; the build stops`);
-    return html;
   }
 
   /** The water's pane: every layout as one tree (layouts.ts), themes merged, the header's ‹ and × linked to the map at this water. */

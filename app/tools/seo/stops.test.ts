@@ -1,22 +1,29 @@
 /**
- * (T1643) A WATER PAGE NEVER GOES OUT WITHOUT ITS RULES. Until 2026-12-22 a question
+ * (T1643) A WATER PAGE NEVER GOES OUT WITHOUT ITS RULES, and a build that must stop stops at once. Until 2026-12-22 a question
  * with no answer in 4 s was drawn as "still loading": the first pages of a slow machine had the water's name and no rules, and
- * every check passed.
+ * every check passed. Also: a pane drawn before its page is asked for (panePool.ts `draw`) is the page's pane.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { AppRegistry } from "react-native";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { makeReleaseSource } from "@app/data/release";
 import type { ItemId, WaterSource } from "@app/data";
+import { readConfig } from "./build";
 import { openFixture, TODAY } from "./fixture";
+import { JobPool } from "./jobs";
 import { listWaterOrds, waterModel } from "./model";
 import { PaneRenderer } from "./pane";
+import { PanePool } from "./panePool";
+import type { ThreadData } from "./paneWorker";
 import { hasRules } from "./prerender";
-import { checkWaterPage } from "./site";
+import { buildSite, checkWaterPage, type BuildOpts } from "./site";
+import { EMPTY_SLUG_MAP } from "./slug";
 
 let fx: Awaited<ReturnType<typeof openFixture>>, item: ItemId;
 beforeAll(async () => {
   fx = await openFixture();
   for (const ord of await listWaterOrds(fx.store)) { const m = await waterModel(fx.store, ord, TODAY); if (m) { item = m.id as ItemId; break; } }
 }, 60_000);
+afterEach(() => { vi.restoreAllMocks(); });
 
 /** the fixture's source, every read of it answered by `answer` */
 const answering = (answer: () => Promise<never>): WaterSource =>
@@ -34,9 +41,68 @@ describe("a pane is drawn with its rules or the build stops", () => {
     await expect(new PaneRenderer({ source: source(), loader: fx.loader, gaps: true }).water(item))
       .rejects.toThrow(`seo: ${item} (phone, light) was drawn without its rules; the build stops`);
   }, 30_000);
+  it("once its answers are known a water is drawn once per layout and theme, and the page is the same", async () => {
+    const panes = new PaneRenderer({ source: makeReleaseSource(fx.loader), loader: fx.loader, gaps: true });
+    await panes.water(item);
+    const first = await panes.water(item);
+    const drawn = vi.spyOn(AppRegistry as unknown as { getApplication: () => unknown }, "getApplication");
+    // the first water's answers are all kept (pane.tsx `shared`), so nothing is asked again
+    expect(await panes.water(item)).toBe(first);
+    expect(drawn).toHaveBeenCalledTimes(6);
+  }, 60_000);
   it("the page's own check: the rules are an element of the page, not their name in the hand-over script", () => {
     expect(hasRules('<div class="r" data-testid="regs-scroll"><p>Open</p></div>')).toBe(true);
     expect(hasRules('<div data-testid="water-frame">Chilko Lake</div><script>d(p,"regs-scroll")</script>')).toBe(false);
     expect(checkWaterPage(`<h1>Chilko Lake</h1><script>d(p,"regs-scroll")</script>`, "https://x.ca")[0]).toBe("the page has no rules on it");
   });
+});
+
+describe("a build that must stop does not wait for the other pages", () => {
+  const NEVER = () => new Promise<never>(() => {});
+  const opts = (o: Partial<BuildOpts>): BuildOpts => ({ store: fx.store, site: readConfig(), release: { id: fx.store.meta.release, validUntil: null },
+    on: TODAY, slugMap: EMPTY_SLUG_MAP, previous: null, waterPage: NEVER, ...o } as BuildOpts);
+  it("a problem that needs no water page is said before any page is waited for", async () => {
+    await expect(buildSite(opts({ early: () => ["the app's web export has no file for the face(s) X"] })))
+      .rejects.toThrow(/^seo: 1 problem\(s\):\nthe app's web export has no file for the face\(s\) X$/);
+  }, 60_000);
+  it("a page its check refuses stops the build while the others are still being made", async () => {
+    let n = 0, path = "";
+    await expect(buildSite(opts({ waterPage: (_m, _h, file) => {
+      if (n++ !== 1) return NEVER();
+      path = `/${file.replace("/index.html", "")}`;
+      return Promise.resolve({ html: null, size: { path, gzipBytes: 0, blocking: false, critical: "" }, problems: ["the page has no rules on it"] });
+    } }))).rejects.toThrow(/^seo: 1 problem\(s\):\n\/water\/[a-z0-9-]+: the page has no rules on it$/);
+    expect(path).toMatch(/^\/water\//);
+  }, 60_000);
+  it("every water is offered for drawing as it is read, in the order the pages are asked for", async () => {
+    const ahead: string[] = [], asked: string[] = [];
+    await expect(buildSite(opts({ drawAhead: (id) => { expect(asked).toEqual([]); ahead.push(id); }, early: () => ["stop here"],
+      waterPage: (m) => { asked.push(m.id); return NEVER(); } }))).rejects.toThrow("stop here");
+    expect(ahead.length).toBeGreaterThan(1);
+    expect(asked).toEqual(ahead);
+  }, 60_000);
+});
+
+describe("panes drawn ahead of their pages", () => {
+  const mod = (src: string) => new URL(`data:text/javascript,${encodeURIComponent(src)}`);
+  const DATA: ThreadData = { releaseDir: "", appDir: "", out: "/nowhere", origin: "", at: 0, gaps: false, doc: { critical: "", cssHref: "", preload: [] } };
+  /** answers a zip with the page's own length */
+  const ZIPS = mod(`import { parentPort } from "node:worker_threads";
+    parentPort.on("message", (m) => parentPort.postMessage({ n: m.n, zip: { gzipBytes: m.html.length, brBytes: 1, rawBytes: 1 } }));`);
+  /** draws a pane as its water's name; a page is its pane (or DREW when it had to draw it); "bad" cannot be drawn */
+  const DRAWS = mod(`import { parentPort } from "node:worker_threads"; parentPort.postMessage({ t: "ready" });
+    parentPort.on("message", (m) => {
+      if (m.t === "pane") return parentPort.postMessage(m.id === "bad" ? { t: "done", error: "no rules" } : { t: "done", pane: "pane of " + m.id });
+      if (m.t === "page") parentPort.postMessage({ t: "done", html: "x", facts: { path: (m.pane ?? "drew") + " | " + m.id, blocking: false, critical: "" }, problems: [] });
+    });`);
+  it("a page takes its own water's pane; one never drawn ahead is drawn with its page; a failed drawing fails its page", async () => {
+    const jobs = new JobPool(1, { fontFiles: [], font: "x", width: 1, height: 1 }, ZIPS), pool = new PanePool(1, DATA, jobs, DRAWS);
+    try {
+      for (const id of ["a", "bad", "b"]) pool.draw(id);
+      await vi.waitFor(async () => { expect((pool as unknown as { queue: unknown[] }).queue).toEqual([]); });
+      const paths = (ids: string[]) => Promise.all(ids.map(async (id) => { const m = await pool.page(id, "2", "", `water/${id}/index.html`); return m.html === null ? m.size.path : ""; }));
+      expect(await paths(["b", "c", "a"])).toEqual(["pane of b | b", "drew | c", "pane of a | a"]);
+      await expect(pool.page("bad", "2", "", "water/bad/index.html")).rejects.toThrow("seo: render thread failed on bad: no rules");
+    } finally { await pool.close(); await jobs.close(); }
+  }, 10_000);
 });
