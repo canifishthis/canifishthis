@@ -645,7 +645,7 @@ export function Shell(p: ShellProps) {
   if (viewing && !adding)
     return layered(withGuide(
       screen("spot", viewing.id, <SpotHost viewing={viewing} spotEdit={spotEdit} nav={nav} palette={palette} camera={camera} like={like}
-                dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onDeleteSpot={p.onDeleteSpot}
+                dayFlow={dayFlow} photos={photos} onSaveSpot={onSaveSpot} onPatchSpot={p.onPatchSpot} onDeleteSpot={p.onDeleteSpot}
                 onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} show={rail.show}
                 tiles={tiles} theme={theme} locate={locate} names={stationNames}
                 onAddVisit={rail.addVisit} onReport={(w) => menu.report(w, null)} sharePort={p.share ?? null} folders={folderStore}
@@ -675,6 +675,12 @@ export function Shell(p: ShellProps) {
                    onSaved={async (s) => {
                      await onSaveSpot(s);
                      go({ type: "savedSpot", id: s.id });
+                   }}
+                   // (T1658) a visit to a saved spot is added to the spot as the store holds it when the water has been read
+                   onVisitSaved={async (id, change) => {
+                     if (!p.onPatchSpot) throw new Error("a visit cannot be saved here: no spot store to change");
+                     await p.onPatchSpot(id, change);
+                     go({ type: "savedSpot", id });
                    }} />, back)
     ));
 

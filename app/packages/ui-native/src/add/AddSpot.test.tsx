@@ -63,7 +63,7 @@ const granted = (at = { lat: 49.0975, lon: -121.9671 }): Locate =>
   ({ permission: async () => "granted", here: async () => at });
 
 interface Opts { source?: ReturnType<typeof makeFixtureSource>; palette?: Palette; spots?: Spot[]; locate?: Locate | null; at?: { lat: number; lon: number } | null;
-                 visitOf?: string | null; folders?: { id: string; name: string }[] }
+                 visitOf?: string | null; /** what the store holds of a spot when its visit is saved */ stored?: (s: Spot) => Spot; folders?: { id: string; name: string }[] }
 function mount(o: Opts = {}) {
   const saved: Spot[] = [];
   const calls: string[] = [];
@@ -74,7 +74,8 @@ function mount(o: Opts = {}) {
                spots={o.spots ?? [FAR, NEAR]} locate={o.locate ?? null}
                {...(o.folders ? { loadFolders: () => o.folders! } : {})}
                onCancel={() => calls.push("cancel")} onAllSpots={() => calls.push("all spots")}
-               onSaved={async (s) => { saved.push(s); }} />
+               onSaved={async (s) => { saved.push(s); }}
+               onVisitSaved={async (id, change) => { saved.push(change((o.stored ?? ((x) => x))((o.spots ?? [FAR, NEAR]).find((s) => s.id === id)!))); }} />
     </GestureHandlerRootView>);
   return { saved, calls };
 }
@@ -280,7 +281,7 @@ describe("step 2, The spot", () => {
       <GestureHandlerRootView>
         <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }}
                  at={{ lat: 49.1, lon: -121.9 }} spots={[]} loadFolders={() => { throw new Error("corrupt"); }}
-                 onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} />
+                 onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} onVisitSaved={() => {}} />
       </GestureHandlerRootView>);
     await settle();
     press("tap lower");
@@ -382,6 +383,14 @@ describe("a visit to a saved spot", () => {
     expect(calls).toEqual(["cancel"]);
   });
 
+  // MUTATION: add the visit to the spot as the page opened on it -> the notes saved meanwhile are gone
+  it("(T1658) Save visit adds it to the spot as the store holds it then: another visit's notes saved meanwhile stay", async () => {
+    const { saved } = mount({ visitOf: "near", stored: (s) => ({ ...s, about: "New gate", visits: s.visits.map((v) => ({ ...v, notes: "NEW NOTES" })) }) });
+    await settle();
+    press("Save visit");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect([saved[0]!.about, saved[0]!.visits.map((v) => v.notes)]).toEqual(["New gate", ["NEW NOTES", ""]]);
+  });
   it("Save visit appends one visit with its stars, clarity and notes, and changes none of the spot's facts", async () => {
     const { saved } = mount({ visitOf: "near" });
     await settle();
@@ -582,7 +591,7 @@ describe("the saved spots' distances", () => {
       <GestureHandlerRootView>
         <AddSpot source={makeFixtureSource()} tiles={{} as never} palette={LIGHT} theme="light" camera={{ lon: -121.9, lat: 49.1, zoom: 10 }}
                  spots={[FAR, NEAR]} locate={locate} lastFix={{ lat: 49.5, lon: -121.5 }}
-                 onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} />
+                 onCancel={() => {}} onAllSpots={() => {}} onSaved={() => {}} onVisitSaved={() => {}} />
       </GestureHandlerRootView>);
     await settle();
     const held = [reads, rows()];
