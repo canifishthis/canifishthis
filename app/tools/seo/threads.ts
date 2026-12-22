@@ -19,6 +19,11 @@ export const KEEP_FREE = 0.1;
 /** job threads per render thread: a page's gzip + brotli takes about half its render (T917 profile) */
 const JOBS_PER_RENDER = 0.6;
 
+/** (T1643) GitHub's runner (4 cores) runs this many: the main thread is nearly idle while pages render, so keeping cores for it
+ *  and the job threads left 1 render thread there. Measured on the full build, 2026-12-22: 1 thread ~97 min, 4 threads 45 min
+ *  at 9.6 GB of its 15.6 (3 threads were still running after 68 min) */
+const SMALL_RENDER = 4;
+
 export interface ThreadCounts { readonly render: number; readonly jobs: number; readonly said: string }
 
 /**
@@ -35,7 +40,7 @@ export function freeBytes(): number {
 
 /** The render and job thread counts for `asked` (`auto` or a whole number ≥ 1), the free memory, the RAM and the cores. */
 export function threadCounts(asked: string, free = freeBytes(), total = totalmem(), cores = availableParallelism()): ThreadCounts {
-  const want = asked === "auto" ? Math.max(1, Math.floor((cores - 1) / (1 + JOBS_PER_RENDER))) : Number(asked);
+  const want = asked === "auto" ? Math.max(1, Math.floor((cores - 1) / (1 + JOBS_PER_RENDER)), cores >= SMALL_RENDER ? SMALL_RENDER : 1) : Number(asked);
   if (!Number.isInteger(want) || want < 1) throw new Error(`seo: --threads ${asked}: give a whole number of render threads ≥ 1, or auto`);
   const fits = Math.floor((free - KEEP_FREE * total - MAIN_GB * GB) / (RENDER_THREAD_GB * GB));
   const gb = (b: number) => (b / GB).toFixed(1);

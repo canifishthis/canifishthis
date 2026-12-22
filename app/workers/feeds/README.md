@@ -4,7 +4,7 @@ Publishes the live data the app reads besides the release: gauge readings and fo
 notices (`src/dfo/`), the province's in-season changes (`src/inseason.ts`), the run-timing source check
 (`src/runtiming.ts`), the weekly synopsis check (`src/synopsis.ts`, T1166: it starts `feeds-synopsis.yml`, reads its
 result at `private/feeds/synopsis/check.json` daily, `10 11 * * *`, and emails a changed book), plus push wake-ups (`src/push.ts`), crash and bug reports (`src/crashes.ts`, `src/reports.ts`), the
-daily backup (`src/backup.ts`), status (`GET /status`, `src/status.ts`) and email notifications (`src/events.ts`). The
+daily backup (`src/backup.ts`), status (`GET /status`, `src/status.ts`) and email notifications (`src/events.ts`; ACTION or FYI in the subject: `src/need.ts`). The
 Python twins it is held to are `pipeline/gauges/feed/publish.py` and `pipeline/regs/dfo_salmon/live.py` (`parity/`, `test/`).
 
 - Mapbox usage guard (T1386, `src/mapguard.ts`): `POST /map/start {id}` (the phone's random install id) counts distinct installs

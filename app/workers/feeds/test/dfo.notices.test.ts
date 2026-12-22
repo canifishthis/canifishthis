@@ -8,6 +8,7 @@ import { isSalmonIssues, salmonIssueBanners, salmonIssueItems, type SalmonIssues
 import { runDfo } from "../src/dfo";
 import { inForceOn, noticeTold, readNotices, type FisheryNotice } from "../src/dfo/notices";
 import { render, sectionFor } from "../src/email";
+import { needOf } from "../src/need";
 import { dfoEvents } from "../src/index";
 import { dfoAnswersChanged } from "../src/push";
 import { repoData } from "../../../conformance/src/repoData";
@@ -92,8 +93,9 @@ describe("(T1645) approved fishery notices", () => {
     const { got } = await run(new MemStore(), priv, "2027-04-01T20:00:00Z");
     const mine = got.notices.filter((n) => n.key.startsWith("dfo-notice-"));
     expect(mine).toEqual(noticeTold([N], "2027-04-01T20:00:00Z"));
-    const mail = render([sectionFor("dfo", dfoEvents(mine, "2027-04-01T20:00:00Z"), { env: "production", statusUrl: null })], { env: "production", statusUrl: null });
-    expect(mail.subject).toContain("DFO: 1 fishery notice reminder");
+    const evs = dfoEvents(mine, "2027-04-01T20:00:00Z"), ctx = { env: "production", statusUrl: null };
+    const mail = render([sectionFor("dfo", evs, ctx)], ctx, needOf(evs[0]!, evs));
+    expect(mail.subject).toBe("ACTION [production] DFO: 1 fishery notice reminder");
     expect(mail.text.replace(/\s+/g, " ")).toContain("DFO fishery notice FN0001 (Test drainage) ended on 2027-03-31. Its banner stays in the app until 2027-08-28.");
     expect(mail.text.replace(/\s+/g, " ")).toContain("This is a reminder about one of them, not a change on DFO's pages.");
   });

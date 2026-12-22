@@ -43,6 +43,13 @@ def test_the_deploys_call_the_scripts_and_wait_for_the_tag_check():
     assert "feeds-worker" in WF["jobs"]["site"]["needs"]
 
 
+def test_the_site_job_names_the_runners_chrome_for_the_smoke():
+    """site.sh ends with the smoke, whose browser driver defaults to the Mac's Chrome path: unset, a deployed site ends red"""
+    env = next(s for s in _steps("site") if "site-all.sh" in s.get("run", ""))["env"]
+    shots = yaml.safe_load((ROOT / ".github/workflows/store-shots.yml").read_text())["jobs"]["shoot"]["env"]
+    assert env["CHROME"] == shots["CHROME"] == "/usr/bin/google-chrome" and env["CHROME_FLAGS"] == shots["CHROME_FLAGS"]
+
+
 def test_the_token_is_checked_before_any_setup_and_an_rcs_site_needs_its_worker():
     """2026-12: all six runs died at feeds.sh's `secret list`, after the whole setup."""
     J = WF["jobs"]
