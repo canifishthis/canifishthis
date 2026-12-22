@@ -286,10 +286,10 @@ def _live_cases(pages: dict) -> list:
         {"name": "new_water", "slug": "6", "edits": [[at6, unseen + at6]]},
         # gone (no issue): DFO drops the Cayeghle row — told once, the wider rule answers
         {"name": "gone", "slug": "1", "edits": [[r1[a:b], ""]]},
-        # unread: the region's page does not parse (held), its fetch fails (stale), a region not asked
+        # unread: the region's page does not parse (held), its fetch fails (stale); (T1658) a region not asked keeps its issues
         {"name": "unread_held", "slug": "1", "edits": [], "page": "<html>nothing</html>"},
         {"name": "unread_stale", "slug": "1", "edits": [], "fail": True},
-        {"name": "unread_not_asked", "slug": "1", "edits": [], "first": ["1", "8"]},
+        {"name": "unread_not_asked_keeps", "slug": "1", "edits": [], "first": ["1", "8"]},
         # (T1518) the Canada.ca site banner appears: no header / text change, one quiet site-notice line
         {"name": "site_banner", "slug": "1", "edits": [[R1_H1, R1_H1 + SITE_BANNER]]},
     ]
