@@ -24,5 +24,8 @@ T1716's check now proves the size bands of trout and char rows too.
   row equals the most the rules let be kept.
 - The stream's real catch limits are a fixture, `t1717_regions_4_8.json`.
 
+A second reviewer found no fault. One note, on no card today: a steelhead taken out of a region's limit by a raised limit, on a
+stream whose other region has its own limit, would be named in `except` without the shared count line.
+
 ## Not checked
 A real data build (cloud). The next one runs the card check over all rows.
