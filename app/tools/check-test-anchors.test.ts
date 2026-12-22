@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { basename } from "node:path";
+import { ITEM_ID_KINDS } from "../packages/data/src/itemId";
 import { miniReleaseDir } from "../packages/data/src/sql/drivers/releaseDir";
 // @ts-expect-error a .mjs tool, no types
 import { INSTEAD, KINDS, committedReleaseIds, isDigest, main, realReleaseIds, report, scan, scanSource, strict, totals } from "./check-test-anchors.mjs";
@@ -38,6 +39,16 @@ describe("T667 test anchors: what is found", () => {
     expect(kinds(planted.env!)).toEqual(["env"]);
     expect(kinds(planted["raw-section"]!)).toEqual(["raw-section"]);
     expect(kinds(planted["raw-part"]!)).toEqual(["raw-part"]);
+  });
+
+  it("(T1103, T1413) a part number after a water id of any kind the app reads (a `wsc:` one too)", () => {
+    const ids: Record<keyof typeof ITEM_ID_KINDS, string> = { gnis: "gnis:2936", wbk: "wbk:329504244", wsc: "wsc:100-019698-831000", blk: "blk:-12" };
+    expect(Object.keys(ids).sort()).toEqual(Object.keys(ITEM_ID_KINDS).sort());
+    for (const id of Object.values(ids)) {
+      expect(hits(inFixture(`mount("${id}", 2, l);`)), id).toEqual([[3, "raw-part", `"${id}", 2`]]);
+      // part 0 is the mouth end, and the helper's own call names a blue line: neither is one
+      expect(hits(inFixture(`mount("${id}", 0, l);\nconst p = names.partAt("${id}", 356362759, 1200);`)), id).toEqual([]);
+    }
   });
 
   it("the other spellings: sectionLine(n), keyed values, arrays, .lake(item, n), ../ paths, env[...]", () => {
