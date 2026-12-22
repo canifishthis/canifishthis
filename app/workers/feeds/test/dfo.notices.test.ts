@@ -10,6 +10,7 @@ import { inForceOn, noticeTold, readNotices, type FisheryNotice } from "../src/d
 import { render, sectionFor } from "../src/email";
 import { dfoEvents } from "../src/index";
 import { dfoAnswersChanged } from "../src/push";
+import { repoData } from "../../../conformance/src/repoData";
 import { MemStore, privStore, REPO } from "./dfo.scenario";
 
 const FIX = join(__dirname, "fixtures/dfo");
@@ -50,7 +51,7 @@ describe("(T1645) approved fishery notices", () => {
     expect(shown(same.ix, "gnis:1").length).toBe(1);
     expect(shown((await run(feed, priv, "2026-12-23T15:15:00Z", { regions: ["4"] })).ix, "gnis:1").length).toBe(1);
     const down = await run(feed, priv, "2026-12-26T14:15:00Z", { fail: true });
-    expect(Object.keys(down.ix.issues.unread)).toEqual(["4", "6"]);
+    expect(down.ix.issues.unread).toMatchObject({ "4": expect.any(String), "6": expect.any(String) });
     expect(shown(down.ix, "gnis:1").length).toBe(1);
     await priv.put("notices.json", file());
     expect(shown((await run(feed, priv, "2026-12-27T14:15:00Z")).ix, "gnis:1")).toEqual([]);
@@ -119,7 +120,7 @@ describe("(T1645) approved fishery notices", () => {
   });
 
   it("reads the curated file the owner approved", () => {
-    const text = readFileSync(join(REPO, "data/curated/dfo_salmon/notices.json"), "utf-8");
+    const text = readFileSync(join(REPO, repoData("curated/dfo_salmon/notices.json")), "utf-8");
     expect(readNotices(text, () => {})).toEqual(JSON.parse(text).notices);
   });
 
