@@ -628,19 +628,18 @@ export function undatableEvent(rows: readonly Row[], at: string, dated: Readonly
 /** (T1167) a range in a notice's text. A bare day ends one only when it is a day: never a time of day ("to 11:59 pm September
  *  15", "12 noon") nor a day whose month follows it ("July 30 - 31 August"): such a text reads as no range, never a wrong one */
 const RANGE_IN_TEXT = "\\b([A-Z][a-z]+\\.?\\s+\\d{1,2})\\s*(?:to|-|–)\\s*([A-Z][a-z]+\\.?\\s+\\d{1,2}|\\d{1,2}(?![\\d:])(?!\\s*(?:[AaPp]\\.?[Mm]\\b|noon\\b|midnight\\b))(?!\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*))\\b";
-/** (T1690) "Exempt from spring closure (April 1 to June 14)": the range of the rule it lifts. Not "exempt from June 1 to June 30", its own */
-const LIFTED_RANGE = new RegExp(`\\b([Ee]xempt from\\s+)(?!${RANGE_IN_TEXT})([^.;]*?)${RANGE_IN_TEXT}`, "g");
+/** (T1690) "Exempt from spring closure (April 1 to June 14)", "Exemption from the spring closure, April 1 to June 14": the range of the
+ *  rule it lifts. Not "exempt from June 1 to June 30", nor "exempt from spring closure, no fishing July 30 to September 15": its own */
+const LIFTED_RANGE = new RegExp(`\\b[Ee]xempt(?:ion|ed)?\\s+from\\s+(?!${RANGE_IN_TEXT})[^.;,]*?(?:,\\s*)?${RANGE_IN_TEXT}`);
 /** (T1690) "... during the spring closure (April 1 to June 14)": the range that says when a closure it names is */
-const NAMED_CLOSURE_RANGE = new RegExp(`(\\bclosures?\\s*[("“])\\s*${RANGE_IN_TEXT}`, "gi");
+const NAMED_CLOSURE_RANGE = new RegExp(`\\bclosures?\\s*[("“]\\s*${RANGE_IN_TEXT}`, "i");
 /**
- * (T1690) A notice's text without a range that is ANOTHER rule's: that of a closure it lifts or only names. Read as the notice's
- * own, it ended a lasting change on the closure's last day. A notice that closes the water itself keeps a closure's range: its own.
- * The owner is still told of such a notice once (`undatableEvent`: it prints dates and has no range of its own), so each is looked at.
+ * (T1690) Is a text's one range ANOTHER rule's: that of a closure it lifts or only names? Read as the notice's own, it ended a
+ * lasting change on the closure's last day. A notice that closes the water itself keeps a closure's range: its own. The owner is
+ * still told of such a notice once (`undatableEvent`: it prints dates and has no range of its own), so each is looked at.
  */
-function ownWords(text: string, kinds: readonly string[]): string {
-  const t = text.replace(LIFTED_RANGE, "$1$4");
-  return kinds.includes("closure") ? t : t.replace(NAMED_CLOSURE_RANGE, "$1");
-}
+const othersRange = (text: string, kinds: readonly string[]): boolean =>
+  LIFTED_RANGE.test(text) || (!kinds.includes("closure") && NAMED_CLOSURE_RANGE.test(text));
 
 const SPECIES = ["steelhead", "rainbow trout", "bull trout", "lake trout", "cutthroat trout", "brook trout", "dolly varden", "kokanee", "whitefish", "burbot", "salmon", "trout", "char"];
 /** only what reads confidently; undefined when nothing does */
@@ -664,8 +663,8 @@ export function parseChange(text: string): FeedRow["parsed"] | undefined {
   if (found.length) out.species = found;
   const q = /daily quota\s*=\s*(\d+)/.exec(t) ?? /\b(\d+)\s+per day\b/.exec(t);
   if (q && kinds.includes("limit")) out.dailyQuota = Number(q[1]);
-  const ranges = [...ownWords(text, kinds).matchAll(new RegExp(RANGE_IN_TEXT, "g"))];
-  if (ranges.length === 1) {
+  const ranges = [...text.matchAll(new RegExp(RANGE_IN_TEXT, "g"))];
+  if (ranges.length === 1 && !othersRange(text, kinds)) {
     const r = readDates(`${ranges[0]![1]} to ${ranges[0]![2]}`);
     if (r.kind === "ok" && r.ranges.length === 1) out.window = r.ranges[0];
   }

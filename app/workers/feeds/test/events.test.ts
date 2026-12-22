@@ -541,11 +541,14 @@ describe("the published in-season feed (feeds/inseason/index.json, inseason-feed
     // read Jul 30–Jul 11, dated a year on, and Jul 30–31 for a closure to Aug 31)
     for (const t of ["No fishing July 30 to 11:59 pm September 15", "No fishing July 30 - 31 August", "No fishing July 30 to 11 p.m."])
       expect([t, parseChange(t)?.window]).toEqual([t, undefined]);
-    // (T1690) the range of a closure the notice lifts, or only names, is not its own; its own range beside it still is
+    // (T1690) the range of a closure the notice lifts, or only names, is not its own; a range of its own still is
     const LIFTS = "Exempt from spring closure (April 1 to June 14). Rainbow trout daily quota = 5 (any size)";
-    for (const t of [LIFTS, "Exempt from the spring closure, April 1 to June 14; bait ban", "Bait ban during the spring closure (April 1 to June 14)"])
+    for (const t of [LIFTS, "Exempt from the spring closure, April 1 to June 14; bait ban", "Bait ban during the spring closure (April 1 to June 14)",
+                     "Exemption from the spring closure, April 1 to June 14. Daily quota = 5", "Exemption from spring closure (April 1 to June 14). No fishing on tributaries",
+                     // two ranges are never made one: the second would then date a notice that has no end
+                     "Exempt from spring closure (April 1 to June 14) and trout/char release (November 1 to March 31). Daily quota = 5"])
       expect([t, parseChange(t)?.window]).toEqual([t, undefined]);
-    for (const t of ["Exempt from spring closure (April 1 to June 14). Bait ban July 30 to September 15", "Bait ban, exempt from July 30 to September 15",
+    for (const t of ["Exempt from spring closure, no fishing July 30 to September 15", "Bait ban, exempt from July 30 to September 15",
                      "No fishing: summer closure (July 30 to September 15)"])
       expect([t, parseChange(t)?.window]).toEqual([t, SUMMER]);
     // it states no range of its own: it stays until the Province removes it, and the owner is told once, to look at it
