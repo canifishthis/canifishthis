@@ -24,7 +24,7 @@ import { body as webhookBody } from "./notify";
 import { isVersioned, readStored, writeMerged, type Fetch, type Store } from "./io";
 import { apkSection, render, sectionFor, type ApkInfo, type RenderCtx } from "./email";
 import { renderDigest } from "./digest";
-import { needOf, settling } from "./need";
+import { needOf } from "./need";
 
 export type EventKind = "hydat" | "roster" | "inseason" | "dfo" | "health" | "report" | "crash" | "skill" | "runtiming" | "synopsis" | "card";
 export interface FeedEvent {
@@ -234,18 +234,15 @@ export async function deliver(
   const later = digest ? fresh.filter((e) => !atOnce(e)) : [];
   const pending = [...st.pending, ...later];
   const hour = o.config.digestHourUtc ?? 15;
-  // (T1650) a feed's trouble that began just now stays queued (never told as over, never forgotten) until it ends or lasts
-  const ready = pending.filter((e) => !settling(e, pending, o.now));
-  const waiting = pending.filter((e) => !ready.includes(e));
-  const something = ready.some((e) => needOf(e, pending) === "act")
-    || ready.some((e) => !e.fine && o.now.getTime() - Date.parse(e.at) >= WEEK_MS)
-    || (!!o.flushDigest && ready.some((e) => !e.fine));
+  const toDo = pending.some((e) => needOf(e, pending) === "act");
+  const something = toDo || (pending.some((e) => !e.fine) && (o.flushDigest ||
+    pending.some((e) => !e.fine && o.now.getTime() - Date.parse(e.at) >= WEEK_MS)));
   const due =
     digest &&
     something &&
     (o.flushDigest || ((!st.lastDigest || o.now.getTime() - Date.parse(st.lastDigest) >= 20 * 3600_000) && o.now.getUTCHours() >= hour));
-  const messages = [...compose(now, false, o.config.ctx), ...(due ? compose(ready, true, o.config.ctx) : [])];
-  const res: NotifyResult = { messages, sentVia: [], queued: due ? waiting.length : pending.length, failed: 0, dryRun: !!o.dryRun };
+  const messages = [...compose(now, false, o.config.ctx), ...(due ? compose(pending, true, o.config.ctx) : [])];
+  const res: NotifyResult = { messages, sentVia: [], queued: due ? 0 : pending.length, failed: 0, dryRun: !!o.dryRun };
   if (o.dryRun) return res;
   // a day that held only good news sends nothing: drop it once the digest hour has passed
   const quietDay = digest && !due && pending.length > 0 && pending.every((e) => e.fine) && o.now.getUTCHours() >= hour;
@@ -264,10 +261,11 @@ export async function deliver(
   }
   for (const k of told) st.told[k] = nowIso;
   // what failed waits in `pending` and goes again next run (digest or not)
-  st.pending = due ? pending.filter((e) => failedKeys.has(e.key) || waiting.includes(e)) : quietDay ? [] : pending;
+  st.pending = due ? pending.filter((e) => failedKeys.has(e.key)) : quietDay ? [] : pending;
   if (quietDay) for (const e of pending) st.told[e.key] = nowIso;
   for (const e of now) if (failedKeys.has(e.key) && !st.pending.some((p) => p.key === e.key)) st.pending.push(e);
-  if (due && !res.failed) st.lastDigest = nowIso;
+  // (T1650) news never uses up the day's email: something to act on may still go out the same day
+  if (due && toDo && !res.failed) st.lastDigest = nowIso;
   if (!digest && st.pending.length) {
     // retry of earlier failures in instant mode
     const retry = compose(st.pending.filter((e) => !failedKeys.has(e.key)), false, o.config.ctx);

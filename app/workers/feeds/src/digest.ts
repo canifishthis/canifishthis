@@ -10,7 +10,7 @@
 import { bcStampWords } from "../../../packages/core/src/day";
 import { JOB_NAME, MAX_LINES_PER_KIND, renderDaily, sectionFor, type Item, type Rendered, type RenderCtx, type Section } from "./email";
 import type { EventKind, FeedEvent } from "./events";
-import { feedOf, needOf } from "./need";
+import { feedOf, lastedMs, needOf } from "./need";
 
 /** the order of a digest: what people said first, then what broke, then the feeds, then the rest as before */
 export const DIGEST_ORDER: readonly EventKind[] = ["report", "crash", "health", "dfo", "inseason", "hydat", "runtiming", "synopsis", "roster", "skill", "card"];
@@ -114,7 +114,7 @@ export function crashSection(events: FeedEvent[]): Section {
 
 /** (T1650) news lines of one sort are one block, by the first part of their key */
 const NEWS_GROUPS: Record<string, string> = {
-  "card-failed": "Gauge share pictures that did not draw (each is drawn again on the next run)",
+  "card-failed": "Gauge share pictures that did not draw (each is tried again on the next run)",
   "crash-other": "App errors that are not faults (a lost connection, a crawler)",
   "crash-repeats": "App errors you already know, seen again",
 };
@@ -124,9 +124,12 @@ function failedCards(e: FeedEvent): string {
   return `${e.key.split(":")[1]}: ${rows.map((r) => r[0]).join(", ")}. ${[...new Set(rows.map((r) => r[1]).filter(Boolean))].join(" ")}`.trim();
 }
 
+/** "40 min", "23 h" */
+const span = (ms: number) => (ms < 90 * 60_000 ? `${Math.round(ms / 60_000)} min` : `${Math.round(ms / 3600_000)} h`);
+
 /** (T1650) WHAT NEEDS NOTHING, said short: a feed's troubles that ended by themselves are one block with a count and each
  *  cause once, lines of one sort are one block, anything else its own title and text. Every event is in it. */
-export function newsSection(events: FeedEvent[]): Section {
+export function newsSection(events: FeedEvent[], all: readonly FeedEvent[] = events): Section {
   const items: Item[] = [];
   for (const job of [...new Set(events.map(feedOf).filter((j): j is string => !!j))]) {
     const es = events.filter((e) => feedOf(e) === job);
@@ -135,9 +138,10 @@ export function newsSection(events: FeedEvent[]): Section {
     const causes = new Map<string, number>();
     for (const e of bad) { const c = String(e.data?.detail ?? e.title); causes.set(c, (causes.get(c) ?? 0) + 1); }
     items.push(bad.length
-      ? { name: `${name}: ${plural(bad.length, "problem")}, ${bad.length === 1 ? "and it" : "and each"} ended by itself`,
+      ? { name: `${name}: ${plural(bad.length, "problem")}, ${bad.length === 1 ? "and it" : "and each"} ended by itself${bad.length === 1 ? " after " : ", the longest after "}${span(Math.max(...bad.map((e) => lastedMs(e, all) ?? 0)))}`,
           text: [...causes].map(([c, n]) => (n > 1 ? `${n} times: ${c}` : c)).join("\n") }
-      : { name: `${name}: working again` });
+      // never "working again" over a trouble of that feed that came after it: its own section above says it
+      : { name: `${name}: ${all.some((x) => feedOf(x) === job && !x.fine && es.every((f) => Date.parse(x.at) > Date.parse(f.at))) ? "came back, then had trouble again (above)" : "working again"}` });
   }
   const rest = events.filter((e) => !feedOf(e));
   for (const [prefix, name] of Object.entries(NEWS_GROUPS)) {
@@ -158,8 +162,12 @@ export function renderDigest(events: FeedEvent[], ctx: RenderCtx = DEFAULT_CTX):
   const present = [...new Set(act.map((e) => e.kind))];
   const kinds = [...DIGEST_ORDER.filter((k) => present.includes(k)), ...present.filter((k) => !DIGEST_ORDER.includes(k)).sort()];
   const sections = kinds.map((k) => {
-    const es = act.filter((e) => e.kind === k);
+    // a trouble that is over but lasted long says so: "failing for 23 h, now working again"
+    const es = act.filter((e) => e.kind === k).map((e) => {
+      const ms = lastedMs(e, events);
+      return ms !== null && e.data?.job ? { ...e, data: { ...e.data, to: `${e.data.to} for ${span(ms)}, then working again` } } : e;
+    });
     return k === "report" ? reportSection(es) : k === "crash" ? crashSection(es) : sectionFor(k, es, ctx);
   });
-  return renderDaily(sections, news.length ? newsSection(news) : null, ctx);
+  return renderDaily(sections, news.length ? newsSection(news, events) : null, ctx);
 }

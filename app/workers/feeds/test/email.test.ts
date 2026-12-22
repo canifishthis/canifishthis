@@ -124,6 +124,9 @@ describe("new APK email", () => {
     const r = render([apkSection(a)], { env: "staging", statusUrl: null }, "fyi");
     expect(r.subject).toBe("FYI [staging] New Android dev APK 0.1.0 (49.6 MB)");
     expect(r.text).toContain("latest.apk");
+    // an FYI's steps are an offer: never "nothing to do" over a list of what to do
+    expect(r.text).toContain("NOTHING YOU MUST DO. IF YOU WANT TO\n  1. Open the download link");
+    expect(r.text).not.toMatch(/what to do/i);
     expect(r.text).toContain("T2: b");
     expect(parseApk({ version: "1", sha: "x", url: "javascript:1" })).toBeNull();
     // (T267) a Play upload: tester-link steps, not sideload steps

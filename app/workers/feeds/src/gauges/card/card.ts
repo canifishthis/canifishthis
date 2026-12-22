@@ -413,6 +413,9 @@ export async function runCards(o: { fetch: Fetch; feed: Store; bucket: CardBucke
   return done();
 }
 
+/** (T1650) at most this share of the listed cards failing in one run is news, more is the owner's to act on */
+export const FEW_CARDS_SHARE = 0.1;
+
 /** a missing card the site's worker answered with the site card (written by the site worker, tools/seo legacy.ts) */
 interface Missing { station: string; first: string; last: string; count: number }
 
@@ -425,7 +428,9 @@ export async function cardEvents(bucket: CardBucket, run: CardRun | null, known:
   const day = at.slice(0, 10);
   if (run && !run.ok) out.push({ key: `card-run:${day}:${run.error}`, kind: "card", title: `Gauge share cards not drawn: ${run.error}`,
     text: `The gauge run could not draw the share cards: ${run.error}. The cards already on R2 stay, older each run; a gauge without one shows the site card.`, at });
-  if (run?.failed.length) out.push({ key: `card-failed:${day}:${run.failed.map((f) => f.station).join(",")}`, kind: "card", need: "fyi", // the next run draws them again
+  if (run?.failed.length) out.push({ key: `card-failed:${day}:${run.failed.map((f) => f.station).join(",")}`, kind: "card",
+    // (T1650) a few: the next run tries them again. A large share is a fault of the drawing itself
+    ...(run.failed.length <= run.listed * FEW_CARDS_SHARE ? { need: "fyi" as const } : {}),
     title: `${run.failed.length} gauge share card(s) failed to draw`, text: run.failed.map((f) => `${f.station}: ${f.error}`).join("\n"), at });
   if (run?.climate?.error) out.push({ key: `card-clim:${day}:${run.climate.error}`, kind: "card", title: `Gauge share cards drawn without the normal range: ${run.climate.error}`,
     text: `The gauge run could not read the climatology (${run.climate.error}), so this run's cards show the readings and forecast but no normal-range band.`, at });

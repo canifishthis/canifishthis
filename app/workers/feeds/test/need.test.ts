@@ -3,7 +3,7 @@
 // week, and no trouble that lasts is ever told as news.
 import { describe, expect, it } from "vitest";
 import { compose, deliver, readState, WEEK_MS, type FeedEvent, type NotifyConfig } from "../src/events";
-import { needOf, SETTLE_MS } from "../src/need";
+import { needOf, SHORT_MS } from "../src/need";
 import { dfoEvents, healthEvents, sourceDownEvents } from "../src/index";
 import { checkRunTiming, checkSourceRefresh } from "../src/runtiming";
 import { cardEvents, type CardRun } from "../src/gauges/card/card";
@@ -16,7 +16,7 @@ const at = (iso: string) => new Date(iso);
 const gauge = (to: "ok" | "degraded" | "failing" | "stale", iso: string) =>
   healthEvents([{ job: "gauges", from: to === "ok" ? "degraded" : "ok", to, text: to === "ok" ? "Gauge feed is OK again" : `Gauge feed ${to}: source eccc-temperature` }], iso)[0]!;
 const failedCard = async (iso: string) =>
-  (await cardEvents({ get: async () => null } as never, { ok: true, failed: [{ station: "08JC001", error: "put: internal error" }] } as unknown as CardRun, () => false, iso))[0]!;
+  (await cardEvents({ get: async () => null } as never, { ok: true, listed: 400, failed: [{ station: "08JC001", error: "put: internal error" }] } as unknown as CardRun, () => false, iso))[0]!;
 
 function world() {
   const store = new MemStore();
@@ -92,7 +92,7 @@ describe("when an email goes out", () => {
     expect(m!.subject).toBe("FYI [staging] Nothing to do: news of the week");
     expect(m!.keys).toHaveLength(9);
     expect(m!.text).toMatch(/^News of the week\n=+\n\nNothing to do\. This is only for your information\.\n/);
-    expect(m!.text).toContain("Gauge feed: 1 problem, and it ended by itself");
+    expect(m!.text).toContain("Gauge feed: 1 problem, and it ended by itself after 60 min");
     for (let d = 1; d <= 7; d++) expect(m!.text).toContain(`2026-12-0${d}: 08JC001. put: internal error`);
     expect(sent).toHaveLength(1);
     expect((await readState(store)).pending).toEqual([]);
@@ -110,22 +110,48 @@ describe("when an email goes out", () => {
     expect(m!.text).toContain("08JC001");
   });
 
-  it("a gauge trouble that lasts is ACTION; one that began just now waits, is not recorded as told, and is told if it lasts", async () => {
-    const { run, store } = world();
-    const bad = gauge("failing", "2026-12-02T14:35:00Z");
-    await run("2026-12-02T14:35:00Z", [bad]);
-    // other things to do go out; the young trouble is neither in that email nor recorded as told
-    const [first] = await run("2026-12-02T15:05:00Z", [reports.short]);
-    expect(first!.keys).toEqual([reports.short.key]);
-    expect((await readState(store)).pending.map((e) => e.key)).toEqual([bad.key]);
-    const [next] = await run("2026-12-03T15:05:00Z");
-    expect(next!.subject).toBe("ACTION [staging] Gauge feed failing");
-    expect(SETTLE_MS).toBe(2 * 3600_000);
-    // with nothing else that day it does not wait for tomorrow: it goes as soon as it has lasted
-    const w = world();
-    expect(await w.run("2026-12-02T14:35:00Z", [bad])).toEqual([]);
-    expect(await w.run("2026-12-02T15:05:00Z")).toEqual([]);
-    expect((await w.run("2026-12-02T16:35:00Z"))[0]!.subject).toBe("ACTION [staging] Gauge feed failing");
+  it("a gauge trouble that has not ended is ACTION, never told beside 'working again'", async () => {
+    const { run } = world();
+    await run("2026-12-02T13:05:00Z", [gauge("ok", "2026-12-02T13:05:00Z")]);
+    await run("2026-12-02T14:35:00Z", [gauge("failing", "2026-12-02T14:35:00Z")]);
+    const [m] = await run("2026-12-02T15:05:00Z");
+    expect(m!.subject).toBe("ACTION [staging] Gauge feed failing");
+    expect(m!.text).toContain("Gauge feed: came back, then had trouble again (above)");
+    expect(m!.text).not.toContain("working again");
+  });
+
+  it("a trouble that lasted long is ACTION even when it is over, and says how long; a short one is news", async () => {
+    const { run } = world();
+    await run("2026-12-02T15:05:00Z", [reports.short]);
+    expect(await run("2026-12-02T15:35:00Z", [gauge("failing", "2026-12-02T15:35:00Z")])).toEqual([]); // the day's email went out
+    await run("2026-12-03T14:35:00Z", [gauge("ok", "2026-12-03T14:35:00Z")]);
+    const [m] = await run("2026-12-03T15:05:00Z");
+    expect(m!.subject).toBe("ACTION [staging] Gauge feed failing for 23 h, then working again");
+    expect(SHORT_MS).toBe(3 * 3600_000);
+  });
+
+  it("the week's news does not use up the day's email: a failure after it still goes out that day", async () => {
+    const { run } = world();
+    await run("2026-12-01T10:00:00Z", [await failedCard("2026-12-01T10:00:00Z")]);
+    expect((await run("2026-12-08T15:05:00Z"))[0]!.subject).toBe("FYI [staging] Nothing to do: news of the week");
+    expect((await run("2026-12-08T15:35:00Z", [gauge("failing", "2026-12-08T15:35:00Z")]))[0]!.subject).toBe("ACTION [staging] Gauge feed failing");
+  });
+
+  it("many share pictures failing in one run is ACTION; a few are news", async () => {
+    const run = (n: number) => ({ ok: true, listed: 400, failed: Array.from({ length: n }, (_, i) => ({ station: `S${i}`, error: "x" })) }) as unknown as CardRun;
+    const need = async (n: number) => needOf((await cardEvents({ get: async () => null } as never, run(n), () => false, "2026-12-01T00:00:00Z"))[0]!);
+    expect([await need(24), await need(40), await need(41)]).toEqual(["fyi", "fyi", "act"]);
+  });
+
+  it("a run timing run that was started and did not finish is ACTION, told again each week", async () => {
+    const store = new MemStore();
+    const web = async (u: string) => (u.includes("open.canada.ca")
+      ? Response.json({ result: { resources: [{ name: "All Areas NuSEDS_20261201.zip" }] } }) : new Response(null, { status: 204 }));
+    const look = async (day: string) => (await checkRunTiming({ GITHUB_DISPATCH_TOKEN: "t" }, web, { get: async () => null }, store, at(`${day}T10:40:00Z`)))!;
+    const evs = [await look("2026-12-07"), await look("2026-12-14"), await look("2026-12-21")];
+    expect(evs.map((e) => [e.key, needOf(e)])).toEqual([["runtiming:20261201", "fyi"],
+      ["runtiming:20261201:unfinished:2026-12-14", "act"], ["runtiming:20261201:unfinished:2026-12-21", "act"]]);
+    expect(compose([evs[2]!], false)[0]!.subject).toBe("ACTION [staging] Run timing: the run for NuSEDS 20261201 did not finish");
   });
 
   it("a whole DFO feed failing is still emailed at once; an urgent kind's news is not", async () => {
@@ -136,7 +162,7 @@ describe("when an email goes out", () => {
     expect(ms.map((m) => m.subject)).toEqual(["ACTION [staging] DFO salmon feed failing"]);
   });
 
-  it("an email that fails to send keeps both what it held and what was waiting", async () => {
+  it("an email that fails to send keeps everything it held, and records nothing as told", async () => {
     const { store } = world();
     const bad = gauge("failing", "2026-12-02T14:35:00Z");
     const r = await deliver([reports.short, bad], { store, config: { digest: true, emailTo: "o@example.com", emailFrom: "f@example.com", sendEmail: async () => { throw new Error("down"); } },

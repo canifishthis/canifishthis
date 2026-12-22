@@ -257,7 +257,7 @@ export async function noDataStations(
       events.push({
         key: `nodata:${st}:${first}`, kind: "roster", need: "fyi", at,
         title: `Gauge ${st}: ECCC lists it but has published no data for ${NODATA_DAYS}+ days`,
-        text: `${st} is on ECCC's real-time station list, but its hourly CSV has answered 404 since ${first}. It is no longer counted as a failure; it comes back by itself when a file appears.\nIf it stays dark, refresh the roster (realtime: false), then sync it: deploy/staging/sync-inputs.sh or Actions → "feeds — sync curated inputs → R2 private/" (what: roster).`,
+        text: `${st} is on ECCC's real-time station list, but its hourly CSV has answered 404 since ${first}. It is no longer counted as a failure; it comes back by itself when a file appears.\nNothing you must do. To take it off the roster if it stays dark: refresh the roster (realtime: false), then sync it: deploy/staging/sync-inputs.sh or Actions → "feeds — sync curated inputs → R2 private/" (what: roster).`,
       });
     }
   }

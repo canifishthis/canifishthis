@@ -39,13 +39,16 @@ export async function checkRunTiming(env: DispatchEnv, fetch_: Fetch, bucket: { 
   const o = await bucket.get("runtiming/index.json");
   const current: string | null = o ? (JSON.parse(await o.text())?.sources?.dfo?.updated ?? null) : null;
   if (current && latest <= current) return null;
-  const dispatch: Dispatch = await dispatchOnce(env, fetch_, dispatchStore, "feeds-runtiming.yml", latest, runTimingInputs(latest), now);
+  const dispatch: Dispatch = await dispatchOnce(env, fetch_, dispatchStore, "feeds-runtiming.yml", latest, runTimingInputs(latest), now,
+                                                { redoAfterMs: OVERDUE_MS });
+  // (T1650) still due after a start: that run did not do its work, told every week it lasts (it was never told)
+  const bad = unfinished(dispatch);
   const at = now.toISOString();
   return {
-    key: `runtiming:${latest}`,
+    key: bad ? `runtiming:${latest}:unfinished:${now.toISOString().slice(0, 10)}` : `runtiming:${latest}`,
     kind: "runtiming",
     at,
-    title: `New NuSEDS ${latest} — refresh run timing`,
+    title: bad ? `Run timing: the run for NuSEDS ${latest} did not finish` : `New NuSEDS ${latest} — refresh run timing`,
     text: `NuSEDS ${latest} is out; run timing was built from ${current ?? "nothing"}.\n\n` +
       dispatchSteps(dispatch, BUTTON).map((s) => s.text).join("\n"),
     data: { latest, current, dispatch },

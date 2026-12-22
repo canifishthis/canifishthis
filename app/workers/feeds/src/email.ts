@@ -281,10 +281,11 @@ export function runTimingSection(events: FeedEvent[]): Section {
              blocks: [{ items: events.map((e) => (events.length === 1 ? { text: e.text } : { name: e.title, text: e.text })) }], steps: [],
              why: "The run timing sources are checked once a week and fetched again once a month (T412, T485)." };
   }
-  const d = events[events.length - 1]!.data ?? {};
+  const d = events[0]!.data ?? {};
+  const stuck = unfinished(d.dispatch);
   return {
-    heading: `New NuSEDS ${d.latest} is out`,
-    subject: `New NuSEDS ${d.latest} — refresh run timing`,
+    heading: stuck ? events[0]!.title : `New NuSEDS ${d.latest} is out`,
+    subject: stuck ? events[0]!.title : `New NuSEDS ${d.latest} — refresh run timing`,
     blocks: [{ items: [{ name: `NuSEDS ${d.latest}`, text: `Run timing was built from ${d.current ?? "nothing"}.` }] }],
     steps: dispatchSteps(d.dispatch, RUNTIMING_BUTTON),
     why: "The DFO NuSEDS record is checked once a week (T412); run timing is rebuilt from it by its workflow.",
@@ -452,7 +453,7 @@ export const NOTHING_TO_DO = "Nothing to do. This is only for your information."
 
 export function render(sections: Section[], ctx: RenderCtx, need: Need): Rendered {
   const s = sections[0]!;
-  return layout({ subject: tag(ctx, need) + s.subject, heading: s.heading, why: s.why, lead: need === "fyi" ? NOTHING_TO_DO : null, todo: [], sections, named: false, need }, ctx);
+  return layout({ subject: tag(ctx, need) + s.subject, heading: s.heading, why: s.why, lead: need === "fyi" && !s.steps.length ? NOTHING_TO_DO : null, todo: [], sections, named: false, need }, ctx);
 }
 
 /** (T1650) THE DIGEST: `todo`'s sections need the owner (a numbered list of them opens the email, their details follow),
@@ -470,6 +471,9 @@ export function renderDaily(todo: Section[], news: Section | null, ctx: RenderCt
     named: true, need,
   }, ctx);
 }
+
+/** (T1650) an FYI email's steps are an offer (install the new build), never a task */
+const stepsTitle = (need: Need) => (need === "act" ? "What to do" : "Nothing you must do. If you want to");
 
 interface Layout {
   subject: string; heading: string; why: string;
@@ -500,7 +504,7 @@ export function wrap(s: string, width: number, first: string, indent: string): s
   return out;
 }
 
-function renderText({ heading, lead, todo, sections, named, why }: Layout, ctx: RenderCtx): string {
+function renderText({ heading, lead, todo, sections, named, why, need }: Layout, ctx: RenderCtx): string {
   const W = 78;
   const L: string[] = [...wrap(heading, W, "", ""), "=".repeat(Math.min(W, heading.length)), ""];
   if (lead) L.push(...wrap(lead, W, "", ""), "");
@@ -512,7 +516,7 @@ function renderText({ heading, lead, todo, sections, named, why }: Layout, ctx: 
     if (named) L.push(...wrap(s.heading, W, "", ""), "-".repeat(Math.min(W, s.heading.length)), "");
     // (T1650) what to do comes before the details
     if (s.steps.length) {
-      L.push(named ? "What to do:" : "WHAT TO DO");
+      L.push(named ? `${stepsTitle(need)}:` : stepsTitle(need).toUpperCase());
       s.steps.forEach((st, i) => {
         L.push(...wrap(st.text, W, `  ${i + 1}. `, "     "));
         if (st.code) L.push(`       ${st.code}`);
@@ -547,7 +551,7 @@ function renderHtml({ heading, lead, todo, sections, named, why, need }: Layout,
   const box = (inner: string) =>
     `<div style="margin:0 0 12px;padding:10px 14px;font-size:15px;border-left:4px solid ${need === "act" ? "#b45309;background:#fef3c7" : "#9ca3af;background:#f3f4f6"}">${inner}</div>`;
   const steps = (list: Step[]) =>
-    `<div style="font-weight:600">What to do</div><ol style="margin:0;padding-left:20px">` +
+    `<div style="font-weight:600">${stepsTitle(need)}</div><ol style="margin:0;padding-left:20px">` +
     list.map((st) => `<li style="margin:4px 0">${esc(st.text)}${st.code ? `<br><code style="display:inline-block;margin-top:4px;padding:4px 6px;background:#f3f4f6;font-size:13px">${esc(st.code)}</code>` : ""}</li>`).join("") +
     `</ol>`;
   if (lead) parts.push(box(esc(lead)));
