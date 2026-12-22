@@ -153,8 +153,12 @@ def siblings_of(e: str) -> List[str]:
 
 
 def says_about(c: dict, el: str) -> Optional[str]:
-    """What a set clause says about one member: 'ban', 'allow' or None (page `saysAbout`)."""
+    """What a set clause says about one member: 'ban', 'allow' or None (page `saysAbout`). A method the clause names after
+    "unless" is none of its business (RULINGS G4: Nilkitkwa Lake's "fly fishing only", `unless` set lining, neither bans
+    set lines nor allows them: the region's own rule answers)."""
     anc = ancestors(el)
+    if any(u.get("method") in anc for u in c.get("unless") or []):
+        return None
     if c.get("ban") and any(x in anc for x in c["ban"]):
         return None if any(x in anc for x in c.get("except") or []) else "ban"
     if c.get("allow") and any(x in anc for x in c["allow"]):
@@ -274,6 +278,21 @@ def allowance_says(el: str, e: dict) -> str:
     if e["note"]:
         words.append(e["note"])
     return " ".join([f"{_ALLOW_NOUN[el]} may be used", *words]) + "."
+
+
+#: (T1675, r3-gear-3) a water's own bait ban stands over a wider rule's "dead fin fish while set lining". False = the pin
+A_WATERS_OWN_BAN_COVERS_SET_LINES = True
+
+
+def own_ban_covers(ban: Optional[dict], e: dict) -> bool:
+    """Whether the ban in force on a bait element is the WATER'S OWN and `e`, a wider rule's allowance for another way to
+    fish ("while set lining"), lifts only the province's fin fish ban: then the allowance does not hold here (RULINGS G10:
+    Ogston Lake prints "bait ban" and no exception). An allowance the water's own row prints stays (Nilkitkwa Lake), and so
+    does the sturgeon one (RULINGS G1)."""
+    if not A_WATERS_OWN_BAN_COVERS_SET_LINES or ban is None or ban["s"] != "ban" or e["targeting_codes"]:
+        return False
+    mine, theirs = (str(k["r"].key).split("::", 1)[0] for k in (ban["e"], e))
+    return EID.is_water_row(mine) and mine != theirs and any(m in METHOD_TOKENS for m in e["circ"])
 
 
 def allowances(el: str, held: Sequence[dict], ref: Callable[[dict], list]) -> List[dict]:
@@ -661,7 +680,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
         held = [e for e in circ if e["c"].get("slot") == "bait"
                 and (e["c"].get("allow") or e["c"].get("only"))
                 and says_about(e["c"], probe) == "allow"
-                and all(method_ok(m) for m in e["circ"])]
+                and all(method_ok(m) for m in e["circ"]) and not own_ban_covers(x, e)]
         if held:
             row["also_allowed"] = [circ_ref(e) for e in held]
             row["allowances"] = allowances(el, held, ref)

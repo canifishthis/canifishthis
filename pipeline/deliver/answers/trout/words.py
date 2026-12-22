@@ -1594,13 +1594,13 @@ def _decap(t: str) -> str:
 
 
 def parse_licence_part(text: str) -> tuple:
-    """A part of the sheet's licence line: ("annual", n, band words | None), ("record", band words | None),
+    """A part of the sheet's licence line: ("annual", n, band words | None, the fish of a shared one | ()), ("record", band words | None),
     ("stamp", name, when) — the name the licence table gives its document (J holds it to the post-pass licence answer)."""
     if text != text.strip() or "  " in text:
         raise WordsError(f"trout words: cannot read the licence part {text!r}")
-    m = re.fullmatch(rf"{_NUM} (?:(.+) )?a year", text)
+    m = re.fullmatch(rf"{_NUM} (?:(.+) )?a year(?:, (.+) together)?", text)
     if m:
-        return ("annual", _num(m[1]), m[2])
+        return ("annual", _num(m[1]), m[2], parse_fish(m[3]) if m[3] else ())
     m = re.fullmatch(r"record each(?: one (.+))? on your licence right away", text)
     if m:
         return ("record", m[1])

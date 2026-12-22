@@ -1,10 +1,10 @@
 # T1675 — The build's stored rule sentences: sizes, dates, exceptions and shares left out or wrong
 
-Status: IN PROGRESS — built in parts; needs a data build to reach a page
+Status: IN PROGRESS — built; waits for the review, its PR and the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1675 | Stored rule sentences | IN PROGRESS | — | the rest of the list, review, the data build |
+| T1675 | Stored rule sentences | IN PROGRESS | — | review, the PR, the data build |
 
 Release: next release
 Affects: data
@@ -25,6 +25,14 @@ Python that runs in the data build, so nothing changes on a page until the next 
 | trout-2 | a lake’s own "2 a day" left out the region’s "only 1 over 50 cm" for a big fish kept elsewhere (105 waters) | the line is there; a new build check asks for it wherever the table states such a limit |
 | r3-gear-6 | the 2 from streams on the line of Regions 3 and 5 was "every water … lakes and streams alike" | "every stream in Regions 3 and 5"; the other region’s clause is the answer’s `narrow` |
 | r3-words-3 | "Covers only the tributary streams, not Lake Revelstoke's Tributaries itself" | "Covers the streams that flow into Lake Revelstoke, not the lake itself" |
+| r3-gear-2 | Nilkitkwa Lake listed set lines under "Not allowed" (T1657) | allowed, with the dead fin fish line; every other bait stays banned |
+| r3-gear-3 | "Dead fin fish may be used while set lining" on lakes with a bait ban of their own | gone there; kept where the lake’s own row prints it, and for sturgeon (RULINGS G10) |
+| r3-gear-5 | Shuswap and Mara lakes: "5 a year" on the lake trout sheet and again on the bull trout sheet | "5 a year, lake trout and Dolly Varden/bull trout together" on both (the app’s one name for that fish); the build checks who shares it |
+| r5-mutate-1 | Bella Coola River: "until May 31, then only 1 measuring 25–50 cm" when the whole day becomes 1 | "until May 31, then only 1"; the build check works it out the same way |
+| r5-mutate-2 | a combined quota lost its size limit when the region’s smaller number won (no such rule is printed today) | every quota brings its sizes; the build stops when a water’s larger number still speaks beside its region’s smaller one |
+
+r5-mutate-2 was scanned over every stored fish answer of release `r-82fc4a03690c`: no answer changes and the new stop does not
+fire. The frozen test page `bc1_501.json` still holds the old Bella Coola words until it is taken again from new data.
 
 Compared over every rule of the ten region files: 35 sentences change, each one listed above.
 

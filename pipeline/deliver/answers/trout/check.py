@@ -1161,8 +1161,15 @@ def _licence_problems(c: Cell, r: Row, parts, docs, where) -> List[str]:
             if p[1] not in names:
                 probs.append(f"{where}: the stamp {p[1]!r}, which the licence answer does not list for {r.fish}")
         elif p[0] == "annual":
-            if not any(x["t"] == "annual" and c.rule(x["r"]).get("take") == p[1] for x in lines):
+            held = [c.rule(x["r"]) for x in lines if x["t"] == "annual"]
+            held = [x for x in held if x.get("take") == p[1]]
+            if not held:
                 probs.append(f"{where}: '{p[1]} a year', which no yearly limit of the fish's answer says")
+            elif not any(set(p[3]) == (s if len(s) > 1 else set())
+                         for s in (set(common.expand(x.get("species") or [])) for x in held)):
+                # (T1675) a limit two fish share says so on both sheets, or 5 of the two reads as 5 of each
+                probs.append(f"{where}: '{p[1]} a year' of {sorted(p[3]) or 'this fish alone'}, which is not who the "
+                             "yearly limit counts together")
         elif p[0] == "record":
             if not any(x["t"] == "record" or (x["t"] == "duty" and c.rule(x["r"]).get("record_retention"))
                        for x in lines):
@@ -1535,7 +1542,8 @@ def change(a, b) -> Tuple[str, frozenset]:
         ns = {n for _x, _y, n in drops}
         if len(ns) == 1:
             n = ns.pop()
-            parts.add(("count", n) if len(drops) == len(inside) else ("band", n, drops[0][0], drops[-1][1]))
+            left = {count_at(lb, (x + y) / 2 if y != INF else x + 0.25) for x, y in inside} - {0}
+            parts.add(("count", n) if left == {n} else ("band", n, drops[0][0], drops[-1][1]))
     if a[2] != b[2] and b[2] is not None and (a[2] is None or b[2] < a[2]):
         parts.add(("possession", b[2]))
     return "tighter", frozenset(parts)

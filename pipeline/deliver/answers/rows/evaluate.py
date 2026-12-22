@@ -190,6 +190,27 @@ def _inside(p: R, win: R) -> bool:
 A_PEERS_CLAUSE_NARROWS = True
 
 
+#: (T1675, r5-mutate-2) every quota that holds for a fish brings its own sizes, whichever number wins the day. False =
+#: the mutation pin: a "kokanee and burbot 4 combined (none under 30 cm)" beside the region's burbot 2 lost its size
+A_EVERY_QUOTA_BRINGS_ITS_SIZES = True
+
+
+def _refuse_a_larger_water_number(S: str, win: R, also: List[R], partly: List[R]) -> None:
+    """RULINGS Q4: a water's own number for a fish REPLACES its region's, larger or smaller. Where the reader leaves a
+    larger one speaking beside the region's smaller one (the book printed a shape `same_statement` cannot match), the
+    build stops here by name. A region line with sizes of its own, or one an origin's lift leaves standing, is a different
+    statement; a water quota naming a fish the region's does not is one too (both hold)."""
+    if win.rank < 2 or win.f.get("unlimited") or win.f.get("take") is None or win.f.get("lengths") or win in partly:
+        return
+    for p in also:
+        if p.rank == 0 and set(p.species) <= set(win.species) and \
+                (p.f.get("unlimited") or (p.f.get("take") or 0) > win.f["take"]):
+            raise AnswersError(
+                f"rows: {p.key} gives {S} {_js(p.f.get('take'))} a day and its region's {win.key} {_js(win.f['take'])}: "
+                "the water's number must replace the region's (RULINGS Q4), and both still speak. Settle how the water's "
+                "rule is read (`bundle/rules/predicates.statement`).")
+
+
 def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
     """The decided answer for fish `S` of origin `o`: status, winner, the day's number after the
     winner's clauses, every line, every rule's role — or None (no rule in scope speaks)."""
@@ -268,6 +289,7 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
     for p in [p for p in also if restates(p, win)]:
         setr(p, "agrees", win.key)
         also.remove(p)
+    _refuse_a_larger_water_number(S, win, also, partly)
     for p in also:
         setr(p, "also")
     if win.k == "gate" or (shut is not None and shut.k == "subcap"):
@@ -324,7 +346,7 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
                 setr(r, "floor")
                 size_lines(r, daily, lines)
         for p in also:
-            if A_NAMED_POOL_IS_INSIDE and _inside(p, Pw):
+            if A_EVERY_QUOTA_BRINGS_ITS_SIZES or (A_NAMED_POOL_IS_INSIDE and _inside(p, Pw)):
                 # (Q87) a quota naming fewer fish, inside the winner's group: its own sizes hold for the fish —
                 # Beattie Lake's bull trout is kept only at the Liard's 30–50 cm, inside the lake's 1
                 size_lines(p, daily, lines)
@@ -340,6 +362,8 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
             lines[:] = [l for l in lines if l["t"] not in ("cap", "rel") or l["a"] < 50]
         for O in outers:
             lines.append({"t": "outer", "r": O})
+            if A_EVERY_QUOTA_BRINGS_ITS_SIZES:
+                size_lines(O, daily, lines)
             for r in chain(O):
                 if r.k == "subcap" and not all(x in r.species for x in O.species):
                     setr(r, "limit")
