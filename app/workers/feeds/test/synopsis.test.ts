@@ -86,12 +86,12 @@ describe("checkSynopsis", () => {
     expect(moved.text.endsWith(`pin --pdf <the new book> --url ${NEW}`)).toBe(true);
   });
 
-  it("(T1699) the page only names the next book: told once, and the book in force is still compared", async () => {
+  it("(T1699) the page only names the next book: told once a month, and the book in force is still compared", async () => {
     const evs = await checkSynopsis(TOKEN, posts().f, bucket({ ...changed("2026-12-14"), named_book: "2027-2029" }), mem(), day(1));
-    expect(evs.map((e) => e.key)).toEqual(["synopsis:D:20260825152610-07'00':2,3", "synopsis-named:2027-2029"]);
+    expect(evs.map((e) => e.key)).toEqual(["synopsis:D:20260825152610-07'00':2,3", "synopsis-named:2027-2029:2026-12"]);
     expect([evs[1]!.title, evs[1]!.text]).toEqual(["The Province's page names a 2027-2029 fishing book, but no link to it was read",
       "The page names a 2027-2029 Freshwater Fishing Regulations Synopsis. The check found no link to it, so it still compares the 2025-2027 book, as every week.\n\n" +
-      "Look at the page. With no link there yet, there is nothing more to do: you will hear when the book is linked. With a link there, the check cannot read that link: teach it to page_links in pipeline/synopsis_feed.py.\n\nChecked 2026-12-14T11:14:00Z."]);
+      "Look at the page. With no link there yet, there is nothing more to do: this email comes again each month until the check reads a link. With a link there, the check cannot read that link: teach it to page_links in pipeline/synopsis_feed.py.\n\nChecked 2026-12-14T11:14:00Z."]);
     expect(() => parseCheck(JSON.stringify({ ...changed("2026-12-14"), named_book: "soon" }))).toThrow("lacks its book");
   });
 

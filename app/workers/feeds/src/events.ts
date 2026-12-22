@@ -230,8 +230,9 @@ export async function deliver(
     URGENT.includes(e.kind) ? e.urgent !== false : !!e.urgent && !(e.kind === "health" && e.data?.job === "gauges");
   // (T1650) at once only when he must act: an urgent kind's event that needs nothing waits like the rest
   const atOnce = (e: FeedEvent) => isUrgent(e) && needOf(e, fresh) === "act";
-  // (T1699) an urgent one whose send failed goes again on EVERY run, first: with the daily email on it used to wait for it
-  const again = digest ? st.pending.filter((e) => isUrgent(e) && needOf(e, st.pending) === "act") : [];
+  // (T1699) an urgent one whose send failed goes again on EVERY run, first: with the daily email on it used to wait for it.
+  // One that is over by now (its "ok" came with this run) is news, and waits like the rest
+  const again = digest ? st.pending.filter((e) => isUrgent(e) && needOf(e, [...st.pending, ...fresh]) === "act") : [];
   const now: FeedEvent[] = digest ? [...again, ...fresh.filter(atOnce)] : fresh;
   const later = digest ? fresh.filter((e) => !atOnce(e)) : [];
   const pending = [...st.pending.filter((e) => !again.includes(e)), ...later];

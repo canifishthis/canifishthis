@@ -131,15 +131,15 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
       text: `${check.error}\n\nChecked ${check.checked_at}. Look at the run in GitHub → Actions, then start it again by hand: ${BUTTON}`,
     });
   }
-  // (T1699) the page announces the next book before it links it: told once, beside the comparison of the book in force
+  // (T1699) the page announces the next book before it links it: told once a month until a link is read, beside the comparison of the book in force
   if (check && check.state !== "error" && check.named_book)
     evs.push({
-      key: `synopsis-named:${check.named_book}`,
+      key: `synopsis-named:${check.named_book}:${check.week.slice(0, 7)}`,
       kind: "synopsis",
       at,
       title: `The Province's page names a ${check.named_book} fishing book, but no link to it was read`,
       text: `The page names a ${check.named_book} Freshwater Fishing Regulations Synopsis. The check found no link to it, so it still compares the ${check.book[0]} book, as every week.\n\n` +
-        `Look at the page. With no link there yet, there is nothing more to do: you will hear when the book is linked. With a link there, the check cannot read that link: teach it to page_links in pipeline/synopsis_feed.py.\n\nChecked ${check.checked_at}.`,
+        `Look at the page. With no link there yet, there is nothing more to do: this email comes again each month until the check reads a link. With a link there, the check cannot read that link: teach it to page_links in pipeline/synopsis_feed.py.\n\nChecked ${check.checked_at}.`,
     });
   // (T1166) no new book yet as the app's book nears its end: told once a week from REMIND_DAYS before, and after it
   if (check && check.state !== "error" && !check.new_book) {

@@ -93,6 +93,17 @@ describe("the outbox", () => {
     expect((await go([], "2026-10-28T19:35:00Z")).messages).toEqual([]);
   });
 
+  it("(T1699) an urgent email that failed is not sent again as something to do once its trouble is over", async () => {
+    const store = new MemStore(), { cfg } = mailbox();
+    let up = false;
+    const c: NotifyConfig = { ...cfg, digest: true, digestHourUtc: 15, sendEmail: async (...a) => { if (!up) throw new Error("mail down"); return cfg.sendEmail!(...a); } };
+    const go = (evs: FeedEvent[], t: string) => deliver(evs, { store, config: c, fetch: okFetch, now: T(t), log: () => {} });
+    const dfo = (key: string, at: string): FeedEvent => ({ ...ev(key, "health", key), at, urgent: true, data: { job: "dfo" } });
+    expect((await go([dfo("health:dfo:ok>failing:t", "2026-10-28T18:00:00Z")], "2026-10-28T18:00:00Z")).failed).toBe(1);
+    up = true;
+    expect((await go([{ ...dfo("health:dfo:failing>ok:t", "2026-10-28T18:30:00Z"), fine: true }], "2026-10-28T18:30:00Z")).messages).toEqual([]);
+  });
+
   it("no channel: logged and recorded (adding a channel later replays nothing)", async () => {
     const store = new MemStore();
     const lines: string[] = [];

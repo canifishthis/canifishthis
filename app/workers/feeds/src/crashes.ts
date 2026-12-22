@@ -331,7 +331,7 @@ export async function handleCrash(req: Request, env: ReportEnv, now: Date = new 
                                       ...(background ? { background: true as const } : {}) });
   // (T609 W1) a read that fails is a 503, never "a new kind" (it would reset the count); a kind that does not parse is
   // replaced. A NEW kind counts against the day's total from everyone (a test kind does not)
-  // (T1699) written only over the state it was read from: phones that report one crash in the same moment each count
+  // (T1699) written only over the state it was read from (a new kind: only where there is still none): phones that report one crash in the same moment each count
   for (let tries = 0; tries < CRASH_WRITE_TRIES; tries++) {
     let o: Awaited<ReturnType<typeof env.BUCKET.get>>;
     try { o = await env.BUCKET.get(key); } catch { return json({ ok: false, error: "could not read" }, 503); }
@@ -364,7 +364,7 @@ export async function handleCrash(req: Request, env: ReportEnv, now: Date = new 
     if (wasCrawler && classifyKind(kind) !== "crawler") kind.reopened = at;
     try {
       const put = await env.BUCKET.put(key, JSON.stringify(kind, null, 1), { httpMetadata: { contentType: "application/json" },
-                                       ...(o?.etag ? { onlyIf: { etagMatches: o.etag } } : {}) });
+                                       ...(o === null ? { onlyIf: { etagDoesNotMatch: "*" as const } } : o.etag ? { onlyIf: { etagMatches: o.etag } } : {}) });
       if (put !== null) return json({ ok: true }, 201);   // null: another report of this kind was stored in between
     } catch {
       return json({ ok: false, error: "could not store" }, 500);
