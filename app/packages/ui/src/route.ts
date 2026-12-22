@@ -277,7 +277,9 @@ export function reduce(r: Route, a: RouteAction): Route {
         return { ...r, search: a.open };
       case "openWater": {
         const f = opened(a);
-        return f === null ? r : { mode: "water", from: a.fromSearch ? { ...r, search: false } : r, stack: [f] };
+        // (T1731) a water a tap opened over the add page: that page was left (asked first), so back is what lay under it, never an empty form
+        const from: BrowseRoute = r.adding === null ? r : { ...r, adding: null };
+        return f === null ? r : { mode: "water", from: a.fromSearch ? { ...from, search: false } : from, stack: [f] };
       }
       // (T1194) the gauge's page over the browse state, search closed (a tap on a dot beside open results ends them)
       case "openGauge": return { mode: "gauge", station: a.station, from: r.search ? { ...r, search: false } : r };
