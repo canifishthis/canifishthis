@@ -20,11 +20,14 @@ THE RAIL (the app's `flowOf`, which this replaces; its words `decidedWords.ts` D
           answer, the first goes); then the lost steps first, the deciding ones last (review 4);
   other   possession, duty, yearly, one line each;
   aside   the quiet steps and the rules replaced by one of the other rules (folded), less one saying a deciding step's words;
-  answer  one sentence (gap 3): "Keep up to 2 a day here, hatchery only." / "Release every one here." / "Closed here.".
+  answer  one sentence (gap 3): "Keep up to 2 a day here, hatchery only." / "Release every one here." / "Closed here.";
+          the most of this fish, never the total it only counts toward: "Keep up to 1 a day here, part of the 5 trout and
+          char." (T1675).
 
 THE CHECK (`check`, gap 4), run on every flow built: each step's rule holds for the fish (its stored role is the
 answer's, its fish scope holds the fish, its origin the answer's), and for every covered answer the last deciding step
-("sets" / "narrows") it holds is the rule that sets its answer (`narrow`, else `win`), and a kept number is the answer's.
+("sets" / "narrows") it holds is the rule that sets its answer (`narrow`, else `win`), and the kept number is the most of
+this fish that the answer allows (`most_of`).
 A failure stops the build naming the fish and the rule (`DecidedStepsError`).
 
 Mutation pins (each has a test in `test_decided_steps.py` that fails with it off): `A_SETTER_SURVIVES_UNIQUE`,
@@ -37,6 +40,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from pipeline.deliver.answers import engine as E
 from pipeline.deliver.answers.common import AnswersError
+from pipeline.deliver.answers.display.rule import INF, bands as rule_bands, written_name
 from pipeline.deliver.answers.trout.down import OTHER, QUIET, _order
 
 #: (mutation pin) False = `_unique` keeps the first of two deciding steps with the same words even where the second
@@ -182,10 +186,53 @@ def _squash(s: str) -> str:
 
 # -------------------------------------------------------------------------------------------------------- the answer
 
-def answer_of(cells: Sequence[Tuple[Optional[str], Mapping]], hatchery_only: bool = False) -> str:
-    """The answer as one sentence (gap 3), from the covered answers' `status` and `daily`."""
+#: a steelhead is a rainbow trout longer than 50 cm (p.80; `rows.evaluate.fish_range`)
+STEELHEAD_FROM = 50
+
+
+def most_of(d: Mapping, rule: Callable[[int], object], fish: Optional[str] = None) -> int:
+    """The most of THIS fish a keep answer allows in a day: `daily` is the total it counts toward, and a limit inside
+    that total (a stored role "limit", the "caps" steps: "Keep up to 1 Dolly Varden/bull trout a day from lakes") can
+    let fewer of it be kept. Every such limit holds between two lengths, so the most is the shortest way across them:
+    from the smallest length to no length, a step over a limit's band costs its number, a step back costs nothing. A
+    steelhead starts at 50 cm (p.80), so "only 1 over 50 cm" lets 1 be kept."""
+    start = STEELHEAD_FROM if fish == "ST" else 0
+    bands = [(start, INF, d["daily"])]
+    for ix, role, _ in d.get("roles") or ():
+        x = getattr(rule(ix), "x", None) if role in ("limit", "floor") else None
+        if x is None:
+            continue
+        own = rule_bands(x)
+        bands += [(a, INF if b is None else b, t) for a, b, t in own if t is not None]
+        if not own and x.get("take") is not None:
+            bands.append((start, INF, x["take"]))
+    bands = [(max(a, start), b, t) for a, b, t in bands if b > start]
+    ends = sorted({e for a, b, _ in bands for e in (a, b)})
+    cost = {e: 0 if e == start else INF for e in ends}
+    for _ in ends:
+        for a, b, t in bands:
+            cost[b] = min(cost[b], cost[a] + t)
+        for lo, hi in zip(ends, ends[1:]):
+            cost[lo] = min(cost[lo], cost[hi])
+    return int(cost[INF])
+
+
+def total_words(d: Mapping, rule: Callable[[int], object]) -> Optional[str]:
+    """The total a keep answer's fish counts toward, "part of the 5 trout and char" (`daily` and the fish of the rule
+    that sets it); None where that rule is for one kind of fish."""
+    x = getattr(rule(d["narrow"] if d.get("narrow") is not None else d["win"]), "x", None)
+    if x is None or len(rule(d["win"]).species) < 2:
+        return None
+    return f"part of the {d['daily']} {re.sub(r'^all ', '', written_name(x))}"
+
+
+def answer_of(cells: Sequence[Tuple[Optional[str], Mapping]], hatchery_only: bool = False,
+              rule: Callable[[int], object] = lambda ix: None, fish: Optional[str] = None) -> str:
+    """The answer as one sentence (gap 3), from the covered answers' `status` and the most of this fish each allows
+    (`most_of`). Where that is fewer than the total the fish counts toward, the total is named too: "Keep up to 1 a day
+    here, part of the 5 trout and char." """
     st = {o: d["status"] for o, d in cells}
-    keeps = [(o, d["daily"]) for o, d in cells if d["status"] == "keep"]
+    keeps = [(o, most_of(d, rule, fish)) for o, d in cells if d["status"] == "keep"]
     if not keeps:
         if any(s == "no_limit" for s in st.values()):
             return RES_NOLIMIT
@@ -195,9 +242,12 @@ def answer_of(cells: Sequence[Tuple[Optional[str], Mapping]], hatchery_only: boo
         return f"Keep up to {n} a day here if {o}, no daily limit if {'wild' if o == 'hatchery' else 'hatchery'}."
     if len(keeps) == 1 or len({n for _, n in keeps}) == 1:
         o, n = keeps[0]
+        totals = {total_words(d, rule) if d["daily"] > n else None for _, d in cells if d["status"] == "keep"}
+        part = totals.pop() if len(totals) == 1 else None
         only = hatchery_only or (len(cells) > 1 and len(keeps) == 1 and o == "hatchery")
         wild_only = len(cells) > 1 and len(keeps) == 1 and o == "wild"
-        return f"Keep up to {n} a day here" + (", hatchery only" if only else ", wild only" if wild_only else "") + "."
+        return f"Keep up to {n} a day here" + (", hatchery only" if only else ", wild only" if wild_only else "") \
+            + (f", {part}" if part else "") + "."
     by = dict(keeps)
     return f"Keep up to {by['hatchery']} a day here if hatchery, up to {by['wild']} if wild."
 
@@ -254,10 +304,11 @@ def _unique(steps: List[Tuple[_Item, dict]], setters: frozenset) -> List[Tuple[_
 
 
 def flow_of(cells: Sequence[Tuple[Optional[str], Mapping]], rule: Callable[[int], object], names: Sequence[str],
-            src: Sequence[int] = (), hatchery_only: bool = False) -> dict:
+            src: Sequence[int] = (), hatchery_only: bool = False, fish: Optional[str] = None) -> dict:
     """The `DecidedFlow` (as a dict) of one fish answer: `cells` the covered answers [(origin, Decided dict)] (one for a
     rows-frame answer, the row's origins for a trout row), `rule` a rule index as the key's rule set holds it
-    (`down.reader`'s `DownRule`), `names` the key's waters, `src` the rules in Python's own order (a trout row's)."""
+    (`down.reader`'s `DownRule`), `names` the key's waters, `src` the rules in Python's own order (a trout row's), `fish`
+    its code."""
     items = _items(cells, src)
     setters = frozenset(d["narrow"] if d.get("narrow") is not None else d["win"] for _, d in cells)
 
@@ -279,7 +330,7 @@ def flow_of(cells: Sequence[Tuple[Optional[str], Mapping]], rule: Callable[[int]
     won_words = {_squash(s["words"]) for s in steps if s["role"] not in LOST}
     quiet = [step(i) for i in items if i.role in QUIET or aside(i)]
     # lists, as the file decodes them (the build's round trip compares the decoded answers with these)
-    return {"answer": answer_of(cells, hatchery_only), "steps": steps,
+    return {"answer": answer_of(cells, hatchery_only, rule, fish), "steps": steps,
             "other": [step(i) for i in items if i.role in OTHER],
             "aside": [s for s in quiet if _squash(s["words"]) not in won_words]}
 
@@ -315,9 +366,9 @@ def check(flow: Mapping, fish: str, cells: Sequence[Tuple[Optional[str], Mapping
             last = rule(mine[-1]["rule"]).key if mine else "none"
             raise DecidedStepsError(f"{at}{fish}{'/' + o if o else ''}: the last deciding step is {last}, but the "
                                     f"answer is set by {rule(setter).key}")
-        if d["status"] == "keep" and not re.search(rf"(^|\D){d['daily']}(\D|$)", flow["answer"]):
+        if d["status"] == "keep" and not re.search(rf"\bup to {most_of(d, rule, fish)}(\D|$)", flow["answer"]):
             raise DecidedStepsError(f"{at}{fish}{'/' + o if o else ''}: the answer {flow['answer']!r} does not say "
-                                    f"the {d['daily']} a day")
+                                    f"the {most_of(d, rule, fish)} a day")
 
 
 # ------------------------------------------------------------------------------------------------------- the wiring
@@ -343,7 +394,7 @@ def with_decided(table: dict, frame: Mapping, rule: Callable[[int], object], nam
                 rows.append(r)
                 continue
             only = bool(r.get("label") or b.get("label"))
-            f = flow_of(cells if len(cells) > 1 else [(None, cells[0][1])], rule, names, r["src"], only)
+            f = flow_of(cells if len(cells) > 1 else [(None, cells[0][1])], rule, names, r["src"], only, r["fish"])
             check(f, r["fish"], cells if len(cells) > 1 else [(None, cells[0][1])], rule, f"trout row {r['key']}")
             # tuples, as the trout table holds its lists before its own JSON round trip (`answers._trout_compose_key`)
             f = {**f, **{k: tuple(f[k]) for k in ("steps", "other", "aside")}}
@@ -375,7 +426,7 @@ def with_rows_decided(frame: dict, rule: Callable[[int], object], names: Sequenc
         k = (S, id(fa.get("hatchery")), id(fa.get("wild")))
         got = memo.get(k)
         if got is None:
-            f = flow_of(cells, rule, names)
+            f = flow_of(cells, rule, names, fish=S)
             check(f, S, cells, rule, f"rows answer {S}")
             got = memo[k] = {o: (None if fa.get(o) is None else {**fa[o], "decided": f}) for o in ("hatchery", "wild")}
         fish[S] = {**fa, **got}

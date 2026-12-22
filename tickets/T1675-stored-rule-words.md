@@ -20,6 +20,7 @@ Python that runs in the data build, so nothing changes on a page until the next 
 | answers-5 | "Up to 2 lake trout in possession", then "Up to 1 lake trout in possession" | "At most 1 lake trout over 90 cm (35 in) in possession"; the other possession titles say their size too |
 | answers-8 | a long heading was cut before its dates | the dates stay: "…, Apr 1–Sep 30" |
 | answers-x1 | "No cutthroat trout over 40 cm" where the book prints "40 cm or more" | "40 cm (16 in) or longer" (4 rules) |
+| r2-rules-1 | a bull trout with its own limit of 1 ended "So: Keep up to 5 a day here." | "Keep up to 1 a day here, part of the 5 trout and char."; the build checks that number |
 | r3-words-3 | "Covers only the tributary streams, not Lake Revelstoke's Tributaries itself" | "Covers the streams that flow into Lake Revelstoke, not the lake itself" |
 
 Compared over every rule of the ten region files: 35 sentences change, each one listed above.
