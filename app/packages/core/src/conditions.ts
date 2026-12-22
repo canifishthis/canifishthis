@@ -328,8 +328,9 @@ export const CONDITIONS_WORDS = {
   /** (T1206, proposal) a week with no 30-minute readings in the feed: every point is a day's average */
   weekAllDaily: "The line shows one average a day.",
   /** (T60) The chart's key: the four things that share its frame (Hydrograph `Key` rows); (T920) the middle half of past years;
-   *  (T1511, owner 2026-12-10) the two range shades say their years plainly, "normal range" and "10th–90th" are gone */
-  key: { reading: "reading", middleHalf: "half of years", band: "9 in 10 years", median: "middle level",
+   *  (T1511, owner 2026-12-10) the two range shades say their years plainly, "normal range" and "10th–90th" are gone;
+   *  (T1684) the wide one is the 10th to the 90th: 8 years in 10, not the 9 it said */
+  key: { reading: "reading", middleHalf: "half of years", band: "8 in 10 years", median: "middle level",
          /** (T367) the legend's one note where the record is too short for a normal range */
          noEnvelope: "no past-years range (too few years of data)",
          /** (T367) a model's legend entry: tap to draw it */

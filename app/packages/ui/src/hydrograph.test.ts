@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Band } from "@app/core";
-import { buildHydrograph, logTicks, minSpan, niceTicks, yearScale, DEFAULT_BOX } from "./hydrograph";
+import { buildHydrograph, logAxis, logTicks, minSpan, niceTicks, yearScale, DEFAULT_BOX } from "./hydrograph";
 
 const BAND: Band = [18.8, 23.0, 30.6, 39.0, 56.6];   // 08MH001, 30 Aug, real
 const flat = <T,>(n: number, v: T): T[] => Array.from({ length: n }, () => v);
@@ -287,5 +287,48 @@ describe("(T377) other models drawn at once", () => {
     expect(buildHydrograph({ ...base, forecast: run(4, () => 12), alsoForecasts: [past, { key: "E", at: [], mid: [] }] }).alsoForecasts)
       .toEqual([]);
     expect(buildHydrograph(base).alsoForecasts).toEqual([]);
+  });
+});
+
+describe("(T1684) what is drawn stays in the picture, and only what was measured", () => {
+  const from = Date.UTC(2026, 11, 19, 8), M = 60_000;
+  const at = (minutes: number[]) => minutes.map((m) => new Date(from + m * M).toISOString());
+  const chart = (values: (number | null)[], over: object = {}) => buildHydrograph({ values, bands: values.map(() => null), xLabels: [],
+    at: at(values.map((_, i) => i * 30)), ...over });
+  const inside = (h: ReturnType<typeof buildHydrograph>) => [...h.line.matchAll(/,([\d.-]+)/g)].map((m) => Number(m[1]))
+    .every((y) => y >= h.plot.y && y <= h.plot.y + h.plot.height);
+
+  it("a level below its gauge's zero, with its numbers beside it", () => {
+    const h = chart([-0.178, -0.18, -0.176, -0.171]);
+    expect(inside(h)).toBe(true);
+    expect(h.yTicks.map((t) => t.label)).toEqual(["-0.19", "-0.18", "-0.17", "-0.16"]);
+    const across = chart([-0.4, 0.1, 0.7], { scaleTo: { lo: -0.2, hi: 0.9 } });
+    expect(inside(across)).toBe(true);
+    expect(across.yTicks.some((t) => t.value < 0) && across.yTicks.some((t) => t.value > 0)).toBe(true);
+    // a flow never gets an axis below nothing
+    expect(chart([0, 0.5, 2]).yTicks[0]!.value).toBeGreaterThanOrEqual(0);
+  });
+
+  it("a year of flow has numbers up its whole height, and a zoomed window always has some", () => {
+    expect(logAxis(0.43, 262)).toEqual([0.5, 2, 10, 50, 200]);
+    expect(logAxis(0.02, 9000)).toEqual([0.1, 1, 10, 100, 1000]);
+    expect(logAxis(3, 60)).toEqual([5, 10, 20, 50]);
+    for (const [lo, hi] of [[5.2, 9.1], [51, 60], [0.021, 0.049], [2.01, 2.04]] as const) {
+      const got = logAxis(lo, hi);
+      expect(got.length, `${lo} to ${hi}`).toBeGreaterThanOrEqual(2);
+      expect(got.every((v) => v >= lo && v <= hi)).toBe(true);
+    }
+  });
+
+  it("hours with no readings break the line; a reading alone between two holes is a dot", () => {
+    const minutes = [0, 30, 60, 60 + 16.5 * 60, 90 + 16.5 * 60, 90 + 30 * 60];
+    const h = (o: object) => buildHydrograph({ values: [5, 5, 5, 6, 6, 7], bands: [], xLabels: [], at: at(minutes), ...o });
+    expect(h({ readingsFrom: 0 }).line.match(/M[^M]+/g)!.map((s) => s.split("L").length)).toEqual([3, 2, 2]);
+    expect(h({}).line.match(/M/g)).toHaveLength(1);
+    // short holes are bridged; a station that reports every six hours has none
+    expect(chart([1, 2, null, 3, 4].map((v) => v), { readingsFrom: 0 }).line.match(/M/g)).toHaveLength(2);
+    expect(buildHydrograph({ values: [5, 6, 7, 8], bands: [], xLabels: [], at: at([0, 360, 720, 1080]), readingsFrom: 0 }).line.match(/M/g)).toHaveLength(1);
+    // the week's daily points, a day apart, stay one line up to the readings
+    expect(buildHydrograph({ values: [5, 6, 7, 8, 8], bands: [], xLabels: [], at: at([0, 1440, 2880, 4000, 4030]), readingsFrom: 3 }).line.match(/M/g)).toHaveLength(1);
   });
 });
