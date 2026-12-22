@@ -955,18 +955,16 @@ def check_shipped(bundle: str, export_dir, answers=None, dates=DATES, keys=None,
 
 
 def _alone(row: dict) -> Optional[tuple]:
-    """What a row WITHOUT a group says to keep (T1716): (its fish, the most of them a day, None = no limit, the size
-    bands of its fish that are not trout or char [(fish, [(from cm, to cm or None, the most of that size)])]); None for a row that names no fish. A kept row says its number, or the smaller `real_daily.sum` where every kind has its own
-    cap (decision 5.7); a `no_limit` row says no number; a released or closed one says 0."""
+    """What a row WITHOUT a group says to keep (T1716): (its fish, the most of them a day, None = no limit, its
+    size bands [(fish, [(from cm, to cm or None, the most of that size)])]); None for a row that names no fish. A kept
+    row says its number, or the smaller `real_daily.sum` where every kind has its own cap (decision 5.7); a `no_limit`
+    row says no number; a released or closed one says 0."""
     if not row["members"]:
         return None
     if row["kind"] != "keep":
         return tuple(row["members"]), {"no_limit": None, "release": 0, "closed": 0}[row["kind"]], ()
     real = row.get("real_daily")
-    # a trout or char size limit is said by the trout table, and proved there (`trout/check.py`): the app draws no row's
-    from pipeline.deliver.answers.common import trout_char
-    bands = () if set(row["members"]) <= trout_char() else tuple(
-        (tuple(it["members"]), tuple(map(tuple, it["bands"]))) for it in row.get("items") or () if it["bands"])
+    bands = tuple((tuple(it["members"]), tuple(map(tuple, it["bands"]))) for it in row.get("items") or () if it["bands"])
     return tuple(row["members"]), real["sum"] if real and real["all"] else row["daily"], bands
 
 

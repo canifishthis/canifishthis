@@ -27,10 +27,6 @@ A quota printed "unlimited" for a trout or char still stops the build: the table
 
 ## Not checked
 - The check on a real bundle (cloud). The next release runs it, and it adds about a minute there.
-- Seen while testing, for the owner to look at, not fixed: on a stream in Regions 4 and 8 at once (`gnis:24390`), the
-  stored row says "1 over 50 cm" for brook trout, though Region 8 leaves brook trout out of that limit. The trout table,
-  which is what the app shows, says it right ("not counting brook trout"). So the size bands of trout and char rows are
-  left to the trout table's own proof.
 - A row whose every kind has a smaller cap of its own is proved by the sum of the caps, not by its larger printed number
   (no such row without a group in this release). A row that is missing is not noticed.
 - Each fish's own `decided` number is still not proved by this check; the note in `deliver/__main__.py` says so now.
