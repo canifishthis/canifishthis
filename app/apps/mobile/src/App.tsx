@@ -22,7 +22,7 @@ import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, rest
          versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
-import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
+import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
@@ -638,7 +638,9 @@ export default function App() {
   }, []);
   useRetryByItself(retriesByItselfNow(boot, failed !== null, appActive), () => tries.again(true));
   // (T390) a first start refused for an old app: the strong prompt and the same Update button as the bell's
-  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld });
+  // (T1175) and the version the release asks for: Update only for a store build that reaches it
+  const bootNeeds = boot.state === "failed" && boot.error instanceof AppTooOldError ? boot.error.needsApp : null;
+  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld, needs: bootNeeds });
   const bootUpdateVM = tooOld ? bootUpdate?.vm ?? null : null;
   const firstRunOffline = boot.state === "failed" && boot.firstRunOffline;
   // (T722 F9) a download that will not fit says how much space it needs (not "Check the connection")

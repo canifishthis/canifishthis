@@ -29,7 +29,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { unzlibSync, zlibSync } from "fflate";
 import { fetchVerified, sha256Hex, type ItemId, type Manifest } from "@app/data";
-import { assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type ReleaseFs, type ReleasePlatform }
+import { AppTooOldError, assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type ReleaseFs, type ReleasePlatform }
   from "@app/data/release";
 import { readsRelease } from "../packages/data/src/manifest";
 import { background, type BackgroundNative, type BgJob } from "../packages/data/src/release/bgDownload";
@@ -88,12 +88,27 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     const o = { manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: web };
     const page = (version: string) => ({ version, build: null, sha: null, date: null });
     await expect(bootRelease({ ...o, fetch: asking("1.0.1"), appVersion: page("1.0.0") }))
-      .rejects.toMatchObject({ message: UPDATE_WORDS.row.appTooOld });
+      .rejects.toMatchObject({ message: UPDATE_WORDS.row.appTooOld, needsApp: "1.0.1" });
     expect(log).toEqual([`${BASE}manifest.json`]);
     // a release the page is new enough for, or equal to, opens; a malformed ask is refused (the page cannot check it)
     expect((await bootRelease({ ...o, fetch: asking("1.0.0"), appVersion: page("1.0.0") })).manifest.minAppVersion).toBe("1.0.0");
     await expect(bootRelease({ ...o, fetch: asking("soon"), appVersion: page("9.9.9") }))
       .rejects.toMatchObject({ message: UPDATE_WORDS.row.appTooOld });
+  });
+
+  it("(T1175) a phone's first start on a release asking for a newer app says which version it asks for", async () => {
+    const fx = fixtureRelease("plain");
+    const inner = releaseFetch(BASE, fx.dir, []);
+    const asking = (async (u: RequestInfo | URL, i?: RequestInit) => {
+      const r = await inner(u, i);
+      if (!String(u).endsWith("manifest.json")) return r;
+      return new Response(JSON.stringify({ ...JSON.parse(await r.text()) as Manifest, minAppVersion: "1.0.1" }), { status: 200 });
+    }) as typeof fetch;
+    const e = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(memFs()),
+                                  fetch: asking, appVersion: { version: "1.0.0", build: null, sha: null, date: null } })
+      .then(() => null, (x: unknown) => x);
+    expect(e).toBeInstanceOf(AppTooOldError);
+    expect(e).toMatchObject({ message: UPDATE_WORDS.row.appTooOld, needsApp: "1.0.1" });
   });
 
   it("(T256) a Regulations-first start (paintFirst false) draws before paint: the manifest alone; paint on the map's ask", async () => {

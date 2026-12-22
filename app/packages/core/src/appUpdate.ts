@@ -18,7 +18,7 @@
  * offline (`shouldCheckAppUpdate`); offline says nothing (`appUpdateVM`). A start that fails is shown here and reported by the hook; a STORE check that fails shows nothing (T1073) and is reported by the hook, the staging APK's own check says it failed
  * (`@app/ui` `useAppUpdate`, T368).
  */
-import { compareSemver, parseSemver, type AppVersion } from "./appVersion";
+import { compareSemver, parseSemver, releaseAllowed, type AppVersion } from "./appVersion";
 import { trimTrailingSlashes } from "./trimSlash";
 import { CHANGELOG, notesOn, type ChangelogEntry } from "./changelog";
 
@@ -185,7 +185,12 @@ export function storeVersionFileUrl(channel: "play" | "app-store", dataBase: str
 
 /** What the store's own update check says (expo-in-app-updates `checkForUpdate`): on Android `storeVersion` is the
  *  versionCode Play offers, on iOS the App Store's version string. */
-export interface StoreUpdateInfo { readonly updateAvailable: boolean; readonly storeVersion?: string | null }
+export interface StoreUpdateInfo {
+  readonly updateAvailable: boolean;
+  readonly storeVersion?: string | null;
+  /** Android: an update started from this app was interrupted; Play names no code for it and asks the app to resume it */
+  readonly updateInProgress?: boolean;
+}
 
 /**
  * (T894) THE STORE CHANNELS' CHECK: the store decides whether a newer build is there; the version file of THE BUILD IT
@@ -197,8 +202,9 @@ export interface StoreUpdateInfo { readonly updateAvailable: boolean; readonly s
 export async function storeUpdateCheck(channel: "play" | "app-store", u: StoreUpdateInfo,
                                        i: { dataBase: string; readJson: (url: string) => Promise<unknown>;
                                                 /** core `reportFailure` (the app passes it; a test collects) */ reportFailure: (e: unknown) => void }):
-  Promise<{ available: boolean; version: string | null; notes?: readonly string[] | null }> {
+  Promise<{ available: boolean; version: string | null; notes?: readonly string[] | null; resuming?: boolean }> {
   if (!u.updateAvailable) return { available: false, version: null };
+  if (u.updateInProgress) return { available: true, version: null, resuming: true };
   const offered = (u.storeVersion ?? "").trim() || null;
   const said = channel === "app-store" ? offered : null;
   const url = storeVersionFileUrl(channel, i.dataBase, offered);
@@ -269,8 +275,10 @@ export interface AppUpdateSaved {
   readonly version: string | null;
   /** (T234 v1.1) the incoming version's bullets, from the version file */
   readonly notes?: readonly string[] | null;
+  /** (T1073) an interrupted update that Play asks the app to resume (`StoreUpdateInfo.updateInProgress`) */
+  readonly resuming?: boolean;
   /** (T1073) the app version that asked: a kept answer from another install version (updated since, e.g. in the Play
-   *  Store app) is dropped on opening, never shown */
+   *  Store app) is dropped on opening, whatever it says, never shown */
   readonly installed?: string | null;
   /** (T888) the version whose popup was answered (Not now, or Update started): it does not pop up again */
   readonly popped?: string | null;
@@ -285,7 +293,8 @@ export function readAppUpdateSaved(text: string | null): AppUpdateSaved | null {
     return { day: o.day, available: o.available, version: typeof o.version === "string" ? o.version : null,
              notes: Array.isArray(o.notes) ? o.notes.filter((n): n is string => typeof n === "string") : null,
              popped: typeof o.popped === "string" ? o.popped : null,
-             installed: typeof o.installed === "string" ? o.installed : null };
+             installed: typeof o.installed === "string" ? o.installed : null,
+             ...(o.resuming === true ? { resuming: true } : {}) };
   } catch { return null; }
 }
 
@@ -319,7 +328,8 @@ export function apkIsNewer(latest: unknown, own: AppVersion): boolean {
 export type AppUpdateCheck =
   | { readonly state: "unknown" }
   | { readonly state: "current" }
-  | { readonly state: "available"; readonly version: string | null; readonly notes?: readonly string[] | null }
+  | { readonly state: "available"; readonly version: string | null; readonly notes?: readonly string[] | null;
+      /** an interrupted update to resume: Play names no version for it */ readonly resuming?: boolean }
   | { readonly state: "failed"; readonly offline: boolean; readonly noPlay?: boolean };
 
 /**
@@ -368,19 +378,33 @@ export interface AppUpdateVM {
  * its Update button, and the words "the latest app", stand only while the store says it offers the app; once the
  * store answered no it says "not available for your phone yet"; before the store has answered (or when its check
  * failed) it says only that a newer app is needed, and with no Google Play to ask, the noPlay words. None of those
- * has a button.
+ * has a button. `needs` (core `appVersionNeeded`): the app version the refused data asks for; a store build below it
+ * cannot read the data, so it counts as not offered (T1073, from T1175). Absent or null: the data names no version.
  */
-export function appUpdateVM(i: { channel: AppUpdateChannel; check: AppUpdateCheck; tooOld: boolean;
+export function appUpdateVM(i: { channel: AppUpdateChannel; check: AppUpdateCheck; tooOld: boolean; needs?: string | null;
                                  start: AppUpdateStart }): AppUpdateVM | null {
   const vm = appUpdateVMBare(i);
   if (!vm) return null;
   const v = i.check.state === "available" && i.check.version && parseSemver(i.check.version) ? i.check.version : null;
-  if (!v) return { ...vm, whatsNew: null };
+  // a version that is not offered (it cannot read the new data) has no "What's new" either
+  if (!v || !vm.offered) return { ...vm, whatsNew: null };
   const notes = notesFor(v, i.check.state === "available" ? i.check.notes : null, CHANGELOG, appUpdateOs(i.channel) ?? undefined);
   return { ...vm, whatsNew: { title: APP_UPDATE_WORDS.whatsNew(v), notes, missing: notes ? null : APP_UPDATE_WORDS.whatsNewMissing(v) } };
 }
 
 const storeChannel = (c: AppUpdateChannel): boolean => c === "play" || c === "app-store";
+
+/**
+ * (T1073, from T1175) Can the build the store offers read the data that was refused? By the release gate's own rule
+ * (`releaseAllowed`), so a need that is not a semver is reached by no build. "unknown": the store offers a build whose
+ * version could not be read (reported by `storeUpdateCheck`). An interrupted update is resumed, whatever its version:
+ * Play asks for that, and names none.
+ */
+function offeredReads(check: Extract<AppUpdateCheck, { state: "available" }>, needs: string | null): "yes" | "no" | "unknown" {
+  if (needs === null || check.resuming) return "yes";
+  if (!check.version || !parseSemver(check.version)) return "unknown";
+  return releaseAllowed(needs, { version: check.version }).ok ? "yes" : "no";
+}
 
 /**
  * (T1073) THE DECISION, in one place: the bell's App update row (`appUpdateVM`), its Update button (the row's `button`),
@@ -392,7 +416,7 @@ const storeChannel = (c: AppUpdateChannel): boolean => c === "play" || c === "ap
  * still says "Could not check" (its file is ours, not the store's). Our own version file may
  * still say a release needs a newer app (the strong prompt), in words that promise no install.
  */
-function appUpdateVMBare(i: { channel: AppUpdateChannel; check: AppUpdateCheck; tooOld: boolean;
+function appUpdateVMBare(i: { channel: AppUpdateChannel; check: AppUpdateCheck; tooOld: boolean; needs?: string | null;
                               start: AppUpdateStart }): Omit<AppUpdateVM, "whatsNew"> | null {
   const W = APP_UPDATE_WORDS;
   const said = i.start === "working" ? W.working : i.start === "downloading" ? W.downloading
@@ -404,16 +428,19 @@ function appUpdateVMBare(i: { channel: AppUpdateChannel; check: AppUpdateCheck; 
     ? null : { label, immediate };
   if (i.tooOld) {
     // (T1073) a store channel names the install only when the store offers it to this phone; otherwise the prompt says
-    // so and has no button (a store check that failed is reported by the hook, and ends here too)
-    if (storeChannel(i.channel) && i.check.state !== "available") {
+    // so and has no button (a store check that failed is reported by the hook, and ends here too); a build the store
+    // offers that cannot read the data is not the app the data needs (T1175)
+    const reads = i.check.state === "available" ? offeredReads(i.check, i.needs ?? null) : null;
+    if (storeChannel(i.channel) && reads !== "yes") {
       const none = { strength: "strong", title: W.title, offered: false, counts: true, button: null, said, failed: false } as const;
-      if (i.check.state === "current") {
+      if (i.check.state === "current" || reads === "no") {
         return { ...none, text: W.neededNotOffered, sub: W.neededNotOfferedSub, label: W.label.neededNotOffered, answered: true };
       }
       if (i.check.state === "failed" && i.check.noPlay) {
         return { ...none, text: W.neededNoPlay, sub: W.neededSub, label: W.label.neededNoPlay, answered: true };
       }
-      // not asked yet, offline, or the check failed (reported by the hook): the store has not said anything
+      // not asked yet, offline, or the check failed (reported by the hook): the store has not said anything; or it
+      // offers a build whose version is not known, so nothing is claimed about it
       return { ...none, text: W.neededUnasked, sub: W.neededSub, label: W.label.neededUnasked, answered: false };
     }
     return { strength: "strong", title: W.title, text: W.needed, sub: W.neededSub, label: W.label.needed, offered: true,
