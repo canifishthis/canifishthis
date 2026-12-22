@@ -138,15 +138,20 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   const asOf = on.iso;
   // ── the waters ─────────────────────────────────────────────────────────────────────────────────────────────────────
   const models: WaterModel[] = [];
+  const T1 = Date.now(), T = (m: string) => console.log(`PHASE site+${((Date.now() - T1) / 1000).toFixed(1)} ${m}`);
   for (const ord of await listWaterOrds(store)) {
-    const m = await waterModel(store, ord, on);
+    const m = await waterModel(store, ord, on); await new Promise((r) => setImmediate(r));
     if (m && m.region >= 1 && (!o.only || o.only.has(m.id))) models.push(m);
   }
+  T("models read");
   // every water's model held to the app's own pages (verify.ts); (T917) run while the render threads draw the water pages
   // (it was ~70 s of the main thread before the first page was asked for), and gated before any page is awaited below
   const verifyApp = async (): Promise<void> => {
     const differ: string[] = [];
+    const mine = (globalThis as any).__mine as ((o: number) => boolean) | undefined, k0 = process.env.SEO_SHARD;
     for (const m of models) {
+      if (k0 && k0 !== "none" && !mine!(m.ord)) continue;
+      await new Promise((r) => setImmediate(r));
       const pages = await Promise.all(m.parts.map((p) => appPage(store, m.id, p.partIx, on)));
       differ.push(...verifyAgainstApp(m, pages));
     }
@@ -230,7 +235,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     // (T406) the card's source: build.ts draws it as `share/<slug>.png` (share.ts) and ships the PNG only
     files.set(`share/${slugOf(m.id)}.svg`, shareSvg(m, site));
   }
-  await verifyApp();
+  T("pages asked for"); await verifyApp(); T("models checked against the app");
   for (const w of made) {
     const p = await w.page;
     if (p.html !== null) { add("water", w.path, p.html, w.hash); continue; }
@@ -238,6 +243,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     pages.push({ path: w.path, kind: "water", html: "", hash: w.hash, title: w.title, description: w.description, size: p.size });
   }
 
+  T("water pages done");
   // ── topic hubs: waters by what their rules say (steelhead, salmon, trout, bait ban, fly only, closed, boats) ──────────────────
   const topicWaters = (r: number, k: TopicKey) => inRegion(r).filter((m) => waterTopics.get(m.id)?.has(k));
   const TOPIC_CAP = 600;

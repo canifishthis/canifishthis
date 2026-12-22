@@ -57,6 +57,8 @@ import { EMPTY_SLUG_MAP, type SlugMap } from "./slug";
 import { readGaugeClim, readGaugeRows, type GaugeRows } from "./gauges";
 import type { StationClim } from "@app/data";
 
+const T0 = Date.now(); const T = (m: string) => console.log(`PHASE ${((Date.now() - T0) / 1000).toFixed(1)} ${m}`);
+const X = process.env.SEO_X ?? "", SHARD = process.env.SEO_SHARD ?? "";
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const DEFAULT_OUT = join(APP, "dist/seo");
 export const SLUG_MAP_FILE = join(APP, "seo/slug-map.json");
@@ -155,6 +157,14 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     jobs = new JobPool(j, SHARE_CARD);
     pool = new PanePool(n, { ...where, origin: config.origin, doc }, jobs);
     waterPage = (m, head, file) => pool!.page(m.id, m.focus, head, file);
+    if (SHARD) {
+      const [k, of] = SHARD === "none" ? [-1, 1] : SHARD.split("/").map(Number) as [number, number];
+      const ords = await listWaterOrds(store), at = new Map(ords.map((o2, i) => [o2, i]));
+      const mine = (ord: number) => at.get(ord)! % of === k;
+      (globalThis as any).__mine = mine;
+      if (X.includes("early")) for (const o2 of ords) if (mine(o2)) pool.early((await store.item(o2)).id);
+      waterPage = async (m, head, file) => mine(m.ord) ? pool!.page(m.id, m.focus, head, file) : { html: null, size: { path: m.id, gzipBytes: 0, blocking: false, critical: "" }, problems: [] };
+    }
     cssParts = () => pool!.css();
   } else {
     const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader,
@@ -186,21 +196,24 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
         on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
         waterPage, ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
-      parts = await cssParts();
+      T("site built (hubs, gauges, gates)"); parts = await cssParts(); T("css parts");
     } finally { await pool?.close(); }
     files = new Map(build.files);
+    const built_own = new Set<string>(SHARD ? build.models.filter((m) => (globalThis as any).__mine(m.ord)).map((m) => `share/${build.slugMap.waters[m.id]!.slug}.svg`) : []);
     for (const [name, bytes] of build.binary) binary.set(name, bytes);     // (T1039) the gauge chart's pictures
     for (const [name, svg] of build.files) {
       if (!/^share\/[^/]+\.svg$/.test(name)) continue;
       files.delete(name);
-      if (!a.bare) toDraw.push([name.replace(/\.svg$/, ".png"), svg]);
+      if (!a.bare && !(SHARD && name !== "share/gauge.svg" && !built_own.has(name))) toDraw.push([name.replace(/\.svg$/, ".png"), svg]);
     }
     // drawn with a turn between cards (share.ts: a synchronous loop held every card's native pixmap, 59 GB); (T917) on the
     // job threads when the build has them (each its own turn), kept in the order asked
     if (jobs) for (const [name, png] of await Promise.all(toDraw.map(async ([name, svg]) => [name, await jobs!.png(svg)] as const))) binary.set(name, png);
     else await drawSharePngs(toDraw, (name, png) => binary.set(name, png));
   } finally { await jobs?.close(); }
+  T("share cards drawn");
   const paneCss = paneCss_(fonts.css, parts);
+  if (process.env.SEO_PARTS) writeFileSync(process.env.SEO_PARTS, JSON.stringify({ parts, fonts: fonts.css }));
   const unmerged = parts.flatMap((p) => p.unmerged);
   files.set(paneHref.slice(1), paneCss);
   files.set("_headers", headersFile());
@@ -339,9 +352,10 @@ export async function main(args: readonly string[]): Promise<void> {
     ...(opt(args, "--only") ? { only: new Set(opt(args, "--only")!.split(",")) } : {}),
     ...(threads ? { threads } : {}),
   });
-  if (built.problems.length) throw new Error(`seo: ${built.problems.length} budget/consistency problem(s):\n${built.problems.join("\n")}`);
+  T("budgets and whole-site checks"); if (SHARD) console.log("shard problems (not thrown):", built.problems.map((x) => x.slice(0, 200)).join(" || ")); else if (built.problems.length) throw new Error(`seo: ${built.problems.length} budget/consistency problem(s):\n${built.problems.join("\n")}`);
   for (const [name, text] of built.files) put(partial, name, text);
   for (const [name, bytes] of built.binary) put(partial, name, bytes);
+  T("files written");
   rmSync(out, { recursive: true, force: true });
   renameSync(partial, out);
   if (args.includes("--update-slugs") && !args.includes("--only")) writeFileSync(slugFile, built.files.get("slug-map.json")!);

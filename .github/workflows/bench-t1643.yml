@@ -1,0 +1,90 @@
+name: bench T1643 (temporary, deploys nothing)
+# (T1643) profiles the staging page build: today's build, one draw instead of two, and the split over 8 machines. Public staging
+# data, no secrets, deploys nothing. Never merged.
+on: { push: { branches: ["bench/t1643-profile"] } }
+permissions: { contents: read }
+env: { TZ: America/Vancouver, DAY: "2026-12-22" }
+jobs:
+  build:
+    name: "${{ matrix.v.name }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - { name: full-today, x: "", shard: "", threads: 4 }
+          - { name: full-one, x: "one", shard: "", threads: 4 }
+          - { name: hubs, x: "one", shard: "none", threads: 1 }
+          - { name: shard-0, x: "one,early", shard: "0/8", threads: 4 }
+          - { name: shard-1, x: "one,early", shard: "1/8", threads: 4 }
+          - { name: shard-2, x: "one,early", shard: "2/8", threads: 4 }
+          - { name: shard-3, x: "one,early", shard: "3/8", threads: 4 }
+          - { name: shard-4, x: "one,early", shard: "4/8", threads: 4 }
+          - { name: shard-5, x: "one,early", shard: "5/8", threads: 4 }
+          - { name: shard-6, x: "one,early", shard: "6/8", threads: 4 }
+          - { name: shard-7, x: "one,early", shard: "7/8", threads: 4 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/app-setup
+        with: { python: "false" }
+      - name: The live staging release, from its public address
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+          B = "https://data-staging.canifishthis.ca/release/"
+          def get(u): return urllib.request.urlopen(urllib.request.Request(B + u, headers={"User-Agent": "ci-bench"}), timeout=60).read()
+          raw = get("manifest.json"); m = json.loads(raw); rel = m["data_release"]
+          os.makedirs(f"data/release/{rel}", exist_ok=True)
+          def put(e):
+              p = "data/release/" + e["url"]; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(get(e["url"]))
+          with ThreadPoolExecutor(8) as x: list(x.map(put, [*m["files"].values(), m["water_digests"], m["synopsis"]]))
+          open(f"data/release/{rel}/manifest.json", "wb").write(raw); open("data/release/LATEST", "w").write(rel + "\n"); print(rel)
+          PY
+      - name: Web export
+        run: pnpm -C app/apps/mobile export:web:staging
+      - name: Pages
+        env: { SEO_X: "${{ matrix.v.x }}", SEO_SHARD: "${{ matrix.v.shard }}", SEO_PARTS: "/tmp/parts-${{ matrix.v.name }}.json" }
+        run: |
+          lscpu | grep 'Model name'
+          (while sleep 60; do free -m | awk '/Mem/{print "mem used " $3 " MB"}'; done) &
+          time node app/tools/build-seo.mjs --release-dir "data/release/$(cat data/release/LATEST)" --app app/dist/web-staging --threads ${{ matrix.v.threads }} --date "$DAY"
+      - name: Hash every file
+        run: |
+          mkdir -p /tmp/out && cp /tmp/parts-*.json /tmp/out/
+          time python3 scripts/bench/hash_tree.py app/dist/seo "/tmp/out/${{ matrix.v.name }}.txt"
+          python3 scripts/bench/hash_tree.py app/dist/web-staging "/tmp/out/export-${{ matrix.v.name }}.txt"
+          du -sh app/dist/seo
+      - name: Pack
+        run: time tar -C app/dist -cf "/tmp/out/${{ matrix.v.name }}.tar" seo && ls -la /tmp/out
+      - name: Merge and dry-run deploy (site.sh --dry-run), timed
+        if: matrix.v.name == 'full-one'
+        run: time bash -x deploy/staging/site.sh --dry-run 2>&1 | while IFS= read -r l; do echo "$(date +%T) ${l:0:220}"; done | tail -80
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "${{ matrix.v.name }}", path: /tmp/out, retention-days: 1, compression-level: 0 }
+  join:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/app-setup
+        with: { python: "false" }
+      - name: Fetch the parts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: /tmp/in }
+      - name: Join
+        run: |
+          mkdir -p /tmp/joined /tmp/one /tmp/parts
+          echo "unpack and join the split build:"; time (tar -C /tmp/joined -xf /tmp/in/hubs/hubs.tar; for i in 0 1 2 3 4 5 6 7; do tar -C /tmp/joined -xf "/tmp/in/shard-$i/shard-$i.tar" seo/water seo/share; done)
+          cp /tmp/in/shard-*/parts-*.json /tmp/in/hubs/parts-*.json /tmp/parts/
+          echo "unpack a finished one-machine build (what a reuse would do):"; time tar -C /tmp/one -xf /tmp/in/full-today/full-today.tar
+          echo "check it file by file:"; time python3 scripts/bench/hash_tree.py /tmp/one/seo /tmp/one.txt
+          node scripts/bench/join_css.mjs /tmp/parts /tmp/one/seo /tmp/joined/seo
+          python3 scripts/bench/hash_tree.py /tmp/joined/seo /tmp/joined.txt
+          echo "== export on every machine"; for f in /tmp/in/*/export-*.txt; do sha256sum "$f"; done
+          echo "== saved and fetched"; python3 scripts/bench/compare.py /tmp/in/full-today/full-today.txt /tmp/one.txt
+          echo "== today / one draw"; python3 scripts/bench/compare.py /tmp/in/full-today/full-today.txt /tmp/in/full-one/full-one.txt
+          echo "== today / split over 8"; python3 scripts/bench/compare.py /tmp/in/full-today/full-today.txt /tmp/joined.txt

@@ -92,6 +92,11 @@ export class PaneRenderer {
       setPrerenderAnswers({ answers: this.answers, asked });
       try { renderToStaticMarkup(el); } finally { setPrerenderAnswers(null); }
       if (!asked.size) return;
+      await this.answer(asked);
+    }
+    throw new Error("seo: the pane kept asking new questions after 12 renders");
+  }
+  private async answer(asked: Map<string, () => Promise<unknown>>): Promise<void> {
       await Promise.all([...asked].map(async ([k, run]) => {
         let timer: ReturnType<typeof setTimeout> | undefined;
         const late = new Promise<typeof LOADING>((r) => { timer = setTimeout(() => r(LOADING), this.waitMs); });
@@ -102,8 +107,6 @@ export class PaneRenderer {
           this.answers.set(k, { state: "failed", value: null, error: e instanceof Error ? e : new Error(String(e)) });
         } finally { clearTimeout(timer); }
       }));
-    }
-    throw new Error("seo: the pane kept asking new questions after 12 renders");
   }
 
   /** One render, as react-native-web's own server render makes it (its app container, its class names). */
@@ -112,6 +115,19 @@ export class PaneRenderer {
     // (T910) the water's Regulations page is a lazy part on the web (ui-native `part`, later.ts): the server render asks
     // for it first, so the pane is the page, never its loading face
     await preloadParts();
+    if (process.env.SEO_X?.includes("one")) {
+      drawn = el;
+      for (let i = 0; i < 12; i++) {
+        const asked = new Map<string, () => Promise<unknown>>();
+        const app = registry.getApplication(APP_KEY, {});
+        setPrerenderAnswers({ answers: this.answers, asked });
+        let html: string;
+        try { html = renderToString(app.element); } finally { setPrerenderAnswers(null); }
+        if (!asked.size) return html;
+        await this.answer(asked);
+      }
+      throw new Error("seo: the pane kept asking new questions after 12 renders");
+    }
     await this.settle(el);
     drawn = el;
     const app = registry.getApplication(APP_KEY, {});

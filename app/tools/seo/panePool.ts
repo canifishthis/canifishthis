@@ -16,6 +16,7 @@ import type { WaterMade } from "./site";
 type FromThread = { t: "ready" } | { t: "css"; parts: PaneCssParts }
   | { t: "done"; n: number; html?: string; facts?: PageFacts; problems?: string[]; error?: string };
 
+interface Early { id: string; res: (h: string | null) => void }
 interface Job { n: number; msg: Extract<ToThread, { t: "page" }>; done: (m: WaterMade) => void; fail: (e: Error) => void }
 
 const JOB_BACKLOG = 4;
@@ -45,6 +46,7 @@ export class PanePool {
       });
       w.on("message", (m: FromThread) => {
         if (m.t === "ready") { t.ready = true; this.next(); return; }
+        if ((m as any).t === "pane") { const e = this.eb.get(t)!; this.eb.delete(t); e.res((m as any).html); this.next(); return; }
         if (m.t !== "done") return;
         const job = t.busy!;
         t.busy = null;
@@ -63,8 +65,12 @@ export class PanePool {
     }
   }
 
+  private readonly early_: Early[] = []; private readonly held = new Map<string, Promise<string | null>>(); private readonly eb = new Map<object, Early>();
+  early(id: string): void { this.held.set(id, new Promise((res) => this.early_.push({ id, res }))); this.next(); }
   private next(): void {
     for (const t of this.threads) {
+      if (t.ready && !t.busy && !this.eb.has(t) && !this.queue.length && this.early_.length) { const e = this.early_.shift()!; this.eb.set(t, e); t.w.postMessage({ t: "pane", id: e.id }); continue; }
+      if (this.eb.has(t)) continue;
       if (!t.ready || t.busy || !this.queue.length || this.jobs.waiting > JOB_BACKLOG * this.jobs.size) continue;
       t.busy = this.queue.shift()!;
       t.w.postMessage(t.busy.msg);
@@ -73,9 +79,14 @@ export class PanePool {
 
   page(id: string, region: string | null, head: string, file: string): Promise<WaterMade> {
     if (this.failed) return Promise.reject(this.failed);
+    const h = this.held.get(id);
+    if (h) { this.held.delete(id); return h.then((pane) => this.ask(id, region, head, file, pane)); }
+    return this.ask(id, region, head, file, null);
+  }
+  private ask(id: string, region: string | null, head: string, file: string, pane: string | null): Promise<WaterMade> {
     return new Promise((done, fail) => {
       const n = ++this.n;
-      this.queue.push({ n, msg: { t: "page", n, id, region, head, file }, done, fail });
+      this.queue.push({ n, msg: { t: "page", n, id, region, head, file, pane } as any, done, fail });
       this.next();
     });
   }

@@ -42,8 +42,9 @@ export async function serve(port: MessagePort, d: ThreadData): Promise<void> {
     chain = chain.then(async () => {
       if (m.t === "stop") { port.close(); return; }
       if (m.t === "css") { port.postMessage({ t: "css", parts: panes.parts() }); return; }
+      if ((m as any).t === "pane") { let html: string | null = null; try { html = await panes.water((m as any).id); } catch { /* bench: drawn again when asked for, and said then */ } port.postMessage({ t: "pane", html }); return; }
       try {
-        const html = appDocument(app.template, { ...d.doc, head: m.head, item: m.id, region: m.region, pane: await panes.water(m.id as ItemId) });
+        const html = appDocument(app.template, { ...d.doc, head: m.head, item: m.id, region: m.region, pane: (m as any).pane ?? await panes.water(m.id as ItemId) });
         port.postMessage({ t: "done", n: m.n, html, facts: pageFacts(m.file, html), problems: checkWaterPage(html, d.origin) });
       } catch (e) {
         port.postMessage({ t: "done", n: m.n, error: e instanceof Error ? e.stack ?? e.message : String(e) });
