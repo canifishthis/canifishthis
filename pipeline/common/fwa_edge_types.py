@@ -33,6 +33,9 @@ CONNECTOR = "2300"
 #: 53,877 km, nearly all inland; 476 km lie in the DFO tidal polygon (the Skeena estuary's creeks among them).
 WATER_CROSSING = "1450"
 
+#: a stretch of the line that lies outside British Columbia (T1686: the Beaver River's upper 261 km), a number as FWA writes it
+OUTSIDE_BC = 6010
+
 MAIN_FLOW = frozenset({"1000", "1050", "1200", "1250"})
 SIDE_CHANNEL = frozenset({"1100", "1350"})
 #: the secondary-flow side channel (the Ruskin channels; an owner-named added side channel carries it too)

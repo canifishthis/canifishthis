@@ -836,6 +836,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         _continuation.write(db, _continues, cov, built_with=_settled)
         _gauges.join(db, cov)                   # (T1530 P2) the gauge tables, before `section_down` is read below
         _lap("gauges + clim (joined)")
+        from pipeline.gauges.consume.tidal import unflagged_on_tidal_water as _unflagged
+        for _st, _nm in _unflagged(db):             # (T1686) a person reads each and adds it to the list with a reason
+            print(f"  TIDE: gauge {_st} ({_nm}) stands on tidal water and is not in gauges/tidal_stations.json")
         # (T1140) a part with no main stem: its channels' joins the flow does not say, and the area it lies inside —
         # measured on the shapes, before the marks and names are read from the spans
         _side_channels.write(db, named_geo, build_dir, cov, added=_added_names, marks=_stem_marks, held=_area_held,

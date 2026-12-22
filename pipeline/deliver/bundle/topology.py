@@ -349,6 +349,31 @@ def mouth_downs(graph, ids: Sequence[str], secs: Dict[int, set]) -> Dict[int, se
     return out
 
 
+def lake_way_out(lake: str, here: Geometry, rivers: Dict[int, Sequence[int]], span: Dict[int, tuple],
+                 geo: Dict[int, Geometry]) -> Optional[int]:
+    """T1686: the section lake `lake` (its shape `here`) runs out into, among its receiving `rivers` ({ord: its sections}),
+    or None where no river's main stem touches it (an outlet creek without a name: the nearest stretch is the way out).
+
+    A river that goes through a lake touches its shore at 0 m on both sides, so "nearest" is chance. Water runs down: the
+    way out is the touching stretch LOWEST on the river's own measure. The ends' tokens cannot say it alone: a cut made by
+    hand on the shore stands in the token's place (Adams Lake, the Waneta dam). A lowest stretch whose FOOT is known to
+    stand in this lake is the river coming in, its lower stretch drawn short of the shore: the next one below it is the way
+    out. With two receivers the nearer one is meant, then the lower ord."""
+    best = None
+    for d, ss in sorted(rivers.items()):
+        stem = sorted((s for s in ss if s in geo and s in span and not span[s][4] and span[s][0] is not None),
+                      key=lambda s: (span[s][0], s))
+        at = next((k for k, s in enumerate(stem) if here.distance(geo[s]) <= TOUCH_M), None)
+        if at is None:
+            continue
+        if at and span[stem[at]][2] == f"lake_inlet:{lake}":
+            at -= 1
+        cand = (here.distance(geo[stem[at]]), d, stem[at])
+        if best is None or cand < best:
+            best = cand
+    return best[2] if best else None
+
+
 def code_top(codes: Dict[int, str], size: Dict[int, int]) -> Dict[str, int]:
     """T519 {watershed code: the size of its biggest water} — which water is its code's main river."""
     top: Dict[str, int] = {}
@@ -359,7 +384,8 @@ def code_top(codes: Dict[int, str], size: Dict[int, int]) -> Dict[str, int]:
 
 def exit_receivers(o: int, cands: Sequence[int], mouths: Dict[int, set], downs: Dict[int, Sequence[int]],
                    size: Optional[Dict[int, int]] = None, codes: Optional[Dict[int, str]] = None,
-                   streams: Optional[set] = None, top: Optional[Dict[str, int]] = None) -> List[int]:
+                   streams: Optional[set] = None, top: Optional[Dict[str, int]] = None,
+                   drawn: Optional[Dict[int, float]] = None) -> List[int]:
     """The waters water `o` may EXIT into (T59): of its `item_down` receivers `cands`, every one that does not itself
     flow into `o`, directly or down a chain of waters — a side channel whose mouth is back on `o` (Annacis Channel on
     the Fraser: `mouths`, from `mouth_downs`), one that reaches it through another (the upper Jeperson Side Channel
@@ -371,9 +397,14 @@ def exit_receivers(o: int, cands: Sequence[int], mouths: Dict[int, set], downs: 
     lake's outlet (Adsit Lake, Crooked Lake).
     T519: when o's own mouth reaches d AND d flows back into o (a braid: each mouth walk meets the other), the SMALLER
     water (`size`, its sections) is the side channel and never the bigger one's exit — since T497 named the delta's
-    connectors, the Fraser's mouth walk met Morey Channel, its own side channel. Without `size` o's mouth wins."""
+    connectors, the Fraser's mouth walk met Morey Channel, its own side channel. Without `size` o's mouth wins.
+    T1686: two waters of as many sections: the one with the shorter drawn length (`drawn`) is the smaller (Meadow Creek and
+    Meadow Creek Diversion, one section each, each flowed into the other)."""
     if o not in mouths:
         return list(cands)
+
+    def smaller(d: int) -> bool:
+        return ((size or {}).get(d, 0), (drawn or {}).get(d, 0.0)) < ((size or {}).get(o, 0), (drawn or {}).get(o, 0.0))
 
     def flows_into_o(d: int) -> bool:
         seen, stack = {d}, [d]
@@ -399,13 +430,13 @@ def exit_receivers(o: int, cands: Sequence[int], mouths: Dict[int, set], downs: 
         # o must be its code's MAIN river (the biggest water on it): two side channels of one river (the upper
         # Jeperson into the lower) keep their exit
         tops = top if top is not None else code_top(codes, size)
-        return size.get(o, 0) == tops.get(codes[o], 0) and size.get(d, 0) < size.get(o, 0)
+        return size.get(o, 0) == tops.get(codes[o], 0) and smaller(d)
 
     def into_o(d: int) -> bool:
         if channel_of_o(d):
             return True
         if d in mouths[o]:                      # o's own mouth reaches d: evidence for d, unless d is o's side channel
-            return size is not None and size.get(d, 0) < size.get(o, 0) and flows_into_o(d)
+            return size is not None and smaller(d) and flows_into_o(d)
         return flows_into_o(d)
     return [d for d in cands if not into_o(d)]
 
@@ -443,6 +474,7 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
 
     kind = dict(db.execute("SELECT ord, kind FROM item"))
     name = dict(db.execute("SELECT ord, name FROM item"))
+    item_id = dict(db.execute("SELECT ord, item_id FROM item"))
     rep = {(o, p): r for o, p, r in db.execute("SELECT ord, part_ix, rep_sid FROM part")}
     sids: Dict[Tuple[int, int], List[int]] = defaultdict(list)
     for o, s, p in db.execute("SELECT ord, sid, part_ix FROM part_section ORDER BY ord, part_ix, sid"):
@@ -628,20 +660,25 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
     size_of = dict(db.execute("SELECT ord, COUNT(*) FROM item_section GROUP BY ord"))
     streams = {o for o, k in kind.items() if k == "stream"}
     tops = code_top(codes, size_of) if codes is not None else None
+    drawn = {o: sum(g.length for _, g in shapes_of[o]) for o in streams if o in shapes_of}
     downs: Dict[int, List[int]] = defaultdict(list)
     for a, b in db.execute("SELECT ord, down_ord FROM item_down ORDER BY ord, down_ord"):
         downs[a].append(b)
     exit_down: List[Tuple[int, int]] = []
     for o, cands in sorted(downs.items()):
         if mouths is not None:
-            cands = exit_receivers(o, cands, mouths, downs, size_of, codes, streams, tops)
+            cands = exit_receivers(o, cands, mouths, downs, size_of, codes, streams, tops, drawn)
         # (T679 D3) every receiver left once the flow-back is removed: the nearer ✱ row reads these, not `item_down`
         exit_down += [(o, d) for d in sorted(set(cands))]
         if o not in mouth or not cands:
             continue
         here = shapes[(o, mouth[o])]
-        best = None
-        for d in cands:
+        # (T1686) a LAKE's exit is the stretch its water runs out into, never the nearest one: the river comes in and goes
+        # out at 0 m from the shore, and 34 lakes opened the river above them (Adams Lake, the outlet 53 km away)
+        way_out = None if o in streams else lake_way_out(
+            item_id[o], here, {d: [s for p, _g in shapes_of.get(d, ()) for s in sids[(d, p)]] for d in cands}, span, geo)
+        best = (0.0, *part_of_sid[way_out]) if way_out is not None else None
+        for d in cands if best is None else ():
             for p, g in shapes_of.get(d, ()):
                 cand = (here.distance(g), d, p)
                 if best is None or cand < best:
@@ -651,9 +688,16 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
                              f"none of which has a drawn part")
         # (T985) the mouth's place: where the map labels "Flows into <receiver>" (the stem: the part's main-stem sections)
         mouth_stem = [geo[s] for s in sids[(o, mouth[o])] if s in geo and s in span and not span[s][4]]
-        place = mouth_place(here, unary_union(mouth_stem) if mouth_stem else None, shapes[(best[1], best[2])])
+        if way_out is not None:                         # (T1686) the lake's outlet: the shore where that stretch meets it
+            place = nearest_points(here, geo[way_out])[0]
+        else:
+            place = mouth_place(here, unary_union(mouth_stem) if mouth_stem else None, shapes[(best[1], best[2])])
         exits.append((o, best[1], best[2], name.get(best[1]), *ll(place)))
 
+    into = {(o, d) for o, d, *_ in exits}
+    loops = sorted((name.get(o), name.get(d)) for o, d in into if o < d and (d, o) in into)
+    if loops:                                           # (T1686) Meadow Creek and Meadow Creek Diversion
+        raise SystemExit(f"water_exit: water runs one way, and these flow into each other: {loops}")
     db.executemany("INSERT INTO part_geo (ord, part_ix, mid_sid, mid_lon, mid_lat, w, s, e, n) "
                    "VALUES (?,?,?,?,?,?,?,?,?)", part_rows)
     db.executemany("INSERT INTO part_mark (ord, mark_ix, lon, lat, label, down_part, up_parts, confidence, alt, token) "

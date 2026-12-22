@@ -34,7 +34,7 @@ from pipeline.atlas.fwa import FWADataAccessor, get_area_polys, get_lake_wbk_kin
 from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
 from pipeline.common.io.export_gpkg import export_graph_gpkg, export_lake_io, export_tributaries
 from pipeline.atlas.graph.graph import build_section_geometries, build_stream_graph
-from pipeline.atlas.graph.names import resolve_names
+from pipeline.atlas.graph.names import plain_name, resolve_names
 from pipeline.atlas.graph.prune import SMALL_LOOP_TRIAL_M
 from pipeline.common.io.serialize import write_artifact
 from pipeline.atlas.splits.splits import load_split_defs
@@ -139,7 +139,7 @@ def _gnis_name_pairs(fwa: FWADataAccessor, layers, bbox=None) -> dict[str, tuple
     def _clean(n) -> str:
         if n is None:
             return ""
-        s = str(n).strip()
+        s = plain_name(str(n))
         return "" if s.lower() in ("", "nan", "none") else s
 
     def _cid(n) -> str:

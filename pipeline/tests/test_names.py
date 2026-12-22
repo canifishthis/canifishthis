@@ -258,3 +258,12 @@ def test_a_connector_from_the_main_river_is_its_sloughs(lower_fraser, blk, gnis,
     """T510 rule A: an unnamed channel on the Fraser's (Pitt's) watershed code, one end only on the main river,
     the other only on the slough. The magnitude rule filed it under the river (night + steelhead closures)."""
     assert _side(lower_fraser[blk]) == [(name, gnis)]
+
+
+def test_a_name_loses_its_data_entry_marks_from_every_source():
+    from pipeline.atlas.graph.names import plain_name
+    from pipeline.atlas.registry.build import add_curated_wbk_items
+    assert [plain_name(n) for n in ("Moose;Lake #230", "Waller  Creek", " Mud   #2", "LAKE #5496&amp;207", "Adams Lake")] == [
+        "Moose Lake #230", "Waller Creek", "Mud #2", "LAKE #5496&207", "Adams Lake"]
+    reg = add_curated_wbk_items({}, [{"target": {"wbk": "1"}, "names": [{"name": "MOOSE;LAKE #230", "source": "stocking"}]}])
+    assert [(i.name, [r.name for r in i.name_sources]) for i in reg.values()] == [("MOOSE LAKE #230", ["MOOSE LAKE #230"])]

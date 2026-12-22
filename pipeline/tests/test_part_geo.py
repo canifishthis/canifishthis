@@ -298,6 +298,46 @@ def test_a_braid_pair_s_smaller_water_is_never_the_bigger_one_s_exit():
     assert T.exit_receivers(9697, [14905], {9697: {14905}, 14905: set()}, {9697: [14905]}, size) == [14905]
 
 
+def test_two_waters_of_as_many_sections_do_not_flow_into_each_other():
+    """T1686: Meadow Creek (1, its mouth walk meets the Diversion and the Duncan, 3) and Meadow Creek Diversion (2), one
+    section each, each flowed into the other. The shorter drawn line is the side channel, so the creek reaches the Duncan."""
+    downs, mouths, size = {1: [2, 3], 2: [1]}, {1: {2, 3}, 2: {1}, 3: set()}, {1: 1, 2: 1, 3: 9}
+    drawn = {1: 21000.0, 2: 900.0, 3: 60000.0}
+    assert T.exit_receivers(1, downs[1], mouths, downs, size, drawn=drawn) == [3]
+    assert T.exit_receivers(2, downs[2], mouths, downs, size, drawn=drawn) == [1]
+    codes = {1: "300-", 2: "300-", 3: "400-"}
+    assert T.exit_receivers(1, [2, 3], {**mouths, 2: set()}, downs, size, codes, {1, 2, 3}, None, drawn) == [3]
+
+
+def test_a_lake_flows_out_at_its_outlet_never_into_the_river_that_comes_in():
+    """T1686: the river above a lake and the river below it both touch the shore at 0 m. The lower one on the river's own
+    measure is the way out, whatever the cut at the shore is called (Adams Lake's, and the Waneta dam's, are made by hand)."""
+    from shapely.geometry import LineString, box
+    lake = "wbk:9"
+    here = box(0, 0, 100, 1000)
+    below, above, far = LineString([(50, 0), (50, -500)]), LineString([(50, 1500), (50, 1000)]), LineString([(50, -500), (50, -900)])
+    side = LineString([(60, 0), (90, -300)])
+    geo = {1: far, 2: below, 3: above, 4: side}
+
+    def out(at_shore: str, foot: str, rivers, **over):
+        span = {1: (0.0, 400.0, "mouth", "x", 0, 0), 2: (400.0, 900.0, "x", at_shore, 0, 0),
+                3: (1900.0, 2400.0, foot, "source", 0, 0), 4: (None, None, "x", "x", 1, 1)}
+        return T.lake_way_out(lake, here, rivers, span, {**geo, **over})
+
+    for names in ((f"lake_outlet:{lake}", f"lake_inlet:{lake}"), ("adams_river__adams_lake", "adams_river__adams_lake")):
+        assert out(*names, {7: [3, 2, 1, 4]}) == 2
+    # the river below is drawn short of the shore: what comes in is still not the way out
+    short = LineString([(50, -40), (50, -500)])
+    assert out("x", f"lake_inlet:{lake}", {7: [1, 2, 3]}, **{}) == 2
+    span = {1: (0.0, 400.0, "mouth", "x", 0, 0), 2: (400.0, 900.0, "x", "x", 0, 0), 3: (1900.0, 2400.0, f"lake_inlet:{lake}", "source", 0, 0)}
+    assert T.lake_way_out(lake, here, {7: [1, 2, 3]}, span, {**geo, 2: short}) == 2
+    # one stretch alone, whichever end it touches by, is the only way out there is; side channels carry no measure
+    assert out("x", f"lake_inlet:{lake}", {7: [3]}) == 3
+    assert out("x", "x", {7: [4]}) is None
+    # an outlet creek without a name: no river touches the lake, so the nearest stretch is the way out
+    assert out("x", "x", {7: [1]}) is None
+
+
 def test_a_water_never_exits_into_a_water_that_flows_into_it():
     # the Fraser (9697): item_down says it flows into Annacis Channel (176), Seabird Island North Side Channel (1) and
     # Moose Lake (18837, a lake: no main line); each of them flows into the Fraser, so the Fraser exits into none

@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import replace
+from html import unescape
 from pathlib import Path
 from typing import Optional
 
@@ -203,6 +204,12 @@ _ABBREV = [(re.compile(r"\bL\.$"), "Lake"), (re.compile(r"\bCr\.$"), "Creek"),
 #: (T926 5) `str.title()` capitalises the letter after an apostrophe: "PETE'S POND" -> "Pete'S Pond". A LONE letter after
 #: one (a possessive "'s", a "'t") is lower case; a name going on after it keeps its capital ("O'CONNOR" -> "O'Connor").
 _APOSTROPHE_LETTER = re.compile(r"(['’])([A-Z])(?![A-Za-z])")
+
+
+def plain_name(name: str) -> str:
+    """A source's name without its data-entry marks (T1686): "MOOSE;LAKE #230" is MOOSE LAKE #230, "Waller  Creek" Waller
+    Creek and "&amp;" the sign itself. A semicolon stands where a space was meant; spaces are never doubled."""
+    return " ".join(unescape(name).replace(";", " ").split())
 
 
 def _display_case(name: str) -> str:
@@ -622,7 +629,7 @@ def apply_name_variants(graph: StreamGraph, entries: list[dict]) -> int:
         gid = str(_gids[0]) if _gids else ""
         tuples, disp = [], ""
         for n in entry.get("names", []):
-            nm = n.get("name")
+            nm = plain_name(n.get("name") or "")
             if not nm:
                 continue
             try:

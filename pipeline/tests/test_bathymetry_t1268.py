@@ -71,6 +71,14 @@ def test_feet_are_converted_exactly_and_a_short_sheet_s_lines_are_all_index_line
         PC.depth_m(3.0, "not stated")
 
 
+def test_no_line_is_deeper_than_bcs_deepest_lake():
+    """T1686: Quesnel Lake is 511 m; a file on another scale than its chart (Donnely Lake, 641 m) stops the build."""
+    assert PC.depth_m(511.0, "metres") == 511.0
+    for native, units in ((525.0, "metres"), (1710.0, "feet")):
+        with pytest.raises(ValueError, match="no lake in B.C. is over 520 m deep"):
+            PC.depth_m(native, units)
+
+
 def test_a_line_crossing_the_shore_is_drawn_whole_and_its_outside_share_recorded():
     """T1289: no clip. The whole line is one piece of its lake; the metres off the FWA outline are only reported."""
     line = [(0, 50), (200, 50)]                       # 200 m; the lake holds x < 100
