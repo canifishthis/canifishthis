@@ -14,7 +14,8 @@ printed ones. Back to the [summary](SUMMARY.md).
   2004 to 2026. With no row, it takes the regional rules: 5 trout, bait, barbed hooks and ice fishing.
 - **The other Morgan Lake** is too strict for the same reason.
 - **Cause:** `data/curated/regulations/book_name_links.json`, "GNIS name: Morgan Lake. Remove quotes."
-- About 40 other rows that describe their lake by its position were checked. All sit on the right lake.
+- About 40 other rows that describe their lake by its position were checked. All but one sit on the right lake. The
+  [third round](third-round.md) later found that "Little Mitten" Lake does not.
 
 ### 2. Fleetwood Creek gets none of the Serpentine River's rules (Region 2, key 0, 1.95 km)
 
