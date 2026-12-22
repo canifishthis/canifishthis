@@ -334,7 +334,7 @@ export async function main(args: readonly string[]): Promise<void> {
   // many: `--threads N|auto` against the cores and the free memory (threads.ts), said here
   let counts: ThreadCounts | null = null;
   if (app) { counts = threadCounts(opt(args, "--threads") ?? "auto"); console.log(`seo: ${counts.said}`); }
-  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial, at: bcNoon(now) } : undefined;
+  const threads = app && counts ? { n: counts.render, jobs: Number(process.env.SEO_JOBS || counts.jobs), releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial, at: bcNoon(now) } : undefined;
   // (T724) no Team ID → no apple-app-site-association, said once; `--require-ios-links` (a production build) makes it an error
   const iosTeamId = readIosTeamId();
   if (!iosTeamId) {
