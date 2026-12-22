@@ -1416,10 +1416,15 @@ def test_a_missing_stage_7_input_stops_preflight_before_the_build(world, capsys)
     out, err = capsys.readouterr()
     assert "STOP: 1 input(s) the staging upload reads are not ready:" in out and "hydat_daily is missing" in out
     assert "[1/7] preflight FAILED" in err and _names(world) == [] and _latest(world) == LIVE
-    world["inputs"] = []
-    assert _staging() == 0 and "upload" in _names(world)
+    world["inputs"], world["fail"] = [], {"smoke"}
+    assert _staging() == 1 and "upload" in _names(world)
     world["inputs"] = ["`gh auth status` failed (rc=1)"]          # (review) a rerun after the upload asks none of them
+    world["fail"] = set()
     assert _staging() == 0 and "not asked, the release is uploaded already" in capsys.readouterr().out
+    # (T1714, ops-4) that release is done: LATEST names it, uploaded, and the NEXT release asks its inputs again
+    world["calls"].clear()
+    assert _staging() == 1 and "STOP: 1 input(s) the staging upload reads are not ready:" in capsys.readouterr().out
+    assert _names(world) == []
 
 
 def test_the_follows_tests_are_keyed_on_the_candidate_not_the_release_id(world, capsys):
@@ -1939,7 +1944,7 @@ def test_the_old_default_would_have_stopped_at_the_app_gate(world, capsys, monke
     """The mutation of the test above: `default_min_app` as it was (the live stamp only) stops the checks."""
     from pipeline.deliver.release import app_gate as AG
     monkeypatch.setattr(AG, "table", lambda: APPS_060)
-    monkeypatch.setattr(R, "default_min_app", R.live_stamp)
+    monkeypatch.setattr(R, "default_min_app", lambda live, led=None: R.live_stamp(live))
     world["code_files"] = {"salmon": {"format": "salmon/5"}}
     world["extra"] = {"salmon": {"url": "x", "format": "salmon/5"}}
     assert _staging() == 1 and "salmon/5 needs app >= 0.6.0" in capsys.readouterr().err

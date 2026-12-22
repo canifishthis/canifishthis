@@ -143,3 +143,48 @@ def test_a_release_rebased_on_a_new_basemap_has_the_id_the_build_would_give_it(t
     (old / "manifest.json").write_text(json.dumps(m))
     with pytest.raises(SystemExit, match="does not recompute"):
         RB.rebase(old, {**new_bm, "id": "basemap-ccc"})
+
+
+def test_a_release_cut_on_keyed_tiles_recomputes_to_its_id_and_rebases(tmp_path):
+    """(T1714, release-files-1) a cut on keyed tiles names the wildcard `compatible` in its own `tiles` block, so its id
+    was minted with it: `rebase` left it out and refused every release since, "does not recompute to its own id"."""
+    from pipeline.deliver.release import rebase as RB
+    from pipeline.deliver.release.build import ship
+    one, two = ({"id": f"basemap-{c}", "url": f"basemap/{c}.pmtiles", "bytes": 1, "sha256": c} for c in "ab")
+
+    def cut(tag, basemap, tiles):
+        work = tmp_path / f"work-{tag}"
+        work.mkdir()
+        return ship(work, {}, "d768d6e135e62b99", tmp_path / f"out-{tag}", basemap=basemap, valid_until="2027-03-31",
+                    tiles={"current": {"id": "t1"}, "assets": None, "mask": None, **tiles})
+    keyed = {"compatible": ["71dc797e1526afab.*"]}
+    old, want = cut("old", one, keyed), cut("want", two, keyed)
+    m = json.loads((old / "manifest.json").read_text())
+    assert m["tiles"]["compatible"] == keyed["compatible"] and RB.release_id(m) == old.name
+    assert RB.rebase(old, two).name == want.name != old.name
+    by_default = cut("handles", one, {})                              # the older kind: the manifest's own default
+    hm = json.loads((by_default / "manifest.json").read_text())
+    assert RB.release_id(hm) == by_default.name and not RB.said_its_wildcard(hm)
+    with pytest.raises(SystemExit, match="does not recompute to its own id"):
+        (old / "manifest.json").write_text(json.dumps({**m, "sources": {"x": 1}}))        # changed by hand: refused
+        RB.rebase(old, two)
+
+
+def test_the_same_release_cut_again_keeps_its_publish_day(tmp_path):
+    """(T1714, release-files-3) a build ending in an id already published replaced the folder, and the day it was first
+    published with it: "Regulations as of" would have moved to the re-upload's day though no rule changed."""
+    from pipeline.deliver.release.build import ship
+
+    def cut(valid):
+        work = tmp_path / "work"
+        work.mkdir()
+        return ship(work, {}, "d768d6e135e62b99", tmp_path / "out", valid_until=valid,
+                    tiles={"current": {"id": "t1"}, "assets": None, "mask": None})
+    first = cut("2027-03-31")
+    m = json.loads((first / "manifest.json").read_text())
+    (first / "manifest.json").write_text(json.dumps({**m, "published": "2026-12-01", "minAppVersion": "1.1.0"}))
+    again = cut("2027-03-31")
+    got = json.loads((again / "manifest.json").read_text())
+    assert again == first and got == {**m, "published": "2026-12-01", "minAppVersion": "1.1.0"}
+    other = json.loads((cut("2028-03-31") / "manifest.json").read_text())                  # another release: its own day
+    assert "published" not in other and "minAppVersion" not in other

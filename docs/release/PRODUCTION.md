@@ -18,7 +18,7 @@ anywhere else in app code.
 | piece | staging | production |
 |---|---|---|
 | data upload | `deploy/staging/upload.sh` | `deploy/prod/upload.sh` (promotes what staging serves) |
-| data rollback | — | `deploy/prod/rollback.sh` |
+| data rollback | `make rollback-data` (dry run; `GO=1` does it) | `deploy/prod/rollback.sh` |
 | data worker | `deploy/staging/data.wrangler.toml` | `deploy/prod/data.wrangler.toml` (same `data-worker.js`) |
 | feeds worker | `deploy/staging/feeds.sh` + `wrangler.toml` | `deploy/prod/feeds.sh` + `app/workers/feeds/wrangler.prod.toml` |
 | worker inputs | `deploy/staging/sync-inputs.sh` | `deploy/prod/sync-inputs.sh` (called by upload) |

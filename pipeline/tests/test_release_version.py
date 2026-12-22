@@ -174,6 +174,35 @@ def test_the_history_is_read_since_the_cutover_then_since_the_last_tag(repo):
     assert any("fix(in-season)" in x.subject for x in RV.commits_since("HEAD", [RV.VERSIONING["cutover"]]))
 
 
+def test_a_fix_picked_into_the_last_release_is_not_counted_again(repo):
+    """(T1714, r2-release-3) 41 commits were picked into v1.0.0 and 28 of their originals counted again for 1.1.0: listed
+    twice in its developer changelog, and a data-only release refused with "bump the app"."""
+    run, commit = repo
+    a = "app/apps/mobile/a.ts"
+    run("branch", "release/0.8.6")
+    one = commit("fix(T1): picked", "app/apps/mobile/one.ts")
+    run("checkout", "-q", "-b", "lane")
+    inner = commit("fix(T2): in a picked merge", "app/apps/mobile/two.ts")
+    run("checkout", "-q", "main")
+    run("merge", "-q", "--no-ff", "--no-verify", "-m", "fix(T2): the lane", "lane")
+    merge = run("rev-parse", "HEAD")
+    taken_back = commit("fix(T3): picked, then taken back there", "app/apps/mobile/three.ts")
+    run("checkout", "-q", "release/0.8.6")
+    commit("fix(T9): the release's own", a)
+    run("cherry-pick", "-x", one)
+    run("cherry-pick", "-x", "-m", "1", merge)
+    run("cherry-pick", "-x", taken_back)
+    run("revert", "--no-edit", "HEAD")
+    run("tag", "-a", "v0.8.6", "-m", "app 0.8.6")
+    run("checkout", "-q", "main")
+    d = RV.decide_at("HEAD")
+    assert [x.sha for x in d.deciding] == [taken_back] and d.version == "0.8.7"
+    assert not {one, inner, merge} & {x.sha for xs in d.counted.values() for x in xs}
+    # mutation: read as before, the three count again
+    since = RV.commits_since("HEAD", ["v0.8.6", RV.VERSIONING["cutover"], *RV.VERSIONING["exempt"]])
+    assert {one, inner, merge} <= {x.sha for x in since}
+
+
 def test_the_release_texts_name_runbooks_that_exist():
     """(T1021) `release --prod`'s hand-over names the one human runbook and the reference page, the runbook a file that exists; the
     post-release hints do not cite a memory note (a note is not in the repo)."""

@@ -22,8 +22,9 @@ from pathlib import Path
 from pipeline.common.curated import GENERATED, ROOTS
 
 
-def said_of(m: dict) -> dict:
-    """What `build.ship` hashes besides the files, rebuilt from its manifest (the inverse of `manifest.manifest`)."""
+def said_of(m: dict, wildcard_said: bool = False) -> dict:
+    """What `build.ship` hashes besides the files, rebuilt from its manifest (the inverse of `manifest.manifest`).
+    `wildcard_said`: the cut had the tiles' wildcard `compatible` in its `tiles` block (`said_its_wildcard`)."""
     syn = m.get("synopsis")
     if syn is not None:
         syn = {**syn, "url": syn["url"].split("/", 1)[1]}
@@ -35,6 +36,8 @@ def said_of(m: dict) -> dict:
     from pipeline.deliver.release.manifest import narrowed
     if narrowed(m["tiles"].get("compatible")):                   # (T1276) only a list of exact tile builds is said
         said["compatible"] = m["tiles"]["compatible"]
+    elif wildcard_said:
+        said["tiles"] = m["tiles"]
     return said
 
 
@@ -45,9 +48,16 @@ def id_of(files: dict, said: dict) -> str:
                                              "said": said}, sort_keys=True).encode()).hexdigest()[:12]
 
 
-def release_id(m: dict) -> str:
-    """The id `build.ship` gives the release `m` describes."""
-    return id_of(m["files"], said_of(m))
+def said_its_wildcard(m: dict) -> bool:
+    """(T1714, release-files-1) Was this release's id minted with the wildcard `compatible` inside `tiles`? A cut on keyed
+    tiles names it there itself (`manifest.tiles_block`), one on section handles leaves it to the manifest's default, and
+    the finished manifests look the same. Its own id says which."""
+    return id_of(m["files"], said_of(m, wildcard_said=True)) == m.get("data_release") != id_of(m["files"], said_of(m))
+
+
+def release_id(m: dict, wildcard_said: bool | None = None) -> str:
+    """The id `build.ship` gives the release `m` describes (`wildcard_said`: None = as `m`'s own id was minted)."""
+    return id_of(m["files"], said_of(m, said_its_wildcard(m) if wildcard_said is None else wildcard_said))
 
 
 def rebase(src: Path, basemap: dict, out_root: Path | None = None) -> Path:
@@ -59,7 +69,7 @@ def rebase(src: Path, basemap: dict, out_root: Path | None = None) -> Path:
     if m.get("basemap") == basemap:
         raise SystemExit(f"rebase: {old} already names {basemap.get('id')}")
     new = {**m, "basemap": basemap}
-    rid = release_id(new)
+    rid = release_id(new, wildcard_said=said_its_wildcard(m))        # minted as `src` was: only the basemap differs
     new["data_release"] = rid
     move = lambda url: f"{rid}/{url.split('/', 1)[1]}"  # noqa: E731
     new["files"] = {k: {**v, "url": move(v["url"])} for k, v in m["files"].items()}

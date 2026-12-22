@@ -1042,6 +1042,7 @@ def ship(work: Path, files: Dict[str, Path], handles: str, out_root: Path, *, da
     said = {"tiles": tiles, "basemap": basemap, "valid_until": valid_until, "regs_versions": regs_versions,
             "sources": sources, "synopsis": said_synopsis, **({"bundle": said_bundle} if said_bundle is not None else {}),
             **({"compatible": compatible} if compatible else {})}
+    from pipeline.deliver.release.stamp import carry_stamps
     from pipeline.deliver.release.rebase import id_of            # (T435) the one formula; rebase recomputes with it
     rid = data_release or id_of(entries, said)
     for e in entries.values():
@@ -1054,6 +1055,7 @@ def ship(work: Path, files: Dict[str, Path], handles: str, out_root: Path, *, da
     (work / "manifest.json").write_text(json.dumps(man, indent=1, sort_keys=True) + "\n")
     final = out_root / rid
     if final.exists():
+        carry_stamps(final, work / "manifest.json")
         shutil.rmtree(final)                # a re-run of identical inputs writes identical bytes; replace them
     out_root.mkdir(parents=True, exist_ok=True)
     work.rename(final)

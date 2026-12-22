@@ -59,6 +59,18 @@ def stamp_file(path: Path, *, today: dt.date, min_app_version=_UNSET, restamp: b
     return out
 
 
+def carry_stamps(replaced: Path, manifest: Path) -> None:
+    """(T1714, release-files-3) a build that ends in a release id already on disk replaces that folder: what `stamp` wrote
+    there goes onto the new `manifest`. The id is the content's, so it is the same release, and `published` keeps its first
+    day. Nothing to carry (never published, or another id): the manifest is left as it is."""
+    if not (replaced / "manifest.json").exists():
+        return
+    was, now = (json.loads(p.read_text(encoding="utf-8")) for p in (replaced / "manifest.json", manifest))
+    kept = {k: was[k] for k in ("published", "minAppVersion") if was.get(k) and not now.get(k)}
+    if kept and was.get("data_release") == now.get("data_release"):
+        manifest.write_text(json.dumps({**now, **kept}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("manifest", type=Path)

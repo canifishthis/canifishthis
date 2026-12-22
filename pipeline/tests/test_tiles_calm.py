@@ -667,9 +667,26 @@ def test_a_build_refused_before_its_run_never_quotes_the_last_run_s_log(tmp_path
     run = tmp_path / "build-logs" / "2026-11-28T0500"
     run.mkdir(parents=True)
     (run / "deliver.log").write_text("an older run's refusal\n")
-    got = R.failed_stage_tail(runs_before=1)
+    last = R.last_build_run()
+    got = R.failed_stage_tail(before=last)
     assert "older run" not in got and "recorded no run of its own" in got
-    assert "older run" in R.failed_stage_tail(runs_before=0)     # a run this build recorded is still quoted
+    assert "older run" in R.failed_stage_tail(before=None)       # a run this build recorded is still quoted
+
+
+def test_a_failed_build_is_quoted_past_the_twentieth_recorded_run(tmp_path, monkeypatch):
+    """(T1714, ops-7) the manifest keeps the newest 20 runs, so counting them said "recorded no run of its own" for every
+    failed build from the 21st on."""
+    from pipeline import build as B
+    from pipeline import release as R
+    _build_runs(tmp_path, monkeypatch, *[(f"2026-11-{d:02d}T05:00", "ok") for d in range(1, 21)])
+    before, n = R.last_build_run(), len(B.load_manifest()["runs"])
+    _build_runs(tmp_path, monkeypatch, *[(f"2026-11-{d:02d}T05:00", "ok") for d in range(2, 21)],
+                ("2026-11-28T05:00", "failed at deliver: SystemExit: new"))
+    assert len(B.load_manifest()["runs"]) == n == 20
+    run = tmp_path / "build-logs" / "2026-11-28T0500"
+    run.mkdir(parents=True)
+    (run / "deliver.log").write_text("this run's own refusal\n")
+    assert "this run's own refusal" in R.failed_stage_tail(before=before)
 
 
 def test_one_read_of_the_bindings_gives_what_each_read_gave(tmp_path):

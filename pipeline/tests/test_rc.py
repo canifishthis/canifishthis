@@ -10,7 +10,7 @@ import pytest
 
 from pipeline import build_counter as bc
 from pipeline import feedback_fixed_in as ff
-from pipeline import rc
+from pipeline import rc, release
 
 
 # (T1493) make rc runs build-apk with EXPO_PUBLIC_APP_RC, EXPO_PUBLIC_DATA_RID and BUILD_NUMBER set, and build-apk's
@@ -35,6 +35,8 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     _git(r, "init", "-q", "-b", "release/0.12.0")
     (r / ff.LOG).parent.mkdir(parents=True)   # ff.LOG, never the literal: the docs-only path guard (test_workflow_pins)
     (r / ff.LOG).write_text("# log\n")
+    (r / rc.APP_JSON).parent.mkdir(parents=True)
+    (r / rc.APP_JSON).write_text(json.dumps({"expo": {"android": {"versionCode": 50}, "ios": {"buildNumber": "50"}}}))
     for i, subject in enumerate(["chore(release): 0.11.0", "feat(T1): spots show parking", "fix(T2): the bell clears",
                                  "docs(T3): a page", "fix(T2): the bell clears", "perf: faster map"]):
         (r / "app" / "workers" / "feeds").mkdir(parents=True, exist_ok=True)
@@ -49,6 +51,7 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     sec.mkdir()
     app.write_text(json.dumps({"expo": {"android": {"versionCode": 50}, "ios": {"buildNumber": "50"}}}))
     monkeypatch.setattr(rc, "REPO_ROOT", str(r))
+    monkeypatch.setattr(release, "REPO_ROOT", str(r))
     monkeypatch.setattr(bc, "secrets_dir", lambda: sec)
     monkeypatch.setattr(bc.claim, "__defaults__", (app, 0))
     monkeypatch.setattr(bc.peek, "__defaults__", (app, 0))
@@ -135,8 +138,8 @@ def test_a_failed_send_stops_naming_the_rerun(repo):
 def test_the_steps_run_in_order_with_one_number_for_both_stores(repo, capsys):
     run = Runner(on_release=lambda: _tag_rc(repo))
     assert rc.rc(runner=run) == 0
-    assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android", "ios", "play-notes", "tf-notes", "speed-bench", "speed-cond",
-                                         "speed-report"]
+    assert [n for n, _ in run.calls] == ["feeds", "dataworker", "release", "site", "android", "ios", "play-notes", "tf-notes",
+                                         "speed-bench", "speed-cond", "speed-report"]
     builds = [e for n, e in run.calls if n in ("android", "ios")]
     assert [(e["BUILD_NUMBER"], e["EXPO_PUBLIC_APP_RC"], e["EXPO_PUBLIC_DATA_RID"]) for e in builds] == \
         [("51", "v0.12.0-rc.2", "r-5fdc1a49235d")] * 2
@@ -159,7 +162,7 @@ def test_a_failed_step_stops_the_rest_and_names_the_rerun(repo):
     run = Runner(fail="android", on_release=lambda: _tag_rc(repo))
     with pytest.raises(rc.Stop, match=r"stopped at android \(exit 3\).*make rc FROM=android BUILD_NUMBER=51"):
         rc.rc(runner=run)
-    assert [n for n, _ in run.calls] == ["feeds", "release", "site", "android"]
+    assert [n for n, _ in run.calls] == ["feeds", "dataworker", "release", "site", "android"]
     run = Runner()
     assert rc.rc(start="ios", number=51, runner=run) == 0                 # the rerun takes the number claimed before
     assert [(n, e["BUILD_NUMBER"]) for n, e in run.calls if n == "ios"] == [("ios", "51")]
@@ -203,27 +206,15 @@ def test_feeds_is_skipped_when_the_worker_did_not_move(repo):
     _git(repo, "commit", "-q", "-m", "fix(T4): x")
     run = Runner(on_release=lambda: _tag_rc(repo))
     rc.rc(runner=run)
-    assert [n for n, _ in run.calls][0] == "release"
+    assert [n for n, _ in run.calls][:2] == ["dataworker", "release"]
 
 
 
-def _move_data_worker(repo: Path) -> None:
-    f = repo / rc.DATA_WORKER[0]
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text("// robots.txt + noindex (T1478)")
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "feat(T1478): the data host keeps out of Google")
-
-
-def test_a_moved_data_worker_deploys_before_the_release_and_its_failure_names_the_rerun(repo, capsys):
-    """caught (rc.3, 2026-12-14): the data worker was a hand step; the release smoked staging with the old one (T1478)."""
+def test_every_rc_deploys_the_data_worker_before_the_release_and_its_failure_names_the_rerun(repo, capsys):
+    """caught (rc.3, 2026-12-14): the data worker was a hand step; the release smoked staging with the old one (T1478).
+    (T1714, ops-9) Not only when it moved since the last tag: `release --staging` alone tags an rc and deploys no worker,
+    so the next rc said "unchanged since" a tag whose worker never went out."""
     run = Runner(fail="site")                                             # each run stops at site: no tags needed
-    with pytest.raises(rc.Stop, match="stopped at site"):
-        rc.rc(runner=run)
-    assert [n for n, _ in run.calls] == ["feeds", "release", "site"]      # unchanged since v0.11.0: skipped, said
-    assert "make rc: dataworker: the staging data worker unchanged since v0.11.0: skipped" in capsys.readouterr().out
-    _move_data_worker(repo)
-    run = Runner(fail="site")
     with pytest.raises(rc.Stop, match="stopped at site"):
         rc.rc(runner=run)
     assert [n for n, _ in run.calls] == ["feeds", "dataworker", "release", "site"]
@@ -240,16 +231,15 @@ def test_a_moved_data_worker_deploys_before_the_release_and_its_failure_names_th
 
 
 def test_a_rerun_from_the_release_does_not_deploy_the_data_worker_again(repo):
-    """(W69 review of #910) FROM=release and later start past the deploy, even when the worker moved."""
-    _move_data_worker(repo)
+    """(W69 review of #910) FROM=release and later start past the deploy."""
     run = Runner(fail="site")
     with pytest.raises(rc.Stop, match="stopped at site"):
         rc.rc(start="release", runner=run)
     assert [n for n, _ in run.calls] == ["release", "site"]
 
 
-def test_a_first_rc_with_no_v_tag_deploys_the_data_worker(repo):
-    """(W69 review of #910) no v* tag behind HEAD: nothing to compare with, so both workers deploy."""
+def test_a_first_rc_with_no_v_tag_deploys_the_feeds_worker_too(repo):
+    """(W69 review of #910) no v* tag behind HEAD: nothing to compare the feeds worker with, so both workers deploy."""
     _git(repo, "tag", "-d", "v0.11.0")
     run = Runner(fail="site")
     with pytest.raises(rc.Stop, match="stopped at site"):
@@ -299,6 +289,25 @@ def test_build_apk_s_versioncode_commit_moves_head_and_the_rc_still_goes_on(repo
     assert run.calls[0][1]["EXPO_PUBLIC_APP_RC"] == "v0.12.0-rc.2"
     assert notes.read_text().splitlines()[1:] == ["- Spots show parking.", "- The bell clears.", "- Faster map."]
     assert not (repo / "app/dist/rc/None").exists()
+
+
+def test_two_store_builds_and_the_feedback_log_on_top_are_still_that_rc_and_anything_else_is_not(repo, monkeypatch):
+    """(T1714, r2-release-2) each store build commits its build number: with two of them on v1.0.0-rc.1 (or the feedback
+    log), `make rc FROM=ios` said "make rc again", which tagged nothing new and stopped the same way."""
+    _tag_rc(repo)
+    at = rc.git("rev-parse", "HEAD").strip()
+    assert rc.rc_commit() == (at, "v0.12.0-rc.2", "r-5fdc1a49235d")
+    _version_code_commit(repo, 51)
+    _version_code_commit(repo, 52)
+    (repo / ff.LOG).write_text("# log\nfixed in rc.2\n")
+    _git(repo, "commit", "-aqm", "docs(T4): the feedback log")
+    assert rc.rc_commit() == (at, "v0.12.0-rc.2", "r-5fdc1a49235d")
+    monkeypatch.setattr(rc, "app_version", lambda: "0.13.0")              # another version's rc is never taken
+    assert rc.rc_commit()[1] is None
+    monkeypatch.setattr(rc, "app_version", lambda: "0.12.0")
+    (repo / "f0").write_text("a real change")
+    _git(repo, "commit", "-aqm", "fix(T5): more than build numbers")
+    assert rc.rc_commit() == (rc.git("rev-parse", "HEAD").strip(), None, None)
 
 
 def test_a_commit_past_the_rc_that_is_more_than_app_json_is_refused_and_notes_never_write_an_untagged_folder(repo):
