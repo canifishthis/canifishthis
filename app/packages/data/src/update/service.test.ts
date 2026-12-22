@@ -16,7 +16,7 @@ import { checkObject } from "./check";
 import type { StageOutcome } from "../manifest";
 import { createUpdateService, phoneNetwork, releaseMoved, UPDATE_POLICY, type FeedSpec, type UpdateStore } from "./service";
 import { installBytes } from "../release/install";
-import { createNet, timedFetch } from "../net";
+import { createNet, shareFetch, timedFetch } from "../net";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -102,6 +102,14 @@ describe("checkObject: the cheap look", () => {
     expect(await checkObject(G, null, o.fetch)).toMatchObject({ kind: "failed", offline: false });
     o.set("offline");
     expect(await checkObject(G, null, o.fetch)).toMatchObject({ kind: "failed", offline: true });
+  });
+
+  it("(T1692) a body that stops half way is cut and its connection let go, through the app's own fetch", async () => {
+    let cancelled = 0;
+    const stalls = (async () => new Response(new ReadableStream<Uint8Array>({
+      start(c) { c.enqueue(enc("half")); }, pull: () => new Promise<void>(() => {}), cancel() { cancelled++; } }))) as typeof fetch;
+    const got = await checkObject(G, null, timedFetch(shareFetch(stalls), 5), undefined, 20);   // MUTATION PIN: never answers
+    expect([got, cancelled]).toEqual([{ kind: "failed", error: `${G}: timed out after 0 s`, offline: true, status: 200 }, 1]);
   });
 });
 
