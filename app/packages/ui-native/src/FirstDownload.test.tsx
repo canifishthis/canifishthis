@@ -9,7 +9,7 @@ import { LIGHT } from "./theme";
 afterEach(cleanup);
 const mount = (metered: boolean, crash = createCrashSetting(null)) => {
   const onAnswer = vi.fn();
-  render(<CrashSettingRoot setting={crash}><FirstDownload palette={LIGHT} bytes={292_000_000} metered={metered} onAnswer={onAnswer} /></CrashSettingRoot>);
+  render(<CrashSettingRoot setting={crash}><FirstDownload palette={LIGHT} bytes={292_000_000} metered={metered} fish={null} onAnswer={onAnswer} /></CrashSettingRoot>);
   return { onAnswer, crash };
 };
 

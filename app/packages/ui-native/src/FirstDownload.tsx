@@ -3,6 +3,7 @@
  * with its size, on Wi-Fi too, and says what the app sends, with the crash-report switch, before any of it is sent. "Wait for
  * Wi-Fi" is drawn on mobile data only. Any press answers. Words are core's (`FIRST_DOWNLOAD_WORDS`); decides nothing.
  */
+import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { CRASH_WORDS, FIRST_DOWNLOAD_WORDS, MENU_WORDS, MOBILE_DATA_WORDS, PRIVACY_URL, WORDS } from "@app/core";
 import { useCrashSetting } from "@app/ui";
@@ -11,24 +12,20 @@ import { Pressable } from "./Pressable";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { SwitchControl } from "./Switch";
-import { LoadingState } from "./LoadingState";
 import { hitProps } from "./regs/hit";
 import { openLink } from "./openLink";
 import { TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
 
-/** The coho above the words: smaller than the loading screen's, so the page fits a small phone. */
-const FISH_W = 120;
-
-export function FirstDownload({ palette, bytes, metered, onAnswer }: {
-  palette: Palette; bytes: number; metered: boolean; onAnswer: (a: "now" | "wifi") => void;
+export function FirstDownload({ palette, bytes, metered, fish, onAnswer }: {
+  palette: Palette; bytes: number; metered: boolean; /** the start screen's coho, over the words */ fish: ReactNode; onAnswer: (a: "now" | "wifi") => void;
 }) {
   const W = FIRST_DOWNLOAD_WORDS;
   const crash = useCrashSetting();
   return (
     <ScrollView testID="first-download" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: SPACE.s4, gap: SPACE.s4 }}>
       <View importantForAccessibility="no-hide-descendants" aria-hidden style={{ alignItems: "center" }}>
-        <LoadingState palette={palette} size={FISH_W} label="" immediate coho />
+        {fish}
       </View>
       <View style={{ gap: SPACE.s1 }}>
         <Text accessibilityRole="header" style={{ ...TYPE.screen, color: palette.ink }}>{W.title}</Text>

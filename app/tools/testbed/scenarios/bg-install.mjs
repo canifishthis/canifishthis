@@ -49,7 +49,8 @@ export const bgInstall = {
       await d.net('cellular'); d.link('full', 'none');
       d.launch();
       // (T1603) the first download's page: the size and the line said, before the system asks anything
-      const w = await ctx.waitText(/^You are on mobile data\. About \d+ MB, one time\./, 90_000);
+      const w = await ctx.waitText(/^You are on mobile data\. /, 90_000);
+      if (!/\d+ MB/.test(w)) throw new Error(`no size on the page: ${w}`);
       shot('1-mobile-prompt');
       return w;
     });

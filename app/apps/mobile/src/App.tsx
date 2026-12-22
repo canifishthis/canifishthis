@@ -207,6 +207,8 @@ function BootStillLine({ bytes, colour }: { bytes: number | null; colour: string
 
 /** The loader's height (its width is `COHO_WIDTH`): what the words hang below. */
 const BOOT_LOADER_H = cohoHeight(COHO_WIDTH);
+/** (T1603) the coho over the first download's page: smaller, so the page fits a small phone */
+const FIRST_ASK_FISH = 120;
 /**
  * (T244) THE LOADING SCREEN: the loader at the centre of the WINDOW, its pun beneath, then the step and the progress.
  * (T814, owner 2026-11-17) the loader is the owner's linocut coho (`LoadingState coho`, `COHO_WIDTH` wide), no longer the
@@ -810,7 +812,8 @@ export default function App() {
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
       ) : firstAsk ? (
-        <FirstDownload palette={palette} bytes={firstAsk.bytes} metered={firstAsk.metered} onAnswer={firstAsk.answer} />
+        <FirstDownload palette={palette} bytes={firstAsk.bytes} metered={firstAsk.metered} onAnswer={firstAsk.answer}
+                       fish={<LoadingState palette={palette} size={FIRST_ASK_FISH} label="" immediate coho />} />
       ) : (
         // THE LOADING SCREEN, and on a phone's first run the download screen: which step, and how much is down
         <BootScreen palette={palette} line={splashLine} words={bootWords}
