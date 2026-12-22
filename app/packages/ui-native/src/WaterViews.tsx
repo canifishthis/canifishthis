@@ -21,11 +21,11 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
-import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
-import { frameBasinAsk, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox, useWaterBoxRead,
+import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -221,7 +221,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   offered: boolean;
   fishImages?: FishImages;
   /** (T1189 lane ii) the release's lake file (its state and, once read, its facts): a lake's depth block is read from it; absent, no block */
-  lakes?: { file: string; facts: LakeFacts | null };
+  lakes?: { file: string; facts: LakeFacts | null; again?: () => void };
   /** (T1297) the pinned depth map of a charted lake: the tiles, the ground and the lake feed the main map is handed (all three, or no map) */
   tiles?: TileEndpoints; basemap?: MapProps["basemap"]; lakeFeed?: MapProps["lakes"];
   /** (T1297) the links across to the water's other views */
@@ -254,7 +254,9 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const waterKind = sheet.state === "ready" ? sheet.value?.kind ?? null : null;
   const areaHa = sheet.state === "ready" ? sheet.value?.areaHa ?? null : null;
   // (T1332) the water's facts (the release's water-facts file: none in an older release, then no tiles, fish or fold)
-  const factsRead = useItemFacts(source, store.value ?? null, item);
+  const askFacts = useAskAgain();   // (T1682)
+  const factsRead = useItemFacts(source, store.value ?? null, item, askFacts.n);
+  askFacts.watch(factsRead.state === "failed");
   const facts = factsRead.value;
   // (T1332, M2) A LAKE'S PUBLIC ACCESS POINTS (launches, docks, marinas, campgrounds) are marked on its pinned map, and an
   // uncharted lake with some gets that map too (core `lakeGetsPinnedMap`); a release without them: null, as before.
@@ -282,8 +284,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const fish = useMemo(() => fishSeen(facts?.species), [facts]);
   const more = useMemo(() => moreAbout({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const vm = useMemo(() => (runs.facts && !runs.problem && section !== null && runs.chosen.length
-    ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad) : null),
-    [runs.facts, runs.problem, section, runs.chosen, runs.pentad]);
+    ? runSheet(runs.facts, Number(section), runs.chosen, runs.pentad, runs.year) : null),
+    [runs.facts, runs.problem, section, runs.chosen, runs.pentad, runs.year]);
   // (T1332, F5) the river's runs as ONE table (every species the water has, from `runSheet`'s rows: one load path, T369)
   const table = useMemo(() => (vm ? runsTable(vm) : null), [vm]);
   // DRAWN WHOLE (T508): the pane is held until the section is known and the run timing in, or why not
@@ -301,7 +303,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
     : runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
     // (T1297) a failed load is a quiet line inside its own section, never the page
-    : runs.problem === "failed" ? <ErrorState palette={palette} size="small" message={RUN_WORDS.failed} testID="info-runs-failed" />
+    : runs.problem === "failed" ? <ErrorState palette={palette} size="small" message={RUN_WORDS.failed} testID="info-runs-failed"
+                                                onRetry={runs.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-runs-retry" />
     : runs.loading || !runs.facts ? <LoadingState palette={palette} size={64} label={RUN_WORDS.loading} style={inSection} />
     : table ? <>
         <RunsTableView table={table} fishImages={fishImages} palette={palette} />
@@ -401,7 +404,9 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {!(mapSpace || streamUnknown || (item !== null && sheet.state === "loading")) && <>
           {/* (W46) a water-facts file that could not be read is said, never a card quietly missing its tiles */}
           {section !== null && factsRead.state === "failed" && (
-            <ErrorState palette={palette} size="small" message={INFO_CARD_WORDS.factsFailed} testID="info-facts-failed" />
+            <ErrorState palette={palette} size="small" testID="info-facts-failed" onRetry={askFacts.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-facts-retry"
+                        // (T1682) a lost connection is no error in the app
+                        message={isEnvironment(factsRead.error) ? NET_WORDS.part.failed(NET_WORDS.part.facts) : INFO_CARD_WORDS.factsFailed} />
           )}
           {/* (T1536 A, owner 2026-12-11) right under the map, before the tiles: the numbers on the map are read first. (T1332 U-map) a stream's card: how far fish swim up, "Along the river", the key; nothing until it is read, and
               a stream with nothing to say has none (AGENTS 32). A failed read is said in its place, never the page */}
@@ -437,7 +442,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
             <View testID="info-depth" style={{ gap: 4 }}>
               <Text style={{ ...TYPE.bodyStrong, color: palette.ink }}>{depth.title}</Text>
               {depth.state === "failed"
-                ? <ErrorState palette={palette} size="small" message={depth.line} testID="info-depth-failed" />
+                ? <ErrorState palette={palette} size="small" message={depth.line} testID="info-depth-failed"
+                              onRetry={lakes?.again} retryLabel={NET_WORDS.part.retry} retryTestID="info-depth-retry" />
                 : <Text testID={`info-depth-${depth.state}`} style={{ ...TYPE.small, color: palette.sub }}>{depth.line}</Text>}
             </View>
           )}
