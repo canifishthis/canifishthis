@@ -27,7 +27,7 @@ notes on them). For the three marked "your call" (r2-all-2, r6-ask-4, r6-ask-7) 
 | core-a-3 | some Google links were refused | `/search/` links and a plus for the space |
 | core-a-4 | a directions link gave the start of the trip | its end; refused in words when the end is a name |
 
-Checked on staging's list (r-82fc4a03690c): each search above, 1,492 names typed whole against the old search (each still found), and 148 of 148 waters that
+Checked on staging's list (r-82fc4a03690c): each search above, 1,261 names typed whole against the old search (none lost, the same first row, 4 bring one or more rows extra), and 148 of 148 waters that
 share a name found by name and town.
 
 ## Not here
