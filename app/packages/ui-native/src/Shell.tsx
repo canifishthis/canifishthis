@@ -665,6 +665,12 @@ export function Shell(p: ShellProps) {
                    onSaved={async (s) => {
                      await onSaveSpot(s);
                      go({ type: "savedSpot", id: s.id });
+                   }}
+                   // (T1658) a visit to a saved spot is added to the spot as the store holds it when the water has been read
+                   onVisitSaved={async (id, change) => {
+                     if (!p.onPatchSpot) throw new Error("a visit cannot be saved here: no spot store to change");
+                     await p.onPatchSpot(id, change);
+                     go({ type: "savedSpot", id });
                    }} />, back)
     ));
 

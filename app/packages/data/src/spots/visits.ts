@@ -98,6 +98,15 @@ export function withVisit(spot: Spot, id: string, changed: VisitSpot): Spot {
   return { ...spot, visits: visits.sort(byVisitedAt) };
 }
 
+/**
+ * (T1658) ONE VISIT OF `edited` ONTO THE SPOT AS IT IS NOW. A save that waits for the day's readings holds an old copy of the spot:
+ * only the visit it edited is written, so another visit's notes and photos saved meanwhile stay. A visit removed meanwhile stays removed.
+ */
+export function withVisitOf(now: Spot, edited: Spot, id: string, at: number = clockNow()): Spot {
+  if (!now.visits.some((v) => v.id === id)) return now;
+  return { ...withVisit(now, id, visitSpot(edited, id)), updatedAt: at };
+}
+
 /** A visit's rating changed (null clears it). */
 export function rateVisit(spot: Spot, id: string, rating: number | null, now: number = clockNow()): Spot {
   const r = isRating(rating) ? rating : null;
