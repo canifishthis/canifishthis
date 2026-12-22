@@ -45,7 +45,8 @@ import type { Region } from "../pack.generated";
 export interface ReleasePlatform {
   releaseOpener(at: { wasmBase: string; installed: (name: DbName) => { dir: string; file: string } | null; net?: Net | null }): Opener;
   releaseCache(name?: string): Promise<{ readonly kind: string; get(url: string): Promise<Uint8Array | null>;
-                                         put(url: string, bytes: Uint8Array): Promise<void> }>;
+                                         put(url: string, bytes: Uint8Array): Promise<void>;
+                                         keepOnly?(urls: readonly string[]): Promise<void> }>;
   releaseSource(m: Manifest, at: { base: string; cache: Awaited<ReturnType<ReleasePlatform["releaseCache"]>>;
                                    held: Held | null; fetch?: typeof fetch; net?: Net | null }): ReleaseSource;
   device(fetchImpl?: typeof fetch, bg?: BackgroundNative | null): {
@@ -368,6 +369,9 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       paint = await loader.paint();
     }
     const tileKeys = await keys;
+    // (T1706) the release opened: the files of the ones before it go (each release is its own urls, up to 65 MB, and none was
+    // ever deleted). Not waited for. A tab still open on an older release downloads again what it needs
+    void cache.keepOnly?.(Object.values(m.files).flatMap((x) => (x ? [`${o.releaseBase}${x.url}`] : []))).catch(reportFailure);
     const held: Held = { tiles: m.tiles.current?.id ?? null, basemap: m.basemap?.id ?? null,
                          assets: m.tiles.assets?.id ?? null, release: m.data_release, files: {} };
     const stage = async (next: Manifest, onProgress?: (p: Progress) => void): Promise<StageOutcome> => {
