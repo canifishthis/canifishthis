@@ -196,13 +196,13 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
                               nowMs: number): AlertEvaluation {
   const held: AlertRuleState = state ?? { past: null };
   // (T554 item 1) a skip is kept with since-when (the first of a run of skips); an evaluation clears it. (T1694) A newer
-  // reading, or a day with no line (the gauge reports), ends a silence: the next one counts from there
+  // reading moves the time a silence counts from. One that comes a day late is still silence, told once: only a reading
+  // that is evaluated, or a day with no line (the gauge reports), lets the next silence be told
   const skip = (why: AlertSkip): AlertEvaluation => {
     const at = reading ? Date.parse(reading.at) : NaN, had = newestSeen(held);
     const newer = Number.isFinite(at) && (had === null || at > had);
-    const reports = newer || why === "no-record";
     const same = !!held.skipped && (held.skipped === "no-record") === (why === "no-record") && !(newer && why !== "no-record");
-    return { state: { ...held, ...(newer ? { seenAt: reading!.at } : {}), ...(reports && held.silentTold ? { silentTold: null } : {}),
+    return { state: { ...held, ...(newer ? { seenAt: reading!.at } : {}), ...(why === "no-record" && held.silentTold ? { silentTold: null } : {}),
                       skipped: why, skippedSince: same ? (held.skippedSince ?? nowMs) : nowMs },
              due: false, line: null, skipped: why };
   };

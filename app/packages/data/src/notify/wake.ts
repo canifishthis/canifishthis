@@ -23,15 +23,16 @@ export interface WakeResult extends BgResult {
 }
 
 export async function runWake(d: WakeDeps): Promise<WakeResult> {
-  let downloading: string | null = null, ready: string | null = null;
+  let downloading: string | null = null, ready: string | null = null, seen = false;
   if (d.updates) {
     try {
       await d.updates.check({ feeds: true, release: true });
       const r = d.updates.snapshot().release;
+      seen = true;
       if (r?.phase === "downloading") downloading = r.target;
       if (r?.phase === "ready") ready = r.target;
     } catch (e) { reportFailure(e); }
   }
-  const r = await runBackgroundCheck({ ...d, woke: { downloading, ready } });
+  const r = await runBackgroundCheck({ ...d, woke: { downloading, ready, seen } });
   return { ...r, downloading };
 }

@@ -43,6 +43,9 @@ export interface NotifyState {
   readonly held: string | null;
   /** the newest release already told (once per release) */
   readonly toldRelease: string | null;
+  /** (T1694) the release a push found downloading, and when (epoch ms): not told by the checks that cannot see the download
+   *  (`DOWNLOAD_QUIET_MS`); absent: none */
+  readonly downloading?: { readonly release: string; readonly at: number };
   /** (v1.1) the newest app version already told ("0.6.0+14"), once per version */
   readonly toldAppVersion: string | null;
   /** the last background runs, oldest first */
@@ -110,6 +113,8 @@ function parse(text: string | null): NotifyState {
     refused,
     held: typeof j.held === "string" ? j.held : null,
     toldRelease: typeof j.toldRelease === "string" ? j.toldRelease : null,
+    ...(typeof j.downloading?.release === "string" && typeof j.downloading.at === "number"
+      ? { downloading: { release: j.downloading.release, at: j.downloading.at } } : {}),
     toldAppVersion: typeof j.toldAppVersion === "string" ? j.toldAppVersion : null,
     runs: Array.isArray(j.runs) ? j.runs.filter((r) => r && typeof r.at === "number").slice(-RUNS_KEPT) : [],
   };

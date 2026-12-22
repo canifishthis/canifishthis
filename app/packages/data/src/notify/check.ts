@@ -64,8 +64,13 @@ export interface CheckDeps {
   makeRoom?: () => void;
   /** (T739) this run was woken by our server's push (`runWake`); `downloading`: the release being downloaded now, which
    *  is not told yet */
-  woke?: { readonly downloading: string | null; /** (T1694) the release downloaded and waiting to be used */ readonly ready?: string | null };
+  woke?: { readonly downloading: string | null; /** (T1694) the release downloaded and waiting to be used */ readonly ready?: string | null;
+           /** (T1694) the update service answered: what it does not name as downloading is not */ readonly seen?: boolean };
 }
+
+/** (T1694) How long a release found downloading is left untold by the checks that cannot see how its download went (the
+ *  phone's own periodic one): past it, the download stopped or waits, and the reader is told. */
+export const DOWNLOAD_QUIET_MS = 6 * 3_600_000;
 
 /**
  * Should "new data ready" be told for `m`? Only when the switch is on, the app has noted a release in use, `m`'s data
@@ -175,7 +180,11 @@ async function check(d: CheckDeps): Promise<BgResult> {
     try {
       const m = await d.manifest();
       // (T1694) one downloading now is not told, and not marked as told: a later check tells it
-      if (m.data_release !== d.woke?.downloading && updateReadyFor(d.settings.read(), m, d.appVersion)) {
+      const now = d.now(), kept = d.settings.read().downloading;
+      const downloading = d.woke?.downloading === m.data_release
+        || (!d.woke?.seen && kept?.release === m.data_release && now - kept.at < DOWNLOAD_QUIET_MS);
+      if (d.woke?.downloading === m.data_release) d.settings.update((s) => ({ ...s, downloading: { release: m.data_release, at: now } }));
+      if (!downloading && updateReadyFor(d.settings.read(), m, d.appVersion)) {
         // (T739) a push wake says it is to download (the wake already tried and could not start it); one already
         // downloaded, and the periodic check, say it is ready
         const note = d.woke && d.woke.ready !== m.data_release ? UPDATE_DOWNLOAD_NOTE : UPDATE_READY_NOTE;

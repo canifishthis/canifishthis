@@ -434,6 +434,17 @@ describe("(T1694) a silence is counted from the gauge's newest reading", () => {
       `${rule.stationName} has not reported since ${localStamp(T0 + 18 * H)}, so this alert cannot be checked. It is checked again as soon as the gauge reports.`]);
   });
 
+  it("a gauge that always reports more than a day late is told once, not at each reading", async () => {
+    let at = 0;
+    const h = harness({ on: true, rules: [rule] }, { obs: async () => obs(40, at) });
+    await runBackgroundCheck(h.deps);
+    for (let d = 1; d <= 12; d++) { h.tick(12 * H); if (d % 3 === 0) at = (d * 12 - 30) * 60; await runBackgroundCheck(h.deps); }
+    expect(h.told).toHaveLength(1);                                      // MUTATION PIN: one per late reading
+    at = 144 * 60; await runBackgroundCheck(h.deps);                     // it reports in time, then stops: told again
+    h.tick(25 * H); await runBackgroundCheck(h.deps);
+    expect(h.told).toHaveLength(2);
+  });
+
   it("weeks with no line for the day, then a short pause: nothing is told until 24 h after the last reading", async () => {
     const p: GaugeAlertRule = { ...rule, threshold: { kind: "percentile", pct: 50, byDay: Array.from({ length: 366 }, () => null) } };
     let at = 0;
