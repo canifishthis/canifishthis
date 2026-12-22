@@ -601,7 +601,7 @@ describe("web only", () => {
   it("(T1464) the credit line with satellite on draws Esri's required 'Powered by Esri' (Esri's terms), and the words stay right of it", async () => {
     render(<WebMap {...base({ data: undefined, basemap: "satellite" })} />);
     await waitFor(() => expect(web.map).toBeTruthy());
-    expect(screen.getByTestId("esri-badge").textContent).toBe("Powered by Esri");
+    expect(screen.getByTestId("esri-badge-words").textContent).toBe("Powered by Esri");
     expect(screen.getByTestId("map-credits-line")).toBeTruthy();
     cleanup();
     render(<WebMap {...base({ data: undefined })} />);

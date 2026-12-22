@@ -88,7 +88,15 @@ describe("the credits card (T424)", () => {
     const { rerender } = render(<MapCredits words={W0} row={ROW} look={PLAIN} chrome={chrome} />);
     expect(screen.queryByTestId("esri-badge")).toBeNull();
     rerender(<MapCredits words={W0} row={ROW} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
-    expect(screen.getByTestId("esri-badge").textContent).toBe("Powered by Esri");
+    expect(screen.getByTestId("esri-badge-words").textContent).toBe("Powered by Esri");
+  });
+
+  it("(owner 2026-12-19 \"should have no white background\") Esri's badge is bare words in ink over a paper halo: no box, no frame", () => {
+    render(<MapCredits words={W0} row={ROW} look={{ ...PLAIN, basemap: "satellite" }} chrome={chrome} />);
+    const badge = getComputedStyle(screen.getByTestId("esri-badge"));
+    // no ground (fully transparent: alpha 0) and no frame
+    expect([badge.backgroundColor.endsWith(", 0)"), badge.borderTopWidth]).toEqual([true, "0px"]);
+    expect(screen.getByTestId("esri-badge").textContent).toBe("Powered by Esri".repeat(9));   // eight halo copies under the words
   });
 
   it("(T1431, T1464) Esri's badge stands in the same row, after the logo (the scale is at the top now), centred on the row", () => {
