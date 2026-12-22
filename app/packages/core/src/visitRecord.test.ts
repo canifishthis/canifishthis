@@ -18,6 +18,10 @@ describe("recordOfOtherDay", () => {
     expect(recordOfOtherDay({ visitedAt: evening, weather: { at: "2026-12-21T09:00" } })).toBe("2026-12-21");
     expect(recordOfOtherDay({ visitedAt: evening, weather: { at: "x" } })).toBeNull();
   });
+  it("(T1701) names it from the gauge's week when no weather was read", () => {
+    expect(recordOfOtherDay({ visitedAt: AT - 86_400_000 * 2, leadUp: { weather: null, gauge: week(AT) } })).toBe("2026-11-28");
+    expect(recordOfOtherDay({ visitedAt: AT, leadUp: { weather: null, gauge: week(AT) } })).toBeNull();
+  });
   it("names the day the record was read for when the visit moved to another", () => {
     expect(recordOfOtherDay({ visitedAt: AT - 86_400_000 * 2, leadUp: { weather: week(AT) } })).toBe("2026-11-28");
     expect(recordOfOtherDay({ visitedAt: AT - 86_400_000, weather: { at: "2026-11-28T07:00" } })).toBe("2026-11-28");

@@ -277,5 +277,6 @@ export function withRereadRecord(now: Spot, read: Spot, id: string, visitedAt: n
   if (!v || !got || v.visitedAt !== visitedAt) return now;
   const fields: readonly string[] = [...REREAD_FIELDS, "dayFlow"];
   const keep = Object.entries(v).filter(([k]) => !fields.includes(k)), take = Object.entries(got).filter(([k]) => fields.includes(k));
-  return { ...now, visits: now.visits.map((x) => (x === v ? Object.fromEntries([...keep, ...take]) as unknown as Visit : x)) };
+  // (T1701) a new `updatedAt`, so a refresh that began before this read does not write its older copy over it
+  return { ...now, updatedAt: Math.max(clockNow(), now.updatedAt + 1), visits: now.visits.map((x) => (x === v ? Object.fromEntries([...keep, ...take]) as unknown as Visit : x)) };
 }

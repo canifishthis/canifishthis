@@ -25,7 +25,7 @@ import { windowHours } from "./weather";
 import { declaredQuantity, fillDays, gaugeDayPending, leadUpMissing, leadUpUnread, weatherDayPending, weekGauge, weekWeather,
          type FeedIndex } from "./leadup";
 import { DAY_FLOW_WORDS, DAY_PANEL_WORDS, LEAD_UP_WORDS } from "./words";
-import { dayFlowAskable, dayFlowStation, fillDayFlow, fillDayPanel, fillLive, liveFillable, needsDayFlow, needsDayPanel, readingIsTheDays, visitDay,
+import { dayFlowAskable, dayFlowStation, fillDayFlow, fillDayPanel, fillLive, liveFillable, needsDayFlow, needsDayPanel, noRecordUnsettled, readingIsTheDays, visitDay,
          type HydatDaily, type LiveIndex } from "./dayFlow";
 import { rereadVisitRecord, spotVisits, visitSpot, withVisit } from "./visits";
 
@@ -174,7 +174,8 @@ const HOUR_MS = 3600_000;
 export function spotWantsRefresh(spot: Spot | VisitSpot, now: number = clockNow()): boolean {
   if (needsRefresh(spot)) return true;
   const visits: VisitSpot[] = "visitId" in spot ? [spot] : spot.visits.map((v) => visitSpot(spot, v.id));
-  return visits.some((v) => flowHoursFillable(v, now) || windowFillable(v, now) || flowHoursOfOtherDay(v) || ofOtherDay(v));
+  return visits.some((v) => flowHoursFillable(v, now) || windowFillable(v, now) || flowHoursOfOtherDay(v) || ofOtherDay(v)
+    || noRecordUnsettled(v));
 }
 
 /**

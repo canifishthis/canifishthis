@@ -138,7 +138,8 @@ export async function flowOnDay(station: string, date: string, ports: DayFlowPor
   if (!ports.hydat || (ports.online && !ports.online())) return { kind: "offline" };
   let h: HydatDay;
   try { h = await ports.hydat.day(station, date); } catch (e) { if (isEnvironment(e)) return { kind: "offline" }; throw e; }
-  if (h.kind === "none") return { kind: "not-published" };
+  // (T1701) neither has it, but the feed itself was not read: asked again, never settled as a day nobody has published
+  if (h.kind === "none") return got?.kept ? { kind: "offline" } : { kind: "not-published" };
   if (h.kind === "later") return { kind: "no-record" };
   if (h.discharge !== null) return ranked(h.discharge, "hydat");
   return h.level !== null ? { kind: "no-discharge" } : { kind: "no-record" };
@@ -169,6 +170,23 @@ export function readingIsTheDays(spot: VisitSpot): boolean {
 export const dayFlowOf = (spot: Pick<VisitSpot, "visitedAt" | "dayFlow">): DayFlow | null =>
   spot.dayFlow && spot.dayFlow.date === visitDay(spot) ? spot.dayFlow : null;
 
+/**
+ * (T1701) The reading held is another day's: the visit was moved after it was taken. By half a day, so a visit just past midnight
+ * keeps the reading of the hour before.
+ */
+export function readingOfOtherDay(spot: VisitSpot): boolean {
+  const r = spot.reading;
+  if (!r || (r.discharge === null && r.level === null) || readingIsTheDays(spot)) return false;
+  const t = r.at ? Date.parse(r.at) : NaN;
+  return Number.isFinite(t) && Math.abs(t - spot.visitedAt) > 12 * 3_600_000;
+}
+
+/** (T1701) A "no record" stored before HYDAT's part years were told apart (no `settled`): to be asked once more. */
+export const noRecordUnsettled = (spot: VisitSpot): boolean => {
+  const df = dayFlowOf(spot);
+  return !!dayFlowStation(spot) && !readingIsTheDays(spot) && df?.state === "none" && df.why === "no-record" && !df.settled;
+};
+
 /** A spot whose visit day's flow has never been asked for, and should be: it has a station and no reading of the day. */
 export function needsDayFlow(spot: VisitSpot): boolean {
   return !!dayFlowStation(spot) && !readingIsTheDays(spot) && !dayFlowOf(spot);
@@ -181,7 +199,7 @@ export function needsDayFlow(spot: VisitSpot): boolean {
 export function dayFlowAskable(spot: VisitSpot): boolean {
   if (!dayFlowStation(spot) || readingIsTheDays(spot)) return false;
   const df = dayFlowOf(spot);
-  return !df || df.state === "not-published" || (df.state === "none" && df.why === "no-record" && !df.settled);
+  return !df || df.state === "not-published" || noRecordUnsettled(spot);
 }
 
 /**
@@ -288,7 +306,7 @@ export function needsDayPanel(spot: VisitSpot): boolean {
   if (spot.panelDay?.state === "pending") return true;
   // (T1701) read for the day the visit had before its day was changed: this day's is still to read
   if (spot.panelDay) return spot.panelDay.date !== visitDay(spot) && !!spot.panel;
-  return isBackdated(spot) && !!spot.panel;
+  return (isBackdated(spot) || readingOfOtherDay(spot)) && !!spot.panel;
 }
 
 /** Read the trip day's panel onto a spot that needs it (`needsDayPanel`); the same spot back when nothing is learned. */
@@ -314,7 +332,7 @@ export function savedGauges(spot: VisitSpot): "live" | "day" | "pending" | "flow
   if (readingIsTheDays(spot)) return "live";
   if (spot.panelDay?.state === "day" && spot.panel) return spot.panelDay.date === visitDay(spot) ? "day" : "pending";
   if (spot.panelDay?.state === "pending") return "pending";      // (T314) a same-day spot saved offline too
-  if (!isBackdated(spot)) return "live";
+  if (!isBackdated(spot) && !readingOfOtherDay(spot)) return "live";
   return spot.panel ? "pending" : "flow";
 }
 

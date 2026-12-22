@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { percentileInBand, type Band } from "@app/core";
-import { dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, readingIsTheDays, savedGauges,
+import { dayFlowAskable, fillDayFlow, fillDayPanel, flowOnDay, storedHydat, needsDayFlow, needsDayPanel, panelOnDay, readingIsTheDays, savedGauges,
          type HydatDaily, type HydatDay } from "./dayFlow";
-import { needsRefresh, refreshReason, refreshSpot } from "./refresh";
+import { needsRefresh, refreshReason, refreshSpot, spotWantsRefresh } from "./refresh";
 import { visitConditions } from "./likeVisit";
 import { DAY_FLOW_WORDS, dayFlowLine } from "./words";
 import type { VisitSpot as Spot } from "./model";
@@ -139,7 +139,16 @@ describe("flowOnDay — the feed's record first, then HYDAT when online", () => 
     expect([await flowOnDay("08MH001", "2026-10-20", { source: kept }),
             await flowOnDay("08MH001", "2026-10-20", { source: kept, hydat: hydat({ kind: "none" }) }),
             await flowOnDay("08MH001", "2026-10-20", { source: kept, hydat: hydat({ kind: "day", discharge: 50, level: null }) })]).toEqual([
-      { kind: "offline" }, { kind: "not-published" }, { kind: "flow", discharge: 50, percentile: 0.625, place: 0.625, source: "hydat" }]);
+      { kind: "offline" }, { kind: "offline" }, { kind: "flow", discharge: 50, percentile: 0.625, place: 0.625, source: "hydat" }]);
+  });
+
+  it("(T1701) one gauge of a panel answered from the kept copy: the panel waits, never settled without it", async () => {
+    const src = (keptOne: boolean) => ({ gaugeParameters: async () => ["discharge"], gaugeSeries: async (st: string) =>
+      ({ ...series({ "2026-10-20": 30 }), ...(keptOne && st === "08MH999" ? { kept: true } : {}) }) }) as unknown as WaterSource;
+    const panel = { areaKm2: 40, members: ["08MH001", "08MH999"].map((station) => ({ station, role: "up", areaKm2: 60,
+      years: { discharge: 40, level: 40 }, regulated: false, sameRiver: true })) } as never;
+    expect(await panelOnDay(panel, "2026-10-20", { source: src(true), hydat: hydat({ kind: "none" }) })).toEqual({ state: "pending" });
+    expect((await panelOnDay(panel, "2026-10-20", { source: src(false), hydat: hydat({ kind: "none" }) })).state).toBe("day");
   });
 
   it("the feed unreachable (no age): its envelope still ranks HYDAT's value; its days are not read", async () => {
@@ -240,7 +249,7 @@ describe("the visit day's flow on a spot", () => {
 describe("(T1701) a stored answer is of the visit's own day", () => {
   it("a 'no record' stored before HYDAT's part years were told apart is asked once more, then settled", async () => {
     const old = backdated({ dayFlow: { state: "none", station: "08MH001", date: "2024-08-15", why: "no-record", askedAt: SAVED } });
-    expect(dayFlowAskable(old)).toBe(true);
+    expect([dayFlowAskable(old), spotWantsRefresh(old)]).toEqual([true, true]);
     const again = await fillDayFlow(old, { source: source(), hydat: hydat({ kind: "day", discharge: null, level: null }) }, SAVED);
     expect([again.spot.dayFlow, dayFlowAskable(again.spot)]).toEqual([
       { state: "none", station: "08MH001", date: "2024-08-15", why: "no-record", askedAt: SAVED, settled: true }, false]);

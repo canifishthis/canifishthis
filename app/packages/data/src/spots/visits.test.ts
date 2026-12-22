@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { leadUpDays, percentileInBand, setFailureSink, type Band } from "@app/core";
-import { panelOfAnswer } from "./dayFlow";
+import { panelOfAnswer, savedGauges } from "./dayFlow";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { captureSpot } from "./capture";
 import { flowHoursOfOtherDay, refreshSpot, needsRefresh, refreshReason, spotWantsRefresh } from "./refresh";
@@ -431,4 +431,16 @@ it("(T1701) the list's word is the day's flow on a visit moved to a later day to
   const v = visitSpot({ ...OLD, visits: [later("v1", T(20), { createdAt: T(19), dayFlow: { state: "filled", station: "08MH001", date: "2026-10-20",
     discharge: 20, percentile: null, place: null, source: "feed", filledAt: NOW } })] }, "v1");
   expect(spotRowLines(v, NOW)[1]).toBe("20 m³/s");
+});
+
+it("(T1701) a visit moved to a later day with no line: the old day's reading is not this day's, in the list or on the page", () => {
+  const reading = { station: "08MH001", discharge: 90, level: null, parameter: "discharge" as const, percentile: 0.95, at: new Date(T(20)).toISOString() };
+  const at = (visitedAt: number, r: Visit["reading"] = reading) => visitSpot({ ...OLD, visits: [later("v1", visitedAt, { createdAt: T(20), reading: r })] }, "v1");
+  expect([spotRowLines(at(T(21)), NOW)[1], savedGauges(at(T(21)))]).toEqual(["Flow that day not read yet", "flow"]);
+  expect(savedGauges(at(T(20)))).toBe("live");
+  // ten minutes past midnight, read from the hour before: still the visit's own
+  const midnight = new Date(2026, 9, 21, 0, 10).getTime();
+  expect(savedGauges(at(midnight, { ...reading, at: new Date(midnight - 20 * 60_000).toISOString() }))).toBe("live");
+  // a gauge that is known but not read yet is not "No gauge"
+  expect(spotRowLines(at(T(20), { ...reading, discharge: null, at: null }), NOW)[1]).toBe("Flow that day not read yet");
 });
