@@ -6,12 +6,14 @@
 import * as server from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { makeReleaseSource } from "@app/data/release";
+import { setFailureSink } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
+import { decodeRules } from "../../packages/data/src/regs/rulesDecode.web";
 import { readConfig } from "./build";
 import { openFixture, TODAY } from "./fixture";
 import { JobPool } from "./jobs";
 import { listWaterOrds, waterModel } from "./model";
-import { PaneRenderer } from "./pane";
+import { expectedReport, PaneRenderer } from "./pane";
 import { PanePool } from "./panePool";
 import type { ThreadData } from "./paneWorker";
 import { hasRules, partsFailed } from "./prerender";
@@ -24,6 +26,10 @@ vi.mock("react-dom/server", async (real) => {
   return { ...r, renderToString: vi.fn(r.renderToString), renderToStaticMarkup: vi.fn(r.renderToStaticMarkup) };
 });
 
+// from the start: the app says a thing like this once per run (`reportOnce`), at the first water whose rules are read
+const said: unknown[] = [];
+setFailureSink((e) => said.push(e));
+
 let fx: Awaited<ReturnType<typeof openFixture>>, item: ItemId;
 beforeAll(async () => {
   fx = await openFixture();
@@ -35,6 +41,11 @@ const answering = (answer: () => Promise<never>): WaterSource =>
   new Proxy(makeReleaseSource(fx.loader), { get: (t, k) => (typeof Reflect.get(t, k) === "function" ? answer : Reflect.get(t, k)) });
 
 describe("a pane is drawn with its rules or the build stops", () => {
+  it("the app's one report that is no failure here is its own words for a thread with no browser Worker; no other passes", async () => {
+    await decodeRules([], {} as never);
+    expect(said.map(expectedReport)).toEqual([true]);
+    expect([new Error("the rules worker's answer could not be read"), "regs rules"].map(expectedReport)).toEqual([false, false]);
+  });
   it("a question with no answer in time stops the build, naming the water and the question", async () => {
     const panes = new PaneRenderer({ source: answering(() => new Promise(() => {})), loader: fx.loader, gaps: true }, 50);
     await expect(panes.water(item)).rejects.toThrow(new RegExp(`^seo: ${item} \\(phone, light\\) asked "[^"]+" and had no answer in 0\\.05 s; the build stops$`));
@@ -114,14 +125,22 @@ describe("panes drawn ahead of their pages", () => {
       expect([a, b].map((m) => (m!.html === null ? m!.size.path : ""))).toEqual(["drew | a", "drew | b"]);
     } finally { await pool.close(); await jobs.close(); }
   }, 10_000);
-  it("a page takes its own water's pane; one never drawn ahead is drawn with its page; a failed drawing fails its page", async () => {
+  it("a page takes its own water's pane; one never drawn ahead is drawn with its page", async () => {
     const jobs = new JobPool(1, { fontFiles: [], font: "x", width: 1, height: 1 }, ZIPS), pool = new PanePool(1, DATA, jobs, DRAWS);
     try {
-      for (const id of ["a", "bad", "b"]) pool.draw(id);
+      for (const id of ["a", "b"]) pool.draw(id);
       await vi.waitFor(async () => { expect((pool as unknown as { queue: unknown[] }).queue).toEqual([]); });
       const paths = (ids: string[]) => Promise.all(ids.map(async (id) => { const m = await pool.page(id, "2", "", `water/${id}/index.html`); return m.html === null ? m.size.path : ""; }));
       expect(await paths(["b", "c", "a"])).toEqual(["pane of b | b", "drew | c", "pane of a | a"]);
-      await expect(pool.page("bad", "2", "", "water/bad/index.html")).rejects.toThrow("seo: render thread failed on bad: no rules");
+    } finally { await pool.close(); await jobs.close(); }
+  }, 10_000);
+  it("a drawing that failed ends the build at the next water read, and fails every page", async () => {
+    const jobs = new JobPool(1, { fontFiles: [], font: "x", width: 1, height: 1 }, ZIPS), pool = new PanePool(1, DATA, jobs, DRAWS);
+    const why = "seo: render thread failed on bad: no rules";
+    try {
+      pool.draw("bad");
+      await vi.waitFor(() => { expect(() => { pool.draw("a"); }).toThrow(why); });
+      for (const id of ["bad", "c"]) await expect(pool.page(id, "2", "", `water/${id}/index.html`)).rejects.toThrow(why);
     } finally { await pool.close(); await jobs.close(); }
   }, 10_000);
 });
