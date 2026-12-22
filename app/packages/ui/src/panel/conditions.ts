@@ -334,7 +334,7 @@ export function useConditionsView(
                                   ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }),
       percentile: c.percentile ?? null,
       age: ageOf(shown),
-      ages: { discharge: ageOf("discharge"), level: ageOf("level") },
+      ...(c.dischargeAt || c.levelAt ? { ages: { discharge: ageOf("discharge"), level: ageOf("level") } } : {}),
     };
   }
 
