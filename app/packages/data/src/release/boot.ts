@@ -225,6 +225,12 @@ export class BootError extends Error {
   constructor(message: string, readonly firstRunOffline = false) { super(message); }
 }
 
+/** (T251) The manifest asks for a newer app than this one, and nothing is held to open: `needsApp` is the version it asks
+ *  for (T1175: the boot screen offers Update only for a store build that reaches it). */
+export class AppTooOldError extends BootError {
+  constructor(readonly needsApp: string) { super(UPDATE_WORDS.row.appTooOld); }
+}
+
 /** (T722 F9) A release download that will not fit on the phone: its message is the reader's words (`spaceLine`). */
 export class SpaceError extends BootError {}
 
@@ -332,6 +338,8 @@ export async function provenDefect(e: unknown, fs: ReleaseFs, h: Held): Promise<
 
 export async function bootRelease(o: BootOptions): Promise<Booted> {
   const f = o.fetch ?? fetch;
+  const gate = (m: Manifest) => (o.appVersion ? releaseAllowed(m.minAppVersion, o.appVersion) : { ok: true as const });
+  const refuseIfTooOld = (m: Manifest) => { const g = gate(m); if (!g.ok) throw new AppTooOldError(g.need); };
   const dev = o.platform.device(f, o.background ?? null);
   o.onStage?.("manifest");
 
@@ -342,7 +350,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     const m = o.net ? await resilientManifest(o.manifestUrl, f, o.net) : await loadManifest(o.manifestUrl, undefined, f);
     // (T1465) the data can be ahead of the site (a data release lands before the site deploy): a release that asks for
     // a newer app than this page is never opened, and the page says so (the same words as a phone's)
-    if (o.appVersion && !releaseAllowed(m.minAppVersion, o.appVersion).ok) throw new BootError(UPDATE_WORDS.row.appTooOld);
+    refuseIfTooOld(m);
     const readable = readsRelease(m, "web");
     if (!readable.ok) throw new UnreadableError(readable.reason);
     const cache = await o.platform.releaseCache();
@@ -407,7 +415,6 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   const latest = await timeout(loadManifest(o.manifestUrl, undefined, f), o.manifestTimeoutMs ?? 5000)
     .catch((e: unknown) => { unread = e instanceof Error ? e.message : String(e); return null; });
   if (unread) console.warn(`[boot] the manifest could not be read: ${unread}`);
-  const allowed = (m: Manifest) => !o.appVersion || releaseAllowed(m.minAppVersion, o.appVersion).ok;
   /** (T403) Can this app read the set `h` holds? (a manifest that will not read is openSet's to refuse) */
   const heldReads = async (h: Held) => {
     const hm = await heldManifest(dev.fs, h).catch(() => null);
@@ -419,7 +426,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     // opened, then pruned, as an update's); without a manifest this app reads, the start fails and says why
     console.warn(`[boot] ${stale.reason}: the manifest's set is installed before the map opens`);
     if (!latest) throw new BootError(`${stale.reason}, and the manifest could not be read (${unread ?? "no answer"})`, true);
-    if (!allowed(latest)) throw new BootError(UPDATE_WORDS.row.appTooOld);
+    refuseIfTooOld(latest);
     const fresh = readsRelease(latest, "phone");
     if (!fresh.ok) throw new UnreadableError(`${stale.reason}; and the manifest's ${fresh.reason}`);
     const old = held;
@@ -436,7 +443,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   }
   if (!held) {
     if (!latest) throw new BootError(`first run: the manifest could not be read (${unread ?? "no answer"})`, true);
-    if (!allowed(latest)) throw new BootError(UPDATE_WORDS.row.appTooOld);
+    refuseIfTooOld(latest);
     const fresh = readsRelease(latest, "phone");
     if (!fresh.ok) throw new UnreadableError(fresh.reason);
     // (T722 F9) before anything is queued or downloaded: a download that will not fit says so
@@ -445,9 +452,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     // later still fetches all of them (the data files too, T912: one path with an update's); on mobile data the reader's
     // setting decides first (ask / go / wait for Wi-Fi)
     const queue = (metered: boolean) => handOver(latest, null, metered);
-    if (dev.background) await o.beforeBackground?.().catch(() => {});
     let metered = true;
     const choice = o.mobileData ? await o.mobileData.decide(installBytes(latest, null)) : "go";
+    // (T1603) after the reader's answer (a download now, or on Wi-Fi): the leave to notify is about its progress
+    if (dev.background) await o.beforeBackground?.().catch(() => {});
     console.info(`[download] mobile data: ${choice} (${installBytes(latest, null)} bytes)`);
     if (choice === "wifi" && o.mobileData) {
       metered = false;
@@ -621,7 +629,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     if (r.kind === "unreadable") throw new ReleaseError(r.reason);
     return r.kind === "staged" ? r.held : null;
   };
-  const update = latest && !o.deferUpdate && allowed(latest) ? stage(latest).then(heldOf) : Promise.resolve(null);
+  const update = latest && !o.deferUpdate && gate(latest).ok ? stage(latest).then(heldOf) : Promise.resolve(null);
   update.catch(() => {});        // a failed update leaves the held set in force (install never swapped)
 
   const loader = withLiveSalmon(set.loader, o.salmonFeed);

@@ -7,14 +7,14 @@
  */
 export type { Spot, SpotReading, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
 // T294 / T1317: a spot holds every visit; each reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
-export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotOnly, spotVisits,
-         visitIdOf, visitSpot, withVisit } from "./visits";
+export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, withRereadRecord, spotOf, spotOnly, spotVisits,
+         visitIdOf, visitSpot, withVisit, withVisitOf } from "./visits";
 export { spotLabel, isUntitled } from "./model";
 export { hasSameSpot, spotFromSharedLink } from "./sharedSpot";
 export { captureSpot, type WeatherSource } from "./capture";
 export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
          openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openMapCacheStore, openSatelliteSweepStore,
-         openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore, openMapGuardStore } from "./store";
+         openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore, openMapGuardStore, openFirstStartStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";
 // (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
 export { createFolder, deleteFolderSaved, folderOf, moveSpot, renameFolder, type Folder, type FolderStore } from "./folders";

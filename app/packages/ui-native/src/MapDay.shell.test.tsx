@@ -157,3 +157,54 @@ describe("the one day, from the map's calendar and the page's pill", () => {
     ]);
   }, 40_000);
 });
+
+/**
+ * (T1652) THE MAP SAYS WHEN ITS RULES HAVE ENDED, wired by the Shell: from the release's own last day (`regulations.valid_until`), on
+ * the Rules map and on a water's own map, and on no map that draws no rules.
+ */
+describe("(T1652) the ended rules' bar, through the Shell", () => {
+  const ending = (validUntil: string) => {
+    const live = openRegsFixture();
+    return Object.assign(Object.create(Object.getPrototypeOf(live)), live, {
+      manifest: { ...live.manifest, regulations: { ...live.manifest.regulations, valid_until: validUntil } } }) as typeof live;
+  };
+  const mount = async (validUntil: string) => {
+    const st = await openRegsStore(openRegsFixture());
+    TAP.sid = (await st.navRows((await st.itemOrd("gnis:8634"))!)).sections[0]!.sid;
+    const fx = makeFixtureSource();
+    const source = { ...fx, itemForSection: async (s: number) => (s === TAP.sid ? "gnis:8634" as ItemId : fx.itemForSection(s as never)) };
+    render(
+      <GestureHandlerRootView>
+        <Shell source={source} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} systemBack={android}
+               status={STATUS} pairing={PAIRING} loader={ending(validUntil)} />
+      </GestureHandlerRootView>);
+    await waitFor(() => expect(screen.getByTestId("map-status").textContent).toBe("Wed Oct 21 2026"));
+  };
+  const bars = () => screen.queryAllByTestId("rules-lapsed").map((b) => b.getAttribute("aria-label"));
+  const SAID = "Out of date: these rules were valid to Oct 20, 2026. Check the Province's rules.";
+  // waited for: on a busy machine a water's tabs come after its header
+  const tab = async (name: string) => {
+    const button = await screen.findByRole("tab", { name }, { timeout: 20_000 });
+    await act(async () => { fireEvent.click(button); });
+  };
+
+  it("the day after the last day: on the Rules map, not on Conditions, and on a water's own map", async () => {
+    await mount("2026-10-20");
+    expect(bars()).toEqual([SAID]);
+    await tab("Conditions");
+    expect(bars()).toEqual([]);
+    await tab("Rules");
+    await waitFor(() => expect(bars()).toEqual([SAID]));
+    await act(async () => { fireEvent.click(screen.getByLabelText("tap the map")); });
+    await waitFor(() => expect(screen.getByTestId("regs-header")).toBeTruthy(), { timeout: 20_000 });
+    expect(bars()).toEqual([]);   // the page has its own sentence (`regs-lapsed`)
+    await tab("Map");
+    await waitFor(() => expect(bars()).toEqual([SAID]), { timeout: 20_000 });
+  }, 40_000);
+
+  it("on the last day itself: no bar", async () => {
+    await mount("2026-10-21");
+    expect(bars()).toEqual([]);
+  }, 40_000);
+});

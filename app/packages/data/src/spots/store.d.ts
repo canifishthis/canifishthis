@@ -71,6 +71,8 @@ export declare function openCrashPendingStore(): { read(): string | null; write(
 export declare function openInstallIdStore(): { read(): string | null; write(text: string): void };
 /** (T739) The push token last sent to our worker ({platform, token, env, url}, or empty), as whole text; device-only. */
 export declare function openPushStore(): { read(): string | null; write(text: string): void };
+/** (T1603) whether a new install has answered the first download's page; on a phone `read` and `hadInstall` throw when the file cannot be read */
+export declare function openFirstStartStore(): { read(): string | null; write(text: string): void; hadInstall(): boolean };
 /** (T1386) the Mapbox usage switch's last answer */
 export declare function openMapGuardStore(): { read(): string | null; write(text: string): void };
 /** (T254) The Data setting for low-bandwidth mode ("auto" | "on" | "off"), as whole text. */

@@ -9,7 +9,7 @@ import { Chevron } from "./Chevron";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { NET_WORDS, netBanner } from "@app/core";
-import { useLiveLoading, useNet, useOfflineBannerClosed } from "@app/ui";
+import { useLiveLoading, useNet, useNetBannerClosed } from "@app/ui";
 import { Icon } from "./icons";
 import { hitProps } from "./regs/hit";
 
@@ -18,17 +18,23 @@ const PHONE = Platform.OS !== "web";
 import { SPACE, type Palette } from "./theme";
 import { TYPE } from "./type";
 
-export function NetBanner({ palette, onPress }: { palette: Palette; onPress?: () => void }) {
+export function NetBanner({ palette, onPress, card = false }: {
+  palette: Palette; onPress?: () => void;
+  /** (T1655) a desktop map's notice: a card of its own (the rail's frame and lift, 44 px tall), not a strip across the map */
+  card?: boolean;
+}) {
   const { mode } = useNet();
   const loading = useLiveLoading();
-  const [closed, close] = useOfflineBannerClosed(mode.offline);
   const text = netBanner(mode, PHONE ? { live: loading } : {});
+  const [closed, close] = useNetBannerClosed(text === null ? null : mode.offline ? "offline" : "slow");
   if (!text || closed) return null;
   // a phone's More has no Data setting to open: the bar is words only
   const press = PHONE ? undefined : onPress;
   return (
     <View style={{ flexDirection: "row", alignItems: "stretch", backgroundColor: palette.tint, borderLeftWidth: 3,
-                   borderLeftColor: palette.attention, borderBottomWidth: 1, borderBottomColor: palette.line }}>
+                   borderLeftColor: palette.attention, borderBottomWidth: 1, borderBottomColor: palette.line,
+                   ...(card ? { backgroundColor: palette.card, borderWidth: 1, borderLeftWidth: 3, borderColor: palette.line2,
+                                borderLeftColor: palette.attention, borderRadius: palette.r.box, ...palette.lift } : null) }}>
     <Pressable testID="net-status" onPress={press} accessibilityRole="button" accessibilityLabel={text}
                accessibilityHint={NET_WORDS.banner.a11ySettings} accessibilityLiveRegion="polite"
                style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1 })}>
@@ -43,14 +49,12 @@ export function NetBanner({ palette, onPress }: { palette: Palette; onPress?: ()
         )}
       </View>
     </Pressable>
-    {mode.offline && (
-      // (T1470) offline the bar can be closed, and stays closed until the device is online again
-      <Pressable {...hitProps({ w: 44, h: 44 })} testID="net-status-close" onPress={close} accessibilityRole="button"
-                 accessibilityLabel={NET_WORDS.banner.close}
-                 style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-        <Icon name="close" colour={palette.ink} size={20} />
-      </Pressable>
-    )}
+    {/* (T1470) offline the bar can be closed, and stays closed until the device is online again; (T1655, owner 2026-12-19 "the slow connection banner needs a way to dismiss too") a slow line's too, until the line is good again */}
+    <Pressable {...hitProps({ w: 44, h: 44 })} testID="net-status-close" onPress={close} accessibilityRole="button"
+               accessibilityLabel={NET_WORDS.banner.close}
+               style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+      <Icon name="close" colour={palette.ink} size={20} />
+    </Pressable>
     </View>
   );
 }

@@ -22,12 +22,12 @@ import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, rest
          versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
-import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
+import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
-import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
+import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
@@ -125,19 +125,24 @@ const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
 /** (T1458) the "Units" choice: Metric by default, kept on the device (T1397's stored "feet" reads as Imperial) */
 const units = createUnitsSetting(openUnitsStore());
 const crashContext = { release: "none" };
+/** (T1603) read before the id is made: a phone with an id already is an install from before the first download's page */
+const firstStart = createFirstStart(WEB ? null : openFirstStartStore());
 /** (T352) the random install id, made once on this device: crash reports and problem reports carry the same one */
 const INSTALL = installId(openInstallIdStore());
 if (!INSTALL.kept) console.warn("[crash-reports] the install id could not be stored; this run has its own");
+/** (T1603) no error report leaves a new install before it has answered the first download's page, where the switch is: until then it is as
+ *  offline (an error that ended the app is kept on the phone, and goes or is forgotten at a later start as the switch says) */
+const crashOnline = () => firstStart.answered() && connectivity.online();
 if (CRASH_URL) {
   const reporter = createCrashReporter({
-    url: CRASH_URL, test: TEST_REPORTS, setting: crashSetting, online: () => connectivity.online(), store: openCrashPendingStore(),
+    url: CRASH_URL, test: TEST_REPORTS, setting: crashSetting, online: crashOnline, store: openCrashPendingStore(),
     context: () => ({ app: MENU_INFO.appBuild, env: APP_ENV.env, platform: platformLine(),
                      release: crashContext.release, install: INSTALL.id, ...crashWhere(place.route) }),
   });
   installCrashHandlers(reporter);
   // a kept JS fatal error first, then why earlier runs ended (Android: native crashes, ANRs, low-memory kills)
   void reporter.flush().then((jsFatalSent) => reportPastExits({
-    reporter, source: exitSource, seen: openCrashExitStore(), setting: crashSetting, online: () => connectivity.online(), jsFatalSent }));
+    reporter, source: exitSource, seen: openCrashExitStore(), setting: crashSetting, online: crashOnline, jsFatalSent }));
 }
 /**
  * (T1330) THE RESUME NOTE the restart before this launch kept (`@app/ui` `resume.ts`), taken once, before anything
@@ -202,6 +207,8 @@ function BootStillLine({ bytes, colour }: { bytes: number | null; colour: string
 
 /** The loader's height (its width is `COHO_WIDTH`): what the words hang below. */
 const BOOT_LOADER_H = cohoHeight(COHO_WIDTH);
+/** (T1603) the coho over the first download's page: smaller, so the page fits a small phone */
+const FIRST_ASK_FISH = 120;
 /**
  * (T244) THE LOADING SCREEN: the loader at the centre of the WINDOW, its pun beneath, then the step and the progress.
  * (T814, owner 2026-11-17) the loader is the owner's linocut coho (`LoadingState coho`, `COHO_WIDTH` wide), no longer the
@@ -299,13 +306,17 @@ export default function App() {
   const tries = useBootTries();
   const [autoTries, setAutoTries] = useState(0);
   /*
-   * (T298) THE FIRST INSTALL ON MOBILE DATA: the reader's setting (the update service keeps it: Always / Ask / Wi-Fi
+   * (T1603) A NEW INSTALL is asked on its own page (`firstAsk`), on Wi-Fi too; on mobile data its answer is the setting below.
+   * (T298) A LARGE DOWNLOAD ON MOBILE DATA after that (the phone left Wi-Fi, or a set this app cannot read): the reader's setting (the update service keeps it: Always / Ask / Wi-Fi
    * only) decides; on Ask the boot screen asks once — "Download now" / "Wait for Wi-Fi" — and the answer is SAVED as
    * the setting (owner 2026-10-29), said in one line with where to change it. Held for Wi-Fi, the screen offers
    * "Download now" (this time only); the system's downloader starts by itself on Wi-Fi, the app open or not.
    */
   const updatesRef = useRef<UpdateService | null>(null);
   const [mobileAsk, setMobileAsk] = useState<{ bytes: number; answer: (a: "now" | "wifi") => void } | null>(null);
+  // (T1603) a new install: the download asked for with its size, on Wi-Fi too, and what the app sends said first
+  const [firstAsk, setFirstAsk] = useState<{ bytes: number; metered: boolean; answer: (a: "now" | "wifi") => void } | null>(null);
+  useEffect(() => { firstStart.reportLoadFailure(); }, []);
   const [mobileSaved, setMobileSaved] = useState(false);
   const [wifiWait, setWifiWait] = useState<(() => void) | null>(null);
   // (T298) Android 13+: the system's download notification needs the app's leave to notify — asked once, with why
@@ -319,7 +330,18 @@ export default function App() {
   const mobileGate = useMemo((): MobileDataGate | null => WEB ? null : {
     decide: async (bytes) => {
       const u = updatesRef.current;
-      const metered = (await connectivity.meteredNow?.()) ?? false;
+      let metered = (await connectivity.meteredNow?.()) ?? false;
+      if (!firstStart.answered()) {
+        const a = await new Promise<"now" | "wifi">((answer) => setFirstAsk({ bytes, metered, answer }));
+        setFirstAsk(null);
+        firstStart.answer();
+        if (metered) {   // the page said so: its answer is the mobile-data one too
+          u?.setMobileData(a === "now" ? "always" : "wifi");
+          setMobileSaved(true);
+          return a === "now" ? "go" : "wifi";
+        }
+        metered = (await connectivity.meteredNow?.()) ?? false;   // asked on Wi-Fi: has the phone left it since?
+      }
       const d = mobileDataDecision(u?.snapshot().mobileData ?? "ask", metered, bytes);
       if (d !== "ask") return d === "go" ? "go" : "wifi";
       const a = await new Promise<"now" | "wifi">((answer) => setMobileAsk({ bytes, answer }));
@@ -353,6 +375,7 @@ export default function App() {
   const bootedRef = useRef(booted);
   bootedRef.current = booted;
   if (booted) crashContext.release = booted.manifest.data_release;
+  useEffect(() => { if (booted) firstStart.opened(); }, [booted]);
   // (T234) the background check's "new data ready" compares against the release in use: noted on every open
   const heldRelease = booted?.manifest.data_release ?? null;
   useEffect(() => {
@@ -615,7 +638,7 @@ export default function App() {
 
   // (T262) what a failed start says: the reader's words (an app too old to read this release says so); the exception
   // and the dev server hint only in a local build
-  const tooOld = boot.state === "failed" && boot.error.message === UPDATE_WORDS.row.appTooOld;
+  const tooOld = boot.state === "failed" && boot.error instanceof AppTooOldError;
   // (T760) a failure the app does not start over from by itself (a stuck download was already queued again): shown at once
   const shownAtOnce = boot.state === "failed" && !restartsByItself(boot.error.message);
   useEffect(() => {
@@ -623,22 +646,29 @@ export default function App() {
     const t = setTimeout(() => { setAutoTries((n) => n + 1); tries.again(false); }, 2000 * (autoTries + 1));
     return () => clearTimeout(t);
   }, [boot, tooOld, shownAtOnce, autoTries, tries.again]);
-  // (T760) the reader is asked something by a try of the app's own (mobile data, the notification's leave): the loading
+  // (T760) the reader is asked something by a try of the app's own (the first download, mobile data, the notification's leave): the loading
   // screen shows the question; the failure would hide it
-  const failed = boot.state === "failed" && (tooOld || shownAtOnce || autoTries >= 2) && !mobileAsk && !askingNotify
+  const failed = boot.state === "failed" && (tooOld || shownAtOnce || autoTries >= 2) && !firstAsk && !mobileAsk && !askingNotify
     ? boot.error.message : null;
   // (T760, owner 2026-11-15 "keep trying by itself") a failure that is the connection's, on screen with its words and Try
   // again, is also tried again by the app once a minute (in the foreground, one try at a time), so the install finishes
   // without a tap when the line is back; the try stays behind the words until the line answers (`useReleaseBoot` quiet)
   // ("unknown" before the first event on some starts counts as the foreground; only "background" stops the clock)
   const [appActive, setAppActive] = useState(AppState.currentState !== "background");
+  /** (T1175) bumped on each return to the app: the too-old start's store check asks again, as the Shell's does */
+  const [bootResumed, setBootResumed] = useState(0);
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (st) => setAppActive(st !== "background"));
+    const sub = AppState.addEventListener("change", (st) => {
+      setAppActive(st !== "background");
+      if (st === "active") setBootResumed((n) => n + 1);
+    });
     return () => sub.remove();
   }, []);
   useRetryByItself(retriesByItselfNow(boot, failed !== null, appActive), () => tries.again(true));
   // (T390) a first start refused for an old app: the strong prompt and the same Update button as the bell's
-  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld });
+  // (T1175) and the version the release asks for: Update only for a store build that reaches it
+  const bootNeeds = boot.state === "failed" && boot.error instanceof AppTooOldError ? boot.error.needsApp : null;
+  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld, needs: bootNeeds, resume: bootResumed });
   const bootUpdateVM = tooOld ? bootUpdate?.vm ?? null : null;
   const firstRunOffline = boot.state === "failed" && boot.firstRunOffline;
   // (T722 F9) a download that will not fit says how much space it needs (not "Check the connection")
@@ -699,7 +729,7 @@ export default function App() {
         the tab bar. RN's own SafeAreaView padded iOS only; react-native-safe-area-context pads every edge on both. */}
     <SafeAreaProvider>
     <NetRoot net={NET} connectivity={connectivity} store={dataModeStore}>
-    <MapGuardRoot url={WEB ? null : MAP_GUARD_URL}>
+    <MapGuardRoot url={WEB ? null : MAP_GUARD_URL} firstStart={firstStart}>
     <CrashSettingRoot setting={CRASH_URL ? crashSetting : null}>
     <ZoomButtonsRoot setting={zoomButtons}>
     <UnitsRoot setting={units}>
@@ -788,6 +818,9 @@ export default function App() {
         {/* (T231) a downloaded update was put in use (T1330: by the restart before this launch): said */}
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
+      ) : firstAsk ? (
+        <FirstDownload palette={palette} bytes={firstAsk.bytes} metered={firstAsk.metered} onAnswer={firstAsk.answer}
+                       fish={<LoadingState palette={palette} size={FIRST_ASK_FISH} label="" immediate coho />} />
       ) : (
         // THE LOADING SCREEN, and on a phone's first run the download screen: which step, and how much is down
         <BootScreen palette={palette} line={splashLine} words={bootWords}

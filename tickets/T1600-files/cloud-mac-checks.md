@@ -43,20 +43,43 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    footer links it.
 11. #1087 (T1164): use the keyboard on a water page and force a screen fault. The focus lands on "Try again". Focus
     held elsewhere before the fault stays where it was.
+- T1643 (faster page build): the release's own page build (`site-all.sh --build-only`) ends as before. Note its thread
+    counts and seconds from the last `seo:` line (881 s before), and that memory stays clear of heavy.sh's limit.
+
+17. T1140, frozen river pages: on a real phone's browser, after the next staging site deploy, open `/water/chilliwack-river`. The
+    page opens on the Map view with its list of parts, only the map itself fills in, and the page answers taps.
+    Dawson, 2026-12-22: "We want multi part waters to always open to map from Google but frozen sounds like it would be jumpy?"
+
+### Both apps, T1652
+18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
+    these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
 
 ### Mobile app
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
 13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
+- T1073 (Update only when the store's build reads the new data): Play Internal, a phone two builds behind, a staging
+   manifest that asks for the newest app. While Play offers the middle build, the bell says "not available for your
+   phone yet" with no Update. When Play offers the newest, Update is there and installs. Close the app during that
+   update and open it again: Update is still there and resumes it.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
     Also (T1651, link to a one-part river): open `https://canifishthis.ca/?regs=gnis:3062` from another app. The app opens the
     Vedder's Regulations, not its Map; `?regs=gnis:8634` (Chilliwack) still opens its Map with the list of parts.
 
+16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
+    on the map…" and ends "goes to a weather service."
+17. T1603 (first download page), iPhone and Android, fresh install: the page shows on Wi-Fi with one button and on mobile data with two;
+    nothing downloads before a press; closed without an answer, it shows again; after a press and a kill mid-download, it does not.
+    Started in airplane mode, then back online with no tap: the page comes up within about a minute. An update over 1.0.0 never
+    shows it. Android: `install` and `bg-install`; iPhone: `first-relaunch`. A network capture shows no request to our map count or crash
+    address before the press; note whether Mapbox sends one (its set-up runs at app start).
+
 ## 4. Full test tier (every cloud PR)
-16. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
+18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
     main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
     finish in #1061, #1063, #1082 or #1087.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
+The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

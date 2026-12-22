@@ -9,7 +9,7 @@ import type { ThreadData } from "./paneWorker";
 
 const mod = (src: string) => new URL(`data:text/javascript,${encodeURIComponent(src)}`);
 const CARD = { fontFiles: [], font: "x", width: 1, height: 1 };
-const DATA = { releaseDir: "", appDir: "", out: "/nowhere", origin: "", at: 0, doc: { critical: "", cssHref: "", preload: [] } } as ThreadData;
+const DATA = { releaseDir: "", appDir: "", out: "/nowhere", origin: "", at: 0, gaps: false, doc: { critical: "", cssHref: "", preload: [] } } as ThreadData;
 /** a job thread that dies on its first job */
 const DIES = mod(`import { parentPort } from "node:worker_threads"; parentPort.on("message", () => process.exit(3));`);
 
