@@ -16,7 +16,9 @@ closure" closes trout too, other DFO closures stay salmon only).
 - The bug: with the map on July 15, the Little Tahltan River was drawn closed and its page said closed, while its search row said "Its own
   rules". The row read the rule book's roll-up alone; the map also paints DFO's finfish closures (T796).
 - Now a row reads its water's stretches on a day DFO shuts any stretch so: closed when each is closed by the book or by DFO, else the
-  book's answer. A stretch with no public access, and one with no status (tidal), does not count.
+  book's answer. The map draws DFO's closure over no-access land and tidal water too, so there
+  it counts as well; where DFO shuts nothing, those stretches do not count.
 - Until the stretches are read the row has no dot, never the book's answer alone. On other days nothing more is read.
+- Search opens on every tab, so it asks for the salmon facts itself: before, a search from Conditions still said "Its own rules".
 
 No new words, no new look.

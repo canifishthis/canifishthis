@@ -39,8 +39,8 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
   const facts = { chains: 2, chainOf: (s: number) => (s === 13 ? 0 : 1), payload: {
     verdicts: [{ s: "closed", t: "" }, { s: "closed", t: "", f: 1 }],
     chains: [{ sp: [[0, 0]] }, { sp: [[0, 0, 250, 1, 270, 0]] }] } } as never;
-  const index = { waterCodeOn: () => "own", codeOn: () => "own", access: null } as never;
-  const label = async (sections: number[], day: Date) => {
+  const own = { waterCodeOn: () => "own", codeOn: () => "own", access: null } as never;
+  const label = async (sections: number[], day: Date, index = own) => {
     const source = { water: async () => ({ sections }) } as never;
     render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={NO_PICK} onAct={() => {}} source={source} salmon={facts}
                         onOpenWater={() => {}} onClose={() => {}} statusIndex={index} day={day} />);
@@ -55,5 +55,14 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
     const sep15 = new Date(2026, 8, 15), nov15 = new Date(2026, 10, 15);
     expect([await label([11, 12], sep15), await label([11, 13], sep15), await label([11, 12], nov15)])
       .toEqual(["Show Test Creek on the map. Closed", "Show Test Creek on the map. Its own rules", "Show Test Creek on the map. Its own rules"]);
+  });
+
+  // MUTATION: leave no-access land or tidal water out before asking DFO -> "Its own rules" / no answer beside a line the map draws closed
+  it("closed in no-access land and tidal water too, where the map draws DFO's closure over both", async () => {
+    const sep15 = new Date(2026, 8, 15), nov15 = new Date(2026, 10, 15);
+    const noAccess = { waterCodeOn: () => "own", codeOn: () => "own", access: { mostly: () => true } } as never;
+    const tidal = { waterCodeOn: () => null, codeOn: () => null, access: null } as never;
+    expect([await label([11, 12], sep15, noAccess), await label([11, 12], nov15, noAccess), await label([11, 12], sep15, tidal), await label([11, 13], sep15, tidal)])
+      .toEqual(["Show Test Creek on the map. Closed", "Show Test Creek on the map. Its own rules", "Show Test Creek on the map. Closed", "Show Test Creek on the map"]);
   });
 });

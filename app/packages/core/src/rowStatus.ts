@@ -25,9 +25,10 @@ export const finfishOn = (facts: SalmonFacts | null, on: Date): boolean => facts
 export function waterStatusWithDfo(index: StatusIndex | null, item: string, sections: readonly number[], facts: SalmonFacts | null,
                                    on: Date): WaterStatus | null {
   const book = waterStatusOn(index, item, on);
-  if (index === null || facts === null || book === null || book === "closed") return book;
-  const shut = shutOn(facts, on);
-  // a stretch in no-access land is drawn as that, and one the book gives no status (tidal) as none: neither decides the water
-  const open = sections.filter((s) => !noPublicAccess(index.access, s) && statusOn(index, s, on) !== null);
-  return shut.size > 0 && open.length > 0 && open.every((s) => shut.has(salmonLabel(facts, s)) || statusOn(index, s, on) === "closed") ? "closed" : book;
+  if (index === null || facts === null || book === "closed") return book;
+  const labels = shutOn(facts, on), shut = (s: number) => labels.has(salmonLabel(facts, s));
+  // the map draws DFO's closure over no-access land and tidal water too. Where DFO shuts nothing, no-access land is drawn as that and a
+  // stretch with no status as none, so neither decides a water the book answers for; a water it gives no status needs every one shut
+  const decide = book === null ? sections : sections.filter((s) => shut(s) || (!noPublicAccess(index.access, s) && statusOn(index, s, on) !== null));
+  return decide.some(shut) && decide.every((s) => shut(s) || statusOn(index, s, on) === "closed") ? "closed" : book;
 }

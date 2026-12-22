@@ -266,7 +266,7 @@ export function Shell(p: ShellProps) {
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
-                                epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
+                                searching, epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,

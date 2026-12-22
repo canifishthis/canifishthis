@@ -449,7 +449,7 @@ export function rowStatus(item: ItemId, index: StatusIndex | null,
  */
 export function useRowStatus(source: WaterSource, item: ItemId, index: StatusIndex | null, facts: SalmonFacts | null, on: Date): WaterStatus | null {
   const book = rowStatus(item, index, on);
-  const asks = book !== null && book !== "closed" && finfishOn(facts, on);
+  const asks = index !== null && book !== "closed" && finfishOn(facts, on);
   const water = useAsync(() => source.water(item), `row-sections:${idOfSource(source)}:${item}`, asks);
   if (!asks) return book;
   // a read that failed is reported by `useAsync`; a water this release does not hold has no sections to ask about
