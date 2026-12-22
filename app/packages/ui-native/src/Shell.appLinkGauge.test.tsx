@@ -47,16 +47,16 @@ describe("(T1516) a link's gauge reaches the water's frame", () => {
     await waitFor(() => expect(seen.at(-1)).toEqual({ view: "conditions", gauge: null }), { timeout: 20_000 });
   });
   it("(T1683) a second gauge's link over an open gauge page is a page of its own: it asks for ITS stretch", async () => {
-    const tree = (openRequest: { gauge: string; n: number } | null) => (
+    const tree = (openRequest: { item: null; gauge: string; n: number } | null) => (
       <GestureHandlerRootView>
         <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}} loader={null}
                tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME} openRequest={openRequest} />
       </GestureHandlerRootView>);
     const { rerender } = render(tree(null));
     await act(async () => {});
-    rerender(tree({ gauge: "08MH032", n: 11 }));
+    rerender(tree({ item: null, gauge: "08MH032", n: 11 }));
     await waitFor(() => expect(mounted).toEqual(["08MH032"]));
-    rerender(tree({ gauge: "08MH024", n: 12 }));
+    rerender(tree({ item: null, gauge: "08MH024", n: 12 }));
     await waitFor(() => expect(mounted).toEqual(["08MH032", "08MH024"]));
   });
 });
