@@ -72,6 +72,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Started in airplane mode, then back online with no tap: the page comes up within about a minute. An update over 1.0.0 never
     shows it. Android: `install` and `bg-install`; iPhone: `first-relaunch`. A network capture shows no request to our map count or crash
     address before the press; note whether Mapbox sends one (its set-up runs at app start).
+    T1681, Android and iPhone, Satellite on a slow line, "Zoom buttons" on: pan, press + before the pictures are in; the map must
+    not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
