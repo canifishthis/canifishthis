@@ -57,7 +57,7 @@ describe("what More lists on the website and in the app", () => {
       const vm = dataVM({ ...DATA, updates, surface });
       return [vm.reload, vm.updates?.notice ?? null];
     };
-    const RELOAD = "New data needs a new page. Reload this page.";
+    const RELOAD = { line: "New data needs a new page. Reload this page.", button: "Reload" };
     // the release needs newer code, then a live feed alone does
     expect(said("web", { sources: [feed], release })).toEqual([RELOAD, null]);
     expect(said("web", { sources: [feed, { ...feed, k: "dfo", needsApp: "9.9.9" }], release: null })).toEqual([RELOAD, null]);

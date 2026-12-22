@@ -96,8 +96,8 @@ export interface DataBlockVM {
   readonly newRelease: string | null;
   /** (T231) the update service's line (last checked, a download, a failure) and one line per source; null: no service */
   readonly updates: UpdatesVM | null;
-  /** (T1465, T1413) the website only: the data in use is held back because it needs newer code than this open page; null otherwise */
-  readonly reload: string | null;
+  /** (T1465, T1413) the website only: the data in use is held back because it needs newer code than this open page: the line and its button; null otherwise */
+  readonly reload: { readonly line: string; readonly button: string } | null;
 }
 
 export interface DataInput extends SourcesInput {
@@ -171,7 +171,7 @@ export function dataVM(s: DataInput): DataBlockVM {
     newRelease: s.newRelease !== null ? W.newRelease : null,
     updates: s.updates && showsOn(MORE_WHERE.data.updates, surface) ? updateSourcesVM({ ...s.updates, now: s.now }) : null,
     reload: s.updates && showsOn(MORE_WHERE.data.reload, surface)
-      && appTooOld({ release: s.updates.release, needsApp: s.updates.needsApp ?? s.updates.sources.find((x) => x.needsApp)?.needsApp }) ? WEB_RELOAD_WORDS.line : null,
+      && appTooOld({ release: s.updates.release, needsApp: s.updates.needsApp ?? s.updates.sources.find((x) => x.needsApp)?.needsApp }) ? WEB_RELOAD_WORDS : null,
   };
 }
 
