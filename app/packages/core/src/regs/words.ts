@@ -493,7 +493,8 @@ export const SPECIES_SHEET = Object.freeze({
  * (T1512, owner 2026-12-10 "A: name the board, quote it") A LOCAL AUTHORITY'S CLOSURE (T981, `RuleFacts.cited`) told as
  * itself, never as a rule-book row: its block's tag, the level word beside its line, and the line naming the authority (its
  * short name, `cited.body`) and quoting it. The level word and the line are the KIND OF PLACE's (`cited.place`): "City
- * park" is the owner's word for Lost Lagoon; (T1720) a drinking-water supply area's words are a proposal until he picks.
+ * park" is the owner's word for Lost Lagoon; (T1720, owner 2026-12-22 "A: name who closed it, quote it") a drinking-water supply
+ * area's.
  */
 export const LOCAL_WORDS = Object.freeze({
   TAG: "Local rule",

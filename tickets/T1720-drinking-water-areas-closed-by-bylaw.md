@@ -1,10 +1,10 @@
 # T1720 — Drinking water areas: the bylaw's no-fishing rule on the waters themselves
 
-Status: OPEN — built in the cloud; waits for the data build and the owner's pick of words.
+Status: OPEN — built in the cloud; waits for the Mac's build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1720 | Drinking water areas: the bylaw's no-fishing rule on the waters themselves | OPEN | — | PR 1181: the Mac's build and binding diff before merge, the owner's pick (A, B or C), the pictures on a phone |
+| T1720 | Drinking water areas: the bylaw's no-fishing rule on the waters themselves | OPEN | — | PR 1181: the Mac's build and binding diff before merge, a look on a phone |
 
 Release: next release
 Affects: data
@@ -57,7 +57,6 @@ An app older than this (1.1.0 and before) shows "City park" beside the line unti
 - [x] 2026-12-22 — The rule on top of the access notice. Verbatim: "No we just need to add the rule to the waterbodies too on top of access"
 - [x] 2026-12-22 — Sources, and no other city rules yet. Verbatim: "Make sure we source the place we found closures too also we aren't doing other municipal closures yet?
   Because some had weirdness or conflicts I remember"
-- [ ] 2026-12-22 — The words on a closed water. Recommendation: A. A: "The Greater Vancouver Water District closes the Capilano
-  Water Supply Area:" and the bylaw's words. B: "No fishing in the Capilano Water Supply Area. This is a Greater Vancouver Water
-  District bylaw." C: "No fishing in the Capilano Water Supply Area. The Greater Vancouver Water District bylaw says:" and the
-  bylaw's words. Each with the small label "Drinking water area". A is built (it follows his pick for Lost Lagoon, T1512).
+- [x] 2026-12-22 — The words on a closed water, from pictures of Capilano Lake. Answer (card): "A: name who closed it, quote it". So: "The
+  Greater Vancouver Water District closes the Capilano Water Supply Area:" and the bylaw's words, with the small label "Drinking water
+  area" and the bylaw's link. Not chosen: B, short with no quote; C, a plain line and then the quote. A was built already.

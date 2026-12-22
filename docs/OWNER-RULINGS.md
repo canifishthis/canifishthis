@@ -431,6 +431,7 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 - Close the waters in the Metro Vancouver and Greater Victoria drinking water areas by their bylaws: yes. "No we just need to add
   the rule to the waterbodies too on top of access". Every closure keeps where we found it: "Make sure proper source is there",
   "Make sure we source the place we found closures too also we aren't doing other municipal closures yet?" (RULINGS Z19, T1720).
+  The words on the page: "A: name who closed it, quote it", as for Lost Lagoon.
 - Add the five National Wildlife Areas and their fishing rules: yes, if we do not have them. "Are these national parks? We have
   those already? If not we can add" They are not national parks and the app has none of them (T1722).
 
