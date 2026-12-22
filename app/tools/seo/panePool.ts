@@ -5,6 +5,8 @@
  * (T917) The page is then compressed and written by the job threads (jobs.ts), and the render thread takes its next page at
  * once. A render thread is not given a page while the job threads have more than `JOB_BACKLOG` pages per thread waiting
  * (the waiting pages' HTML is held here).
+ * (T1643) A pane can be drawn before its page is asked for (`draw`): the threads start while the main thread still reads the
+ * waters, and `page` takes the pane that is ready.
  */
 import { Worker } from "node:worker_threads";
 import { storedSize, type PageFacts } from "./compressed";
@@ -14,16 +16,20 @@ import type { ThreadData, ToThread } from "./paneWorker";
 import type { WaterMade } from "./site";
 
 type FromThread = { t: "ready" } | { t: "css"; parts: PaneCssParts }
-  | { t: "done"; n: number; html?: string; facts?: PageFacts; problems?: string[]; error?: string };
+  | { t: "done"; pane?: string; html?: string; facts?: PageFacts; problems?: string[]; error?: string };
 
-interface Job { n: number; msg: Extract<ToThread, { t: "page" }>; done: (m: WaterMade) => void; fail: (e: Error) => void }
+type Done = Extract<FromThread, { t: "done" }>;
+interface Job { msg: Extract<ToThread, { t: "page" | "pane" }>; done: (m: Done) => void; fail: (e: Error) => void }
+/** what an error names: the job without the page's text */
+const named = ({ msg: m }: Job): string => (m.t === "page" ? `${m.id} (${m.file})` : m.id);
 
 const JOB_BACKLOG = 4;
 
 export class PanePool {
   private readonly threads: { w: Worker; busy: Job | null; ready: boolean }[] = [];
   private readonly queue: Job[] = [];
-  private n = 0;
+  /** the panes asked for ahead of their pages, by water: waiting in `queue`, being drawn, or drawn */
+  private readonly ahead = new Map<string, { job: Job; pane: Promise<string> }>();
   private failed: Error | null = null;
   private made = 0;
   private closing = false;
@@ -39,7 +45,7 @@ export class PanePool {
       // (T917 review) a render thread that ends before close() (no 'error' event) fails its page and every waiting one
       w.on("exit", (code: number) => {
         if (this.closing) return;
-        const e = new Error(`seo: a render thread exited (code ${code})${t.busy ? ` on ${JSON.stringify(t.busy.msg)}` : ""}; the build stops`);
+        const e = new Error(`seo: a render thread exited (code ${code})${t.busy ? ` on ${named(t.busy)}` : ""}; the build stops`);
         this.failed ??= e; t.busy?.fail(e); t.busy = null; t.ready = false;
         for (const j of this.queue.splice(0)) j.fail(e);
       });
@@ -48,14 +54,8 @@ export class PanePool {
         if (m.t !== "done") return;
         const job = t.busy!;
         t.busy = null;
-        if (m.error) job.fail(new Error(`seo: render thread failed on ${JSON.stringify(job.msg)}: ${m.error}`));
-        else {
-          const facts = m.facts!, problems = m.problems ?? [];
-          this.jobs.zip(this.data.out, job.msg.file, m.html!).then((z) => {
-            job.done({ html: null, size: storedSize(facts, z), problems });
-            if (++this.made % 1000 === 0) console.log(`seo: ${this.made} water pages, ${Math.round((Date.now() - this.started) / 1000)} s`);
-          }, (e: Error) => job.fail(e));
-        }
+        if (m.error) job.fail(new Error(`seo: render thread failed on ${named(job)}: ${m.error}`));
+        else job.done(m);
         this.next();
       });
       w.on("error", (err: unknown) => { const e = err instanceof Error ? err : new Error(String(err)); this.failed = e; t.busy?.fail(e); t.busy = null; for (const j of this.queue.splice(0)) j.fail(e); });
@@ -71,13 +71,37 @@ export class PanePool {
     }
   }
 
-  page(id: string, region: string | null, head: string, file: string): Promise<WaterMade> {
-    if (this.failed) return Promise.reject(this.failed);
-    return new Promise((done, fail) => {
-      const n = ++this.n;
-      this.queue.push({ n, msg: { t: "page", n, id, region, head, file }, done, fail });
-      this.next();
-    });
+  /** `first`: ahead of the waiting jobs (a page whose pane is drawn: it is held here until its thread has made the page) */
+  private ask(msg: Job["msg"], first = false): { job: Job; reply: Promise<Done> } {
+    let job!: Job;
+    const reply = new Promise<Done>((done, fail) => { job = { msg, done, fail }; });
+    if (this.failed) job.fail(this.failed);
+    else { if (first) this.queue.unshift(job); else this.queue.push(job); this.next(); }
+    return { job, reply };
+  }
+
+  /** Draw this water's pane now; its page is asked for later (`page`). One that failed ends the build: the next call throws it. */
+  draw(id: string): void {
+    if (this.failed) throw this.failed;
+    const { job, reply } = this.ask({ t: "pane", id });
+    const pane = reply.then((m) => m.pane!);
+    pane.catch((e: Error) => { this.failed ??= e; });
+    this.ahead.set(id, { job, pane });
+  }
+
+  async page(id: string, region: string | null, head: string, file: string): Promise<WaterMade> {
+    const early = this.ahead.get(id);
+    this.ahead.delete(id);
+    let pane: string | undefined;
+    if (early) {
+      const at = this.queue.indexOf(early.job);
+      if (at >= 0) this.queue.splice(at, 1);   // no thread has begun it: drawn with its page
+      else pane = await early.pane;
+    }
+    const m = await this.ask({ t: "page", id, region, head, file, ...(pane === undefined ? {} : { pane }) }, pane !== undefined).reply;
+    const z = await this.jobs.zip(this.data.out, file, m.html!);
+    if (++this.made % 1000 === 0) console.log(`seo: ${this.made} water pages, ${Math.round((Date.now() - this.started) / 1000)} s`);
+    return { html: null, size: storedSize(m.facts!, z), problems: m.problems ?? [] };
   }
 
   /** every thread's part of the shared stylesheet (asked once the pages are done) */

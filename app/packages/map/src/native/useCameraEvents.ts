@@ -2,6 +2,7 @@
  * THE PHONE MAP'S CAMERA AND STYLE EVENTS (`PhoneMap.tsx`), from the binding (`mapbox/View.tsx`):
  *
  *   will change   (T876) the label hold starts; the reader's own move stops following my location
+ *   changing      (T1681) where the camera is, for whatever steps from it (+ / −, my location)
  *   did change    the camera at rest: the hold ends, the caller is told (`onMoved`), the scale and the spot buttons
  *                 follow, and the next full render asks what is on screen — or (T348) the settle asks itself
  *   style loaded  a new style dropped every feature-state: all sent again (`gen`)
@@ -51,6 +52,11 @@ export function useCameraEvents(live: Live, p: {
   const targetAt = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** (T1449) the camera is between a will-change and a did-change: the corridor rings' squares take no new touch */
   const [camMoving, setCamMoving] = useState(false);
+  /** (T1681) the camera of this frame, so + / − step from what is on screen while satellite pictures still hold the rest back */
+  const onCameraFrame = useCallback((e: RegionEvent) => {
+    const { center, zoom } = e.nativeEvent ?? {};
+    if (center && zoom !== undefined) live.camNow.current = { lon: center[0], lat: center[1], zoom };
+  }, []);
   const onRegionWillChange = useCallback((e: RegionEvent) => {
     setCamMoving(true);
     const ne = e.nativeEvent;
@@ -129,5 +135,5 @@ export function useCameraEvents(live: Live, p: {
     }
   }, []);
 
-  return { camMoving, onRegionWillChange, onRegionDidChange, onStyle, onLayout };
+  return { camMoving, onCameraFrame, onRegionWillChange, onRegionDidChange, onStyle, onLayout };
 }

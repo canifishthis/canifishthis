@@ -21,7 +21,7 @@
  *     real tile geometry (`refineFit`), because an estimate is a starting point, not an
  *     outline.
  */
-import { sizeSignal } from "./near";
+import { NEAR_KM, sizeSignal } from "./near";
 import { searchKey } from "./searchKey";
 import { areaPhrase } from "./searchIndex";
 import { waterNoun } from "./regs/words";
@@ -158,9 +158,6 @@ export function wherePhrase(p: { name: string; km: number } | null): string | nu
  * THE SEARCH ROWS' DISTANCE WORDS (P12). These were composed inline in `SearchScreen.tsx`, with the 25 km ring typed a
  * second time as "no town within 25 km" beside `NEAR_KM`. One place now, pinned whole in search.test.ts.
  */
-
-/** How far "water near a town" reaches: the bundle's precomputed `place_water` ring. */
-export const NEAR_KM = 25;
 
 /** What the atlas calls a water, said in a row: `waterNoun`'s row form (T116). An unknown kind is said as spelled. */
 const kindWord = (kind: string): string => waterNoun(kind, "row");
