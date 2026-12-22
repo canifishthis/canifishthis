@@ -77,6 +77,15 @@ describe("(T369 D8, owner 2026-11-04) a new release with a water open: the same 
       .toEqual([{ part: 0 }, { part: 2 }, { part: 2 }]);
   });
 
+  it("(T667) a point on any edge of a part's box is in that part, though another part's middle is nearer", () => {
+    // the long part 0 holds its edges; part 1's middle lies just outside each of them in turn
+    const beside = (lon: number, lat: number) => ({ geo: [{ partIx: 0, midSid: 1, mid: [10, 10], box: [0, 0, 20, 20] },
+      { partIx: 1, midSid: 2, mid: [lon, lat], box: [lon, lat, lon, lat] }] }) as Pick<FrameNav, "geo">;
+    expect([entryAt(beside(1, -1), { lon: 1, lat: 0 }), entryAt(beside(1, 21), { lon: 1, lat: 20 }),
+            entryAt(beside(-1, 1), { lon: 0, lat: 1 }), entryAt(beside(21, 1), { lon: 20, lat: 1 })])
+      .toEqual([{ part: 0 }, { part: 0 }, { part: 0 }, { part: 0 }]);
+  });
+
 });
 
 // (T667) its own block: the test above runs on invented geometry (NAV); this one on the mini release (the

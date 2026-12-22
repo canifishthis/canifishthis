@@ -345,6 +345,12 @@ describe("leaving the map, through the route (P13)", () => {
 // (T345) the Coquitlam's mouth meets the Fraser's TIDAL part (0 in river order), so "Flows into" is said, never a way into a
 // part no Fraser map lists (which opened the Fraser on "2 stretches · stretch 1 of 2")
 describe("(T345) the Coquitlam: the tidal Fraser is said, not opened", () => {
+  // (T697 / P55) an area's end reads its real boundary, by the area's own name
+  it("its top part is named from the watershed's boundary up to the source", async () => {
+    const g = await loadWaterGroup(st, "gnis:19986");
+    expect(view(g, waterMapStart(g.parts.length - 1)).current.name).toBe("Coquitlam Watershed boundary → Source");
+  });
+
   it("the mouth part says 'Flows into the tidal Fraser River' and offers nothing to open", async () => {
     const g = await loadWaterGroup(st, "gnis:19986");
     expect(view(g, waterMapStart(0)).exit).toEqual(
