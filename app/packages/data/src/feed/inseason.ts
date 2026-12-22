@@ -10,7 +10,8 @@
  *
  * (T1658) CHANGES WITH NO LINKS ARE ASKED FOR AGAIN SOON. A device with no captured links whose `matches.json` did not come
  * places no change on any water: that answer stands for `INSEASON_RETRY_MS` (doubling to `INSEASON_RETRY_MAX_MS` while it
- * keeps failing), never for the hour, and the water pages say so meanwhile (core `inSeasonUnplaced`).
+ * keeps failing), never for the hour, and the water pages say so meanwhile (core `inSeasonUnplaced`). The same where the
+ * retry gets the links and loses `index.json`, and where a fresh device got no index at all.
  */
 import { INSEASON_FAILURES, inSeasonFeedRefusal, inSeasonRowsRefused, isFeedTooNew, parseInSeasonFeed, reported, parseInSeasonLinks,
          type FeedGate, type InSeasonFeed, type InSeasonLinks } from "@app/core";
@@ -48,8 +49,9 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
   const ttl = opts.ttlMs ?? INSEASON_TTL_MS, now = opts.now ?? Date.now;
   const root = base.replace(/\/$/, "");
   let held: { at: number; ttl: number; p: Promise<InSeasonData | null> } | null = null;
-  /** (T1658) the newest read's links did not come (no answer, not another format's), and how many reads in a row */
-  let linksLost = false, lostRuns = 0;
+  /** (T1658) a file of the newest read did not come (no answer, not another format's), and how many reads in a row left the
+   *  answer without its links for that: EITHER file, since a read that gets the links and loses the index places nothing too */
+  let fileLost = false, lostRuns = 0;
   let failure: string | null = null;
   let failureRows: { unread: number; of: number } | null = null;
   const captured = (): InSeasonData | null => {
@@ -76,7 +78,7 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
   };
   const get = async (): Promise<InSeasonData | null> => {
     const [f, l] = await Promise.all([getJson("index.json"), getJson("matches.json")]);
-    linksLost = l === null;
+    fileLost = f === null || l === null;
     // (T676 item 2) an index for a newer app: not a failure (no line, no report), the capture answers, the prompt is up
     if (f !== null && tooNew(f)) { failure = null; failureRows = null; return captured(); }
     const feed = parseInSeasonFeed(f);
@@ -107,7 +109,7 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
     latest() {
       if (!held || now() - held.at > held.ttl) {
         const mine: { at: number; ttl: number; p: Promise<InSeasonData | null> } = { at: now(), ttl, p: get().then((d) => {
-          lostRuns = d && !d.links && linksLost ? lostRuns + 1 : 0;
+          lostRuns = !d?.links && fileLost ? lostRuns + 1 : 0;
           if (lostRuns) mine.ttl = Math.min(ttl, INSEASON_RETRY_MAX_MS, INSEASON_RETRY_MS * 2 ** (lostRuns - 1));
           return d;
         }) };

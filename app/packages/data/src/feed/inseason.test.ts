@@ -38,6 +38,21 @@ describe("httpInSeason", () => {
     expect(await at(3 * INSEASON_RETRY_MS + 2)).toEqual([3, "placed"]);
     expect(await at(3 * INSEASON_RETRY_MS + 2 + INSEASON_TTL_MS)).toEqual([3, "placed"]);
   });
+  // MUTATION: look at the links file alone -> read 2 (links in, index lost) puts the wait back to the hour
+  it.each([
+    ["the links lost, then the index", { "index.json": FEED }, { "matches.json": LINKS }],
+    ["the index lost twice", { "matches.json": LINKS }, { "matches.json": LINKS }],
+    ["both lost, then the links", {}, { "index.json": FEED }],
+  ] as [string, Record<string, unknown>, Record<string, unknown>][])("(T1658) %s: still asked for again soon, never after the hour", async (_n, first, second) => {
+    let t = 0, files = first;
+    const src = httpInSeason("http://x", mem(), (async (u: string) => serve(files)(u)) as unknown as typeof fetch, { now: () => t });
+    expect((await src.latest())?.links ?? null).toBeNull();
+    files = second; t = INSEASON_RETRY_MS + 1;
+    expect((await src.latest())?.links ?? null).toBeNull();
+    files = { "index.json": FEED, "matches.json": LINKS }; t += 2 * INSEASON_RETRY_MS + 1;
+    const got = await src.latest();
+    expect([got?.feed.rows.length, Object.keys(got?.links?.notices ?? {})]).toEqual([1, Object.keys(LINKS.notices)]);
+  });
   it("(T1658) links of another format are not asked for again before the hour: the next answer is the same file", async () => {
     let t = 0, asked = 0;
     const undo = setFailureSink(() => {});
