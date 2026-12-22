@@ -55,8 +55,9 @@ const all = (v: number) => [[0, v], [0, v], [0, v], [0, v], [0, v]];
 const NOT_OPENED = { s: "closed", t: "Not opened by DFO: closed to salmon fishing", d: 1 };
 
 /** The salmon file: chain 0 the unlisted water, chain 1 every section of the page, first place the book's closure by
- *  `rule` (`entry::rule`), its year `year` (per species runs: 1 the book's closed verdict, -1 says nothing). */
-function bookFacts(rule: string, water: string, page: number, year: readonly number[] = [0, 1]): SalmonFacts {
+ *  `rule` (`entry::rule`), its year `year` (per species runs: 1 the book's closed verdict, -1 says nothing), the page's
+ *  salmon year `m` (map codes: 1 open, 3 closed). */
+function bookFacts(rule: string, water: string, page: number, year: readonly number[] = [0, 1], m: readonly number[] = [0, 3]): SalmonFacts {
   const BOOK = `book:${rule}`;
   return {
     handles: "0".repeat(16), chains: 2, chainOf: () => 1, loaded: [],
@@ -66,7 +67,7 @@ function bookFacts(rule: string, water: string, page: number, year: readonly num
       scopes: {}, unmapped: [], gears: [],
       verdicts: [NOT_OPENED, { s: "closed", t: `Closed to all fishing by the B.C. Synopsis (p.${page}): No Fishing` }],
       chains: [{ r: [], w: "", l: [], sp: all(0), g: [0, -1], m: [0, 3] },
-               { r: ["4"], w: water, l: [BOOK], sp: all(1), g: [0, -1], m: [0, 3], a: all(0) }],
+               { r: ["4"], w: water, l: [BOOK], sp: all(1), g: [0, -1], m, a: all(0) }],
       p: { [BOOK]: { r: "4", water, static: 1, book: { rule, pages: [page] } } },
       static: { [BOOK]: { sp: [year, year, year, year, year], g: [0, -1] } },
     },
@@ -93,7 +94,7 @@ async function open(item: string, part: number, facts: SalmonFacts | null, glanc
                       loader={loader} day={NOV_24} />);
   await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), LOADED);
   // the card is in: a Salmon block, or (T1207) the one block for both fish where the card makes it one closure
-  if (facts) await waitFor(() => expect(screen.queryByTestId("salmon-block") ?? screen.queryByTestId("keep-banner")?.textContent?.includes("salmon included") ?? null).toBeTruthy(), LOADED);
+  if (facts) await waitFor(() => expect(screen.queryByTestId("salmon-block") ?? screen.queryByTestId("keep-banner")?.textContent?.includes("Closed to all fishing") ?? null).toBeTruthy(), LOADED);
 }
 /** what the page says: the closed banner's words (null: none), whether a Salmon row is in the species list, the strips */
 const said = () => ({
@@ -166,12 +167,19 @@ describe("<WaterScreen> (T1052) a water closed to all fishing says it once", () 
 
   it("(T1126) closed to all fishing for part of the year (the Cowichan, Nov 15–Apr 15, the same rule): one line, two calendars", async () => {
     // the book place's year: closed Jan 1–Apr 15 and Nov 15–Dec 31 (file days), the rule's own dates
-    await open("gnis:12227", await partOf("gnis:12227", "cowichan_river__greendale_trestle", "lake_outlet:wbk:329101302"), bookFacts("r1:cowichan_river_see_map_below@1-4::cowichan_river.r3", "Cowichan River", 15, [0, 1, 106, -1, 319, 1]));
+    const cowichan = await partOf("gnis:12227", "cowichan_river__greendale_trestle", "lake_outlet:wbk:329101302");
+    const facts = (m?: readonly number[]) => bookFacts("r1:cowichan_river_see_map_below@1-4::cowichan_river.r3", "Cowichan River", 15, [0, 1, 106, -1, 319, 1], m);
+    await open("gnis:12227", cowichan, facts([0, 3, 106, 1, 319, 3]));   // the salmon open on Apr 16 too
     // (owner 2026-12-16 "C: one line, 2 blocks (Rec.)") the whole banner: one headline line, the closure's own line and source
     expect(said().banner).toBe("Closed to all fishing until Apr 16, salmon includedNov 15–Apr 15. This waterSourceB.C. Synopsis p.15 ↗Who says so ›");
     expect(said().salmonRow).toBe(false);
     expect([said().calendars, said().block[0]]).toEqual([[true, true], "Game fish"]);   // (T1207) part-year: two blocks
-  }, 40_000);
+    cleanup();
+    // (T1658) the salmon still closed on Apr 16: the line never names that day for them
+    await open("gnis:12227", cowichan, facts());
+    expect(said()).toEqual({ banner: "Closed to all fishing until Apr 16. Salmon stays closed.Nov 15–Apr 15. This waterSourceB.C. Synopsis p.15 ↗Who says so ›",
+                             salmonRow: false, calendars: [true, true], block: ["Game fish", expect.any(String)] });
+  }, 60_000);
 
   it("a live in-season notice on top: drawn first, as always; the one block under the calendars as without it", async () => {
     notice.on = true;

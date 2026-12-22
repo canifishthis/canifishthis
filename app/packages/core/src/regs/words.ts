@@ -92,6 +92,8 @@ export const WORDS = Object.freeze({
   // (T1126, owner 2026-12-16 "C: one line, 2 blocks (Rec.)") the same closure shuts all fishing, salmon too, for PART of
   // the year: one headline line naming the day it reopens; both calendars stay
   CLOSED_ALL_FISHING_UNTIL: (md: string) => `Closed to all fishing until ${md}, salmon included`,
+  /** (T1658, a proposal for the owner) the same, where the salmon are still closed on the day the game fish open */
+  CLOSED_ALL_UNTIL_SALMON_CLOSED: (md: string) => `Closed to all fishing until ${md}. Salmon stays closed.`,
   // (a book line that ends its own sentence takes no second full stop)
   BOOK_ROW_READS: (row: string, line: string) => `The ${RULE_BOOK} row for ${row} reads “${line}”${/[.!?]$/.test(line) ? "" : "."}`,
   /** (T1611 pick A, owner 2026-12-18: "A: the line names it (Rec.)") the park or reserve that closes the part first, then the book row that closes it */
