@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-22 23:25Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 00:00Z; section D of mac-ready.md)
 Blocks no merge. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -9,6 +9,8 @@ A failed line becomes a new ticket.
      #1185 Kootenay Lake Main Body, Facts; #1197 words for the picked day; #1199 facts of the last water do not stay.
    - Spots: #1162 "Read the day again" (move a visit's day, save, edit another visit at once: both stay); #1169 photo and Save, pin and
      Cancel; #1173 a visit moved to another day with no signal.
+   - T1731, Android: start a new spot, type notes, tap a gauge alert: the page asks before it leaves. The folder list with many
+     folders scrolls. T1735: search "Parksville" and tap it: the town is in the middle of the map above the list, not under it.
    - Links and alerts: #1183 alerts; #1186 two gauge taps; #1192 a link over an open spot; #1194 links and restarts, and:
      an alert on a gauge not on the river's first part opens that part on Conditions with the gauge chosen; one made under More,
      Notifications opens the gauge's own page; a bell notice for one part opens that part's Rules with the notice; Android on a slow
