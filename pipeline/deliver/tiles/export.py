@@ -1383,25 +1383,9 @@ def export_admin(out_dir: Path, source=None) -> dict:
               spec.minzoom)
     print(f"  {'mu':<16} <- {'units (geography)':<26} {len(gdf):>6,}")
 
-    # And the same fabric dissolved one level up. Eight regions, unioned from the units, so
-    # the low-zoom map has a shape a person can navigate by instead of 225 boundaries no
-    # tile can draw legibly -- and so the region is stated ONCE rather than on every unit.
-    spec = BY_NAME["region"]
-    write = writer_for("region")
-    rid = "REGION_RESPONSIBLE_ID"
-    rnm = "REGION_RESPONSIBLE_NAME"
-    n_reg = 0
-    if rid in gdf.columns:
-        for key, part in gdf.dissolve(by=rid).iterrows():
-            g = part.geometry
-            if g is None or g.is_empty:
-                continue
-            write(_to4326(g, tf),
-                  {"region_id": region_id_of(key),
-                   "name": display(str(part.get(rnm) or "").strip())},
-                  spec.minzoom)
-            n_reg += 1
-    print(f"  {'region':<16} <- {'units dissolved by region':<26} {n_reg:>6,}")
+    # The regions are areas (`areas.json`, `tile_layer: region`), written above with the curated unit changes (6-12 and 6-13 are
+    # Region 1). They were written here a second time from the units: every region twice, its tint twice as strong as the theme
+    # says, and Haida Gwaii in Region 6 in the second copy.
 
     # Private land: same reasoning as `mu`. Nothing regulates fishing by who holds title, so
     # it is not an area — but you still have to cross the ground to reach the water.

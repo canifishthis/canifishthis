@@ -630,6 +630,7 @@ def test_every_built_region_feature_carries_region_id(request):
     p = need(request, "tiles", under_test.tile_layers(request) / "region.geojsonl", "python -m pipeline.deliver.tiles")
     ids = [_json.loads(ln)["properties"].get("region_id") for ln in p.read_text().splitlines() if ln.strip()]
     assert ids and all(ids), f"{sum(1 for i in ids if not i)} of {len(ids)} region features have no region_id"
+    assert len(set(ids)) == len(ids), f"a region is in the tiles more than once: {sorted(i for i in set(ids) if ids.count(i) > 1)}"
 
 
 def test_the_map_assets_are_every_font_the_style_names_plus_the_basemaps_and_both_sprites():
