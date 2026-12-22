@@ -43,6 +43,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    footer links it.
 11. #1087 (T1164): use the keyboard on a water page and force a screen fault. The focus lands on "Try again". Focus
     held elsewhere before the fault stays where it was.
+- T1643 (faster page build): the release's own page build (`site-all.sh --build-only`) ends as before. Note its thread
+    counts and seconds from the last `seo:` line (881 s before), and that memory stays clear of heavy.sh's limit.
 
 ### Mobile app
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
