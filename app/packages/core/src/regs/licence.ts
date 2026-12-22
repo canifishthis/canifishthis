@@ -233,9 +233,10 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const own = new Set(P.documents.map((b) => b.doc)), toBuy = U.buy.filter((b) => !own.has(b.doc));
     // a document with its stored alternatives (licence 7 `or`), named as the 16+ list names its own ("… or …")
     const buyName = (b: (typeof U.buy)[number]): string => cap([b.name, ...(b.or ?? []).map((o) => o.names.join(LIC.PLUS))].join(` ${LIC.OR} `));
-    const W = U.with_adult, names = toBuy.map(buyName), byBuying = U.own_limit && !U.none_needed;
+    // the adult holds ALL the fishing needs, the child's own permit too (the Creston Valley's is for every angler)
+    const W = U.with_adult, adults = U.buy.map(buyName), names = toBuy.map(buyName), byBuying = U.own_limit && !U.none_needed;
     out.push({ cls: "classbox youth", head: LIC.YOUTH_HEAD, terms: gi(LIC.YOUTH_TERM),
-      body: (LIC.YOUTH_WITH(W.who) + (names.length ? LIC.YOUTH_DOCS(names.join(LIC.SEP)) : "") + LIC.STOP + (W.counts ? LIC.YOUTH_COUNTS_S : "")
+      body: (LIC.YOUTH_WITH(W.who) + (adults.length ? LIC.YOUTH_DOCS(adults.join(LIC.SEP)) : "") + LIC.STOP + (W.counts ? LIC.YOUTH_COUNTS_S : "")
         + (byBuying ? LIC.YOUTH_BUY(names.length ? LIC.YOUTH_THE(names.join(LIC.PLUS)) : LIC.YOUTH_ADULT_NEEDS) : "")).trim() });
     buy.push({ name: own.size ? LIC.YOUTH_NOTHING_ELSE : LIC.YOUTH_NOTHING, docs: [], terms: [], when: W.counts ? LIC.YOUTH_COUNTS : LIC.YOUTH_HOLD, price: null, book: [] });
     // (T789 G10, owner 2026-11-17 "Yes, each its own price.") one document: its price on the price line; several: each

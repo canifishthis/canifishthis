@@ -206,7 +206,7 @@ describe("buildLicence", () => {
     const over = { u16_non: { ...U16_NON, documents: [{ doc: "salmon_stamp", when: { act: "fishing" }, base: true, prices: { year: 20 } }] } } as never;
     const vm = buildLicence(INP({ licence: { ...frame(over), under_16: u } }), WHO.u16_non!, { closed: false, glossary: GLOSS })!;
     expect(lines(vm).slice(0, 2)).toEqual([
-      ["classbox youth", "Under 16: no licence needed if you fish with a licensed adult ⓘ Fish with someone 16 or older who holds what this fishing needs (Basic angling licence). What you keep counts toward their limit. Or buy the Basic angling licence yourself to have your own limit."],
+      ["classbox youth", "Under 16: no licence needed if you fish with a licensed adult ⓘ Fish with someone 16 or older who holds what this fishing needs (Creston Valley permit, Basic angling licence). What you keep counts toward their limit. Or buy the Basic angling licence yourself to have your own limit."],
       ["needs", "You need", "Conservation Surcharge Stamp for salmon ⓘ Needed to fish at all $20.00 a year",
         "Nothing else, if you fish with a licensed adult (16 or older) What you keep counts toward their limit",
         "Basic angling licence Or, for your own limit: what a 16+ angler buys $62.87 a year · $22.86 a day · $41.15 for 8 days",
