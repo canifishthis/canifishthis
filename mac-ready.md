@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 18:30Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 19:00Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
@@ -28,13 +28,16 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
 4. #1139 gauge and tidal paths (T1455): data tests, a side atlas and reach run; the binding diff must be empty. Do it BEFORE C,
    while the live run still matches main.
 ## C. One data build for the next release (Dawson picked "Yes, fixes you already ruled on", 2026-12-22)
-Holds: #1135 December book and #1141 three late rulings (both T1179); T1645 step 2 (the cloud opens its PR once #1132 merges);
-and six with no code yet (T1659-T1661 are planned in #1159; Dawson may take any out): T1653 no set lines on six lakes, T1657 set lines allowed on Nilkitkwa Lake, T1656 the Creston
-area's bass and perch rule stops at its edge (new cuts), T1661 closed-end warnings on Weaver and Kootenay Lakes, T1659 six ponds close with their river (new
-atlas), T1660 the South Atnarko closes from Tenas Lake down. Wait until all nine exist, then build once. Arm none of them before it.
+Ready PRs: #1135 December book, #1141 three late rulings (both T1179). T1645 step 2: the cloud opens its PR once #1132 merges.
+No code yet (T1659-T1665 are planned in #1159; Dawson may take any out). New atlas: T1656 the Creston area's bass and perch rule stops
+at its edge; T1659 six ponds close with their river, and 42 ponds he marked "stream". Maybe atlas: T1660 South Atnarko closes from
+Tenas Lake down; T1664 Seeley Creek stops at the lake. No atlas: T1653 no set lines on six lakes; T1657 set lines allowed on
+Nilkitkwa Lake; T1661 closed-end warnings on Weaver and Kootenay Lakes; T1662 the Morgan and Little Mitten rules move to the right
+lakes (after #1135, same file); T1663 one lake trout over 50 cm in Gwillim and Muncho. T1665 closures of upper creeks go on above the
+lake: reach run and a count first; if Dawson has not settled that list, build without it. Wait for the rest, build once, arm none before.
 0. Can be done now, T1660's code waits on it: in the live reach run (data/generated/reaches/full) read why the rule
    atnarko_bella_coola_rivers.r2 (cut south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T1660.
-1. One local branch, never pushed: origin/main plus the nine. (#1135 and #1141 merged together clean on 12-22.)
+1. One local branch, never pushed: origin/main plus all of these. (#1135 and #1141 merged together clean on 12-22.)
 2. `scripts/fast-fail.sh`, then `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
 3. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in
    data/generated/side/next/reaches/>`. Only the waters in the PRs' Lines may move; T1656: only waters that touch the Creston area. #1141: the log says "marshes read as lakes (P9): N", 45 plus the Okanagan oxbows. T1645: both new cuts
@@ -48,11 +51,9 @@ atlas), T1660 the South Atnarko closes from Tenas Lake down. Wait until all nine
 2. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
 3. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
 ## E. No hurry
-1. Section 1 of the Lines: no result was found for #1084 (time one gauge feed write) and #1086 (the review app on a copied root).
-2. T1637 test bed: small map and corridor scenarios fail on both phones. T1380: glossary row boxes, a data step.
+1. Section 1 of the Lines: no result was found for #1084 (time one gauge feed write) and #1086 (the review app on a copied root). 2. T1637 test bed: small map and corridor scenarios fail on both phones. T1380: glossary row boxes, a data step.
 3. T1645 step 3 and the reuse of a website build (T1643) come as PRs later, each with its own Mac test.
-4. Delete bench/t1643-profile and bench/t1643-threads once #1151 and the next T1643 PR are merged. Look at the commits first.
-5. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
+4. Delete bench/t1643-profile and bench/t1643-threads once #1151 and the next T1643 PR are merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
 ## F. Dates and Dawson's own steps
 - **January 1, 2027:** build and deploy the production website THAT day. About 1,700 waters close, and water pages first show the
   build day's answer. Claude builds and rehearses (release-by-hand.md Step 7 item 6); Dawson deploys.
