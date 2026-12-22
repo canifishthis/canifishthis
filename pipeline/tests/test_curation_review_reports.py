@@ -162,7 +162,7 @@ def test_a_list_that_is_not_whole_says_so(env, monkeypatch, path, what, said, wa
 
 
 def test_the_crashes_come_with_what_the_worker_left_out(env, monkeypatch):
-    kind = {"hash": "00112233445566aa", "count": 2, "sample": {"name": "TypeError"}}
+    kind = {"hash": "0123456789abcdef", "count": 2, "sample": {"name": "TypeError"}}
     asked = _workers(monkeypatch, {("prod", "crashes"): {"crashes": [kind], "counts": {"defect": 1, "network": 4},
                                                          "truncated": False, "skipped": 0}})
     got = env["client"].get("/api/reports/crashes?source=production&since=2026-10-01").json()
