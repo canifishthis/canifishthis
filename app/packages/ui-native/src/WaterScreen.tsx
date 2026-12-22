@@ -190,7 +190,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
-    const page = closedWithSalmon(salmon.value ? closeForFinfish(regs, salmon.value.finfish) : regs, salmonShown, inputs.value.rules);
+    const page = closedWithSalmon(salmon.value ? closeForFinfish(regs, salmon.value.finfish, salmon.value.finfishYear) : regs, salmonShown, inputs.value.rules);
     const salmonStrip = salmon.value ? salmonStripOf(salmon.value, page.keep.strip) : null;
     const tabs = gearTabsFor(page, gearAnyway, salmonStrip, salmon.value ?? null);
     const licence = licenceTabFor(page, licenceAnyway, salmonStrip);

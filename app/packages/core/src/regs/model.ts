@@ -185,6 +185,8 @@ export interface BannerVM {
     about?: string }[];  // .closechain li
   readonly reopen: { text: string; day: Day } | null;  // (T1344) said as words only: no link, the day never moves by a tap in the card
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
+  /** (T1658) the paragraph (one of `paras`) that says DFO's finfish closure keeps the water closed past the book's day */
+  readonly dfoLine?: string;
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it
    *  for both and the Salmon row of the species list is not drawn. (T1126) Also for part of the year: then no `schedule`,
    *  both calendars stay. Absent: the banner speaks for game fish only. */

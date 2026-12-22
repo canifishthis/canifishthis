@@ -123,7 +123,7 @@ function partYear(page: RegsPage, b: NonNullable<RegsPage["keep"]["banner"]>, ca
   const big = then === "open" || then === "release" ? WORDS.CLOSED_ALL_FISHING_UNTIL(day)
     : then === "closed" ? WORDS.CLOSED_ALL_UNTIL_SALMON_CLOSED(day) : null;
   if (big === null) return page;
-  return { ...page, keep: { ...page.keep, banner: { ...b, big: [big], paras: [], salmon: true } } };
+  return { ...page, keep: { ...page.keep, banner: { ...b, big: [big], paras: b.dfoLine ? [b.dfoLine] : [], salmon: true } } };
 }
 
 /** (T1658) The page's salmon on a day of the book's year, as the card's year bar draws it; null: the card has no bar. */

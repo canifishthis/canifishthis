@@ -187,6 +187,12 @@ describe("(T1126) closedWithSalmon: a part-year closure of every fish says it in
       .toEqual(["Closed to all fishing until May 1, salmon included", "Closed to all fishing until May 1. Salmon stays closed."]);
   });
 
+  it("(T1658) a DFO finfish closure that holds the water shut past the book's day keeps its line under the headline (the Tahltan)", () => {
+    const dfoLine = "DFO also closes this water to all fishing (a finfish closure), trout and other fish included: Finfish closure (Apr 1–Aug 31)";
+    const out = closedWithSalmon(page(bk({ paras: ["No fishing for any game fish Nov 1–Apr 30.", dfoLine], dfoLine, reopen: { text: "Opens again Sep 1.", day: { month: 9, day: 1 } } })), bcard(), BR);
+    expect([out.keep.banner!.big, out.keep.banner!.paras]).toEqual([["Closed to all fishing until Sep 1, salmon included"], [dfoLine]]);
+  });
+
   it("the page waits for the salmon card on a part-year closure too (T1413 hold)", () => {
     expect(mayCloseWithSalmon(page(bk()), BR)).toBe(true);
     expect(mayCloseWithSalmon(page(bk({ merged: { label: "x", items: [] } })), BR)).toBe(false);

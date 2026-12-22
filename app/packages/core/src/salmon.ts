@@ -735,6 +735,9 @@ export const SALMON_WORDS = {
    *  that day, trout included: the page's closed banner, DFO's words after the colon */
   finfishClosed: (dfo: readonly string[]) =>
     `DFO closes this water to all fishing today (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
+  /** (T1658, a proposal for the owner) the book's closure ends while DFO's goes on: why the water opens later than the book's day */
+  finfishThen: (dfo: readonly string[]) =>
+    `DFO also closes this water to all fishing (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
   /** (T668) a straddler's answer that is both regions' words together */
   bothRegions: (regions: readonly string[]) => `${regions.map((r) => `Region ${r.toUpperCase()}`).join(" and ")} together`,
   /** between two places on one row */
@@ -1017,7 +1020,12 @@ export interface SalmonCardVM extends SalmonBlockVM {
   /** (T796 A6) DFO's words of a "Finfish closure" answering on the page's drawn chains that day (a verdict's `f`): ALL
    *  fishing is closed, trout included (`closeForFinfish` closes the page); [] none */
   readonly finfish: readonly string[];
+  /** (T1658) the same over the 365 days of the book's year, run-length ([] on a day with none), so the page can name the day
+   *  the water really opens; absent: no such closure on any day */
+  readonly finfishYear?: FinfishYear;
 }
+/** (T1658) DFO's words of the finfish closure on each day of the book's year, run-length; [] no closure */
+export type FinfishYear = readonly { readonly words: readonly string[]; readonly days: number }[];
 /** (T1031 item 4) one source of a salmon species' answer today: a DFO place ("Region 6 · Skeena River · B(ii)", or a
  *  region page header) with DFO's rows as printed, or the rule book's closure of the stretch by its rule (`entry::rule`) */
 export type SalmonWhoVM =
@@ -1468,7 +1476,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     // is empty with no color on the calendar bar") the region-wide closure keeps its one statement AND draws its year:
     // every day closed, the full closed bar (T227's and X1's "no bar" overruled)
     year: salmonYear(f, chains, day),
-    finfish: finfishToday(f, chains, day),
+    finfish: finfishToday(f, chains, day), ...finfishYear(f, chains),
     // (T759) the feed's issues on this water: every stretch of it (its item), never its chains; a place its chains
     // already list as not drawn is the in-part caveat's
     issues: banners,
@@ -1540,6 +1548,18 @@ function finfishToday(f: SalmonFacts, chains: readonly number[], day: number): s
     const v = P.verdicts[at(runs, day)]!;
     return v.f ? [v.n && !v.t.includes(v.n) ? `${v.t} · ${v.n}` : v.t] : [];
   })))];
+}
+
+/** (T1658) `finfishToday` over the book's year (`SalmonCardVM.finfishYear`); nothing where no day has one. */
+function finfishYear(f: SalmonFacts, chains: readonly number[]): { finfishYear?: FinfishYear } {
+  const P = f.payload;
+  if (!chains.some((c) => P.chains[c]!.sp.some((runs) => runs.some((v, j) => j % 2 === 1 && !!P.verdicts[v]?.f)))) return {};
+  const out: { words: readonly string[]; days: number }[] = [];
+  for (let i = 0; i < BOOK_YEAR_DAYS; i++) {
+    const words = finfishToday(f, chains, fileDay(i)), l = out[out.length - 1];
+    if (l && l.words.join("\n") === words.join("\n")) l.days++; else out.push({ words, days: 1 });
+  }
+  return { finfishYear: out };
 }
 
 /** (T796) a chain's `a` value names a rule-book place (not DFO's, nobody, or both regions' words together) */
