@@ -55,6 +55,10 @@ test("a refused batch stays until that batch is saved, and names its items", asy
   assert.deepEqual(t.current().map((r) => t.itemsOf(r)), ["2 items: s2, s1", "1 item: s3"]);
   t.resolve(mark("", ["s1", "s2"]));
   assert.deepEqual(t.current().map((r) => t.itemsOf(r)), ["1 item: s3"]);
+  // one stored before a batch had its own key resolves too
+  stored.set("review-refused-saves", JSON.stringify([{ ...t.current()[0], key: "slough||" }]));
+  t.resolve(mark("", ["s3"]));
+  assert.deepEqual(t.current(), []);
 });
 
 test("a window that stores nothing keeps its own list", async () => {

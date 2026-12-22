@@ -1759,7 +1759,7 @@ def post_mark(body: dict) -> dict:
             if seen is None and body.get("checklist") is None:         # a checklist's digest says the same, checked above
                 raise ValueError("a mark on an entry names the entry it was made on (entry_before): reload the entry")
             if seen is not None and seen != io.entry_digest(e):
-                raise ValueError(f"{target}: this entry changed since you opened it: reload it and look again — "
+                raise ValueError(f"{target}: this entry changed since you opened it: reload the page and look again — "
                                  "nothing was saved")
             no = fix_refusals(e)
             for f in body.get("extent_fix") or []:

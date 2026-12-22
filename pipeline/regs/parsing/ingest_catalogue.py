@@ -61,7 +61,6 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from pipeline.common.curated_write import sha_of
 from pipeline.regs.parsing import io
 from pipeline.regs.parsing.catalogue import CatalogueEntry, clean_verbatim
 from pipeline.regs.parsing.io import dump_entry
@@ -366,11 +365,9 @@ def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = Fa
 
     # THE PLAN, before any write: every entry on disk this run would put OTHER content over.
     files: dict[str, tuple[Path, dict[str, object]]] = {}
-    was: dict[str, str | None] = {}                    # each file's version when this run read it
     over: list[str] = []
     for region, entries in sorted(by_region.items()):
         path = out_dir / f"region-{region}.json"
-        was[region] = sha_of(path)
         merged: dict[str, object] = dict(io.read_entryfile(path, missing_ok=True))   # file order; may create it
         files[region] = (path, merged)
         for e in entries:
@@ -417,7 +414,7 @@ def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = Fa
         # write_entryfile validates the WHOLE file as written — a duplicate entry_id or a
         # broken neighbour is a failure of the file, and writing it would ship the break.
         if not dry_run and n:
-            io.write_entryfile(path, region, merged.values(), was=was[region])
+            io.write_entryfile(path, region, merged.values())
             for e in entries:
                 if merged[e.entry_id] is e:
                     record[e.entry_id] = digest(dump_entry(e))

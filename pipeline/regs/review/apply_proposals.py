@@ -191,7 +191,7 @@ def run(argv: list[str] | None = None) -> tuple[int, list[dict]]:
     """`main`, returning (rc, events): one event per proposal it landed, refused or left waiting —
     {id, status: applied | refused | waiting | would, why, sha, marks: [{scope, target, rule_id}]} — so the review
     app's write-through (T325) can say on each marked item what became of its mark."""
-    from pipeline.common.curated_write import write_any       # T600: validated, backed up, logged
+    from pipeline.common.curated_write import CuratedWriteRefused, _sha, write_any   # T600: validated, backed up, logged
     from pipeline.regs.review import export as E
     ap = argparse.ArgumentParser(prog="python -m pipeline.regs.review.apply_proposals",
                                  description="apply the owner's marks (T185 proposals), one commit "
@@ -281,15 +281,20 @@ def run(argv: list[str] | None = None) -> tuple[int, list[dict]]:
             rc = 1
             continue
         before = {path: src.text(path) for path in paths}
-        moved = [P._rel(path) for path in paths if path.read_text(encoding="utf-8") != before[path]]
-        if moved:                                  # another program's edit landed after this run read the file
-            why = f"{', '.join(moved)} changed while this ran — run it again"
-            print(f"!! {p['id']}: {why}; not applied")
-            events.append({"id": p["id"], "status": "refused", "marks": _who(p), "why": why})
+        wrote = []
+        try:
+            for path in paths:
+                write_any(path, texts[path], tool="pipeline.regs.review.apply_proposals", source=f"proposal {p['id']}",
+                          was=_sha(before[path].encode("utf-8")))
+                wrote.append(path)
+        except CuratedWriteRefused as ex:          # another program's edit landed after this run read the file, or a bad text
+            for path in wrote:
+                write_any(path, before[path], tool="pipeline.regs.review.apply_proposals",
+                          source=f"proposal {p['id']}: put back, a write was refused")
+            print(f"!! {p['id']}: {ex}; not applied")
+            events.append({"id": p["id"], "status": "refused", "marks": _who(p), "why": str(ex)})
             rc = 1
             continue
-        for path in paths:
-            write_any(path, texts[path], tool="pipeline.regs.review.apply_proposals", source=f"proposal {p['id']}")
         got = _git("commit", "-m", message(p), "--", *[str(x) for x in paths])
         if got.returncode != 0:
             for path in paths:

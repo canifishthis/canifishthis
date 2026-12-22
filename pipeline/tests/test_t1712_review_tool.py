@@ -252,7 +252,7 @@ def test_a_mark_is_refused_on_an_entry_that_changed_after_it_was_opened(backend,
     assert reuse.post_mark(seen) == {"verdict": "unsure"}
     assert [m.target for m in M.load(store)] == [ENTRY["entry_id"]]
     now[0] = {**ENTRY, "scope_note": "edited, and rebuilt"}
-    with pytest.raises(ValueError, match="this entry changed since you opened it: reload it and look again"):
+    with pytest.raises(ValueError, match="this entry changed since you opened it: reload the page and look again"):
         reuse.post_mark(seen)
     assert len(M.load(store)) == 1
 

@@ -312,7 +312,9 @@ export function TidalReview({ mode }: Props) {
               setNotice(said);
               loadRows();
               if (next) open(next);
-              else api.tidalCandidate(detail.row.id).then(setDetail).catch(failed("the tidal candidate"));
+              else api.tidalCandidate(detail.row.id)
+                .then((d) => setDetail((cur) => (cur?.row.id === d.row.id ? d : cur)))   // still the one shown
+                .catch(failed("the tidal candidate"));
             }} />
         ) : (
           <div className="detail"><div className="empty-state">{selected ? "loading…" : "Select a proposed tidal boundary from the queue."}</div></div>

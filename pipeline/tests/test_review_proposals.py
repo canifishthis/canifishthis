@@ -328,6 +328,30 @@ def _git(repo: Path, *args: str) -> str:
                           check=True).stdout
 
 
+def test_an_edit_made_while_the_apply_runs_is_kept_and_the_proposal_refused(src, tmp_path, monkeypatch):
+    """common-8: the apply read the file, another program saved it, and the apply's write used to drop that save."""
+    repo = tmp_path
+    for args in (("init", "-q"), ("config", "user.email", "t@example.com"), ("config", "user.name", "t"),
+                 ("add", "data"), ("commit", "-qm", "base")):
+        _git(repo, *args)
+    store = tmp_path / "marks.jsonl"
+    store.write_text(M.line(owner_marks()[0]))
+    path = src.entries_dir / "region-2.json"
+
+    def saved_meanwhile(paths):
+        path.write_text(path.read_text() + "\n")
+        return []
+    monkeypatch.setattr(A, "_dirty", saved_meanwhile)
+    monkeypatch.setattr(P, "REPO", repo)
+    monkeypatch.setattr(P, "check", lambda ps, _s: [p.update(check={"cheap": True, "why": None, "rules": {}}) for p in ps])
+    monkeypatch.setattr(P.Sources, "live", classmethod(
+        lambda cls, build=None: P.Sources(src.entries_dir, src.dfo_dir, src.splits_path, src.build)))
+    before = path.read_text()
+    assert A.main(_decided_args(store)) == 1
+    assert path.read_text() == before + "\n"
+    assert _git(repo, "log", "--format=%s").split() == ["base"]
+
+
 def test_apply_lands_each_proposal_from_the_marks_as_its_own_commit(src, tmp_path, monkeypatch):
     repo = tmp_path
     _git(repo, "init", "-q")

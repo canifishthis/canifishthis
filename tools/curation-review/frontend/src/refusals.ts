@@ -57,7 +57,9 @@ export function addRefusal(mark: MarkPost, reasons: string[]) {
 
 export function resolve(mark: Item) {
   const key = keyOf(mark);
-  if (memory.some((r) => r.key === key) || refusals().some((r) => r.key === key)) save((now) => now.filter((r) => r.key !== key));
+  // by what each refusal is OF, not its stored key: one stored before batches had their own key resolves too
+  const other = (r: Refusal) => keyOf(r.mark) !== key;
+  if (![...memory, ...refusals()].every(other)) save((now) => now.filter(other));
 }
 
 /** THE SAVE THAT TOOK A REFUSAL'S PLACE (owner 2026-11-09: a refusal kept in one browser outlived the owner's later

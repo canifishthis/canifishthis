@@ -4,7 +4,7 @@ Status: OPEN — built, waiting to merge.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1712 | The review tool never loses, misplaces or misreports a save | OPEN | — | the pull request; the tests that need built data, and a look at the screens, on the Mac |
+| T1712 | The review tool never loses, misplaces or misreports a save | OPEN | — | the pull request; `ingest_catalogue` names the version it read (`was=`) once T1711 is in; the tests that need built data, and a look at the screens, on the Mac |
 
 Release: next release
 Affects: repo only
@@ -32,7 +32,12 @@ Owner: on r2-curate-4 the suggestion he said yes to was "Let the newer one win, 
 | r2-curate-3 | an old in-season match could not be cleared | it can |
 | review-10 | an open tidal item did not say why it needs a follow-up | it does |
 | review-11 | after a new build, "rebuild so they agree" until a restart | those two caches are dropped with the others |
-| common-8 | two programs saving one curated file: the first edit was lost | the second is refused and says to run again |
+| common-8 | two programs saving one curated file: the first edit was lost | the second is refused and says to run again (the review tool, the DFO places, the repair tools) |
+
+## Found on the way
+dfo-5, the other half: until the owner confirms the new wording, the live rules go to the new wording's id alone
+(`live.join`). A release built before it does not know that id. So the files reach the worker with a new release, as
+they do today, never ahead of it.
 
 ## Not checked
 The tests that serve built data (`--with-data`) and the screens in a browser: the cloud has no build. The screens' rules

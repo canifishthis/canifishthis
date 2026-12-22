@@ -1,7 +1,7 @@
 // The save key, and a slow read of an item no longer selected (two rules every review screen shares).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { answered, enterSaves, whileSelected } from "../src/keys.ts";
+import { answered, enterSaves, seenNow, whileSelected } from "../src/keys.ts";
 
 const on = (tag: string) => ({ closest: (q: string) => (q.split(", ").includes(tag) ? {} : null) });
 
@@ -27,4 +27,15 @@ test("a read that ends after the reviewer moved on is dropped", () => {
   whileSelected<string>(selected, "C", (d) => shown.push(d))("entry C");
   b("entry B, late");
   assert.deepEqual(shown, ["entry C"]);
+});
+
+test("a refresh under answers already given keeps the entry they were given on", () => {
+  let seen = seenNow(null, "old", "[]");
+  seen = seenNow(seen, "newer", "[]");
+  assert.equal(seen.digest, "newer", "nothing answered yet: the entry on the screen");
+  seen = seenNow(seen, "newer", "[T y]");
+  seen = seenNow(seen, "rebuilt", "[T y]");
+  assert.equal(seen.digest, "newer", "answered: a refresh does not re-date the answers");
+  seen = seenNow({ base: "[T y]", digest: "rebuilt" }, "landed", "[T y]");
+  assert.equal(seen.digest, "landed", "saved: the next mark is on the entry as it is now");
 });
