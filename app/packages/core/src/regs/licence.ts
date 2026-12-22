@@ -223,23 +223,25 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   });
 
   // under 16: the stored under_16 entry for this residency (pipeline licence.under_16_summary: with_adult, buy, own_limit).
-  // The box is drawn where the youth's own answer lists no document and the entry lets them fish with a licensed adult
-  // (x9p3: a youth who buys their own permit gets the plain list, as the golden). `own_limit` without `none_needed` is
+  // The box is drawn wherever the entry lets them fish with a licensed adult (RULINGS Li3: both ways show). (T1658) Also
+  // where the youth needs a document of their own either way (the Creston Valley permit): it stays first in the list, and
+  // the two ways name what is needed beside it. `own_limit` without `none_needed` is
   // "keeps their own limit by buying" — the "Or buy … yourself" clause and the "Or, for your own limit" item.
   const U = who.age === "u16" ? (F.under_16 ?? []).find((u) => u.residency === who.residency) : undefined;
   let inlinePrices = false;
-  if (U?.with_adult && !P.documents.length) {
+  if (U?.with_adult) {
+    const own = new Set(P.documents.map((b) => b.doc)), toBuy = U.buy.filter((b) => !own.has(b.doc));
     // a document with its stored alternatives (licence 7 `or`), named as the 16+ list names its own ("… or …")
     const buyName = (b: (typeof U.buy)[number]): string => cap([b.name, ...(b.or ?? []).map((o) => o.names.join(LIC.PLUS))].join(` ${LIC.OR} `));
-    const W = U.with_adult, names = U.buy.map(buyName), byBuying = U.own_limit && !U.none_needed;
+    const W = U.with_adult, names = toBuy.map(buyName), byBuying = U.own_limit && !U.none_needed;
     out.push({ cls: "classbox youth", head: LIC.YOUTH_HEAD, terms: gi(LIC.YOUTH_TERM),
       body: (LIC.YOUTH_WITH(W.who) + (names.length ? LIC.YOUTH_DOCS(names.join(LIC.SEP)) : "") + LIC.STOP + (W.counts ? LIC.YOUTH_COUNTS_S : "")
         + (byBuying ? LIC.YOUTH_BUY(names.length ? LIC.YOUTH_THE(names.join(LIC.PLUS)) : LIC.YOUTH_ADULT_NEEDS) : "")).trim() });
-    buy.push({ name: LIC.YOUTH_NOTHING, docs: [], terms: [], when: W.counts ? LIC.YOUTH_COUNTS : LIC.YOUTH_HOLD, price: null, book: [] });
+    buy.push({ name: own.size ? LIC.YOUTH_NOTHING_ELSE : LIC.YOUTH_NOTHING, docs: [], terms: [], when: W.counts ? LIC.YOUTH_COUNTS : LIC.YOUTH_HOLD, price: null, book: [] });
     // (T789 G10, owner 2026-11-17 "Yes, each its own price.") one document: its price on the price line; several: each
     // document carries its own price beside its name ("Basic angling licence ($62.87 a year · …) + Steelhead stamp
     // ($68.57 a year)"), never the first one's price under all of them
-    const prices = U.buy.map((b) => priceTxt(b.prices));
+    const prices = toBuy.map((b) => priceTxt(b.prices));
     if (byBuying && names.length === 1) buy.push({ name: names[0]!, docs: [], terms: [], when: LIC.YOUTH_OWN, price: prices[0] || null, book: [] });
     else if (byBuying && names.length) {
       buy.push({ name: names.map((n, i) => prices[i] ? LIC.WITH_PRICE(n, prices[i]!) : n).join(LIC.PLUS), docs: [], terms: [],
