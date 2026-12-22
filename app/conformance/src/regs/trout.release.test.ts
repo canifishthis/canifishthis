@@ -152,7 +152,7 @@ describe("T810 N: the trout view model over every vector", () => {
       expect(t?.kind).toBe("table");
       const vm = t as TroutVM;
       expect([vm.top.lead, (troutOf(inp, inp.day, OTHER_DAY) as TroutVM).top.lead]).toEqual([c.composed.lead_today, c.composed.lead_on]);
-      const own = frameStrings(c.frame), nav = new Set<string>(Object.values(TROUT_NAV));
+      const own = frameStrings(c.frame), nav = new Set<string>(Object.values(sayDay(TROUT_NAV, "today")));
       expect(vmStrings(vm).filter((x) => !own.has(x) && !nav.has(x))).toEqual([]);
       expect(on.keep.order.filter((b) => b === "trout")).toEqual(["trout"]);
     }

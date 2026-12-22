@@ -1,8 +1,8 @@
 /**
  * (T1670, owner 2026-12-22: "Should have date be defined one place that propogates through all words in all pages like
  * this") A PAGE FOR A PICKED DAY NEVER SAYS "TODAY" ABOUT IT. The pages, their sheets (every sheet a page or a sheet opens)
- * and the salmon cards, built as the app builds them, for a day that is not today: no "today" but the angler's own fishing
- * day, and no `{day}` slot left unfilled, on that day or on today.
+ * and the salmon cards, built as the app builds them, for a day that is not today: no "today", and no `{day}` slot left
+ * unfilled, on that day or on today.
  *   The fixture release always; the release `RELEASE_DIR` names as well (Tier 2), a sample of its parts.
  */
 import { describe, expect, it } from "vitest";
@@ -14,9 +14,8 @@ import { openMiniRelease, openRegsFixture } from "@app/data/release/node";
 import { namedRelease, openReleaseDir } from "../conformance/src/fixtureRelease";
 
 const TODAY = { month: 12, day: 22, year: 2026 };
-/** the angler's own fishing day, not the page's (`dayWords.ts`): "Fished elsewhere today?", "stop fishing this river today" */
-const ANGLERS_DAY = [/\b(?:elsewhere|anywhere else) today\b/gi, /\bmore than one water today\b/gi, /\bstop fishing [^.;]*? today\b/gi, /\bShared with all of [^.]* today\b/g,
-  /\byou fish today\b/gi, /\bnone from other (?:streams|lakes) today\b/gi, /\bNone more from [^.]* today\b/g, /\bToday’s prices\b/g];
+/** the licence prices are the real today's, whatever day is picked */
+const PRICES = /\bToday’s prices\b/g;
 
 function strings(v: unknown, out: string[] = []): string[] {
   if (typeof v === "string") out.push(v);
@@ -29,7 +28,7 @@ function strings(v: unknown, out: string[] = []): string[] {
   return out;
 }
 const wrong = (all: readonly string[], picked: boolean): string[] => [...new Set(all.filter((s) => s.includes("{day}")
-  || (picked && /\btoday\b/i.test(ANGLERS_DAY.reduce((t, re) => t.replace(re, ""), s)))))];
+  || (picked && /\btoday\b/i.test(s.replace(PRICES, "")))))];
 
 async function said(open: () => ReleaseLoader, pick: (n: number) => boolean, day: Day): Promise<{ readonly pages: number; readonly bad: readonly string[] }> {
   const loader = open(), store = await openRegsStore(loader);

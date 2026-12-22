@@ -1180,7 +1180,7 @@
     "Trout and char: Kept cutthroat trout over 50 cm (20 in) elsewhere? It counts here too: at most 1 over 50 cm (20 in) a day in all.",
     "Rainbow trout: The Lardeau River’s rule: 5 a day here. Rainbow trout you kept anywhere else count toward those 5. They also count toward Region 4’s 5 trout and char a day."
    ],
-   "elsewhereLink": "Fished elsewhere today? ›",
+   "elsewhereLink": "Fished elsewhere on Jun 15? ›",
    "fold": {
     "date": null,
     "name": "Trout and char",
@@ -2804,10 +2804,10 @@
         {
          "a": "Keep 13 more here",
          "at": "elsewhere",
-         "q": "Kept 2 elsewhere today?"
+         "q": "Kept 2 elsewhere on Jun 15?"
         }
        ],
-       "says": "Your own limit, counted across every water in Region 4 you fish today, lakes and streams alike."
+       "says": "Your own limit, counted across every water in Region 4 you fish on Jun 15, lakes and streams alike."
       },
       "year": null
      },
@@ -2953,7 +2953,7 @@
      "line": [
       {
        "open": "multi:r3",
-       "s": "Fishing more than one water today? ›",
+       "s": "Fishing more than one water on Jun 15? ›",
        "t": "link"
       }
      ]
@@ -3080,7 +3080,7 @@
      "k": "para",
      "text": [
       {
-       "s": "Shared with all of Region 4 today.",
+       "s": "Shared with all of Region 4 on Jun 15.",
        "t": "text"
       }
      ]
@@ -4407,7 +4407,7 @@
      "k": "para",
      "text": [
       {
-       "s": "Shared with all of Region 4 today.",
+       "s": "Shared with all of Region 4 on Jun 15.",
        "t": "text"
       }
      ]

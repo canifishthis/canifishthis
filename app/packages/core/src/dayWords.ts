@@ -7,16 +7,24 @@
  * is filled once, where it leaves core (`buildRegsPage`, its sheets, `salmonCardLive`), with the one phrase the page's
  * top line uses (`dayPhrase`): "today", or "on Jul 20". So a new line about the page's day cannot name another day.
  *
- * NOT the page's day, and so never the slot: the angler's own fishing day ("Fished elsewhere today?", "stop fishing this
- * river today"), a gauge's latest reading, and a control that goes back to today.
+ * The Regulations page also carries Python's stored lines, written for no date: "today" in one is the page's day too ("Not
+ * used today", "after keeping 2, stop fishing this river today"). `sayPageDay` says the day in those as well.
+ *
+ * NOT the page's day, and so never through here: a gauge's latest reading, and a control that goes back to today.
  */
 export const DAY_SLOT = "{day}";
 
 /** A view model with every `{day}` in it said as `phrase`. Strings, arrays and plain objects are walked; anything else (a
  *  function, a Map, a Date) is kept as it is. A part with no slot in it is returned as the same object. */
-export function sayDay<T>(v: T, phrase: string): T {
+export const sayDay = <T>(v: T, phrase: string): T => fill(v, (s) => (s.includes(DAY_SLOT) ? s.replaceAll(DAY_SLOT, phrase) : s));
+
+/** `sayDay` for the Regulations page and its sheets: a stored line's "today" is the page's day as well. */
+export const sayPageDay = <T>(v: T, phrase: string): T =>
+  fill(v, (s) => (s.includes(DAY_SLOT) || s.includes("today") ? s.replaceAll(DAY_SLOT, phrase).replace(/\btoday\b/g, phrase) : s));
+
+function fill<T>(v: T, say: (s: string) => string): T {
   const walk = (x: unknown): unknown => {
-    if (typeof x === "string") return x.includes(DAY_SLOT) ? x.replaceAll(DAY_SLOT, phrase) : x;
+    if (typeof x === "string") return say(x);
     if (Array.isArray(x)) {
       const out = x.map(walk);
       return out.some((y, i) => y !== x[i]) ? out : x;

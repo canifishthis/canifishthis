@@ -208,8 +208,8 @@ export const WORDS = Object.freeze({
   // shortOf's size line (T481; the pin bar it was also for left at the T810 cutover)
   PIN_MAY_BE_OVER: "may be over ",
   // the card head's link under the region total, and its sheet (sheets.ts multiSheet: the water's own numbers)
-  MULTI_LINK: "Fishing more than one water today? ›",
-  MULTI_TITLE: "Fishing more than one water today",
+  MULTI_LINK: "Fishing more than one water {day}? ›",
+  MULTI_TITLE: "Fishing more than one water {day}",
   // (T1407, owner 2026-12-07 "A: three lines"; on a two-region total "A: Talk about this lake") the sheet's lines
   MULTI_TOTAL: (scope: string, total: number, group: string) =>
     `In one day, you may keep up to ${total} ${group} from all waters in ${scope} together.`,
@@ -266,7 +266,7 @@ export const WORDS = Object.freeze({
   PAGE_OF: (i: number, n: number) => `${i} of ${n}`,
   PAGE_HINT: "Swipe left or right for the other fish",
   SHEET_TODAY_DOT: "Today · ",
-  SHARED_WITH: (s: string) => `Shared with all of ${s} today.`,
+  SHARED_WITH: (s: string) => `Shared with all of ${s} {day}.`,
   NOLIMIT_MARK: "∞", NOLIMIT_SAYS: "No daily limit",   // page v36 groupBlock's no-limit fact (a pooled no-limit row)
   // ── T21 the Keep composition (keep.ts: page v36 renderCard's outside-B.C. foot) ──
   OUTSIDE_BC: "This part of the water is outside B.C. B.C. rules do not apply here.",
@@ -458,7 +458,7 @@ export const TROUT_NAV = Object.freeze({
   /** the folded entry's name (the entry exists today) */
   ENTRY: "Trout and char",
   HATCH: "How to tell a hatchery fish ›",
-  ELSEWHERE: "Fished elsewhere today? ›",
+  ELSEWHERE: "Fished elsewhere {day}? ›",
   /** (T810 O) the small mark in a row picture's corner: the picture opens the fish's sheet */
   MORE: "›",
 } as const);

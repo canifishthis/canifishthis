@@ -227,19 +227,16 @@ export function withNotes(f: FlowVM, notes: ReadonlyMap<string, readonly string[
 const toneOf = (role: Step["role"]): FlowStepVM["tone"] =>
   role === "replaced" || role === "lifted" ? "lost" : role === "agrees" || role === "moot" || role === "falls" ? "quiet" : "won";
 
-/** Python's tag for a rule the day's answer does not use (`decided_steps.T_MOOT`), alone or after "Hatchery ones: ". */
-const MOOT_STORED = "Not used today";
-
 /**
  * (T883) Python's "How this was decided" (`decided`: `FishSheet.decided`, `Decided.decided`) as the rail, drawn as given:
  * one step per entry in its order, its words, its level as the kicker, its effect as the tag; the answer under it
  * ("So: …"). Only the rule's page and key are looked up (`rules`, the page's rule index); nothing is sorted, cut or
- * decided here, but for one tag: Python's "Not used today" is written for no day, so the page's day is said in it (T1670). A kicker said twice running is drawn once (`once`: drawing, not data).
+ * decided here. A kicker said twice running is drawn once (`once`: drawing, not data).
  */
 export function flowOfDecided(d: DecidedFlow, rules: Pick<RuleIndex, "get">): FlowVM {
   const step = (s: Step): FlowStepVM => {
     const r = rules.get(s.rule) as RuleView;
-    return { kicker: s.level, says: [text(s.words)], tag: s.effect?.replace(MOOT_STORED, D.T_MOOT) ?? null, tone: toneOf(s.role), book: r.missing ? [] : bareBook(r),
+    return { kicker: s.level, says: [text(s.words)], tag: s.effect, tone: toneOf(s.role), book: r.missing ? [] : bareBook(r),
              rule: r.missing ? null : r.key };
   };
   const quiet = d.aside.map(step);

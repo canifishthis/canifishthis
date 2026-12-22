@@ -669,7 +669,7 @@ export const SALMON_WORDS = {
   title: "Salmon",
   badge: "DFO",
   status: { open: "Open", release: "Release only", closed: "Closed", check: "Check DFO", varies: "Varies" } as const,
-  headline: { open: "Open {day}", release: "Release only {day}", closed: "Closed {day}", check: "Check DFO {day}",
+  headline: { open: "Open {day}", release: "Release only {day}", closed: "Closed {day}", check: "Check DFO",
               varies: "Changes along this water" } as const,
   all: "Salmon",
   allClosed: "Salmon — closed",

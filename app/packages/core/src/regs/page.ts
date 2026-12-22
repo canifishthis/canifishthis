@@ -26,7 +26,7 @@ import { makePlace } from "./place";
 import { settle } from "./settle";
 import { sheetOf } from "./sheets";
 import type { SheetKey } from "./sheetKey";
-import { sayDay } from "../dayWords";
+import { sayPageDay } from "../dayWords";
 import { imperialDeep, type Units } from "../units";
 
 export interface RegsPageOpts {
@@ -85,7 +85,7 @@ export function buildRegsPage(inp: RegsInputs, opts: RegsPageOpts): RegsPage {
   const units = opts.units ?? "metric";
   // (T1670) the words say the page's day once, here: "today", or the day the reader picked
   const when = dayPhrase(inp.day, opts.today, inp.calendarYear);
-  const said = <T>(v: T): T => imperialDeep(sayDay(v, when), units);
+  const said = <T>(v: T): T => imperialDeep(sayPageDay(v, when), units);
   return { ...said(page), sheet: (key: SheetKey) => said(sheetOf({ inp, page, today: opts.today, env }, key)) };
 }
 
@@ -98,7 +98,7 @@ export function gearIfFished(inp: RegsInputs, today: Day): { readonly gear: Regs
   const edge = edgeKind(inp);
   if (edge === "outside" || edge === "tidal" || !gearAnswer(inp)) return null;
   const gctx = gearCtxOf(inp, { today, banner: null });
-  return sayDay({ gear: gearOf(inp, gctx, true), methods: buildMethods(inp, gctx, true) }, dayPhrase(inp.day, today, inp.calendarYear));
+  return sayPageDay({ gear: gearOf(inp, gctx, true), methods: buildMethods(inp, gctx, true) }, dayPhrase(inp.day, today, inp.calendarYear));
 }
 
 /**
@@ -106,7 +106,7 @@ export function gearIfFished(inp: RegsInputs, today: Day): { readonly gear: Regs
  * to fish salmon, so the tab is the open day's. Null outside B.C. (no key). `licenceTabFor` decides whether it is shown.
  */
 export function licenceIfFished(inp: RegsInputs, who: Who, today: Day): RegsPage["licence"] {
-  return sayDay(buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
+  return sayPageDay(buildLicence(inp, who, { closed: false, glossary: new Set(inp.statics.glossary.terms.map((t) => t.id)) }),
     dayPhrase(inp.day, today, inp.calendarYear));
 }
 

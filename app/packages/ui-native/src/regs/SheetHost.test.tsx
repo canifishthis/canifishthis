@@ -190,7 +190,7 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     expect(screen.queryByTestId("kicker:scope")).toBeNull();
     expect(text).not.toMatch(/a day per angler across/);
     expect(text).toMatch(/Up to 15.*whitefish combined/);
-    expect(text.indexOf("How this was decided")).toBeLessThan(text.indexOf("Fishing more than one water today?"));
+    expect(text.indexOf("How this was decided")).toBeLessThan(text.indexOf("Fishing more than one water on Oct 12?"));
     expect(text.trim().endsWith("See every regulation line ›")).toBe(true);
     // the only book links left before the source breakdown (T1031: each rule its own pages) are the rail's
     expect(text.slice(0, text.indexOf(SPECIES_SHEET.BREAKDOWN)).match(/B.C. Synopsis p\.\d+/g)).toBeNull();
