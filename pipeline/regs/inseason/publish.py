@@ -91,6 +91,8 @@ def compile_links(doc: M.Matches, digest: str) -> dict:
             row["from"] = m.effective.from_
         if m.effective and m.effective.to:
             row["to"] = m.effective.to
+        if row and m.effective.printed is not None:
+            row["printed"] = m.effective.printed
         row["waters"] = waters
         notices[rid] = row
     if bad:

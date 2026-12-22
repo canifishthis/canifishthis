@@ -878,6 +878,85 @@
     "2026-11-26": null,
     "2026-12-01": "in force"
    }
+  },
+  {
+   "name": "(T1690) a hand-set date stands while the page prints the date it was set beside",
+   "row": {
+    "id": "x-18",
+    "effective": "September  16, 2025",
+    "from": "2025-09-16",
+    "to": null,
+    "parsed": {
+     "kinds": [
+      "closure"
+     ]
+    }
+   },
+   "effective": {
+    "from": "2025-08-15",
+    "to": "2026-12-31",
+    "printed": "September 16, 2025"
+   },
+   "dating": "undated",
+   "dated": false,
+   "expect": [
+    "2025-08-15",
+    "2026-12-31"
+   ],
+   "on": {
+    "2026-11-01": "in force",
+    "2027-01-01": null
+   }
+  },
+  {
+   "name": "(T1690) once the Province changes the printed date, the page's own date is used",
+   "row": {
+    "id": "x-19",
+    "effective": "April 1, 2027",
+    "from": "2027-04-01",
+    "to": null,
+    "parsed": {
+     "kinds": [
+      "closure"
+     ]
+    }
+   },
+   "effective": {
+    "from": "2025-09-16",
+    "printed": "September 16, 2025"
+   },
+   "dating": "undated",
+   "dated": false,
+   "expect": [
+    "2027-04-01",
+    null
+   ],
+   "on": {
+    "2026-11-01": null,
+    "2027-04-01": "in force"
+   }
+  },
+  {
+   "name": "(T1690) a day the month does not have is no date",
+   "row": {
+    "id": "x-20",
+    "from": "2027-06-31",
+    "to": null,
+    "parsed": {
+     "kinds": [
+      "closure"
+     ]
+    }
+   },
+   "dating": "undated",
+   "dated": false,
+   "expect": [
+    null,
+    null
+   ],
+   "on": {
+    "2026-12-22": "in force"
+   }
   }
  ]
 }

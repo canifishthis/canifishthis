@@ -355,7 +355,9 @@ def save_match(rid: str, extents, effective: dict | None, note: str, by: str = "
             eff = None
             if effective and (effective.get("from") or effective.get("to")):
                 try:
-                    eff = M.Effective.model_validate({k: v for k, v in effective.items() if v})
+                    eff = M.Effective.model_validate({**{k: v for k, v in effective.items() if v},
+                                                      # (T1690) the date stands while the page prints this
+                                                      "printed": str(rows[rid].get("effective") or "")})
                 except (ValidationError, ValueError) as ex:
                     raise Refused(f"effective: {ex}")
             r = rows[rid]

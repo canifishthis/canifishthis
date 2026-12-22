@@ -1,0 +1,27 @@
+# T1690 — In-season notices: wrong dates, missed news and needless wake-ups
+
+Status: IN PROGRESS — the pull request below; then a feeds worker deploy
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1690 | In-season notices: wrong dates, missed news and needless wake-ups | IN PROGRESS | — | the pull request, then the owner's feeds worker deploy |
+
+Release: next release
+Affects: both apps, data
+
+Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to each on the All findings page, 2026-12-22, with no note.
+
+| hunt ref | what was wrong | fix |
+|---|---|---|
+| worker-5 | "November 1 to March 31, 2027" was read as a start in November 2027: the notice never showed | a start with no year that falls after the end is the year before; a range printed backwards is told |
+| r6-twins-5 | "September 31" never ended and nobody was told | a day the month does not have is no date, and is emailed |
+| r2-dfo-5 | a date set by hand stayed in use after the Province changed the printed date | the printed date is kept beside it (`printed`); it stands only while the page prints that |
+| r5-worker-2 | three short readings weeks apart were taken as a real mass removal | a whole page starts the count again |
+| r5-worker-6 | a closure put back on the page was not emailed | the email's key holds the page before and the page now |
+| r5-worker-7 | an amended notice showed as New after one failed save | "changed" is asked of the published feed |
+| r5-worker-8 | every later run woke every iPhone after one change | only the run that changed the notices wakes them |
+
+`printed` was filled in for the five hand-dated notices on the page (staging feed of 2026-12-22). A sixth (`is-7826b2108311`, Fraser River,
+Region 2) is no longer on the page, so its printed date is unknown: its hand-set date always stands, as before.
+
+Not here: r2-dfo-6 (one of two dates cannot be read). Dawson answered not sure.

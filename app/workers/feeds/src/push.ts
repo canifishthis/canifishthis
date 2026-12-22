@@ -697,5 +697,7 @@ export function wakeReason(job: "gauges" | "dfo" | "inseason", ok: boolean, coun
   if (job === "gauges") return (counts.stations ?? 0) > 0 && (counts.unchanged ?? 0) < (counts.asked ?? 0) ? "gauges" : null;
   // (M1) only answers that changed this run (`dfoAnswersChanged`); notices and region counts never wake
   if (job === "dfo") return (counts.answersChanged ?? 0) > 0 ? "dfo" : null;
-  return (counts.new ?? 0) + (counts.changed ?? 0) + (counts.removed ?? 0) > 0 ? "inseason" : null;
+  // (T1690) only the run that changed the notices: new / changed / removed stand until the page moves again, and woke every
+  // iPhone at every later run
+  return (counts.moved ?? 0) > 0 && (counts.new ?? 0) + (counts.changed ?? 0) + (counts.removed ?? 0) > 0 ? "inseason" : null;
 }

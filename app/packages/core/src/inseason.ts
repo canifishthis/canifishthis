@@ -83,6 +83,8 @@ export interface InSeasonLinks {
   // (T673, inseason-links/4) no release: the ranges are read on whatever release this device holds (`inSeasonCover`).
   // (T517) no words ride in the links: every end token is said through the release's `display.ends` (`ends.ts`)
   readonly notices: Readonly<Record<string, { readonly from?: string; readonly to?: string;
+                                              /** (T1690) the date the page printed when from / to were set by hand */
+                                              readonly printed?: string;
                                               readonly waters: Readonly<Record<string, InSeasonWater>> }>>;
 }
 
@@ -167,7 +169,8 @@ export function parseInSeasonLinks(x: unknown): InSeasonLinks | null {
     if (!n || typeof n !== "object" || !n.waters || typeof n.waters !== "object") return null;
     const ws = Object.values(n.waters);
     if (!ws.length || !ws.every(isWater)) return null;
-    if ((n.from !== undefined && typeof n.from !== "string") || (n.to !== undefined && typeof n.to !== "string")) return null;
+    if ((n.from !== undefined && typeof n.from !== "string") || (n.to !== undefined && typeof n.to !== "string")
+        || (n.printed !== undefined && typeof n.printed !== "string")) return null;
   }
   return { format: INSEASON_LINKS_FORMAT, notices: l.notices };
 }

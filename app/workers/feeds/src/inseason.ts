@@ -17,7 +17,7 @@ import type { FeedEvent } from "./events";
 import { parseHtml, Str, Tag } from "./dfo/html";
 import { INSEASON_FEED_FORMAT, INSEASON_LINKS_FORMAT } from "../../../packages/core/src/inseason";
 // (T1167) the app's own rule for dating a notice's range, read here (never a copy, AGENTS 40): what it cannot date is told
-import { inSeasonDating } from "../../../packages/core/src/inseasonWindow";
+import { inSeasonDating, inSeasonHandDateStands } from "../../../packages/core/src/inseasonWindow";
 import { FEED_MIN_APP } from "../../../packages/core/src/feedFormats.generated";
 
 export const SOURCE_URL = "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations";
@@ -130,7 +130,10 @@ export function diffText(d: Diff): string {
 
 export interface InSeasonResult {
   /** the published feed's summary */
-  feed: { rows: number; unmatched: number; new: number; changed: number; removed: number } | null;
+  feed: { rows: number; unmatched: number; new: number; changed: number; removed: number;
+          /** (T1690) this run changed the published notices: their `status` stands until the page moves again, so the counts
+           *  above say it on every later run too */
+          moved: boolean } | null;
   rows: number;
   sections: number;
   changed: boolean;
@@ -186,7 +189,7 @@ export async function runInSeason(deps: {
     at: (deps.now ?? new Date()).toISOString(), data: { duplicates: collapsed.dups, source: SOURCE_URL },
   }] : [];
   if (collapsed.dups.length) log(`in-season: ${collapsed.dups.length} row(s) printed twice, collapsed`);
-  dupEvents.push(...undatedEvent(rows, (deps.now ?? new Date()).toISOString()));
+  dupEvents.push(...undatedEvent(rows, now.toISOString()), ...noSuchDayEvent(rows, now.toISOString()));
   // (T1353) a notice the owner already dated is in the published links with its curated from / to: not listed. Links that do
   // not read (bad format / not JSON) list every undatable row as before, logged — the publish step below fails that run on
   // the same links, so nothing is silently dropped or skipped; no feed store = no links = every row listed. A store read
@@ -194,7 +197,10 @@ export async function runInSeason(deps: {
   let dated: ReadonlySet<string> | undefined;
   if (deps.feed) {
     const links = await deps.feed.get("matches.json");
-    try { dated = curatedDated(links); } catch (e) {
+    try {
+      dated = curatedDated(links, rows);
+      dupEvents.push(...handDateEvent(rows, links, now.toISOString()));
+    } catch (e) {
       log(`in-season: the links do not read (${String(e)}): every undatable row listed; the publish below fails on them`);
     }
   }
@@ -223,9 +229,11 @@ export async function runInSeason(deps: {
     const blocked = looksBlocked(html);
     throw new SourceError(blocked ? "blocked" : "parse", `in-season: page read ${rows.length} row(s) (last good ${prevN})${blocked ? " — looks like a block page" : ""}; nothing written`, "inseason-page");
   }
+  // (T1690) a page that reads whole ends the count: only short readings IN A ROW are a real mass removal
+  if (!drop && ((await deps.priv.get(SUSPECT)) ?? "null") !== "null") await deps.priv.put(SUSPECT, "null");
   const snap: Snapshot = { format: "inseason/1", at: now.toISOString(), url: SOURCE_URL, sha, rows };
   const sections = new Set(rows.map((r) => r.section)).size;
-  const feed = deps.feed ? await publishFeed(deps, rows, sha, !prev || prev.sha !== sha, now) : null;
+  const feed = deps.feed ? await publishFeed(deps, rows, sha, now) : null;
   if (prev && prev.sha === sha) {
     log(`in-season: ${rows.length} rows in ${sections} sections, unchanged`);
     return { feed, rows: rows.length, sections, changed: false, first: false, diff: null, events: dupEvents };
@@ -245,7 +253,9 @@ export async function runInSeason(deps: {
   const events: FeedEvent[] = n
     ? [
         {
-          key: `inseason:${sha}`,
+          // (T1690) the page before (as saved, with its time) and the page now: a page that comes BACK to an older reading, a
+          // closure put back, is news again; the same diff taken again (the outbox or the save failed) keeps its key
+          key: `inseason:${contentHash(`${prev.sha}\u0000${prev.at}`)}>${sha}`,
           kind: "inseason",
           title: `${d.added.length} added, ${d.changed.length} changed, ${d.removed.length} removed on the provincial in-season page`,
           text: `${diffText(d)}\n\nSource: ${SOURCE_URL}\n(Rows with no curated link are shown in the app's not-on-the-map-yet list: bind any that matter in curation.)`,
@@ -261,7 +271,6 @@ async function publishFeed(
   deps: { feed?: Store; priv: Store; meter?: Meter; log?: (s: string) => void },
   rows: Row[],
   sha: string,
-  pageChanged: boolean,
   now: Date,
 ): Promise<InSeasonResult["feed"]> {
   // (T994 #4) absent, or another format, is a first feed; a failed read or a body that does not parse THROWS (readStored):
@@ -272,14 +281,17 @@ async function publishFeed(
   // (shown on the status page), never a feed claiming every row unmatched
   // (T609 W14) a MISSING links file once a feed has been published is a failed run too: published, every notice would
   // read "not on the map yet" and none on its water
+  // (T1690) "did the page move" is asked of the PUBLISHED feed, never of the private snapshot: that one is saved last, so
+  // after a failed save the next run read the amended notice again as unchanged and dropped its old words
+  const moved = !prev || prev.pageHash !== sha;
   const linksText = await deps.feed!.get("matches.json");
   if (linksText === null && prev) throw new SourceError("parse", "in-season: feeds/inseason/matches.json is missing (the curated links); nothing written. Sync it: deploy/staging/sync-inputs.sh", "inseason-links");
-  const doc = buildFeed(rows, prev, now.toISOString(), sha, pageChanged || !prev, matchedWaters(linksText));
+  const doc = buildFeed(rows, prev, now.toISOString(), sha, moved, matchedWaters(linksText));
   // (T549 item 7) written by EVERY run that read the page, so `fetchedAt` is when the Province's page was last CHECKED
   // (it was skipped while unchanged, under a 20 h heartbeat: the app's age line sat on the daily write). One small put a run.
   await deps.feed!.put("index.json", JSON.stringify(doc), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
   const n = (s: string) => doc.rows.filter((r) => r.status === s).length;
-  return { rows: doc.rows.length, unmatched: doc.matching.unmatched, new: n("new"), changed: n("changed"), removed: doc.removed.length };
+  return { rows: doc.rows.length, unmatched: doc.matching.unmatched, new: n("new"), changed: n("changed"), removed: doc.removed.length, moved: moved && prev !== null };
 }
 
 // ── the published feed (owner 2026-10-28): feeds/inseason/index.json ───────────────────────────────────────────────
@@ -350,6 +362,8 @@ export function regionOf(section: string): string {
   return m ? m[1]!.toUpperCase() : /provincial/i.test(section) ? "provincial" : section;
 }
 
+/** the days of a month (0 = January) of a year */
+const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 /** "July 4, 2025" → "2025-07-04" (also "Sept 16, 2025", "Aug. 1 2025") */
 function isoDate(s: string): string | null {
   const m = /^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/.exec(s.trim());
@@ -357,18 +371,24 @@ function isoDate(s: string): string | null {
   const w = m[1]!.toLowerCase();
   const i = w.length >= 3 ? MONTHS.findIndex((x) => x.startsWith(w)) : -1;
   const d = Number(m[2]);
-  if (i < 0 || d < 1 || d > 31) return null;
+  if (i < 0 || d < 1 || d > daysIn(Number(m[3]), i)) return null; // (T1690) June 31 is no date
   return `${m[3]}-${String(i + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 /** (T548) An effective cell's dates. Two sides: each side that reads is kept ("April 1, 2027 until further notice" keeps
  *  its start, so a future-dated notice is not shown at once); a start with no year takes the end's ("July 30 to
- *  September 15, 2026"). A cell that yields no date at all is said to the owner (`undatedEvent`). */
+ *  September 15, 2026"), or the year before when that puts it after the end (T1690: "November 1 to March 31, 2027"). A
+ *  range printed backwards, each side with its year, is no date (T1690): read as printed it hid the notice for good. A cell
+ *  that yields no date at all is said to the owner (`undatedEvent`). */
 export function effectiveDates(s: string): { from: string | null; to: string | null } {
   const parts = s.split(/\s+(?:to|-|–|until)\s+/i);
   if (parts.length === 2) {
     const b = isoDate(parts[1]!);
-    const a = isoDate(parts[0]!) ?? (b ? isoDate(`${parts[0]!.trim()}, ${b.slice(0, 4)}`) : null);
-    return { from: a, to: b };
+    const start = parts[0]!.trim(), printed = isoDate(start);
+    if (!b) return { from: printed, to: null };
+    if (printed) return printed > b ? { from: null, to: null } : { from: printed, to: b };
+    const end = Number(b.slice(0, 4)), same = isoDate(`${start}, ${end}`);
+    // the start's own day decides, not whether that year has it ("February 29 to March 31, 2028")
+    return { from: same && same > b ? isoDate(`${start}, ${end - 1}`) : same, to: b };
   }
   return { from: isoDate(s), to: null };
 }
@@ -386,6 +406,49 @@ export function undatedEvent(rows: readonly Row[], at: string): FeedEvent[] {
     title: `${bad.length} in-season ${bad.length === 1 ? "row has" : "rows have"} an effective date the feed cannot read (shown as in force now)`,
     text: `${bad.map((r) => `${r.section} · ${r.water} — effective "${r.effective}"`).join("\n")}\n\nGive each a curated \`effective\` in data/curated/inseason/notice_waters.json.\n\nSource: ${SOURCE_URL}`,
     at, data: { undated: bad, source: SOURCE_URL },
+  }];
+}
+
+/** (T1690) a side of an effective cell that names a day its month does not have ("September 31, 2026", "June 31") */
+function noSuchDay(s: string): string | null {
+  for (const side of s.split(/\s+(?:to|-|–|until)\s+/i)) {
+    const m = /^([A-Za-z]{3,})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/.exec(side.trim());
+    const i = m ? MONTHS.findIndex((x) => x.startsWith(m[1]!.toLowerCase())) : -1;
+    if (i >= 0 && (Number(m![2]) < 1 || Number(m![2]) > daysIn(m![3] ? Number(m![3]) : 2028, i))) return side.trim();
+  }
+  return null;
+}
+/** (T1690) the rows whose effective cell reads on one side and names a day that does not exist on the other: the app shows
+ *  them by the side it reads ("July 1, 2026 to September 31, 2026" with no end). Told ONCE per set. A cell with no date
+ *  left at all is `undatedEvent`'s. */
+export function noSuchDayEvent(rows: readonly Row[], at: string): FeedEvent[] {
+  const bad = rows.flatMap((r) => {
+    const day = noSuchDay(r.effective), d = effectiveDates(r.effective);
+    return day && (d.from || d.to) ? [{ ...r, day, shown: d.from ? `from ${d.from} with no end` : `now, until ${d.to}` }] : [];
+  });
+  if (!bad.length) return [];
+  return [{
+    key: `inseason-nosuchday:${contentHash(JSON.stringify(bad))}`, kind: "inseason",
+    title: `${bad.length} in-season ${bad.length === 1 ? "row prints" : "rows print"} a date that does not exist`,
+    text: `${bad.map((r) => `${r.section} · ${r.water} — effective "${r.effective}": there is no "${r.day}". The app shows it ${r.shown}.`).join("\n")}\n\nGive each a curated \`effective\` in data/curated/inseason/notice_waters.json.\n\nSource: ${SOURCE_URL}`,
+    at, data: { noSuchDay: bad, source: SOURCE_URL },
+  }];
+}
+
+/** (T1690) the notices the owner dated by hand whose printed date the Province has changed since: the app has gone back to
+ *  the page's date (core `inSeasonHandDateStands`). Told ONCE per set. */
+export function handDateEvent(rows: readonly Row[], links: string | null, at: string): FeedEvent[] {
+  const ids = rowIdsOf(rows), byHand = handDates(links);
+  const bad = rows.flatMap((r, i) => {
+    const h = byHand.get(ids[i]!);
+    return h && !inSeasonHandDateStands(h, r.effective) ? [{ ...r, was: String(h.printed), by: `${h.from ?? "…"} to ${h.to ?? "no end"}` }] : [];
+  });
+  if (!bad.length) return [];
+  return [{
+    key: `inseason-handdate:${contentHash(JSON.stringify(bad))}`, kind: "inseason",
+    title: `The Province changed the date of ${bad.length} in-season ${bad.length === 1 ? "notice" : "notices"} you had dated by hand`,
+    text: `${bad.map((r) => `${r.section} · ${r.water} — the page now prints "${r.effective}", before "${r.was}". Your date (${r.by}) is no longer used; the app uses the page's.`).join("\n")}\n\nIf the page's date is not enough, give each a new curated \`effective\` in data/curated/inseason/notice_waters.json.\n\nSource: ${SOURCE_URL}`,
+    at, data: { handDates: bad, source: SOURCE_URL },
   }];
 }
 
@@ -467,12 +530,18 @@ export function rowId(region: string, water: string, change: string, effective: 
 /** (T520) The curated links' matched waters per row id (`matches.json`, the app's `INSEASON_LINKS_FORMAT` — one constant,
  *  so the worker cannot fall behind a format bump again, as it did at T517's /3): what fills `waters`. */
 export type MatchedWaters = ReadonlyMap<string, readonly string[]>;
-/** (T1353) the row ids the curated links give a `from` or `to` (the owner's date, as the app reads it); null text = none. */
-export function curatedDated(text: string | null): ReadonlySet<string> {
-  if (text === null) return new Set();
+interface HandDate { from?: string; to?: string; printed?: string }
+/** (T1353) the curated links' own dates by row id (the owner's `from` / `to`, as the app reads them); null text = none. */
+function handDates(text: string | null): ReadonlyMap<string, HandDate> {
+  if (text === null) return new Map();
   matchedWaters(text); // the same format guard: another format throws
-  const j = JSON.parse(text) as { notices: Record<string, { from?: unknown; to?: unknown }> };
-  return new Set(Object.entries(j.notices).filter(([, n]) => typeof n?.from === "string" || typeof n?.to === "string").map(([id]) => id));
+  const j = JSON.parse(text) as { notices: Record<string, HandDate> };
+  return new Map(Object.entries(j.notices).filter(([, n]) => typeof n?.from === "string" || typeof n?.to === "string"));
+}
+/** (T1353) the row ids the owner dated; (T1690) less those of `rows` whose printed date the Province changed since. */
+export function curatedDated(text: string | null, rows: readonly Row[] = []): ReadonlySet<string> {
+  const ids = rowIdsOf(rows), now = new Map(rows.map((r, i) => [ids[i]!, r.effective]));
+  return new Set([...handDates(text)].filter(([id, h]) => !now.has(id) || inSeasonHandDateStands(h, now.get(id))).map(([id]) => id));
 }
 export function matchedWaters(text: string | null): MatchedWaters | null {
   if (text === null) return null;
