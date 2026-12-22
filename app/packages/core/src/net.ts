@@ -35,7 +35,7 @@ export const NET_WORDS = Object.freeze({
     slow: "Slow connection. Showing saved data.",
     offline: "Offline. Showing data saved on this device.",
     a11ySettings: "Data settings",
-    /** (T1470) the close button's name: it hides the offline bar until the device is online again */
+    /** (T1470, T1655) the close button's name: it hides the offline bar until the device is online again, the slow-line bar until the line is good */
     close: "Close",
     settingsLink: "Data settings",
   },

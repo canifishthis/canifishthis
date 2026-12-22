@@ -24,7 +24,7 @@ import { GEOMETRY, type FootRow } from "./chrome";
 import { badgeShown, creditLines, linkAt, type CreditPart, type MapAt } from "./credits";
 import type { Look } from "./look";
 import type { MapChrome } from "./map-props";
-import { PrintedCredit } from "./PrintedCredit";
+import { HALO, PrintedCredit } from "./PrintedCredit";
 import { TEXT_GROWTH_CAP } from "./textCap";
 
 const TEXT = "Archivo_400Regular", SEMI = "Archivo_600SemiBold";
@@ -92,6 +92,7 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
   const G = GEOMETRY;
   const { width, height } = useWindowDimensions();
   const badge = badgeShown(look.basemap);
+  const badgeText = { fontFamily: TEXT, fontSize: G.lineFont, lineHeight: G.lineHeight } as const;
   // (T729) the card's spacing from the window's edge, its own (not the chip's grid)
   const EDGE = G.cardEdge;
   return (
@@ -118,11 +119,18 @@ export function MapCredits({ look, chrome, row, insetLeft = 0, words, mapWidth, 
                        open={on} onPress={() => setOn((v) => !v)} onLongPress={onLongPress} />
       )}
       {badge && (
-        // Esri's required credit, in the row after the scale (it reads, it takes no press)
+        // Esri's required credit, in the row after the scale (it reads, it takes no press). (owner 2026-12-19: "powered by esri in
+        // satellite also should have no white background") BARE WORDS, as the printed credit at the right is: no box, no frame, ink
+        // with the same paper halo (`HALO`), so it reads on the imagery without a white patch over it
         <View testID="esri-badge" pointerEvents="none"
               style={{ position: "absolute", left: row.badgeLeft + insetLeft, bottom: row.badgeBottom, height: G.chip, justifyContent: "center",
-                       paddingHorizontal: G.gap, backgroundColor: chrome.card, borderWidth: 1, borderColor: chrome.ink }}>
-          <Text maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ color: chrome.ink, fontFamily: TEXT, fontSize: G.lineFont, lineHeight: G.lineHeight }}>{IMAGERY.badge}</Text>
+                       paddingHorizontal: G.gap }}>
+          <View>
+            {HALO.map(([x, y]) => (
+              <Text key={`${x}${y}`} aria-hidden importantForAccessibility="no-hide-descendants" maxFontSizeMultiplier={TEXT_GROWTH_CAP}
+                    numberOfLines={1} style={{ ...badgeText, color: chrome.card, position: "absolute", left: x, right: -x, top: y }}>{IMAGERY.badge}</Text>))}
+            <Text testID="esri-badge-words" numberOfLines={1} maxFontSizeMultiplier={TEXT_GROWTH_CAP} style={{ ...badgeText, color: chrome.ink }}>{IMAGERY.badge}</Text>
+          </View>
         </View>
       )}
       {on && (

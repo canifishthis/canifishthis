@@ -72,6 +72,10 @@ export interface MapChrome {
   card: string;
   /** Pressed state. */
   tint: string;
+  /** (zoom stack) the hairline between two buttons: the map rail's (`palette.line`) */
+  line: string;
+  /** (zoom stack) the stack's frame: the map rail's (`palette.line2`), so the + / − and the rail are one set */
+  line2: string;
   /** The scale bar's bracket and label. */
   sub: string;
   /**
