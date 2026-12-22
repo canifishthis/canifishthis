@@ -200,8 +200,10 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
       const all = load();
       const i = all.findIndex((s) => s.id === id);
       if (i < 0) return;                                           // deleted meanwhile: never resurrected
+      const before = allPhotos(all[i]!);
       all[i] = checked(change(all[i]!));
       save(all);
+      await drop(unheld(photosDropped(before, allPhotos(all[i]!)), all));   // (T1658) an edit goes through here: a photo it took off takes its file
     }),
   };
 }

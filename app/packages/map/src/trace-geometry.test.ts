@@ -157,6 +157,25 @@ describe("reading a route out of the tiles", () => {
     expect(got.missing).toEqual([1, 2]);
   });
 
+  it("(T1680) a line drawn with a tile missing is not kept: the next read asks for that tile and the line is whole", async () => {
+    const east = centre(12, 661, 1404), to = { lon: east.lon + 0.005, lat: east.lat };
+    const { src } = archive({
+      "12/660/1404": { stream: [line(11, [[100, 2048], [4096, 2048]])] },
+      "12/661/1404": { stream: [line(11, [[0, 2048], [3000, 2048]])] },
+    });
+    let lost = true;
+    const lossy: TileSource = { tile: async (z, x, y) => {
+      if (lost && x === 661) { lost = false; throw new Error("the signal went"); }
+      return src.tile(z, x, y);
+    } };
+    const cache = newTraceCache();
+    const r = [route({ path: [11], from: SPOT, to })];
+    expect((await readTrace(r, lossy, cache)).shapes.get(11)!.lines).toHaveLength(1);
+    const again = await readTrace(r, lossy, cache);
+    expect(again.shapes.get(11)!.lines).toHaveLength(2);
+    expect(again.fetched).toBe(1);   // only the tile that failed
+  });
+
   it("a tile the archive cannot serve is an empty tile, not a failure", async () => {
     const src: TileSource = { tile: async () => { throw new Error("offline"); } };
     const got = await readTrace([route({ path: [1], from: SPOT, to: GAUGE })], src,

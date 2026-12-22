@@ -817,6 +817,27 @@ def test_reaimed_possession_problems_takes_f0s_lead():
     assert PP(P2, {"species": ["LT"], "n": 3, "duties": line("1 day’s limit")}, "LT", lead=lake)
 
 
+@pytest.mark.parametrize("per_daily,species,refused", [
+    (1, ["ALL_GAME_FISH"], False), (2, ["ALL_GAME_FISH"], True), (1, ["RB"], True), (None, None, True)])
+def test_a_row_silent_on_its_possession_passes_only_where_the_page_says_one_day(monkeypatch, per_daily, species, refused):
+    """(T1658, r3-gear-1) the Liard River watershed's bull trout, "daily and possession quotas = 1" (p.65): the row "only
+    1", no possession line. Under the page's "2 days' quota" that is refused (it passed)."""
+    import types
+    from pipeline.deliver.answers import card as CD
+    own = types.SimpleNamespace(key="liard::bt", k="possession_cap", rule_id="bt", entry_id="liard",
+                                f={"take": 1, "species": ["DV"], "within": None, "parts": "{}"})
+    lead = None if per_daily is None else types.SimpleNamespace(
+        key="page", k="possession", rule_id="page", entry_id="page", f={"per_daily": per_daily, "species": species})
+    P = types.SimpleNamespace(cands=[own] + ([lead] if lead else []), verdict=lambda S, o: {"liard::bt": ["speaks"]})
+    monkeypatch.setattr(CD, "page_possession", lambda P, model: lead)
+    monkeypatch.setattr(J, "reading_model", lambda frame, rule: {})
+    row = types.SimpleNamespace(fish="DV", key="DV", poss=None, poss_text=None, lines=[("only 1", ("only", 1))],
+                                band=None, b=0)
+    c = types.SimpleNamespace(P=P, frame={}, ids=())
+    got = J.possession_problems(c, types.SimpleNamespace(keep_rows=[row]))
+    assert got == (["row DV: kind ['DV']: its own possession (liard::bt) is on no line"] if refused else [])
+
+
 # ------------------------------------------------------------------------------------------- (d) a separate decoder
 
 def test_the_proof_imports_nothing_from_the_builder():
