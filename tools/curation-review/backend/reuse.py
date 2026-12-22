@@ -24,7 +24,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from pipeline.regs.parsing import io
-from pipeline.regs.parsing.catalogue_parts.walk import iter_extents
+from pipeline.regs.parsing.catalogue_parts.walk import RULE, SCOPE, iter_extent_lists, iter_extents
 from pipeline.atlas.reach.covered import covered_ids as _pipeline_covered_ids
 import answer
 import model_api
@@ -1867,8 +1867,8 @@ def entry_answer_context(entry_id: str) -> dict | None:
 def fix_refusals(e: dict) -> dict[str, list[str]]:
     """{"entry" or a rule id: why an extent fix would lose something there} (`proposals.fix_refusals`)"""
     from pipeline.regs.review.proposals import fix_refusals as refusals
-    got = {"entry": refusals(e.get("extents") or []),
-           **{r["rule_id"]: refusals(r.get("extents") or []) for r in e.get("rules") or []}}
+    got = {"entry" if role == SCOPE else e["rules"][path[1]]["rule_id"]: refusals(exts)
+           for path, exts, role in iter_extent_lists(e) if role in (SCOPE, RULE)}
     return {k: v for k, v in got.items() if v}
 
 
