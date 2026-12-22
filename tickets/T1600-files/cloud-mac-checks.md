@@ -44,6 +44,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 11. #1087 (T1164): use the keyboard on a water page and force a screen fault. The focus lands on "Try again". Focus
     held elsewhere before the fault stays where it was.
 
+17. T1140, frozen river pages: on a real phone's browser, after the next staging site deploy, open `/water/chilliwack-river`. The
+    Rules picture gives way to the Map with its list of parts, and the page answers taps.
+
 ### Mobile app
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
