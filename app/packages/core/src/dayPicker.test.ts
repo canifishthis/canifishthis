@@ -15,11 +15,11 @@ const draw = (m: ReturnType<typeof monthVM>) => m.weeks.map((w) => w.map((c) =>
 
 describe("the range the data covers: one calendar year, cut at the release's last day when it states one", () => {
   it("no last day stated: Jan 1 to Dec 31 of today's year", () => {
-    expect(YEAR).toEqual({ year: 2026, first: "2026-01-01", last: "2026-12-31", until: null, capped: false });
+    expect(YEAR).toEqual({ year: 2026, first: "2026-01-01", last: "2026-12-31", until: null, capped: false, ended: false });
   });
   it("a stated last day inside the year cuts it; one after the year or before today does not", () => {
-    expect(dayRange(NOW, "2026-11-30")).toEqual({ year: 2026, first: "2026-01-01", last: "2026-11-30", until: "2026-11-30", capped: false });
-    expect(dayRange(NOW, "2027-03-31")).toEqual({ year: 2026, first: "2026-01-01", last: "2027-03-31", until: "2027-03-31", capped: false });
+    expect(dayRange(NOW, "2026-11-30")).toEqual({ year: 2026, first: "2026-01-01", last: "2026-11-30", until: "2026-11-30", capped: false, ended: false });
+    expect(dayRange(NOW, "2027-03-31")).toEqual({ year: 2026, first: "2026-01-01", last: "2027-03-31", until: "2027-03-31", capped: false, ended: false });
     // never past the end of next year, whatever a release says
     const capped = dayRange(NOW, "2030-06-30");
     expect([capped.last, capped.capped]).toEqual(["2027-12-31", true]);
@@ -27,13 +27,25 @@ describe("the range the data covers: one calendar year, cut at the release's las
     const reason = monthVM(2027, 11, null, NOW, capped).reason!;
     expect(reason).toBe("You cannot choose days after December 31, 2027 yet.");
     expect(reason).not.toContain("end then");
-    // a release whose last day has passed still reads today (the menu's Data sources page says how old it is)
-    expect(dayRange(NOW, "2026-04-01")).toEqual({ year: 2026, first: "2026-01-01", last: "2026-12-31", until: null, capped: false });
     expect(dayRange(NOW, "not a day")).toEqual(YEAR);
   });
   it("inRange: the first and last days are in, a day either side is out", () => {
     expect([new Date(2025, 11, 31), new Date(2026, 0, 1), new Date(2026, 11, 31, 23, 59), new Date(2027, 0, 1)]
       .map((d) => inRange(YEAR, d))).toEqual([false, true, true, false]);
+  });
+});
+
+describe("(T1652) a release whose last day has passed: no day after today", () => {
+  const APR5 = new Date(2027, 3, 5, 9, 30), R = dayRange(APR5, "2027-03-31");
+  it("today is the last day offered, and the note says when the regulations ended", () => {
+    expect(R).toEqual({ year: 2027, first: "2027-01-01", last: "2027-04-05", until: "2027-03-31", capped: false, ended: true });
+    const apr = monthVM(2027, 3, null, APR5, R);
+    expect([apr.next, apr.reason]).toEqual([false, "You cannot choose later days. These regulations ended on March 31, 2027."]);
+    expect([stepDay(null, 1, APR5, R), stepDay(null, -1, APR5, R)]).toEqual([undefined, new Date(2027, 3, 4, 12)]);
+  });
+  it("the last day itself is in force: it is the end, not ended", () => {
+    expect(dayRange(new Date(2027, 2, 31, 23, 59), "2027-03-31"))
+      .toEqual({ year: 2027, first: "2027-01-01", last: "2027-03-31", until: "2027-03-31", capped: false, ended: false });
   });
 });
 

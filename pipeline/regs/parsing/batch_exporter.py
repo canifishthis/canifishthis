@@ -51,6 +51,7 @@ def compute_rows_digest(rows: list[dict]) -> str:
 default_work_dir = io.default_work_dir
 load_existing_entry_ids = io.load_existing_entry_ids
 load_existing_entry_regs = io.load_existing_entry_regs
+load_existing_entry_marks = io.load_existing_entry_marks
 
 
 def _row_entry_id(row: dict, m) -> str:
@@ -119,7 +120,8 @@ def _item_payload(index: int, ctx) -> dict:
 def export(rows, registry, out_dir: Path, batch_size: int, overrides, existing_ids, force: bool,
            skip_existing: bool = False, only_changed: bool = False,
            existing_regs: dict | None = None, only_ids: set[str] | None = None,
-           review_hints: dict[str, list] | None = None, repass: str = "") -> dict:
+           review_hints: dict[str, list] | None = None, repass: str = "",
+           existing_marks: dict | None = None) -> dict:
     """Export matchable rows into stable batches, ONE batch item per synopsis ROW (each row is its own
     entry). Every item's `entry_id` is `_row_entry_id` — `r{region}:{name}@{MUs}`, from the row alone — so
     rows that share a registry item (reach splits, a mainstem and its TRIBUTARIES row) never collide at
@@ -130,7 +132,8 @@ def export(rows, registry, out_dir: Path, batch_size: int, overrides, existing_i
     or a re-run would renumber batches and desync resume. `skip_existing` (opt-in) drops entries already
     in the catalogue region files. `only_changed` (for a targeted re-parse that KEEPS existing progress) drops entries
     whose printed WORDS are the already-parsed entry's (`io.printed_words`: a moved line break is no change, owner
-    2026-11-05), so only the collisions (new per-row ids) + genuinely-new/changed rows are exported.
+    2026-11-05) AND whose printed marks are the entry's (`existing_marks`, T1658: a row that only gained or lost
+    "Incl. Tribs" is a changed row), so only the collisions (new per-row ids) + genuinely-new/changed rows are exported.
 
     A ROW THE BOOK PRINTS TWICE under one entry id is exported ONCE, with both pages, and listed in the manifest
     (`printed_twice`); two printings with other words stop the export (which one is the rule is the owner's call).
@@ -143,6 +146,7 @@ def export(rows, registry, out_dir: Path, batch_size: int, overrides, existing_i
     digest = compute_rows_digest(rows)
     matches = match_rows(rows, registry, overrides)
     existing_regs = existing_regs or {}
+    existing_marks = existing_marks or {}
 
     # EVERY synopsis row becomes its own entry. Rows that share a registry item — reach splits
     # ("Elk River upstream/downstream of Elko Dam"), a mainstem plus its "X's TRIBUTARIES" row, the
@@ -223,8 +227,9 @@ def export(rows, registry, out_dir: Path, batch_size: int, overrides, existing_i
             skipped_existing.append(m.index)
             continue
         if only_changed and not force and eid in existing_regs \
-                and io.printed_words(existing_regs[eid]) == io.printed_words(raw):
-            skipped_existing.append(m.index)            # already parsed, the same words -> keep progress
+                and io.printed_words(existing_regs[eid]) == io.printed_words(raw) \
+                and existing_marks.get(eid) == io.row_marks(row.get("symbols")):
+            skipped_existing.append(m.index)            # already parsed, the same words and marks -> keep progress
             continue
         pending.append((m.index, ctx))
         if is_noreg:
@@ -308,7 +313,7 @@ def main() -> None:
                     help="drop rows already in the catalogue (CHANGES the batch layout — breaks "
                     "resume of a run in flight; only for a deliberate fresh export after curation)")
     ap.add_argument("--only-changed", action="store_true",
-                    help="export ONLY entries whose regs differ from the already-parsed entry. "
+                    help="export ONLY entries whose regs or printed marks differ from the already-parsed entry. "
                     "Pair with `dispatch --force` on a fresh --out-dir.")
     ap.add_argument("--flagged", action="store_true",
                     help="REPASS: export ONLY the entries the review pass flagged high/medium, read "
@@ -323,6 +328,7 @@ def main() -> None:
     out_dir = Path(args.out_dir) if args.out_dir else default_work_dir()
     entries_dir = Path(args.entries_dir) if args.entries_dir else io.entries_dir()
     existing_regs = load_existing_entry_regs(entries_dir)
+    existing_marks = load_existing_entry_marks(entries_dir)
     existing = set(existing_regs)
 
     only_ids = review_hints = None
@@ -361,7 +367,8 @@ def main() -> None:
 
     manifest = export(rows, registry, out_dir, args.batch_size, overrides, existing, args.force,
                       skip_existing=args.skip_existing, only_changed=args.only_changed,
-                      existing_regs=existing_regs, only_ids=only_ids, review_hints=review_hints, repass=stamp)
+                      existing_regs=existing_regs, only_ids=only_ids, review_hints=review_hints, repass=stamp,
+                      existing_marks=existing_marks)
     if args.flagged:
         keep_repass(review_hints, stamp, False)
     print(f"Exported {manifest['pending_count']} rows into {len(manifest['batches'])} batch(es) -> {out_dir/'batches'}")
