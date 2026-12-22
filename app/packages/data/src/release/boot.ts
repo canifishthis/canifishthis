@@ -210,7 +210,8 @@ export function queueItems(m: Manifest, held: Held | null, base: string): BgItem
   return [
     ...dataFiles(m, held).map((f) => ({ url: `${base}${f.url}`, file: "data", bytes: f.e.bytes, path: f.path, whole: true })),
     // (T1447) the tiles' patch in place of the archive when one rebuilds it from the held tiles
-    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path }; }),
+    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path,
+      ...(b.patch ? { instead: `${base}${b.url}` } : {}) }; }),
   ];
 }
 

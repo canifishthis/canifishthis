@@ -81,7 +81,10 @@ export interface BackgroundNative {
  * A file to queue: its absolute url, what it is (the notification says), its size and where it is installed. `whole`:
  * (T912) a data file — fetched whole by `fetch` (its body may come gzip or decoded, so its length is not known ahead).
  */
-export interface BgItem { url: string; file: string; bytes: number; path: string; whole?: boolean }
+export interface BgItem { url: string; file: string; bytes: number; path: string; whole?: boolean;
+  /** (T1697) a patch's whole archive: downloaded by the install only when the patch could not be used. Never queued from the
+   *  list, but its job is this release's, so the next launch's list leaves it alone */
+  instead?: string }
 
 /** The notification's second line for a file ("Map of the waters · 185 MB"). */
 function noteFor(file: string | undefined, bytes: number): { title: string; text: string } {
@@ -293,9 +296,12 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
       const jobs = await bg.jobs();
       // (T1697) a download no file of this set asks for is of a release that was skipped (the app was closed while it came
       // down, and a newer one is out): removed with its file. Only a release's files are this downloader's
-      const asked = new Set(items.map((it) => it.url));
+      const asked = new Set(items.map((it) => it.url)), instead = new Set(items.flatMap((it) => it.instead ?? []));
       for (const j of jobs) {
         if (asked.has(j.url) || active.has(j.url)) continue;
+        // the whole archive a patch fell back to before the app was closed: up to 185 MB, never fetched twice. One queued
+        // under a rule that no longer serves goes: the install queues it again under today's
+        if (instead.has(j.url) && j.status !== "failed" && !stale(j) && (j.status === "done" || serves(j, allowMetered))) continue;
         console.info(`[download] ${j.url}: of a release no longer asked for (${j.status}, ${Math.max(0, j.bytes)} bytes); removed`);
         await bg.remove(j.id);
       }

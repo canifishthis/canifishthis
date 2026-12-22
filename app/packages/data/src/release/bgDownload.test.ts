@@ -105,6 +105,19 @@ describe("background (T298): the system's downloader carries the big files", () 
     expect(log.filter((l) => l.startsWith("remove"))).toEqual(["remove 1"]);
   });
 
+  it("(T1697) the whole archive a patch fell back to is kept at the next launch, unless it would now use mobile data it may not", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const PATCH = "https://r2.test/a-to-b.patch";
+    const list = [{ url: PATCH, file: "tiles", bytes: BODY.length, path: "release/a-to-b.patch", instead: URL }];
+    const relaunch = async (metered: boolean, allow: boolean) => {
+      const { dm, jobs } = fakeDm(memFs(), { [URL]: BODY, [PATCH]: BODY }, { still: () => true });
+      await dm.enqueue(URL, "whole", "t", "x", metered);
+      await background(dm, memFs()).queue(list, allow);
+      return [...jobs.values()].map((j) => j.url);
+    };
+    expect([await relaunch(true, true), await relaunch(false, false), await relaunch(true, false)]).toEqual([[URL, PATCH], [URL, PATCH], [PATCH]]);
+  });
+
   it("(T1697) mobile data allowed while a failed download waits for its next try: one download of the file, not two", async () => {
     vi.useFakeTimers();
     vi.spyOn(console, "info").mockImplementation(() => {});
