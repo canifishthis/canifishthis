@@ -19,10 +19,11 @@ import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishI
 // react-native-web's record of pictures already loaded: a server render draws a picture only when it is in there
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
 import { HOME, LayoutWidthContext, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
+import { setFailureSink } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
-import { hasRules, LAYOUTS, linkHeader, mergeThemes, PRERENDER_CSS, ThemeVars } from "./prerender";
+import { hasRules, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
 export const CLASS_WIDTH: Readonly<Record<LayoutClass, number>> = { phone: 390, tablet: 1024, desktop: 1440 };
@@ -36,7 +37,7 @@ export interface PaneInputs {
   readonly source: WaterSource; readonly loader: ReleaseLoader;
   /** the app's fish pictures (`apps/mobile` fishImages.generated.ts), as the web export serves them */
   readonly fishImages?: FishImages;
-  /** (T1643) the test fixture's release, which lacks files a pane asks for: a failed answer is drawn as the app draws it, not refused */
+  /** (T1643) tests: a release that lacks files a pane asks for (the fixture's). A failed answer or part is drawn as the app draws it, not refused */
   readonly gaps?: boolean;
 }
 
@@ -104,6 +105,8 @@ export class PaneRenderer {
       try { html = renderToString(app.element); } finally { setPrerenderAnswers(null); }
       if (!asked.size) {
         if (!hasRules(html)) throw new Error(`seo: ${at} was drawn without its rules; the build stops`);
+        const failed = partsFailed(html);
+        if (failed.length && !this.p.gaps) throw new Error(`seo: ${at} was drawn with a part that did not load (${failed.join(", ")}); the build stops`);
         return html;
       }
       await Promise.all([...asked].map(([k, run]) => this.answer(at, k, run)));
@@ -134,6 +137,14 @@ export class PaneRenderer {
 
   /** The water's pane: every layout as one tree (layouts.ts), themes merged, the header's ‹ and × linked to the map at this water. */
   async water(item: ItemId): Promise<string> {
+    // (T1643) a failure the app catches, shows and reports (core `reportFailure`) has nobody to report to here: it stops the build
+    const failures: unknown[] = [], undo = setFailureSink((e) => failures.push(e));
+    let html: string;
+    try { html = await this.pane(item); } finally { undo(); }
+    if (failures.length && !this.p.gaps) throw new Error(`seo: ${item}: the app reported a failure while its page was drawn: ${String(failures[0])}; the build stops`, { cause: failures[0] });
+    return html;
+  }
+  private async pane(item: ItemId): Promise<string> {
     const byLayout = new Map<LayoutClass, string>();
     for (const layout of LAYOUTS) {
       const [light, dark] = [await this.render(item, layout, "light"), await this.render(item, layout, "dark")];

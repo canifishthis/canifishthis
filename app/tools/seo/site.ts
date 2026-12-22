@@ -247,7 +247,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   // (T1643) a page that cannot be made, or that a check refuses, stops the build when it happens, not after the last page
   const waterPages = Promise.all(made.map(async (w) => {
     const p = await w.page;
-    if (p.html === null && p.problems.length) throw new Error(`seo: ${p.problems.length} problem(s):\n${p.problems.map((x) => `${w.path}: ${x}`).join("\n")}`);
+    if (p.html === null && p.problems.length) throw new Error(`seo: the build stopped at the first page refused (others may have the same):\n${p.problems.map((x) => `${w.path}: ${x}`).join("\n")}`);
     return p;
   }));
   waterPages.catch(() => {});   // awaited below: said there

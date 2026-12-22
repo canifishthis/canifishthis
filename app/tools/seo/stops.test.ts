@@ -3,8 +3,8 @@
  * with no answer in 4 s was drawn as "still loading": the first pages of a slow machine had the water's name and no rules, and
  * every check passed. Also: a pane drawn before its page is asked for (panePool.ts `draw`) is the page's pane.
  */
-import { AppRegistry } from "react-native";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import * as server from "react-dom/server";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { makeReleaseSource } from "@app/data/release";
 import type { ItemId, WaterSource } from "@app/data";
 import { readConfig } from "./build";
@@ -14,16 +14,21 @@ import { listWaterOrds, waterModel } from "./model";
 import { PaneRenderer } from "./pane";
 import { PanePool } from "./panePool";
 import type { ThreadData } from "./paneWorker";
-import { hasRules } from "./prerender";
+import { hasRules, partsFailed } from "./prerender";
 import { buildSite, checkWaterPage, type BuildOpts } from "./site";
 import { EMPTY_SLUG_MAP } from "./slug";
+
+// counted: how often a tree is drawn, by either of React's string renders
+vi.mock("react-dom/server", async (real) => {
+  const r = await real<typeof server>();
+  return { ...r, renderToString: vi.fn(r.renderToString), renderToStaticMarkup: vi.fn(r.renderToStaticMarkup) };
+});
 
 let fx: Awaited<ReturnType<typeof openFixture>>, item: ItemId;
 beforeAll(async () => {
   fx = await openFixture();
   for (const ord of await listWaterOrds(fx.store)) { const m = await waterModel(fx.store, ord, TODAY); if (m) { item = m.id as ItemId; break; } }
 }, 60_000);
-afterEach(() => { vi.restoreAllMocks(); });
 
 /** the fixture's source, every read of it answered by `answer` */
 const answering = (answer: () => Promise<never>): WaterSource =>
@@ -45,10 +50,16 @@ describe("a pane is drawn with its rules or the build stops", () => {
     const panes = new PaneRenderer({ source: makeReleaseSource(fx.loader), loader: fx.loader, gaps: true });
     await panes.water(item);
     const first = await panes.water(item);
-    const drawn = vi.spyOn(AppRegistry as unknown as { getApplication: () => unknown }, "getApplication");
+    vi.mocked(server.renderToString).mockClear(); vi.mocked(server.renderToStaticMarkup).mockClear();
     // the first water's answers are all kept (pane.tsx `shared`), so nothing is asked again
     expect(await panes.water(item)).toBe(first);
-    expect(drawn).toHaveBeenCalledTimes(6);
+    expect([vi.mocked(server.renderToString).mock.calls.length, vi.mocked(server.renderToStaticMarkup).mock.calls.length]).toEqual([6, 0]);
+  }, 60_000);
+  it("a part the app itself catches and shows as failed (the access tags) stops a real build", async () => {
+    const panes = (gaps: boolean) => new PaneRenderer({ source: makeReleaseSource(fx.loader), gaps,
+      loader: { ...fx.loader, accessTags: () => Promise.reject(new Error("bad file")), paint: () => Promise.resolve({ access: { of: () => [] } }) } as never });
+    await expect(panes(false).water(item)).rejects.toThrow(/^seo: .*(the app reported a failure while its page was drawn: Error: bad file|was drawn with a part that did not load \(access-failed\)); the build stops$/);
+    expect(partsFailed(await panes(true).water(item))).toContain("access-failed");
   }, 60_000);
   it("the page's own check: the rules are an element of the page, not their name in the hand-over script", () => {
     expect(hasRules('<div class="r" data-testid="regs-scroll"><p>Open</p></div>')).toBe(true);
@@ -71,7 +82,7 @@ describe("a build that must stop does not wait for the other pages", () => {
       if (n++ !== 1) return NEVER();
       path = `/${file.replace("/index.html", "")}`;
       return Promise.resolve({ html: null, size: { path, gzipBytes: 0, blocking: false, critical: "" }, problems: ["the page has no rules on it"] });
-    } }))).rejects.toThrow(/^seo: 1 problem\(s\):\n\/water\/[a-z0-9-]+: the page has no rules on it$/);
+    } }))).rejects.toThrow(/^seo: the build stopped at the first page refused \(others may have the same\):\n\/water\/[a-z0-9-]+: the page has no rules on it$/);
     expect(path).toMatch(/^\/water\//);
   }, 60_000);
   it("every water is offered for drawing as it is read, in the order the pages are asked for", async () => {
@@ -95,6 +106,14 @@ describe("panes drawn ahead of their pages", () => {
       if (m.t === "pane") return parentPort.postMessage(m.id === "bad" ? { t: "done", error: "no rules" } : { t: "done", pane: "pane of " + m.id });
       if (m.t === "page") parentPort.postMessage({ t: "done", html: "x", facts: { path: (m.pane ?? "drew") + " | " + m.id, blocking: false, critical: "" }, problems: [] });
     });`);
+  it("a pane no thread has begun when its page is asked for is drawn with the page, once", async () => {
+    const jobs = new JobPool(1, { fontFiles: [], font: "x", width: 1, height: 1 }, ZIPS), pool = new PanePool(1, DATA, jobs, DRAWS);
+    try {
+      for (const id of ["a", "b"]) pool.draw(id);   // the thread is not up yet: both wait
+      const [a, b] = await Promise.all(["a", "b"].map((id) => pool.page(id, "2", "", `water/${id}/index.html`)));
+      expect([a, b].map((m) => (m!.html === null ? m!.size.path : ""))).toEqual(["drew | a", "drew | b"]);
+    } finally { await pool.close(); await jobs.close(); }
+  }, 10_000);
   it("a page takes its own water's pane; one never drawn ahead is drawn with its page; a failed drawing fails its page", async () => {
     const jobs = new JobPool(1, { fontFiles: [], font: "x", width: 1, height: 1 }, ZIPS), pool = new PanePool(1, DATA, jobs, DRAWS);
     try {
