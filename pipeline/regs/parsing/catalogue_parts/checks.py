@@ -57,6 +57,16 @@ _ALL_YEAR_SAID = re.compile(r"\ball year\b|\byear[- ]round\b")
 _CUT_DATE = re.compile(r"\b(jan|feb|mar|apr|jun|june|jul|july|aug|sep|sept|oct|nov|dec)\.?\s*$")
 
 
+#: (T1676, r5-mutate-5) A TIME PRINTED IN ANOTHER FORM THAN A RANGE: one day ("No Fishing on July 1", "after July 1", "July 1
+#: to August 31"), a weekday ("on Fridays"; not "Sunday Creek") or a clock time ("9 pm to 5 am"). Squashed text, so lower case.
+_MONTH_SAID = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?"
+               r"|nov(?:ember)?|dec(?:ember)?)")
+_TIME_SAID = re.compile(
+    rf"\b{_MONTH_SAID}\.?\s*\d{{1,2}}\b"
+    r"|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b(?!\s+(?:creek|lake|river|pass|mountain))|\bweek(?:ends?|days?)\b"
+    r"|\b\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}:\d\d\b")
+
+
 def _year_days() -> set:
     return _days([DateRange(from_month=1, from_day=1, to_month=12, to_day=31)])
 
@@ -83,7 +93,12 @@ def _own_dates_carried(rule: "CatalogueRule") -> Optional[str]:
         return None
     printed = printed_ranges(rule.verbatim)
     if not printed:
-        return None
+        text = squash(rule.verbatim)
+        time = _TIME_SAID.search(text)
+        if time is None or _ALL_YEAR_SAID.search(text) or not (rule.when is None or rule.when.is_empty()):
+            return None
+        return (f"its sentence prints {time.group(0)!r} but it has no `when` — an absent `when` is ALL YEAR; give it the "
+                f"printed day, weekday or hours")
     mine = list(rule.when.dates) if rule.when else []
     said = ", ".join(d.words() for d in printed)
     if not mine:

@@ -48,6 +48,25 @@ def test_a_rule_whose_sentence_prints_dates_carries_them():
         CatalogueRule.model_validate(wrong)
 
 
+@pytest.mark.parametrize("words, said", [
+    ("No Fishing on July 1", "july 1"), ("No Fishing on Fridays", "fridays"), ("No Fishing after July 1", "july 1"),
+    ("No Fishing before June 15", "june 15"), ("No Fishing July 1 to August 31", "july 1"),
+    ("No Fishing 9 pm to 5 am", "9 pm"), ("No Fishing on weekends", "weekends"), ("No Fishing from 21:00 to 05:00", "21:00")])
+def test_a_day_a_weekday_or_an_hour_printed_with_no_when_is_refused(words, said):
+    """r5-mutate-5: the check knew a season only as "July 1-Aug 31"; each of these was taken as closed all year."""
+    x = _r(rule_id="a.r1", type="retention_limit", verbatim=words, species=["ALL_GAME_FISH"], take=0, may_target=False)
+    with pytest.raises(ValueError, match=f"prints '{said}' but it has no `when` — an absent `when` is ALL YEAR"):
+        CatalogueRule.model_validate(x)
+    CatalogueRule.model_validate({**x, "when": D if "1" in words else {"weekdays": ["fri"]}})
+
+
+@pytest.mark.parametrize("words", ["No Fishing downstream of Friday Creek", "No Fishing within 100 m of the hatchery",
+                                   "No Fishing all year, July 1 included", "No Fishing upstream of the 15 km sign"])
+def test_words_that_print_no_time_need_no_when(words):
+    CatalogueRule.model_validate(_r(rule_id="a.r1", type="retention_limit", verbatim=words, species=["ALL_GAME_FISH"], take=0,
+                                    may_target=False))
+
+
 def test_the_complement_and_the_other_half_are_readings_of_the_words():
     # "Open June 16-Apr 30" is a closure on the other days (Fulton River)
     CatalogueRule.model_validate(_r(
