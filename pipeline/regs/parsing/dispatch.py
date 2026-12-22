@@ -77,7 +77,13 @@ def dispatch_prompt(prompt_path: Path, response_path: Path, *, claude_bin: str, 
         if _is_credit_error(detail):
             raise CreditExhausted(f"credit/usage limit hit on {prompt_path.name}: {proc.stderr[:300]}")
         raise RuntimeError(f"claude CLI failed ({proc.returncode}) for {prompt_path.name}: {proc.stderr[:500]}")
-    result = _extract_json_array(proc.stdout)
+    try:
+        result = io.check_response_rows(_extract_json_array(proc.stdout), response_path.name)
+    except ValueError:                      # an unreadable answer was paid for: kept to look at, never as a response
+        bad = response_path.parent.parent / "rejected" / f"{response_path.stem}.txt"
+        bad.parent.mkdir(parents=True, exist_ok=True)
+        bad.write_text(proc.stdout, encoding="utf-8")
+        raise
     response_path.parent.mkdir(parents=True, exist_ok=True)
     response_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
@@ -89,6 +95,7 @@ def _dispatch_reviews(batches_dir: Path, responses_dir: Path, reviews_dir: Path,
     """Second pass: an INDEPENDENT reviewer subagent per parsed batch (render + dispatch)."""
     from pipeline.regs.parsing.review_exporter import render_from_files
     reviews_dir.mkdir(parents=True, exist_ok=True)
+    read: list[list[str]] = []              # the entries of each batch a reviewer has read now
 
     def _one(bid: int):
         response_path = responses_dir / f"batch_{bid:03d}.json"
@@ -116,6 +123,9 @@ def _dispatch_reviews(batches_dir: Path, responses_dir: Path, reviews_dir: Path,
         obj["model"] = review_model
         obj["reviewed_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         out_path.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+        if not obj.get("error"):
+            read.append([it["entry_id"] for it in
+                         io.load_batch_items(batches_dir / f"batch_{bid:03d}.json").values()])
         if obj.get("error"):
             return bid, f"✗ REVIEW FAILED (unreadable reply) -> {out_path.name}; rerun with --rereview"
         return bid, f"reviewed -> {out_path.name}"
@@ -126,6 +136,8 @@ def _dispatch_reviews(batches_dir: Path, responses_dir: Path, reviews_dir: Path,
             for fut in as_completed(futs):
                 bid, msg = fut.result()
                 print(f"  review batch {bid:03d}: {msg}")
+                while read:
+                    io.note_unreviewed(reviews_dir.parent, drop=read.pop())
         except CreditExhausted:
             for f in futs:
                 f.cancel()
@@ -161,21 +173,26 @@ _extract_json_obj = io.extract_json_obj                  # CLI envelope + fences
 
 
 def _covered_batch_ids(manifest: dict, batches_dir: Path, entries_dir: Path) -> set[int]:
-    """Batch ids every one of whose rows is ALREADY present in the catalogue region files (parsed
-    and ingested on a prior run). These are skipped on a normal run so a resume never re-parses finished
+    """Batch ids every one of whose rows is ALREADY in the catalogue region files WITH THE SAME PRINTED WORDS AND MARKS
+    (parsed and ingested on a prior run). By id alone, the yearly update's changed rows — last year's ids, new words —
+    read as done and were never sent. These are skipped on a normal run so a resume never re-parses finished
     work — and because the batch layout is stable, skipping here never renumbers anything (unlike the
     old export-time skip that caused the desync)."""
-    from pipeline.regs.parsing.batch_exporter import load_existing_entry_ids
-    done_ids = load_existing_entry_ids(entries_dir)
-    if not done_ids:
+    done = io.read_entries_dir(entries_dir)
+    if not done:
         return set()
+
+    def ingested(it: dict) -> bool:
+        e = done.get(it.get("entry_id"))
+        return e is not None and io.printed_words(e.get("regs_verbatim")) == io.printed_words(it.get("raw_regs")) \
+            and set(e.get("symbols") or ()) == set(it.get("symbols") or ())
     covered: set[int] = set()
     for b in manifest["batches"]:
         bf = batches_dir / f"batch_{b['id']:03d}.json"
         if not bf.exists():
             continue
         items = json.loads(bf.read_text(encoding="utf-8")).get("items", [])
-        if items and all(it.get("entry_id") in done_ids for it in items):
+        if items and all(ingested(it) for it in items):
             covered.add(b["id"])
     return covered
 
@@ -227,6 +244,9 @@ def main() -> None:
     ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("--only", help="dispatch only these batch id(s), comma-separated (e.g. '3' or '3,5,7')")
     ap.add_argument("--force", action="store_true", help="re-dispatch batches with an existing response")
+    ap.add_argument("--unanswered", action="store_true",
+                    help="dispatch every batch with no response, whether or not its rows are in the catalogue (a "
+                    "repass, or the rest of one that ran out of credits)")
     ap.add_argument("--review", action="store_true", help="also run an independent reviewer subagent per batch")
     ap.add_argument("--rereview", action="store_true",
                     help="re-review even batches that already have a review file (refresh the verdict), "
@@ -268,7 +288,7 @@ def main() -> None:
     else:
         entries_dir = Path(args.entries_dir) if args.entries_dir else \
             io.entries_dir()
-        covered = set() if args.force else _covered_batch_ids(manifest, batches_dir, entries_dir)
+        covered = set() if args.force or args.unanswered else _covered_batch_ids(manifest, batches_dir, entries_dir)
         todo = [b for b in bids if b not in covered
                 and (args.force or not (responses_dir / f"batch_{b:03d}.json").exists())]
         n_ingested = len(covered & set(bids))

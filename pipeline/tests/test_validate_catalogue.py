@@ -551,3 +551,29 @@ def test_a_season_not_on_the_rules_line_is_an_advisory():
     far = dates_off_their_line(ent("Bait ban"))
     assert len(far) == 1 and far[0].startswith("ADVISORY: t.r1") and "Apr 1-Jun 30" in far[0]
     assert dates_off_their_line(ent("Trout catch and release")) == []        # the next line prints it
+
+
+@pytest.mark.parametrize("quote, band, said", [
+    ("Rainbow trout daily quota = 8 (only 1 over 50 cm)", {"min_cm": 50, "take": 1}, None),
+    ("Rainbow trout daily quota = 8 (only one over 50 cm)", {"min_cm": 50, "take": 1}, None),
+    ("Rainbow trout daily quota = 8 (only 1 over 50 cm)", {"min_cm": 50, "take": 8},
+     "lengths[0] says 8 over 50 cm and the sentence prints 1"),
+    ("Rainbow trout daily quota = 8, none over 50 cm", {"min_cm": 50, "take": 0}, None),
+    ("Rainbow trout daily quota = 8, none over 50 cm", {"max_cm": 50, "take": 0},
+     "lengths[0] says 0 under 50 cm and the sentence prints that count for over 50 cm"),
+    ("Rainbow trout daily quota = 8, none under 30 cm or over 50 cm", {"min_cm": 50, "take": 0}, None),
+    ("Rainbow trout daily quota = 8, none\nunder 30 cm", {"min_cm": 30, "take": 0},
+     "lengths[0] says 0 over 30 cm and the sentence prints that count for under 30 cm"),
+])
+def test_a_count_over_or_under_a_size_must_be_the_sentences_own(quote, band, said):
+    """parsing-7: a reversed size limit and a wrong count for a size were accepted without a word."""
+    _, errors = _gated(_entry([_quota(verbatim=quote, take=None, lengths=[band])], regs=quote), quote)
+    want = [] if said is None else [f"t.r1: {said} ({quote[:70]!r})"]
+    assert [e.split(": ", 1)[1] if e.startswith("rules") else e for e in errors if "lengths" in e] == want
+
+
+@pytest.mark.parametrize("quote, ok", [("Rainbow trout daily quota = 2", False), ("Rainbow trout: no daily limit", True),
+                                       ("Unlimited rainbow trout", True)])
+def test_no_limit_must_be_printed(quote, ok):
+    _, errors = _gated(_entry([_quota(verbatim=quote, take=None, unlimited=True)], regs=quote), quote)
+    assert any("prints no \"unlimited\"" in e for e in errors) is not ok

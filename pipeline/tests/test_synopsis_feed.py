@@ -257,3 +257,37 @@ def test_a_pin_without_its_book_years_is_an_error(tmp_path):
                              "book": "2025-2027", "valid_to": "2027-03-31"}))
     with pytest.raises(F.FeedError, match="names no book years .* or address"):
         F.load_pin(p)
+
+
+NEW = "https://x.example/synopsis_new.pdf"
+
+
+def _served(books: dict[str, bytes]):
+    return lambda req, timeout=0: Resp(books[req.full_url])
+
+
+def test_every_address_the_page_gives_for_the_book_is_read(tmp_path):
+    """r5-new-1: one of the page's links moved to an edited book, the others still named the old file: "unchanged"."""
+    old, edited = pdf(["one", "two"]), pdf(["one", "TWO"])
+    pin = pin_for(old, tmp_path)
+    both = links((F.URL, "2025-2027"), (NEW, "2025-2027"))
+    ch = F.check_served(pin, read_links=both, opener=_served({F.URL: old, NEW: edited}))
+    assert ch.summary() == ("the synopsis changed: the Province's page links the book at a new address: "
+                            f"{NEW}; changed pages: PDF pp. 2")
+    assert not F.check_served(pin, read_links=both, opener=_served({F.URL: old, NEW: old})).any    # a copy is no change
+
+
+def test_a_book_link_that_names_no_years_is_read_too(tmp_path):
+    pin = pin_for(pdf(["one", "two"]), tmp_path)
+    page = links((F.URL, "2025-2027"), (NEW, ""))
+    ch = F.check_served(pin, read_links=page, opener=_served({F.URL: pdf(["one", "two"]), NEW: pdf(["one"], (2027, 2029))}))
+    assert ch.new_book == "2027-2029" and ch.url == NEW
+    older = _served({F.URL: pdf(["one", "two"]), NEW: pdf(["one"], (2023, 2025))})
+    assert not F.check_served(pin, read_links=page, opener=older).any
+
+
+def test_yearless_links_are_the_whole_book_never_a_section():
+    page = ('<a href="/a/fishing_synopsis.pdf"><img></a><a href="/b.pdf">Freshwater Fishing Regulations Synopsis (PDF)</a>'
+            '<a href="/region_1.pdf">Region 1 Synopsis Section (PDF)</a><a href="/ethics.pdf">Ethics</a>'
+            '<a href="/c.pdf">2025-2027 Freshwater Fishing Regulations Synopsis</a>')
+    assert F.yearless_links(page, "https://x.example/p") == ["https://x.example/a/fishing_synopsis.pdf", "https://x.example/b.pdf"]

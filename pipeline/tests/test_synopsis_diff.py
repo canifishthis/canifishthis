@@ -172,3 +172,10 @@ def test_replay_answers_each_batch_item_with_the_catalogue_entry(tmp_path):
     assert (n, missing) == (1, ["r1:new_lake@1-5"])
     rows = json.loads((tmp_path / "resp" / "batch_000.json").read_text())
     assert rows == [{"index": 0, "entry": BASE["r1:alice_lake@1-13"]}]
+
+
+def test_carry_refuses_batches_that_hold_a_row_twice(tmp_path):
+    from pipeline.tools import synopsis_book as SB
+    b = _batches(tmp_path / "b", [("r1:alice_lake@1-13", "Bait ban"), ("r1:alice_lake@1-13", "No Fishing")])
+    with pytest.raises(ValueError, match="r1:alice_lake@1-13 is in the batches twice"):
+        SB.carry(b, _write(tmp_path / "old", BASE), tmp_path / "new")

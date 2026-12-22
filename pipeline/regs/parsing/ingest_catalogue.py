@@ -57,6 +57,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -132,17 +133,8 @@ def response_rows(path: str | Path) -> list[dict]:
     is refused with the file named — a response in another shape was produced by something
     other than this pipeline, and guessing at it is how a prose-era file was once ingested as
     catalogue output."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if not isinstance(data, list):
-        raise ValueError(f"{Path(path).name}: a response is a JSON array of {{index, entry}}")
-    out: list[dict] = []
-    for row in data:
-        if not (isinstance(row, dict) and isinstance(row.get("entry"), dict)
-                and isinstance(row.get("index"), int)):
-            raise ValueError(f"{Path(path).name}: every row must be {{\"index\": int, "
-                             f"\"entry\": {{...}}}} — got {str(row)[:80]!r}")
-        out.append(dict(row["entry"], _batch_index=row["index"]))
-    return out
+    data = io.check_response_rows(json.loads(Path(path).read_text(encoding="utf-8")), Path(path).name)
+    return [dict(row["entry"], _batch_index=row["index"]) for row in data]
 
 
 def _passthrough(item: dict) -> dict:
@@ -301,7 +293,8 @@ CARRIED_ENTRY_FIELDS = ("extents", "includes_tributaries", "tidal", "anadromous_
 def carry_curation(on_disk: dict, new: CatalogueEntry) -> tuple[CatalogueEntry, list[str]]:
     """`new` (a re-parse) with the curated placement of `on_disk` (the edited copy) carried onto it.
 
-    Entry level: `CARRIED_ENTRY_FIELDS`, the disk copy's value (or its absence). Per record: a rule
+    Entry level: `CARRIED_ENTRY_FIELDS`, the disk copy's value (or its absence), and every water of its `matched` the
+    new match lacks. Per record: a rule
     (by `rule_id`) or licensing record (by `id`) whose quote is unchanged (squashed) takes the disk
     copy's `PLACEMENT_FIELDS` — it is the same statement, so where the curator put it still holds.
     A record whose quote changed, or that the re-parse dropped, carries nothing: it is named in the
@@ -316,6 +309,11 @@ def carry_curation(on_disk: dict, new: CatalogueEntry) -> tuple[CatalogueEntry, 
             nd[f] = on_disk[f]
         else:
             nd.pop(f, None)
+    # A WATER A CURATOR ADDED to the row (a canal, a second lake) is in no match the parser makes: kept, each one said
+    added = [i for i in on_disk.get("matched") or [] if i not in (nd.get("matched") or [])]
+    if added:
+        nd["matched"] = [*(nd.get("matched") or []), *added]
+        notes += [f"kept water {i}: on the edited entry, not in the new match" for i in added]
     for group, key in (("rules", "rule_id"), ("licensing", "id")):
         old = {r.get(key): r for r in on_disk.get(group) or []}
         seen = set()
@@ -341,7 +339,8 @@ def carry_curation(on_disk: dict, new: CatalogueEntry) -> tuple[CatalogueEntry, 
 def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = False, *,
           ledger: Path, marks_path: Path, replace_edited: bool = False, replace_ids: frozenset = frozenset(),
           carry: bool = True, report: list | None = None,
-          refused: list | None = None, unedited: list | None = None) -> tuple[dict[str, int], list[str]]:
+          refused: list | None = None, unedited: list | None = None,
+          checked: frozenset = frozenset()) -> tuple[dict[str, int], list[str]]:
     """Merge into region files by the entry's own `region`, replacing an entry of the same id —
     unless the copy on disk is not the one ingest last wrote (see the module docstring).
 
@@ -357,8 +356,12 @@ def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = Fa
     and only when this run would put other content over an entry on disk — so a first parse, or a run that only
     keeps, opens no store, and a missing store (`marks.load` raises) stops the run with every file as it was.
 
+    `checked`: entries whose answer a reviewer has read already. Every other entry this run changes is noted beside the
+    ledger as waiting for its second check (`io.UNREVIEWED`).
+
     Returns ({file name: entries written}, [entry ids KEPT: edited, or refused for their mark])."""
     record = _read_ledger(ledger)
+    parsed = {eid: digest(dump_entry(e)) for eid, e in accepted.items()}
     by_region: dict[str, list[CatalogueEntry]] = defaultdict(list)
     for e in accepted.values():
         by_region[e.region or "unknown"].append(e)
@@ -386,6 +389,7 @@ def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = Fa
     for region, entries in sorted(by_region.items()):
         path, merged = files[region]
         n = 0
+        news: set[str] = set()                          # entries whose content on disk this run changes
         for i, e in enumerate(entries):
             on_disk = merged.get(e.entry_id)
             edited = on_disk is not None and record.get(e.entry_id) != digest(on_disk)
@@ -409,19 +413,35 @@ def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = Fa
                                       + "".join(f"\n    {x}" for x in notes))
                 elif report is not None:
                     report.append(f"REPLACED {e.entry_id} (edited) WHOLE — nothing carried (--no-carry)")
+            if on_disk is None or digest(on_disk) != digest(dump_entry(e)):
+                news.add(e.entry_id)
             merged[e.entry_id] = e
             n += 1
         # write_entryfile validates the WHOLE file as written — a duplicate entry_id or a
         # broken neighbour is a failure of the file, and writing it would ship the break.
         if not dry_run and n:
             io.write_entryfile(path, region, merged.values())
-            for e in entries:
-                if merged[e.entry_id] is e:
-                    record[e.entry_id] = digest(dump_entry(e))
+            # THE LEDGER HOLDS THE PARSER'S OWN VERSION. An entry whose placement was carried stays EDITED in it, so the
+            # next plain re-parse keeps the curator's stretch (it was recorded as ingest's own write, and lost then).
+            # Written after EACH region: a later region that fails to write must not leave this one unrecorded.
+            wrote = [e.entry_id for e in entries if merged[e.entry_id] is e]
+            record.update({eid: parsed[eid] for eid in wrote})
+            _write_ledger(ledger, record)
+            io.note_unreviewed(ledger.parent, add=[i for i in wrote if i in news and i not in checked])
         written[path.name] = n
-    if not dry_run and any(written.values()):
-        _write_ledger(ledger, record)
     return written, kept
+
+
+def reviewed_entries(batch_paths: list[str]) -> frozenset:
+    """The entries of these batches whose answer a reviewer has read: a review beside the batches that is neither failed
+    nor older than the answer (`io.read_reviews`)."""
+    out: set[str] = set()
+    for p in map(Path, batch_paths):
+        m = re.fullmatch(r"batch_(\d+)\.json", p.name)
+        review = io.read_reviews(p.parent.parent).get(int(m.group(1))) if m and p.parent.name == "batches" else None
+        if review and review["state"] in ("pass", "changes_requested"):
+            out |= {it["entry_id"] for it in io.load_batch_items(p).values()}
+    return frozenset(out)
 
 
 def run(batch_paths: list[str], response_paths: list[str], out_dir: str,
@@ -434,8 +454,13 @@ def run(batch_paths: list[str], response_paths: list[str], out_dir: str,
         return 1
     batch = load_batch(batch_paths)
     candidates: list[dict] = []
-    for p in response_paths:
-        candidates += response_rows(p)
+    unread = 0
+    for p in response_paths:            # one unreadable answer never stops the others: it is said, and its rows are missing
+        try:
+            candidates += response_rows(p)
+        except ValueError as exc:
+            unread += 1
+            print(f"FAIL {exc if Path(p).name in str(exc) else f'{Path(p).name}: {exc}'} — nothing of this answer is ingested")
     missing, dupes = response_coverage(batch, candidates)
     if dupes:       # which of two answers is the model's? neither is written
         twice = {d.split()[0][1:] for d in dupes}
@@ -465,7 +490,7 @@ def run(batch_paths: list[str], response_paths: list[str], out_dir: str,
     written, kept = write(accepted, Path(out_dir), dry_run=dry_run,
                           ledger=ledger, marks_path=Path(marks_path), replace_edited=replace_edited,
                           replace_ids=frozenset(replace_ids), carry=carry, report=report,
-                          refused=refused, unedited=unedited)
+                          refused=refused, unedited=unedited, checked=reviewed_entries(batch_paths))
     for line in report:
         print(line)
     for line in refused:
@@ -495,7 +520,7 @@ def run(batch_paths: list[str], response_paths: list[str], out_dir: str,
               f"differs from the reviewed copy (REFUSED above): " + ", ".join(kept_marked))
         print("  No flag replaces them. Compare each with its response; a real change goes in as a reviewed edit to "
               "the curated file, or the owner clears the mark in the review app first.")
-    return 1 if (rejected or kept or kept_marked or missing or dupes or unknown) else 0
+    return 1 if (rejected or kept or kept_marked or missing or dupes or unknown or unread) else 0
 
 
 def main() -> None:

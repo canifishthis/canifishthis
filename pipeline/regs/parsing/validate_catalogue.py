@@ -437,6 +437,48 @@ def number_printed(value, verbatim: str) -> bool:
     return re.search(rf"(?<![\d.]){re.escape(printed)}(?!\d|\.\d)", verbatim or "") is not None
 
 
+#: "none over 50 cm", "none under 30 cm or over 50 cm", "only 1 over 50 cm", "one under 60 cm": how many, on which side of a
+#: size. The side words are all the book uses.
+_SIDES = {"over": "over", "above": "over", "longer than": "over", "greater than": "over", "larger than": "over",
+          "under": "under", "below": "under", "shorter than": "under", "less than": "under", "smaller than": "under"}
+_SIDE = "|".join(_SIDES)
+_SIZE_COUNT = re.compile(rf"\b(none|no more than \w+|\w+) ((?:{_SIDE}) \d+(?:\.\d+)?(?: ?cm)?(?: (?:or|and|nor) (?:{_SIDE}) \d+(?:\.\d+)?)*)",
+                         re.IGNORECASE)
+
+
+def size_counts(verbatim: str) -> dict[tuple[str, float], set[int]]:
+    """{(side, size): the counts the sentence prints for it}: "only 1 over 50 cm" is {("over", 50): {1}}, "none" is 0. A
+    size with no count right before it is left out."""
+    out: dict[tuple[str, float], set[int]] = {}
+    numbers = {w: n for n, w in _COUNT_WORDS.items()}
+    for m in _SIZE_COUNT.finditer(re.sub(r"[\s*]+", " ", verbatim or "")):
+        word = m.group(1).lower().split()[-1]
+        n = 0 if word in ("none", "0") else int(word) if word.isdigit() else numbers.get(word)
+        if n is None:
+            continue
+        for side, size in re.findall(rf"({_SIDE}) (\d+(?:\.\d+)?)", m.group(2), re.IGNORECASE):
+            out.setdefault((_SIDES[side.lower()], float(size)), set()).add(n)
+    return out
+
+
+def band_against_its_sentence(band, printed: dict[tuple[str, float], set[int]]) -> str:
+    """Why one `lengths` band says other than the sentence's own count for its size ("" when it does not): the other
+    count, or the count of the OTHER side ("none over 50" stored as none under 50)."""
+    if band.take is None or (band.min_cm is None) == (band.max_cm is None):
+        return ""                                       # no count, or a slot between two sizes: not said this way
+    side, size = ("over", band.min_cm) if band.min_cm is not None else ("under", band.max_cm)
+    other = "under" if side == "over" else "over"
+    said, across = printed.get((side, float(size))), printed.get((other, float(size)))
+    if said is not None:
+        return "" if band.take in said else f"says {band.take} {side} {size:g} cm and the sentence prints {min(said)}"
+    if across is not None and band.take in across:
+        return f"says {band.take} {side} {size:g} cm and the sentence prints that count for {other} {size:g} cm"
+    return ""
+
+
+_NO_LIMIT = re.compile(r"\bunlimited\b|\bno\b[^.;]{0,40}\b(?:limit|quota)s?\b", re.IGNORECASE)
+
+
 def dates_off_their_line(entry: CatalogueEntry) -> list[str]:
     """ADVISORIES: a dated rule whose own sentence prints no range must find each of its dates on the
     printed line its quote is on, or the line the quote runs onto (T553 item 5).
@@ -495,6 +537,15 @@ def post_model_checks(entry: CatalogueEntry) -> list[tuple[list, str]]:
         # for: a bound the sentence never stated is a size limit invented by the parser.
         for j, b in enumerate(rule.lengths or []):
             numbers += [(f"lengths[{j}].min_cm", b.min_cm), (f"lengths[{j}].max_cm", b.max_cm)]
+        printed_sizes = size_counts(rule.verbatim)
+        for j, b in enumerate(rule.lengths or []):
+            wrong = band_against_its_sentence(b, printed_sizes)
+            if wrong:
+                out.append((["rules", i, "lengths", j, "take"],
+                            f"{rule.rule_id}: lengths[{j}] {wrong} ({rule.verbatim[:70]!r})"))
+        if rule.unlimited and not _NO_LIMIT.search(rule.verbatim):
+            out.append((["rules", i, "unlimited"], f"{rule.rule_id}: unlimited, and its own verbatim prints no "
+                                                   f"\"unlimited\" or \"no limit\" ({rule.verbatim[:70]!r})"))
         # A MEASURED gear bound is a printed number too. It is stored in the unit its slot names,
         # and the book may print it in another ("3 cm" is `hook_gap_mm: 30`, "1 m" is 1000), so
         # any of the unit's spellings will do. Counts are not checked: "single" is a 1 in words.
