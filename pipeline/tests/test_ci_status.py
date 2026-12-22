@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("ci_status", ROOT / "scripts" / "ci_status.py")
 CI = importlib.util.module_from_spec(spec)
@@ -21,6 +23,10 @@ HEAD, OLD = "a" * 40, "b" * 40
 def run(sha, status="completed", conclusion="success", n=1):
     return {"databaseId": n, "headSha": sha, "status": status, "conclusion": conclusion,
             "url": f"https://github.com/x/actions/runs/{n}", "createdAt": "2026-11-10T00:00:00Z", "event": "push"}
+
+
+#: (T1714) no question to GitHub about a run's jobs (every one ran its suites), nor to git about the area's last change
+NO_GH = {"jobs_of": lambda run_id: [{"name": "check", "conclusion": "success"}], "last_change": lambda area, sha: None}
 
 
 def fake(per_workflow):
@@ -116,19 +122,19 @@ def test_strict_needs_a_green_run_at_the_sha_or_an_unchanged_area_since_one():
     anc = "c" * 40
     git = {"is_ancestor": lambda a, b: a == anc, "changed": lambda a, b: changed}
     green = {wf: [run(HEAD, n=i)] for i, wf in enumerate(CI.WORKFLOWS)}
-    assert CI.check(HEAD, runs_of=fake(green), strict=True, **git)[0] == 0
+    assert CI.check(HEAD, runs_of=fake(green), strict=True, **NO_GH, **git)[0] == 0
     per = {**green, "docs-ci.yml": [run(anc, n=9)]}                       # docs ran last on an ancestor
     changed = ["pipeline/release.py"]                                      # … and nothing of docs changed since
-    rc, lines = CI.check(HEAD, runs_of=fake(per), strict=True, **git)
+    rc, lines = CI.check(HEAD, runs_of=fake(per), strict=True, **NO_GH, **git)
     assert rc == 0 and any("docs-ci.yml: no run on aaaaaaaaaaaa; nothing in its area changed since its green run on "
                            "cccccccccccc" in ln for ln in lines)
     changed = ["docs/STATUS.md"]                                   # mutation: docs changed, no run saw it
-    rc, lines = CI.check(HEAD, runs_of=fake(per), strict=True, **git)
+    rc, lines = CI.check(HEAD, runs_of=fake(per), strict=True, **NO_GH, **git)
     assert rc == 1 and any("its area changed since its last run (cccccccccccc: docs/STATUS.md)" in ln
                            for ln in lines)
-    assert CI.check(HEAD, runs_of=fake({**green, "docs-ci.yml": []}), strict=True, **git)[0] == 1     # none at all
+    assert CI.check(HEAD, runs_of=fake({**green, "docs-ci.yml": []}), strict=True, **NO_GH, **git)[0] == 1     # none at all
     rc, _ = CI.check(HEAD, runs_of=fake({**green, "app-ci.yml": [run(HEAD, status="in_progress", conclusion="")]}),
-                     strict=True, **git)
+                     strict=True, **NO_GH, **git)
     assert rc == 1
     # the same "no run" without --strict (staging) only warns
     assert CI.check(HEAD, runs_of=fake({**green, "docs-ci.yml": []}))[0] == 0
@@ -183,7 +189,7 @@ def test_a_green_ancestor_run_past_the_newest_30_is_found():
     first = [r for pg in REC["pages"] for r in pg["runs"]].index(
         next(r for pg in REC["pages"] for r in pg["runs"] if r["headSha"].startswith("15a257ca9")))
     assert first > 100                                             # past gh's 30, and past the first page too
-    rc, lines = CI.check(REC_SHA, runs_of=runs_of, strict=True, **git)
+    rc, lines = CI.check(REC_SHA, runs_of=runs_of, strict=True, **NO_GH, **git)
     assert rc == 0, lines
     assert ("ok    docs-ci.yml: no run on defb62b4c31f; nothing in its area changed since its green run on "
             "15a257ca9a78") in lines
@@ -193,7 +199,7 @@ def test_a_truly_missing_ancestor_run_is_still_a_stop_that_says_so():
     runs_of, git = recorded(set())                                 # no run anywhere is at an ancestor
     n = len({r["databaseId"] for pg in REC["pages"] for r in pg["runs"]})   # 113: one run moved pages while recording
     assert n == sum(len(pg["runs"]) for pg in REC["pages"]) - 1
-    rc, lines = CI.check(REC_SHA, runs_of=runs_of, strict=True, **git)
+    rc, lines = CI.check(REC_SHA, runs_of=runs_of, strict=True, **NO_GH, **git)
     assert rc == 1
     assert (f"STOP  docs-ci.yml: no finished run on defb62b4c31f or any commit before it, among all {n} runs of the "
             "workflow (--strict)") in lines
@@ -205,7 +211,7 @@ def test_a_run_shifted_onto_the_next_page_is_read_once():
     pages = {1: full, 2: [full[-1], run("e" * 40, n=500)]}
     rc, lines = CI.check(HEAD, runs_of=lambda wf, page=None, **k: {"total": CI.PER_PAGE + 1, "runs": pages.get(page, [])}
                          if wf == "docs-ci.yml" and page else ([run(HEAD)] if k.get("commit") == HEAD and wf != "docs-ci.yml" else []),
-                         strict=True, is_ancestor=lambda a, b: False, changed=lambda a, b: [])
+                         strict=True, **NO_GH, is_ancestor=lambda a, b: False, changed=lambda a, b: [])
     assert rc == 1 and any(f"among all {CI.PER_PAGE + 1} runs" in ln for ln in lines), lines
 
 
@@ -221,7 +227,7 @@ def test_too_many_runs_to_reach_an_ancestor_is_cannot_tell_not_no_run():
             asked.append(page)
             return {"total": 5000, "runs": [{**r, "databaseId": page * 1000 + i} for i, r in enumerate(full)]}
         return []
-    rc, lines = CI.check(HEAD, runs_of=runs_of, strict=True, is_ancestor=lambda a, b: False, changed=lambda a, b: [])
+    rc, lines = CI.check(HEAD, runs_of=runs_of, strict=True, **NO_GH, is_ancestor=lambda a, b: False, changed=lambda a, b: [])
     assert rc == 2 and asked == list(range(1, CI.MAX_PAGES + 1))
     assert any(ln.startswith(f"STOP  docs-ci.yml: CANNOT TELL — read the newest {CI.PER_PAGE * CI.MAX_PAGES} runs")
                for ln in lines), lines
@@ -254,7 +260,7 @@ def test_runs_that_end_short_of_githubs_total_are_cannot_tell_not_no_run():
     """(review) "no run" only when every run GitHub counts was read; a list that ends early (a deleted run, a short
     answer) cannot say there is none."""
     runs_of, git = recorded(set(), total=REC_TOTAL + 1)
-    rc, lines = CI.check(REC_SHA, runs_of=runs_of, strict=True, **git)
+    rc, lines = CI.check(REC_SHA, runs_of=runs_of, strict=True, **NO_GH, **git)
     assert rc == 2
     assert (f"STOP  docs-ci.yml: CANNOT TELL — the runs ended after {REC_TOTAL} of the {REC_TOTAL + 1} GitHub counts, "
             "none at defb62b4c31f") in "\n".join(lines), lines
@@ -268,9 +274,9 @@ def test_a_running_or_cancelled_run_at_an_ancestor_is_passed_over():
     green = {wf: [run(HEAD, n=i)] for i, wf in enumerate(CI.WORKFLOWS)}
     busy = [run(anc, status="in_progress", conclusion="", n=11), run(anc, conclusion="cancelled", n=12)]
     rc, lines = CI.check(HEAD, runs_of=fake({**green, "docs-ci.yml": [*busy, run(anc, conclusion="failure", n=13)]}),
-                         strict=True, **git)
+                         strict=True, **NO_GH, **git)
     assert rc == 1 and any("docs-ci.yml: RED on cccccccccccc (failure)" in ln for ln in lines), lines
-    rc, lines = CI.check(HEAD, runs_of=fake({**green, "docs-ci.yml": busy}), strict=True, **git)
+    rc, lines = CI.check(HEAD, runs_of=fake({**green, "docs-ci.yml": busy}), strict=True, **NO_GH, **git)
     assert rc == 1 and any("docs-ci.yml: no finished run on aaaaaaaaaaaa or any commit before it, among all 2 runs"
                            in ln for ln in lines), lines
 
@@ -283,6 +289,89 @@ def test_a_green_merge_queue_run_stands_in_for_a_push_run_not_yet_green():
     assert CI.judge("app-ci.yml", [push], HEAD)[0] == "warn"
     assert CI.judge("app-ci.yml", [run(HEAD, conclusion="failure", n=9), q], HEAD)[0] == "red"     # a red push run stops
     assert CI.judge("app-ci.yml", [push, {**q, "conclusion": "failure"}], HEAD)[0] == "warn"
-    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [push, q])[0] == "ok"
-    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [push])[0] == "red"
-    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [run(HEAD, conclusion="failure"), q])[0] == "red"
+    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [push, q], **NO_GH)[0] == "ok"
+    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [push], **NO_GH)[0] == "red"
+    assert CI.strict_judge("app-ci.yml", HEAD, lambda wf, **k: [run(HEAD, conclusion="failure"), q], **NO_GH)[0] == "red"
+
+
+# ── (T1714, ops-1) a green run that skipped every suite says nothing about them ──────────────────────────────────────
+
+def _queue(sha, n, **kw):
+    return {**run(sha, n=n, **kw), "event": "merge_group"}
+
+
+#: the jobs of a queue run whose change touched nothing of the workflow, and of one that did (the names of app-ci.yml)
+HOLLOW = [{"name": "changes", "conclusion": "success"}, {"name": "ci-fast", "conclusion": "success"},
+          {"name": CI.CP.REQUIRED[CI.AREA_OF["app-ci.yml"]], "conclusion": "success"}, {"name": "check", "conclusion": "skipped"}]
+RAN = [{**j, "conclusion": "success"} for j in HOLLOW]
+
+
+def _jobs(hollow, asked=None):
+    def jobs_of(run_id):
+        if asked is not None:
+            asked.append(run_id)
+        return HOLLOW if run_id in hollow else RAN
+    return jobs_of
+
+
+def test_a_run_that_skipped_every_suite_is_told_from_one_that_ran_them():
+    hollow = _jobs({7})
+    assert CI.suites_skipped(_queue(HEAD, 7), hollow) and not CI.suites_skipped(_queue(HEAD, 8), hollow)
+    one_ran = lambda _: [*HOLLOW, {"name": "worker", "conclusion": "success"}]  # noqa: E731
+    assert not CI.suites_skipped(_queue(HEAD, 7), one_ran)
+    asked = []
+    for r in (run(HEAD, n=7), _queue(HEAD, 7, conclusion="failure"), _queue(HEAD, 7, status="in_progress", conclusion=None)):
+        assert not CI.suites_skipped(r, _jobs({7}, asked))             # a push run is made for its area; the others say no
+    assert asked == []
+
+
+def test_a_red_run_is_not_hidden_by_a_later_green_that_ran_nothing():
+    """caught 2026-12-22: pipeline-ci was red at the last pipeline change, a docs change was queued after it, its run
+    skipped every suite and was green, and both rules said ok."""
+    bad, docs = "c" * 40, "d" * 40
+    runs = [_queue(docs, 7), run(bad, conclusion="failure", n=5), run(OLD, n=4)]
+    git = {"is_ancestor": lambda a, b: a in (bad, docs, OLD), "changed": lambda a, b: []}
+    strict = lambda hollow, last: CI.strict_judge(  # noqa: E731
+        "app-ci.yml", HEAD, fake({"app-ci.yml": runs}), jobs_of=_jobs(hollow), last_change=lambda area, sha: last, **git)
+    for last in (bad, None):                                           # asked at the area's last change, or run by run
+        verdict, said = strict({7}, last)
+        assert verdict == "red" and bad[:12] in said, said
+    assert strict(set(), None)[0] == "ok"                              # mutation: the later run really ran them
+    loose = lambda hollow: CI.check(HEAD, runs_of=fake({"app-ci.yml": runs}), jobs_of=_jobs(hollow))  # noqa: E731
+    assert loose({7})[0] == 1 and loose(set())[0] == 0
+
+
+def test_the_hollow_run_at_the_commit_itself_is_no_run_and_unreadable_jobs_cannot_tell():
+    runs = fake({"app-ci.yml": [_queue(HEAD, 7), run(OLD, n=4)]})
+    git = {"is_ancestor": lambda a, b: True, "last_change": lambda area, sha: OLD}
+    ok = CI.strict_judge("app-ci.yml", HEAD, runs, jobs_of=_jobs({7}), changed=lambda a, b: [], **git)
+    assert ok[0] == "ok" and OLD[:12] in ok[1]
+    assert CI.strict_judge("app-ci.yml", HEAD, runs, jobs_of=_jobs({7}), changed=lambda a, b: ["app/x.ts"], **git)[0] == "red"
+
+    def unreadable(run_id):
+        raise CI.CannotTell("gh api actions/runs/7/jobs: HTTP 502")
+    for strict in (False, True):
+        rc, lines = CI.check(HEAD, runs_of=runs, strict=strict, jobs_of=unreadable, changed=lambda a, b: [], **git) if strict \
+            else CI.check(HEAD, runs_of=runs, jobs_of=unreadable)
+        assert rc == 2 and any("HTTP 502" in ln for ln in lines), lines
+
+
+def test_the_areas_last_change_is_read_from_the_first_parent_line(tmp_path, monkeypatch):
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True,  # noqa: E731
+                                    capture_output=True, text=True).stdout.strip()
+    git("init", "-q", "-b", "main")
+    shas = []
+    for path in ("app/x.ts", "docs/a.md", "docs/b.md"):
+        (tmp_path / path).parent.mkdir(exist_ok=True)
+        (tmp_path / path).write_text(path)
+        git("add", path)
+        git("commit", "-qm", path)
+        shas.append(git("rev-parse", "HEAD"))
+    monkeypatch.chdir(tmp_path)
+    area = CI.CP.AREAS[CI.AREA_OF["app-ci.yml"]]
+    assert CI.git_last_change(area, shas[2]) == shas[0] and CI.git_last_change(area, shas[0]) == shas[0]
+    git("rm", "-q", "app/x.ts")
+    git("commit", "-qm", "gone")
+    assert CI.git_last_change(area, "HEAD") == git("rev-parse", "HEAD")
+    with pytest.raises(CI.CannotTell):
+        CI.git_last_change(area, "f" * 40)
