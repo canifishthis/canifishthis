@@ -8,7 +8,7 @@ import { dfoEvents, gaugeEvents, healthEvents } from "../src/index";
 import { rosterDrift, type RosterRow } from "../src/gauges/liveness";
 import { maintenanceNotices } from "../src/gauges/publish";
 import { needOf } from "../src/need";
-import { curatedDated, rowIdsOf, buildFeed, diff, effectiveDates, undatedEvent, undatableEvent, NOT_ONE_RANGE, matchedWaters, parseChange, parseInSeason, readInSeason, regionOf, rowId, runInSeason, type InSeasonFeed } from "../src/inseason";
+import { curatedDated, rowIdsOf, buildFeed, diff, effectiveDates, undatedEvent, undatableEvent, NOT_ONE_RANGE, matchedWaters, parseChange, parseInSeason, readInSeason, regionOf, rowId, runInSeason, type InSeasonFeed, outsideEvent } from "../src/inseason";
 import { repoData } from "../../../conformance/src/repoData";
 import { MemStore } from "./dfo.scenario";
 import { FEED_MIN_APP } from "../../../packages/core/src/feedFormats.generated";
@@ -351,6 +351,13 @@ describe("an in-season row or line the feed cannot read whole (T1658)", () => {
     expect(outside(await run(said, true))).toEqual(outside(first));     // not saved yet: the same event, one key
     await first.save!();
     expect(outside(await run(said))).toEqual([]);
+  });
+  // MUTATION: compare with every panel's old words together -> Region 6's new closure is never told
+  it("(T1658) words another region has said for weeks are news under a region that says them now", () => {
+    const line = "All streams are closed.";
+    const got = outsideEvent({ "Region 1": [line], "Region 6": [] }, { "Region 1": [line], "Region 6": [line] }, "2026-12-22T12:00:00Z");
+    expect(got.map((e) => e.data)).toEqual([expect.objectContaining({ outside: [{ text: line, sections: ["Region 6"] }] })]);
+    expect(outsideEvent({ "Region 6": [line] }, { "Region 6": [line] }, "2026-12-22T12:00:00Z")).toEqual([]);
   });
 });
 

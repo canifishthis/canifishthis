@@ -137,13 +137,13 @@ export function unreadEvent(unread: readonly Unread[], at: string): FeedEvent[] 
 }
 
 /** (T1658) the panels' words outside their tables that were not there at the last read: told once, as something to read (a
- *  closure can be printed in a line under the table, or as a new PDF link). `was` null: the first read, a baseline. */
+ *  closure can be printed in a line under the table, or as a new PDF link), per panel: "All streams are closed" under Region 6
+ *  is news though Region 1 has said it for weeks. `was` null: the first read, a baseline. */
 export function outsideEvent(was: InSeasonPage["outside"] | null, now: InSeasonPage["outside"], at: string): FeedEvent[] {
   if (!was) return [];
-  const old = new Set(Object.values(was).flat());
   const where = new Map<string, string[]>();
   for (const [section, lines] of Object.entries(now))
-    for (const t of lines) if (!old.has(t)) where.set(t, [...(where.get(t) ?? []), section]);
+    for (const t of lines) if (!(was[section] ?? []).includes(t)) where.set(t, [...(where.get(t) ?? []), section]);
   if (!where.size) return [];
   const fresh = [...where].map(([text, sections]) => ({ text, sections: [...new Set(sections)] }));
   return [{
