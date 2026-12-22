@@ -80,9 +80,10 @@ export interface CaptureSpotApi {
                  onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
   /**
    * (T1315) SAVE A VISIT TO A SAVED SPOT: read the water through what the spot froze (`captureVisit`), add the visit with
-   * its stars, clarity, notes and photos, and hand the spot on. The spot's own facts are never written through it.
+   * its stars, clarity, notes and photos, and hand on the CHANGE to the spot (T1658: never the spot, which another edit can
+   * have changed while the water was read). The spot's own facts are never written through it.
    */
-  recordVisit(spot: Spot, visit: VisitFields, onSaved: (spot: Spot) => void | Promise<void>): Promise<void>;
+  recordVisit(spot: Spot, visit: VisitFields, onVisit: (id: string, change: (spot: Spot) => Spot) => void | Promise<void>): Promise<void>;
   /** S1: the page's photographs, named after the draft's id from the first (`start`). */
   photos: PhotoEdit;
   /** Begin the draft: its id, so photos added before anything is read are filed under it. Once; a second call does nothing. */
@@ -157,7 +158,7 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
       // step 3's photos were the visit's, and there is none: deleted, after the save (a failed save deletes nothing)
       await photos.discard();
     }),
-    recordVisit: (spot, visit, onSaved) => run(async () => {
+    recordVisit: (spot, visit, onVisit) => run(async () => {
       if (!begun.current) throw new Error("the draft was not begun");
       const id = begun.current;
       const t = now();
@@ -165,8 +166,8 @@ export function useCaptureSpot(opts: CaptureOptions): CaptureSpotApi {
         source: opts.source, weather: opts.weather, feed: opts.feed,
         ...(opts.history ? { history: opts.history } : {}), visitedAt, now: t, id: () => id,
       });
-      await onSaved(addVisit(spot, { ...read, notes: visit.notes, rating: visit.rating, clarity: visit.clarity,
-                                     photos: [...photos.refs] }, t));
+      const made = { ...read, notes: visit.notes, rating: visit.rating, clarity: visit.clarity, photos: [...photos.refs] };
+      await onVisit(spot.id, (now) => addVisit(now, made, t));
       photos.committed();
     }),
   };
