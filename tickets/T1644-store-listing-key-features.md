@@ -18,6 +18,10 @@ free and to email to support if you want to help with the costs"
 ## Owner
 - [ ] 2026-12-22 — the new words in `app/store-listing/full-description.txt` (a proposal until he agrees)
 
+- [x] 2026-12-22 — asked for two more: "should we mention made by a bc angler and is fully self funded? also offline
+  satellite with corridors" (2026-12-22). Built: "self-funded" beside the costs line ("made by a BC angler" was there), the
+  saved satellite pictures, and Mapbox named as their source.
+
 ## What it says, and what each line rests on
 All of it is in 1.0.0, the version people can download now (checked on tag `v1.0.0`).
 - The Synopsis reader: `ui-native/src/regs/PdfViewer.native.tsx` opens the page, `book_box` marks the passage for most rules (a
