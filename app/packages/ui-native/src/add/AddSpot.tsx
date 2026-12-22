@@ -54,6 +54,8 @@ export interface AddSpotProps {
   photos?: SpotPhotos;
   history?: { hydat?: HydatDaily; online?: () => boolean };
   onCancel: () => void;
+  /** (T1731) see `useAddSpot`: a tapped alert or link asks before it leaves unsaved work */
+  leaveGate?: { current: ((go: () => void) => boolean) | null };
   onAllSpots: () => void;
   /** Awaited: a rejection is shown and the page stays open (P01). */
   onSaved: (spot: Spot) => void | Promise<void>;
@@ -72,6 +74,7 @@ export function AddSpot(props: AddSpotProps) {
     at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate, resumed, lastFix: props.lastFix ?? null,
     ...(props.loadFolders ? { loadFolders: props.loadFolders } : {}),
     onSaved: props.onSaved, onVisitSaved: props.onVisitSaved, onCancel: props.onCancel, onAllSpots: props.onAllSpots,
+    ...(props.leaveGate ? { leaveGate: props.leaveGate } : {}),
   });
   const { nav, view } = add;
 

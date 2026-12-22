@@ -57,6 +57,8 @@ export interface AddSpotOptions extends CaptureOptions {
   onVisitSaved: (id: string, change: (spot: Spot) => Spot) => void | Promise<void>;
   /** Cancel or back off the first step: the route goes back. */
   onCancel: () => void;
+  /** (T1731) Set here while the page holds unsaved work: a tapped alert or link asks it first, and true = held behind the question. */
+  leaveGate?: { current: ((go: () => void) => boolean) | null };
   /** "All saved spots": the Spots list. */
   onAllSpots: () => void;
 }
@@ -236,11 +238,41 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const visitHeld = notes.trim() !== "" || cap.photos.refs.length > 0 || cap.photos.busy || rating !== null || clarity !== null || cap.moved;
   const held = coordsText.trim() !== "" || about.trim() !== "" || visitHeld
     || parking !== null || folder !== null || (title.trim() !== "" && title !== (water?.name ?? ""));
-  const cancel = () => { void cap.cancel(); o.onCancel(); };
+  // (T1731) what a tapped alert or link opens once this page is left: Discard goes to it, a save under way goes on to it, staying drops it
+  const tapped = useRef<(() => void) | null>(null);
+  const stay = () => { tapped.current = null; setAsking(false); };
+  const cancel = () => {
+    const go = tapped.current;
+    tapped.current = null;
+    void cap.cancel();
+    (go ?? o.onCancel)();
+  };
+  /** saved: on to what was tapped while the save ran, else where `done` went */
+  const andTapped = <A extends unknown[]>(done: (...a: A) => void | Promise<void>) => async (...a: A) => {
+    await done(...a);
+    const go = tapped.current;
+    tapped.current = null;
+    go?.();
+  };
+  const onSaved = andTapped(o.onSaved), onVisitSaved = andTapped(o.onVisitSaved);
+  const { leaveGate } = o, unsaved = held || cap.busy;
+  const cancelPickRef = useRef(cancelPick);
+  cancelPickRef.current = cancelPick;
+  useEffect(() => {
+    if (!leaveGate) return;
+    leaveGate.current = unsaved ? (go) => {
+      tapped.current = go;
+      if (view.kind !== "steps") cancelPickRef.current();      // the question is on the steps
+      setSkipping(false);
+      setAsking(true);
+      return true;
+    } : null;
+    return () => { leaveGate.current = null; };
+  }, [unsaved, leaveGate, view.kind]);
   const leave = () => (held ? setAsking(true) : cancel());
   const back = useCallback(() => {
     if (skipping) setSkipping(false);
-    else if (asking) setAsking(false);
+    else if (asking) stay();
     else if (view.kind !== "steps") setView({ kind: "steps" });
     else { const b = addBack(nav); if (b) setNav(b); else leave(); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -267,7 +299,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const saveSpotOnly = async () => {
     if (nav.visitOf !== null) return;
     if (!point) { pointMissing(); return; }
-    await cap.recordSpotOnly(water ?? { section: null, item: null, name: null }, point, { title, about, parking, folder }, o.onSaved);
+    await cap.recordSpotOnly(water ?? { section: null, item: null, name: null }, point, { title, about, parking, folder }, onSaved);
   };
 
   const mineNote = mineError
@@ -322,7 +354,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     cap, target, gone,
     next: () => setNav((n) => addNext(n)),
     back, cancel: leave,
-    asking, keepAdding: () => setAsking(false), discard: () => { setAsking(false); cancel(); },
+    asking, keepAdding: stay, discard: () => { setAsking(false); cancel(); },
     canSkip: nav.visitOf === null,
     skipping,
     keepVisit: () => setSkipping(false),
@@ -339,10 +371,10 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       const visit = { notes, rating, clarity };
       if (nav.visitOf !== null) {
         if (!target) return;
-        await cap.recordVisit(target, visit, o.onVisitSaved);
+        await cap.recordVisit(target, visit, onVisitSaved);
       } else if (point) {
         await cap.recordSpot(water ?? { section: null, item: null, name: null }, point,
-                             { title, about, parking, folder }, visit, o.onSaved);
+                             { title, about, parking, folder }, visit, onSaved);
       } else pointMissing();
     },
   };

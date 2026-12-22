@@ -133,3 +133,38 @@ describe("(T1093) the add page's reads of where the phone is", () => {
     expect(here.mock.calls.map((c) => c[0]?.ask)).toEqual([undefined, true]);
   });
 });
+
+describe("(T1731) an alert or a link tapped while a spot is being added", () => {
+  const gate = (): NonNullable<Parameters<typeof useAddSpot>[0]["leaveGate"]> => ({ current: null });
+
+  it("nothing typed: nothing is held", () => {
+    const leaveGate = gate();
+    mountHook({ leaveGate });
+    expect(leaveGate.current).toBeNull();
+  });
+
+  // MUTATION: go on without asking -> the notes are gone; keep the tap after "Keep editing" -> the next Discard opens it
+  it("notes typed: asked first; staying drops the tap, Discard goes to what was tapped and not to where the page came from", () => {
+    const leaveGate = gate(), opened: string[] = [], onCancel = vi.fn();
+    const out = mountHook({ leaveGate, onCancel });
+    act(() => out.api!.setNotes("Two chinook at the bend"));
+    let held: unknown;
+    act(() => { held = leaveGate.current!(() => opened.push("alert")); });
+    expect([held, out.api!.asking, opened]).toEqual([true, true, []]);
+    act(() => out.api!.keepAdding());
+    expect([out.api!.asking, out.api!.notes]).toEqual([false, "Two chinook at the bend"]);
+    act(() => out.api!.discard());
+    expect([opened, onCancel.mock.calls.length]).toEqual([[], 1]);
+    act(() => { leaveGate.current!(() => opened.push("alert")); });
+    act(() => out.api!.discard());
+    expect([opened, onCancel.mock.calls.length]).toEqual([["alert"], 1]);
+  });
+
+  it("on a map of the page: the map closes, so the question is seen", () => {
+    const leaveGate = gate(), out = mountHook({ leaveGate });
+    act(() => out.api!.setNotes("Two chinook at the bend"));
+    act(() => out.api!.setView({ kind: "parking" }));
+    act(() => { leaveGate.current!(() => {}); });
+    expect([out.api!.view.kind, out.api!.asking]).toEqual(["steps", true]);
+  });
+});
