@@ -7,10 +7,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildRegsPage, type RegsPage } from "@app/core";
+import { buildRegsPage, decodeSalmonHead, type RegsPage } from "@app/core";
 import { loadRegsInputs, type RegsStore } from "@app/data/regs";
 import { openFixture, TODAY } from "./fixture";
-import { listWaterOrds, waterModel, type WaterModel } from "./model";
+import { descriptionOf, factsOf } from "./html";
+import { buildDayOf, listWaterOrds, waterModel, type BuildDay, type SalmonOf, type WaterModel } from "./model";
+import { regionYear } from "./regionYear";
 import { assignSlugs, slugOf } from "./slug";
 import { verifyAgainstApp } from "./verify";
 
@@ -66,7 +68,7 @@ describe("the page model is the app's answer (T192, fixture release)", () => {
   beforeAll(async () => {
     ({ loader, store } = await openFixture());
     models = [];
-    for (const ord of await listWaterOrds(store)) { const m = await waterModel(store, ord, TODAY); if (m) models.push(m); }
+    for (const ord of await listWaterOrds(store)) { const m = await waterModel(store, null, ord, TODAY); if (m) models.push(m); }
   }, 120_000);
 
   it("a page for every water with rules, each with a region and a verdict", () => {
@@ -116,4 +118,49 @@ describe("the page model is the app's answer (T192, fixture release)", () => {
       expect(readFileSync(join(HERE, f), "utf8"), f).not.toMatch(/data\/curated|data\/generated|pipeline\//);
     }
   });
+});
+
+describe("(T1780) DFO's closures to all fishing are in the website's year (owner 2026-12-22: marked a bug)", () => {
+  const FINFISH = "Finfish closure (Jun 1–Aug 31)";
+  /** every section on one DFO place that closes all fishing Jun 1 to Aug 31 (file days 152 to 243, a leap year's) */
+  const salmonOf = (finfish: boolean): SalmonOf => {
+    const five = <T>(x: T) => [x, x, x, x, x], HANDLES = "0123456789abcdef";
+    const json = new TextEncoder().encode(JSON.stringify({
+      format: "salmon/4", credit: "Fisheries and Oceans Canada (DFO), freshwater salmon sport fishing regulations", default: 0,
+      regions: { "2": { name: "R2", asof: null, url: "https://www.pac.dfo-mpo.gc.ca/", notes: [], shared: [], sizes: [] } }, scopes: {}, unmapped: [], gears: [],
+      verdicts: [{ s: "closed", t: "Not opened by DFO: closed to salmon fishing", d: 1 }, { s: "closed", t: finfish ? FINFISH : "No fishing for salmon", ...(finfish ? { f: 1 } : {}) }],
+      chains: [{ r: ["2"], w: "A river", l: ["dfo:a"], sp: five([0, 0, 152, 1, 244, 0]), g: [0, -1], m: [0, 2], a: five([0, 0]) }],
+      p: { "dfo:a": { r: "2", water: "A river" } } }));
+    const b = new Uint8Array(17 + json.length);
+    b.set([0x42, 0x43, 0x53, 0x41, 4]);
+    for (let i = 0; i < 8; i++) b[5 + i] = parseInt(HANDLES.slice(2 * i, 2 * i + 2), 16);
+    new DataView(b.buffer).setUint32(13, json.length, true);
+    b.set(json, 17);
+    return { regionsOf: async () => [], salmon: async () => ({ handles: HANDLES, chains: 1, payload: decodeSalmonHead(b, HANDLES), chainOf: () => 0, loaded: [] }) };
+  };
+  const river = async (salmon: SalmonOf, on: BuildDay = TODAY) => {
+    const { store } = await openFixture();
+    for (const ord of await listWaterOrds(store)) {
+      const m = await waterModel(store, null, ord, TODAY);
+      if (m && factsOf(m)[0] === "Open all year") return (await waterModel(store, salmon, ord, on))!;
+    }
+    throw new Error("the fixture has no water open all year");
+  };
+
+  it("the text for search engines and the region's year bar leave out the days DFO closes to all fishing", async () => {
+    const m = await river(salmonOf(true));
+    expect(factsOf(m)[0]).toBe("Open Sep 1–May 31");
+    expect(descriptionOf(m)).toContain(": Open Sep 1–May 31");
+    const [row] = regionYear([m]);
+    expect([22, 30, 33].map((w) => row!.open[w])).toEqual([0, 0, 0]);   // the weeks of Jun 4, Jul 30 and Aug 20
+    expect(m.status).toBe("open");                                       // built on a day DFO does not close it
+  }, 60_000);
+  it("built on a closed day the page's own words say closed, in DFO's words", async () => {
+    const m = await river(salmonOf(true), buildDayOf(new Date(2027, 6, 15, 12)));
+    expect(m.status).toBe("closed");
+    expect(m.parts[0]!.today).toBe(`DFO closes this water to all fishing today (a finfish closure), trout and other fish included: ${FINFISH}`);
+  }, 60_000);
+  it("a DFO closure for salmon alone changes nothing: the trout stay open", async () => {
+    expect(factsOf(await river(salmonOf(false)))[0]).toBe("Open all year");
+  }, 60_000);
 });

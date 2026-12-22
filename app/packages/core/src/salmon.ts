@@ -1476,7 +1476,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     // is empty with no color on the calendar bar") the region-wide closure keeps its one statement AND draws its year:
     // every day closed, the full closed bar (T227's and X1's "no bar" overruled)
     year: salmonYear(f, chains, day),
-    finfish: finfishToday(f, chains, day), ...finfishYear(f, chains),
+    ...finfishOf(f, chains, day),
     // (T759) the feed's issues on this water: every stretch of it (its item), never its chains; a place its chains
     // already list as not drawn is the in-part caveat's
     issues: banners,
@@ -1560,6 +1560,15 @@ function finfishYear(f: SalmonFacts, chains: readonly number[]): { finfishYear?:
     if (l && l.words.join("\n") === words.join("\n")) l.days++; else out.push({ words, days: 1 });
   }
   return { finfishYear: out };
+}
+
+const finfishOf = (f: SalmonFacts, chains: readonly number[], day: number): Pick<SalmonCardVM, "finfish" | "finfishYear"> =>
+  ({ finfish: finfishToday(f, chains, day), ...finfishYear(f, chains) });
+
+/** (T1780) DFO's finfish closure on a page's sections, the card's two fields without the card: what `closeForFinfish` reads,
+ *  for a reader that draws no Salmon card (the website's text for search engines and its region year bar). */
+export function finfishOn(f: SalmonFacts, sids: readonly number[], on: Date): Pick<SalmonCardVM, "finfish" | "finfishYear"> {
+  return finfishOf(f, [...new Set(sids.map((s) => f.chainOf(s)))], salmonDayIndex(on));
 }
 
 /** (T796) a chain's `a` value names a rule-book place (not DFO's, nobody, or both regions' words together) */

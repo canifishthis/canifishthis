@@ -12,7 +12,7 @@ import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@ap
 import { spotPageHtml, spotPageScript } from "./spotPageBuild";
 import { aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, esc, headOf, NOT_LEGAL, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
-import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
+import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type SalmonOf, type WaterModel } from "./model";
 import { TOPICS, topicLines, type TopicKey } from "./topics";
 import { assignSlugs, type SlugMap, type Steps } from "./slug";
 import { verifyAgainstApp } from "./verify";
@@ -58,6 +58,8 @@ export function changesOf(was: Snapshot["waters"], ids: readonly string[], rules
 export interface BuildOpts {
   readonly store: RegsStore; readonly site: Site; readonly release: Release; readonly on: BuildDay;
   readonly slugMap: SlugMap; readonly previous: Snapshot | null;
+  /** (T1780) the release's salmon, for DFO's closures to all fishing (model.ts `appPage`) */
+  readonly salmon: SalmonOf;
   /** a region with more waters than this lists them on A-Z pages, not on its hub (default 400) */
   readonly hubSplitAt?: number;
   /**
@@ -139,7 +141,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   // ── the waters ─────────────────────────────────────────────────────────────────────────────────────────────────────
   const models: WaterModel[] = [];
   for (const ord of await listWaterOrds(store)) {
-    const m = await waterModel(store, ord, on);
+    const m = await waterModel(store, o.salmon, ord, on);
     if (m && m.region >= 1 && (!o.only || o.only.has(m.id))) models.push(m);
   }
   // every water's model held to the app's own pages (verify.ts); (T917) run while the render threads draw the water pages
@@ -147,7 +149,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   const verifyApp = async (): Promise<void> => {
     const differ: string[] = [];
     for (const m of models) {
-      const pages = await Promise.all(m.parts.map((p) => appPage(store, m.id, p.partIx, on)));
+      const pages = await Promise.all(m.parts.map((p) => appPage(store, o.salmon, m.id, p.partIx, on)));
       differ.push(...verifyAgainstApp(m, pages));
     }
     if (differ.length) throw new Error(`seo: ${differ.length} page(s) differ from the app:\n${differ.slice(0, 20).join("\n")}`);
