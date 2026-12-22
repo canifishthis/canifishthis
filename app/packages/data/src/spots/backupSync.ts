@@ -6,7 +6,7 @@
  *     newest photos (core `BACKUP_PHOTO_EDGE` / `BACKUP_PHOTO_FORMAT` / `BACKUP_PHOTO_QUALITY`: 1280 px, WebP 75), as many as core `planBackupSet` fits in what the
  *     spots and settings leave of the quota. Spots first, then settings, then photo copies newest first.
  *   - A copy is made once per photo (a new photo is a new reference, `./photos`), staged, and moved into the folder only
- *     when the plan keeps it. Photos are taken newest first, and once one does not fit no more copies are made (T1730). A copy the plan leaves out, or of a photo no spot holds any more, is deleted.
+ *     when the plan keeps it. Photos are taken newest first, and after `MISSES` that do not fit no more copies are made (T1730). A copy the plan leaves out, or of a photo no spot holds any more, is deleted.
  *   - A COPY'S NAME is its original's plus ".webp" (`backupCopyName`: "s1-1-ab.jpg" -> "s1-1-ab.jpg.webp"), so it says
  *     what it holds and can never be another photo's. A copy from before WebP (the 2026-11-14 test-bed APK only: JPEG,
  *     named as its original) still restores; it is then replaced by a WebP copy and deleted.
@@ -73,28 +73,31 @@ export function spotPhotos(spots: readonly Spot[]): BackupPhoto[] {
 
 const nameOf = (ref: string) => ref.slice(PREFIX.length);
 
+/** Copies made in one sync that turn out not to fit, before no more are tried: a smaller, older photo may still go in. */
+const MISSES = 3;
+
 /** `held`: whether a saved spot holds the photo NOW (`spots` may be older than a delete). */
 export async function syncBackupSetWith(files: BackupFiles, spots: readonly Spot[], held: (ref: string) => Promise<boolean>): Promise<BackupSync> {
   const restored: string[] = [], failed: string[] = [], unstaged: string[] = [];
   const unrestored = new Set<string>();   // its copy is the only one left: never deleted here
   const candidates: BackupPhoto[] = [];
   const records = files.recordBytes(), { budget } = planBackupSet([], records);
-  let bytesSoFar = 0;
+  let used = 0, misses = 0;
   for (const p of newestFirst(spotPhotos(spots))) {
     const name = nameOf(p.ref), copy = backupCopyName(name);
     if (!files.hasOriginal(name)) {
       // the WebP copy, else a copy from before WebP (its original's name); neither: gone from this phone and the set
       const from = files.copyBytes(copy) !== null ? copy : files.copyBytes(name) !== null ? name : null;
-      if (from === null || !(await held(p.ref))) continue;
-      try { await files.restore(from, name); restored.push(p.ref); } catch (e) { reportFailure(e); failed.push(p.ref); unrestored.add(from); continue; }
+      if (from === null) continue;
+      try { if (!(await held(p.ref))) continue; await files.restore(from, name); restored.push(p.ref); } catch (e) { reportFailure(e); failed.push(p.ref); unrestored.add(from); continue; }
     }
     let bytes = files.copyBytes(copy);
     if (bytes === null) {
-      if (bytesSoFar > budget) { unstaged.push(p.ref); continue; }   // the space is spent: a copy made now would only be deleted
+      if (misses >= MISSES) { unstaged.push(p.ref); continue; }   // the space is spent: a copy made now would only be deleted
       try { bytes = await files.stage(name, copy); } catch (e) { reportFailure(e); failed.push(p.ref); unstaged.push(p.ref); continue; }
     }
     candidates.push({ ...p, bytes });
-    bytesSoFar += bytes;
+    if (used + bytes <= budget) used += bytes; else misses += 1;
   }
   const plan = planBackupSet(candidates, records);
   const copyOf = (ref: string) => backupCopyName(nameOf(ref));

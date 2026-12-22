@@ -151,10 +151,10 @@ describe("syncBackupSetWith (T732)", () => {
     const spots = [spot("p", 1, names.map((n) => `photos/${n}`))];   // 19 MB: three copies fit, the fourth does not
     const first = await syncBackupSetWith(d.files, spots);
     const made = () => d.calls.filter((c) => c.startsWith("stage")).length;
-    expect([made(), d.set.size, first.line]).toEqual([4, 3,
+    expect([made(), d.set.size, first.line]).toEqual([6, 3,
       "Your phone's backup holds your 1 spot and 3 of 12 photos, made smaller, the newest first. The other 9 photos are on this phone only."]);
     await syncBackupSetWith(d.files, spots);
-    expect([made(), d.set.size]).toEqual([5, 3]);
+    expect([made(), d.set.size]).toEqual([9, 3]);
   });
 
   it("(T1730) a photo deleted since the sync began is not put back, and its copy is gone after the next one", async () => {

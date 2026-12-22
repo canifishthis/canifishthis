@@ -67,6 +67,18 @@ describe("the spots store core (P01)", () => {
     expect(ids(await store.list())).toEqual(["a", "b"]);
   });
 
+  // MUTATION: drop `notText` -> a file damaged so that it is no text fails every open and every save, for good
+  it("(T1730) a file whose bytes are no text is damaged, not unread: set aside once, and the next save works", async () => {
+    const fs = memFs({ "s.json": "bad bytes", "s.json.bak": JSON.stringify([spot("a")]) }), read = fs.read;
+    fs.read = (n) => { if (fs.files.get(n) === "bad bytes") throw new Error("not UTF-8"); return read(n); };
+    fs.notText = (n) => fs.files.get(n) === "bad bytes";
+    const store = openSpotsWith(fs, "s.json", () => 42);
+    await expect(store.list()).rejects.toBeInstanceOf(SpotsCorrupt);
+    expect(fs.files.get("s.json.corrupt-42")).toBe("bad bytes");
+    await store.put(spot("b"));
+    expect(ids(await store.list())).toEqual(["b", "a"]);
+  });
+
   // MUTATION: let the failed move throw again -> the reader is told "not saved" of a spot that is saved
   it("(T1700) the new list is written whole and the move after it fails: the save counts, the failure is reported, the next load finishes the move", async () => {
     const fs = memFs();

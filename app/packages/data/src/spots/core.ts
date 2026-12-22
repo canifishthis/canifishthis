@@ -38,6 +38,8 @@ import { allPhotos, photosDropped, type PhotoStore } from "./photos";
 export interface SpotsFs {
   exists(name: string): boolean;
   read(name: string): string;
+  /** (T1730) Asked after `read` failed: true = the file's bytes can be read, so what is wrong is what they hold. */
+  notText?(name: string): boolean;
   write(name: string, text: string): void;
   /** Move `from` onto `to`, replacing `to` if it exists. */
   rename(from: string, to: string): void;
@@ -110,7 +112,11 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
   /** (T1730) A file's text, asked for twice. A read that fails is not a damaged file: it is never set aside for it. */
   const textOf = (file: string): string => {
     try { return fs.read(file); } catch { /* once more, below */ }
-    try { return fs.read(file); } catch (e) { throw new SpotsUnread(e); }
+    try { return fs.read(file); } catch (e) {
+      // its bytes are there and are no text (the iPhone's reader refuses them): damaged contents, handled below as any other
+      if (fs.notText?.(file)) return "";
+      throw new SpotsUnread(e);
+    }
   };
 
   const load = (): Spot[] => {

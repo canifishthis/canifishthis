@@ -169,4 +169,11 @@ describe("syncBackupSet on a phone (T732)", () => {
     expect(disk.get(`${SET}/a-1.jpg.webp`)).toBe(`WEBP 1280x960 of ${PHOTOS}/a-1.jpg`);
     expect(disk.has(`${SET}/a-1.jpg`)).toBe(false);
   });
+
+  // MUTATION: ask the list handed in, not the saved spots -> the deleted photo is back on the phone
+  it("(T1730) a photo whose spot was deleted since the sync began stays deleted", async () => {
+    disk.set(`${SET}/a-1.jpg.webp`, "W"); disk.set("file:///doc/spots/spots-v2.spots", "{}");
+    const r = await syncBackupSet([spot("a", 1, ["photos/a-1.jpg"])], async () => []);
+    expect([r!.restored, disk.has(`${PHOTOS}/a-1.jpg`)]).toEqual([[], false]);
+  });
 });

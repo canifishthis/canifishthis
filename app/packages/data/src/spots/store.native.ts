@@ -33,6 +33,10 @@ export function openSpots(): SpotsStore {
   const fs: SpotsFs = {
     exists: (n) => at(n).exists,
     read: (n) => at(n).textSync(),
+    notText: (n) => {
+      try { at(n).bytesSync(); } catch { return false; }
+      try { at(n).textSync(); return false; } catch { return true; }   // readable again by now: not damaged, only slow to come
+    },
     write: (n, t) => { if (!dir.exists) dir.create({ intermediates: true }); at(n).writeSync(t); },
     // expo-file-system's move refuses an existing destination: replace it explicitly. (T446) The SYNC calls: since SDK 58
     // `write`/`move` return a promise, and `core.ts`'s save (write, then rename) moved the file before its bytes were in it
