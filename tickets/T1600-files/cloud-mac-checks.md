@@ -48,6 +48,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     page opens on the Map view with its list of parts, only the map itself fills in, and the page answers taps.
     Dawson, 2026-12-22: "We want multi part waters to always open to map from Google but frozen sounds like it would be jumpy?"
 
+### Both apps, T1652
+18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
+    these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
+
 ### Mobile app
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
