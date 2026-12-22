@@ -101,8 +101,10 @@ export function leadUpRainLine(days: readonly DailyWeather[]): string | null {
   const missing = days.length - known.length;
   const gap = missing ? ` (${missing} ${missing === 1 ? "day" : "days"} not recorded)` : "";
   const total = known.reduce((s, d) => s + d.precipMm!, 0);
-  if (total === 0) return `No rain in the week before${gap}.`;
+  // (T1674) a trace that rounds to 0.0 mm is no rain; drizzle that made no day wet is said as that, never "on 0 days"
+  if (tenth(total) === tenth(0)) return `No rain in the week before${gap}.`;
   const wet = known.filter((d) => d.precipMm! >= 1).length;
+  if (!wet) return `${tenth(total)} mm of rain in the week before, less than 1 mm on any day${gap}.`;
   return `${tenth(total)} mm of rain in the week before, on ${wet} ${wet === 1 ? "day" : "days"}${gap}.`;
 }
 

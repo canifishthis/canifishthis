@@ -127,6 +127,8 @@ export interface ShellProps {
   onRoute?: (r: Route) => void;
   /** (T41) the day it opens on (the web start link); today when absent. Read once, on mount. */
   initialDay?: Date | null;
+  /** (T1674) told when a link's day was after the last day the regulations answer for, and today opened instead */
+  onDayOutside?: () => void;
   /** (T369 D10) the Conditions forecast horizon it opens on (the address's; a recreated activity's). Read once. */
   initialHorizon?: Horizon | null;
   /** (T369 D10/D11) the day and horizon on screen, told on every change: the address keeps them, and an app whose
