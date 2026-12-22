@@ -63,6 +63,12 @@ def test_t1658_no_bait_is_allowed_on_fly_fishing_only_water():
     ban = GE.Rule("ban", 0, _x(gear=[{"slot": "bait", "ban": ["any_bait"]}]))
     b = GE.resolve([fly, fin, ban], "stream", [])
     assert {(x["ok"], x["by"][0], x["why"]) for x in b["bait"]} == {(False, "ban", "bait_ban")} and b["bait_ban"] is True
+    # an allowance for one fish stands on other water, and is gone on fly-only water: a fly has no bait for any fish
+    sturgeon = GE.Rule("sturgeon", 3, _x(gear=[{"slot": "bait", "allow": ["fin_fish"]}], when_targeting=["WSG"]))
+    held = lambda rules: [x["clause"][0] for r in GE.resolve(rules, "stream", [])["bait"] if r["element"] == "fin_fish"      # noqa: E731
+                          for x in r.get("also_allowed", [])]
+    assert held([fin, sturgeon]) == ["sturgeon"]
+    assert held([fly, fin, sturgeon]) == []
     # "artificial fly only" is another rule: it bans lures, and says nothing of bait here
     assert GE.resolve([fin], "stream", [])["bait"][0]["ok"] is True
 
