@@ -17,6 +17,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 3. #1086 (T1455): the data tier of the curation review tests (`test_curation_review_*`, `--with-data`). Open the
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
 
+3a. #1132 (T1645, salmon notices): on staging run `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`, and
+   wait for (or start) one DFO run. In the Salmon view, Kuthai Lake and Atlin Lake show the card "A DFO
+   rule to check on this water" with the notice's number and dates. Their answers and the feed's `locations` are unchanged.
+
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or

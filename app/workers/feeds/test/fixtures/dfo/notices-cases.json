@@ -1,0 +1,156 @@
+{
+ "_about": "T1645: one notice and changes to it, each accepted or refused ALIKE by dfo/notices.ts and pipeline.regs.dfo_salmon.notices (AGENTS 40). A null leaves the field out.",
+ "notice": {
+  "fn": "FN0001",
+  "doc_id": "1",
+  "name": "Test drainage",
+  "from": "2026-04-01",
+  "to": "2027-03-31",
+  "area": "Test River and its lakes",
+  "rows": [
+   "Chinook Salmon: 0 (zero)"
+  ],
+  "items": [
+   "gnis:1",
+   "wbk:2"
+  ],
+  "items_from": "by name",
+  "approved": "Owner"
+ },
+ "cases": [
+  {
+   "name": "good",
+   "change": {},
+   "ok": true
+  },
+  {
+   "name": "compact day",
+   "change": {
+    "from": "20260401"
+   },
+   "ok": false
+  },
+  {
+   "name": "week day",
+   "change": {
+    "from": "2026-W14-3"
+   },
+   "ok": false
+  },
+  {
+   "name": "no such day",
+   "change": {
+    "to": "2027-02-30"
+   },
+   "ok": false
+  },
+  {
+   "name": "no such month",
+   "change": {
+    "to": "2027-13-45"
+   },
+   "ok": false
+  },
+  {
+   "name": "ends first",
+   "change": {
+    "to": "2026-03-31"
+   },
+   "ok": false
+  },
+  {
+   "name": "one day",
+   "change": {
+    "to": "2026-04-01"
+   },
+   "ok": true
+  },
+  {
+   "name": "number without FN",
+   "change": {
+    "fn": "0495"
+   },
+   "ok": false
+  },
+  {
+   "name": "page id not a number",
+   "change": {
+    "doc_id": "x"
+   },
+   "ok": false
+  },
+  {
+   "name": "ids out of order",
+   "change": {
+    "items": [
+     "wbk:2",
+     "gnis:1"
+    ]
+   },
+   "ok": false
+  },
+  {
+   "name": "id twice",
+   "change": {
+    "items": [
+     "gnis:1",
+     "gnis:1"
+    ]
+   },
+   "ok": false
+  },
+  {
+   "name": "a name for an id",
+   "change": {
+    "items": [
+     "Atlin Lake"
+    ]
+   },
+   "ok": false
+  },
+  {
+   "name": "no items",
+   "change": {
+    "items": []
+   },
+   "ok": false
+  },
+  {
+   "name": "no rows",
+   "change": {
+    "rows": []
+   },
+   "ok": false
+  },
+  {
+   "name": "a blank row",
+   "change": {
+    "rows": [
+     " "
+    ]
+   },
+   "ok": false
+  },
+  {
+   "name": "not approved",
+   "change": {
+    "approved": " "
+   },
+   "ok": false
+  },
+  {
+   "name": "a field left out",
+   "change": {
+    "approved": null
+   },
+   "ok": false
+  },
+  {
+   "name": "an extra field",
+   "change": {
+    "extra": 1
+   },
+   "ok": false
+  }
+ ]
+}

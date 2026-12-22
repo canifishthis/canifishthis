@@ -22,6 +22,9 @@ FEEDS = {
     "dfo_pairs": ("dfo-pairs/1", "R2 private/feeds/dfo/pairs.json (T668): deliver/salmon_pairs.py writes through "
                                  "sync_inputs, the feeds worker reads it and carries it into feeds/dfo/index.json "
                                  "`pairs`, the app reads it there (core salmonFeed.ts)"),
+    "dfo_notices": ("dfo-notices/1", "R2 private/feeds/dfo/notices.json (T1645): the approved DFO fishery notices the "
+                                     "region pages leave out (curated dfo_salmon/notices.json); sync_inputs writes it, the "
+                                     "feeds worker reads it (dfo/notices.ts)"),
     "dfo_state": ("dfo-state/1", "R2 private/feeds/dfo/state.json (T905): the feeds worker (dfo/live.ts) writes and "
                                  "reads back its own per-region bookkeeping (page hash, texts, fetch failures…), "
                                  "regs/dfo_salmon/live.py the same in <feed dir>.state.json beside its feed; never "
