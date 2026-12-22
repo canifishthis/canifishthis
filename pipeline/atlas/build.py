@@ -1935,6 +1935,10 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     _wrep: dict = {}
     registry = _flowing.fold_widening_ponds(registry, graph, _wrep, kept_lakes=_flowing.load_pond_calls())
     info["widening_report"] = _wrep
+    # T1659: the ponds the owner himself called the river, which that test never takes (`flowing.fold_river_calls`)
+    _rrep: dict = {}
+    registry = _flowing.fold_river_calls(registry, graph, _flowing.load_river_calls(), _rrep)
+    info["river_call_report"] = _rrep
     # T753 (owner 2026-11-15): a nameless line that leaves a lake and comes back into the same lake is the lake's, not
     # its river's (`registry.lake_loops`). After every fold, so the lake's holder is final (a river's own polygon or
     # widening keeps its loop as a braid). A loop that would divide its lake by a cut area stays with its river
@@ -2013,6 +2017,11 @@ def build_registry(b: _Build) -> None:
     _wrep = _info["widening_report"]
     print(f"  widening ponds (T679 #5): {_wrep['counts']} (held: two streams / a cut on its edge)")
     (out / "widening_fold_report.json").write_text(json.dumps(_wrep, indent=1) + "\n", encoding="utf-8")
+    _rrep = _info["river_call_report"]
+    print(f"  ponds the owner called the river (T1659): {_rrep['counts']}")
+    for _h in _rrep["held"]:
+        print(f"    NOT joined, a cut stands on its edge: {_h['pond']} ({_h['items'][0]}): {', '.join(_h['aliases'])}")
+    (out / "river_call_report.json").write_text(json.dumps(_rrep, indent=1) + "\n", encoding="utf-8")
     _lrep = _info["lake_loop_report"]
     print(f"  lake loops (T753): {_lrep['counts']} -> lake_loop_report.json")
     (out / "lake_loop_report.json").write_text(json.dumps(_lrep, indent=1) + "\n", encoding="utf-8")

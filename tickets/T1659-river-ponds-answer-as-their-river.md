@@ -1,10 +1,10 @@
 # T1659 — River ponds answer as their river: six on closed rivers, and the 42 he marked
 
-Status: OPEN — the six ruled on 2026-11-11 (T679 D1), the 42 on 2026-12-22; the build skips them all.
+Status: IN PROGRESS — the Terzaghi pool and the 42 are written, in a pull request that waits for the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | OPEN | — | the polygon ids, the fold, the full atlas and release build, the binding diff, a PR (W69 second review: it changes angler answers) |
+| T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | IN PROGRESS | — | the full atlas and release build on the Mac, the binding diff (43 ponds), the merge; his answer on the other five |
 
 Release: next release
 Affects: data
@@ -13,6 +13,8 @@ Owner 2026-11-11, as T679 records it: "D1 (#5, Q154) - ANSWERED: yes, river for 
 apply on a river's unnamed widening pond. RULINGS E27 keeps a real lake a lake.
 Owner 2026-12-22, a tap on his findings page, q-answers-17, "Build your "stream" marks for these 42 as they are?": **"Yes, build them"**.
 The card told him that some marks were about a second apart and that a second look was fair.
+Owner 2026-12-22, the pool below Terzaghi Dam (bug hunt r9-unnamed-2): first "not sure", verbatim: "Hard to tell real lake vs pool here"; then, to our
+suggestion that it is a bug: "Okay to your decisions on the 2 things I was unsure of". It covers that one pool.
 Pulled into the next release's one data build on 2026-12-22. The coordinating chat picked this item, not the owner, and he can take it out.
 
 ## Why: the six
@@ -39,14 +41,17 @@ The six: T153 lists these waters as ponds "entered by a side channel", which its
 None of the six is on a river in the 42, so neither list covers the other.
 
 ## The change
-One place for both. `waters/pond_calls.json` can only say `lake` today: add a `river` call that names the water the pond belongs to, and
-let the fold take those ponds. Write the six and the 42 there, each with the owner's words.
-- Get the 42 by rule, not by hand: every "stream" mark whose polygon is still a lake in the build, less the two below.
-- Leave out the Seton Canal piece (`329506580`) and "Ewen" (5.2 ha). They are about 150 m from any stream line and he has not answered
-  q-answers-18 yet. The eleven "not a stream" marks (q-answers-19) are also still a question.
-- Do not widen the fold's own test to ponds that a side channel enters: that would move ponds nobody has looked at.
+`waters/pond_calls.json` takes a `river` call that names the river (`item`). `registry.flowing.fold_river_calls` joins each such pond to its
+river after the widening fold, whose own test is unchanged. 43 rows, each with his words: the Terzaghi pool (`329506314`) and the 42.
+- The 42 came by rule: of his 135 "stream" marks, 47 still read as lakes on the staging release. Left out: Ewen `329291987` and Seton Canal
+  `329506580` (q-answers-18, not answered), `329292125` (part of Hatzic Lake), and Cheewhat `329504783` and Nicola `329316355` (not in the 42 he was asked about).
+- All 43 touch the river named. 35 flow straight into it by the release's flow pointers; the other 8 have no pointers there.
+- A call that cannot be done stops the build and names every such pond. A pond with a cut on its edge is left and printed.
 
-## Done when
-- A test pins one pond of each of the four rivers, and the Serpentine's, as closed with its river, and a real lake as still a lake.
-- A "river" call whose pond or water is missing stops the build.
-- The binding diff lists every pond that moved: 48 and no other. This needs the full atlas build.
+## Owner
+- [ ] 2026-12-22 — The other five of the six (Mohun Creek, two on Fergus Creek, two on Watch Creek): the river too? T679 D1 says "yes, river for
+  both" for ponds the main flow runs through; a side channel enters these. Goes to the findings page. Default: leave them as they are.
+
+## Mac
+- [ ] In the next data build: `river_call_report.json` says 43 ponds, 0 held. The binding diff lists those 43 and no other pond.
+- [ ] The pool below Terzaghi Dam (50.7875, -122.2191) says closed all year, and Carpenter Lake above it does not change.
