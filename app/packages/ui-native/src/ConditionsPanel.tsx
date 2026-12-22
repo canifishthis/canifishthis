@@ -299,7 +299,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
    * in place of the model selector), and in its foot when the reading was taken.
    */
   const title = reading?.title ?? vm.quiet?.title ?? vm.gauges.find((g) => g.on)?.name ?? station ?? "";
-  const foot = reading?.age ?? vm.quiet?.lastReport ?? null;
+  const foot = reading?.ages?.[shown] ?? reading?.age ?? vm.quiet?.lastReport ?? null;
   const graph = station ? (
     <View testID="gauge-card" onLayout={measure}
           style={{ gap: SPACE.s3, padding: SPACE.s3, borderWidth: 1, borderColor: palette.line,

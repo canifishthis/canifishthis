@@ -322,11 +322,11 @@ describe("(T1685) flow and level each with its own time", () => {
     expect((await f.now(S))!.value).toMatchObject({ discharge: 15.7, dischargeAt: at(3), level: 1.487, at: at(0.5), percentile: 0.4, reports: ["discharge", "level"] });
     expect((await f.now(S))!.value).not.toHaveProperty("levelAt");
   });
-  it("drops the flow, and its rank, once its own time is past the line; the level stays", async () => {
+  it("drops the flow, and its rank, once its own time is past the line; the level is shown", async () => {
     const f = httpFeed("http://x/g", server({ "index.json": row({ dischargeAt: at(8.1) }), "08MH001.json": file({ dischargeAt: at(8.1) }) }));
-    expect((await f.index())!.stations["08MH001"]).toEqual({ percentile: null, parameter: "discharge", reports: ["level"], level: 0.5, observedAt: at(0.5) });
+    expect((await f.index())!.stations["08MH001"]).toEqual({ percentile: 0.5, parameter: "level", reports: ["level"], level: 0.5, observedAt: at(0.5) });
     const { value } = (await f.now(S))!;
-    expect(value).toMatchObject({ discharge: null, level: 1.487, percentile: null, reports: ["level"] });
+    expect(value).toMatchObject({ discharge: null, level: 1.487, parameter: "level", percentile: 0.5, reports: ["level"] });
     expect(value).not.toHaveProperty("dischargeAt");
   });
   it("drops a flow the publisher has taken off the index, though the station's file still has it", async () => {

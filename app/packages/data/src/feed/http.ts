@@ -181,7 +181,11 @@ function without(s: IndexFile["stations"][string], old: { discharge: boolean; le
     delete r[q];
     delete r[`${q}At`];
     if (r.reports) r.reports = r.reports.filter((x) => x !== q);
-    if (r.parameter === q) r.percentile = null;
+    if (r.parameter === q) {   // the station shows its other quantity, if that one is still reported
+      const other = q === "discharge" ? "level" : "discharge", shows = r.reports?.includes(other) === true;
+      r.percentile = shows ? r[other] ?? null : null;
+      if (shows) r.parameter = other;
+    }
   }
   if (old.temperature) { delete r.temperatureC; delete r.temperatureAt; delete r.temperatureBand; }
   return r;
@@ -666,7 +670,8 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           ...(flow.at !== undefined ? { dischargeAt: flow.at } : {}), ...(stage.at !== undefined ? { levelAt: stage.at } : {}),
           at: f.now.at ?? "", percentile,
           standing: standing(percentile),
-          parameter: f.now.parameter ?? null,
+          // (T1685) the quantity the index shows for this very reading: the file's own may have gone old since it was written
+          parameter: (row && same ? row.parameter : undefined) ?? f.now.parameter ?? null,
           ...(same ? {} : { rankedAt: row!.observedAt ?? null }),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),

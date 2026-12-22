@@ -44,6 +44,8 @@ export interface ReadingVM {
   /** (T367) the reading's percentile, 0–1, for the standing's dot in the map's colour; null without a record */
   percentile: number | null;
   age: string;
+  /** (T1685) the same for each quantity: the card shows the one the chart is about, which can be read at another time */
+  ages?: Readonly<Record<Parameter, string>>;
 }
 
 /**
@@ -311,13 +313,15 @@ export function useConditionsView(
   const shown: Parameter | null = rq?.quantity ?? null, figure = rq?.figure ?? null;
   // (T1205) a figure not current by the clock (a kept copy, a feed that stopped) is never the present reading: the quiet head says when it last reported
   if (c && shown && figure !== null && readingCurrentNow(readingAt(c, shown), now())) {
+    const ageOf = (q: Parameter) => readingAgeLine(freshness(c.fetchedAt, now()), readingAt(c, q), undefined, !!c.kept);
     reading = {
       heading: readingHeading(name),
       title: name,
       figure,
       unit: CONDITIONS_WORDS.unit[shown],
       quantity: shown,
-      stage: shown === "discharge" && c.level != null ? stageLine(c.level) : null,
+      // (T1685) not a level read at another time than the flow it stands beside
+      stage: shown === "discharge" && c.level != null && !c.levelAt && !c.dischargeAt ? stageLine(c.level) : null,
       figures: { ...(c.discharge != null ? { discharge: c.discharge } : {}), ...(c.level != null ? { level: c.level } : {}) },
       reports: c.reports ?? null,
       offRecord: c.offRecord ?? [],
@@ -329,7 +333,8 @@ export function useConditionsView(
       standing: readingStanding({ percentile: c.percentile, standing: c.standing as Standing | null,
                                   ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }),
       percentile: c.percentile ?? null,
-      age: readingAgeLine(freshness(c.fetchedAt, now()), readingAt(c, shown), undefined, !!c.kept),
+      age: ageOf(shown),
+      ages: { discharge: ageOf("discharge"), level: ageOf("level") },
     };
   }
 

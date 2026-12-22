@@ -150,14 +150,17 @@ def _parse_hourly(station: str, text: str) -> dict | None:
     # (T1685) FLOW AND LEVEL EACH FROM ITS OWN NEWEST ROW, not both from that one: 40 stations' newest row lacks one of
     # the two while a row minutes older has it, and the app then said the gauge does not report it. Never one more than
     # `READING_MAX_AGE_HOURS` older than the newest row; one that is older than it carries its own stamp (`levelAt`).
+    # The level is held to the station's rating with a flow of the SAME row (`pair`, null: no row has both), never one hours apart.
     (level, level_at), (discharge, discharge_at) = _newest_of(series, last, 1), _newest_of(series, last, 2)
+    stamps = own_stamps(last[0], level_at, discharge_at)
 
     return {
         "station": station,
         "at": last[0],
         "level": level,
         "discharge": discharge,
-        **own_stamps(last[0], level_at, discharge_at),
+        **stamps,
+        **({"pair": _newest_pair(series, last)} if stamps else {}),
         # 5-minute native resolution is denser than anything can be drawn. Thin to the
         # half-hour, which is what v1 settled on after shipping raw 5-minute by accident.
         # (T554 item 1) ... and END on the newest reading: thinning from the head left the newest row up to 25 min (and
@@ -178,6 +181,13 @@ def _newest_of(series: list, last: tuple, i: int) -> tuple[float | None, str | N
         near = until is not None and t is not None and (until - t).total_seconds() <= READING_MAX_AGE_HOURS * 3600
         return (s[i], s[0]) if near else (None, None)
     return None, None
+
+
+def _newest_pair(series: list, last: tuple) -> list | None:
+    """(T1685) `[level, flow]` of the newest row that has both, no older than the age limit before `last`."""
+    both = [(s[0], s[1], s[2]) for s in series if s[1] is not None and s[2] is not None]
+    at = _newest_of(both, (last[0], None, None), 1)[1] if both else None
+    return None if at is None else [both[-1][1], both[-1][2]]
 
 
 def own_stamps(at: str, level_at: str | None, discharge_at: str | None) -> dict:
@@ -431,8 +441,7 @@ def level_on_rating(rating: list | None, discharge: float | None, level: float |
     (T1685) A BIG FLOOD IS NOT A MOVED GAUGE. The top bin's level comes from few days, so the crest of a flood stands above it
     (Squamish 08GA022, 2024-01-30: 7.11 m at 1,680 m3/s, limit 6.60 m; on its rating the day before and the day after), and the
     level lost its rank when the river was at its most dangerous. So with the flow in the highest tenth and the level ABOVE
-    the bin, the gauge's own last days decide (`daily`: [day, level, flow] rows; `day`: the reading's): one of them on the
-    rating within `FLOOD_LOOKBACK_DAYS`, and the zero has not moved.
+    the bin, the gauge's own last days decide (`daily`: [day, level, flow] rows; `day`: the reading's): `_flood_since`.
     """
     if not rating or discharge is None or level is None:
         return True
@@ -446,9 +455,27 @@ def level_on_rating(rating: list | None, discharge: float | None, level: float |
         return True
     if day is None or i < len(rating) - 2 or level < lo - pad:
         return False
+    return _flood_since(rating, discharge, level, pad, day, daily or [])
+
+
+def _flood_since(rating: list, discharge: float, level: float, pad: float, day: str, daily: list) -> bool:
+    """(T1685) Did the river rise to this level since the gauge last agreed with its record?
+
+    From the newest day within `FLOOD_LOOKBACK_DAYS` that is on the rating, every later day and the reading itself must have
+    RISEN WITH THE FLOW: no more than the whole range of levels the rating holds for each e-fold of flow, plus the pad. The four
+    floods of 2024-2025 rose 0.3 to 0.7 of that range an e-fold; a zero that moved jumps with the flow hardly changed.
+    """
     since = (date.fromisoformat(day) - timedelta(days=FLOOD_LOOKBACK_DAYS)).isoformat()
-    return any(since <= str(d) < day and lv is not None and q is not None and level_on_rating(rating, q, lv, pad)
-               for d, lv, q in daily or [])
+    days = sorted((str(d), lv, q) for d, lv, q, *_ in daily if since <= str(d) < day and lv is not None and q is not None)
+    good = next((k for k in range(len(days) - 1, -1, -1) if level_on_rating(rating, days[k][2], days[k][1], pad)), None)
+    if good is None or days[good][2] <= 0:
+        return False
+    _, lv0, q0 = days[good]
+    span = max(r[2] for r in rating) - min(r[1] for r in rating)
+    top = rating[-2]
+    return all(q >= top[0] and top[1] - pad <= lv <= lv0 + pad + span * math.log(q / q0)
+               for _, lv, q in [*days[good + 1:], (day, level, discharge)])
+
 
 
 def live_quantities(discharge: float | None, level: float | None, *, level_off_datum: bool) -> list[str]:
@@ -481,8 +508,12 @@ def age_gate(entry: dict, now: datetime) -> dict:
             entry = {k: v for k, v in entry.items() if k not in (q, f"{q}At")}
             if "reports" in entry:
                 entry["reports"] = [x for x in entry["reports"] if x != q]
-            if entry.get("parameter") == q:
-                entry["percentile"] = None
+            if entry.get("parameter") == q:      # the station shows its other quantity, if that one is still reported
+                other = "level" if q == "discharge" else "discharge"
+                shows = other in entry.get("reports", ())
+                entry["percentile"] = entry.get(other) if shows else None
+                if shows:
+                    entry["parameter"] = other
     if reading_current(entry.get("observedAt"), now):
         return entry
     out = {**entry, "percentile": None}
@@ -977,8 +1008,9 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         have = envelope.get(r["station"]) or {}
         # (T550 item 2) a live level off the record's rating is on another datum: no level is ranked for this station
         # this run (today, ahead, or as its default), exactly as if it had no level envelope
+        rated_level, rated_flow = r.get("pair", [r["level"], r["discharge"]]) or [None, None]   # (T1685) of ONE row
         off_datum = "level" in have and not level_on_rating((clim or {}).get("ratings", {}).get(r["station"]),
-                                                            r["discharge"], r["level"], (clim or {}).get("ratingPadM"),
+                                                            rated_flow, rated_level, (clim or {}).get("ratingPadM"),
                                                             today_of[r["station"]].isoformat(),
                                                             merge_daily(prior.get(r["station"], {}).get("daily") or [],
                                                                         seen_by[r["station"]], today_of[r["station"]].year,
@@ -1098,7 +1130,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
                     # Which quantity the percentile is ABOUT. A client showing "p4th" beside
                     # a discharge when the percentile came from stage would be inventing a
                     # claim the data does not make.
-                    "parameter": param},
+                    "parameter": index[r["station"]]["parameter"]},
             "recent": r["recent"],
             # `[day, level, discharge]` for THIS CALENDAR YEAR, as daily means — the line the
             # seasonal chart draws across its envelope. Grown by this feed rather than read
