@@ -46,6 +46,5 @@ Must stay as it is:
 - The answers diff beside live shows only these six lakes, or each other change is explained.
 - RULINGS Z4c no longer says "NOT ENFORCED".
 
-## Check before starting
-The roadmap keeps the next release to small items that need no data build. This one needs the release data built again, so it goes
-with a data build if there is one, or the owner is asked.
+## Which build
+It rides the next release's one data build, with T1179 and T1645 (owner 2026-12-22: "Yes, fixes you already ruled on").
