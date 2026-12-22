@@ -13,7 +13,7 @@
  */
 import { agoWords } from "./freshness";
 import { isoDayWords, MENU_WORDS } from "./menu";
-import { MOBILE_DATA_WORDS } from "./install";
+import { megabytes, MOBILE_DATA_WORDS } from "./install";
 
 export type UpdateSourceKey = "gauges" | "dfo" | "inseason" | "release";
 
@@ -75,12 +75,12 @@ export const UPDATE_WORDS = {
     release: {
       title: "Data update",
       // (T1310, owner Q2 A: the Wi-Fi wait stays, a line says so) the system holds the download and starts it on Wi-Fi
-      waiting: (mb: number) => `New regulations waiting for Wi-Fi (${mb} MB). They download by themselves on Wi-Fi, even with the app closed.`,
+      waiting: (size: string) => `New regulations waiting for Wi-Fi (${size}). They download by themselves on Wi-Fi, even with the app closed.`,
       // (T1310 review) HELD in the app (a slow line, or no system downloader): nothing is queued, so no "by themselves"
       // (the line before T1310, unchanged)
-      held: (mb: number) => `New regulations ready to download — waiting for Wi-Fi (${mb} MB).`,
+      held: (size: string) => `New regulations ready to download — waiting for Wi-Fi (${size}).`,
       download: "Download now",
-      confirm: (mb: number) => `Download ${mb} MB over mobile data? This sets "${UPDATE_WORDS_CELLULAR_LABEL}" to ${MOBILE_DATA_WORDS.choices.always} in More → Settings.`,
+      confirm: (size: string) => `Download ${size} over mobile data? This sets "${UPDATE_WORDS_CELLULAR_LABEL}" to ${MOBILE_DATA_WORDS.choices.always} in More → Settings.`,
       confirmYes: "Download",
       confirmNo: "Not now",
       downloading: (pct: number) => `Downloading new regulations… ${pct}%`,
@@ -270,8 +270,17 @@ export interface ReleaseNoticeVM {
   /** the one button, or null */
   readonly action: { readonly kind: "download" | "apply"; readonly label: string;
                      /** download only: asked first, in these words */
-                     readonly confirm?: { readonly text: string; readonly yes: string; readonly no: string } } | null;
+                     readonly confirm?: MobileDataAsk } | null;
 }
+
+/** The question asked before a release is fetched over mobile data, and its two answers. */
+export interface MobileDataAsk { readonly text: string; readonly yes: string; readonly no: string }
+
+/** (T1696) That question for a release of `of` bytes: the bell and Offline maps ask it in one way. */
+export const mobileDataAsk = (of: number): MobileDataAsk => {
+  const B = UPDATE_WORDS.bell.release;
+  return { text: B.confirm(megabytes(of)), yes: B.confirmYes, no: B.confirmNo };
+};
 
 /**
  * (T263, owner 2026-10-29: Claude decides the wording) THE BELL'S "DATA UPDATE" ROW: the release's state in plain
@@ -282,12 +291,12 @@ export interface ReleaseNoticeVM {
 export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM | null {
   const B = UPDATE_WORDS.bell.release;
   if (!r || r.phase === "current" || r.phase === "app-too-old") return null;
-  const mb = Math.max(1, Math.round((r.progress?.of ?? 0) / 1048576));
+  const of = r.progress?.of ?? 0, size = megabytes(of);   // (T1696) the app's one size function: the same download is one size everywhere
   switch (r.phase) {
     case "waiting-wifi":
-      return { phase: r.phase, title: B.title, text: r.queued ? B.waiting(mb) : B.held(mb), label: B.label.waiting, counts: true,
+      return { phase: r.phase, title: B.title, text: r.queued ? B.waiting(size) : B.held(size), label: B.label.waiting, counts: true,
                action: { kind: "download", label: B.download,
-                         confirm: { text: B.confirm(mb), yes: B.confirmYes, no: B.confirmNo } } };
+                         confirm: mobileDataAsk(of) } };
     case "downloading": {
       const pct = r.progress && r.progress.of > 0 ? Math.round((100 * r.progress.bytes) / r.progress.of) : 0;
       return { phase: r.phase, title: B.title, text: B.downloading(pct), label: B.downloading(pct), counts: false,
