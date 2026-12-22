@@ -195,9 +195,12 @@ const setClosedKind = (v: NetBannerKind | null) => { if (closedKind !== v) { clo
 /** test hook: forget a close */
 export const resetNetBanner = (): void => setClosedKind(null);
 /** `[closed, close]`: closed is true only while the banner says the same `said` it said at `close()` */
-export function useNetBannerClosed(said: NetBannerKind | null): readonly [boolean, () => void] {
+export function useNetBannerClosed(said: NetBannerKind | null,
+                                   /** (T1698) the line itself now (null: good): a phone says "slow" only while something loads, and
+                                    *  the close is for as long as the LINE is slow, not until that load ends */
+                                   line: NetBannerKind | null = said): readonly [boolean, () => void] {
   const closed = useSyncExternalStore((l) => { closedListeners.add(l); return () => { closedListeners.delete(l); }; },
                                       () => closedKind, () => null);
-  useEffect(() => { if (closedKind !== null && closedKind !== said) setClosedKind(null); }, [said]);
+  useEffect(() => { if (closedKind !== null && closedKind !== line) setClosedKind(null); }, [line]);
   return [said !== null && closed === said, useCallback(() => setClosedKind(said), [said])];
 }

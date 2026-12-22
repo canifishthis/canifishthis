@@ -24,8 +24,8 @@ import { ScrollView, View } from "react-native";
 import { pullRefresh } from "./pullRefresh";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { useLayoutClass, useNotifications } from "@app/ui";
-import { labelled, menuVM, syncRowWords, WORDS, type DataInput, type MenuPageKey, type MoreVM, type SyncVM } from "@app/core";
+import { useAsync, useLayoutClass, useNotifications } from "@app/ui";
+import { dataTooNew, labelled, menuVM, syncRowWords, WORDS, type DataInput, type MenuPageKey, type MoreVM, type SyncVM } from "@app/core";
 import { SyncButton, TOP_BAR } from "../TopBar";
 import { LABEL_SCALE, TYPE } from "../type";
 import { useCappedScale } from "../textScale";
@@ -39,7 +39,7 @@ import { GetAppBlock } from "../GetAppBlock";
 import { arrowFocusProps } from "../arrowFocus";
 import { surface } from "../surface";
 import { Button } from "../Button";
-import { reloadPage } from "./reloadPage";
+import { reloadPage, siteNewer } from "./reloadPage";
 
 export type { MobileDataControl };
 
@@ -71,7 +71,11 @@ const Wide = createContext(false);
 
 export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onPick, metered = null, sync = null, onSync }: MoreScreenProps) {
   // (T234) a phone that can notify lists More → Notifications
-  const vm = menuVM({ data, contact, notifications: useNotifications() !== null, surface: surface() });
+  // (T1698) the website offers a reload only when the site has newer code: asked when More opens and after each check for
+  // updates while the data is too new (a failed ask is reported, and no reload is offered)
+  const ask = surface() === "web" && dataTooNew(data);
+  const newer = useAsync(siteNewer, `site-newer:${data.updates?.sources.map((s) => s.checkedAt).join(",") ?? ""}`, ask);
+  const vm = menuVM({ data: { ...data, siteNewer: ask && newer.state === "ready" && newer.value }, contact, notifications: useNotifications() !== null, surface: surface() });
   const wide = useLayoutClass() !== "phone";
   // (T703) the Settings screen: opened here (it holds no state the Shell needs); a back layer while open (MenuPage)
   const [settings, setSettings] = useState(false);

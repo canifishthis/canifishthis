@@ -1,7 +1,7 @@
 import type { StationId } from "@app/data";
 import { describe, expect, it, vi } from "vitest";
 import { START_NOTICE_WORDS } from "@app/ui";
-import { applyAppLink, nextAsk, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, tapRequest, type OpenRequest } from "./appLinkOpen";
 
 const D0 = { day: null, past: false, horizon: null };
 const P0 = { regs: { tab: "keep" as const, sheet: null, scroll: 0 }, who: null, whole: false };
@@ -61,6 +61,14 @@ describe("(T1038) a tapped link hands the Shell what the web's start link hands 
     expect([w.setWho.mock.calls.length, w.setNotice.mock.calls]).toEqual([0, [[START_NOTICE_WORDS["day-past"]]]]);
     expect(run({ fit: [-118, 49, -114, 52], day: XMAS, past: false, horizon: "change" }).req)
       .toEqual({ item: null, fit: [-118, 49, -114, 52], day: XMAS, horizon: "change", n: 1 });
+  });
+});
+
+describe("(T1698) a tapped flow alert asks for the gauge that rang", () => {
+  const TAP = { kind: "gauge", rule: "r1", station: "08MF005" } as const;
+  it("on a river: that water with its gauge chosen; made from the gauge list (no water): the gauge's own page", () => {
+    expect([tapRequest({ ...TAP, item: "gnis:8" }, 3), tapRequest({ ...TAP, item: null }, 4)])
+      .toEqual([{ item: "gnis:8", pick: "08MF005", n: 3 }, { item: null, gauge: "08MF005", n: 4 }]);
   });
 });
 

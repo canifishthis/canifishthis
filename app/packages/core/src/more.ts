@@ -105,7 +105,11 @@ export interface DataInput extends SourcesInput {
   newRelease: string | null;
   /** (T231) the update service's sources and release download, or absent (no service). `needsApp`: the version any live feed
    *  asks for, the feeds with no row here (run timing) too */
-  updates?: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null; needsApp?: string | null } | null;
+  updates?: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null; needsApp?: string | null;
+              /** (T1698) the bell's sentence while this app is too old for new data (`appUpdateVM`): it knows the store's answer */
+              appLine?: string | null } | null;
+  /** (T1698) the website already serves newer code than this open page (`siteNewer`): only then can a reload help. Absent: not known */
+  siteNewer?: boolean;
   /** (T1306) where it is drawn: `MORE_WHERE` says which rows and lines show there; absent: the phone's (every row) */
   surface?: Surface;
 }
@@ -149,6 +153,10 @@ function dataRow(k: SourceDateKey, s: SourcesInput): DataRowVM {
            label: badge.kind === "dated" ? `${name}: ${when}.` : W.aloud(name, when, badge.label) };
 }
 
+/** (T1698) Newer data is out that this app (or this open web page) cannot use: a release, or a live feed. */
+export const dataTooNew = (s: Pick<DataInput, "updates">): boolean => !!s.updates
+  && appTooOld({ release: s.updates.release, needsApp: s.updates.needsApp ?? s.updates.sources.find((x) => x.needsApp)?.needsApp });
+
 export function dataVM(s: DataInput): DataBlockVM {
   const W = MORE_WORDS.data;
   const surface = s.surface ?? "app";
@@ -159,7 +167,7 @@ export function dataVM(s: DataInput): DataBlockVM {
   // a lapsed edition is not "likely" out of date: it leads, and the other stale rows follow it
   const lapsed = regsLapsed(s.validUntil, s.now);
   const others = stale - (lapsed ? 1 : 0);
-  const summary = s.newRelease !== null ? { kind: "stale" as const, label: S.release }
+  const summary = s.newRelease !== null || dataTooNew(s) ? { kind: "stale" as const, label: S.release }
     : lapsed ? { kind: "stale" as const, label: [S.lapsed, others > 0 ? S.stale(others) : null].filter(Boolean).join(" · ") }
     : stale > 0 ? { kind: "stale" as const, label: S.stale(stale) }
     : unknown ? { kind: "unknown" as const, label: S.unknown }
@@ -171,7 +179,7 @@ export function dataVM(s: DataInput): DataBlockVM {
     newRelease: s.newRelease !== null ? W.newRelease : null,
     updates: s.updates && showsOn(MORE_WHERE.data.updates, surface) ? updateSourcesVM({ ...s.updates, now: s.now }) : null,
     reload: s.updates && showsOn(MORE_WHERE.data.reload, surface)
-      && appTooOld({ release: s.updates.release, needsApp: s.updates.needsApp ?? s.updates.sources.find((x) => x.needsApp)?.needsApp }) ? WEB_RELOAD_WORDS : null,
+      && dataTooNew(s) && s.siteNewer === true ? WEB_RELOAD_WORDS : null,
   };
 }
 

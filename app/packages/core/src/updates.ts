@@ -189,31 +189,38 @@ export interface UpdatesVM {
   readonly release: string | null;
 }
 
+/**
+ * `needsApp`: the app version any live feed asks for, one with no row here (run timing) too. `appLine` (T1698): the bell's
+ * sentence for an app too old for new data; it knows what the store answered, so it never promises an app the store has not
+ * got. Absent (no app updater): this file's own words.
+ */
 export function updateSourcesVM(i: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null;
+                                     needsApp?: string | null; appLine?: string | null;
                                      now: number }): UpdatesVM {
   const R = UPDATE_WORDS.row;
   const sources = i.sources.map((s): UpdateSourceRowVM => {
     const name = UPDATE_WORDS.names[s.k];
     const line = `${s.checkedAt !== null ? R.checked(ago(s.checkedAt, i.now)) : R.notChecked} · `
       + (s.updatedAt !== null ? R.updated(ago(s.updatedAt, i.now)) : R.notUpdated);
-    const problem = s.error !== null ? failureWords(s.error, s.offline) : s.needsApp ? R.feedTooOld : null;
+    const problem = s.error !== null ? failureWords(s.error, s.offline) : s.needsApp ? i.appLine ?? R.feedTooOld : null;
     return { k: s.k, name, line, problem, shown: `${name}: ${line}${problem ? ` · ${problem}` : ""}` };
   });
   const failed = i.sources.filter((s) => s.error !== null && !s.offline).length;
   // (T676 item 2) a live feed this app is too old for: said on the More tab, as a release's app-too-old is
-  const feedTooOld = i.sources.some((s) => s.k !== "release" && !!s.needsApp);
+  const feedTooOld = !!i.needsApp || i.sources.some((s) => s.k !== "release" && !!s.needsApp);
+  const tooOld = { release: i.appLine ?? R.appTooOld, feed: i.appLine ?? R.feedTooOld };
   const checked = i.sources.map((s) => s.checkedAt).filter((t): t is number => t !== null);
   const r = i.release;
   const line = r?.phase === "downloading"
     ? R.downloading(r.progress && r.progress.of > 0 ? Math.round((100 * r.progress.bytes) / r.progress.of) : 0)
     : r?.phase === "waiting-wifi" ? R.waitingWifi
     : r?.phase === "ready" ? R.ready
-    : r?.phase === "app-too-old" ? R.appTooOld
+    : r?.phase === "app-too-old" ? tooOld.release
     : r?.refused ? R.refused
     : failed > 0 ? R.failed(failed)
-    : feedTooOld ? R.feedTooOld
+    : feedTooOld ? tooOld.feed
     : checked.length ? R.checked(ago(Math.max(...checked), i.now)) : R.notChecked;
-  const notice = r?.phase === "app-too-old" ? R.appTooOld : r?.refused ? R.refused : feedTooOld ? R.feedTooOld : null;
+  const notice = r?.phase === "app-too-old" ? tooOld.release : r?.refused ? R.refused : feedTooOld ? tooOld.feed : null;
   const release = r?.phase === "downloading" || r?.phase === "waiting-wifi" || r?.phase === "ready" ? line : null;
   return { title: R.title, line, label: `${R.title}: ${line}.`, sources, notice, release };
 }

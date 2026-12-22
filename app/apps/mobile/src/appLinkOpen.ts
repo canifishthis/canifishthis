@@ -9,6 +9,7 @@
  * day gone by opens as today and says so with the web's own words.
  */
 import type { Horizon, SharedSpot, WaterView, Who } from "@app/core";
+import type { NotifyData } from "@app/data";
 import { START_NOTICE_WORDS, type AppLinkOpen, type RegsStart } from "@app/ui";
 
 export interface OpenRequest {
@@ -52,6 +53,14 @@ export interface AppLinkDeps {
  */
 let asks = 0;
 export const nextAsk = (): number => ++asks;
+
+/**
+ * (T1698) A TAPPED FLOW ALERT OPENS THE GAUGE THAT RANG: its water's Conditions at the section the gauge stands on, with the
+ * gauge chosen (`pick`; the opener looks the section up), and an alert made from the gauge list, which names no water, the
+ * gauge's own page. The day and the horizon are left as they are.
+ */
+export const tapRequest = (d: Extract<NotifyData, { kind: "gauge" }>, n: number): OpenRequest =>
+  d.item === null ? { item: null, gauge: d.station, n } : { item: d.item, pick: d.station, n };
 
 export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
   if ("item" in o && o.theme) d.setTheme(o.theme);

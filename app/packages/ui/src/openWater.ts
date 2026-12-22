@@ -137,6 +137,12 @@ export interface WaterOpener {
    * so Back is the map. False: no card can show it (or the open went stale), and the gauge's own page stays.
    */
   gauge(station: StationId): Promise<boolean>;
+  /**
+   * (T1698) A NOTICE'S WATER, where the notice is: `parts` answers the parts it covers (`noticeParts`), null when it covers all
+   * of them or could not be placed. One part: its Regulations page, which carries the notice; several: the Map framed on the
+   * whole water, which draws the stretches the notice covers; null, or a failed read (reported): as any open by id.
+   */
+  covered(item: ItemId, parts: () => Promise<readonly number[] | null>): Promise<boolean>;
   /** (T1683) A water picked on a gauge's own page: at the section the gauge stands on, when it stands on that water; else as any open. */
   served(station: StationId, item: ItemId): Promise<boolean>;
   /**
@@ -285,6 +291,12 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       o.warm?.(item);
       const h = await o.gaugeHome?.(station).catch(reported(null));
       return openWater(h?.item === item ? { item, tapSid: h.sid, at: h.at, part: h.part, view: "conditions" } : { item, view: "conditions" });
+    }),
+    covered: (item, parts) => settle(async () => {
+      o.warm?.(item);
+      const on = await parts().catch(reported(null));
+      return on === null || on.length === 0 ? openWater({ item })
+        : on.length === 1 ? openWater({ item, part: on[0]! }) : openWater({ item, view: "map", whole: true });
     }),
     cancel: () => { latest += 1; },
     // (T203) a result opens the water's Map, from Conditions or Regs alike — (T925) a water of one part too (T221 had

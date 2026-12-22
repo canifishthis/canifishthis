@@ -227,6 +227,9 @@ describe("the Data block: always on More, compact — every source, one row each
     const fresh: DataInput = { ...LIVE, validUntil: "2027-03-31", feedFetchedAt: new Date(NOW - H).toISOString() };
     expect([
       sum({ ...LIVE, newRelease: "r-new" }),
+      // (T1698) newer data this app cannot use (a release; a live feed) is newer data all the same
+      sum({ ...fresh, updates: { sources: [], release: { phase: "app-too-old", progress: null } } }),
+      sum({ ...fresh, updates: { sources: [], release: null, needsApp: "9.9.9" } }),
       sum({ ...LIVE, tilesPaired: false }),
       sum(LIVE),
       // DFO past its cadence: a row like any other, so it counts (there is no second list to send the reader to)
@@ -235,6 +238,8 @@ describe("the Data block: always on More, compact — every source, one row each
       sum({ ...fresh, sources: { ...fresh.sources, fwa: undefined } }),
       sum(fresh),
     ]).toEqual([
+      "stale: Newer data is available",
+      "stale: Newer data is available",
       "stale: Newer data is available",
       "stale: 2 likely out of date",
       "stale: 1 likely out of date",
