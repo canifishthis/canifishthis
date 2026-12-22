@@ -62,6 +62,8 @@ export const CORRIDOR_SAVE_WORDS = {
   finding: "Finding the river on the map…",
   /** NEW: its lines could not be read from the map (reported) */
   unread: "The app could not read this water from the map. This is an error in the app.",
+  /** (T1696) its lines could not be read because the phone has no connection (the update prompt's own words) */
+  noConnection: "No connection. Try again when you are online.",
   note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
   download: "Download",
   /** NEW: past the engine's limit (`PACK_LIMIT`) */
@@ -330,8 +332,9 @@ export interface CorridorSaveInput {
   /** opened from the Map tab's "Choose another part": the new part takes the saved one's place */
   readonly replacing: boolean;
   readonly detail: CorridorDetail;
-  /** each detail's estimate for the stretch chosen; null: still being worked out; "unread": its lines could not be read */
-  readonly estimate: Readonly<Record<CorridorDetail, CorridorEstimate>> | null | "unread";
+  /** each detail's estimate for the stretch chosen; null: still being worked out; "unread": its lines could not be read;
+   *  "no-connection" (T1696): not read because the phone has no connection */
+  readonly estimate: Readonly<Record<CorridorDetail, CorridorEstimate>> | null | "unread" | "no-connection";
 }
 
 export interface CorridorSaveVM {
@@ -372,7 +375,8 @@ export interface CorridorSaveVM {
 export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
   const lake = i.lake;
   const W = CORRIDOR_SAVE_WORDS;
-  const all = i.estimate === "unread" ? null : i.estimate;
+  const all = typeof i.estimate === "string" ? null : i.estimate;
+  const unread = i.estimate === "unread" ? W.unread : i.estimate === "no-connection" ? W.noConnection : null;
   const est = all?.[i.detail] ?? null;
   const about = (d: CorridorDetail) => {
     const e = all?.[d];
@@ -393,11 +397,11 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
     pick: W.pick,
     details: (["standard", "closeup"] as const).map((k) => ({ k, t: W.details[k].name, size: about(k),
                                                               label: W.detailLabel(W.details[k].name, about(k), W.details[k].note) })),
-    size: i.estimate === "unread" ? { line: W.unread, sub: null }
+    size: unread !== null ? { line: unread, sub: null }
       : est === null ? { line: W.sizing, sub: null }
       : est.packs === 0 ? { line: W.held, sub: null }
       : { line: W.size(megabytes(est.bytes)), sub: W.shared },
-    pictureWait: i.estimate === "unread" ? W.unread : W.finding,
+    pictureWait: unread ?? W.finding,
     note: W.note,
     download: { label: W.download, enabled: est !== null && est.packs > 0 && !est.full },
     refused: est?.full ? W.full : null,
@@ -468,6 +472,22 @@ export function corridorHeldBytes(corridors: readonly Corridor[]): number {
     n += all > 0 ? Math.round((c.bytes ?? 0) * (fresh / all)) : c.bytes ?? 0;
   }
   return n;
+}
+
+/** (T1696) The bytes the areas downloading or waiting for Wi-Fi will still take: space that is spoken for, though the phone
+ *  counts it as free. A pack a saved area (or an earlier one still coming) holds is counted once. */
+export function corridorComingBytes(corridors: readonly Corridor[]): number {
+  const going = (c: Corridor) => c.state === "downloading" || c.state === "waiting-wifi";
+  const seen = new Set<PackId>();
+  for (const c of corridors) if (c.state === "kept") for (const p of corridorPacks(c)) seen.add(p);
+  let n = 0;
+  for (const c of corridors) {
+    if (!going(c)) continue;
+    const fresh = [...corridorPacks(c)].filter((p) => !seen.has(p));
+    for (const p of fresh) seen.add(p);
+    n += fresh.reduce((m, p) => m + packBytes(p), 0) * (1 - Math.max(0, Math.min(1, c.progress ?? 0)));
+  }
+  return Math.round(n);
 }
 
 // ---- the Offline maps rows -------------------------------------------------------------------------------------------
@@ -650,7 +670,7 @@ export interface CorridorFit {
   readonly room: ReturnType<typeof corridorRoomWords> & { readonly share: number };
 }
 
-/** Whether a save fits: on the phone (bytes free) and in the engine's limit (`PACK_LIMIT`). */
+/** Whether a save fits: on the phone (bytes free, less what the areas still downloading will take: T1696) and in the engine's limit (`PACK_LIMIT`). */
 export function corridorFit(o: { held: readonly Corridor[]; adding: CorridorEstimate | null; bytes: number | null;
                                  free: number | null }): CorridorFit {
   const W = CORRIDOR_FIT_WORDS;
@@ -659,9 +679,10 @@ export function corridorFit(o: { held: readonly Corridor[]; adding: CorridorEsti
   const phone = o.free === null ? null : W.phone(sizeWords(o.free));
   const thisSave = o.bytes === null ? null : W.thisSave(sizeWords(o.bytes));
   if (o.bytes === null) return { thisSave, fits: null, line: null, phone, phoneShare: null, phoneKey: null, room };
-  const noPhone = o.free !== null && o.bytes > o.free;
+  const left = o.free === null ? null : Math.max(0, o.free - corridorComingBytes(o.held));
+  const noPhone = left !== null && o.bytes > left;
   const noRoom = !!o.adding?.full;
-  const phoneShare = o.free ? Math.min(1, o.bytes / o.free) : null;
+  const phoneShare = left === null || !o.free ? null : left === 0 ? 1 : Math.min(1, o.bytes / left);
   return { thisSave, fits: !noPhone && !noRoom, line: noPhone ? W.noPhone : noRoom ? W.noRoom : W.fits, phone, phoneShare,
            phoneKey: phoneShare === null ? null : W.phoneShare(Math.max(1, Math.round(phoneShare * 100))), room };
 }

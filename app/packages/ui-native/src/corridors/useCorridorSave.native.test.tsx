@@ -13,10 +13,11 @@ import { LIGHT } from "../theme";
 const KM = 0.01 / 0.7303;
 const at = (km: number): [number, number] => [-123 + km * KM, 49];
 // (T1531) what each read asked for, and a read that fails
-const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false }));
+const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false, offline: false }));
 vi.mock("@app/map/corridors", () => ({
   corridorLines: async (_at: unknown, sections: readonly number[], box: readonly number[]) => {
     reads.asked.push({ sections, box });
+    if (reads.offline) throw new TypeError("Network request failed");
     if (reads.fail) throw new Error("corridor: test read refused");
     return [Array.from({ length: 21 }, (_, k) => at(k))];
   },
@@ -26,13 +27,14 @@ vi.mock("@app/core", async (orig) => ({ ...(await orig<typeof import("@app/core"
 vi.mock("@app/map/corridor-picture", () => ({ CorridorPicture: () => null }));
 vi.mock("expo-file-system", () => ({ Paths: { availableDiskSpace: 12_300_000_000, totalDiskSpace: 128_000_000_000 } }));
 // the phone's store, a real one; its saver a spy (Download hands it the corridor)
+const retried = vi.hoisted(() => ({ list: [] as string[] }));
 const saved = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock("./native/store", async () => {
   const { corridorStore } = await import("@app/core/corridors");
   // as the real saver: the corridor is in the store, downloading, as soon as it is asked to save
   const CORRIDORS = corridorStore();
   return { CORRIDORS, saver: () => ({ save: async (c: Corridor) => { saved.list.push(c); CORRIDORS.put({ ...c, state: "downloading", bytes: 0, progress: 0 }); },
-                                     stop: async () => {} }) };
+                                     retry: async (id: string) => { retried.list.push(id); }, stop: async () => {} }) };
 });
 import { corridorPiece, riverLine, stretchLines } from "@app/core/corridor-save";
 import type { Corridor } from "@app/core/corridors";
@@ -61,7 +63,7 @@ const openWindow = () => {
 };
 const text = (id: string) => screen.getByTestId(id).textContent;
 
-afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; reported.list = []; });
+afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; reads.offline = false; retried.list = []; reported.list = []; });
 const open = async () => {
   openWindow();
   await waitFor(() => expect(map).not.toBeNull());
@@ -205,6 +207,21 @@ describe("(T1411, pick A) the save window under the map", () => {
     expect(screen.queryByTestId("corridor-save")).toBeNull();
   });
 
+  it("(T1696) Try again on a failed save goes on with that same area: no window, no new one", async () => {
+    render(<Harness />);
+    await open();
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    await waitFor(() => expect(saved.list).toHaveLength(1));
+    const c = saved.list[0] as Corridor;
+    act(() => CORRIDORS.put({ ...c, state: "failed", failure: "network" }));
+    fireEvent.click(screen.getByText("Close"));
+    fireEvent.click(screen.getByTestId("satellite-home-rail"));
+    expect(text("satellite-block-main")).toBe("Try again");
+    fireEvent.click(screen.getByTestId("satellite-block-main"));
+    expect([retried.list, saved.list.length, map]).toEqual([[c.id], 1, null]);
+  });
+
   it("Cancel closes it: no stretch on the map", async () => {
     render(<Harness />);
     openWindow();
@@ -281,6 +298,18 @@ describe("(T1531) a long river of several parts: the window is on the open part"
     const why = "The app could not read this water from the map. This is an error in the app.";
     await waitFor(() => expect(text("corridor-picture-standard-wait")).toBe(why));
     expect([text("corridor-picture-closeup-wait"), enabled(), reported.list.length]).toEqual([why, false, 1]);
+  });
+
+  it("(T1696) no connection is said as that; opened again with the signal back, the water is read again and can be saved", async () => {
+    reads.offline = true;
+    render(<Harness w={long} />);
+    openWindow();
+    await waitFor(() => expect(text("corridor-picture-standard-wait")).toBe("No connection. Try again when you are online."));
+    expect(enabled()).toBe(false);
+    fireEvent.click(screen.getByTestId("corridor-save-cancel"));
+    reads.offline = false;
+    openWindow();
+    await waitFor(() => expect(enabled()).toBe(true));
   });
 
   it("while the part is read, each picture's place says the river is being found", () => {
