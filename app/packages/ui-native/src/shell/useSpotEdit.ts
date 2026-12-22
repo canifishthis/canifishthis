@@ -24,7 +24,8 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
   const dropVisitEdit = () => {
     const s = visitSave.current;
     if (s) s.live = false;
-    visitSave.current = null;
+    // one that is writing stays known until it ends: a second leave (Discard, then the tab) must spare its photos too
+    if (!s?.writing) visitSave.current = null;
     setSavingVisit(false);
     if (!s?.writing) void photoEdit.discard();
     setVisitEdit(null);

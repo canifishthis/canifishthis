@@ -65,6 +65,11 @@ describe("the spots store core (P01)", () => {
     await store.put(spot("b"));
     stop();
     expect(reported.map((e) => (e as Error).message)).toEqual(["crash"]);
+    // still not movable: `.writing` is the only copy of "b", so the next save is refused, never written over it
+    // MUTATION: drop the refusal -> a torn write here would lose "b"
+    const kept = fs.files.get("s.json.writing");
+    await expect(store.put(spot("c"))).rejects.toThrow("the spots file could not be replaced");
+    expect(fs.files.get("s.json.writing")).toBe(kept);
     fs.failRename = undefined;
     expect(ids(await openSpotsWith(fs, "s.json").list())).toEqual(["b", "a"]);
     expect([...fs.files.keys()].sort()).toEqual(["s.json", "s.json.bak"]);

@@ -325,19 +325,66 @@ describe("<SpotHost> (T1700) what an edit saves, and when it is over", () => {
     expect([saved.length, saved[1]!.title, ask()]).toEqual([2, "New name", null]);
   });
 
-  // MUTATION: drop `if (!run.live) return` -> the discarded visit is saved
-  it("Discard while the save reads the new day: nothing is saved", async () => {
+  /** photos whose picker answers at once, and what was deleted */
+  const quickPhotos = () => {
+    const removed: string[] = [];
+    return { removed, photos: { store: { add: async () => "photos/v2-3.jpg", remove: async (r: string) => { removed.push(r); }, uri: async () => null },
+                                sources: ["library"], pick: async () => ({ uri: "a" }) } as never };
+  };
+  const slowDay = () => {
     let end!: () => void;
     rereadVisit.mockImplementation((spot: Spot) => new Promise((done) => { end = () => done({ ok: true, spot }); }));
-    const { saved } = mountState({ visitSources: { source: {} as never } });
+    return () => act(async () => { end(); });
+  };
+
+  // MUTATION: drop the `writing` guard in `dropVisitEdit` -> the saved visit's new photo is deleted
+  it("left while the save is being WRITTEN: the visit is saved and its new photo's file stays", async () => {
+    const { photos, removed } = quickPhotos();
+    let written!: () => void;
+    const { saved } = mountState({ photos }, () => new Promise((done) => { written = done; }));
     openEdit();
+    await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    fireEvent.click(screen.getByLabelText("Conditions"));
+    await answer("Discard");
+    await act(async () => { written(); });
+    expect([saved[0]!.visits.find((v) => v.id === "v2")!.photos.at(-1), removed]).toEqual(["photos/v2-3.jpg", []]);
+  });
+
+  it("the question asked while a save runs goes when the save ends; a tab asked for meanwhile is then gone to", async () => {
+    let end = slowDay();
+    const { saved, toTab } = mountState({ visitSources: { source: {} as never } });
+    openEdit();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(ask()).toBeTruthy();
+    await end();
+    expect([saved.length, ask()]).toEqual([1, null]);
+    end = slowDay();
+    openEditAgain();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    fireEvent.click(screen.getByLabelText("Conditions"));
+    await end();
+    expect([saved.length, toTab.mock.calls, ask()]).toEqual([2, [["conditions"]], null]);
+  });
+
+  // MUTATION: drop `if (!run.live) return` -> the discarded visit is saved
+  it("Discard while the save reads the new day: nothing is saved, and the photo added in that edit is deleted", async () => {
+    let end!: () => void;
+    rereadVisit.mockImplementation((spot: Spot) => new Promise((done) => { end = () => done({ ok: true, spot }); }));
+    const { photos, removed } = quickPhotos();
+    const { saved } = mountState({ photos, visitSources: { source: {} as never } });
+    openEdit();
+    await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
     fireEvent.click(screen.getByTestId("visit-day-earlier"));
     await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
     expect(screen.getByTestId("page-save").getAttribute("aria-busy")).toBe("true");
     fireEvent.click(screen.getByLabelText("Conditions"));       // a tab: asks first
     await answer("Discard");
     await act(async () => { end(); });
-    expect(saved).toEqual([]);
+    expect([saved, removed]).toEqual([[], ["photos/v2-3.jpg"]]);
   });
 
   it("Save waits for a photo that is on its way, then saves it with the visit", async () => {

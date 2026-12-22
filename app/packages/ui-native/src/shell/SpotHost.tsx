@@ -103,7 +103,10 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                                    || !same(edit.parking, viewing.parking)))
     || (visitEdit !== null && shown !== null && (visitEdit.visitedAt !== shown.visitedAt || visitEdit.rating !== shown.rating
                                || visitEdit.clarity !== shown.clarity || visitEdit.notes !== shown.notes
-                               || photoEdit.refs.join("\n") !== shown.photos.join("\n")));
+                               || photoEdit.busy || photoEdit.refs.join("\n") !== shown.photos.join("\n")));
+  /** the tab asked for, read when a save ENDS (it can be pressed while the save reads the new day) */
+  const pendingRef = useRef(pendingTab);
+  pendingRef.current = pendingTab;
   /** Save; true only when it was written (a caller that goes on after it goes on only then) */
   const saveOr = async (next: Spot): Promise<boolean> => {
     try { await onSaveSpot!(next); setSpotError(null); return true; }
@@ -265,7 +268,7 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                    if (!run.live) return;             // left meanwhile: saved, and that edit is already closed
                    photoEdit.committed();
                    setVisitEdit(null); setSpotError(null);
-                   if (pendingTab) goTab(pendingTab);
+                   if (pendingRef.current) goTab(pendingRef.current);
                  } catch (e) {
                    setPendingTab(null);
                    reportFailure(e);

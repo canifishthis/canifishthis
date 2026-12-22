@@ -7,7 +7,7 @@
  *     A crash at any point leaves a complete list in one of the three.
  *     (T1700) ONCE `.writing` IS WHOLE THE LIST IS SAVED: `load` prefers it. A step after that which fails is reported, never
  *     told to the reader as "not saved" (they would save the visit twice, or discard it and lose its photo); `load`
- *     tries the move again.
+ *     tries the move again, and no later save writes over a `.writing` that still waits.
  *   - LOAD RECOVERS. A `.writing` that parses is a save that did not finish, so it is the newest list and is preferred.
  *     Then the file itself, then `.bak`.
  *   - A CORRUPT FILE IS KEPT, NEVER OVERWRITTEN. It is renamed to `<name>.corrupt-<time>` and `SpotsCorrupt` is thrown,
@@ -171,6 +171,9 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
   };
 
   const save = (spots: Spot[]): void => {
+    // `load` moved a whole `.writing` into place first. One still here is the only copy of saves the reader was told are saved:
+    // a torn write over it would lose them, so this save is refused and said
+    if (fs.exists(writing)) throw new Error("the spots file could not be replaced");
     fs.write(writing, JSON.stringify(spots));                      // throws: not saved
     settle();
   };

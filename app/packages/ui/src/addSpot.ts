@@ -162,18 +162,21 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const [skipping, setSkipping] = useState(false);
   const [noPoint, setNoPoint] = useState(false);
   /** what the open map may change, as it was when the map opened (Cancel puts it back) */
-  const before = useRef<{ point: LatLon | null; water: PickedWater | null; fix: Fix | null; parking: LatLon | null } | null>(null);
+  const before = useRef<{ kind: "pick"; point: LatLon | null; water: PickedWater | null; fix: Fix | null }
+                        | { kind: "parking"; parking: LatLon | null } | null>(view.kind === "pick" ? { kind: "pick", point, water, fix } : null);
   /** the latest tap on a water: only its answer is taken */
   const waterTap = useRef(0);
   const setView = (v: AddView) => {
-    before.current = v.kind === "pick" || v.kind === "parking" ? { point, water, fix, parking } : null;
+    before.current = v.kind === "pick" ? { kind: "pick", point, water, fix } : v.kind === "parking" ? { kind: "parking", parking } : null;
     showView(v);
   };
   const cancelPick = () => {
     const was = before.current;
     waterTap.current++;                       // a water still being read was the cancelled map's
     setPickError(null);
-    if (was) { setPoint(was.point); setWater(was.water); setFix(was.fix); setParking(was.parking); }
+    // only what THAT map changes: a parking location still on its way is not the pin map's to drop
+    if (was?.kind === "pick") { setPoint(was.point); setWater(was.water); setFix(was.fix); }
+    if (was?.kind === "parking") setParking(was.parking);
     setView({ kind: "steps" });
   };
   const cap = useCaptureSpot(o);

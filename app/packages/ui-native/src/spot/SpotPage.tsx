@@ -8,7 +8,7 @@
  * Editing the spot changes what is the spot's alone (its name, description, parking, folder); a visit's notes, photos, stars and
  * clarity are edited on the visit's page. It draws `SpotPageVM` (@app/ui) and decides nothing.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TextInput, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
@@ -83,6 +83,8 @@ export function SpotPage(p: SpotPageProps) {
   const coachDays = useCoachTarget("spot:days");
   const days = useMemo(() => nextDaysState(p.like, vm.title, openDay), [p.like, vm.title, openDay]);
   const shown = confirm ?? (p.askToDiscard ? "discard" : null);
+  // (T1700) an edit that ended (its save finished under the question) takes its question with it
+  useEffect(() => { if (!editing) setConfirm((c) => (c === "discard" ? null : c)); }, [editing]);
   const keep = () => { setConfirm(null); if (!confirm) p.onKeepEditing(); };
   const leaveEdit = () => (p.dirty ? setConfirm("discard") : p.onDiscard());
   // BACK (app/BACK.md): an open question is answered "keep"; an edit is left as Cancel leaves it, asking first when something changed

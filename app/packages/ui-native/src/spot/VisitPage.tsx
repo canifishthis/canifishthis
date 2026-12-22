@@ -71,6 +71,8 @@ export function VisitPage(p: VisitPageProps) {
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState<"visit" | "discard" | null>(null);
   const shown = confirm ?? (p.askToDiscard ? "discard" : null);
+  // (T1700) an edit that ended (its save finished under the question) takes its question with it
+  useEffect(() => { if (!editing) setConfirm((c) => (c === "discard" ? null : c)); }, [editing]);
   const keep = () => { setConfirm(null); if (!confirm) p.onKeepEditing(); };
   const leaveEdit = () => (p.dirty ? setConfirm("discard") : p.onDiscard());
   useBackLayer(shown !== null || editing, () => (shown ? keep() : leaveEdit()));

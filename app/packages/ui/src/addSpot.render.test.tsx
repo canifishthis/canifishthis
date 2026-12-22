@@ -64,6 +64,25 @@ describe("(T1700) an answer that comes after a later choice is dropped", () => {
     expect(out.api!.parking).toEqual({ lat: 49.1, lon: -122.3 });
   });
 
+  it("the pin's map cancelled while the parking's location is on its way: the location still lands", async () => {
+    const f = slowFix();
+    const out = mountHook({ locate: f.locate });
+    act(() => { void out.api!.parkHere(); });
+    act(() => out.api!.setView({ kind: "pick", only: "point" }));
+    act(() => out.api!.cancelPick());
+    await f.end();
+    expect(out.api!.parking).toEqual({ lat: 49.1, lon: -122.3 });
+  });
+
+  it("a long press opens on the water map: a water tapped there and cancelled is not kept", async () => {
+    const source = { waterFor: async () => ({ item: "gnis:1", name: "Small Creek" }), water: async () => null } as unknown as WaterSource;
+    const out = mountHook({ at: PARK });
+    await act(async () => { await out.api!.pickWater(source, 1 as never); });
+    expect(out.api!.water?.name).toBe("Small Creek");
+    act(() => out.api!.cancelPick());
+    expect([out.api!.view.kind, out.api!.water, out.api!.point]).toEqual(["steps", null, PARK]);
+  });
+
   // MUTATION: drop the tap's number -> "Small Creek"
   it("the water: two taps, the first read last, and the last tap's water stays; after Cancel no water lands", async () => {
     const ends = new Map<number, () => void>();
