@@ -207,7 +207,7 @@ const MU_RE = /(?:^|[\s,(])(?:wmu|mu|unit)?\s*(\d{1,2})\s*[-–]\s*(\d{1,2})(?=$
 const MU_PREFIX_RE = /^(?:wmu|mu|unit)?\s*(\d{1,2})\s*[-–]$/;
 const REGION_RE = /(?:^|[\s,(])(?:region|reg|zone|r)\s*(\d)\s*([ab])?(?=$|[\s,)])/;
 /** A leading "near" — the words that say the rest is a town. */
-const NEAR_RE = /^(?:near|by|around|close to)\s+(.+)$/;
+const NEAR_RE = /^(?:near|by|around|close to) (\S.*)$/;   // a folded key: single spaces, none at its ends
 
 interface Parsed {
   area: AreaAsk | null;
