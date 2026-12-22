@@ -1,0 +1,18 @@
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-22 20:50Z; section D of mac-ready.md)
+Blocks no merge. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
+A failed line becomes a new ticket.
+
+1. The Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
+   /water/chilliwack-river in a phone's browser; #1153 the date set to April 5, 2027; #1137 Update button; #1111 Esri words, slow bar.
+2. Once merged; the steps are in each PR's "Test on the Mac". #1163, #1164, #1177 and #1185 wait for Dawson's answers first.
+   - Rules and facts: #1147 Vedder link; #1163 the in-season box; #1164 Bugaboo Creek's headline; #1177 a search for "Revelstoke Dam";
+     #1185 Kootenay Lake Main Body, Facts; #1197 words for the picked day; #1199 facts of the last water do not stay.
+   - Spots: #1162 "Read the day again" (move a visit's day, save, edit another visit at once: both stay); #1169 photo and Save, pin and
+     Cancel; #1173 a visit moved to another day with no signal.
+   - Links and alerts: #1183 alerts; #1186 two gauge taps; #1192 a link over an open spot; #1194 links and restarts.
+   - Downloads and signal: #1171 Refresh after airplane mode; #1180 Satellite on a slow line; #1188 satellite Try again and Storage used;
+     #1191 an update cut short; #1200 "Slow connection" goes away.
+   - Settings: #1196 Colour-blind stays after a restart.
+3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
+4. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
+   Many are being fixed now: look for a merged fix first.
