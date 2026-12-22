@@ -27,6 +27,8 @@ R = "/r"
     ("sqlite3.connect", ("file:/r/app/a.db?mode=ro",), "touches app/a.db (sqlite3.connect)"),
     ("open", ("/r/application/x", "r", 0), None), ("open", ("/r/pipeline/x.py", "r", 0), None), ("open", (3, "r", 0), None),
     ("os.scandir", ("/r",), None),
+    ("subprocess.Popen", ("fc-list", ["fc-list", "--help"], "/r", None), None),            # matplotlib's first import
+    ("subprocess.Popen", ("fc-list", ["fc-list", "/r/app"], "/r", None), "starts a child process inside the repo: fc-list /r/app"),
     ("subprocess.Popen", ("git", ["git", "ls-files"], "/r/pipeline", None), "starts a child process inside the repo: git ls-files"),
     ("subprocess.Popen", ("git", ["git", "-C", "/r", "ls-files"], "/tmp", None), "starts a child process that names the repo: git -C /r ls-files"),
     ("subprocess.Popen", ("bash", ["bash", "/r/scripts/x.sh"], "/tmp", None), "starts a child process that names the repo: bash /r/scripts/x.sh"),

@@ -42,6 +42,9 @@ ABOUT = ("The pipeline test files that may read app/ or start a child process th
          "change runs. Held by pipeline/tests/app_only.py; add one: python -m pipeline.tests.app_only --add <file>")
 #: scanned for the repo's path in a child's environment (the others, PWD and PATH, name it without the child reading it)
 _ENV = "PYTHONPATH"
+#: the system's font listers matplotlib runs once on a machine with no font cache (Linux, macOS): they read no working folder,
+#: and which test file starts them is whichever imports matplotlib first
+_FONT_LISTS = frozenset({"fc-list", "system_profiler"})
 _FILES = frozenset({"open", "os.listdir", "os.scandir", "sqlite3.connect", "os.symlink"})
 _CHILD = frozenset({"subprocess.Popen", "os.posix_spawn", "os.exec", "os.system"})
 
@@ -94,6 +97,8 @@ def offence(event: str, args: tuple, root: str) -> str | None:
     argv = [t for t in map(_text, [argv] if isinstance(argv, (str, bytes)) else argv or []) if t is not None]
     cwd = _text(args[2]) if event == "subprocess.Popen" and len(args) > 2 else None
     said = " ".join(argv)[:120]
+    if argv and argv[0] in _FONT_LISTS and not any(root in t for t in argv):
+        return None
     if _inside(os.path.abspath(cwd or os.getcwd()), root):
         return f"starts a child process inside the repo: {said}"
     # an interpreter kept in the repo (.venv) is a tool, not the repo's text
