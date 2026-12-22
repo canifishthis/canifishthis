@@ -3,7 +3,8 @@ needs none. A stage's config record (T1192) says WHERE a file is; only a content
 a read with neither ships a stale output (the sign-zone tile layer, the atlas's override-named items: the two holes).
 
 NET 1, what a stage RECORDS reading: the `curated.<a>.<b>` config reads (C lines) of each stage's processes in the mini
-chain (`mini_chain.built`, every stage under the recorder) and in its flag parse.
+chain (`mini_chain.built`, every stage under the recorder) and in its flag parse; clim, which the mini has no HYDAT for,
+in its own `main` up to the envelope's arithmetic (`CLIM_READS`).
 NET 2, what a stage's CODE names: every `CURATED.<a>.<b>` in every module those runs imported (their M lines, run or
 not), and every site reaching a leaf by a computed name (`DYNAMIC`, each with its reason).
 COVERED: the curated files `build.curated_parts(stage)` OPENS, traced (the key's own reads: no second list); the atlas's
@@ -12,7 +13,7 @@ EXEMPT: `build.NOT_CONTENT_KEYED[stage]`, the atlas's `NOT_ATLAS_INPUTS`, each w
 
 WHAT IT DOES NOT SEE: a read in a module no mini stage and no flag parse imports; a leaf reached by a computed name at a
 site that is not `CURATED` / `load_repo()` (a path passed in from elsewhere); `generated.*` and `source.*` reads; the
-`inseason` stage (made when missing, never by its key); clim beyond its flag parse (the mini has no HYDAT); a module
+`inseason` stage (made when missing, never by its key); clim past its curated reads (`climatology.build`, HYDAT only); a module
 that opens a curated file when `curated_parts` first imports it would count as keyed.
 """
 from __future__ import annotations
@@ -79,6 +80,27 @@ FLAG_PARSE = textwrap.dedent("""
         pass
 """)
 
+#: (T1455) the clim stage's real `main`, stopped where the HYDAT arithmetic starts: every curated file it opens is opened
+#: before that. Its flag parse alone reads no curated path (none is fixed at import any more)
+CLIM_READS = textwrap.dedent("""
+    import sys
+    import pipeline                                  # installs the recorder (PIPELINE_TRACE), as every stage does
+    from pipeline.gauges.feed import climatology
+
+    class Reached(Exception):
+        pass
+
+    def stop(*_a, **_k):
+        raise Reached
+
+    climatology.build = stop
+    try:
+        climatology.main()
+    except Reached:
+        sys.exit(0)
+    sys.exit("climatology.main never reached build")
+""")
+
 #: {curated leaf: its file} on stdout, for the tree `CURATED_ROOT` names
 LEAVES = textwrap.dedent("""
     import json
@@ -116,7 +138,24 @@ def runs(tmp_path_factory) -> dict[str, list[SC.Trace]]:
         subprocess.run([PY, "-c", FLAG_PARSE, *mod], check=True, cwd=REPO_ROOT, capture_output=True,
                        env=_env(PIPELINE_TRACE=str(tmp / st)))
         out.setdefault(st, []).append(SC.Trace(tmp / st))
+    subprocess.run([PY, "-c", CLIM_READS, "--hydat", str(_remarks_only_hydat(tmp)), "--out", str(tmp / "clim.json"),
+                    "--stations", str(tmp / "no-roster.json")], check=True, cwd=REPO_ROOT, capture_output=True,
+                   env=_env(PIPELINE_TRACE=str(tmp / "clim-reads")))
+    out["clim"].append(SC.Trace(tmp / "clim-reads"))
     return out
+
+
+def _remarks_only_hydat(tmp: Path) -> Path:
+    """A HYDAT holding only the station remarks the datum change file quotes (`datum.check_remarks` asks for them)."""
+    import sqlite3
+    from pipeline.gauges.feed import datum
+    p = tmp / "hydat.sqlite3"
+    with sqlite3.connect(p) as con:
+        con.execute("CREATE TABLE STN_REMARKS (STATION_NUMBER TEXT, REMARK_EN TEXT)")
+        con.executemany("INSERT INTO STN_REMARKS VALUES (?, ?)",
+                        [(r["station"], r["remark"]) for r in datum.load() if r.get("remark")])
+    con.close()
+    return p
 
 
 def _cover_tree() -> Path:
@@ -247,6 +286,11 @@ def test_net2_every_curated_leaf_a_stage_s_modules_name_is_content_keyed(runs, c
                        "key it (`build.curated_parts`; the atlas: `ATLAS_INPUTS`) or exempt it with its reason")
     assert not sites - set(DYNAMIC), (f"{stage}: a curated leaf reached by a computed name: {sorted(sites - set(DYNAMIC))}"
                                       " — name the leaf, or declare the site in DYNAMIC with what keys it")
+
+
+def test_the_clim_stage_records_the_datum_file_it_opens(runs):
+    """(T1455) What the clim run records is what it OPENS, not what a module named at import."""
+    assert set().union(*(_leaves(t) for t in runs["clim"])) == {"gauges.datum_change_stations"}
 
 
 def test_every_declared_site_and_exemption_is_live(runs, covered):

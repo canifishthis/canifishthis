@@ -528,7 +528,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     The fetched and fed inputs default to the live ones and each may be named instead (T667 slice 8: the mini release
     builds a whole bundle from an invented tree): ``data_dir`` (the fetched source: stations, places, boundary, the
     synopsis, HYDAT, the FWA gpkg the gauge areas are fitted on), ``clim`` (the gauge envelope,
-    `gauges.consume.bundle_tables.CLIM_PATH`), ``dfo_typed`` / ``dfo_cache`` (the typed DFO salmon feed and the page
+    `gauges.consume.bundle_tables.clim_file`), ``dfo_typed`` / ``dfo_cache`` (the typed DFO salmon feed and the page
     cache its current headers are read from, `pipeline.deliver.salmon`). A named one that is missing is refused.
 
     ``data_dir`` is where FETCHED source lives, and it comes from config — not from anything

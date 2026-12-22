@@ -57,7 +57,7 @@ def keys_in(tmp_path: Path, monkeypatch):
         monkeypatch.setattr(B, "REPO_ROOT", root)
         monkeypatch.setattr(B, "SOURCE", SOURCE.under(src))
         monkeypatch.setattr(B, "MANIFEST", root / "generated" / "build-manifest.json")
-        monkeypatch.setattr(B, "CLIM_PATH", root / "generated" / "clim.json")
+        monkeypatch.setattr(B, "clim_file", lambda: root / "generated" / "clim.json")
         monkeypatch.setattr(B, "sources", lambda: {k: src / FILES[k] for k in ("source:fwa", "stations", "places",
                                                                                 "hydat")})
         monkeypatch.setattr(B, "tiles_sources", lambda: {k: src / FILES[k] for k in ("source:fiss_obstacles",

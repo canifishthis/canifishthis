@@ -11,7 +11,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from pipeline.tests.conftest import curated_root
+from pipeline.tests.conftest import curated_root, generated_root
 
 REPO = Path(__file__).resolve().parents[2]
 #: the trees scanned: the pipeline and the review app's backend (tests are not scanned: they sandbox the tree)
@@ -36,14 +36,6 @@ ALLOWED = {
     ("pipeline/deliver/status_index.py", "DEFAULT_OUT"): _GEN,
     ("pipeline/deliver/tiles/__main__.py", "_check_vintage()=bundle"): _GEN,
     ("pipeline/deliver/store/__init__.py", "DEBUG_OUT"): _GEN,
-    ("pipeline/gauges/consume/bundle_tables.py", "CLIM_PATH"): _GEN,
-    ("pipeline/gauges/consume/diversion.py", "DIVERSION_FILE"): _CUR,
-    ("pipeline/gauges/consume/tidal.py", "TIDAL_FILE"): _CUR,
-    ("pipeline/gauges/consume/tidal.py", "BACKWATER_FILE"): _CUR,
-    ("pipeline/gauges/feed/datum.py", "DATUM_FILE"): _CUR,
-    ("pipeline/gauges/matches.py", "MATCH_FILE"): _CUR,
-    ("pipeline/gauges/matches.py", "PROMOTE_FILES"): _GEN,
-    ("pipeline/gauges/review.py", "REVIEW_FILE"): _CUR,
     ("pipeline/regs/dfo_salmon/dossier.py", "DEFAULT_REGISTRY"): _GEN,
     ("pipeline/regs/dfo_salmon/dossier.py", "ITEM_POINTS"): _GEN,
     ("pipeline/regs/dfo_salmon/edge_gaps.py", "OUT"): _GEN,
@@ -68,11 +60,6 @@ ALLOWED = {
     ("pipeline/release.py", "BUILT_FOR_STAGE7"): _GEN,
     ("pipeline/runtiming/feed/release.py", "POLYGONS"): _GEN,
     ("pipeline/tools/audit/check_curated.py", "ARTIFACTS"): _GEN,
-    ("pipeline/tools/audit/tidal_pass2.py", "OUT"): _GEN,
-    ("pipeline/tools/audit/tidal_preverify.py", "CANDIDATES"): _GEN,
-    ("pipeline/tools/audit/tidal_preverify.py", "OUT"): _GEN,
-    ("pipeline/tools/audit/tidal_triage.py", "OUT"): _GEN,
-    ("pipeline/tools/audit/tidal_words.py", "OUT"): _GEN,
     ("tools/curation-review/backend/awaiting_water.py", "PATH"): _GEN,
     ("tools/curation-review/backend/dfo.py", "SUGGESTIONS_PATH"): _GEN,
     ("tools/curation-review/backend/preverify.py", "_PLAN"): _GEN,
@@ -176,3 +163,56 @@ def test_the_review_app_paths_follow_a_root_that_moves_after_import(tmp_path, mo
     finally:
         for m in fresh:                        # the review-app tests import these afresh per sandbox: leave none behind
             sys.modules.pop(m, None)
+
+
+def _gauge_and_tidal_readers() -> tuple[dict, dict]:
+    """The gauges' and the tidal audit tools' own paths: {name: reader}, the curated ones and the generated ones."""
+    from pipeline.gauges import matches, review
+    from pipeline.gauges.consume import bundle_tables, diversion, tidal
+    from pipeline.gauges.feed import datum
+    from pipeline.tools.audit import tidal_pass2, tidal_preverify, tidal_triage, tidal_words
+    curated = {"gauges/matches.json": matches.match_path, "gauges/match_calls.json": review.review_path,
+               "gauges/tidal_stations.json": tidal.tidal_path, "gauges/backwater_stations.json": tidal.backwater_path,
+               "gauges/diversion_stations.json": diversion.diversion_path,
+               "gauges/datum_change_stations.json": datum.datum_path}
+    generated = {"clim_file": bundle_tables.clim_file, "candidates": lambda: matches.promote_paths()[1],
+                 "pass2": tidal_pass2.out_dir, "preverify in": tidal_preverify.candidates_path,
+                 "preverify out": tidal_preverify.out_path, "triage": tidal_triage.out_dir, "words": tidal_words.out_dir}
+    return curated, generated
+
+
+def test_the_gauges_and_the_tidal_tools_follow_roots_that_move_after_import(tmp_path, monkeypatch):
+    curated, generated = _gauge_and_tidal_readers()
+    before = {k: f() for k, f in generated.items()}
+    cur = curated_root(monkeypatch, tmp_path / "curated").resolve()
+    gen = generated_root(monkeypatch, tmp_path / "generated").resolve()
+    assert {k: Path(f()).resolve() for k, f in curated.items()} == {k: cur / k for k in curated}
+    after = {k: f() for k, f in generated.items()}
+    assert {k: str(v) for k, v in after.items() if not Path(v).resolve().is_relative_to(gen)} == {}
+    assert {k for k in generated if before[k] == after[k]} == set()
+
+
+def test_a_cached_read_follows_a_curated_root_that_moves(tmp_path, monkeypatch):
+    """The hand review and the tidal words' cut labels are cached by FILE: the first tree's rows are never the answer
+    for the second."""
+    import json
+    from pipeline.gauges import review
+    from pipeline.tools.audit import tidal_words
+    assert len(review.load()) > 0 and len(tidal_words._split_labels()) > 0         # the first tree's, now cached
+    root = curated_root(monkeypatch, tmp_path / "curated")
+    row = {"verdict": "none", "note": "a test"}
+    (root / "gauges/match_calls.json").write_text(json.dumps({"_about": "t", "stations": {"08ZZ001": row}}))
+    cut = {"id": "t1455", "label": "a test cut"}
+    (root / "waters/cuts.json").write_text(json.dumps({"waterbodies": [{"splits": [cut]}]}))
+    assert list(review.load().stations) == ["08ZZ001"]
+    assert tidal_words._split_labels() == {"t1455": "a test cut"}
+
+
+def test_a_curated_file_missing_under_the_moved_root_stops_the_read(tmp_path, monkeypatch):
+    """Never the first tree's file, never an empty answer: the tree refuses, naming the key."""
+    import pytest
+    from pipeline.gauges import matches
+    root = curated_root(monkeypatch, tmp_path / "curated")
+    (root / "gauges/matches.json").unlink()
+    with pytest.raises(ValueError, match=r"curated\.gauges\.matches"):
+        matches.read_match()

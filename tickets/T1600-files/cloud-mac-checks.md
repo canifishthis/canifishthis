@@ -21,6 +21,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
+- T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
+   1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver' -- --with-data`
+   2. `scripts/heavy.sh t1455-side 50 -- .venv/bin/python -m pipeline build --side data/generated/side/t1455 --atlas --no-tiles`
+   3. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full data/generated/side/t1455/reaches/full_next`
+   Line 3 ends with exit 0 when the live run was made from the same curated data. If `main`'s data moved since, only
+   those moves may show.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 

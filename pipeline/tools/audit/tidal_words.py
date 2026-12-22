@@ -32,6 +32,7 @@ READ ONLY on every curated input; writes only tidal-candidates.json (`proposed`,
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import re
 import sqlite3
@@ -51,7 +52,6 @@ from pipeline.tools.audit.tidal_candidates import (AT_MOUTH_M, ro, MOUTH_LABEL, 
 from pipeline.tools.audit.tidal_preverify import geoms_of, load_lines
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = GENERATED.review / "tidal"
 OSM_CACHE = "tidal-osm-landmarks.json"
 OVERPASS = "https://overpass-api.de/api/interpreter"
 #: how far above the furthest point of interest the line is read (m)
@@ -279,17 +279,17 @@ def crossings(segs, geoms, ways, pred) -> list[dict]:
     return uniq
 
 
-_LABELS: dict | None = None
-
-
 def _split_labels() -> dict:
     """splits.json id -> label (read only)."""
-    global _LABELS
-    if _LABELS is None:
-        doc = json.loads(Path(CURATED.waters.cuts).read_text())
-        _LABELS = {sp["id"]: sp.get("label") or sp["id"] for wb in doc.get("waterbodies") or []
-                   for sp in wb.get("splits") or [] if sp.get("id")}
-    return _LABELS
+    return _labels_in(Path(CURATED.waters.cuts))
+
+
+@functools.lru_cache(maxsize=4)
+def _labels_in(cuts: Path) -> dict:
+    """`_split_labels`, kept by the file it reads: a moved curated root is another file (T1455)."""
+    doc = json.loads(cuts.read_text())
+    return {sp["id"]: sp.get("label") or sp["id"] for wb in doc.get("waterbodies") or []
+            for sp in wb.get("splits") or [] if sp.get("id")}
 
 
 # --------------------------------------------------------------------------- resolving a landmark
@@ -574,14 +574,19 @@ def report(moves: list[dict]) -> str:
     return "\n".join(L) + "\n"
 
 
+def out_dir() -> Path:
+    """Where the proposals and checks are, asked at the call (T1455): it follows the generated root."""
+    return GENERATED.review / "tidal"
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     o = sub.add_parser("osm")
-    o.add_argument("--out", type=Path, default=OUT)
+    o.add_argument("--out", type=Path, default=out_dir())
     o.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     p = sub.add_parser("apply")
-    p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--out", type=Path, default=out_dir())
     p.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     p.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)

@@ -208,7 +208,7 @@ def test_a_missing_list_or_hydat_raises(tmp_path):
 
 def test_the_list_is_declared_in_config_and_is_exactly_the_theodosia():
     path = under_test.curated().gauges.diversion_stations
-    assert path is not None and path.name == "diversion_stations.json" and D.DIVERSION_FILE == path
+    assert path is not None and path.name == "diversion_stations.json" and D.diversion_path() == path
     got = D.load_diversions(path)
     assert got == {"08GC005": D.Diversion("08GC005", RIVER, ("08GC006", "08GC007"), got["08GC005"].why)}
 

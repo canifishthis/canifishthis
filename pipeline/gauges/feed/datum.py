@@ -43,7 +43,10 @@ from pathlib import Path
 from pipeline.common.curated import CURATED
 
 #: The curated list, owned here: climatology and the build's stage key ask this module and never name the file.
-DATUM_FILE = CURATED.gauges.datum_change_stations
+#: Asked at the call (T1455): it follows the curated root.
+def datum_path() -> Path:
+    return CURATED.gauges.datum_change_stations
+
 
 STATUSES = ("proposed", "accepted", "rejected")
 SOURCES = ("hydat_remark", "owner")
@@ -170,7 +173,7 @@ def validate_text(text: str) -> None:
 
 def load(path: Path | None = None, today: date | None = None) -> list[dict]:
     """Every row of the file (all statuses), checked. RAISES on a missing file (AGENTS 37): absent curated data is a bug."""
-    path = Path(path or DATUM_FILE)
+    path = Path(path or datum_path())
     if not path.is_file():
         raise FileNotFoundError(f"datum: no {path} — it is curated (T1047); restore it from git, never an empty list")
     return parse(json.loads(path.read_text(encoding="utf-8")), str(path), today)
@@ -257,7 +260,7 @@ def record_changes(before: list[dict], after: list[dict]) -> list[str]:
 def rows_at(commit: str, repo: Path) -> list[dict] | None:
     """The file's rows as committed at `commit` of the git repo `repo` (the live release's commit), or None when the file
     did not exist at that commit (a release built before T1047). Any git failure raises."""
-    rel = Path(DATUM_FILE).resolve().relative_to(Path(repo).resolve()).as_posix()
+    rel = datum_path().resolve().relative_to(Path(repo).resolve()).as_posix()
     run = dict(cwd=repo, capture_output=True, check=True)
     if not subprocess.run(["git", "ls-tree", "--name-only", commit, "--", rel], **run).stdout.strip():
         return None
@@ -272,7 +275,7 @@ def set_status(station: str, status: str, decision: dict | None, path: Path | No
     `curated_write` (validated by `validate_text`, backed up, logged with `CURATED_WRITE_BY`). Every other row and every
     other field is left exactly as it is. The undo of an acceptance is `set_status(<station>, "proposed", None)`."""
     from pipeline.common import curated_write
-    path = Path(path or DATUM_FILE)
+    path = Path(path or datum_path())
     blob = json.loads(path.read_text(encoding="utf-8"))
     hits = [r for r in blob["changes"] if r["station"] == station]
     if len(hits) != 1:

@@ -46,7 +46,6 @@ from pathlib import Path
 from pipeline.common.curated import CURATED, GENERATED, SOURCE
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = GENERATED.review / "tidal/pass2"
 CACHE = SOURCE.tidal_area_pages / "2026-11-11"
 HOST = "https://www.pac.dfo-mpo.gc.ca"
 PFMA_URL = "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-77/FullText.html"
@@ -1182,16 +1181,21 @@ def propose(entries_doc: dict, tree, basemap_path: Path | None) -> dict:
             "proposals": props}
 
 
+def out_dir() -> Path:
+    """Where the proposals and checks are, asked at the call (T1455): it follows the generated root."""
+    return GENERATED.review / "tidal/pass2"
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     a1 = sub.add_parser("extract")
     a1.add_argument("--cache", type=Path, default=CACHE)
-    a1.add_argument("--out", type=Path, default=OUT)
+    a1.add_argument("--out", type=Path, default=out_dir())
     a2 = sub.add_parser("propose")
     a2.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     a2.add_argument("--basemap", type=Path, default=None)
-    a2.add_argument("--out", type=Path, default=OUT)
+    a2.add_argument("--out", type=Path, default=out_dir())
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     if a.cmd == "extract":

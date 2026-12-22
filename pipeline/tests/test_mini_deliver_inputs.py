@@ -103,7 +103,8 @@ def test_the_bundle_step_names_its_inputs_or_reads_the_live_ones(monkeypatch, tm
 
 def test_the_gauge_envelope_is_the_live_feeds_unless_named(tmp_path):
     from pipeline.gauges.consume import bundle_tables as BT
-    assert BT.clim_file() == BT.CLIM_PATH and BT.CLIM_PATH.name == "clim.json"
+    from pipeline.tests import under_test
+    assert BT.clim_file() == under_test.generated().gauges.feeds / "clim.json"
     assert BT.clim_file(tmp_path / "c.json") == tmp_path / "c.json"
 
 

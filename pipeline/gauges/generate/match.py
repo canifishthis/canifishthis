@@ -384,7 +384,7 @@ def match_stations(stations: list[dict], geoms: dict, graph, *,
 def main(argv: list[str] | None = None) -> None:
     """Match against a completed build into `GENERATED.gauges.match` — NOT the curated file.
 
-    The curated `MATCH_FILE` holds trust a person gave (reviewed rows) and is written only by
+    The curated file (`match_path`) holds trust a person gave (reviewed rows) and is written only by
     `pipeline.gauges.generate.promote`, which shows every demotion first and can take one station
     at a time (T94). Writing the raw match over it, as this did by default, threw that trust away.
     """
