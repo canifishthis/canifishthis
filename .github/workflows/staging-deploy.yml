@@ -48,10 +48,10 @@ jobs:
           HAND: "${{ github.event_name == 'workflow_dispatch' }}"
         run: deploy/staging/ci-commit.sh
 
-  # the Cloudflare token first, in seconds, before any setup: a refused one stops both deploys here
+  # the Cloudflare token first, in seconds, before any setup: a refused one stops both deploys here. Asked on every run, one
+  # that deploys nothing (a release in progress) too, and for all an rc needs: a dead token shows before the rc does
   access:
     needs: tag
-    if: needs.tag.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: staging
@@ -62,10 +62,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WHAT: "${{ needs.tag.outputs.rc == 'true' && 'site feeds' || 'site' }}"
-        run: |
-          read -ra what <<<"$WHAT"
-          deploy/staging/check-access.sh "${what[@]}"
+        run: deploy/staging/check-access.sh site feeds
 
   # feeds.sh: the worker's vitest first (W46), the secret list (REPORT_SALT required), the gates, wrangler deploy, the feed jobs
   # (an rc only: main's worker code waits for the rc)

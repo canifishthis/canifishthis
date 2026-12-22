@@ -46,10 +46,9 @@ def test_the_deploys_call_the_scripts_and_wait_for_the_tag_check():
 def test_the_token_is_checked_before_any_setup_and_an_rcs_site_needs_its_worker():
     """2026-12: all six runs died at feeds.sh's `secret list`, after the whole setup."""
     J = WF["jobs"]
-    assert J["access"]["needs"] == "tag" and J["access"]["if"] == "needs.tag.outputs.deploy == 'true'"
+    assert J["access"]["needs"] == "tag" and "if" not in J["access"], "asked while a release holds staging too"
     assert [s.get("uses", "").split("@")[0] for s in J["access"]["steps"]] == ["actions/checkout", ""], "no setup before it"
-    assert "deploy/staging/check-access.sh" in J["access"]["steps"][1]["run"]
-    assert J["access"]["steps"][1]["env"]["WHAT"] == "${{ needs.tag.outputs.rc == 'true' && 'site feeds' || 'site' }}"
+    assert J["access"]["steps"][1]["run"] == "deploy/staging/check-access.sh site feeds"
     assert J["feeds-worker"]["needs"] == ["tag", "access"] and J["feeds-worker"]["if"] == "needs.tag.outputs.rc == 'true'"
     assert J["site"]["needs"] == ["tag", "access", "feeds-worker"]
     assert J["site"]["if"] == ("!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success' && "
