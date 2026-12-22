@@ -20,7 +20,7 @@ import {
   buildModel, buildRegsPage, drawnRows, listRows, makePlace, segmentIndex, setFailureSink, settle, tableCovers, tapDay, troutOf,
   TROUT_NAV, TroutRefused, type RegsInputs, type RegsPage, type RuleIndex, type TroutValue, type TroutVM,
   FISH, FISH_TIPS, SPECIES_SHEET, TROUT_SHEET, TROUT_SOURCES_KEY, troutIdSheet, TroutLooksMissing, WORDS, type SheetBlock, type SheetVM,
-  lineSourcesOf, sourcesText, bookText,
+  lineSourcesOf, sourcesText, bookText, fmtDay, sayDay,
 } from "@app/core";
 import { openTroutFixture, TROUT_FIXTURE_ROOT } from "@app/data/release/node";
 import { loadRegsInputs, openRegsStore, targetFor, type RegsStore } from "@app/data/regs";
@@ -352,6 +352,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   "./inputs": ["RegsInputs"],
   "./model": ["Day", "TroutBandVM", "TroutBoxVM", "TroutRefusedVM", "TroutRowVM", "TroutVM"],
   "./strip": ["dayPhrase"],
+  "../dayWords": ["DAY_SLOT"],
   // (T1563) the stored licence document's words as a line ("You need <name ›> <when>"): wording only, no rule
   "./tree": ["stampLine"],
   "./words": ["TROUT_NAV"],
@@ -376,7 +377,7 @@ describe("T810 N: trout.ts imports no rule logic", () => {
   const src = readFileSync(resolve(REPO, "app/packages/core/src/regs/trout.ts"), "utf8");
   it("every import is a payload type, the failure reporter, the day phrase or a navigation word", () => {
     expect(importProblems(src)).toEqual([]);
-    expect([...src.matchAll(/^import /gm)].length).toBe(7);   // the check saw every import
+    expect([...src.matchAll(/^import /gm)].length).toBe(8);   // the check saw every import
   });
   it("mutation: a rows type, a card helper, the word table or a star import is refused", () => {
     for (const planted of [
@@ -482,7 +483,7 @@ describe("T810 P: the trout fish sheet over every vector", () => {
         expect([vm.key, vm.title, vm.sub, vm.blocks[0]], at).toEqual([`tf:${r.key}`, r.name, r.label ?? b.label ?? r.origin,
           { k: "value", text: [{ t: "text", s: r.sheet.head }] }]);
         // Here, today: `here` in order, bold where bold, then the coming change (DateSet.sheet); nothing else
-        const here = section(vm, TROUT_SHEET.HERE).map((x) => [lineOf(x), x.k === "value"]);
+        const here = section(vm, sayDay(TROUT_SHEET.HERE, page.today ? "today" : `on ${fmtDay(page.day)}`)).map((x) => [lineOf(x), x.k === "value"]);
         expect(here, at).toEqual([...r.sheet.here.map((l) => [l.t, l.bold]), ...(c.frame.dates?.sheet[r.key] ?? []).map((s) => [s, false])]);
         // (T1031) one species sheet, two tabs: this one (Sources) and the row's Identification, each the other's tab
         const id = page.sheet(`tf:${r.key}|id`)!, tabs = [[SPECIES_SHEET.ID, `tf:${r.key}|id`], [SPECIES_SHEET.SRC, `tf:${r.key}`]];

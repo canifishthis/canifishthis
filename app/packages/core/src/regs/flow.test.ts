@@ -314,7 +314,7 @@ describe("(T883 rest) flowOfDecided: Python's rail (`FishSheet.decided`, `Decide
       ["Mamquam River · this water’s rule", "Release wild trout and char", "Wild ones", "won", "p.23 ↗", "mr", false]]);
     expect(f.result).toBe("So: Keep up to 2 a day here, hatchery only.");
     expect(f.other.map((s) => [s.rule, s.tag])).toEqual([["r2pos", null]]);
-    expect(f.quiet.map((s) => [s.rule, s.tag, s.tone])).toEqual([["hk", "Wild ones: Not used today", "quiet"]]);
+    expect(f.quiet.map((s) => [s.rule, s.tag, s.tone])).toEqual([["hk", "Wild ones: Not used {day}", "quiet"]]);
     expect([f.otherHead, f.quietHead]).toEqual(["Other rules", "Rules that don’t apply here (1)"]);
   });
   // MUTATION: sort `d.steps` in flowOfDecided (lost first, or by level as flowOf does) -> the steps come back re-ordered

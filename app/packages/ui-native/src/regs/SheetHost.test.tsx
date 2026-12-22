@@ -206,7 +206,7 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     expect(screen.getByRole("heading", { name: r.name })).toBeTruthy();
     expect(screen.getByTestId("sheet-sub").textContent).toBe(r.label ?? b.label);
     const body = screen.getByTestId("sheet-body");
-    for (const s of [r.sheet.head, TROUT_SHEET.HERE, SPECIES_SHEET.BREAKDOWN, ...r.sheet.here.map((l) => l.t), ...r.coming])
+    for (const s of [r.sheet.head, "Here, ", SPECIES_SHEET.BREAKDOWN, ...r.sheet.here.map((l) => l.t), ...r.coming])
       expect(body.textContent, s).toContain(s);
     // (T1031) how to tell it is the other tab's: the strip names both, this one selected
     expect(body.textContent).not.toContain(TROUT_NAV.HATCH);
@@ -235,7 +235,7 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     expect(screen.getByRole("heading", { name: r.name })).toBeTruthy();
     expect(screen.getByTestId("sheet-sub").textContent).toBe(r.label ?? b.label);
     expect(screen.getByRole("tab", { name: SPECIES_SHEET.ID }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByTestId("sheet-body").textContent).not.toContain(TROUT_SHEET.HERE);
+    expect(screen.getByTestId("sheet-body").textContent).not.toContain("Here, ");
     fireEvent.click(screen.getByText(TROUT_NAV.HATCH));
     fireEvent.click(screen.getByRole("tab", { name: SPECIES_SHEET.SRC }));
     expect(h.opened.slice(3)).toEqual(["hatch", `tf:${r.key}`]);

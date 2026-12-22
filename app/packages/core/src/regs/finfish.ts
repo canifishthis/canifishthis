@@ -8,8 +8,10 @@
  * year strip's word closed, DFO's words as the closed banner, no rows, no Other fish, no Possession, no Licence tab.
  * Nothing about the provincial rules themselves changes: the next day DFO's closure does not hold, the page is its own.
  */
+import { sayDay } from "../dayWords";
 import { keepOrder } from "./keep";
 import type { RegsPage } from "./model";
+import { fmtDay } from "./strip";
 import { WORDS } from "./words";
 import { SALMON_WORDS } from "../salmon";
 
@@ -20,7 +22,7 @@ export function closeForFinfish(page: RegsPage, finfish: readonly string[]): Reg
   const k = page.keep;
   const strip = k.strip && { ...k.strip, status: "closed" as const,
     line: [{ kind: "status" as const, text: WORDS.STRIP_CLOSED }, ...k.strip.line.filter((l) => l.kind === "when")] };
-  const banner = { kind: "closed" as const, big: [], paras: [SALMON_WORDS.finfishClosed(finfish)], chain: [], reopen: null, merged: null };
+  const banner = { kind: "closed" as const, big: [], paras: [sayDay(SALMON_WORDS.finfishClosed(finfish), page.today ? WORDS.TODAY_LC : WORDS.ON_DAY(fmtDay(page.day)))], chain: [], reopen: null, merged: null };
   const caveats = k.caveats.filter((c) => c.kind === "note" || c.kind === "partclosed");   // (T796) the notes stay
   const keep = { ...k, strip, banner, caveats, groups: [], plainRows: [], otherFish: null, otherFishKey: [], possession: null,
                  order: keepOrder({ strip: !!strip, inherited: !!k.inherited, banner: true, caveats, rows: [],

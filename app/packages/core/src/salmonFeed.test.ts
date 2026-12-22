@@ -199,24 +199,24 @@ describe("a salmon card names its OWN regions' last good read (T851)", () => {
   };
   const ON = new Date(2026, 8, 10);
   it("its own region's fetch failed in the run: the line and the page's as-of time name the older read, one value", () => {
-    const card = salmonCardLive(live({ "6": "2026-10-26T20:00:00Z" }), PAGE, ON);
+    const card = salmonCardLive(live({ "6": "2026-10-26T20:00:00Z" }), PAGE, ON, ON);
     expect(card.regions).toContain("6");
     expect(card.checked).toBe("Checked with DFO Oct 26, 2026, 1:00 pm PT");
     expect(card.feedAt).toBe("2026-10-26T20:00:00.000Z");
   });
   it("ANOTHER region failing for days does not age this card: the line and the as-of keep the run's time", () => {
-    const card = salmonCardLive(live({ "6": "2026-10-27T18:00:00Z", "3": "2026-10-20T18:00:00Z" }), PAGE, ON);
+    const card = salmonCardLive(live({ "6": "2026-10-27T18:00:00Z", "3": "2026-10-20T18:00:00Z" }), PAGE, ON, ON);
     expect(card.checked).toBe("Checked with DFO Oct 27, 2026, 11:00 am PT");
     expect(card.feedAt).toBe(G.feed.at);
   });
   it("a card on the failing region reads old while a card on a healthy one reads fresh, in one feed", () => {
     const f = live({ "6": "2026-10-27T18:00:00Z", "3": "2026-10-20T18:00:00Z" });
-    const fresh = salmonCardLive(f, PAGE, ON);
+    const fresh = salmonCardLive(f, PAGE, ON, ON);
     const old = salmonFeedLine(f, ["3"]);
     expect([fresh.checked, old]).toEqual(["Checked with DFO Oct 27, 2026, 11:00 am PT", "Checked with DFO Oct 20, 2026, 11:00 am PT"]);
   });
   it("regions read a minute apart in one run still name the run's time", () => {
-    const card = salmonCardLive(live({ "6": "2026-10-27T17:58:00Z" }), PAGE, ON);
+    const card = salmonCardLive(live({ "6": "2026-10-27T17:58:00Z" }), PAGE, ON, ON);
     expect(card.checked).toBe("Checked with DFO Oct 27, 2026, 11:00 am PT");
     expect(card.feedAt).toBe(G.feed.at);
   });

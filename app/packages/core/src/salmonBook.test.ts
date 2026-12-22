@@ -128,7 +128,7 @@ const finFeed = () => FEED({ verdicts: [{ s: "closed", t: "Not opened by DFO: cl
                              locs: { [DFO]: { r: "1", sp: five([0, 1, 237, 2, 289, 1]), g: [0, -1] } } });
 
 /** an open provincial page, as `buildRegsPage` shapes the parts `closeForFinfish` reads */
-const OPEN_PAGE = {
+const OPEN_PAGE = { today: true, day: { month: 10, day: 10 },
   status: "open", who: { age: "adult", residency: "resident" },
   header: { name: "Stamp River", dot: "open", dayWord: "Today", date: "Oct 10", dateAria: "", place: null, tabs: [] },
   keep: { order: ["strip", { group: 0 }, "otherFish", "possession"], inherited: null, banner: null, whereNot: null, outside: null,
@@ -154,6 +154,14 @@ describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout inclu
       expect([nov.finfish, closeForFinfish(OPEN_PAGE, nov.finfish)]).toEqual([[], OPEN_PAGE]);
     });
   }
+  it("(T1670) a picked day is named, on the card and in the banner, never called today", () => {
+    const dec22 = new Date(2026, 11, 22), card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10, dec22);
+    expect([card.when, card.headline]).toEqual(["on Oct 10", "Closed on Oct 10"]);
+    expect(closeForFinfish({ ...OPEN_PAGE, today: false }, card.finfish).keep.banner!.paras).toEqual(
+      ["DFO closes this water to all fishing on Oct 10 (a finfish closure), trout and other fish included: Finfish closure (Aug 25–Oct 15)"]);
+    // the same date a year later is another day than today
+    expect(salmonCard(finFacts(), { sids: [1], item: null }, new Date(2027, 9, 10), OCT_10).when).toBe("on Oct 10");
+  });
   it("a plain DFO closure (no `f`) closes salmon only: the page stays open", () => {
     const P = { ...FIN_PAYLOAD, verdicts: [...PAYLOAD.verdicts.slice(0, 2), { s: "closed", t: FINFISH }] };
     const card = salmonCard({ ...facts(P), chains: 2, chainOf: () => 1 }, { sids: [1], item: null }, OCT_10);
