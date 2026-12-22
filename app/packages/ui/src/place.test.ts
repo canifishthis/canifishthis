@@ -49,6 +49,7 @@ function release(secs: Sec[], mids: Record<number, number>, runs: PartLine[] = r
     navRows: async () => nav,
     sectionPart: async (_o, sid) => secs.find((s) => s.h === sid)?.part ?? null,
     partLines: async () => runs,
+    siblingOrds: async (o) => [o], item: async (o) => ({ ord: o, id: RIVER }) as never,
     sectionLine: async (h) => line(h),
     sectionAt: async (blk, m) => (blk === BLK ? secs.find((s) => s.from <= m && m < s.to)?.h ?? null : null),
   };
@@ -280,6 +281,32 @@ describe("(T1140, owner 2026-12-16 \"B: first part + list\") a PLAIN link to a w
       expect(f?.parts, q).toBeUndefined();
     }
     expect(top(await open(relA, `?regs=${RIVER}&view=regs`))).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "regs" });
+  });
+});
+
+describe("(T1703) links that opened the wrong part, or nothing", () => {
+  it("a part with no line is addressed by its number, and its link opens that part again", async () => {
+    // part 1's sections all lie in a river's polygon: no run (five creeks of the release have such a part)
+    const rel = release(A, { 0: 10, 1: 11, 2: 12 }, runsOf(A).filter((r) => r.partIx !== 1));
+    const at = (part: number, tapSid: SectionId | null = null) =>
+      linkSearch(rel, reduce(HOME, openWater({ item: RIVER, part, view: "map", ...(tapSid ? { tapSid, at: { lat: 49.2, lon: -122.1 } } : {}) })));
+    const link = await at(1);
+    expect([link, await at(1, 11 as SectionId), await at(2)]).toEqual([
+      `?regs=${RIVER}&part=1&view=map`, `?regs=${RIVER}&part=1&view=map`, `?regs=${RIVER}&blk=${BLK}&m=4000&view=map`]);
+    expect(waterFrame((await resolveStartLink(parseStartLink(link)!, rel, itemFor(A))).route))
+      .toEqual({ item: RIVER, part: 1, tapSid: null, at: null, view: "map" });
+  });
+
+  it("a link to a lake the book splits, which has no part of its own, opens its first half's Map with the list of halves", async () => {
+    const LAKE = "wbk:1" as ItemId, HALF = "wbk:1#n" as ItemId;
+    const rel: PlaceReads = { ...release(A, { 0: 10, 1: 11, 2: 12 }),
+      itemOrd: async (id) => (id === LAKE ? 10 : null), siblingOrds: async () => [10, 11, 12],
+      parts: async (o) => (o === 10 ? [] : [{ partIx: 0, tidal: false }] as unknown as PartRow[]), item: async (o) => ({ id: o === 11 ? HALF : "wbk:1#s" }) as never };
+    for (const q of ["", "&view=regs", "&part=0"]) {
+      const l = await resolveStartLink(parseStartLink(`?regs=${LAKE}${q}`)!, rel, itemFor(A));
+      expect([waterFrame(l.route), l.arrive, l.regs, l.partKey]).toEqual([
+        { item: HALF, part: null, tapSid: null, at: null, view: "map", parts: true }, HALF, null, undefined]);
+    }
   });
 });
 

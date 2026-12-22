@@ -82,7 +82,9 @@ const VIEWS: readonly View[] = WATER_VIEWS;   // (T1189) one list: the keys are 
  * `view=regs`. Returns the new query string ("" or "?…").
  */
 export function routeSearch(r: Route, current = "", place: StreamPlace | null = null,
-                            extra: AddressState | null = null, now: Date = bcNow(), several = false): string {
+                            extra: AddressState | null = null, now: Date = bcNow(), several = false,
+                            /** (T1703) the part's own number, for a part with no line to name a place on */
+                            part: number | null = null): string {
   const q = new URLSearchParams(current);
   // (T369) the day and horizon are the address's only when the Shell says them (`extra`); else as they were
   for (const k of ROUTE_KEYS) if (extra || (k !== "date" && k !== "horizon")) q.delete(k);
@@ -97,7 +99,9 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
     if (place) { q.set("blk", String(place.blk)); q.set("m", String(place.m)); }
     // (T369 D5) a TAPPED frame says so, and where on the water the tap landed ("you are here")
     // (an unnamed reach is always a tap: only its point is said)
-    if (f.tapSid !== null) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
+    // (T1703) a part named by its number opens as that part, with no tapped point
+    if (part !== null && f.item !== null && !place) q.set("part", String(part));
+    else if (f.tapSid !== null) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
     // (T1140 review) the Regulations of a water of SEVERAL parts with no place says its view: a plain `?regs=` lands such a
     // water on its Map, so a reload or a share of this page would not come back to it
     if (f.view !== "regs" || (several && f.part === null && f.tapSid === null && !place)) q.set("view", f.view);
