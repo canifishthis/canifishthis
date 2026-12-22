@@ -18,13 +18,15 @@ const ROUTE = { mode: "water", stack: [{ item: "356308001", view: "regs", part: 
 
 const MAP = { layer: "regulations · map", horizon: 3 as const, zoom: 9.437, lat: 49.12345, lon: -121.95678 };
 
-function Host({ info, route = ROUTE, open = "report", map = null }: { info: MenuInfo; route?: Route; open?: "report" | "about";
+const WHERE = { screen: "water · regulations", place: "Vedder River", water: "356308001", part: 2, section: 812345, day: "Today, Oct 28" };
+
+function Host({ info, route = ROUTE, open = "report", map = null, other }: { info: MenuInfo; other?: typeof WHERE; route?: Route; open?: "report" | "about";
                                                                     map?: typeof MAP | null }) {
   const menu = useMenu();
   return (
     <>
-      <button data-testid="open" onClick={() => (open === "report" ? menu.report({ screen: "water · regulations",
-        place: "Vedder River", water: "356308001", part: 2, section: 812345, day: "Today, Oct 28" }) : menu.show("about"))} />
+      <button data-testid="open" onClick={() => (open === "report" ? menu.report(WHERE) : menu.show("about"))} />
+      {other && <button data-testid="open-other" onClick={() => menu.report(other)} />}
       <MenuHost menu={menu} palette={LIGHT} loader={null} info={info} tiles="10cbcb72e9f907cf.edc12ab96087" route={route}
                 day={null} mode="salmon" map={map} />
     </>
@@ -130,6 +132,44 @@ describe("Send report (T237)", () => {
       .toBe("You are offline. Your report is saved on this device and will be sent when you are back online.");
     act(() => { fireEvent.click(screen.getByLabelText("Report something else")); });
     expect((screen.getByTestId("report-what") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("(T1707) the preview shows the kind of problem and the email that Send sends beside the words", () => {
+    const { s } = sender({ kind: "sent" });
+    render(<Host info={{ appBuild: null, contact: null, report: s }} />);
+    click("open");
+    act(() => { fireEvent.click(screen.getByLabelText("Missing water")); });
+    type("report-what", "No lake here.");
+    type("report-email", "angler@example.org");
+    const said = screen.getByTestId("report-preview").textContent!;
+    expect([said.split("\n\n--\n")[0], said.split("\n\n").at(-1)]).toEqual([
+      "Can I Fish This? problem report: Vedder River\n\nWhat kind of problem? Missing water\n\nNo lake here.",
+      "Your email (optional): angler@example.org"]);
+  });
+
+  it("(T1707) an unfinished report is there again when the form is opened again, for the same place only; a sent one is gone", async () => {
+    const { s } = sender({ kind: "sent" });
+    const other = { ...WHERE, place: "Coquitlam River", water: "1" };
+    render(<Host info={{ appBuild: null, contact: null, report: s }} other={other} />);
+    const shown = () => ["report-what", "report-email"].map((id) => (screen.getByTestId(id) as HTMLInputElement).value);
+    const escape = () => { act(() => { fireEvent.keyUp(document, { key: "Escape" }); }); settle(); };
+    click("open");
+    act(() => { fireEvent.click(screen.getByLabelText("Wrong name")); });
+    type("report-what", "Rule is wrong here"); type("report-email", "angler@example.org");
+    act(() => { fireEvent.click(screen.getByLabelText("Platform")); });
+    escape();
+    expect(screen.queryByTestId("report-what")).toBeNull();
+    click("open-other");
+    const elsewhere = shown();
+    escape(); click("open");
+    expect([elsewhere, shown(), screen.getByLabelText("Wrong name").getAttribute("aria-checked"),
+            (screen.getByLabelText("Platform") as HTMLInputElement).checked]).toEqual([
+      ["", ""], ["Rule is wrong here", "angler@example.org"], "true", false]);
+    act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
+    await flush();
+    expect(screen.getByTestId("report-done-text").textContent).toBe("Thank you — your report was sent.");
+    escape(); click("open");
+    expect(shown()).toEqual(["", ""]);
   });
 
   it("refused: says why and keeps the form", async () => {

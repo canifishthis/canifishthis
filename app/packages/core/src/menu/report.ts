@@ -184,16 +184,27 @@ export function diagnosticRows(d: Diagnostics): DiagnosticRowVM[] {
   return DIAG_KEYS.filter((k) => lines[k].length).map((k) => ({ k, label: DIAG_LABEL[k], lines: lines[k] }));
 }
 
-/** The report as it will be sent: what the reader wrote, then exactly the rows they left on. */
-export function reportMessage(what: string, d: Diagnostics, on: Partial<Record<DiagKey, boolean>>):
+/** The report as it will be sent: the kind of problem (when the form asks it), what the reader wrote, then exactly the rows they left on. */
+export function reportMessage(what: string, d: Diagnostics, on: Partial<Record<DiagKey, boolean>>, reason: ReportReason | null = null):
   { subject: string; body: string } {
   const w = MENU_WORDS.report;
   const where = d.where.place && on.where !== false ? [d.where.place, d.where.tab].filter(Boolean).join(" · ") : "";
-  const parts = [what.trim()];
+  const parts = [...(reason ? [`${w.reason} ${w.reasons[reason]}`] : []), what.trim()];
   const kept = diagnosticRows(d).filter((r) => on[r.k] !== false);
   if (kept.length) parts.push(["--", ...kept.flatMap((r) => (r.lines.length === 1 ? [`${r.label}: ${r.lines[0]}`]
                                                                     : [`${r.label}:`, ...r.lines.map((l) => `  ${l}`)]))].join("\n"));
   return { subject: where ? w.subjectAt(where) : w.subject, body: parts.join("\n\n") };
+}
+
+/**
+ * (T1707) What the preview shows, under "This is what will be sent": the same message, with the kind of problem and the email the form
+ * sends beside it. `asked` absent: this build has no report address, its form asks neither, and the text goes as it is.
+ */
+export function reportPreview(m: { subject: string; body: string }, asked?: { email: string; contact: boolean } | null): string {
+  const w = MENU_WORDS.report;
+  const email = asked?.email.trim() ?? "";
+  const you = email ? [`${w.email}: ${email}`, ...(asked!.contact ? [w.contact] : [])].join("\n") : null;
+  return [m.subject, m.body, you].filter((x) => x !== null).join("\n\n");
 }
 
 /** mailto: with the subject and body encoded (RFC 6068: spaces as %20, line breaks as %0D%0A). */

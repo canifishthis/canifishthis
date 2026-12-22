@@ -17,7 +17,7 @@ import { useMemo, useRef, useState } from "react";
 import { FlatList, ScrollView, TextInput, View, type GestureResponderEvent, type LayoutChangeEvent, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { glossaryRows, glossarySections, glossBlocks, markedRuns, MENU_WORDS, type GlossaryRowVM,
+import { glossaryRows, glossarySections, glossBlocks, markedRuns, MENU_WORDS, RAIL_LETTER_MIN, railLetters, type GlossaryRowVM,
          type GlossaryMark, type SheetKey } from "@app/core";
 import { useBackLayer, type Async, type Glossary } from "@app/ui";
 import { LoadingState } from "../LoadingState";
@@ -177,31 +177,33 @@ function Rail({ rail, palette, onLetter, onEnd }: {
   rail: readonly { letter: string; has: boolean }[]; palette: Palette; onLetter: (l: string) => void; onEnd: () => void;
 }) {
   const box = useRef({ top: 0, height: 1 });
+  const [room, setRoom] = useState<number | null>(null);
+  const drawn = railLetters(rail, room);
   const strip = useRef<ViewInstance>(null);
   const last = useRef<string | null>(null);
   const pick = (e: GestureResponderEvent) => {
     const { pageY } = e.nativeEvent;
-    const i = Math.max(0, Math.min(rail.length - 1, Math.floor(((pageY - box.current.top) / box.current.height) * rail.length)));
-    const l = rail[i]!.letter;
+    const i = Math.max(0, Math.min(drawn.length - 1, Math.floor(((pageY - box.current.top) / box.current.height) * drawn.length)));
+    const l = drawn[i]!.letter;
     if (l !== last.current) { last.current = l; onLetter(l); }
   };
-  const measure = () => strip.current?.measure?.((_x, _y, _w, h, _px, py) => { box.current = { top: py, height: h || 1 }; });
-  const h = `${100 / rail.length}%` as const;
+  const measure = () => strip.current?.measure?.((_x, _y, _w, h, _px, py) => { box.current = { top: py + SPACE.s2, height: Math.max(1, h - 2 * SPACE.s2) }; });
+  const h = `${100 / drawn.length}%` as const;
   return (
     <View ref={strip} testID="glossary-rail" accessibilityRole="toolbar" accessibilityLabel={MENU_WORDS.glossary.rail}
-          onLayout={measure}
+          onLayout={(e: LayoutChangeEvent) => { setRoom(e.nativeEvent.layout.height - 2 * SPACE.s2); measure(); }}
           // the strip answers every touch on it: a tap or a drag picks the letter under the finger
           onStartShouldSetResponderCapture={() => true} onMoveShouldSetResponderCapture={() => true}
           onResponderGrant={(e) => { measure(); last.current = null; pick(e); }} onResponderMove={pick}
           onResponderRelease={() => { last.current = null; onEnd(); }} onResponderTerminate={() => { last.current = null; onEnd(); }}
           style={{ width: RAIL_W, paddingVertical: SPACE.s2, borderLeftWidth: 1, borderLeftColor: palette.line,
                    backgroundColor: palette.card, userSelect: "none" } as object}>
-      {rail.map((r) => (
+      {drawn.map((r) => (
         <Pressable key={r.letter} testID={`glossary-rail-${r.letter}`} {...hitProps({ w: RAIL_W, h: 18 })}
                    accessibilityRole="button" accessibilityLabel={MENU_WORDS.glossary.jump(r.letter)}
                    aria-disabled={!r.has} disabled={!r.has}
                    onPress={() => { onLetter(r.letter); onEnd(); }}
-                   style={{ height: h, minHeight: 14, alignItems: "center", justifyContent: "center" }}>
+                   style={{ height: h, minHeight: RAIL_LETTER_MIN, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ ...TYPE.micro, color: r.has ? palette.accent : palette.faint,
                          opacity: r.has ? 1 : 0.55 }}>{r.letter}</Text>
         </Pressable>

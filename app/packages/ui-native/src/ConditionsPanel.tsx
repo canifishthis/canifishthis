@@ -44,6 +44,7 @@ import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { flowRampStops, GUTTER, SPACE, type Palette, round } from "./theme";
+import { arrowFocusProps } from "./arrowFocus";
 import { hitProps } from "./regs/hit";
 import { NoneLine } from "./EmptyState";
 import { SourceRow } from "./SourceRow";
@@ -450,7 +451,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
         </Pressable>
       )}
       {open && (
-        <View testID="gauge-list" accessibilityRole="radiogroup" accessibilityLabel={W.card.list}
+        <View testID="gauge-list" accessibilityRole="radiogroup" {...arrowFocusProps()} accessibilityLabel={W.card.list}
               style={{ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box }}>
           {groups ? <GaugeGroups palette={palette} groups={groups} keyOf={(g) => g.station} render={row}
                                  headings={false} testID="switch-groups" />

@@ -14,6 +14,7 @@ import { reportFailure, UPDATE_LOG_CAP, UPDATE_LOG_WORDS, UPDATE_WORDS, updateLo
 import type { UpdateLog, UpdateService } from "@app/data";
 import { TYPE } from "../type";
 import { SPACE, type Palette } from "../theme";
+import { radioKeyProps } from "../radioKeys";
 import { NoneLine } from "../EmptyState";
 import { errorTone } from "@app/core";
 import { toneColour } from "../tone";
@@ -59,7 +60,7 @@ export function ChannelPicker({ c, palette }: { c: UpdatesLogControls; palette: 
   return (
     <View style={{ gap: SPACE.s1 }}>
       <Text style={{ ...TYPE.section, color: palette.sub }}>{W.channel.label}</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel={W.channel.label} style={{ flexDirection: "row", gap: SPACE.s2 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={W.channel.label} {...radioKeyProps()} style={{ flexDirection: "row", gap: SPACE.s2 }}>
         {(["live", "test"] as const).map((k) => (
           <Act key={k} id={`channel-${k}`} label={W.channel[k]} palette={palette}
                on={shown === k} onPress={c.channel ? () => pickChannel(k) : undefined} />
