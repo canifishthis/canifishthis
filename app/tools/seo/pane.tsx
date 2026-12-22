@@ -52,6 +52,8 @@ AppRegistry.registerComponent(APP_KEY, () => () => drawn);
 
 /** no answer in time (`answer`) */
 const LATE = Symbol("late");
+/** the one report that is no failure here: a render thread has no browser Worker, so the app inflates the rules itself (rulesDecode.web.ts) */
+export const expectedReport = (e: unknown): boolean => e instanceof Error && e.message.startsWith("regs rules: this browser has no Web Worker;");
 const NOOP = () => {};
 const NO_TILES = { pmtiles: "", basemap: "", glyphs: "", sprite: "" } as never;
 
@@ -138,7 +140,7 @@ export class PaneRenderer {
   /** The water's pane: every layout as one tree (layouts.ts), themes merged, the header's ‹ and × linked to the map at this water. */
   async water(item: ItemId): Promise<string> {
     // (T1643) a failure the app catches, shows and reports (core `reportFailure`) has nobody to report to here: it stops the build
-    const failures: unknown[] = [], undo = setFailureSink((e) => failures.push(e));
+    const failures: unknown[] = [], undo = setFailureSink((e) => { if (!expectedReport(e)) failures.push(e); });
     let html: string;
     try { html = await this.pane(item); } finally { undo(); }
     if (failures.length && !this.p.gaps) throw new Error(`seo: ${item}: the app reported a failure while its page was drawn: ${String(failures[0])}; the build stops`, { cause: failures[0] });
