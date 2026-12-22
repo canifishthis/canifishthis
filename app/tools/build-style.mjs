@@ -1197,6 +1197,13 @@ for (const l of src.layers ?? []) {
   }
 }
 
+// (T1438) the tile markers (below) are `runtimeStyle`'s to add: a layer that spells one is refused HERE, with the rest (T1715: this
+// ran after the refusal, so it could never fail)
+const MARKERS = ["lt", "le"];
+for (const l of src.layers ?? [])
+  if (l.filter !== undefined && MARKERS.some((m) => JSON.stringify(l.filter).includes(`["has","${m}"]`)))
+    err(`${l.id}: its filter spells a tile marker (${MARKERS.join("/")}); runtimeStyle adds those to every atlas layer (markers.ts)`);
+
 if (errs.length) {
   console.error("✗ map style source is invalid:\n  " + errs.join("\n  "));
   process.exit(1);
@@ -1217,12 +1224,8 @@ const style = {
  * EVERY layer drawing that source-layer from the atlas, generated and runtime-built alike, in one step; so no layer here
  * spells them (a hand copy is how the runtime layers were missed, T1439 review).
  */
-const MARKERS = ["lt", "le"];
 const markers = Object.fromEntries(Object.entries(tileContract.layers)
   .map(([sl, l]) => [sl, MARKERS.filter((m) => l.attrs.includes(m))]).filter(([, ms]) => ms.length));
-for (const l of src.layers ?? [])
-  if (l.filter !== undefined && MARKERS.some((m) => JSON.stringify(l.filter).includes(`["has","${m}"]`)))
-    err(`${l.id}: its filter spells a tile marker (${MARKERS.join("/")}); runtimeStyle adds those to every atlas layer (markers.ts)`);
 
 const meta = {
   $comment: "GENERATED. The runtime reads this to build the layer/view UI and apply themes.",

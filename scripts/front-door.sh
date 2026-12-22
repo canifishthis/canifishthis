@@ -102,7 +102,10 @@ cmd_pr() {
   local branch base pr; branch=$(branch_of .) || die "no branch (detached HEAD)" 1
   [[ $branch != main ]] || die "on main: never push it (W47); make lane NAME=.. TICKET=.. first" 1
   [[ -z $(git status --porcelain) ]] || die "uncommitted work: commit it first (a commit hook checks the message)" 1
-  pr=$(gh pr view --json number,baseRefName --jq '"\(.number) \(.baseRefName)"' 2>/dev/null)
+  pr=$(gh pr view --json number,baseRefName,state --jq '"\(.number) \(.baseRefName) \(.state)"' 2>/dev/null)
+  local state=${pr##* }; pr=${pr% *}
+  # (T1715) gh names the branch's last pull request when none is open: a merged or closed one takes no more commits
+  if [[ -n $pr && $state != OPEN ]]; then echo "pr: PR #${pr%% *} is $state already: a new one is opened"; pr=; fi
   if [[ -n $pr ]]; then base=${pr#* }; echo "pr: PR #${pr%% *} exists (base $base)"
   else base=${1:-main}; fi
   [[ $base == main || $base == release/* ]] || die "BASE is main or release/<x.y>, not $base" 2

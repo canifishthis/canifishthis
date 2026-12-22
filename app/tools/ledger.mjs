@@ -661,8 +661,12 @@ export function archiveProblems(files, gz) {
 }
 
 function cliArchive(repo, rest) {
-  const dry = rest.includes("--dry");
-  const ids = rest.filter((a) => /^T\d+[a-z]?$/.test(a));
+  // (T1715) an unknown word stops here, before anything is read: with no id left the command means EVERY closed ticket, so
+  // `--archive t1103` and `--archive --dry-run` each archived them all
+  const odd = rest.filter((a) => !["--dry", "--dry-run"].includes(a) && !/^T\d+[a-z]?$/.test(a));
+  if (odd.length) throw new Error(`--archive does not know ${odd.map((a) => `"${a}"`).join(", ")}: it takes ticket numbers (T123) and --dry-run; nothing was archived`);
+  const dry = rest.includes("--dry") || rest.includes("--dry-run");
+  const ids = rest.filter((a) => a.startsWith("T"));
   const year = new Date().getFullYear();
   const { tickets, closed, claims } = readWorkTree(repo);
   const archive = archiveName(year);
@@ -719,7 +723,7 @@ if (isMain) {
     else if (flag === "--next") process.exit(cliNext(repo));
     else if (flag === "--claim-ref") process.exit(cliClaimRef(repo, process.argv[3]));
     else if (flag === "--note") process.exit(cliNote(repo, process.argv.slice(3)));
-    else if (flag === "--archive") { const rc = cliArchive(repo, process.argv.slice(3)); if (rc === 0 && !process.argv.includes("--dry")) console.log(`views: ${writeViews(repo).summary}`); process.exit(rc); }
+    else if (flag === "--archive") { const rc = cliArchive(repo, process.argv.slice(3)); if (rc === 0 && !process.argv.some((a) => a === "--dry" || a === "--dry-run")) console.log(`views: ${writeViews(repo).summary}`); process.exit(rc); }
     else if (flag === "--check") {
       const v = buildViews(repo);
       const stale = staleViews(repo);

@@ -35,9 +35,10 @@ repo's `.claude/settings.json` hooks: the setup script does their unshallow and 
 
 The dev loop reads staging, not `data/` (63 GB, on the Mac only):
 
+    EXPO_PUBLIC_APP_VERSION=$(node -p 'require("./app/apps/mobile/app.json").expo.version') \
     EXPO_PUBLIC_DATA_BASE=https://data-staging.canifishthis.ca APP_DEV_TILES_CMD='sleep infinity' bash scripts/app-dev.sh
 
-then http://localhost:39218. `APP_DEV_TILES_CMD` replaces the local tile server (it must keep running: `true` stops the
+then http://localhost:39218. Without the version the page says "New data needs a new page" and draws no map. `APP_DEV_TILES_CMD` replaces the local tile server (it must keep running: `true` stops the
 web server with it). Shots for a pick (AGENTS 34d): headless Chrome is at `$CHROME_PATH`. A picture goes to the owner
 in the chat, never into git.
 

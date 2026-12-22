@@ -286,6 +286,13 @@ describe("T1081 the closed index and the archive", () => {
     const dry = run("--archive", "--dry");
     expect([dry.status, dry.stdout]).toEqual([0, expect.stringMatching(/2 ticket files, 2 claims, 2 picture\/data folders/)]);
     expect(existsSync(join(td, names.T3))).toBe(true);                                      // a dry run deletes nothing
+    // (T1715) the usual spelling is a dry run too, and a word it does not know stops it: each of these archived every closed ticket
+    expect([run("--archive", "--dry-run").stdout, readdirSync(td).length]).toEqual([dry.stdout, 4]);
+    for (const odd of [["t3"], ["T3", "--force"], ["--dry-rum"]]) {
+      const bad = run("--archive", ...odd);
+      expect([bad.status, readdirSync(td).length]).toEqual([1, 4]);
+      expect(bad.stderr).toContain(`--archive does not know "${odd.at(-1)}": it takes ticket numbers (T123) and --dry-run; nothing was archived`);
+    }
     const r = run("--archive");
     expect([r.status, r.stderr]).toEqual([0, ""]);
     expect(readdirSync(td).sort()).toEqual(["T4-b.md", "archive", "closed.tsv", "ids"]);
