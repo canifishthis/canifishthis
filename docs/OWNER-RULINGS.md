@@ -425,7 +425,7 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 
 ### Gear on a lake in two regions (answers audit, 2026-12-22)
 - Asked: "on a lake that crosses a region line, does the stricter region also win for gear, such as set lines?" Owner:
-  "Yes for lakes crosses boundaries the stricter wins" (RULINGS Z4c). Not built yet.
+  "Yes for lakes crosses boundaries the stricter wins" (RULINGS Z4c). T1653.
 
 ## Known, not new (the audit's finds he had already ruled on)
 - A lake divided into closure areas is deferred (his lake splits); the lake page already says "Open, except some parts".
