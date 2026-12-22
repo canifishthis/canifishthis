@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { WATER_STATUS, hitAria, type WaterStatus } from "@app/core";
+import { MAP_KEY, WATER_STATUS, hitAria, type SalmonDot, type WaterStatus } from "@app/core";
 import { Icon } from "../icons";
 import { TYPE, wholeWordScale } from "../type";
 import { round, type Palette } from "../theme";
@@ -23,7 +23,7 @@ import { stopProps } from "./listKeys";
  * down its edge so the two groups cannot be mistaken for each other at a glance.
  */
 export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, selected, label, onPress,
-               goLabel, onGo, status = null, stop, highlight = null }: {
+               goLabel, onGo, status = null, salmon = null, stop, highlight = null }: {
   palette: Palette; tone: string; bar?: boolean;
   /**
    * On the places band. The row takes the band's warm ground, and its secondary line is drawn in the place colour,
@@ -39,6 +39,8 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
    * screen reader. Null — not asked: the status index has not loaded, or was refused for another atlas — draws nothing.
    */
   status?: WaterStatus | null;
+  /** (T1734) the Salmon view's dots instead, one per answer the map draws the water in ([]: not read yet, none drawn) */
+  salmon?: readonly SalmonDot[] | null;
   /** (T456) the walkthrough's water: the row and its open arrow are what its steps ring */
   /** (T858) the row's stop for the web's keyboard (`keyStops`): its element ids; its open action's is `goStop(stop)` */
   stop?: string;
@@ -48,6 +50,9 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
    */
   highlight?: "row" | "go" | null;
 }) {
+  const dots: readonly { colour: string; word: string }[] = salmon
+    ? salmon.map((s) => (s === "no_access" ? { colour: palette.waterStatus.no_access, word: MAP_KEY.status.no_access } : { colour: palette.salmon[s], word: MAP_KEY.salmon[s] }))
+    : status ? [{ colour: palette.waterStatus[status], word: WATER_STATUS[status].label }] : [];
   const [focus, setFocus] = useState<"row" | "go" | null>(null);
   // (T1418) the name's line, measured: at a large text size the name grows only as far as its longest word fits it
   const [nameWidth, setNameWidth] = useState(0);
@@ -68,7 +73,7 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
       {/* The edge bar: a town's colour always, a water's only while it is selected. */}
       <View style={{ width: 4, backgroundColor: bar ? tone : selected ? tone : "transparent" }} />
       <Pressable {...hitProps({ w: 200, h: 50 })} onPress={onPress} accessibilityRole="button"
-                 accessibilityLabel={hitAria(label, status ? WATER_STATUS[status].label : null)}
+                 accessibilityLabel={hitAria(label, dots.map((d) => d.word).join(", "))}
                  aria-pressed={!!selected}
                  onPressIn={press}
                  onFocus={onFocusOf("row")} onBlur={blur}
@@ -80,14 +85,12 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
                    ...(focus === "row" || highlight === "row" ? ring : null),
                  })}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-              onLayout={(e) => setNameWidth(e.nativeEvent.layout.width - (status ? 16 : 0))}>
+              onLayout={(e) => setNameWidth(e.nativeEvent.layout.width - dots.length * 16)}>
           <Text testID="hit-name" maxFontSizeMultiplier={wholeWordScale(name, 20, nameWidth)}
                 style={{ ...TYPE.name, fontSize: 20, lineHeight: 23, color: palette.ink, flexShrink: 1 }}>
             {name}
           </Text>
-          {status ? (
-            <View style={{ width: 8, height: 8, borderRadius: round(8), backgroundColor: palette.waterStatus[status] }} />
-          ) : null}
+          {dots.map((d) => <View key={d.word} style={{ width: 8, height: 8, borderRadius: round(8), backgroundColor: d.colour }} />)}
         </View>
         {/* The alias line. Without it a matched alias looks like the wrong water. */}
         {alias ? (

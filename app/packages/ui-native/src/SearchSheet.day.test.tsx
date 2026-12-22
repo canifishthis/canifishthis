@@ -38,11 +38,11 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
   // DFO shuts chain 1 on September 15; sections 11 and 12 are of it, 13 is not. The book gives every section its own rules
   const facts = { chains: 2, chainOf: (s: number) => (s === 13 ? 0 : 1), payload: {
     verdicts: [{ s: "closed", t: "" }, { s: "closed", t: "", f: 1 }],
-    chains: [{ sp: [[0, 0]] }, { sp: [[0, 0, 250, 1, 270, 0]] }] } } as never;
+    chains: [{ sp: [[0, 0]], m: [0, 3] }, { sp: [[0, 0, 250, 1, 270, 0]], m: [0, 1, 250, 3, 270, 1] }] } } as never;
   const index = { waterCodeOn: () => "own", codeOn: () => "own", access: null } as never;
-  const label = async (sections: number[], day: Date) => {
+  const label = async (sections: number[], day: Date, salmonView = false) => {
     const source = { water: async () => ({ sections }) } as never;
-    render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={NO_PICK} onAct={() => {}} source={source} salmon={facts}
+    render(<SearchSheet open top={0} palette={LIGHT} session={SESSION} pick={NO_PICK} onAct={() => {}} source={source} salmon={facts} salmonView={salmonView}
                         onOpenWater={() => {}} onClose={() => {}} statusIndex={index} day={day} />);
     await act(async () => {});
     const said = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? "").find((l) => l.includes("Test Creek"));
@@ -55,5 +55,12 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
     const sep15 = new Date(2026, 8, 15), nov15 = new Date(2026, 10, 15);
     expect([await label([11, 12], sep15), await label([11, 13], sep15), await label([11, 12], nov15)])
       .toEqual(["Show Test Creek on the map. Closed", "Show Test Creek on the map. Its own rules", "Show Test Creek on the map. Its own rules"]);
+  });
+
+  // MUTATION: leave the view out -> "Its own rules" (orange, the Salmon key's "Check DFO") beside a river drawn green and red
+  it("(T1734) in the Salmon view: the map's own answers, both when the river's parts differ", async () => {
+    const nov15 = new Date(2026, 10, 15);
+    expect([await label([11, 12], nov15, true), await label([13], nov15, true), await label([11, 13], nov15, true)])
+      .toEqual(["Show Test Creek on the map. Keep salmon", "Show Test Creek on the map. Closed", "Show Test Creek on the map. Keep salmon, Closed"]);
   });
 });

@@ -5,7 +5,7 @@
  * the book or by DFO, else the book's own roll-up.
  */
 import { noPublicAccess } from "./access";
-import { finfishDayLabels, salmonLabel, type SalmonFacts } from "./salmon";
+import { finfishDayLabels, SALMON_MAP_STATUSES, salmonChainStatus, salmonDayIndex, salmonLabel, type SalmonFacts, type SalmonMapStatus } from "./salmon";
 import { statusOn, waterStatusOn, type WaterStatus } from "./status";
 import type { StatusIndex } from "./statusIndex";
 import { wallIso } from "./day";
@@ -30,4 +30,19 @@ export function waterStatusWithDfo(index: StatusIndex | null, item: string, sect
   // a stretch in no-access land is drawn as that, and one the book gives no status (tidal) as none: neither decides the water
   const open = sections.filter((s) => !noPublicAccess(index.access, s) && statusOn(index, s, on) !== null);
   return shut.size > 0 && open.length > 0 && open.every((s) => shut.has(salmonLabel(facts, s)) || statusOn(index, s, on) === "closed") ? "closed" : book;
+}
+
+/** What a row wears in the Salmon view: the answers the map draws the water's stretches in. */
+export type SalmonDot = SalmonMapStatus | "no_access";
+
+/**
+ * (T1734) THE SALMON VIEW'S DOTS: each different answer the map paints the water's stretches in that day, once, in the key's order. A
+ * river part open and part closed has both: one of them alone would be wrong somewhere on it. A stretch in no-access land is drawn as that
+ * whatever DFO says, and it is a dot only when the whole water is so.
+ */
+export function salmonDotsOn(index: StatusIndex | null, sections: readonly number[], facts: SalmonFacts, on: Date): readonly SalmonDot[] {
+  const day = salmonDayIndex(on), reached = sections.filter((s) => !noPublicAccess(index?.access ?? null, s));
+  if (sections.length > 0 && reached.length === 0) return ["no_access"];
+  const has = new Set(reached.map((s) => salmonChainStatus(facts, facts.chainOf(s), day)));
+  return SALMON_MAP_STATUSES.filter((s) => has.has(s));
 }
