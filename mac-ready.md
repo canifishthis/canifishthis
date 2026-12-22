@@ -1,49 +1,60 @@
-# mac-ready: the Mac's whole to-do list for 1.1.0, in order (cloud, updated 2026-12-19 04:15Z; the app is live on Play)
-The Mac arms PRs, runs long jobs and does device work. Reviewed where W69 applies. Next release is 1.1.0 (Dawson:
-"No we can make next release 1.1.0"). Never the parser (A1); production and CONFIRM_PROD are Dawson's (A7).
-Arm one PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N origin/<branch> && (cd ../arm-N &&
-scripts/before_pr.sh --enqueue)`, then confirm: `gh api graphql -f query='{repository(owner:"canifishthis",
-name:"canifishthis"){pullRequest(number:N){state isInMergeQueue mergeStateStatus}}}'`. MERGED or queued; else fix.
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 17:45Z; replaces the 12-19 list)
+Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
+Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
+none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
+Arm a PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N origin/<branch> && (cd ../arm-N &&
+pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600-files/cloud-mac-checks.md, on main or the PR's branch.
 
-## a. PRs (state at 2026-12-19 04:15Z)
-MERGED: #1083, #1084, #1085, #1086, #1093, #1094, #1098, #1100. Closed, replaced: #1096 -> #1103, #1097 -> #1104, #1095 -> #1105, #1075.
-Armed, check MERGED or queued: #1088, #1090, #1092, #1101.
-Arm now, in this order, each once `ci ok` is green: #1082 T1632, #1091 T1631, #1089 T1614 docs, #1104 T1611 closure
-names, #1103 T1206 gauge spans (Dawson's pick A "72 h | 1 week | Year"), #1105 T1169 web engine check, #1102 docs(T1415).
-Wait: #1099 T1633 Play badge (Dawson picked placement A): arm once its thread has pushed the iPhone badge behind a switch
-and CI is green. #1087 (step c).
-## b. Full tier: `make test-all` (about 2 h, heavy.sh; ask Dawson first). A failure: a ticket, then its fix PR.
+## A. The 1.1.0 release chat only (state: rc.1 out; restart page mac-1-1-0.md)
+1. The final tag is refused today: release/1.1.0 differs from rc.1 by more than build numbers. That is the feedback log
+   (5f74f79f5) AND the two T1641 commits (1a9eb1866, aa0923413). Reverting the log alone is not enough: plan an rc.2.
+2. Ask Dawson which of these go into rc.2. On main, not on the branch: #1148 frozen river pages on phones; #1150 the same page with no
+   jump; #1146 the staging smoke (without it the smoke fails on a good site). Not merged: #1147 the Vedder link; from #1151 only
+   e67c7605c (a water page without its rules stops the build).
+3. No fix written: "Closed to all fishing until May 1, salmon included" is wrong on 237 of 274 river parts
+   (app/packages/core/src/regs/withSalmon.ts:106-118). Ask Dawson: fix before 1.1.0, or not.
+4. If e67c7605c is not taken, check the finished site build. This must print nothing:
+   `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
+5. Still owed from mac-1-1-0.md: T733 two more quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone
+   shots (T1206 gauge spans, T1611 closure line, T1559 sheets, T1633 badge, T1469, T1510); close T1641 and T1642; `make test-all`
+   (ask Dawson first). After the final tag: merge release/1.1.0 back into main by PR.
+6. Dawson's: clear the five What's new bullets; a BSD notice page for zstd; production. The zstd data goes to production only
+   once 1.1.0 is live in BOTH stores.
 
-## c. #1087 and data build phase 2 (after #1084 and #1086 merge)
-#1087 T1164 changes what anglers read (POLICY_VERSION 59): read its binding diff BEFORE arming it. In a checkout of
-main with #1087 merged locally (not pushed):
-    scripts/fast-fail.sh
-    scripts/heavy.sh release 50 -- .venv/bin/python -m pipeline build --hold-latest
-    .venv/bin/python -m pipeline release --staging --dry-run --rehearse-follows
-Expected: ONLY MacMillan Creek's channel into Diana Lake (360244113:889) loses the Skeena River's row (Dawson
-2026-11-27: "so we jsut decided that macmillan doesnt get skeena riles so this is mute"). Forsyth, Koksilah, Halfway or
-Stirling flip (T1146, RULINGS T21), or anything else moves: do not arm, ask Dawson. Clean: arm #1087.
-Then on release/1.1.0 (`.venv/bin/python -m pipeline release --cut 1.1.0`; write the changelog bullets): the same three
-commands, then `.venv/bin/python -m pipeline release --staging` (tags v1.1.0-rc.N: staging web app and staging feeds
-worker deploy; that puts #1094's weekly check live on staging). The feeds worker must take crash/3 (#1087) in
-production before an app build that sends it reaches anyone: Dawson's deploy.
+## B. Short Mac tests, then arm (the commands are in each PR's "Test on the Mac")
+1. #1132 salmon notices (T1645), FIRST, other work waits on it: from its branch `deploy/staging/feeds.sh`, then
+   `deploy/staging/sync-inputs.sh`, one DFO run; Kuthai and Atlin Lakes show the banner. This also puts #1131 and #1134 on staging.
+2. #1136 Reports tab (T558): the review tool with the real token files, then its two data tests.
+3. #1140 compressed sources (T1089): one dry run, one real pin and fetch; commit pins.json on the branch; sizes into T1089.
+   After merge: pin the big files again (docs/runbooks/refresh-sources.md). Deleting old copies needs Dawson's yes, file by file.
+4. #1139 gauge and tidal paths (T1455): data tests, a side atlas and reach run; the binding diff must be empty. Do it BEFORE C,
+   while the live run still matches main.
 
-## d. Device runs (each ticket's "Device steps" holds the exact commands and the pass line)
-Emulators: 5580 n1_pixel_mapbox, or 5584 n1_pixel_b with HEAVY_LOCK=/Users/dawson.horvath/.claude/heavy-job-4.lock
-TESTBED_AVD=n1_pixel_b TESTBED_PORT=5584 TESTBED_MAPBOX_AVD=n1_pixel_b. Write the figures into each ticket.
-DONE: #1092 T1594 Android run passed (931465876; iOS not done, armed); #1093 T1415 passed and MERGED (close: #1102).
-#1090 T1629 ARMED (04:00Z) with the cloud test fix 4add10a3d. Harrison Lake by hand in the release pass.
-1. B7: T733 `tab-times`, 3 quiet first-open runs (load under 8) on 5584 WITHOUT TESTBED_MAPBOX_AVD; T1506 the no-shift
-   capture. No code owed.
-2. Phone shots, light + dark + colour-blind + 1.3x text, on the rc build: #1103 gauge 72 h / 1 week / Year (Chilliwack);
-   #1104 the closure line (Squamish River reserve part; Cheewhat River, Pacific Rim); #1098 "Who says so" sheets (Vedder
-   River Gear); #1099 the Play badge at 320 and 360 wide (Spots, More, gauge pages); T1469 and T1510 (T1600 lines).
-3. T1594 on iOS (n1_iphone_mapbox): save, airplane mode, cold start (T1594 step 5).
+## C. One data build for the next release (Dawson picked "Yes, fixes you already ruled on", 2026-12-22)
+Holds: #1135 December book and #1141 three late rulings (both T1179); T1645 step 2 (the cloud opens its PR once #1132 merges);
+T1653 set lines on six lakes (no code yet; its ticket is in #1152). Wait until all four exist, then build once. Do not arm #1135 or #1141 before it.
+1. One local branch, never pushed: origin/main plus the four. (#1135 and #1141 merged together clean on 12-22.)
+2. `scripts/fast-fail.sh`, then `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
+3. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in
+   data/generated/side/next/reaches/>`. Only the waters in the four PRs' Lines may move. #1141: the log says "marshes read as lakes (P9): N", 45 plus the Okanagan oxbows. T1645: both new cuts
+   on the Silver Salmon River are placed. Anything else moves: arm nothing, ask Dawson.
+4. On that build: `--with-data` and `-m slow` tests; the answers diff (Robb Lake releases bull trout Aug 15 to Oct 15); one marsh's card
+   and map. For #1135 also `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json`.
+5. Clean: arm #1135, #1141, the T1645 PR and the T1653 PR. Stocked lakes (T200) and the audit findings are NOT in this build.
 
-## e. Release candidate. After a-d and the staging release: `make rc DRY=1`, then `make rc`. Then the phone pass (T1600 and
-tickets/T1600-files/cloud-mac-checks.md). Production is Dawson's (A7).
-## Waits on Dawson
-- #1104: the park reserves row also changes the ordinary closure line to "No fishing in <reserve>." (Pacific Rim,
-  Gwaii Haanas, Gulf Islands): his look on the shots.
-- T1014 the Play update file copy. (T1631: Dawson pasted the description and resubmitted, 2026-12-18: "i did that".)
-- `make test-all` go-ahead; the production feeds worker deploy.
+## D. Release pass on a phone (blocks no merge; on the first build or staging deploy that holds the change)
+1. The Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
+   /water/chilliwack-river in a phone's browser; #1153 the date set to April 5, 2027; #1147, #1137 and #1111 once merged.
+2. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
+3. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
+
+## E. No hurry
+1. Section 1 of the Lines: no result was found for #1084 (time one gauge feed write) and #1086 (the review app on a copied root).
+2. T1637 test bed: small map and corridor scenarios fail on both phones. T1380: glossary row boxes, a data step.
+3. T1645 step 3 and the reuse of a website build (T1643) come as PRs later, each with its own Mac test.
+4. Delete bench/t1643-profile and bench/t1643-threads once #1151 and the next T1643 PR are merged. Look at the commits first.
+5. #916 (docs, T1573 done) is still open. The dependency PRs are read once per release (AGENTS W70).
+## F. Dates and Dawson's own steps
+- **January 1, 2027:** build and deploy the production website THAT day. About 1,700 waters close, and water pages first show the
+  build day's answer. Claude builds and rehearses (release-by-hand.md Step 7 item 6); Dawson deploys.
+- Production feeds worker for #1131, #1134 and #1132: Dawson, with the next release or sooner. For #1132: `deploy/prod/feeds.sh`, then `sync-inputs.sh`.
