@@ -8,13 +8,15 @@ import { Linking } from "react-native";
 import { reportFailure, resolveAppLink, type AppLinkOpen } from "@app/ui";
 
 /** (T605) a region page's `/?fit=` opens the map framed on its box, through the same request */
-export function onAppLink(open: (r: AppLinkOpen) => void): () => void {
+export function onAppLink(open: (r: AppLinkOpen) => void, o: { readonly resumed: boolean } = { resumed: false }): () => void {
   let live = true;
   const handle = (url: string | null | undefined) => {
     if (!url) return;
     resolveAppLink(url).then((r) => { if (live && r) open(r); }, reportFailure);
   };
-  Linking.getInitialURL().then(handle, reportFailure);
+  // (T1698) a restart for an update keeps the phone's first link: it was opened before the restart, and the reader has
+  // moved on since (the resume note says where)
+  if (!o.resumed) Linking.getInitialURL().then(handle, reportFailure);
   const sub = Linking.addEventListener("url", (e) => handle(e.url));
   return () => { live = false; sub.remove(); };
 }

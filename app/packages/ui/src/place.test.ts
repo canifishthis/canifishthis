@@ -9,11 +9,12 @@ import type { ItemId, SectionId } from "@app/data";
 import type { NavRows, PartLine, PartRow } from "@app/data/regs";
 import type { SectionLine } from "@app/data/regs/place";
 import { setFailureSink } from "@app/core";
-import { linkSearch, placeOf, placePartOf, plainLandsOnMap, resolvePartPlace, resolvePlace, resolveStartLink, type PlaceReads } from "./place";
+import { linkSearch, placeIn, placeOf, placePartOf, plainLandsOnMap, resolvePartPlace, resolvePlace, resolveStartLink, type PlaceReads } from "./place";
 import { parseStartLink, routeSearch } from "./startLink";
 import { HOME, reduce, waterFrame, type Route, type RouteAction, type WaterFrame, type WaterRoute } from "./route";
 import { carryRoute } from "./carry";
-import { parseAppLink } from "./appLink";
+import { parseAppLink, resolveAppLink } from "./appLink";
+import { shareLink } from "./share";
 import { openWater, waterOpener } from "./openWater";
 
 const BLK = 360000001, RIVER = "gnis:1" as ItemId, ORD = 7;
@@ -304,5 +305,46 @@ describe("(T1609) `?regs=X&part=N` opens the same frame on the web as the phone'
       expect(waterFrame(l.route)).toEqual({ item: RIVER, part: null, tapSid: null, at: null, view: "map" });
       expect(seen).toEqual([`start link: part=9 but ${RIVER} has 3 part(s): opened without a part`]);
     } finally { undo(); }
+  });
+});
+
+describe("(T1698) the phone opens a link's place, by the web's own lookup", () => {
+  const rels = { A: release(A, { 0: 10, 1: 11, 2: 12 }), B: release(B, { 0: 20, 1: 21, 2: 22, 3: 23 }) };
+  const phone = (rel: PlaceReads, secs: Sec[]) => {
+    const sent: RouteAction[] = [];
+    return { sent, opener: waterOpener(itemFor(secs), (a) => sent.push(a), { placeAt: (item, at) => placeIn(rel, itemFor(secs), item, at) }) };
+  };
+
+  it.each(["map", "regs", "conditions"] as const)("the app's own Share of a river's part (view %s) opens that part, in a release that numbers it another way too", async (view) => {
+    const frame = reduce(HOME, openWater({ item: RIVER, part: 1, view }));
+    const url = (await shareLink(rels.A, frame, null))!;
+    const link = (await resolveAppLink(url))!;
+    if (!("item" in link)) throw new Error("not a water");
+    expect(link).toMatchObject({ item: RIVER, place: { blk: BLK, m: 2000 }, view, part: null });
+    for (const [rel, secs, part] of [[rels.A, A, 1], [rels.B, B, 2]] as const) {
+      const p = phone(rel, secs);
+      expect(await p.opener.place(link.item, link.place!, link.view, link.whole)).toBe(true);
+      const web = await resolveStartLink(parseStartLink(new URL(url).search)!, rel, itemFor(secs));
+      expect([p.sent.map((a) => waterFrame(reduce(HOME, a))), waterFrame(web.route)?.part]).toEqual([[waterFrame(web.route)], part]);
+    }
+  });
+
+  it("an unnamed reach's link (a place alone) opens the reach; a place on no map says so: the water whole, or nothing", async () => {
+    const reach = (await resolveAppLink(`https://canifishthis.ca/?blk=${BLK}&m=5500&view=regs`))!;
+    expect(reach).toMatchObject({ item: null, place: { blk: BLK, m: 5500 }, view: "regs" });
+    const p = phone(rels.B, B);
+    expect(await p.opener.place(null, { blk: BLK, m: 5500 }, "regs")).toBe(true);
+    expect(await p.opener.place(null, { blk: BLK, m: 9000 }, "regs")).toBe("place-gone");
+    expect(await p.opener.place(RIVER, { blk: BLK, m: 9000 }, "map")).toBe("place-gone");
+    expect(p.sent).toEqual([openWater({ item: null, tapSid: 24 as SectionId, at: null, view: "regs" }), openWater({ item: RIVER, view: "map", whole: true })]);
+  });
+
+  it("a place that could not be read is reported and is not called gone", async () => {
+    const seen: string[] = [], sent: RouteAction[] = [];
+    setFailureSink((e) => seen.push((e as Error).message));
+    try {
+      const opener = waterOpener(itemFor(A), (a) => sent.push(a), { placeAt: async () => { throw new Error("disk"); } });
+      expect([await opener.place(RIVER, { blk: BLK, m: 10 }, "regs"), sent, seen]).toEqual(["place-unread", [openWater({ item: RIVER, view: "regs", whole: false })], ["disk"]]);
+    } finally { setFailureSink(null); }
   });
 });

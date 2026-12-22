@@ -99,6 +99,10 @@ export interface ShellProps {
   openRequest?: { item: string | null; n: number; view?: WaterView;
                   /** (T1034) a link's part of the water */
                   part?: number | null;
+                  /** (T1698) a link's place on a stream: it says the part (`item` null: an unnamed reach); `resumed`: the app's own
+                   *  note asked, so a place that is not there is no broken link and nothing is said */
+                  place?: { readonly blk: number; readonly m: number };
+                  resumed?: boolean;
                   /** (T605) a region page's link on the phone: the map framed on this box (`item` null) */
                   fit?: readonly [number, number, number, number];
                   /** (T1516) a water's Conditions link's gauge: its card's picker opens on it, when the water lists it */
@@ -120,6 +124,8 @@ export interface ShellProps {
                   /** (T1572) a shared spot's link: the spot to ask "Add this spot to your spots?" about, null when the link could not be read (`item` null) */
                   spot?: SharedSpot | null;
                   } | null;
+  /** (T1698) a link's place is not on this map, or could not be read: the line to say (`placeMissLine`) */
+  onLinkNotice?: (line: string) => void;
   /** (T234 v1.1) a new-app-version notification was tapped (a count): the bell opens on its "App update", checked now */
   openUpdate?: number;
   /** (T50) every route the Shell moves to, for an app that must put the reader back after Android recreates the

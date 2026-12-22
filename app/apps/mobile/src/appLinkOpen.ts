@@ -14,6 +14,9 @@ import { START_NOTICE_WORDS, type AppLinkOpen, type RegsStart } from "@app/ui";
 export interface OpenRequest {
   item: string | null; n: number; view?: WaterView; part?: number | null;
   fit?: readonly [number, number, number, number];
+  /** (T1698) a place on a stream (`blk`, `m`): it says the part; `item` null: an unnamed reach. `resumed`: the app's own note asked */
+  place?: { readonly blk: number; readonly m: number };
+  resumed?: boolean;
   /** (T1194) a gauge's own page (`/?gauge=<station>`): the Conditions map with that page over it */
   gauge?: string;
   /** (T1516) a water's Conditions link names a gauge: the card's picker opens on it, when the water lists it */
@@ -52,7 +55,7 @@ export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
   d.setOpenRequest((r) => ("home" in o ? { item: null, home: true, ...days, n: (r?.n ?? 0) + 1 }
                           : "fit" in o ? { item: null, fit: o.fit, ...days, n: (r?.n ?? 0) + 1 }
                           : "gauge" in o ? { item: null, gauge: o.gauge, ...days, n: (r?.n ?? 0) + 1 }
-                                      : { item: o.item, view: o.view, part: o.part, ...(o.pick ? { pick: o.pick } : {}), ...days, regs: o.regs ?? undefined,
+                                      : { item: o.item, ...(o.place ? { place: o.place } : {}), ...(o.resumed ? { resumed: true } : {}), view: o.view, part: o.part, ...(o.pick ? { pick: o.pick } : {}), ...days, regs: o.regs ?? undefined,
                                           ...(o.whole ? { whole: true } : {}), ...(o.plain ? { plain: true } : {}), n: (r?.n ?? 0) + 1 }));
 }
 

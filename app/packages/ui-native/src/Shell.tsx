@@ -29,7 +29,7 @@ import { openProbe, type ItemId, type SectionId, type StationId } from "@app/dat
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, placeMissLine, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
 import { SPOTS_HERE } from "./spotParts";
@@ -424,7 +424,16 @@ export function Shell(p: ShellProps) {
     if (openReq.day !== undefined) setMapDay(openReq.day);
     if (openReq.horizon !== undefined) col.setHorizon(openReq.horizon);
     // (T989) a water a link or tap opened is a LANDING like a start link's: leaving it frames the map on that water
-    if (openReq.item) {
+    // (T1698) ...and a link that names a place on it: its part is found in the open release first
+    if (openReq.place) {
+      const item = openReq.item as ItemId | null, regs = openReq.regs, resumed = openReq.resumed;
+      if (item) search.landOn(item);
+      void nav.opener.place(item, openReq.place, openReq.view ?? "regs", openReq.whole ?? false).then((opened) => {
+        if (!opened) return;
+        if (regs && item) { setStart(regs); setStartFor(item); }
+        if (opened !== true && !resumed) p.onLinkNotice?.(placeMissLine(opened, item !== null));
+      }, reportFailure);
+    } else if (openReq.item) {
       const item = openReq.item as ItemId, regs = openReq.regs;
       search.landOn(item);
       // (T1038) ...and its page start, handed to THAT water's page (`startFor`) as `regsStart` is, once the open has

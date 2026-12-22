@@ -25,6 +25,7 @@ import { ADD_SPOT_WORDS as W, addBack, addNext, addStart, MY_LOCATION, nearBC, n
 import type { WaterSource } from "@app/data";
 import { spotLabel, spotVisits, type Spot } from "@app/data/spots";
 import type { Folder } from "@app/data/spots";
+import { useDraft } from "./drafts";
 import { useBackLayer } from "./gestures";
 import { pickedWater, useCaptureSpot, type CaptureOptions, type CaptureSpotApi, type PickedWater } from "./capture";
 import { refusedLine, type Fix } from "./myLocation";
@@ -208,6 +209,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const visitHeld = notes.trim() !== "" || cap.photos.refs.length > 0 || rating !== null || clarity !== null || cap.moved;
   const held = coordsText.trim() !== "" || about.trim() !== "" || visitHeld
     || parking !== null || folder !== null || (title.trim() !== "" && title !== (water?.name ?? ""));
+  useDraft(held || point !== null);            // (T1698) no restart onto an update while a spot or visit is being made
   const cancel = () => { void cap.cancel(); o.onCancel(); };
   const leave = () => (held ? setAsking(true) : cancel());
   const back = useCallback(() => {

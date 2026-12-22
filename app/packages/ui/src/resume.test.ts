@@ -37,6 +37,17 @@ describe("the resume note (T1330)", () => {
     expect(reported).toEqual([]);
   });
 
+  it("(T1698) the open part is kept as a place on its river, not by a number the new release may give another part", () => {
+    const store = memory();
+    const place = { blk: 356363114, m: 2000 };
+    const n = resumeNoteOf(water({ view: "map", part: 1 }), null, BEFORE, AT, place);
+    store.put(resumeNoteText(n));
+    expect(takeResumeNote(store)).toEqual(n);
+    expect(n.open).toMatchObject({ item: "gnis:3062", view: "map", part: null, place, resumed: true });
+    store.put(resumeNoteText(n).replace("2000", '"far"'));
+    expect([takeResumeNote(store), reported.map((r) => r.slice(0, 40))]).toEqual([null, ["resume note: its place does not read: {\""]]);
+  });
+
   it("a gauge page, the map on a day, and nothing to reopen", () => {
     const gauge: Route = { mode: "gauge", station: "08MH001" as StationId, from: HOME };
     expect(resumeNoteOf(gauge, null, null, AT).open).toEqual({ gauge: "08MH001", day: null, past: false, horizon: 0 });

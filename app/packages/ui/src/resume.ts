@@ -6,12 +6,17 @@
  * per screen). The note also keeps the set that was in use (`before`): the next launch tells by it whether the restart
  * applied the release ("Updated to …", `@app/data/release` `bootSaid`) or went back to the set it had.
  *
+ * (T1698) THE PART IS KEPT AS A PLACE on the river too (stream key and metres, as a shared link's), because the release the
+ * restart applies may number the parts another way: the next launch opens the part that holds the place, or the whole water
+ * when none does. The number alone is kept where a part has no place (a lake, a water of one part).
+ *
  * Where it is kept is the platform's (`apps/mobile` `resumeNote.native.ts`: a file beside the settings; `.web.ts`:
  * the session's storage). A note that is there and does not read is REPORTED (`takeResumeNote`), never quietly dropped;
  * no note is an ordinary start.
  */
 import { HORIZONS, WATER_VIEWS, reportFailure, type Horizon } from "@app/core";
 import { isItemId, type Held, type StationId } from "@app/data";
+import type { StreamPlace } from "@app/data/regs/place";
 import type { AppLinkOpen } from "./appLink";
 import { waterFrame, type Route } from "./route";
 import type { AddressState } from "./startLink";
@@ -28,13 +33,15 @@ export interface ResumeNote {
 /** Where the platform keeps the note: `take` reads it and removes it (null: none); either throws when it cannot. */
 export interface ResumeStore { take(): string | null; put(text: string): void }
 
-/** The note for the route and address on screen (the Shell's last word, `onRoute` / `onAddress`). */
-export function resumeNoteOf(route: Route | null, address: AddressState | null, before: Held | null, at: number): ResumeNote {
+/** The note for the route and address on screen (the Shell's last word, `onRoute` / `onAddress`). `place`: where on its river
+ *  the open part is (`place.ts` `placeOf`, asked of the release in use), or null. */
+export function resumeNoteOf(route: Route | null, address: AddressState | null, before: Held | null, at: number,
+                             place: StreamPlace | null = null): ResumeNote {
   const days = { day: address?.day ?? null, past: false, horizon: address?.horizon ?? 0 };
   const frame = route ? waterFrame(route) : null;
   let open: AppLinkOpen | null = null;
   if (frame?.item) {
-    open = { item: frame.item, view: frame.view, part: frame.part, theme: null, ...days, regs: null, who: null,
+    open = { item: frame.item, ...(place ? { place, resumed: true as const } : {}), view: frame.view, part: place ? null : frame.part, theme: null, ...days, regs: null, who: null,
              whole: !!frame.whole };
   } else if (route?.mode === "gauge") {
     open = { gauge: route.station, ...days };
@@ -76,7 +83,9 @@ export function readResumeNote(text: string): ResumeNote {
     if (!(WATER_VIEWS as readonly unknown[]).includes(o.view)) throw bad("its view does not read", text);
     if (!(o.part === null || (typeof o.part === "number" && Number.isInteger(o.part) && o.part >= 0)))
       throw bad("its part does not read", text);
-    open = { item: o.item, view: o.view as (typeof WATER_VIEWS)[number], part: o.part, theme: null, ...days, regs: null,
+    const at = o.place;
+    if (at !== undefined && !(isObj(at) && Number.isInteger(at.blk) && Number.isInteger(at.m))) throw bad("its place does not read", text);
+    open = { item: o.item, ...(at ? { place: { blk: at.blk as number, m: at.m as number }, resumed: true as const } : {}), view: o.view as (typeof WATER_VIEWS)[number], part: o.part, theme: null, ...days, regs: null,
              who: null, whole: o.whole === true };
   } else if (typeof o.gauge === "string" && o.gauge) {
     open = { gauge: o.gauge as StationId, ...days };

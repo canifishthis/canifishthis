@@ -28,6 +28,12 @@ describe("(T1034, T1035) a tapped link in the app", () => {
       .toEqual({ item: "gnis:3062", view: "regs", part: null, day: null, horizon: 0, regs: P0.regs, plain: true, n: 1 });
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).req).not.toHaveProperty("plain");
   });
+  it("(T1698) a place says the part: it reaches the open request, on a water or an unnamed reach; the app's own note says it is one", () => {
+    const place = { blk: 356363114, m: 2000 };
+    expect(run({ item: null, place, view: "regs", part: null, theme: null, ...D0, ...P0 }).req)
+      .toEqual({ item: null, place, view: "regs", part: null, day: null, horizon: 0, regs: P0.regs, n: 1 });
+    expect(run({ item: "gnis:3062" as never, place, resumed: true, view: "map", part: null, theme: null, ...D0, ...P0 }).req).toMatchObject({ place, resumed: true });
+  });
   it("no theme in the link: the theme is left alone; a box link carries no theme or part", () => {
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).setTheme).not.toHaveBeenCalled();
     const box = run({ fit: [-118, 49, -114, 52], ...D0 });
