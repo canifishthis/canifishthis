@@ -7,7 +7,7 @@ Status: IN PROGRESS — built, in its pull request
 | T1686 | Facts, names and places the next data build puts right | IN PROGRESS | — | the pull request; a full data build on the Mac before merge |
 
 Release: next release
-Affects: data
+Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (proof of each: its page of findings). Dawson confirmed each one there on 2026-12-22 ("yes" to every row
 below). He asked first, verbatim: "Can we confirm they are bugs like ask me with questions split into obvious bug to not obvious and the
@@ -28,6 +28,10 @@ seriousness and we can go through whether they are bugs?" / "Before fixing them"
 | r4-pipe-1 | Meadow Creek and Meadow Creek Diversion each flowed into the other. The shorter is the side channel; the build stops if two waters flow into each other |
 | data-release-4 | Williston Lake Zone B could miss the lake's three other zones on the web: a region's file holds a zone's siblings |
 | trout-3 | Donnely Lake read 641 m deep; its chart prints 33 m. The sheet's eleven levels are read as printed (checked against the Province's file), and a depth over 520 m stops the build |
+| r8-facts-2 | The Theodosia, the Kloiya and Lava Fork run to the sea or the border and "flowed into" a lake or creek of another river. Left out by the watershed codes; the build prints each |
+| r8-facts-3 | 346 lakes under half a hectare had no Size and 0.6 and 1.4 ha read the same. One decimal below 10 ha, "under 0.1 ha" for the smallest; the app shows both |
+| r9-unread-pipe-1 | 572 cascades the Province spells "Cascade/Chute" were not on the map. Kept; each build prints the names it leaves out, with counts |
+| r9-unread-pipe-2 | 24 lakes could be "seen down to" deeper than they are deep (Honeymoon Lake). That clarity is left out and counted |
 
 ## Owner
 - [x] 2026-12-22 — Are these bugs? → "yes" to each, on the findings page (2026-12-22)
@@ -40,6 +44,9 @@ seriousness and we can go through whether they are bugs?" / "Before fixing them"
 - atlas-5's list of creeks that join elsewhere: not printed, because the nearest channel is now always the one chosen.
 
 ## What the Mac build must show
+- "exits: N left out": the Theodosia, the Kloiya and Lava Fork, and read any other name on it. If Lava Fork is not there, the lake's code differs.
+- About 4,376 cascades (were 3,911); Honeymoon Lake with no "See down to"; Sherwood Pond with a Size; a town's "nearby" list still in order.
+- Give T1648 the lakes under "secchi > the lake's max": in some the depth is the wrong figure.
 - No stop at "flow into each other". Read "flows into" of Adams, Chehalis, Kitsumkalum and Seymour lakes, the Waneta Reservoir (never the
   stub at the border), Portage Lake (Dease River) and Dina Lakes.
 - Adams Lake's "Flows into" opens the river below the lake; Meadow Creek flows into the Duncan River.

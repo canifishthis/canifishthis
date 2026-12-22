@@ -43,7 +43,7 @@ CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID;
 -- registry's `part_of` (written by the atlas build from the polygons it ingested); the bundle
 -- reads no curated waters file.
 --
--- `area_ha` IS A LAKE'S SIZE, in whole hectares, else NULL: the ranking signal a lake has in place
+-- `area_ha` IS A LAKE'S SIZE, in hectares (`build.area_ha`: whole from 10 up), else NULL: the ranking signal a lake has in place
 -- of the stream magnitude it cannot have (search and "water near a town" rank before any tile is
 -- loaded). It is the tile's own polygon area (`waterbody_polys.pkl`), rounded — the second
 -- exception to "no size in here", for the reason `name` is the first (build._lake_areas).
@@ -64,7 +64,7 @@ CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID;
 -- where the text is ASCII and its key is its lower case (`stored_key`); the app reads COALESCE(name_key,
 -- lower(name)), which is the search key on every row (test_release.py holds a built core to it).
 CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT NOT NULL UNIQUE,
-                   name TEXT NOT NULL, kind TEXT, part_of TEXT, area_ha INTEGER, name_key TEXT);
+                   name TEXT NOT NULL, kind TEXT, part_of TEXT, area_ha REAL, name_key TEXT);
 CREATE TABLE alias (item_id TEXT NOT NULL, alias TEXT NOT NULL, alias_key TEXT);
 -- T224 (owner 2026-10-28): WHERE A NAME CAME FROM, for every shown name and alias that is NOT the official (gazetted)
 -- one — a city's stream layer, OpenStreetMap, an ECCC station, the synopsis… `src` is the `NameSource` code, `label`

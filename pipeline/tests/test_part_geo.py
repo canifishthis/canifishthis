@@ -294,6 +294,15 @@ def test_a_braid_pair_s_smaller_water_is_never_the_bigger_one_s_exit():
     # two channels of one river: the upper Jeperson Side Channel still exits into the lower (the Fraser is the main)
     assert T.exit_receivers(5, [6], {5: {6}, 6: set()}, {5: [6]}, {9697: 300, 5: 5, 6: 1},
                             {9697: "100-", 5: "100-", 6: "100-"}, streams={9697, 5, 6}) == [6]
+    # (T1686) a river whose own mouth meets no named water: the Theodosia (to the sea; a canal reaches Olsen Lake), the Kloiya (Boneyard
+    # Creek is the Skeena's), and Lava Fork, which runs through the Lava Lakes and on over the border
+    def sea(river, other, stream):
+        return T.exit_receivers(1, [2], {1: set(), 2: {3}}, {1: [2]}, {1: 9, 2: 4}, {1: river, 2: other}, streams={1, 2} if stream else {1})
+    assert [sea("900-311867", "900-288217-338618", False), sea("910-784071", "400-004634", True), sea("500-1-2", "500-1-2", False)] == [[], [], []]
+    # a tributary whose way down is broken keeps its river, and a water with no code is left as it was
+    assert [sea("400-004634", "400", True), sea("400-004634", None, True)] == [[2], [2]]
+    # one whose mouth does meet a water is not asked
+    assert T.exit_receivers(1, [2], {1: {4}, 2: {3}}, {1: [2]}, {1: 9, 2: 4}, {1: "900-1", 2: "400-2"}, streams={1, 2}) == [2]
     # without codes the old rule stands
     assert T.exit_receivers(9697, [14905], {9697: {14905}, 14905: set()}, {9697: [14905]}, size) == [14905]
 

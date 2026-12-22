@@ -163,6 +163,10 @@ def pick_latest(surveys: List[dict], drops: Counter) -> Dict[str, Tuple[float, O
     if "mean_depth" in out and "max_depth" in out and out["mean_depth"][0] > out["max_depth"][0]:
         drops["mean_depth > the lake's max (another survey)"] += 1
         del out["mean_depth"]
+    if "secchi" in out and "max_depth" in out and out["secchi"][0] > out["max_depth"][0]:
+        # (T1686) nobody sees deeper than the bottom: Honeymoon Lake, 8.1 m deep, "see down to 20 m"
+        drops["secchi > the lake's max"] += 1
+        del out["secchi"]
     return out
 
 

@@ -382,6 +382,16 @@ def code_top(codes: Dict[int, str], size: Dict[int, int]) -> Dict[str, int]:
     return top
 
 
+def off_the_side(river: Optional[str], other: Optional[str], stream: bool) -> bool:
+    """(T1686) For a river whose mouth meets no named water: water of it that reaches `other` left it on the way. FWA's codes say it: a
+    tributary's code continues its receiver's ("300-625474-" under "300-"). The Theodosia (900-311867, to the sea) is not under Olsen Lake's
+    code, nor the Kloiya (910-) under Boneyard Creek's (400-). A LAKE on the river's own code is one it runs through (Lava Fork, on over
+    the border). A water with no code is left as it was."""
+    if not river or not other:
+        return False
+    return not river.startswith(other) or (river == other and not stream)
+
+
 def exit_receivers(o: int, cands: Sequence[int], mouths: Dict[int, set], downs: Dict[int, Sequence[int]],
                    size: Optional[Dict[int, int]] = None, codes: Optional[Dict[int, str]] = None,
                    streams: Optional[set] = None, top: Optional[Dict[str, int]] = None,
@@ -399,9 +409,14 @@ def exit_receivers(o: int, cands: Sequence[int], mouths: Dict[int, set], downs: 
     water (`size`, its sections) is the side channel and never the bigger one's exit — since T497 named the delta's
     connectors, the Fraser's mouth walk met Morey Channel, its own side channel. Without `size` o's mouth wins.
     T1686: two waters of as many sections: the one with the shorter drawn length (`drawn`) is the smaller (Meadow Creek and
-    Meadow Creek Diversion, one section each, each flowed into the other)."""
+    Meadow Creek Diversion, one section each, each flowed into the other).
+    T1686: when o's own mouth meets no named water (`mouths[o]` empty: the sea, the border), a receiver of another river system is where
+    a canal or a side arm takes water out, not where o goes (`off_the_side`)."""
     if o not in mouths:
         return list(cands)
+
+    if codes is not None and not mouths[o]:
+        cands = [d for d in cands if not off_the_side(codes.get(o), codes.get(d), streams is None or d in streams)]
 
     def smaller(d: int) -> bool:
         return ((size or {}).get(d, 0), (drawn or {}).get(d, 0.0)) < ((size or {}).get(o, 0), (drawn or {}).get(o, 0.0))
@@ -665,9 +680,13 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
     for a, b in db.execute("SELECT ord, down_ord FROM item_down ORDER BY ord, down_ord"):
         downs[a].append(b)
     exit_down: List[Tuple[int, int]] = []
+    to_sea: List[str] = []
     for o, cands in sorted(downs.items()):
         if mouths is not None:
+            had = cands
             cands = exit_receivers(o, cands, mouths, downs, size_of, codes, streams, tops, drawn)
+            if codes is not None and o in mouths and not mouths[o]:
+                to_sea += [f"{name.get(o)} (not {name.get(d)})" for d in had if off_the_side(codes.get(o), codes.get(d), d in streams)]
         # (T679 D3) every receiver left once the flow-back is removed: the nearer ✱ row reads these, not `item_down`
         exit_down += [(o, d) for d in sorted(set(cands))]
         if o not in mouth or not cands:
@@ -694,6 +713,8 @@ def write(db: sqlite3.Connection, geo: Dict[int, Geometry], cov,
             place = mouth_place(here, unary_union(mouth_stem) if mouth_stem else None, shapes[(best[1], best[2])])
         exits.append((o, best[1], best[2], name.get(best[1]), *ll(place)))
 
+    if to_sea:                                          # (T1686) read by a person at each build: the Theodosia, the Kloiya, Lava Fork
+        print(f"  exits: {len(to_sea)} left out, the river's own mouth is the sea or the border: {', '.join(to_sea)}")
     into = {(o, d) for o, d, *_ in exits}
     loops = sorted((name.get(o), name.get(d)) for o, d in into if o < d and (d, o) in into)
     if loops:                                           # (T1686) Meadow Creek and Meadow Creek Diversion
