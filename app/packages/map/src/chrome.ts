@@ -194,5 +194,8 @@ export function creditsRowHeight(): number {
 
 /** (T275) The scale control: one line, `false` drops it, web and native. */
 export const SHOW_SCALE = true;
+/** (T621, T1687) the phone's own + / − stack on a small map: px in from the top and the right, and where its foot is (two 36 px buttons,
+ *  their hairlines), so a button that stands under it (`MapLayersMini`) asks here */
+export const PHONE_ZOOM = { edge: 10, foot: 80 } as const;
 
 export { GEOMETRY };
