@@ -447,7 +447,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     const queue = (metered: boolean) => handOver(latest, null, metered);
     let metered = true;
     const choice = o.mobileData ? await o.mobileData.decide(installBytes(latest, null)) : "go";
-    // (T1603) after the reader's yes to the download: the leave to notify is about its progress
+    // (T1603) after the reader's answer (a download now, or on Wi-Fi): the leave to notify is about its progress
     if (dev.background) await o.beforeBackground?.().catch(() => {});
     console.info(`[download] mobile data: ${choice} (${installBytes(latest, null)} bytes)`);
     if (choice === "wifi" && o.mobileData) {

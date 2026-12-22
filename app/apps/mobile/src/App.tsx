@@ -126,22 +126,23 @@ const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
 const units = createUnitsSetting(openUnitsStore());
 const crashContext = { release: "none" };
 /** (T1603) read before the id is made: a phone with an id already is an install from before the first download's page */
-const firstStart = createFirstStart(WEB ? null : openFirstStartStore(), openInstallIdStore());
+const firstStart = createFirstStart(WEB ? null : openFirstStartStore());
 /** (T352) the random install id, made once on this device: crash reports and problem reports carry the same one */
 const INSTALL = installId(openInstallIdStore());
 if (!INSTALL.kept) console.warn("[crash-reports] the install id could not be stored; this run has its own");
-/** (T1603) no error report leaves a new install before it has answered the first download's page, where the switch is */
-const crashSends = { ...crashSetting, get: () => firstStart.answered() && crashSetting.get() };
+/** (T1603) no error report leaves a new install before it has answered the first download's page, where the switch is: until then it is as
+ *  offline (an error that ended the app is kept on the phone, and goes or is forgotten at a later start as the switch says) */
+const crashOnline = () => firstStart.answered() && connectivity.online();
 if (CRASH_URL) {
   const reporter = createCrashReporter({
-    url: CRASH_URL, test: TEST_REPORTS, setting: crashSends, online: () => connectivity.online(), store: openCrashPendingStore(),
+    url: CRASH_URL, test: TEST_REPORTS, setting: crashSetting, online: crashOnline, store: openCrashPendingStore(),
     context: () => ({ app: MENU_INFO.appBuild, env: APP_ENV.env, platform: platformLine(),
                      release: crashContext.release, install: INSTALL.id, ...crashWhere(place.route) }),
   });
   installCrashHandlers(reporter);
   // a kept JS fatal error first, then why earlier runs ended (Android: native crashes, ANRs, low-memory kills)
   void reporter.flush().then((jsFatalSent) => reportPastExits({
-    reporter, source: exitSource, seen: openCrashExitStore(), setting: crashSends, online: () => connectivity.online(), jsFatalSent }));
+    reporter, source: exitSource, seen: openCrashExitStore(), setting: crashSetting, online: crashOnline, jsFatalSent }));
 }
 /**
  * (T1330) THE RESUME NOTE the restart before this launch kept (`@app/ui` `resume.ts`), taken once, before anything
@@ -303,7 +304,8 @@ export default function App() {
   const tries = useBootTries();
   const [autoTries, setAutoTries] = useState(0);
   /*
-   * (T298) THE FIRST INSTALL ON MOBILE DATA: the reader's setting (the update service keeps it: Always / Ask / Wi-Fi
+   * (T1603) A NEW INSTALL is asked on its own page (`firstAsk`), on Wi-Fi too; on mobile data its answer is the setting below.
+   * (T298) A LARGE DOWNLOAD ON MOBILE DATA after that (the phone left Wi-Fi, or a set this app cannot read): the reader's setting (the update service keeps it: Always / Ask / Wi-Fi
    * only) decides; on Ask the boot screen asks once — "Download now" / "Wait for Wi-Fi" — and the answer is SAVED as
    * the setting (owner 2026-10-29), said in one line with where to change it. Held for Wi-Fi, the screen offers
    * "Download now" (this time only); the system's downloader starts by itself on Wi-Fi, the app open or not.
@@ -371,6 +373,7 @@ export default function App() {
   const bootedRef = useRef(booted);
   bootedRef.current = booted;
   if (booted) crashContext.release = booted.manifest.data_release;
+  useEffect(() => { if (booted) firstStart.opened(); }, [booted]);
   // (T234) the background check's "new data ready" compares against the release in use: noted on every open
   const heldRelease = booted?.manifest.data_release ?? null;
   useEffect(() => {
@@ -641,9 +644,9 @@ export default function App() {
     const t = setTimeout(() => { setAutoTries((n) => n + 1); tries.again(false); }, 2000 * (autoTries + 1));
     return () => clearTimeout(t);
   }, [boot, tooOld, shownAtOnce, autoTries, tries.again]);
-  // (T760) the reader is asked something by a try of the app's own (mobile data, the notification's leave): the loading
+  // (T760) the reader is asked something by a try of the app's own (the first download, mobile data, the notification's leave): the loading
   // screen shows the question; the failure would hide it
-  const failed = boot.state === "failed" && (tooOld || shownAtOnce || autoTries >= 2) && !mobileAsk && !askingNotify
+  const failed = boot.state === "failed" && (tooOld || shownAtOnce || autoTries >= 2) && !firstAsk && !mobileAsk && !askingNotify
     ? boot.error.message : null;
   // (T760, owner 2026-11-15 "keep trying by itself") a failure that is the connection's, on screen with its words and Try
   // again, is also tried again by the app once a minute (in the foreground, one try at a time), so the install finishes

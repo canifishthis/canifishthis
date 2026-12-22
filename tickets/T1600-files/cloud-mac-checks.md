@@ -53,9 +53,14 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
     on the map…" and ends "goes to a weather service."
+17. T1603 (first download page), iPhone and Android, fresh install: the page shows on Wi-Fi with one button and on mobile data with two;
+    nothing downloads before a press; closed without an answer, it shows again; after a press and a kill mid-download, it does not.
+    Started in airplane mode, then back online with no tap: the page comes up within about a minute. An update over 1.0.0 never
+    shows it. Android: `install` and `bg-install`; iPhone: `first-relaunch`. A network capture shows no request to our map count or crash
+    address before the press; note whether Mapbox sends one (its set-up runs at app start).
 
 ## 4. Full test tier (every cloud PR)
-17. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
+18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
     main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
     finish in #1061, #1063, #1082 or #1087.
 

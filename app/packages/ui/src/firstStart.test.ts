@@ -3,33 +3,41 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setFailureSink } from "@app/core";
 import { createFirstStart } from "./firstStart";
 
-const mem = (v: string | null) => ({ v, read() { return this.v; }, write(t: string) { this.v = t; } });
+const mem = (v: string | null, id = false) => ({ v, id, read() { return this.v; }, write(t: string) { this.v = t; }, hadInstall() { return this.id; } });
 afterEach(() => { setFailureSink(null); });
 
 describe("createFirstStart", () => {
   it("a new install is asked, still on the next start though it has an id by then, and never after its answer", () => {
-    const store = mem(null), ids = mem(null);
-    expect(createFirstStart(store, ids).answered()).toBe(false);
+    const store = mem(null);
+    expect(createFirstStart(store).answered()).toBe(false);
     expect(store.v).toBe("pending");
-    ids.v = "0123456789abcdef";
-    const second = createFirstStart(store, ids), told = vi.fn();
+    store.id = true;
+    const second = createFirstStart(store), told = vi.fn();
     expect(second.answered()).toBe(false);
     second.subscribe(told);
     second.answer(); second.answer();
     expect([second.answered(), store.v, told.mock.calls.length]).toEqual([true, "yes", 1]);
-    expect(createFirstStart(store, ids).answered()).toBe(true);
+    expect(createFirstStart(store).answered()).toBe(true);
   });
   it("an install from before the page, and the web, are never asked", () => {
-    const store = mem(null);
-    expect(createFirstStart(store, mem("0123456789abcdef")).answered()).toBe(true);
+    const store = mem(null, true);
+    expect(createFirstStart(store).answered()).toBe(true);
     expect(store.v).toBe("yes");
-    expect(createFirstStart(null, mem(null)).answered()).toBe(true);
+    expect(createFirstStart(null).answered()).toBe(true);
   });
-  it("a file that cannot be read is not a yes, is not written over, and is reported once", () => {
+  it("an answer that could not be written is written once a release is open, so the install is not silent for good", () => {
+    const store = mem("pending", true);
+    const s = createFirstStart(store);
+    expect(s.answered()).toBe(false);
+    s.opened();
+    expect([s.answered(), store.v]).toEqual([true, "yes"]);
+  });
+  it.each(["read", "hadInstall"] as const)("a %s that fails is not a yes, writes nothing, not even with a release open, and is reported once", (which) => {
     const seen: unknown[] = [];
     setFailureSink((e) => { seen.push(e); });
     const write = vi.fn();
-    const s = createFirstStart({ read: () => { throw new Error("disk"); }, write }, mem("0123456789abcdef"));
+    const s = createFirstStart({ ...mem(null, true), read: () => null, hadInstall: () => true, write, [which]: () => { throw new Error("disk"); } });
+    s.opened();
     expect(s.answered()).toBe(false);
     expect(write).not.toHaveBeenCalled();
     s.reportLoadFailure(); s.reportLoadFailure();
