@@ -22404,7 +22404,7 @@
        -1
       ],
       "pr": [
-       "Coho | Jun 16 to Mar 31 | 2 per day, hatchery marked fish only — No fishing Jul 1 to Aug 31"
+       "Coho | Jun 16 to Mar 31 | 2 per day, hatchery marked fish only; No fishing Jul 1 to Aug 31"
       ],
       "r": "1",
       "sp": [
@@ -22438,7 +22438,7 @@
         "d": "Jun 16 to Mar 31",
         "k": "new",
         "sp": "Coho",
-        "t": "2 per day, hatchery marked fish only — No fishing Jul 1 to Aug 31"
+        "t": "2 per day, hatchery marked fish only; No fishing Jul 1 to Aug 31"
        }
       ]
      },
@@ -23176,7 +23176,7 @@
     "notices": [
      [
       "dfo-wording:no fishing jul n to aug n",
-      "DFO Region 1: new wording in a limits cell, 'No fishing Jul 1 to Aug 31', on 1:quatse-river:whole (Coho, Jun 16 to Mar 31): '2 per day, hatchery marked fish only — No fishing Jul 1 to Aug 31' — the row shows DFO's words and no number until data/curated/dfo_salmon/wording.json has an entry for 'no fishing jul n to aug n' (and pipeline/tests/test_dfo_wording.py a line for it)"
+      "DFO Region 1: new wording in a limits cell, 'No fishing Jul 1 to Aug 31', on 1:quatse-river:whole (Coho, Jun 16 to Mar 31): '2 per day, hatchery marked fish only; No fishing Jul 1 to Aug 31' — the row shows DFO's words and no number until data/curated/dfo_salmon/wording.json has an entry for 'no fishing jul n to aug n' (and pipeline/tests/test_dfo_wording.py a line for it)"
      ]
     ],
     "region_keys": [
@@ -166022,102 +166022,52 @@
     "sp": [
      [
       0,
-      -1,
-      244,
-      0,
-      305,
-      -1
+      0
      ],
      [
       0,
-      -1,
-      244,
-      0,
-      305,
-      -1
+      0
      ],
      [
       0,
-      -1,
-      244,
-      1,
-      305,
-      -1
+      0
      ],
      [
       0,
-      -1,
-      244,
-      1,
-      305,
-      -1
+      0
      ],
      [
       0,
-      -1,
-      244,
-      1,
-      305,
-      -1
+      0
      ]
     ],
     "verdicts": [
      {
-      "s": "closed",
-      "t": "No fishing for chinook or coho (Sep 1–Oct 31)"
-     },
-     {
-      "s": "open",
-      "t": "4 per day, only 1 over 65 cm (Sep 1–Oct 31)",
-      "u": 1
+      "s": "check",
+      "t": "DFO's row for this place could not be read — check DFO: 4 per day, only 1 over 65 cm (as printed: Sep 1 to Oct 31)"
      }
     ]
    },
    "rules": [
     {
+     "check": "DFO's row for this place could not be read — check DFO",
+     "may_target": false,
      "review_reason": "new wording: 'No fishing for chinook or coho.'",
      "rule_id": "rows.r0",
      "species": [
-      "SK",
-      "PK",
-      "CM"
-     ],
-     "take": 4,
-     "type": "retention_limit",
-     "verbatim": "4 per day",
-     "when": {
-      "dates": [
-       {
-        "from_day": 1,
-        "from_month": 9,
-        "to_day": 31,
-        "to_month": 10
-       }
-      ]
-     }
-    },
-    {
-     "may_target": false,
-     "rule_id": "rows.r0n",
-     "species": [
-      "CH",
-      "CO"
+      "SA"
      ],
      "take": 0,
      "type": "retention_limit",
-     "verbatim": "No fishing for chinook or coho",
+     "verbatim": "4 per day",
      "when": {
-      "dates": [
-       {
-        "from_day": 1,
-        "from_month": 9,
-        "to_day": 31,
-        "to_month": 10
-       }
+      "unparsed": [
+       "Sep 1 to Oct 31"
       ]
      }
     },
     {
+     "check": "DFO's row for this place could not be read — check DFO",
      "lengths": [
       {
        "min_cm": 65
@@ -166125,21 +166075,14 @@
      ],
      "rule_id": "rows.r0b",
      "species": [
-      "SK",
-      "PK",
-      "CM"
+      "SA"
      ],
      "take": 1,
      "type": "retention_limit",
      "verbatim": "only 1 over 65 cm",
      "when": {
-      "dates": [
-       {
-        "from_day": 1,
-        "from_month": 9,
-        "to_day": 31,
-        "to_month": 10
-       }
+      "unparsed": [
+       "Sep 1 to Oct 31"
       ]
      },
      "within": "rows.r0"
@@ -166243,19 +166186,85 @@
     "sp": [
      [
       0,
-      -1,
-      244,
-      0,
-      274,
-      -1
+      0
      ],
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "check",
+      "t": "DFO's row for this place could not be read — check DFO: 4 per day (as printed: Sep 1 to Sep 30)"
+     },
+     {
+      "s": "check",
+      "t": "DFO's row for this place could not be read — check DFO: 4 per day (as printed: Sep 1 to Sep 30); 4 per day (as printed: Oct 1 to Oct 31)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "check": "DFO's row for this place could not be read — check DFO",
+     "may_target": false,
+     "review_reason": "limits text has numbers the scrape did not read: 15",
+     "rule_id": "rows.r0",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "4 per day",
+     "when": {
+      "unparsed": [
+       "Sep 1 to Sep 30"
+      ]
+     }
+    },
+    {
+     "check": "DFO's row for this place could not be read — check DFO",
+     "may_target": false,
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "4 per day",
+     "when": {
+      "unparsed": [
+       "Oct 1 to Oct 31"
+      ]
+     }
+    }
+   ]
+  },
+  "a limit, a closure of a named salmon and a closed water (T1677)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
      [
       0,
       -1,
       244,
       0,
-      274,
-      1,
       305,
       -1
      ],
@@ -166264,7 +166273,7 @@
       -1,
       244,
       0,
-      274,
+      305,
       -1
      ],
      [
@@ -166272,7 +166281,7 @@
       -1,
       244,
       0,
-      274,
+      305,
       -1
      ],
      [
@@ -166280,56 +166289,116 @@
       -1,
       244,
       0,
-      274,
+      305,
+      -1
+     ],
+     [
+      0,
+      -1,
+      244,
+      0,
+      305,
       -1
      ]
     ],
     "verdicts": [
      {
-      "s": "check",
-      "t": "4 per day. No fishing for chinook after Sep 15 (Sep 1–30)"
-     },
-     {
-      "s": "check",
-      "t": "4 per day. No fishing for chinook (Oct 1–31)"
+      "s": "closed",
+      "t": "4 per day (Sep 1–Oct 31)"
      }
     ]
    },
    "rules": [
     {
-     "review_reason": "a daily limit and a closure of a named fish that cannot be told apart",
+     "may_target": false,
      "rule_id": "rows.r0",
      "species": [
       "SA"
      ],
-     "type": "advisory",
-     "verbatim": "4 per day. No fishing for chinook after Sep 15",
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "4 per day",
      "when": {
       "dates": [
        {
         "from_day": 1,
         "from_month": 9,
-        "to_day": 30,
-        "to_month": 9
+        "to_day": 31,
+        "to_month": 10
        }
+      ]
+     }
+    }
+   ]
+  },
+  "a named closure beside the fish's own row (T1677)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "check",
+      "t": "DFO's row for this place could not be read — check DFO: 4 per day (as printed: Sep 1 to Oct 31)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "check": "DFO's row for this place could not be read — check DFO",
+     "may_target": false,
+     "rule_id": "rows.r0",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "4 per day",
+     "when": {
+      "unparsed": [
+       "Sep 1 to Oct 31"
       ]
      }
     },
     {
-     "review_reason": "a daily limit and a closure of a named fish that cannot be told apart",
      "rule_id": "rows.r1",
      "species": [
-      "CO"
+      "CH"
      ],
-     "type": "advisory",
-     "verbatim": "4 per day. No fishing for chinook",
+     "take": 2,
+     "type": "retention_limit",
+     "verbatim": "2 per day",
      "when": {
       "dates": [
        {
         "from_day": 1,
-        "from_month": 10,
+        "from_month": 4,
         "to_day": 31,
-        "to_month": 10
+        "to_month": 3
        }
       ]
      }
@@ -166970,10 +167039,6 @@
      ],
      [
       0,
-      1,
-      91,
-      -1,
-      217,
       1
      ],
      [
@@ -166999,20 +167064,8 @@
       "t": "No fishing for chinook (from Aug 5 until further notice)"
      },
      {
-      "s": "open",
-      "t": "4 per day (Aug 5–Mar 31)",
-      "tree": {
-       "by": 0,
-       "children": [],
-       "id": "t1",
-       "n": 4,
-       "node": "tier",
-       "says": "4 a day",
-       "species": [
-        "CO"
-       ],
-       "tier": "count"
-      }
+      "s": "check",
+      "t": "Dates unparsed — check DFO: 4 per day (as printed: From Aug 5)"
      },
      {
       "s": "open",
@@ -167055,6 +167108,7 @@
      }
     },
     {
+     "check": "dates unparsed — check DFO",
      "rule_id": "rows.r1",
      "species": [
       "CO"
@@ -167063,13 +167117,8 @@
      "type": "retention_limit",
      "verbatim": "4 per day",
      "when": {
-      "dates": [
-       {
-        "from_day": 5,
-        "from_month": 8,
-        "to_day": 31,
-        "to_month": 3
-       }
+      "unparsed": [
+       "From Aug 5"
       ]
      }
     },
@@ -167088,6 +167137,80 @@
         "from_month": 8,
         "to_day": 5,
         "to_month": 8
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "a start with no end beside a closure (T1677)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      0,
+      -1
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "check",
+      "t": "Dates unparsed — check DFO: 4 per day (as printed: Effective Aug 5)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "check": "dates unparsed — check DFO",
+     "rule_id": "rows.r0",
+     "species": [
+      "CO"
+     ],
+     "take": 4,
+     "type": "retention_limit",
+     "verbatim": "4 per day",
+     "when": {
+      "unparsed": [
+       "Effective Aug 5"
+      ]
+     }
+    },
+    {
+     "may_target": false,
+     "rule_id": "rows.r1",
+     "species": [
+      "CO"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "No fishing for coho",
+     "when": {
+      "dates": [
+       {
+        "from_day": 1,
+        "from_month": 11,
+        "to_day": 31,
+        "to_month": 12
        }
       ]
      }
@@ -167776,6 +167899,172 @@
         "to_day": 31,
         "to_month": 3
        }
+      ]
+     }
+    }
+   ]
+  },
+  "never opens a closed fish: 2 pink per day. No fishing for chinook (T1677)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "check",
+      "t": "DFO's row for this place could not be read — check DFO: 2 pink per day. No fishing for chinook (as printed: Sep 1 to Oct 31)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "check": "DFO's row for this place could not be read — check DFO",
+     "may_target": false,
+     "rule_id": "rows.r0",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "2 pink per day. No fishing for chinook",
+     "when": {
+      "unparsed": [
+       "Sep 1 to Oct 31"
+      ]
+     }
+    }
+   ]
+  },
+  "never opens a closed fish: 4 per day. No fishing for chinook, coho and steelhead (T1677)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "check",
+      "t": "DFO's row for this place could not be read — check DFO: 4 per day (as printed: Sep 1 to Oct 31)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "check": "DFO's row for this place could not be read — check DFO",
+     "may_target": false,
+     "review_reason": "new wording: 'coho and steelhead'",
+     "rule_id": "rows.r0",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "4 per day",
+     "when": {
+      "unparsed": [
+       "Sep 1 to Oct 31"
+      ]
+     }
+    }
+   ]
+  },
+  "never opens a closed fish: 4 per day. No fishing for chinook. No retention of coho (T1677)": {
+   "calendar": {
+    "g": [
+     0,
+     -1
+    ],
+    "gears": [],
+    "sp": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "verdicts": [
+     {
+      "s": "check",
+      "t": "DFO's row for this place could not be read — check DFO: 4 per day (as printed: Sep 1 to Oct 31)"
+     }
+    ]
+   },
+   "rules": [
+    {
+     "check": "DFO's row for this place could not be read — check DFO",
+     "may_target": false,
+     "rule_id": "rows.r0",
+     "species": [
+      "SA"
+     ],
+     "take": 0,
+     "type": "retention_limit",
+     "verbatim": "4 per day",
+     "when": {
+      "unparsed": [
+       "Sep 1 to Oct 31"
       ]
      }
     }

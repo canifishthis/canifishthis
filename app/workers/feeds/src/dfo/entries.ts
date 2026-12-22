@@ -102,13 +102,29 @@ const PAGE_DEFAULT = "page_default";
 const STRUCTURAL_COUNT = 0.2;
 
 /** (T1677, entries.SURE_TEXT) how alike two wordings must read before a guess may OPEN a fish */
-export const SURE_TEXT = 0.87;
+const SURE_TEXT = 0.87;
 const RE_SIDE = /^(?:mainstem )?(?:waters )?(?:only )?(upstream|above|downstream|below)\b(?!.*\bto\b)/;
 /** (T1677, entries.side_of) "up" / "down" for a scope that is everything on one side of a landmark, "" for any other */
 export function sideOf(text: string): "up" | "down" | "" {
   const m = RE_SIDE.exec(normalize(text));
   return m === null ? "" : m[1] === "upstream" || m[1] === "above" ? "up" : "down";
 }
+
+const RE_DISTANCE = /\b\d[\d,.]*\s*(?:k?m|(?:kilo)?met(?:re|er)s?)\b/gi;
+const NUMBERS = "zero one two three four five six seven eight nine ten".split(" ");
+const OPPOSITES = [["upstream", "downstream"], ["above", "below"], ["upper", "lower"], ["north", "south"], ["east", "west"],
+  ["northern", "southern"], ["eastern", "western"], ["including", "excluding"], ["inside", "outside"]] as const;
+/** (T1677, entries.another_place) two wordings differ in a number swapped for another, or a word for its opposite; a new
+ *  distance is the same place moved (T759) */
+export function anotherPlace(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((t) => new Set(normalize(t.replace(RE_DISTANCE, " ")).split(" ").map((w) => (NUMBERS.includes(w) ? String(NUMBERS.indexOf(w)) : w)))) as [Set<string>, Set<string>];
+  const gone = [...x].filter((w) => !y.has(w)), fresh = [...y].filter((w) => !x.has(w));
+  const digits = (ws: string[]) => ws.some((w) => /[0-9]/.test(w));
+  return (digits(gone) && digits(fresh)) || OPPOSITES.some(([p, q]) => (gone.includes(p) && fresh.includes(q)) || (gone.includes(q) && fresh.includes(p)));
+}
+/** (T1677, entries.sure) a row's words are almost the same as a candidate place's: `SURE_TEXT`, and not `anotherPlace` */
+export const sure = (area: string, c: Pick<Candidate, "text_similarity" | "specific_area">): boolean =>
+  Number(c.text_similarity) >= SURE_TEXT && !anotherPlace(area, c.specific_area);
 
 function candidates(loc: Location, ef: EntryFile, limit = 3): Candidate[] {
   const out: { c: Candidate; s: number; t: number; idle: number }[] = [];

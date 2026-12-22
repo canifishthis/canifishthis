@@ -16,7 +16,7 @@ describe("(T1677) the DFO page reader", () => {
     const list = "<ul><li>No fishing Jul 1 to Aug 31</li><li>hatchery marked only</li></ul>";
     const [r] = parseRegion(page(["Nechako River", "below the dam, except:<ul><li>Cut 1</li></ul>", "Coho", list, `4 per day${list}`]), "7").rows;
     expect([r!.specific_area, r!.specific_area_bullets]).toEqual(["below the dam, except:", ["Cut 1"]]);
-    expect([r!.dates, r!.limits_gear]).toEqual(["No fishing Jul 1 to Aug 31 — hatchery marked only", "4 per day — No fishing Jul 1 to Aug 31 — hatchery marked only"]);
+    expect([r!.dates, r!.limits_gear]).toEqual(["No fishing Jul 1 to Aug 31; hatchery marked only", "4 per day; No fishing Jul 1 to Aug 31; hatchery marked only"]);
   });
   it("the words under the table, and a second table, are read as the page's text; none on a page that ends there", () => {
     const cells = ["Nechako River", "", "Coho", "", "4 per day"];

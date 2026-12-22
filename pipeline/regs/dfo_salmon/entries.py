@@ -783,6 +783,27 @@ def side_of(text: str) -> str:
     return "" if m is None else ("up" if m.group(1) in ("upstream", "above") else "down")
 
 
+_RE_DISTANCE = re.compile(r"\b\d[\d,.]*\s*(?:k?m|(?:kilo)?met(?:re|er)s?)\b", re.I)
+_NUMBERS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten".split())}
+_OPPOSITES = (("upstream", "downstream"), ("above", "below"), ("upper", "lower"), ("north", "south"), ("east", "west"),
+              ("northern", "southern"), ("eastern", "western"), ("including", "excluding"), ("inside", "outside"))
+
+
+def another_place(a: str, b: str) -> bool:
+    """(T1677) Do two wordings differ in what tells two places apart: a number swapped for another ("Highway #37" for
+    "Highway #16"), or a word for its opposite ("upper pool" for "lower pool")? A word or number only added is no swap,
+    and a new distance ("2 km from Wap Creek", it was 1 km) is the same place moved: the row still answers (T759)."""
+    x, y = ({_NUMBERS.get(w, w) for w in normalize(_RE_DISTANCE.sub(" ", t)).split()} for t in (a, b))
+    gone, new = x - y, y - x
+    digits = lambda ws: any(any(c.isdigit() for c in w) for w in ws)              # noqa: E731
+    return (digits(gone) and digits(new)) or any((p in gone and q in new) or (q in gone and p in new) for p, q in _OPPOSITES)
+
+
+def sure(area: str, candidate: dict) -> bool:
+    """(T1677) Are a row's words almost the same as a candidate place's: `SURE_TEXT`, and no `another_place`?"""
+    return candidate["text_similarity"] >= SURE_TEXT and not another_place(area, candidate["specific_area"])
+
+
 def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     """Rank existing locations that might be `loc` reworded. Proposals only.
 

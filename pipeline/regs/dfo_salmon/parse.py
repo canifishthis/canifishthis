@@ -111,9 +111,9 @@ _RE_AREAS = re.compile(r"\bareas?\s+" r"(\d{1,2}(?:(?:\s*[,&]\s*|\s+and\s+)+\d{1
 _RE_SEE_ALSO = re.compile(r"^(?P<name>.+?)\s*[-–—]?\s*see\s+(?P<target>.+?)\s*$", re.I)
 
 
-#: (T1677) the dashes `_extract_cell` sets before a bullet, where two meet or one opens the cell
-_RE_DASHES = re.compile(r"—\s*(?:—\s*)+")
-_RE_LEAD_DASH = re.compile(r"^—\s*")
+#: (T1677) the semicolons `_extract_cell` sets before a bullet: a space before, two that meet, one that opens the cell
+_RE_BULLETS = re.compile(r"\s*;\s*(?:;\s*)*")
+_RE_LEAD_BULLET = re.compile(r"^;\s*")
 
 
 def _norm(text: str) -> str:
@@ -247,8 +247,8 @@ def _extract_cell(td: Tag, keep_list: bool = True) -> Cell:
 
     `keep_list` (the Specific-area column, where DFO lists closed areas): bullets are removed from the flat text so an
     exclusion list does not read as a run-on sentence; they stay available as a list. In every other column (T1677)
-    nothing reads a list, so a bullet's words are part of the cell's text, set off by a dash as a line break is: the
-    wording check then sees them. They were dropped, and nobody was told.
+    nothing reads a list, so a bullet's words are part of the cell's text, set off by a semicolon: the wording check then sees
+    them (a dash would make two dates a range). They were dropped, and nobody was told.
     """
     clone = BeautifulSoup(str(td), "html.parser")
     # Malformed source can nest whole rows inside a cell (see _expand_grid). Those
@@ -261,7 +261,7 @@ def _extract_cell(td: Tag, keep_list: bool = True) -> Cell:
         if t and keep_list:
             bullets.append(t)
         elif t:
-            li.insert(0, NavigableString(" — "))
+            li.insert(0, NavigableString("; "))
     links = [
         {"text": _norm(a.get_text(" ", strip=True)), "href": a.get("href", "")}
         for a in clone.find_all("a")
@@ -275,7 +275,7 @@ def _extract_cell(td: Tag, keep_list: bool = True) -> Cell:
     text = _norm(clone.get_text(" ", strip=True))
     text = re.sub(r"(\s*—\s*)+$", "", text).strip()
     if not keep_list and clone.find("li"):
-        text = _RE_LEAD_DASH.sub("", _RE_DASHES.sub("— ", text))
+        text = _RE_LEAD_BULLET.sub("", _RE_BULLETS.sub("; ", text))
     return Cell(text=text, bullets=bullets, links=links)
 
 

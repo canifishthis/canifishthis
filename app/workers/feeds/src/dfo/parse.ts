@@ -29,9 +29,9 @@ const RE_AREAS = pyRe("\\bareas?\\s+(\\d{1,2}(?:(?:\\s*[,&]\\s*|\\s+and\\s+)+\\d
 const RE_SEE_ALSO = pyRe("^(?P<name>.+?)\\s*[-–—]?\\s*see\\s+(?P<target>.+?)\\s*$", "i");
 const RE_DIGITS = pyRe("\\d{1,2}");
 const RE_TRAIL_DASH = pyRe("(\\s*—\\s*)+$");
-/** (T1677) the dashes `extractCell` sets before a bullet, where two meet or one opens the cell */
-const RE_DASHES = pyRe("—\\s*(?:—\\s*)+");
-const RE_LEAD_DASH = pyRe("^—\\s*");
+/** (T1677) the semicolons `extractCell` sets before a bullet: a space before, two that meet, one that opens the cell */
+const RE_BULLETS = pyRe("\\s*;\\s*(?:;\\s*)*");
+const RE_LEAD_BULLET = pyRe("^;\\s*");
 const RE_FALLBACK_A = pyRe('section\\s*"?A"?\\s*applies', "i");
 const RE_RESTRICTS = pyRe("\\bno fishing\\b|\\bnon[- ]retention\\b|\\bclosed\\b", "i");
 
@@ -95,7 +95,7 @@ export interface ParsedRegion {
 // ── cells ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** parse._extract_cell. `keepList` (the Specific-area column, where DFO lists closed areas): the bullets stay a list. In
- *  every other column (T1677) a bullet's words are part of the cell's text, set off by a dash as a line break is. */
+ *  every other column (T1677) a bullet's words are part of the cell's text, set off by a semicolon. */
 function extractCell(td: Tag, keepList = true): Cell {
   // BeautifulSoup(str(td)) — a fresh tree holding a copy of the cell
   const clone = new Tag("[document]");
@@ -108,9 +108,9 @@ function extractCell(td: Tag, keepList = true): Cell {
     const t = norm(li.getText(" ", true));
     if (t && keepList) bullets.push(t);
     else if (t) {
-      const dash = new Str(" — ");
-      dash.parent = li;
-      li.children.unshift(dash);
+      const mark = new Str("; ");
+      mark.parent = li;
+      li.children.unshift(mark);
     }
   }
   const links = clone
@@ -121,7 +121,7 @@ function extractCell(td: Tag, keepList = true): Cell {
   for (const br of clone.findAll("br")) br.replaceWith(new Str(" — "));
   let text = norm(clone.getText(" ", true));
   text = strip(sub(RE_TRAIL_DASH, "", text));
-  if (!keepList && clone.find("li")) text = sub(RE_LEAD_DASH, "", sub(RE_DASHES, "— ", text));
+  if (!keepList && clone.find("li")) text = sub(RE_LEAD_BULLET, "", sub(RE_BULLETS, "; ", text));
   return cell(text, bullets, links);
 }
 

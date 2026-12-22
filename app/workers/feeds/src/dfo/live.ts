@@ -26,7 +26,7 @@ import { FEED_FORMATS, FEED_MIN_APP } from "../../../../packages/core/src/feedFo
 import { contentHash, loadManifest, rev, skipSameStore, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
 import { activeEntries, livePieces, pieceId, PIECES_SHAPE } from "./closures";
-import { byFingerprint, loadEntryFile, reconcile, sideOf, SURE_TEXT, waterById, type EntryFile, type EntryLocation, type Outcome, type Report, type WaterBinding } from "./entries";
+import { byFingerprint, loadEntryFile, reconcile, sideOf, sure, waterById, type EntryFile, type EntryLocation, type Outcome, type Report, type WaterBinding } from "./entries";
 import { build, type TypedFeed } from "./feed";
 import { ALL_SLUGS, fetchRegion, isoSeconds, normalizeSlug, PAGES, pageUrl, REAL_SLUGS, type FetchRegionOptions, type RegionSnapshot } from "./fetch";
 import { sha256 } from "./hash";
@@ -214,7 +214,7 @@ const waterKnown = (ef: EntryFile, water: string): boolean => {
  *  joins that place exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`guessed`: an opening
  *  only where the words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording
  *  in DFO review. (T1677) Where the top one is taken, a later one is read only when its words are almost the same
- *  (`SURE_TEXT`); a place on the OTHER SIDE of its landmark (`sideOf`) is never one. Else the row stays unplaced (its
+ *  (`sure`); a place on the OTHER SIDE of its landmark (`sideOf`) is never one. Else the row stays unplaced (its
  *  rules held) and is an `unmatched` issue (`near_place_taken`). */
 export function closeMatches(ef: EntryFile, report: Report): Map<string, EntryLocation> {
   const byId = new Map(ef.locations.map((l) => [l.location_id, l] as const));
@@ -223,11 +223,8 @@ export function closeMatches(ef: EntryFile, report: Report): Map<string, EntryLo
   for (const o of report.outcomes) {
     if (o.status !== "drift" || !o.candidates.length) continue;
     const side = sideOf(o.specific_area);
-    const c = o.candidates.find((c, i) => {
-      const other = sideOf(c.specific_area);
-      if (taken.has(c.location_id) || !byId.has(c.location_id) || (side && other && side !== other)) return false;
-      return i === 0 || Number(c.text_similarity) >= SURE_TEXT;
-    });
+    const near = o.candidates.filter((c) => !side || !sideOf(c.specific_area) || side === sideOf(c.specific_area));
+    const c = near.find((c, i) => !taken.has(c.location_id) && byId.has(c.location_id) && (i === 0 || sure(o.specific_area, c)));
     if (!c) continue;
     taken.add(c.location_id);
     out.set(o.fingerprint, byId.get(c.location_id)!);
@@ -245,7 +242,7 @@ const GUESSED = "the row's place is a guess: DFO's words are not almost the same
  *  DFO" for its fish on its days, its size and other sub-rules said in its words. */
 function guessed(rules: Json[], outcome: Outcome, locationId: string): Json[] {
   const c = outcome.candidates.find((x) => x.location_id === locationId)!;
-  if (Number(c.text_similarity) >= SURE_TEXT) return rules;
+  if (sure(outcome.specific_area, c)) return rules;
   return rules
     .filter((r) => !r.within)
     .map((r) => {
@@ -380,7 +377,7 @@ export function unplacedNotice(u: Json, applied: string | null = null): Notice {
   const ban = banner(u.water || "the water", "it is matched to a place in DFO review");
   const scoreOf = (c: Json) => formatFixed(c.score instanceof PyFloat ? c.score.v : Number(c.score), 2);
   const c = applied ? (u.candidates as Json[]).find((x) => x.location_id === applied)! : u.candidates[0];
-  const gives = applied && Number(c.text_similarity) < SURE_TEXT ? GUESS_GIVES : "whose answer it now gives";
+  const gives = applied && !sure(u.scope, c) ? GUESS_GIVES : "whose answer it now gives";
   const likely = u.kind === "drift" && u.candidates.length ? String(u.candidates[0].location_id) : undefined;
   const data = { region: slug, kind: u.kind, water: u.water || undefined, place: u.scope || undefined,
                  affects: applied ? `read as ${applied}, ${gives}` : held.replace(" unplaced", ""),

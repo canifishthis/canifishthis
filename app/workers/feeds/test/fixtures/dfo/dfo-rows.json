@@ -1352,7 +1352,7 @@
   },
   {
    "name": "a limit and a closure of a named salmon (T1677)",
-   "about": "r2-dfo-8: the ban closes the fish it names, the daily limit stays for the others; it closed all five",
+   "about": "r2-dfo-8: a cell that gives a limit and closes some of the row's fish: check DFO for them all (it closed all five). Which fish keep the limit is not worked out: a longer list, a release or a limit of one fish would open a closed fish",
    "place": {
     "specific_area": "",
     "within": []
@@ -1368,39 +1368,167 @@
     [
      "CH",
      901,
-     "closed"
+     "check"
     ],
     [
      "CO",
      901,
-     "closed"
+     "check"
     ],
     [
      "SK",
      901,
-     "open"
+     "check"
     ],
     [
      "PK",
      901,
-     "open"
+     "check"
     ],
     [
      "CM",
      901,
-     "open"
+     "check"
+    ]
+   ]
+  },
+  {
+   "name": "never opens a closed fish: 4 per day. No fishing for chinook, coho and steelhead (T1677)",
+   "about": "r2-dfo-8, second review: the fish the cell closes or releases does not read open",
+   "place": {
+    "specific_area": "",
+    "within": []
+   },
+   "rows": [
+    [
+     "All",
+     "Sep 1 to Oct 31",
+     "4 per day. No fishing for chinook, coho and steelhead"
     ]
    ],
-   "says": [
+   "own": [
     [
      "CH",
      901,
-     "No fishing for chinook or coho (Sep 1\u2013Oct 31)"
+     "check"
+    ],
+    [
+     "CO",
+     901,
+     "check"
+    ]
+   ]
+  },
+  {
+   "name": "never opens a closed fish: 4 per day. No fishing for chinook. No retention of coho (T1677)",
+   "about": "r2-dfo-8, second review: the fish the cell closes or releases does not read open",
+   "place": {
+    "specific_area": "",
+    "within": []
+   },
+   "rows": [
+    [
+     "All",
+     "Sep 1 to Oct 31",
+     "4 per day. No fishing for chinook. No retention of coho"
+    ]
+   ],
+   "own": [
+    [
+     "CH",
+     901,
+     "check"
+    ],
+    [
+     "CO",
+     901,
+     "check"
+    ]
+   ]
+  },
+  {
+   "name": "never opens a closed fish: 2 pink per day. No fishing for chinook (T1677)",
+   "about": "r2-dfo-8, second review: the fish the cell closes or releases does not read open",
+   "place": {
+    "specific_area": "",
+    "within": []
+   },
+   "rows": [
+    [
+     "All",
+     "Sep 1 to Oct 31",
+     "2 pink per day. No fishing for chinook"
+    ]
+   ],
+   "own": [
+    [
+     "CH",
+     901,
+     "check"
+    ],
+    [
+     "CO",
+     901,
+     "check"
+    ]
+   ]
+  },
+  {
+   "name": "a limit, a closure of a named salmon and a closed water (T1677)",
+   "about": "unchanged: the water is closed beside it",
+   "place": {
+    "specific_area": "",
+    "within": []
+   },
+   "rows": [
+    [
+     "All",
+     "Sep 1 to Oct 31",
+     "4 per day. No fishing for chinook. No fishing"
+    ]
+   ],
+   "own": [
+    [
+     "CH",
+     901,
+     "closed"
     ],
     [
      "PK",
      901,
-     "4 per day, only 1 over 65 cm (Sep 1\u2013Oct 31)"
+     "closed"
+    ]
+   ]
+  },
+  {
+   "name": "a named closure beside the fish's own row (T1677)",
+   "about": "r2-dfo-8, second review: chinook's own row does not open what the All row closes",
+   "place": {
+    "specific_area": "",
+    "within": []
+   },
+   "rows": [
+    [
+     "All",
+     "Sep 1 to Oct 31",
+     "4 per day. No fishing for chinook"
+    ],
+    [
+     "Chinook",
+     "Apr 1 to Mar 31",
+     "2 per day"
+    ]
+   ],
+   "own": [
+    [
+     "CH",
+     901,
+     "check"
+    ],
+    [
+     "PK",
+     901,
+     "check"
     ]
    ]
   },
@@ -1475,7 +1603,7 @@
   },
   {
    "name": "a start with no end (T1677)",
-   "about": "r2-dfo-3: 'Effective Aug 5' has no end; it was the one day August 5. A closure runs on like 'until further notice'; an opening runs from that day to March 31, the end of DFO's year, and never before it",
+   "about": "r2-dfo-3: 'Effective Aug 5' has no end; it was the one day August 5. A closure runs on like 'until further notice'; an opening reads check DFO: its end is not printed",
    "place": {
     "specific_area": "",
     "within": []
@@ -1511,27 +1639,17 @@
     [
      "CO",
      804,
-     null
+     "check"
     ],
     [
      "CO",
      805,
-     "open"
+     "check"
     ],
     [
      "CO",
      1201,
-     "open"
-    ],
-    [
-     "CO",
-     331,
-     "open"
-    ],
-    [
-     "CO",
-     401,
-     null
+     "check"
     ],
     [
      "PK",
@@ -1549,11 +1667,38 @@
      "CH",
      901,
      "No fishing for chinook (from Aug 5 until further notice)"
+    ]
+   ]
+  },
+  {
+   "name": "a start with no end beside a closure (T1677)",
+   "about": "second review: the opening does not open the fish on a day another row closes it",
+   "place": {
+    "specific_area": "",
+    "within": []
+   },
+   "rows": [
+    [
+     "Coho",
+     "Effective Aug 5",
+     "4 per day"
     ],
+    [
+     "Coho",
+     "Nov 1 to Dec 31",
+     "No fishing for coho"
+    ]
+   ],
+   "own": [
     [
      "CO",
      901,
-     "4 per day (Aug 5\u2013Mar 31)"
+     "check"
+    ],
+    [
+     "CO",
+     1115,
+     "check"
     ]
    ]
   },

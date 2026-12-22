@@ -286,20 +286,20 @@ def close_matches(ef, report) -> Dict[str, object]:
     as: its TOP candidate (`entries._candidates`, same water, score >= 0.5), when no row of today's page joins that place
     exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`guessed`: an opening only where the
     words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording in DFO review.
-    (T1677) Where the top one is taken, a later one is read only when its words are almost the same (`SURE_TEXT`); a
+    (T1677) Where the top one is taken, a later one is read only when its words are almost the same (`entries.sure`); a
     place on the OTHER SIDE of its landmark (`entries.side_of`) is never one. Else the row stays unplaced (its rules
     held) and is an `unmatched` issue (`near_place_taken`)."""
-    from pipeline.regs.dfo_salmon.entries import SURE_TEXT, side_of
+    from pipeline.regs.dfo_salmon.entries import side_of, sure
     by_id = {l.location_id: l for l in ef.locations}
     taken = {o.location_id for o in report.outcomes if o.status in ("ok", "revived", "section_moved") and o.location_id}
     out: Dict[str, object] = {}
     for o in report.outcomes:
         if o.status != "drift" or not o.candidates:
             continue
-        for i, c in enumerate(o.candidates):
+        near = [c for c in o.candidates if {side_of(o.specific_area), side_of(c["specific_area"])} != {"up", "down"}]
+        for i, c in enumerate(near):
             lid = c["location_id"]
-            sides = {side_of(o.specific_area), side_of(c["specific_area"])}
-            if lid in taken or lid not in by_id or sides == {"up", "down"} or (i and c["text_similarity"] < SURE_TEXT):
+            if lid in taken or lid not in by_id or (i and not sure(o.specific_area, c)):
                 continue
             taken.add(lid)
             out[o.fingerprint] = by_id[lid]
@@ -315,12 +315,12 @@ GUESSED = "the row's place is a guess: DFO's words are not almost the same as th
 
 def guessed(rules: Sequence[dict], outcome, location_id: str) -> List[dict]:
     """(T1677, owner 2026-12-22, yes to "Let a guess open salmon only when the words are almost the same. If not, keep the
-    warning and wait for you.") A close-matched row's rules as its place gets them. Words almost the same (`SURE_TEXT`):
+    warning and wait for you.") A close-matched row's rules as its place gets them. Words almost the same (`entries.sure`):
     as they are. Else what the row closes stays closed, and a rule that lets anyone fish becomes an unread row
     (`deliver.salmon.unread_row`): "check DFO" for its fish on its days, its size and other sub-rules said in its words."""
-    from pipeline.regs.dfo_salmon.entries import SURE_TEXT
+    from pipeline.regs.dfo_salmon.entries import sure
     c = next(c for c in outcome.candidates if c["location_id"] == location_id)
-    if c["text_similarity"] >= SURE_TEXT:
+    if sure(outcome.specific_area, c):
         return list(rules)
     out = []
     for r in rules:
@@ -459,9 +459,9 @@ def unplaced_notice(u: dict, applied: Optional[str] = None) -> dict:
     act = QUEUE_ACTION.format(slug=slug)
     banner = BANNER.format(water=u["water"] or "the water", until="it is matched to a place in DFO review")
     if applied:
-        from pipeline.regs.dfo_salmon.entries import SURE_TEXT
+        from pipeline.regs.dfo_salmon.entries import sure
         c = next(c for c in u["candidates"] if c["location_id"] == applied)
-        gives = "whose answer it now gives" if c["text_similarity"] >= SURE_TEXT else GUESS_GIVES
+        gives = "whose answer it now gives" if sure(u["scope"], c) else GUESS_GIVES
         return {"key": f"dfo-drift:{slug}:{u['fingerprint']}", "urgent": True,
                 "text": f"DFO Region {slug}: new wording on {u['water']}: {u['scope']!r} — read as {applied} "
                         f"({c['score']:.2f}), {gives}; "

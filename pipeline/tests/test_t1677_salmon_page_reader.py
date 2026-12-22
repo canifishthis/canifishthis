@@ -24,8 +24,8 @@ def test_a_bullet_is_part_of_its_cells_words_except_in_the_area_column():
     (r,) = parse_region(_page(["Nechako River", "below the dam, except:<ul><li>Cut 1</li></ul>", "Coho", ul,
                                f"4 per day{ul}"]), "7").rows
     assert (r.specific_area, r.specific_area_bullets) == ("below the dam, except:", ["Cut 1"])
-    assert r.dates == "No fishing Jul 1 to Aug 31 — hatchery marked only"
-    assert r.limits_gear == "4 per day — No fishing Jul 1 to Aug 31 — hatchery marked only"
+    assert r.dates == "No fishing Jul 1 to Aug 31; hatchery marked only"
+    assert r.limits_gear == "4 per day; No fishing Jul 1 to Aug 31; hatchery marked only"
 
 
 def test_the_words_under_the_table_and_a_second_table_are_the_pages_text():
@@ -77,14 +77,25 @@ def test_a_guess_closes_what_it_closes_and_opens_nothing():
              {"rule_id": "r1b", "type": "retention_limit", "species": ["CO"], "take": 1, "within": "r1", "verbatim": "only 1 over 50 cm"},
              {"rule_id": "r2", "type": "retention_limit", "species": ["SK"], "take": 0, "may_target": True, "verbatim": "Catch and release"},
              {"rule_id": "r3", "type": "bait_restriction", "verbatim": "bait ban"}]
-    def read(t):
-        return L.guessed(rules, SimpleNamespace(candidates=[{"location_id": "a", "text_similarity": t}]), "a")
+    def read(t, now="below the dam", was="below the dam"):
+        return L.guessed(rules, SimpleNamespace(specific_area=now, candidates=[
+            {"location_id": "a", "text_similarity": t, "specific_area": was}]), "a")
     assert read(0.87) == rules
     assert read(0.869) == [
         rules[0],
         {"rule_id": "r1", "type": "advisory", "species": ["CO"], "review_reason": L.GUESSED, "verbatim": "2 per day; only 1 over 50 cm"},
         {"rule_id": "r2", "type": "advisory", "species": ["SK"], "review_reason": L.GUESSED, "verbatim": "Catch and release"},
         rules[4]]
+    assert read(0.95, "below Highway #37", "below Highway #16") == read(0.5)      # the words of another place
+
+
+def test_a_number_or_an_opposite_word_swapped_is_another_place():
+    swaps = [("above Highway #37", "above Highway #16"), ("Upper Pool", "Lower Pool"), ("the first two pools", "the first three pools"),
+             ("mainstem, upstream of the weir", "mainstem, downstream of the weir"), ("including the side channel", "excluding the side channel")]
+    same = [("above the Highway #37 bridge", "above Highway bridge"), ("100 m below the weir", "100m below the weir"),
+            ("2 km from Wap Creek", "1 km from Wap Creek"), ("100 m upstream and downstream of the weir", "upstream of the weir")]
+    assert [E.another_place(*p) for p in swaps] == [True] * 5
+    assert [E.another_place(*p) for p in same] == [False] * 4
 
 
 def test_region_7s_rules_after_in_addition_are_read():

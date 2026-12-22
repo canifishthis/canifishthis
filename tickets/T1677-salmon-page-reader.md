@@ -18,21 +18,26 @@ words DFO has not printed yet, or went back on.
 
 | ref | what was wrong | now |
 |---|---|---|
-| dfo-1 | a reworded row was put on any place of that water whose words were half alike, and could open a closed part | it opens a fish only where the words are almost the same (0.87 or more). Else what it closes is closed, and what it would open reads "check DFO"; the banner and the email stay. A place on the other side of the bridge is never taken |
+| dfo-1 | a reworded row was put on any place of that water whose words were half alike, and could open a closed part | it opens a fish only where the words are almost the same (0.87 or more, and no number or opposite word swapped: "Highway #37" for "Highway #16", "upper" for "lower"; a new distance is the same place, as T759 ruled). Else what it closes is closed, and what it would open reads "check DFO"; the banner and the email stay. A place on the other side of the bridge is never taken |
 | dfo-7 | two sides of one bridge scored the same and file order chose; the loser's rule was dropped | the closer words win, then a place in use; the second place is tried when the first is taken and its words are almost the same |
 | dfo-2 | the Thompson's three closed areas left the feed when DFO printed the list as "…, except:" | the list is known from the water's other stored wording |
 | dfo-3 | Pinkut Creek's closed mouth could come back with no place in the release and nobody told | told, with the banner on Babine Lake |
 | dfo-4 | Region 7's daylight, 30 cm and 100 m rules were lost when printed after "In addition:" | read |
 | r2-dfo-1 | a bullet in a limits, dates, fish or water cell was thrown away | it is part of the cell's words, so new words are told and shown |
-| r2-dfo-3 | "Effective Aug 5" was the one day August 5 | a closure runs on with no end; an opening runs from that day to March 31, the end of DFO's year, and never before it |
+| r2-dfo-3 | "Effective Aug 5" was the one day August 5 | a closure runs on with no end; an opening reads "check DFO", because its end is not printed |
 | r2-dfo-4 | "only 2 over 50 cm, none over 80 cm" kept only the first limit | every size limit is kept; two counts for one length show DFO's words and no number |
 | r2-dfo-7 | text, a caption or a second table under the salmon table was never seen | the owner is told, as for the text above the table |
-| r2-dfo-8 | "4 per day. No fishing for chinook" in an "All" row closed all five fish | only the named fish is closed; where the two cannot be told apart the row reads "check DFO" |
+| r2-dfo-8 | "4 per day. No fishing for chinook" in an "All" row closed all five fish | the row reads "check DFO"; which fish keep the limit is not guessed. A ban on all the row's fish, or a closed water beside it, still closes |
 | worker-6 | "Region 8 could not be read" went away when the next load failed | it stays until the page is read |
 
 How close is close enough (dfo-1): in the saved pages, replayed in date order with only the words known by then, the guesses at
 0.87 or more were all the same place in other words. Below that, both kinds are mixed: Stave River at 0.84 and Alouette River at
 0.77 were a neighbour stretch.
+
+## Second review (2026-12-22)
+A first version worked out which fish kept the limit, and ran an opening to March 31. The reviewer showed cells that then
+opened a closed fish ("No fishing for chinook, coho and steelhead", "2 pink per day. No fishing for chinook", an opening beside
+a later closure). Both now read "check DFO". Those cells are cases in `dfo-rows.json`. The reworked part was not reviewed again.
 
 ## Left as it is
 - r3-year-2 (dates from a one-year notice come back next year) needs new words in the app: a question on the findings page.
