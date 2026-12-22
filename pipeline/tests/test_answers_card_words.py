@@ -592,7 +592,7 @@ GEAR = {
     "cowichan": {"summary: says": GEAR_COWICHAN},
     "lines: stream": {"lines: says, cites": (LINES_ONE, [R11.PROVINCE])},
     "lines: lake": {"lines: says, cites": (LINES_LAKE, [R11.PROVINCE])},
-    # T1249: every key has a kind (the bundle's); a wetland is no lake, as every named wetland reads
+    # T1249: every key has a kind (the bundle's); a wetland is no lake; since RULINGS K12 only an unnamed one is a wetland
     "lines: wetland": {"lines: says, cites": (LINES_ONE, [R11.PROVINCE])},
     "lines: kootenay": {"lines: says, cites": (LINES_KOOTENAY, [R11.PROVINCE, R11.KOOTENAY])},
 }

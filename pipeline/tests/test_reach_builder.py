@@ -484,7 +484,7 @@ def test_policy_version_is_bumped_when_classify_changes():
                      "a_canal_piece_of_a_river_goes_with_its_river": True,
                      "a_stream_joining_its_river_past_the_border_is_its_tributary": True,
                      "a_side_channel_into_another_basin_stays_out": True})
-    assert cache.POLICY_VERSION == "59", "update this pin with the version it was taken at"
+    assert cache.POLICY_VERSION == "60", "update this pin with the version it was taken at"
     assert policy == expected, (
         f"classify.py policy changed to {policy} — bump cache.POLICY_VERSION "
         f"(currently {cache.POLICY_VERSION!r}) and update this test together")

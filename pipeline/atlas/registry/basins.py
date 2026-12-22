@@ -77,8 +77,8 @@ def basin_members(nodes, code: str) -> list[str]:
 
 
 def derive_basin_wsc(graph, polys: dict, watersheds) -> dict[str, int]:
-    """Give every LAKE node with no FWA code the code of the smallest FWA named-watershed polygon
-    containing it. Mutates `graph.nodes`; returns counts.
+    """Give every LAKE node with no FWA code, and every NAMED WETLAND node (a lake to the book: RULINGS K12), the
+    code of the smallest FWA named-watershed polygon containing it. Mutates `graph.nodes`; returns counts.
 
     WHY. FWA codes a waterbody its 1:20k network does not connect to anything `999-…` — kettle
     ponds, dugouts, closed depressions, ponds whose outlet channel is too small to map (83,853 lake
@@ -101,12 +101,11 @@ def derive_basin_wsc(graph, polys: dict, watersheds) -> dict[str, int]:
     from pipeline.common.models import NodeKind
 
     ws = [(c, a, g) for c, a, g in watersheds if c and g is not None and not g.is_empty]
-    todo = [nid for nid, n in graph.nodes.items()
-            if n.kind == NodeKind.lake and not (n.wsc or "") and n.wbk in polys
-            and polys[n.wbk] is not None and not polys[n.wbk].is_empty]
-    counts = {"codeless_lakes": sum(1 for n in graph.nodes.values()
-                                    if n.kind == NodeKind.lake and not (n.wsc or "")),
-              "given": 0}
+    codeless = [nid for nid, n in graph.nodes.items() if not (n.wsc or "")
+                and (n.kind == NodeKind.lake or (n.kind == NodeKind.wetland and n.display_name))]
+    todo = [nid for nid in codeless if polys.get(graph.nodes[nid].wbk) is not None
+            and not polys[graph.nodes[nid].wbk].is_empty]
+    counts = {"codeless_lakes": len(codeless), "given": 0}
     if not ws or not todo:
         return counts
     tree = shapely.STRtree([g for _c, _a, g in ws])

@@ -1943,6 +1943,11 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     _lrep: dict = {}
     registry = move_lake_loops(registry, graph, _lrep, area_defs=b.area_defs if areas else None)
     info["lake_loop_report"] = _lrep
+    # P9 (owner 2026-11-26, "Treat marshes as lakes"): what is still a wetland after the folds is a lake
+    from pipeline.atlas.registry.still_water import marshes_are_lakes
+    _marsh: dict = {}
+    registry = marshes_are_lakes(registry, _marsh)
+    info["marsh_report"] = _marsh
     # T224 mined names: labels on the item that already owns the feature, after every grouping pass
     from pipeline.atlas.registry.mined import add_mined_names
     _mined_rep: dict = {}
@@ -2016,6 +2021,7 @@ def build_registry(b: _Build) -> None:
     _lrep = _info["lake_loop_report"]
     print(f"  lake loops (T753): {_lrep['counts']} -> lake_loop_report.json")
     (out / "lake_loop_report.json").write_text(json.dumps(_lrep, indent=1) + "\n", encoding="utf-8")
+    print(f"  marshes read as lakes (P9): {len(_info['marsh_report']['items'])}")
     _mined_rep = _info["mined_report"]
     print(f"  mined names: {_mined_rep['labelled']} on an existing item, {_mined_rep['own_items']} item(s) of "
           f"their own, {_mined_rep['absent']} on a feature not in the atlas (pruned or absent) -> mined_names_report.json")

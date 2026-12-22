@@ -221,8 +221,8 @@ WATER: tuple[LayerSpec, ...] = (
         name="wetland", geometry="polygon", ladder="area", minzoom=9, mvt_id=True,
         attrs=("section_id", "name", "water", "lz"),
         file_only=("name",),
-        why="Marsh and swamp. `water` is the registry's kind (stream | wetland: a slough drawn as "
-            "a wetland is a stream, `wetland_flowing`). Drawn, occasionally regulated, never searched for by name — "
+        why="Marsh and swamp. `water` is the registry's kind (stream | lake | wetland: a slough drawn as "
+            "a wetland is a stream, `wetland_flowing`; a named marsh is a lake, RULINGS K12). Drawn, occasionally regulated, never searched for by name — "
             "and `name` is here for the tap sheet, not a label: no wetland symbol layer "
             "exists. `area_m2` went with it; wetland has no width spec and no label to "
             "sort, so it was 2.6% of the archive answering nothing. `lz`: as on `lake` (T1024), a slough drawn as a "

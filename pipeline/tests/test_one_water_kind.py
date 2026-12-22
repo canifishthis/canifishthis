@@ -196,7 +196,8 @@ def test_one_water_kind(db, registry, graph, handles, doc, tiles, build):
     tile_kind: dict[int, str] = {}
     for layer in ("lake", "wetland"):
         for sid, (water, _) in tiles[layer].items():
-            assert water in ("stream", layer), (layer, sid, water)
+            # RULINGS K12: a named marsh is a `lake` drawn in the `wetland` layer
+            assert water in ("stream", layer) or (layer, water) == ("wetland", "lake"), (layer, sid, water)
             tile_kind[sid] = water
     for sid, (water, _) in tiles["stream"].items():
         assert water is None

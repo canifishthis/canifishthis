@@ -341,7 +341,7 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       path; never run it to check something (rule 38). `test_steelhead_waters.py` pins both.
 55. **A slough is a stream, and the water kind is decided ONCE, in the registry.** `item.kind` is `stream` for every
     flowing water, including a polygon whose name's head noun flows (`pipeline/common/water_kind.py::flows`), else
-    `lake` / `wetland`; `pipeline/atlas/registry/flowing.py` folds such a polygon into its river or makes it a stream
+    `lake`, a named marsh too (RULINGS K12); `pipeline/atlas/registry/flowing.py` folds such a polygon into its river or makes it a stream
     item. Every consumer reads that answer and nothing recomputes it (`test_one_water_kind.py`). The shape a section
     is drawn as is per section, never the water's kind. An absorbed item's id is mapped to its survivor at exactly
     three read points and refused everywhere else; curated files name survivors only. A lake cut into parts owns
