@@ -1,52 +1,52 @@
 Can I Fish This? is your pocket guide to fishing regulations across Beautiful British Columbia.
-Spend less time searching, more time fishing.
+Less searching, more fishing.
 
 NOT A GOVERNMENT APP
-Can I Fish This? is an independent app made by a BC angler. It does not represent any government entity. Can I Fish This? is not affiliated with, endorsed by, or sponsored by the Province of British Columbia or Fisheries and Oceans Canada (DFO). It is NOT an official source of regulations and can be wrong or out of date. The official regulations published by the Province of British Columbia and DFO are the regulations in force; check them before you fish. Its government sources are listed at the end.
+This is an independent app made by a BC angler. It does not represent any government entity. Can I Fish This? is not affiliated with, endorsed by, or sponsored by the Province of British Columbia or Fisheries and Oceans Canada (DFO). It is NOT an official source of regulations and can be wrong or out of date. The official regulations published by the Province of British Columbia and DFO are the regulations in force; check them before you fish. Sources are at the end.
 
-Tap any lake, river or stream on the map to see its fishing regulations and river conditions, at home or on the riverbank.
-
-Features:
+See Where Each Rule Comes From
+The BC Synopsis is built into the app and works offline. Synopsis rules link to their exact page, and the app highlights the passage for most of them. Salmon limits and in-season changes link to official pages.
 
 Interactive Map
-Thousands of BC lakes, rivers and streams, coloured by their regulation status on the date you pick.
+Tap any lake, river or stream for its rules. Waters are coloured by status on the date you pick.
 
-Understand Regulations Faster
-Each water's seasons, limits, size and gear rules, and closures, section by section where the rules change. A glossary explains the terms.
+Clear Regulations
+Seasons, limits, size and gear rules, and closures, section by section.
 
-Salmon Limits, Closures and Run Timing
-See DFO's freshwater salmon limits and closures for a water, and switch the map to a salmon or run timing view.
+Salmon
+DFO's freshwater salmon limits and closures, and a run timing map.
 
-Plan Your Next Trip
-Check the rules for any date and see changes coming before your trip.
+Private and Indigenous Lands
+See private land, First Nations reserve lands, parks and ecological reserves.
+
+Depth Charts, Boat Launches and Fish Obstacles
+Depth charts for hundreds of lakes. Boat launches and campsites. Waterfalls, dams and culverts that can stop fish.
+
+River Conditions and Alerts
+River flow, levels, past years and forecasts. Get a notice when a river crosses a flow or level you set.
 
 Works Without Cell Service
-Map and regulation data are stored on your device, so you can view them offline.
+Map and regulation data are stored on your device. Save satellite pictures along a river to use offline.
 
-Save Your Favourite Fishing Spots
-Save photos, notes and the river conditions from your visit. Your photos and notes stay on your phone.
+Save and Share
+Save spots with photos and notes, kept on your phone. Share a link to any water.
 
-Share With Friends
-Share a water. The link opens the same water, map view and date.
-
-River Conditions, Forecasts and Alerts
-River flow, water levels, past years and river forecasts. Set your own flow or level on a gauge to get a notice when the river crosses it.
-
-More on the Map
-Parks, ecological reserves and First Nations reserve lands around the water.
+FREE, NO ADS
+No account. Your data is never sold. The app counts installs and sends crash reports, without your name or location. You can turn crash reports off. The privacy policy lists everything the app sends.
+The app is fully self-funded. Want to help with the costs? Email support@canifishthis.ca.
 
 SOURCES
-Government information in the app comes from these official public sources:
-• Province of British Columbia, Freshwater Fishing Regulations Synopsis and in-season changes: https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations
-• Fisheries and Oceans Canada, freshwater salmon sport fishing regulations, and NuSEDS salmon counts (run timing): https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html
-• Environment and Climate Change Canada, Water Survey of Canada river flow and level data (real-time and HYDAT): https://wateroffice.ec.gc.ca
+Government information comes from:
+• Province of BC, Freshwater Fishing Regulations Synopsis and in-season changes: https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations
+• Fisheries and Oceans Canada, salmon sport fishing regulations and NuSEDS salmon counts (run timing): https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/index-eng.html
+• Environment and Climate Change Canada, Water Survey of Canada river flow and level data: https://wateroffice.ec.gc.ca
 • BC River Forecast Centre, river forecasts (used with permission): https://www2.gov.bc.ca/gov/content/environment/air-land-water/water/drought-flooding-dikes-dams/river-forecast-centre
-• Province of British Columbia, Freshwater Atlas (lakes and streams): https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater
-• Province of British Columbia, BC Data Catalogue (parks, ecological reserves, recreation sites, lake depth maps, fish data): https://catalogue.data.gov.bc.ca
+• Province of BC, Freshwater Atlas (lakes and streams): https://www2.gov.bc.ca/gov/content/data/geographic-data-services/topographic-data/freshwater
+• BC Data Catalogue (parks, ecological reserves, private land, recreation sites, lake depth maps, dams and fish obstacles, fish data): https://catalogue.data.gov.bc.ca
 • BC Geographical Names (place names): https://apps.gov.bc.ca/pub/bcgnws/
-• Province of British Columbia, fish stocking records: https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information
+• Province of BC, fish stocking records: https://www2.gov.bc.ca/gov/content/environment/plants-animals-ecosystems/fish/fish-and-habitat-data-and-information
 • BC Parks: https://bcparks.ca
-• Local stream layers, city open data: City of Abbotsford https://opendata-abbotsford.hub.arcgis.com, City of Burnaby https://data.burnaby.ca, City of Port Moody https://www.portmoody.ca/city-government/open-data-portal/, District of Squamish https://data.squamish.ca
-Other sources: OpenStreetMap (map and reserve lands), Protomaps (base map), Open-Meteo (weather), Pacific Salmon Foundation Salmon Explorer (run timing), Canadian Wildlife Federation (fish barriers). The app's Sources and licences page lists every dataset with its publisher and licence.
+• City stream layers: City of Abbotsford https://opendata-abbotsford.hub.arcgis.com, City of Burnaby https://data.burnaby.ca, City of Port Moody https://www.portmoody.ca/city-government/open-data-portal/, District of Squamish https://data.squamish.ca
+Other sources: OpenStreetMap (map, reserve lands, boat launches), Protomaps (base map), Mapbox (satellite), Open-Meteo (weather), Pacific Salmon Foundation Salmon Explorer (run timing), Canadian Wildlife Federation (fish barriers), StanleyParkVan.com (Lost Lagoon closure). The app lists every dataset under Sources and licences.
 
-Important: The first download is a large data package (about 300 MB). Set up the app on Wi-Fi if you can.
+The first download is about 300 MB. Use Wi-Fi.
