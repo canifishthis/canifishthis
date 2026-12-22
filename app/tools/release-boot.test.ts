@@ -35,6 +35,7 @@ import { readsRelease } from "../packages/data/src/manifest";
 import { background, type BackgroundNative, type BgJob } from "../packages/data/src/release/bgDownload";
 import { partDownload, type PartFs } from "../packages/data/src/release/install";
 import { PACK_FILES } from "../packages/data/src/pack.generated";
+import { releaseMoved } from "../packages/data/src/update/service";
 import { releaseCache } from "../packages/data/src/release/drivers/cache.web";
 import { releaseSource } from "../packages/data/src/release/drivers/source.web";
 import { releaseStatus, statusOf } from "../packages/ui/src/release";
@@ -602,6 +603,8 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
                                         platform: web, fetch: releaseFetch(BASE, r2.dir, []) });
       expect([onWeb.manifest.data_release, cold.manifest.data_release]).toEqual([id2, id2]);
       expect(onWeb.applied).toBeNull();
+      // (T1692) the web's set in use is named whole, so the same release is not read as a newer one waiting for Wi-Fi
+      expect(releaseMoved(onWeb.held, onWeb.latest!)).toBe(false);
       // (T1330) the web's restart for an update is known by the set its resume note kept (it keeps none between visits)
       const before = { ...onWeb.held, release: id1 };
       expect(bootSaid({ booted: onWeb, before })).toEqual({ kind: "applied", release: id2, from: id1 });

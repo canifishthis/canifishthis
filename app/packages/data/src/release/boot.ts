@@ -360,8 +360,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       paint = await loader.paint();
     }
     const tileKeys = await keys;
-    const held: Held = { tiles: m.tiles.current?.id ?? null, basemap: m.basemap?.id ?? null,
-                         assets: m.tiles.assets?.id ?? null, release: m.data_release, files: {} };
+    // (T1692) the whole set, as the install names one: with its files left out, the release in use read as a new one
+    const held = pointerFor(m);
     const stage = async (next: Manifest, onProgress?: (p: Progress) => void): Promise<StageOutcome> => {
       if (sameSet(pointerFor(next), pointerFor(m))) return { kind: "in-use" };
       const r = readsRelease(next, "web");
