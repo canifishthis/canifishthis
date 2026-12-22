@@ -11,6 +11,7 @@ import type { ItemId, SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { openRegsFixture } from "@app/data/release/node";
 import { WaterScreen } from "./WaterScreen";
+import { ERROR_LOG } from "@app/ui";
 import { LIGHT } from "./theme";
 
 /** (T369, T379) LOAD-PROOF: every wait has the same generous ceiling — a loaded machine is slow, never wrong. */
@@ -26,11 +27,13 @@ describe("<WaterScreen> regulations", () => {
     expect(screen.queryByTestId("keep-tab")).toBeNull();
   });
 
-  it("a loader whose files cannot be fetched: says the regulations are unavailable, and why", async () => {
-    const broken = { release: "r-x", manifest: {}, regionsOf: () => [], regionDb: () => Promise.reject(new Error("offline")),
+  it("a loader whose files cannot be fetched: says so in plain words with Try again, and keeps the error for the problem report (T1708)", async () => {
+    const broken = { release: "r-x", manifest: {}, regionsOf: () => [], regionDb: () => Promise.reject(new Error("https://data.example/regs-2.sqlite.gz: Failed to fetch")),
                      db: () => Promise.reject(new Error("offline")) } as unknown as ReleaseLoader;
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={broken} />);
-    await waitFor(() => expect(screen.getByText(/^Regulations unavailable: /)).toBeTruthy(), { timeout: 10_000 });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("The app could not load the regulations"), { timeout: 10_000 });
+    expect(screen.getByTestId("regs-retry").textContent).toBe("Try again");
+    expect(ERROR_LOG.recent().at(-1)).toMatch(/^\d\d:\d\d the regulations: .+/);
     expect(screen.queryByTestId("keep-tab")).toBeNull();
   });
 

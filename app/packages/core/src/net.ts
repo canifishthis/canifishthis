@@ -52,6 +52,9 @@ export const NET_WORDS = Object.freeze({
     failed: (what: string) => `The app could not load ${what}`,
     retry: "Try again",
     salmon: "Salmon rules",
+    /** (T1708) a water's page whose data did not come */
+    water: "this water",
+    regs: "the regulations",
     /** (T368) a lazy part whose code could not be fetched */
     code: "Couldn’t load this part of the app. Check your connection.",
   },
@@ -114,6 +117,15 @@ export function progressWords(loaded: number, total: number | null): string {
 }
 
 /** A part of a page in words while it is not there: still coming, cannot come offline, or failed. Null: it is there. */
+/**
+ * (T1708, bug r2-net-5) What a page says when its data did not come, and whether asking again can help. The line's own failure (a file
+ * that would not download) is said in plain words, never by its web address, which the problem report lists (`ERROR_LOG`). A release
+ * that refuses (`RegsStoreError`) says its own reason, and asking again gives the same answer.
+ */
+export function loadFailure(e: Error, what: string): { message: string; retry: boolean } {
+  return e.name === "RegsStoreError" ? { message: e.message, retry: false } : { message: NET_WORDS.part.failed(what), retry: true };
+}
+
 export function partLine(what: string, s: "loading" | "failed" | "ready", offline: boolean): string | null {
   if (s === "ready") return null;
   if (s === "loading") return NET_WORDS.part.loading(what);

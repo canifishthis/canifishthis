@@ -66,10 +66,27 @@ export function cohoFacts() {
   return {
     frame: { width: num(gen, /frame:\s*\{\s*width:\s*(\d+)/, "frame width"), height: num(gen, /frame:\s*\{[^}]*height:\s*(\d+)/, "frame height") },
     width: num(ts, /COHO_WIDTH\s*=\s*(\d+)/, "COHO_WIDTH"), pad: num(ts, /COHO_GROUND_PAD\s*=\s*(\d+)/, "COHO_GROUND_PAD"),
+    ink: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.ink")])),
     card: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.card")])),
     ground: Object.fromEntries(THEMES.map((t) => [t, colour(t, "color.ui.coho.ground")])),
   };
 }
+
+/**
+ * (T1708, bug r5-browsers-2) A BROWSER THAT CANNOT READ THE APP'S SCRIPT sat on the picture for good, with no word why. A script it cannot
+ * parse is a SyntaxError on the window, before the app has drawn anything: then this line takes the picture's place. `nomodule`: a
+ * browser older than module scripts, where the app is never even asked for. Plain old script, so such a browser can run it.
+ */
+export const TOO_OLD_WORDS = "This browser is too old for this site. Update it, or open the site on a newer phone or computer.";
+const tooOld = (f) => ({
+  css: `#too-old{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:2;padding:40vh 24px 0;text-align:center;` +
+    `font:18px/1.5 sans-serif;color:${f.ink.light};background:${f.card.light}}` +
+    `@media (prefers-color-scheme:dark){#too-old{color:${f.ink.dark};background:${f.card.dark}}}`,
+  body: `<p id="too-old" role="alert"></p>` +
+    `<script>function tooOld(){var p=document.getElementById("too-old");p.style.display="block";p.innerHTML=${JSON.stringify(TOO_OLD_WORDS)}}` +
+    `window.addEventListener("error",function(e){if(/SyntaxError/.test(e.message)&&!document.querySelector("#root [data-testid]"))tooOld()})</script>` +
+    `<script nomodule>tooOld()</script>`,
+});
 
 /**
  * The shell: `head` (its style) and `body` (the picture and its watcher, placed right after `#root`), each between the
@@ -85,6 +102,7 @@ export function bootCoho(f, { frame0 }) {
     `#boot-coho .g{position:absolute;inset:${-f.pad}px}` +
     `#boot-coho .f0{position:absolute;inset:0;background-size:100% 100%}` +
     theme("light") + `@media (prefers-color-scheme:dark){${theme("dark")}}`;
+  const old = tooOld(f);
   // A module script: it never holds the page's parse up (a classic one waits for the map's stylesheet first), and runs
   // before the app's deferred script (document order), so it watches from the app's first commit. The app's coho is
   // in when its Image's <img> (react-native-web draws one from the start of the load) is complete.
@@ -98,9 +116,9 @@ export function bootCoho(f, { frame0 }) {
     `if(d.getAttribute("data-boot-coho")!=="over")d.setAttribute("data-boot-coho","over")};` +
     `const o=new MutationObserver(look);o.observe(r,{childList:true,subtree:true});look()}</script>`;
   return {
-    head: `${MARK.open}<style id="boot-coho-css">${css}</style><noscript><style>#boot-coho{display:none}</style></noscript>${MARK.close}`,
+    head: `${MARK.open}<style id="boot-coho-css">${css}</style><style>${old.css}</style><noscript><style>#boot-coho{display:none}</style></noscript>${MARK.close}`,
     body: `${MARK.open}<div id="boot-coho" aria-hidden="true"><div class="b"><div class="g"></div><div class="f0"></div></div></div>` +
-      `${watch}${MARK.close}`,
+      `${old.body}${watch}${MARK.close}`,
   };
 }
 
