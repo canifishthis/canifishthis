@@ -21,7 +21,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { openProbe } from "@app/data";
 import { AppState, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { Text } from "../Text";
-import { LEGAL_WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
+import { LEGAL_WORDS, WORDS, OPEN, now as clockNow, environmentError, parseSheetKey, reportFailure, startEndSentence, withInSeason, withSalmonSheets, inSeasonKeepOf, type SalmonCardVM, tabScrollY, isStartOwnScroll, startEndOf, startTick, START_FOLLOW_0, START_TICK_MS, type StartFollow, NO_ACCESS_DRAW, type AccessDraw, type PlaceChip, type GlanceRowVM, type InSeasonBannerVM, type RegsPage, type TabSourcesVM, type SalmonStripVM, type SheetKey, type SunDay, type Tab, type DaylightAt } from "@app/core";
 import { AccessNoticeBlock } from "./AccessNoticeBlock";
 import { FreshDot } from "../menu/Fresh";
 import { NO_SNIPPET, WaterInset } from "../WaterFrame";
@@ -329,7 +329,10 @@ export function RegsScreen({ page, palette, images, actions, onDate,
 
   // (T227) a tab whose section is not drawn (Gear / Methods on a day nothing may be fished) is not offered
   const header = useMemo(() => ({ ...page.header, tabs: page.header.tabs.filter((t) =>
-    (t.tab !== "gear" || !!gear) && (t.tab !== "methods" || !!methods)) }), [page.header, gear, methods]);
+    (t.tab !== "gear" || !!gear) && (t.tab !== "methods" || !!methods))
+    // (T1673) and a Licence section that is drawn has its tab, on a day only salmon may be fished too (`licenceTabFor`)
+    .concat(licence && !page.header.tabs.some((t) => t.tab === "licence") ? [{ tab: "licence", label: WORDS.TAB_LICENCE }] : []) }),
+    [page.header, gear, methods, licence]);
   // (T990) `src:all` also lists the Province's in-season changes this water shows (the screen's, not the page's)
   // (T1031) and the salmon species' sheets (the screen's card, not the page's)
   const hostPage = useMemo(() => ({ ...page, sheet: withSalmonSheets(withInSeason(page.sheet, inSeason), salmonCard) }), [page, inSeason, salmonCard]);

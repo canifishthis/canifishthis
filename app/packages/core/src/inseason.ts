@@ -348,8 +348,9 @@ function dayWords(iso: string, year: boolean): string {
   return `${MONTHS[m! - 1]} ${d}${year ? `, ${y}` : ""}`;
 }
 
-/** "Oct 15–Nov 30" (one year), "Sep 16, 2025–Jan 31, 2026", "since Apr 1, 2026", "until Sep 15, 2026", or null. */
+/** "Oct 15–Nov 30" (one year), "Oct 15" (one day), "Sep 16, 2025–Jan 31, 2026", "since Apr 1, 2026", "until Sep 15, 2026", or null. */
 export function inSeasonDates(from: string | null, to: string | null): string | null {
+  if (from && from === to) return dayWords(from, false);   // (T1673) one day is said once
   if (from && to) return from.slice(0, 4) === to.slice(0, 4)
     ? `${dayWords(from, false)}–${dayWords(to, false)}` : `${dayWords(from, true)}–${dayWords(to, true)}`;
   if (from) return `since ${dayWords(from, true)}`;
