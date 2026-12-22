@@ -45,9 +45,27 @@ def test_the_deploys_call_the_scripts_and_wait_for_the_tag_check():
 
 def test_the_site_job_names_the_runners_chrome_for_the_smoke():
     """site.sh ends with the smoke, whose browser driver defaults to the Mac's Chrome path: unset, a deployed site ends red"""
-    env = next(s for s in _steps("site") if "site-all.sh" in s.get("run", ""))["env"]
+    envs = [s["env"] for s in _steps("site") if re.search(r"site(-all)?\.sh", s.get("run", ""))]
+    assert len(envs) == 2, "the pages (their first checks start Chrome, T1643) and the deploy"
     shots = yaml.safe_load((ROOT / ".github/workflows/store-shots.yml").read_text())["jobs"]["shoot"]["env"]
-    assert env["CHROME"] == shots["CHROME"] == "/usr/bin/google-chrome" and env["CHROME_FLAGS"] == shots["CHROME_FLAGS"]
+    for env in envs:
+        assert env["CHROME"] == shots["CHROME"] == "/usr/bin/google-chrome" and env["CHROME_FLAGS"] == shots["CHROME_FLAGS"]
+
+
+def test_a_finished_build_is_looked_for_before_the_pages_and_kept_before_the_deploy():
+    """(T1643) kept only when it was built here; neither the fetch nor the keeping stops a deploy; no renaming of stored pages"""
+    S = _steps("site")
+    at = {k: next(i for i, s in enumerate(S) if k in s.get("run", "") + s.get("uses", "")) for k in
+          ("ci-release.sh", "site-store.py find", "download-artifact", "site-all.sh", "upload-artifact", "staging/site.sh")}
+    assert list(at.values()) == sorted(at.values()), at
+    get, pages, keep = S[at["download-artifact"]], S[at["site-all.sh"]], S[at["upload-artifact"]]
+    assert get["if"] == "steps.store.outputs.run != ''" and keep["if"] == "steps.pages.outputs.keep == 'true'"
+    assert get["continue-on-error"] is True and keep["continue-on-error"] is True
+    assert get["with"]["name"] == keep["with"]["name"] == "${{ steps.store.outputs.name }}"
+    assert get["with"]["path"] == keep["with"]["path"] == "app/dist/site-store"
+    assert pages["env"]["SITE_DAY"] == "${{ steps.store.outputs.day }}" and "secrets." not in yaml.safe_dump(pages)
+    assert "relink" not in "".join(s.get("run", "") for s in S)
+    assert WF["jobs"]["site"]["permissions"] == {"contents": "read", "actions": "read"}
 
 
 def test_the_token_is_checked_before_any_setup_and_an_rcs_site_needs_its_worker():

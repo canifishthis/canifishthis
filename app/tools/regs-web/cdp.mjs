@@ -21,6 +21,7 @@ export async function open(url, { width = 440, height = 900, init = '', offline 
     launchTimer = setTimeout(() => { proc.kill(); fs.rmSync(dir, { recursive: true, force: true });
       rej(new Error(`cdp.open: launch: Chrome (${chrome}) did not print "DevTools listening" within ${launchMs} ms`)); }, launchMs);
     proc.stderr.on('data', d => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) res(m[1]); });
+    proc.on('error', e => rej(new Error(`cdp.open: launch: ${e.message}`)));   // no such Chrome
     proc.on('exit', c => rej(new Error('chrome exited ' + c))); }).finally(() => clearTimeout(launchTimer));
   const port = new URL(wsBrowser).port;
   const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();

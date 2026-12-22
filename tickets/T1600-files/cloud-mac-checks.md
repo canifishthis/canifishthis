@@ -22,6 +22,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
 
+- T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
+   `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
+
 ## 2. At the next data or tile build (merged; check when the build runs)
 
 ### Shared

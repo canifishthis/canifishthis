@@ -1,10 +1,10 @@
 # T1643 — Reuse the website build when nothing changed
 
-Status: IN PROGRESS — the owner picked B (2026-12-22); the bug fix and the faster build first, then reuse
+Status: IN PROGRESS — the owner picked B (2026-12-22); built; a real staging deploy still has to show the reuse
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1643 | Reuse the website build when nothing changed | IN PROGRESS | — | reuse an identical build; Chrome before the build |
+| T1643 | Reuse the website build when nothing changed | IN PROGRESS | — | one staging deploy that stores its build, one run again that reuses it |
 
 Release: next release
 Affects: repo only
@@ -41,7 +41,11 @@ machine and has no cache step, so a retry or a second deploy of the same thing r
 - [x] The render threads draw while the main thread reads the waters, and 4 job threads (not 2) pack on GitHub's 4 cores.
 - [x] Titles, region, gauge and other pages are checked before the wait for the water pages, and a bad water page stops the
   build when it is found.
-- [ ] Step 1 above (reuse), and Chrome started once before the build so a missing browser shows in seconds.
+- [x] Step 1 above: `deploy/staging/site-store.py`. The finished build is an artifact of the staging deploy's own run, kept
+  one day, stored before the upload to Cloudflare. It helps a deploy run again after a failed upload or smoke; a new commit
+  always needs a full build. Storing takes about 10 s, fetching, unpacking and checking every file about 1 min, for 1 GB.
+- [x] Chrome is started once before the build (`smoke-staging.mjs --chrome`), so a missing browser shows in seconds.
+- [ ] Seen on a real staging deploy: a full build that stores itself, then a run again that uses it.
 
 Profile, GitHub's 4-core runner, 2026-12-22 (its CPUs differ about 1.6x: compare runs on one `lscpu` model): of 76 min, 71 is
 drawing (314 ms a water) and packing (129 ms), 2 reading the waters, 3 the share pictures; the deploy's upload 1 min 46 s.
