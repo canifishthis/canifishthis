@@ -1,6 +1,7 @@
 """WATERS A LOCAL AUTHORITY CLOSES (T981): a city, park board or other local authority's no-fishing water, not the book's.
 
-    python -m pipeline.regs.local_closures --check        # the accepted rows hold their shape (seconds)
+    python -m pipeline.regs.local_closures --check             # the accepted rows hold their shape (seconds)
+    python -m pipeline.regs.local_closures --outside <bundle>  # sections an area closure closes outside its land
 
 THE SOURCE. `CURATED.regulations.local_closures` holds `region-<n>.json` files (`_about`, `region`, `entries`), the
 synopsis's own file shape, so it is a second ENTRY SOURCE beside `synopsis` (`parsing.io.entry_sources`): the reach run
@@ -179,6 +180,20 @@ def check_source(merged: dict[str, dict], origin: dict[str, str], d: Path | None
     check_against_book(merged, origin)
 
 
+def bound_outside(db, most: int = 500) -> list[tuple[int, str, int]]:
+    """(T1720) THE SECTIONS AN AREA CLOSURE CLOSES THAT LIE MOSTLY OUTSIDE ITS LAND: [(section id, entry id, permille
+    inside)], under `most` permille by the bundle's own `section_no_access` (0: no part of it inside). A drinking-water area
+    is cut first entry to last exit and held by its edge (`both_sides`), so a creek that runs along the line, or leaves and
+    comes back, is a member over ground the bylaw does not close: 8.7 km of the Sooke River was. Read after every build
+    that carries an area closure; each row found is taken out by name (`outside_items`) or waits for a clean cut (T1721)."""
+    areas = [eid for eid, e in load().items() if _is_area(e)]
+    marks = ",".join("?" * len(areas))
+    return [(int(sid), eid, int(inside)) for sid, eid, inside in db.execute(
+        f"SELECT s.sid, r.entry_id, COALESCE(n.permille, 0) AS inside FROM section_ruleset s JOIN ruleset r USING (set_id) "
+        f"LEFT JOIN section_no_access n ON n.sid = s.sid WHERE r.entry_id IN ({marks}) AND inside < ? "
+        f"ORDER BY s.sid, r.entry_id", (*areas, most))]
+
+
 def write_region(region: str, entries: list[dict], *, about: str, source: str, d: Path | None = None) -> dict | None:
     """Write one region file through the curated writer (AGENTS 36b), every entry checked first."""
     from pipeline.common.curated_write import write
@@ -194,9 +209,22 @@ def write_region(region: str, entries: list[dict], *, about: str, source: str, d
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--check", action="store_true", help="check the accepted rows' shape and print them")
+    ap.add_argument("--outside", metavar="BUNDLE", help="list the sections an area closure closes that lie mostly outside "
+                    "the area's land, read from this built bundle.sqlite (exit 1 when there are any)")
     a = ap.parse_args(argv)
+    if a.outside:
+        import sqlite3
+        db = sqlite3.connect(f"file:{Path(a.outside).resolve()}?mode=ro", uri=True)
+        try:
+            rows = bound_outside(db)
+        finally:
+            db.close()
+        for sid, eid, inside in rows:
+            print(f"  section {sid}  {eid}  {inside / 10:.1f}% inside")
+        print(f"{len(rows)} section(s) closed by an area they lie mostly outside")
+        return 1 if rows else 0
     if not a.check:
-        ap.error("--check is the only action")
+        ap.error("--check or --outside")
     got = load()
     for eid, e in got.items():
         print(f"  {eid}  {closes(e)}  closed by {e['authority']['body']} ({e['authority']['instrument']})")

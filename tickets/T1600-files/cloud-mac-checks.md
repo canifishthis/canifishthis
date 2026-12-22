@@ -18,7 +18,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
 - #1181 (T1720): build beside live and read the binding diff. Only waters inside the Capilano, Seymour and Coquitlam watersheds and the
    Greater Victoria Water Supply Area move, plus Cornett Lakes, each to closed all year. The Seymour, Coquitlam and Capilano rivers keep
-   their own rows below the areas; Phyllis, Houlgate and Old Wolf creeks do not move. The `salmon` size gate passes.
+   their own rows below the areas; Phyllis, Houlgate, Old Wolf and
+   Waugh creeks and the Sooke River do not move. `python -m pipeline.regs.local_closures --outside <bundle.sqlite>` lists three unnamed
+   creeks at most (T1720). The `salmon` size gate passes.
 
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).

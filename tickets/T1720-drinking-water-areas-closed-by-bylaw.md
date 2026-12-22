@@ -36,13 +36,17 @@ access", and still read Open with keep limits. Seen on staging `r-82fc4a03690c` 
   bylaw and section, and links its page.
 - The areas' outlines were laid over the bylaws' own maps: half the line is within 4 to 6 m, and no named water changes side.
 - Left out by name (the edge only clips them): Phyllis Creek 0.04 km, Houlgate Creek 0.13 km, Old Wolf Creek 0.03 km.
-- Not covered: about 1 km of the Sooke River below the dam (T1721).
+- Left out until T1721: the Sooke River (the bylaw closes about 1.8 km of it below the dam) and Waugh Creek (about 0.9 km of
+  its 10.8). The app's cut holds a creek by its edge, so the rule would have closed 8.7 km and 7 km outside the area. The second
+  review found this. Three creeks with no name still close past the line, about 1.9, 1.4 and 0.5 km (T1721).
+- `python -m pipeline.regs.local_closures --outside <bundle.sqlite>` lists every section closed mostly outside the land.
 - No other city or regional rule is added here. Those wait for the owner to go through the city rules report.
 
 An app older than this (1.1.0 and before) shows "City park" beside the line until it is updated; the rest reads right.
 
 ## Done when
 - On the Mac: the build beside live, and the binding diff moves only waters inside the four areas, plus Cornett Lakes.
+- On the Mac: `--outside` on that build lists only the creeks with no name above. Any other row is taken out by name first.
 - Capilano Lake and Sooke Lake read closed all year, with the bylaw and its link. The Seymour, Coquitlam and Capilano rivers keep
   their own rows below the areas.
 - The `salmon` file's size gate passes (new places join the chains).

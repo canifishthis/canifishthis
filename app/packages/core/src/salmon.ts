@@ -739,6 +739,10 @@ export const SALMON_WORDS = {
   /** (T796) the source fold's note there, in place of `noteTwoAuthorities` (rule book p.77) */
   noteBook: `Where the ${RULE_BOOK} closes a water to all fishing, salmon are closed there too (${RULE_BOOK} p.77). `
     + "Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both.",
+  /** (T1720) both where every closure is a local authority's (words: a proposal) */
+  sourceFoldLocal: (tag: string) => `Sources (${tag} and DFO)`,
+  noteLocal: "This water is closed to all fishing, so salmon are closed here too. "
+    + "Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both.",
   /** (T796) the salmon bar's name where some of its days are the rule book's closure, or all of them */
   barSalmonBoth: `Salmon (DFO and ${RULE_BOOK})`,
   barSalmonBook: `Salmon (${RULE_BOOK})`,
@@ -1480,10 +1484,10 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     // whose answers the salmon are today (the badge's)
     bookAllYear: [...new Set(book.filter((b) => b.allYear).map((b) => b.rule))], todayBy,
     dfoPages: regionsUsed.map((r) => ({ region: `Region ${r.toUpperCase()} ${P.regions[r]?.name ?? ""}`.trim(), url: P.regions[r]!.url })),
-    sourceTitle: book.length ? SALMON_WORDS.sourceFoldBook : SALMON_WORDS.sourceFold,
+    sourceTitle: localOnly(book) ? SALMON_WORDS.sourceFoldLocal(LOCAL_WORDS.TAG) : book.length ? SALMON_WORDS.sourceFoldBook : SALMON_WORDS.sourceFold,
     asOf: SALMON_WORDS.asOf(dates[dates.length - 1] ?? null),
     credit: SALMON_WORDS.credit(P.credit),
-    note: book.length ? SALMON_WORDS.noteBook : SALMON_WORDS.noteTwoAuthorities,
+    note: localOnly(book) ? SALMON_WORDS.noteLocal : book.length ? SALMON_WORDS.noteBook : SALMON_WORDS.noteTwoAuthorities,
     // (T820, owner 2026-11-16 21:37: "the calendar bar doesnt have a full red line for salmon when closed but instead it
     // is empty with no color on the calendar bar") the region-wide closure keeps its one statement AND draws its year:
     // every day closed, the full closed bar (T227's and X1's "no bar" overruled)

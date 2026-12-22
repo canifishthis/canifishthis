@@ -215,6 +215,29 @@ def test_an_area_closure_closes_only_the_length_inside_the_area():
         rel.close()
 
 
+def test_a_section_an_area_closes_outside_its_land_is_listed():
+    """(T1720 second review: 8.7 km of the Sooke River, held by the area's edge alone, would have closed.) A section bound
+    to an area closure with under half of it inside is listed, a section wholly outside too (no row: 0); one inside is not,
+    nor a section another entry closes."""
+    import sqlite3
+    area = "r1:greater_victoria_water_supply_area_local@1-2"
+    db = sqlite3.connect(":memory:")
+    db.executescript("CREATE TABLE section_ruleset (sid, set_id); CREATE TABLE ruleset (set_id, entry_id, rule_id);"
+                     "CREATE TABLE section_no_access (sid, permille);")
+    db.executemany("INSERT INTO ruleset VALUES (?,?,?)", [(1, area, "a.r1"), (2, LOST_LAGOON, "l.r1")])
+    db.executemany("INSERT INTO section_ruleset VALUES (?,?)", [(10, 1), (11, 1), (12, 1), (13, 2)])
+    db.executemany("INSERT INTO section_no_access VALUES (?,?)", [(10, 1000), (11, 310)])
+    assert LC.bound_outside(db) == [(11, area, 310), (12, area, 0)]
+
+
+def test_the_rivers_that_run_outside_the_victoria_area_are_left_out():
+    """(T1720 second review) the Sooke River and Waugh Creek touch the area's line and run outside it for kilometres: left
+    out by name until the area is cut clean (T1721); Old Wolf Creek is only clipped."""
+    e = LC.load()["r1:greater_victoria_water_supply_area_local@1-2"]
+    assert e["rules"][0]["extents"] == [{"op": "within", "outside_items": ["gnis:25725", "gnis:2849", "gnis:6277"],
+                                         "area_id": "area:restricted_land_access:greater_victoria_water_supply_area_5421076"}]
+
+
 def _facts(node):
     """Every rule-facts dict anywhere in the answers (a dict carrying `applies`)."""
     if isinstance(node, dict):

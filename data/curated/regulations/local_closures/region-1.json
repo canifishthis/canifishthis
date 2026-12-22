@@ -23,6 +23,8 @@
        "op": "within",
        "area_id": "area:restricted_land_access:greater_victoria_water_supply_area_5421076",
        "outside_items": [
+        "gnis:25725",
+        "gnis:2849",
         "gnis:6277"
        ]
       }

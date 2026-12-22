@@ -102,6 +102,8 @@ describe("(T796 A5) a stretch the B.C. Synopsis closes reads closed for salmon: 
     expect([card.badge, card.rows.map((r) => [r.statusLabel, r.notes, r.from])]).toEqual(
       ["Local rule", [["Closed", [words], "Test Water District · Test Supply Area"]]]);
     expect(salmonStripOf(card, { runs: [], line: [], todayAt: 282 / 365 })!.title).toBe("Salmon (DFO and Local rule)");
+    expect([card.sourceTitle, card.note]).toEqual(["Sources (Local rule and DFO)",
+      "This water is closed to all fishing, so salmon are closed here too. Elsewhere, DFO sets the salmon rules. The B.C. rules above also apply. Follow both."]);
     expect(card.book.map((b) => [b.pages, b.cited])).toEqual([[[], { link: "example.org", url: "https://example.org/bylaw" }]]);
   });
 
