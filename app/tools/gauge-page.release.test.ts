@@ -123,7 +123,7 @@ describe.skipIf(!at.dir)("(T1683) every gauge on a water opens the stretch it st
       const panel = (await source.panelsFor([sid as SectionId])).get(sid as SectionId), lake = (await source.lakeStationsFor([sid as SectionId])).get(sid as SectionId);
       if (section !== sid || !holds || !speaks(speakerFor(panel, lake), station) || f.gauge !== station) wrong.push(station);
     }
-    expect(stands.length).toBeGreaterThan(400);
+    expect(stands.length).toBeGreaterThan(400);                               // a floor, never the count: an empty read would pass the lines under it
     expect(wrong).toEqual([]);
     expect(own).toEqual(NO_CARD);
   }, 300_000);
