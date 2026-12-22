@@ -245,6 +245,21 @@ describe("the report outbox (T237)", () => {
       expect(JSON.parse(t.refusedStore.text!)).toEqual([{ report: p("b"), error: "nope 400" }]);
       expect(b.refused()).toEqual([{ report: p("b"), error: "nope 400" }]);
     });
+    it("a report the other tab POSTed and had refused is answered as refused, not as sent", async () => {
+      const t = two();
+      t.e.set("offline");
+      await t.a.send(p("a"));
+      t.e.set(400);
+      let letGo = () => {};
+      const held = new Promise<void>((r) => { letGo = r; });
+      const slow = createReportOutbox({ url: URL_, store: t.store, refusedStore: t.refusedStore,
+        fetch: async (u, i) => { const r = await t.e.fetch(u, i); await held; return r; } });
+      const mine = slow.send(p("b"));           // behind a, which this tab is POSTing
+      await t.tab().flush();                    // the other tab POSTs both: refused, kept
+      letGo();
+      expect(await mine).toEqual({ kind: "refused", error: "nope 400" });   // MUTATION PIN: { kind: "sent" }
+      expect((JSON.parse(t.refusedStore.text!) as { report: { id: string } }[]).map((x) => x.report.id)).toEqual(["a"]);
+    });
     it("a store that stops taking writes: what was queued stays for this run, and what was sent is not sent again", async () => {
       const e = endpoint(), kept = mem();
       const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: { read: kept.read, write: (x) => { if (kept.text !== null) throw new Error("full"); kept.write(x); } } });

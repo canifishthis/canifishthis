@@ -70,6 +70,8 @@ function sharedList<T>(o: {
   };
   return {
     get: () => list,
+    /** what the store holds now, another tab's entries too */
+    now: () => (o.readable ? fresh() : list),
     edit(f: (now: T[]) => T[]) {
       const was = o.readable ? fresh() : list;
       list = f(was);
@@ -189,6 +191,12 @@ export function createReportOutbox(o: {
         const why = refusedNow.get(p.id);
         refusedNow.delete(p.id);
         if (why !== undefined) return { kind: "refused", error: why };
+        // (T1695) another tab over the same store may have POSTed it, and kept its refusal
+        const there = refused.now().find((x) => x.report.id === p.id);
+        if (there) {
+          refused.edit((now) => now.filter((x) => x.report.id !== p.id));
+          return { kind: "refused", error: there.error };
+        }
         if (queue.get().some((q) => q.id === p.id)) return { kind: "queued", offline: !!o.online && !o.online() };
         return { kind: "sent" };
       }
