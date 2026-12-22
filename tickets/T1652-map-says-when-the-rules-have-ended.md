@@ -32,7 +32,7 @@ water's Rules page and More say the rules are out of date.
 ## The three related items (from the book's own data, or with nothing to go stale)
 1. The day picker offered all of 2027 once the book had ended. Now today is the last day it offers, read from the release's last day:
    "You cannot choose later days. These regulations ended on March 31, 2027."
-2. The licence price line typed "2025–2027". Now it names no years: "Prices as printed in the rule book, before tax. Today's
+2. The licence price line typed "2025–2027". Now it names no years: "Prices as printed in the B.C. Synopsis, before tax. Today's
    prices: gov.bc.ca/fish-licence". Reading the years from the data was left out: new plumbing for words the note does not need.
 3. Tests that fail as the date moves on. The logic and render suites were run with the clock on January 2 and on April 5, 2027.
    Five failed, all the tests' own fault, and each now has its own day: `series-week` (from late December 2026), `visitPage` and
