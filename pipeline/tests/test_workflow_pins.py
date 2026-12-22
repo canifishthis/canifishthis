@@ -252,6 +252,8 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
         if long_jobs:
             outputs["suites"] = "${{ steps.c.outputs.suites }}"
             assert ch["permissions"] == {"contents": "read", "actions": "read"}, name
+        if area == "pipeline":            # (T1493) only its tests are cut for an app-only change
+            outputs["scope"] = "${{ steps.c.outputs.scope }}"
         assert "needs" not in ch and "if" not in ch and ch["outputs"] == outputs
         use = [s for s in ch["steps"] if s.get("uses") == "./.github/actions/changes"]
         assert len(use) == 1 and use[0]["id"] == "c" and use[0]["with"] == {"area": area}, name

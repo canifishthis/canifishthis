@@ -49,7 +49,7 @@ jobs:
     timeout-minutes: 5
     # (T1430) actions: read, to ask whether a pull request run already passed a merge group's tree
     permissions: { contents: read, actions: read }
-    outputs: { run: "${{ steps.c.outputs.run }}", suites: "${{ steps.c.outputs.suites }}" }
+    outputs: { run: "${{ steps.c.outputs.run }}", suites: "${{ steps.c.outputs.suites }}", scope: "${{ steps.c.outputs.scope }}" }
     steps:
       # full history, no file contents: the PR's merge base must be in the clone
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -178,7 +178,8 @@ jobs:
     name: tests (${{ matrix.shard }}/${{ strategy.job-total }})
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3, 4] }
+      # (T1493) a change to app/ alone (scripts/ci_paths.py `scope`) runs only the test files that may read app/, on 2 runners
+      matrix: { shard: "${{ fromJSON(needs.changes.outputs.scope == 'app' && '[1, 2]' || '[1, 2, 3, 4]') }}" }
     runs-on: ubuntu-latest
     # Tests step on hosted runners, 2026-11-22: 10, 10, 11, 14.5, 17 min, one cut off past 17.5 (+ ~3 min setup), so 20
     # cancelled a sound run; 30 keeps the stop on a hang with room for the runner's spread
@@ -226,7 +227,7 @@ jobs:
       # the Mac keeps the chunked runner (scripts/pytest-chunked.sh, T792 B: on macOS a child process forked after
       # pyproj loaded crashes, so a file that starts one never shares a process there).
       - name: Tests
-        run: python -m pytest -q --durations=25 -n auto --dist loadfile -m "not slow and not needs_bundle and not needs_atlas and not needs_reach_run and not needs_tiles and not needs_source and not needs_cache" --junitxml="$RUNNER_TEMP/junit.xml" --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: python -m pytest -q --durations=25 -n auto --dist loadfile -m "not slow and not needs_bundle and not needs_atlas and not needs_reach_run and not needs_tiles and not needs_source and not needs_cache" --junitxml="$RUNNER_TEMP/junit.xml" ${{ needs.changes.outputs.scope == 'app' && '--app-only' || '' }} --shard ${{ matrix.shard }}/${{ strategy.job-total }}
       # (T1493 step 0) every test's time, kept per shard for balancing (step 2) and the 15 slowest on the job's summary;
       # after a red Tests step too. Measurement only (scripts/gate_log.py warns, never fails, when it cannot read them).
       - name: Slowest tests on the summary

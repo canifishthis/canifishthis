@@ -9,7 +9,7 @@
   * a failed fetch keeps the last answers and counts `failures`; the region is `stale` (and the owner told, once) only
     when its last good read is older than STALE_AFTER_HOURS (T851); the in-run backoff waits 5, 15, 45 s; a page that
     does not parse holds the region;
-  * the golden the app's `withSalmonFeed` test reads is current.
+  * the golden the app's `withSalmonFeed` test reads is made here (`golden`); test_dfo_live_golden.py checks it is current.
 """
 from __future__ import annotations
 
@@ -401,12 +401,6 @@ def golden() -> dict:
                                    (["6"], None, 274), (["6"], "gnis:5", 1), ([], "gnis:4674", 274))]
     return {"release": payload, "sections": sections, "feed": feed, "expect": expect, "notes": notes,
             "closedFeed": closed_feed, "closedExpect": closed_expect}
-
-
-def test_the_apps_golden_is_current():
-    assert GOLDEN.read_text(encoding="utf-8") == golden_text(), \
-        "regenerate: python -c 'from pipeline.tests.test_dfo_live import golden_text, GOLDEN; GOLDEN.write_text(golden_text())'"
-
 
 
 def test_queue_puts_the_held_places_in_the_dfo_mode_queue(tmp_path, monkeypatch):

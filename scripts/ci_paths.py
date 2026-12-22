@@ -376,6 +376,25 @@ def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, ap
     return False, f"{said(proof)} proved this very tree ({tree[:12]}): the guards run, the long suites are not run again"
 
 
+#: (T1493) app/ files that EVERY pipeline test run reads (the quarantine plugin of the root conftest.py): not "app alone"
+READ_BY_EVERY_RUN = ("app/tools/quarantine-refused.json",)
+
+
+def scope(area: str, env=os.environ, paths_of=pr_paths) -> tuple[str, str]:
+    """(T1493) ("app" | "all", why): which of the area's long tests the change can move. "app": a pull request or merge group
+    whose paths in the pipeline area are all under app/, so only the tests that may read app/ run
+    (pipeline/tests/app_only.py holds that list to the truth on every other run). A push (`release/**`, main), a manual
+    run and any other path: "all"."""
+    event = env.get("EVENT_NAME", "")
+    if area != "pipeline" or event not in FILTERED:
+        return "all", f"{area}, {event or 'no event'}: every test"
+    hit = [p for p in paths_of(env["BASE_SHA"], env["HEAD_SHA"]) if matches(p, AREAS[area])]
+    other = [p for p in hit if not p.startswith("app/") or p in READ_BY_EVERY_RUN]
+    if not hit or other:
+        return "all", "every test: " + (", ".join(other[:5]) if other else "no path of the area")
+    return "app", f"the {FILTERED[event]}'s {len(hit)} path(s) in the area are all under app/: only the tests that may read it"
+
+
 def verdict(needs: dict) -> tuple[bool, list[str]]:
     """(the `ok` job passes, one line per job). Passes only when every needed job passed or was skipped; a failed or
     cancelled one (or none at all) fails it."""
@@ -389,14 +408,16 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["github"] and len(argv) == 2:
         run, why = github(argv[1])
         print(f"ci-paths: {argv[1]}: run={'true' if run else 'false'} — {why}")
-        long_run = False
+        long_run, what = False, "all"
         if run:
             long_run, long_why = suites(argv[1])
             print(f"ci-paths: {argv[1]}: suites={'true' if long_run else 'false'} — {long_why}")
+            what, scope_why = scope(argv[1])
+            print(f"ci-paths: {argv[1]}: scope={what} — {scope_why}")
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a", encoding="utf-8") as f:
-                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\n")
+                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\nscope={what}\n")
         return 0
     if argv == ["verdict"]:
         raw = os.environ.get("NEEDS")

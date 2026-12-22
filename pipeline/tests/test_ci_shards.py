@@ -1,6 +1,8 @@
 """(T1422) the pipeline suite in CI's shards: every test file runs in exactly one, and the workflow asks for each."""
 from __future__ import annotations
 
+import json
+import re
 import subprocess
 import sys
 
@@ -8,7 +10,7 @@ import pytest
 import yaml
 
 from pipeline.common.curated import REPO_ROOT
-from pipeline.tests import shard
+from pipeline.tests import app_only, shard
 
 ROOT = REPO_ROOT
 
@@ -17,15 +19,23 @@ def _job():
     return yaml.safe_load((ROOT / ".github/workflows/pipeline-ci.yml").read_text())["jobs"]["tests"]
 
 
+def _legs(app_only=False) -> list[int]:
+    """The matrix's legs: 4 for every test, 2 for an app-only change; an answer other than `app` (none included) is all."""
+    app, full = re.fullmatch(r"\$\{\{ fromJSON\(needs\.changes\.outputs\.scope == 'app' && '(\[[\d, ]+\])' \|\| '(\[[\d, ]+\])'\) \}\}",
+                             _job()["strategy"]["matrix"]["shard"]).groups()
+    return json.loads(app if app_only else full)
+
+
 def test_the_workflow_runs_every_shard_and_the_ok_job_needs_them():
     """Mutation: drop a matrix leg, type N beside the matrix, or leave `tests` out of `ok` -> fails."""
     doc = yaml.safe_load((ROOT / ".github/workflows/pipeline-ci.yml").read_text())["jobs"]
     job = doc["tests"]
-    legs = job["strategy"]["matrix"]["shard"]
-    assert legs == list(range(1, len(legs) + 1)) and len(legs) >= 2
+    for legs in (_legs(), _legs(app_only=True)):
+        assert legs == list(range(1, len(legs) + 1)) and len(legs) >= 2
     assert job["strategy"]["fail-fast"] is False and set(job["strategy"]["matrix"]) == {"shard"}
     run = [s["run"] for s in job["steps"] if s.get("name") == "Tests"]
-    assert len(run) == 1 and run[0].endswith("--shard ${{ matrix.shard }}/${{ strategy.job-total }}")
+    assert len(run) == 1 and run[0].endswith(
+        " ${{ needs.changes.outputs.scope == 'app' && '--app-only' || '' }} --shard ${{ matrix.shard }}/${{ strategy.job-total }}")
     assert "continue-on-error" not in job and not [s for s in job["steps"] if "continue-on-error" in s]
     assert "tests" in doc["ok"]["needs"]
 
@@ -33,7 +43,7 @@ def test_the_workflow_runs_every_shard_and_the_ok_job_needs_them():
 def test_every_test_file_is_in_exactly_one_shard_and_none_is_empty():
     files = sorted(p.relative_to(ROOT).as_posix() for d in ("pipeline", "tools") for p in (ROOT / d).rglob("test_*.py")
                    if "node_modules" not in p.parts)
-    n = len(_job()["strategy"]["matrix"]["shard"])
+    n = len(_legs())
     by_shard = {i: [f for f in files if shard.shard_of(f, n) == i] for i in range(1, n + 1)}
     assert list(shard.universe(ROOT)) == files                              # the plan's universe is this list
     assert sorted(f for got in by_shard.values() for f in got) == files
@@ -79,7 +89,7 @@ def test_the_committed_times_balance_ci_shards_within_15_percent():
     """(T1493 A2, plan step 2: shard spread < 15 %) the plan over this tree and the committed times; a stale times
     file (new slow files) fails here, its fix `python -m pipeline.tests.shard --write <CI JUnit reports>`."""
     times = shard.load_times()
-    n = len(_job()["strategy"]["matrix"]["shard"])
+    n = len(_legs())
     files = shard.universe(ROOT)
     assert times and len([f for f in files if f in times]) >= 0.8 * len(files), "shard_times.json is stale: --write it"
     known = sorted(times[f] for f in files if f in times)
@@ -98,3 +108,12 @@ def test_file_times_sum_each_files_cases_from_junit(tmp_path):
                    '<testcase classname="pipeline.tests.no_such_file.TestX" name="c" time="9"/>'
                    '</testsuite></testsuites>')
     assert shard.file_times([rep], ROOT) == {"pipeline/tests/test_ci_shards.py": 3.75}
+
+
+def test_an_app_only_run_splits_the_listed_files_and_only_them():
+    listed, n = app_only.readers(), len(_legs(app_only=True))
+    by_shard = {i: {f for f in listed if shard.shard_of(f, n, app_only=True) == i} for i in range(1, n + 1)}
+    assert set().union(*by_shard.values()) == listed and all(by_shard.values())
+    times = shard.load_times()
+    load = [sum(times.get(f, 0) for f in got) for got in by_shard.values()]
+    assert (max(load) - min(load)) / max(load) < 0.15, load
