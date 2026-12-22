@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 17:45Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 18:05Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
@@ -32,28 +32,28 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
 
 ## C. One data build for the next release (Dawson picked "Yes, fixes you already ruled on", 2026-12-22)
 Holds: #1135 December book and #1141 three late rulings (both T1179); T1645 step 2 (the cloud opens its PR once #1132 merges);
-T1653 set lines on six lakes (no code yet; its ticket is in #1152). Wait until all four exist, then build once. Do not arm #1135 or #1141 before it.
-1. One local branch, never pushed: origin/main plus the four. (#1135 and #1141 merged together clean on 12-22.)
+and three with no code yet: T1653 no set lines on six lakes, T1657 set lines allowed on Nilkitkwa Lake, T1656 the Creston
+area's bass and perch rule stops at its edge (new cuts). Wait until all six exist, then build once. Arm none of them before it.
+1. One local branch, never pushed: origin/main plus the six. (#1135 and #1141 merged together clean on 12-22.)
 2. `scripts/fast-fail.sh`, then `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
 3. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in
-   data/generated/side/next/reaches/>`. Only the waters in the four PRs' Lines may move. #1141: the log says "marshes read as lakes (P9): N", 45 plus the Okanagan oxbows. T1645: both new cuts
+   data/generated/side/next/reaches/>`. Only the waters in the PRs' Lines may move; T1656: only waters that touch the Creston area. #1141: the log says "marshes read as lakes (P9): N", 45 plus the Okanagan oxbows. T1645: both new cuts
    on the Silver Salmon River are placed. Anything else moves: arm nothing, ask Dawson.
 4. On that build: `--with-data` and `-m slow` tests; the answers diff (Robb Lake releases bull trout Aug 15 to Oct 15); one marsh's card
    and map. For #1135 also `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json`.
-5. Clean: arm #1135, #1141, the T1645 PR and the T1653 PR. Stocked lakes (T200) and the audit findings are NOT in this build.
+5. Clean: arm them, but T1656 only after Dawson has seen before and after pictures of Goat River and Corn Creek. Not in this build: stocked lakes (T200), audit findings.
 
 ## D. Release pass on a phone (blocks no merge; on the first build or staging deploy that holds the change)
 1. The Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
    /water/chilliwack-river in a phone's browser; #1153 the date set to April 5, 2027; #1147, #1137 and #1111 once merged.
 2. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
 3. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
-
 ## E. No hurry
 1. Section 1 of the Lines: no result was found for #1084 (time one gauge feed write) and #1086 (the review app on a copied root).
 2. T1637 test bed: small map and corridor scenarios fail on both phones. T1380: glossary row boxes, a data step.
 3. T1645 step 3 and the reuse of a website build (T1643) come as PRs later, each with its own Mac test.
 4. Delete bench/t1643-profile and bench/t1643-threads once #1151 and the next T1643 PR are merged. Look at the commits first.
-5. #916 (docs, T1573 done) is still open. The dependency PRs are read once per release (AGENTS W70).
+5. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
 ## F. Dates and Dawson's own steps
 - **January 1, 2027:** build and deploy the production website THAT day. About 1,700 waters close, and water pages first show the
   build day's answer. Claude builds and rehearses (release-by-hand.md Step 7 item 6); Dawson deploys.
