@@ -142,6 +142,27 @@ describe("httpSalmonFeed: the unplaced list (T521)", () => {
     } finally { undo(); vi.useRealTimers(); }
   });
 
+  // MUTATION: write whatever is kept -> an offline start answers from the older rules
+  it("(T1671) a retry still open when a newer feed is taken never puts the older one back in the capture", async () => {
+    vi.useFakeTimers();
+    const undo = setFailureSink(() => undefined);
+    try {
+      let asks = 0, end: (r: Response) => void = () => undefined;
+      const store = mem(), newer = { ...FEED, at: `9${FEED.at.slice(1)}`, unplaced: 0 };
+      const feed = httpSalmonFeed("http://x", store, (async (u: string) => {
+        if (u.endsWith("index.json")) return new Response(JSON.stringify({ ...FEED, unplaced: 1 }));
+        return ++asks === 1 ? new Response("down", { status: 503 }) : new Promise<Response>((r) => { end = r; });
+      }) as typeof fetch);
+      await feed.latest();
+      await vi.advanceTimersByTimeAsync(UNPLACED_RETRY_MS);
+      feed.offer!(JSON.stringify(newer));
+      await vi.advanceTimersByTimeAsync(0);
+      end(new Response(JSON.stringify([ROW])));
+      await vi.advanceTimersByTimeAsync(0);
+      expect([(await feed.latest())?.at, (JSON.parse(store.read()!) as { at: string }).at]).toEqual([newer.at, newer.at]);
+    } finally { undo(); vi.useRealTimers(); }
+  });
+
   it("a failed read is reported, and the card's feed line says it", async () => {
     const got: unknown[] = [];
     const undo = setFailureSink((e) => got.push(e));

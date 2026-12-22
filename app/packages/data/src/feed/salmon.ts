@@ -65,6 +65,9 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
       } catch (e) { reportFailure(e); /* the feed answers without them; its line says how many were not read */
         if (tries < UNPLACED_TRIES) setTimeout(() => void again(f, tries + 1), UNPLACED_RETRY_MS); }
     } else out = { ...f, unplacedRows: [] };
+    // (T1671) a slow read of an older feed (a retry above all) never lands on a newer one kept meanwhile
+    const kept = captured();
+    if (kept && kept.at > out.at) return out;
     try { store?.write(JSON.stringify(out)); } catch { /* a cache: a refused write only costs the next offline open */ }
     return out;
   };
