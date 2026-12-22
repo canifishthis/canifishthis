@@ -93,6 +93,21 @@ describe("More → Data has one sync control (T428, T703)", () => {
     expect(screen.getByTestId("data-updates-notice").textContent).toBe(UPDATE_WORDS.row.appTooOld);
   });
 
+  it("(T1413) the website says reload this page under the button, never the phone's update-the-app words", () => {
+    drawPhoneScreensOnWeb(false);
+    const old: DataInput = { ...DATA, updates: { sources: [], release: { phase: "app-too-old", progress: null } } };
+    const page = (data: DataInput) => (
+      <LayoutWidthContext.Provider value={null}>
+        <MoreScreen palette={LIGHT} data={data} onBack={() => {}} contact={null} theme="light" onTheme={() => {}}
+                    onPick={() => {}} sync={sync} />
+      </LayoutWidthContext.Provider>);
+    const { rerender } = render(page(old));
+    expect(screen.getByTestId("data-reload").textContent).toBe("New data needs a new page. Reload this page.");
+    expect(screen.queryByTestId("data-updates")).toBeNull();
+    rerender(page(DATA));
+    expect(screen.queryByTestId("data-reload")).toBeNull();
+  });
+
   it("the button's state shows in words when it asks something (a newer release; a failure), once — no banner repeats it", () => {
     const newer = syncVM({ feed: true, feedFetchedAt: DATA.feedFetchedAt!, checkedAt: NOW, checking: false, newRelease: "r-9", now: NOW });
     render(<LayoutWidthContext.Provider value={null}>

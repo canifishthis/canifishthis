@@ -22,7 +22,9 @@ import {
   contactVM, forecastWhen, sourceFreshness, isoDayWords, INSEASON_URL, MENU_WORDS, MORE_WHERE, regsLapsed, showsOn, SOURCE_ORDER,
   type ContactVM, type FreshnessVM, type MenuPageKey, type SourceDateKey, type SourcesInput, type Surface,
 } from "./menu";
+import { appTooOld } from "./feedGate";
 import { agoWords } from "./freshness";
+import { WEB_RELOAD_WORDS } from "./install";
 import { byCadence } from "./staleness";
 import { updateSourcesVM, type UpdateReleaseInput, type UpdateSourceInput, type UpdatesVM } from "./updates";
 
@@ -94,6 +96,8 @@ export interface DataBlockVM {
   readonly newRelease: string | null;
   /** (T231) the update service's line (last checked, a download, a failure) and one line per source; null: no service */
   readonly updates: UpdatesVM | null;
+  /** (T1465, T1413) the website only: the data in use is held back because it needs newer code than this open page; null otherwise */
+  readonly reload: string | null;
 }
 
 export interface DataInput extends SourcesInput {
@@ -165,6 +169,8 @@ export function dataVM(s: DataInput): DataBlockVM {
     rows,
     newRelease: s.newRelease !== null ? W.newRelease : null,
     updates: s.updates && showsOn(MORE_WHERE.data.updates, surface) ? updateSourcesVM({ ...s.updates, now: s.now }) : null,
+    reload: s.updates && showsOn(MORE_WHERE.data.reload, surface)
+      && appTooOld({ release: s.updates.release, needsApp: s.updates.sources.find((x) => x.needsApp)?.needsApp }) ? WEB_RELOAD_WORDS.line : null,
   };
 }
 

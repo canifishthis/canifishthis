@@ -10,7 +10,7 @@
 // Scenarios, in order (each builds on what the app then holds): boot (every source read) · unchanged (304 ×4) · feed
 // bumped (gauges changed) · force re-download · a new release (changed → staged → applied) · a corrupt file
 // (sha-mismatch) · a missing file (http-404) · a feed removed (dfo http-404) · a release for a newer app (app too old,
-// and More says "Update the app to get new regulations") · simulate offline (offline ×4) · the export copied. Ends
+// and More says "Reload this page") · simulate offline (offline ×4) · the export copied. Ends
 // with `reset`, so the test channel is the live copy again. The web carries the
 // minAppVersion gates a phone has (T1465).
 import fs from 'node:fs';
@@ -165,8 +165,8 @@ async function main() {
     await sleep(400);
     await b.evaluate(`${tid('menu-page-about')}?.querySelector('[aria-label="Back"]')?.click()`);
     await sleep(600);
-    const line = await b.evaluate(`${tid('data-updates-notice')}?.innerText ?? ''`);
-    ok(/Update the app to get new regulations/.test(line), `More's update notice: "${line}"`);
+    const line = await b.evaluate(`${tid('data-reload')}?.innerText ?? ''`);
+    ok(line === 'New data needs a new page. Reload this page.', `More's reload line: "${line}"`);
     await click(b, 'menu-item-about');
     await until(b, `!!${tid('menu-page-about')}`, 10000, 'About');
     const ver = await b.evaluate(`[...document.querySelectorAll('[data-testid^="about-version-"]')][0]?.innerText ?? ''`);
