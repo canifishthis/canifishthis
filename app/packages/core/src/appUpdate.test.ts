@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { APP_UPDATE_WORDS as W, apkIsNewer, appUpdateBackgroundNotice, appUpdateChannel, appUpdateOs, appUpdateVM, appVersionFileUrl, appVersionToTell, changelogVM, notesFor,
          readAppUpdateSaved, shouldCheckAppUpdate, storeUpdateCheck, storeVersionFileUrl, updatePopupVM, type AppUpdateChannel,
-         type AppUpdateCheck } from "./appUpdate";
+         type AppUpdateCheck, type StoreUpdateInfo } from "./appUpdate";
 import { CHANGELOG, notesOn, type ChangelogEntry } from "./changelog";
 import { compareSemver } from "./appVersion";
 import { bellLabel } from "./updates";
@@ -185,6 +185,61 @@ describe("(T1073) the update shows only when the store says this install can upd
   it("the store offers it: the strong prompt promises the install, with the button", () => {
     expect(appUpdateVM({ channel: "app-store", check: offered, tooOld: true, start: "idle" }))
       .toMatchObject({ text: "New data needs the latest app.", offered: true, button: { label: "Update", immediate: true } });
+  });
+  describe("(T1175) the version the refused data asks for", () => {
+    // the store offers 0.9.2 to an app on 0.9.1
+    const strong = (needs: string | null, check: AppUpdateCheck = offered, channel: AppUpdateChannel = "play") => {
+      const vm = appUpdateVM({ channel, check, tooOld: true, needs, start: "idle" })!;
+      const pop = updatePopupVM({ vm, channel, check, installed: "0.9.1", popped: null, dismissed: null, held: false });
+      return { text: vm.text, sub: vm.sub, label: vm.label, button: vm.button, whatsNew: vm.whatsNew?.title ?? null,
+               popup: pop && { key: pop.key, title: pop.title, button: pop.button, whatsNew: pop.whatsNew } };
+    };
+    const NOT_FOR_YOU = {
+      text: "New data needs a newer app. It is not available for your phone yet.",
+      sub: "The app keeps using the old data. The app checks the app store again each time you open the app.",
+      label: "New data needs a newer app, not available for your phone yet", button: null, whatsNew: null,
+      popup: { key: "needed-wait", title: "New data needs a newer app", button: null, whatsNew: null },
+    };
+    it("the store's build is below it: the 'not available for your phone yet' words, no button, no 'What's new'", () => {
+      for (const ch of ["play", "app-store"] as const) {
+        expect(strong("0.9.3", offered, ch)).toEqual(NOT_FOR_YOU);
+        expect(strong("0.10.0", offered, ch)).toEqual(NOT_FOR_YOU);   // by number, not by letter
+      }
+    });
+    it("the store's build reaches it, or the data names no version: Update, as before", () => {
+      for (const needs of ["0.9.2", "0.9.1", null]) {
+        const s = strong(needs);
+        expect([s.text, s.button, s.whatsNew, s.popup?.key])
+          .toEqual(["New data needs the latest app.", { label: "Update", immediate: true }, "What's new in 0.9.2", "needed"]);
+      }
+    });
+    it("a need that is not a version is reached by no build, as in the release gate", () => {
+      expect(strong("soon")).toEqual(NOT_FOR_YOU);
+    });
+    it("the store's build has no known version: no button, and no claim that it is not available", () => {
+      for (const version of [null, "57"]) {
+        expect(strong("0.9.2", { state: "available", version })).toEqual({
+          text: "New data needs a newer app.", sub: "The app keeps using the data it has until it is updated.",
+          label: "New data needs a newer app", button: null, whatsNew: null, popup: null });
+      }
+    });
+    it("a two-part App Store version is read as x.y.0", () => {
+      const at = (version: string) => strong("1.1.0", { state: "available", version }, "app-store");
+      expect(at("1.1").button).toEqual({ label: "Update", immediate: true });
+      expect(at("1.0")).toEqual(NOT_FOR_YOU);
+    });
+    it("a start that failed is still drawn as a failure once the prompt has no button", () => {
+      expect(appUpdateVM({ channel: "play", check: offered, tooOld: true, needs: "0.9.3", start: "failed" }))
+        .toMatchObject({ said: "The update could not start.", failed: true, button: null });
+    });
+    it("an interrupted update can always be resumed (Play names no version for it)", () => {
+      const s = strong("0.9.2", { state: "available", version: null, resuming: true });
+      expect([s.text, s.button]).toEqual(["New data needs the latest app.", { label: "Update", immediate: true }]);
+    });
+    it("only the strong prompt asks: a newer app with no data refused is offered as before", () => {
+      expect(appUpdateVM({ channel: "play", check: offered, tooOld: false, needs: null, start: "idle" })!.button)
+        .toEqual({ label: "Update", immediate: false });
+    });
   });
   it("the sideloaded APK's own file and the web keep their rules", () => {
     expect(surfaces("apk-page", offered)).toEqual({ row: true, button: { label: "Get the new test build", immediate: false }, notice: true });
@@ -400,7 +455,7 @@ describe("(T894) the store channels read the version file of the build the store
     "https://data.example/app/ios/appstore.json": { version: "0.8.3", build: 40, sha: "b", date: null, notes: ["Three"] },
     "https://data.example/app/ios/0.8.2.json": { version: "0.8.2", build: 39, sha: "a", date: null, notes: ["Two"] },
   };
-  const run = async (channel: "play" | "app-store", u: { updateAvailable: boolean; storeVersion?: string | null },
+  const run = async (channel: "play" | "app-store", u: StoreUpdateInfo,
                      bucket: Record<string, unknown> = BUCKET) => {
     const read: string[] = [], reported: unknown[] = [];
     const r = await storeUpdateCheck(channel, u, { dataBase: BASE, reportFailure: (e) => reported.push(e),
@@ -429,8 +484,8 @@ describe("(T894) the store channels read the version file of the build the store
     const miss = await run("play", { updateAvailable: true, storeVersion: "32" });
     expect(miss.r).toEqual({ available: true, version: null });
     expect(String(miss.reported[0])).toContain("HTTP 404 for https://data.example/app/android/play/32.json");
-    const busy = await run("play", { updateAvailable: true });
-    expect(busy).toEqual({ r: { available: true, version: null }, read: [], reported: [] });
+    const busy = await run("play", { updateAvailable: true, updateInProgress: true });
+    expect(busy).toEqual({ r: { available: true, version: null, resuming: true }, read: [], reported: [] });
     expect((await run("play", { updateAvailable: false, storeVersion: "30" })).r).toEqual({ available: false, version: null });
   });
   it("App Store: the store's 0.8.2 reads app/ios/0.8.2.json, not appstore.json (a TestFlight 0.8.3 ahead of it)", async () => {

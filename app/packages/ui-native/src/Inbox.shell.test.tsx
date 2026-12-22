@@ -3,7 +3,7 @@
  * install with a notice not on the map, accepting the first-run notice must not read it before the walkthrough has come
  * and gone — the sheet opens after the tour, and the notice is still New there.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -43,6 +43,9 @@ const settle = async () => { await act(async () => { await new Promise((r) => se
 const press = (id: string) => act(() => { fireEvent.click(screen.getByTestId(id)); });
 
 describe("(T867 review) opening reads only when the sheet is in front", () => {
+  // in the notice's own year: from January 1, 2027 its date reads "Nov 1, 2026" (T1652)
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 20, 12) }); });
+  afterAll(() => { vi.useRealTimers(); });
   it("a notice not on the map is not read under the first-run notice or the walkthrough; it is New when the sheet opens after them", async () => {
     const inbox = memory();
     mount({ inSeason: httpInSeason("http://x/feeds/inseason", memory(), serve), inSeasonInbox: inbox, inSeasonSeen: null,

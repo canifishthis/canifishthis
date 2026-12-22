@@ -14,8 +14,8 @@
  * walkthrough or any sheet or page is up (the Shell says), only for a version above the installed one (`port.installed`),
  * once per version — Not now (`dismiss`), a started update, or the bell's sheet shown while it is due (`bell`: the reader
  * has read it there) keeps the version in the same file (`popped`), so it does not come back; the bell keeps the update.
- * A kept "available" check asked by another app version than the installed one (the app was updated since, by the bell, the
- * store, or the Play Store app) is dropped on opening (T1073: the file keeps `installed`). The strong prompt's popup (T1073)
+ * A kept check asked by another app version than the installed one (the app was updated since, by the bell, the
+ * store, or the Play Store app) is dropped, whatever it says, on opening (T1073: the file keeps `installed`). The strong prompt's popup (T1073)
  * waits for the store's answer on a store channel; Not now before an offer never hides the popup that comes with one.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -30,7 +30,8 @@ export interface AppUpdatePort {
   readonly installed: string;
   /** Is a newer version there? `version`: the semver of the build the store offers (T894: on Play from that build's own
    *  version file), or null (the bell only, no popup). */
-  check(): Promise<{ available: boolean; version: string | null; notes?: readonly string[] | null }>;
+  check(): Promise<{ available: boolean; version: string | null; notes?: readonly string[] | null;
+                     /** an interrupted update that Play asks the app to resume (no version named) */ resuming?: boolean }>;
   /**
    * Start it: Play's in-app update (`immediate`: the full-screen flow, for data that needs the app; else the flexible
    * download), the store page, the test-build page, or (Play not offering it yet) the Play listing. "downloading" | "opened" | "listing" | "none" (nothing newer to install).
@@ -62,21 +63,26 @@ function readSaved(store: AppUpdateStore | null): AppUpdateSaved | null {
 }
 
 function asCheck(s: AppUpdateSaved | null): AppUpdateCheck {
-  return !s ? { state: "unknown" } : s.available ? { state: "available", version: s.version, notes: s.notes ?? null }
+  return !s ? { state: "unknown" } : s.available ? { state: "available", version: s.version, notes: s.notes ?? null,
+                                                                 ...(s.resuming ? { resuming: true } : {}) }
     : { state: "current" };
 }
 
-/** (T888, T1073) The kept check as it stands on this install: an "available" answer is kept with the app version that
- *  asked (`installed`); one asked by another version (the app was updated since: the bell's Update, the store's own, the
- *  Play Store app) is dropped (unknown until asked again), so neither the bell nor the popup says it. A file with no
- *  version in it (older) is dropped the same way. Its answered version (`popped`) stays kept. */
-function stillNewer(s: AppUpdateSaved | null, installed: string | null): AppUpdateSaved | null {
-  if (!s?.available || !installed) return s;
+/** (T888, T1073) The kept check as it stands on this install: an answer is kept with the app version that asked
+ *  (`installed`); one asked by another version (the app was updated since: the bell's Update, the store's own, the Play
+ *  Store app) is dropped (unknown until asked again), so neither the bell nor the popup says it: neither "available" nor
+ *  (T1175) "not available for your phone yet". A file with no version in it (older) is dropped the same way. Its
+ *  answered version (`popped`) stays kept. */
+function askedByThisInstall(s: AppUpdateSaved | null, installed: string | null): AppUpdateSaved | null {
+  if (!s || !installed) return s;
   return s.installed === installed ? s : null;
 }
 
 export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore | null,
                              o: { offline: boolean; tooOld: boolean;
+                                  /** (T1175) the app version the refused data asks for (core `appVersionNeeded`), or null
+                                   *  (none named): the strong prompt offers Update only for a store build that reaches it */
+                                  needs: string | null;
                                   /** (T234 v1.1) a new-version notification was tapped: ask now */
                                   ask?: number;
                                   /** (T390) bumped on each return to the app: ask again */
@@ -87,7 +93,10 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
                                   bell?: boolean }): AppUpdateControl | null {
   const channel = port?.channel ?? "none";
   const [saved0] = useState(() => readSaved(store));
-  const [check, setCheck] = useState<AppUpdateCheck>(() => asCheck(stillNewer(saved0, port?.installed ?? null)));
+  /** this run's own check, once it has answered; until then the kept one stands (read here, not once: on a failed first
+   *  start the port, and so the installed version, comes after the first render) */
+  const [fresh, setCheck] = useState<AppUpdateCheck | null>(null);
+  const check = fresh ?? asCheck(askedByThisInstall(saved0, port?.installed ?? null));
   const [start, setStart] = useState<AppUpdateStart>("idle");
   /** (T888) the version whose popup was answered (kept in the file), and the key answered in this run */
   const popped = useRef<string | null>(saved0?.popped ?? null);
@@ -101,7 +110,8 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
     asking.current = true;
     port.check().then((r) => {
       const next: AppUpdateSaved = { day: today, available: r.available, version: r.version, notes: r.notes ?? null,
-                                     popped: popped.current, installed: port.installed };
+                                     popped: popped.current, installed: port.installed,
+                                     ...(r.resuming ? { resuming: true } : {}) };
       kept.current = next;
       try { store?.write(JSON.stringify(next)); } catch (e) { reportFailure(e); }   // asked again next opening
       setCheck(asCheck(next));
@@ -137,7 +147,7 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
   const update = useCallback(() => run(null), [run]);
 
   // offline says nothing (owner): only the strong prompt stays, since the data it holds back is still held back
-  const vm = o.offline && !o.tooOld ? null : appUpdateVM({ channel, check, tooOld: o.tooOld, start });
+  const vm = o.offline && !o.tooOld ? null : appUpdateVM({ channel, check, tooOld: o.tooOld, needs: o.needs, start });
   /** the popup that is due, held or not: the bell answers it as the popup would (read there, or Update pressed there) */
   const due = updatePopupVM({ vm, channel, check, installed: port?.installed ?? "", popped: popped.current, dismissed,
                               held: false });

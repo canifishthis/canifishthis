@@ -22,7 +22,7 @@ import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, rest
          versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
-import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
+import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
@@ -638,7 +638,7 @@ export default function App() {
 
   // (T262) what a failed start says: the reader's words (an app too old to read this release says so); the exception
   // and the dev server hint only in a local build
-  const tooOld = boot.state === "failed" && boot.error.message === UPDATE_WORDS.row.appTooOld;
+  const tooOld = boot.state === "failed" && boot.error instanceof AppTooOldError;
   // (T760) a failure the app does not start over from by itself (a stuck download was already queued again): shown at once
   const shownAtOnce = boot.state === "failed" && !restartsByItself(boot.error.message);
   useEffect(() => {
@@ -655,13 +655,20 @@ export default function App() {
   // without a tap when the line is back; the try stays behind the words until the line answers (`useReleaseBoot` quiet)
   // ("unknown" before the first event on some starts counts as the foreground; only "background" stops the clock)
   const [appActive, setAppActive] = useState(AppState.currentState !== "background");
+  /** (T1175) bumped on each return to the app: the too-old start's store check asks again, as the Shell's does */
+  const [bootResumed, setBootResumed] = useState(0);
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (st) => setAppActive(st !== "background"));
+    const sub = AppState.addEventListener("change", (st) => {
+      setAppActive(st !== "background");
+      if (st === "active") setBootResumed((n) => n + 1);
+    });
     return () => sub.remove();
   }, []);
   useRetryByItself(retriesByItselfNow(boot, failed !== null, appActive), () => tries.again(true));
   // (T390) a first start refused for an old app: the strong prompt and the same Update button as the bell's
-  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld });
+  // (T1175) and the version the release asks for: Update only for a store build that reaches it
+  const bootNeeds = boot.state === "failed" && boot.error instanceof AppTooOldError ? boot.error.needsApp : null;
+  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld, needs: bootNeeds, resume: bootResumed });
   const bootUpdateVM = tooOld ? bootUpdate?.vm ?? null : null;
   const firstRunOffline = boot.state === "failed" && boot.firstRunOffline;
   // (T722 F9) a download that will not fit says how much space it needs (not "Check the connection")
