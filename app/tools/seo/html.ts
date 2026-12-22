@@ -230,16 +230,17 @@ export function privacyBody(site: Site, asOf: string): string {
     `<p>${esc(site.name)} is a free, non-profit app and website that shows BC freshwater fishing regulations. ` +
     `It has no accounts, no ads and no tracking. This page says what the app and this website do with your information.</p>` +
     `<h2>The short version</h2><ul>` +
-    `<li>Your photos and the spots you save stay on your device, and the app never sends me your GPS position. Two things that can show roughly where you were do leave it, both explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service, and a problem report you choose to send includes the middle of the map you were looking at.</li>` +
+    `<li>Your photos and the spots you save stay on your device, and in your phone’s own backup if you have it on. I never see either, and the app never sends me your GPS position. Two things that can show roughly where you were do leave it, both explained below: a saved spot’s place, rounded to about 1 km, goes to a weather service, and a problem report you choose to send includes the middle of the map you were looking at.</li>` +
     `<li>The app sends me four things: a problem report, only when you press Send; unless you switch it off, a short error report when the app itself fails; on an iPhone with notifications on, a push token so I can tell the app to check for new data; and, in the phone app, its random install id each time the app starts or comes back to the front, so I can count installs and keep Mapbox’s cost in check (see Counting map users).</li>` +
     `<li>I do not sell or share your information, and I use no advertising. The website counts visits with Cloudflare Web Analytics, which sets no cookies and records no identifier; the phone app does not use it.</li></ul>` +
     `<h2>Location</h2><p>If you allow it, the app uses your location while it is open, to show where you are on the map, ` +
     `to show what is near you, and to pin a spot where you are standing. It is used on your device and is not sent to me. Two things described below can show roughly where you were: the weather request for a spot you pinned where you stood, and the map centre in a problem report you choose to send. ` +
     `The app never uses your location in the background. You can turn the permission off in your phone settings; the map still works.</p>` +
     `<h2>Camera and photos</h2><p>The app asks for the camera or your photos only so you can attach a picture to a spot you saved. ` +
-    `The pictures stay on your device and are not uploaded.</p>` +
-    `<h2>Saved spots</h2><p>Spots, notes and photos are stored only on your device, and there is no account. ` +
-    `If you delete the app or clear its data, they are gone; I cannot recover them.</p>` +
+    `The pictures stay on your device and are never sent to me. Your phone’s own backup can keep a copy.</p>` +
+    `<h2>Saved spots</h2><p>Spots, notes and photos are stored on your device, and there is no account. I never see them. ` +
+    `If your phone’s own backup is on, it can keep a copy in your Google account or iCloud. ` +
+    `If you delete the app or clear its data, they are gone from the device and I cannot recover them. Your phone’s backup may bring them back when you install the app again.</p>` +
     `<h2>Sharing a spot</h2><p>${SHARE_SPOT_PRIVACY}</p>` +
     `<h2>Weather for a spot</h2><p>To show the weather at a spot you saved, the app sends that spot’s coordinates, rounded to about 1 km, and the date to ` +
     `<a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>, a weather service, and shows what comes back. ` +
@@ -324,7 +325,7 @@ export function privacyBody(site: Site, asOf: string): string {
     `<h2>Changes</h2><p>If this policy changes, this page will carry the new text and a new effective date.</p>` +
     // (owner 2026-10-29) Google Play's "delete data URL": the app's name, the steps, what is deleted and what is kept
     `<h2 id="delete">Deleting your data (Can I Fish This?)</h2>` +
-    `<p>Spots, photos, notes and settings live only on your device: delete them in the app, or uninstall the app, and they are gone. Your recent searches stay on your device.</p>` +
+    `<p>Spots, photos, notes and settings live on your device: delete them in the app, or uninstall the app, and they are gone from it. If your phone’s own backup is on, it can keep its last copy in your Google account or iCloud; you delete that copy there. Your recent searches stay on your device.</p>` +
     `<p>To delete a problem report you sent (and any email address in it): write to ${mail} from that address, or with the date ` +
     `and the words of the report, and ask for it to be deleted. I delete it within 30 days and reply to confirm.</p>` +
     `<p>Crash reports hold no name, email or place, only the random install id, which on its own I cannot connect to a person. The one way it can be connected is a problem report you send with your email address: that report holds the email and the same install id in one record. Crash reports are deleted automatically 90 days after the error was last seen. ` +
