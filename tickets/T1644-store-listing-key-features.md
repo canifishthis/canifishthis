@@ -1,10 +1,10 @@
 # T1644 — The store listing names the key features: sources you can check, land, depth, launches, no ads
 
-Status: OPEN — the new full description is in its PR; left: the owner reads it, then puts it in Play Console
+Status: DONE — 9f4ddc499, fcb44ce19, 97d6d98b0, e07244344; the owner put the new full description in Play Console (2026-12-22)
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1644 | The store listing names the key features: sources you can check, land, depth, launches, no ads | OPEN | — | the owner reads the words and puts them in Play Console |
+| T1644 | The store listing names the key features: sources you can check, land, depth, launches, no ads | DONE | 9f4ddc499, fcb44ce19, 97d6d98b0, e07244344 | — |
 
 Release: this release
 Affects: repo only
@@ -16,7 +16,7 @@ highlights it as the sources. we also dont have ads or sell data. only app anala
 free and to email to support if you want to help with the costs"
 
 ## Owner
-- [ ] 2026-12-22 — the new words in `app/store-listing/full-description.txt` (a proposal until he agrees)
+- [x] 2026-12-22 — the new words in `app/store-listing/full-description.txt`, to read and paste in Play Console → "pasted" (2026-12-22)
 
 - [x] 2026-12-22 — asked for two more: "should we mention made by a bc angler and is fully self funded? also offline
   satellite with corridors" (2026-12-22). Built: "self-funded" beside the costs line ("made by a BC angler" was there), the
