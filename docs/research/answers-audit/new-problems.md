@@ -75,14 +75,14 @@ Page numbers are the printed ones. Back to the [summary](SUMMARY.md).
 - **Book, p.8:** set lines only "in lakes of Region 6 and Region 7A".
 - **Where:** Kinbasket (1206; Regions 4 and 7A), Ross (1215) and Ahbau (1418; both 5 and 7A), Geese (1456), Captain Harry
   and one unnamed lake (1980; all three 5 and 6).
-- **Ruling gap:** Z4 takes the stricter region per fish. Nothing says so for gear.
+- **Ruling:** Z4c (2026-12-22), the stricter region wins for gear too. So set lines should not be allowed here.
 
 ## Too strict: the app forbids what the book allows
 
 ### 8. Nilkitkwa Lake says no set lines (Region 6, key 1312)
 
 - **Book, p.53:** "Fly fishing only, bait ban (EXCEPT dead fin fish may be used as bait when set lining".
-- **Ruling:** G4 names this lake: "set lining is allowed". The app shows it under Not allowed, all year.
+- **Ruling:** G4 names this lake: "set lining is allowed". The app shows it under Not allowed, all year. T1657.
 
 ### 9. Short pieces of the Petitot River and Sleigh Creek (Region 7B, key 305)
 

@@ -122,7 +122,7 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
   // Depth (whose foot is the bar alone), so no room is held for the Runs card any more (T1301)
   return (
     <>
-      <KeyOver card={keyCard}>
+      <KeyOver card={keyCard} besideWidth={wait === "load-failed" ? Infinity : picked === "runs" && !held ? RUNS_PANEL_MAX.desktop + 28 : 0}>
         {wait === "load-failed" && (
           <View style={{ backgroundColor: palette.card, paddingHorizontal: MAP_EDGE, paddingVertical: 4 }}>
             <Text testID="info-depth-fault" style={{ ...TYPE.small, fontSize: LEGEND_TEXT, lineHeight: 20, color: palette.ink }}>{LAYER_WORDS.reasons["load-failed"]}</Text>

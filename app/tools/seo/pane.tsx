@@ -18,12 +18,13 @@ import { AppRegistry, View } from "react-native";
 import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishImages } from "@app/ui-native";
 // react-native-web's record of pictures already loaded: a server render draws a picture only when it is in there
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
-import { HOME, LayoutWidthContext, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
+import { HOME, LayoutWidthContext, loadRegsStore, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
+import { plainLandsOnMap } from "@app/ui/place";
 import { setFailureSink } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
-import { hasRules, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
+import { hasMap, hasRules, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
 export const CLASS_WIDTH: Readonly<Record<LayoutClass, number>> = { phone: 390, tablet: 1024, desktop: 1440 };
@@ -58,7 +59,7 @@ const NOOP = () => {};
 const NO_TILES = { pmtiles: "", basemap: "", glyphs: "", sprite: "" } as never;
 
 /** The app's tree for one water, as App.tsx draws it once booted: its wrappers, then the Shell on that water. */
-function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" | "dark"): ReactElement {
+function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" | "dark", onMap: boolean): ReactElement {
   const palette = THEMES[theme], width = CLASS_WIDTH[layout];
   // App.tsx's SafeAreaView is this box on the web (a browser window has no insets to pad)
   return createElement(StripWidthHint.Provider, { value: STRIP_WIDTH[layout] }, createElement(LayoutWidthContext.Provider, { value: width },
@@ -67,7 +68,7 @@ function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" |
           source: p.source, palette, loader: p.loader, theme, themeName: theme, onTheme: NOOP, tiles: NO_TILES,
           fishImages: p.fishImages,
           // a tap's route: the water on its Regulations view, opened from the map (the start link's `?regs=<item>`)
-          initialRoute: reduce(HOME, openWater({ item, part: null, view: "regs" })), initialDay: null,
+          initialRoute: reduce(HOME, openWater(onMap ? { item, view: "map", parts: true } : { item, part: null, view: "regs" })), initialDay: null,
         }))));
 }
 
@@ -93,20 +94,24 @@ export class PaneRenderer {
    * its class names): drawn until it asks nothing new, each pass answering what the last asked (the hooks' own `run`s), and
    * the first drawing with no open question is the page. (T1643) That drawing was thrown away and made again: a third of the time.
    */
-  private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark"): Promise<string> {
+  private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark", onMap: boolean): Promise<string> {
     const at = `${item} (${layout}, ${theme})`;
     // (T910) the water's Regulations page is a lazy part on the web (ui-native `part`, later.ts): the server render asks
     // for it first, so the pane is the page, never its loading face
     await preloadParts();
-    drawn = tree(this.p, item, layout, theme);
+    drawn = tree(this.p, item, layout, theme, onMap);
+    // (T1140) the Map's part, said by the view and drawn by the bar above it on the next pass: this version's own
+    const place: { value: string | null } = { value: null };
     for (let i = 0; i < 12; i++) {
       const asked = new Map<string, () => Promise<unknown>>();
       const app = registry.getApplication(APP_KEY, {});
+      const barSays = place.value;
       let html: string;
-      setPrerenderAnswers({ answers: this.answers, asked });
+      setPrerenderAnswers({ answers: this.answers, asked, place });
       try { html = renderToString(app.element); } finally { setPrerenderAnswers(null); }
       if (!asked.size) {
-        if (!hasRules(html)) throw new Error(`seo: ${at} was drawn without its rules; the build stops`);
+        if (place.value !== barSays) continue;   // the bar was drawn before the view said its part: once more, with it
+        if (onMap ? !hasMap(html) : !hasRules(html)) throw new Error(`seo: ${at} was drawn without its ${onMap ? "Map's part" : "rules"}; the build stops`);
         const failed = partsFailed(html);
         if (failed.length && !this.p.gaps) throw new Error(`seo: ${at} was drawn with a part that did not load (${failed.join(", ")}); the build stops`);
         return html;
@@ -148,8 +153,11 @@ export class PaneRenderer {
   }
   private async pane(item: ItemId): Promise<string> {
     const byLayout = new Map<LayoutClass, string>();
+    // (T1140) the app lands a water of several parts on its Map, and a phone or tablet has the Map as a view of its own
+    const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);
     for (const layout of LAYOUTS) {
-      const [light, dark] = [await this.render(item, layout, "light"), await this.render(item, layout, "dark")];
+      const onMap = several && layout !== "desktop";
+      const [light, dark] = [await this.render(item, layout, "light", onMap), await this.render(item, layout, "dark", onMap)];
       let one = mergeThemes(light, dark, this.vars);
       if (one === null) {
         this.unmerged.push(`${item}:${layout}`);

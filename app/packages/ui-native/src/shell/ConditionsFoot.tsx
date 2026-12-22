@@ -12,7 +12,7 @@ import { gaugeOnlyColours } from "@app/map/colours";
 import { useMemo } from "react";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
 import { CornerStrip, MAP_CELL } from "../CornerStrip";
-import { LegendStrip } from "../Chrome";
+import { LEGEND_CARD_WIDE, LegendStrip } from "../Chrome";
 import { onSatellite, type Palette } from "../theme";
 import type { MapColouring } from "./useMapColouring";
 import { FootLine, KeyOver } from "./FootLine";
@@ -86,7 +86,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
   // (T1534 A) the day tiles stand over the docked bar, and the open key over them
   return (
     <>
-      <KeyOver card={card}><ConditionsBar col={col} palette={drawnPalette} theme={theme} /></KeyOver>
+      <KeyOver card={card} besideWidth={LEGEND_CARD_WIDE}><ConditionsBar col={col} palette={drawnPalette} theme={theme} /></KeyOver>
       <FootLine onHeight={onLine} palette={palette}>
         {/* (T1408) the Key chip is the line's FIRST cell on every map: the same place, the same three colours */}
         {keyed && <MapKeyChip palette={palette} open={key.open} onToggle={key.toggle} lead={leadColours(palette, theme, f)} />}

@@ -222,6 +222,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui/src/hooks/water.ts": { n: 3, why: `${UNCACHE} (the search index and, T1425, the shared-name lines); ${WARM}` },
   "packages/ui/src/spotFolders.ts": { n: 3, why: "T1334: an unreadable folders file is kept as the `cause` and reported once in an effect, and shown; a refused folder name (empty, taken) is the reader's input, answered as the form's own line; a failed spot patch was already reported (and its error set) by the spots hook that threw it, and is said here" },
   "packages/ui/src/imagery.ts": { n: 1, why: `the imagery probe: shown as the imagery state (${ENV})` },
+  "packages/ui/src/firstStart.ts": { n: 2, why: "(T1603) the file that does not read or write is HELD, not dropped: `reportLoadFailure` (App.tsx, on mount) hands it on once the app's failure sink exists; an unread file means not answered, so nothing is sent that run" },
   "packages/ui/src/layerChoice.ts": { n: 2, why: PREF },
   "packages/ui/src/myLocation.ts": { n: 1, why: `location refused: said (refusedLine); ${ENV}` },
   "packages/ui/src/net.ts": { n: 1, why: PREF },

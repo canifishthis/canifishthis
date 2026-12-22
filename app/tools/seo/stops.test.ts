@@ -16,7 +16,7 @@ import { listWaterOrds, waterModel } from "./model";
 import { expectedReport, PaneRenderer } from "./pane";
 import { PanePool } from "./panePool";
 import type { ThreadData } from "./paneWorker";
-import { hasRules, partsFailed } from "./prerender";
+import { hasMap, hasRules, partsFailed } from "./prerender";
 import { buildSite, checkWaterPage, type BuildOpts } from "./site";
 import { EMPTY_SLUG_MAP } from "./slug";
 
@@ -75,6 +75,8 @@ describe("a pane is drawn with its rules or the build stops", () => {
   it("the page's own check: the rules are an element of the page, not their name in the hand-over script", () => {
     expect(hasRules('<div class="r" data-testid="regs-scroll"><p>Open</p></div>')).toBe(true);
     expect(hasRules('<div data-testid="water-frame">Chilko Lake</div><script>d(p,"regs-scroll")</script>')).toBe(false);
+    expect(['<div data-testid="water-map-bar"><p>Part 1</p></div>', '<div data-testid="water-map-bar"><p data-testid="water-map-status">Loading</p></div>',
+      '<script>d(r,"water-map-bar")</script>'].map(hasMap)).toEqual([true, false, false]);
     expect(checkWaterPage(`<h1>Chilko Lake</h1><script>d(p,"regs-scroll")</script>`, "https://x.ca")[0]).toBe("the page has no rules on it");
   });
 });
