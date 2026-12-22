@@ -23,7 +23,7 @@ Depth Charts, Boat Launches and Fish Obstacles
 Depth charts for hundreds of lakes. Boat launches and campsites. Waterfalls, dams and culverts that can stop fish.
 
 River Conditions and Alerts
-River flow, levels, past years and forecasts. Get a notice when a river crosses the flow or level you set.
+River flow, levels, past years and forecasts. Get a notice when a river crosses a flow or level you set.
 
 Works Without Cell Service
 Map and regulation data are stored on your device. Save satellite pictures along a river to use offline.
@@ -32,7 +32,7 @@ Save and Share
 Save spots with photos and notes, kept on your phone. Share a link to any water.
 
 FREE, NO ADS
-No ads. No account. Your data is never sold. The app counts installs and sends crash reports, without your name or location. You can turn crash reports off. The privacy policy lists everything the app sends.
+No account. Your data is never sold. The app counts installs and sends crash reports, without your name or location. You can turn crash reports off. The privacy policy lists everything the app sends.
 The app is fully self-funded. Want to help with the costs? Email support@canifishthis.ca.
 
 SOURCES
