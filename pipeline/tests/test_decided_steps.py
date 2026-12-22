@@ -171,6 +171,8 @@ def test_the_check_stops_a_last_line_that_says_the_total_for_a_fish_with_its_own
     f = {**DS.flow_of([(None, dv)], z7a, ("Williston Lake",), fish="DV"), "answer": "Keep up to 5 a day here."}
     with pytest.raises(DS.DecidedStepsError, match=r"'Keep up to 5 a day here.' does not say the 1 a day"):
         DS.check(f, "DV", [(None, dv)], z7a)
+    with pytest.raises(DS.DecidedStepsError, match="counts toward a total no answer of the fish has"):
+        DS.check({**f, "answer": "Keep up to 1 a day here, part of the 4 trout and char."}, "DV", [(None, dv)], z7a)
 
 
 # MUTATION: A_SETTER_SURVIVES_UNIQUE = False (keep the first of two deciding steps with the same words) -> the lake's own

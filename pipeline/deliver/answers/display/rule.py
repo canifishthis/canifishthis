@@ -386,10 +386,15 @@ _LAST_DATES = re.compile(r"[,:]? ((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov
                          r"–(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? )?\d+)$")
 
 
+#: … and the ends of what stands before them that would lose their meaning in the cut: "open …, except Apr 1–Jun 30" cut to
+#: "open …, Apr 1–Jun 30" is the opposite, "Apr 1–30 and Sep 1–30" would lose a season. Such a label takes the plain cut
+_JOINS_DATES = re.compile(r"(?:\b(?:except|and|or|to|from|until|not|but|open|closed)|\d)[,:]?$", re.I)
+
+
 def _cut_label(t: str, n: int) -> str:
     """`cut_words`, but the dates a label ends with stay: "Closed to … an authorized angler…, Apr 1–Sep 30"."""
     m = _LAST_DATES.search(t)
-    if len(t) <= n or m is None:
+    if len(t) <= n or m is None or _JOINS_DATES.search(t[:m.start()].rstrip()):
         return cut_words(t, n)
     end = f", {m.group(1)}"
     return cut_words(t[:m.start()], n - len(end)) + end

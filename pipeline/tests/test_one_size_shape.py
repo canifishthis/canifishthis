@@ -151,6 +151,15 @@ def test_a_cut_title_keeps_the_dates_it_ends_with():
 
 # --- the gate -----------------------------------------------------------------------------------------------
 
+@pytest.mark.parametrize("ends", ["except Apr 1–Jun 30", "Apr 1–30 and Sep 1–30", "open Apr 1–Jun 30"])
+def test_a_cut_title_never_turns_its_dates_around(ends):
+    """"Open …, except Apr 1–Jun 30" cut to "Open …, Apr 1–Jun 30" says the opposite; the plain cut says no date."""
+    from pipeline.deliver.answers.display.rule import _cut_label, cut_words
+    label = "Open to fishing downstream of the old highway bridge to the mouth of the first large creek on the north bank, " + ends
+    assert _cut_label(label, 110) == cut_words(label, 110)
+    assert "Jun 30" not in _cut_label(label, 110) and "Sep 1" not in _cut_label(label, 110)
+
+
 def _build(*rules):
     B = SimpleNamespace(index={(x["entry"], x["rule"]): i for i, x in enumerate(rules)},
                         rules={(x["entry"], x["rule"]): x for x in rules})

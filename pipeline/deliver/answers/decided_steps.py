@@ -369,6 +369,10 @@ def check(flow: Mapping, fish: str, cells: Sequence[Tuple[Optional[str], Mapping
         if d["status"] == "keep" and not re.search(rf"\bup to {most_of(d, rule, fish)}(\D|$)", flow["answer"]):
             raise DecidedStepsError(f"{at}{fish}{'/' + o if o else ''}: the answer {flow['answer']!r} does not say "
                                     f"the {most_of(d, rule, fish)} a day")
+        part = re.search(r"part of the (\d+) ", flow["answer"])
+        if part and int(part[1]) not in [x["daily"] for _o, x in cells if x["status"] == "keep"]:
+            raise DecidedStepsError(f"{at}{fish}{'/' + o if o else ''}: the answer {flow['answer']!r} counts toward a "
+                                    f"total no answer of the fish has")
 
 
 # ------------------------------------------------------------------------------------------------------- the wiring
