@@ -1,10 +1,10 @@
 # T1650 — The feed emails say when the owner must act
 
-Status: PARTIAL — built; left (Claude): merge, deploy the feeds worker, read the first real emails; owner: see ## Owner
+Status: PARTIAL — built; left (Claude): merge, deploy the feeds worker, read the first real emails
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1650 | The feed emails say when the owner must act | PARTIAL — built, in review | — | merge; deploy the feeds worker (staging, then live); the owner agrees the words |
+| T1650 | The feed emails say when the owner must act | PARTIAL — built, in review | — | merge; deploy the feeds worker (staging, then live) |
 
 Release: this release
 Affects: repo only
@@ -15,7 +15,7 @@ Source: owner 2026-12-22, verbatim: "can we make the feed work emails more obvio
 51 feed emails, 43 unread. By their subjects: 26 held something to act on, 16 daily digests held nothing, 9 were new Android
 builds. One email said "New NuSEDS undefined": the monthly source refresh drawn with the new-NuSEDS words.
 
-## Built (every choice here is a proposal until the owner agrees)
+## Built (the owner agreed 2026-12-22)
 - The subject opens with `ACTION` or `FYI`, then `[production]` or `[staging]`. The email opens with a numbered list of what to do.
 - An event is ACTION unless the code that made it says `need: "fyi"` (`app/workers/feeds/src/need.ts`), so a new kind is
   never quiet by accident.
@@ -34,4 +34,5 @@ builds. One email said "New NuSEDS undefined": the monthly source refresh drawn 
   `feeds-runtiming.yml` and `feeds-synopsis.yml` (`OWNER: uncomment to enable`). Until then each is an ACTION every week.
 
 ## Owner
-- [ ] 2026-12-22 — Are the words `ACTION` / `FYI`, and news once a week, right? Default: as built.
+- [x] 2026-12-22 — Are the words `ACTION` / `FYI`, and news once a week, okay?
+  Answer (thread, 2026-12-22, verbatim, on the before and after pictures): "okay looks good".
