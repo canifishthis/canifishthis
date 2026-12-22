@@ -46,6 +46,9 @@ W45. **Spend the owner's credits on the work, not on a long context.** Every tur
     new chat at a natural break (a release shipped, a lane merged, an unrelated next item), after updating your
     chat's restart page; compact instead when live context is worth keeping (a build or agent still running).
     Delegate wide reads and long loops to agents that report briefly; grep and tail rather than re-read big files.
+W71. **A chat runs on Opus; Fable only for what Opus could not solve or the owner names** (owner 2026-12-22, on this
+    advice: "Yes update model advice etc."). Give every sub-agent a model: Opus for pipeline, data, rules and tricky app logic;
+    Sonnet for UI, docs, mechanical work, most reviews. Write `opus`, never a version: the name follows the newest model.
 W46. **The guards stay in. A change that trips one fixes the cause; it never loosens, skips or works around it.**
     - **No silent fallbacks, anywhere:** no `try/catch` that turns an error into an empty answer, no default path,
       no `|| []` over a failed read. A failure is shown AND reported (`reportFailure` in the app, a 503 naming the
@@ -183,12 +186,11 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 
 ## The data model
 
-5. **`item_id` is durable across a rebuild; `section_id` is not.** Anything crossing a version
-    boundary (live feeds, deep links, saved pins, bathymetry sheets) binds to `item_id`. **`section_id` and
-    `dense_id` never leave the bundle**: not in a URL, a saved preference, a feed or an API contract. A PLACE (FWA
-    stream key + distance along it) is durable and links may carry it. The exported section id stays
-    `{blk}:{measure}` (a hash form was measured and bought nothing). Reopen only with a re-anchoring build showing
-    more than 2 points of improvement.
+5. **`item_id` is durable across a rebuild; `section_id` is not.** Anything crossing a version boundary (live feeds,
+    deep links, saved pins, bathymetry sheets) binds to `item_id`. **`section_id` and `dense_id` never leave the
+    bundle**: not in a URL, a saved preference, a feed or an API contract. A PLACE (FWA stream key + distance along it)
+    is durable and links may carry it. The exported section id stays `{blk}:{measure}` (a hash form was measured and
+    bought nothing). Reopen only with a re-anchoring build showing more than 2 points of improvement.
 6. **A durable id is not a durable answer.** A surviving item's section list can change in a rebuild.
     Never cache a resolved section list across bundle versions; re-resolve.
 8. **`rule_id` is unique only WITHIN an entry.** Every table keys on `(entry_id, rule_id)`, never on `rule_id` alone.
@@ -262,10 +264,9 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
 29. **A categorical colour mode over an enum colours every member, and a continuous mode defines `missing`**, so
     `unknown` and `default_only` can never be drawn as something they are not.
 29a. **The trout and char table is written whole by Python** (`pipeline/deliver/answers/trout/`): every row, word,
-    number and date. `core/src/regs/trout.ts` only fills the day slot and the screen-reader label; the app draws
-    what it is given. A frame the app cannot hold to its shape is reported and no table is drawn, never a fallback.
-    A trout word or row change is a Python change, proved by `trout/check.py` and the shared vectors
-    (`app/fixtures/trout/`).
+    number and date. `core/src/regs/trout.ts` only fills the day slot and the screen-reader label; the app draws what it
+    is given. A frame the app cannot hold to its shape is reported and no table is drawn, never a fallback. A trout word
+    or row change is a Python change, proved by `trout/check.py` and the shared vectors (`app/fixtures/trout/`).
 30. **Every app dependency has a line in `app/deps.md`** saying why it is there.
 31. **`pnpm check` must pass.** Its steps are `app/package.json` `scripts.check`, not a list here. They include
     knip: no unused file, export or dependency; an allowance needs its reason in `app/knip.jsonc`. Generated native
@@ -376,11 +377,10 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
       subject (`test_answers_gear.py`). A range printed to Feb 28 runs through Feb 29 (`catalogue.range_days`).
     - The export REFUSES a dated water release under a blanket closure, and a water quota a zone closure silences,
       unless the owner listed it in `data/curated/regulations/under_closure_calls.json`.
-58. **The UI export ships ENCODED; the model is `export.model.build()`.** `pipeline/deliver/export/codec.py`
-    `expand` is the reference decoder, and the run refuses a pair that does not decode to the model. Every check
-    and every word of the guide describes the DECODED model; tests and tools read the files through
-    `export.files.load`. A new SHAPE must be taught to the codec, which refuses what it does not know. Neither
-    file names a section.
+58. **The UI export ships ENCODED; the model is `export.model.build()`.** `pipeline/deliver/export/codec.py` `expand` is
+    the reference decoder, and the run refuses a pair that does not decode to the model. Every check and every word of
+    the guide describes the DECODED model; tests and tools read the files through `export.files.load`. A new SHAPE must
+    be taught to the codec, which refuses what it does not know. Neither file names a section.
 59. **Boundaries are cut once, at the source; the build only asserts.**
     - The B.C. outline is the exact union of the `wmu` units, never simplified or buffered; every other area is
       clipped to it. How an area is cut is `data/curated/waters/area_closures.json` `cut`: `"clean"` (parks, reserves) or `"first_last"`.
