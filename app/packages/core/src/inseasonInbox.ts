@@ -269,8 +269,12 @@ export function inboxMerge(state: InboxState | null, feed: InSeasonFeed,
   const gone = new Set(feed.removed.map((r) => r.id));
   const begun = current.filter((c) => c.phase !== "upcoming").map((c) => c.id);
   const waiting = new Set(ahead);
+  // (T1693) amended since the last read to a day more than two weeks off: on no list today, so not told. It is forgotten as
+  // met, and is news the day it is listed (by then its amendment is older than the last read)
+  const listed = new Set([...liveIds, ...live.ended]);
+  const untold = (id: string) => { const r = rows.get(id); return !listed.has(id) && r?.status === "changed" && !!r.previous && amendedSince(r.changedAt); };
   const met = [...new Set([...(state?.known ?? []), ...begun, ...live.ended])]
-    .filter((id) => rows.has(id) && !gone.has(id) && !waiting.has(id)).sort();
+    .filter((id) => rows.has(id) && !gone.has(id) && !waiting.has(id) && !untold(id)).sort();
   return { ...(state ?? { format: INBOX_FORMAT, rev: INBOX_REV }), format: INBOX_FORMAT, rev: INBOX_REV, items, known: met,
            ahead: ahead.sort(), feedAt: feedAt !== undefined && Date.parse(feedAt) > Date.parse(feed.fetchedAt) ? feedAt : feed.fetchedAt };
 }

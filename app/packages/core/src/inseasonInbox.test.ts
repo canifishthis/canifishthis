@@ -415,6 +415,19 @@ describe("(T1693) the bell tells what changed since this phone last read, and dr
     expect([inboxUnread(s2), inboxMark(s2, "is-a")]).toEqual([1, "updated"]);
   });
 
+  it("a notice in effect amended to a day three weeks off: news once, on the day it is listed again", () => {
+    const later = row({ id: "is-a", effective: "December 20, 2026", from: "2026-12-20", status: "changed",
+      previous: { change: "No fishing", effective: "Nov 1, 2026" }, changedAt: "2026-11-25T18:00:00Z" });
+    const LD: InSeasonLinks = { ...L, notices: { ...L.notices, "is-a": { ...L.notices["is-a"]!, to: "2027-01-31" } } };
+    const f = feed([{ ...later, to: "2027-01-31" }]);
+    let s = read(read(null, feed([A]), L, "2026-11-20"), f, LD, "2026-11-25");
+    expect(inboxUnread(s)).toBe(0);
+    s = read(s, f, LD, "2026-11-26");
+    s = read(s, f, LD, "2026-12-10");                             // MUTATION PIN: 0 unread, for ever
+    expect([inboxUnread(s), inboxMark(s, "is-a")]).toEqual([1, "updated"]);
+    expect(inboxUnread(read(inboxReadAll(s), f, LD, "2026-12-20"))).toBe(0);
+  });
+
   it("a stamp of the evening is that B.C. day, not the next one", () => {
     const s0 = read(null, feed([]), L, "2026-11-10");
     const s1 = read(s0, feed([row({ id: "is-a", firstSeen: "2026-11-12T01:30:00Z" })]), L, "2026-11-11");
