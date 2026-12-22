@@ -47,7 +47,7 @@ makes it a minor, so a new feature waits for 1.2.0.
   - T1653 no set lines on six lakes in two regions (owner 2026-12-22: "Add as ticket for next release").
 - Web: T1152 the site says what the app is today (the owner reads the words first).
 - Phone: T1073 update notice on TestFlight, T1543 small gaps in saved satellite areas (pulled in 2026-12-21, a proposal).
-- Both: T1413 small leftovers.
+- Both: T1413 small leftovers, T1652 the map says when its rules have ended (owner 2026-12-22: "All 3 items sounds good").
 - Tooling: T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667, T1089, T1141, T1455, T1539, T1158,
   T178, T240 (with T404).
 
@@ -71,7 +71,8 @@ release; stocked lakes and the findings he has not gone through stay here. A sec
 - Sources and checks: T1610 441 streams missing from the atlas, T593, T631, T633, T782, T827, T974, T1065, T1105,
   T1329, T1472, T1352 depth wedge, T1583 smaller rule data, T1442 obstacle details into the data.
 - Places audit, check again before any fix (owner 2026-12-22): T1646 closed rec sites, T1647 missing reserves, T1648 depth
-  chart numbers, T1649 side-creek falls on main rivers.
+  chart numbers, T1649 side-creek falls on main rivers. T1654 falls,
+  dams and fish fences our map is missing.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
   T1318 best-day prediction, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
   sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data

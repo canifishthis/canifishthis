@@ -27,8 +27,8 @@ beforeEach(() => {
   frames = []; clock = 0;
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
   vi.spyOn(performance, "now").mockImplementation(() => clock);
-  // jsdom has no layout: every element counts as drawn
-  Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get() { return this.parentNode; } });
+  // jsdom has no layout: every element counts as drawn but what stands in a `hidden` box (another layout's markup)
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.closest("[hidden]") ? null : this.parentNode; } });
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent; });
 
@@ -98,17 +98,36 @@ describe("T405: the prerendered pane goes when the app's pane is complete and st
     + part("water-map", part("water-map-bar", o.bar ?? "")));
   const LOADING = part("water-map-status"), PARTS = part("water-map-parts", part("water-map-part-0") + part("water-map-part-1"));
 
-  it("(T1140) a water of several parts opens on its Map: the page goes once the Map's tab is open and its bar has read the water", async () => {
-    page(pane("keep-tab"));
+  it("(T1140) a water of several parts opens on its Map: the page goes once the Map's tab is open and its bar has read the water and held still", async () => {
+    page(map({ bar: PARTS }));
     app(map({ bar: LOADING }));
     await settle();
     pump(SETTLE_FRAMES + 5);
     expect(gone()).toBe(false);                       // the Map is open, its parts still loading
-    app(map({ bar: PARTS }));
-    pump(SETTLE_FRAMES);
-    expect(gone()).toBe(false);                       // it changed: the frames count again
+    app(map({ bar: PARTS + part("water-map-part-2") }));
+    pump(SETTLE_FRAMES + 5);
+    app(map({ bar: PARTS }));                         // the live salmon joined two parts: the time counts again
+    pump(Math.ceil(QUIET_MS / 16));
+    expect(gone()).toBe(false);
     pump(1);
     expect(gone()).toBe(true);
+  });
+
+  it("(T1140) a Map view prerendered is no twin of a link to the Regulations: it goes at once; a bare link keeps it", () => {
+    page(map({ bar: PARTS }) + `<div hidden>${pane("keep-tab")}</div>`, "?view=regs");   // the desktop's Regulations, not drawn here
+    expect(gone()).toBe(true);
+    page(map({ bar: PARTS }), "");
+    expect(gone()).toBe(false);
+  });
+
+  it("(T1140) the reader's place in the list of parts is kept across the hand-over", async () => {
+    const list = part("water-map-parts-list");
+    page(map({ bar: list }));
+    document.querySelector('#prerender [data-testid="water-map-parts-list"]')!.scrollTop = 120;
+    app(map({ bar: list }));
+    await settle();
+    pump(Math.ceil(QUIET_MS / 16) + 1);
+    expect([gone(), document.querySelector('#root [data-testid="water-map-parts-list"]')!.scrollTop]).toEqual([true, 120]);
   });
 
   it("(T1140) a Map whose bar never reads the water is handed over after SETTLE_MAX_MS, said in the console", async () => {

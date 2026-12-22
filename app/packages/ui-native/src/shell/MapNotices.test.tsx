@@ -1,10 +1,11 @@
 /** (T1314) The map's notices stand over the map under the search bar and add no height to its column. */
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NetContext, type NetState } from "@app/ui";
-import { NET_WORDS } from "@app/core";
+import { NET_WORDS, regsLapsedMap } from "@app/core";
 import { MAP_GEOMETRY as G } from "@app/map";
 import { LIGHT } from "../theme";
+import * as links from "../openLink";
 import { MapNotices, NOTICES_BELOW_BAR } from "./MapNotices";
 
 afterEach(cleanup);
@@ -13,7 +14,7 @@ const net = { net: null, mode: { low: true, why: "measured", offline: false }, s
 
 describe("<MapNotices>", () => {
   it("is absolute, under the search bar's edge, and holds both notices when two come at once", () => {
-    render(<NetContext.Provider value={net}><MapNotices col={col} palette={LIGHT} top={96} left={0} onNet={() => {}} /></NetContext.Provider>);
+    render(<NetContext.Provider value={net}><MapNotices col={col} lapsed={null} palette={LIGHT} top={96} left={0} onNet={() => {}} /></NetContext.Provider>);
     const strip = screen.getByTestId("map-notices");
     const st = getComputedStyle(strip);
     expect([st.position, st.top, st.right]).toEqual(["absolute", "96px", "66px"]);   // the right controls stay free
@@ -24,5 +25,22 @@ describe("<MapNotices>", () => {
   it("(T1470) starts below the day chip and the scale under it, never over them", () => {
     const chipBottom = G.cornerTop + G.dayChip;                 // from the search bar's edge: the corner's first row
     expect(NOTICES_BELOW_BAR).toBeGreaterThan(chipBottom + G.cornerGap + 24);
+  });
+  it("(T1652) the ended rules' bar: on the drawn rules only, opens the Province's page, has no close", () => {
+    const open = vi.spyOn(links, "openLink").mockResolvedValue();
+    const lapsed = regsLapsedMap("2027-03-31", new Date(2027, 3, 5, 12).getTime());
+    const strip = (regsDrawn: boolean, l: typeof lapsed) => (
+      <MapNotices col={{ mixedPair: false, unproven: false, vintage: {}, runsProblem: null, regsDrawn } as never} lapsed={l}
+                  palette={LIGHT} top={96} left={0} onNet={() => {}} />);
+    const { rerender } = render(strip(true, lapsed));
+    const bar = screen.getByRole("link", { name: "Out of date: these rules were valid to Mar 31, 2027. Check the Province's rules." });
+    expect(bar.textContent).toBe("Out of date: these rules were valid to Mar 31, 2027.Check the Province's rules");
+    fireEvent.click(bar);
+    expect(open.mock.calls).toEqual([[lapsed!.url]]);
+    expect(screen.getByTestId("map-notices").querySelectorAll("[role=button]").length).toBe(0);
+    rerender(strip(false, lapsed));   // Conditions, Facts, or water coloured by something else: no rules are drawn
+    expect(screen.queryByTestId("rules-lapsed")).toBeNull();
+    rerender(strip(true, null));      // in force
+    expect(screen.queryByTestId("rules-lapsed")).toBeNull();
   });
 });

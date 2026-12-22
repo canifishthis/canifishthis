@@ -45,7 +45,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     held elsewhere before the fault stays where it was.
 
 17. T1140, frozen river pages: on a real phone's browser, after the next staging site deploy, open `/water/chilliwack-river`. The
-    Rules picture gives way to the Map with its list of parts, and the page answers taps.
+    page opens on the Map view with its list of parts, only the map itself fills in, and the page answers taps.
+    Dawson, 2026-12-22: "We want multi part waters to always open to map from Google but frozen sounds like it would be jumpy?"
+
+### Both apps, T1652
+18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
+    these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
 
 ### Mobile app
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
