@@ -67,10 +67,15 @@ describe("crossing a value (T527: edge-triggered, like a price alert)", () => {
     expect(walk(rule(), [49.8, 50.2, 49.7, 50.3, 49.6, 50.4, 49.9, 50.1]).filter(Boolean)).toHaveLength(1);
   });
 
-  it("the margin is 2 % of the line, never under the quantity's floor", () => {
+  it("(T1694) a lake's level is its height above the sea: the alert rings each time the lake rises past the line", () => {
+    const lake = rule({ quantity: "level", threshold: { kind: "value", value: 531.7 } });   // Kootenay Lake, in m
+    expect(walk(lake, [530, 531.8, 531.68, 531.8, 531.6, 531.8, 530.2, 532])).toEqual([false, true, false, false, false, true, false, true]);
+  });
+
+  it("the margin: for flow 2 % of the line, never under a floor; for level 3 cm whatever the line", () => {
     expect(rearmMargin("discharge", 50)).toBe(1);
     expect(rearmMargin("discharge", 1)).toBe(0.05);   // 2 % = 0.02, the floor wins
-    expect(rearmMargin("level", 0)).toBe(0.01);
+    expect([0, 1.2, 531.7].map((v) => rearmMargin("level", v))).toEqual([0.03, 0.03, 0.03]);
     expect(rearmMargin("discharge", -100)).toBe(2);
   });
 
@@ -88,7 +93,7 @@ describe("crossing a value (T527: edge-triggered, like a price alert)", () => {
   it("a stale reading is not evaluated: nothing due, the state kept; just inside the limit is", () => {
     const st = { past: false, at: iso(-15), value: 40 };
     const late = evaluateAlert(rule(), st, { at: iso(0), value: 99 }, T0 + ALERT_STALE_MS + 60_000);
-    expect(late).toEqual({ state: { ...st, skipped: "stale", skippedSince: T0 + ALERT_STALE_MS + 60_000 }, due: false,
+    expect(late).toEqual({ state: { ...st, seenAt: iso(0), skipped: "stale", skippedSince: T0 + ALERT_STALE_MS + 60_000 }, due: false,
                            line: null, skipped: "stale" });
     expect(evaluateAlert(rule(), st, { at: iso(0), value: 99 }, T0 + ALERT_STALE_MS).due).toBe(true);
     expect(evaluateAlert(rule(), st, { at: "not a time", value: 99 }, T0).skipped).toBe("stale");
@@ -197,7 +202,7 @@ describe("a percentile for the day: the line moves with the date (T527)", () => 
     const r = rule({ threshold: { kind: "percentile", pct: 50, byDay: percentileByDay(gappy, 50) } });
     const st = { past: false, at: "2026-11-08T12:00:00-08:00", value: 30 };
     const e = evaluateAlert(r, st, { at: "2026-11-09T12:00:00-08:00", value: 99 }, Date.parse("2026-11-09T12:10:00-08:00"));
-    expect(e).toEqual({ state: { ...st, skipped: "no-record", skippedSince: Date.parse("2026-11-09T12:10:00-08:00") },
+    expect(e).toEqual({ state: { ...st, seenAt: "2026-11-09T12:00:00-08:00", skipped: "no-record", skippedSince: Date.parse("2026-11-09T12:10:00-08:00") },
                         due: false, line: null, skipped: "no-record" });
   });
 
@@ -281,6 +286,8 @@ describe("readings from the feed", () => {
 
   it("a typed value", () => {
     expect(["12.5", "12,5", " 3 ", "-0.4", ".5", "lots", "", "1e3"].map(parseAlertValue)).toEqual([12.5, 12.5, 3, -0.4, 0.5, null, null, null]);
+    // (T1694) a comma and three digits is a thousand; after a leading 0 it is a decimal
+    expect(["1,250", "12,500.5", "1,250,000", "0,250", "1,25"].map(parseAlertValue)).toEqual([1250, 12500.5, 1250000, 0.25, 1.25]);
   });
 });
 

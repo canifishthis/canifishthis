@@ -214,6 +214,17 @@ describe("a push wake-up (T739)", () => {
     }
   });
 
+  it("(T1694) a download that stops for Wi-Fi, or finishes, after the wake that started it is told then, once", async () => {
+    for (const [then, words] of [["waiting-wifi", "New regulations data is ready to download"], ["ready", "New regulations data is ready"]] as const) {
+      const h = harness({ on: true, updateReady: true, held: "r-1" }, "downloading");
+      await runWake(h.deps);
+      expect(h.settings.read().toldRelease).toBeNull();
+      const later = { ...h.deps, updates: { check: async () => {}, snapshot: () => ({ release: { phase: then, target: "r-2" } }) as never } };
+      await runWake(later); await runWake(later);
+      expect(h.told.map((n) => n.title)).toEqual([words]);
+    }
+  });
+
   it("the reader's \"New regulations data\" switch off: nothing told, the download still starts when allowed", async () => {
     const h = harness({ on: true, updateReady: false, held: "r-1" }, "waiting-wifi");
     await runWake(h.deps);

@@ -19,7 +19,7 @@
  */
 import { createElement, useCallback, useContext, useEffect, useMemo, useState, createContext, type ReactNode } from "react";
 import { findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type AlertNow, type AlertQuantity, type Band,
-         type GaugeAlertRule } from "@app/core";
+         type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
   dismissRefused, notifyActive, putRule as put, removeRule as drop, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
   setRuleLines, setUpdateReady as setReady, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
@@ -151,7 +151,8 @@ export interface NotificationsVM {
   setUpdateReady(on: boolean): Promise<void>;
   /** (v1.1) the new-app-version notice */
   setAppVersion(on: boolean): Promise<void>;
-  putRule(r: GaugeAlertRule): Promise<void>;
+  /** `seen`: (T1694) the reading the editor showed, which sets the side of the line the alert starts on */
+  putRule(r: GaugeAlertRule, seen?: AlertReading | null): Promise<void>;
   /** (v1.1) one alert's own switch */
   setRuleOn(id: string, on: boolean): Promise<void>;
   removeRule(id: string): void;
@@ -215,7 +216,7 @@ export function useNotifications(): NotificationsVM | null {
     setOn: async (on) => { write(setNotifyOn(on)); if (on) await allow(); },
     setUpdateReady: async (on) => { write((s) => (on ? setNotifyOn(true)(setReady(true)(s)) : setReady(false)(s))); if (on) await allow(); },
     setAppVersion: async (on) => { write((s) => (on ? setNotifyOn(true)(setAppVersionNotice(true)(s)) : setAppVersionNotice(false)(s))); if (on) await allow(); },
-    putRule: async (r) => { write(put(r)); await allow(); },
+    putRule: async (r, seen = null) => { write(put(r, seen)); await allow(); },
     setRuleOn: async (id, on) => { write(ruleOn(id, on)); if (on) await allow(); },
     removeRule: (id) => write(drop(id)),
     dismissRefused: () => write(dismissRefused),

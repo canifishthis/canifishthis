@@ -20,6 +20,12 @@
  * OFFLINE IS SILENT: no notification, nothing reported, the run logged "offline". Any other failure (an HTTP status, a
  * file that is not the feed's) is reported (`reportFailure`) and logged; the next run tries again. A notification that
  * cannot be raised is reported, and the rule's state is not advanced, so the next run raises it.
+ *
+ * (T1694) ONE CHECK AT A TIME: a push wake-up during the periodic check waits for it, so it sees what was already told.
+ * NOTIFICATIONS BLOCKED in the phone's settings: nothing is raised; a release or an app version is not marked as told, and
+ * a gauge crossing passes untold (owner 2026-11-05). A PHONE WITH NO FREE SPACE still rings: the reading in hand is used,
+ * and when what was told cannot be saved, the kept copies are dropped to make room (`makeRoom`), else this runtime
+ * remembers it.
  */
 import {
   alertNotification, alertSilentNotification, APP_VERSION_NOTE, appVersionToTell, evaluateAlerts, isEnvironment, isFeedTooNew, newestReading,
@@ -28,6 +34,7 @@ import {
 import type { Manifest } from "../manifest";
 import type { ObsFile } from "../feed/history";
 import { noteRun, type NotifySettings, type NotifyState } from "./settings";
+import type { AlertRuleState } from "@app/core";
 
 /** What a notification carries for its tap. */
 export type NotifyData =
@@ -51,8 +58,13 @@ export interface CheckDeps {
   /** this app's version: a release asking for a newer one is not announced; null: no gate */
   appVersion?: AppVersion | null;
   now(): number;
-  /** (T739) this run was woken by our server's push (`runWake`); `downloading`: the release whose download it started */
-  woke?: { readonly downloading: string | null };
+  /** (T1694) does the phone let the app notify now? Absent: not asked (as before) */
+  allowed?: () => Promise<boolean>;
+  /** (T1694) drop what the check can read again (its kept copies), when the settings file cannot be written */
+  makeRoom?: () => void;
+  /** (T739) this run was woken by our server's push (`runWake`); `downloading`: the release being downloaded now, which
+   *  is not told yet */
+  woke?: { readonly downloading: string | null; /** (T1694) the release downloaded and waiting to be used */ readonly ready?: string | null };
 }
 
 /**
@@ -68,7 +80,22 @@ export function updateReadyFor(s: Pick<NotifyState, "on" | "updateReady" | "held
 
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export async function runBackgroundCheck(d: CheckDeps): Promise<BgResult> {
+/** (T1694) the check under way over each settings file: the next one starts when it ends */
+const underWay = new WeakMap<NotifySettings, Promise<unknown>>();
+/** (T1694) alert states that could not be saved, each with the saved state it replaces: used while that still stands */
+const unsaved = new WeakMap<NotifySettings, Record<string, { over: string; state: AlertRuleState }>>();
+
+export function runBackgroundCheck(d: CheckDeps): Promise<BgResult> {
+  const before = underWay.get(d.settings) ?? Promise.resolve();
+  const mine = (async () => {
+    try { await before; } catch (e) { reportFailure(e); }
+    return check(d);
+  })();
+  underWay.set(d.settings, mine);
+  return mine;
+}
+
+async function check(d: CheckDeps): Promise<BgResult> {
   const started = d.now();
   const s0 = d.settings.read();
   const parts: string[] = [];
@@ -84,14 +111,23 @@ export async function runBackgroundCheck(d: CheckDeps): Promise<BgResult> {
   let told = false;
   let tooOld = false;
 
+  let allowed = true;
+  if (s0.on && d.allowed) try { allowed = await d.allowed(); } catch (e) { reportFailure(e); }
+
   const live = s0.on ? s0.rules.filter((r) => r.on) : [];
   if (live.length) {
     try {
       const obs = await d.obs();
+      // (T1694) the switches as they are NOW: one turned off while the gauges were read rings nothing
       const cur = d.settings.read();
-      const e = evaluateAlerts(live, cur.ruleState, (r) => newestReading(obs.stations[r.station], r.quantity), d.now());
+      const wanted = live.filter((r) => cur.on && cur.rules.some((x) => x.id === r.id && x.on));
+      const mem = unsaved.get(d.settings) ?? {};
+      const base = (id: string) => JSON.stringify(cur.ruleState[id] ?? null);
+      const stateNow = { ...cur.ruleState, ...Object.fromEntries(Object.entries(mem).filter(([id, m]) => m.over === base(id)).map(([id, m]) => [id, m.state])) };
+      const e = evaluateAlerts(wanted, stateNow, (r) => newestReading(obs.stations[r.station], r.quantity), d.now());
       const states = { ...e.states };
       for (const f of e.fire) {
+        if (!allowed) { states[f.rule.id] = { ...states[f.rule.id]!, firedAt: stateNow[f.rule.id]?.firedAt ?? null }; continue; }
         try {
           await d.notify({ channel: "gauges", ...alertNotification(f.rule, f.reading),
                            data: { kind: "gauge", rule: f.rule.id, station: f.rule.station, item: f.rule.water?.item ?? null } });
@@ -100,12 +136,13 @@ export async function runBackgroundCheck(d: CheckDeps): Promise<BgResult> {
           // not raised: its state stays where it was, so the next run raises it
           reportFailure(err);
           failed.push(said(err));
-          const prev = cur.ruleState[f.rule.id];
+          const prev = stateNow[f.rule.id];
           if (prev) states[f.rule.id] = prev; else delete states[f.rule.id];
         }
       }
       // (T554 item 1) a gauge silent for a day: told once; not raised, it is told on the next run
       for (const r of e.silent) {
+        if (!allowed) { states[r.id] = { ...states[r.id]!, silentTold: null }; continue; }
         try {
           await d.notify({ channel: "gauges", ...alertSilentNotification(r, states[r.id]!),
                            data: { kind: "gauge", rule: r.id, station: r.station, item: r.water?.item ?? null } });
@@ -117,8 +154,15 @@ export async function runBackgroundCheck(d: CheckDeps): Promise<BgResult> {
       }
       silent = e.skipped.filter((k) => k === "missing" || k === "stale").length;
       // only the alerts still there (one deleted while the check ran stays deleted)
-      d.settings.update((s) => ({ ...s, ruleState: { ...s.ruleState,
+      const save = () => d.settings.update((s) => ({ ...s, ruleState: { ...s.ruleState,
         ...Object.fromEntries(Object.entries(states).filter(([id]) => s.rules.some((r) => r.id === id))) } }));
+      const kept = Object.fromEntries(Object.entries(states).map(([id, state]) => [id, { over: base(id), state }]));
+      try { save(); unsaved.delete(d.settings); } catch (err) {
+        if (!d.makeRoom) { unsaved.set(d.settings, kept); throw err; }
+        reportFailure(err);
+        d.makeRoom();
+        try { save(); unsaved.delete(d.settings); } catch (again) { unsaved.set(d.settings, kept); throw again; }
+      }
     } catch (e) {
       // (T676 item 2) the gauge feed asks for a newer app: a known state, said in the run line, never reported (the
       // alerts' states stand; the open app shows the update prompt)
@@ -127,12 +171,14 @@ export async function runBackgroundCheck(d: CheckDeps): Promise<BgResult> {
     }
   }
 
-  if (s0.on && s0.updateReady && s0.held !== null) {
+  if (allowed && s0.on && s0.updateReady && s0.held !== null) {
     try {
       const m = await d.manifest();
-      if (updateReadyFor(d.settings.read(), m, d.appVersion)) {
-        // (T739) a push wake says it is to download (the wake already tried and could not start it); the periodic check as before
-        const note = d.woke ? UPDATE_DOWNLOAD_NOTE : UPDATE_READY_NOTE;
+      // (T1694) one downloading now is not told, and not marked as told: a later check tells it
+      if (m.data_release !== d.woke?.downloading && updateReadyFor(d.settings.read(), m, d.appVersion)) {
+        // (T739) a push wake says it is to download (the wake already tried and could not start it); one already
+        // downloaded, and the periodic check, say it is ready
+        const note = d.woke && d.woke.ready !== m.data_release ? UPDATE_DOWNLOAD_NOTE : UPDATE_READY_NOTE;
         await d.notify({ channel: "updates", title: note.title, body: note.body,
                          data: { kind: "update", release: m.data_release } });
         d.settings.update((s) => ({ ...s, toldRelease: m.data_release }));
@@ -142,7 +188,7 @@ export async function runBackgroundCheck(d: CheckDeps): Promise<BgResult> {
   }
 
   let toldApp = false;
-  if (s0.on && s0.appVersion && d.latestApp && d.appVersion) {
+  if (allowed && s0.on && s0.appVersion && d.latestApp && d.appVersion) {
     try {
       const latest = await d.latestApp();
       const key = appVersionToTell(d.settings.read(), latest, d.appVersion);
@@ -160,6 +206,7 @@ export async function runBackgroundCheck(d: CheckDeps): Promise<BgResult> {
   if (d.woke) parts.push(W.woke);
   if (d.woke?.downloading) parts.push(W.downloading);
   if (!s0.on || (!live.length && !s0.updateReady && !s0.appVersion)) parts.push(W.noRules);
+  if (!allowed) parts.push(NOTIFY_WORDS.permission.denied);
   if (fired) parts.push(W.fired(fired));
   if (silent) parts.push(W.silent(silent));
   if (tooOld) parts.push(W.appTooOld);
