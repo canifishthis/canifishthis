@@ -90,7 +90,7 @@ console.log("site-release.json: " + rel + " (min app " + min + "), commit " + co
 printf 'User-agent: *\nDisallow: /\n# STAGING (staging.canifishthis.ca): not for indexing. Production robots.txt is built by tools/seo.\n' > "$O/robots.txt"
 printf '\n/*\n  X-Robots-Tag: noindex, nofollow\n' >> "$O/_headers"
 echo "files: $(find "$O" -type f | wc -l)"
-npx --prefix app wrangler deploy -c deploy/staging/site.wrangler.toml "$@"
+npx --prefix app wrangler@4.171.1 deploy -c deploy/staging/site.wrangler.toml "$@"
 # (T241) the smoke test on the live staging site: exit 1 (and screenshots) when any check fails
 if [[ "${SMOKE:-1}" != 0 && " $* " != *" --dry-run "* ]]; then
   node app/tools/smoke-staging.mjs --shots "${SMOKE_SHOTS:-app/dist/smoke-staging}"

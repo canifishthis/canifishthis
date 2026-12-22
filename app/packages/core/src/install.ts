@@ -216,7 +216,7 @@ export const SMALL_DOWNLOAD_BYTES = 5_000_000;
 
 export const MOBILE_DATA_WORDS = {
   label: "Download over mobile data",
-  hint: "The first download is about 500 MB; map and regulation updates can be hundreds of megabytes",
+  hint: "The first download is about 300 MB; map and regulation updates can be hundreds of megabytes",
   choices: { always: "Always", ask: "Ask", wifi: "Wi-Fi only" } as Record<MobileDataSetting, string>,
   /** the prompt before a large download on mobile data */
   prompt: (bytes: number) => `Download about ${megabytes(bytes)} using mobile data?`,

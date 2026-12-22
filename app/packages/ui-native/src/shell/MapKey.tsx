@@ -51,7 +51,7 @@ export const KEY_BAR = { w: 20, h: 4, gap: 3 } as const;
  */
 export const keyBarColours = (palette: Palette): readonly [string, string, string] => [palette.ink, palette.accent, palette.live];
 /**
- * (T1637, owner 2026-12-19 "for desktop map. could we not have key being skinnier on desktop then ?") A DESKTOP'S OPEN KEY IS A NARROW
+ * (T1655, owner 2026-12-19 "for desktop map. could we not have key being skinnier on desktop then ?") A DESKTOP'S OPEN KEY IS A NARROW
  * COLUMN at the bottom right: at most 320 px wide (its rows wrap), so it stands clear of the day tiles and the map's middle.
  */
 /** (T1212, option A "Tidy") the chip's edge: `MAP_EDGE` (16 px, owner T1401 Q1), the search field's, the rail's and the ©'s */

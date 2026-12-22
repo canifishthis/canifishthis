@@ -18,6 +18,9 @@ outputs:
   suites:
     description: '(T1430) "false" when `run` is, or for a merge group (or a push to main) whose very tree a fresh green run already passed; never on release/**'
     value: ${{ steps.c.outputs.suites }}
+  scope:
+    description: '(T1493) pipeline only: "app" when a pull request or merge group changes nothing of the area outside app/, else "all"'
+    value: ${{ steps.c.outputs.scope }}
 runs:
   using: composite
   steps:

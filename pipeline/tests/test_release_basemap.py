@@ -10,13 +10,14 @@ import pytest
 from pipeline.deliver.release import publish
 from pipeline.deliver.release.manifest import basemap_block, manifest
 from pipeline.deliver.tiles import basemap as B
+from pipeline.tests.pmtiles_fixture import gzip_archive
 
 
 def _released(tmp_path, body=b"PMTiles basemap bytes"):
     tiles, rel = tmp_path / "tiles", tmp_path / "release"
     tiles.mkdir()
     a = tiles / "basemap.pmtiles"
-    a.write_bytes(body)
+    gzip_archive(a, n=2, meta={"body": body.decode()})   # (T1445) a real archive: the manifest reads its codec
     return a, tiles, rel, B.to_release(a, rel, tiles)
 
 

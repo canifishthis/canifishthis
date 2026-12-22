@@ -13,6 +13,14 @@ from pipeline import build as B
 from pipeline import release as R
 from pipeline import release_version as RV
 
+
+@pytest.fixture(autouse=True)
+def _gzip_only_codecs(monkeypatch):
+    """(T1445) these tests are about FORMATS: the tile codec an app version reads (zstd, from 1.1.0) is held in
+    test_zstd_tiles.py, so a cut here compares formats against a tree that reads gzip tiles only."""
+    from pipeline.tools.emit import app_reads
+    monkeypatch.setattr(app_reads, "current_codecs", lambda: ["gzip"])
+
 LIVE, NEW = "r-live00000000", "r-new000000000"
 #: (T1448) the basemap the live release shipped, and the one the sidecar beside the tiles names
 BASEMAP = {"id": "b-old", "url": "basemap/b-old/b-old.pmtiles", "bytes": 212, "sha256": "aa"}
@@ -977,6 +985,66 @@ def test_an_old_staging_site_stops_at_preflight_not_after_the_upload(world, caps
     assert world["site_min_apps"] == ["0.7.0"]
     world["site_problems"] = []
     assert _staging() == 0 and world["site_min_apps"][-1] == "0.7.0"     # (T666 item 4) remembered from the first run
+
+
+def test_site_after_tag_defers_the_site_gate_and_the_smoke_to_the_rc_tags_workflow(world, capsys):
+    """(T1641) 1.1.0 rc1 raised the min app, and the new site (1.1 GB) could not go up from the Mac over a hotspot. The rc
+    tag's staging-deploy workflow builds the site on the uploaded release and runs the whole smoke, so the escape defers
+    the site gate and the smoke after the upload to it, said, and tags; it is never remembered and never production's."""
+    world["site_problems"] = ["the staging site is app 1.0.0, older than 1.1.0 … deploy/staging/site-all.sh"]
+    assert _staging(min_app_version="0.7.0") == 1 and "STOPPED at preflight" in capsys.readouterr().err
+    world["calls"].clear()
+    with pytest.raises(SystemExit):
+        _staging(site_after_tag=" ")
+    assert _staging(site_after_tag="hotspot, T1641") == 0
+    out = capsys.readouterr().out
+    assert "staging site gate DEFERRED (--site-after-tag): hotspot, T1641" in out
+    assert "smoke after the upload DEFERRED" in out and "staging-deploy" in out
+    assert _names(world)[-1] == "upload" and "smoke" not in _names(world)        # no smoke on the old site
+    assert _env_of(world, "upload")["SITE_CHECK_SKIP"] == "release --site-after-tag: hotspot, T1641"
+    rec = json.loads(R.LEDGER.read_text())["releases"][NEW]
+    assert rec["staged_at"] and rec["smoke_deferred"] == "hotspot, T1641" and "smoked_at" not in rec
+    assert "site_after_tag" not in json.dumps(json.loads(R.LEDGER.read_text()).get("run") or {})   # an escape: not kept
+    assert world["made_tags"][-1] == ("v0.9.0-rc.1", "abc123") and rec["rc_pushed"] == "v0.9.0-rc.1"  # the workflow's start
+    assert "staging-deploy.yml on v0.9.0-rc.1" in out and "DEFERRED (--site-after-tag)" in out    # the chores say it too
+    assert "the staging smoke was DEFERRED" in R.prod_instructions(NEW, rec)                    # production is told
+    world["calls"].clear()
+    assert _staging(site_after_tag="hotspot, T1641") == 0 and world["made_tags"][-1] == ("v0.9.0-rc.1", "abc123")
+    assert json.loads(R.LEDGER.read_text())["releases"][NEW]["rc_pushed"] == "v0.9.0-rc.1"    # a rerun keeps it
+    for mode in (["--prod", NEW], ["--final", "0.9.0"], ["--rc-check"], ["--cut", "9.9.9"]):
+        with pytest.raises(SystemExit):
+            R.main([*mode, "--site-after-tag", "hotspot"])
+
+
+def test_site_after_tag_after_a_failed_smoke_skips_the_smoke_and_tags(world, capsys):
+    """(T1641 review) the upload done, its smoke failed on the old site: the rerun with the escape only tags."""
+    world["fail"] = {"smoke"}
+    assert _staging() == 1
+    world["fail"], world["calls"] = set(), []
+    assert _staging(site_after_tag="hotspot") == 0
+    assert _names(world) == ["build"] and world["made_tags"][-1] == ("v0.9.0-rc.1", "abc123")
+    assert "smoke after the upload DEFERRED" in capsys.readouterr().out
+
+
+def test_site_after_tag_that_pushes_no_new_rc_says_the_dispatch_to_run(world, capsys):
+    """(T1641 review) HEAD is the newest rc already (a second data release on its commit): no tag, so no workflow run.
+    The run says so and names the `gh workflow run` that starts one; it never claims the workflow will run."""
+    world["remote_tags"]["v0.9.0-rc.1"] = world["tag_at"]["v0.9.0-rc.1"] = "abc123"
+    assert _staging(site_after_tag="hotspot") == 0
+    out = capsys.readouterr().out
+    assert "no new rc tag was pushed" in out and "gh workflow run staging-deploy.yml -f tag=v0.9.0-rc.1" in out
+    assert json.loads(R.LEDGER.read_text())["releases"][NEW]["rc_pushed"] is None
+
+
+def test_site_after_tag_is_refused_on_a_data_only_branch_and_rehearsed_in_a_dry_run(world, capsys):
+    """(T1641 review) a data-only release pushes no rc tag (no workflow) and never raises the min app: refused.
+    A dry run says what the real run would defer."""
+    assert R.main(["--staging", "--dry-run", "--site-after-tag", "hotspot"]) == 0
+    out = capsys.readouterr().out
+    assert "SITE_CHECK_SKIP='release --site-after-tag: hotspot'" in out and "smoke after the upload DEFERRED" in out
+    world["branch"], world["version"] = "release/data-2026-11-22", "0.8.5"
+    assert _staging(site_after_tag="hotspot") == 1
+    assert "--site-after-tag on a data-only branch" in capsys.readouterr().err
 
 
 def test_the_live_stamp_is_the_min_app_when_none_was_ever_given(world):
@@ -3170,3 +3238,16 @@ def test_the_sites_refusals_stop_the_release_before_the_upload(world, capsys):
     assert "upload" not in _names(world) and _latest(world) == LIVE
     cmd = R.site_build_cmd(world["root"] / NEW)
     assert cmd[:4] == ["bash", "deploy/staging/site-all.sh", "--build-only", "--release"]
+
+
+def test_site_after_tag_replaces_the_site_chore_and_keeps_the_rest(monkeypatch):
+    """(T1641 review) the after-release chores say the site is the rc tag's run, not 'checked in preflight'."""
+    monkeypatch.setattr(R, "after_chores", lambda rid: "after the release:\n  goldens: g\n  site:    old\n  feeds:   f")
+    assert R.site_deferred_chore(R.Ctx()) == ""
+    led = {"releases": {NEW: {"rc_pushed": "v0.9.0-rc.2", "tags": {"v0.9.0-rc.2": "abc"}}}}
+    got = R.site_deferred_chore(R.Ctx(site_after_tag="hotspot", led=led, rid=NEW)).split("\n")
+    assert got[:2] == ["after the release:", "  goldens: g"] and got[3] == "  feeds:   f"
+    assert got[2].startswith("  site:    DEFERRED (--site-after-tag): v0.9.0-rc.2's staging-deploy run")
+    led["releases"][NEW]["rc_pushed"] = None                     # no new rc: no run, the dispatch is named instead
+    got = R.site_deferred_chore(R.Ctx(site_after_tag="hotspot", led=led, rid=NEW)).split("\n")
+    assert got[2].startswith("  site:    NOT deployed") and "-f tag=v0.9.0-rc.2" in got[2]

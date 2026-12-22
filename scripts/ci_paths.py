@@ -327,11 +327,12 @@ def run_proof(repo: str, area: str, sha: str, events: tuple[str, ...], api=gh_ap
     return None
 
 
-def tree_proof(repo: str, area: str, tree: str, artifacts=list_artifacts, api=gh_api, now: float | None = None) -> dict | None:
+def tree_proof(repo: str, area: str, tree: str, artifacts=list_artifacts, api=gh_api, now: float | None = None,
+               part: str = "") -> dict | None:
     """(T1430, T1493 step 7, G4) the pull request run that passed this very tree: its `green-<area>-<tree>` artifact (this
     repository's, unexpired), and the run behind it re-read: the area's own workflow, a `pull_request`, green, under
     PROOF_MAX_AGE_S old. None when there is none (a fork's artifact, another workflow's run, an old one)."""
-    wf, name = WORKFLOWS[area], green_artifact(area, tree)
+    wf, name = WORKFLOWS[area], green_artifact(area, part + tree)
     for a in artifacts(repo, name):
         if a["name"] != name or a["expired"] or a["workflow_run"]["head_repository_id"] != a["workflow_run"]["repository_id"]:
             continue
@@ -347,13 +348,16 @@ def said(p: dict) -> str:
     return f"{p['workflow']} run {p['run']} ({p['event']}, {p['age_s'] // 60} min old)"
 
 
-def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, api=gh_api, now: float | None = None) -> tuple[bool, str]:
+def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, api=gh_api, now: float | None = None,
+           paths_of=pr_paths) -> tuple[bool, str]:
     """(T1430, owner 2026-12-04; T1493 step 7) (do the long suites run, why), asked once the area's jobs run at all.
     Only two runs can answer no, each only on a tree already proved (G3, G4): a MERGE QUEUE group whose tree, file for
     file, a pull request run of this repository passed; a PUSH TO MAIN (the queue's own commit) whose tree such a run
     passed, or whose very commit a green merge-queue run passed (G5). A `release/**` push never skips (G7): its tree
     is a cherry-pick no pull request saw. Anything else, an unanswered question or an old, foreign or missing proof
-    included, runs them (G4)."""
+    included, runs them (G4). (T1493) A run cut to the app-only tests (`scope`) leaves a proof of its own name,
+    `green-<area>-app-<tree>`: it stands only for a merge group that is itself app-only against its own base, never for a
+    push, or a pull request stacked on an unproved pipeline change would vouch for that change."""
     event = env.get("EVENT_NAME", "")
     if event == "merge_group":
         queue = False
@@ -365,7 +369,10 @@ def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, ap
     try:
         sha = env["HEAD_SHA"]
         tree = (tree_of or (lambda sha: _git("rev-parse", f"{sha}^{{tree}}").strip()))(sha)
-        proof = tree_proof(repo, area, tree, artifacts, api, now) or (
+        proof = tree_proof(repo, area, tree, artifacts, api, now)
+        if proof is None and not queue and scope(area, env, paths_of)[0] == "app":
+            proof = tree_proof(repo, area, tree, artifacts, api, now, part="app-")
+        proof = proof or (
             run_proof(repo, area, sha, ("merge_group",), api, now) if queue else None)
     except (KeyError, TypeError, ValueError, OSError, RuntimeError, SystemExit, subprocess.SubprocessError) as e:
         print(f"::warning title=Suites run::could not ask whether this tree already passed: {e!r}")
@@ -374,6 +381,25 @@ def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, ap
         return True, (f"no fresh, same-repository green run proves this tree ({tree[:12]}) or commit: main moved, the "
                       "group holds more, or the proof is over a day old: the suites run")
     return False, f"{said(proof)} proved this very tree ({tree[:12]}): the guards run, the long suites are not run again"
+
+
+#: (T1493) app/ files that EVERY pipeline test run reads (the quarantine plugin of the root conftest.py): not "app alone"
+READ_BY_EVERY_RUN = ("app/tools/quarantine-refused.json",)
+
+
+def scope(area: str, env=os.environ, paths_of=pr_paths) -> tuple[str, str]:
+    """(T1493) ("app" | "all", why): which of the area's long tests the change can move. "app": a pull request or merge group
+    whose paths in the pipeline area are all under app/, so only the tests that may read app/ run
+    (pipeline/tests/app_only.py holds that list to the truth on every other run). A push (`release/**`, main), a manual
+    run and any other path: "all"."""
+    event = env.get("EVENT_NAME", "")
+    if area != "pipeline" or event not in FILTERED:
+        return "all", f"{area}, {event or 'no event'}: every test"
+    hit = [p for p in paths_of(env["BASE_SHA"], env["HEAD_SHA"]) if matches(p, AREAS[area])]
+    other = [p for p in hit if not p.startswith("app/") or p in READ_BY_EVERY_RUN]
+    if not hit or other:
+        return "all", "every test: " + (", ".join(other[:5]) if other else "no path of the area")
+    return "app", f"the {FILTERED[event]}'s {len(hit)} path(s) in the area are all under app/: only the tests that may read it"
 
 
 def verdict(needs: dict) -> tuple[bool, list[str]]:
@@ -389,14 +415,16 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["github"] and len(argv) == 2:
         run, why = github(argv[1])
         print(f"ci-paths: {argv[1]}: run={'true' if run else 'false'} — {why}")
-        long_run = False
+        long_run, what = False, "all"
         if run:
             long_run, long_why = suites(argv[1])
             print(f"ci-paths: {argv[1]}: suites={'true' if long_run else 'false'} — {long_why}")
+            what, scope_why = scope(argv[1])
+            print(f"ci-paths: {argv[1]}: scope={what} — {scope_why}")
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a", encoding="utf-8") as f:
-                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\n")
+                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\nscope={what}\n")
         return 0
     if argv == ["verdict"]:
         raw = os.environ.get("NEEDS")

@@ -20,7 +20,7 @@ import { TYPE } from "./type";
 
 export function NetBanner({ palette, onPress, card = false }: {
   palette: Palette; onPress?: () => void;
-  /** (T1637) a desktop map's notice: a card of its own (the rail's frame and lift, 44 px tall), not a strip across the map */
+  /** (T1655) a desktop map's notice: a card of its own (the rail's frame and lift, 44 px tall), not a strip across the map */
   card?: boolean;
 }) {
   const { mode } = useNet();
@@ -49,7 +49,7 @@ export function NetBanner({ palette, onPress, card = false }: {
         )}
       </View>
     </Pressable>
-    {/* (T1470) offline the bar can be closed, and stays closed until the device is online again; (T1637, owner 2026-12-19 "the slow connection banner needs a way to dismiss too") a slow line's too, until the line is good again */}
+    {/* (T1470) offline the bar can be closed, and stays closed until the device is online again; (T1655, owner 2026-12-19 "the slow connection banner needs a way to dismiss too") a slow line's too, until the line is good again */}
     <Pressable {...hitProps({ w: 44, h: 44 })} testID="net-status-close" onPress={close} accessibilityRole="button"
                accessibilityLabel={NET_WORDS.banner.close}
                style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>

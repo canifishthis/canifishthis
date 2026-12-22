@@ -180,7 +180,7 @@ export async function runInSeason(deps: {
   const collapsed = collapseDuplicates(rows);
   rows = collapsed.rows;
   const dupEvents: FeedEvent[] = collapsed.dups.length ? [{
-    key: `inseason-duplicate:${contentHash(JSON.stringify(collapsed.dups))}`, kind: "inseason",
+    key: `inseason-duplicate:${contentHash(JSON.stringify(collapsed.dups))}`, kind: "inseason", need: "fyi",
     title: `${collapsed.dups.length} in-season ${collapsed.dups.length === 1 ? "row is" : "rows are"} printed twice on the provincial page (shown once)`,
     text: `${collapsed.dups.map((r) => `${r.section} · ${r.water} — ${r.change}${r.effective ? ` (effective ${r.effective})` : ""}`).join("\n")}\n\nSource: ${SOURCE_URL}`,
     at: (deps.now ?? new Date()).toISOString(), data: { duplicates: collapsed.dups, source: SOURCE_URL },

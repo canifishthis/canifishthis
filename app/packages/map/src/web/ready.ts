@@ -7,6 +7,8 @@ import * as maplibregl from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { COPY_SOURCE } from "../water-copy";
 import { glWorkerUrl } from "./glWorker";
+import { ArchiveTable, archiveDecompress } from "./zstd";
+import { setArchiveDecompress } from "../trace-geometry";
 
 /** An empty source, so the gauge layers exist before the first feed tick arrives. */
 export const EMPTY_FC = '{"type":"FeatureCollection","features":[]}';
@@ -21,7 +23,12 @@ let registered = false;
 export function registerPMTiles() {
   if (registered) return;
   maplibregl.setWorkerUrl(glWorkerUrl(maplibregl.getVersion()));
-  maplibregl.addProtocol("pmtiles", new Protocol().tile);
+  // (T1445) every archive opens with `archiveDecompress`, so zstd tiles (compression 4) are read with the archive's own dictionary
+  const protocol = new Protocol();
+  protocol.tiles = new ArchiveTable();
+  maplibregl.addProtocol("pmtiles", protocol.tile);
+  // …and the overlays' own reads of the atlas (route lines, info marks: `trace-geometry.ts`) take the same decoder
+  setArchiveDecompress(archiveDecompress);
   registered = true;
 }
 

@@ -6,6 +6,18 @@ from pipeline.deliver.release import app_gate as G
 from pipeline.deliver.release import site_gate as SG
 from pipeline.tools.emit import app_reads as A
 
+
+#: (T1445) the tree's real codecs, kept before the fixture below replaces them for the format tests
+_REAL_CODECS = A.current_codecs
+
+
+@pytest.fixture(autouse=True)
+def _gzip_only_codecs(monkeypatch):
+    """(T1445) these tests are about FORMATS: the tile codec an app version reads (zstd, from 1.1.0) is held in
+    test_zstd_tiles.py, so a cut here compares formats against a tree that reads gzip tiles only."""
+    from pipeline.tools.emit import app_reads
+    monkeypatch.setattr(app_reads, "current_codecs", lambda: ["gzip"])
+
 #: three app versions: 0.3.0 learned paint/5 (and still takes paint/4), 0.7.0 moved water to water/3 and added `lines`
 APPS = {"0.2.0": {"paint": ["paint/4"], "water": ["water/1"], "water-1": ["water-slice/1"]},
         "0.3.0": {"paint": ["paint/5", "paint/4"], "water": ["water/1"], "water-1": ["water-slice/1"]},
@@ -111,8 +123,11 @@ def test_an_older_format_the_app_takes_that_this_does_not_know_stops_the_emitter
 
 # ---------------------------------------------------------------------------------- the committed table
 
-def test_the_committed_table_holds_the_current_app_and_is_what_the_code_reads():
-    """The guard `pnpm check` runs (`--check`), in the pytest suite too: a format moved with no version bump fails here."""
+def test_the_committed_table_holds_the_current_app_and_is_what_the_code_reads(monkeypatch):
+    """The guard `pnpm check` runs (`--check`), in the pytest suite too: a format moved with no version bump fails here.
+    (T1445) Against the tree's REAL tile codecs: a cut row records them (1.1.0: gzip + zstd), so the gzip-only stand-in
+    would call the release branch's own row wrong."""
+    monkeypatch.setattr(A, "current_codecs", _REAL_CODECS)
     assert A.check_problems(A.load(), A.app_version(), A.current_reads()) == []
 
 

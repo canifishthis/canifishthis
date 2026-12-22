@@ -147,7 +147,7 @@ and `--push` given on any run of a release are kept in the ledger (`run`) until 
 are used; `--baseline`'s reach run is also copied under baseline/. A flag left over from before the promote (a
 `--baseline` for the release LATEST named then) is ignored out loud, never an error; `--forget-flags` drops them; a
 flag given again replaces the remembered one. The ESCAPES (`--no-fast-fail`,
-`--no-ci-check`, `--ship-stale-atlas`, `--no-follow-tests`, `--no-fresh-copy`) are NOT remembered: each run that skips a guard says why.
+`--no-ci-check`, `--ship-stale-atlas`, `--no-follow-tests`, `--no-fresh-copy`, `--site-after-tag`) are NOT remembered: each run that skips a guard says why.
 
 WHERE THINGS MOVE BEFORE THE CHECKS: the build writes the live working outputs (the reach run, tiles, bundle, export,
 run-timing feed) as `pipeline build` always has — the review app reads them — and only the release POINTER waits. A
@@ -1378,6 +1378,7 @@ class Ctx:
     build: bool = False                  # (T993 item 4) --dry-run --build: build the candidate first (LATEST stays)
     rehearsal: bool = False              # the run is `--dry-run` (T993 item 15: what fast-fail leaves to the follows)
     no_fresh_copy: str | None = None     # (T666) why the fresh-copy test run is skipped (printed); None runs it
+    site_after_tag: str | None = None    # (T1641) why the staging site deploys AFTER the data (printed); None: before
     forget: bool = False                 # (T666) drop the remembered flags of the release in flight
     led: dict = field(default_factory=dict)
     rid: str | None = None          # the candidate, once the build named it
@@ -1789,6 +1790,17 @@ def check_site(ctx: Ctx) -> Finding:
     # the smoke test after the upload. Checked here, before the build; the upload checks again with the release's own
     # format needs (deploy/staging/upload.sh, `deliver.release.site_gate`). (T993 item 2) with the formats the release
     # will carry: the candidate's manifest once built, else the code's (0.8.5 stop 5: a 0.8.3 site under a 0.8.4 release)
+    if ctx.site_after_tag is not None and data_only_branch():
+        return Finding(False, "--site-after-tag on a data-only branch: it pushes no rc tag, so no staging-deploy run "
+                       "would deploy the site (and a data-only release never raises the min app)",
+                       "drop --site-after-tag and deploy the staging site first (deploy/staging/site-all.sh)")
+    if ctx.site_after_tag is not None:
+        # (T1641) a release that raises the min app needs the new site first, and the Mac's site upload (1.1 GB) could
+        # not go over a phone hotspot (1.1.0 rc1): the rc tag's staging-deploy workflow builds the site on the uploaded
+        # release and runs the whole smoke after its deploy; until it lands the staging WEB app refuses the data
+        return Finding(True, f"staging site gate DEFERRED (--site-after-tag): {ctx.site_after_tag}; the rc tag's "
+                       "staging-deploy workflow deploys the site and runs the whole smoke; until then the staging web "
+                       "app may refuse this release")
     min_app = planned_min_app(ctx)
     cand = built_candidate(ctx)
     try:
@@ -2648,6 +2660,8 @@ def tag_release(ctx: Ctx, rid: str, r: dict) -> str:
     tags.update(want)
     r["tags"] = tags
     r["ship_commit"], r["app_version"] = ship, version
+    # (T1641) the rc tag THIS run pushed, if any: only a pushed v*-rc.* starts staging-deploy.yml
+    r["rc_pushed"] = next((t for t in send if t != data_tag), None) or r.get("rc_pushed")   # a rerun keeps it
     if data_only:
         r["data_only"] = True
     save_ledger(ctx.led)
@@ -2676,6 +2690,8 @@ def stage_staging(ctx: Ctx) -> str:
               "up", flush=True)
     env = {**({"MIN_APP_VERSION": ctx.min_app} if ctx.min_app else {}),
            **({"CI_CHECK_SKIP": f"release --no-ci-check: {ctx.no_ci_check}"} if ctx.no_ci_check is not None else {}),
+           **({"SITE_CHECK_SKIP": f"release --site-after-tag: {ctx.site_after_tag}"}
+              if ctx.site_after_tag is not None else {}),
            "SMOKE": "0"}                   # (T537) the smoke runs on its own below, so a smoke failure reruns only it
     with timed(ctx, "upload"):               # (T1161) inside the staging stage: the upload, then the smoke
         rc = run_cmd(upload_cmd(rid), env=env)
@@ -2706,6 +2722,25 @@ def stage_staging(ctx: Ctx) -> str:
 
 
 def smoke(ctx: Ctx, rid: str, r: dict) -> str:
+    if ctx.site_after_tag is not None:
+        # (T1641) every group of the smoke after the upload asks the staging SITE (`http` compares its release stamp
+        # with the manifest's min app), so on the old site it can only fail. The site job of staging-deploy.yml (on the rc
+        # tag this run pushes) runs site.sh, whose smoke is the whole default set: these groups and `noindex`
+        print(f"    smoke after the upload DEFERRED (--site-after-tag: {ctx.site_after_tag}): the rc tag's staging-deploy "
+              "workflow runs the whole smoke after its site deploy — read that run before testing the builds "
+              "(gh run list --workflow staging-deploy.yml)", flush=True)
+        r["smoke_deferred"] = ctx.site_after_tag
+        r["staged_at"] = now()
+        save_ledger(ctx.led)
+        said = tag_release(ctx, rid, r)
+        if r.get("rc_pushed"):
+            return (f"{rid} uploaded to staging; {said}; the site deploy and the whole smoke run in staging-deploy.yml on "
+                    f"{r['rc_pushed']} (gh run list --workflow staging-deploy.yml)")
+        rcs = sorted((t for t in r.get("tags") or {} if t.startswith("v")), key=lambda t: int(t.rsplit(".", 1)[1]))
+        cmd = f"gh workflow run staging-deploy.yml -f tag={rcs[-1]}" if rcs else "deploy/staging/site-all.sh"
+        print(f"    WARNING: no new rc tag was pushed, so no staging-deploy run starts: the site is NOT deployed and the "
+              f"smoke has NOT run. Start it: {cmd}", flush=True)
+        return f"{rid} uploaded to staging; {said}; NO site deploy or smoke started: run {cmd}"
     with timed(ctx, "smoke"):
         rc = run_cmd(smoke_cmd())
     if rc:
@@ -2715,6 +2750,19 @@ def smoke(ctx: Ctx, rid: str, r: dict) -> str:
     r["smoked_at"] = r["staged_at"] = now()
     save_ledger(ctx.led)
     return f"{rid} uploaded to staging, smoke passed; " + tag_release(ctx, rid, r)
+
+
+def site_deferred_chore(ctx: Ctx) -> str:
+    """(T1641) after a --site-after-tag run the site chore is the rc tag's workflow run, not the Mac's site-all.sh."""
+    if ctx.site_after_tag is None:
+        return ""
+    r = (ctx.led.get("releases") or {}).get(ctx.rid or "") or {}
+    rcs = sorted((t for t in r.get("tags") or {} if t.startswith("v")), key=lambda t: int(t.rsplit(".", 1)[1]))
+    said = (f"  site:    DEFERRED (--site-after-tag): {r['rc_pushed']}'s staging-deploy run deploys it and runs the whole "
+            "smoke; read that run (gh run list --workflow staging-deploy.yml)" if r.get("rc_pushed") else
+            "  site:    NOT deployed (--site-after-tag, and no new rc tag started a staging-deploy run): "
+            + (f"gh workflow run staging-deploy.yml -f tag={rcs[-1]}" if rcs else "deploy/staging/site-all.sh"))
+    return "\n".join(said if ln.startswith("  site:") else ln for ln in after_chores(ctx.rid).split("\n"))
 
 
 def after_chores(rid: str) -> str:
@@ -2740,11 +2788,38 @@ RUNNERS = {"preflight": stage_preflight, "baseline": stage_baseline, "build": st
            "follows": stage_follows, "promote": stage_promote, "staging": stage_staging}
 
 
+def shipped_codec(kind: str) -> str | None:
+    """(T1445) the tile codec of the archive a release cut NOW would name (`atlas` or `basemap`): the promoted one
+    (`atlas.meta.json` / `basemap.meta.json` in the tiles dir, its archive under the release root), by its header. None for
+    gzip, and for an archive not built yet (the app gate after the build still holds the candidate to what it names)."""
+    import json
+    from pipeline.common.curated import GENERATED, ROOTS
+    from pipeline.deliver.tiles import zstd_encode
+    try:
+        if kind == "atlas":
+            v = json.loads((GENERATED.tiles / "atlas.meta.json").read_text(encoding="utf-8")).get("tile_version")
+            p = ROOTS.release / "tiles" / v / f"atlas-{v}.pmtiles"
+        else:
+            v = json.loads((GENERATED.tiles / "basemap.meta.json").read_text(encoding="utf-8"))["basemap_version"]
+            p = ROOTS.release / "basemap" / v / f"{v}.pmtiles"
+        c = zstd_encode.codec_of(p)
+    except (OSError, ValueError, KeyError, TypeError, SystemExit):
+        return None
+    return None if c == "gzip" else c
+
+
 def code_manifest() -> dict:
     """(T993 item 2) the manifest's `files` as a release built from THIS code will write them (`build.built_formats`):
-    what the app gate asks before a candidate exists."""
+    what the app gate asks before a candidate exists. (T1445) The tile blocks carry `codec` only when the archive a release
+    would name is not gzip (`shipped_codec`): a data-only release on gzip tiles is not held to the zstd minimum."""
     from pipeline.deliver.release.build import built_formats
-    return {"files": {k: {"format": f} for k, f in built_formats().items()}}
+    out: dict = {"files": {k: {"format": f} for k, f in built_formats().items()}}
+    atlas, base = shipped_codec("atlas"), shipped_codec("basemap")
+    if atlas:
+        out["tiles"] = {"current": {"codec": atlas}}
+    if base:
+        out["basemap"] = {"codec": base}
+    return out
 
 
 def derived_min_app() -> str | None:
@@ -2935,7 +3010,7 @@ def staging(ctx: Ctx) -> int:
     save_ledger(ctx.led)
     secs = round(time.time() - t0)
     say_summary(f"release: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s)")
-    print(f"\nrelease: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s).\n{after_chores(ctx.rid)}"
+    print(f"\nrelease: {ctx.rid} is LATEST and on staging ({secs // 60}m{secs % 60:02d}s).\n{site_deferred_chore(ctx) or after_chores(ctx.rid)}"
           f"\n  merge back (T995): the release branch's commits go back into {TRUNK} by a PR:\n      "
           f"{merge_back_cmd(release_branch())}")
     return 0
@@ -3174,8 +3249,13 @@ def dry_run(ctx: Ctx) -> int:
           + ("--push given (it pushes its own)" if ctx.push else
              "it stops once with the push command (or pass --push)"))
     print(f"[6/{n}] promote    LATEST {live} -> the candidate (after every check passes)")
-    print(f"[7/{n}] staging    MIN_APP_VERSION={min_app or ''} {' '.join(upload_cmd(cand if built else '<r-id>'))}"
+    print(f"[7/{n}] staging    MIN_APP_VERSION={min_app or ''} "
+          + (f"SITE_CHECK_SKIP='release --site-after-tag: {ctx.site_after_tag}' " if ctx.site_after_tag is not None else "")
+          + f"{' '.join(upload_cmd(cand if built else '<r-id>'))}"
           + (f"  ({target} staged {r['staged_at']})" if r.get("staged_at") else ""))
+    if ctx.site_after_tag is not None:
+        print(f"{P}smoke after the upload DEFERRED (--site-after-tag): the rc tag's staging-deploy run deploys the site "
+              "and runs the whole smoke")
     try:
         rb, ver = release_branch(), app_version()
         tags = (f"data/<r-id> only (a data-only release, app {ver} unchanged)" if data_only_branch() else  # path-label: a git tag name (data/<r-id>), not a path
@@ -3388,8 +3468,18 @@ def stay_awake(on_battery: str | None = None) -> str:
     return f"keeping the Mac awake while this runs (caffeinate -i -s): keep the lid open, on power{note}"
 
 
+def deferred_smoke_note(r: dict) -> str:
+    """(T1641) a release staged with --site-after-tag: its smoke ran (or not) in the rc tag's staging-deploy run, not here."""
+    if not r.get("smoke_deferred") or r.get("smoked_at"):
+        return ""
+    rc = r.get("rc_pushed") or "its rc tag"
+    return (f"NOTE: the staging smoke was DEFERRED (--site-after-tag: {r['smoke_deferred']}): read the staging-deploy run "
+            f"on {rc} before production (gh run list --workflow staging-deploy.yml); it ran the site deploy and the "
+            "whole smoke\n")
+
+
 def prod_instructions(rid: str, r: dict) -> str:
-    return (f"production is HUMAN-ONLY. To publish {rid} (checked {r.get('checks', {}).get('at')}, staged "
+    return deferred_smoke_note(r) + (f"production is HUMAN-ONLY. To publish {rid} (checked {r.get('checks', {}).get('at')}, staged "
             f"{r.get('staged_at')}), in YOUR terminal:\n"
             f"    deploy/prod/upload.sh {rid} --bucket bc-fishing-regulations-staging --dry-run     # rehearse, nothing sent\n"
             f"    CONFIRM_PROD={rid} python -m pipeline release --prod {rid}\n"
@@ -3605,6 +3695,8 @@ def prod(rid: str, ask=input, on_battery: str | None = None) -> int:
         print(f"release --prod: {rid} never passed `python -m pipeline release --staging` (its checks and the staging "
               f"upload are not in {LEDGER}); production ships only a release that did", file=sys.stderr)
         return 1
+    if deferred_smoke_note(r):
+        print("release --prod: " + deferred_smoke_note(r), end="", flush=True)
     fp = fingerprint(rid)
     if fp != r.get("fingerprint"):
         print(f"release --prod: {rid} changed on disk since its checks (fingerprint {fp}, checked {r.get('fingerprint')}) "
@@ -3677,6 +3769,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--push", action="store_true",
                     help="(T666) push the commits the release itself makes (in-season matches, re-cut fixtures); "
                          "never anyone else's")
+    ap.add_argument("--site-after-tag", default=None, metavar="REASON",
+                    help="(T1641) --staging only: the staging site deploys AFTER the data, from the rc tag's "
+                         "staging-deploy workflow (it runs the whole smoke), so the site gate and the smoke after the "
+                         "upload are deferred to it; the reason is required and printed")
     ap.add_argument("--no-fresh-copy", default=None, metavar="REASON",
                     help="(T666) skip the fresh-copy (clean clone) test run; the reason is required and printed")
     ap.add_argument("--forget-flags", action="store_true",
@@ -3719,6 +3815,8 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--reads-moved WHY goes with an app --cut, and needs the reason")
     if a.no_speed_report is not None and (a.final is None or not a.no_speed_report.strip()):
         ap.error("--no-speed-report REASON goes with --final, and needs a reason")
+    if a.site_after_tag is not None and (a.prod or a.final is not None or a.rc_check or a.cut is not None):
+        ap.error("--site-after-tag is for --staging (and its --dry-run) only: production's site gate is deploy/prod's own")
     if a.final is not None:
         if a.dry_run:
             ap.error("--final has no --dry-run (it would tag): `python -m pipeline release --prod <r-id> --dry-run` "
@@ -3751,6 +3849,8 @@ def main(argv: list[str] | None = None) -> int:
         ap.error('--no-follow-tests needs a reason, which is printed: --no-follow-tests "<why they are skipped>"')
     if a.no_fresh_copy is not None and not a.no_fresh_copy.strip():
         ap.error('--no-fresh-copy needs a reason, which is printed: --no-fresh-copy "<why it is skipped>"')
+    if a.site_after_tag is not None and not a.site_after_tag.strip():
+        ap.error('--site-after-tag needs a reason, which is printed: --site-after-tag "<why the site goes after>"')
     if a.rehearse_follows and not a.dry_run:
         ap.error("--rehearse-follows is a rehearsal: give it with --dry-run (the real run re-cuts and checks anyway)")
     if a.build and not a.dry_run:
@@ -3758,7 +3858,8 @@ def main(argv: list[str] | None = None) -> int:
     ctx = Ctx(rehearse_follows=a.rehearse_follows, build=a.build, accept_diff=a.accept_diff, baseline=a.baseline, min_app=a.min_app_version, jobs=a.jobs,
               reupload=a.reupload, no_fast_fail=a.no_fast_fail, accept_basemap=a.accept_basemap, stale_atlas=a.ship_stale_atlas,
               no_ci_check=a.no_ci_check, accept_fixtures=a.accept_fixtures, push=a.push,
-              no_follow_tests=a.no_follow_tests, forget=a.forget_flags, no_fresh_copy=a.no_fresh_copy)
+              no_follow_tests=a.no_follow_tests, forget=a.forget_flags, no_fresh_copy=a.no_fresh_copy,
+              site_after_tag=a.site_after_tag)
     # (T1161) the long runs keep the Mac awake: --staging, --prod (in prod(), after its checks), and a rehearsal that builds (--build) or
     # re-cuts and checks a candidate (--rehearse-follows). A bare --dry-run is the cheap checks: no hold.
     if not a.dry_run or a.build or a.rehearse_follows:

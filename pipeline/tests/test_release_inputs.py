@@ -72,7 +72,9 @@ def test_an_unreadable_sidecar_is_left_to_the_basemap_check(tmp_path, monkeypatc
     assert R.inputs_problems() == []
 
 
-def test_the_tools_are_asked_in_preflight_and_again_at_stage_7(monkeypatch):
+def test_the_tools_are_asked_in_preflight_and_again_at_stage_7(monkeypatch, tmp_path):
+    # (T1640) an empty release root: `check_inputs` reads the CANDIDATE pointer, which a machine that built has
+    monkeypatch.setattr(R, "release_root", lambda: tmp_path)
     said = {("gh", "auth", "status"): (1, "You are not logged in"), ("rclone", "listremotes"): (0, "other:\n")}
     monkeypatch.setattr(R, "tool_says", lambda cmd: said[tuple(cmd)])
     got = R.tools_problems()

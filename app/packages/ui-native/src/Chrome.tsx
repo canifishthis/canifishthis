@@ -256,7 +256,7 @@ const NORMAL = NORMAL_BAND;
 export const LEGEND_RAMP_MAX = 560;
 /** (T904) the desktop card's side padding and its gap above the window's bottom edge */
 const LEGEND_CARD_PAD = 14;
-/** (T1637) the desktop's full legend card's widest (the Conditions day tiles): the ramp and its two paddings */
+/** (T1655) the desktop's full legend card's widest (the Conditions day tiles): the ramp and its two paddings */
 export const LEGEND_CARD_WIDE = LEGEND_RAMP_MAX + 2 * LEGEND_CARD_PAD;
 const LEGEND_CARD_GAP = 12;
 /**

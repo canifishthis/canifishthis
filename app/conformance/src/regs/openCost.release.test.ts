@@ -23,6 +23,11 @@ const LIVE = liveRelease();
 // whole (5 calls, once a store) by the first tap, as the prewarm did not ask it. The page's whole-once reads are now
 // one list the prewarm asks and this count follows (`warmRegsStore`, + the section notes): page 24 / 28 / 27, whole
 // tap 38 / 39 / 41 on r-fec3fab4c5aa and r-6258ffded676 alike.
+// (T1191, T1611; r-b533cb47afd5) the place facts cost +4 a page (24 / 28 / 27 became 28 / 32 / 31, over the Cultus 30): a
+// probe of the water's own row, the `part_place` presence check, the rows, and `display.areas`. The probe and the check
+// are now ONE read (the presence check as a subselect of the water's row, still the slice's answer), and `display.areas`
+// is whole-once like the statics, asked by the prewarm (`warmRegsStore`): page 26 / 30 / 29, whole tap 40 / 41 / 43. The
+// two left are the first tap's presence check and the water's rows (the check is once a store).
 const CASES = [
   { id: "small stream (Norrish Creek)", item: "gnis:23402", page: 30, all: 50 },
   { id: "the Fraser (17 parts)", item: "gnis:39325", page: 40, all: 60 },

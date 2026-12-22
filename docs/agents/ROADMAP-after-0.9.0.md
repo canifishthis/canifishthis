@@ -1,8 +1,8 @@
 # After 0.9.0: the chats, in order (owner 2026-11-24)
 
-Planned with the owner at the end of the 0.9.0 batch chat. Each line below is its own chat. The orchestrator runs on
-Fable and picks each worker's model by task: Opus where it does better (pipeline, data, rules, tricky app logic),
-Sonnet for UI, docs, mechanical work and most reviews.
+Planned with the owner at the end of the 0.9.0 batch chat. Each line below is its own chat. Which model runs a
+chat or a worker is AGENTS W71 (2026-12-22). It replaces "You orchestrate on Fable" in the prompts below, which are
+kept as they were written: a chat started from one runs on Opus.
 
 **Release numbers changed 2026-11-25 (owner: "0.10.0, follow the rule").** The version rule (T998) computes the
 release that was called "0.9.1" as **0.10.0**, because it carries feature commits anglers see. So: "0.9.1" = 0.10.0;

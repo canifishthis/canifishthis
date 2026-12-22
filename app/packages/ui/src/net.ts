@@ -183,7 +183,7 @@ export function useNetQuiet(ms: number): boolean {
 }
 
 /**
- * (T1470, owner 2026-12-08) THE OFFLINE BANNER, CLOSED FOR AS LONG AS THE DEVICE STAYS OFFLINE; (T1637, owner 2026-12-19 "the slow
+ * (T1470, owner 2026-12-08) THE OFFLINE BANNER, CLOSED FOR AS LONG AS THE DEVICE STAYS OFFLINE; (T1655, owner 2026-12-19 "the slow
  * connection banner needs a way to dismiss too") THE SLOW-LINE BANNER THE SAME, for as long as the line stays slow. Kept outside the
  * banner so a tab change (the banner is mounted in another place) does not bring it back. It resets when that state ends (or the
  * banner turns into the other one), so the next time it comes the banner is said once more. `said` is the state the banner says now.

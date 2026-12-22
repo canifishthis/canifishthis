@@ -383,10 +383,11 @@ describe("the deploy scripts check the backup bucket's daily/ expiry (T559)", ()
   for (const env of ["staging", "prod"]) {
     it(`deploy/${env}/feeds.sh refuses a daily/ expiry over DAILY_KEEP_DAYS`, () => {
       const sh = readFileSync(new URL(`../../../../deploy/${env}/feeds.sh`, import.meta.url), "utf8");
-      expect(sh).toContain("wrangler r2 bucket lifecycle list \"$BK\"");
+      expect(sh).toMatch(/wrangler(?:@[\d.]+)? r2 bucket lifecycle list "\$BK"/);
       expect(sh).toContain(`"$DAILY_DAYS" -le ${DAILY_KEEP_DAYS} ]]`);
       // the check runs before the (real) deploy
-      expect(sh.indexOf("lifecycle list")).toBeLessThan(sh.lastIndexOf("wrangler deploy -c"));
+      const deploys = [...sh.matchAll(/wrangler(?:@[\d.]+)? deploy -c/g)];
+      expect(sh.indexOf("lifecycle list")).toBeLessThan(deploys.at(-1)!.index);
     });
   }
 });

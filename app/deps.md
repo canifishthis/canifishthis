@@ -9,7 +9,8 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 
 ## Build / test (dev only)
 
-- `typescript` — the language; its compiler API is also the floating-promise gate (`tools/check-promises.mjs`).
+- `typescript` — the language; its compiler API is also the floating-promise gate (`tools/check-promises.mjs`)
+  and how the layer gate reads a file's imports (`tools/check-boundaries.mjs`, T1138).
 - `vitest` — test runner, also for the conformance suites.
 - `knip` — the unused file / export / dependency guard in `pnpm check`; allowances are in `knip.jsonc`.
 - `jsdom` — a DOM for tests, so components are mounted, not read as source.
@@ -62,6 +63,7 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
   (`apps/mobile/mapbox-token.js`). Bump it only with the emulator and simulator walks re-run.
 - `polygon-clipping` (0.15.7 exact) — (T1411) the satellite corridors on a phone: the union of a river's 400 m band and the plain ground outside every saved corridor (a box with the corridors as holes), which a fill cannot draw from overlapping shapes. Pure JavaScript (two small dependencies, `splaytree`, `robust-predicates`), imported only by `packages/core/src/corridors.ts` (`@app/core/corridors`, reached from a phone's files alone), so no web bundle carries it.
 - `pmtiles` — the `pmtiles://` protocol: one archive read by byte range, from R2 on the web and local storage on the phone.
+- `com.github.luben:zstd-jni` (1.6.0-2, Gradle, not npm: `apps/mobile/modules/tile-server/android/build.gradle`) — (T1445) the Android tile server's zstd decoder with a trained dictionary (PMTiles compression 4); no pure-Java decoder takes a dictionary. Native, BSD-2, 0.23 MB per ABI in the APK, its own narrow R8 rules cover it (`plugins/r8-keep-rules.pro` rule 12). The iPhone reads the same codec through zstd 1.5.7's decoder vendored under `tile-server/ios/zstd/` (BSD-3, decode-only); the web through our own decode-only wasm build of it (`packages/map/src/web/zstd/`, rebuilt by `tile-server/tools/zstd-wasm/build.sh`).
 - `@protomaps/basemaps` — the OSM basemap style, so the ground looks like every other OSM map.
 - `expo-sqlite` — the native bundle driver (opens a database from bytes).
 - `sql.js` — the WEB driver: plain wasm, no worker, OPFS or `SharedArrayBuffer` (which would force cross-origin isolation).

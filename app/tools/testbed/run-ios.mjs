@@ -101,6 +101,8 @@ async function appUp(ctx, { launch = true, ms = 180_000, alerts = 'Allow' } = {}
       ctx.flow('ios-alert', { BUTTON: "Don.t Allow" });
     } else if (w.some((x) => /Would Like to Send You Notifications|Allow .* to use your location/i.test(x))) {
       ctx.flow('ios-alert', { BUTTON: alerts === 'Allow' ? 'Allow.*' : "Don.t Allow" });
+    } else if (w.some((x) => /^Download the map and rules\?$/.test(x))) {
+      ctx.flow('tap-text', { TEXT: 'Download now' });   // (T1603) a new install asks before its first download, on Wi-Fi too
     } else if (w.some((x) => /^(I understand|Skip|Before you fish|Welcome|Got it|Choose your units)$/.test(x) || GUIDE.test(x))) {
       ctx.flow('dismiss-first-run');                     // the notice, the walkthrough (it reopens itself until skipped)
     } else if (onPage(w)) {

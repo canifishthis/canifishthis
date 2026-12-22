@@ -330,6 +330,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            setRegsLayer, salmonFacts: salmon.facts,
            // (T377) the regulations class the key shows alone (null: all), and the key's tap
            isolated, isolate,
+           // (T1652) the map draws the regulations now (the Map tab, a matched index, no other water colouring)
+           regsDrawn,
            // (T199, T261) the run timing: offered (the Runs tab), its state, and what the map paints (on Runs only)
            runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
            // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1401) only while Runs is the picked

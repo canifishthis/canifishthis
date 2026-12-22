@@ -1,10 +1,12 @@
-# T1637 — Desktop map: narrow key, + / − the rail's size, bare Esri badge, slow-line card with a close
+# T1655 — Desktop map: narrow key, + / − the rail's size, bare Esri badge, slow-line card with a close
 
 Status: OPEN — built to the owner's picks (PR to land)
 
+(Renumbered from T1637 on 2026-12-22: main had taken T1637 for a test-bed ticket. Commits before then say T1637.)
+
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1637 | Desktop map: narrow key, + / − the rail's size, bare Esri badge, slow-line card with a close | OPEN | — | PR to land |
+| T1655 | Desktop map: narrow key, + / − the rail's size, bare Esri badge, slow-line card with a close | OPEN | — | PR to land |
 
 Release: this release
 Affects: web app

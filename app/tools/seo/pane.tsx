@@ -18,7 +18,8 @@ import { AppRegistry, View } from "react-native";
 import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishImages } from "@app/ui-native";
 // react-native-web's record of pictures already loaded: a server render draws a picture only when it is in there
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
-import { HOME, LayoutWidthContext, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
+import { HOME, LayoutWidthContext, loadRegsStore, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
+import { plainLandsOnMap } from "@app/ui/place";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
@@ -52,7 +53,7 @@ const NOOP = () => {};
 const NO_TILES = { pmtiles: "", basemap: "", glyphs: "", sprite: "" } as never;
 
 /** The app's tree for one water, as App.tsx draws it once booted: its wrappers, then the Shell on that water. */
-function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" | "dark"): ReactElement {
+function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" | "dark", onMap: boolean): ReactElement {
   const palette = THEMES[theme], width = CLASS_WIDTH[layout];
   // App.tsx's SafeAreaView is this box on the web (a browser window has no insets to pad)
   return createElement(StripWidthHint.Provider, { value: STRIP_WIDTH[layout] }, createElement(LayoutWidthContext.Provider, { value: width },
@@ -61,7 +62,7 @@ function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" |
           source: p.source, palette, loader: p.loader, theme, themeName: theme, onTheme: NOOP, tiles: NO_TILES,
           fishImages: p.fishImages,
           // a tap's route: the water on its Regulations view, opened from the map (the start link's `?regs=<item>`)
-          initialRoute: reduce(HOME, openWater({ item, part: null, view: "regs" })), initialDay: null,
+          initialRoute: reduce(HOME, openWater(onMap ? { item, view: "map", parts: true } : { item, part: null, view: "regs" })), initialDay: null,
         }))));
 }
 
@@ -86,10 +87,10 @@ export class PaneRenderer {
    * Render until the page asks nothing new: each pass answers what the last asked (the hooks' own `run`s). A question
    * not settled in `waitMs` stays loading — the app's own waiting state for it, as on a slow line.
    */
-  private async settle(el: ReactElement): Promise<void> {
+  private async settle(el: ReactElement, place: { value: string | null }): Promise<void> {
     for (let i = 0; i < 12; i++) {
       const asked = new Map<string, () => Promise<unknown>>();
-      setPrerenderAnswers({ answers: this.answers, asked });
+      setPrerenderAnswers({ answers: this.answers, asked, place });
       try { renderToStaticMarkup(el); } finally { setPrerenderAnswers(null); }
       if (!asked.size) return;
       await Promise.all([...asked].map(async ([k, run]) => {
@@ -107,23 +108,28 @@ export class PaneRenderer {
   }
 
   /** One render, as react-native-web's own server render makes it (its app container, its class names). */
-  private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark"): Promise<string> {
-    const el = tree(this.p, item, layout, theme);
+  private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark", onMap: boolean): Promise<string> {
+    const el = tree(this.p, item, layout, theme, onMap);
     // (T910) the water's Regulations page is a lazy part on the web (ui-native `part`, later.ts): the server render asks
     // for it first, so the pane is the page, never its loading face
     await preloadParts();
-    await this.settle(el);
+    // (T1140) the Map's part, said by the view and drawn by the bar above it: this render's own
+    const place: { value: string | null } = { value: null };
+    await this.settle(el, place);
     drawn = el;
     const app = registry.getApplication(APP_KEY, {});
-    setPrerenderAnswers({ answers: this.answers, asked: new Map() });
+    setPrerenderAnswers({ answers: this.answers, asked: new Map(), place });
     try { return renderToString(app.element); } finally { setPrerenderAnswers(null); }
   }
 
   /** The water's pane: every layout as one tree (layouts.ts), themes merged, the header's ‹ and × linked to the map at this water. */
   async water(item: ItemId): Promise<string> {
     const byLayout = new Map<LayoutClass, string>();
+    // (T1140) the app lands a water of several parts on its Map, and a phone or tablet has the Map as a view of its own
+    const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);
     for (const layout of LAYOUTS) {
-      const [light, dark] = [await this.render(item, layout, "light"), await this.render(item, layout, "dark")];
+      const onMap = several && layout !== "desktop";
+      const [light, dark] = [await this.render(item, layout, "light", onMap), await this.render(item, layout, "dark", onMap)];
       let one = mergeThemes(light, dark, this.vars);
       if (one === null) {
         this.unmerged.push(`${item}:${layout}`);

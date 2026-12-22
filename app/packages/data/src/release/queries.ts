@@ -147,7 +147,10 @@ export const CROSS = {
   INDEX_ITEM_PLACE: { file: "core", sql:
     "SELECT i.item_id, p.j FROM item_place p JOIN item i ON i.ord = p.item_ord ORDER BY p.item_ord" },
   /** (T1191) water: whether this release carries `part_place` (ADDITIVE in water/3: a water cut before it has none). */
-  HAS_PART_PLACE: { file: "water", sql: "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'part_place'" },
+  // (T1611, T1638) asked in the read of the water's own row (param: item_ord): the keyed read opens the web slice holding the
+  // water, so the presence check beside it is that slice's answer, and the page pays one call, not a probe and a check
+  HAS_PART_PLACE: { file: "water", sql: "SELECT item_ord, (SELECT 1 FROM sqlite_master WHERE type = 'table' "
+    + "AND name = 'part_place') AS has FROM item WHERE item_ord = ?" },
   /** (T1191) water: one water's place facts, by part (`answers/place/facts.py`). */
   PART_PLACES: { file: "water", sql: "SELECT part_ix, j FROM part_place WHERE item_ord = ? ORDER BY part_ix" },
   /** (T1191) water: the words of every area the place facts name (the static `display.areas`). */

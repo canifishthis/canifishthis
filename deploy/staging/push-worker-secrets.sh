@@ -22,6 +22,6 @@ umask 077
 F=$(mktemp "${TMPDIR:-/tmp}/worker-secrets.XXXXXX")
 trap 'rm -f "$F"' EXIT
 python3 -c 'import json, os; print(json.dumps({k: os.environ[k] for k in ("REPORT_SALT", "NOTIFY_EMAIL_TO")}))' > "$F"
-npx --prefix app wrangler secret bulk "$F" -c app/workers/feeds/wrangler.toml > /dev/null \
+npx --prefix app wrangler@4.171.1 secret bulk "$F" -c app/workers/feeds/wrangler.toml > /dev/null \
   || { echo "push-worker-secrets: wrangler secret bulk failed for the staging feeds worker (its error is above)" >&2; exit 1; }
 echo "push-worker-secrets: REPORT_SALT and NOTIFY_EMAIL_TO pushed to the staging feeds worker"

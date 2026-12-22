@@ -48,9 +48,21 @@ case "$*" in
 esac
 """)
     gh.chmod(0o755)
+    _fake_procs(tmp)
     # the caller's DRY (make rc DRY=1 exports it to every child) and GIT_* would change what front-door does here
     env = {k: v for k, v in os.environ.items() if k != "DRY" and not k.startswith("GIT_")}
     return {**env, "PATH": f"{bin_}:{os.environ['PATH']}", "TMPDIR": str(tmp / "t")}
+
+
+def _fake_procs(tmp: Path, *rows: tuple[int, int, str, Path]) -> None:
+    """`ps` and `lsof` that know only these (pid, parent pid, command, folder), never this machine's own processes. `lsof`
+    always names one process more (the script itself, in the real one): an empty answer means it cannot tell."""
+    ps = "".join(f"{pid} {ppid} {os.getuid()} {cmd}\n" for pid, ppid, cmd, _d in rows)
+    lsof = "p1\nfcwd\nn/\n" + "".join(f"p{pid}\nfcwd\nn{d}\n" for pid, _pp, _c, d in rows)
+    for name, said in (("ps", ps), ("lsof", lsof)):
+        (tmp / "bin" / f"{name}.txt").write_text(said)
+        (tmp / "bin" / name).write_text(f'#!/bin/sh\ncat "{tmp}/bin/{name}.txt"\n')
+        (tmp / "bin" / name).chmod(0o755)
 
 
 def _run(main: Path, env: dict, *args: str) -> subprocess.CompletedProcess:
@@ -73,6 +85,53 @@ def test_clean_keeps_what_is_not_proved_merged_and_removes_what_is(tmp_path):
     assert fresh.exists() and "chore/fresh: not merged" in out.stdout    # a fresh lane is an ancestor of main: still kept
     assert dirty.exists() and "uncommitted or untracked work" in out.stdout
     assert out.stdout.rstrip().splitlines()[-1] == "next: make doctor"
+
+
+def test_clean_stops_only_vitest_workers_whose_parent_died(tmp_path):
+    main = _repo(tmp_path)
+    env = _fake_gh(tmp_path)
+    procs = [subprocess.Popen(["sleep", "300"]) for _ in range(6)]
+    gone, inside, live, other, elsewhere, stubborn = procs
+    stubborn.kill(); stubborn.wait()
+    stubborn = procs[5] = subprocess.Popen(["sh", "-c", "trap '' TERM; while :; do sleep 0.1; done"])
+    try:
+        (tmp_path / "another-project").mkdir()
+        _fake_procs(tmp_path,
+                    (gone.pid, 1, "node (vitest 1)", tmp_path / "wt-removed" / "app"),
+                    (inside.pid, 1, "node (vitest 12)", main / "scripts"),
+                    (stubborn.pid, 1, "node (vitest 2)", main),
+                    (live.pid, 4242, "node (vitest 1)", main),                 # a running suite's worker
+                    (other.pid, 1, "node server.mjs", main),                   # orphaned, but not a test worker
+                    (elsewhere.pid, 1, "node (vitest 1)", tmp_path / "another-project"))
+        assert "leftover test workers: 3" in _run(main, env, "doctor").stdout
+        dry = _run(main, env | {"DRY": "1"}, "clean")
+        assert dry.stdout.count("would stop leftover test worker") == 3 and all(p.poll() is None for p in procs)
+        out = _run(main, env, "clean")
+        assert out.returncode == 0, out.stderr
+        assert "clean: 3 leftover test worker(s) stopped" in out.stdout
+        assert f"stopped leftover test worker {gone.pid} ({tmp_path / 'wt-removed' / 'app'} (gone))" in out.stdout
+        for p in (gone, inside, stubborn):
+            assert p.wait(timeout=5) < 0
+        assert all(p.poll() is None for p in (live, other, elsewhere))
+    finally:
+        for p in procs:
+            p.kill()
+            p.wait()
+
+
+def test_clean_keeps_a_merged_worktree_a_process_runs_in_and_all_of_them_when_it_cannot_tell(tmp_path):
+    main = _repo(tmp_path)
+    busy, near = tmp_path / "wt-a", tmp_path / "wt-a2"      # one name starts with the other
+    for d, b in ((busy, "chore/a"), (near, "chore/a2")):
+        _git(main, "worktree", "add", "-q", "-b", b, str(d), "origin/main")
+    env = _fake_gh(tmp_path, merged={b: _git(main, "rev-parse", b) for b in ("chore/a", "chore/a2")})
+    (tmp_path / "bin" / "lsof.txt").write_text("")
+    out = _run(main, env, "clean")
+    assert busy.exists() and near.exists() and "WARNING: lsof does not say" in out.stdout
+    _fake_procs(tmp_path, (999999, 4242, "node (vitest)", busy.resolve() / "app"))
+    out = _run(main, env, "clean")
+    assert busy.exists() and "a process runs in it: pid 999999)" in out.stdout
+    assert not near.exists()
 
 
 def test_lane_refuses_at_the_worktree_cap_and_bad_arguments(tmp_path):

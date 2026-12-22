@@ -18,6 +18,7 @@ from pipeline.common import tile_keys as TK
 from pipeline.common.section_handles import assign
 from pipeline.deliver.tiles import pmtiles_dir as P
 from pipeline.deliver.tiles import tippe
+from pipeline.tests.pmtiles_fixture import gzip_archive
 
 
 def handles(ids):
@@ -165,7 +166,7 @@ def _keyed_set(root, handles16=H, digest=None):
     v = f"{digest or TK.file_digest(raw)}.c9f9604f12bf"
     d = root / "tiles" / v
     d.mkdir(parents=True)
-    (d / f"atlas-{v}.pmtiles").write_bytes(v.encode())
+    gzip_archive(d / f"atlas-{v}.pmtiles", n=2, meta={"v": v})   # (T1445) a real archive: the manifest reads its codec
     (d / "bc_outside.geojson").write_text("{}")
     (d / TK.BIN).write_bytes(raw)
     return v, raw

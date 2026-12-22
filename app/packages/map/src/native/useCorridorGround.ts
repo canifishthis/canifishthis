@@ -10,6 +10,7 @@ import { now as clockNow } from "@app/core";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { TileEndpoints } from "../endpoints";
 import { atlasTrace } from "../trace-geometry";
+import { serverArchive } from "./serverTiles";
 /** The test bed's build (the pan probe's switch, `panProbe.ts`): it logs what each read took. */
 const testbed = () => !!(globalThis as { __panProbe?: boolean }).__panProbe;
 import { corridorGround, type CorridorGround } from "./corridorGround";
@@ -30,12 +31,11 @@ export function useCorridorGround(at: TileEndpoints, draw: CorridorDraw | null |
   const [got, setGot] = useState<{ key: string; ground: CorridorGround } | null>(null);
   useEffect(() => {
     if (!key || !draw || got?.key === key) return;
-    if (!at.readRange) { report(new Error("corridor ground: no basemap reader on this phone (TileEndpoints.readRange)")); return; }
     let on = true;
     let p = kept.get(key);
     if (!p) {
       const t0 = clockNow();
-      p = corridorGround(atlasTrace(at.basemap, at.readRange).src, draw.drawn).then((g) => {
+      p = corridorGround(atlasTrace(at.basemap, serverArchive).src, draw.drawn).then((g) => {
         // the test bed's line: what was read, how much, how long (a phone's own measure of the cost)
         if (testbed()) console.log(`[corridor] ${JSON.stringify({ ground: { z: g.z, areas: g.areas.length, features: g.features.length, ms: clockNow() - t0 } })}`);
         return g;

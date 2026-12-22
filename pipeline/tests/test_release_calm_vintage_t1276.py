@@ -16,6 +16,7 @@ from pipeline.deliver.release.manifest import tiles_block
 from pipeline.deliver.release.rebase import release_id, said_of
 from pipeline.deliver.tiles import calm as CALM
 from pipeline.deliver.release import published_tiles as PT
+from pipeline.tests.pmtiles_fixture import gzip_archive
 
 H = "d768d6e135e62b99"
 CUR, OLD = f"{H}.c9f9604f12bf", f"{H}.ffac7c1eb56e"
@@ -25,7 +26,7 @@ def _set(root, v, hidden=None):
     """A released tile version folder; `hidden` (piece handles) writes its calm record, None leaves it without one."""
     d = root / "tiles" / v
     d.mkdir(parents=True)
-    (d / f"atlas-{v}.pmtiles").write_bytes(v.encode())
+    gzip_archive(d / f"atlas-{v}.pmtiles", n=2, meta={"v": v})   # (T1445) a real archive: the manifest reads its codec
     (d / "bc_outside.geojson").write_text("{}")
     if hidden is not None:
         lay = root / f"layers-{v}.json"

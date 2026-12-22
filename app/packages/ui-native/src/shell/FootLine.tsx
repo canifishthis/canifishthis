@@ -102,12 +102,12 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
  * (T1534 A) WHAT STANDS OVER THE BAR: the open key card, then the mode's card (the Facts runs card, the Conditions day tiles; none on the
  * Map tab or under Depth). Both are in the foot, so the map's credits row (over the whole foot) rises over the open key and is never under
  * it, at any text size; the bar under them never moves.
- * (T1637, owner 2026-12-19 "could we not have key being skinnier on desktop then ?") ON A DESKTOP THE KEY IS NARROW (`DESK_KEY_WIDTH`) AND
+ * (T1655, owner 2026-12-19 "could we not have key being skinnier on desktop then ?") ON A DESKTOP THE KEY IS NARROW (`DESK_KEY_WIDTH`) AND
  * STANDS BESIDE the centred card at the bottom right, on the credits row over the bar, where there is room (`DESK_KEY_LEAST`); else over it.
  */
 export function KeyOver({ card, children, besideWidth }: {
   card?: ReactNode; children?: ReactNode;
-  /** (T1637) the widest the centred card under the key can be (the day tiles, the runs card); absent: no card under it */
+  /** (T1655) the widest the centred card under the key can be (the day tiles, the runs card); absent: no card under it */
   besideWidth?: number;
 }) {
   const room = useContext(KeyRoomContext);
@@ -145,9 +145,9 @@ export function KeyOver({ card, children, besideWidth }: {
     </View>
   );
 }
-/** (T1637) a desktop's open key: at most this wide (its rows wrap) */
+/** (T1655) a desktop's open key: at most this wide (its rows wrap) */
 export const DESK_KEY_WIDTH = 320;
-/** (T1637) the narrowest it may stand beside the centred card; narrower room, it stands over the card */
+/** (T1655) the narrowest it may stand beside the centred card; narrower room, it stands over the card */
 export const DESK_KEY_LEAST = 260;
-/** (T1637) the room for the key beside a centred card `cardW` wide in a foot `footW` wide: the card's right half, a gap and the edge less */
+/** (T1655) the room for the key beside a centred card `cardW` wide in a foot `footW` wide: the card's right half, a gap and the edge less */
 export const deskKeyBeside = (footW: number, cardW: number): number => footW / 2 - Math.min(cardW, footW) / 2 - FOOT_ROW_GAP - FOOT_EDGE;

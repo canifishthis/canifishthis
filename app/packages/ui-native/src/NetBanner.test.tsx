@@ -60,7 +60,7 @@ describe("<NetBanner> close while offline (T1470)", () => {
     rerender(view(state(null, OFFLINE)));
     expect(screen.getByTestId("net-status")).toBeTruthy();
   });
-  it("(T1637, owner 2026-12-19 \"the slow connection banner needs a way to dismiss too\") a slow line's bar closes too, until the line is good", () => {
+  it("(T1655, owner 2026-12-19 \"the slow connection banner needs a way to dismiss too\") a slow line's bar closes too, until the line is good", () => {
     const { rerender } = render(view(state(null, SLOW)));
     expect(screen.getByTestId("net-status-close").getAttribute("aria-label")).toBe(NET_WORDS.banner.close);
     fireEvent.click(screen.getByTestId("net-status-close"));

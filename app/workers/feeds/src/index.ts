@@ -177,6 +177,7 @@ export function dfoEvents(notices: { key: string; text: string; urgent?: boolean
       title: n.text.split("\n")[0]!.split(";")[0]!.slice(0, 200), // (T1518) the first line: a site line quotes on the next
       // (T366, live.py) a rule-row change on a known place is the DIGEST (`urgent: false`); every other DFO notice urgent
       urgent: n.urgent !== false,
+      ...((n.data as { kind?: string } | undefined)?.kind === "site" ? { need: "fyi" as const } : {}), // (T1518) not a fishing rule
       // (T321) a new wording is not a place to review: its own text says what to do; (T366) nor is a row change; (T549
       // item 4) nor a place that left the page. (T549 item 9) the command reads DFO's page on the Mac first, then queues
       text: n.key.startsWith("dfo-wording:") || n.key.startsWith("dfo-rows") || n.key.startsWith("dfo-gone:") ||
@@ -254,9 +255,9 @@ export async function noDataStations(
       out.add(st);
       health.forgive("eccc-hourly", "http_404", HOURLY(st));
       events.push({
-        key: `nodata:${st}:${first}`, kind: "roster", at,
+        key: `nodata:${st}:${first}`, kind: "roster", need: "fyi", at,
         title: `Gauge ${st}: ECCC lists it but has published no data for ${NODATA_DAYS}+ days`,
-        text: `${st} is on ECCC's real-time station list, but its hourly CSV has answered 404 since ${first}. It is no longer counted as a failure; it comes back by itself when a file appears.\nIf it stays dark, refresh the roster (realtime: false), then sync it: deploy/staging/sync-inputs.sh or Actions → "feeds — sync curated inputs → R2 private/" (what: roster).`,
+        text: `${st} is on ECCC's real-time station list, but its hourly CSV has answered 404 since ${first}. It is no longer counted as a failure; it comes back by itself when a file appears.\nNothing you must do. To take it off the roster if it stays dark: refresh the roster (realtime: false), then sync it: deploy/staging/sync-inputs.sh or Actions → "feeds — sync curated inputs → R2 private/" (what: roster).`,
       });
     }
   }
@@ -782,7 +783,7 @@ async function skill(env: Env, now = new Date(), month?: string): Promise<{ ok: 
       { httpMetadata: { contentType: "application/json", cacheControl: "no-store" } });
   } catch (e) { console.error(JSON.stringify({ job: "skill", statusError: String(e) })); }
   const ev: FeedEvent = report
-    ? { key: `skill:${report.month}`, kind: "skill", at, title: `Forecast model scores for ${report.month}: ${report.differs ? "a verdict differs from the shipped weights" : "no change"}`, text: skillText(report) }
+    ? { key: `skill:${report.month}`, kind: "skill", at, title: `Forecast model scores for ${report.month}: ${report.differs ? "a verdict differs from the shipped weights" : "no change"}`, text: skillText(report), ...(report.differs ? {} : { need: "fyi" as const }) }
     : { key: `skill-failed:${at.slice(0, 7)}`, kind: "skill", at, title: "The monthly forecast model score failed", text: `${error}\n\nRetry: POST /run/skill on the feeds worker (Bearer RUN_TOKEN).` };
   const told = await tell("skill", env, now, [ev]);
   console.log(JSON.stringify({ job: "skill", ok: !!report, month: report?.month, runs: report?.runs, cases: report?.cases, meter: m, told }));

@@ -1,10 +1,10 @@
 # T1445 — Brotli-compressed tiles, decoded by our tile server before the map sees them
 
-Status: PARTIAL — the two phone decoders built and merged (#1060, e301986c8); codec picked (owner 2026-12-16: brotli); left (Claude): the web decoder, the build step (re-encode, `tile_version`), the data, a phone run of first draw. Into 1.0.1; ticket sweep 2026-12-17 (owner: "All as proposed")
+Status: PARTIAL — brotli phone decoders merged (#1060, e301986c8); zstd + dictionary readers on all three platforms in the 1.1.0 PR (data step left); codec picked (owner 2026-12-16: brotli, 12-18: zstd); left (Claude): build step, `tile_version` and the 1.1.0 gate are built in the stacked data PR (items 9-12); still to do: a real build, the staging old-app run, a phone run of first draw. Into 1.0.1; ticket sweep 2026-12-17 (owner: "All as proposed")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | PARTIAL | e301986c8 | left (Claude): web decoder, build step, data + tile_version, phone run; plus T1588, T699 (merged, T1599) |
+| T1445 | Brotli-compressed tiles, decoded by our tile server before the map sees them | PARTIAL | e301986c8 | left: zstd readers PR (Mac chat: both-phone run, [zstd-device.md](T1445-files/zstd-device.md)); then phone JS atlas reads (Hermes has no wasm), build step, data + tile_version + minAppVersion 1.1.0; plus T1588, T699 (merged, T1599) |
 
 Release: this release
 Affects: data, mobile app
@@ -67,3 +67,31 @@ From tickets/T699-trim-tiles-and-basemap.md (full text in the archive after the 
 Owner, verbatim: "Is zstd slower? Brotli for now maybe zstd in future if no draw backs"
 
 c1 note: zstd decodes faster than brotli; its drawback is a native zstd library on both phones plus a web decoder. Kept as a later ticket.
+
+## Owner's zstd answers (verbatim, 2026-12-18)
+"we want all platforms to read it we could release data later. but also maybe go straight to the more compression one then ?" then he picked "Test zstd first (Recommended)". The spike passed on all three at the desk, so the zstd readers go in 1.1.0; the data comes later.
+
+## Owner's answer on the phone JS reads (2026-12-18, verbatim)
+"A: fix it in 1.1.0 (Recommended)". The option read: "One more lane: the phone's JS reads tiles through our tile server (which already decodes zstd) instead of pmtiles js. Then one device run on both phones covers map + overlays, review, arm. 1.1.0 truly reads zstd everywhere; the data switch later is gated to 1.1.0+." So item 5 below is built in this PR (lane: phone JS tile reads through the tile server).
+
+## zstd readers (PR, 1.1.0): built 2026-12-18
+Details, numbers and gaps: [zstd-readers.md](T1445-files/zstd-readers.md); the spike: [zstd-spike.md](T1445-files/zstd-spike.md).
+1. Readers for PMTiles compression 4 (zstd + the archive's dictionary in its metadata) on Android (zstd-jni), iOS (vendored zstd 1.5.7) and web (our 55 KB wasm). Brotli and gzip readers unchanged. minSdk 24, so a hand-made base64 decoder.
+2. A zstd archive with no dictionary, a wrong id or the wrong dictionary is REFUSED by name (phones at open, web at the first tile). Pinned by `tools/zstd-check.sh` (5 fixtures, Swift + Kotlin + web: 0 differing lines, 9 refusals) and `app/tools/zstd-tiles.test.ts``.
+3. Real archives: 0 differing lines on 6,000+ tiles of atlas and basemap for all three readers. iOS simulator build and Android release APK (R8 on) built; web decoded real tiles in Chrome.
+4. Mac chat, 2026-12-18/19: both phones ran on the scratch zstd release: the map draws on first open and `pan` passes on Android and iPhone; tile server errors 0; no zstd or dictionary line; the gzip pan comparison was NOT measured (emulator stuck on mobile data). Results: [zstd-device.md](T1445-files/zstd-device.md) "Results".
+5. Phone JS reads (route lines, info marks, corridors) now go through the phone's tile server (decoded tiles by loopback `fetch`, `?quiet=1`), so byte-4 archives read there too; byte-range reader removed. Needs the Mac chat's phone run (pass line 5 in zstd-device.md).
+6. Still not built (items 9-11 build the first three): library notice (BSD) page. [Was: tile build step, `tile_version`, release minAppVersion 1.1.0.]
+7. Owner 2026-12-19, asked whether the zstd data could ship in 1.1.0 itself (release stamped minAppVersion 1.1.0): he
+   picked "Tell me install counts first", then wrote: "we can keep it i am just curious why that method is bad". So the
+   split stays: 1.1.0 ships the readers with gzip data; the data switch is a later release.
+8. Owner 2026-12-19, after the "frozen" explanation (an older app keeps its release and says "Update the app to get new
+   regulations" until it updates): "that sounds fine. lets release new data right away then". So the zstd DATA ships in
+   1.1.0 with the readers: tile build step, `tile_version`, release minAppVersion 1.1.0, old-app gate run, device runs on
+   the real candidate (item 6's list, now this release).
+9. Built 2026-12-19 (PR stacked on #1106, W69 review wanted: gate logic): the tile build writes zstd. One encoder `pipeline/deliver/tiles/zstd_encode.py` (the spike script is gone), deterministic; atlas and basemap releases are zstd archives with the dictionary in their metadata; a tile-format guard refuses a missing dictionary, wrong id, "Dictionary mismatch" or another codec. Details: [zstd-data.md](T1445-files/zstd-data.md).
+10. `tile_version` / basemap id are the hash of the ZSTD bytes (the encoding is in the version; same 16 + 12 hex shape, no app change). Manifest `tiles.current` and `basemap` carry `codec: "zstd"` (gzip: no key, old release ids unchanged).
+11. The gate: a zstd release needs the oldest RECORDED app that reads zstd (`app_reads.json` row `tile_codecs`, written by the cut: `release --cut 1.1.0 --reads-moved "T1445: zstd tile readers"`); until that row exists a zstd release is refused at any stamp; lower or unstamped, and an unknown codec, are refused by name. Only a release naming zstd tiles is held to it. An older app keeps its release and shows "Update the app to get new regulations" (existing app code and tests, unchanged).
+12. Review fixes (2026-12-19): the zstd copy is cut from NORMALISED metadata (no checkout path in the version); the dictionary of the release before is reused (`--retrain-dictionary` trains a new one) so T1447 patches stay alive; staging upload refuses an empty MIN_APP_VERSION; compression uses bounded threads.
+13. NOT run: no real atlas/basemap build or encode of live data, no release, no upload, no old-app run on staging, no device run. Left (Claude/Mac chat): one real build + `--check` of the result, the staging gate run with a real old app, phone and web runs on the candidate, the BSD notice page.
+14. Owner 2026-12-19, when the zstd data may reach PRODUCTION (production is his, A7; nothing built for it). Question: phones ship no map data, so once zstd data is in production a fresh install of 1.0.0 (still in the stores until 1.1.0 is approved and rolled out) gets no map at all. He picked: "After 1.1.0 is in stores (Recommended)". The option read: "1.1.0 (readers + zstd data) is built and tested as planned; you push the zstd data to production only once 1.1.0 is live for new installs on both Play and the App Store. Until then production stays on today's gzip data. No new user ever opens a blank map." Owner step: push the zstd data to production only after 1.1.0 is live for new installs on both stores.

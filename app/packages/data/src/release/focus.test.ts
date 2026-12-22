@@ -72,7 +72,9 @@ describe("sliceKeys", () => {
   // MUTATION: drop the `slice` answer -> `{}`, which `dbFor` gives `water-shared` before any slice is open: it holds no
   // `part_place`, and a page opened from a link said "no place facts" for the whole visit
   it("(T1611) whether the release holds a table the slices carry and water-shared does not is a slice's answer", () => {
-    expect(sliceKeys("water", CROSS.HAS_PART_PLACE.sql, [])).toEqual({ slice: true });
+    expect(sliceKeys("water", "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'part_place'", [])).toEqual({ slice: true });
+    // (T1638) the same check as a subselect of the water's own row: routed by that row's key, to the slice holding the water
+    expect(sliceKeys("water", CROSS.HAS_PART_PLACE.sql, [7])).toEqual({ ords: [7] });
     expect(sliceKeys("water", "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'rule'", [])).toEqual({});
     expect(sliceKeys("water", "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'meta'", [])).toEqual({});
   });

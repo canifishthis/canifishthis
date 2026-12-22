@@ -1,5 +1,12 @@
 # T1493 spec: staging deploys from the rc tag (plan step 9; § 7.4, § 7.8; G9, G12)
 
+**Changed 2026-12-21 (the CI review; owner: "I think do both tho").** All six runs so far died at `wrangler secret list`
+("No access to the specified resource"). Now: `check-access.sh` asks the token first, in seconds; a push to main that touches the app deploys the site alone, on the release staging serves, but never from a release's cut until it is merged back
+(`ci-commit.sh`); a site older than the release's oldest app is refused before the build (`site_gate --building`); wrangler is one exact version.
+An rc's site still needs its worker to deploy (W46). The Environment must allow `main` too.
+A tag push runs the workflow of the TAGGED commit: `release/1.1.0` was cut before this, so 1.1.0's rc tags run the old one unless this
+is cherry-picked there, or the rc is deployed by hand from main (`gh workflow run staging-deploy.yml -f tag=<rc>`). Below is the first design.
+
 **What.** Pushing `vX.Y.Z-rc.N` (or `workflow_dispatch` with a `tag` input) deploys the staging site and the staging feeds
 worker from a GitHub runner, with no hand step. Prod stays on the Mac: no prod path is added or changed (A7). Data stays on
 the Mac: the rc run (G9) has already put the release on staging R2; the runner reads it, never builds it. The A7 amendment

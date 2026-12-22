@@ -6,7 +6,9 @@ name: feeds — synopsis check (has the province changed the book?)
 # and reads its result from R2 on its next daily run; a change or an error reaches the owner in the worker's email.
 #
 # What it does:
-#   1. `python -m pipeline.synopsis_feed check --json`: the served gov.bc.ca book against the tracked pin
+#   1. `python -m pipeline.synopsis_feed check --json`: reads the Province's fishing regulations page for the book it
+#      links (a NEW book for the next two years may be at a new address; the years each book names tell a new book from
+#      an edit), then that book against the tracked pin
 #      (data/source/bc_copyright/fishing_synopsis.pin.json) by each page's TEXT and the PDF's own dates, never by bytes
 #      (the served bytes move from day to day with no change in the book). Changes no data.
 #   2. (upload: true) put the result at <bucket>/private/feeds/synopsis/check.json, with the week it answers
@@ -94,7 +96,7 @@ jobs:
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           # a crash that wrote no result is an error too, never "unchanged"
           if [ ! -s out/check.json ]; then
-            python3 -c 'import json,sys,datetime; json.dump({"format":"synopsis-check/1","checked_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"state":"error","error":f"the check stopped (exit {sys.argv[1]}) and wrote no result: read the run log"},open("out/check.json","w"))' "$rc"
+            python3 -c 'import json,sys,datetime; json.dump({"format":"synopsis-check/2","checked_at":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"state":"error","error":f"the check stopped (exit {sys.argv[1]}) and wrote no result: read the run log"},open("out/check.json","w"))' "$rc"
           fi
           python3 -c 'import json,sys; r=json.load(open("out/check.json")); r["week"]=sys.argv[1]; json.dump(r,open("out/check.json","w"),indent=1)' "$WEEK"
           python3 -c 'import json; r=json.load(open("out/check.json")); print(r.get("summary") or "ERROR: "+r.get("error",""))' >> "$GITHUB_STEP_SUMMARY"

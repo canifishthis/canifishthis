@@ -124,6 +124,18 @@ def _also_reads(read) -> dict[str, list[str]]:
     return also
 
 
+def current_codecs() -> list[str]:
+    """(T1445) the tile codecs the app in this tree reads (`zstd_encode.READ_CODECS`, held to the readers by a test)."""
+    from pipeline.deliver.tiles.zstd_encode import READ_CODECS
+    return list(READ_CODECS)
+
+
+def row_of(reads: dict[str, list[str]]) -> dict:
+    """A NEW row: the formats read, and (T1445) the tile codecs read. Older rows have no `tile_codecs`: gzip only."""
+    codecs = current_codecs()
+    return {"reads": reads} if codecs == ["gzip"] else {"reads": reads, "tile_codecs": codecs}
+
+
 def app_version(root: Path = REPO_ROOT) -> str:
     return json.loads((root / APP_JSON).read_text(encoding="utf-8"))["expo"]["version"]
 
@@ -146,6 +158,9 @@ def dump(doc: dict, about: str = ABOUT) -> str:
 def check_problems(doc: dict, version: str, reads: dict[str, list[str]]) -> list[str]:
     """[] when the current version's row is recorded and is what the code reads."""
     row = doc["apps"].get(version)
+    if row is not None and "tile_codecs" in row and row["tile_codecs"] != current_codecs():
+        return [f"app {version} is recorded reading tile codecs {row['tile_codecs']}, the code reads {current_codecs()}: "
+                f"bump the version in {APP_JSON}, then `{_BY}`"]
     if row is None:
         return [f"app {version} has no row in {TABLE.relative_to(REPO_ROOT)}: run `{_BY}` and commit the file"]
     if row["reads"] == reads:
@@ -166,7 +181,7 @@ def record(doc: dict, version: str, reads: dict[str, list[str]], replace: str | 
         return doc, f"app {version}: already recorded, unchanged"
     if row is not None and not replace:
         raise SystemExit("app_reads: refused — " + check_problems(doc, version, reads)[0])
-    apps = {**doc["apps"], version: {"reads": reads}}
+    apps = {**doc["apps"], version: {**(row or {}), **row_of(reads)}}
     what = (f"app {version}: row REPLACED ({replace})" if row is not None else f"app {version}: recorded")
     return {**doc, "apps": apps}, what
 
@@ -203,7 +218,8 @@ def for_cut(doc: dict, version: str, reads: dict[str, list[str]], reads_moved: s
     if not before:
         raise CutRefused(f"no app version before {version} is recorded: `{_BY} --backfill` writes the table")
     prev = max(before, key=ver)
-    moved = _moved(doc["apps"][prev]["reads"], reads)
+    moved = _moved({**doc["apps"][prev]["reads"], "tile-codec": doc["apps"][prev].get("tile_codecs", ["gzip"])},
+                   {**reads, "tile-codec": current_codecs()})
     if moved and not reads_moved:
         raise CutRefused(f"what the app reads moved since {prev} ({moved}): an app built as {version} reads other "
                          f"formats than {prev}. If that is meant: python -m pipeline release --cut {version} "
@@ -213,7 +229,7 @@ def for_cut(doc: dict, version: str, reads: dict[str, list[str]], reads_moved: s
                          "cut without it. Nothing was made")
     what = (f"app {version}: the same formats as {prev}" if not moved
             else f"app {version}: the formats moved since {prev} ({moved}): {reads_moved}")
-    return {**doc, "apps": {**doc["apps"], version: {"reads": reads}}}, what
+    return {**doc, "apps": {**doc["apps"], version: row_of(reads)}}, what
 
 
 class CutRefused(RuntimeError):

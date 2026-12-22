@@ -132,3 +132,12 @@
 #     MapLibre's MapView by name, rule 2). An R8 release walk of a Mapbox build must cover: the map drawn from the
 #     tile server, setAccessToken, telemetry off, the tile events (colours), a cluster's zoom, a style swap, and
 #     `tools/r8-report.mjs` on the AAB.
+
+# 12. (T1445, rule 34b review; NO RULE) com.github.luben:zstd-jni 1.6.0-2 (the tile server's zstd decoder: ZstdDictDecompress,
+#     ZstdDecompressCtx, Zstd.getFrameContentSize / getDictIdFromDict). Read 2026-12-18: libzstd-jni.so reaches Java only by
+#     the names its own consumer rules (the AAR's proguard.txt) already keep, narrowly and not as a whole-package keep:
+#     the native methods of com.github.luben.zstd.** (with their descriptor classes), the fields nativePtr / consumed /
+#     produced / srcPos / dstPos, and ZstdFrameProgression's constructor (a class the app never calls). The strings of the
+#     arm64 .so name nothing else (java/lang/OutOfMemoryError, java/lang/RuntimeException). So the library is NOT in
+#     with-r8.js IGNORED_RULES (its rules stay; they freeze only those names) and our code needs none. An R8 release walk
+#     of a zstd archive (open, first draw, a pan, a refused archive) is the device step in T1445-files/zstd-device.md.

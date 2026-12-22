@@ -137,7 +137,7 @@ def test_the_cli_writes_githubs_output_and_the_verdict_exits(tmp_path, monkeypat
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     monkeypatch.setenv("EVENT_NAME", "push")
-    assert CP.main(["github", "docs"]) == 0 and out.read_text() == "run=true\nsuites=true\n"
+    assert CP.main(["github", "docs"]) == 0 and out.read_text() == "run=true\nsuites=true\nscope=all\n"
     monkeypatch.setenv("NEEDS", json.dumps({"changes": {"result": "success"}, "ledger": {"result": "failure"}}))
     assert CP.main(["verdict"]) == 1 and "ledger: failure" in capsys.readouterr().out
     monkeypatch.setenv("NEEDS", json.dumps({"changes": {"result": "success"}, "ledger": {"result": "skipped"}}))
@@ -176,3 +176,15 @@ def test_no_script_or_doc_names_the_old_dev_branch():
     got = subprocess.run(["git", "grep", "-n", "-F", old, "--", *specs], cwd=ROOT, capture_output=True, text=True)
     assert got.returncode in (0, 1), got.stderr
     assert got.stdout == ""
+
+
+@pytest.mark.parametrize("event,paths,want", [
+    ("pull_request", ["app/a.ts"], "app"), ("merge_group", ["app/a.ts", "docs/x.md", "tickets/T1.md"], "app"),
+    ("pull_request", ["app/a.ts", "pipeline/x.py"], "all"), ("pull_request", ["app/a.ts", ".github/workflows/app-ci.yml"], "all"),
+    ("pull_request", ["app/a.ts", "deploy/lib/x.sh"], "all"), ("pull_request", ["application/x"], "all"),
+    ("pull_request", ["app/a.ts", "app/tools/quarantine-refused.json"], "all"),      # every pytest run reads it
+    ("pull_request", ["docs/x.md"], "all"), ("push", ["app/a.ts"], "all"), ("workflow_dispatch", ["app/a.ts"], "all")])
+def test_only_a_change_under_app_alone_runs_the_short_list_of_pipeline_tests(event, paths, want):
+    env = {"EVENT_NAME": event, "BASE_SHA": "a", "HEAD_SHA": "b"}
+    assert CP.scope("pipeline", env, paths_of=lambda b, h: paths)[0] == want
+    assert CP.scope("app", env, paths_of=lambda b, h: paths)[0] == "all"

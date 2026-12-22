@@ -44,12 +44,14 @@ def test_mutation_the_contract_alone_is_not_what_the_build_writes(monkeypatch):
     assert "flow-own" not in RB.built_formats()
 
 
-def test_the_derived_min_app_is_what_a_built_release_needs():
+def test_the_derived_min_app_is_what_a_built_release_needs(monkeypatch):
+    monkeypatch.setattr(R, "shipped_codec", lambda kind: None)
     """The code's derivation answers what the app gate would answer on the built release (no gap, T993 item 2)."""
     from pipeline.deliver.release.app_gate import oldest_reader
     # (T1446) a release beside keyed tiles ships `tile-keys` (the mini release cuts no tile archive, so it has none)
     m = _mini_manifest()
     m["files"]["tile-keys"] = {"format": RB.FORMATS["tile-keys"]}
+    # (T1445) the tile blocks carry a codec only when the archive a release would name is zstd (`R.shipped_codec`: gzip here)
     assert R.derived_min_app() == oldest_reader(m) is not None
 
 

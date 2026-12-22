@@ -155,6 +155,12 @@ export interface RegsReads {
    */
   partPlaces(itemOrd: number): Promise<PartPlaces | null>;
   /**
+   * (T1191) The words of every area the place facts name (static `display.areas`), read whole once and asked by the
+   * prewarm (`warmRegsStore`), so a tap's `partPlaces` does not pay a call for them. null: the release carries none (a
+   * release cut before `part_place`); `partPlaces` throws if it holds `part_place` and this is null.
+   */
+  areaWords(): Promise<Readonly<Record<string, AreaWords>> | null>;
+  /**
    * THE WATER MAP'S ROWS (P15) for item `itemOrd`, each one keyed read on its table's primary key: `part_geo` (box,
    * midpoint — microdegrees as degrees; its `part_ix` is river order, mouth first), `part_mark` (boundaries: down part,
    * up parts), `part_section` (the sids of each part) and `water_exit` (the receiving item, named from core; one core
@@ -690,13 +696,20 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
 
     partPlaces: (ord) => once("partPlaces", ord, async () => {
       const w = await base.water();
-      // (T1611) the water's own row first: on the web it opens the slice holding it, so whether the release carries
-      // `part_place` is that slice's answer (`sliceKeys` `slice`), never `water-shared`'s nor a fetch of the whole water
-      await w.get("SELECT 1 AS x FROM item WHERE item_ord = ?", ord);
-      if (!(await hasPartPlace())) return null;
-      const rows = await w.all(CROSS.PART_PLACES.sql, ord);
+      // (T1611) the water's own row, and in the same read whether the release carries `part_place`: on the web the keyed
+      // read opens the slice holding the water, so the presence check beside it is that slice's answer (`sliceKeys`: the
+      // table named in the subselect is whole in every slice, the key is `item_ord`), never `water-shared`'s nor a fetch
+      // of the whole water. One call, not a probe and a check (T1611 added both; the page count is T286's).
+      if (!(await hasPartPlace(ord))) return null;
+      const [rows, areas] = await Promise.all([w.all(CROSS.PART_PLACES.sql, ord), reads.areaWords()]);
       if (!rows.length) throw damaged(`water ${ord} has no part_place row`);
-      return partPlacesOf(rows.map((r) => ({ part_ix: r.part_ix, j: r.j })), await areaWords(), ord);
+      if (!areas) throw damaged("no static display.areas beside part_place");
+      return partPlacesOf(rows.map((r) => ({ part_ix: r.part_ix, j: r.j })), areas, ord);
+    }),
+
+    areaWords: () => once("areaWords", 0, async () => {
+      const r = await (await base.water()).get(CROSS.AREA_WORDS.sql);
+      return r ? parseAreaWords(base.val("static", r.j)) : null;
     }),
 
     navRows: (ord) => once("navRows", ord, async () => {
@@ -763,14 +776,12 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
   };
 
 
-  /** (T1191) whether this release's water carries `part_place` (ADDITIVE in water/3: a release cut before it has none). */
-  const hasPartPlace = (): Promise<boolean> => once("hasPartPlace", 0, async () =>
-    !!(await (await base.water()).get(CROSS.HAS_PART_PLACE.sql)));
-  /** (T1191) `display.areas`, once: a water carrying `part_place` without it is damaged. */
-  const areaWords = (): Promise<Readonly<Record<string, AreaWords>>> => once("areaWords", 0, async () => {
-    const r = await (await base.water()).get(CROSS.AREA_WORDS.sql);
-    if (!r) throw damaged("no static display.areas beside part_place");
-    return parseAreaWords(base.val("static", r.j));
+  /** (T1191, T1611) whether this release's water carries `part_place` (ADDITIVE in water/3: a release cut before it has
+   *  none), asked once, in the read of the first water's own row (see `partPlaces`). */
+  const hasPartPlace = (ord: number): Promise<boolean> => once("hasPartPlace", 0, async () => {
+    const r = await (await base.water()).get(CROSS.HAS_PART_PLACE.sql, ord);
+    if (!r) throw damaged(`water ${ord} has no part_place row (it has no item row in the water file)`);
+    return !!r.has;
   });
 
   /** (T672 1b) whether this release's regs-sid carries `section_tidal` (ADDITIVE: a release cut before it has none). */
