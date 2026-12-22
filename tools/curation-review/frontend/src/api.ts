@@ -50,7 +50,7 @@ import type { ExtentSize, InputsSync, CheckPlace, CheckProgress, PlaceCheck, Wat
   InSeasonMatchPost,
   InSeasonPreview,
   InSeasonQueue,
-  InSeasonRow, ClosedPiece, ClosedPreview,
+  InSeasonRow, ClosedPiece, ClosedPreview, CrashList, ReportList, ReportSource,
 } from "./types";
 
 /** (T434) a failed answer's words: the server's JSON `detail` (a 503 {detail} names the missing input), else its status */
@@ -322,4 +322,8 @@ export const api = {
   tidalEdge: (id: string) => getJSON<GeoJSON>(`/api/tidal/candidates/${encodeURIComponent(id)}/edge`),
   tidalSnap: (id: string, ll: [number, number]) =>
     getJSON<TidalSnap>(`/api/tidal/candidates/${encodeURIComponent(id)}/snap?lon=${ll[0]}&lat=${ll[1]}`),
+
+  // --- T237 / T558 item 7: the Reports tab (reads; one worker a call, so one that fails never hides the other) ---
+  reports: (source: ReportSource) => getJSON<ReportList>(`/api/reports?source=${source}`),
+  crashes: (source: ReportSource) => getJSON<CrashList>(`/api/reports/crashes?source=${source}`),
 };

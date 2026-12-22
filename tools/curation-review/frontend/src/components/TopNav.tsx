@@ -23,7 +23,7 @@ const TABS: Tab[] = [
   { id: "dfo", label: "DFO", key: "d", hash: "dfo/", domain: "dfo", title: "T164: every scraped DFO salmon extent (sub-tab: Cascade)" },
   { id: "sloughs", label: "Sloughs", key: "s", hash: "sloughs/", domain: "sloughs", title: "T55: slough / canal pieces drawn as lakes (sub-tab: small ponds Q154)" },
   { id: "inseason", label: "In-season", key: "i", hash: "inseason/", title: "T230: the provincial in-season changes — where each applies" },
-  { id: "reports", label: "Reports", key: "r", hash: "reports/", title: "T237: problem reports from the app — sync from staging, status kept here" },
+  { id: "reports", label: "Reports", key: "r", hash: "reports/", title: "T237: problem reports and crashes from the live app and from staging, status kept here" },
 ];
 
 /** the sub-tabs of a main tab; `hash` is the whole target */
@@ -41,6 +41,10 @@ const SUBS: Partial<Record<TabId, { id: string; label: string; hash: string; tit
     { id: "sloughs", label: "Sloughs", hash: "sloughs/" },
     { id: "ponds", label: "Small ponds (Q154)", hash: "sloughs/q154/", domain: "ponds",
       title: "Q154: small unnamed ponds a river runs through — pool (river rules) or real lake?" },
+  ],
+  reports: [
+    { id: "reports", label: "Reports", hash: "reports/", title: "T237: what people wrote" },
+    { id: "crashes", label: "Crashes", hash: "reports/crashes", title: "T558: the crash kinds the app sent (read only)" },
   ],
 };
 

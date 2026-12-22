@@ -21,6 +21,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
+- T558 item 7 (the review tool's Reports tab, branch `claude/project-thread-rwrdv9`): with the real `.run-token.prod` and
+   `.run-token`, start the review tool, open Reports, press Sync. "Live app" and "Staging" each fill and say when they
+   synced; statuses set before are still there; Crashes lists both. Move `.run-token.prod` away and Sync: Live app says
+   why, Staging still fills. Put it back.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
