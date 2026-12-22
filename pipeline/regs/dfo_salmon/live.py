@@ -31,7 +31,8 @@ chain_calendar` does (`compose` here is the reference, pinned against it), so th
                      issue = {kind: unmatched | drift | closed_area_unbound, key, fingerprint, water, area, rows,
                      why?, place?, location_id?, piece?} (`issues_of`). They change NO answer: the app paints what still
                      applies, gives the water's line an "issue" look and puts a banner quoting `area` + `rows` on every
-                     section of `items`. Only regions read this run; `unread` names the others and why (none carried)
+                     section of `items`. A region not asked this run keeps
+                     its last feed's (T1658); `unread` names the regions with none (held, or the fetch failed) and why
                    dfo (T759): the feed's shape, {pieces: 1} — it emits closed-area piece locations (`#closed:`); the
                      worker's /status.json serves the same. A release that binds a piece needs pieces >= 1
     unplaced.json the places the page lists that no curated location knows (part 4) — their rules HELD, never dropped
@@ -484,6 +485,15 @@ def _carry(prev: dict, slug: str, verdicts: S._Interner, gears: S._Interner, onl
     return out
 
 
+def _carry_issues(prev: dict, slug: str, unplaced: Sequence[dict]) -> Tuple[Dict[str, dict], List[dict]]:
+    """(T1658, the worker's `carryIssues`) the last feed's issues of a region: its waters' (`r`), and its `no_water` rows
+    (by `unplaced`, the region's own, their fingerprints). An index from before issues carries none."""
+    iss = prev.get("issues") or {}
+    fps = {u["fingerprint"] for u in unplaced}
+    return ({wid: w for wid, w in (iss.get("waters") or {}).items() if w["r"] == slug},
+            [i for i in iss.get("no_water") or [] if i["fingerprint"] in fps])
+
+
 # ── (T549 item 4) a curated place the page no longer shows ───────────────────────────────────────────────────────────
 
 def gone_places(slug: str, rep, prev: dict, locs: Mapping[str, dict], page: str) -> Tuple[List[dict], List[dict]]:
@@ -779,7 +789,8 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
     wrote to `state_path(out)`, each region's bookkeeping (`STATE_KEYS`), which `index` no longer carries.
 
     T759: `index.issues` — per water, the rules of the regions READ this run that we cannot stand behind yet
-    (`issues_of`); a region not read (not asked, held, fetch failed) carries none and is named in `issues.unread`.
+    (`issues_of`); a region held or whose fetch failed carries none and is named in `issues.unread`; (T1658) one not asked
+    keeps its last feed's issues, and its last `unread`.
 
     T366: `typed_dir` — the typed feed the review app and the release read: each region read is compared with it
     (`refresh.preview`: places, rows changed, marks that would move, urgent rows) and its row changes go to ONE digest
@@ -809,13 +820,19 @@ def run(out: Path, *, fetcher: Fetcher, regions: Optional[Sequence[str]] = None,
     previews: Dict[str, dict] = {}
     issues: Dict[str, dict] = {}                               # (T759) water_id -> {r, name, items, list}
     no_water: List[dict] = []
-    unread: Dict[str, str] = {}                                # (T759) slug -> why no issues were read for it
+    unread: Dict[str, str] = {}                                # (T759) slug -> why it has no issues in this feed
     for slug in F.ALL_SLUGS:                                   # regions not asked this run keep their last answers
         if slug not in todo and slug in prev_regions:
             locs.update(_carry(prev, slug, verdicts, gears))
             region_out[slug] = prev_regions[slug]
-            unread[slug] = "not asked"
-            unplaced += [u for (r, _), u in prev_unplaced.items() if r == slug]
+            kept = [u for (r, _), u in prev_unplaced.items() if r == slug]
+            got, nw = _carry_issues(prev, slug, kept)          # (T1658) its issues stand with its answers
+            issues.update(got)
+            no_water.extend(nw)
+            why = prev["issues"]["unread"].get(slug) if prev.get("issues") else "not asked"
+            if why is not None:                                # what was unread stays unread
+                unread[slug] = why
+            unplaced += kept
     for slug in todo:
         page = F.PAGES[slug]
         was = prev_regions.get(slug) or {}
