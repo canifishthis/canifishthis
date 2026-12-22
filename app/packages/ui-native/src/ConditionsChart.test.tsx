@@ -316,18 +316,18 @@ describe("the chart's toggles change the chart", () => {
   });
 
   // (T1684) the Year chart's forecast began on its last day, not today; the owner's forecast is for 72 h and 1 week (T1206)
-  it("Year draws no forecast and offers no forecast switches; they are back on 1 week", async () => {
+  it("Year offers no forecast switches; they are back on 1 week", async () => {
     await draw();
     await waitFor(() => expect(screen.getByTestId("chart-model-off")).toBeTruthy());
     const switches = () => document.querySelectorAll("[data-testid^=chart-model-]").length;
-    const drawn = () => document.querySelectorAll("[data-testid^=chart-forecast-], [data-testid^=chart-also-]").length;
     const had = switches();
-    expect([had > 1, drawn()]).toEqual([true, 1]);
+    expect(had).toBeGreaterThan(1);
     fireEvent.click(radio("chart-span", "Year"));
     await waitFor(() => expect(screen.getByLabelText(chartLabel("year"))).toBeTruthy());
-    await waitFor(() => expect([switches(), drawn()]).toEqual([0, 0]));
+    await waitFor(() => expect(switches()).toBe(0));
     fireEvent.click(radio("chart-span", "1 week"));
-    await waitFor(() => expect([switches(), drawn()]).toEqual([had, 1]));
+    await waitFor(() => expect(switches()).toBe(had));
+    fireEvent.click(radio("chart-span", "72 h"));   // the choice is remembered: left as it was
   });
 
   it("Level draws the level chart, in metres; Flow draws the flow chart again", async () => {

@@ -17,7 +17,7 @@ import { useAsync, type Async } from "./async";
 import { askOnce, cardParameters, chartParameter, peekAnswer, seriesKey } from "./answers";
 import { useFeedVersion } from "./feedVersion";
 import { READING_REUSE_MS, stationReading } from "./hooks";
-import { buildHydrograph, DEFAULT_BOX, yearScale, type Box, type Hydrograph } from "./hydrograph";
+import { buildHydrograph, DEFAULT_BOX, yearScale, type Box, type Hydrograph, type Probe } from "./hydrograph";
 
 const NO_MODELS: readonly string[] = [];
 
