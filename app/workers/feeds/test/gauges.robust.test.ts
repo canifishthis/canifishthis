@@ -262,7 +262,10 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     const second = await runOn(dir, withLayers(edit), { now: later(1) });
     expect(second.s.forecastReused).toBe(true);
     const idx2 = JSON.parse((await second.feed.get("index.json"))!);
-    for (const st of withRuns) {
+    // (T1685) a run scaled by the gauge's own reading (COFFEE) is computed again: its ranks follow the river (the test below)
+    const scaled = withRuns.filter((st) => file1[st].forecasts.COFFEE);
+    expect(scaled.length).toBeLessThan(withRuns.length);
+    for (const st of withRuns.filter((s) => !scaled.includes(s))) {
       for (const k of ["forecast", "ahead", "aheadDays", "change"]) expect(idx2.stations[st][k], `${st}.${k}`).toEqual(idx1.stations[st][k]);
       const f2 = JSON.parse((await readStation(second.feed, st))!);
       expect(f2.forecasts).toEqual(file1[st].forecasts);
@@ -270,6 +273,33 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
       expect(f2.fetchedAt).not.toBe(file1[st].fetchedAt); // the file itself was republished with this run's observations
     }
     expect(idx2.forecastIssuedAt).toBe(idx1.forecastIssuedAt);
+  });
+
+  it("(T1685) a COFFEE run's days follow the gauge's own reading on a reuse run", async () => {
+    const dir = seeded();
+    const edit = { v: 1 };
+    const first = await runOn(dir, withLayers(edit));
+    const idx1 = JSON.parse((await first.feed.get("index.json"))!);
+    const layers = withLayers(edit);
+    // the river rose to four times its flow since: every flow of the newest CSVs, times four
+    const risen: Fetch = async (url, init) => {
+      const r = await layers(url, init);
+      if (!/_hourly_hydrometric\.csv$/.test(url) || r.status !== 200) return r;
+      const text = (await r.text()).split("\n").map((l, i) => {
+        const c = l.split(",");
+        if (i && c[6]) c[6] = String(Number(c[6]) * 4);
+        return c.join(",");
+      }).join("\n");
+      return new Response(text);
+    };
+    const second = await runOn(dir, risen, { now: later(1) });
+    expect(second.s.forecastReused).toBe(true);
+    const idx2 = JSON.parse((await second.feed.get("index.json"))!);
+    const said = (idx: any) => Object.entries<any>(idx.stations).flatMap(([st, s]) =>
+      Object.entries<any>(s.ahead ?? {}).filter(([, a]) => String(a.model).includes("COFFEE") && a.discharge < 0.6).map(([n, a]) => [st, n, a.discharge] as const));
+    const before = said(idx1);
+    expect(before.length).toBeGreaterThan(0);
+    for (const [st, n, p] of before) expect(idx2.stations[st].ahead[n].discharge, `${st} day ${n}`).toBeGreaterThan(p);
   });
 
   it("a moved layer edit date recomputes", async () => {

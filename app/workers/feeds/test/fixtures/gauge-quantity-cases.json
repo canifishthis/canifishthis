@@ -1,0 +1,60 @@
+{
+ "_about": "T1685: ONE set of cases for the gauge publisher's per-quantity rules, read by pipeline/tests/test_t1685_gauge_quantities.py (Python) and app/workers/feeds/test/gauges.quantities.test.ts (worker, and core's ranking). Ratings are clim.json's of HYDAT 20261019; flood days are HYDAT daily means.",
+ "rank": [
+  {"name": "dry on this date in most years, dry now", "value": 0, "band": [0, 0, 0, 0.001, 0.003], "want": 0.3},
+  {"name": "the lowest two tied", "value": 2, "band": [2, 2, 3, 4, 5], "want": 0.175},
+  {"name": "the highest two tied", "value": 5, "band": [1, 2, 3, 5, 5], "want": 0.825},
+  {"name": "every year the same", "value": 1, "band": [1, 1, 1, 1, 1], "want": 0.5},
+  {"name": "under a tie", "value": 1, "band": [2, 2, 3, 4, 5], "want": 0.05},
+  {"name": "no tie, at the lowest", "value": 1, "band": [1, 2, 3, 4, 5], "want": 0.05},
+  {"name": "no tie, between two", "value": 3.5, "band": [1, 2, 3, 4, 5], "want": 0.625}
+ ],
+ "ratings": {
+  "08GA022": [[18.7, 1.452, 1.801], [47.0, 1.767, 1.997], [68.7, 1.988, 2.213], [95.8, 2.19, 2.446], [129.0, 2.44, 2.751], [179.0, 2.744, 3.105], [247.0, 3.084, 3.39], [310.0, 3.389, 3.68], [379.0, 3.676, 4.043], [473.0, 4.028, 6.096], [1690.0, 4.028, 6.096]],
+  "08FF001": [[9.64, -0.04536, 1.402], [33.0, 0.08044, 1.468], [49.3, 0.2349, 1.377], [64.9, 0.397, 1.446], [82.1, 0.53, 1.589], [98.95, 0.6287, 1.611], [120.0, 0.7645, 1.753], [146.0, 0.9086, 1.797], [186.0, 1.119, 2.058], [257.0, 1.415, 4.007], [1730.0, 1.415, 4.007]],
+  "08HA010": [[0.003, 1.707, 1.982], [1.43, 1.747, 2.04], [2.9, 1.866, 2.21], [6.98, 2.004, 2.37], [14.5, 2.2, 2.529], [23.2, 2.311, 2.686], [32.6, 2.443, 2.838], [44.7, 2.61, 3.052], [65.6, 2.803, 3.503], [116.0, 3.221, 6.232], [820.0, 3.221, 6.232]],
+  "08OA002": [[0.314, 0.617, 0.8548], [3.19, 0.7672, 0.9556], [5.914, 0.8651, 1.072], [9.021, 0.9421, 1.094], [12.28, 1.011, 1.169], [16.3, 1.088, 1.295], [22.1, 1.212, 1.44], [31.7, 1.385, 1.672], [46.5, 1.612, 2.007], [67.9, 1.994, 4.694], [365.0, 1.994, 4.694]],
+  "08HD006": [[2.36, 6.296, 6.409], [6.16, 6.388, 6.561], [14.7, 6.533, 6.686], [23.1, 6.631, 6.783], [32.04, 6.729, 6.896], [42.4, 6.816, 7.0], [54.46, 6.933, 7.143], [72.92, 7.053, 7.292], [97.06, 7.231, 7.562], [141.4, 7.502, 9.435], [958.0, 7.502, 9.435]]
+ },
+ "rating": [
+  {"name": "Squamish near Brackendale, the crest of 2024-01-30", "station": "08GA022", "day": "2024-01-30", "level": 7.112, "discharge": 1680, "daily": [["2024-01-28", 3.985, 461], ["2024-01-29", 5.935, 1180]], "want": true},
+  {"name": "Kitimat below Hirsch Creek, 2024-11-07", "station": "08FF001", "day": "2024-11-07", "level": 4.644, "discharge": 1650, "daily": [["2024-11-05", 1.332, 116], ["2024-11-06", 1.736, 239]], "want": true},
+  {"name": "San Juan near Port Renfrew, 2024-10-19", "station": "08HA010", "day": "2024-10-19", "level": 6.81, "discharge": 758, "daily": [["2024-10-17", 2.482, 18.6], ["2024-10-18", 2.821, 51.7]], "want": true},
+  {"name": "Yakoun, 2025-12-29", "station": "08OA002", "day": "2025-12-29", "level": 5.731, "discharge": 365, "daily": [["2025-12-27", 1.006, 12.7], ["2025-12-28", 2.798, 134]], "want": true},
+  {"name": "a flood with no last days to ask", "station": "08GA022", "day": "2024-01-30", "level": 7.112, "discharge": 1680, "daily": [], "want": false},
+  {"name": "the last good day is too long ago", "station": "08GA022", "day": "2024-01-30", "level": 7.112, "discharge": 1680, "daily": [["2024-01-24", 2.783, 191]], "want": false},
+  {"name": "the reading's own day is no witness", "station": "08GA022", "day": "2024-01-30", "level": 7.112, "discharge": 1680, "daily": [["2024-01-30", 3.985, 461]], "want": false},
+  {"name": "last days off the rating too: a moved gauge", "station": "08GA022", "day": "2024-01-30", "level": 9.9, "discharge": 1680, "daily": [["2024-01-28", 6.9, 461], ["2024-01-29", 8.9, 1180]], "want": false},
+  {"name": "a day with no flow says nothing", "station": "08GA022", "day": "2024-01-30", "level": 7.112, "discharge": 1680, "daily": [["2024-01-29", 5.935, null]], "want": false},
+  {"name": "too high at an ordinary flow, whatever the last days say", "station": "08GA022", "day": "2024-01-30", "level": 7.112, "discharge": 200, "daily": [["2024-01-29", 5.935, 1180]], "want": false},
+  {"name": "far too LOW at a high flow", "station": "08HD006", "day": "2026-11-10", "level": 2.338, "discharge": 145, "daily": [["2026-11-09", 7.6, 145]], "want": false}
+ ],
+ "parse": [
+  {"name": "the newest row has the level alone: the flow is the row before's, with its time", "csv": "ID,Date,Water Level / Niveau d'eau (m),Grade,Symbol / Symbole,QA/QC,Discharge / Débit (cms),Grade,Symbol / Symbole,QA/QC\n08XX001,2026-12-22T09:00:00-08:00,1.1,,,1,20.5,,,1\n08XX001,2026-12-22T09:05:00-08:00,1.2,,,1,,,,1\n", "want": {"at": "2026-12-22T09:05:00-08:00", "level": 1.2, "discharge": 20.5, "dischargeAt": "2026-12-22T09:00:00-08:00"}},
+  {"name": "the newest row has the flow alone", "csv": "ID,Date,Water Level / Niveau d'eau (m),Grade,Symbol / Symbole,QA/QC,Discharge / Débit (cms),Grade,Symbol / Symbole,QA/QC\n08XX001,2026-12-22T09:00:00-08:00,1.1,,,1,20.5,,,1\n08XX001,2026-12-22T09:05:00-08:00,,,,1,21,,,1\n", "want": {"at": "2026-12-22T09:05:00-08:00", "level": 1.1, "discharge": 21, "levelAt": "2026-12-22T09:00:00-08:00"}},
+  {"name": "both in the newest row: no time of their own", "csv": "ID,Date,Water Level / Niveau d'eau (m),Grade,Symbol / Symbole,QA/QC,Discharge / Débit (cms),Grade,Symbol / Symbole,QA/QC\n08XX001,2026-12-22T09:00:00-08:00,1.1,,,1,20.5,,,1\n08XX001,2026-12-22T09:05:00-08:00,1.2,,,1,21,,,1\n", "want": {"at": "2026-12-22T09:05:00-08:00", "level": 1.2, "discharge": 21}},
+  {"name": "exactly six hours older still counts", "csv": "ID,Date,Water Level / Niveau d'eau (m),Grade,Symbol / Symbole,QA/QC,Discharge / Débit (cms),Grade,Symbol / Symbole,QA/QC\n08XX001,2026-12-22T03:05:00-08:00,1.1,,,1,20.5,,,1\n08XX001,2026-12-22T09:05:00-08:00,1.2,,,1,,,,1\n", "want": {"at": "2026-12-22T09:05:00-08:00", "level": 1.2, "discharge": 20.5, "dischargeAt": "2026-12-22T03:05:00-08:00"}},
+  {"name": "more than six hours older does not", "csv": "ID,Date,Water Level / Niveau d'eau (m),Grade,Symbol / Symbole,QA/QC,Discharge / Débit (cms),Grade,Symbol / Symbole,QA/QC\n08XX001,2026-12-22T03:00:00-08:00,1.1,,,1,20.5,,,1\n08XX001,2026-12-22T09:05:00-08:00,1.2,,,1,,,,1\n", "want": {"at": "2026-12-22T09:05:00-08:00", "level": 1.2, "discharge": null}},
+  {"name": "a gauge that has no flow", "csv": "ID,Date,Water Level / Niveau d'eau (m),Grade,Symbol / Symbole,QA/QC,Discharge / Débit (cms),Grade,Symbol / Symbole,QA/QC\n08XX001,2026-12-22T09:00:00-08:00,1.1,,,1,,,,1\n08XX001,2026-12-22T09:05:00-08:00,1.2,,,1,,,,1\n", "want": {"at": "2026-12-22T09:05:00-08:00", "level": 1.2, "discharge": null}},
+  {"name": "the newest row is empty: the row before is the reading", "csv": "ID,Date,Water Level / Niveau d'eau (m),Grade,Symbol / Symbole,QA/QC,Discharge / Débit (cms),Grade,Symbol / Symbole,QA/QC\n08XX001,2026-12-22T09:00:00-08:00,1.1,,,1,20.5,,,1\n08XX001,2026-12-22T09:05:00-08:00,,,,1,,,,1\n", "want": {"at": "2026-12-22T09:00:00-08:00", "level": 1.1, "discharge": 20.5}}
+ ],
+ "ageNow": "2026-12-22T20:00:00Z",
+ "age": [
+  {"name": "everything current", "entry": {"percentile": 0.4, "parameter": "discharge", "reports": ["discharge", "level"], "discharge": 0.4, "level": 0.5, "temperatureBand": "cool", "temperature": 0.2, "observedAt": "2026-12-22T11:00:00-08:00", "dischargeAt": "2026-12-22T08:00:00-08:00", "temperatureC": 4, "temperatureAt": "2026-12-22T15:00:00Z", "forecast": false}, "want": "same"},
+  {"name": "the flow, shown, is old by its own time", "entry": {"percentile": 0.4, "parameter": "discharge", "reports": ["discharge", "level"], "discharge": 0.4, "level": 0.5, "observedAt": "2026-12-22T11:00:00-08:00", "dischargeAt": "2026-12-22T05:00:00-08:00", "forecast": false}, "want": {"percentile": null, "parameter": "discharge", "reports": ["level"], "level": 0.5, "observedAt": "2026-12-22T11:00:00-08:00", "forecast": false}},
+  {"name": "the level, not the shown one, is old", "entry": {"percentile": 0.4, "parameter": "discharge", "reports": ["discharge", "level"], "discharge": 0.4, "level": 0.5, "observedAt": "2026-12-22T11:00:00-08:00", "levelAt": "2026-12-22T05:00:00-08:00", "forecast": false}, "want": {"percentile": 0.4, "parameter": "discharge", "reports": ["discharge"], "discharge": 0.4, "observedAt": "2026-12-22T11:00:00-08:00", "forecast": false}},
+  {"name": "an old temperature goes alone", "entry": {"percentile": 0.4, "parameter": "discharge", "reports": ["discharge"], "discharge": 0.4, "temperatureBand": "cool", "temperature": 0.2, "observedAt": "2026-12-22T11:00:00-08:00", "temperatureC": 4, "temperatureAt": "2026-12-22T13:59:00Z", "forecast": true}, "want": {"percentile": 0.4, "parameter": "discharge", "reports": ["discharge"], "discharge": 0.4, "observedAt": "2026-12-22T11:00:00-08:00", "forecast": true}}
+ ],
+ "temperature": [
+  {"c": -96.7, "want": false},
+  {"c": -8.2, "want": false},
+  {"c": -1.4, "want": false},
+  {"c": -0.6, "want": false},
+  {"c": -0.5, "want": true},
+  {"c": 0, "want": true},
+  {"c": 24.1, "want": true},
+  {"c": 35, "want": true},
+  {"c": 35.1, "want": false},
+  {"c": 99999, "want": false}
+ ]
+}

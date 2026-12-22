@@ -73,6 +73,12 @@ interface IndexFile {
     percentile: number | null;
     observedAt: string | null;
     /**
+     * (T1685) A quantity's own time, only where its newest number is older than `observedAt` (publish.py `own_stamps`): the
+     * newest row of 40 stations has the level and not yet the flow. Each is judged by its own.
+     */
+    dischargeAt?: string;
+    levelAt?: string;
+    /**
      * (T550) the station was not answered this run: its last good entry is carried (`staleSince`: the first run that
      * carried it) while its reading is younger than the worker's carry limit. The publisher writes an entry whose
      * reading is past core's age line unranked (`readingCurrent`), so a carried rank is a current reading's.
@@ -134,7 +140,7 @@ interface IndexFile {
  * `observedAt` (its last report is still said) and loses what only a current reading carries: the percentiles, which
  * quantities it reports, the temperature. The worker wrote those while the reading was young; an index held, kept or
  * never refreshed would otherwise show them as live for ever. Forecast fields are other sources' and stay. Returns the
- * same object when nothing changes.
+ * same object when nothing changes. (T1685) A flow or a level with its own time, and the water temperature, go by theirs.
  */
 export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null {
   if (!idx) return idx;
@@ -143,18 +149,42 @@ export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null
   let out: IndexFile["stations"] | null = null;
   let until = Infinity;
   for (const [id, s] of Object.entries(idx.stations)) {
-    const last = readingCurrentUntil(s.observedAt);
-    if (last === null || nowMs <= last) { if (last !== null) until = Math.min(until, last); continue; }
+    const old = (stamp: string | null | undefined): boolean => {
+      const last = readingCurrentUntil(stamp);
+      if (last === null) return false;
+      if (nowMs > last) return true;
+      until = Math.min(until, last);
+      return false;
+    };
+    if (!old(s.observedAt)) {
+      const parts = { discharge: old(s.dischargeAt), level: old(s.levelAt), temperature: old(s.temperatureAt) };
+      if (parts.discharge || parts.level || parts.temperature) (out ??= { ...idx.stations })[id] = without(s, parts);
+      continue;
+    }
     // already stripped (the publisher's own age gate wrote it so): nothing to take away
     if ((s.percentile ?? null) === null && s.discharge === undefined && s.level === undefined && s.reports === undefined
         && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
     out ??= { ...idx.stations };
-    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, ...rest } = s;
+    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, dischargeAt: _da, levelAt: _la,
+            ...rest } = s;
     out[id] = { ...rest, percentile: null };
   }
   const res = out ? { ...idx, stations: out } : idx;
   aged.set(idx, { out: res, from: nowMs, until });   // the same answer while no station crosses the line (the clock only runs forward)
   return res;
+}
+/** (T1685) one station's entry less the parts whose own time is past: the same rule as the publisher's `age_gate` */
+function without(s: IndexFile["stations"][string], old: { discharge: boolean; level: boolean; temperature: boolean }): IndexFile["stations"][string] {
+  const r = { ...s };
+  for (const q of ["discharge", "level"] as const) {
+    if (!old[q]) continue;
+    delete r[q];
+    delete r[`${q}At`];
+    if (r.reports) r.reports = r.reports.filter((x) => x !== q);
+    if (r.parameter === q) r.percentile = null;
+  }
+  if (old.temperature) { delete r.temperatureC; delete r.temperatureAt; delete r.temperatureBand; }
+  return r;
 }
 /** per raw index: its aged copy and the span of instants it holds for (so a poll gets the same object, and a later tick re-judges) */
 const aged = new WeakMap<object, { out: IndexFile; from: number; until: number }>();
@@ -166,7 +196,8 @@ export interface StationFile {
   /** (T315) This answer is the phone's kept copy (`./history`), not a read of the network. Never in a published file. */
   kept?: true;
   station: string;
-  now: { discharge: number | null; level: number | null; at: string | null;
+  /** `dischargeAt` / `levelAt` (T1685): that quantity's own time, where it is older than `at` (`IndexFile`) */
+  now: { discharge: number | null; level: number | null; at: string | null; dischargeAt?: string; levelAt?: string;
          percentile: number | null; parameter?: Parameter };
   /** `[timestamp, level, discharge]`, thinned to 30-minute steps by the publisher. */
   recent?: [string, number | null, number | null][];
@@ -617,13 +648,22 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       // read (offline, failed): the file's own rank, as before.
       const row = idx?.stations[station];
       const same = !row || row.observedAt === f.now.at;
+      // (T1685) a quantity read longer ago than the newest row is said with its own time, and not at all once that is old: the
+      // index row of the same reading decides (its publisher or `ageIndex` has taken it off), else the clock
+      const own = (q: "discharge" | "level"): { v: number | null; at?: string } => {
+        const at = f.now[`${q}At`];
+        if (at === undefined) return { v: f.now[q] };
+        return (row && same ? row[`${q}At`] !== undefined : readingCurrentNow(at, clockNow())) ? { v: f.now[q], at } : { v: null };
+      };
+      const flow = own("discharge"), stage = own("level");
       // (T1205) no index row to follow: the file's own rank, only while its reading is current by the clock
       const percentile = row ? (same ? row.percentile : null) : readingCurrentNow(f.now.at, clockNow()) ? f.now.percentile : null;
       return {
         fetchedAt: stamp(f.fetchedAt),
         ...(f.kept ? { kept: true as const } : {}),
         value: {
-          discharge: f.now.discharge, level: f.now.level,
+          discharge: flow.v, level: stage.v,
+          ...(flow.at !== undefined ? { dischargeAt: flow.at } : {}), ...(stage.at !== undefined ? { levelAt: stage.at } : {}),
           at: f.now.at ?? "", percentile,
           standing: standing(percentile),
           parameter: f.now.parameter ?? null,

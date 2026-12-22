@@ -9,7 +9,7 @@ import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forec
          forecastFigureLine, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
          ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
          type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
-import { READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
+import { readingAt, READING_REUSE_MS, stationReading, useGaugeTrace, useStationReading, type Conditions } from "../hooks";
 import { askOnce, cardParameters } from "../answers";
 import { isPrerendering, useAsync, type Async } from "../async";
 import { useBcToday } from "../today";
@@ -310,7 +310,7 @@ export function useConditionsView(
   const rq = c ? readingQuantityOf(c) : null;
   const shown: Parameter | null = rq?.quantity ?? null, figure = rq?.figure ?? null;
   // (T1205) a figure not current by the clock (a kept copy, a feed that stopped) is never the present reading: the quiet head says when it last reported
-  if (c && shown && figure !== null && readingCurrentNow(c.observedAt, now())) {
+  if (c && shown && figure !== null && readingCurrentNow(readingAt(c, shown), now())) {
     reading = {
       heading: readingHeading(name),
       title: name,
@@ -329,7 +329,7 @@ export function useConditionsView(
       standing: readingStanding({ percentile: c.percentile, standing: c.standing as Standing | null,
                                   ...(c.rankedAt !== undefined ? { rankedAt: c.rankedAt } : {}), observedAt: c.observedAt }),
       percentile: c.percentile ?? null,
-      age: readingAgeLine(freshness(c.fetchedAt, now()), c.observedAt, undefined, !!c.kept),
+      age: readingAgeLine(freshness(c.fetchedAt, now()), readingAt(c, shown), undefined, !!c.kept),
     };
   }
 

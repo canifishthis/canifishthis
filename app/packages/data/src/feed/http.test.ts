@@ -309,3 +309,36 @@ describe("httpFeed on a bad line (T254)", () => {
     expect(Date.now() - t0).toBeLessThan(5_000);
   });
 });
+
+describe("(T1685) flow and level each with its own time", () => {
+  const NOW = Date.parse("2026-09-01T12:00:00Z"), H = 3_600_000;
+  const at = (hours: number) => new Date(NOW - hours * H).toISOString();
+  const file = (now: object) => ({ ...STATION, now: { ...STATION.now, at: at(0.5), parameter: "discharge", ...now } });
+  const row = (o: object) => ({ fetchedAt: at(0.2), stations: { "08MH001": {
+    percentile: 0.4, parameter: "discharge", reports: ["discharge", "level"], discharge: 0.4, level: 0.5, observedAt: at(0.5), ...o } } });
+
+  it("gives the flow its own time where it is older than the reading's", async () => {
+    const f = httpFeed("http://x/g", server({ "index.json": row({ dischargeAt: at(3) }), "08MH001.json": file({ dischargeAt: at(3) }) }));
+    expect((await f.now(S))!.value).toMatchObject({ discharge: 15.7, dischargeAt: at(3), level: 1.487, at: at(0.5), percentile: 0.4, reports: ["discharge", "level"] });
+    expect((await f.now(S))!.value).not.toHaveProperty("levelAt");
+  });
+  it("drops the flow, and its rank, once its own time is past the line; the level stays", async () => {
+    const f = httpFeed("http://x/g", server({ "index.json": row({ dischargeAt: at(8.1) }), "08MH001.json": file({ dischargeAt: at(8.1) }) }));
+    expect((await f.index())!.stations["08MH001"]).toEqual({ percentile: null, parameter: "discharge", reports: ["level"], level: 0.5, observedAt: at(0.5) });
+    const { value } = (await f.now(S))!;
+    expect(value).toMatchObject({ discharge: null, level: 1.487, percentile: null, reports: ["level"] });
+    expect(value).not.toHaveProperty("dischargeAt");
+  });
+  it("drops a flow the publisher has taken off the index, though the station's file still has it", async () => {
+    const f = httpFeed("http://x/g", server({ "index.json": row({ discharge: undefined, percentile: null, reports: ["level"] }), "08MH001.json": file({ dischargeAt: at(7) }) }));
+    expect((await f.now(S))!.value).toMatchObject({ discharge: null, level: 1.487 });
+  });
+  it("an old water temperature goes and the reading stays; the same index is judged again as time passes", async () => {
+    const f = httpFeed("http://x/g", server({ "index.json": row({ temperatureC: 9.1, temperatureAt: at(7.9), temperatureBand: "cool" }) }));
+    expect((await f.index())!.stations["08MH001"]).toMatchObject({ temperatureC: 9.1, percentile: 0.4 });
+    vi.setSystemTime(NOW + 0.2 * H);
+    const s = (await f.index())!.stations["08MH001"]!;
+    expect(s).toMatchObject({ percentile: 0.4, discharge: 0.4, level: 0.5 });
+    for (const k of ["temperatureC", "temperatureAt", "temperatureBand"]) expect(s).not.toHaveProperty(k);
+  });
+});

@@ -102,10 +102,8 @@ _TEMP_TRIES = 4
 _TEMP_BACKOFF_S = 5.0
 _sleep = time.sleep
 
-# ECCC's missing-value sentinel. It is not documented in the CSV and it is not blank — it
-# is 99999, which reads as a perfectly valid float and renders as a hundred-thousand-degree
-# river. Anything at or above this is absent, not hot.
-_SENTINEL = 99_000.0
+# ECCC's missing-value sentinel, 99999, is not documented in the CSV and is not blank: it reads as a perfectly valid float
+# and renders as a hundred-thousand-degree river. `water_temperature` refuses it with every other number no water has.
 
 
 def _get(url: str) -> str | None:
@@ -149,18 +147,42 @@ def _parse_hourly(station: str, text: str) -> dict | None:
     last = next((s for s in reversed(series) if s[1] is not None or s[2] is not None), None)
     if last is None:
         return None
+    # (T1685) FLOW AND LEVEL EACH FROM ITS OWN NEWEST ROW, not both from that one: 40 stations' newest row lacks one of
+    # the two while a row minutes older has it, and the app then said the gauge does not report it. Never one more than
+    # `READING_MAX_AGE_HOURS` older than the newest row; one that is older than it carries its own stamp (`levelAt`).
+    (level, level_at), (discharge, discharge_at) = _newest_of(series, last, 1), _newest_of(series, last, 2)
 
     return {
         "station": station,
         "at": last[0],
-        "level": last[1],
-        "discharge": last[2],
+        "level": level,
+        "discharge": discharge,
+        **own_stamps(last[0], level_at, discharge_at),
         # 5-minute native resolution is denser than anything can be drawn. Thin to the
         # half-hour, which is what v1 settled on after shipping raw 5-minute by accident.
         # (T554 item 1) ... and END on the newest reading: thinning from the head left the newest row up to 25 min (and
         # past a gap, hours) behind `at`, so obs.json and an alert's check read an older value than the card shows.
         "recent": _thinned(series, last),
     }
+
+
+def _newest_of(series: list, last: tuple, i: int) -> tuple[float | None, str | None]:
+    """(T1685) The newest number in column `i` (1 level, 2 flow) and its stamp, no older than the age limit before `last`."""
+    if last[i] is not None:
+        return last[i], last[0]
+    until = _instant(last[0])
+    for s in reversed(series):
+        if s[i] is None:
+            continue
+        t = _instant(s[0])
+        near = until is not None and t is not None and (until - t).total_seconds() <= READING_MAX_AGE_HOURS * 3600
+        return (s[i], s[0]) if near else (None, None)
+    return None, None
+
+
+def own_stamps(at: str, level_at: str | None, discharge_at: str | None) -> dict:
+    """(T1685) `dischargeAt` / `levelAt`: a quantity's own stamp, only where it is not the reading's `at`."""
+    return {k: v for k, v in (("dischargeAt", discharge_at), ("levelAt", level_at)) if v is not None and v != at}
 
 
 def _thinned(series: list, last: tuple) -> list:
@@ -324,11 +346,17 @@ def percentile_of(value: float | None, band: list[float | None] | None) -> float
     storm, not a function of day-of-year (82% error, measured; data contract §5). So a
     reading below p10 reports 0.05 and one above p90 reports 0.95: "at or beyond the
     bottom tenth", which is all the data supports.
+
+    (T1685) A value MANY PAST YEARS SHARE ranks in the middle of them: a creek that is dry on this date in most years has
+    a band of [0, 0, 0, 0.001, 0.003], and its usual 0 was ranked in the bottom tenth.
     """
     if value is None or not band or len(band) < 5 or any(b is None for b in band):
         return None
     ps = [p / 100 for p in PCTILES]         # the envelope's own knots (T125 item 6)
     vs = [float(b) for b in band]           # type: ignore[arg-type]
+    tied = [i for i, v in enumerate(vs) if v == value]
+    if len(tied) > 1:
+        return (ps[tied[0]] + ps[tied[-1]]) / 2
     if value <= vs[0]:
         return 0.05
     if value >= vs[-1]:
@@ -387,13 +415,24 @@ def reading_current(observed_at: object, now: datetime) -> bool:
     return (now - t).total_seconds() <= READING_MAX_AGE_HOURS * 3600
 
 
-def level_on_rating(rating: list | None, discharge: float | None, level: float | None, pad: float | None) -> bool:
+# (T1685) How many days back a flood asks whether the gauge's zero was still where it was (`level_on_rating`).
+FLOOD_LOOKBACK_DAYS = 5
+
+
+def level_on_rating(rating: list | None, discharge: float | None, level: float | None, pad: float | None,
+                    day: str | None = None, daily: list | None = None) -> bool:
     """(T550 item 2) Is a live (flow, level) pair on the station's rating over its kept HYDAT years (`climatology.rating_of`)?
 
     The bin is the flow-decile knot span the flow falls in (below the first: the first; above the last: the last); off
     it by more than `pad` metres, the live gauge reads on another datum than the record (08HD006: 2.34 m at 118 m³/s
     where its record reads 7.2-7.6 m; 07FD001: 95.2 m against ~1 m) and its level is not ranked. No rating, or no pair
     to test (a level-only reading): nothing to say, the level ranks as before.
+
+    (T1685) A BIG FLOOD IS NOT A MOVED GAUGE. The top bin's level comes from few days, so the crest of a flood stands above it
+    (Squamish 08GA022, 2024-01-30: 7.11 m at 1,680 m3/s, limit 6.60 m; on its rating the day before and the day after), and the
+    level lost its rank when the river was at its most dangerous. So with the flow in the highest tenth and the level ABOVE
+    the bin, the gauge's own last days decide (`daily`: [day, level, flow] rows; `day`: the reading's): one of them on the
+    rating within `FLOOD_LOOKBACK_DAYS`, and the zero has not moved.
     """
     if not rating or discharge is None or level is None:
         return True
@@ -403,7 +442,13 @@ def level_on_rating(rating: list | None, discharge: float | None, level: float |
     while i < len(rating) - 2 and discharge > rating[i + 1][0]:
         i += 1
     lo, hi = rating[i][1], rating[i][2]
-    return lo - pad <= level <= hi + pad
+    if lo - pad <= level <= hi + pad:
+        return True
+    if day is None or i < len(rating) - 2 or level < lo - pad:
+        return False
+    since = (date.fromisoformat(day) - timedelta(days=FLOOD_LOOKBACK_DAYS)).isoformat()
+    return any(since <= str(d) < day and lv is not None and q is not None and level_on_rating(rating, q, lv, pad)
+               for d, lv, q in daily or [])
 
 
 def live_quantities(discharge: float | None, level: float | None, *, level_off_datum: bool) -> list[str]:
@@ -424,7 +469,20 @@ def live_quantities(discharge: float | None, level: float | None, *, level_off_d
 
 
 def age_gate(entry: dict, now: datetime) -> dict:
-    """An index entry whose reading is past `READING_MAX_AGE_HOURS`: no rank (`percentile` null, no `discharge`/`level`)."""
+    """An index entry whose reading is past `READING_MAX_AGE_HOURS`: no rank (`percentile` null, no `discharge`/`level`).
+
+    (T1685) EACH QUANTITY BY ITS OWN STAMP: a flow or a level read longer ago than the newest row (`dischargeAt` / `levelAt`) is
+    no longer reported once that stamp is past the limit, and a water temperature (`temperatureAt`) goes with its own.
+    """
+    if not reading_current(entry.get("temperatureAt"), now):
+        entry = {k: v for k, v in entry.items() if k not in ("temperature", "temperatureBand", "temperatureC", "temperatureAt")}
+    for q in ("discharge", "level"):
+        if not reading_current(entry.get(f"{q}At"), now):
+            entry = {k: v for k, v in entry.items() if k not in (q, f"{q}At")}
+            if "reports" in entry:
+                entry["reports"] = [x for x in entry["reports"] if x != q]
+            if entry.get("parameter") == q:
+                entry["percentile"] = None
     if reading_current(entry.get("observedAt"), now):
         return entry
     out = {**entry, "percentile": None}
@@ -503,14 +561,14 @@ def forecast_percentiles(runs: dict | None, envelopes: dict | None,
     return out
 
 
-def fetch_temperatures(stations: list[str], hours: int = 24) -> dict[str, tuple[str, float]]:
+def fetch_temperatures(stations: list[str], hours: int = 24, now: datetime | None = None) -> dict[str, tuple[str, float]]:
     """station -> (timestamp, degrees C) for whoever is reporting one.
 
     A station absent from the result is a station with no temperature sensor, which is the
     normal case for 165 of the 439 — never an error, and never a reason to drop the station
     from the index.
     """
-    now = datetime.now(timezone.utc)
+    now = now or datetime.now(timezone.utc)
     start = (now - timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S")
     end = now.strftime("%Y-%m-%d %H:%M:%S")
     out: dict[str, tuple[str, float]] = {}
@@ -532,9 +590,13 @@ def fetch_temperatures(stations: list[str], hours: int = 24) -> dict[str, tuple[
             if len(row) < 4 or row[2].strip() != _TEMP_PARAM:
                 continue
             v = _num(row[3])
-            if v is None or v >= _SENTINEL:
+            # (T1685) a number no river can have (a sensor in air or ice, or broken) is no reading: the map said -8.2 C
+            if v is None or not water_temperature(v):
                 continue
             stn, when = row[0].strip(), row[1].strip()
+            # (T1685) "Water temperature now" is held to the limit flow and level are: one up to a day old was shown under it
+            if not reading_current(when, now):
+                continue
             # Last one wins; the service returns ascending time.
             if stn:
                 out[stn] = (when, v)
@@ -552,6 +614,16 @@ def fetch_temperatures(stations: list[str], hours: int = 24) -> dict[str, tuple[
 #
 # When the real per-river thresholds are curated they belong beside the regulations, keyed
 # by water, and this becomes their fallback.
+# (T1685) WHAT A RIVER CAN BE, in degrees; outside it the sensor is not reading water. Policy too: the limits proposed
+# with the bug and accepted with it (owner 2026-12-22).
+TEMP_MIN_C, TEMP_MAX_C = -0.5, 35.0
+
+
+def water_temperature(celsius: float) -> bool:
+    """Can water in a river or lake have this temperature? (The missing-value sentinel, 99999, cannot either.)"""
+    return TEMP_MIN_C <= celsius <= TEMP_MAX_C
+
+
 _TEMP_BANDS = ((18.0, "cool"), (20.0, "warm"), (float("inf"), "critical"))
 
 
@@ -646,9 +718,10 @@ def temperature_envelope(hist: dict, min_obs: int = 10) -> dict:
     out: dict[str, dict[str, list[float]]] = {}
     for station, buckets in hist.items():
         for pentad, vals in buckets.items():
-            if len(vals) < min_obs:
+            # (T1685) impossible ones kept before `water_temperature` was asked (nine near -96.7 at 08KH020) count for nothing
+            xs = sorted(v for v in vals if water_temperature(v))
+            if len(xs) < min_obs:
                 continue
-            xs = sorted(vals)
             def q(p: float) -> float:
                 i = min(len(xs) - 1, max(0, int(round(p * (len(xs) - 1)))))
                 return xs[i]
@@ -905,7 +978,11 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         # (T550 item 2) a live level off the record's rating is on another datum: no level is ranked for this station
         # this run (today, ahead, or as its default), exactly as if it had no level envelope
         off_datum = "level" in have and not level_on_rating((clim or {}).get("ratings", {}).get(r["station"]),
-                                                            r["discharge"], r["level"], (clim or {}).get("ratingPadM"))
+                                                            r["discharge"], r["level"], (clim or {}).get("ratingPadM"),
+                                                            today_of[r["station"]].isoformat(),
+                                                            merge_daily(prior.get(r["station"], {}).get("daily") or [],
+                                                                        seen_by[r["station"]], today_of[r["station"]].year,
+                                                                        today_of[r["station"]].month))
         if off_datum:
             have = {k: v for k, v in have.items() if k != "level"}
         param = shown_parameter(have, r["discharge"], r["level"])
@@ -960,6 +1037,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
             "reports": live_quantities(r["discharge"], r["level"], level_off_datum=off_datum),
             **per,
             "observedAt": r["at"],
+            **{k: r[k] for k in ("dischargeAt", "levelAt") if k in r},
             # THE DEGREES THEMSELVES, not only their percentile — and this is the one
             # quantity where that is true. A flow of 12 m3/s means nothing without its
             # record, but 19 C is a number an angler acts on directly: it is the threshold
@@ -1015,6 +1093,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
             "fetchedAt": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
             "station": r["station"],
             "now": {"discharge": r["discharge"], "level": r["level"], "at": r["at"],
+                    **{k: r[k] for k in ("dischargeAt", "levelAt") if k in r},
                     "percentile": index[r["station"]]["percentile"],
                     # Which quantity the percentile is ABOUT. A client showing "p4th" beside
                     # a discharge when the percentile came from stage would be inventing a
