@@ -5,5 +5,5 @@ import { lowWindow } from "@app/ui";
  *  upright window as low as a sideways one, and the search field shrank under the reader's typing. The page's own height does not change. */
 export function useLowWindow(): boolean {
   useWindowDimensions();   // a turned phone, a resized window: asked again
-  return lowWindow(document.documentElement.clientHeight);
+  return typeof document !== "undefined" && lowWindow(document.documentElement.clientHeight);   // no window yet: the website build draws the page in Node
 }
