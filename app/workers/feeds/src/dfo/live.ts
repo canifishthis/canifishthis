@@ -507,8 +507,9 @@ export function issuesOf(slug: string, ef: EntryFile, typed: TypedFeed, found: L
   return [waters, [...noWater].sort((a, b) => cmpStr(a.key, b.key)), notices];
 }
 
-/** (T759, change-aware) the last feed's issues of a region whose page and entries did not change: its waters' (`r`), and
- *  its `no_water` rows (by the region's unplaced fingerprints). An index from before issues carries none. */
+/** (T759, change-aware; T1658, live._carry_issues) the last feed's issues of a region whose page and entries did not change,
+ *  or that this run did not ask: its waters' (`r`), and its `no_water` rows (by the region's unplaced fingerprints). An
+ *  index from before issues carries none. */
 function carryIssues(prev: Json, slug: string, prevUnplaced: Json[]): [Map<string, IssueWater>, Issue[]] {
   const iss = prev.issues || {};
   const waters = new Map(Object.entries((iss.waters || {}) as Record<string, IssueWater>).filter(([, w]) => w.r === slug));
@@ -670,7 +671,8 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   const lastState = readState(stateRead, prev, log);
   const prevRegions: Record<string, Json> = Object.fromEntries(Object.entries((prev.regions || {}) as Record<string, Json>)
     .map(([slug, r]) => [slug, { ...splitRegion(r)[0], ...(lastState[slug] || {}) }]));
-  // (T759, live.run) the issues of the regions READ this run, by water; `unread` names the others and why
+  // (T759, live.run) the issues by water: a region read this run its own, (T1658) one not asked its last feed's; `unread`
+  // names the regions with none (held, or the fetch failed) and why
   const issues = new Map<string, IssueWater>();
   const noWater: Issue[] = [];
   const unread: Record<string, string> = {};
@@ -694,7 +696,13 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     if (!todo.includes(slug) && slug in prevRegions) {
       Object.assign(locs, carry(prev, slug, verdicts, gears));
       regionOut[slug] = prevRegions[slug];
-      unread[slug] = "not asked";
+      // (T1658) its issues stand with its answers: a retry of ONE failed region (`dfoRetry`) dropped every other region's, and
+      // the unchanged-page shortcut then carried the empty list on until DFO changed the page. What was unread stays unread
+      const [cw, cn] = carryIssues(prev, slug, prevUnplacedOf(slug));
+      for (const [wid, w] of cw) issues.set(wid, w);
+      noWater.push(...cn);
+      const why = prev.issues ? prev.issues.unread?.[slug] : "not asked";
+      if (why !== undefined) unread[slug] = why;
       unplaced.push(...prevUnplacedOf(slug));
     }
 
