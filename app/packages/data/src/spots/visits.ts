@@ -266,3 +266,16 @@ export async function rereadVisitRecord(spot: Spot, id: string, input: CaptureVi
   const rest = Object.fromEntries(Object.entries(was).filter(([k]) => !(REREAD_FIELDS as readonly string[]).includes(k)));
   return { spot: withVisit(spot, id, { ...rest, ...record, visitedAt: input.visitedAt, dayFlow: got.dayFlow ?? null } as VisitSpot), ok };
 }
+
+/**
+ * (T1658) THE READ'S RECORD ONTO THE SPOT AS IT IS NOW. A read takes seconds, and the spot can be edited while it runs: only the
+ * record of the day is taken from `read` (`rereadVisitRecord`'s spot), so notes, photos and ratings saved meanwhile stay. The spot is
+ * returned as it is when the visit was removed, or moved to another day, while the read ran.
+ */
+export function withRereadRecord(now: Spot, read: Spot, id: string, visitedAt: number): Spot {
+  const v = now.visits.find((x) => x.id === id), got = read.visits.find((x) => x.id === id);
+  if (!v || !got || v.visitedAt !== visitedAt) return now;
+  const fields: readonly string[] = [...REREAD_FIELDS, "dayFlow"];
+  const keep = Object.entries(v).filter(([k]) => !fields.includes(k)), take = Object.entries(got).filter(([k]) => fields.includes(k));
+  return { ...now, visits: now.visits.map((x) => (x === v ? Object.fromEntries([...keep, ...take]) as unknown as Visit : x)) };
+}

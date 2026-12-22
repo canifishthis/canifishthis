@@ -7,7 +7,7 @@
  */
 export type { Spot, SpotReading, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
 // T294 / T1317: a spot holds every visit; each reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
-export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotOnly, spotVisits,
+export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, withRereadRecord, spotOf, spotOnly, spotVisits,
          visitIdOf, visitSpot, withVisit } from "./visits";
 export { spotLabel, isUntitled } from "./model";
 export { hasSameSpot, spotFromSharedLink } from "./sharedSpot";

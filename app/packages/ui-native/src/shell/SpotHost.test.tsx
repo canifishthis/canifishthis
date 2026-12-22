@@ -141,18 +141,20 @@ function mountState(over: Partial<React.ComponentProps<typeof SpotHost>> = {}, s
   const toTab = vi.fn();
   const nav = { route: { mode: "browse", tab: "spots" }, tab: "spots", back: vi.fn(), toTab } as never;
   const saved: Spot[] = [];
+  const held: { spot: Spot } = { spot: over.viewing ?? RICH };   // what the store holds: a patch changes this, never a copy
   function Harness() {
-    const [spot, setSpot] = useState<Spot>(RICH);
+    const [spot, setSpot] = useState<Spot>(held.spot);
     const spotEdit = useSpotEdit(undefined, RICH.id);
     return (
       <BackLayerContext.Provider value={layers}>
         <SpotHost viewing={spot} spotEdit={spotEdit} nav={nav} palette={LIGHT} camera={{ current: { lat: 0, lon: 0, zoom: 1 } }} like={null}
                   dayFlow={{ view: null, onAsk: null }} show={() => {}} theme="light"
-                  onSaveSpot={async (s) => { await save?.(s); saved.push(s); setSpot(s); }} {...over} />
+                  onSaveSpot={async (s) => { await save?.(s); saved.push(s); held.spot = s; setSpot(s); }}
+                  onPatchSpot={async (_id, change) => { held.spot = change(held.spot); setSpot(held.spot); }} {...over} />
       </BackLayerContext.Provider>);
   }
   render(<Harness />);
-  return { saved, toTab };
+  return { saved, toTab, held };
 }
 const openEditAgain = () => fireEvent.click(screen.getByLabelText("Edit visit"));
 const openEdit = () => { fireEvent.click(screen.getByTestId("visit-card-v2")); fireEvent.click(screen.getByLabelText("Edit visit")); };
@@ -224,6 +226,44 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     expect(screen.queryByTestId("visit-summary")).toBeNull();
     expect(screen.queryByTestId("legend-ramp")).toBeNull();
     expect(screen.queryByTestId("visit-cell-flow-at")).toBeNull();
+  });
+
+  // the visit v2 moved to the day before with its readings still of the old day: the page offers "Read the day again"
+  const DAY = 86_400_000;
+  const MOVED: Spot = { ...RICH, visits: [RICH.visits[0]!, { ...RICH.visits[1]!, visitedAt: RICH.visits[1]!.visitedAt - DAY }] };
+  const NEW_SKY = { ...RICH.visits[1]!.weather!, tempC: 11, at: "2026-11-02T08:00" };
+  /** the read begins from the spot as it was handed, and ends when `end` is called */
+  const slowRead = () => {
+    let end!: (ok?: boolean) => void;
+    rereadVisit.mockImplementation((spot: Spot, id: string) => new Promise((done) => {
+      end = (ok = true) => done({ ok, spot: { ...spot, visits: spot.visits.map((v) => (v.id === id && ok ? { ...v, weather: NEW_SKY, reading: null } : v)) } });
+    }));
+    return { end: (ok?: boolean) => act(async () => { end(ok); }) };
+  };
+  const pressReadAgain = async () => { await act(async () => { fireEvent.click(screen.getByText("Read the day again")); }); };
+
+  // MUTATION: save the read's whole spot (as before T1658) -> the notes and the photo saved meanwhile are gone
+  it("(T1658) \"Read the day again\": notes and photos saved while it reads stay, and the day's new readings go in", async () => {
+    const read = slowRead();
+    const { held } = mountState({ viewing: MOVED, visitSources: { source: {} as never } });
+    fireEvent.click(screen.getByTestId("visit-card-v2"));
+    await pressReadAgain();
+    expect(screen.getByRole("button", { name: "Read the day again" }).getAttribute("aria-busy")).toBe("true");
+    held.spot = { ...held.spot, about: "New gate", visits: held.spot.visits.map((v) => (v.id === "v2" ? { ...v, notes: "Two fish", photos: [...v.photos, "photos/v2-3.jpg"] } : v)) };
+    await read.end();
+    const v2 = held.spot.visits.find((v) => v.id === "v2")!;
+    expect([held.spot.about, v2.notes, v2.photos, v2.weather, v2.reading, v2.visitedAt])
+      .toEqual(["New gate", "Two fish", ["photos/v2-1.jpg", "photos/v2-2.jpg", "photos/v2-3.jpg"], NEW_SKY, null, MOVED.visits[1]!.visitedAt]);
+  });
+
+  it("(T1658) nothing read: nothing is written, and the button can be pressed again", async () => {
+    const read = slowRead();
+    const { held } = mountState({ viewing: MOVED, visitSources: { source: {} as never } });
+    fireEvent.click(screen.getByTestId("visit-card-v2"));
+    await pressReadAgain();
+    await read.end(false);
+    expect(held.spot).toBe(MOVED);
+    expect(screen.getByRole("button", { name: "Read the day again" }).getAttribute("aria-busy")).toBeNull();
   });
 
   it("removing a visit goes back to the spot only when the save worked; a failed save stays on the visit and says so", async () => {

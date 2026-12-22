@@ -9,7 +9,7 @@ import { panelOfAnswer } from "./dayFlow";
 import { openSpotsWith, type SpotsFs } from "./core";
 import { captureSpot } from "./capture";
 import { refreshSpot, needsRefresh, refreshReason } from "./refresh";
-import { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotOnly, spotVisits,
+import { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, withRereadRecord, spotOf, spotOnly, spotVisits,
          visitIdOf, visitSpot, withVisit } from "./visits";
 import { allPhotos } from "./photos";
 import { answerFrom } from "../panel";
@@ -333,5 +333,17 @@ describe("rereadVisitRecord — a visit's day was changed (T1317 review)", () =>
     const r = await rereadVisitRecord(spot, "s1", { source: SRC, weather: { at: async () => null as never, days: async () => null }, visitedAt: day, now: NOW });
     expect(r.ok).toBe(false);
     expect(r.spot.visits[0]).toMatchObject({ visitedAt: day, weather: spot.visits[0]!.weather });
+  });
+
+  it("(T1658) the read's record goes onto the spot as it is now: a visit removed, or moved to another day, meanwhile is left alone", async () => {
+    const spot = await mine();
+    const day = NOW - 86_400_000;
+    const at = (s: Spot, over: Partial<Spot["visits"][number]>) => ({ ...s, visits: [{ ...s.visits[0]!, ...over }] });
+    const r = await rereadVisitRecord(spot, "s1", { source: SRC, weather: { at: async () => ({ tempC: 2 }) as never, days: async () => [] }, visitedAt: day, now: NOW });
+    const now = at(spot, { visitedAt: day, notes: "newer", photos: ["photos/s1-1.jpg", "photos/s1-2.jpg"] });
+    expect(withRereadRecord(now, r.spot, "s1", day).visits[0]).toEqual({ ...r.spot.visits[0]!, notes: "newer", photos: ["photos/s1-1.jpg", "photos/s1-2.jpg"] });
+    const gone = { ...now, visits: [] }, moved = at(now, { visitedAt: day - 86_400_000 });
+    expect(withRereadRecord(gone, r.spot, "s1", day)).toBe(gone);
+    expect(withRereadRecord(moved, r.spot, "s1", day)).toBe(moved);
   });
 });
