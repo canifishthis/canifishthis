@@ -1,10 +1,10 @@
 # T1710 — Our own checks no longer miss a changed rule or a lost river cut
 
-Status: OPEN — built, waiting for review.
+Status: OPEN — built and reviewed, waits to merge.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1710 | Our own checks no longer miss a changed rule or a lost river cut | OPEN | — | the second review, the pull request; then the first atlas build and release after it (below) |
+| T1710 | Our own checks no longer miss a changed rule or a lost river cut | OPEN | — | the pull request; then the first atlas build and release after it (below) |
 
 Release: next release
 Affects: repo only
@@ -20,8 +20,8 @@ wrong or lost rule pass a check that said all was well. Proofs: `bug-hunt/proof.
 | atlas-4 | a cut with a typing mistake was skipped with a warning | the build stops and names each one |
 | common-9 | build_parity said IDENTICAL when a cut lost an alias or changed its label | the whole item is compared (`MAY_DIFFER` lists exceptions; it is empty) |
 | facts-8 | promote read a crashed parity report as "nothing lost" | promote refuses a report that did not finish |
-| parsing-4 | `remap_boundaries` moved one river's cut to another river at the same lake | a cut is matched by its water and its place; one still there is left alone; a lost one is named |
-| r4-pipe-2 | the slice check looked only at waters that still had rows | every water of every slice is checked, and a release with no slices fails |
+| parsing-4 | `remap_boundaries` moved one river's cut to another river at the same lake | a cut is matched by its water and its place; one still at its place is left alone; one that is gone, or whose id names another place now, is moved or named |
+| r4-pipe-2 | the slice check looked only at waters that still had rows | every water of every slice is checked, every water with an answer must be in a slice, and a release with no slices fails |
 
 ## What the next builds will show
 - The first release after this merges says `NOT COMPARED` for the three lists of reach-1, once: the saved baseline of the
