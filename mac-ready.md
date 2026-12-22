@@ -29,8 +29,8 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
    while the live run still matches main.
 ## C. One data build for the next release (Dawson picked "Yes, fixes you already ruled on", 2026-12-22)
 Holds: #1135 December book and #1141 three late rulings (both T1179); T1645 step 2 (the cloud opens its PR once #1132 merges);
-and six with no code yet (T1658-T1660 are planned in #1159; Dawson may take any out): T1653 no set lines on six lakes, T1657 set lines allowed on Nilkitkwa Lake, T1656 the Creston
-area's bass and perch rule stops at its edge (new cuts), T1658 closed-end warnings on Weaver and Kootenay Lakes, T1659 six ponds close with their river (new
+and six with no code yet (T1659-T1661 are planned in #1159; Dawson may take any out): T1653 no set lines on six lakes, T1657 set lines allowed on Nilkitkwa Lake, T1656 the Creston
+area's bass and perch rule stops at its edge (new cuts), T1661 closed-end warnings on Weaver and Kootenay Lakes, T1659 six ponds close with their river (new
 atlas), T1660 the South Atnarko closes from Tenas Lake down. Wait until all nine exist, then build once. Arm none of them before it.
 0. Can be done now, T1660's code waits on it: in the live reach run (data/generated/reaches/full) read why the rule
    atnarko_bella_coola_rivers.r2 (cut south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T1660.
