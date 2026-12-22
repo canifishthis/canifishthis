@@ -146,6 +146,9 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_R2_TYPE: s3
           RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          # the staging smoke opens the site in Chrome: this runner's own, with software GL (no GPU here), as store-shots.yml
+          CHROME: /usr/bin/google-chrome
+          CHROME_FLAGS: --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --disable-dev-shm-usage
         run: |
           : "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is not set}" "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID is not set}"
           : "${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID is not set}" "${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY is not set}"
