@@ -38,6 +38,16 @@ describe("the water map's reads", () => {
     expect(await Promise.all([11, 12, 10, 1].map((o) => r.siblingOrds(o)))).toEqual([[11, 12], [11, 12], [10, 11, 12], [1]]);
   });
 
+  it("(T1658) wholeWater: a closure area -> its lake, by name; a whole water -> null; a lake core does not hold: damaged", async () => {
+    const r = reads();
+    expect(await Promise.all([11, 12, 10, 1].map((o) => r.wholeWater(o)))).toEqual([
+      { ord: 10, name: "Lake" }, { ord: 10, name: "Lake" }, null, null]);
+    const torn = openInMemory("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT, name TEXT, part_of TEXT);",
+      "INSERT INTO item VALUES (11, 'wbk:-1', 'Lake — North', 'wbk:9');");
+    await expect(makeReads({ core: async () => torn } as unknown as ReadBase).wholeWater(11))
+      .rejects.toThrow("item 11 is a part of wbk:9, which core does not hold");
+  });
+
   it("navRows: degrees in river order (`part_ix`), a part with no box, a mark's upper parts and confidence, the exit named from core", async () => {
     expect(await reads().navRows(1)).toEqual({
       geo: [{ partIx: 0, midSid: 9, mid: [-121, 49], box: null },

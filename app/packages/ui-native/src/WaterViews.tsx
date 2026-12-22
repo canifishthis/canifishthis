@@ -411,6 +411,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           {section !== null && streamMap.state === "failed" && (
             <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
           )}
+          {/* (T1658) a part of a split lake: the facts below are the whole lake's */}
+          {section !== null && facts?.whole && line(INFO_CARD_WORDS.wholeLake(facts.whole), "info-whole-lake")}
           {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />

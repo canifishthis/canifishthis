@@ -37,11 +37,18 @@ describe("useWaterFacts", () => {
 });
 
 describe("useItemFacts", () => {
-  const store = (ord: number | null) => ({ itemOrd: async () => ord }) as unknown as RegsStore;
+  const store = (ord: number | null) => ({ itemOrd: async () => ord, wholeWater: async () => null }) as unknown as RegsStore;
   it("the facts of the water the store holds the item as, by its ord", async () => {
     const { result } = renderHook(() => useItemFacts(source(facts), store(3), "gnis:1"));
     await waitFor(() => expect(result.current.state).toBe("ready"));
     expect(result.current.value?.species?.[0]?.last_year).toBe(2023);
+  });
+  // MUTATION: ask the part's own ord -> Kootenay Lake — Main Body has no fish and no boat launch
+  it("(T1658) a part of a split lake: the whole lake's facts, and the lake's name", async () => {
+    const parts = { itemOrd: async () => 3, wholeWater: async (o: number) => (o === 3 ? { ord: 9, name: "Kootenay Lake" } : null) } as unknown as RegsStore;
+    const { result } = renderHook(() => useItemFacts(source(facts), parts, "wbk:-20"));
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    expect(result.current.value).toEqual({ ...of(9), whole: "Kootenay Lake" });
   });
   it("no store, an item the release does not hold, or no facts file: ready and null (nothing to show)", async () => {
     const none = renderHook(() => useItemFacts(source(facts), null, "gnis:1"));

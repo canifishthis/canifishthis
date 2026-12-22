@@ -66,6 +66,16 @@ describe("a lake with everything", () => {
     expect(screen.getByTestId("info-fish-caption").textContent).toBe("Seen in Known BC Fish Observations. A fish not listed may still be here.");
     expect(screen.getByTestId("runs-table")).toBeTruthy();
   });
+  it("(T1658) a part of a split lake says the facts are the whole lake's, before the tiles; a whole lake says nothing", async () => {
+    mount("lake", 38920, { ...LAKE_FACTS, whole: "Kootenay Lake" } as WaterFactsOf);
+    const said = await screen.findByTestId("info-whole-lake");
+    expect(said.textContent).toBe("These facts are for all of Kootenay Lake. The size is for this part only.");
+    expect(said.compareDocumentPosition(screen.getByTestId("info-tiles")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    mount("lake", 500, LAKE_FACTS);
+    await screen.findByTestId("info-tiles");
+    expect(screen.queryByTestId("info-whole-lake")).toBeNull();
+  });
   it("More about this lake is shut and says what is inside; opened, the survey report leaves the app", async () => {
     mount("lake", 500, LAKE_FACTS);
     const toggle = await screen.findByTestId("info-more-toggle");
