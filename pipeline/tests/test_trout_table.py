@@ -204,6 +204,18 @@ def test_a_trout_total_with_no_daily_number_is_refused_by_its_rule_and_fish(mini
                             'a quota printed as "unlimited"?), and the table has no words for that')
 
 
+def test_the_build_names_the_waters_of_a_row_the_table_refuses(tmp_path_factory):
+    """T1716: by name and id, so the book row is found without a lookup."""
+    from pipeline.tests import mini_chain
+    m = mini_chain.trout_inputs(tmp_path_factory)
+    waters = mini_chain.export(tmp_path_factory)[0]["waters"]
+    ids = sorted(i for i, ks in m.parts.items() if 0 in ks)
+    assert ids, "the mini world's first key is no named water's"
+    named = [f"{waters[i]['name']} {i}" for i in ids]
+    assert mini_chain.refused_words(tmp_path_factory) == (
+        f"answers: section trout, key 0 (waters {named[:3]}{' …' if len(named) > 3 else ''}): a row the table has no words for")
+
+
 def test_the_weekday_words_reach_the_table_from_the_post_pass_rows(mini):
     """Contract 2.2: the weekday lines are composed from the post-pass `rows[].week` (`say_weekdays`), so the table says
     what the page says."""

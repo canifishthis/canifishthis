@@ -18,7 +18,8 @@ then holds every claim of the card against those maxima:
   no two card lines state the same cap;
   each fish the card says nobody may keep here (`not_kept`, ROUND13 S): none may be kept;
   a row with no group (T1716: kokanee, perch, burbot, crayfish, a closed or released fish) = the most of its fish
-                             together, here (`check_alone`).
+                             together, here; each fish of a kept row may be kept; each size band's number = the
+                             most of that size (`check_alone`).
 
 HOW A FISH IS KEPT (`Engine.can_keep`): a fish (species, origin, length, place) — place "here", or
 "stream" / "lake" for another water of that kind in the region — may be kept after the fish already in
@@ -954,29 +955,50 @@ def check_shipped(bundle: str, export_dir, answers=None, dates=DATES, keys=None,
 
 
 def _alone(row: dict) -> Optional[tuple]:
-    """What a row WITHOUT a group says to keep (T1716): (its fish, the most of them a day, None = no limit); None for a
-    row that names no fish. A kept row says its number, or the smaller `real_daily.sum` where every kind has its own
+    """What a row WITHOUT a group says to keep (T1716): (its fish, the most of them a day, None = no limit, the size
+    bands of its fish that are not trout or char [(fish, [(from cm, to cm or None, the most of that size)])]); None for a row that names no fish. A kept row says its number, or the smaller `real_daily.sum` where every kind has its own
     cap (decision 5.7); a `no_limit` row says no number; a released or closed one says 0."""
     if not row["members"]:
         return None
     if row["kind"] != "keep":
-        return tuple(row["members"]), {"no_limit": None, "release": 0, "closed": 0}[row["kind"]]
+        return tuple(row["members"]), {"no_limit": None, "release": 0, "closed": 0}[row["kind"]], ()
     real = row.get("real_daily")
-    return tuple(row["members"]), real["sum"] if real and real["all"] else row["daily"]
+    # a trout or char size limit is said by the trout table, and proved there (`trout/check.py`): the app draws no row's
+    from pipeline.deliver.answers.common import trout_char
+    bands = () if set(row["members"]) <= trout_char() else tuple(
+        (tuple(it["members"]), tuple(map(tuple, it["bands"]))) for it in row.get("items") or () if it["bands"])
+    return tuple(row["members"]), real["sum"] if real and real["all"] else row["daily"], bands
 
 
-def check_alone(P, species: Sequence[str], says: Optional[int]) -> List[str]:
+def check_alone(P, species: Sequence[str], says: Optional[int], bands: Sequence[tuple] = ()) -> List[str]:
     """A row with no group (kokanee, perch, burbot, crayfish, a closed or released fish) against the engine: the most of
-    its fish an empty basket may keep here is the number it says."""
+    its fish an empty basket may keep here is the number it says; a row that keeps fish names none that must go back;
+    the most of each size band is the band's number, and no size outside them may be kept."""
     if not P.by_key:
         return [f"{', '.join(species)}: the row says {says}, and no rule is bound here to prove it"]
     E = Engine(P, next(iter(P.by_key)))        # the pool is read by the group questions only, never by `most`
     got = E.most(E.fish(species), cap=CAP if says is None else int(says) + 1)
-    if got >= CAP if says is None else got == says:
-        return []
-    more = " or more" if says is not None and got > says else ""
-    return [f"{', '.join(species)}: the row says {'no daily limit' if says is None else f'{says} a day'}, "
-            f"the rules let {got}{more} be kept"]
+    probs = []
+    if not (got >= CAP if says is None else got == says):
+        more = " or more" if says is not None and got > says else ""
+        probs.append(f"{', '.join(species)}: the row says {'no daily limit' if says is None else f'{says} a day'}, "
+                     f"the rules let {got}{more} be kept")
+    if says != 0:
+        probs += [f"{S}: the row keeps it, the rules let 0 be kept" for S in species if not E.fish([S])]
+    for of, sizes in bands:
+        fish, held = E.fish(of), set()
+        for a, b, most in sizes:
+            size = f"over {a} cm" if b is None else f"from {a} to {b} cm"
+            inside = [f for f in fish if f[2] > a and (b is None or f[2] < b)]
+            held.update(inside)
+            want = says if most is None else most
+            got = E.most(inside, cap=CAP if want is None else int(want) + 1)
+            if not (got >= CAP if want is None else got == want):
+                probs.append(f"{', '.join(of)}: the row says {'no limit' if want is None else want} {size}, "
+                             f"the rules let {got}{' or more' if want is not None and got > want else ''} be kept")
+        if set(fish) - held:
+            probs.append(f"{', '.join(of)}: the rules let sizes be kept that no size band of the row holds")
+    return probs
 
 
 def check_model(model, bundle: str, data: dict, dates=DATES, keys=None, log=print) -> dict:
@@ -1019,9 +1041,9 @@ def check_model(model, bundle: str, data: dict, dates=DATES, keys=None, log=prin
                 groups += 1
                 for p in check_group(P, _unref(g, ids)):
                     probs.append(f"key {k} ({md[0]:02d}-{md[1]:02d}): {p}")
-            for species, says in loners:
+            for species, says, bands in loners:
                 alone += 1
-                for p in check_alone(P, species, says):
+                for p in check_alone(P, species, says, bands):
                     probs.append(f"key {k} ({md[0]:02d}-{md[1]:02d}): {p}")
     log(f"card_check: {groups} groups and {alone} rows without one on {len(seen)} distinct cards, {len(probs)} problems "
         f"({time.monotonic() - t0:.0f} s)")
@@ -1054,7 +1076,7 @@ def stamp_of(got: dict, dates=DATES) -> dict:
     (ticket J): the tables proved, the non-NULL trout cells, the problems — the floor `stamp_problems` holds."""
     st = {"card_check": {"problems": len(got["problems"]), "parts_checked": got["parts_checked"],
                          "keys_checked": got["keys_checked"], "cards_checked": got["checked"],
-                         "groups_checked": got["groups"], "dates": [list(d) for d in dates],
+                         "groups_checked": got["groups"], "alone_checked": got["alone"], "dates": [list(d) for d in dates],
                          "code_sha": code_sha(), "answers_sha256": got["answers_sha256"]},
           "problems": got["problems"]}
     if "trout" in got:
