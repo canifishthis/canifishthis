@@ -49,7 +49,8 @@ machine and has no cache step, so a retry or a second deploy of the same thing r
 
 Profile, GitHub's 4-core runner, 2026-12-22 (its CPUs differ about 1.6x: compare runs on one `lscpu` model): of 76 min, 71 is
 drawing (314 ms a water) and packing (129 ms), 2 reading the waters, 3 the share pictures; the deploy's upload 1 min 46 s.
-Drawing once: 51 min on the same CPU. All of B, a trial on a faster CPU: 37 min.
+The same build before and after B, on one CPU model each: 74 to 51 min (AMD EPYC 7763), 47 to 33 min (Intel Xeon 6975P-C).
+All 60,208 files of the site came out the same as before B, compared twice (before and after merging main).
 
 The Mac's own page build in the release stays (it runs before the staging upload; GitHub can only build after). Removing it
 is the owner's call.
