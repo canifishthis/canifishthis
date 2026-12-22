@@ -10,7 +10,10 @@ import { SYNC_WORDS, syncVM, UPDATE_WORDS, type DataInput } from "@app/core";
 import { LayoutWidthContext } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
+import { reloadPage } from "./reloadPage";
 import { drawPhoneScreensOnWeb } from "../storeShots";
+
+vi.mock("./reloadPage", () => ({ reloadPage: vi.fn() }));
 
 // (T1306) the phone's More: the update service's lines and the mobile-data setting are the app's
 beforeEach(() => drawPhoneScreensOnWeb(true));
@@ -91,6 +94,24 @@ describe("More → Data has one sync control (T428, T703)", () => {
                   onPick={() => {}} sync={sync} />
     </LayoutWidthContext.Provider>);
     expect(screen.getByTestId("data-updates-notice").textContent).toBe(UPDATE_WORDS.row.appTooOld);
+  });
+
+  it("(T1413) the website says reload this page, with a Reload button that does it, never the phone's update-the-app words", () => {
+    drawPhoneScreensOnWeb(false);
+    const old: DataInput = { ...DATA, updates: { sources: [], release: { phase: "app-too-old", progress: null } } };
+    const page = (data: DataInput) => (
+      <LayoutWidthContext.Provider value={null}>
+        <MoreScreen palette={LIGHT} data={data} onBack={() => {}} contact={null} theme="light" onTheme={() => {}}
+                    onPick={() => {}} sync={sync} />
+      </LayoutWidthContext.Provider>);
+    const { rerender } = render(page(old));
+    expect(screen.getByTestId("data-reload").textContent).toBe("New data needs a new page. Reload this page.");
+    expect(screen.queryByTestId("data-updates")).toBeNull();
+    expect(reloadPage).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+    rerender(page(DATA));
+    expect([screen.queryByTestId("data-reload"), screen.queryByTestId("data-reload-action")]).toEqual([null, null]);
   });
 
   it("the button's state shows in words when it asks something (a newer release; a failure), once — no banner repeats it", () => {
