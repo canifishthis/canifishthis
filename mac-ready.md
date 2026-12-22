@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 20:10Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 20:50Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
@@ -33,24 +33,21 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
 ## C. One data build for the next release
 All of it is on its own page: `git show origin/notes:mac-data-build.md`. One small step there can be done today (T1660).
 
-## D. Release pass on a phone (blocks no merge; on the first build or staging deploy that holds the change)
-1. The Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
-   /water/chilliwack-river in a phone's browser; #1153 the date set to April 5, 2027; #1137 Update button; #1111 Esri words, slow bar.
-2. Once merged (the steps are in each PR's "Test on the Mac"): #1147 Vedder link, #1162 "Read the day again" (move a visit's day, save, edit another visit at once: both stay), #1163 the in-season box,
-   #1164 Bugaboo Creek's headline, #1177 a search for "Revelstoke Dam", #1169 photo and Save, pin and Cancel, #1171 Refresh after airplane mode, #1173 a visit moved
-   to another day with no signal, #1180 Satellite on a slow line, #1183 alerts, #1185 Kootenay Lake Main Body, #1186 two gauge taps.
-   #1163, #1164, #1177 and #1185 wait for Dawson's answers before they merge.
-3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
-4. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
-   Many are being fixed now: look for a merged fix first.
+## D. Release pass on a phone (blocks no merge)
+Its own page: `git show origin/notes:mac-phone-pass.md`.
 
 ## E. No hurry
-1. Section 1 of the Lines: no result was found for #1084 (time one gauge feed write) and #1086 (the review app on a copied root). 2. T1637 test bed: small map and corridor scenarios fail on both phones. T1380: glossary row boxes, a data step.
+1. Section 1 of the Lines: no result was found for #1084 (time one gauge feed write) and #1086 (the review app on a copied root).
+2. T1637 test bed: small map and corridor scenarios fail on both phones. T1380: glossary row boxes, a data step.
 3. T1645 step 3 and the reuse of a website build (T1643) come as PRs later, each with its own Mac test.
 4. Delete bench/t1643-profile and bench/t1643-threads once #1151 and the next T1643 PR are merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
+5. After #1195 merges: its six review tool data tests, then one mark saved in the review tool on a copied root, never the live marks.jsonl (A8).
+   After #1196 merges: the next production website build runs with `--production`; if it stops, run the command it prints, build again.
 
 ## F. Dates and Dawson's own steps
 - **January 1, 2027:** build and deploy the production website THAT day. About 1,700 waters close, and water pages first show the
   build day's answer. Claude builds and rehearses (release-by-hand.md Step 7 item 6); Dawson deploys.
-- Feeds worker: #1131 and #1134 are merged and not deployed. #1165, #1166, #1168 and #1170 need a deploy after they merge. Once for all of them:
-  `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh` (#1132 and #1168 need the sync). Then production, the same two in deploy/prod/: Dawson.
+- Feeds worker: #1131 and #1134 are merged and not deployed. #1165, #1166, #1168, #1170, #1183 and #1202 need a deploy after they merge. Once for all of them:
+  `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh` (#1132 and #1168 need the sync).
+  Check on staging: obs.json names about 40 gauges in `offRecord` (#1183); `POST /run/skill` names more than 0 scored cases (#1202): write
+  that number into T178. Then production, the same two in deploy/prod/: Dawson.
