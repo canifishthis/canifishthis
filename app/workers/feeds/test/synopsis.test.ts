@@ -3,7 +3,9 @@
 // whose run was refused or landed nothing. A result of the wrong shape throws: never read as "unchanged".
 import { describe, expect, it } from "vitest";
 import { DEFAULT_REF, OVERDUE_MS } from "../src/dispatch";
-import { BUTTON, CHECK_KEY, checkSynopsis, parseCheck, weekOf, WORKFLOW } from "../src/synopsis";
+import { BUTTON, CHECK_KEY, checkSynopsis, dayWords, parseCheck, REMIND_DAYS, weekOf, WORKFLOW } from "../src/synopsis";
+
+const URL_BEFORE = "https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf";
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -21,8 +23,9 @@ const TOKEN = { GITHUB_DISPATCH_TOKEN: "t" };
 // Monday 2026-12-14 11:10 UTC, the cron's time
 const MON = new Date("2026-12-14T11:10:00Z");
 const day = (n: number) => new Date(MON.getTime() + n * 86_400_000);
-const unchanged = (week: string) => ({ format: "synopsis-check/1", week, checked_at: `${week}T11:14:00Z`, state: "unchanged",
-  summary: "the synopsis is unchanged", changed_pages: [], page_count: [88, 88], modified: ["a", "a"], created: ["c", "c"], pinned_on: "2026-12-16" });
+const unchanged = (week: string) => ({ format: "synopsis-check/2", week, checked_at: `${week}T11:14:00Z`, state: "unchanged",
+  summary: "the synopsis is unchanged", changed_pages: [], page_count: [88, 88], modified: ["a", "a"], created: ["c", "c"], pinned_on: "2026-12-16",
+  book: ["2025-2027", "2025-2027"], new_book: "", valid_to: "2027-03-31", url: URL_BEFORE, pinned_url: URL_BEFORE, page_books: ["2025-2027"] });
 const changed = (week: string) => ({ ...unchanged(week), state: "changed",
   summary: "the synopsis changed: changed pages: PDF pp. 2, 3; PDF modified D:20251118135325-08'00' -> D:20260825152610-07'00'",
   changed_pages: [2, 3], modified: ["D:20251118135325-08'00'", "D:20260825152610-07'00'"] });
@@ -64,7 +67,7 @@ describe("checkSynopsis", () => {
       key: "synopsis:D:20260825152610-07'00':2,3",
       kind: "synopsis",
       at: "2026-12-15T11:10:00.000Z",
-      title: "The province changed the fishing synopsis (2 pages)",
+      title: "The Province edited the 2025-2027 fishing book (2 pages)",
       text: "the synopsis changed: changed pages: PDF pp. 2, 3; PDF modified D:20251118135325-08'00' -> D:20260825152610-07'00'.\n\n" +
         "Checked 2026-12-14T11:14:00Z against the book pinned 2026-12-16.\n\n" +
         "Read the changed pages RENDERED, not by their text layer (it mixes rows; T1157's method). Nothing in the app changed by itself. " +
@@ -77,11 +80,11 @@ describe("checkSynopsis", () => {
 
   it("only the dates moved: said so", async () => {
     const [e] = await checkSynopsis(TOKEN, posts().f, bucket({ ...changed("2026-12-14"), changed_pages: [] }), mem(), day(1));
-    expect([e!.key, e!.title]).toEqual(["synopsis:D:20260825152610-07'00':dates", "The province changed the fishing synopsis (its dates)"]);
+    expect([e!.key, e!.title]).toEqual(["synopsis:D:20260825152610-07'00':dates", "The Province edited the 2025-2027 fishing book (its dates)"]);
   });
 
   it("a check that could not read the book is told once for its week, with the button", async () => {
-    const err = { format: "synopsis-check/1", week: "2026-12-14", checked_at: "2026-12-14T11:14:00Z", state: "error",
+    const err = { format: "synopsis-check/2", week: "2026-12-14", checked_at: "2026-12-14T11:14:00Z", state: "error",
                   error: "https://www2.gov.bc.ca/… answered HTTP 503" };
     const g = posts();
     const evs = await checkSynopsis(TOKEN, g.f, bucket(err), mem(), day(1));
@@ -122,14 +125,89 @@ describe("checkSynopsis", () => {
   });
 
   it("a result of the wrong shape throws, naming the key; never read as unchanged", async () => {
-    for (const [bad, says] of [["{nope", "is not JSON"], [{ ...unchanged("2026-12-14"), format: "x" }, "is not synopsis-check/1"],
+    for (const [bad, says] of [["{nope", "is not JSON"], [{ ...unchanged("2026-12-14"), format: "x" }, "is not synopsis-check/2"],
                                [{ ...unchanged("2026-12-14"), week: "" }, "names no week"], [{ ...unchanged("2026-12-14"), state: "fine" }, 'has state "fine"'],
                                [{ ...unchanged("2026-12-14"), changed_pages: undefined }, "lacks its comparison"],
                                [{ ...unchanged("2026-12-14"), modified: ["a"] }, "lacks its comparison"],
                                [{ ...unchanged("2026-12-14"), pinned_on: "" }, "lacks its comparison"],
-                               [{ ...unchanged("2026-12-14"), checked_at: undefined }, "names no checked_at"]] as const) {
+                               [{ ...unchanged("2026-12-14"), checked_at: undefined }, "names no checked_at"],
+                               [{ ...unchanged("2026-12-14"), book: ["2025-2027"] }, "lacks its book (years, new book, last day, address)"],
+                               [{ ...unchanged("2026-12-14"), new_book: undefined }, "lacks its book (years, new book, last day, address)"],
+                               [{ ...unchanged("2026-12-14"), valid_to: "soon" }, "lacks its book (years, new book, last day, address)"]] as const) {
       await expect(checkSynopsis(TOKEN, posts().f, bucket(bad), mem(), MON)).rejects.toThrow(`${CHECK_KEY} ${says}`);
     }
-    expect(() => parseCheck(JSON.stringify({ format: "synopsis-check/1", week: "2026-12-14", checked_at: "2026-12-14T11:14:00Z", state: "error" }))).toThrow("is an error with no words");
+    expect(() => parseCheck(JSON.stringify({ format: "synopsis-check/2", week: "2026-12-14", checked_at: "2026-12-14T11:14:00Z", state: "error" }))).toThrow("is an error with no words");
+  });
+});
+
+// (T1166) the next book: told as a NEW book (never as an edit), and a weekly reminder while none has come as the app's ends
+describe("checkSynopsis: a new book", () => {
+  const NEW = "https://www2.gov.bc.ca/assets/gov/fishing_synopsis_2027-2029.pdf";
+  const newBook = (week: string) => ({ ...unchanged(week), state: "changed", new_book: "2027-2029", book: ["2025-2027", "2027-2029"], url: NEW,
+    page_books: ["2025-2027", "2027-2029"], changed_pages: [1, 2],
+    summary: `the synopsis changed: a NEW book is out: 2027-2029 (the pinned book is 2025-2027); the Province's page links the book at a new address: ${NEW}; changed pages: PDF pp. 1, 2` });
+
+  it("is told once, as a new book with its address and what to do, not as an edit", async () => {
+    const evs = await checkSynopsis(TOKEN, posts().f, bucket(newBook("2026-12-14")), mem(), day(1));
+    expect(evs).toEqual([{
+      key: "synopsis-new-book:2027-2029:served",
+      kind: "synopsis",
+      at: "2026-12-15T11:10:00.000Z",
+      title: "A NEW fishing book is out: 2027-2029 (the app has the 2025-2027 book)",
+      text: "The Province has a new Freshwater Fishing Regulations Synopsis for 2027-2029. This is a new book, not an edit of the 2025-2027 book. " +
+        "The app's rules come from the 2025-2027 book, in force to March 31, 2027.\n\n" +
+        `The book: ${NEW} (the PDF there is the 2027-2029 book).\nWhat the check saw: the synopsis changed: a NEW book is out: 2027-2029 (the pinned book is 2025-2027); ` +
+        `the Province's page links the book at a new address: ${NEW}; changed pages: PDF pp. 1, 2.\nChecked 2026-12-14T11:14:00Z.\n\n` +
+        "Nothing in the app changed by itself. Follow docs/runbooks/annual-synopsis.md to bring the new book in. " +
+        "Once it is the app's book, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book> --url <its address>.",
+    }]);
+    // next week: the same key (told once); and no "no new book yet" reminder beside it, even near the end
+    const late = new Date("2027-03-22T11:10:00Z");
+    expect((await checkSynopsis(TOKEN, posts().f, bucket(newBook(weekOf(late))), mem(), late)).map((e) => e.key)).toEqual(["synopsis-new-book:2027-2029:served"]);
+  });
+
+  it("the page names the new book before its PDF is there: told as linked, and told again once the PDF is the new book", async () => {
+    const linked = { ...newBook("2026-12-14"), book: ["2025-2027", "2025-2027"], url: URL_BEFORE };
+    const [e] = await checkSynopsis(TOKEN, posts().f, bucket(linked), mem(), day(1));
+    expect(e!.key).toBe("synopsis-new-book:2027-2029:linked");
+    expect(e!.text).toContain(`The book: ${URL_BEFORE} (the Province's page names it, but the PDF there is still the 2025-2027 book; you will hear again when it is the new book).\n`);
+  });
+
+  it("a new_book or served years that are not a book span are refused", async () => {
+    for (const bad of [{ new_book: "x" }, { book: ["2025-2027", "soon"] }, { pinned_url: "" }])
+      await expect(checkSynopsis(TOKEN, posts().f, bucket({ ...unchanged("2026-12-14"), ...bad }), mem(), MON)).rejects.toThrow("lacks its book");
+  });
+
+  it("an edit that moved the book to a new address says so in its title", async () => {
+    const [e] = await checkSynopsis(TOKEN, posts().f, bucket({ ...unchanged("2026-12-14"), state: "changed", url: NEW, summary: "the synopsis changed: x" }), mem(), day(1));
+    expect(e!.title).toBe("The Province edited the 2025-2027 fishing book (a new address)");
+  });
+
+  it(`no new book yet: a weekly reminder from ${45} days before the app's book ends, and after it ends`, async () => {
+    expect(REMIND_DAYS).toBe(45);
+    const at = (iso: string) => new Date(iso + "T11:10:00Z");
+    const look = async (iso: string) => checkSynopsis(TOKEN, posts().f, bucket(unchanged(weekOf(at(iso)))), mem(), at(iso));
+    expect(await look("2027-02-13")).toEqual([]);   // 46 days before
+    expect(await look("2027-02-14")).toEqual([{ key: "synopsis-book-ends:2027-03-31:2027-02-08", kind: "synopsis", at: "2027-02-14T11:10:00.000Z",
+      title: "No new fishing book yet: the app's 2025-2027 book ends March 31, 2027",
+      text: "The Province's page still links only the 2025-2027 book (checked 2027-02-08T11:14:00Z). The app's rules end on March 31, 2027, in 45 days. " +
+        "The weekly check emails you when the new book is out." }]);
+    expect((await look("2027-03-30"))[0]!.text).toContain("in 1 day.");
+    const after = await look("2027-04-02");
+    expect([after[0]!.key, after[0]!.title]).toEqual(["synopsis-book-ends:2027-03-31:2027-03-29", "No new fishing book yet: the app's 2025-2027 book ended March 31, 2027"]);
+    expect(after[0]!.text).toBe("The Province's page still links only the 2025-2027 book (checked 2027-03-29T11:14:00Z). The app's rules ended on March 31, 2027, 2 days ago. " +
+      "The weekly check emails you when the new book is out.");
+  });
+
+  it("a result from before book years (synopsis-check/1) is read as no result: this week's run is started, nothing told", async () => {
+    const g = posts();
+    const old = { ...unchanged("2026-12-14"), format: "synopsis-check/1" };
+    expect(await checkSynopsis(TOKEN, g.f, bucket(old), mem(), day(1))).toEqual([]);
+    expect(g.calls.map((c) => c.body.inputs.week)).toEqual(["2026-12-14"]);
+    expect(parseCheck(JSON.stringify(old))).toBeNull();
+  });
+
+  it("dayWords", () => {
+    expect([dayWords("2027-03-31"), dayWords("2027-01-05")]).toEqual(["March 31, 2027", "January 5, 2027"]);
   });
 });

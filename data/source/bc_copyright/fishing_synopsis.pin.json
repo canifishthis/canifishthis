@@ -1,4 +1,5 @@
 {
+ "book": "2025-2027",
  "created": "D:20251118135125-08'00'",
  "format": "synopsis-pin/1",
  "modified": "D:20251118135325-08'00'",
@@ -92,5 +93,7 @@
   "88": "3975da9b23b58351",
   "9": "3043ba88fa32d481"
  },
- "pinned_on": "2026-12-16"
+ "pinned_on": "2026-12-16",
+ "url": "https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf",
+ "valid_to": "2027-03-31"
 }
