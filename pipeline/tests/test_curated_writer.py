@@ -54,6 +54,8 @@ def test_a_bad_write_changes_nothing(tree):
     if isinstance(doc, dict) and "_about" in doc:
         with pytest.raises(W.CuratedWriteRefused, match="_about"):
             W.write(p, json.dumps({k: v for k, v in doc.items() if k != "_about"}), tool="test")
+        with pytest.raises(W.CuratedWriteRefused, match="_about"):      # (T1716) a plain list drops the notes too
+            W.write(p, json.dumps([v for k, v in doc.items() if k != "_about"]), tool="test")
     with pytest.raises(W.CuratedWriteRefused, match="schema says no"):
         W.write(p, before.decode() + " ", tool="test", validate=lambda t: (_ for _ in ()).throw(ValueError("schema says no")))
     assert p.read_bytes() == before and _log(tree) == []

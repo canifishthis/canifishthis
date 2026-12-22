@@ -31,6 +31,7 @@
   "pipeline/tests/test_build_key_holes.py",
   "pipeline/tests/test_bundle_clim.py",
   "pipeline/tests/test_calendar_spec.py",
+  "pipeline/tests/test_card_check_alone.py",
   "pipeline/tests/test_check_curated.py",
   "pipeline/tests/test_chunked_layer_read.py",
   "pipeline/tests/test_ci_paths.py",
