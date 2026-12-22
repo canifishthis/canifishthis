@@ -44,15 +44,22 @@ FLOOR = _rule("trout.r2", ["RB"], [{"min_cm": 50}, {"max_cm": 50, "take": 0}], t
 CEIL = _rule("trout.r3", ["CT"], [{"max_cm": 50}, {"min_cm": 50, "take": 0}], take=2)
 REL_UNDER = _rule("trout.r4", ["RB"], [{"max_cm": 50, "take": 0, "closed": True}], origin="hatchery")
 
+# "of any length 50 cm or less": a keeping range with a top and nothing beside it (Vedder River r9)
+TOP = _rule("trout.r5", ["RB"], [{"max_cm": 50}], take=4, origin="hatchery")
+# "none 40 cm or more": the bound itself goes back (Ruby Lake)
+CEIL_AT = _rule("trout.r6", ["CT"], [{"min_cm": 40, "take": 0, "closed": True}, {"max_cm": 40}], take=2, origin="wild")
+
 
 def test_size_shape_names_each_range_by_its_open_ends():
     S = D.size_shape
-    none = {"min": None, "floor": None, "ceil": None, "slot": None, "floor_closed": False, "ceil_closed": False}
+    none = {"min": None, "floor": None, "ceil": None, "slot": None, "keep": None, "floor_closed": False,
+            "ceil_closed": False}
     assert S(LT_SLOT["lengths"]) == {**none, "slot": (60, 90)}
     assert S(PIKE_SLOT["lengths"]) == {**none, "min": 100, "slot": (70, 100)}
     assert S(WINDOW["lengths"]) == {**none, "floor": 30, "ceil": 50}
     assert S(FLOOR["lengths"]) == {**none, "min": 50, "floor": 50}
     assert S(REL_UNDER["lengths"]) == {**none, "floor": 50, "floor_closed": True}
+    assert S(TOP["lengths"]) == {**none, "keep": (0, 50)}
     assert S([]) == S(None) == none
 
 
@@ -93,6 +100,55 @@ def test_the_other_shapes_keep_their_words():
     assert D.title(REL_UNDER) == "Release hatchery rainbow trout 50 cm (20 in) or less"
 
 
+def test_a_top_size_with_no_other_range_is_said():
+    assert D.plain(TOP) == "Keep up to 4 rainbow trout a day, 50 cm (20 in) or less, hatchery only."
+    assert D.title(TOP) == "Keep up to 4 hatchery rainbow trout a day (50 cm (20 in) or less)"
+
+
+def test_a_top_the_book_releases_too_is_not_said_as_over():
+    assert D.plain(CEIL_AT) == "Keep up to 2 cutthroat trout a day, none 40 cm (16 in) or longer, wild only."
+    assert D.title(CEIL_AT) == "Keep up to 2 wild cutthroat trout a day (none 40 cm (16 in) or longer)"
+    alone = _rule("trout.r7", ["CT"], [{"min_cm": 40, "take": 0, "closed": True}])
+    assert D.title(alone) == "No cutthroat trout 40 cm (16 in) or longer"
+    assert D.title(CEIL) == "Keep up to 2 cutthroat trout a day (none over 50 cm (20 in))"
+
+
+def test_a_possession_limit_says_its_size():
+    """Morley Lake: "Up to 2 lake trout in possession" then "Up to 1 lake trout in possession" read as two limits that
+    disagree; the second is only for a fish over 90 cm."""
+    def held(lengths, take=1):
+        return _rule("x.r1", ["LT"], lengths, take=take, period="possession")
+    assert D.title(held(None, 2)) == "Up to 2 lake trout in possession"
+    assert D.title(held([{"min_cm": 90}])) == "At most 1 lake trout over 90 cm (35 in) in possession"
+    assert D.title(held([{"max_cm": 30, "take": 0}])) == "Up to 1 lake trout in possession (none under 30 cm (12 in))"
+    assert D.title(held([{"max_cm": 50}, {"min_cm": 50, "take": 0}], 2)) == \
+        "Up to 2 lake trout in possession (none over 50 cm (20 in))"
+
+
+def test_a_release_says_the_fish_it_leaves_out():
+    """The sentence and the title name the same fish: Nicola River's release leaves out Dolly Varden/bull trout."""
+    x = _rule("nicola_river.r3", ["TROUT_CHAR"], None, take=0, species_except=["DV"])
+    assert D.plain(x) == "Release every trout and char (not Dolly Varden/bull trout)."
+    assert D.title(x) == "Release all trout and char (not Dolly Varden/bull trout)"
+
+
+def test_a_yearly_limit_says_hatchery():
+    x = _rule("steelhead.r1", ["ST"], None, take=10, period="annual", origin="hatchery")
+    assert D.plain(x) == "Keep up to 10 hatchery steelhead a licence year."
+    assert D.title(x) == "Up to 10 hatchery steelhead a licence year"
+
+
+def test_a_cut_title_keeps_the_dates_it_ends_with():
+    label = ("Fishing is only for anglers under 16, disabled residents, and companions of an authorized angler who is "
+             "with them")
+    x = {"entry": "r3:x@3-12", "rule": "x.r1", "type": "angler_closure", "label": f"{label}, Apr 1-Sep 30"}
+    assert D.title(x) == ("Fishing is only for anglers under 16, disabled residents, and companions of an authorized…, "
+                          "Apr 1–Sep 30")
+    assert D.title({**x, "label": label}) == ("Fishing is only for anglers under 16, disabled residents, and companions "
+                                              "of an authorized angler who is with…")
+    assert D.title({**x, "label": "Bait ban, Apr 1-Sep 30"}) == "Bait ban, Apr 1–Sep 30"
+
+
 # --- the gate -----------------------------------------------------------------------------------------------
 
 def _build(*rules):
@@ -102,8 +158,8 @@ def _build(*rules):
 
 
 def test_the_gate_passes_every_shape():
-    got = _build(LT_SLOT, PIKE_SLOT, GR_SLOT, WINDOW, FLOOR, CEIL, REL_UNDER)
-    assert len(got) == 7
+    got = _build(LT_SLOT, PIKE_SLOT, GR_SLOT, WINDOW, FLOOR, CEIL, REL_UNDER, TOP, CEIL_AT)
+    assert len(got) == 9
 
 
 def _old_pick(lengths):
@@ -113,7 +169,7 @@ def _old_pick(lengths):
     floor = next((r for r in ln if r.get("max_cm") is not None and r.get("take") == 0), None)
     ceil = next((r for r in ln if r.get("min_cm") is not None and r.get("take") == 0), None)
     return {"min": mn and mn["min_cm"], "floor": floor and floor["max_cm"], "ceil": ceil and ceil["min_cm"],
-            "slot": None, "floor_closed": bool(floor and floor.get("closed")), "ceil_closed": False}
+            "slot": None, "keep": None, "floor_closed": bool(floor and floor.get("closed")), "ceil_closed": False}
 
 
 def test_the_gate_fails_on_the_old_plain_pick(monkeypatch):
@@ -127,6 +183,15 @@ def test_the_gate_fails_on_a_bound_no_band_cuts_at(monkeypatch):
     monkeypatch.setattr(D.rule, "_plain", lambda x, names=None: real(x, names).replace("50 cm (20 in)", "55 cm (22 in)"))
     with pytest.raises(AnswersError, match=r"trout.r3.*55 cm.*cut points"):
         _build(CEIL)
+
+
+def test_the_gate_fails_on_a_size_no_words_say(monkeypatch):
+    """The Vedder's "50 cm or less" was missing from both, and nothing stopped the build."""
+    real = D.rule.size_shape
+    monkeypatch.setattr(D.rule, "size_shape", lambda ln: {**real(ln), "keep": None})
+    with pytest.raises(AnswersError, match=r"trout.r5: the title .* leaves out 50 cm.*trout.r5: the plain .* leaves out "
+                                           r"50 cm"):
+        _build(TOP)
 
 
 # --- the pin: no second copy --------------------------------------------------------------------------------

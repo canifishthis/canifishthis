@@ -1,0 +1,30 @@
+# T1675 — The build's stored rule sentences: sizes, dates, exceptions and shares left out or wrong
+
+Status: IN PROGRESS — built in parts; needs a data build to reach a page
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1675 | Stored rule sentences | IN PROGRESS | — | the rest of the list, review, the data build |
+
+Release: next release
+Affects: data
+
+Source: the bug hunt of 2026-12-22 (`isbug.json` on the findings page). Dawson answered yes to each ref below. All of it is
+Python that runs in the data build, so nothing changes on a page until the next data build.
+
+| ref | what was wrong | now |
+|---|---|---|
+| answers-1 | "Release every trout and char" left out the excepted fish the title names | both name them |
+| answers-2 | Vedder hatchery rainbow: "50 cm or less" was in no sentence | "Keep up to 4 rainbow trout a day, 50 cm (20 in) or less, hatchery only"; the build refuses a sentence that leaves out a printed size |
+| answers-3 | "Keep up to 10 steelhead a licence year" | "10 hatchery steelhead" |
+| answers-5 | "Up to 2 lake trout in possession", then "Up to 1 lake trout in possession" | "At most 1 lake trout over 90 cm (35 in) in possession"; the other possession titles say their size too |
+| answers-8 | a long heading was cut before its dates | the dates stay: "…, Apr 1–Sep 30" |
+| answers-x1 | "No cutthroat trout over 40 cm" where the book prints "40 cm or more" | "40 cm (16 in) or longer" (4 rules) |
+| r3-words-3 | "Covers only the tributary streams, not Lake Revelstoke's Tributaries itself" | "Covers the streams that flow into Lake Revelstoke, not the lake itself" |
+
+Compared over every rule of the ten region files: 35 sentences change, each one listed above.
+
+## Owner
+- [x] 2026-12-22 — Are these bugs? → yes to each on the findings page (2026-12-22)
+- [x] 2026-12-22 — answers-x1 → "Boundary sizes aren't a concern tho" (2026-12-22): done last and only in the words
+- [ ] 2026-12-22 — The new sentences are proposals, to see on the page after the data build.
