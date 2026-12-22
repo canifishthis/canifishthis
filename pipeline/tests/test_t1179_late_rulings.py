@@ -85,16 +85,26 @@ def test_the_atlas_build_reads_marshes_as_lakes(monkeypatch):
     assert info["marsh_report"] == {"items": list(reg)}
 
 
-def test_a_named_marsh_is_in_its_watershed_as_a_lake_is_and_a_slough_or_unnamed_one_is_unchanged():
+def test_a_marsh_is_in_its_watershed_as_a_lake_is_and_a_slough_or_an_unnamed_wetland_is_unchanged():
+    """The registry says which wetland is a marsh, so the watershed waits for it. MUTATION: stamping `held` at once
+    puts Taylor Slough, a stream, in the basin."""
     from shapely.geometry import box
 
-    from pipeline.atlas.registry.basins import derive_basin_wsc
+    from pipeline.atlas.registry.basins import derive_basin_wsc, give_marshes_their_basin
     g = StreamGraph()
-    g.nodes = {n.node_id: n for n in (_node("1", NodeKind.wetland, "Meridional Swamp"),
-                                      _node("2", NodeKind.wetland, "Taylor Slough"), _node("4", NodeKind.wetland))}
-    polys = {"1": box(10, 10, 12, 12), "2": box(15, 15, 16, 16), "4": box(20, 20, 22, 22)}
-    assert derive_basin_wsc(g, polys, [("100", 1e6, box(0, 0, 100, 100))]) == {"codeless_lakes": 1, "given": 1}
-    assert {i: n.basin_wsc for i, n in g.nodes.items()} == {"lake:1": "100", "lake:2": "", "lake:4": ""}
+    g.nodes = {n.node_id: n for n in (_node("1", NodeKind.wetland, "Dels Marsh"), _node("2", NodeKind.wetland, "Taylor Slough"),
+                                      _node("3", NodeKind.lake, "Duck Lake"), _node("4", NodeKind.wetland))}
+    polys = {w: box(10 * i, 10, 10 * i + 2, 12) for i, w in enumerate("1234", 1)}
+    held: dict = {}
+    assert derive_basin_wsc(g, polys, [("100-5", 1e6, box(0, 0, 100, 100))], held=held) == {"codeless_lakes": 1, "given": 1}
+    assert held == {"lake:1": "100-5", "lake:2": "100-5"}
+    report: dict = {}
+    reg = marshes_are_lakes({**_registry(), "area:basin:100-": _item("area:basin:100-", "area:basin:100-", "area", ["lake:3"])},
+                            report)
+    got = give_marshes_their_basin(reg, g, report["items"], held)
+    assert {i: n.basin_wsc for i, n in g.nodes.items()} == {"lake:1": "100-5", "lake:2": "", "lake:3": "100-5", "lake:4": ""}
+    assert got["area:basin:100-"].section_ids == ("lake:3", "lake:1")
+    assert reg["area:basin:100-"].section_ids == ("lake:3",), "the registry handed in is not edited"
 
 
 # ---------------------------------------------------------------------------------------------- Z18: Robb Lake

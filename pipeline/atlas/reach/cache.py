@@ -281,7 +281,7 @@ from __future__ import annotations
 #:     No classify.py outcome changed; the bump marks the binding diff. On top of 58.
 #: 60: (T1179, owner 2026-11-26 P9 "Treat marshes as lakes"; RULINGS K12) A NAMED MARSH IS A LAKE
 #:     (`registry.still_water.marshes_are_lakes`): every registry item left as `wetland` becomes `lake`, so a
-#:     `feature_types: [lake]` rule binds the 45 named waters FWA draws as wetlands, and `registry.basins.derive_basin_wsc`
+#:     `feature_types: [lake]` rule binds the 45 named waters FWA draws as wetlands, and `registry.basins.give_marshes_their_basin`
 #:     gives them a named watershed. An unnamed wetland and a slough are unchanged. Decided in the atlas, so no classify.py outcome changed; the bump
 #:     marks the binding diff, not yet read (cloud: no data). On top of 59.
 POLICY_VERSION = "60"

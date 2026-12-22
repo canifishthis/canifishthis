@@ -22,7 +22,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
 - T1179 (three late rulings, branch `claude/project-thread-y3lwhi`): build the atlas beside live (AGENTS 17) with the new `cuts.json`,
-   then the reach run, and read the per-rule binding diff before the merge. The build log says "marshes read as lakes (P9): 45".
+   then the reach run, and read the per-rule binding diff before the merge. The build log says "marshes read as lakes (P9): N",
+   N = 45 plus the Okanagan oxbows drawn as wetlands (they join the river in a later step).
    Only these may move: rules for lakes gain the 45 named marshes (and their watershed's sturgeon, lake trout and bull trout
    rules); Campbell River r1 and r7 go from 8504-7479 m to 7479-5644 m, r5 to 5644-4519 m, r6 starts at 4519 m, r4 (the
    tributaries) unchanged. No other water moves. Then `--with-data` and `-m slow`, tiles, deliver, and the answers diff:
