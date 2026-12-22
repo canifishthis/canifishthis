@@ -62,8 +62,6 @@ export const CORRIDOR_SAVE_WORDS = {
   finding: "Finding the river on the map…",
   /** NEW: its lines could not be read from the map (reported) */
   unread: "The app could not read this water from the map. This is an error in the app.",
-  /** (T1696) its lines could not be read because the phone has no connection (the update prompt's own words) */
-  noConnection: "No connection. Try again when you are online.",
   note: "Saved satellite works with no internet. Remove it any time in More, Offline maps.",
   download: "Download",
   /** NEW: past the engine's limit (`PACK_LIMIT`) */
@@ -332,9 +330,8 @@ export interface CorridorSaveInput {
   /** opened from the Map tab's "Choose another part": the new part takes the saved one's place */
   readonly replacing: boolean;
   readonly detail: CorridorDetail;
-  /** each detail's estimate for the stretch chosen; null: still being worked out; "unread": its lines could not be read;
-   *  "no-connection" (T1696): not read because the phone has no connection */
-  readonly estimate: Readonly<Record<CorridorDetail, CorridorEstimate>> | null | "unread" | "no-connection";
+  /** each detail's estimate for the stretch chosen; null: still being worked out; "unread": its lines could not be read */
+  readonly estimate: Readonly<Record<CorridorDetail, CorridorEstimate>> | null | "unread";
 }
 
 export interface CorridorSaveVM {
@@ -375,8 +372,7 @@ export interface CorridorSaveVM {
 export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
   const lake = i.lake;
   const W = CORRIDOR_SAVE_WORDS;
-  const all = typeof i.estimate === "string" ? null : i.estimate;
-  const unread = i.estimate === "unread" ? W.unread : i.estimate === "no-connection" ? W.noConnection : null;
+  const all = i.estimate === "unread" ? null : i.estimate;
   const est = all?.[i.detail] ?? null;
   const about = (d: CorridorDetail) => {
     const e = all?.[d];
@@ -397,11 +393,11 @@ export function corridorSaveVM(i: CorridorSaveInput): CorridorSaveVM {
     pick: W.pick,
     details: (["standard", "closeup"] as const).map((k) => ({ k, t: W.details[k].name, size: about(k),
                                                               label: W.detailLabel(W.details[k].name, about(k), W.details[k].note) })),
-    size: unread !== null ? { line: unread, sub: null }
+    size: i.estimate === "unread" ? { line: W.unread, sub: null }
       : est === null ? { line: W.sizing, sub: null }
       : est.packs === 0 ? { line: W.held, sub: null }
       : { line: W.size(megabytes(est.bytes)), sub: W.shared },
-    pictureWait: unread ?? W.finding,
+    pictureWait: i.estimate === "unread" ? W.unread : W.finding,
     note: W.note,
     download: { label: W.download, enabled: est !== null && est.packs > 0 && !est.full },
     refused: est?.full ? W.full : null,

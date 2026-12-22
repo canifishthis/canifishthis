@@ -177,12 +177,6 @@ describe("(T1411, pick A) the save window under the map", () => {
       { line: "The app could not read this water from the map. This is an error in the app.", sub: null }, false]);
   });
 
-  it("(T1696) not read for want of a connection: it says so, not that the app has an error", () => {
-    const v = corridorSaveVM(input({ estimate: "no-connection" }));
-    expect([v.size, v.pictureWait, v.download.enabled]).toEqual([
-      { line: "No connection. Try again when you are online.", sub: null }, "No connection. Try again when you are online.", false]);
-  });
-
   it("a lake: Whole lake, no rings, no length", () => {
     const v = corridorSaveVM(input({ noun: "lake", lake: true, stretch: null }));
     expect([v.range, v.length, v.hint, v.rings]).toEqual(["Whole lake", null, null, null]);

@@ -17,7 +17,7 @@ Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to eac
 | r2-offline-4 | "Resume now" on Offline maps did nothing on mobile data | it asks the bell's own question about mobile data, then downloads |
 | r2-offline-5 | "Storage used" stayed high after an area was removed | the folders are read again when freeing has ended |
 | r2-offline-7 | two large saves both said "It fits" | what the areas still downloading will take is taken off the free space, in "Free after" too |
-| screens-b-4 | a save window whose read failed once stayed broken for that water, and blamed the app | it reads again each time it opens, and says "No connection. Try again when you are online." (the app update's words) |
+| screens-b-4 | a save window whose read failed once stayed broken for that water, and blamed the app | it reads again each time it opens. Its words stay: the lines come from the map on the phone, so a failure is the app's, never the signal's |
 | r3-words-5 | "We got a report of this problem" with no report sent | the sentence is gone |
 | r3-words-7 | new map data "is used the next time you open the map" | "New map data is downloaded. The app uses the new map data the next time you leave the app and come back." |
 | r3-words-x1 | a crash report could hold a water's name | only the area's id is sent |

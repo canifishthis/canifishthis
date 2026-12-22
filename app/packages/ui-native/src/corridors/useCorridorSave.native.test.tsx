@@ -13,11 +13,10 @@ import { LIGHT } from "../theme";
 const KM = 0.01 / 0.7303;
 const at = (km: number): [number, number] => [-123 + km * KM, 49];
 // (T1531) what each read asked for, and a read that fails
-const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false, offline: false }));
+const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false }));
 vi.mock("@app/map/corridors", () => ({
   corridorLines: async (_at: unknown, sections: readonly number[], box: readonly number[]) => {
     reads.asked.push({ sections, box });
-    if (reads.offline) throw new TypeError("Network request failed");
     if (reads.fail) throw new Error("corridor: test read refused");
     return [Array.from({ length: 21 }, (_, k) => at(k))];
   },
@@ -63,7 +62,7 @@ const openWindow = () => {
 };
 const text = (id: string) => screen.getByTestId(id).textContent;
 
-afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; reads.offline = false; retried.list = []; reported.list = []; });
+afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; retried.list = []; reported.list = []; });
 const open = async () => {
   openWindow();
   await waitFor(() => expect(map).not.toBeNull());
@@ -300,14 +299,14 @@ describe("(T1531) a long river of several parts: the window is on the open part"
     expect([text("corridor-picture-closeup-wait"), enabled(), reported.list.length]).toEqual([why, false, 1]);
   });
 
-  it("(T1696) no connection is said as that; opened again with the signal back, the water is read again and can be saved", async () => {
-    reads.offline = true;
+  it("(T1696) a read that failed is not kept: opened again, the water is read again and can be saved", async () => {
+    reads.fail = true;
     render(<Harness w={long} />);
     openWindow();
-    await waitFor(() => expect(text("corridor-picture-standard-wait")).toBe("No connection. Try again when you are online."));
+    await waitFor(() => expect(text("corridor-picture-standard-wait")).toBe("The app could not read this water from the map. This is an error in the app."));
     expect(enabled()).toBe(false);
     fireEvent.click(screen.getByTestId("corridor-save-cancel"));
-    reads.offline = false;
+    reads.fail = false;
     openWindow();
     await waitFor(() => expect(enabled()).toBe(true));
   });

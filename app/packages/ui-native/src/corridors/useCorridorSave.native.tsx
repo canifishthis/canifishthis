@@ -1,5 +1,5 @@
 /** (T1411 step 2; the owner's pick A, 2026-12-06) Saving a satellite corridor on a phone. See `./useCorridorSave.d.ts`. */
-import { isEnvironment, MAP_GUARD_WORDS, now, reportFailure } from "@app/core";
+import { MAP_GUARD_WORDS, now, reportFailure } from "@app/core";
 import { corridorDownloadVM, corridorSpaceVM } from "@app/core/corridor-download";
 import { corridorBlockVM, corridorFit, corridorScope, scopeStart, SATELLITE_HOME_WORDS,
          corridorEstimate, corridorNoun, corridorOf, corridorPiece, corridorSavedVM, corridorSaveVM, dragRing, isWhole, pointAtKm,
@@ -41,9 +41,9 @@ const seedLink: typeof import("./native/bench").seedLink | null =
   process.env.EXPO_PUBLIC_PAN_PROBE === "1" ? require("./native/bench").seedLink : null;
 
 /** The water's lines read from the map's tiles (once per water): the river as one line (null: a lake), and the point the
- *  window's pictures look at; or that they could not be read (reported), and whether that was the connection (T1696). */
+ *  window's pictures look at; or that they could not be read (reported). */
 type Read = { readonly key: string; readonly lines: LonLat[][]; readonly river: RiverLine | null; readonly at: LonLat | null }
-  | { readonly key: string; readonly unread: "unread" | "no-connection" };
+  | { readonly key: string; readonly unread: true };
 /** The outline of the stretch chosen (worked out once the rings rest); null piece: it could not be made (reported). */
 type Sized = { readonly key: string; readonly piece: CorridorPiece | null; readonly spot: LonLat | null };
 
@@ -106,7 +106,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   useEffect(() => { setOpen(false); setHome(false); setRead(null); setRange(null); setSized(null); setStart(null); setDl(null); }, [item]);
   // (T1579) a window closed with a ring held hears no release: nothing stays held
   useEffect(() => { if (!open) setHolding(false); }, [open]);
-  // (T1696) a read that failed is not kept past its window: opened again (the signal back), the water is read again
+  // (T1696) a read that failed is not kept past its window: opened again, the water is read again
   useEffect(() => { if (!open) setRead((r) => (r && "unread" in r ? null : r)); }, [open]);
   /** the window opened: on the whole river (Close-up), or on the part saved (its detail) to choose another */
   const begin = (s: Start) => { if (savesOff) return; pickMark("window-begin"); setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
@@ -145,7 +145,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       return { lines, river: r && scope.part ? { ...r, fromMouth: false } : r, at: riverPoint(lines) };
     })().then(
       (r) => { pickMark("read-done"); if (live) { setRead({ key: readKey, ...r }); setRange(r.river ? startStretch(r.river, scopeStart(scope, start?.at ?? null)) : null); } },
-      (e) => { reportFailure(e); if (live) setRead({ key: readKey, unread: isEnvironment(e) ? "no-connection" : "unread" }); });
+      (e) => { reportFailure(e); if (live) setRead({ key: readKey, unread: true }); });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, readKey]);
@@ -181,7 +181,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const piece = last?.piece ?? null;
   // the pictures' spot: kept while the rings move, so the two live maps are not made again on every move
   const spot = last?.spot ?? null;
-  const unread = read !== null && read.key === readKey && "unread" in read ? read.unread : sizedNow && !sized!.piece ? "unread" : null;
+  const unread = (read !== null && read.key === readKey && "unread" in read) || (sizedNow && !sized!.piece);
 
   const held = snap.corridors;
   const dlId = dl ?? seed.watch;
@@ -200,7 +200,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     name: w.name, noun: corridorNoun(w.kind), lake: w.kind !== "stream", detail,
     stretch: river && at ? { at, total: river.km, fromMouth: river.fromMouth, part: scope?.part === true } : null,
     replacing: start !== null,
-    estimate: unread ?? estimate,
+    estimate: unread ? "unread" : estimate,
   });
   const saved = w ? corridorSavedVM(held, w.item) : null;
 
