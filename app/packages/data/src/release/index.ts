@@ -7,7 +7,7 @@ export { heldPath, POINTER, synopsisPath, type Progress, type ReleaseFs } from "
 export { readGaugeClim, readGaugePage, readGaugeRows, type GaugePageFacts } from "./gaugeRows";
 export { makeReleaseSource } from "./source";
 export { assetsDigest } from "./assets";
-export { bootRelease, bootSaid, releaseTiles, BootError, SpaceError, UnreadableError, type BootOptions, type Booted, type MobileDataGate, type ReleasePlatform } from "./boot";
+export { bootRelease, bootSaid, releaseTiles, AppTooOldError, BootError, SpaceError, UnreadableError, type BootOptions, type Booted, type MobileDataGate, type ReleasePlatform } from "./boot";
 export type { BackgroundNative, BgJob } from "./bgDownload";
 export { prefetchPlan, regionOfTile, runPrefetch, type PrefetchSignals } from "./prefetch";
 export { createBackgroundPrefetch, LOW_BATTERY, othersAhead, readerDownloading, type BackgroundPrefetch, type NetSignals, type PrefetchSnapshot }

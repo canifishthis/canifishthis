@@ -22,7 +22,9 @@ import {
   contactVM, forecastWhen, sourceFreshness, isoDayWords, INSEASON_URL, MENU_WORDS, MORE_WHERE, regsLapsed, showsOn, SOURCE_ORDER,
   type ContactVM, type FreshnessVM, type MenuPageKey, type SourceDateKey, type SourcesInput, type Surface,
 } from "./menu";
+import { appTooOld } from "./feedGate";
 import { agoWords } from "./freshness";
+import { WEB_RELOAD_WORDS } from "./install";
 import { byCadence } from "./staleness";
 import { updateSourcesVM, type UpdateReleaseInput, type UpdateSourceInput, type UpdatesVM } from "./updates";
 
@@ -94,13 +96,16 @@ export interface DataBlockVM {
   readonly newRelease: string | null;
   /** (T231) the update service's line (last checked, a download, a failure) and one line per source; null: no service */
   readonly updates: UpdatesVM | null;
+  /** (T1465, T1413) the website only: the data in use is held back because it needs newer code than this open page: the line and its button; null otherwise */
+  readonly reload: { readonly line: string; readonly button: string } | null;
 }
 
 export interface DataInput extends SourcesInput {
   /** The data release the server names now (re-read by the sync icon), when it differs from the one in use; else null. */
   newRelease: string | null;
-  /** (T231) the update service's sources and release download, or absent (no service) */
-  updates?: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null } | null;
+  /** (T231) the update service's sources and release download, or absent (no service). `needsApp`: the version any live feed
+   *  asks for, the feeds with no row here (run timing) too */
+  updates?: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null; needsApp?: string | null } | null;
   /** (T1306) where it is drawn: `MORE_WHERE` says which rows and lines show there; absent: the phone's (every row) */
   surface?: Surface;
 }
@@ -165,6 +170,8 @@ export function dataVM(s: DataInput): DataBlockVM {
     rows,
     newRelease: s.newRelease !== null ? W.newRelease : null,
     updates: s.updates && showsOn(MORE_WHERE.data.updates, surface) ? updateSourcesVM({ ...s.updates, now: s.now }) : null,
+    reload: s.updates && showsOn(MORE_WHERE.data.reload, surface)
+      && appTooOld({ release: s.updates.release, needsApp: s.updates.needsApp ?? s.updates.sources.find((x) => x.needsApp)?.needsApp }) ? WEB_RELOAD_WORDS : null,
   };
 }
 

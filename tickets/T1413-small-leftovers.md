@@ -76,17 +76,21 @@ Strike a line (or move it to a real ticket) when it is done; close this ticket w
 - [x] T862 (search by other names; the search half was T926, f0ff36ea8): checked 2026-12-11 on r-5fdc1a49235d:
   "Baker Lake" gives Baker Lake (8-9) first and Sixteen Mile Lake (5-2) second, its line "also BAKER LAKE"
   (`core/src/search.ts` `searchAlsoLine`, the alias in its stored case). No ticket needed.
-- [ ] T1465 (web too-old words, owner pick B, #1062): the More tab's notice still shows the phone's words on the web;
-  give it the same web line (`WEB_RELOAD_WORDS`, "Reload this page.") as the boot screen.
+- [x] T1465 (web too-old words, owner pick B, #1062): the web's More tab says `WEB_RELOAD_WORDS` (the line and a Reload button) when the open page
+  is too old for the data. Found 2026-12-22: since T1306 (9eec334ec) the web's More drew no notice at all, so an open old
+  page said nothing. Built as its own `MORE_WHERE.data.reload` row, web only; the phone is unchanged.
 - [ ] T883 Left item 3: "this water's rule" is decided per key (a rule of any of the key's waters); a key shared by two
   named waters says "this water's rule" for the other water's rule too. Look at whether the app should name it.
-- [ ] T1103 (closed 2026-12-17): `app/tools/check-test-anchors.mjs` `WATER_ID` lists gnis|wbk|fwa|blk|area|zp but not
-  `wsc:`, so a raw `wsc:` id in a test is not flagged (`data/src/release/nameSource.test.ts` holds some): add the kind
-  and fix or allow what it then flags.
+- [x] T1103 (closed 2026-12-17): `check-test-anchors.mjs` `WATER_ID` now knows `wsc:`, so a part number typed after a
+  `wsc:` id is flagged; a test holds it to every kind in `ITEM_ID_KINDS`. It flags nothing in today's 1264 test files (an
+  id alone is a name, never a hit: `nameSource.test.ts` is fine).
 
 Size: S each (M together). Owner: the T1258 chip look and the T790 continuation rows only.
 
 ## Owner
+- [x] 2026-12-22 — T1465 on the web's More tab: the words are his pick B of 2026-12-17, made for the start screen ("B: line
+  + Reload button"). On More: A the line alone (recommended) / B the line and a Reload button / C today,
+  nothing? → "B: The line and a Reload button" (2026-12-22, tapped on the card). Built.
 - [x] 2026-12-11 — T790 item 9: the 9 continuation links (Aliceville and Eagle re-confirm under new ids; Beecher Trib.4,
   Westway ditch, Finch connector drop; Ramsay Trib.1-1 hold; Thluk-Way-Tun Trib. 1 ship): yes to the defaults, or which? → "can we look on a map we should really figure all the
   city streams out. maybe we should do a one time transformation into a good form and we could make the tribs unnamed
