@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 20:50Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 23:35Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
@@ -8,7 +8,7 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
 1. The final tag is refused today: release/1.1.0 differs from rc.1 by more than build numbers. That is the feedback log
    (5f74f79f5) AND the two T1641 commits (1a9eb1866, aa0923413). Reverting the log alone is not enough: plan an rc.2.
 2. Ask Dawson which of these go into rc.2. On main, not on the branch: #1148 frozen river pages on phones; #1150 the same page with no
-   jump; #1146 the staging smoke (without it the smoke fails on a good site). Not merged: #1147 the Vedder link; from #1151 only
+   jump; #1146 the staging smoke (without it the smoke fails on a good site). Not merged: #1147 the Vedder link. From #1151 (merged) only
    e67c7605c (a water page without its rules stops the build).
 3. Fix written, not merged: #1164. "Closed to all fishing until May 1, salmon included" is wrong on 237 of 274 river parts
    (app/packages/core/src/regs/withSalmon.ts:106-118). Ask Dawson: into rc.2, or the next release.
@@ -29,6 +29,7 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
    while the live run still matches main.
 5. #1168 in-season notices (T1690): `test_inseason_publish.py --with-data` on its branch, because data/curated/ changes.
 6. #1167 a damaged data file on the phone (T1658): three starts on an emulator, steps in the PR. It changes how every phone starts.
+7. #1205 the website build reuses a finished build (T1643): `deploy/staging/site-all.sh --dry-run`, then `node app/tools/smoke-staging.mjs --chrome`.
 
 ## C. One data build for the next release
 All of it is on its own page: `git show origin/notes:mac-data-build.md`. One small step there can be done today (T1660).
@@ -39,15 +40,19 @@ Its own page: `git show origin/notes:mac-phone-pass.md`.
 ## E. No hurry
 1. Section 1 of the Lines: no result was found for #1084 (time one gauge feed write) and #1086 (the review app on a copied root).
 2. T1637 test bed: small map and corridor scenarios fail on both phones. T1380: glossary row boxes, a data step.
-3. T1645 step 3 and the reuse of a website build (T1643) come as PRs later, each with its own Mac test.
-4. Delete bench/t1643-profile and bench/t1643-threads once #1151 and the next T1643 PR are merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
+3. T1645 step 3 comes as a PR later, with its own Mac test.
+4. Delete bench/t1643-profile and bench/t1643-threads once #1205 is merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
 5. After #1195 merges: its six review tool data tests, then one mark saved in the review tool on a copied root, never the live marks.jsonl (A8).
    After #1196 merges: the next production website build runs with `--production`; if it stops, run the command it prints, build again.
+6. New code in our own tools, no PR yet for T1713 to T1716. The next release is its first real run (1.1.0 keeps its own copy): `release --staging`,
+   `make rc`, the website deploy (T1714, T1715), and a wider card check, about a minute longer (T1716). T1713: before the next salmon map
+   refresh look in `cu_tiles/`, then empty it; the next FWA and parcel download fetches its zip files once more, as expected.
 
 ## F. Dates and Dawson's own steps
 - **January 1, 2027:** build and deploy the production website THAT day. About 1,700 waters close, and water pages first show the
   build day's answer. Claude builds and rehearses (release-by-hand.md Step 7 item 6); Dawson deploys.
-- Feeds worker: #1131 and #1134 are merged and not deployed. #1165, #1166, #1168, #1170, #1183 and #1202 need a deploy after they merge. Once for all of them:
+- After T1715 merges, Dawson's: `deploy/staging/r2-lifecycle.sh` adds a rule that deletes pictures in `pr-shots/` after 14 days.
+- Feeds worker: merged and not deployed: #1131, #1134, #1165, #1166, #1170. To come: #1132, #1168, #1183, #1202. Once for all of them:
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh` (#1132 and #1168 need the sync).
   Check on staging: obs.json names about 40 gauges in `offRecord` (#1183); `POST /run/skill` names more than 0 scored cases (#1202): write
   that number into T178. Then production, the same two in deploy/prod/: Dawson.
