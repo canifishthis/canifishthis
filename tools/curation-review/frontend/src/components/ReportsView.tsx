@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import { failedLine, keptReport, listNotes, listState, mergeReports, sourceName, SOURCES, syncedLine, type ListState,
+import { failedLine, keptReport, leftOut, listNotes, listState, mergeReports, sourceName, SOURCES, syncedLine, type ListState,
   type ListStates } from "../reportSources";
 import { isTyping } from "../review";
 import type { CrashKind, CrashList, Report, ReportReason, ReportSource } from "../types";
@@ -52,6 +52,33 @@ function readLists(): ListStates {
 type Filter = "open" | ReportStatus | "all";
 type Errors = Partial<Record<ReportSource, string>>;
 
+/** The kept reports and their Sync. Held by the tab, not by the list, so a Sync goes on while Crashes is open; and saved
+ *  outside the state updaters (React drops those of a view that is gone), so leaving the tab loses no answer either. */
+function useReports() {
+  const [reports, setReports] = useState<Report[]>(() => readLS<Report[]>(KEY_REPORTS, []).map(keptReport));
+  const [lists, setLists] = useState<ListStates>(readLists);
+  const [errors, setErrors] = useState<Errors>({});
+  const [busy, setBusy] = useState(false);
+  const now = useRef({ reports, lists });
+  const sync = useCallback(() => {
+    setBusy(true);
+    setErrors({});
+    // each worker on its own: one that fails says so in its group, and the other's reports still arrive
+    void Promise.all(SOURCES.map(({ id }) => api.reports(id)
+      .then((got) => {
+        now.current = { reports: mergeReports(now.current.reports, got),
+                        lists: { ...now.current.lists, [id]: listState(got, new Date().toISOString()) } };
+        writeLS(KEY_REPORTS, now.current.reports);
+        writeLS(KEY_LISTS, now.current.lists);
+        setReports(now.current.reports);
+        setLists(now.current.lists);
+      })
+      .catch((e) => setErrors((old) => ({ ...old, [id]: errorText(e) })))))
+      .finally(() => setBusy(false));
+  }, []);
+  return { reports, lists, errors, busy, sync };
+}
+
 /** the Reports tab: the reports, or its Crashes sub-tab */
 export function ReportsView() {
   // App keeps this view mounted while the hash moves inside `reports/`, so the sub-tab is read here
@@ -61,7 +88,8 @@ export function ReportsView() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  return crashes ? <CrashesView /> : <ReportList />;
+  const kept = useReports();
+  return crashes ? <CrashesView /> : <ReportList {...kept} />;
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -84,12 +112,8 @@ function SourceGroup({ id, count, state, error, what, children }: {
   );
 }
 
-function ReportList() {
-  const [reports, setReports] = useState<Report[]>(() => readLS<Report[]>(KEY_REPORTS, []).map(keptReport));
+function ReportList({ reports, lists, errors, busy, sync }: ReturnType<typeof useReports>) {
   const [status, setStatusMap] = useState<Record<string, ReportStatus>>(() => readLS(KEY_STATUS, {}));
-  const [lists, setLists] = useState<ListStates>(readLists);
-  const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<Errors>({});
   const [filter, setFilter] = useState<Filter>("open");
   const [showTest, setShowTest] = useState(false);
   const [selected, setSelected] = useState<string | null>(() => {
@@ -97,23 +121,6 @@ function ReportList() {
     return h.startsWith(REPORTS_HASH) ? h.slice(REPORTS_HASH.length) || null : null;
   });
   const st = (id: string): ReportStatus => status[id] ?? "new";
-
-  const sync = useCallback(() => {
-    setBusy(true);
-    setErrors({});
-    // each worker on its own: one that fails says so in its group, and the other's reports still arrive
-    void Promise.all(SOURCES.map(({ id }) => api.reports(id)
-      .then((got) => {
-        setReports((old) => { const next = mergeReports(old, got); writeLS(KEY_REPORTS, next); return next; });
-        setLists((old) => {
-          const next = { ...old, [id]: listState(got, new Date().toISOString()) };
-          writeLS(KEY_LISTS, next);
-          return next;
-        });
-      })
-      .catch((e) => setErrors((old) => ({ ...old, [id]: errorText(e) })))))
-      .finally(() => setBusy(false));
-  }, []);
 
   const setStatus = useCallback((id: string, s: ReportStatus) => {
     setStatusMap((m) => { const next = { ...m, [id]: s }; writeLS(KEY_STATUS, next); return next; });
@@ -309,12 +316,6 @@ function ReportDetail({ r, status, onStatus, nav }: { r: Report; status: ReportS
 /* ---- the Crashes sub-tab (T558 item 7): the crash kinds each worker holds (GET /crashes), read only and never kept
    here: it asks when it opens, and again on Sync ---- */
 
-/** the worker lists the defects only: the other kinds it counted, so the short list hides nothing */
-function leftOut(counts: Record<string, number> | undefined): string | null {
-  const other = Object.entries(counts ?? {}).filter(([k, n]) => k !== "defect" && n > 0);
-  return other.length ? `Not listed: ${other.map(([k, n]) => `${n} ${k}`).join(", ")}.` : null;
-}
-
 function CrashesView() {
   const [lists, setLists] = useState<Partial<Record<ReportSource, CrashList & { state: ListState }>>>({});
   const [errors, setErrors] = useState<Errors>({});
@@ -341,7 +342,6 @@ function CrashesView() {
         <div className="queue" data-testid="crashes-queue">
           {SOURCES.map(({ id }) => {
             const l = lists[id];
-            const rest = leftOut(l?.counts);
             return (
               <SourceGroup key={id} id={id} what="crash kinds" state={l?.state} error={errors[id]}
                 count={l ? plural(l.crashes.length, "crash kind") : ""}>
@@ -353,7 +353,7 @@ function CrashesView() {
                     <div className="meta">{(c.sample.message ?? "").slice(0, 140)}</div>
                   </div>
                 ))}
-                {rest && <div className="source-rest dim">{rest}</div>}
+                {l && <div className="source-rest dim">{leftOut(l.counts)}</div>}
               </SourceGroup>
             );
           })}

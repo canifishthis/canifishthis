@@ -41,6 +41,8 @@ SOURCES = {"production": "prod", "staging": "staging"}
 #: how far back a list goes: as long as the worker keeps a report (`RETENTION_DAYS`, app/workers/feeds/src/reports.ts;
 #: pinned to it by test_curation_review_reports). It was 90, so a report older than that was never shown.
 KEPT_DAYS = 180
+#: the most reports the worker sends (the `max` index.ts passes; pinned by the same test)
+SENT_MAX = 500
 
 
 class ReportsUnavailable(Exception):
@@ -81,13 +83,18 @@ def _ask(source: str, what: str, since: str | None, opener, **query: str) -> dic
 def fetch(source: str, since: str | None = None, opener=None) -> dict:
     """Every report the `source` worker holds since `since` (YYYY-MM-DD; default KEPT_DAYS back), newest first. (T291)
     Reports a tool sent come back too, flagged `test: true`: the Reports tab hides them by default and a toggle shows
-    them."""
-    return _ask(source, "reports", since, opener, test="1")
+    them. A FULL list the worker calls whole is "not known" (None): it stops reading days at SENT_MAX, so it can hold
+    exactly that many, have older ones, and still say `truncated: false` (T558 item 7)."""
+    got = _ask(source, "reports", since, opener, test="1")
+    if got["truncated"] is False and len(got["reports"]) + (got["skipped"] or 0) >= SENT_MAX:
+        got["truncated"] = None
+    return got
 
 
 def fetch_crashes(source: str, since: str | None = None, opener=None) -> dict:
     """The `source` worker's crash kinds last seen since `since`, newest first: the DEFECTS (the worker's default);
-    `counts` says how many kinds of the other classes it left out."""
+    `counts` says how many kinds of the other classes it left out. Background closes and test crashes are never in the
+    answer nor in `counts` (the screen says so)."""
     return _ask(source, "crashes", since, opener)
 
 

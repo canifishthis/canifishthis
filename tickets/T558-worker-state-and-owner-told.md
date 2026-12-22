@@ -50,7 +50,8 @@ window (cb1ac2397); W9 purge failures (dd7032d6c).
    LEFT (owner): triage state in a file beside the marks. AGENTS 66 says the review app writes one thing, a mark, and
    "never add a write route", so the status stays in the browser until he changes that rule.
    LEFT (Claude, worker): `listReportsCounted` says `truncated: false` when the days read hold exactly 500 reports and
-   older days hold more (it stops before looking): the tab then cannot say the list is cut.
+   older days hold more (it stops before looking). The review tool reads a list of 500 as "not known if complete" and drops
+   no kept report on it; the fix is to stop only past 500.
 8. **report/3 locator.** (Severity 2.) A report's `section` is a section handle of one tiles vintage (core/src/menu/report.ts:89,
    194-195, 242) plus water id, part and the MAP CENTRE rounded to 3 places (report.ts:111-115), not the tap point; the
    review app resolves the handle only for this build's handle digest (curation-review/backend/reports.py:86-88,

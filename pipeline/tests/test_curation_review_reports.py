@@ -4,6 +4,7 @@ tapped handle is here. A report from another vintage is never resolved (its hand
 written: the safety pins (`test_curation_review_safety`) hold with the module in place, and data/curated is unchanged."""
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import sqlite3
@@ -136,6 +137,17 @@ def test_the_look_back_is_what_the_worker_keeps(env):
     import re
     src = (REPO / "app/workers/feeds/src/reports.ts").read_text(encoding="utf-8")
     assert re.findall(r"export const RETENTION_DAYS = (\d+);", src) == [str(env["reports"].KEPT_DAYS)]
+    index = (REPO / "app/workers/feeds/src/index.ts").read_text(encoding="utf-8")
+    assert re.findall(r"listReportsCounted\(env\.BUCKET, since, new Date\(\), (\d+),", index) == [str(env["reports"].SENT_MAX)]
+
+
+@pytest.mark.parametrize("listed, skipped, want", [(500, 0, None), (499, 1, None), (499, 0, False)])
+def test_a_full_list_the_worker_calls_whole_is_not_known(env, monkeypatch, listed, skipped, want):
+    """The worker stops reading days at 500 and then says `truncated: false`, though older days may hold more: taken as
+    whole, the browser would drop the older reports it kept."""
+    _workers(monkeypatch, {("prod", "reports"): {"reports": [_report()] * listed, "truncated": False, "skipped": skipped}})
+    got = env["client"].get("/api/reports?source=production").json()
+    assert (len(got["reports"]), got["truncated"], got["skipped"]) == (listed, want, skipped)
 
 
 @pytest.mark.parametrize("said, want", [
@@ -168,6 +180,10 @@ def test_a_worker_that_cannot_be_asked_is_a_503_that_says_why(env, monkeypatch, 
     assert (got.status_code, got.json()["detail"]) == (
         503, f"the production worker: https://prod.invalid/{what} could not be read (<urlopen error offline>)")
     assert env["client"].get(f"{path}?source=staging").status_code == 200
+    _workers(monkeypatch, {("prod", what): http.client.IncompleteRead(b"{")})      # the line dropped mid-answer
+    got = env["client"].get(f"{path}?source=production")
+    assert (got.status_code, got.json()["detail"]) == (
+        503, f"the production worker: https://prod.invalid/{what} could not be read (IncompleteRead(1 bytes read))")
     _workers(monkeypatch, {("prod", what): {"error": "x"}})
     got = env["client"].get(f"{path}?source=production")
     assert (got.status_code, got.json()["detail"]) == (503, f"the production worker's answer holds no list of {what}")

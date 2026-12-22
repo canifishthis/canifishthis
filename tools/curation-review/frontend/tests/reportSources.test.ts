@@ -1,7 +1,7 @@
 // T558 item 7, T609 W10 / W18: the Reports tab's two lists (the live app's, staging's). Every report here is made up.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { failedLine, keptReport, listNotes, mergeReports, sourceName, SOURCES, syncedLine } from "../src/reportSources.ts";
+import { failedLine, keptReport, leftOut, listNotes, mergeReports, sourceName, SOURCES, syncedLine } from "../src/reportSources.ts";
 import type { Report, ReportList, ReportSource } from "../src/types.ts";
 
 const report = (id: string, received: string, source: ReportSource): Report => ({
@@ -30,7 +30,7 @@ test("a whole list says nothing; a cut or partly unread one says so in full", ()
   assert.deepEqual(listNotes({ ...whole, skipped: 3 }, "reports"),
     ["The server could not read 3 of its reports. They are missing here."]);
   assert.deepEqual(listNotes({ ...whole, truncated: null, skipped: null }, "reports"),
-    ["The server did not say if this list is complete."]);
+    ["It is not known if this list is complete."]);
 });
 
 test("a failed worker says why, and what the rows below it are", () => {
@@ -40,6 +40,12 @@ test("a failed worker says why, and what the rows below it are", () => {
     "Could not load: offline. No crash kinds from here have been loaded yet.");
   assert.equal(syncedLine(whole), "synced 2026-12-22 09:10 UTC");
   assert.equal(syncedLine(undefined), "not synced yet");
+});
+
+test("the crashes list says what it leaves out, also when the server counted nothing", () => {
+  assert.equal(leftOut({ defect: 2, network: 5, expected: 1, crawler: 0 }),
+    "Not listed: 5 network, 1 expected, background closes and test crashes, if any.");
+  assert.equal(leftOut(undefined), "Not listed: background closes and test crashes, if any.");
 });
 
 test("a report kept before there were two lists is staging's; one that names its source keeps it", () => {

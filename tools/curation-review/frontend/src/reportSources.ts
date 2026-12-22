@@ -20,7 +20,7 @@ type What = "reports" | "crash kinds";
 /** the warnings of a list that is not whole, or that does not say; [] for a whole one */
 export function listNotes(s: ListState | undefined, what: What): string[] {
   if (!s) return [];
-  if (s.truncated === null || s.skipped === null) return ["The server did not say if this list is complete."];
+  if (s.truncated === null || s.skipped === null) return ["It is not known if this list is complete."];
   const out: string[] = [];
   if (s.truncated) out.push(`This list is cut. The server has more ${what} than it sent.`);
   if (s.skipped) {
@@ -34,6 +34,12 @@ export function listNotes(s: ListState | undefined, what: What): string[] {
 export function failedLine(why: string, s: ListState | undefined, what: What): string {
   return `Could not load: ${why}${/[.!?]$/.test(why) ? "" : "."} `
     + (s ? `The ${what} below are from the last sync.` : `No ${what} from here have been loaded yet.`);
+}
+
+/** what the Crashes list never shows: the worker counts the other classes, but not background closes or test crashes */
+export function leftOut(counts: Record<string, number> | undefined): string {
+  const other = Object.entries(counts ?? {}).filter(([k, n]) => k !== "defect" && n > 0).map(([k, n]) => `${n} ${k}`);
+  return `Not listed: ${[...other, "background closes and test crashes, if any"].join(", ")}.`;
 }
 
 /** when the list was last read, in words */
