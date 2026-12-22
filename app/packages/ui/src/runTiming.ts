@@ -90,7 +90,6 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   const tries = ask.n ? `#${ask.n}` : "";
   const got = useAsync(() => i.source!.latest({ handles, fresh: fresh || ask.n > 0 }), `runtiming:${i.tiles ?? ""}:${i.epoch ?? 0}${recheck ? ":recheck" : ""}${tries}`,
                        asked && !!i.source, `runtiming${tries}`);
-  ask.watch(got.state === "failed");
   const recheckAsked = useRef(false);
   useEffect(() => {
     if (got.state !== "ready" || recheckAsked.current || (firstEpoch.current ?? 0) === 0) return;
@@ -154,6 +153,7 @@ export function useRunTiming(i: { source: RunTimingSource | null | undefined; wa
   const loading = asked && got.state === "loading";
   const problem = got.state === "failed" || (got.state === "ready" && !facts) ? "failed"
     : facts && i.paired && handles !== null && handles !== facts.handles ? "stale" : null;
+  ask.watch(problem === "failed");   // the source answers null, never rejects, when it could not be read
   return { feed, facts, loading, problem, again: ask.again, captured: data?.from === "capture", species, chosen, toggle, only, all,
            pentad, today, year, setPentad, playing, setPlaying };
 }

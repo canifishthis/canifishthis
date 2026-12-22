@@ -79,6 +79,12 @@ describe("flow-small, read beside flow-area (T823)", () => {
       await expect(s.standingClasses()).rejects.toThrow(`${file}: 503`);
       down = false;
       expect((await s.standingClasses()).classes.length).toBeGreaterThan(0);
+      const loader = openMiniRelease({ bytes: (n, b) => { if (n === file && down) throw new Error(`${n}: 503`); return b; } });
+      const sid = await firstSection(openMiniRelease()), t = makeReleaseSource(loader);
+      down = true;
+      await expect(t.panelsFor([sid])).rejects.toThrow(`${file}: 503`);
+      down = false;
+      expect((await t.panelsFor([sid])).size).toBe(1);
     }
   });
 
