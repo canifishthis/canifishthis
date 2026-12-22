@@ -396,14 +396,15 @@ export default function App() {
   // (T1038) its day, horizon, page start, angler and `whole` as the web's start link hands them; a past day is said
   const [noticeShut, setNoticeShut] = useState(false);
   const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  const [dayNotice, setDayNotice] = useState<string | null>(null);   // (T1674) the link's day was past the regulations' last one
   useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                                                     setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } })), []);
+                                                     setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } })), []);
   // (T1330) the place the restart left from (the resume note): opened once, through the same link path
   useEffect(() => {
     const o = resumeOpen;
     resumeOpen = null;
     if (o) applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                             setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } });
+                             setNotice: (l) => { setLinkNotice(l); setDayNotice(null); setNoticeShut(false); } });
   }, []);
 
   /*
@@ -630,7 +631,7 @@ export default function App() {
   // (T360) Android asking for memory back: the maps drop what they do not draw (native), the databases their page caches
   useEffect(() => (data ? trimOnPressure(data.loader, reportFailure) : undefined), [data]);
   // (T1038) a phone link's notice (the web's start notice, same words) is said in the same line
-  const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut);
+  const startNotice = shownNotice(startNoticeLine(start ?? null), linkNotice, noticeShut, dayNotice);
 
   const dataSource = data?.source ?? null;
   // (T1423) the spots (phone only; the web's is empty): store, photos, writes, refresh, follow, the day's flow
@@ -798,7 +799,7 @@ export default function App() {
                initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} openUpdate={openUpdate}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                // (T1674) a link's day after the regulations' last one opened as today: said in the start notice's line
-               onDayOutside={() => { setLinkNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}
+               onDayOutside={() => { setDayNotice(START_NOTICE_WORDS["day-outside"]); setNoticeShut(false); }}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
                cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}
                locate={locate} locationAsk={locationAsk} share={share}

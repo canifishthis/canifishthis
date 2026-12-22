@@ -60,6 +60,8 @@ describe("(T1038) the notice line", () => {
   it("the start's notice first, else the link's; none once shut", () => {
     expect([shownNotice("a", "b", false), shownNotice(null, "b", false), shownNotice(null, null, false), shownNotice("a", "b", true)])
       .toEqual(["a", "b", null, null]);
+    expect([shownNotice(null, null, false, "d"), shownNotice("a", null, false, "d"), shownNotice(null, "b", false, "d"), shownNotice("a", null, true, "d")])
+      .toEqual(["d", "a d", "b d", null]);
   });
 });
 

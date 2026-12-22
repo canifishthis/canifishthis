@@ -19,10 +19,10 @@ afterEach(cleanup);
 
 const at = (el: React.ReactElement) => <LayoutWidthContext.Provider value={360}>{el}</LayoutWidthContext.Provider>;
 
-const info = (picked: "runs" | "depth") => ({
+const info = (picked: "runs" | "depth", pentad = 0) => ({
   runsOffered: true, infoDepth: picked === "depth", chooseInfo: () => {}, mm: { onConditions: false },
   depthSegment: { has: true, file: "ready", sheets: 0 }, layers: { effective: { water: "regulations", groups: {} } }, onChooseLayer: () => {},
-  runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad: 0, today: 0, year: 2026, playing: false,
+  runs: { species: [], chosen: [], facts: null, loading: false, problem: null, pentad, today: 0, year: 2026, playing: false,
           toggle: () => {}, only: () => {}, all: () => {}, setPentad: () => {}, setPlaying: () => {} },
 }) as never;
 
@@ -47,6 +47,7 @@ const zeroBased = (e: HTMLElement) => /^0(%|px)?$/.test(e.style.flexBasis) || /^
 describe("every map key opens, and its words take their own width (T1533)", () => {
   const cases: [string, () => void, RegExp][] = [
     ["Facts, Runs", () => render(at(<InfoFoot col={info("runs")} palette={LIGHT} theme="light" />)), /^In the water now/],
+    ["Facts, Runs on another day (T1674)", () => render(at(<InfoFoot col={info("runs", 40)} palette={LIGHT} theme="light" />)), /^In the water on this day/],
     ["Facts, Depth", () => render(at(<InfoFoot col={info("depth")} palette={LIGHT} theme="light" />)), /Depth chart goes past the dotted shore line/],
     ["Conditions, Flow", () => render(at(<ConditionsFoot col={conditions("discharge")} palette={LIGHT} theme="light" />)), /^Very high/],
     ["Conditions, Temp", () => render(at(<ConditionsFoot col={conditions("temperature")} palette={LIGHT} theme="light" />)), /°C/],
