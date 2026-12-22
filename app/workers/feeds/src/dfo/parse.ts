@@ -17,6 +17,8 @@ const RE_COMMENT = pyRe("<!--.*?-->", "s");
 const RE_ORPHAN_COMMENT = pyRe("<!--.*$", "s");
 export const RE_H1 = pyRe("<h1\\b[^>]*\\bid=[\"']wb-cont[\"'][^>]*>", "i");
 const RE_PAGE_TAIL = pyRe("<(?:footer|div[^>]*class=[\"'][^\"']*pagedetails)", "i");
+/** (T1677) the "Date modified" box, with its label */
+const RE_DATE_BOX = pyRe("<dl[^>]*\\bid=[\"']wb-dtmd", "i");
 export const RE_DATE_MOD = pyRe('<time[^>]*property="dateModified"[^>]*>\\s*([0-9]{4}-[0-9]{2}-[0-9]{2})', "i");
 const RE_SECTION = pyRe(
   "^\\s*(?P<letter>[A-H])\\s*(?:\\((?P<roman1>[ivx]+)\\))?\\s*[.:]\\s*(?:Part\\s*\\((?P<roman2>[ivx]+)\\)\\s*[.:]?)?\\s*(?P<title>\\S.*)$",
@@ -27,6 +29,9 @@ const RE_AREAS = pyRe("\\bareas?\\s+(\\d{1,2}(?:(?:\\s*[,&]\\s*|\\s+and\\s+)+\\d
 const RE_SEE_ALSO = pyRe("^(?P<name>.+?)\\s*[-–—]?\\s*see\\s+(?P<target>.+?)\\s*$", "i");
 const RE_DIGITS = pyRe("\\d{1,2}");
 const RE_TRAIL_DASH = pyRe("(\\s*—\\s*)+$");
+/** (T1677) the dashes `extractCell` sets before a bullet, where two meet or one opens the cell */
+const RE_DASHES = pyRe("—\\s*(?:—\\s*)+");
+const RE_LEAD_DASH = pyRe("^—\\s*");
 const RE_FALLBACK_A = pyRe('section\\s*"?A"?\\s*applies', "i");
 const RE_RESTRICTS = pyRe("\\bno fishing\\b|\\bnon[- ]retention\\b|\\bclosed\\b", "i");
 
@@ -89,7 +94,9 @@ export interface ParsedRegion {
 
 // ── cells ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function extractCell(td: Tag): Cell {
+/** parse._extract_cell. `keepList` (the Specific-area column, where DFO lists closed areas): the bullets stay a list. In
+ *  every other column (T1677) a bullet's words are part of the cell's text, set off by a dash as a line break is. */
+function extractCell(td: Tag, keepList = true): Cell {
   // BeautifulSoup(str(td)) — a fresh tree holding a copy of the cell
   const clone = new Tag("[document]");
   const copy = td.reparsed();
@@ -99,16 +106,22 @@ function extractCell(td: Tag): Cell {
   const bullets: string[] = [];
   for (const li of clone.findAll("li")) {
     const t = norm(li.getText(" ", true));
-    if (t) bullets.push(t);
+    if (t && keepList) bullets.push(t);
+    else if (t) {
+      const dash = new Str(" — ");
+      dash.parent = li;
+      li.children.unshift(dash);
+    }
   }
   const links = clone
     .findAll("a")
     .filter((a) => a.get("href"))
     .map((a) => ({ text: norm(a.getText(" ", true)), href: a.get("href") ?? "" }));
-  for (const ul of clone.findAll(["ul", "ol"])) ul.decompose();
+  if (keepList) for (const ul of clone.findAll(["ul", "ol"])) ul.decompose();
   for (const br of clone.findAll("br")) br.replaceWith(new Str(" — "));
   let text = norm(clone.getText(" ", true));
   text = strip(sub(RE_TRAIL_DASH, "", text));
+  if (!keepList && clone.find("li")) text = sub(RE_LEAD_DASH, "", sub(RE_DASHES, "— ", text));
   return cell(text, bullets, links);
 }
 
@@ -134,7 +147,7 @@ export function expandGrid(table: Tag): Cell[][] {
     if (cells.length === 1 && pending.size === 0) {
       const span = intAttr(cells[0]!, "colspan");
       if (span >= N_COLS - 1) {
-        grid.push([extractCell(cells[0]!)]);
+        grid.push([extractCell(cells[0]!, false)]);
         continue;
       }
     }
@@ -169,7 +182,7 @@ export function expandGrid(table: Tag): Cell[][] {
       if (col >= N_COLS) break;
       const colspan = Math.max(1, Math.min(intAttr(td, "colspan"), N_COLS - col));
       const rowspan = Math.max(1, intAttr(td, "rowspan"));
-      const value = extractCell(td);
+      const value = extractCell(td, col <= 1 && col + colspan === 2);
       for (let k = 0; k < colspan; k++) {
         row[col + k] = value;
         if (rowspan > 1) pending.set(col + k, [value, rowspan - 1]);
@@ -302,6 +315,23 @@ export function siteNotices(html: string): string[] {
     if (t && !out.includes(t)) out.push(t);
   }
   return out;
+}
+
+/** (T1677, parse.text_outside) what DFO prints where no rule is read from: the table's caption, and everything between
+ *  the table's end and "Date modified" (or the footer) — a sentence, or a second table. `live.pageTexts` compares it. */
+export function textOutside(html: string): string[] {
+  const tm = search(RE_TABLE, html);
+  if (!tm) return [];
+  const from = tm.index + tm[0].length;
+  const ends = [RE_PAGE_TAIL, RE_DATE_BOX, RE_DATE_MOD].flatMap((rx) => search(rx, html, from)?.index ?? []);
+  const soup = parseHtml(stripComments(html.slice(from, ends.length ? Math.min(...ends) : html.length)).replaceAll("-->", " "));
+  for (const tag of soup.findAll(["script", "style"])) tag.decompose();
+  const tables = soup.findAll("table");
+  const second = tables.filter((t) => t.findParent("table") === null).map((t) => norm(t.getText(" ", true)));
+  for (const t of tables) t.decompose();
+  const table = parseHtml(stripComments(tm[0])).find("table")!;
+  const captions = table.findAll("caption").map((c) => norm(c.getText(" ", true)));
+  return [...captions, norm(soup.getText(" ", true)), ...second].filter((t) => t);
 }
 
 export function parseRegion(html: string, region: string, url = ""): ParsedRegion {

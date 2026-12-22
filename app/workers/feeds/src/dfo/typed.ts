@@ -8,7 +8,7 @@
 import { readDates } from "./dates";
 import { reason as wordingReason, type Registry } from "./wording";
 import { PyFloat } from "./pyjson";
-import { findall, floatRepr, fullmatch, PyError, pyInt, pyRe, repr, rstrip, search, split, splitWs, strip, sub, translate } from "./py";
+import { findall, finditer, floatRepr, fullmatch, PyError, pyInt, pyRe, repr, rstrip, search, split, splitWs, strip, sub, translate } from "./py";
 
 // ── the calendar (pipeline.common.calendar_spec) ─────────────────────────────────────────────────────────────────────
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -198,6 +198,8 @@ const RE_DAILY_OF = pyRe("\\bdaily\\s+limit\\s+of\\s+(\\d+)\\b", "i");
 const RE_WHICH_MAY = pyRe("(\\d+)\\s+of\\s+which\\s+may\\s+be\\s+(?:more\\s+than|greater\\s+than|over)\\s+(\\d+)\\s*cm", "i");
 const RE_NONE_OVER = pyRe("none\\s+over\\s+(\\d+)\\s*cm", "i");
 const RE_MAX_SIZE = pyRe("(?:maximum\\s+size\\s+(\\d+)\\s*cm|(\\d+)\\s*cm\\s+or\\s+less)", "i");
+/** the size clauses of a limits cell, in the order `sizeClauses` reads them: the first three carry a count */
+const COUNTED_SIZES = [RE_ONLY_OVER, RE_WHICH_MAY, RE_OF_WHICH_N];
 const RE_TIMES = pyRe("from\\s+(\\d{1,2}:\\d{2})\\s*h?\\s+(?:until|to)\\s+(\\d{1,2}:\\d{2})\\s*h?", "i");
 /** (T321) "one hour before sunrise to one hour after sunset": the hours off the sun (parseClock reads each end) */
 const SOLAR = "(?:(?:one|an|\\d+)\\s*(?:hours?|minutes?|min)\\s+(?:before|after)\\s+)?(?:sunrise|sunset)";
@@ -212,6 +214,12 @@ const RE_NO_FISHING = pyRe("\\bno\\s+fish(?:ing|inf)\\b|\\bfinfish\\s+closure\\b
 /** (T338) a closure of a STRETCH inside a limits cell ("No fishing for chinook from a point 100 m above Fort Babine
  *  bridge to Nichyeskwa Creek."): never the cell's closure; the row keeps its limit, flagged (typed.py `_RE_PART_CLOSURE`) */
 const RE_PART_CLOSURE = pyRe("\\bno\\s+fishing\\s+for\\s+[a-z ,]+?\\s+from\\s+[^.]+?\\s+to\\s+[^.]+\\.?", "i");
+/** (T1677) A CLOSURE OF NAMED SALMON, as its own clause: "4 per day. No fishing for chinook" in an "All" row closes
+ *  chinook only. `RE_BAN_NAMES`: the clause whole; `RE_BAN_STARTS`: one that goes on ("… for chinook after Aug 1"). */
+const SALMON_NAME = "(?:chinook|coho|sockeye|pink|chum)";
+const RE_BAN_STARTS = pyRe(`\\bno\\s+fish(?:ing|inf)\\s+for\\s+${SALMON_NAME}\\b`, "i");
+const RE_BAN_NAMES = pyRe(`\\bno\\s+fish(?:ing|inf)\\s+for\\s+(${SALMON_NAME}(?:(?:\\s*[,&]\\s*|\\s+)(?:(?:and|or)\\s+)?${SALMON_NAME})*)(?:\\s+salmon)?(?=\\s*(?:[.;,—–]|$))`, "i");
+const ALL_SALMON = ["CH", "CO", "SK", "PK", "CM"];
 const RE_NON_RETENTION = pyRe("\\bnon[- ]retention\\b|\\bno\\s+retention\\s+of\\b|\\bcatch\\s+and\\s+release\\b", "i");
 const RE_HATCHERY = pyRe("hatchery[- ]marked", "i");
 const RE_BAIT_BAN = pyRe("\\bbait\\s+ban\\b|\\bno\\s+natural\\s+bait\\b|\\bnatural\\s+bait\\s+not\\s+allowed\\b", "i");
@@ -235,6 +243,48 @@ interface Says {
   single_barbless_hook: boolean;
   daily_limit: number | null;
 }
+/** (T1677, typed.size_clauses) EVERY size clause of a limits cell -> [count, cm, its words]: "only 2 over 50 cm" is
+ *  [2, 50, …], "none over 80 cm" and "maximum size 80 cm" are [0, 80, …]. The counted ones first; one said twice is one. */
+function sizeClauses(text: string): [number, number, string][] {
+  const out: [number, number, string][] = [];
+  const spans: [number, number][] = [];
+  for (const rx of [...COUNTED_SIZES, RE_NONE_OVER, RE_MAX_SIZE])
+    for (const m of finditer(rx, text)) {
+      const end = m.index + m[0].length;
+      if (spans.some(([a, b]) => m.index < b && a < end)) continue; // the same words, read by an earlier pattern
+      spans.push([m.index, end]);
+      const [n, cm] = COUNTED_SIZES.includes(rx) ? [num(m[1]!), pyInt(m[2]!)] : [0, pyInt((m[1] || m[2])!)];
+      if (!out.some((x) => x[0] === n && x[1] === cm)) out.push([n, cm, m[0]]);
+    }
+  return out;
+}
+
+/** (T1677, typed._two_counts) "", or why two size clauses are not one reading: two counts over the same length */
+function twoCounts(sizes: [number, number, string][]): string {
+  const cms = sizes.map((x) => x[1]);
+  const twice = cms.find((c) => cms.indexOf(c) !== cms.lastIndexOf(c));
+  return twice === undefined ? "" : `two size limits over ${twice} cm`;
+}
+
+/** (T1677, typed.named_ban) a limits cell that gives a daily limit AND closes named salmon -> the codes that keep the
+ *  limit, the codes closed, the ban's words; `left` empty where the two cannot be told apart ("… for chinook after Aug 1",
+ *  or a fish the row is not about): the row then reads "check DFO". null: no such cell, or the ban closes the whole row. */
+function namedBan(gear: string, codes: string[]): { left: string[]; named: string[]; words: string } | null {
+  const text = sub(RE_PART_CLOSURE, " ", gear);
+  const limit = search(RE_DAILY, text) ?? search(RE_DAILY_OF, text);
+  if (!limit || !pyInt(limit[1]!) || !search(RE_BAN_STARTS, text)) return null;
+  if (search(RE_NO_FISHING, sub(RE_BAN_STARTS, " ", text))) return null; // the water is closed beside it
+  const row = codes.flatMap((x) => (x === "SA" ? ALL_SALMON : [x]));
+  const bans = [...finditer(RE_BAN_NAMES, text)];
+  const cannot = { left: [], named: [], words: "" };
+  if (bans.length !== findall(RE_BAN_STARTS, text).length) return cannot;
+  const said = bans.map((m) => m[1]!.toLowerCase());
+  const named = ALL_SALMON.filter((c) => Object.entries(SPECIES).some(([k, v]) => v.length === 1 && v[0] === c && said.some((t) => t.includes(k))));
+  if (!named.every((c) => row.includes(c))) return cannot;
+  const left = row.filter((c) => !named.includes(c));
+  return left.length ? { left, named, words: bans.map((m) => m[0]).join("; ") } : null;
+}
+
 export function decode(limits: string): Says {
   const text = limits || "";
   const part = search(RE_PART_CLOSURE, text);
@@ -501,6 +551,8 @@ export function toRules(rec: ScrapedRule, ruleBase: string, order: number, reg: 
       : cell.kind === "ok"
         ? { dates: cell.ranges, ...(cell.openEnded ? { open_ended: true } : {}) }
         : { unparsed: [rawDates] };
+  // (T1677, typed._when) a cell that gives only a start: a row that OPENS a fish opens it to March 31, the end of DFO's year
+  const openWhen: When | null = cell.kind === "ok" && cell.startOnly ? { dates: [{ ...cell.ranges[0]!, to_month: 3, to_day: 31 }] } : null;
   const unparsedDates = cell.kind === "unparsed";
   const fn = search(RE_FN, gear);
   const notice = fn ? `FN${String(pyInt(fn[1]!)).padStart(4, "0")}` : null;
@@ -513,7 +565,7 @@ export function toRules(rec: ScrapedRule, ruleBase: string, order: number, reg: 
     // base(): verbatim / notice / when, then the kwargs (kwargs win)
     const base: Partial<TypedRule> = { verbatim: gear || rec.species || "row" };
     if (notice) base.notice = notice;
-    const w = whenOf(baseWhen, times);
+    const w = whenOf((fields.take || fields.may_target) && openWhen ? openWhen : baseWhen, times);
     if (w) base.when = w;
     const merged: TypedRule = { ...(base as TypedRule), ...stripDefaults(fields) };
     if (unparsedDates) merged.check = DATES_UNPARSED;
@@ -536,7 +588,13 @@ export function toRules(rec: ScrapedRule, ruleBase: string, order: number, reg: 
   let take: number | null = null;
   let mayTarget: boolean | null = null;
   let zeroQuota = false;
-  if (says.no_fishing) [take, mayTarget] = [0, false];
+  // (T1677) "4 per day. No fishing for chinook": the ban is the named fish's, the limit the others'
+  const ban = says.no_fishing ? namedBan(gear, codes) : null;
+  const limited = ban ? ban.left : codes;
+  if (ban && !limited.length)
+    out.push(make({ rule_id: rid, type: "advisory", ...ownSp, review_reason: "a daily limit and a closure of a named fish that cannot be told apart" }));
+  else if (ban) take = says.daily_limit;
+  else if (says.no_fishing) [take, mayTarget] = [0, false];
   else if (says.non_retention && openEnded) [take, mayTarget] = [0, false]; // T358 owner: closed, not release-only
   else if (says.non_retention) [take, mayTarget] = [0, true];
   else if (says.daily_limit !== null) {
@@ -547,56 +605,49 @@ export function toRules(rec: ScrapedRule, ruleBase: string, order: number, reg: 
   if (take !== null) {
     const times = search(RE_TIMES, gear) ?? search(RE_SOLAR_TIMES, gear);
     const quoted = span(gear, RE_QUOTA_SPAN);
+    const sizes = sizeClauses(gear);
     out.push(
       make(
         {
           rule_id: rid,
           type: "retention_limit",
-          species: codes,
+          species: limited,
           take,
           may_target: mayTarget ?? undefined,
           origin: says.hatchery_marked_only ? "hatchery" : undefined,
           review_reason: zeroQuota
             ? "a bare '0 per day' says the quota is zero but not whether you may fish at all; published closed, confirm against the page"
             : (says.part_closure ? `a closure of part of the water inside the limits cell: ${repr(says.part_closure)}` : "")
-              || unreadReason(gear) || newWording,
+              || unreadReason(gear) || twoCounts(sizes) || newWording,
           verbatim: quoted || gear || rec.species || "row",
         },
         times,
       ),
     );
-    const sub = search(RE_ONLY_OVER, gear) ?? search(RE_WHICH_MAY, gear) ?? search(RE_OF_WHICH_N, gear);
-    const noneOver = sub ? null : search(RE_NONE_OVER, gear);
-    const mx = sub || noneOver ? null : search(RE_MAX_SIZE, gear);
-    if (sub)
-      out.push(
-        make({ rule_id: `${rid}b`, type: "retention_limit", species: codes, take: num(sub[1]!), lengths: [{ min_cm: pyInt(sub[2]!) }], within: rid, verbatim: sub[0] }),
-      );
-    else if (noneOver)
+    // (T1677) the salmon the row closes beside its limit, as a closure of its own
+    if (ban) out.push(make({ rule_id: `${rid}n`, type: "retention_limit", species: ban.named, take: 0, may_target: false, verbatim: ban.words }));
+    // each size sub-limit, as its own rule pointing at the parent
+    sizes.forEach(([n, cm, words], i) =>
       out.push(
         make({
-          rule_id: `${rid}b`,
+          rule_id: `${rid}b${i ? i + 1 : ""}`,
           type: "retention_limit",
-          species: codes,
-          may_target: true,
-          lengths: [{ min_cm: pyInt(noneOver[1]!), take: 0 }],
+          species: limited,
+          ...(n ? { take: n, lengths: [{ min_cm: cm }] } : { may_target: true, lengths: [{ min_cm: cm, take: 0 }] }),
           within: rid,
-          verbatim: noneOver[0],
+          verbatim: words,
         }),
-      );
-    else if (mx) {
-      const cm = pyInt(mx[1] || mx[2]!);
-      out.push(make({ rule_id: `${rid}b`, type: "retention_limit", species: codes, may_target: true, lengths: [{ min_cm: cm, take: 0 }], within: rid, verbatim: mx[0] }));
-    }
+      ),
+    );
   }
 
   // (T320) a wild allowance and a monthly sub-limit, each its own rule under the day's count
   if (take) {
     const wild = search(RE_UNMARKED, gear);
-    if (wild) out.push(make({ rule_id: `${rid}w`, type: "retention_limit", species: codes, take: pyInt(wild[1]!), origin: "wild", within: rid, verbatim: wild[0] }));
+    if (wild) out.push(make({ rule_id: `${rid}w`, type: "retention_limit", species: limited, take: pyInt(wild[1]!), origin: "wild", within: rid, verbatim: wild[0] }));
     const mo = search(RE_MONTHLY, gear);
     if (mo)
-      out.push(make({ rule_id: `${rid}m`, type: "retention_limit", species: codes, take: pyInt(mo[1]!), period: "monthly", lengths: [{ min_cm: pyInt(mo[2]!) }], within: rid, verbatim: mo[0] }));
+      out.push(make({ rule_id: `${rid}m`, type: "retention_limit", species: limited, take: pyInt(mo[1]!), period: "monthly", lengths: [{ min_cm: pyInt(mo[2]!) }], within: rid, verbatim: mo[0] }));
   }
   // T321: a row with new wording and no limit rule — its gear rules carry the flag
   const gearReason = take === null ? newWording : "";

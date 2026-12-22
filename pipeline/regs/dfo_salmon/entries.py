@@ -769,6 +769,20 @@ class Report:
         return c
 
 
+#: (T1677) how alike two wordings must read before a guess may OPEN a fish: DFO's edits of one place that change no place
+#: ("two" for "2", "100 m downstream" added) read 0.87 and up in the saved pages of 2017 to 2026; a neighbour stretch read
+#: 0.84 at most
+SURE_TEXT = 0.87
+_RE_SIDE = re.compile(r"^(?:mainstem )?(?:waters )?(?:only )?(upstream|above|downstream|below)\b(?!.*\bto\b)")
+
+
+def side_of(text: str) -> str:
+    """"up" / "down" for a scope that is everything on one side of a landmark ("upstream of the Highway 16 bridge"), ""
+    for any other: a stretch between two ends reads the same from either ("from A upstream to B")."""
+    m = _RE_SIDE.match(normalize(text))
+    return "" if m is None else ("up" if m.group(1) in ("upstream", "above") else "down")
+
+
 def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     """Rank existing locations that might be `loc` reworded. Proposals only.
 
@@ -778,6 +792,7 @@ def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     """
     out = []
     want = set(loc.landmarks)
+    active = {l.location_id for l in ef.locations if l.status == "active"}
     for cand in ef.locations:
         if key(cand.water) != key(loc.water):            # the same water's name (names.key)
             continue
@@ -791,7 +806,8 @@ def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
             out.append({"location_id": cand.location_id, "score": round(score, 3),
                         "text_similarity": round(text, 3), "landmark_overlap": round(overlap, 3),
                         "specific_area": cand.source_text.get("specific_area", "")})
-    return sorted(out, key=lambda x: -x["score"])[:limit]
+    # (T1677) two sides of one bridge score the same: the closer words come first, then a place that is in use
+    return sorted(out, key=lambda x: (-x["score"], -x["text_similarity"], x["location_id"] not in active))[:limit]
 
 
 def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Report:

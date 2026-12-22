@@ -101,8 +101,17 @@ const STRUCTURAL_UNBOUND = 0.25;
 const PAGE_DEFAULT = "page_default";
 const STRUCTURAL_COUNT = 0.2;
 
+/** (T1677, entries.SURE_TEXT) how alike two wordings must read before a guess may OPEN a fish */
+export const SURE_TEXT = 0.87;
+const RE_SIDE = /^(?:mainstem )?(?:waters )?(?:only )?(upstream|above|downstream|below)\b(?!.*\bto\b)/;
+/** (T1677, entries.side_of) "up" / "down" for a scope that is everything on one side of a landmark, "" for any other */
+export function sideOf(text: string): "up" | "down" | "" {
+  const m = RE_SIDE.exec(normalize(text));
+  return m === null ? "" : m[1] === "upstream" || m[1] === "above" ? "up" : "down";
+}
+
 function candidates(loc: Location, ef: EntryFile, limit = 3): Candidate[] {
-  const out: { c: Candidate; s: number }[] = [];
+  const out: { c: Candidate; s: number; t: number; idle: number }[] = [];
   const want = new Set(loc.landmarks);
   const locKey = key(loc.water);
   const locNorm = normalize(loc.specific_area);
@@ -117,6 +126,8 @@ function candidates(loc: Location, ef: EntryFile, limit = 3): Candidate[] {
     if (score >= 0.5)
       out.push({
         s: pyRound(score, 3),
+        t: pyRound(text, 3),
+        idle: cand.status === "active" ? 0 : 1,
         c: {
           location_id: cand.location_id,
           score: new PyFloat(pyRound(score, 3)),
@@ -126,10 +137,10 @@ function candidates(loc: Location, ef: EntryFile, limit = 3): Candidate[] {
         },
       });
   }
-  // sorted(key=-score): stable
+  // stable; (T1677) two sides of one bridge score the same: the closer words come first, then a place that is in use
   return out
     .map((x, i) => ({ ...x, i }))
-    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .sort((a, b) => b.s - a.s || b.t - a.t || a.idle - b.idle || a.i - b.i)
     .slice(0, limit)
     .map((x) => x.c);
 }
