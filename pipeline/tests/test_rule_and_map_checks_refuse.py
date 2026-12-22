@@ -6,6 +6,7 @@ from __future__ import annotations
 import sqlite3
 
 import pytest
+from shapely.geometry import LineString, box
 
 from pipeline.atlas.reach import outside
 from pipeline.atlas.reach.water_kind import frozen, kind_of
@@ -19,9 +20,6 @@ from pipeline.regs.parsing.catalogue_parts.species import trout_char_excluded
 from pipeline.tests.test_steelhead_waters import G as GRAPH
 from pipeline.tests.test_steelhead_waters import REG as REGISTRY
 from pipeline.tests.test_steelhead_waters import _province, _run
-
-shapely_box = pytest.importorskip("shapely.geometry").box
-LineString = pytest.importorskip("shapely.geometry").LineString
 
 
 # ---- which water a row or a list line lands on -----------------------------------------------------------------------
@@ -63,7 +61,7 @@ def test_a_call_made_for_another_area_never_excuses_a_creek_beside_this_one():
 
     def found(area):
         call = EdgeCall(area=area, blk="Y", water="Invented Creek", from_m=0.0, to_m=1500.0, call="closed", note="")
-        got = area_cut_gate.measure(graph, lines, [(here, "Here", shapely_box(1000, 0, 2000, 1000))], calls=[call])
+        got = area_cut_gate.measure(graph, lines, [(here, "Here", box(1000, 0, 2000, 1000))], calls=[call])
         return got["counts"]["G5"], got["counts"]["G6_stale"]
     assert found(other) == (1, 1)
     assert found(here)[0] == 0
