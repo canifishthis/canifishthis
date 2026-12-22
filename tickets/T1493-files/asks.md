@@ -80,6 +80,8 @@ Each item ships on its own, with its gate; item 0's table first, then items 1, 2
   line budgets (README cap 130); #738 phone-shot; #745 dropped-click flakes (10/224 → 0/168); #746 RPC-timeout
   rerun tool; #747 lane B notes. #739 claim refs in the queue.
 - Merge queue: wait 0 → 1 min (ruleset 14082789; groups max 5 / min 1). Only required check: `ci ok` (#750).
+  Build concurrency 5 → 2: the owner said yes on 2026-12-21 ("okay change if you think it is better"). Why: 62 groups
+  for 26 merges on 12-19. Set by the owner the same evening, read back as 2 (the cloud cannot edit a ruleset: 403).
 - 2026-12-10, wave 2 merged: #739 claim refs; #749 shard times; #750 `ci ok`; #751 preflight inputs + G2 tags; #752
   vitest slow tier; #754 quarantine; #755 #757 #759 #761 flakes; #756 rerun tool on CI; #758 frozen review fixtures;
   #760 release resume, follows on the candidate; #762 pins, SEO before upload, changelog archive, rollback-data; #763
