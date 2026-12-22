@@ -143,7 +143,8 @@ def _all_species_is_game_fish(rule: "CatalogueRule") -> Optional[str]:
 WINDOWS_HELD_ELSEWHERE: dict = {
     ("z7b:daily_quotas", "Oct 16-Aug 14"):
         "the NOTE's retention window for bull trout. Retention is allowed only in the Liard River "
-        "watershed, whose row prints its own 'Oct 16-Aug 14' quota; everywhere else in Zone B "
+        "watershed, whose row prints its own 'Oct 16-Aug 14' quota, and in the note's 'other specified "
+        "waters' (Robb Lake's own rule carries the window, RULINGS Z18); everywhere else in Zone B "
         "r10 releases bull trout all year (user ruling 2026-09-24)",
     ("z7b:daily_quotas", "Aug 15-Oct 15"):
         "the Liard half of r9's sentence. Outside the Liard row's Oct 16-Aug 14 its quota is not "
