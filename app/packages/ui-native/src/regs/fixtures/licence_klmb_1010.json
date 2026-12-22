@@ -402,7 +402,29 @@
      }
     ],
     "label": "You need",
-    "onlyIf": null,
+    "onlyIf": {
+     "items": [
+      {
+       "book": [],
+       "name": "Conservation Surcharge Stamp for Kootenay Lake rainbow trout",
+       "price": "$22.86 a year",
+       "terms": [
+        "stamp_kootenay_rainbow_stamp"
+       ],
+       "when": "Only if you keep rainbow trout over 50 cm"
+      },
+      {
+       "book": [],
+       "name": "Conservation Surcharge Stamp for salmon",
+       "price": "$34.29 a year",
+       "terms": [
+        "stamp_salmon_stamp"
+       ],
+       "when": "Only if you keep salmon (not kokanee)"
+      }
+     ],
+     "label": "For your own limit you also need:"
+    },
     "priceNote": "Prices as printed for 2025–2027, before tax. Today’s prices: gov.bc.ca/fish-licence"
    },
    {
@@ -500,7 +522,29 @@
      }
     ],
     "label": "You need",
-    "onlyIf": null,
+    "onlyIf": {
+     "items": [
+      {
+       "book": [],
+       "name": "Conservation Surcharge Stamp for Kootenay Lake rainbow trout",
+       "price": "$22.86 a year",
+       "terms": [
+        "stamp_kootenay_rainbow_stamp"
+       ],
+       "when": "Only if you keep rainbow trout over 50 cm"
+      },
+      {
+       "book": [],
+       "name": "Conservation Surcharge Stamp for salmon",
+       "price": "$34.29 a year",
+       "terms": [
+        "stamp_salmon_stamp"
+       ],
+       "when": "Only if you keep salmon (not kokanee)"
+      }
+     ],
+     "label": "For your own limit you also need:"
+    },
     "priceNote": "Prices as printed for 2025–2027, before tax. Today’s prices: gov.bc.ca/fish-licence"
    },
    {
@@ -579,7 +623,7 @@
       "name": "No licence needed to fish here",
       "price": null,
       "terms": [],
-      "when": "Anglers under 16 who live in B.C. don’t need a basic angling licence. The fishing rules and limits still apply."
+      "when": "No licence or stamp needed, and you don’t have to fish with a licence holder. You keep your own limit. The fishing rules and limits still apply."
      }
     ],
     "label": "You need",

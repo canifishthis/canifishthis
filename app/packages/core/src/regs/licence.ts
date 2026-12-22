@@ -150,10 +150,20 @@ type Carried = { readonly why: string; readonly lix: ReadonlySet<number> };
 
 // ── the answer ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-type Item = NeedItemVM & { readonly docs: readonly string[] };
+/** `own`: (T1672) a document only the way that keeps the child's own limit needs */
+type Item = NeedItemVM & { readonly docs: readonly string[]; readonly own?: boolean };
 
 /** A stored profile answer (not a profile the frame leaves empty). */
 export const isAnswer = (p: unknown): p is ProfileAnswer => !!p && typeof p === "object" && "documents" in p;
+/** (T1672) The only documents this under-16 can ever need here, where the stored answer gives them their own limit with no adult
+ *  and nothing bought for it (the B.C. resident: none, or the Creston Valley's permit alone); nothing on the page may ask
+ *  for another. Null: the 16+ documents can apply (an adult; a visiting child, whose own limit is bought). Never decided here. */
+export function onlyDocuments(inp: RegsInputs, who: Who): ReadonlySet<string> | null {
+  const F = inp.frames?.licence, P = F?.profiles[profileOf(who, inp.statics)];
+  if (who.age !== "u16" || !F || !isAnswer(P) || !isHolds(F.holds)) return null;
+  const U = (F.under_16 ?? []).find((u) => u.residency === who.residency);
+  return U && !U.with_adult ? new Set(P.documents.map((b) => b.doc)) : null;
+}
 /** The frame's holds of a non-tidal key. */
 export const isHolds = (h: LicenceValue["holds"]): h is Holds => !("tidal" in h);
 
@@ -161,7 +171,7 @@ export const isHolds = (h: LicenceValue["holds"]): h is Holds => !("tidal" in h)
  *  the answer for:", the under-16 residency list, the "Rules for other anglers" fold, "All licence sources" — are the
  *  prototype's removals; so is the "Where each one comes from" fold and its sheet, owner 2026-11-04). */
 function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: Who, P: ProfileAnswer,
-                      gloss: ReadonlySet<string>, carried: Carried | null = null): LicenceBlockVM[] {
+                      gloss: ReadonlySet<string>, carried: Carried | null = null, noStamps = false): LicenceBlockVM[] {
   const sp = inp.statics.exportSpecies, H = F.holds, DOC = (d: string) => docName(inp, d);
   const gi = (id: string): string[] => gloss.has(id) ? [id] : [];
   // the B.C. resident adult's reduced-fee sentence lives on the DISABLED resident adult's answer (the app does not ask)
@@ -177,8 +187,9 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const f = d.fields;
     const box: Extract<LicenceBlockVM, { cls: "classbox" }> = { cls: "classbox" as const, head: d.period?.says ?? LIC.CLASS_HEAD(String(f.classified)), terms: gi(LIC.CLASS_TERM),
       body: LIC.UNIT(String(f.unit_name || f.unit))
-        + (f.steelhead_stamp_during ? LIC.STAMP_DURING(datesOf(f.steelhead_stamp_during.when)) + (H.stamp_period ? LIC.IN_FORCE : "") + LIC.STAMP_OTHER_TIME : "")
-        + (d.stamp_waiver ? LIC.STOP + " " + d.stamp_waiver.says.replace(/\.$/, "") : f.steelhead_stamp_waived ? LIC.STAMP_WAIVED : "") + LIC.STOP
+        // (T1672) the stamp's dates are not said to an angler who needs no stamp
+        + (f.steelhead_stamp_during && !noStamps ? LIC.STAMP_DURING(datesOf(f.steelhead_stamp_during.when)) + (H.stamp_period ? LIC.IN_FORCE : "") + LIC.STAMP_OTHER_TIME : "")
+        + (noStamps ? "" : d.stamp_waiver ? LIC.STOP + " " + d.stamp_waiver.says.replace(/\.$/, "") : f.steelhead_stamp_waived ? LIC.STAMP_WAIVED : "") + LIC.STOP
         + (d.non_resident_note ? " " + d.non_resident_note.says : ""),
       ...(carried && !whyOnRow && carried.lix.has(H.designations![i]!) ? { why: carried.why } : {}) };
     // (T672, T462 audit G11) two designation records that say the same box, word for word (one licence unit printed on two
@@ -192,8 +203,10 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   // (T789 G8, owner 2026-11-17 "Yes, ship it") "From outside Canada": each closure to the non-resident alien THIS part's
   // rule set holds (`alien_closures`, only on those parts; never province-wide), its own note in the rule's own words
   if (who.residency === "non_resident_alien") for (const c of F.alien_closures ?? []) out.push({ cls: "scopenote", text: c.says });
+  const U = who.age === "u16" ? (F.under_16 ?? []).find((u) => u.residency === who.residency) : undefined;
   if (P.none_needed) out.push({ cls: "classbox", head: LIC.NONE_HEAD, terms: [],
-    body: (who.age === "u16" ? LIC.NONE_U16 : P.exempt ? LIC.NONE_EXEMPT : LIC.NONE_ANY) + " " + LIC.NONE_TAIL });
+    // (T1672) the stored sentence: "No licence or stamp needed, and you don't have to fish with a licence holder. ..."
+    body: (U?.none_needed ? U.says : who.age === "u16" ? LIC.NONE_U16 : P.exempt ? LIC.NONE_EXEMPT : LIC.NONE_ANY) + " " + LIC.NONE_TAIL });
 
   // whenTxt / alsoTxt / docGi
   const perSays = des.map((d) => d.period?.says).filter(Boolean)[0];
@@ -214,20 +227,20 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   const docGi = (d: string): string[] => d === "steelhead_stamp" ? gi("steelhead_stamp") : d === "classified_waters_licence" ? gi("classified_waters")
     : /conservation surcharge/i.test(DOC(d)) ? (gloss.has(`stamp_${d}`) ? [`stamp_${d}`] : gi("conservation_surcharge")) : [];
   const altsOf = (b: DocumentNeed): string[] => (b.or ?? []).map((o) => o.need.map(DOC).join(LIC.PLUS));
-  const buy: Item[] = P.documents.map((b) => {
+  const itemOf = (b: DocumentNeed, A: ProfileAnswer): Item => {
     const alts = altsOf(b);
     return { name: cap([DOC(b.doc), ...alts].join(` ${LIC.OR} `)), docs: [b.doc], terms: docGi(b.doc),
       when: [whenTxt(b.when), ...(b.also_when ?? []).map(alsoTxt)].join(LIC.ALSO_SEP) + (alts.length ? LIC.EITHER : ""),
-      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, P, b.doc, feeP),
+      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, A, b.doc, feeP),
       ...(whyOnRow && b.doc === CLASSIFIED_DOC ? { why: carried!.why } : {}) };
-  });
+  };
+  const buy: Item[] = P.documents.map((b) => itemOf(b, P));
 
   // under 16: the stored under_16 entry for this residency (pipeline licence.under_16_summary: with_adult, buy, own_limit).
   // The box is drawn wherever the entry lets them fish with a licensed adult (RULINGS Li3: both ways show). (T1658) Also
   // where the youth needs a document of their own either way (the Creston Valley permit): it stays first in the list, and
   // the two ways name what is needed beside it. `own_limit` without `none_needed` is
   // "keeps their own limit by buying" — the "Or buy … yourself" clause and the "Or, for your own limit" item.
-  const U = who.age === "u16" ? (F.under_16 ?? []).find((u) => u.residency === who.residency) : undefined;
   let inlinePrices = false;
   if (U?.with_adult) {
     const own = new Set(P.documents.map((b) => b.doc)), toBuy = U.buy.filter((b) => !own.has(b.doc));
@@ -243,12 +256,19 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     // document carries its own price beside its name ("Basic angling licence ($62.87 a year · …) + Steelhead stamp
     // ($68.57 a year)"), never the first one's price under all of them
     const prices = toBuy.map((b) => priceTxt(b.prices));
-    if (byBuying && names.length === 1) buy.push({ name: names[0]!, docs: [], terms: [], when: LIC.YOUTH_OWN, price: prices[0] || null, book: [] });
+    // (T1672) THE OWN LIMIT IS THE 16+ ANGLER'S ANSWER (the book: "and any supplementary licences and stamps you need"), so
+    // that way says what the stored 16+ answer of the same residency says: the book's terms of what is bought (the Dean
+    // draw, the 8-day licence), and each document it holds beside those ("Only if you keep salmon")
+    const as = byBuying ? F.profiles[profileOf({ age: "adult", residency: who.residency }, inp.statics)] : undefined, asP = isAnswer(as) ? as : null;
+    const book = asP ? [...new Set(toBuy.flatMap((b) => bookTerms(inp, asP, b.doc, null)))] : [];
+    if (byBuying && names.length === 1) buy.push({ name: names[0]!, docs: [], terms: [], when: LIC.YOUTH_OWN, price: prices[0] || null, book });
     else if (byBuying && names.length) {
       buy.push({ name: names.map((n, i) => prices[i] ? LIC.WITH_PRICE(n, prices[i]!) : n).join(LIC.PLUS), docs: [], terms: [],
-                 when: LIC.YOUTH_OWN, price: null, book: [] });
+                 when: LIC.YOUTH_OWN, price: null, book });
       inlinePrices = prices.some(Boolean);
     }
+    const bought = new Set([...own, ...toBuy.map((b) => b.doc)]);
+    for (const b of asP?.documents ?? []) if (!bought.has(b.doc)) buy.push({ ...itemOf(b, asP!), own: true });
   }
   if (buy.length) out.push({ cls: "needs", label: LIC.YOU_NEED, items: buy, onlyIf: null,
     priceNote: buy.some((b) => b.price) || inlinePrices ? LIC.PRICE_NOTE : null });
@@ -308,6 +328,11 @@ function asNeeds(blocks: LicenceBlockVM[], adult: readonly LicenceBlockVM[] | nu
   return [...blocks.slice(0, at), needs, ...blocks.slice(at).filter((b) => !own.includes(b as never))];
 }
 
+/** (b) below: the salmon stamp's short line with its record's "(not kokanee)" */
+const withKokanee = <T extends NeedItemVM>(items: readonly T[], kokanee: (it: T) => boolean): readonly T[] =>
+  items.map((it) => /salmon/i.test(it.name + " " + it.when) && !it.when.includes("not kokanee") && kokanee(it)
+    ? { ...it, when: it.when.replace(/\.?$/, "") + " " + LIC.NOT_KOKANEE } : it);
+
 /**
  * The prototype render()'s licence-list patches that WORD the list (decisions D21; isolated so a data fix deletes them):
  * (b) the salmon stamp's short line keeps its record's "(not kokanee)" — only when a stored requirement this document
@@ -317,8 +342,7 @@ function asNeeds(blocks: LicenceBlockVM[], adult: readonly LicenceBlockVM[] | nu
  */
 export function patchNeeds<T extends NeedItemVM>(items: readonly T[], kokanee: (it: T) => boolean):
   { items: readonly T[]; onlyIf: { label: string; items: readonly T[] } | null } {
-  const ko = items.map((it) => /salmon/i.test(it.name + " " + it.when) && !it.when.includes("not kokanee") && kokanee(it)
-    ? { ...it, when: it.when.replace(/\.?$/, "") + " " + LIC.NOT_KOKANEE } : it);
+  const ko = withKokanee(items, kokanee);
   const only = ko.filter((it) => /^Only if\b/i.test(it.when.trim()));
   if (!only.length || only.length === ko.length) return { items: ko, onlyIf: null };
   return { items: ko.filter((it) => !only.includes(it)), onlyIf: { label: LIC.ONLY_IF_HEAD, items: only } };
@@ -363,15 +387,20 @@ export function buildLicence(inp: RegsInputs, who: Who, ctx: { readonly closed: 
   if (!isAnswer(P)) return { ...head, blocks: [] };
   const FH = F as LicenceValue & { holds: Holds };
   const adultP = F.profiles[profileOf({ age: "adult", residency: "resident" }, inp.statics)];
-  const adult = isAnswer(adultP) ? answerBlocks(inp, FH, { age: "adult", residency: "resident" }, adultP, ctx.glossary, carried) : null;
+  const only = onlyDocuments(inp, who), noStamps = !!only && !only.has("steelhead_stamp");
+  const adult = isAnswer(adultP) ? answerBlocks(inp, FH, { age: "adult", residency: "resident" }, adultP, ctx.glossary, carried, noStamps) : null;
   // (b) the "(not kokanee)" words: a stored requirement of this answer that the document meets says them in its label
-  const saysNotKokanee = (doc: string): boolean => P.requirements.some((x) => x.paths.some((p) => p.need?.includes(doc))
-    && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE));
+  const notKokaneeIn = (A: unknown) => (it: Item): boolean => isAnswer(A) && it.docs.some((doc) => A.requirements.some((x) =>
+    x.paths.some((p) => p.need?.includes(doc)) && lx(inp, x.req).label.includes(LIC.NOT_KOKANEE)));
   const bare = (it: NeedItemVM): NeedItemVM => ({ name: it.name, terms: it.terms, when: it.when, price: it.price, book: it.book,
                                                    ...(it.why ? { why: it.why } : {}) });
-  const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried), adult).map((b): LicenceBlockVM => {
+  const blocks = asNeeds(answerBlocks(inp, FH, who, P, ctx.glossary, carried, noStamps), adult).map((b): LicenceBlockVM => {
     if (b.cls !== "needs") return b;
-    const p = patchNeeds(b.items as readonly Item[], (it) => (it.docs ?? []).some(saysNotKokanee));
+    const items = b.items as readonly Item[], mine = items.filter((it) => it.own);
+    // (T1672) a visiting child's own limit: its documents are the 16+ answer's of their residency, its labels with them
+    if (mine.length) return { ...b, items: items.filter((it) => !it.own).map(bare),
+      onlyIf: { label: LIC.YOUTH_ALSO, items: withKokanee(mine, notKokaneeIn(F.profiles[profileOf({ age: "adult", residency: who.residency }, inp.statics)])).map(bare) } };
+    const p = patchNeeds(items, notKokaneeIn(P));
     return { ...b, items: p.items.map(bare), onlyIf: p.onlyIf && { label: p.onlyIf.label, items: p.onlyIf.items.map(bare) } };
   });
   return { ...head, blocks };
