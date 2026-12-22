@@ -133,7 +133,7 @@ export interface InSeasonResult {
   feed: { rows: number; unmatched: number; new: number; changed: number; removed: number;
           /** (T1690) this run changed the published notices: their `status` stands until the page moves again, so the counts
            *  above say it on every later run too */
-          moved: boolean } | null;
+          moved: boolean; linked: boolean } | null;
   rows: number;
   sections: number;
   changed: boolean;
@@ -287,11 +287,21 @@ async function publishFeed(
   const linksText = await deps.feed!.get("matches.json");
   if (linksText === null && prev) throw new SourceError("parse", "in-season: feeds/inseason/matches.json is missing (the curated links); nothing written. Sync it: deploy/staging/sync-inputs.sh", "inseason-links");
   const doc = buildFeed(rows, prev, now.toISOString(), sha, moved, matchedWaters(linksText));
+  // (T1690) a notice linked to its water, or dated by hand, after its page was read: the page has not moved, and a phone
+  // that is not woken for it learns of the closure only when the app is opened
+  doc.linksHash = linksHash(linksText, doc.rows);
+  const linked = !!prev?.linksHash && prev.linksHash !== doc.linksHash;
   // (T549 item 7) written by EVERY run that read the page, so `fetchedAt` is when the Province's page was last CHECKED
   // (it was skipped while unchanged, under a 20 h heartbeat: the app's age line sat on the daily write). One small put a run.
   await deps.feed!.put("index.json", JSON.stringify(doc), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
   const n = (s: string) => doc.rows.filter((r) => r.status === s).length;
-  return { rows: doc.rows.length, unmatched: doc.matching.unmatched, new: n("new"), changed: n("changed"), removed: doc.removed.length, moved: moved && prev !== null };
+  return { rows: doc.rows.length, unmatched: doc.matching.unmatched, new: n("new"), changed: n("changed"), removed: doc.removed.length, moved: moved && prev !== null, linked };
+}
+
+/** (T1690) what the curated links say of the notices on the page: the waters and the hand-set dates a phone reads. */
+function linksHash(text: string | null, rows: readonly FeedRow[]): string {
+  const all = text === null ? {} : (JSON.parse(text) as { notices: Record<string, { waters?: object; from?: string; to?: string }> }).notices;
+  return contentHash(JSON.stringify(rows.map((r) => r.id).sort().map((id) => [id, all[id]?.waters, all[id]?.from, all[id]?.to])));
 }
 
 // ── the published feed (owner 2026-10-28): feeds/inseason/index.json ───────────────────────────────────────────────
@@ -352,6 +362,8 @@ export interface InSeasonFeed {
   changedAt: string;
   source: string;
   pageHash: string;
+  /** (T1690) the curated links of these rows as last published (`linksHash`); absent in a feed from before */
+  linksHash?: string;
   matching: { method: string | null; matched: number; unmatched: number };
   rows: FeedRow[];
   removed: (Pick<FeedRow, "id" | "region" | "water" | "change" | "effective"> & { removedAt: string })[];

@@ -123,5 +123,15 @@ describe("the wake after an in-season change (T1690)", () => {
     html = amended;
     expect([first, await run(), await run(), await run()]).toEqual([null, "inseason", null, null]);
     expect(b.m.has(PUSH_STATUS_KEY)).toBe(true);
+    // the notice is linked to its water later, then dated by hand: each once; a link of a notice not on the page: never
+    const [r] = parseInSeason(amended);
+    const id = rowId("1", r!.water, r!.change);
+    const after: unknown[] = [];
+    for (const notices of [{ [id]: { waters: { "gnis:1": { all: true } } } }, { [id]: { waters: { "gnis:1": { all: true } }, from: "2026-10-01" } },
+      { [id]: { waters: { "gnis:1": { all: true } }, from: "2026-10-01" }, "is-000000000000": { waters: { "gnis:2": { all: true } } } }]) {
+      m.set("feeds/inseason/matches.json", links(notices));
+      after.push(await run(), await run());
+    }
+    expect(after).toEqual(["inseason", null, "inseason", null, null, null]);
   });
 });
