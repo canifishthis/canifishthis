@@ -21,6 +21,12 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
+- T1179 (three late rulings, branch `claude/project-thread-y3lwhi`): build the atlas beside live (AGENTS 17) with the new `cuts.json`,
+   then the reach run, and read the per-rule binding diff before the merge. The build log says "marshes read as lakes (P9): 45".
+   Only these may move: rules for lakes gain the 45 named marshes (and their watershed's sturgeon, lake trout and bull trout
+   rules); Campbell River r1 and r7 go from 8504-7479 m to 7479-5644 m, r5 to 5644-4519 m, r6 starts at 4519 m, r4 (the
+   tributaries) unchanged. No other water moves. Then `--with-data` and `-m slow`, tiles, deliver, and the answers diff:
+   Robb Lake's bull trout is "release all" Aug 15-Oct 15 and 1 a day on the other days. Look at one marsh on the map: drawn as before.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
