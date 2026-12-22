@@ -80,6 +80,8 @@ export interface ShellProps {
   /** (T261) where the Runs tab's species are kept between visits (`openRunSpeciesStore`). Absent: kept for this run. */
   runSpeciesStore?: import("@app/ui").RunSpeciesStore | null;
   refreshing?: boolean;
+  /** (T1732) why the last refresh of the spots got nothing (null: it did, or none was made) */
+  refreshNone?: import("@app/ui").RefreshNone | null;
   attribution?: readonly string[];
   /** The fish pictures by species code, registered by the app (T20). Absent -> silhouettes. */
   fishImages?: FishImages;

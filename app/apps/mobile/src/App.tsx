@@ -808,7 +808,7 @@ export default function App() {
                feed={feed}
                inSeason={inSeason} inSeasonSeen={inSeasonSeen} inSeasonInbox={inSeasonInbox} salmonFeed={salmonFeed} firstRun={firstRun} walkthrough={walkthrough} recentSearches={recentSearches}
                runTiming={runTiming} runSpeciesStore={runSpeciesStore}
-               refreshing={spotsApp.refreshing}
+               refreshing={spotsApp.refreshing} refreshNone={spotsApp.refreshNone}
                onDeleteSpot={spotsApp.onDeleteSpot}
                onRefreshSpots={spotsApp.onRefreshSpots}
                hydat={hydat}
