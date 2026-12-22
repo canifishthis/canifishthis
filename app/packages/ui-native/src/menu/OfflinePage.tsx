@@ -1,16 +1,17 @@
 /**
  * (T238, owner 2026-10-29) MORE → OFFLINE MAPS: storage used; the fixed first row "Regulations: all of B.C." (always
  * available offline — no action, ever); the map (one province-wide file today) and the regions listed as parts of it
- * until the map is split by region (T85/T202); on a phone the release download (progress, Resume now) and the Wi-Fi-only
+ * until the map is split by region (T85/T202); on a phone the release download (progress, Resume now: asked first) and the Wi-Fi-only
  * setting; (T1154, T1411) the satellite kept by area (a phone's saved corridors), each with its bar while it downloads and
  * its one action (Stop, Remove). Draws `offlineVM` (core offline.ts) through `useOfflineMaps` (@app/ui); decides nothing.
  * Every press is named and reaches 44 × 44.
  */
+import { useState } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import type { OfflineControls } from "@app/ui";
-import type { OfflineRowVM } from "@app/core";
+import type { OfflineRowVM, OfflineVM } from "@app/core";
 import { Icon } from "../icons";
 import { Button } from "../Button";
 import { CorridorRoomLine } from "../corridors/CorridorRoomLine";
@@ -74,6 +75,27 @@ function Kicker({ palette, children }: { palette: Palette; children: string }) {
   return <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{children}</Text>;
 }
 
+/** (T1696) "Resume now": the bell's question about mobile data first (its words), then the download. */
+function ResumeUpdate({ r, onResume, palette }: {
+  r: NonNullable<NonNullable<OfflineVM["update"]>["resume"]>; onResume: () => void; palette: Palette;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return (
+    <Pressable testID="offline-update-resume" onPress={() => setAsking(true)} accessibilityRole="button"
+               accessibilityLabel={r.label} {...hitProps({ w: 120, h: 32 })}
+               style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}>
+      <Text style={{ ...TYPE.metaBold, color: palette.accent }}>{r.label}</Text>
+    </Pressable>
+  );
+  return (
+    <View testID="offline-update-ask" style={{ gap: SPACE.s2 }}>
+      <Text style={{ ...TYPE.body, color: palette.ink }}>{r.confirm.text}</Text>
+      <Button palette={palette} label={r.confirm.yes} testID="offline-update-yes" onPress={() => { setAsking(false); onResume(); }} />
+      <Button palette={palette} label={r.confirm.no} testID="offline-update-no" kind="ghost" onPress={() => setAsking(false)} />
+    </View>
+  );
+}
+
 export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palette }) {
   const v = c.vm;
   return (
@@ -106,13 +128,7 @@ export function OfflinePage({ c, palette }: { c: OfflineControls; palette: Palet
                                                borderLeftWidth: 3, borderLeftColor: palette.accent, backgroundColor: palette.tint }}>
           <Text style={{ ...TYPE.small, color: palette.ink }}>{v.update.line}</Text>
           {v.update.progress !== null && <Bar value={v.update.progress} palette={palette} />}
-          {v.update.resume && (
-            <Pressable testID="offline-update-resume" onPress={c.resume} accessibilityRole="button"
-                       accessibilityLabel={v.update.resume} {...hitProps({ w: 120, h: 32 })}
-                       style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}>
-              <Text style={{ ...TYPE.metaBold, color: palette.accent }}>{v.update.resume}</Text>
-            </Pressable>
-          )}
+          {v.update.resume && <ResumeUpdate r={v.update.resume} onResume={c.resume} palette={palette} />}
         </View>
       )}
       {!v.breakdown && v.book && <Row r={v.book} palette={palette} first />}

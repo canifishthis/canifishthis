@@ -31,7 +31,7 @@ export interface Live {
   size: Ref<{ width: number; height: number }>;
   /** (T1214) the map's view, kept from its layout: the rail's + / − ask which map is under them (`zoom-request.ts`) */
   box: Ref<unknown>;
-  /** Where the camera last came to rest (`useCameraEvents`). */
+  /** Where the camera is: each camera frame and each rest (`useCameraEvents`). (T1681) Not the rest alone: a rest waits for every satellite picture. */
   camNow: Ref<Cam>;
   /** (T1214 review) the level last asked for: a second press inside the ease steps from it, not from the settled camera */
   asked: Ref<ReturnType<typeof pendingZoom>>;

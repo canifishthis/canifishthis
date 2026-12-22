@@ -19,6 +19,7 @@
  */
 import { megabytes } from "./install";
 import { RULE_BOOK } from "./sourceNames";
+import { mobileDataAsk, type MobileDataAsk } from "./updates";
 
 export const OFFLINE_WORDS = {
   title: "Offline maps",
@@ -67,7 +68,7 @@ export const OFFLINE_WORDS = {
   update: {
     downloading: (pct: string) => `Downloading new map data · ${pct}`,
     waitingWifi: "New map data is waiting for Wi-Fi",
-    ready: "New map data is downloaded; it is used the next time you open the map",
+    ready: "New map data is downloaded. The app uses the new map data the next time you leave the app and come back.",
     resume: "Resume now",
   },
   wifi: { label: "Download large updates on Wi-Fi only", hint: "Map and regulation updates can be hundreds of megabytes",
@@ -112,6 +113,8 @@ export interface KeptImagery {
   readonly regions: readonly ImageryRegion[];
   /** the bytes the areas hold together, a part two areas share counted once (`corridorHeldBytes`); absent: their sum */
   readonly held?: number;
+  /** (T1696) how often freeing removed pictures has ended this run: the phone's folders are read again when it moves */
+  readonly freed?: number;
   act(id: string, action: ImageryAction): void;
 }
 
@@ -200,7 +203,9 @@ export interface OfflineVM {
   readonly map: OfflineRowVM;
   readonly regionsHead: string;
   readonly regions: readonly OfflineRowVM[];
-  readonly update: { readonly line: string; readonly progress: number | null; readonly resume: string | null } | null;
+  readonly update: { readonly line: string; readonly progress: number | null;
+                     /** (T1696) held for Wi-Fi: the button, and the bell's own question about mobile data asked first */
+                     readonly resume: { readonly label: string; readonly confirm: MobileDataAsk } | null } | null;
   readonly wifi: { readonly label: string; readonly hint: string; readonly on: boolean; readonly value: string } | null;
   readonly note: string;
   /** (T1154, T1411) the satellite kept by area; null: none held */
@@ -281,7 +286,7 @@ export function offlineVM(i: OfflineInput): OfflineVM {
   const update = !u || u.phase === "current" || u.phase === "app-too-old" ? null
     : u.phase === "downloading"
       ? { line: W.update.downloading(`${pct(u.bytes, u.of)}%`), progress: u.of > 0 ? u.bytes / u.of : 0, resume: null }
-      : u.phase === "waiting-wifi" ? { line: W.update.waitingWifi, progress: null, resume: W.update.resume }
+      : u.phase === "waiting-wifi" ? { line: W.update.waitingWifi, progress: null, resume: { label: W.update.resume, confirm: mobileDataAsk(u.of) } }
       : u.phase === "ready" ? { line: W.update.ready, progress: null, resume: null } : null;
   const wifi = phone && i.wifiOnly !== undefined && i.wifiOnly !== null
     ? { label: W.wifi.label, hint: W.wifi.hint, on: i.wifiOnly, value: i.wifiOnly ? W.wifi.on : W.wifi.off } : null;
