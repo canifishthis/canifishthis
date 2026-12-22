@@ -25,7 +25,9 @@ def world(tmp_path, monkeypatch):
     for name, body in (("full", "a:0\na:1\n"), ("scratch", "b:0\nb:1\n")):
         (atlas / name).mkdir(parents=True)
         (atlas / name / "section_handles.txt").write_text(body)
-    monkeypatch.setattr(B.GENERATED, "reaches", reaches, raising=False)
+    # setitem, not setattr: GENERATED looks its names up live, and setattr's undo would write the old answer back as a fixed
+    # attribute, so a later test in this process that moves the generated root would still get this folder
+    monkeypatch.setitem(vars(B.GENERATED), "reaches", reaches)
 
     def run(run_name, built_from, *, with_digest=True):
         from pipeline.common.section_handles import digest_for

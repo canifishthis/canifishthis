@@ -124,7 +124,9 @@ jobs:
     if: "!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success' && (needs.tag.outputs.rc != 'true' || needs.feeds-worker.result == 'success')"
     concurrency: { group: staging-deploy-site, cancel-in-progress: false }
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # rc1 of 1.1.0 (2026-12-21) was stopped at 60 min with 9,000 of 19,777 water pages made: this runner's 4 cores give one render
+    # thread, ~330 s per 1,000 pages, ~110 min for all of them; then the upload and the smoke
+    timeout-minutes: 180
     environment: staging
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
