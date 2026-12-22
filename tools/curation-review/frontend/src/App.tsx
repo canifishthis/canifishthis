@@ -21,6 +21,7 @@ import { REPORTS_HASH, ReportsView } from "./components/ReportsView";
 import { TopNav } from "./components/TopNav";
 import { P1_HASH, P1Quick } from "./components/P1Quick";
 import { clearIdsParam, idsParam, IdsBar } from "./components/IdsBar";
+import { current as writeThrough, subscribe as onWriteThrough, writeEnded } from "./curatedSave";
 import { failed } from "./failures";
 import { whileSelected } from "./keys";
 
@@ -142,6 +143,13 @@ export default function App() {
   /** read an entry, and show it only while it is still the one selected */
   const readEntry = useCallback((entryId: string, and?: (d: EntryDetailT) => void) =>
     api.entry(entryId).then(whileSelected(selectedRef, entryId, (d) => { and?.(d); setDetail(d); })), []);
+
+  const outcomes = useRef(writeThrough().outcomes);
+  useEffect(() => onWriteThrough((s) => {
+    const before = outcomes.current, id = selectedRef.current;
+    outcomes.current = s.outcomes;
+    if (id && writeEnded(before, s.outcomes, id)) readEntry(id).catch(failed("the entry"));
+  }), [readEntry]);
 
   const loadDetail = useCallback((entryId: string) => {
     setSelected(entryId);

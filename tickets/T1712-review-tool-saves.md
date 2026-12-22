@@ -39,6 +39,12 @@ dfo-5, the other half: until the owner confirms the new wording, the live rules 
 (`live.join`). A release built before it does not know that id. So the files reach the worker with a new release, as
 they do today, never ahead of it.
 
+## Found by a second check of the open fixes (bug hunt, round 10)
+- After his own fix to one zone rule was written, a wrong or put-off mark on the next rule was refused until a reload. The
+  open entry is now read again when a write on it ends (`writeEnded`).
+- T1711: a review naming a row its batch does not have stopped every export with a traceback. The export now stops with one
+  line that names the file and says what to do.
+
 ## Not checked
 The tests that serve built data (`--with-data`) and the screens in a browser: the cloud has no build. The screens' rules
 are tested as functions (`frontend/tests/`), and the screens type-check.
