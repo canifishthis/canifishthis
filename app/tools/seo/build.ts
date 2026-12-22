@@ -33,6 +33,7 @@ import { webFonts } from "./webFonts";
 import { BUDGET, chartJsProblems, checkBudget, lighthouseConfig, measure, type Measured } from "./budget";
 import { FACES_REQUIRED, fontFaceCss, paneCss as paneCss_, PaneRenderer, type PaneCssParts } from "./pane";
 import { PanePool } from "./panePool";
+import { bcNoon } from "./buildClock";
 import type { WaterModel } from "./model";
 import { appDocument } from "./prerender";
 
@@ -93,7 +94,7 @@ export interface BuildArgs {
    * and `jobs` job threads (compression, share cards), as `threadCounts` decided; absent → rendered here, kept in `files`
    * (a test's few)
    */
-  readonly threads?: { readonly n: number; readonly jobs: number; readonly releaseDir: string; readonly appDir: string; readonly out: string };
+  readonly threads?: { readonly n: number; readonly jobs: number; readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly at: number };
   readonly only?: ReadonlySet<string>;
   /** no water page is rendered (a stub stands in): for `--snapshot-only`, whose output is the snapshot alone */
   readonly bare?: boolean;
@@ -320,7 +321,7 @@ export async function main(args: readonly string[]): Promise<void> {
   // many: `--threads N|auto` against the cores and the free memory (threads.ts), said here
   let counts: ThreadCounts | null = null;
   if (app) { counts = threadCounts(opt(args, "--threads") ?? "auto"); console.log(`seo: ${counts.said}`); }
-  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial } : undefined;
+  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial, at: bcNoon(now) } : undefined;
   // (T724) no Team ID → no apple-app-site-association, said once; `--require-ios-links` (a production build) makes it an error
   const iosTeamId = readIosTeamId();
   if (!iosTeamId) {

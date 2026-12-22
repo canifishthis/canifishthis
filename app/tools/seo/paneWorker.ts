@@ -10,6 +10,7 @@ import { makeReleaseSource } from "@app/data/release";
 import { openReleaseDir } from "@app/data/release/node";
 import type { FishImages } from "@app/ui-native";
 import { readAppExport } from "./appExport";
+import { pinClock } from "./buildClock";
 import { pageFacts } from "./compressed";
 import { PaneRenderer } from "./pane";
 import { appDocument, type AppDocument } from "./prerender";
@@ -17,12 +18,15 @@ import { checkWaterPage } from "./site";
 
 export interface ThreadData {
   readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly origin: string;
+  /** (T1643) the build's moment (epoch ms): what the app's clock reads on every page, however long the build takes */
+  readonly at: number;
   readonly doc: Pick<AppDocument, "critical" | "cssHref" | "preload">;
 }
 export type ToThread = { t: "page"; n: number; id: string; region: string | null; head: string; file: string } | { t: "css" } | { t: "stop" };
 
 /** @public — loaded by tools/seo/pane-worker.mjs through the module runner (a dynamic load knip cannot follow). */
 export async function serve(port: MessagePort, d: ThreadData): Promise<void> {
+  pinClock(d.at);
   const loader = openReleaseDir(d.releaseDir), app = readAppExport(d.appDir);
   // (T405) a picture the app requires but its export does not serve is an error, never a pane drawn without it
   (globalThis as { __ciftAsset?: (p: string) => unknown }).__ciftAsset = (p: string) => {
