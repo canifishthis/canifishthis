@@ -4855,6 +4855,27 @@
    }
   ],
   [
+   "Jaun 1 to Mar 15",
+   {
+    "kind": "unparsed",
+    "raw": "Jaun 1 to Mar 15"
+   }
+  ],
+  [
+   "Apr 1 to Mary 15",
+   {
+    "kind": "unparsed",
+    "raw": "Apr 1 to Mary 15"
+   }
+  ],
+  [
+   "Juny 1 to Jul 4",
+   {
+    "kind": "unparsed",
+    "raw": "Juny 1 to Jul 4"
+   }
+  ],
+  [
    "Oct 1 & Nov 2",
    {
     "kind": "ok",

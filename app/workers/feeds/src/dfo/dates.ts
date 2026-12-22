@@ -30,8 +30,24 @@ export type DateCell =
 
 const FULL = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
-/** a month word → 1..12: any prefix of the full name of 3+ letters ("sept", "octob"), else ONE close match (typos). */
+/** (T1677) `a` is one typing slip from `b`: a letter added, left out, wrong, or two next to each other swapped */
+function oneSlip(a: string, b: string): boolean {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i + 1) ||
+    (a.slice(i, i + 2) === [...b.slice(i, i + 2)].reverse().join("") && a.slice(i + 2) === b.slice(i + 2));
+}
+
+/** a month word → 1..12: any prefix of the full name of 3+ letters ("sept", "octob"), else ONE close match (typos).
+ *  (T1677) A typo that is one slip from another month too ("Jaun": Jan or Jun; "Mary": Mar or May) is not read. */
 export function monthOf(word: string): number | null {
+  const w = word.toLowerCase().replace(/\.$/, ""), found = monthNear(word);
+  if (found === null || FULL[found - 1]!.startsWith(w)) return found;
+  const slips = (m: string) => Array.from({ length: m.length - 2 }, (_, k) => m.slice(0, k + 3)).some((p) => oneSlip(w, p));
+  return FULL.some((m, i) => i !== found - 1 && slips(m)) ? null : found;
+}
+
+function monthNear(word: string): number | null {
   const w = word.toLowerCase().replace(/\.$/, "");
   if (w.length < 3 || !/^[a-z]+$/.test(w)) return null;
   const i = FULL.findIndex((m) => m.startsWith(w));

@@ -164,8 +164,23 @@ class DateCell:
         return {"kind": "unparsed", "raw": self.raw} if self.kind == "unparsed" else {"kind": self.kind}
 
 
+def _one_slip(a: str, b: str) -> bool:
+    """(T1677) Is `a` one typing slip from `b`: a letter added, left out, wrong, or two next to each other swapped?"""
+    i = next((k for k, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    return a[i + 1:] == b[i:] or a[i:] == b[i + 1:] or a[i + 1:] == b[i + 1:] or a[i:i + 2] == b[i:i + 2][::-1] and a[i + 2:] == b[i + 2:]
+
+
 def month_of(word: str) -> "int | None":
-    """A month word -> 1..12: any prefix of the full name of 3+ letters ("sept", "octob"), else ONE close match (typos)."""
+    """A month word -> 1..12: any prefix of the full name of 3+ letters ("sept", "octob"), else ONE close match (typos).
+    (T1677) A typo that is one slip from another month too ("Jaun": Jan or Jun; "Mary": Mar or May) is not read."""
+    found = _month_near(word)
+    if found is None or _FULL[found - 1].startswith(w := re.sub(r"\.\Z", "", word.lower())):
+        return found
+    others = (m for i, m in enumerate(_FULL) if i != found - 1)
+    return None if any(_one_slip(w, m[:n]) for m in others for n in range(3, len(m) + 1)) else found
+
+
+def _month_near(word: str) -> "int | None":
     import difflib
 
     w = re.sub(r"\.\Z", "", word.lower())

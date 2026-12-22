@@ -28,6 +28,7 @@ words DFO has not printed yet, or went back on.
 | r2-dfo-4 | "only 2 over 50 cm, none over 80 cm" kept only the first limit | every size limit is kept; two counts for one length show DFO's words and no number |
 | r2-dfo-7 | text, a caption or a second table under the salmon table was never seen | the owner is told, as for the text above the table |
 | r2-dfo-8 | "4 per day. No fishing for chinook" in an "All" row closed all five fish | the row reads "check DFO"; which fish keep the limit is not guessed. A ban on all the row's fish, or a closed water beside it, still closes |
+| tests-1 | "Jaun 1 to Mar 15" was read as June 1, though it could be January | a misspelt month one slip from two months is not read: the row says "check DFO", and the email on changed rows shows it (that email was there already). "Spet" and "Aprl" still read |
 | worker-6 | "Region 8 could not be read" went away when the next load failed | it stays until the page is read |
 
 How close is close enough (dfo-1): in the saved pages, replayed in date order with only the words known by then, the guesses at

@@ -109,6 +109,8 @@ DATE_SHAPES = [
     # (T1677) a start with no end, never one day; "on" is one day; a start beside another range does not say its end
     "Effective Aug 5", "From August 5", "Starting Aug 5, 2026", "beginning 5 Aug", "as of Aug 5", "Opens Aug 5",
     "opens on Aug 5", "From August", "Effective Aug 5 to Aug 31", "From Aug 5, Oct 1 to Oct 31", "open Aug 5",
+    # (T1677) a misspelt month one slip from two months
+    "Jaun 1 to Mar 15", "Apr 1 to Mary 15", "Juny 1 to Jul 4",
     "Oct 1 & Nov 2", "Oct 1; Nov 2 to Nov 9", "Octob 3", "\ufeffOct 1 to Dec 31\ufeff", "Oct 1 to Dec 31.",
 ]
 #: (T676) the seeded fuzz's parts: month spellings (whole, cut, dotted, misspelled, wrong), days (some impossible), the
