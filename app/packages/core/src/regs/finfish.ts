@@ -12,9 +12,14 @@
  * the Tahltan said "Opens Jul 1" (the book's day) over a bar open from July, on a river DFO closes to all fishing until Aug 31.
  * Its days (`SalmonCardVM.finfishYear`) are closed days of the page's year bar, and every day the page names (when it opens, the
  * closure coming in the next weeks, the closed banner's day) is read from the two together.
+ *
+ * (T1781, owner 2026-12-22: marked a bug) AND NO SHEET ANSWERS "KEEP". The page's `sheet` still read the open day, so a fish opened from the
+ * Facts tab said "Keep · counts toward the 2, here, today" on the closed Stamp. That day a fish opens its looks alone
+ * (`looksAlone`).
  */
 import { keepOrder } from "./keep";
-import type { BannerVM, Day, RegsPage, StripVM } from "./model";
+import type { BannerVM, Day, RegsPage, SheetVM, StripVM } from "./model";
+import type { SheetKey } from "./sheetKey";
 import { WORDS } from "./words";
 import { SALMON_WORDS, type FinfishYear } from "../salmon";
 import { BOOK_DAYS, fmtDay, soonWords } from "./strip";
@@ -32,10 +37,23 @@ export function closeForFinfish(regs: RegsPage, finfish: readonly string[], year
     line: [{ kind: "status" as const, text: WORDS.STRIP_CLOSED }, ...k.strip.line.filter((l) => l.kind === "when" || l.kind === "soonOpen")] };
   const banner = { kind: "closed" as const, big: [], paras: [SALMON_WORDS.finfishClosed(finfish)], chain: [], reopen: null, merged: null };
   const caveats = k.caveats.filter((c) => c.kind === "note" || c.kind === "partclosed");   // (T796) the notes stay
-  const keep = { ...k, strip, banner, caveats, groups: [], plainRows: [], otherFish: null, otherFishKey: [], possession: null,
+  const keep = { ...k, strip, banner, caveats, groups: [], plainRows: [], trout: null, otherFish: null, otherFishKey: [], possession: null,
                  order: keepOrder({ strip: !!strip, inherited: !!k.inherited, banner: true, caveats, rows: [],
                                     otherFish: false, possession: false, whereNot: !!k.whereNot }) };
-  return { ...page, status: "closed", header: { ...page.header, dot: "closed" }, keep, licence: null };
+  return { ...page, status: "closed", header: { ...page.header, dot: "closed" }, keep, licence: null, sheet: looksAlone(page.sheet) };
+}
+
+/** (T1781) The page's sheets on a day DFO closes it: a fish's picture key opens what the fish looks like, with no Sources tab, and
+ *  the keys of the open day's answers (a trout row, an Other fish row, a fish's own Sources) open nothing. Any other sheet
+ *  (a word, a rule, the lists of rules) is the page's own. */
+function looksAlone(sheet: RegsPage["sheet"]): RegsPage["sheet"] {
+  return (key: SheetKey): SheetVM | null => {
+    if (/^(tf|other):/.test(key) || /^sp:.*\|src$/.test(key)) return null;
+    const vm = sheet(key);
+    if (!vm || !key.startsWith("sp:")) return vm;
+    const { tabs: _answers, ...looks } = vm;
+    return looks;
+  };
 }
 
 /** (T1658) The page's year with DFO's finfish days closed in it: the bar and its key, the day it opens or next closes, and the

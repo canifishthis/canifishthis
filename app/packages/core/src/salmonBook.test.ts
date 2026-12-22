@@ -14,7 +14,9 @@
  * page's drawn chains that day; `closeForFinfish` closes the provincial page from the card's `finfish`.
  */
 import { describe, expect, it } from "vitest";
-import { bookIndex, closeForFinfish, type RegsPage } from "./regs";
+import { bookIndex, closeForFinfish, type RegsPage, type SheetKey, type SheetVM } from "./regs";
+import { factsFishKey } from "./infoCard";
+import { withSalmonSheets } from "./salmonSheets";
 import { decodeSalmonHead, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonStripOf, salmonTable, SalmonError,
          type SalmonFacts } from "./salmon";
 import { salmonGlance } from "./glance";
@@ -154,6 +156,25 @@ describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout inclu
       expect([nov.finfish, closeForFinfish(OPEN_PAGE, nov.finfish)]).toEqual([[], OPEN_PAGE]);
     });
   }
+  it("(T1781) on the closed day a fish opens what it looks like, never the open day's answer; a word's or a rule's sheet stays", () => {
+    const tabs = [{ label: "Identification", open: "tf:RB|id", on: true }, { label: "Sources", open: "tf:RB", on: false }];
+    const sheet = (key: SheetKey): SheetVM => ({ key, title: key, sub: null, blocks: [], ...(key.startsWith("sp:") ? { tabs } : {}) });
+    const open = { ...OPEN_PAGE, keep: { ...OPEN_PAGE.keep, trout: { kind: "table" } }, sheet } as unknown as RegsPage;
+    const card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10), shut = closeForFinfish(open, card.finfish, card.finfishYear);
+    expect(shut.keep.trout).toBeNull();
+    expect((["tf:RB", "tf:RB|id", "other:o0", "other:o0|id", "sp:BB|src"] as SheetKey[]).map(shut.sheet)).toEqual([null, null, null, null, null]);
+    expect([shut.sheet("sp:RB"), factsFishKey(shut.sheet, "RB")]).toEqual([{ key: "sp:RB", title: "sp:RB", sub: null, blocks: [] }, "sp:RB"]);
+    expect(shut.sheet("gl:quota" as SheetKey)).toEqual(sheet("gl:quota" as SheetKey));
+    // DFO's day over (and a closure for salmon alone, `finfish` empty): the page's own sheets
+    expect(factsFishKey(closeForFinfish(open, [], card.finfishYear).sheet, "RB")).toBe("tf:RB|id");
+  });
+  it("(T1781) a salmon keeps its Sources tab that day: DFO's own answer", () => {
+    const card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10);
+    const open = { ...OPEN_PAGE, sheet: (key: SheetKey): SheetVM => ({ key, title: "Chinook", sub: null, blocks: [] }) } as unknown as RegsPage;
+    const sheet = withSalmonSheets(closeForFinfish(open, card.finfish, card.finfishYear).sheet, card);
+    expect(sheet("sp:CH")!.tabs!.map((t) => [t.label, t.open])).toEqual([["Identification", "sp:CH"], ["Sources", "sp:CH|src"]]);
+    expect(sheet("sp:CH|src")!.blocks.slice(0, 2)).toEqual([{ k: "head", text: "Here, today" }, { k: "value", text: [{ t: "text", s: "Closed" }] }]);
+  });
   /** (T1658) the page's year bar with the book closed on [from, to] (book days, wrapping), seen from `today` */
   const yearPage = (today: number, shut: [number, number] | null, banner: unknown = null): RegsPage => {
     const bits = Array.from({ length: 365 }, (_, i) => (shut && (shut[0] <= shut[1] ? i >= shut[0] && i <= shut[1] : i >= shut[0] || i <= shut[1]) ? 1 : 0));
