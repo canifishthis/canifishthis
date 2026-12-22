@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   describeBy, duplicateNames, fieldHint, HINT_FIT, matchTier, PLACEHOLDER_MAX, SEARCH_BAR, nextPlaceholder, placeholderFor, waterCaption,
   searchKey, rankWaters, wherePhrase,
-  NEAR_KM, kmWords, nearCount, nearRowSub, spokenName, waterRowSub, waterRowWords, watersNear, rankPointers, seeLine,
+  kmWords, nearCount, nearRowSub, spokenName, waterRowSub, waterRowWords, watersNear, rankPointers, seeLine,
 } from "./search";
+import { NEAR_KM } from "./near";
 import {
   bboxOfGeometry, boxAround, boxOfParts, distanceKm, extentOf, fixOf, outlineOf, refineFit, trilaterate, type Bbox,
 } from "./searchGeometry";
