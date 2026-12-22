@@ -1,4 +1,4 @@
-# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-22 19:50Z; section C of mac-ready.md)
+# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-22 20:10Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Wait until everything under 1 and 2 has a PR, then build once. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -21,11 +21,14 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
 - T1665 closures of upper creeks go on above the lake: a reach run and a count FIRST. If Dawson has not settled that list, build without it.
 
 ## 3. Fixes that merge without the build, and show after it (look at each on the new build)
+#1175, #1177 and #1178 wait for Dawson's answers before they merge.
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
 - #1176 Stellako River between the two signs, Gear in summer: all four baits under "Not allowed".
-- #1177 the release step passes; searching "Cedarvale" opens the stretch at Cedarvale.
+- #1177 (atlas and a new bundle: cut_place has a new column) the release step passes; it may stop on a searched place far from every
+  part, and names it; searching "Cedarvale" opens the stretch at Cedarvale.
 - #1178 Littlejohn Creek, Licence, under 16, other province: permit, "Nothing else …", then the basic licence with its price.
-- #1179 Kitsumkalum River, Facts: about 110 km, drainage area, August temperature. Read the build's list "main stem shorter than
+  Compare the exemption lines before and after.
+- #1179 (atlas) Kitsumkalum River, Facts: about 110 km, its fish, drainage area, August temperature. Read in report.json the rivers whose main line changed, "main stem shorter than
   the item's longest section".
 - #1182 the first promote may refuse a cut it used to call made: read each one. "NOT COMPARED" for three lists, once, is expected.
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
