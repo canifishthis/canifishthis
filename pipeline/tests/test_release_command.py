@@ -65,6 +65,7 @@ def world(tmp_path: Path, monkeypatch):
             "slow-tier" if any("pytest-chunked" in c for c in cmd) and cmd[cmd.index("-m") + 1] == "slow" else \
             "data-tier" if any("pytest-chunked" in c for c in cmd) else \
             "recut" if any("regs-recut/sync.mjs" in c for c in cmd) else \
+            "slugs" if "--slugs-only" in cmd else \
             "taps" if any("regs-recut/taps.py" in c for c in cmd) else \
             "follow-py" if "pytest" in cmd else "follow-worker" if "workers/feeds" in cmd else \
             "follow-app" if "vitest" in cmd else "app-gate" if cmd[:4] == ["pnpm", "-C", "app", "run"] else \
@@ -311,6 +312,16 @@ def world(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(R, "is_macos", lambda: True)
     monkeypatch.setattr(R, "pmset_batt", lambda: w["pmset"])
     monkeypatch.setattr(R, "start_caffeinate", lambda pid: w["caffeinated"].append(pid))
+    # (T1714) the website's address map: its changed path and its commit
+    w["slugs_changed"], w["slugs_committed"] = [], []
+    monkeypatch.setattr(R, "slugs_changed", lambda: list(w["slugs_changed"]))
+
+    def commit_slugs(rid):
+        w["slugs_committed"].append(rid)
+        w["slugs_changed"], w["pushed"] = [], False
+        w["unpushed"].append("s1ug" + "0" * 36)
+        return "s1ug" + "0" * 36
+    monkeypatch.setattr(R, "commit_slugs", commit_slugs)
     # (T1462 review 2) the published-tiles record: its changed path, its commit and the data tags' records. The real
     # ones ran git on this checkout and committed the record for real (the suite made a commit); none reach git here.
     w["published_changed"], w["published_committed"], w["published_tagged"] = [], [], {}
@@ -368,7 +379,7 @@ def _latest(w) -> str:
     return (w["root"] / "LATEST").read_text().strip()
 
 
-ALL = ["build", "inseason", "recut", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
+ALL = ["build", "inseason", "recut", "slugs", "follow-py", "follow-app", "follow-worker", "app-gate", "site-seo", "data-tier",
        "slow-tier", "published-tiles", "upload", "smoke"]
 
 
@@ -1720,7 +1731,7 @@ def test_the_inseason_resolve_makes_no_commit_and_the_run_stops_once_for_the_pus
     assert world["recuts_committed"] == [(NEW, "renumber only")]
     assert "STOPPED at follows" in io.err and "1 commit(s) are not on origin/release/0.9.0: 1 the release made" in io.err
     assert "next: git push origin HEAD:release/0.9.0, then rerun" in io.err and "--push" in io.err
-    assert _latest(world) == LIVE and _names(world) == ALL[:11]
+    assert _latest(world) == LIVE and _names(world) == ALL[:12]
     world["pushed"], world["unpushed"] = True, []                                    # the human pushed
     assert _staging() == 0                                     # resolved, re-cut and tested for NEW: none run again
     names = _names(world)

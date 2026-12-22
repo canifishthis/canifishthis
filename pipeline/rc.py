@@ -88,7 +88,7 @@ def data_tag_behind(rev: str) -> str | None:
 def rc_commit() -> tuple[str, str | None, str | None]:
     """(the commit the release tagged, its rc, its r-id): HEAD, or the commit of this version's newest rc when HEAD is it
     apart from what is committed on top of every rc (T1714, r2-release-2): the store build numbers, one commit per store
-    build (`release.beyond_build_numbers`, the release's own question), and the feedback log. (HEAD, None, None) when there
+    build (`release.beyond_the_rc`, the store builds' own check), and the feedback log. (HEAD, None, None) when there
     is none. The commit is its sha: HEAD moves under make rc (a versionCode commit), the rc commit does not. The r-id is
     the data tag on that commit, or else (an app-only rc: the release rerun on the same data) the newest data tag behind
     it."""
@@ -100,16 +100,10 @@ def rc_commit() -> tuple[str, str | None, str | None]:
     if of_this:
         tag = max(of_this, key=lambda t: int(t.rsplit(".", 1)[1]))
         at = git("rev-parse", f"{tag}^{{commit}}").strip()
-        if not beyond_the_rc(at, head):
+        from pipeline import release
+        if not release.beyond_the_rc(at, head):
             return at, tag, tags_at(at)[1] or data_tag_behind(at)
     return head, None, None
-
-
-def beyond_the_rc(at: str, head: str) -> list[str]:
-    """What `head` changes over the rc at `at`, other than the store build numbers and the feedback log ([]: it is that rc)."""
-    from pipeline import release
-    from pipeline.feedback_fixed_in import LOG
-    return [p for p in release.beyond_build_numbers(at, head) if p != LOG]
 
 
 def play_highest(py: str) -> int:

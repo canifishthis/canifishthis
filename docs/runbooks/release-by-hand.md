@@ -219,9 +219,6 @@ runs the smoke test, which prints the release the site shows. It refuses uncommi
 app changed (the water pages were already built on LATEST), `deploy/staging/site-all.sh --relink` is faster.
 `--dry-run` deploys nothing.
 
-**The new waters' addresses:** `node app/tools/build-seo.mjs --release-dir data/release/<r-id> --slugs-only`, then commit
-`app/seo/slug-map.json` when it changed. The production website refuses an address the map does not hold.
-
 **Feeds worker, when it changed** (`git log --oneline -5 -- app/workers/feeds`), or when the release adds closed areas:
 
 ```

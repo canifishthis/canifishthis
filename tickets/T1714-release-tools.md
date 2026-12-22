@@ -32,7 +32,7 @@ Nineteen bugs the bug hunt found and the owner answered "Yes, a bug" to on the A
 | r6-new-2 | a repeated upload said the site deploy runs when nothing had started | only a tag this upload pushed counts |
 | release-files-1 | the basemap-only command refused every release since keyed tiles | the id is worked out as it was made |
 | release-files-3 | the same release built again lost its publish day | the day and the minimum app stay |
-| website-4 | 191 live water addresses were in no saved list | saved; `--slugs-only` is a release step; production refuses an unsaved one |
+| website-4 | 191 live water addresses were in no saved list | saved; the release saves new ones itself, before its tag; production refuses an unsaved one |
 | website-8 | nothing compared production's website with its data | the deploy refuses another release, and the smoke test warns |
 
 Checked today: the 191 addresses are the ones the live site map serves, and none of the 19,864 saved before moved. With

@@ -111,7 +111,8 @@ already done for this release):
                whatever the one before did, and the stop lists EVERY failing test by name, together (r-483b295de57c:
                two tests pinned on the old fixtures failed in CI one round at a time, after the push)
                (`--no-follow-tests REASON` skips them, printed; `--dry-run --rehearse-follows` rehearses the re-cut and
-               all of them on a built candidate and puts the fixtures back). (c2) (T1462) THE PUBLISHED-TILES RECORD, after
+               all of them on a built candidate and puts the fixtures back). (b2, before the tests) (T1714) THE WEB ADDRESSES
+               of the waters the release adds are saved in `app/seo/slug-map.json` and committed alone (row `slugs`). (c2) (T1462) THE PUBLISHED-TILES RECORD, after
                the tests and last before the push gate: the candidate's tile build and what it hides are added to
                `pipeline/deliver/release/published_tiles.json` and committed alone with the release id (row
                `published-tiles`; a write or commit that fails stops, an uncommitted edit of it stops). Preflight's
@@ -730,6 +731,14 @@ def beyond_build_numbers(a: str, b: str) -> list[str]:
     return out
 
 
+def beyond_the_rc(rc: str, head: str) -> list[str]:
+    """(T1714, r2-release-2) what `head` holds beyond the release candidate `rc` that a store build could carry: not the build
+    numbers, nor the feedback log, which `make rc` itself has committed on top of the rc. One reading for `make rc` and
+    the store builds' own check."""
+    from pipeline.feedback_fixed_in import LOG
+    return [p for p in beyond_build_numbers(rc, head) if p != LOG]
+
+
 def merge_back_cmd(branch: str) -> str:
     """(T995) the PR that brings a release branch's commits (fixtures, matches, cherry-picks) back into main."""
     return (f"gh pr create --base {TRUNK} --head {branch} --title \"chore(release): merge {branch} back into {TRUNK}\" "
@@ -920,6 +929,17 @@ def commit_published_tiles(rid: str) -> str:
     """(T1462) commit the published-tiles record ALONE with the release id; the new HEAD."""
     return RF.commit(RF.PUBLISHED_TILES, rid, "the tile build it publishes",
                      subject=f"chore(T1462): the tile build {rid} publishes, recorded")
+
+
+def slugs_changed() -> list[str]:
+    """(T1714) the website's address map when it differs from HEAD (the table's row `slugs`)."""
+    return RF.changed(RF.SLUGS)
+
+
+def commit_slugs(rid: str) -> str:
+    """(T1714) commit the address map ALONE with the release id; the new HEAD."""
+    return RF.commit(RF.SLUGS, rid, "the new waters' web addresses",
+                     subject=f"chore(T1714): the web addresses of the waters {rid} adds, saved")
 
 
 def published_tiles_tagged() -> dict:
@@ -1678,7 +1698,8 @@ def check_inputs(ctx: Ctx) -> Finding:
     bad = inputs_problems()
     if bad:
         return Finding(False, f"{len(bad)} input(s) the staging upload reads are not ready:"
-                       + "".join(f"\n  - {x}" for x in bad), "make each one with the command named after it, then rerun")
+                       + "".join(f"\n  - {x}" for x in bad), "make each one with the command named after it, then rerun (asked although a new rc on the same "
+                       "data would send nothing: whether the data is new is known only after the build)")
     return Finding(True, f"the staging upload's {len(STAGE7_INPUTS)} local inputs, the basemap file and its tools "
                    "(gh, rclone r2:) are ready")
 
@@ -2271,6 +2292,36 @@ def made_commit(r: dict, head: str) -> None:
     r.setdefault("follows", {}).setdefault("commits", []).append(head)
 
 
+def stage_slugs(ctx: Ctx, rid: str, r: dict) -> str:
+    """(T1714, website-4) SAVE THE ADDRESS OF EVERY WATER THIS RELEASE ADDS (the table's row `slugs`), committed alone with
+    the release id before the tests and the tag: production's website refuses an address the map does not hold, and a commit
+    after the tag would ask for another rc. Done once per release; a step that cannot write or commit it stops."""
+    f = r.setdefault("follows", {})
+    if (f.get("slugs") or {}).get("release") == rid:
+        return f"web addresses saved for {rid} ({f['slugs'].get('at')})"
+    dirty = slugs_changed()
+    if dirty:
+        raise Stop("follows", f"the web address map has an uncommitted edit ({', '.join(dirty)}) from before {rid}'s step; "
+                   "it is never committed under the release id. LATEST was not moved",
+                   f"read `git diff -- {', '.join(dirty)}`: commit it if it is meant, else `git checkout -- <path>`; rerun "
+                   "(a stopped run's own write is made again)")
+    rc = run_cmd(RF.refresh_cmd(RF.SLUGS, release_root() / rid))
+    if rc:
+        raise Stop("follows", f"the web addresses of {rid}'s new waters could not be saved (rc={rc}); LATEST was not moved, "
+                   "nothing was committed", "read the lines above, fix the cause, rerun")
+    changed = slugs_changed()
+    if changed:
+        try:
+            made_commit(r, commit_slugs(rid))
+        except subprocess.CalledProcessError as e:
+            raise Stop("follows", f"the web address map for {rid} could not be committed ({e}); LATEST was not moved",
+                       f"read git's message above (a hook, a lock), fix it, `git checkout -- {' '.join(changed)}`, rerun: "
+                       "the step writes it again") from None
+    f["slugs"] = {"release": rid, "at": now(), "changed": bool(changed)}
+    save_ledger(ctx.led)
+    return f"web addresses: {rid}'s new waters " + ("saved and committed" if changed else "none, or saved already")
+
+
 def stage_published_tiles(ctx: Ctx, rid: str, r: dict) -> str:
     """(T1462, owner 2026-12-07 "Published releases") ADD THE TILE BUILD THIS RELEASE PUBLISHES to the committed record
     (`deliver/release/published_tiles.py`; the table's row `published-tiles`), with what it hides, and commit it alone
@@ -2558,7 +2609,7 @@ def stage_follows(ctx: Ctx) -> str:
     every step is recorded per release id and skipped when done."""
     rid, r = ctx.rid, rec(ctx, ctx.rid)
     said = []
-    for step in (stage_inseason, stage_recut, stage_follow_tests, stage_published_tiles):
+    for step in (stage_inseason, stage_recut, stage_slugs, stage_follow_tests, stage_published_tiles):
         said.append(step(ctx, rid, r))
         print(f"    {said[-1]}", flush=True)      # each as it finishes: a later stop must not hide what was done
     said.append(push_gate(ctx, r))
@@ -2729,7 +2780,9 @@ def stage_staging(ctx: Ctx) -> str:
         print(f"    NOTE: this replaces {old} on staging, staged {ctx.led['releases'][old]['staged_at']} and never "
               f"published — the production command handed for it (release --prod {old}) will refuse once {rid} is "
               "up", flush=True)
-    for k in ("smoked_at", "smoke_deferred", "rc_pushed"):   # (T1714, r6-new-2) an earlier upload's: not this one's
+    # (T1714, r6-new-2) an earlier upload's: not this one's. `staged_at` too: a --reupload whose upload or smoke failed is
+    # not on staging until that step has passed, and a rerun without the flag goes on from it
+    for k in ("staged_at", "uploaded_at", "smoked_at", "smoke_deferred", "rc_pushed"):
         r.pop(k, None)
     save_ledger(ctx.led)
     env = {**({"MIN_APP_VERSION": ctx.min_app} if ctx.min_app else {}),
@@ -3733,7 +3786,7 @@ def rc_check() -> int:
         return 1
     name, c = rc
     try:
-        off = beyond_build_numbers(c, "HEAD")
+        off = beyond_the_rc(c, "HEAD")
     except (RuntimeError, subprocess.CalledProcessError) as e:
         print(f"release candidate: cannot compare HEAD with {name} ({e})")
         return 1

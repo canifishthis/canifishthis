@@ -66,6 +66,8 @@ DATA_TIER = "data-tier"
 SLOW_TIER = "slow-tier"
 #: (T1462) the tile build the release publishes, added to the committed published-tiles record
 PUBLISHED_TILES = "published-tiles"
+#: (T1714) the website's saved water addresses
+SLUGS = "slugs"
 #: (T1409) test chunks run at once in the data tier: a chunk peaks at 0.1-1.3 GB (2026-12-04), heavy.sh watches the sum
 CHUNK_JOBS = 3
 
@@ -88,6 +90,9 @@ FOLLOWS: tuple[Follow, ...] = (
     Follow("published-tiles", "the tile build this release publishes, with what it hides zoomed out, added to the "
            "committed record later releases' tiles.compatible is judged from", ("pipeline/deliver/release/published_tiles.json",),
            PUBLISHED_TILES),
+    # (T1714, website-4) committed before the tag, so the rc holds them: added after it they would ask for another rc
+    Follow("slugs", "the /water/ address of each water the release adds, in the committed map (an address, once given, "
+           "never moves)", ("app/seo/slug-map.json",), SLUGS),
     Follow("inseason", "the in-season notice matches, their ranges re-derived on the release (T679 #11: into the "
            "generated resolution, data/generated/inseason/resolved.json; not in git — the curated matches are only read)",
            (), INSEASON),
@@ -153,6 +158,8 @@ def refresh_cmd(key: str, release_dir: Path) -> list[str]:
         return ["node", "app/tools/regs-recut/sync.mjs", "--release", str(release_dir)]
     if key == PUBLISHED_TILES:
         return [sys.executable, "-m", "pipeline.deliver.release.published_tiles", "--add", str(release_dir)]
+    if key == SLUGS:
+        return ["node", "app/tools/build-seo.mjs", "--release-dir", str(release_dir), "--slugs-only"]
     if key == INSEASON:
         return [sys.executable, "-m", "pipeline.regs.inseason.resolve", "--release", str(release_dir)]
     raise KeyError(f"release_follows: no refresh {key!r}")

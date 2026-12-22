@@ -302,12 +302,17 @@ def test_two_store_builds_and_the_feedback_log_on_top_are_still_that_rc_and_anyt
     (repo / ff.LOG).write_text("# log\nfixed in rc.2\n")
     _git(repo, "commit", "-aqm", "docs(T4): the feedback log")
     assert rc.rc_commit() == (at, "v0.12.0-rc.2", "r-5fdc1a49235d")
+    # (review) the store builds' own check (build-links.sh `--rc-check`) reads it the same way, or make rc stops there
+    monkeypatch.setattr(release, "app_version", lambda: "0.12.0")
+    monkeypatch.setattr(release, "newest_rc", lambda version: ("v0.12.0-rc.2", at))
+    monkeypatch.setattr(release, "remote_tag_commit", lambda tag: None)
+    assert release.rc_check() == 0
     monkeypatch.setattr(rc, "app_version", lambda: "0.13.0")              # another version's rc is never taken
     assert rc.rc_commit()[1] is None
     monkeypatch.setattr(rc, "app_version", lambda: "0.12.0")
     (repo / "f0").write_text("a real change")
     _git(repo, "commit", "-aqm", "fix(T5): more than build numbers")
-    assert rc.rc_commit() == (rc.git("rev-parse", "HEAD").strip(), None, None)
+    assert rc.rc_commit() == (rc.git("rev-parse", "HEAD").strip(), None, None) and release.rc_check() == 1
 
 
 def test_a_commit_past_the_rc_that_is_more_than_app_json_is_refused_and_notes_never_write_an_untagged_folder(repo):

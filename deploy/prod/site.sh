@@ -44,7 +44,7 @@ fi
 # the old link then finds nothing
 node -e 'const fs = require("fs"), [built, kept] = process.argv.slice(1).map((f) => JSON.parse(fs.readFileSync(f, "utf8")).waters);
 const free = Object.keys(built).filter((id) => built[id].slug !== kept[id]?.slug);
-if (free.length) { console.error("site.sh (prod): " + free.length + " water address(es) are not in app/seo/slug-map.json (" + free.slice(0, 3).map((id) => built[id].slug).join(", ") + "): node app/tools/build-seo.mjs --release-dir data/release/<r-id> --slugs-only, commit the map, then build the website again from that commit"); process.exit(1); }' "$S/slug-map.json" app/seo/slug-map.json
+if (free.length) { console.error("site.sh (prod): " + free.length + " water address(es) are not in app/seo/slug-map.json (" + free.slice(0, 3).map((id) => built[id].slug).join(", ") + "): node app/tools/build-seo.mjs --release-dir data/release/<r-id> --slugs-only (the release'"'"'s follows stage does it), commit the map, then build the website again from that commit"); process.exit(1); }' "$S/slug-map.json" app/seo/slug-map.json
 rm -rf "$O" "$K" "$H"; mkdir -p "$O" "$K" "$H"
 cp -R "$W/." "$O/"
 X=(--exclude /_worker.js --exclude /host-worker.js --exclude /budget.json --exclude /lighthouserc.json --exclude /snapshot.json

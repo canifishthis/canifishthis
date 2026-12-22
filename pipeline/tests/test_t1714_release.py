@@ -73,9 +73,41 @@ def test_a_reupload_that_pushes_no_rc_says_no_site_deploy_runs(world, capsys):  
 
 def test_a_reupload_forgets_the_last_uploads_smoke(world):  # noqa: F811
     assert _staging() == 0 and _rec()["smoked_at"]
-    world["fail"] = {"smoke"}
-    assert R.main(["--staging", "--reupload"]) == 1
-    assert "smoked_at" not in _rec()
+    for failed, redone in (("smoke", ["smoke"]), ("upload", ["upload", "smoke"])):
+        world["fail"] = {failed}
+        assert R.main(["--staging", "--reupload"]) == 1
+        assert not {"smoked_at", "staged_at"} & set(_rec())            # production asks for `staged_at`
+        world["fail"] = set()
+        world["calls"].clear()
+        assert _staging() == 0                                         # and the rerun does what did not pass
+        assert [n for n in _names(world) if n in ("upload", "smoke")] == redone and _rec()["smoked_at"]
+
+
+# ── website-4: a new water's address is in the commit the rc names ───────────────────────────────────────────────────
+
+def test_the_new_waters_addresses_are_committed_before_the_tests_and_the_tag(world, monkeypatch, capsys):  # noqa: F811
+    real = R.run_cmd
+
+    def run_cmd(cmd, **kw):
+        if "--slugs-only" in cmd and world["wrote"]:
+            world["slugs_changed"] = ["app/seo/slug-map.json"]
+        return real(cmd, **kw)
+    world["wrote"] = True
+    monkeypatch.setattr(R, "run_cmd", run_cmd)
+    world["fail"] = {"slugs"}
+    assert R.main(["--staging", "--push"]) == 1
+    assert "web addresses of r-new000000000's new waters could not be saved" in capsys.readouterr().err
+    assert world["slugs_committed"] == [] and _latest(world) == LIVE
+    assert R.main(["--staging", "--push"]) == 1                        # what the stopped run left is not committed blind
+    assert "the web address map has an uncommitted edit (app/seo/slug-map.json)" in capsys.readouterr().err
+    world["fail"], world["slugs_changed"] = set(), []
+    world["calls"].clear()
+    assert R.main(["--staging", "--push"]) == 0
+    names = _names(world)
+    assert world["slugs_committed"] == [NEW] and names.index("slugs") < names.index("follow-py") < names.index("upload")
+    assert world["pushes"] == 1                                        # the release's own commit goes with its push
+    world["calls"].clear()
+    assert R.main(["--staging", "--push"]) == 0 and "slugs" not in _names(world)
 
 
 # ── ops-6, r2-release-4: the minimum app ─────────────────────────────────────────────────────────────────────────────
