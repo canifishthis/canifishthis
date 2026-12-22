@@ -8,16 +8,20 @@ APP-FREE: an app-only change does not run it, so it may not depend on `app/` at 
 THE GUARD. While a no-data test of an app-free file runs, and while its module is imported, an audit hook (PEP 578, as
 in machine_state.py) refuses, and the test fails naming what it did,
   * an open, a listing (`glob`, `rglob`, `os.walk`: a scanner of the whole repo reads app/ too) or an sqlite connect under `app/`;
-  * a child process that can see the repo (its working folder or an argument is inside it): what it reads is not visible here.
+  * a child process that can see the repo (its working folder, an argument or its PYTHONPATH is inside it): what it reads
+    is not visible here;
+  * a symlink to `app/` or to the repo: a read through it would carry another path.
 The fix it names is to add the file to the list: `python -m pipeline.tests.app_only --add <test file>`. A new test that
 reads app/ comes with a pipeline change, so the full run that meets it first is its own pull request's.
 
-APP-FREE FILES RUN FIRST. A module that reads app/ once and keeps the answer (an lru_cache) would hide the read from a later
-test in the same process, so the app-free files are put before the listed ones, and xdist is told to keep that order.
+APP-FREE FILES COME FIRST, imported and run. A module that reads app/ once and keeps the answer (at import, or in an
+lru_cache) would hide the read from a later test file in the same process, so the app-free files are collected and run before
+the listed ones, and xdist is told to keep that order.
 
-KNOWN LIMITS: an `exists()` / `stat` probe raises no audit event, nor does native code (GDAL, PROJ). Both were covered
-when the list was made: the whole tier was run with app/ taken away, and every file that failed is on the list. A push to
-a release branch, and any change outside app/, still runs every test.
+KNOWN LIMITS, not refused: an `exists()` / `stat` probe (no audit event), native code (GDAL, PROJ), a `multiprocessing` spawn pool.
+When the list was made the whole tier was run with app/ taken away and every file that failed was listed, and the
+second review found no such probe in the rest; a new one is not seen. A push to a release branch, and any change
+outside app/, still runs every test.
 """
 from __future__ import annotations
 
@@ -25,6 +29,7 @@ import json
 import os
 import sys
 import threading
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
@@ -35,10 +40,13 @@ ROOT = Path(__file__).resolve().parents[2]
 LIST = Path(__file__).with_name("app_only.json")
 ABOUT = ("The pipeline test files that may read app/ or start a child process that sees the repo: all that an app-only "
          "change runs. Held by pipeline/tests/app_only.py; add one: python -m pipeline.tests.app_only --add <file>")
-_FILES = frozenset({"open", "os.listdir", "os.scandir", "sqlite3.connect"})
+#: scanned for the repo's path in a child's environment (the others, PWD and PATH, name it without the child reading it)
+_ENV = "PYTHONPATH"
+_FILES = frozenset({"open", "os.listdir", "os.scandir", "sqlite3.connect", "os.symlink"})
 _CHILD = frozenset({"subprocess.Popen", "os.posix_spawn", "os.exec", "os.system"})
 
 
+@lru_cache(maxsize=None)
 def readers(path: Path = LIST) -> frozenset[str]:
     return frozenset(json.loads(path.read_text(encoding="utf-8"))["files"])
 
@@ -77,6 +85,8 @@ def offence(event: str, args: tuple, root: str) -> str | None:
         if event == "sqlite3.connect" and s.startswith("file:"):
             s = s[5:].split("?", 1)[0]
         path = os.path.abspath(s)
+        if event == "os.symlink" and path == root:
+            return "links to the repo (os.symlink)"
         return f"touches {os.path.relpath(path, root)} ({event})" if _inside(path, os.path.join(root, "app")) else None
     if event not in _CHILD:
         return None
@@ -89,6 +99,9 @@ def offence(event: str, args: tuple, root: str) -> str | None:
     # an interpreter kept in the repo (.venv) is a tool, not the repo's text
     if any(root in t for t in argv if not t.startswith(os.path.join(root, ".venv") + os.sep)):
         return f"starts a child process that names the repo: {said}"
+    env = args[3] if event == "subprocess.Popen" and len(args) > 3 else None
+    if root in str((os.environ if env is None else env).get(_ENV, "")).split(os.pathsep):
+        return f"starts a child process with the repo on its {_ENV}: {said}"
     return None
 
 
@@ -125,6 +138,8 @@ def pytest_addoption(parser):
 def pytest_configure(config):
     if hasattr(config.option, "loadscopereorder"):       # xdist: keep this order (app-free first), not longest first
         config.option.loadscopereorder = False
+    if config.args_source is config.ArgsSource.TESTPATHS:
+        config.args.sort(key=lambda a: _holds_listed(ROOT / a))
     if not STATE.on:
         STATE.on = True
         sys.addaudithook(_hook)
@@ -142,8 +157,19 @@ def pytest_collection_modifyitems(config, items):
     items.sort(key=lambda i: _rel(i.path, config) in listed)       # stable: each half keeps its order
 
 
+def _holds_listed(path: Path) -> bool:
+    """a listed test file, or a folder with one below it"""
+    s = path.as_posix()
+    return any((r := (ROOT / f).as_posix()) == s or r.startswith(s + "/") for f in readers())
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_make_collect_report(collector):
+    if isinstance(collector, pytest.Directory):            # app-free files are imported before the listed ones
+        report = yield
+        if report.passed:
+            report.result.sort(key=lambda node: _holds_listed(node.path))
+        return report
     if not isinstance(collector, pytest.Module) or not _guarded(_rel(collector.path, collector.config)):
         return (yield)
     STATE.where, STATE.found = _rel(collector.path, collector.config), []

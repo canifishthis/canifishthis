@@ -103,6 +103,12 @@ def main(argv: list[str]) -> int:
         print("usage: python -m pipeline.tests.shard --write <junit.xml>...", file=sys.stderr)
         return 2
     root = Path(__file__).resolve().parents[2]
+    each = [file_times([Path(a)], root) for a in argv[1:]]
+    twice = sorted(f for f in set().union(*each) if sum(f in e for e in each) > 1)
+    if twice:       # (T1493) an app-only run's reports beside a full run's: the times would be added up
+        print(f"shard: {len(twice)} test file(s) are in more than one report ({twice[0]}, ...): give one run's reports; "
+              "nothing written", file=sys.stderr)
+        return 1
     times = file_times([Path(a) for a in argv[1:]], root)
     if not times:
         print("shard: the reports name no test file under this repo: nothing written", file=sys.stderr)

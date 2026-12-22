@@ -31,7 +31,10 @@ R = "/r"
     ("subprocess.Popen", ("git", ["git", "-C", "/r", "ls-files"], "/tmp", None), "starts a child process that names the repo: git -C /r ls-files"),
     ("subprocess.Popen", ("bash", ["bash", "/r/scripts/x.sh"], "/tmp", None), "starts a child process that names the repo: bash /r/scripts/x.sh"),
     ("subprocess.Popen", ("/r/.venv/bin/python", ["/r/.venv/bin/python", "-c", "1"], "/tmp", None), None),
-    ("subprocess.Popen", ("ls", "ls /tmp", "/tmp", None), None)])
+    ("subprocess.Popen", ("python", ["python", "-c", "1"], "/tmp", {"PYTHONPATH": "/x:/r", "PWD": "/r"}),
+     "starts a child process with the repo on its PYTHONPATH: python -c 1"),
+    ("os.symlink", ("/r/app", "/tmp/a", -1), "touches app (os.symlink)"), ("os.symlink", ("/r", "/tmp/a", -1), "links to the repo (os.symlink)"),
+    ("subprocess.Popen", ("ls", "ls /tmp", "/tmp", {"PWD": "/r"}), None)])
 def test_what_an_app_free_test_may_not_do(event, args, says):
     assert A.offence(event, args, R) == says
 
@@ -64,7 +67,7 @@ def _run(tmp_path, *args, **files):
     (tmp_path / "pytest.ini").write_text("[pytest]\n")
     (tmp_path / "conftest.py").write_text(
         "from pathlib import Path\nfrom pipeline.tests import app_only as A\n"
-        "A.ROOT = Path(__file__).parent\nA.STATE.root = str(A.ROOT)\nA.readers.__defaults__ = (A.ROOT / 'list.json',)\n"
+        "A.ROOT = Path(__file__).parent\nA.STATE.root = str(A.ROOT)\nA.readers.__wrapped__.__defaults__ = (A.ROOT / 'list.json',)\n"
         "pytest_plugins = ('pipeline.tests.app_only',)\n")
     for name, text in files.items():
         (tmp_path / f"{name}.py").write_text(text)
@@ -83,6 +86,14 @@ def test_the_guard_fails_an_unlisted_file_that_reads_app(tmp_path):
 def test_the_guard_sees_a_read_while_the_module_is_imported(tmp_path):
     out = _run(tmp_path, test_free=IMPORTS, test_listed=IMPORTS)
     assert "1 error" in out and "test_free.py touches app/x.json (open)" in out, out
+
+
+def test_a_module_a_listed_file_imported_first_does_not_hide_its_read(tmp_path):
+    """The second review's case: `helper` reads app/ at import, and test_listed.py sorts before test_z_free.py. Mutation:
+    drop the sort of the folder's report -> test_z_free.py passes."""
+    out = _run(tmp_path, helper=IMPORTS.replace("def test_a(): pass", ""), test_listed="import helper\ndef test_a(): pass\n",
+               test_z_free="import helper\ndef test_a(): pass\n")
+    assert "1 error" in out and "test_z_free.py touches app/x.json (open)" in out, out
 
 
 def test_app_only_runs_the_listed_files_alone(tmp_path):

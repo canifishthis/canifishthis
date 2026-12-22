@@ -117,3 +117,12 @@ def test_an_app_only_run_splits_the_listed_files_and_only_them():
     times = shard.load_times()
     load = [sum(times.get(f, 0) for f in got) for got in by_shard.values()]
     assert (max(load) - min(load)) / max(load) < 0.15, load
+
+
+def test_reports_of_two_runs_are_refused_not_added_up(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(shard, "TIMES", tmp_path / "times.json")
+    rep = tmp_path / "a.xml"
+    rep.write_text('<testsuite><testcase classname="pipeline.tests.test_ci_shards" name="a" time="1.5"/></testsuite>')
+    assert shard.main(["--write", str(rep), str(rep)]) == 1 and not shard.TIMES.exists()
+    assert "1 test file(s) are in more than one report (pipeline/tests/test_ci_shards.py, ...)" in capsys.readouterr().err
+    assert shard.main(["--write", str(rep)]) == 0 and shard.load_times(shard.TIMES) == {"pipeline/tests/test_ci_shards.py": 1.5}

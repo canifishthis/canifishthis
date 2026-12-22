@@ -86,3 +86,16 @@ def test_an_unanswered_question_runs_the_suites_and_says_so(capsys):
     assert CP.suites("app", ENV, tree_of=lambda s: "T1", artifacts=broken, now=NOW)[0] is True
     assert "::warning" in capsys.readouterr().out
     assert CP.suites("app", ENV, tree_of=lambda s: "T1", artifacts=lambda r, n: [{"name": "green-app-T1"}], now=NOW)[0] is True
+
+
+@pytest.mark.parametrize("env,name,paths,runs", [
+    (ENV, "green-pipeline-app-T1", ["app/a.ts"], False),                            # the group is app-only too
+    (ENV, "green-pipeline-app-T1", ["app/a.ts", "pipeline/x.py"], True),            # a PR stacked on an unproved change
+    (MAIN, "green-pipeline-app-T1", ["app/a.ts"], True), (ENV, "green-pipeline-T1", ["app/a.ts", "pipeline/x.py"], False)])
+def test_a_run_cut_to_the_app_only_tests_vouches_only_for_an_app_only_group(env, name, paths, runs):
+    """Mutation: one artifact name for both, or no `scope` asked of the group -> the second case skips the suites."""
+    pr = _run(path=".github/workflows/pipeline-ci.yml")
+    got = CP.suites("pipeline", {**env, "BASE_SHA": "b"}, tree_of=lambda sha: "T1", now=NOW, paths_of=lambda b, h: paths,
+                    artifacts=lambda repo, n: [_art(name)],
+                    api=lambda path, **kw: {"workflow_runs": []} if "/workflows/" in path else pr)
+    assert got[0] is runs, got

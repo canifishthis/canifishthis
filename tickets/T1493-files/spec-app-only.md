@@ -17,5 +17,9 @@ own pull request is a full run, so one that needs `app/` is told there.
 it. Then the guard was run over the rest, and what it refused was added. `test_dfo_live.py`'s one test of the app's golden moved
 to a file of its own, so the 3 minutes beside it are not run for an app change.
 
-**Not seen by the guard:** an `exists()` / `stat` probe, native code (GDAL). The run without `app/` covered both for today's
-tests. A new one would be missed until the next full run after the app change; a release branch always runs everything.
+**Its proof is its own.** A cut run leaves `green-pipeline-app-<tree>`, not `green-pipeline-<tree>`: it lets a merge group skip the
+tests only when that group is app-only too, so a pull request stacked on an unproved pipeline change cannot vouch for it.
+
+**Not seen by the guard:** an `exists()` / `stat` probe, native code (GDAL), a `multiprocessing` spawn pool. The second review found
+none that touches `app/` in today's unlisted tests. A new one would be missed until the next full run after the app change; a release
+branch always runs everything.

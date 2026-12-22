@@ -33,6 +33,7 @@
   "pipeline/tests/test_check_curated.py",
   "pipeline/tests/test_chunked_layer_read.py",
   "pipeline/tests/test_ci_paths.py",
+  "pipeline/tests/test_ci_shards.py",
   "pipeline/tests/test_ci_status.py",
   "pipeline/tests/test_clim_guard.py",
   "pipeline/tests/test_curated_paths.py",

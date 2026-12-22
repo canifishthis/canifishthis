@@ -266,9 +266,10 @@ jobs:
                 retention-days: 90, if-no-files-found: warn, overwrite: true }
       # (T1430) a green pull request run leaves the tree it passed, so a merge group of that very tree does not run the
       # long suites again (scripts/ci_paths.py `suites`). Only after the verdict above passed, and only when they ran.
+      # (T1493) a run cut to the app-only tests proves less, so its artifact has another name: green-pipeline-app-<tree>
       - id: t
         if: github.event_name == 'pull_request' && needs.changes.outputs.suites == 'true'
         run: git rev-parse 'HEAD^{tree}' | tee tree.txt | sed 's/^/tree=/' >> "$GITHUB_OUTPUT"
       - if: steps.t.outputs.tree != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "green-pipeline-${{ steps.t.outputs.tree }}", path: tree.txt, retention-days: 7, overwrite: true }
+        with: { name: "green-pipeline-${{ needs.changes.outputs.scope != 'all' && 'app-' || '' }}${{ steps.t.outputs.tree }}", path: tree.txt, retention-days: 7, overwrite: true }

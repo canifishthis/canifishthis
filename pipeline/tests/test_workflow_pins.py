@@ -277,7 +277,8 @@ def test_every_ci_workflow_runs_on_every_pr_and_ends_in_one_required_check():
             mark, up = ok["steps"][-2:]
             assert mark["if"] == "github.event_name == 'pull_request' && needs.changes.outputs.suites == 'true'", name
             assert "HEAD^{tree}" in mark["run"] and up["if"] == "steps.t.outputs.tree != ''"
-            assert up["with"]["name"] == f"green-{area}-${{{{ steps.t.outputs.tree }}}}", name
+            part = "${{ needs.changes.outputs.scope != 'all' && 'app-' || '' }}" if area == "pipeline" else ""   # (T1493)
+            assert up["with"]["name"] == f"green-{area}-{part}${{{{ steps.t.outputs.tree }}}}", name
         assert last["run"] == "python3 scripts/ci_paths.py verdict" and last["env"] == {"NEEDS": "${{ toJSON(needs) }}"}
 
 

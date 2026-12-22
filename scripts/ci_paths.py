@@ -327,11 +327,12 @@ def run_proof(repo: str, area: str, sha: str, events: tuple[str, ...], api=gh_ap
     return None
 
 
-def tree_proof(repo: str, area: str, tree: str, artifacts=list_artifacts, api=gh_api, now: float | None = None) -> dict | None:
+def tree_proof(repo: str, area: str, tree: str, artifacts=list_artifacts, api=gh_api, now: float | None = None,
+               part: str = "") -> dict | None:
     """(T1430, T1493 step 7, G4) the pull request run that passed this very tree: its `green-<area>-<tree>` artifact (this
     repository's, unexpired), and the run behind it re-read: the area's own workflow, a `pull_request`, green, under
     PROOF_MAX_AGE_S old. None when there is none (a fork's artifact, another workflow's run, an old one)."""
-    wf, name = WORKFLOWS[area], green_artifact(area, tree)
+    wf, name = WORKFLOWS[area], green_artifact(area, part + tree)
     for a in artifacts(repo, name):
         if a["name"] != name or a["expired"] or a["workflow_run"]["head_repository_id"] != a["workflow_run"]["repository_id"]:
             continue
@@ -347,13 +348,16 @@ def said(p: dict) -> str:
     return f"{p['workflow']} run {p['run']} ({p['event']}, {p['age_s'] // 60} min old)"
 
 
-def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, api=gh_api, now: float | None = None) -> tuple[bool, str]:
+def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, api=gh_api, now: float | None = None,
+           paths_of=pr_paths) -> tuple[bool, str]:
     """(T1430, owner 2026-12-04; T1493 step 7) (do the long suites run, why), asked once the area's jobs run at all.
     Only two runs can answer no, each only on a tree already proved (G3, G4): a MERGE QUEUE group whose tree, file for
     file, a pull request run of this repository passed; a PUSH TO MAIN (the queue's own commit) whose tree such a run
     passed, or whose very commit a green merge-queue run passed (G5). A `release/**` push never skips (G7): its tree
     is a cherry-pick no pull request saw. Anything else, an unanswered question or an old, foreign or missing proof
-    included, runs them (G4)."""
+    included, runs them (G4). (T1493) A run cut to the app-only tests (`scope`) leaves a proof of its own name,
+    `green-<area>-app-<tree>`: it stands only for a merge group that is itself app-only against its own base, never for a
+    push, or a pull request stacked on an unproved pipeline change would vouch for that change."""
     event = env.get("EVENT_NAME", "")
     if event == "merge_group":
         queue = False
@@ -365,7 +369,10 @@ def suites(area: str, env=os.environ, tree_of=None, artifacts=list_artifacts, ap
     try:
         sha = env["HEAD_SHA"]
         tree = (tree_of or (lambda sha: _git("rev-parse", f"{sha}^{{tree}}").strip()))(sha)
-        proof = tree_proof(repo, area, tree, artifacts, api, now) or (
+        proof = tree_proof(repo, area, tree, artifacts, api, now)
+        if proof is None and not queue and scope(area, env, paths_of)[0] == "app":
+            proof = tree_proof(repo, area, tree, artifacts, api, now, part="app-")
+        proof = proof or (
             run_proof(repo, area, sha, ("merge_group",), api, now) if queue else None)
     except (KeyError, TypeError, ValueError, OSError, RuntimeError, SystemExit, subprocess.SubprocessError) as e:
         print(f"::warning title=Suites run::could not ask whether this tree already passed: {e!r}")
