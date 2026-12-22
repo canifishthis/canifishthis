@@ -102,6 +102,7 @@
   "pipeline/tests/test_northrop_side_channel.py",
   "pipeline/tests/test_one_book.py",
   "pipeline/tests/test_one_data_flow.py",
+  "pipeline/tests/test_owner_tools_failures.py",
   "pipeline/tests/test_panel.py",
   "pipeline/tests/test_phase3_rulings.py",
   "pipeline/tests/test_play_upload.py",

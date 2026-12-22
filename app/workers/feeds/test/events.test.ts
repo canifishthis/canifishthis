@@ -76,6 +76,23 @@ describe("the outbox", () => {
     expect((await readState(store)).pending).toEqual([]);
   });
 
+  it("(T1699) with the daily email on, an urgent email that failed goes again on the next run, not with the next day's email", async () => {
+    const store = new MemStore(), { sent, cfg } = mailbox();
+    let up = true;
+    const c: NotifyConfig = { ...cfg, digest: true, digestHourUtc: 15, sendEmail: async (...a) => { if (!up) throw new Error("mail down"); return cfg.sendEmail!(...a); } };
+    const go = (evs: FeedEvent[], t: string) => deliver(evs, { store, config: c, fetch: okFetch, now: T(t), log: () => {} });
+    await go([ev("hydat:1", "hydat")], "2026-10-28T15:05:00Z");               // the day's email is out
+    up = false;
+    expect((await go([ev("dfo-a")], "2026-10-28T18:45:00Z")).failed).toBe(1);
+    expect((await go([ev("hydat:2", "hydat")], "2026-10-28T18:55:00Z")).failed).toBe(1);
+    expect((await readState(store)).pending.map((e) => e.key)).toEqual(["hydat:2", "dfo-a"]);
+    up = true;
+    const n = sent.length, r = await go([], "2026-10-28T19:05:00Z");
+    expect([r.messages.map((m) => m.keys), sent.length - n]).toEqual([[["dfo-a"]], 1]);
+    expect((await readState(store)).pending.map((e) => e.key)).toEqual(["hydat:2"]);   // not urgent: the next daily email
+    expect((await go([], "2026-10-28T19:35:00Z")).messages).toEqual([]);
+  });
+
   it("no channel: logged and recorded (adding a channel later replays nothing)", async () => {
     const store = new MemStore();
     const lines: string[] = [];

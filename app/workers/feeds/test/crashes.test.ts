@@ -56,6 +56,25 @@ describe("POST /crash (T242)", () => {
                                                                 versions: { "0.1.0+12": 1, "0.1.0+13": 1 } });
   });
 
+  it("(T1699) phones that report one crash in the same moment each count", async () => {
+    let n = 0;
+    const tags = new Map<string, string>();
+    class Versioned extends MemBucket {
+      override async get(k: string) { const v = this.m.get(k), etag = tags.get(k); await Promise.resolve(); return v === undefined ? null : { text: async () => v, ...(etag ? { etag } : {}) }; }
+      override async put(k: string, b: string, o?: { onlyIf?: { etagMatches: string } }): Promise<any> {
+        if (o?.onlyIf && tags.get(k) !== o.onlyIf.etagMatches) return null;
+        this.m.set(k, b); tags.set(k, `e${++n}`);
+        return {};
+      }
+    }
+    const BUCKET = new Versioned(), t = at("2026-10-29T20:00:05Z");
+    const send = (i: number) => handleCrash(post(crash({ app: `0.1.0+${i % 2}` }), `198.51.100.${i}`), { BUCKET, REPORT_SALT: SALT }, t);
+    await send(0);
+    expect(new Set((await Promise.all(Array.from({ length: 20 }, (_, i) => send(i + 1)))).map((r) => r.status))).toEqual(new Set([201]));
+    const key = [...BUCKET.m.keys()].find((k) => !k.includes("/limits/"))!;
+    expect(JSON.parse(BUCKET.m.get(key)!)).toMatchObject({ count: 21, versions: { "0.1.0+0": 11, "0.1.0+1": 10 } });
+  });
+
   it("a different error is another kind", async () => {
     const a = await crashHash(crash());
     expect(await crashHash(crash({ name: "RangeError" }))).not.toBe(a);

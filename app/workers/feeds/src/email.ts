@@ -287,7 +287,7 @@ export function runTimingSection(events: FeedEvent[]): Section {
     heading: stuck ? events[0]!.title : `New NuSEDS ${d.latest} is out`,
     subject: stuck ? events[0]!.title : `New NuSEDS ${d.latest} — refresh run timing`,
     blocks: [{ items: [{ name: `NuSEDS ${d.latest}`, text: `Run timing was built from ${d.current ?? "nothing"}.` }] }],
-    steps: dispatchSteps(d.dispatch, RUNTIMING_BUTTON),
+    steps: dispatchSteps(d.dispatch, RUNTIMING_BUTTON, "every week"),
     why: "The DFO NuSEDS record is checked once a week (T412); run timing is rebuilt from it by its workflow.",
   };
 }
@@ -349,6 +349,11 @@ export function sectionFor(kind: string, events: FeedEvent[], ctx: RenderCtx): S
   // events built without `data` (older callers, tests): the title + text of each, once
   if (kind !== "report" && kind !== "health" && kind !== "roster" && !events.some((e) => e.data)) {
     const name = KIND_NAME[kind] ?? kind;
+    // (T1699) never "2 items" over the news that a new book is out: every title is said, the new book's first
+    if (kind === "synopsis" && events.length > 1) {
+      const es = [...events].sort((a, b) => Number(b.key.startsWith("synopsis-new-book:")) - Number(a.key.startsWith("synopsis-new-book:")));
+      return { heading: `${name}: ${plural(es.length, "item")}`, subject: es.map((e) => e.title).join("; "), blocks: [{ items: es.map(generic) }], steps: [], why: "" };
+    }
     return {
       heading: `${name}: ${plural(events.length, "item")}`,
       subject: events.length === 1 ? events[0]!.title.split(" — ")[0]! : `${name}: ${plural(events.length, "item")}`,

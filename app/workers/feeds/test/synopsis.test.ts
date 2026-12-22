@@ -71,11 +71,35 @@ describe("checkSynopsis", () => {
       text: "the synopsis changed: changed pages: PDF pp. 2, 3; PDF modified D:20251118135325-08'00' -> D:20260825152610-07'00'.\n\n" +
         "Checked 2026-12-14T11:14:00Z against the book pinned 2026-12-16.\n\n" +
         "Read the changed pages RENDERED, not by their text layer (it mixes rows; T1157's method). Nothing in the app changed by itself. " +
-        "Once the new book is adopted, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book>.",
+        "Once the new book is adopted, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book> --url " + URL_BEFORE,
     });
     // the same change next week has the same key (the outbox tells a key once)
     const [again] = await checkSynopsis(TOKEN, posts().f, bucket(changed("2026-12-21")), mem(), day(8));
     expect(again!.key).toBe(e!.key);
+  });
+
+  it("(T1699) a book that moves after an edit already told is told again, once per address", async () => {
+    const at = async (url: string, n: number) => (await checkSynopsis(TOKEN, posts().f, bucket({ ...changed(weekOf(day(n))), url }), mem(), day(n)))[0]!;
+    const NEW = "https://www2.gov.bc.ca/assets/gov/new.pdf";
+    const [edit, moved, later] = [await at(URL_BEFORE, 1), await at(NEW, 8), await at(NEW, 15)];
+    expect([edit.key, moved.key, later.key]).toEqual(["synopsis:D:20260825152610-07'00':2,3", `synopsis:D:20260825152610-07'00':2,3:${NEW}`, moved.key]);
+    expect(moved.text.endsWith(`pin --pdf <the new book> --url ${NEW}`)).toBe(true);
+  });
+
+  it("(T1699) the page only names the next book: told once, and the book in force is still compared", async () => {
+    const evs = await checkSynopsis(TOKEN, posts().f, bucket({ ...changed("2026-12-14"), named_book: "2027-2029" }), mem(), day(1));
+    expect(evs.map((e) => e.key)).toEqual(["synopsis:D:20260825152610-07'00':2,3", "synopsis-named:2027-2029"]);
+    expect([evs[1]!.title, evs[1]!.text]).toEqual(["The Province's page names a 2027-2029 fishing book, but no link to it was read",
+      "The page names a 2027-2029 Freshwater Fishing Regulations Synopsis. The check found no link to it, so it still compares the 2025-2027 book, as every week.\n\n" +
+      "Look at the page. With no link there yet, there is nothing more to do: you will hear when the book is linked. With a link there, the check cannot read that link: teach it to page_links in pipeline/synopsis_feed.py.\n\nChecked 2026-12-14T11:14:00Z."]);
+    expect(() => parseCheck(JSON.stringify({ ...changed("2026-12-14"), named_book: "soon" }))).toThrow("lacks its book");
+  });
+
+  it("(T1699) a new book beside a refused start: the subject says the new book first, never '2 items'", async () => {
+    const { compose } = await import("../src/events");
+    const evs = await checkSynopsis(TOKEN, posts(403).f, bucket({ ...unchanged("2026-12-07"), new_book: "2027-2029", page_books: ["2025-2027", "2027-2029"] }), mem(), MON);
+    const [m] = compose([...evs].reverse(), true);
+    expect(m!.subject).toContain("A NEW fishing book is out: 2027-2029 (the app has the 2025-2027 book); The synopsis check for the week of 2026-12-14 could not be started");
   });
 
   it("only the dates moved: said so", async () => {
@@ -111,7 +135,7 @@ describe("checkSynopsis", () => {
     const no = await checkSynopsis(TOKEN, posts(403).f, bucket(null), s, MON);
     expect(no).toEqual([{ key: "synopsis-start:2026-12-14:refused", kind: "synopsis", at: "2026-12-14T11:10:00.000Z",
       title: "The synopsis check for the week of 2026-12-14 could not be started",
-      text: `No check has run yet.\n\nThe worker could not start "feeds-synopsis.yml" (GitHub answered 403: no). It retries every 6 h; or start it by hand:\n${BUTTON}` }]);
+      text: `No check has run yet.\n\nThe worker could not start "feeds-synopsis.yml" (GitHub answered 403: no). It tries again every day; or start it by hand:\n${BUTTON}` }]);
     expect((await checkSynopsis(TOKEN, posts(403).f, bucket(null), s, day(1))).map((e) => e.key)).toEqual(["synopsis-start:2026-12-14:refused"]);
     const none = await checkSynopsis({}, posts().f, bucket(null), mem(), MON);
     expect(none).toEqual([{ key: "synopsis-due:2026-12-14", kind: "synopsis", at: "2026-12-14T11:10:00.000Z",

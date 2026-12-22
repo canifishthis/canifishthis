@@ -33,8 +33,8 @@ def pdf(pages: list[str], years: tuple[int, int] = (2025, 2027)) -> bytes:
 
 
 def links(*books: tuple[str, str]):
-    """A stand-in for the Province's page: the (address, years) links it would give."""
-    return lambda opener=None: list(books)
+    """A stand-in for the Province's page: the (address, years) links it would give, and no later book named."""
+    return lambda opener=None: (list(books), "")
 
 
 ON_PAGE = links((F.URL, "2025-2027"))
@@ -227,11 +227,33 @@ def test_book_spans_in_other_shapes_and_dates_that_are_not_spans():
     assert F.all_years("2027 — 2029; 2027-29; 2027 to 2029; 2026-12-22; 20251118; 2025-2031") == ["2027-2029"] * 3
 
 
-def test_a_later_book_the_page_names_but_no_link_was_read_for_is_an_error_not_a_quiet_week():
+def test_a_later_book_the_page_names_but_no_link_was_read_for_is_said_beside_the_comparison(tmp_path):
     page = (b'<a href="https://x.example/fishing_synopsis.pdf">Download the 2025-2027 Freshwater Fishing Regulations Synopsis</a>'
             b'<a href="https://x.example/new.aspx">The 2027-2029 synopsis is here</a>')
-    with pytest.raises(F.FeedError, match="names a 2027-2029 synopsis but no link to it was read"):
-        F.read_page(opener=lambda req, timeout=0: Resp(page))
+    pin = pin_for(pdf(["one", "two"]), tmp_path)
+    ch = F.check_served(pin, page_opener=lambda req, timeout=0: Resp(page), opener=lambda req, timeout=0: Resp(pdf(["one", "TWO"])))
+    assert (ch.changed_pages, ch.named_book, ch.new_book) == ([2], "2027-2029", "")
+    assert ch.summary() == ("the synopsis changed: the Province's page links the book at a new address: https://x.example/fishing_synopsis.pdf; "
+                            "changed pages: PDF pp. 2; the Province's page names a 2027-2029 book with no link read for it")
+    assert F.result(ch, None, "t", F.load_pin(pin))["named_book"] == "2027-2029"
+
+
+def test_pinning_again_keeps_the_address_the_pin_holds_and_a_local_file_is_compared_with_it(tmp_path, monkeypatch, capsys):
+    """(T1699) `pin --pdf` with no `--url` put the old address back, and the weekly check said "a new address" for good."""
+    new, pin, book = "https://www2.gov.bc.ca/assets/gov/moved.pdf", tmp_path / "pin.json", tmp_path / "book.pdf"
+    book.write_bytes(pdf(["one"]))
+    monkeypatch.setattr(F, "PIN", pin)
+    monkeypatch.setattr(F, "REPO", tmp_path)
+    real = F.load_pin
+    monkeypatch.setattr(F, "load_pin", lambda path=pin: real(path))
+    assert F.main(["pin", "--pdf", str(book)]) == 0
+    assert json.loads(pin.read_text())["url"] == F.URL                    # no pin yet: the known address
+    assert F.main(["pin", "--pdf", str(book), "--url", new]) == 0
+    assert F.main(["pin", "--pdf", str(book)]) == 0
+    assert json.loads(pin.read_text())["url"] == new
+    capsys.readouterr()
+    assert F.main(["check", "--pdf", str(book)]) == 0
+    assert capsys.readouterr().out == "the synopsis is unchanged\n"
 
 
 def test_page_links_reads_the_whole_book_links_only_newest_first():
