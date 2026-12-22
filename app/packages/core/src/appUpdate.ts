@@ -197,7 +197,8 @@ export interface StoreUpdateInfo {
  * OFFERS gives the version said (Play: the file's version, only when its `build` is the offered code; the App Store: its
  * own version) and the bullets (only when the file names that build / version). The popup's once-key is this version,
  * so it is always the version Update installs. A failed read, or a file naming another build, is reported and the
- * notice still stands: on Play without a version (the bell only, no popup), on the App Store with no notes.
+ * notice still stands: on Play without a version (the bell only, no popup; the strong prompt has no Update until the
+ * version is read, T1175), on the App Store with no notes.
  */
 export async function storeUpdateCheck(channel: "play" | "app-store", u: StoreUpdateInfo,
                                        i: { dataBase: string; readJson: (url: string) => Promise<unknown>;
@@ -355,10 +356,12 @@ export interface AppUpdateVM {
   /** the bell's label aloud */
   readonly label: string;
   /** (T1073) the strong prompt promises an install (the store offers it now, or the channel is our own file): false
-   *  for the strong prompt on a store channel that does not offer it or has not answered, which has no button */
+   *  for the strong prompt on a store channel that does not offer it, offers a build that cannot read the data or whose
+   *  version is not known (T1175), or has not answered: no button */
   readonly offered: boolean;
   /** (T1073) the strong prompt's popup may show: the store has answered, or there is no Play to ask. False while the
-   *  store has not answered (not asked, offline, a failed check): no claim to make, so no popup. */
+   *  store has not answered (not asked, offline, a failed check) or its build's version is not known: no claim to make,
+   *  so no popup. */
   readonly answered: boolean;
   /** counts toward the bell's badge (both prompts do; the noPlay and the staging APK's failed-check rows do not) */
   readonly counts: boolean;
@@ -402,8 +405,10 @@ const storeChannel = (c: AppUpdateChannel): boolean => c === "play" || c === "ap
  */
 function offeredReads(check: Extract<AppUpdateCheck, { state: "available" }>, needs: string | null): "yes" | "no" | "unknown" {
   if (needs === null || check.resuming) return "yes";
-  if (!check.version || !parseSemver(check.version)) return "unknown";
-  return releaseAllowed(needs, { version: check.version }).ok ? "yes" : "no";
+  // an App Store version may have two parts: 1.1 is 1.1.0 (the store module compares it the same way)
+  const version = /^\d+\.\d+$/.test(check.version ?? "") ? `${check.version}.0` : check.version;
+  if (!version || !parseSemver(version)) return "unknown";
+  return releaseAllowed(needs, { version }).ok ? "yes" : "no";
 }
 
 /**
@@ -432,7 +437,7 @@ function appUpdateVMBare(i: { channel: AppUpdateChannel; check: AppUpdateCheck; 
     // offers that cannot read the data is not the app the data needs (T1175)
     const reads = i.check.state === "available" ? offeredReads(i.check, i.needs ?? null) : null;
     if (storeChannel(i.channel) && reads !== "yes") {
-      const none = { strength: "strong", title: W.title, offered: false, counts: true, button: null, said, failed: false } as const;
+      const none = { strength: "strong", title: W.title, offered: false, counts: true, button: null, said, failed: startFailed } as const;
       if (i.check.state === "current" || reads === "no") {
         return { ...none, text: W.neededNotOffered, sub: W.neededNotOfferedSub, label: W.label.neededNotOffered, answered: true };
       }
@@ -507,8 +512,8 @@ export const isNeededKey = (k: string): boolean => k === NEEDED_KEY || k === NEE
  *     no version (Play's code with no version file): the bell only;
  *   - strong (a release this app is too old for, T251): its rule is unchanged — it stands until the app is updated — so
  *     it pops up on every opening; Not now hides it for this run (`dismissed` = `NEEDED_KEY`), never for good. (T1073) On a
- *     store channel only once the store ANSWERED: with the Update button when it offers the app (`NEEDED_KEY`), in
- *     "not available for your phone yet" words when it does not (`NEEDED_WAIT_KEY`: its dismissal never hides the later
+ *     store channel only once the store ANSWERED: with the Update button when it offers an app that reads the data
+ *     (`NEEDED_KEY`), in "not available for your phone yet" words when it does not (`NEEDED_WAIT_KEY`: its dismissal never hides the later
  *     popup with the button); before the store has answered, or when its check failed, no popup.
  */
 export function updatePopupVM(i: { vm: AppUpdateVM | null; channel: AppUpdateChannel; check: AppUpdateCheck;

@@ -290,6 +290,12 @@ describe("(T888) the popup on opening", () => {
     await flush();
     expect([out.c!.vm?.text, out.c!.popup]).toEqual(["New data needs a newer app.", null]);
     cleanup();
+    // a failed first start: the way to update comes after the first render, and the old answer is still dropped
+    const store = mem(kept), late = waiting("0.8.2");
+    const r = render(<Probe p={null} store={store} out={out} />);
+    r.rerender(<Probe p={late} store={store} tooOld needs="0.8.3" out={out} />);
+    expect(out.c!.vm?.text).toBe("New data needs a newer app.");
+    cleanup();
     // the same file on the version that asked is shown at once
     render(<Probe p={waiting("0.8.1")} store={mem(kept)} tooOld needs="0.8.3" out={out} />);
     expect(out.c!.vm?.text).toBe("New data needs a newer app. It is not available for your phone yet.");

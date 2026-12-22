@@ -223,6 +223,15 @@ describe("(T1073) the update shows only when the store says this install can upd
           label: "New data needs a newer app", button: null, whatsNew: null, popup: null });
       }
     });
+    it("a two-part App Store version is read as x.y.0", () => {
+      const at = (version: string) => strong("1.1.0", { state: "available", version }, "app-store");
+      expect(at("1.1").button).toEqual({ label: "Update", immediate: true });
+      expect(at("1.0")).toEqual(NOT_FOR_YOU);
+    });
+    it("a start that failed is still drawn as a failure once the prompt has no button", () => {
+      expect(appUpdateVM({ channel: "play", check: offered, tooOld: true, needs: "0.9.3", start: "failed" }))
+        .toMatchObject({ said: "The update could not start.", failed: true, button: null });
+    });
     it("an interrupted update can always be resumed (Play names no version for it)", () => {
       const s = strong("0.9.2", { state: "available", version: null, resuming: true });
       expect([s.text, s.button]).toEqual(["New data needs the latest app.", { label: "Update", immediate: true }]);

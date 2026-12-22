@@ -93,7 +93,10 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
                                   bell?: boolean }): AppUpdateControl | null {
   const channel = port?.channel ?? "none";
   const [saved0] = useState(() => readSaved(store));
-  const [check, setCheck] = useState<AppUpdateCheck>(() => asCheck(askedByThisInstall(saved0, port?.installed ?? null)));
+  /** this run's own check, once it has answered; until then the kept one stands (read here, not once: on a failed first
+   *  start the port, and so the installed version, comes after the first render) */
+  const [fresh, setCheck] = useState<AppUpdateCheck | null>(null);
+  const check = fresh ?? asCheck(askedByThisInstall(saved0, port?.installed ?? null));
   const [start, setStart] = useState<AppUpdateStart>("idle");
   /** (T888) the version whose popup was answered (kept in the file), and the key answered in this run */
   const popped = useRef<string | null>(saved0?.popped ?? null);

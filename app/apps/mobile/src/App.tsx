@@ -615,7 +615,7 @@ export default function App() {
 
   // (T262) what a failed start says: the reader's words (an app too old to read this release says so); the exception
   // and the dev server hint only in a local build
-  const tooOld = boot.state === "failed" && boot.error.message === UPDATE_WORDS.row.appTooOld;
+  const tooOld = boot.state === "failed" && boot.error instanceof AppTooOldError;
   // (T760) a failure the app does not start over from by itself (a stuck download was already queued again): shown at once
   const shownAtOnce = boot.state === "failed" && !restartsByItself(boot.error.message);
   useEffect(() => {
@@ -632,15 +632,20 @@ export default function App() {
   // without a tap when the line is back; the try stays behind the words until the line answers (`useReleaseBoot` quiet)
   // ("unknown" before the first event on some starts counts as the foreground; only "background" stops the clock)
   const [appActive, setAppActive] = useState(AppState.currentState !== "background");
+  /** (T1175) bumped on each return to the app: the too-old start's store check asks again, as the Shell's does */
+  const [bootResumed, setBootResumed] = useState(0);
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (st) => setAppActive(st !== "background"));
+    const sub = AppState.addEventListener("change", (st) => {
+      setAppActive(st !== "background");
+      if (st === "active") setBootResumed((n) => n + 1);
+    });
     return () => sub.remove();
   }, []);
   useRetryByItself(retriesByItselfNow(boot, failed !== null, appActive), () => tries.again(true));
   // (T390) a first start refused for an old app: the strong prompt and the same Update button as the bell's
   // (T1175) and the version the release asks for: Update only for a store build that reaches it
   const bootNeeds = boot.state === "failed" && boot.error instanceof AppTooOldError ? boot.error.needsApp : null;
-  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld, needs: bootNeeds });
+  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld, needs: bootNeeds, resume: bootResumed });
   const bootUpdateVM = tooOld ? bootUpdate?.vm ?? null : null;
   const firstRunOffline = boot.state === "failed" && boot.firstRunOffline;
   // (T722 F9) a download that will not fit says how much space it needs (not "Check the connection")

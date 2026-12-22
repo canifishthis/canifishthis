@@ -90,7 +90,9 @@ Built 2026-12-22 (cloud), with the words already agreed, on the Play and App Sto
   The Shell and the first start's screen (`AppTooOldError`) pass it to `useAppUpdate`.
 - The store's build is below it: the "not available for your phone yet" words, no Update, no "What's new".
 - The store's build has no readable version (its version file failed, which is reported): "New data needs a newer
-  app.", no Update, no popup. It is asked again on each return to the app.
+  app.", no Update, no popup. It is asked again on each return to the app, on the first start's screen too.
+- Two needs at once (the release asks for one version, a live feed for a higher one): the higher one counts, so a
+  build that reads only the release is not offered. Rare; built to the letter of item 1.
 - An interrupted Play update keeps its Update button: Play names no version for it and asks the app to resume it.
 - The data names no version (a format this app cannot read), and the staging APK page: as before.
 - A kept answer from another app version is dropped, whatever it says.
