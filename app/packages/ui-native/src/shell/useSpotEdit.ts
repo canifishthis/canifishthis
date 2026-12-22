@@ -2,7 +2,7 @@
  * The open spot's edit, held by the Shell (`SpotHost` draws it): out of `SpotHost.tsx` so the spot screen's code can
  * load later on the web (T282) while the Shell keeps the draft from its first render.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useOnLeave, usePhotoEdit, type SpotPhotos } from "@app/ui";
 import type { TabKey } from "../TabBar";
 import type { SpotDraft } from "../spot/SpotPage";
@@ -18,6 +18,18 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
   const [visitEdit, setVisitEdit] = useState<VisitDraft | null>(null);
   // S1: the photos of the spot being edited; files added in an edit that is not saved are deleted with it
   const photoEdit = usePhotoEdit(photos);
+  // (T1700) the visit's save under way. Leaving or Discard ENDS it: a save still reading the new day then writes nothing. One already
+  // writing cannot be called back, so its photos are left alone (the visit it writes holds them)
+  const visitSave = useRef<{ live: boolean; writing: boolean } | null>(null);
+  const dropVisitEdit = () => {
+    const s = visitSave.current;
+    if (s) s.live = false;
+    visitSave.current = null;
+    setSavingVisit(false);
+    if (!s?.writing) void photoEdit.discard();
+    setVisitEdit(null);
+  };
+  const [savingVisit, setSavingVisit] = useState(false);
   // P01: a failed save or delete, said on the spot's screen; and a tab change asked for while an edit is unsaved
   const [spotError, setSpotError] = useState<string | null>(null);
   const [pendingTab, setPendingTab] = useState<TabKey | null>(null);
@@ -27,10 +39,10 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
   // G1: however the spot is left (‹, Android's back, the browser's back, a tab), its edit ends with it — else the next
   // spot opens in edit mode with this one's text and Save writes it there
   useOnLeave(openSpot, () => {
-    if (edit || visitEdit) void photoEdit.discard();
-    setEdit(null); setVisitEdit(null); setSpotError(null); setPendingTab(null); setShownVisit(null);
+    if (visitEdit) dropVisitEdit();
+    setEdit(null); setSpotError(null); setPendingTab(null); setShownVisit(null);
   });
-  return { edit, setEdit, visitEdit, setVisitEdit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, shownVisit,
+  return { edit, setEdit, visitEdit, setVisitEdit, visitSave, dropVisitEdit, savingVisit, setSavingVisit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, shownVisit,
            setShownVisit };
 }
 

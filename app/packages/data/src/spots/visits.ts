@@ -104,9 +104,9 @@ export function rateVisit(spot: Spot, id: string, rating: number | null, now: nu
   return { ...withVisit(spot, id, { ...visitSpot(spot, id), rating: r }), updatedAt: now };
 }
 
-/** A new visit added (kept oldest first). */
+/** A new visit added (kept oldest first). (T1700) One with the same id is replaced: a save tried again never adds the visit twice. */
 export function addVisit(spot: Spot, visit: Visit, now: number = clockNow()): Spot {
-  return { ...spot, visits: [...spot.visits, visit].sort(byVisitedAt), updatedAt: now };
+  return { ...spot, visits: [...spot.visits.filter((v) => v.id !== visit.id), visit].sort(byVisitedAt), updatedAt: now };
 }
 
 /**

@@ -413,7 +413,7 @@ export function Shell(p: ShellProps) {
   }, [onMapTab]);   // eslint-disable-line react-hooks/exhaustive-deps -- only the edge matters, not the query
   // (T234) A NOTIFICATION'S TAP: a gauge alert opens its water's Conditions (an unnamed reach's: the Conditions map)
   const openReq = p.openRequest ?? null;
-  const [linkedSpot, setLinkedSpot] = useState<{ spot: SharedSpot | null } | null>(null);
+  const [linkedSpot, setLinkedSpot] = useState<{ spot: SharedSpot | null; n: number } | null>(null);
   useEffect(() => {
     // a remount (an applied update, a recreated activity) does not open the same tap again
     if (!openReq || openReq.n <= openedTap.n) return;
@@ -436,7 +436,7 @@ export function Shell(p: ShellProps) {
         .then((opened) => { if (opened === true && regs) { setStart(regs); setStartFor(item); } }, reportFailure);
     }
     // (T1572) a shared spot's link: asked about over the screen the reader is on (null: a link that could not be read, said plainly)
-    else if (openReq.spot !== undefined) setLinkedSpot({ spot: openReq.spot });
+    else if (openReq.spot !== undefined) setLinkedSpot({ spot: openReq.spot, n: openReq.n });
     // (T605) a region page's `/?fit=` tapped on the phone: the browse map, framed on the region's box
     else if (openReq.fit) { go({ type: "close" }); nav.toTab("map"); search.landOnBox(openReq.fit); }
     // (T1194) a gauge's page link: the Conditions map, that gauge's own page over it (Back is the map), as the web's `?gauge=` opens
@@ -500,7 +500,8 @@ export function Shell(p: ShellProps) {
    *  shows over whatever is open (a spot's page, the add flow), not only over the maps. */
   const linkedSpotSheet = () => (
     linkedSpot && screen("sheet", "spot-link", (
-        <SpotLinkSheet spot={linkedSpot.spot} duplicate={linkedSpot.spot !== null && hasSameSpot(spots, linkedSpot.spot)} palette={palette} tiles={tiles} theme={theme}
+        // (T1700) each link opened is a fresh question: one link's "Spot added" is never said of the next
+        <SpotLinkSheet key={linkedSpot.n} spot={linkedSpot.spot} duplicate={linkedSpot.spot !== null && hasSameSpot(spots, linkedSpot.spot)} palette={palette} tiles={tiles} theme={theme}
                        onClose={() => setLinkedSpot(null)} stay={!!(adding || spotEdit.edit || spotEdit.visitEdit)}
                        onAdd={async () => {
                          if (!linkedSpot.spot || !onSaveSpot) return;

@@ -29,6 +29,7 @@ import { useBackLayer } from "./gestures";
 import { pickedWater, useCaptureSpot, type CaptureOptions, type CaptureSpotApi, type PickedWater } from "./capture";
 import { refusedLine, type Fix } from "./myLocation";
 import type { Locate, LocatePermission } from "./mapRail";
+import { parkingHere } from "./parkingHere";
 import type { SectionId } from "@app/data";
 
 /** What the page is showing over its steps: the coordinates, the map to pick on, or the parking's map. */
@@ -64,6 +65,8 @@ export interface AddSpotApi {
   nav: AddNav;
   view: AddView;
   setView(v: AddView): void;
+  /** (T1700) Cancel on a map: back to the steps with the place, water and parking as they were when the map opened. */
+  cancelPick(): void;
   /** Step 1 */
   point: LatLon | null;
   water: PickedWater | null;
@@ -93,6 +96,8 @@ export interface AddSpotApi {
   title: string; setTitle(t: string): void;
   about: string; setAbout(t: string): void;
   parking: LatLon | null; setParking(p: LatLon | null): void;
+  /** "Use my location" for the parking; answers the line to say. (T1700) An answer that comes after the parking was picked or removed is dropped. */
+  parkHere(): Promise<string | null>;
   folder: string | null; setFolder(id: string | null): void;
   folders: readonly Folder[];
   foldersError: string | null;
@@ -133,7 +138,7 @@ const press = (cur: number | null, n: number): number | null => (cur === n ? nul
 export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const [nav, setNav] = useState<AddNav>(() => addStart({ visitOf: o.visitOf }));
   // a point given at the start (a long press) opens the map on it, to pick the water near it
-  const [view, setView] = useState<AddView>(() => (o.at !== null && o.visitOf === null ? { kind: "pick", only: "water" } : { kind: "steps" }));
+  const [view, showView] = useState<AddView>(() => (o.at !== null && o.visitOf === null ? { kind: "pick", only: "water" } : { kind: "steps" }));
   const [point, setPoint] = useState<LatLon | null>(o.at ? { lat: o.at.lat, lon: o.at.lon } : null);
   const [fix, setFix] = useState<Fix | null>(o.at);
   const [water, setWater] = useState<PickedWater | null>(null);
@@ -145,7 +150,10 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const [coordsText, setCoordsText] = useState("");
   const [title, setTitle] = useState("");
   const [about, setAbout] = useState("");
-  const [parking, setParking] = useState<LatLon | null>(null);
+  const [parking, putParking] = useState<LatLon | null>(null);
+  /** the parking's latest choice: a location asked for before it is out of date */
+  const parkingAsk = useRef(0);
+  const setParking = (p: LatLon | null) => { parkingAsk.current++; putParking(p); };
   const [folder, setFolder] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [rating, setRating] = useState<number | null>(null);
@@ -153,6 +161,21 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   const [asking, setAsking] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [noPoint, setNoPoint] = useState(false);
+  /** what the open map may change, as it was when the map opened (Cancel puts it back) */
+  const before = useRef<{ point: LatLon | null; water: PickedWater | null; fix: Fix | null; parking: LatLon | null } | null>(null);
+  /** the latest tap on a water: only its answer is taken */
+  const waterTap = useRef(0);
+  const setView = (v: AddView) => {
+    before.current = v.kind === "pick" || v.kind === "parking" ? { point, water, fix, parking } : null;
+    showView(v);
+  };
+  const cancelPick = () => {
+    const was = before.current;
+    waterTap.current++;                       // a water still being read was the cancelled map's
+    setPickError(null);
+    if (was) { setPoint(was.point); setWater(was.water); setFix(was.fix); setParking(was.parking); }
+    setView({ kind: "steps" });
+  };
   const cap = useCaptureSpot(o);
   const { start } = cap;
   useEffect(() => { start(); }, [start]);
@@ -205,7 +228,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
   }), [o.spots, here]);
 
   /** what step 3 holds that a skip would not save: the visit's own, its day or hour moved from the default included */
-  const visitHeld = notes.trim() !== "" || cap.photos.refs.length > 0 || rating !== null || clarity !== null || cap.moved;
+  const visitHeld = notes.trim() !== "" || cap.photos.refs.length > 0 || cap.photos.busy || rating !== null || clarity !== null || cap.moved;
   const held = coordsText.trim() !== "" || about.trim() !== "" || visitHeld
     || parking !== null || folder !== null || (title.trim() !== "" && title !== (water?.name ?? ""));
   const cancel = () => { void cap.cancel(); o.onCancel(); };
@@ -224,7 +247,9 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
 
   /** A point (my location, coordinates): the map opens on it and the water near it is tapped before step 2 (the readings come from the water). */
   const toWater = (p: LatLon, f: Fix | null) => {
-    setPoint(p); setWater(null); setFix(f); setView({ kind: "pick", only: "water" });
+    setView({ kind: "pick", only: "water" });      // first: it keeps what Cancel puts back
+    waterTap.current++;
+    setPoint(p); setWater(null); setFix(f);
   };
   const coords = useMemo<CoordsResult | null>(() => (coordsText.trim() === "" ? null : parseCoordinates(coordsText)), [coordsText]);
 
@@ -244,7 +269,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     ?? (permission === "denied" ? SPOTS_MENU.mineOff : permission === "unavailable" ? SPOTS_MENU.mineNone : null);
 
   return {
-    nav, view, setView, point, water, permission, mineNote, mineBusy, rows, coordsText, setCoordsText, coords,
+    nav, view, setView, cancelPick, point, water, permission, mineNote, mineBusy, rows, coordsText, setCoordsText, coords,
     fixLine: roughFixLine(fix?.accuracy),
     atMine: async () => {
       if (!locate) return;
@@ -269,14 +294,23 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     allSpots: o.onAllSpots,
     useCoords: () => { if (coords?.ok) toWater(coords.point, null); },
     pickWater: async (source, section) => {
+      const tap = ++waterTap.current;
       setPickError(null);
-      try { setWater(await pickedWater(source, section)); }
-      catch (e) { reportFailure(e); setPickError(W.pickFailed); }
+      try { const w = await pickedWater(source, section); if (waterTap.current === tap) setWater(w); }
+      catch (e) { reportFailure(e); if (waterTap.current === tap) setPickError(W.pickFailed); }
     },
     pickError,
     pickPoint: (p) => { setPoint(p); setFix(null); },
     pickDone: () => { if (point && water) { setView({ kind: "steps" }); setNav((n) => addNext(n)); } },
     title, setTitle, about, setAbout, parking, setParking, folder, setFolder,
+    parkHere: async () => {
+      if (!locate) return null;
+      const ask = ++parkingAsk.current;
+      const r = await parkingHere(locate);
+      if (parkingAsk.current !== ask) return null;
+      if (r.parking) putParking(r.parking);
+      return r.notice;
+    },
     folders: folderList.list, foldersError: folderList.error,
     notes, setNotes, rating, setRating: (n) => setRating(n === null ? null : press(rating, n)),
     clarity, setClarity: (n) => setClarity(n === null ? null : press(clarity, n)),
@@ -296,6 +330,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
     },
     skipAnyway: async () => { setSkipping(false); await saveSpotOnly(); },
     save: async () => {
+      if (cap.photos.busy) return;                             // (T1700) a photo is on its way: a save now would leave it out
       const visit = { notes, rating, clarity };
       if (nav.visitOf !== null) {
         if (!target) return;

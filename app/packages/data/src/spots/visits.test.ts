@@ -69,6 +69,11 @@ describe("a spot read as one visit", () => {
 describe("visits on a spot", () => {
   const two = addVisit(OLD, later("v1", T(20), { notes: "Slow.", rating: 2, photos: ["photos/v1-1.jpg"] }), T(21));
 
+  it("(T1700) a visit saved again under its own id replaces the first: a save tried twice is one visit", () => {
+    const again = addVisit(two, later("v1", T(20), { notes: "Slow, then two fish." }), T(22));
+    expect(again.visits.map((v) => [v.id, v.notes])).toEqual(two.visits.map((v) => [v.id, v.id === "v1" ? "Slow, then two fish." : v.notes]));
+  });
+
   it("lists oldest first and opens on the latest; each reads as a spot with its own record and the spot's place", () => {
     expect(spotVisits(two).map((v) => v.id)).toEqual(["s1", "v1"]);
     expect(latestVisitId(two)).toBe("v1");

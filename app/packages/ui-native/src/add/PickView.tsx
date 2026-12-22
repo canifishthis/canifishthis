@@ -51,7 +51,7 @@ export function PickView({ palette, add, only, source, tiles, theme, camera }: {
           {advancing && !ready && <Text testID="add-pick-need" style={{ ...TYPE.small, color: palette.sub }}>{W.pickNeed}</Text>}
         </View>
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button palette={palette} label={CW.cancel} kind="ghost" onPress={() => add.setView({ kind: "steps" })} />
+          <Button palette={palette} label={CW.cancel} kind="ghost" onPress={add.cancelPick} />
           <Button palette={palette} label={advancing ? W.next : only === "point" ? W.coordsUse : W.pickUseWater} testID="add-pick-use"
                   onPress={ready ? () => (advancing ? add.pickDone() : add.setView({ kind: "steps" })) : undefined} />
         </View>

@@ -107,7 +107,8 @@ export function SpotPage(p: SpotPageProps) {
                ask={shown && (
                  <Confirm palette={palette} kind={shown} onCancel={keep}
                           onConfirm={() => { setConfirm(null); if (shown === "delete") p.onDelete?.(); else p.onDiscard(); }}
-                          onSaveInstead={shown === "discard" ? p.onSave : undefined} />
+                          // (T1700) the question closes with its answer
+                          onSaveInstead={shown === "discard" && p.onSave ? () => { setConfirm(null); p.onSave!(); } : undefined} />
                )}
                overlay={<>{menu && <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} />}{p.overlay}</>}>
       {p.edit ? (

@@ -1,7 +1,7 @@
 /** (T1315) Enter coordinates: decimal degrees or degrees and decimal minutes; the point is shown on the map before step 2. */
 import { TextInput, View } from "react-native";
 import { ADD_SPOT_WORDS as W, latLon } from "@app/core";
-import type { AddSpotApi } from "@app/ui";
+import { useDebounced, type AddSpotApi } from "@app/ui";
 import type { TileEndpoints } from "@app/map";
 import { Text } from "../Text";
 import { Button } from "../Button";
@@ -13,9 +13,15 @@ import type { Palette } from "../theme";
 import { fieldStyle } from "./SpotStep";
 
 const COORDS_BAR = "add-coords-bar";
+/** (T1700) how long the typing rests before the small map moves: a map is not opened again for every digit */
+const MAP_REST_MS = 400;
 
 export function CoordsView({ palette, add, tiles, theme }: { palette: Palette; add: AddSpotApi; tiles: TileEndpoints; theme: string }) {
   const c = add.coords;
+  // (T1700) a map's camera is where it OPENS, so each new point opens the map again (`key`), once the typing rests: the first digits
+  // alone are a point too, kilometres away
+  const at = useDebounced(c?.ok ? `${c.point.lat},${c.point.lon}` : null, MAP_REST_MS);
+  const [lat, lon] = (at ?? "").split(",").map(Number) as [number, number];
   return (
     <View style={{ gap: 14 }}>
       <Text accessibilityRole="header" style={{ ...TYPE.name, color: palette.ink }}>{W.coordsTitle}</Text>
@@ -27,7 +33,8 @@ export function CoordsView({ palette, add, tiles, theme }: { palette: Palette; a
       {c?.ok && (
         <View style={{ gap: 8 }}>
           <Text testID="add-coords-found" style={{ ...TYPE.bodyStrong, color: palette.accent }}>{W.coordsFound(latLon(c.point))}</Text>
-          <MiniMap at={tiles} palette={palette} theme={theme} camera={{ ...c.point, zoom: 13 }} height={220} bare marker={c.point} />
+          {at === null ? <View style={{ height: 220 }} />
+            : <MiniMap key={at} at={tiles} palette={palette} theme={theme} camera={{ lat, lon, zoom: 13 }} height={220} bare marker={{ lat, lon }} />}
         </View>
       )}
       <Button palette={palette} label={W.coordsUse} onPress={c?.ok ? add.useCoords : undefined} testID="add-coords-use" />

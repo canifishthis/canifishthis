@@ -144,7 +144,7 @@ function mountState(over: Partial<React.ComponentProps<typeof SpotHost>> = {}, s
   const held: { spot: Spot } = { spot: over.viewing ?? RICH };   // what the store holds: a patch changes this, never a copy
   function Harness() {
     const [spot, setSpot] = useState<Spot>(held.spot);
-    const spotEdit = useSpotEdit(undefined, RICH.id);
+    const spotEdit = useSpotEdit(over.photos, RICH.id);
     return (
       <BackLayerContext.Provider value={layers}>
         <SpotHost viewing={spot} spotEdit={spotEdit} nav={nav} palette={LIGHT} camera={{ current: { lat: 0, lon: 0, zoom: 1 } }} like={null}
@@ -302,6 +302,79 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     expect(screen.getByTestId("spot-visits-none").textContent).toBe("No visit is saved for this spot yet.");
     expect(screen.getByTestId("visit-add")).toBeTruthy();
     expect(screen.queryByTestId(/^visit-card-/)).toBeNull();
+  });
+});
+
+describe("<SpotHost> (T1700) what an edit saves, and when it is over", () => {
+  const ask = () => screen.queryByLabelText("Unsaved changes");
+  const answer = (name: string) => act(async () => { fireEvent.click(ask()!.querySelector(`button[aria-label='${name}']`)!); });
+
+  // MUTATION: `onSaveInstead={p.onSave}` alone -> the question is still there
+  it("\"Save and close\" saves and closes the question, on the visit's page and on the spot's", async () => {
+    const { saved } = mountState();
+    openEdit();
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "x" } });
+    fireEvent.click(screen.getByText("Cancel"));
+    await answer("Save and close");
+    expect([saved.length, ask()]).toEqual([1, null]);
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    fireEvent.change(screen.getByLabelText("Name this spot"), { target: { value: "New name" } });
+    fireEvent.click(screen.getByText("Cancel"));
+    await answer("Save and close");
+    expect([saved.length, saved[1]!.title, ask()]).toEqual([2, "New name", null]);
+  });
+
+  // MUTATION: drop `if (!run.live) return` -> the discarded visit is saved
+  it("Discard while the save reads the new day: nothing is saved", async () => {
+    let end!: () => void;
+    rereadVisit.mockImplementation((spot: Spot) => new Promise((done) => { end = () => done({ ok: true, spot }); }));
+    const { saved } = mountState({ visitSources: { source: {} as never } });
+    openEdit();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(screen.getByTestId("page-save").getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(screen.getByLabelText("Conditions"));       // a tab: asks first
+    await answer("Discard");
+    await act(async () => { end(); });
+    expect(saved).toEqual([]);
+  });
+
+  it("Save waits for a photo that is on its way, then saves it with the visit", async () => {
+    let picked!: () => void;
+    const photos = { store: { add: async () => "photos/v2-3.jpg", remove: async () => {}, uri: async () => null }, sources: ["library"],
+                     pick: () => new Promise((done) => { picked = () => done({ uri: "a" }); }) } as never;
+    const { saved } = mountState({ photos });
+    openEdit();
+    await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved).toEqual([]);
+    await act(async () => { picked(); });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved[0]!.visits.find((v) => v.id === "v2")!.photos).toEqual(["photos/v2-1.jpg", "photos/v2-2.jpg", "photos/v2-3.jpg"]);
+  });
+
+  it("a folders file that cannot be read does not stop a new name from being saved: the folder is left as it was", async () => {
+    const store: FolderStore = { load: () => { throw new Error("unreadable"); }, save: () => {} };
+    const { saved } = mountState({ viewing: { ...RICH, folder: "f1" }, folders: store });
+    fireEvent.click(screen.getByLabelText("Edit spot"));
+    fireEvent.change(screen.getByLabelText("Name this spot"), { target: { value: "New name" } });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved.map((s) => [s.title, s.folder])).toEqual([["New name", "f1"]]);
+  });
+
+  it("a location that comes after its edit was cancelled is not the parking of the next edit", async () => {
+    let end!: () => void;
+    const locate = { here: () => new Promise((done) => { end = () => done({ lat: 49.5, lon: -122.5, accuracy: 10 }); }) } as never;
+    const { saved } = mountState({ locate });
+    const edit = () => fireEvent.click(screen.getByLabelText("Edit spot"));
+    edit();
+    fireEvent.click(screen.getByText("Use my location"));
+    fireEvent.click(screen.getByText("Cancel"));
+    edit();
+    await act(async () => { end(); });
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    expect(saved.map((s) => s.parking)).toEqual([undefined]);
   });
 });
 
