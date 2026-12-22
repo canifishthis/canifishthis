@@ -419,6 +419,22 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
   });
 });
 
+describe("(T1694) a level on another zero than the gauge's record", () => {
+  it("is compared with no past year: a level-for-the-day alert says nothing; a plain value still rings", async () => {
+    const level = (id: string, threshold: GaugeAlertRule["threshold"]): GaugeAlertRule => ({ ...rule, id, quantity: "level", threshold });
+    const rules = [level("p", { kind: "percentile", pct: 90, byDay: Array.from({ length: 366 }, () => 2) }), level("v", { kind: "value", value: 2 })];
+    const ring = async (offRecord?: string[]) => {
+      let m = 1, at = -30;
+      const h = harness({ on: true, rules }, { obs: async () => ({ fetchedAt: "", stations: { [rule.station]: [[stamp(at), m, null]] }, ...(offRecord ? { offRecord } : {}) }) });
+      await runBackgroundCheck(h.deps);
+      m = 3; at = -5;
+      await runBackgroundCheck(h.deps);
+      return h.told.map((n) => (n.data as { rule: string }).rule);
+    };
+    expect([await ring(), await ring([rule.station]), await ring(["08XX999"])]).toEqual([["p", "v"], ["v"], ["p", "v"]]);
+  });
+});
+
 describe("(T1694) a silence is counted from the gauge's newest reading", () => {
   const H = 3_600_000;
   it("two late readings a day apart are not one long silence; one late reading is told after 24 h, naming its own time", async () => {

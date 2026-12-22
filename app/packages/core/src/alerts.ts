@@ -193,7 +193,7 @@ type Rule = Pick<GaugeAlertRule, "direction" | "threshold" | "quantity">;
  * (the feed has not moved) changes nothing.
  */
 export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading: AlertReading | null,
-                              nowMs: number): AlertEvaluation {
+                              nowMs: number, offRecord = false): AlertEvaluation {
   const held: AlertRuleState = state ?? { past: null };
   // (T554 item 1) a skip is kept with since-when (the first of a run of skips); an evaluation clears it. (T1694) A newer
   // reading moves the time a silence counts from. One that comes a day late is still silence, told once: only a reading
@@ -211,7 +211,8 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
   if (!reading || !Number.isFinite(reading.value)) return skip("missing");
   const t = Date.parse(reading.at);
   if (!Number.isFinite(t) || nowMs - t > ALERT_STALE_MS) return skip("stale");
-  const line = thresholdAt(rule.threshold, reading.at);
+  // (T1694) `offRecord`: the reading is on another zero than the gauge's record (T550), so no past year compares with it
+  const line = offRecord && rule.threshold.kind === "percentile" ? null : thresholdAt(rule.threshold, reading.at);
   if (line === null) return skip("no-record");
   // the same reading again, or (T1694) one from before the reading the alert was saved on: nothing new
   if (prev.at && prev.past !== null && (prev.at === reading.at || (t < Date.parse(prev.at) && Date.parse(prev.at) <= nowMs)))
@@ -249,7 +250,8 @@ export interface AlertsResult {
 
 /** EVERY ALERT, ONE CHECK: each switched-on alert against its gauge's newest reading. An alert switched off is skipped. */
 export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonly<Record<string, AlertRuleState>>,
-                               readingOf: (r: GaugeAlertRule) => AlertReading | null, nowMs: number): AlertsResult {
+                               readingOf: (r: GaugeAlertRule) => AlertReading | null, nowMs: number,
+                               offRecord: (r: GaugeAlertRule) => boolean = () => false): AlertsResult {
   const out: Record<string, AlertRuleState> = {};
   const fire: AlertFire[] = [];
   const skipped: AlertSkip[] = [];
@@ -257,7 +259,7 @@ export function evaluateAlerts(rules: readonly GaugeAlertRule[], states: Readonl
   for (const r of rules) {
     if (!r.on) continue;
     const reading = readingOf(r);
-    const e = evaluateAlert(r, states[r.id] ?? null, reading, nowMs);
+    const e = evaluateAlert(r, states[r.id] ?? null, reading, nowMs, offRecord(r));
     if (e.skipped) skipped.push(e.skipped);
     out[r.id] = e.due ? { ...e.state, firedAt: nowMs } : e.state;
     if (e.due) fire.push({ rule: r, reading: reading!, line: e.line! });
@@ -436,6 +438,11 @@ export const NOTIFY_WORDS = {
    */
   notice: {
     title: (where: string, q: AlertQuantity, d: AlertDirection) => `${where}: ${quantityWord(q)} went ${d === "above" ? "up" : "down"}`,
+    /** (T1694, owner's yes 2026-12-22 to "flow is low for the day" or "high for the day") a line of past years moves with the date,
+     *  so crossing it is not always a move of the river: the title says how it stands. At the middle level, or past a line on
+     *  the other side of it ("above the very low level"), it is neither, and the title only names the alert */
+    dayTitle: (where: string, q: AlertQuantity, d: AlertDirection, pct: number) =>
+      `${where}: ${quantityWord(q)} ${d === "above" && pct > 50 ? "is high for the day" : d === "below" && pct < 50 ? "is low for the day" : "alert"}`,
     now: (reading: string, unit: string, time: string) => `Now ${reading} ${unit} (${time}).`,
     againstValue: (d: AlertDirection, line: string, unit: string) => `That is ${d} your line of ${line} ${unit}.`,
     againstDays: (d: AlertDirection, n: number, day: string) => `That is ${d === "above" ? "higher" : "lower"} than on ${n} of 10 days for ${day}.`,
@@ -615,8 +622,8 @@ export function daysBeaten(pct: number, direction: AlertDirection): number {
 
 /**
  * The notification an alert raises (T1575) — only what the gauge page shows, in plain short sentences:
- * "Cowichan River: flow went up" / "Now 41.2 m³/s (14:00 PT). That is higher than on 8 of 10 days for Nov 9.
- * Gauge: Cowichan R. at Lake Cowichan." A value line: "That is above your line of 50 m³/s."
+ * "Cowichan River: flow is high for the day" / "Now 41.2 m³/s (14:00 PT). That is higher than on 8 of 10 days for Nov 9.
+ * Gauge: Cowichan R. at Lake Cowichan." A value line: "Cowichan River: flow went up", "That is above your line of 50 m³/s."
  */
 export function alertNotification(r: GaugeAlertRule, reading: AlertReading): { title: string; body: string } {
   const W = NOTIFY_WORDS.notice;
@@ -626,7 +633,8 @@ export function alertNotification(r: GaugeAlertRule, reading: AlertReading): { t
     ? W.againstValue(r.direction, figureIn(r.threshold.value, r.quantity), u)
     : W.againstDays(r.direction, daysBeaten(r.threshold.pct, r.direction), readingDay(reading.at));
   return {
-    title: W.title(where, r.quantity, r.direction),
+    title: r.threshold.kind === "value" ? W.title(where, r.quantity, r.direction)
+      : W.dayTitle(where, r.quantity, r.direction, r.threshold.pct),
     body: [W.now(figureIn(reading.value, r.quantity), u, bcClockTime(Date.parse(reading.at))), against, W.gauge(r.stationName)].join(" "),
   };
 }

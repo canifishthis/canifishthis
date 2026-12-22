@@ -354,7 +354,7 @@ describe("the words (whole strings, AGENTS 33)", () => {
   it("the notification: the gauge, the line, the reading and its time; a percentile names the reading's day", () => {
     const cow = { ...pct(75), stationName: "Cowichan R. at Lake Cowichan", water: { item: "w", name: "Cowichan River" } };
     expect(alertNotification(cow, { at: "2026-11-09T14:00:00-07:00", value: 41.2 })).toEqual({
-      title: "Cowichan River: flow went up",
+      title: "Cowichan River: flow is high for the day",
       body: "Now 41.2 m³/s (14:00 PT). That is higher than on 7 of 10 days for Nov 9. Gauge: Cowichan R. at Lake Cowichan.",
     });
     expect(alertNotification(rule({ direction: "below", threshold: value(12), water: null, quantity: "level" }),
@@ -380,7 +380,15 @@ describe("the words (whole strings, AGENTS 33)", () => {
       expect(n.body, `${p} ${dir}`).toBe(`Now 12.5 m³/s (14:15 PT). That is ${said} for Dec 14. Gauge: Capilano River at Canyon.`);
     }
     expect(alertNotification({ ...pct(80), stationName: "Capilano River at Canyon", water: { item: "w", name: "Capilano River" } },
-                             { at: "2026-12-14T14:15:00-07:00", value: 12.5 }).title).toBe("Capilano River: flow went up");
+                             { at: "2026-12-14T14:15:00-07:00", value: 12.5 }).title).toBe("Capilano River: flow is high for the day");
+  });
+
+  it("(T1694) a level-for-the-day title never says the river moved: its line moves with the date; one that is neither high nor low only names the alert", () => {
+    const title = (p: number, d: "above" | "below", q: "discharge" | "level" = "discharge") =>
+      alertNotification({ ...pct(p, d), quantity: q, water: { item: "w", name: "Capilano River" } }, { at: "2026-12-14T14:15:00-07:00", value: 12.5 }).title;
+    expect([title(90, "above"), title(10, "below", "level"), title(50, "above"), title(10, "above"), title(75, "below")]).toEqual([
+      "Capilano River: flow is high for the day", "Capilano River: level is low for the day",
+      "Capilano River: flow alert", "Capilano River: flow alert", "Capilano River: flow alert"]);
   });
 
   it("the editor's one plain line: what happens, when it is ready again, a moving line, already past", () => {

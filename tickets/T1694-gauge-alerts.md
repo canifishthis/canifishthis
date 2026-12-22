@@ -7,7 +7,7 @@ Status: IN PROGRESS — the pull request below
 | T1694 | Gauge alerts: missed rings, wrong rings and wrong words of silence | IN PROGRESS | — | the pull request |
 
 Release: next release
-Affects: mobile app
+Affects: mobile app, data
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to each on the All findings page, 2026-12-22, with no note.
 
@@ -24,4 +24,6 @@ Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to eac
 | data-spots-7, r2-alerts-8 | "New data is ready" was marked as told when nobody had seen it | it is marked only once it was shown; nothing is raised while the phone blocks notifications |
 | thin-2 | the open alert form kept the number of the gauge before | the form starts again for another gauge |
 | r2-open-6 | after Android made the screen again, the next tapped alert opened nothing | the count of taps lives outside the screen |
+| r2-alerts-3 | a level-for-the-day alert compared a level with past years at gauges whose page says it cannot (40 gauges on staging) | the feed names them in obs.json (`offRecord`); such an alert rings nothing there, the editor turns the choice off with its own sentence for a gauge with no past data. A plain value still rings |
+| r2-alerts-7 | "flow went up" when only the usual level for the date had moved | "flow is high for the day" / "flow is low for the day" (the suggestion he said yes to); at the middle level, or a line on the other side of it, neither is true, so "flow alert", the words of the silent-gauge notice |
 | core-a-6 | "1,250" was read as 1.25 | a comma with three digits after it is a thousand (Dawson's yes takes the suggestion) |

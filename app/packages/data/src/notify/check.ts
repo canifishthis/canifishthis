@@ -6,7 +6,7 @@
  *
  *   gauges    only when an alert is on: the feed-wide newest rows (`obs.json`), each alert against its gauge's newest
  *             reading through `@app/core` `evaluateAlerts` (T527: once per crossing of a value or of a percentile's line
- *             for the reading's day, re-armed past a small margin; stale, missing or a day with no line = nothing).
+ *             for the reading's day, re-armed past a small margin; stale, missing, a day with no line, or a level on another zero than the record (T1694) = nothing).
  *             (T554 item 1) a skip is kept on the alert with since-when (its row says "gauge not reporting since …"),
  *             the run line counts the silent ones, and a gauge silent for ALERT_SILENT_TELL_MS is told once.
  *   release   only when "new data ready" is on: the manifest's data release against the one in use (noted by the app
@@ -129,7 +129,8 @@ async function check(d: CheckDeps): Promise<BgResult> {
       const mem = unsaved.get(d.settings) ?? {};
       const base = (id: string) => JSON.stringify(cur.ruleState[id] ?? null);
       const stateNow = { ...cur.ruleState, ...Object.fromEntries(Object.entries(mem).filter(([id, m]) => m.over === base(id)).map(([id, m]) => [id, m.state])) };
-      const e = evaluateAlerts(wanted, stateNow, (r) => newestReading(obs.stations[r.station], r.quantity), d.now());
+      const e = evaluateAlerts(wanted, stateNow, (r) => newestReading(obs.stations[r.station], r.quantity), d.now(),
+                               (r) => r.quantity === "level" && !!obs.offRecord?.includes(r.station));
       const states = { ...e.states };
       for (const f of e.fire) {
         if (!allowed) { states[f.rule.id] = { ...states[f.rule.id]!, firedAt: stateNow[f.rule.id]?.firedAt ?? null }; continue; }
