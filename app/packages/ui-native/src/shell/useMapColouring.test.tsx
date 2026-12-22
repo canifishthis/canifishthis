@@ -188,3 +188,29 @@ describe("(T1401) the run-timing bar over the map shows only while Runs is the p
     expect(runsBannerProblem("runs", false, null)).toBeNull();
   });
 });
+
+/**
+ * (T1681) A CLASS SHOWN ALONE BELONGS TO THE COLOURING THE KEY NAMES. From the Salmon press until its file is in, the key says
+ * Salmon while the map draws Standard: a Standard class handed out then has no salmon colour, and the key threw.
+ */
+describe("(T1681) Salmon pressed while a Standard class is shown alone", () => {
+  afterEach(cleanup);
+  it("no class is alone while Salmon loads; one picked on the loading key is alone once Salmon is drawn", async () => {
+    const facts = { handles: H, chains: 1, chainOf: () => 0,
+                    payload: { verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 }], chains: [{ sp: [[0, 0]] }] } } as unknown as SalmonFacts;
+    let arrive: (f: SalmonFacts) => void = () => {};
+    const src = { ...makeFixtureSource(), salmonHead: async () => facts, salmonFacts: () => new Promise<SalmonFacts>((r) => { arrive = r; }) };
+    const { result } = renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES,
+      mapTab: "map", mapDay: null, epoch: 0, salmonOnDemand: true }));
+    await waitFor(() => expect([result.current.salmonOffered, result.current.regsDrawn]).toEqual([true, true]));
+    const seen: string[] = [];
+    const say = () => seen.push(`${result.current.regsLayer} ${result.current.salmonLoading ? "loading" : "drawn"}: ${result.current.isolated}`);
+    act(() => result.current.isolate("base")); say();
+    act(() => result.current.setRegsLayer("salmon"));
+    await waitFor(() => expect(result.current.salmonLoading).toBe(true)); say();
+    act(() => result.current.isolate("closed")); say();
+    await act(async () => { arrive(facts); });
+    await waitFor(() => expect(result.current.salmonLoading).toBe(false)); say();
+    expect(seen).toEqual(["standard drawn: base", "salmon loading: null", "salmon loading: null", "salmon drawn: closed"]);
+  });
+});

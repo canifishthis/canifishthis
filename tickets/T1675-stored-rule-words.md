@@ -26,10 +26,12 @@ Python that runs in the data build, so nothing changes on a page until the next 
 | r3-gear-6 | the 2 from streams on the line of Regions 3 and 5 was "every water … lakes and streams alike" | "every stream in Regions 3 and 5"; the other region’s clause is the answer’s `narrow` |
 | r3-words-3 | "Covers only the tributary streams, not Lake Revelstoke's Tributaries itself" | "Covers the streams that flow into Lake Revelstoke, not the lake itself" |
 | r3-gear-2 | Nilkitkwa Lake listed set lines under "Not allowed" (T1657) | allowed, with the dead fin fish line; every other bait stays banned |
-| r3-gear-3 | "Dead fin fish may be used while set lining" on lakes with a bait ban of their own | gone there; kept where the lake’s own row prints it, and for sturgeon (RULINGS G10) |
+| r3-gear-3 | "Dead fin fish may be used while set lining" on lakes with a bait ban of their own | gone there; kept where the lake’s own row prints it, and for sturgeon (RULINGS G11) |
 | r3-gear-5 | Shuswap and Mara lakes: "5 a year" on the lake trout sheet and again on the bull trout sheet | "5 a year, lake trout and Dolly Varden/bull trout together" on both (the app’s one name for that fish); the build checks who shares it |
 | r5-mutate-1 | Bella Coola River: "until May 31, then only 1 measuring 25–50 cm" when the whole day becomes 1 | "until May 31, then only 1"; the build check works it out the same way |
 | r5-mutate-2 | a combined quota lost its size limit when the region’s smaller number won (no such rule is printed today) | every quota brings its sizes; the build stops when a water’s larger number still speaks beside its region’s smaller one |
+| tests-2 | "trout and char 2 a day" beside "rainbow 5 a day, none under 40 cm" read "rainbow, any size" (no such water today) | the r5-mutate-2 fix covers it; it has a test of its own now |
+| tests-3 | "Kept 1 … at a lake? Keep 0 more here." (no such water today) | "None more here. Fish from lakes count toward the 4 a day, …", as RULINGS P24 says |
 
 Second review (2026-12-22, one round): no blocker. Fixed from it: a cut heading never loses "except" or a first season before its
 dates; the last line’s "part of the 5" is checked. Left: on Kootenay Lake’s Upper West Arm the new line names cutthroat only (the UR5

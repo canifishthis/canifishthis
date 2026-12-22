@@ -1532,6 +1532,8 @@ _SAY_ANSWER = (
      lambda m: ("more_but", _num(m[1]), _num(m[2]), m[3], m[4], m[5])),
     (rf"Keep {_NUM} more here\. Fish from (stream|lake)s count toward the {_NUM} a day, not toward the {_NUM} from "
      rf"(stream|lake)s\.", lambda m: ("more_tally", _num(m[1]), m[2], _num(m[3]), _num(m[4]), m[5])),
+    (rf"None more here\. Fish from (stream|lake)s count toward the {_NUM} a day, not toward the {_NUM} from "
+     rf"(stream|lake)s\.", lambda m: ("more_tally", 0, m[1], _num(m[2]), _num(m[3]), m[4])),
     (rf"It counts here too: at most {_NUM} over {_CM} a day in all(?: — only {_NUM} of them may be anything other than "
      rf"a (hatchery )?steelhead)?\.", lambda m: ("over", _num(m[1]), _cm(m[2], m[3]), _num(m[4]) if m[4] else None,
                                                  bool(m[5]))),

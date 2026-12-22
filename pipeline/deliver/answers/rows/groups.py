@@ -534,7 +534,8 @@ def elsewhere_of(P: "Part", model: dict, row: dict, sc: dict, T: R,
             capped = None
 
         def lake_words(k):
-            return (f"Keep {_js(k)} more here. Fish from {other}s count toward the {_js(tot)} a day, not "
+            # (T1675, tests-3) P24 here too: "None more here. Fish from lakes count …", never "Keep 0 more here"
+            return (f"{_more_words(k)}. Fish from {other}s count toward the {_js(tot)} a day, not "
                     f"toward the {_js(n)} from {wk}s.")
         if capped is not None and capped[1] < capped[0]:
             # (the re-review of 3f273c172) the line names the fish: one of the capped kinds kept at a lake leaves the cap

@@ -66,6 +66,12 @@ def test_the_regions_combined_size_holds_under_the_lakes_own_smaller_number():
     assert (got["daily"], got["win"].rule_id, sizes(got)) == (1, "lake.bb", [("rel", 0, 30, "quota.both")])
 
 
+def test_a_kinds_own_larger_quota_brings_its_size_under_the_groups_smaller_one():
+    """tests-2: "trout and char daily quota = 2" and "rainbow 5 (none under 40 cm)" on one lake read "rainbow, any size"."""
+    got = answer("RB", _rule(LAKE, "lake.group", ["RB", "CT", "BT"], 2), _rule(LAKE, "lake.rb", ["RB"], 5, lengths=[{"min_cm": 40}]))
+    assert (got["status"], got["daily"], got["win"].rule_id, sizes(got)) == ("keep", 2, "lake.group", [("rel", 0, 40, "lake.rb")])
+
+
 def test_a_waters_larger_number_beside_its_regions_smaller_one_stops_the_build():
     """"Kokanee daily quota = 10 (none under 25 cm)" on a Region 3 lake: the reader keeps both, since the sizes differ."""
     with pytest.raises(AnswersError, match=r"lake.ko gives KO 10 a day and its region's z3:daily_quotas::quota.ko 5: the "

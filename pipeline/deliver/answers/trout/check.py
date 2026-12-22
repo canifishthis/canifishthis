@@ -930,9 +930,10 @@ def possession_problems(c: Cell, T: Table) -> List[str]:
         # (the row's own number, or the box's where G2 Q1 turned the row's own band into "counts toward the N")
         own = [y[1] for _t, y in r.lines if y[0] == "only"] + ([r.band[1]] if r.band and r.band[0] in ("own", "upto", "size")
                                                                  else [])
-        if got and not duties and own:
-            # T810 G2: a water's possession count equal to the fish's own day number is not said again (Tagish's lake
-            # trout, "only 2"): the rules must say exactly that count, with no clause
+        if got and not duties and own and CD.lead_covers(lead, r.fish) and float(lead.f["per_daily"]) == 1:
+            # T810 G2: a water's possession count equal to the fish's own day number is not said again where the page's
+            # line says one day's limit too (T1658: never under "2 days' quota", which allows twice the count): the rules
+            # must say exactly that count, with no clause
             alt = {**x, "duties": [f"in your possession: no more than {W._n(min(own))} {common.lc_names([r.fish])} "
                                    f"({POSSESSION_HOME})"]}
             if not PP(c.P, alt, f"row {r.key}", lead=lead):

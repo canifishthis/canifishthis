@@ -76,9 +76,9 @@ def test_a_groups_worked_lines_carry_their_rows_subject(monkeypatch):
 
 # ------------------------------------------------------------------- the share's lake line under a smaller cap (Qualcho)
 
-def _qualcho(monkeypatch, lifted=()):
+def _qualcho(monkeypatch, lifted=(), char=2):
     """A Region 5 stream in winter, focused: lake trout the one kind kept here, inside the 2 from streams of the 5 a day
-    and under the char cap of 2; `lifted`: a kind a water's own quota lifts past the share."""
+    and under the `char` cap of 2; `lifted`: a kind a water's own quota lifts past the share."""
     from pipeline.deliver.answers.rows import groups as G
     monkeypatch.setattr(G, "over_elsewhere", lambda *a, **k: [])
     nw = types.SimpleNamespace(f={"water": "stream", "take": 2}, x={"entry_name": "Region 5"}, key="z5:share",
@@ -89,7 +89,7 @@ def _qualcho(monkeypatch, lifted=()):
     P = types.SimpleNamespace(cands=[], by_key={"w:own": own})
     grp = {"subcaps": [{"r": "z5:share", "water": "stream", "of": ["LT"], "take": 2, "over_cm": None,
                         "lifted": [{"by": "w:own", "members": ["LT"]}] if lifted else []},
-                       {"r": "z5:char", "water": None, "of": ["LT", "DV", "EB"], "take": 2, "over_cm": None,
+                       {"r": "z5:char", "water": None, "of": ["LT", "DV", "EB"], "take": char, "over_cm": None,
                         "lifted": []}],
            "kinds": ["LT"], "pool": "z5:total"}
     row = {"daily": 2, "pool": T_, "narrow": nw, "members": ["LT"], "kind": "keep"}
@@ -115,6 +115,14 @@ def test_the_lake_line_names_the_capped_fish(monkeypatch, on):
         assert lines[1]["species"] and "LT" not in lines[1]["species"]
     else:
         assert got == [("Kept 1 at a lake?", 2)], got
+
+
+def test_the_lake_line_says_none_more_never_keep_0(monkeypatch):
+    """(T1675, tests-3; RULINGS P24: no answer is a bare 0) under a char cap of 1 the lake trout kept at a lake was it."""
+    line = _qualcho(monkeypatch, char=1)[0]
+    assert (line["q"], line["a"], line["here"]) == ("Kept 1 lake trout at a lake?", "None more here. Fish from lakes count "
+                                                    "toward the 5 a day, not toward the 2 from streams.", 0)
+    assert W.parse_elsewhere(W.elsewhere_line(line["q"], line["a"]))[1] == ("more_tally", 0, "lake", 5, 2, "stream")
 
 
 def test_the_lake_line_leaves_a_lifted_kind_to_its_own_number(monkeypatch):

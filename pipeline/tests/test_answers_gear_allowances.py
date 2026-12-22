@@ -56,7 +56,7 @@ def _own(entry, *gear, r="r1", **x):
 
 @pytest.mark.parametrize("on", [True, False], ids=["the lake's ban wins", "mutation: every allowance shown"])
 def test_a_lakes_own_bait_ban_covers_set_lines(monkeypatch, on):
-    """r3-gear-3 (owner yes, 2026-12-22; RULINGS G10): Ogston Lake prints "bait ban" and no exception, so the province's
+    """r3-gear-3 (owner yes, 2026-12-22; RULINGS G11): Ogston Lake prints "bait ban" and no exception, so the province's
     "dead fin fish while set lining", which lifts only the province's own ban, is not said there."""
     monkeypatch.setattr(G, "A_WATERS_OWN_BAN_COVERS_SET_LINES", on)
     ban = _own("r6:ogston_lake@6-15", {"ban": ["any_bait"], "slot": "bait"})
