@@ -1,4 +1,4 @@
-# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-22 20:10Z; section C of mac-ready.md)
+# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-22 23:35Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Wait until everything under 1 and 2 has a PR, then build once. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -9,7 +9,14 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
 ## 1. PRs that wait for this build (do not arm them before it)
 - #1135 December book, #1141 three late rulings (both T1179).
 - T1645 step 2, salmon closed on the Yukon drainage and Silver Salmon River: its PR comes once #1132 is merged.
+- T1686 seventeen bugs in the atlas, tiles, gauges and trout data (branch fix/T1686-next-data-build, no PR yet). Read the binding diff and
+  look at the lakes whose way out changed; Adams and Waneta were the hard ones. The build must show: a line "exits: N left out" with the
+  Theodosia, the Kloiya and Lava Fork (a person reads any other name on it); about 4,376 cascades on the obstacles map (3,911 before)
+  and a printed list of names left out; Honeymoon Lake with no "See down to"; Sherwood Pond with a Size. Lakes counted under
+  "secchi > the lake's max" go into T1648: in some the depth is the wrong figure.
+- T1688 the regions are in the tiles twice (branch fix/T1688-regions-once): one tile build. Only after Dawson's yes on the findings page.
 - Optional, never hold the build for it: #1181 (T1720) drinking water areas closed by bylaw. No new atlas.
+  Not ready: #1182 merges first (#1176 and #1187 are in), then its branch is brought up to date. Its thread says when it can be built.
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge; T1659 six ponds close with their river, and 42 ponds
@@ -30,9 +37,10 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
   Compare the exemption lines before and after.
 - #1179 (atlas) Kitsumkalum River, Facts: about 110 km, its fish, drainage area, August temperature. Read in report.json the rivers whose main line changed, "main stem shorter than
   the item's longest section".
-- #1182 the first promote may refuse a cut it used to call made: read each one. "NOT COMPARED" for three lists, once, is expected.
+- #1182 the first promote may refuse a cut it used to call made: read each one before any `--accept-unplaced`. "NOT COMPARED" for three lists, once, is expected.
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
-- No fix written: search does not find "Hagan Arm" on Babine Lake (bug r4-again-8).
+- No fix written: search does not find "Hagan Arm" on Babine Lake (bug r4-again-8). Byrne Creek in Burnaby has the wrong
+  name and shape (facts-2): not for this build, it belongs to T1529 and needs the source map.
 
 ## Steps
 1. One local branch, never pushed: origin/main plus all of 1 and 2. (#1135 and #1141 merged together clean on 12-22.)
