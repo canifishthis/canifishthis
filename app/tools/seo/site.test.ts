@@ -9,7 +9,7 @@ import { inflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { PLAY_STORE_URL, androidGeoUrl, bcNow, buildRegsPage, noticesVM, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
+import { PLAY_STORE_URL, STORE_CONTACT, androidGeoUrl, bcNow, buildRegsPage, noticesVM, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
 import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
@@ -126,11 +126,11 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
     expect(await app("gnis:8634", 0)).toBeTruthy();
   }, 120_000);
 
-  it("About names the sources and the contact only when there is one", () => {
+  it("About names the sources and gives the support address (Apple 1.5: it is the App Store Support URL)", () => {
     const about = built.build.pages.find((p) => p.path === "/about")!;
     expect(text(about.html)).toMatch(/free, non-profit/);
     expect(text(about.html)).toMatch(/Environment and Climate Change Canada/);
-    expect(about.html).not.toMatch(/mailto:/);                 // site.json contact is null until the owner sets it
+    expect(about.html).toContain(`<p>Contact: <a href="mailto:${STORE_CONTACT}">${STORE_CONTACT}</a></p>`);
   });
 
   it("(T1100) the licences page lists every shipped package and font with a link to our copy of its text, and every footer links it", () => {

@@ -51,8 +51,11 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
 
+16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
+    on the map…" and ends "goes to a weather service."
+
 ## 4. Full test tier (every cloud PR)
-16. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
+17. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
     main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
     finish in #1061, #1063, #1082 or #1087.
 
