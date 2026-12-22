@@ -58,8 +58,8 @@ bash scripts/heavy.sh synopsis-export 50 -- .venv/bin/python -m pipeline.regs.pa
 .venv/bin/python -m pipeline.tools.synopsis_book carry --batches $W/all/batches --catalogue $OLD --out $W/book
 ```
 
-Writes `$W/book`: every entry the new book prints with the SAME id and words (other line breaks or spacing count as
-the same and are listed as reflowed), plus every province/zone table. It prints **changed** and **new** (parsed in steps
+Writes `$W/book`: every entry the new book prints with the SAME id, words and marks ("Incl. Tribs", "Classified", "Stocked"; other
+line breaks or spacing count as the same and are listed as reflowed), plus every province/zone table. It prints **changed** and **new** (parsed in steps
 5 and 6) and **gone** (the owner confirms each in step 8; a renamed row shows under gone AND new).
 
 ## 5. Export only the changed and new rows (Claude)
