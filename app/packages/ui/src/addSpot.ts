@@ -53,6 +53,8 @@ export interface AddSpotOptions extends CaptureOptions {
   loadFolders?: () => Folder[];
   /** Awaited: a rejection is shown and the page stays as it is. */
   onSaved: (spot: Spot) => void | Promise<void>;
+  /** (T1658) A visit to a saved spot: the change to it, made on the spot as the store holds it. Awaited, as `onSaved`. */
+  onVisitSaved: (id: string, change: (spot: Spot) => Spot) => void | Promise<void>;
   /** Cancel or back off the first step: the route goes back. */
   onCancel: () => void;
   /** "All saved spots": the Spots list. */
@@ -337,7 +339,7 @@ export function useAddSpot(o: AddSpotOptions): AddSpotApi {
       const visit = { notes, rating, clarity };
       if (nav.visitOf !== null) {
         if (!target) return;
-        await cap.recordVisit(target, visit, o.onSaved);
+        await cap.recordVisit(target, visit, o.onVisitSaved);
       } else if (point) {
         await cap.recordSpot(water ?? { section: null, item: null, name: null }, point,
                              { title, about, parking, folder }, visit, o.onSaved);

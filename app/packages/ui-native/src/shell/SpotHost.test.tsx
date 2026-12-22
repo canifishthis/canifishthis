@@ -182,7 +182,7 @@ function mountState(over: Partial<React.ComponentProps<typeof SpotHost>> = {}, s
         <SpotHost viewing={spot} spotEdit={spotEdit} nav={nav} palette={LIGHT} camera={{ current: { lat: 0, lon: 0, zoom: 1 } }} like={null}
                   dayFlow={{ view: null, onAsk: null }} show={() => {}} theme="light"
                   onSaveSpot={async (s) => { await save?.(s); saved.push(s); held.spot = s; setSpot(s); }}
-                  onPatchSpot={async (_id, change) => { held.spot = change(held.spot); setSpot(held.spot); }} {...over} />
+                  onPatchSpot={async (_id, change) => { const s = change(held.spot); await save?.(s); saved.push(s); held.spot = s; setSpot(s); }} {...over} />
       </BackLayerContext.Provider>);
   }
   render(<Harness />);
@@ -243,7 +243,7 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
     expect(rereadVisit).toHaveBeenCalledTimes(1);
     expect(rereadVisit.mock.calls[0]![2]).toBe(RICH.visits[1]!.visitedAt - 86_400_000);
-    expect(saved[0]).toBe(reread);
+    expect(saved[0]!.visits).toEqual(reread.visits);
   });
 
   it("a day moved and the read FAILS: the old record is kept, the failure reported, and the page says its readings are of the old day and hides the hours, tiles and band", async () => {
@@ -286,6 +286,20 @@ describe("<SpotHost> a visit's edit (T1317 review)", () => {
     const v2 = held.spot.visits.find((v) => v.id === "v2")!;
     expect([held.spot.about, v2.notes, v2.photos, v2.weather, v2.reading, v2.visitedAt])
       .toEqual(["New gate", "Two fish", ["photos/v2-1.jpg", "photos/v2-2.jpg", "photos/v2-3.jpg"], NEW_SKY, null, MOVED.visits[1]!.visitedAt]);
+  });
+
+  // MUTATION: save the whole spot the read began with (as before T1658) -> visit 1's new notes and photo are gone, its file deleted
+  it("(T1658) Save with the day moved: another visit's notes and photo saved while it reads stay", async () => {
+    const read = slowRead();
+    const { held } = mountState({ visitSources: { source: {} as never } });
+    openEdit();
+    fireEvent.click(screen.getByTestId("visit-day-earlier"));
+    await act(async () => { fireEvent.click(screen.getByTestId("page-save")); });
+    held.spot = { ...held.spot, about: "New gate", visits: held.spot.visits.map((v) => (v.id === "v1" ? { ...v, notes: "NEW NOTES", photos: ["photos/v1-1-s.jpg"] } : v)) };
+    await read.end();
+    const at = (id: string) => held.spot.visits.find((v) => v.id === id)!;
+    expect([held.spot.about, at("v1").notes, at("v1").photos, at("v2").weather, at("v2").visitedAt])
+      .toEqual(["New gate", "NEW NOTES", ["photos/v1-1-s.jpg"], NEW_SKY, RICH.visits[1]!.visitedAt - DAY]);
   });
 
   it("(T1658) nothing read: nothing is written, and the button can be pressed again", async () => {
@@ -473,7 +487,7 @@ describe("<SpotHost> what the pages say where something fails (T1317)", () => {
     const off = setFailureSink((e) => { sunk.push(e); });
     const photos = { store: { add: async () => { throw new Error("disk full"); }, remove: async () => {}, uri: async () => null },
                      sources: ["library"], pick: async () => ({ uri: "file:///cache/a.jpg" }) } as never;
-    mount({ photos });
+    mount({ photos, onPatchSpot: async () => {} });
     fireEvent.click(screen.getByTestId("visit-card-v1"));
     fireEvent.click(screen.getByLabelText("Edit visit"));
     await act(async () => { fireEvent.click(screen.getByLabelText("Add from photos")); });
