@@ -1249,6 +1249,60 @@ it("no listener, no long press: the binding is handed no handler (its long press
     await act(async () => {});
     expect(me_().features).toEqual([]);
   });
+  /**
+   * (T1681) MY LOCATION, THE SAME RULES ON BOTH MAPS: a press goes in to street scale; while following, a new fix keeps the
+   * zoom the reader has (the fakes' cameras stand at z9); a press already carried out is not carried out again by a map
+   * made anew (back from Spots or More), and one made while no map was up is.
+   */
+  it.each(["web", "native"] as const)("(T1681) %s: following keeps the reader's zoom; a new map does not repeat an old press", async (which) => {
+    const { Map } = PLATFORMS[which];
+    vi.useFakeTimers({ toFake: ["Date"], now: 1_000_000 });
+    try {
+      const centred = { current: 0 };
+      const me = (p: Partial<NonNullable<MapProps["me"]>> = {}) =>
+        ({ on: true, fix: { lat: 49.1, lon: -121.95 }, following: true, centre: 1, centred, ...p });
+      const eases = () => log.splice(0).filter((l) => l.startsWith("ease"));
+      const r = render(<Map {...base({ me: me() })} />);
+      await act(async () => {});
+      const seen = [eases()];
+      r.rerender(<Map {...base({ me: me({ fix: { lat: 49.2, lon: -121.9 } }) })} />);     // inside the press's glide
+      await act(async () => {});
+      seen.push(eases());
+      vi.setSystemTime(1_002_000);
+      r.rerender(<Map {...base({ me: me({ fix: { lat: 49.3, lon: -121.8 } }) })} />);
+      await act(async () => {});
+      seen.push(eases());
+      r.unmount();
+      const again = render(<Map {...base({ me: me({ following: false }) })} />);
+      await act(async () => {});
+      seen.push(eases());
+      again.unmount();
+      render(<Map {...base({ me: me({ following: false, centre: 2, zoom: 12 }) })} />);
+      await act(async () => {});
+      seen.push(eases());
+      expect(seen).toEqual([["ease [-121.95,49.1] z15 500ms"], ["ease [-121.9,49.2] z15 300ms"], ["ease [-121.8,49.3] z9 300ms"], [],
+                            ["ease [-121.95,49.1] z12 500ms"]]);
+    } finally { vi.useRealTimers(); }
+  });
+  it("(T1681) web: MapLibre rebuilt its style (graphics lost, or its workers ended): what was lit is lit again, once the style is in", async () => {
+    render(<WebMap {...base()} />);
+    await act(async () => {});
+    const lit = log.filter((l) => l.startsWith("set atlas")).sort();
+    log.length = 0;
+    act(() => web.map!.fire("webglcontextrestored"));
+    expect(log).toEqual([]);                                    // the new style is not in yet: nothing could land
+    act(() => web.map!.fire("style.load"));
+    expect(log.filter((l) => l.startsWith("set atlas")).sort()).toEqual(lit);
+    expect(lit.some((l) => l.includes('"selected":true'))).toBe(true);
+  });
+  it("(T1681) native: + steps from where the map is, though satellite pictures still hold its rest back", async () => {
+    render(<NativeMap {...base({ data: undefined, highlight: undefined, bare: true, zoomControls: true })} />);
+    const plus = await screen.findByLabelText("Zoom in");
+    act(() => { cameraFrame({ center: [-123, 50], zoom: 8, userInteraction: true }); cameraFrame({ center: [-120, 50], zoom: 8, userInteraction: true }); });
+    log.length = 0;
+    fireEvent.click(plus);
+    expect(log).toEqual(["ease [-120,50] z9 250ms"]);
+  });
   it("a style swap (a theme change) drops feature-state on a phone: status and selection are put back", async () => {
     const r = render(<NativeMap {...base()} />);
     const status = ['set atlas/stream number:311274 {"other":12}',

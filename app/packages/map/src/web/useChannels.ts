@@ -51,6 +51,26 @@ export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNea
       devCost({ t: t0, ms: performance.now() - t0, calls: c.calls - c0, kind });
     });
   };
+  /*
+   * (T1681) THE MAP REBUILT UNDER US: MapLibre rebuilds its style after a lost graphics context, and after a return to the
+   * page finds its workers ended (iOS, short of memory). It says so with `webglcontextrestored`, and leaves feature-state,
+   * which is every colour on the water, to us. Put back once the new style is in, before its tiles are.
+   */
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const again = () => {
+      const c = colouring.current, r = renderer.current;
+      if (!c || !r) return;
+      r.forget();
+      copy.current.forgetStates();
+      c.rebuilt(layerHandle(m, r), atlasTarget(m, r, copy.current, copyTarget(m)), tileRenderer(m, r), latestTheme.current);
+    };
+    const onRestored = () => { void m.once("style.load", again); };
+    m.on("webglcontextrestored", onRestored);
+    return () => { m.off("webglcontextrestored", onRestored); m.off("style.load", again); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener per map; everything it reads is a ref
+  }, [map.current]);
   const statusDay = status ? readingDayOf(status.day) : 0;
   // (T796 A6) with the salmon handed over, the day's DFO finfish closures paint closed on Standard (`statusInput`)
   useEffect(() => toChannel("status", status ? statusInput(status, salmon) : null, `status:${statusDay}`),
