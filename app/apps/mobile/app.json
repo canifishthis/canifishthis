@@ -19,7 +19,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Can I Fish This? to centre the map on where you are and to pin a spot where you are standing. It uses your location only while the app is open, and it stays on this device.",
+          "locationWhenInUsePermission": "Allow Can I Fish This? to show where you are on the map and to pin a spot where you are standing. It uses your location only while the app is open. If you save a spot, its place, rounded to about 1 km, goes to a weather service.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,

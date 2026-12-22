@@ -37,14 +37,14 @@ export function zoomButtonsShown(layout: LayoutClass): boolean {
 }
 /**
  * How far under the map's top bar (`top`) the rail starts: 8 px, level with the day chip in the left corner (both 44 px:
- * one line, T1212), unless the web's zoom stack is above it, when it starts clear of it (two 28 px buttons from 10 px in,
- * then 16 px: `RAIL_BELOW_ZOOM`).
+ * one line, T1212), unless the web's zoom stack is above it, when it starts clear of it: the stack 8 px in (controls.css), two
+ * `SIZE` buttons in a 1 px frame with a 1 px hairline, then the corner's 8 px gap (`RAIL_BELOW_ZOOM`).
  */
 export const RAIL_BELOW = 8;
-export const RAIL_BELOW_ZOOM = 84;
-/** Its right edge: `MAP_EDGE` (16 px), the search field's edge; under the zoom stack, that stack's (MapLibre's 10 px control margin). */
+export const RAIL_BELOW_ZOOM = RAIL_BELOW + (2 + 2 * SIZE + 1) + MAP_GEOMETRY.cornerGap;
+/** Its right edge: `MAP_EDGE` (16 px), the search field's edge; under the zoom stack, that stack's (controls.css: the same 16 px). */
 export const RAIL_RIGHT = MAP_EDGE;
-export const RAIL_RIGHT_ZOOM = 10;
+export const RAIL_RIGHT_ZOOM = MAP_EDGE;
 
 /**
  * (T1564) WHERE THE RAIL'S BOXES STAND, dp from the map's top, for the phone's column of `n` one-button cards (a card's own 1 px frame,

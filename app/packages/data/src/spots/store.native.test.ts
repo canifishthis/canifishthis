@@ -28,7 +28,7 @@ vi.mock("expo-file-system", () => {
   return { Directory, File, Paths: { document: "doc" } };
 });
 
-import { openSpots } from "./store.native";
+import { openFirstStartStore, openSpots } from "./store.native";
 
 describe("spots on a phone (T446): a save is on disk when it returns", () => {
   it("a spot put is read back by a fresh store", async () => {
@@ -73,5 +73,18 @@ describe("a small store on a phone (T554 item 2)", () => {
     expect([...disk.keys()].filter((k) => k.includes("notify.json"))).toEqual(["doc/spots/notify.json"]);
     s.keepAside("torn");
     expect([...disk.entries()].filter(([k]) => k.includes("notify.json.corrupt-")).map(([, v]) => v)).toEqual(["torn"]);
+  });
+});
+
+describe("(T1603) the first start's answer on a phone", () => {
+  it("is null with no file, kept once written, and THROWS when the file is there and cannot be read", () => {
+    const s = openFirstStartStore();
+    expect([s.read(), s.hadInstall()]).toEqual([null, false]);
+    s.write("pending");
+    disk.set("doc/spots/install-id.txt", "0123456789abcdef");
+    expect([s.read(), s.hadInstall()]).toEqual(["pending", true]);
+    disk.set("doc/spots/first-start.txt", undefined as unknown as string);   // there, but the read fails
+    expect(() => openFirstStartStore().read()).toThrow("no doc/spots/first-start.txt");
+    disk.delete("doc/spots/first-start.txt"); disk.delete("doc/spots/install-id.txt");
   });
 });

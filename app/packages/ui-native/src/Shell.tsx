@@ -24,7 +24,7 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, type SharedSpot, bcNow, now as clockNow, reportFailure, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, type SharedSpot, bcNow, now as clockNow, regsLapsedMap, reportFailure, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
@@ -833,7 +833,8 @@ export function Shell(p: ShellProps) {
       {!topBar && <View style={railOver ? { marginLeft: NAV_RAIL.width } : undefined}><NetBanner palette={palette} onPress={() => nav.toTab("more")} /></View>}
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as `footH` is */}
       <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) setAreaH(Math.round(e.nativeEvent.layout.height)); }}>
-        {topBar && <MapNotices col={col} palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onNet={() => nav.toTab("more")} />}
+        {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
+                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),

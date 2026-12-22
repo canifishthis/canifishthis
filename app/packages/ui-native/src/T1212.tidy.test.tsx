@@ -40,10 +40,12 @@ describe("T1212 the rail on the grid, and + / − for wide windows only", () => 
     }
   });
 
-  it("a tablet or desktop window keeps the web's zoom stack, and the rail stays under it (84 px, 10 px in)", () => {
+  it("a tablet or desktop window keeps the web's zoom stack, and the rail stays under it (107 px, 16 px in: T1655's 44 px + / −)", () => {
     for (const w of [900, 1440]) {
       render(at(w, <MapScreen {...BASE} />));
-      expect([w, mapProps.last?.zoomButtons, ...rail()]).toEqual([w, true, "144px", "10px"]);
+      // (T1655, owner 2026-12-19 "i dont like how +/- buttons are different size to other map controls") the stack is two 44 px buttons
+      // 8 px under the bar, 16 px in: the rail starts 8 + 91 + 8 under the bar (60 px here), on the same 16 px edge
+      expect([w, mapProps.last?.zoomButtons, ...rail()]).toEqual([w, true, "167px", "16px"]);
       cleanup();
     }
   });

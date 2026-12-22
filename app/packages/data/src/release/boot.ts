@@ -445,9 +445,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     // later still fetches all of them (the data files too, T912: one path with an update's); on mobile data the reader's
     // setting decides first (ask / go / wait for Wi-Fi)
     const queue = (metered: boolean) => handOver(latest, null, metered);
-    if (dev.background) await o.beforeBackground?.().catch(() => {});
     let metered = true;
     const choice = o.mobileData ? await o.mobileData.decide(installBytes(latest, null)) : "go";
+    // (T1603) after the reader's answer (a download now, or on Wi-Fi): the leave to notify is about its progress
+    if (dev.background) await o.beforeBackground?.().catch(() => {});
     console.info(`[download] mobile data: ${choice} (${installBytes(latest, null)} bytes)`);
     if (choice === "wifi" && o.mobileData) {
       metered = false;

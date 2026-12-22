@@ -6,7 +6,7 @@ Status: OPEN — after the re-cut (owner 2026-11-26); extends T1168 items 3-4; n
 |---|---|---|---|---|
 | T1179 | Adopt the August 2026 book by hand: a sub-agent applies the changes, the planning chat audits | OPEN — after the re-cut (owner 2026-11-26); extends T1168 items 3-4; no parser run | — | a sub-agent applies the new book's changes to the curated files by hand (no parser); the planning chat audits them; `drop` boolean + note on Little Qualicum and Lizard Lake; Cowichan, Heber; plus T1168 (merged, T1599) |
 
-Release: future
+Release: next release
 Affects: data
 
 Source: the owner, 2026-11-26 (P11): "adopt it eexcept we dont need a parser run you can run a subagent to produce the changes then youi can
@@ -47,3 +47,5 @@ Acceptance: the licence words match the current book and the owner has seen them
 - [ ] 2026-11-25 — Read the proposed FWID / WILD wording in the first patch's pre-cut pack. Later, when you schedule it: your parser run and review for the Cowichan and Heber rows.
 - [ ] 2026-11-25 — After the read-only comparison: look at the list of rule and licensing changes in the current book and say how each comes in (your parser run and review for changed rows). Default: nothing changes in the data until you have seen the list. (Carried over from T1157, closed 2026-12-03 as moved here.)
 - [ ] 2026-11-25 — Review the proposals of the cross-unit name-binding audit when its first lane lands them (0.10.1). (from T1118)
+- [x] 2026-12-22 — a bigger next release, with one data build? → "Yes, fixes you already ruled on": this ticket moves to the
+  next release; stocked lakes and the audit findings he has not gone through stay after it.

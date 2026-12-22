@@ -205,6 +205,19 @@ export function openPushStore(): { read(): string | null; write(text: string): v
   return fileStore("push-token.json");
 }
 
+/**
+ * (T1603) Whether a new install has answered the first download's page ("pending" | "yes"), a small file of its own. Its reads THROW
+ * (`fileStore`'s answer null): a file that is there and cannot be read must not look like an install that never answered.
+ */
+export function openFirstStartStore(): { read(): string | null; write(text: string): void; hadInstall(): boolean } {
+  const at = (n: string) => new File(new Directory(Paths.document, "spots"), n);
+  return {
+    read: () => { const f = at("first-start.txt"); return f.exists ? f.textSync() : null; },
+    write: fileStore("first-start.txt").write,
+    hadInstall: () => at("install-id.txt").exists,
+  };
+}
+
 /** (T1386) The Mapbox usage switch's last answer from our worker ({step, admitted, at}), a small file of its own: an offline phone keeps it. */
 export function openMapGuardStore(): { read(): string | null; write(text: string): void } {
   return fileStore("map-guard.json");
