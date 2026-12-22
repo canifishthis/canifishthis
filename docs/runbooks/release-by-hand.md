@@ -219,6 +219,9 @@ runs the smoke test, which prints the release the site shows. It refuses uncommi
 app changed (the water pages were already built on LATEST), `deploy/staging/site-all.sh --relink` is faster.
 `--dry-run` deploys nothing.
 
+**The new waters' addresses:** `node app/tools/build-seo.mjs --release-dir data/release/<r-id> --slugs-only`, then commit
+`app/seo/slug-map.json` when it changed. The production website refuses an address the map does not hold.
+
 **Feeds worker, when it changed** (`git log --oneline -5 -- app/workers/feeds`), or when the release adds closed areas:
 
 ```
@@ -228,7 +231,7 @@ deploy/staging/feeds.sh
 It runs the worker's tests, deploys, then runs every feed job once. When the release adds closed areas it goes
 **before** the data: the release's `pieces` check stops until the staging worker serves them.
 
-**Data worker, only when `deploy/staging/data-worker.js` changed:**
+**Data worker:**
 `npx --prefix app wrangler deploy -c deploy/staging/data.wrangler.toml`. `make rc` does it itself (its `dataworker`
 step, before the release).
 
@@ -386,7 +389,8 @@ that time").
      them under `/_expo/static/` with the bundle's cache rule.
 
    - **[you]** deploy it: `CONFIRM_PROD=canifishthis.ca deploy/prod/site.sh`. It refuses uncommitted changes under
-     `app/`.
+     `app/`, and pages built on another release than production's data. When the website goes first (item 3), add
+     `SITE_BEFORE_DATA=<r-id>`.
 7. **The feeds worker** **[you]**, after the data and the matching website, when its code changed (skip if item 3 did
    it): `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`.
 8. **The data worker** **[you]**, only when `deploy/staging/data-worker.js` changed:
@@ -483,7 +487,7 @@ Every stop, what it protects and when an accept is safe: `docs/runbooks/release-
   `app/workers/feeds/wrangler.prod.toml`, `deploy/prod/data.wrangler.toml` and `deploy/prod/site.wrangler.toml`.
 - **The app:** Play Console → the release → Halt rollout, then ship a fixed build with a higher number.
 
-Staging has no rollback. The next release replaces it.
+**Staging:** `make rollback-data` says what it would do, `make rollback-data GO=1` puts staging's data back one release.
 
 ## Checklist
 

@@ -32,6 +32,19 @@ gunzip -c "$one" | grep -c "$js" >/dev/null || { echo "site.sh: $S's water pages
 gunzip -c "$one" | grep -c '<meta name="cift:region"' >/dev/null || { echo "site.sh: $S's water pages carry no cift:region (built before T304): run build-seo again" >&2; exit 1; }
 grep -q 'X-Robots-Tag' "$S/_headers" && { echo "site.sh: $S/_headers carries X-Robots-Tag: not a production build" >&2; exit 1; }
 grep -q '^Sitemap: https://canifishthis.ca/sitemap.xml' "$S/robots.txt" || { echo "site.sh: $S/robots.txt names no production sitemap" >&2; exit 1; }
+# (T1714, website-8) the pages say one release's rules: the one production's data is on, asked of production itself. The
+# website goes first only when a release needs it (Step 7 item 3): SITE_BEFORE_DATA=<that r-id> says so. Never guessed.
+rel=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).release ?? "")' "$S/snapshot.json")
+live=$(curl -fsS --max-time 30 https://data.canifishthis.ca/release/manifest.json | node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).data_release ?? "")') || live=
+if [[ -z $rel || ( $rel != "$live" && $rel != "${SITE_BEFORE_DATA:-}" ) ]]; then
+  echo "site.sh (prod): $S was built on ${rel:-no release}, and production's data is on ${live:-a release that could not be read}: rebuild the pages on the live release (release-by-hand.md Step 7 item 6), or, when this website goes up before its data (item 3), SITE_BEFORE_DATA=${rel:-<r-id>}" >&2
+  [[ -n $DRY ]] || exit 1
+fi
+# (T1714, website-4) every address on this site is in the committed map: one that is not can move at a later release, and
+# the old link then finds nothing
+node -e 'const fs = require("fs"), [built, kept] = process.argv.slice(1).map((f) => JSON.parse(fs.readFileSync(f, "utf8")).waters);
+const free = Object.keys(built).filter((id) => built[id].slug !== kept[id]?.slug);
+if (free.length) { console.error("site.sh (prod): " + free.length + " water address(es) are not in app/seo/slug-map.json (" + free.slice(0, 3).map((id) => built[id].slug).join(", ") + "): node app/tools/build-seo.mjs --release-dir data/release/<r-id> --slugs-only, commit the map, then build the website again from that commit"); process.exit(1); }' "$S/slug-map.json" app/seo/slug-map.json
 rm -rf "$O" "$K" "$H"; mkdir -p "$O" "$K" "$H"
 cp -R "$W/." "$O/"
 X=(--exclude /_worker.js --exclude /host-worker.js --exclude /budget.json --exclude /lighthouserc.json --exclude /snapshot.json
