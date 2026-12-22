@@ -485,9 +485,11 @@ export default function App() {
    */
   const restartNow = useCallback(() => { void (async () => {
     // (T1698) the open part as a place on its river, read before the restart: the new release may number the parts another way
-    const from = place.route, at = await resumePlace(bootedRef.current?.loader ?? null, from);
+    let from = place.route, at = await resumePlace(bootedRef.current?.loader ?? null, from);
+    // the reader may open another water during those reads: its place is asked once more, then it goes without one
+    if (place.route !== from) { from = place.route; at = await resumePlace(bootedRef.current?.loader ?? null, from); }
     const note = resumeNoteText(resumeNoteOf(RESUME_OPENS ? place.route : null, RESUME_OPENS ? place.address : null,
-                                             bootedRef.current?.held ?? null, clockNow(), place.route === from ? at : null));
+                                             bootedRef.current?.held ?? null, clockNow(), place.route === from ? at : "unread"));
     restart({
       asked: () => { try { resumeStore.put(note); } catch (e) { reportFailure(e); } },
       stuck: () => {

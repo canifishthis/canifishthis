@@ -428,7 +428,7 @@ export function Shell(p: ShellProps) {
     if (openReq.place) {
       const item = openReq.item as ItemId | null, regs = openReq.regs, resumed = openReq.resumed;
       if (item) search.landOn(item);
-      void nav.opener.place(item, openReq.place, openReq.view ?? "regs", openReq.whole ?? false).then((opened) => {
+      void nav.opener.place(item, openReq.place, openReq.view ?? "regs", openReq.whole ?? false, resumed ? "map" : undefined).then((opened) => {
         if (!opened) return;
         if (regs && item) { setStart(regs); setStartFor(item); }
         if (opened !== true && !resumed) p.onLinkNotice?.(placeMissLine(opened, item !== null));

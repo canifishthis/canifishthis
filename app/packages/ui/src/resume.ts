@@ -8,7 +8,8 @@
  *
  * (T1698) THE PART IS KEPT AS A PLACE on the river too (stream key and metres, as a shared link's), because the release the
  * restart applies may number the parts another way: the next launch opens the part that holds the place, or the whole water
- * when none does. The number alone is kept where a part has no place (a lake, a water of one part).
+ * when none does. The number alone is kept where a part has no place (a lake, a water of one part). A place that could not be
+ * read ("unread") keeps no number either: the whole water opens on the Map, where its parts are listed, never another part's rules.
  *
  * Where it is kept is the platform's (`apps/mobile` `resumeNote.native.ts`: a file beside the settings; `.web.ts`:
  * the session's storage). A note that is there and does not read is REPORTED (`takeResumeNote`), never quietly dropped;
@@ -34,13 +35,16 @@ export interface ResumeNote {
 export interface ResumeStore { take(): string | null; put(text: string): void }
 
 /** The note for the route and address on screen (the Shell's last word, `onRoute` / `onAddress`). `place`: where on its river
- *  the open part is (`place.ts` `placeOf`, asked of the release in use), or null. */
+ *  the open part is (`place.ts` `placeOf`, asked of the release in use), null when it needs none, "unread" when that could not be read. */
 export function resumeNoteOf(route: Route | null, address: AddressState | null, before: Held | null, at: number,
-                             place: StreamPlace | null = null): ResumeNote {
+                             where: StreamPlace | "unread" | null = null): ResumeNote {
   const days = { day: address?.day ?? null, past: false, horizon: address?.horizon ?? 0 };
   const frame = route ? waterFrame(route) : null;
   let open: AppLinkOpen | null = null;
-  if (frame?.item) {
+  const place = where === "unread" ? null : where;
+  if (frame?.item && where === "unread" && frame.part !== null) {
+    open = { item: frame.item, view: "map", part: null, theme: null, ...days, regs: null, who: null, whole: true };
+  } else if (frame?.item) {
     open = { item: frame.item, ...(place ? { place, resumed: true as const } : {}), view: frame.view, part: place ? null : frame.part, theme: null, ...days, regs: null, who: null,
              whole: !!frame.whole };
   } else if (route?.mode === "gauge") {

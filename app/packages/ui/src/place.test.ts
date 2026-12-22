@@ -336,6 +336,8 @@ describe("(T1698) the phone opens a link's place, by the web's own lookup", () =
     expect(await p.opener.place(null, { blk: BLK, m: 5500 }, "regs")).toBe(true);
     expect(await p.opener.place(null, { blk: BLK, m: 9000 }, "regs")).toBe("place-gone");
     expect(await p.opener.place(RIVER, { blk: BLK, m: 9000 }, "map")).toBe("place-gone");
+    const back = phone(rels.B, B);
+    expect([await back.opener.place(RIVER, { blk: BLK, m: 9000 }, "regs", false, "map"), back.sent]).toEqual(["place-gone", [openWater({ item: RIVER, view: "map", whole: true })]]);
     expect(p.sent).toEqual([openWater({ item: null, tapSid: 24 as SectionId, at: null, view: "regs" }), openWater({ item: RIVER, view: "map", whole: true })]);
   });
 

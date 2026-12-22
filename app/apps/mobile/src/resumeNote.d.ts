@@ -13,6 +13,6 @@ import type { StreamPlace } from "@app/data/regs/place";
 
 export declare const resumeStore: ResumeStore;
 export declare const RESUME_OPENS: boolean;
-/** (T1698) Where on its river the open part is, asked of the release in use; null: it needs none, or it could not be read
+/** (T1698) Where on its river the open part is, asked of the release in use; null: it needs none; "unread": it could not be read
  *  (reported). The web: always null (its address bar carries it). */
-export declare function resumePlace(loader: ReleaseLoader | null, route: Route | null): Promise<StreamPlace | null>;
+export declare function resumePlace(loader: ReleaseLoader | null, route: Route | null): Promise<StreamPlace | "unread" | null>;

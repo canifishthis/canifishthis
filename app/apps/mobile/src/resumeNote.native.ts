@@ -31,12 +31,12 @@ export const RESUME_OPENS = true;
 /** How long the restart waits for the place (a few reads of the phone's own files), before it goes on without it. */
 const PLACE_MS = 2000;
 
-export async function resumePlace(loader: ReleaseLoader | null, route: Route | null): Promise<StreamPlace | null> {
+export async function resumePlace(loader: ReleaseLoader | null, route: Route | null): Promise<StreamPlace | "unread" | null> {
   const f = route ? waterFrame(route) : null;
   if (!loader || !f?.item) return null;
   let t: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, no) => { t = setTimeout(() => no(new Error(`resume note: the open part's place took over ${PLACE_MS} ms`)), PLACE_MS); });
   try { return await Promise.race([loadRegsStore(loader).then((store) => placeOf(placeReads(store, loader), f)), late]); }
-  catch (e) { reportFailure(e); return null; }
+  catch (e) { reportFailure(e); return "unread"; }
   finally { clearTimeout(t); }
 }

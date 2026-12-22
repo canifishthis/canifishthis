@@ -119,9 +119,10 @@ export interface WaterOpener {
    * (T1698) A LINK'S PLACE: the water (null: an unnamed reach) at the part that holds it in the open release, as the web's
    * start link opens it (`resolveStartLink`). Resolves true once routed, false when overtaken or stale; "place-gone" when no
    * part of it holds the place and "place-unread" when that could not be read (reported): the water is then opened whole, an
-   * unnamed reach not at all, and the caller says so.
+   * unnamed reach not at all, and the caller says so. `missed`: the view a water with no such part opens on (`view` when absent);
+   * the app's own restart asks for the Map, whose card lists the parts, because no link was tapped and no line is said.
    */
-  place(item: ItemId | null, at: StreamPlace, view: View, whole?: boolean): Promise<boolean | "place-gone" | "place-unread">;
+  place(item: ItemId | null, at: StreamPlace, view: View, whole?: boolean, missed?: View): Promise<boolean | "place-gone" | "place-unread">;
   /**
    * A water picked from search's results: the search is consumed, so back lands on the map (route `fromSearch`). It
    * opens on its Map (T203), framed on its part (T747) — (T925) a water of one part too: the map shows what it covers.
@@ -226,14 +227,14 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         return openWater({ item, view, gauge });
       });
     },
-    place: (item, at, view, whole = false) => {
+    place: (item, at, view, whole = false, missView = view) => {
       if (item !== null) o.warm?.(item);
       let missed: "place-gone" | "place-unread" | null = null;
       return settle(async () => {
         let found: Awaited<ReturnType<NonNullable<OpenerOptions["placeAt"]>>> = null;
         try { found = o.placeAt ? await o.placeAt(item, at) : null; if (!found) missed = "place-gone"; }
         catch (e) { reportFailure(e); missed = "place-unread"; }
-        if (!found) return item === null ? null : openWater({ item, view, whole: view === "map" });
+        if (!found) return item === null ? null : openWater({ item, view: missView, whole: missView === "map" });
         return openWater(found.item === null ? { item: null, tapSid: found.sid, at: null, view }
           : { item: found.item, part: found.part, view, whole: view === "map" && (found.part === null || whole) });
       }).then((routed) => (missed && (routed || item === null) ? missed : routed));

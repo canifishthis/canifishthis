@@ -44,6 +44,10 @@ describe("the resume note (T1330)", () => {
     store.put(resumeNoteText(n));
     expect(takeResumeNote(store)).toEqual(n);
     expect(n.open).toMatchObject({ item: "gnis:3062", view: "map", part: null, place, resumed: true });
+    // a place that could not be read: the whole water on the Map, never a number the new release may give another part
+    const unread = resumeNoteOf(water({ view: "regs", part: 1 }), null, BEFORE, AT, "unread");
+    expect(unread.open).toMatchObject({ item: "gnis:3062", view: "map", part: null, whole: true });
+    expect(resumeNoteOf(water({ view: "regs", part: null }), null, BEFORE, AT, "unread")).toEqual(resumeNoteOf(water({ view: "regs", part: null }), null, BEFORE, AT));
     store.put(resumeNoteText(n).replace("2000", '"far"'));
     expect([takeResumeNote(store), reported.map((r) => r.slice(0, 40))]).toEqual([null, ["resume note: its place does not read: {\""]]);
   });
