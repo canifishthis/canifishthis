@@ -130,8 +130,8 @@ lakes a region's steelhead box names, and Tenas.
 
 ### P9: marshes are lakes
 "Treat marshes as lakes". Build: the 16 marsh and swamp waters of 7A (and any other region's) take the lake rules.
-Built 2026-12-22 (T1179, RULINGS K12): all 45 named marshes, swamps and bogs are lakes in the registry; live at the next
-atlas build. T1177 was closed without it.
+Built 2026-12-22 (T1179, RULINGS K12): the 45 named waters FWA draws as wetlands (marshes,
+swamps, bogs and ten named Lake) are lakes in the registry; live at the next atlas build. T1177 was closed without it.
 
 ### P10: the seven out-of-unit bindings stay
 First: "we should have an agent audit these and build evidence in all directiosn and look for alternatives then i will

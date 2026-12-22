@@ -191,6 +191,7 @@ def test_one_water_kind(db, registry, graph, handles, doc, tiles, build):
     lake (`panels.standing_water_lines`)."""
     from pipeline.atlas.reach.water_kind import kind_of
     owner = _owner(db)
+    assert [i for i, it in registry.items() if it.kind == "wetland"] == []        # RULINGS K12
     node_of = {s: n for n, s in handles.items()}
     loops = _lake_loop_lines(build)
     tile_kind: dict[int, str] = {}

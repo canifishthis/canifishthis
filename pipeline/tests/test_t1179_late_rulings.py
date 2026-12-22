@@ -85,15 +85,16 @@ def test_the_atlas_build_reads_marshes_as_lakes(monkeypatch):
     assert info["marsh_report"] == {"items": list(reg)}
 
 
-def test_a_named_marsh_is_in_its_watershed_as_a_lake_is_and_an_unnamed_one_is_unchanged():
+def test_a_named_marsh_is_in_its_watershed_as_a_lake_is_and_a_slough_or_unnamed_one_is_unchanged():
     from shapely.geometry import box
 
     from pipeline.atlas.registry.basins import derive_basin_wsc
     g = StreamGraph()
-    g.nodes = {n.node_id: n for n in (_node("1", NodeKind.wetland, "Meridional Swamp"), _node("4", NodeKind.wetland))}
-    polys = {"1": box(10, 10, 12, 12), "4": box(20, 20, 22, 22)}
+    g.nodes = {n.node_id: n for n in (_node("1", NodeKind.wetland, "Meridional Swamp"),
+                                      _node("2", NodeKind.wetland, "Taylor Slough"), _node("4", NodeKind.wetland))}
+    polys = {"1": box(10, 10, 12, 12), "2": box(15, 15, 16, 16), "4": box(20, 20, 22, 22)}
     assert derive_basin_wsc(g, polys, [("100", 1e6, box(0, 0, 100, 100))]) == {"codeless_lakes": 1, "given": 1}
-    assert (g.nodes["lake:1"].basin_wsc, g.nodes["lake:4"].basin_wsc) == ("100", "")
+    assert {i: n.basin_wsc for i, n in g.nodes.items()} == {"lake:1": "100", "lake:2": "", "lake:4": ""}
 
 
 # ---------------------------------------------------------------------------------------------- Z18: Robb Lake
@@ -110,18 +111,21 @@ def _answers(tmp_path, rules: dict) -> dict:
     R._RULES_BY_PATH[path] = {(e, r): {**x, "entry": e, "rule": r, "_rank": rank, "dimension": "daily", "family": "retention"}
                               for (e, r, rank), x in rules.items()}
     days = ((1, 5), (7, 1), (8, 14), (8, 15), (9, 20), (10, 15), (10, 16))
-    return {d: [(x["rule"], x["take"]) for x in R.effective_rules(1, d, "DV", path)] for d in days}
+    return {d: sorted((x["rule"], x["take"]) for x in R.effective_rules(1, d, "DV", path)) for d in days}
 
 
 def test_robb_lake_keeps_one_bull_trout_on_the_zone_dates_and_releases_on_the_others(corpus, tmp_path):
     """MUTATION: without `when` the lake's 1 a day speaks all year (the app until this build)."""
     robb = _rules(corpus, "r7:robb_lake@7-57")["robb_lake.r1"]
     assert robb["when"] == {"dates": [{"from_month": 10, "from_day": 16, "to_month": 8, "to_day": 14}]}
-    zone = _rules(corpus, "z7b:daily_quotas")["trout_char_quota.r10"]
-    assert (zone["species"], zone["take"]) == (["DV"], 0)
-    keep, release = [("robb_lake.r1", 1)], [("trout_char_quota.r10", 0)]
+    # Zone B's own lines: trout and char 5 (r1), the Peace watershed's all-year release (r9, the lake is in it), the
+    # zone's all-year release (r10), at the rungs the export gives them
+    zone = _rules(corpus, "z7b:daily_quotas")
+    rungs = {"trout_char_quota.r1": 3, "trout_char_quota.r9": 2, "trout_char_quota.r10": 3}
+    assert [(zone[r]["species"], zone[r]["take"]) for r in rungs] == [(["TROUT_CHAR"], 5), (["DV"], 0), (["DV"], 0)]
     got = _answers(tmp_path, {("r7:robb_lake@7-57", "robb_lake.r1", 0): robb,
-                              ("z7b:daily_quotas", "trout_char_quota.r10", 3): zone})
+                              **{("z7b:daily_quotas", r, rank): zone[r] for r, rank in rungs.items()}})
+    keep, release = [("robb_lake.r1", 1), ("trout_char_quota.r1", 5)], [("trout_char_quota.r9", 0)]
     assert got == {(1, 5): keep, (7, 1): keep, (8, 14): keep, (8, 15): release, (9, 20): release, (10, 15): release,
                    (10, 16): keep}
 

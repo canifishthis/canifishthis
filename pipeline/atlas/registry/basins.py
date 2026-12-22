@@ -77,7 +77,8 @@ def basin_members(nodes, code: str) -> list[str]:
 
 
 def derive_basin_wsc(graph, polys: dict, watersheds) -> dict[str, int]:
-    """Give every LAKE node with no FWA code, and every NAMED WETLAND node (a lake to the book: RULINGS K12), the
+    """Give every LAKE node with no FWA code, and every named MARSH (a wetland node whose name does
+    not flow: a lake to the book, RULINGS K12; a slough is not), the
     code of the smallest FWA named-watershed polygon containing it. Mutates `graph.nodes`; returns counts.
 
     WHY. FWA codes a waterbody its 1:20k network does not connect to anything `999-…` — kettle
@@ -99,10 +100,12 @@ def derive_basin_wsc(graph, polys: dict, watersheds) -> dict[str, int]:
     """
     import shapely
     from pipeline.common.models import NodeKind
+    from pipeline.common.water_kind import flows
 
     ws = [(c, a, g) for c, a, g in watersheds if c and g is not None and not g.is_empty]
     codeless = [nid for nid, n in graph.nodes.items() if not (n.wsc or "")
-                and (n.kind == NodeKind.lake or (n.kind == NodeKind.wetland and n.display_name))]
+                and (n.kind == NodeKind.lake or (n.kind == NodeKind.wetland and n.display_name
+                                                   and not flows(n.kind, n.display_name)))]
     todo = [nid for nid in codeless if polys.get(graph.nodes[nid].wbk) is not None
             and not polys[graph.nodes[nid].wbk].is_empty]
     counts = {"codeless_lakes": len(codeless), "given": 0}
