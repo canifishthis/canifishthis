@@ -6,7 +6,7 @@
  *     newest photos (core `BACKUP_PHOTO_EDGE` / `BACKUP_PHOTO_FORMAT` / `BACKUP_PHOTO_QUALITY`: 1280 px, WebP 75), as many as core `planBackupSet` fits in what the
  *     spots and settings leave of the quota. Spots first, then settings, then photo copies newest first.
  *   - A copy is made once per photo (a new photo is a new reference, `./photos`), staged, and moved into the folder only
- *     when the plan keeps it. A copy the plan leaves out, or of a photo no spot holds any more, is deleted.
+ *     when the plan keeps it. Photos are taken newest first, and once one does not fit no more copies are made (T1730). A copy the plan leaves out, or of a photo no spot holds any more, is deleted.
  *   - A COPY'S NAME is its original's plus ".webp" (`backupCopyName`: "s1-1-ab.jpg" -> "s1-1-ab.jpg.webp"), so it says
  *     what it holds and can never be another photo's. A copy from before WebP (the 2026-11-14 test-bed APK only: JPEG,
  *     named as its original) still restores; it is then replaced by a WebP copy and deleted.
@@ -14,11 +14,12 @@
  *   - RESTORE. A phone restored from the cloud backup has the spots and the copies but no originals. A photo a spot holds
  *     whose original is missing and whose copy is here is put in the original's place (copied, the copy kept): the
  *     spot shows it again, under its own reference (a WebP copy under a ".jpg" name: the image views read the bytes,
- *     not the name). An original that exists is never written over.
+ *     not the name). An original that exists is never written over. A photo deleted since the sync began is not put back:
+ *     `held` reads the spots again (T1730).
  *   - NOTHING SILENT: a copy that cannot be made or put back is reported (`reportFailure`), counted as on this phone
  *     only, and the line says so.
  */
-import { BACKUP_PHOTO_FORMAT, backupLine, planBackupSet, reportFailure, type BackupPhoto, type BackupPlan } from "@app/core";
+import { BACKUP_PHOTO_FORMAT, backupLine, newestFirst, planBackupSet, reportFailure, type BackupPhoto, type BackupPlan } from "@app/core";
 import type { Spot } from "./model";
 import { isPhotoRef } from "./photos";
 
@@ -72,26 +73,30 @@ export function spotPhotos(spots: readonly Spot[]): BackupPhoto[] {
 
 const nameOf = (ref: string) => ref.slice(PREFIX.length);
 
-export async function syncBackupSetWith(files: BackupFiles, spots: readonly Spot[]): Promise<BackupSync> {
+/** `held`: whether a saved spot holds the photo NOW (`spots` may be older than a delete). */
+export async function syncBackupSetWith(files: BackupFiles, spots: readonly Spot[], held: (ref: string) => Promise<boolean>): Promise<BackupSync> {
   const restored: string[] = [], failed: string[] = [], unstaged: string[] = [];
   const unrestored = new Set<string>();   // its copy is the only one left: never deleted here
-  const held = spotPhotos(spots);
   const candidates: BackupPhoto[] = [];
-  for (const p of held) {
+  const records = files.recordBytes(), { budget } = planBackupSet([], records);
+  let bytesSoFar = 0;
+  for (const p of newestFirst(spotPhotos(spots))) {
     const name = nameOf(p.ref), copy = backupCopyName(name);
     if (!files.hasOriginal(name)) {
       // the WebP copy, else a copy from before WebP (its original's name); neither: gone from this phone and the set
       const from = files.copyBytes(copy) !== null ? copy : files.copyBytes(name) !== null ? name : null;
-      if (from === null) continue;
+      if (from === null || !(await held(p.ref))) continue;
       try { await files.restore(from, name); restored.push(p.ref); } catch (e) { reportFailure(e); failed.push(p.ref); unrestored.add(from); continue; }
     }
     let bytes = files.copyBytes(copy);
     if (bytes === null) {
+      if (bytesSoFar > budget) { unstaged.push(p.ref); continue; }   // the space is spent: a copy made now would only be deleted
       try { bytes = await files.stage(name, copy); } catch (e) { reportFailure(e); failed.push(p.ref); unstaged.push(p.ref); continue; }
     }
     candidates.push({ ...p, bytes });
+    bytesSoFar += bytes;
   }
-  const plan = planBackupSet(candidates, files.recordBytes());
+  const plan = planBackupSet(candidates, records);
   const copyOf = (ref: string) => backupCopyName(nameOf(ref));
   const kept = new Set(plan.kept.map(copyOf));
   for (const ref of plan.kept) files.promote(copyOf(ref));
@@ -99,7 +104,7 @@ export async function syncBackupSetWith(files: BackupFiles, spots: readonly Spot
   for (const name of files.copies()) {   // a photo no spot holds, one left out (its original is here), a pre-WebP copy
     if (!kept.has(name) && !unrestored.has(name)) files.drop(name);
   }
-  // a photo with no copy is on this phone only, and said so; one that could not be put back is not on it (reported)
+  // a photo with no copy (it did not fit, or none could be made) is on this phone only, and said so; one that could not be put back is not on it (reported)
   const withFailed: BackupPlan = { ...plan, left: [...plan.left, ...unstaged] };
   return { plan: withFailed, line: backupLine(spots.length, withFailed), restored, failed };
 }

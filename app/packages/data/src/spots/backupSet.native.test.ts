@@ -98,6 +98,8 @@ function wipeToTheCloudSet() {
   made.clear();
 }
 
+const sync = (spots: readonly Spot[]) => syncBackupSet(spots, async () => spots);
+
 beforeEach(() => { disk.clear(); made.clear(); calls.length = 0; sizes.clear(); });
 
 describe("(T1317, T1338) the records the backup counts first", () => {
@@ -111,7 +113,7 @@ describe("syncBackupSet on a phone (T732)", () => {
   it("ENCODING: a 12 MP photo's copy is 1280 px on its long edge, WebP at quality 0.75, named <original>.webp", async () => {
     disk.set(`${PHOTOS}/s1-1-ab.jpg`, "J".repeat(4_600_000));
     disk.set("file:///doc/spots/spots-v2.spots", "{}");
-    const r = await syncBackupSet([spot("s1", 1, ["photos/s1-1-ab.jpg"])]);
+    const r = await sync([spot("s1", 1, ["photos/s1-1-ab.jpg"])]);
     expect(calls).toEqual([
       ["manipulate", `${PHOTOS}/s1-1-ab.jpg`],
       ["resize", { width: 1280 }],
@@ -126,7 +128,7 @@ describe("syncBackupSet on a phone (T732)", () => {
     sizes.set(`${PHOTOS}/p-1.jpg`, { width: 3024, height: 4032 });
     sizes.set(`${PHOTOS}/q-1.png`, { width: 800, height: 300 });
     disk.set(`${PHOTOS}/p-1.jpg`, "P"); disk.set(`${PHOTOS}/q-1.png`, "Q");
-    await syncBackupSet([spot("p", 2, ["photos/p-1.jpg"]), spot("q", 1, ["photos/q-1.png"])]);
+    await sync([spot("p", 2, ["photos/p-1.jpg"]), spot("q", 1, ["photos/q-1.png"])]);
     expect(calls.filter((c) => c[0] !== "manipulate")).toEqual([
       ["resize", { height: 1280 }], ["save", { format: "webp", compress: 0.75 }],
       ["save", { format: "webp", compress: 0.75 }]]);
@@ -138,14 +140,14 @@ describe("syncBackupSet on a phone (T732)", () => {
     disk.set(`${PHOTOS}/a-1.jpg`, "A"); disk.set(`${PHOTOS}/b-1-x.heic`, "B");
     disk.set("file:///doc/spots/spots-v2.spots", "{}");
     const spots = [spot("a", 2, ["photos/a-1.jpg"]), spot("b", 1, ["photos/b-1-x.heic"])];
-    await syncBackupSet(spots);
+    await sync(spots);
     const set = { a: disk.get(`${SET}/a-1.jpg.webp`), b: disk.get(`${SET}/b-1-x.heic.webp`) };
     expect(set.a).toBe(`WEBP 1280x960 of ${PHOTOS}/a-1.jpg`);
 
     wipeToTheCloudSet();
     expect([...disk.keys()].sort()).toEqual([`${SET}/a-1.jpg.webp`, `${SET}/b-1-x.heic.webp`, "file:///doc/spots/spots-v2.spots"]);
     calls.length = 0;
-    const r = await syncBackupSet(spots);
+    const r = await sync(spots);
     expect(r!.restored).toEqual(["photos/a-1.jpg", "photos/b-1-x.heic"]);
     expect(disk.get(`${PHOTOS}/a-1.jpg`)).toBe(set.a);          // the spot's own reference, the WebP copy's bytes
     expect(disk.get(`${PHOTOS}/b-1-x.heic`)).toBe(set.b);
@@ -154,14 +156,14 @@ describe("syncBackupSet on a phone (T732)", () => {
     expect(r!.line).toBe("Your phone's backup holds your 2 spots and all 2 photos, made smaller.");
 
     calls.length = 0;
-    const again = await syncBackupSet(spots);                    // a later start: nothing to put back, nothing to make
+    const again = await sync(spots);                    // a later start: nothing to put back, nothing to make
     expect([again!.restored, calls]).toEqual([[], []]);
   });
 
   it("A BACKUP FROM BEFORE WEBP (JPEG copy named as its original) restores, then is replaced by a WebP copy", async () => {
     disk.set(`${SET}/a-1.jpg`, "JPEG 1600x1200 copy");
     disk.set("file:///doc/spots/spots-v2.spots", "{}");
-    const r = await syncBackupSet([spot("a", 1, ["photos/a-1.jpg"])]);
+    const r = await sync([spot("a", 1, ["photos/a-1.jpg"])]);
     expect(r!.restored).toEqual(["photos/a-1.jpg"]);
     expect(disk.get(`${PHOTOS}/a-1.jpg`)).toBe("JPEG 1600x1200 copy");
     expect(disk.get(`${SET}/a-1.jpg.webp`)).toBe(`WEBP 1280x960 of ${PHOTOS}/a-1.jpg`);

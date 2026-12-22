@@ -1,7 +1,7 @@
 /** P01: a spot is never lost silently. The store core over an in-memory file system, so every rule is proved once
  *  for both platforms. */
 import { describe, expect, it } from "vitest";
-import { openSpotsWith, SpotsCorrupt, type SpotsFs } from "./core";
+import { openSpotsWith, SpotsCorrupt, SpotsUnread, type SpotsFs } from "./core";
 import { setFailureSink } from "@app/core";
 import { serialised } from "./queue";
 import type { Spot } from "./model";
@@ -52,6 +52,19 @@ describe("the spots store core (P01)", () => {
     expect([...fs.files.keys()]).toEqual(["s.json.bak.corrupt-7", "s.json.set-aside"]);
     await store.put(spot("a"));                         // the next save is not wedged
     expect(ids(await store.list())).toEqual(["a"]);
+  });
+
+  // MUTATION: read inside the parse's `try` -> the good file is set aside and the next open reads the older copy, one spot short
+  it.each(["s.json", "s.json.bak", "s.json.writing"])("(T1730) a failed read of %s sets nothing aside: said, nothing written, and the next read has every spot", async (file) => {
+    const fs = memFs({ [file]: JSON.stringify([spot("a"), spot("b")]), ...(file === "s.json" ? { "s.json.bak": JSON.stringify([spot("a")]) } : {}) });
+    const store = openSpotsWith(fs, "s.json"), before = [...fs.files.entries()], read = fs.read;
+    let fails = 2;
+    fs.read = (n) => { if (n === file && fails-- > 0) throw new Error("I/O error"); return read(n); };
+    const e = await store.put(spot("c")).catch((x: unknown) => x);
+    expect([e instanceof SpotsUnread, (e as Error).message, [...fs.files.entries()]])
+      .toEqual([true, "The saved spots could not be read. Nothing was overwritten.", before]);
+    fails = 1;                                          // one failed read, then a good one: nobody is told
+    expect(ids(await store.list())).toEqual(["a", "b"]);
   });
 
   // MUTATION: let the failed move throw again -> the reader is told "not saved" of a spot that is saved
