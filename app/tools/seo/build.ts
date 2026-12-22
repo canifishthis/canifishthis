@@ -14,7 +14,8 @@
  *
  * The snapshot (each water's rules hash + each page's lastmod) is kept between releases in app/dist/seo-snapshots/
  * <release>.json; a build without `--previous` diffs against the newest kept snapshot of ANOTHER release (the /changes page
- * and sitemap lastmod need it). `--snapshot-only` writes one for a release that was never built (its pages map is empty, so
+ * and sitemap lastmod need it). (T1695) `--production` diffs against the release the PUBLIC site is on instead (`publicPrevious`):
+ * the newest kept one can be a staging release no reader ever had. `--snapshot-only` writes one for a release that was never built (its pages map is empty, so
  * no lastmod is carried from it).
  */
 import { createHash } from "node:crypto";
@@ -73,6 +74,30 @@ function previousSnapshot(dir: string, release: string): string | null {
   kept.sort((a, b) => b.asOf.localeCompare(a.asOf) || b.t - a.t);
   return kept[0]?.file ?? null;
 }
+
+const PUBLIC_POINTERS = [["https://canifishthis.ca/site-release.json", "release"], ["https://data.canifishthis.ca/release/manifest.previous.json", "data_release"]] as const;
+/**
+ * (T1695) The kept snapshot of the release readers have now, for a `--production` build: the one the public site was built
+ * on, or, when that is this release (the site built again), the one before it. A pointer that cannot be read, and a release
+ * with no kept snapshot, stop the build: compared with another release, /changes would leave out most of what changed.
+ */
+export async function publicPrevious(dir: string, release: string, read: (url: string) => Promise<unknown>): Promise<string> {
+  for (const [url, key] of PUBLIC_POINTERS) {
+    const id = ((await read(url)) as Record<string, unknown> | null)?.[key];
+    if (typeof id !== "string" || !/^r-[0-9a-f]+$/.test(id)) throw new Error(`seo: --production: ${url} names no release`);
+    if (id === release) continue;
+    const file = join(dir, `${id}.json`);
+    if (!existsSync(file)) throw new Error(`seo: --production: the public site is on ${id}, and ${file} is not kept, so /changes cannot say what changed. ` +
+      `Make it: node app/tools/build-seo.mjs --release-dir data/release/${id} --snapshot-only`);
+    return file;
+  }
+  throw new Error(`seo: --production: every public pointer names this release (${release}): give the one before it with --previous`);
+}
+const readPublic = async (url: string): Promise<unknown> => {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(`seo: --production: ${url} answered ${r.status}`);
+  return r.json();
+};
 
 export interface Config extends Site { readonly alsoHosts: readonly string[] }
 export const readConfig = (): Config => JSON.parse(readFileSync(join(APP, "seo/site.json"), "utf8")) as Config;
@@ -306,11 +331,12 @@ export async function main(args: readonly string[]): Promise<void> {
   const dir = opt(args, "--release-dir"), fixture = args.includes("--fixture"), appDir = opt(args, "--app");
   if (dir && args.includes("--snapshot-only")) return snapshotOnly(dir, args);
   if (dir && args.includes("--check-changes")) return void (await checkChanges(dir, opt(args, "--previous")));
-  if ((!dir && !fixture) || (dir && !appDir)) throw new Error("usage: build-seo.mjs --release-dir <folder> --app <web export> | --fixture [--app <web export>]  [--out DIR] [--slug-map FILE --update-slugs] [--previous snapshot.json] [--date YYYY-MM-DD]");
+  if ((!dir && !fixture) || (dir && !appDir)) throw new Error("usage: build-seo.mjs --release-dir <folder> --app <web export> | --fixture [--app <web export>]  [--out DIR] [--slug-map FILE --update-slugs] [--production | --previous snapshot.json] [--date YYYY-MM-DD]");
   const loader = fixture ? openRegsFixture() : openReleaseDir(resolve(dir!));
   const date = opt(args, "--date"), now = date ? new Date(`${date}T12:00:00`) : bcNow();   // (T551) the B.C. day, not the build machine's
   const slugFile = resolve(opt(args, "--slug-map") ?? SLUG_MAP_FILE);
-  const prevFile = opt(args, "--previous") ?? (fixture ? null : previousSnapshot(SNAPSHOT_DIR, loader.release));
+  const prevFile = opt(args, "--previous") ?? (fixture ? null : args.includes("--production")
+    ? await publicPrevious(SNAPSHOT_DIR, loader.release, readPublic) : previousSnapshot(SNAPSHOT_DIR, loader.release));
   // (T529) the /changes budget, checked in seconds before the ~15 min page build
   if (dir && prevFile) await checkChanges(dir, prevFile);
   const app = appDir ? readAppExport(appDir) : undefined;
@@ -340,7 +366,10 @@ export async function main(args: readonly string[]): Promise<void> {
     ...(threads ? { threads } : {}),
   });
   if (built.problems.length) throw new Error(`seo: ${built.problems.length} budget/consistency problem(s):\n${built.problems.join("\n")}`);
-  for (const [name, text] of built.files) put(partial, name, text);
+  // (T1695) said in the site itself, for deploy/prod/site.sh: what /changes was compared with was chosen, not the newest kept
+  const chosen = args.includes("--production") || opt(args, "--previous") !== null;
+  for (const [name, text] of built.files)
+    put(partial, name, chosen && name === "snapshot.json" ? `${JSON.stringify({ forPublic: true, ...JSON.parse(text) }, null, 1)}\n` : text);
   for (const [name, bytes] of built.binary) put(partial, name, bytes);
   rmSync(out, { recursive: true, force: true });
   renameSync(partial, out);

@@ -208,6 +208,56 @@ describe("the report outbox (T237)", () => {
     expect(e.got.map((x) => x.id)).toEqual(["a", "b"]);
   });
 
+  describe("(T1695) two tabs over one store", () => {
+    const two = () => {
+      const e = endpoint(), store = mem(), refusedStore = mem();
+      const tab = () => createReportOutbox({ url: URL_, fetch: e.fetch, store, refusedStore });
+      return { e, store, refusedStore, tab, a: tab(), b: tab(), ids: () => (JSON.parse(store.text!) as { id: string }[]).map((x) => x.id) };
+    };
+    it("each keeps the other's queued report; one the other sent does not come back", async () => {
+      const t = two();
+      t.e.set("offline");
+      await t.a.send(p("a"));
+      await t.b.send(p("b"));
+      expect(t.ids()).toEqual(["a", "b"]);
+      t.e.set("ok");
+      expect(await t.b.flush()).toBe(2);
+      expect([t.ids(), t.a.pending()]).toEqual([[], 1]);
+      t.e.set("offline");
+      await t.a.send(p("c"));
+      expect(t.ids()).toEqual(["c"]);
+      t.e.set("ok");
+      expect(await t.tab().flush()).toBe(1);
+      expect(t.e.got.map((x) => x.id)).toEqual(["a", "b", "c"]);
+    });
+    it("the refused list is shared the same way: one dismissed in a tab stays dismissed", async () => {
+      const t = two();
+      t.e.set("offline");
+      await t.a.send(p("a"));
+      t.e.set(400);
+      await t.a.flush();
+      const b = t.tab();                       // opened now: it holds the refusal of a
+      t.e.set("offline");
+      await b.send(p("b"));
+      t.a.dismiss("a");
+      t.e.set(400);
+      await b.flush();
+      expect(JSON.parse(t.refusedStore.text!)).toEqual([{ report: p("b"), error: "nope 400" }]);
+      expect(b.refused()).toEqual([{ report: p("b"), error: "nope 400" }]);
+    });
+    it("a store that stops taking writes: what was queued stays for this run, and what was sent is not sent again", async () => {
+      const e = endpoint(), kept = mem();
+      const box = createReportOutbox({ url: URL_, fetch: e.fetch, store: { read: kept.read, write: (x) => { if (kept.text !== null) throw new Error("full"); kept.write(x); } } });
+      e.set("offline");
+      await box.send(p("a"));
+      await box.send(p("b"));
+      expect(box.pending()).toBe(2);
+      e.set("ok");
+      expect(await box.flush()).toBe(2);
+      expect([e.got.map((x) => x.id), box.pending()]).toEqual([["a", "b"], 0]);
+    });
+  });
+
   it("makes 16-hex ids", () => {
     expect(reportId()).toMatch(/^[0-9a-f]{16}$/);
   });

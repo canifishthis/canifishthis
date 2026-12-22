@@ -144,6 +144,11 @@ export function openZoomButtonsStore(): { read(): string | null; write(text: str
   return keyStore("canifishthis.zoomButtons.v1");
 }
 
+/** (T1695) The Settings "Colours" choice (a theme's name; nothing stored = the device's own light or dark), one key of its own. */
+export function openThemeStore(): { read(): string | null; write(text: string): void } {
+  return keyStore("canifishthis.theme.v1");
+}
+
 /** (T1458) The "Units" choice ("metric" | "imperial"; nothing stored = metric), one key of its own: T1397's Depth units key, so an older "feet" reads as imperial. */
 export function openUnitsStore(): { read(): string | null; write(text: string): void } {
   return keyStore("canifishthis.depthUnit.v1");

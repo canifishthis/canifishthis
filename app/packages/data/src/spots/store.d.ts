@@ -57,6 +57,7 @@ export declare function openReportRefusedStore(): { read(): string | null; write
 export declare function openCrashSettingStore(): { read(): string | null; write(text: string): void };
 /** (T1214) The "Zoom buttons" switch ("on" | "off"; nothing stored = off), as whole text. */
 export declare function openZoomButtonsStore(): { read(): string | null; write(text: string): void };
+export declare function openThemeStore(): { read(): string | null; write(text: string): void };
 /** (T1458) The "Units" choice ("metric" | "imperial"; an older "feet" is imperial), as whole text. */
 export declare function openUnitsStore(): { read(): string | null; write(text: string): void };
 /** (T1584) Which one-time clear of Mapbox's map cache ran on this phone, as whole text. */
