@@ -192,7 +192,7 @@ export const INFO_CARD_WORDS = {
     other: "Other",
     monthLetters: ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"] as const,
     /** NEW (T1688): a fish whose runs here come back in odd (or even) years only */
-    brood: { odd: "odd years only", even: "even years only" },
+    brood: { odd: "Odd years only", even: "Even years only" },
     /** NEW: a lane in every month */
     allYear: "all year",
     /** NEW (screen reader): the fish row */

@@ -25,7 +25,7 @@ export function RunsKeyGroups({ theme, palette }: { theme: string; palette: Pale
         <LegendRow key={r.state} testID="runs-key-row" palette={palette} swatch={r.state === "pass"
           // (T1553) the map draws a stream with a run passing through DASHED (`stream-runs-pass`): the key row shows the dash
           // (T1688) and a lake it passes through whole in that colour: both stand in the row
-          ? <View style={{ alignItems: "center", rowGap: 3 }}>
+          ? <View style={{ alignItems: "center", rowGap: SPACE.s1 }}>
               <DottedSwatch colour={runStateColour(theme, r.state)} width={SWATCH_CELL} thick={4} />
               <Swatch kind="area" colour={runStateColour(theme, r.state)} />
             </View>

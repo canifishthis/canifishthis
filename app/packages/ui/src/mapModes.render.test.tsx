@@ -76,4 +76,13 @@ describe("useMapModes", () => {
     r.rerender({ ...base, imageryUp: true });
     expect(r.result.current.basemap).toBe("satellite");
   });
+
+  it("(T1688) the water is grey while its colours are read, through the hook the map is given, then the status", () => {
+    const tab = { ...base, tab: "map" as const, statusOk: false };
+    const r = renderHook((i: MapModeInput) => useMapModes(i), { initialProps: { ...tab, waiting: true } });
+    const seen = [r.result.current.modes.stream];
+    r.rerender({ ...tab, waiting: false }); seen.push(r.result.current.modes.stream);
+    r.rerender({ ...tab, statusOk: true, waiting: false }); seen.push(r.result.current.modes.stream);
+    expect(seen).toEqual(["waiting", "plain", "profile"]);
+  });
 });
