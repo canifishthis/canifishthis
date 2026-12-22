@@ -1890,11 +1890,10 @@ export function salmonStripOf(card: SalmonCardVM, general: {
   const present = new Set(runs.map((r) => r.drawn));
   return {
     // (T796) a bar some of whose days are the rule book's closure is not named DFO's alone
-    title: ({ dfo: SALMON_WORDS.barSalmon,
-              // (T1720) a local authority's closure names itself, never the Synopsis
-              both: localOnly(card.book) ? SALMON_WORDS.barSalmonLocalBoth(LOCAL_WORDS.TAG) : SALMON_WORDS.barSalmonBoth,
-              book: localOnly(card.book) ? SALMON_WORDS.barSalmonLocal(LOCAL_WORDS.TAG) : SALMON_WORDS.barSalmonBook } satisfies
-      Record<SalmonSourceBy, string>)[card.year.by],
+    // (T1720) and a local authority's closure names itself, never the Synopsis
+    title: card.year.by === "dfo" ? SALMON_WORDS.barSalmon
+      : localOnly(card.book) ? (card.year.by === "book" ? SALMON_WORDS.barSalmonLocal(LOCAL_WORDS.TAG) : SALMON_WORDS.barSalmonLocalBoth(LOCAL_WORDS.TAG))
+        : card.year.by === "book" ? SALMON_WORDS.barSalmonBook : SALMON_WORDS.barSalmonBoth,
     by: card.year.by,
     status: bar.today,
     // (T1514) the one mark spelling the game-fish bar uses too (`answerMark`): no space in it; the screen gives it its own room
