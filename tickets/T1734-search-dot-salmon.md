@@ -15,7 +15,7 @@ not an agreement to a look.
 - The bug: with the map set to Salmon, the dots in search kept the Game fish colours. Orange is "Check DFO" in the Salmon key, so the
   Fraser, drawn closed, looked unsettled.
 - Now a row in the Salmon view wears the map's salmon answer for that day, in the key's colours, and says it in the key's words.
-- A river whose parts differ (the Chilliwack: lower half open, upper half closed) has one dot per answer.
+- A river whose parts differ (the Chilliwack: lower half open, upper half closed) has one dot per answer. A one-bank place counts too: the map draws half the line in it.
 - While the salmon file or the river's stretches are being read, the row has no dot.
 
 ## Owner

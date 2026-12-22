@@ -5,7 +5,7 @@
  * the book or by DFO, else the book's own roll-up.
  */
 import { noPublicAccess } from "./access";
-import { finfishDayLabels, SALMON_MAP_STATUSES, salmonChainStatus, salmonDayIndex, salmonLabel, type SalmonFacts, type SalmonMapStatus } from "./salmon";
+import { finfishDayLabels, SALMON_MAP_STATUSES, salmonBankLabels, salmonChainStatus, salmonDayIndex, salmonLabel, type SalmonFacts, type SalmonMapStatus } from "./salmon";
 import { statusOn, waterStatusOn, type WaterStatus } from "./status";
 import type { StatusIndex } from "./statusIndex";
 import { wallIso } from "./day";
@@ -25,11 +25,12 @@ export const finfishOn = (facts: SalmonFacts | null, on: Date): boolean => facts
 export function waterStatusWithDfo(index: StatusIndex | null, item: string, sections: readonly number[], facts: SalmonFacts | null,
                                    on: Date): WaterStatus | null {
   const book = waterStatusOn(index, item, on);
-  if (index === null || facts === null || book === null || book === "closed") return book;
-  const shut = shutOn(facts, on);
-  // a stretch in no-access land is drawn as that, and one the book gives no status (tidal) as none: neither decides the water
-  const open = sections.filter((s) => !noPublicAccess(index.access, s) && statusOn(index, s, on) !== null);
-  return shut.size > 0 && open.length > 0 && open.every((s) => shut.has(salmonLabel(facts, s)) || statusOn(index, s, on) === "closed") ? "closed" : book;
+  if (index === null || facts === null || book === "closed") return book;
+  const labels = shutOn(facts, on), shut = (s: number) => labels.has(salmonLabel(facts, s));
+  // the map draws DFO's closure over no-access land and tidal water too. Where DFO shuts nothing, no-access land is drawn as that and a
+  // stretch with no status as none, so neither decides a water the book answers for; a water it gives no status needs every one shut
+  const decide = book === null ? sections : sections.filter((s) => shut(s) || (!noPublicAccess(index.access, s) && statusOn(index, s, on) !== null));
+  return decide.some(shut) && decide.every((s) => shut(s) || statusOn(index, s, on) === "closed") ? "closed" : book;
 }
 
 /** What a row wears in the Salmon view: the answers the map draws the water's stretches in. */
@@ -37,12 +38,17 @@ export type SalmonDot = SalmonMapStatus | "no_access";
 
 /**
  * (T1734) THE SALMON VIEW'S DOTS: each different answer the map paints the water's stretches in that day, once, in the key's order. A
- * river part open and part closed has both: one of them alone would be wrong somewhere on it. A stretch in no-access land is drawn as that
- * whatever DFO says, and it is a dot only when the whole water is so.
+ * river part open and part closed has both: one of them alone would be wrong somewhere on it. A one-bank place's answer is one of
+ * them: the map draws half the line in it. A stretch in no-access land is drawn as that unless DFO shuts it to all fishing, and it is a
+ * dot only when the whole water is so.
  */
 export function salmonDotsOn(index: StatusIndex | null, sections: readonly number[], facts: SalmonFacts, on: Date): readonly SalmonDot[] {
-  const day = salmonDayIndex(on), reached = sections.filter((s) => !noPublicAccess(index?.access ?? null, s));
+  const day = salmonDayIndex(on), labels = shutOn(facts, on), banks = salmonBankLabels(facts);
+  const reached = sections.filter((s) => labels.has(salmonLabel(facts, s)) || !noPublicAccess(index?.access ?? null, s));
   if (sections.length > 0 && reached.length === 0) return ["no_access"];
-  const has = new Set(reached.map((s) => salmonChainStatus(facts, facts.chainOf(s), day)));
+  const has = new Set(reached.flatMap((s) => {
+    const bank = banks.get(s);                                 // its side, then the bank place's own chain: "Ls42"
+    return [facts.chainOf(s), ...(bank ? [Number(bank.slice(2))] : [])].map((chain) => salmonChainStatus(facts, chain, day));
+  }));
   return SALMON_MAP_STATUSES.filter((s) => has.has(s));
 }

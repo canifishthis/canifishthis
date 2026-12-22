@@ -458,7 +458,7 @@ export interface DotReads {
  */
 export function useRowDots(item: ItemId, r: DotReads): RowDots {
   const book = rowStatus(item, r.index, r.on);
-  const asks = r.salmon ? r.facts !== null : book !== null && book !== "closed" && finfishOn(r.facts, r.on);
+  const asks = r.salmon ? r.facts !== null : r.index !== null && book !== "closed" && finfishOn(r.facts, r.on);
   const water = useAsync(() => r.source.water(item), `row-sections:${idOfSource(r.source)}:${item}`, asks);
   if (!asks) return r.salmon ? { status: null, salmon: [] } : { status: book, salmon: null };
   // a read that failed is reported by `useAsync`; a water this release does not hold has no sections to ask about
