@@ -316,7 +316,8 @@ export function gaugeBody(g: GaugeModel, release: string, clientHref: string, as
     // and the forecast's credit, gaugeClient.ts `creditHtml`) directly over one primary action, then the quiet Get the app (ui-native
     // `GetAppBlock` compact, drawn by the chart's script). The action is the web app on the first water, named for what it is
     `<section class="gfoot"><p class="small gl">Sources</p><div id="gauge-credit"></div>` +
-    `<a class="app" href="${esc(appHref(g, first))}">Open ${esc(first.name)} in the web app</a>` +
+    // (T1704) with only a rough water the link is the gauge's own page (`appHref`), and says so
+    `<a class="app" href="${esc(appHref(g, first))}">Open ${g.close.length ? esc(first.name) : "this gauge"} in the web app</a>` +
     `<div id="gauge-get-app"></div></section></div>` +
     `<script type="application/json" id="gauge-config">${cfg}</script><script src="${esc(clientHref)}" defer></script>` +
     `<script src="${esc(chartHref)}" defer></script>`;
