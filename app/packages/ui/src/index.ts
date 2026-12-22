@@ -92,6 +92,7 @@ export * from "./menu";
 export * from "./report";
 export * from "./errorLog";
 export * from "./crashReport";
+export { createFirstStart, type FirstStart, type FirstStartStore } from "./firstStart";
 // (T1016) a page older than what the server serves: the triage that tells it from a defect, the notice and its one action
 export * from "./replaced";
 // (T1330) where the reader was, kept across the restart that applies a data update

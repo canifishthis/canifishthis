@@ -67,3 +67,6 @@ Depends: T1411 (0.12.0, rc.6), T1600 (phone pass). Size: M. Owner: yes (producti
 - [ ] 2026-12-16 — clear `draft` on the 1.0.0 changelog entry (the 0.12.0 bullets, renamed) or change it
 - [ ] 2026-12-16 — store shots: 12-cond-change is retired (T1189) and 21-rivers composes 11 + 12, so the framed set is refused: re-shoot 12 as what, or drop 21? Also 07's crop shows the spot title and the next days, not the visit notes
 - [ ] 2026-12-16 — check build 60 (1.0.0) on an iPhone from TestFlight internal (rc.6's checks were Android only)
+- [x] 2026-12-22 — "Should the cloud build the fixes Apple is likely to ask for?" (support address on the About page, a question before the first download, the location words, a data notice) → "Yes, all of them" (2026-12-22); pictures of the screen changes come to him first
+- [x] 2026-12-22 — "Which screen should new phones see before the first download?" (pictures of A one page, B two pages, C short with small text, and today) → "A: One page" (2026-12-22)
+- [x] 2026-12-22 — the iPhone location question's new words ("Allow Can I Fish This? to show where you are on the map … goes to a weather service.") → "Yes, use these words" (2026-12-22)
