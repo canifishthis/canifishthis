@@ -97,7 +97,7 @@ export function visitConditions(spot: VisitSpot): LikeConditions {
 /**
  * THE ONE READ OF A STATION'S COMING FLOW for the strip: its discharge percentile now, keyed by the index's own day
  * (`fetchedAt`; the device's day when it carries none), and each forecast day's — `aheadDays` keyed by its own dates
- * (T171), else, on a feed from before it, the four horizons by the index's day. With the model behind each forecast
+ * (T171), else, on a feed from before it, the four horizons counted from now. With the model behind each forecast
  * day. Null when the station is not in the index — the feed does not carry it.
  */
 export function flowAhead(index: LikeIndex, station: string, now: number):
@@ -107,8 +107,10 @@ export function flowAhead(index: LikeIndex, station: string, now: number):
   const base = indexDay(index, now);
   const days = row.aheadDays;
   if (!days) {
-    return { flow: Object.fromEntries(DAY_HORIZONS.map((h) => [wallIso(shiftDay(base, h)),
-                                                               reading(row, "discharge", h)])), models: {} };
+    const today = bcNow(now);   // (T1689) the index's days ahead count from now (`ageIndex`), not from when it was published
+    return { flow: { [wallIso(today)]: null, [wallIso(base)]: reading(row, "discharge", 0),
+                     ...Object.fromEntries(DAY_HORIZONS.filter((h) => h > 0).map((h) => [wallIso(shiftDay(today, h)),
+                                                               reading(row, "discharge", h)])) }, models: {} };
   }
   const flow: Record<string, number | null> = { [wallIso(base)]: reading(row, "discharge", 0) };
   const models: Record<string, FlowModel> = {};

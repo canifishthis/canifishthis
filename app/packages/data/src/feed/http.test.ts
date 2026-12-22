@@ -342,3 +342,48 @@ describe("(T1685) flow and level each with its own time", () => {
     for (const k of ["temperatureC", "temperatureAt", "temperatureBand"]) expect(s).not.toHaveProperty(k);
   });
 });
+
+// (T1689) the days ahead are keyed from the publisher's day: read on another B.C. day they are keyed again from today
+describe("the forecast days of an index read on a later day", () => {
+  const when = (iso: string) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(Date.parse(iso)); };
+  afterEach(() => { vi.useRealTimers(); });
+  const AHEAD = { 1: { discharge: 0.9 }, 2: { discharge: 0.95, move: 1.2 }, 3: { discharge: 0.4 } };
+  /** published 10 PM on Dec 21 in B.C.: key "1" is the 22nd */
+  const index = (o: object, top: object = {}) => ({ format: GAUGE_FEED_FORMAT, fetchedAt: "2026-12-22T05:00:00Z", ...top, stations: {
+    "08MH001": { percentile: 0.5, parameter: "discharge", observedAt: "2026-12-22T04:55:00Z", ahead: AHEAD, ...o } } });
+  const read = async (body: object) => (await httpFeed("https://feed.test", (async () => new Response(JSON.stringify(body))) as typeof fetch)
+    .index())!.stations["08MH001"]!;
+  const DAYS = { from: "2026-12-22", discharge: [0.9, 0.95, 0.4], model: ["CLEVER", "CLEVER", "ELF"] };
+
+  it("the same B.C. day: as published", async () => {
+    when("2026-12-22T06:40:00Z");
+    expect((await read(index({ aheadDays: DAYS }))).ahead).toEqual(AHEAD);
+  });
+  it("after B.C. midnight the day that has begun is dropped, and tomorrow is tomorrow", async () => {
+    when("2026-12-22T07:30:00Z");
+    expect((await read(index({ aheadDays: DAYS }))).ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
+  });
+  it("a station with no list of dated days goes by when it was read, a carried one by when it was last answered", async () => {
+    when("2026-12-22T07:30:00Z");
+    expect((await read(index({}))).ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
+    expect((await read(index({ stale: true, staleSince: "2026-12-21T05:00:00Z" }))).ahead).toEqual({ 1: { discharge: 0.4 } });
+  });
+  it("every day passed: an empty block, which is not a missing record", async () => {
+    when("2026-12-26T20:00:00Z");
+    expect((await read(index({ aheadDays: DAYS }))).ahead).toEqual({});
+  });
+  it("B.C. is an hour past the Centre all year: between its midnight and the Centre's, the Centre's tomorrow is today", async () => {
+    const july = { fetchedAt: "2026-07-02T06:30:00Z" }, of = { observedAt: "2026-07-02T06:25:00Z", aheadDays: { ...DAYS, from: "2026-07-02" } };
+    when("2026-07-02T06:40:00Z");   // 11:40 PM on the 1st
+    expect((await read(index(of, july))).ahead).toEqual(AHEAD);
+    when("2026-07-02T07:20:00Z");   // 12:20 AM on the 2nd
+    expect((await read(index(of, july))).ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
+  });
+  it("one feed held across midnight is judged again", async () => {
+    when("2026-12-22T06:59:00Z");
+    const f = httpFeed("https://feed.test", (async () => new Response(JSON.stringify(index({ aheadDays: DAYS })))) as typeof fetch);
+    expect((await f.index())!.stations["08MH001"]!.ahead).toEqual(AHEAD);
+    vi.setSystemTime(Date.parse("2026-12-22T07:00:30Z"));
+    expect((await f.index())!.stations["08MH001"]!.ahead).toEqual({ 1: { discharge: 0.95, move: 1.2 }, 2: { discharge: 0.4 } });
+  });
+});

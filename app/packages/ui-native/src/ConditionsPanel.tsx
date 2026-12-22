@@ -17,12 +17,12 @@ import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
 import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
-         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, pathPieces, soleModel } from "@app/core";
+         regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
-import { changeView, currentFigure, memberMap, useConditionsView, useForecastAttribution, useStationChart,
+import { changeView, currentFigure, memberMap, useAskAgain, useConditionsView, useForecastAttribution, useStationChart,
          noRecordLine, useGaugeShare, usePrefetchGauges, type ChangeVM, type ShareControl, type GaugeChoiceVM, type GaugeGroupVM, type Horizon,
-         type PanelFeed } from "@app/ui";
+         type AskAgain, type PanelFeed } from "@app/ui";
 import { GaugeGroups } from "./GaugeGroups";
 import { WaterReportLink } from "./menu/ReportLink";
 
@@ -46,6 +46,7 @@ import { useCappedScale } from "./textScale";
 import { flowRampStops, GUTTER, SPACE, type Palette, round } from "./theme";
 import { hitProps } from "./regs/hit";
 import { NoneLine } from "./EmptyState";
+import { PartPending } from "./regs/NetWaiting";
 import { SourceRow } from "./SourceRow";
 import { CoachScrollContext, useCoachScroller, useCoachTarget } from "./CoachMarks";
 
@@ -62,7 +63,7 @@ const W = CONDITIONS_WORDS;
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, from, feed, scroll = true,
                                   footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, waterBox, alertWater, reportAbout = null,
-                                  note = null, offer = null, holding = false, lead = null }: {
+                                  note = null, offer = null, holding = false, lead = null, askAgain }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
   lead?: React.ReactNode;
@@ -118,13 +119,17 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   offer?: readonly Parameter[] | null;
   /** (T817) The caller has not yet decided where the view opens: the first look stays the spinner (never Flow, then Level). */
   holding?: boolean;
+  /** (T1689) The caller's own ask, when it reads the same gauges (one Try again for both); absent: the panel's. */
+  askAgain?: AskAgain;
 }) {
+  const ownAsk = useAskAgain(), ask = askAgain ?? ownAsk;
   /*
    * THE CARD'S QUANTITY (T728: the caller's pick, which opens on the map's Flow or Level). `parameter` is undefined
    * until a pick under Temperature, which is not a hydrograph.
    */
   const vm = useConditionsView(source, section, day, horizon,
-                               { feed, quantity: parameter ?? "discharge", start: gauge });
+                               { feed, quantity: parameter ?? "discharge", start: gauge, retry: ask.n });
+  ask.watch(vm.failed);
   const station = vm.lead;
   // (T530) Share on the card: the charted gauge's public page, offered once the site is known to have one for the station
   // (a title that is only the station number is no name: the address is not made from it)
@@ -342,11 +347,16 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   if (credits?.length) notes.push(<Credits key="credits" palette={palette} lines={credits} />);
   const small = notes.length ? <View style={{ gap: SPACE.s3 }}>{notes}</View> : undefined;
 
+  /* (T1689) THE GAUGES COULD NOT BE READ: said as the app says any part that cannot come, with Try again; never "no gauge" */
+  const lost = vm.failed
+    ? <PartPending palette={palette} what={NET_WORDS.part.gauges} state="failed" onRetry={ask.again} testID="conditions-failed" /> : null;
+
   /* ONE READING ORDER, decided in `DonorPanel`: header → headline → detail → chart → map (T920) →
      donors → the day strip (`footer`, T506) → the fold, last (Sources and notes: the credits, the disclaimer). */
   const body = (
     <>
       {lead && <View style={{ marginHorizontal: -GUTTER }}>{lead}</View>}
+      {lost ? <>{lost}{footer}</> : <>
       {note && <Text testID="conditions-note" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{note}</Text>}
       {link && link.kind !== "today" && (
         <Text testID="conditions-day-link" style={{ ...TYPE.meta, color: palette.sub }}>{link.line}</Text>
@@ -366,6 +376,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                                                    quantity: CONDITIONS_WORDS.quantity[shown], span: CONDITIONS_WORDS.span[span] })}
                          feed={feed?.observations && station ? async () => feedStamp(await feed.observations!(station as StationId)) : undefined} palette={palette} />
       )}
+      </>}
     </>
   );
 

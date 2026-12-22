@@ -90,6 +90,8 @@ export function lakeQuietHead(name: string, observedAt: string | null, ref: numb
 export interface ConditionsVM {
   /** Who speaks for the section (`useSpeaker`) is still being looked up. */
   loading: boolean;
+  /** (T1689) Who speaks for the section, or its panel, could not be read: draw the failure and Try again, never "no gauge". */
+  failed: boolean;
   /** The day everything is for — the caller's, or today when it chose none. */
   day: Date;
   /** (T830) The instant it is asked at: a picked day's B.C. midnight, today the clock (the gauge switch's and the rows'). */
@@ -163,9 +165,9 @@ export interface ConditionsVM {
  * Gun Creek (08ME030) has a level band only and reports a live flow, so its water is not "level only", and the switch
  * and the note at the top say the same thing. A live unranked flow is still flow.
  */
-export function useSpeakerMeasures(source: WaterSource, section: SectionId | null):
+export function useSpeakerMeasures(source: WaterSource, section: SectionId | null, /** (T1689) `AskAgain.n` */ retry = 0):
   Async<readonly (readonly Parameter[])[]> {
-  const spoken = useSpeaker(source, section);
+  const spoken = useSpeaker(source, section, retry);
   const speaker = spoken.state === "ready" ? spoken.value.speaker : null;
   const stations = speaker === null ? "" : speaker.kind === "lake" ? speaker.station
     : speaker.panel.members.map((m) => m.station).join(",");
@@ -206,10 +208,12 @@ export function useConditionsView(
   source: WaterSource, section: SectionId | null, day: Date | null, horizon: Horizon,
   opts: { feed: PanelFeed | undefined; quantity: Quantity;
           /** (T1516) the gauge the card opens on (a link's `gauge=`), until the reader picks; one the water does not list is no pick (`speaks`) */
-          start?: StationId | null },
+          start?: StationId | null;
+          /** (T1689) `AskAgain.n`: a failed read is asked again when it moves */
+          retry?: number },
 ): ConditionsVM {
-  const { feed, quantity, start = null } = opts;
-  const spoken = useSpeaker(source, section);
+  const { feed, quantity, start = null, retry = 0 } = opts;
+  const spoken = useSpeaker(source, section, retry);
   const speaker = spoken.state === "ready" ? spoken.value.speaker : null;
   const traced = useGaugeTrace(source, section);
   // (T296) the routes first: a member whose route crosses a lake is weighed as such once they are walked (the answer
@@ -226,14 +230,14 @@ export function useConditionsView(
   const select = useCallback((station: StationId) => setPick({ section, station }), [section]);
   // (owner 2026-11-10) ONE LEAD per water and day, chosen in FLOW whatever the chart shows (`leadOver`); level ranks it
   // only where no gauge answers in flow. The two asks are the same ones the rows come from (cached; one of them is `asked`).
-  const flowAsk = usePanelAsk(source, feed, section, "discharge", horizon, lakes);
-  const levelAsk = usePanelAsk(source, feed, section, "level", horizon, lakes);
+  const flowAsk = usePanelAsk(source, feed, section, "discharge", horizon, lakes, retry);
+  const levelAsk = usePanelAsk(source, feed, section, "level", horizon, lakes, retry);
   const rowsBy = { discharge: flowAsk.value.rows, level: levelAsk.value.rows };
   const want = quantity === "level" ? "level" : "discharge";
   // (T1561, owner 2026-12-13: "it should drive all") THE BOX FOLLOWS THE STRIP: it opens on the primary (matched) gauge only where that gauge
   // reports the quantity the estimate is in; else on the heaviest member of that estimate that does. A link's gauge or the reader's pick wins.
   // under Change (flow's mode) who reports flow is asked of today's rows: the change horizon ranks no member on its own
-  const flowNow = usePanelAsk(source, feed, section, "discharge", horizon === "change" ? 0 : horizon, lakes);
+  const flowNow = usePanelAsk(source, feed, section, "discharge", horizon === "change" ? 0 : horizon, lakes, retry);
   const estRows = leadOver(speaker, rowsBy, null, want).ranked === "level" ? rowsBy.level : flowNow.value.rows;
   const primaryReports = primary !== null && estRows.some((r) => r.station === primary && donorCounted(r));
   const fallback = speaker?.kind === "panel" && !primaryReports ? estRows.find((r) => donorCounted(r))?.station as StationId | undefined : undefined;
@@ -355,8 +359,11 @@ export function useConditionsView(
     : speaker?.kind === "lake" || (c && figure !== null) ? lakeQuietHead(name, c?.observedAt ?? null, ref, horizon)
     : null;
 
+  const failed = spoken.state === "failed" || (speaker?.kind === "panel" && asked.failed);
+
   return {
     loading: spoken.state === "loading",
+    failed,
     // (T508) every first answer in: who speaks, the panel and its routes (the route map's chain), the lead's reading
     settled: spoken.state !== "loading" && traced.state !== "loading" && (speaker?.kind !== "panel" || (!asked.loading && routes !== null))
       && (lead === null || got.state !== "loading"),
@@ -367,7 +374,7 @@ export function useConditionsView(
     // THE REFUSAL ONLY WHERE NOTHING SPEAKS (`speakerFit` none: no speaker, or a panel with no gauges): a panel offline, a lake
     // gone quiet, or a panel with gauges and no catchment area has a gauge that speaks for it, and "No gauge is entitled to
     // speak for this water" over it would be false (T105 review).
-    refuse: spoken.state !== "loading" && speakerFit(speaker) === "none",
+    refuse: spoken.state === "ready" && speakerFit(speaker) === "none",
     noGauge: noGaugeSentence(),
     // THE MATCH RECORD, only for a station that speaks here: where the panel could not answer, how this reach reaches
     // the one of its donors it was matched to. Never a trace to a gauge the map does not colour by.
