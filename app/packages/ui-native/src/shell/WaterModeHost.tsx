@@ -3,7 +3,7 @@
  * water (or, T53, the unnamed reach) the route holds (T62 3.4: out of the Shell, unchanged). Every move it makes is a
  * route action or the one opener's.
  */
-import { useContext, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
+import { useContext, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
 import { now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
@@ -57,7 +57,7 @@ export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | n
 }
 
 function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, bare = false }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, bare = false, partsAsked = 0 }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -76,6 +76,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   start: RegsStart | null; onStarted: (spent: RegsStart) => void;
   /** (T1630) the Map view without its frame (no header, no name row): the map pane beside the card */
   bare?: boolean;
+  /** (T1687) the desk split: how many times the card's line asked for the list of parts (0: never) */
+  partsAsked?: number;
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
@@ -123,7 +125,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
           <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
                         // (T1140) opened from a head's "Other parts of this water have different rules": the list open
-                        listOpen={frame.parts === true}
+                        listOpen={partsAsked || frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
                                basemap: mm.basemap, status: waterMapStatus(mapStatus),
                                // (T1378) the same switch the browse maps have: the rail's Layers button, and a failed imagery tile falls back
@@ -191,10 +193,15 @@ function MapFrame({ bare, children, ...p }: ComponentProps<typeof WaterMap> & { 
  */
 function DeskSplit(p: ComponentProps<typeof WaterBody> & { window: number; split: DeskSplitShape }) {
   const ctx = useContext(WaterViewsContext)!;
+  // (T1687) "Other parts of this water have different rules": the map is already beside the card, so a press opens its list
+  // there and the card stays on the tab it is on; each press asks again, so a list the reader closed opens
+  const [asked, setAsked] = useState<{ item: string | null; n: number }>({ item: null, n: 0 });
+  const partsAsked = asked.item === p.frame.item ? asked.n : 0;
   const cardView = p.frame.view === "map" ? "regs" : p.frame.view;
   const card = deskCardWidth(p.window, p.split);
   const mapW = p.window - card;
-  const cardCtx = { ...ctx, views: ctx.views.filter((v) => v !== "map"), on: cardView, swipe: null, bodySwipe: null };
+  const cardCtx = { ...ctx, views: ctx.views.filter((v) => v !== "map"), on: cardView, swipe: null, bodySwipe: null,
+                    ...(ctx.onParts ? { onParts: () => setAsked({ item: p.frame.item, n: partsAsked + 1 }) } : {}) };
   const mapCtx = { ...ctx, swipe: null, bodySwipe: null };
   const cardPane = (
     <View testID="desk-card" style={{ width: card, borderColor: p.palette.line,
@@ -210,7 +217,7 @@ function DeskSplit(p: ComponentProps<typeof WaterBody> & { window: number; split
   const mapPane = (
     <View testID="desk-map" style={{ width: mapW }}>
       <LayoutWidthContext.Provider value={Math.min(mapW, LAYOUT_BREAKPOINTS.tablet - 1)}>
-        <WaterViewsContext.Provider value={mapCtx}><WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare /></WaterViewsContext.Provider>
+        <WaterViewsContext.Provider value={mapCtx}><WaterBody {...p} frame={{ ...p.frame, view: "map" }} bare partsAsked={partsAsked} /></WaterViewsContext.Provider>
       </LayoutWidthContext.Provider>
     </View>
   );

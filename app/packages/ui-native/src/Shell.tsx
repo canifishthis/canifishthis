@@ -76,6 +76,7 @@ import { HOME, useMapColouring } from "./shell/useMapColouring";
 import { useShellNav } from "./shell/useShellNav";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
+import { useInert } from "./inert";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
@@ -797,6 +798,9 @@ export function Shell(p: ShellProps) {
       {winCovered && !pane.holding && <FactsWindowCover palette={palette} testID="browse-restore-cover" />}
     </View>
   );
+  // (T1687, web) the controls of the map kept under an open page are out of the keyboard's and a screen reader's way too: Tab
+  // went through seven unseen map buttons before "Back". Never while a tap or the Facts window still needs the map
+  useInert(browseRef, pageOpen && !pane.holding && !winOpen && !tapAwaiting);
   const waterView = water && (
     <View key="water" collapsable={false} style={pane.holding ? heldStyle(held?.tabs ? tabsH : 0) : { flex: 1 }} pointerEvents={pane.holding ? "none" : winOpen ? "box-none" : "auto"}
           aria-hidden={pane.holding}>

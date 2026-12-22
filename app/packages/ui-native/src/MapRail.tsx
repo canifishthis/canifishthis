@@ -10,7 +10,7 @@
 import { MAP_RAIL, MY_LOCATION, ZOOM_BUTTONS_WORDS } from "@app/core";
 import { MAP_GEOMETRY, requestMapZoom } from "@app/map";
 import { useContext, useEffect, useRef } from "react";
-import { Platform, View, type HostInstance } from "react-native";
+import { Platform, useWindowDimensions, View, type HostInstance } from "react-native";
 import type { ReactNode } from "react";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
@@ -19,7 +19,7 @@ import { TYPE } from "./type";
 import { MAP_EDGE, type Palette } from "./theme";
 import { hitProps } from "./regs/hit";
 import { useCoachRefs } from "./CoachMarks";
-import { useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
+import { lowWindow, useZoomButtonsSetting, useWindowClass, type LayoutClass } from "@app/ui";
 import { OpenSettings } from "./OpenSettings";
 import { MapTopContext } from "./shell/FootLine";
 
@@ -83,6 +83,8 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
   ].filter((b): b is Exclude<typeof b, undefined | null> => !!b);
   const coach = useCoachRefs();   // (T293) the walkthrough points at the layers button (`layers`)
   const wide = zoomButtonsShown(useWindowClass());   // (T1630) the window's: a desktop's water map pane is narrower than its class
+  // (T1687) in a low window (a phone browser held sideways) the buttons stand side by side, clear of the panel at the foot
+  const low = lowWindow(useWindowDimensions().height);
   // is the web's zoom stack drawn above the rail? Only the web draws one, and only where `zoomButtonsShown`
   const underZoom = Platform.select({ web: true, default: false }) && wide;
   // (T1214) the "Zoom buttons" switch: + / − at the TOP of the rail on a phone-wide window (wide ones have MapLibre's own stack)
@@ -120,14 +122,14 @@ export function MapRail({ palette, onLayers, top = 0, me, below }: {
     {buttons.length > 0 && <View accessibilityRole="toolbar" accessibilityLabel={MAP_RAIL.label}
           style={{ backgroundColor: palette.card,
                    borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box, overflow: "hidden",
-                   ...palette.lift }}>
+                   flexDirection: low ? "row" : "column", ...palette.lift }}>
       {buttons.map((b, i) => (
         <Pressable {...hitProps({ w: SIZE, h: SIZE })} key={b.k} ref={coach(b.k)} onPress={b.onPress} accessibilityRole="button" accessibilityLabel={b.label}
                    aria-pressed={"selected" in b ? b.selected : undefined}
                    style={({ pressed }) => ({
                      width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center",
                      backgroundColor: pressed || ("selected" in b && b.selected) ? palette.tint : palette.card,
-                     borderTopWidth: i === 0 ? 0 : 1, borderTopColor: palette.line,
+                     [low ? "borderLeftWidth" : "borderTopWidth"]: i === 0 ? 0 : 1, borderColor: palette.line,
                    })}>
           {b.icon}
         </Pressable>
