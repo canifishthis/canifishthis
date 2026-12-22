@@ -254,7 +254,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const waterKind = sheet.state === "ready" ? sheet.value?.kind ?? null : null;
   const areaHa = sheet.state === "ready" ? sheet.value?.areaHa ?? null : null;
   // (T1332) the water's facts (the release's water-facts file: none in an older release, then no tiles, fish or fold)
-  const askFacts = useAskAgain();   // (T1682)
+  const askFacts = useAskAgain(), askStream = useAskAgain();   // (T1682)
   const factsRead = useItemFacts(source, store.value ?? null, item, askFacts.n);
   askFacts.watch(factsRead.state === "failed");
   const facts = factsRead.value;
@@ -278,7 +278,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     : { maxZoom: PIN_FIT.maxZoom, width: pane.width, height: pane.height, pad: PIN_FIT.pad }) : null), [box, frame, phoneWidth, pane.width, pane.height]);
   // (T1332 U-map, M2 + R3) A STREAM'S MAP CARD: its sea-run reach and what is along it, on the release's own lines
   const lines = useReleaseLines(loader);
-  const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null });
+  const streamMap = useWaterStreamMap({ store: waterKind === "stream" ? store.value ?? null : null, lines, item, facts: facts ?? null, retry: askStream.n });
+  askStream.watch(streamMap.state === "failed");
   const units = useUnits();   // (T1458) a river's length and August temperature follow the Units choice too
   const answers = useMemo(() => infoTiles({ kind: waterKind, areaHa, facts }, units), [waterKind, areaHa, facts, units]);
   const fish = useMemo(() => fishSeen(facts?.species), [facts]);
@@ -414,7 +415,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
             <StreamMapCard model={streamMap.value} tiles={tiles} theme={theme ?? "light"} palette={palette} basemap={basemap} noMap={streamPinned} />
           )}
           {section !== null && streamMap.state === "failed" && (
-            <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
+            <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed"
+                        onRetry={askStream.again} retryLabel={NET_WORDS.part.retry} retryTestID="stream-map-retry" />
           )}
           {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
