@@ -177,6 +177,9 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
   /** (T1310 review) the data files `fetch` claimed this session: their job is gone and the install writes them in place
    *  next; a hand-over in that window (`remeter`) must not queue them again (a download nothing would ever claim) */
   const taken = new Set<string>();
+  /** (T1697) the urls `fill` and `fetch` are on now: the install's own downloads, whatever list `queue` is handed (a patch
+   *  that could not be used is followed by its whole archive, which no list names) */
+  const active = new Set<string>();
   /** the last mobile-data choice (`queue`'s); an update's job started by `fill` uses it too */
   let metered = true;
 
@@ -202,7 +205,11 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
     console.warn(`[download] ${url}: the download ${bad}; queued again (${st.failures})`);
     if (job) await bg.remove(job.id);
     await wait(1500 * 2 ** (st.failures - 1));
-    st.id = await enqueue(url, total);
+    // (T1697) the reader may have allowed mobile data during that wait (`remeter`, so `queue`): the download it made is
+    // followed, never a second one of the same file beside it
+    const made = (await bg.jobs()).find((j) => j.url === url && j.id !== st.id && j.status !== "failed" && !stale(j)) ?? null;
+    if (made) console.info(`[download] ${url}: queued again meanwhile; following that download`);
+    st.id = made ? made.id : await enqueue(url, total);
   };
 
   /**
@@ -275,9 +282,23 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
     }
   };
 
+  /** (T1697) `url` is the install's own download for as long as `work` is on it (`queue` leaves its job alone). */
+  const during = async <T>(url: string, work: () => Promise<T>): Promise<T> => {
+    active.add(url);
+    try { return await work(); } finally { active.delete(url); }
+  };
+
   return {
     async queue(items, allowMetered) {
       const jobs = await bg.jobs();
+      // (T1697) a download no file of this set asks for is of a release that was skipped (the app was closed while it came
+      // down, and a newer one is out): removed with its file. Only a release's files are this downloader's
+      const asked = new Set(items.map((it) => it.url));
+      for (const j of jobs) {
+        if (asked.has(j.url) || active.has(j.url)) continue;
+        console.info(`[download] ${j.url}: of a release no longer asked for (${j.status}, ${Math.max(0, j.bytes)} bytes); removed`);
+        await bg.remove(j.id);
+      }
       for (const it of items) {
         kinds.set(it.url, it.file);
         if (it.whole) wholes.set(it.url, it.path);
@@ -310,7 +331,7 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
       metered = allowMetered;
     },
 
-    fill: async (url, part, have, total, onBytes, onRewrite) => {
+    fill: (url, part, have, total, onBytes, onRewrite) => during(url, async () => {
       const first = (await bg.jobs()).find((j) => j.url === url) ?? null;
       // (T1310) ONE PATH: a .part an older app left with no job (and not queued: a build without `queue` first) is not
       // resumed in the app; the system downloads it whole
@@ -321,9 +342,9 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
       await bg.claim(st.id, fs.uri(part));
       onBytes?.(total);
       console.info(`[download] ${url}: done (system download manager), ${total} bytes`);
-    },
+    }),
 
-    async fetch(url, expect) {
+    fetch: (url, expect) => during(url, async () => {
       // (T1310) ONE PATH: a data file is the system's download whether or not it was queued before the install (a held
       // copy the install could not use is queued now); every trouble is queued again in the system, then fails with words
       const to = wholes.get(url) ?? `release/${nameFor(url, expect.bytes)}`;
@@ -349,6 +370,6 @@ export function background(bg: BackgroundNative, fs: PartFs & { uri(path: string
           await failedAgain(url, st, `brought other bytes (${why})`, null, expect.bytes);
         }
       }
-    },
+    }),
   };
 }
