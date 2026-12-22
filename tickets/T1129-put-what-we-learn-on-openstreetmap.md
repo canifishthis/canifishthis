@@ -4,7 +4,7 @@ Status: OPEN — measured 2026-12-22 and the plan made smaller by the owner; nex
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | owner: a first few names by hand from `T1129-files/names-to-add.csv`; then one blank block; the catalogue is in `tickets/T1412-files/` |
+| T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | owner: a first few names by hand from `T1129-files/names-to-add.csv`; then the roadmap below; the catalogue is in `tickets/T1412-files/` |
 
 Release: future
 Affects: repo only
@@ -35,8 +35,15 @@ length our map draws is missing from OSM, not a third. 101 map squares hold 91% 
 the same there, 1,126 have no line, 227 have a line with no name.
 
 **The lists**, and how each was made: [T1129-files/sources.md](T1129-files/sources.md).
-- [names-to-add.csv](T1129-files/names-to-add.csv): the 227 streams. 197 are ready to check by hand; 30 say what to look up first.
+- [names-to-add.csv](T1129-files/names-to-add.csv): one row per OSM line. 159 streams are ready to check by hand, 2 more have another
+  name on a part, 20 have only rough lines. (The first version gave one line per stream, and about 11 of 197 were the wrong line.)
+- [names-that-differ.csv](T1129-files/names-that-differ.csv): 30 streams with another name on OSM: 5 likely spelling, 17 ask first, 8 leave.
 - [blank-squares.csv](T1129-files/blank-squares.csv): the 101 squares.
+
+**The roadmap** (owner, 2026-12-22, verbatim: "We want to prepare everything basically have a full roadmap planned with proof etc
+etc."; asked if this is "only getting everything ready", the answer was yes): https://claude.ai/artifact/DpX5VbcDyy2j7aX1kqo7jb. Order: names by hand, post
+the plan, wait, a test of 14 streams, the other 10 parts of 93A/13, the next squares, city creeks. The OSM files, draft texts
+and scripts are in the project files, `osm-streams/ready/`. Nothing was uploaded or posted.
 
 ## What the owner proposed (his words, 2026-11-19)
 "I would probably want to do it as a mass import. I haven't checked how many streams are missing from OSM but from
