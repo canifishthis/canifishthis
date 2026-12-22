@@ -1,17 +1,18 @@
 /**
  * T11, pure (logic project): the one day (`regsDay` / `mapDayOf`), the store cache's key, and `loadRegsStore` — one open
- * per loader and expectation, a refusal cached, a failed fetch retried — over THE COMMITTED REGS FIXTURE RELEASE (T10).
+ * per loader and expectation, a refusal cached, a failed fetch retried — over THE MINI RELEASE (T667: the real pipeline's
+ * release of an invented world, which no re-cut or book changes).
  */
 import { setFailureSink } from "@app/core";
 import { describe, expect, it } from "vitest";
 import { loadRegsInputs, openRegsStore, RegsStoreError, targetFor, type RegsLoader } from "@app/data/regs";
-import { openRegsFixture } from "@app/data/release/node";
+import { openMiniRelease, sectionNames } from "@app/data/release/node";
 import { accessOf, buildRegsPage, type Paint } from "@app/core";
 import { DEFAULT_WHO, loadRegsStore, mapDayOf, pageSubjectOf, regsAccessNotices, regsDay, regsStoreKey, regsTargetKey,
          type PageSubject } from "./regs";
 
-/** The fixture loader, counting how often the store asks it for water (once per `openRegsStore`). */
-function counted(base: RegsLoader = openRegsFixture(), fail = 0): { loader: RegsLoader; water: () => number } {
+/** The mini release's loader, counting how often the store asks it for water (once per `openRegsStore`). */
+function counted(base: RegsLoader = openMiniRelease(), fail = 0): { loader: RegsLoader; water: () => number } {
   let n = 0, left = fail;
   const loader: RegsLoader = {
     release: base.release, manifest: base.manifest, regionsOf: (a) => base.regionsOf(a), regionDb: (a) => base.regionDb(a),
@@ -87,8 +88,8 @@ describe("4–5. loadRegsStore", () => {
   it("5. a refusal is cached: the second ask rejects the same way without opening again", async () => {
     const { loader, water } = counted();
     const tiles = "0000000000000000.000000000000";
-    // the atlas the fixture was cut for, read from the fixture itself (it moves with every `pnpm regs-fixture`)
-    const atlas = (await openRegsStore(openRegsFixture())).meta.sectionHandles;
+    // the atlas the release was cut for, read from the release itself
+    const atlas = (await openRegsStore(openMiniRelease())).meta.sectionHandles;
     const e1 = await loadRegsStore(loader, { tiles }).catch((e: unknown) => e);
     expect(e1).toBeInstanceOf(RegsStoreError);
     expect([(e1 as RegsStoreError).why, (e1 as RegsStoreError).message])
@@ -99,7 +100,7 @@ describe("4–5. loadRegsStore", () => {
   });
 
   it("5b. a failed fetch is NOT cached: the next ask opens again", async () => {
-    const { loader, water } = counted(openRegsFixture(), 1);
+    const { loader, water } = counted(openMiniRelease(), 1);
     const e = await loadRegsStore(loader).catch((x: unknown) => x);
     expect([e instanceof RegsStoreError, (e as Error).message]).toEqual([false, "fetch failed"]);
     const st = await loadRegsStore(loader);
@@ -108,19 +109,21 @@ describe("4–5. loadRegsStore", () => {
 });
 
 describe("the T09 functions", () => {
-  it("the hooks default to T09's loadRegsInputs / targetFor (T21): a fixture tap resolves to a part and its inputs", async () => {
-    const st = await loadRegsStore(counted().loader);
-    const t = await targetFor(st, "gnis:3062", null);
-    expect(t).toEqual({ kind: "part", item: "gnis:3062", partIx: 0 });
+  it("the hooks default to T09's loadRegsInputs / targetFor (T21): a tap resolves to a part and its inputs", async () => {
+    const loader = openMiniRelease(), st = await loadRegsStore(loader);
+    // Fixture River's first part a page is made for: above its tidal mouth piece, so never the default 0
+    const above = await sectionNames(loader).part("gnis:990001", "shore:900000001:1000", "lake_outlet:wbk:800000006");
+    const t = await targetFor(st, "gnis:990001", null);
+    expect([t, above > 0]).toEqual([{ kind: "part", item: "gnis:990001", partIx: above }, true]);
     const inp = await loadRegsInputs(st, t, { month: 6, day: 15 }, "Monday", 2026);
-    expect([inp.target, inp.item?.name]).toEqual([t, "Vedder River"]);
+    expect([inp.target, inp.item?.name]).toEqual([t, "Fixture River"]);
   });
 });
 
 describe("(T1026) 'today' is a date: a day one year on (same month and day) is not today, at every call site", () => {
   it("the header's day word, page.today, gear's today and the strip's 'when' line", async () => {
     const st = await loadRegsStore(counted().loader);
-    const t = await targetFor(st, "wbk:-21", null);   // a water whose Gear tab says "Today, Jun 15" on the same date
+    const t = await targetFor(st, "wbk:800000002", null);   // Sample Lake: a water whose Gear tab says "Today, Jun 15" on the same date
     const who = { age: "adult", residency: "resident" } as const;
     const today = { month: 6, day: 15, year: 2026 };
     const same = await loadRegsInputs(st, t, { month: 6, day: 15 }, "Monday", 2026);

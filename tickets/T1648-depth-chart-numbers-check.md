@@ -1,10 +1,10 @@
 # T1648 — Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning
 
-Status: OPEN — check again first; no fix before the owner has seen the check
+Status: OPEN — checked again 2026-12-22, it holds and 10 more were found; no fix before the owner decides
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1648 | Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning | OPEN | — | check the charts by eye, then ask the owner about the fix and the warning words |
+| T1648 | Check again: Donnely and Diana depth charts, three wrong deepest figures, no navigation warning | OPEN | — | the owner decides on the fix and the warning words |
 
 Release: future
 Affects: data, both apps
@@ -28,7 +28,34 @@ Map lines (compared with the printed chart PDFs, `bc/bathymetry_pdfs/<sheet>.pdf
 Words: the printed charts opened in the audit say "do not use this map for navigational purposes". The app says the
 chart's year and has no such warning. `docs/research/bathymetry.md` planned one.
 
-## Check
+## Result of the check (2026-12-22, by a second agent that looked at the charts)
+All five lakes hold. The live survey table has the same numbers as our copy, so the Province has corrected none of them.
+Tatlayoko is not a feet mix-up: its latest survey covers only part of the lake (its chart says 688 ft, 209.7 m).
+
+**10 more lakes with a wrong "Deepest"** ([all verdicts](T1648-files/depth-verdicts.csv)):
+
+| Lake | App | Chart | Why |
+|---|---|---|---|
+| Tetachuck | 201 m | 61.3 m | feet stored as metres; the largest error |
+| Kains | 11 m | 23.5 m | a later, smaller survey entry replaced the full one |
+| Whitley | 1.5 m | 11.6 m | same |
+| Friendly | 4.2 m | 15.8 m | same |
+| Fletcher | 6.5 m | 12.2 m | same |
+| Cultus (Baldwin) | 6 m | 11.3 m | same |
+| Frisken | 6 m | about 11 m | same |
+| Punti | 10.1 m | 16.2 m | the survey entry disagrees with its own chart |
+| Three Kettle | 4.2 m | 19 m | same |
+| Emmett | 9 m | 15 m | same |
+
+- The second cause is ours to choose: `pick_latest` (`lakes.py`) takes the newest survey, even a wetland note or a winter sample.
+- Unclear: Knot, Paul, Meziadin, Grizzly Lakes, Red, Keane.
+- Map lines: of the 498 sheets with lines, only Donnely and Diana have the wrong unit or scale. A few single odd lines (Hobson 169,
+  Ghost 71) were not compared.
+- The warning: 2,610 of 2,680 charts print it, and no such words are in the app's source.
+- How far this goes: 2,995 lakes show a deepest figure and 2,063 of them have a chart. About 1,717 agree by machine reading only. All 187 that
+  disagreed were looked at. 932 lakes have no chart, and differences under about 1.3 times are not listed.
+
+## Check (done, except where the result says so)
 1. Open the five charts beside the app's map and Facts page.
 2. Look for more survey depths typed in feet: compare each survey's deepest figure with its printed chart. The audit could
    read 1,177 of 2,680 charts by machine; its text is scanned, so confirm by eye (Echo Lake "75" is really 7.5).
