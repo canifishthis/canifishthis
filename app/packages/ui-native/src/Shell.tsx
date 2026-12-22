@@ -439,7 +439,7 @@ export function Shell(p: ShellProps) {
     // (T1572) a shared spot's link: asked about over the screen the reader is on (null: a link that could not be read, said plainly)
     else if (openReq.spot !== undefined) setLinkedSpot({ spot: openReq.spot });
     // (T605) a region page's `/?fit=` tapped on the phone: the browse map, framed on the region's box
-    else if (openReq.fit) { go({ type: "close" }); nav.toTab("map"); search.landOnBox(openReq.fit); }
+    else if (openReq.fit) { go({ type: "close" }); nav.toTab("map"); const box = openReq.fit; nav.afterClose(() => search.landOnBox(box)); }
     // (T1194) a gauge's page link: the Conditions map, that gauge's own page over it (Back is the map), as the web's `?gauge=` opens
     else if (openReq.gauge) { go({ type: "close" }); nav.toTab("conditions"); go(openGauge(openReq.gauge as StationId)); }
     // (T1038) a `/?date=` link: the browse map (on the day set above), as the web's browse start opens
@@ -684,7 +684,7 @@ export function Shell(p: ShellProps) {
                      waterCamera={waterCamera} fishImages={p.fishImages}
                      mapDay={mapDay} onDay={setMapDay}
                      // (T1297) the Info tab's "Show on map": the browse map framed on a box, as a region page's "Open the map" does (line ~419)
-                     onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); search.landOnBox(box); }}
+                     onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); nav.afterClose(() => search.landOnBox(box)); }}
                      // (T1378) the water map's Layers button: the water's own sheet (the ground rows, Map / Satellite / Corridors, and the water's switches: Spots, Private, Obstacles)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
@@ -812,13 +812,10 @@ export function Shell(p: ShellProps) {
   // (T1194) a gauge's own page, over the kept Conditions map (`GaugeScreen`); Back returns to the map as it was
   const gaugeView = route.mode === "gauge" && (
     <View key="gauge" collapsable={false} style={{ flex: 1 }}>
-      {screen("gauge", route.station, <GaugeScreen station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
-                onBack={back} onOpenWater={(item) => void nav.opener.item(item as ItemId, "conditions")}
-                // (T1560) the water's card opened on THIS gauge (`gauge=`), the gauge page left first, so Back is the map
-                onOpenWaterOnGauge={(item) => {
-                  go({ type: "close" });
-                  void nav.opener.item(item as ItemId, "conditions", null, false, route.station);
-                }} />, back)}
+      {screen("gauge", route.station, <GaugeScreen key={route.station} station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
+                onBack={back} onOpenWater={(item) => void nav.opener.served(route.station, item as ItemId)}
+                // (T1560, T1683) its water's card, at the stretch it stands on, this gauge chosen; the gauge page left first, so Back is the map
+                onOpenHome={() => nav.opener.gauge(route.station)} />, back)}
     </View>
   );
   const body = <View style={{ flex: 1 }}>{browseView}{waterView}{gaugeView}</View>;

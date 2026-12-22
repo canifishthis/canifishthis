@@ -259,7 +259,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    *  lake mode on Depth), so the answer is held exactly while it is asked */
   const depthAsked = mapTab === "runs" && mm.modes.lake === "surveyed";
   /** (T1296) `fine`: the Depth key adds the shallow lakes' line and steps (only on the Depth map, only while the map draws them) */
-  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
+  const depthSegment = { has: hasDepth, file: lakeColour.file, again: lakeColour.again, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
   // (T1296) every start or stop of the asking drops the answer (Depth picked or left, the tab changed, the pairing lost): the
   // next ask starts afresh, and a late answer that landed while not asked never lights the line on the way back
   useEffect(() => { noteDepthFine(false); }, [depthAsked]);
@@ -305,9 +305,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const [picked, setPicked] = useState<{ layer: RegsLayer; cls: string } | null>(null);
   const regsDrawn = mapTab === "map" && statusOk && layers.effective.water === "regulations";
-  const isolated = regsDrawn && picked && picked.layer === regsShown ? picked.cls : null;
+  // (T1681) the colouring the KEY speaks for: Salmon from its press on, while the map still draws Standard. No class is alone
+  // until the map draws it too, so the class handed out is always one of `regsLayer`'s own
+  const keyLayer: RegsLayer = salmonLoading ? "salmon" : regsShown;
+  const isolated = regsDrawn && !salmonLoading && picked && picked.layer === regsShown ? picked.cls : null;
   const isolate = useCallback((cls: string) =>
-    setPicked((p) => (p && p.layer === regsShown && p.cls === cls ? null : { layer: regsShown, cls })), [regsShown]);
+    setPicked((p) => (p && p.layer === keyLayer && p.cls === cls ? null : { layer: keyLayer, cls })), [keyLayer]);
   const statusOnly = regsShown === "standard" ? isolated as WaterStatus | null : null;
   const mapStatus = useMemo(() => {
     const f = statusFeed({ statusOk, index: statusIndex, day: mapDay ?? today });
@@ -326,7 +329,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, infoLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
-           regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,
+           regsLayer: keyLayer,
            setRegsLayer, salmonFacts: salmon.facts,
            // (T377) the regulations class the key shows alone (null: all), and the key's tap
            isolated, isolate,

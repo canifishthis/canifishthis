@@ -193,7 +193,7 @@ describe("fetchLike — both halves over the last fetched", () => {
       fetchedAt: new Date(2026, 9, 21, 18).toISOString(),
       stations: { "08MH016": { percentile: 0.4, discharge: 0.4, ahead: { "1": { discharge: 0.45 } } } } }) } }, NOW);
     expect([got.fetched.flowNow, got.fetched.flow]).toEqual(["2026-10-21",
-      everyDay("2026-10-21", { "2026-10-21": 0.4, "2026-10-22": 0.45 })]);
+      { ...everyDay("2026-10-22", { "2026-10-23": 0.45 }), "2026-10-21": 0.4 }]);   // (T1689) its days ahead count from now
   });
 
   it("offline: the last fetched kept with its own age, and said offline", async () => {

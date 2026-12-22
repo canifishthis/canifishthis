@@ -22,7 +22,7 @@ export function MemberMap({ vm, palette, at, theme, height }: { vm: MemberMapVM;
   return (
     <View testID="member-map" style={{ gap: SPACE.s3 }}>
       <Text style={{ ...TYPE.kicker, color: palette.faint }}>{TRACE_WORDS.title.toUpperCase()}</Text>
-      <MiniMap at={at} palette={palette} theme={theme} camera={vm.camera} height={height} bare creditsChip view="conditions"
+      <MiniMap key={vm.key} at={at} palette={palette} theme={theme} camera={vm.camera} height={height} bare creditsChip view="conditions"
                groups={{ ownership: false, depth: false }} zoomControls={zoomControls}
                trace={{
                  key: vm.key + ":" + vm.routes.map((r) => r.path.length).join(","),

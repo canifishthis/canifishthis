@@ -320,6 +320,8 @@ export function reduce(r: Route, a: RouteAction): Route {
   }
   switch (a.type) {
     case "openSpot": return { ...r, spot: a.id };
+    // (T1683) a link to a gauge no card lists, with a water open: its page, over the browse state (as from the map)
+    case "openGauge": return { mode: "gauge", station: a.station, from: r.from };
     case "view": return frameViews(top(r)).includes(a.view)
       ? withTop(r, { view: a.view, whole: undefined, gauge: undefined, parts: a.parts && a.view === "map" ? true : undefined }) : r;
     case "part": {

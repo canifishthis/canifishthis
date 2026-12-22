@@ -35,6 +35,16 @@ describe("(T1194) the reading as the page says it", () => {
   });
 });
 
+describe("(T1685) the time said is the shown quantity's own", () => {
+  const ago = (h: number) => new Date(FED - h * 3_600_000).toISOString();
+  it("an older flow is said with its own age, not the level's", () => {
+    const said = (o: Partial<Conditions>) => gaugeReadingVM(reading({ level: 1.2, observedAt: ago(0.5), ...o }), null, FED).age;
+    expect(said({ dischargeAt: ago(3) })).toBe(gaugeReadingVM(reading({ observedAt: ago(3) }), null, FED).age);
+    expect(said({ dischargeAt: ago(3) })).not.toBe(said({}));
+    expect(said({ dischargeAt: ago(3), parameter: "level" })).toBe(said({}));
+  });
+});
+
 describe("(T1194, T1205) the page judges the reading BY THE CLOCK (8 h), as the card, the dots and the feed's index do", () => {
   const H = 3_600_000, at = [48, 24, 0].map((h) => new Date(FED - h * H).toISOString());
   const seen = (hours: number, quantity: Partial<Conditions> = {}) => {

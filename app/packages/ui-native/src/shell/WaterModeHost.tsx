@@ -110,7 +110,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
     : frame.view === "info"
       ? <WaterInfo source={source} item={item} tapSid={frame.tapSid} part={frame.part} from={frame.at} palette={palette} theme={theme}
                    loader={loader} runs={col.runs} offered={col.runsOffered} fishImages={fishImages}
-                   lakes={{ file: col.depthSegment.file, facts: col.lakeFeed?.facts ?? null }}
+                   lakes={{ file: col.depthSegment.file, again: col.depthSegment.again, facts: col.lakeFeed?.facts ?? null }}
                    // (T1297) the pinned depth map of a charted lake: the main map's own tiles, ground and lake feed
                    tiles={tiles} basemap={mm.basemap} lakeFeed={col.lakeFeed}
                    onView={(view) => go({ type: "view", view })}

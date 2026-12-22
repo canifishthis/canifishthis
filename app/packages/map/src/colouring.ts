@@ -350,6 +350,7 @@ class Seen {
 
 interface Installed {
   labels: Labelling;
+  values: ChannelInput["values"];
   valuesKey: unknown;
   seen: Map<LabelSourceLayer, Seen>;
   /** Any of this channel's labels set since the last clear — only then does withdrawing it need a clear. */
@@ -370,6 +371,18 @@ export class Colouring {
    */
   reset(): void {
     for (const c of this.channels.values()) { c.seen = new Map(); c.dirty = false; }
+  }
+
+  /**
+   * (T1681) THE WEB MAP WAS REBUILT (a lost graphics context, or workers the browser ended): the style came back with its
+   * paint, and with no feature-state at all. The caller has told its renderer to forget; the highlight and the pushed data
+   * go back, the tiles held are labelled again, and each channel's values with them (the basins' are feature-state too).
+   */
+  rebuilt(h: MapHandle, t: LabelTarget, r: TileRenderer, themeName: string, overrides: Tokens = {}): void {
+    this.reset();
+    r.restore();
+    for (const tile of r.loaded()) this.label(t, tile);
+    for (const [channel, c] of this.channels) this.adapter.setChannel(h, channel, c.values(), themeName, overrides);
   }
 
   /** True while any channel is installed: only then does a tile need labelling. */
@@ -441,6 +454,7 @@ export class Colouring {
     if (input && cur && input.labels.of === cur.labels.of && input.labels.key === cur.labels.key) {
       if (input.valuesKey === cur.valuesKey) return;
       cur.valuesKey = input.valuesKey;
+      cur.values = input.values;
       if (input.relabels) {
         cur.labels = input.labels;
         cur.seen = new Map();
@@ -458,7 +472,7 @@ export class Colouring {
     }
     this.channels.delete(channel);
     if (input)
-      this.channels.set(channel, { labels: input.labels, valuesKey: input.valuesKey, seen: new Map(), dirty: false });
+      this.channels.set(channel, { labels: input.labels, values: input.values, valuesKey: input.valuesKey, seen: new Map(), dirty: false });
     if (this.channels.size) for (const tile of r.loaded()) this.label(t, tile);
     if (input) this.adapter.setChannel(h, channel, input.values(), themeName, overrides);
   }

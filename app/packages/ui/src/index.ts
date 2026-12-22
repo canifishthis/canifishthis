@@ -43,6 +43,7 @@ export * from "./spotShare";
 export * from "./dayFlow";
 export * from "./route";
 export * from "./openWater";
+export { gaugeHomeOf } from "./gaugeHome";
 export * from "./pressCue";
 // (T369) NOT `./place`: links are web-only (`@app/ui/place`, imported by the app's .web.ts modules alone)
 // (T385) the water header's Share: the reload address on the production site (`./place`'s linkSearch, through it)
@@ -54,6 +55,7 @@ export * from "./basin";
 // (T377) one watershed group's standing per forecast day
 export * from "./basinDays";
 export * from "./forecastRow";
+export * from "./askAgain";
 export * from "./lakeColour";
 // (T1332) one water's facts (the Info tab's data; no UI yet)
 export * from "./useWaterFacts";

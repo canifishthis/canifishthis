@@ -161,6 +161,7 @@
   "pipeline/tests/test_t1199_inside_follows_the_cut.py",
   "pipeline/tests/test_t1199_within_follows_the_cut.py",
   "pipeline/tests/test_t1339_catch_before_the_pr.py",
+  "pipeline/tests/test_t1685_gauge_quantities.py",
   "pipeline/tests/test_t207_split_confidence.py",
   "pipeline/tests/test_t668_salmon_who.py",
   "pipeline/tests/test_t671_salmon_readings.py",
