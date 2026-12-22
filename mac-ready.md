@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 19:00Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 19:35Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
@@ -35,10 +35,10 @@ Tenas Lake down; T1664 Seeley Creek stops at the lake. No atlas: T1653 no set li
 Nilkitkwa Lake; T1661 closed-end warnings on Weaver and Kootenay Lakes; T1662 the Morgan and Little Mitten rules move to the right
 lakes (after #1135, same file); T1663 one lake trout over 50 cm in Gwillim and Muncho. T1665 closures of upper creeks go on above the
 lake: reach run and a count first; if Dawson has not settled that list, build without it. Wait for the rest, build once, arm none before.
+Optional, never hold the build for it: #1181 (T1720) drinking water areas closed by bylaw, no new atlas; its checks are in its branch's Lines.
 0. Can be done now, T1660's code waits on it: in the live reach run (data/generated/reaches/full) read why the rule
    atnarko_bella_coola_rivers.r2 (cut south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T1660.
-1. One local branch, never pushed: origin/main plus all of these. (#1135 and #1141 merged together clean on 12-22.)
-2. `scripts/fast-fail.sh`, then `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
+1. One local branch, never pushed: origin/main plus all of these. (#1135 and #1141 merged together clean on 12-22.) 2. `scripts/fast-fail.sh`, then `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
 3. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in
    data/generated/side/next/reaches/>`. Only the waters in the PRs' Lines may move; T1656: only waters that touch the Creston area. #1141: the log says "marshes read as lakes (P9): N", 45 plus the Okanagan oxbows. T1645: both new cuts
    on the Silver Salmon River are placed. Anything else moves: arm nothing, ask Dawson.
