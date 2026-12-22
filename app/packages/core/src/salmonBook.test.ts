@@ -157,7 +157,7 @@ describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout inclu
     });
   }
   it("(T1781) on the closed day a fish opens what it looks like, never the open day's answer; a word's or a rule's sheet stays", () => {
-    const tabs = [{ label: "Identification", open: "tf:RB|id", on: true }, { label: "Sources", open: "tf:RB", on: false }];
+    const tabs = [{ label: "Identification", open: "tf:RB|id" as const, on: true }, { label: "Sources", open: "tf:RB" as const, on: false }];
     const sheet = (key: SheetKey): SheetVM => ({ key, title: key, sub: null, blocks: [], ...(key.startsWith("sp:") ? { tabs } : {}) });
     const open = { ...OPEN_PAGE, keep: { ...OPEN_PAGE.keep, trout: { kind: "table" } }, sheet } as unknown as RegsPage;
     const card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10), shut = closeForFinfish(open, card.finfish, card.finfishYear);
