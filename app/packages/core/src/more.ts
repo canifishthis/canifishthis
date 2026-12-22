@@ -259,6 +259,8 @@ export const SYNC_WORDS = {
   /** fresh here, but the server's feed is old: nothing a tap can fetch, said without the dot */
   serverOld: (ago: string) => `no new data. River flows were last updated ${ago}`,
   fresh: "up to date",
+  /** (T1698) newer data is out that this app or page cannot use: no tap here fixes it, so no dot (More's Data block says what does) */
+  newer: "newer data is available",
   /** (T231) */
   done: "up to date, just checked",
   downloading: (pct: number) => `downloading an update, ${pct}%`,
@@ -279,6 +281,8 @@ export interface SyncInput {
   /** a newer data release the server names, or null */
   newRelease: string | null;
   now: number;
+  /** (T1698) newer data is out that this app (or open page) cannot use */
+  tooOld?: boolean;
   /**
    * (T231) the update service's word: a release download's progress (0–1; null: none under way), a release downloaded
    * and waiting to be applied, one waiting for Wi-Fi, the sources whose last check or download FAILED (names, in the
@@ -314,7 +318,7 @@ export function syncVM(s: SyncInput): SyncVM {
     const p = Math.max(0, Math.min(1, u.downloading));
     return say("downloading", w.downloading(Math.round(p * 100)), { progress: p });
   }
-  if (u?.done) return say("done", w.done);
+  if (u?.done) return say("done", s.tooOld ? w.newer : w.done);
   if (u?.ready) return say("stale", w.ready);
   if (u?.waitingWifi) return say("stale", w.waitingWifi);
   if (s.newRelease !== null) return say("stale", w.release);
@@ -323,9 +327,9 @@ export function syncVM(s: SyncInput): SyncVM {
     if (byCadence("feedCheck", s.now - s.checkedAt) === "stale")
       return say("stale", w.checkedOld(agoWords(new Date(s.checkedAt).toISOString(), s.now)));
     const b = sourceFreshness("feed", { sources: null, validUntil: null, tiles: null, feedFetchedAt: s.feedFetchedAt, now: s.now });
-    if (b.kind === "stale") return say("fresh", w.serverOld(agoWords(s.feedFetchedAt!, s.now)));
+    if (b.kind === "stale" && !s.tooOld) return say("fresh", w.serverOld(agoWords(s.feedFetchedAt!, s.now)));
   }
-  return say("fresh", w.fresh);
+  return say("fresh", s.tooOld ? w.newer : w.fresh);
 }
 
 /** "a", "a and b", "a, b and c" — names in a sentence. */

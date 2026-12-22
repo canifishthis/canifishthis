@@ -107,6 +107,8 @@ export interface ShellProps {
                   fit?: readonly [number, number, number, number];
                   /** (T1516) a water's Conditions link's gauge: its card's picker opens on it, when the water lists it */
                   pick?: string;
+                  /** (T1698) the gauge of a tapped flow alert that was set on `item`: its own section of that water, else its own page */
+                  rang?: string;
                   /** (T1194) a link's gauge page (`/?gauge=<station>`): the Conditions map with that gauge's own page over it (`item` null) */
                   gauge?: string;
                   /** (T1038) a link's day (the Shell's one day, null today), as `initialDay`; absent: left as it is */

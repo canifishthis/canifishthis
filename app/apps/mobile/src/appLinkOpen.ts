@@ -22,6 +22,8 @@ export interface OpenRequest {
   gauge?: string;
   /** (T1516) a water's Conditions link names a gauge: the card's picker opens on it, when the water lists it */
   pick?: string;
+  /** (T1698) the gauge of a tapped flow alert that was set on `item` */
+  rang?: string;
   /** (T1038) the day it opens on (null: today); absent: the day is left as it is (a notification's tap) */
   day?: Date | null;
   /** (T1038) the Conditions horizon it opens on; absent: left as it is */
@@ -56,11 +58,11 @@ export const nextAsk = (): number => ++asks;
 
 /**
  * (T1698) A TAPPED FLOW ALERT OPENS THE GAUGE THAT RANG: its water's Conditions at the section the gauge stands on, with the
- * gauge chosen (`pick`; the opener looks the section up), and an alert made from the gauge list, which names no water, the
+ * gauge chosen (`rang`; the opener looks the section up), and an alert made from the gauge list, which names no water, the
  * gauge's own page. The day and the horizon are left as they are.
  */
 export const tapRequest = (d: Extract<NotifyData, { kind: "gauge" }>, n: number): OpenRequest =>
-  d.item === null ? { item: null, gauge: d.station, n } : { item: d.item, pick: d.station, n };
+  d.item === null ? { item: null, gauge: d.station, n } : { item: d.item, rang: d.station, n };
 
 export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
   if ("item" in o && o.theme) d.setTheme(o.theme);

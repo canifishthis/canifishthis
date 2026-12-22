@@ -321,7 +321,7 @@ export function Shell(p: ShellProps) {
   /** The SYNC ICON's state (`syncVM`): fresh, needs a refresh, checking — none when there is nothing to sync. */
   const sync = feed || checkRelease || updates
     ? syncVM({ feed: !!feed, feedFetchedAt: syncState.feedFetchedAt, checkedAt: syncState.checkedAt,
-               checking: syncState.checking, newRelease: syncState.newRelease, now: clockNow(),
+               checking: syncState.checking, newRelease: syncState.newRelease, tooOld: appTooOld(syncState.updates), now: clockNow(),
                ...(syncState.update ? { update: syncState.update } : {}) })
     : null;
   /** (T231) the red badge's tap: what could not be updated, and Retry; any other state's tap checks now */
@@ -436,6 +436,9 @@ export function Shell(p: ShellProps) {
         if (regs && item) { setStart(regs); setStartFor(item); }
         if (opened !== true && !resumed) p.onLinkNotice?.(placeMissLine(opened, item !== null));
       }, reportFailure);
+    } else if (openReq.item && openReq.rang) {
+      search.landOn(openReq.item as ItemId);
+      void nav.opener.rang(openReq.rang as StationId, openReq.item as ItemId).catch(reportFailure);
     } else if (openReq.item) {
       const item = openReq.item as ItemId, regs = openReq.regs;
       search.landOn(item);

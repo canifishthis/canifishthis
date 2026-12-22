@@ -74,7 +74,7 @@ export function MoreScreen({ palette, data, onBack, contact, theme, onTheme, onP
   // (T1698) the website offers a reload only when the site has newer code: asked when More opens and after each check for
   // updates while the data is too new (a failed ask is reported, and no reload is offered)
   const ask = surface() === "web" && dataTooNew(data);
-  const newer = useAsync(siteNewer, `site-newer:${data.updates?.sources.map((s) => s.checkedAt).join(",") ?? ""}`, ask);
+  const newer = useAsync(siteNewer, `site-newer:${data.updates?.sources.map((s) => s.checkedAt).join(",") ?? ""}`, ask, "site-newer");
   const vm = menuVM({ data: { ...data, siteNewer: ask && newer.state === "ready" && newer.value }, contact, notifications: useNotifications() !== null, surface: surface() });
   const wide = useLayoutClass() !== "phone";
   // (T703) the Settings screen: opened here (it holds no state the Shell needs); a back layer while open (MenuPage)

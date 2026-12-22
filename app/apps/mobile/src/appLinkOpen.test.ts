@@ -68,7 +68,7 @@ describe("(T1698) a tapped flow alert asks for the gauge that rang", () => {
   const TAP = { kind: "gauge", rule: "r1", station: "08MF005" } as const;
   it("on a river: that water with its gauge chosen; made from the gauge list (no water): the gauge's own page", () => {
     expect([tapRequest({ ...TAP, item: "gnis:8" }, 3), tapRequest({ ...TAP, item: null }, 4)])
-      .toEqual([{ item: "gnis:8", pick: "08MF005", n: 3 }, { item: null, gauge: "08MF005", n: 4 }]);
+      .toEqual([{ item: "gnis:8", rang: "08MF005", n: 3 }, { item: null, gauge: "08MF005", n: 4 }]);
   });
 });
 

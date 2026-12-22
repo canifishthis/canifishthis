@@ -18,7 +18,7 @@ Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to eac
 | phone-1 | after an update restarted the app, it went back to the link that first opened it | that old link is skipped when the app restarted itself; a link tapped later still opens |
 | r2-upgrade-1 | an update could restart the app and lose a report, alert or spot being typed | the restart on coming back to the app waits while such a form is open; "Apply now" still works at once |
 | r2-upgrade-2 | after an update the app could open another part of the river | the place on the river is remembered, not only the number of the part |
-| r7-entry-3 | a tapped flow alert opened the river's first part, not the gauge that rang | the alert's gauge goes with the tap: the part the gauge stands on opens, with that gauge chosen |
+| r7-entry-3 | a tapped flow alert opened the river's first part, not the gauge that rang | the alert's gauge goes with the tap: the part the gauge stands on opens, with that gauge chosen; a gauge that stands on another water opens its own page |
 | r7-phoneui-9 | an alert made from the gauge list opened the map with nothing chosen | it opens the gauge's own page |
 | r7-entry-2 | a notice about one part of a river, pressed in the bell, opened another part that did not show it | the part it covers opens; when it covers several parts, the river's Map with them marked |
 | r7-phoneui-5 | "Add an alert" had no button when the gauge could not be read | a plain sentence, Try again and Cancel; Cancel while it loads |

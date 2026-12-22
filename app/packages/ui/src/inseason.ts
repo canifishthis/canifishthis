@@ -425,13 +425,16 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
     setFresh(new Set(inboxUnreadIds(stateRef.current)));
     update(inboxReadAll);
   }, [update]);
+  const matchedNow = useRef<ReadonlySet<string>>(new Set());
+  matchedNow.current = new Set(now.matched.map((c) => c.id));
   const pick = useCallback((id: string) => {
     const s = stateRef.current;
     update((x) => inboxRead(x, [id]));
     const kind = inboxEventKind(s, id);
     if (kind) { close(); onOpenUpdate(kind); return; }
     const to = inboxTarget(s, id);
-    if (!to) { setDetail(id); return; }
+    // (T1698) the notices are not read (yet): no page can show it, nor its part be found, so the bell shows its text
+    if (!to || !matchedNow.current.has(id)) { setDetail(id); return; }
     focus.current = { id, mark: inboxMark(s, id) };
     close();
     onOpenWater(to.item, id);
