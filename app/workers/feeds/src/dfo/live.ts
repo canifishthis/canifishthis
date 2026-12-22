@@ -105,6 +105,9 @@ export interface DfoDeps {
   /** skip the typing of a region whose page AND entry file are unchanged (its last answers carried), and skip feed
    *  writes whose content did not change (default: on unless `pythonParity`) */
   changeAware?: boolean;
+  /** (T1691) do not write what this page was compared WITH (state.json, inputs.json, the rows baselines): return it as
+   *  `saveState`. The worker runs it once the outbox has the notices, so a failed hand-over finds the same change again */
+  holdState?: boolean;
   /** counts skipped writes / unchanged sources */
   meter?: Meter;
   log?: (s: string) => void;
@@ -145,6 +148,8 @@ export interface DfoResult {
   sent: { sent: string[]; failed: string[]; off: boolean };
   /** change-aware: the regions whose typing was skipped (page + entries unchanged) */
   skipped?: string[];
+  /** (T1691) with `holdState`: writes what the next run compares with */
+  saveState?: () => Promise<void>;
 }
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -664,6 +669,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   const regionOut: Record<string, Json> = {};
   const unplaced: Json[] = [];
   const notices: Notice[] = [];
+  const baselines: (() => Promise<void>)[] = [];   // (T1691) the rows baselines this run would leave (`rowDigest`)
   // (T905) each region as the last run left it: its public record with its private bookkeeping back on it — the
   // bookkeeping from the state only (an index before T905 still carrying it is read through readState's seed)
   const stateRead = await deps.priv.get(STATE_KEY);
@@ -815,6 +821,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     const close = closeMatches(ef, rep); // (T759) a close match applies its rule
     const words = closure ? new Map<string, Json[]>() : wordsByLocation(ef, typed, close); // T321: a closed page's rows are not in force
     notices.push(...wordingNotices(slug, ef, typed, robust));
+    if (robust) notices.push(...unreadNotices(slug, ef, typed));
     const rowHolds = new Map<string, { fingerprint: string; why: string }>();
     const printed = closure ? new Map<string, string[]>() : rowsByLocation(ef, typed, close); // T870: the rows behind its answers
     const xOf = (lid: string) => ({ ...(words.get(lid)?.length ? { x: words.get(lid)! } : {}),
@@ -886,7 +893,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     for (const [wid, w] of got) issues.set(wid, w);
     noWater.push(...nw);
     notices.push(...toldIssues);
-    if (robust) await rowDigest(slug, sha, typed, ef, deps.priv, notices, log);
+    if (robust) await baselines.push(await rowDigest(slug, sha, typed, ef, deps.priv, notices, log));
   }
 
   notices.push(...siteLine(Object.fromEntries(Object.entries(regionOut).map(([s, r]) => [s, (r.site || []) as string[]]))));
@@ -913,22 +920,26 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   // both puts, so a failed run sent none: told once, by the next run); state first would lose an urgent text notice for
   // good. The cutover (no state.json read): the state first — an index without the keys over no state would leave the
   // next run with neither, and it would read every page for the first time. The state is put only when it moved.
+  // (T1691) with `holdState` the state, the inputs and the baselines wait for the outbox (index.ts): saved before it, a
+  // failed outbox lost the rule-row and header-text notices for good, though the run said they come again
   const stateText = JSON.stringify(state);
   const putState = async () => { if (stateText !== stateRead) await deps.priv.put(STATE_KEY, stateText, { contentType: "application/json" }); };
   if (stateRead === null) await putState();
   await deps.feed.put("index.json", feedText(index), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
-  if (stateRead !== null) await putState();
   await feedStore.put("unplaced.json", feedText(unplacedSorted), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
+  const saves: (() => Promise<void>)[] = stateRead !== null ? [putState] : [];
   if (aware) {
     // a region not run this time keeps its last inputs; one held / failed this run has none (re-typed next run)
     const keep: Record<string, { page: string; entries: string }> = {};
     if (inputs.rev === rev(DFO_REV)) for (const [s2, v] of Object.entries(inputs.regions ?? {})) if (!todo.includes(s2)) keep[s2] = v;
     const next = JSON.stringify({ rev: rev(DFO_REV), wording: wordingHash, regions: { ...keep, ...inputsOut } });
-    if (next !== JSON.stringify(inputs)) await deps.priv.put("inputs.json", next);
+    if (next !== JSON.stringify(inputs)) saves.push(() => deps.priv.put("inputs.json", next));
     if ((feedStore as { changed?: boolean }).changed) await deps.priv.put("writes.json", JSON.stringify(writes));
     if (skipped.length) log(`unchanged (page + entries): region ${skipped.join(", ")} — typing skipped, last answers carried`);
   }
   if (live) await live.flush();
+  const saveState = async () => { for (const save of [...baselines, ...saves]) await save(); };
+  if (!deps.holdState) await saveState();
   const sent = await sendDueChecked(notices as unknown as Record<string, unknown>[], {
     url: deps.notifyUrl,
     fetch: deps.fetch,
@@ -938,13 +949,14 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     messageOf: (n) => n.text,
     log,
   });
-  return { index, state, unplaced, notices: robust ? notices : notices.map(({ key, text }) => ({ key, text })), sent, skipped };
+  return { index, state, unplaced, notices: robust ? notices : notices.map(({ key, text }) => ({ key, text })), sent, skipped, ...(deps.holdState ? { saveState } : {}) };
 }
 
 /** (T366) the page's rule-row changes on known places against the last typed page of the region (priv `rows/`): ONE
  *  digest notice (`urgent: false`). No baseline yet → this page is the baseline (logged). An unreadable baseline is
- *  told (urgent: the row changes of this page were not compared) and replaced by this page — never read as "no change". */
-async function rowDigest(slug: string, sha: string, typed: TypedFeed, ef: EntryFile, priv: Store, notices: Notice[], log: (s: string) => void) {
+ *  told (urgent: the row changes of this page were not compared) and replaced by this page — never read as "no change".
+ *  Returns the write of the new baseline (T1691: kept until the notice is in the outbox). */
+async function rowDigest(slug: string, sha: string, typed: TypedFeed, ef: EntryFile, priv: Store, notices: Notice[], log: (s: string) => void): Promise<() => Promise<void>> {
   const now = feedMap(typed);
   let base: RowsBaseline | null = null;
   let broken = false;
@@ -960,12 +972,13 @@ async function rowDigest(slug: string, sha: string, typed: TypedFeed, ef: EntryF
       data: { region: slug, kind: "rows-baseline", affects: `the row digest could not compare this page (${why}); read DFO's page by hand` },
     });
   }
-  if (base && base.sha256 === sha) return;
+  if (base && base.sha256 === sha) return async () => {};
   if (base) {
     const changes = rowChanges(ef, base.rows, now);
     if (changes.length) notices.push(rowsNotice(slug, sha, typed.date_modified, changes));
   } else if (!broken) log(`region ${slug}: no rows baseline yet — this page (${typed.date_modified ?? "no date"}) is it; row changes are told from the next page on`);
-  await priv.put(ROWS_KEY(slug), JSON.stringify({ sha256: sha, date_modified: typed.date_modified, rows: now } satisfies RowsBaseline));
+  const body = JSON.stringify({ sha256: sha, date_modified: typed.date_modified, rows: now } satisfies RowsBaseline);
+  return () => priv.put(ROWS_KEY(slug), body);
 }
 
 /** live.rows_by_location (T870): location id → its DFO table rows as printed, the rows in force (a commented-out table's
@@ -997,6 +1010,29 @@ export function wordsByLocation(ef: EntryFile, typed: TypedFeed, close: Readonly
     const l = out.get(hit.location_id) ?? [];
     l.push(...loc.words.map((w) => ({ k: w.k, sp: w.sp, d: w.d, t: w.t })));
     out.set(hit.location_id, l);
+  }
+  return out;
+}
+
+/** (T1691, live.run's `dfo-unread`) a row whose words we know and whose number no reading accounts for: the card shows DFO's
+ *  words, and the owner is told at once (one notice per row and its words). A row with NEW words is `wordingNotices`'. */
+export function unreadNotices(slug: string, ef: EntryFile, typed: TypedFeed): Notice[] {
+  const index = byFingerprint(ef);
+  const out: Notice[] = [];
+  for (const loc of typed.locators || []) {
+    const where = index.get(loc.fingerprint)?.location_id ?? loc.fingerprint;
+    for (const w of loc.words ?? []) {
+      if (w.k !== "unread") continue;
+      const key = `dfo-unread:${slug}:${loc.fingerprint}:${sha256(w.t).slice(0, 12)}`;
+      if (out.some((n) => n.key === key)) continue;
+      out.push({
+        key,
+        text: `DFO Region ${slug}: a limit could not be read on ${where} (${w.sp || "no species"}, ${w.d || "all year"}): ${repr(w.t)} — ` +
+          `the card shows DFO's words and no number; read the row, then add the wording to ${REGISTRY_PATH}`,
+        data: { region: slug, kind: "unread", place: where, cell: w.t, species: w.sp, dates: w.d,
+                affects: "the card shows DFO's words and no number" },
+      });
+    }
   }
   return out;
 }
