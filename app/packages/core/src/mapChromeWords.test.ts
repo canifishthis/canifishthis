@@ -17,8 +17,8 @@ describe("(T1497, T1483) the map chrome's words, whole", () => {
   });
   it("(T1658) a place picked in search that the map could not be opened at", () => {
     expect(PLACE_MISSED_WORDS).toEqual({
-      gone: "The place you picked was not found on the map, so the whole water is shown. Pick your part from the list.",
-      unread: "The place you picked could not be loaded (no connection?), so the whole water is shown. Pick your part from the list.",
+      gone: "We could not find that place on this water. Pick your part below.",
+      unread: "That place did not load (no connection?). Pick your part below.",
     });
   });
   it("the numbers: five seconds, a 360 px window", () => {
