@@ -306,6 +306,11 @@ def test_a_site_older_than_the_releases_oldest_app_is_refused_before_the_build(t
         got = capsys.readouterr()
         assert f"site gate: this tree is app {v}; the release needs app >= 2.0.0" in got.out
         assert ("this tree's app is 1.10.0, older than 2.0.0 (the oldest app r-x lets apply it)" in got.err) == bool(code)
+    # an unstamped release in a compression no recorded app reads: nothing says "too old", so it is refused by name
+    m.write_text(json.dumps({"data_release": "r-x", "files": {"zz-new": {"format": "zz/1"}}, "basemap": {"codec": "no-such"}}))
+    capsys.readouterr()
+    assert site_gate.main(argv) == 1
+    assert "no app this tree records reads tile compression no-such of r-x: the site would draw no map" in capsys.readouterr().err
     text = (ROOT / "deploy/staging/site-all.sh").read_text()
     call = ('[[ $BUILD_ONLY == 1 ]] || .venv/bin/python -m pipeline.deliver.release.site_gate "$D/manifest.json" '
             '--building app/apps/mobile/app.json\n')

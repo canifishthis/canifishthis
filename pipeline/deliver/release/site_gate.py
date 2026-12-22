@@ -25,7 +25,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from pipeline.deliver.release.app_gate import oldest_reader, ver
+from pipeline.deliver.release.app_gate import needs, oldest_reader, table, ver
 
 STAGING_SITE = "https://staging.canifishthis.ca"
 #: (T994 #10) deploy/prod/upload.sh asks the production site the same question
@@ -114,8 +114,14 @@ def check(manifest: dict | None, min_app: str | None, *, site: str = STAGING_SIT
 
 
 def building(manifest: dict, app_json: Path) -> tuple[list[str], str]:
-    """(problems, what was found) for a site about to be built from this tree on the manifest's release."""
+    """(problems, what was found) for a site about to be built from this tree on the manifest's release. A format no app
+    this tree records can read is refused too: `required` asks nothing for it, and an unstamped release passed (Mac test, #1122)."""
     v = json.loads(app_json.read_text(encoding="utf-8"))["expo"]["version"]
+    unread = sorted(f for f, a in needs(manifest, table()).items() if a is None) if manifest.get("files") else []
+    if unread:
+        return [f"no app this tree records reads {', '.join(unread)} of {manifest.get('data_release')}: the site would draw no "
+                "map (\"The map data could not be loaded\"). Deploy it from the release's branch, or merge that branch into "
+                "main first"], f"this tree is app {v}; no app it records reads {', '.join(unread)}"
     need = required(manifest, None)
     said = f"this tree is app {v}; the release needs app >= {need or 'any'}"
     if need and ver(v) < ver(need):
