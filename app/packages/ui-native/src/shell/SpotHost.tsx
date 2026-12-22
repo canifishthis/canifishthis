@@ -13,7 +13,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { nextRating, parkingHere, rereadVisit, reportFailure, spotPageView, spotSaveFailed, tabsAsRail, useBackLayer, useLayoutClass,
          useSpotShare, useUnits, visitPageView, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
-import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withVisit, type FolderStore, type Spot } from "@app/data/spots";
+import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withRereadRecord, withVisit, withVisitOf, type FolderStore, type Spot } from "@app/data/spots";
 import type { AddVisitOptions } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
 import type { Locate } from "@app/ui";
@@ -36,7 +36,7 @@ type DayFlowBlock = ReturnType<typeof useDayFlow>;
 type Point = { lat: number; lon: number };
 const same = (a?: Point | null, b?: Point | null) => (a?.lat ?? null) === (b?.lat ?? null) && (a?.lon ?? null) === (b?.lon ?? null);
 
-export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlow, photos, onSaveSpot, onDeleteSpot,
+export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlow, photos, onSaveSpot, onPatchSpot, onDeleteSpot,
                            onRefreshSpots, refreshing, show, onAddVisit, tiles, theme, locate, names, folders: folderStore,
                            onReport, sharePort, visitSources }: {
   viewing: Spot; spotEdit: ReturnType<typeof useSpotEdit>; nav: ShellNav; palette: Palette;
@@ -44,6 +44,8 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   like: ReturnType<typeof useLikeVisit>; dayFlow: DayFlowBlock;
   photos?: SpotPhotos;
   onSaveSpot?: (spot: Spot) => void | Promise<void>;
+  /** one spot changed as the store holds it now (`useSpots.patch`); absent: a visit is not edited, and no "Read the day again" */
+  onPatchSpot?: (id: string, change: (spot: Spot) => Spot) => Promise<void>;
   onDeleteSpot?: (id: string) => void | Promise<void>;
   onRefreshSpots?: () => void | Promise<void>;
   refreshing?: boolean;
@@ -72,6 +74,8 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   const { route, tab, back, toTab } = nav;
   const tabsRail = tabsAsRail(useLayoutClass());
   const [pickingParking, setPickingParking] = useState<Point | null | false>(false);
+  /** (T1658) the visits whose day is being read again */
+  const [rereading, setRereading] = useState<ReadonlySet<string>>(new Set());
   const [parkingNotice, setParkingNotice] = useState<string | null>(null);
   // the folder picker: from ⋯ Move to folder (moves at once) or from the edit's folder row (sets the draft)
   const [pickingFolder, setPickingFolder] = useState<"move" | "edit" | null>(null);
@@ -111,6 +115,20 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
       if (!r.ok) reportFailure(new Error("A visit's day was changed and its readings could not be read again"));
       return r.spot;
     } catch (e) { reportFailure(e); return spot; }
+  };
+  /**
+   * (T1658) "READ THE DAY AGAIN": the read can take half a minute, and the page stays in use. What it found goes onto the spot as it is
+   * when the read ends (`withRereadRecord`, inside the store's queue), never onto the copy it began with: notes and photos saved
+   * meanwhile stay, and a visit removed meanwhile stays removed. Nothing read: nothing is written.
+   */
+  const readAgain = async (id: string, at: number) => {
+    setRereading((s) => new Set(s).add(id));
+    try {
+      const r = await rereadVisit(viewing, id, at, visitSources!);
+      if (r.ok) { await onPatchSpot!(viewing.id, (cur) => withRereadRecord(cur, r.spot, id, at)); setSpotError(null); }
+      else reportFailure(new Error("A visit's day was changed and its readings could not be read again"));
+    } catch (e) { reportFailure(e); setSpotError(spotSaveFailed(e)); }
+    finally { setRereading((s) => { const n = new Set(s); n.delete(id); return n; }); }
   };
   // an unsaved edit's added photos go with it; after a save there are none left to delete
   const endSpotEdit = () => { setEdit(null); setParkingNotice(null); setPickingFolder(null); };
@@ -212,20 +230,22 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                  if (await saveOr(removeVisit(viewing, openId))) setShownVisit(null);
                } : undefined}
                onReport={report} error={errorLine}
-               onReread={onSaveSpot && visitSources ? async () => { await saveOr(await reread(viewing, shown.visitId, shown.visitedAt)); } : undefined}
+               onReread={onPatchSpot && visitSources ? () => readAgain(shown.visitId, shown.visitedAt) : undefined} rereading={rereading.has(shown.visitId)}
                edit={visitEdit} dirty={dirty} photoEdit={visitEdit ? photoEdit : undefined}
-               onEdit={onSaveSpot && (() => {
+               onEdit={onPatchSpot && (() => {
                  setVisitEdit({ visitedAt: shown.visitedAt, rating: shown.rating, clarity: shown.clarity, notes: shown.notes });
                  // a visit's new photos are named after the visit (a converted first visit's id is the spot's)
                  photoEdit.begin(shown.visitId, shown.photos);
                })}
-               onSave={visitEdit && onSaveSpot ? async () => {
+               // (T1658) written onto the spot as it is when the read ends, the edited visit alone (`withVisitOf`): the read of a
+               // moved day can take half a minute, and another visit can be edited in it
+               onSave={visitEdit && onPatchSpot ? async () => {
                  try {
                    let next = withVisit({ ...viewing, updatedAt: now() }, shown.visitId,
                                         { ...shown, visitedAt: visitEdit.visitedAt, rating: visitEdit.rating, clarity: visitEdit.clarity,
                                           notes: visitEdit.notes, photos: [...photoEdit.refs] });
                    if (visitEdit.visitedAt !== shown.visitedAt) next = await reread(next, shown.visitId, visitEdit.visitedAt);
-                   await onSaveSpot(next);
+                   await onPatchSpot(viewing.id, (cur) => withVisitOf(cur, next, shown.visitId, now()));
                    photoEdit.committed();
                    setVisitEdit(null); setSpotError(null);
                    if (pendingTab) goTab(pendingTab);
