@@ -545,6 +545,20 @@ def test_a_newer_survey_of_one_lake_leaves_the_sheet_its_other_lake(tmp_path, fr
              "kept_draft_date": "1987-04-15"}]
 
 
+@pytest.mark.parametrize("older_in_the_run", [True, False])
+def test_a_lake_comes_back_to_the_older_sheet_when_the_newer_one_is_withdrawn(tmp_path, older_in_the_run):
+    env = _Env(tmp_path)
+    _zip(env.dir, "00000001.zip")
+    _zip(env.dir, "00000002.zip")
+    both, one = _row("00000001", "high", lake="wbk:1+wbk:2"), _row("00000002", "high")
+    frozen, _ = _freeze(env, [both], meta=_TWO_LAKES)
+    alone = json.loads(json.dumps(frozen["placings"][0]))
+    frozen, _ = _freeze(env, [both, one], frozen=frozen, meta=_TWO_LAKES)
+    wrong = {"00000002": {"verdict": "wrong_fit", "saved_at": "2026-11-29T01:00:00Z", "note": "off"}}
+    frozen, rep = _freeze(env, [both, one] if older_in_the_run else [one], frozen=frozen, marks=wrong, meta=_TWO_LAKES)
+    assert P.shipping(frozen) == [alone] and rep["rerun_disagrees"] == []
+
+
 def test_a_sheet_goes_only_when_every_lake_of_it_has_a_newer_one(tmp_path):
     env = _Env(tmp_path)
     for n in "123":

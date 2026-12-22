@@ -4,6 +4,7 @@
     python -m pipeline.gauges.generate.promote --only 08KG001 08MH166 # splice just these stations in
     python -m pipeline.gauges.generate.promote                        # all of it; refused if anything demotes
     python -m pipeline.gauges.generate.promote --accept-demotions     # ...once a person has read the list
+    python -m pipeline.gauges.generate.promote --keep-confirmed       # ...keep the row of a confirmed gauge that moved
 
 It reads the matcher's RAW output (`--matches`, default `GENERATED.gauges.match`) and writes the curated
 `matches.json` + `candidates.json`. That curated pair is also the BASELINE: what is in it now is what a
@@ -18,6 +19,8 @@ matched lines move between builds: on 2026-10-10 a full match + promote demoted 
     a full promote  lists each demotion (station, trust before -> after) and REFUSES (exit 2,
                     nothing written) unless `--accept-demotions`. `--only` obeys the same rule for
                     the stations it names.
+    a CONFIRMED gauge whose new match is on another water, or on none, is refused the same way (T1713):
+                    record its water in the review, or `--keep-confirmed` keeps its stored row.
 
 WHAT PROMOTION IS. The matcher produces guesses. Most are obviously right, a few are
 obviously wrong, and a person has looked at the ones in between. Promotion is the step that

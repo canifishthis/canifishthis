@@ -173,7 +173,8 @@ W49. **Tickets are the only work list, and `node app/tools/check-tickets.mjs` mu
     says whether one is stale and prints the command without running it; `ok` means nothing to do. The gauge
     matcher writes `data/generated/gauges/match.json`; only `pipeline.gauges.generate.promote` writes
     `data/curated/gauges/matches.json`, one station at a time with `--only`. A full promote lists every demotion
-    and refuses without `--accept-demotions`, the owner's call after reading the list.
+    and refuses without `--accept-demotions`, the owner's call after reading the list. It also refuses a confirmed gauge
+    whose new match is on another water (T1713; `--keep-confirmed` keeps its row).
 40. **A value on both sides of the Python/TypeScript boundary is generated, never typed twice.** Python is the
     source; an emitter under `pipeline/tools/emit/` writes the TypeScript, and `--check` fails CI on drift
     (`scripts/check-format-pairs.py` refuses a feed format literal anywhere else). Where a rule must run in both

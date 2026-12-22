@@ -118,6 +118,22 @@ def test_a_lake_a_newer_sheet_draws_gets_no_line_and_gives_none_away():
     assert [(p["native"], p["item"]) for p in pieces] == [(4.0, "wbk:2")]
 
 
+def test_the_depth_build_loads_the_outline_of_a_lake_a_newer_sheet_draws(monkeypatch, tmp_path):
+    from pipeline.common.curated import SOURCE
+
+    class Asked(Exception):
+        pass
+
+    def outlines(source, wbks):
+        raise Asked(sorted(wbks))
+    monkeypatch.setattr(PC, "lake_outlines", outlines)
+    monkeypatch.setattr(PC, "registry_items", lambda d: [])
+    monkeypatch.setattr(PC, "require_items", lambda *a: None)
+    row = {**_row(lakes=(("wbk:2", 2),)), "lakes_superseded": [{"item": "wbk:1", "wbk": "wbk:1", "kept": "00000002"}]}
+    with pytest.raises(Asked, match=r"\[1, 2\]"):
+        PC.make({"placings": [row]}, build_dir=tmp_path, out=tmp_path, source=SOURCE.under(tmp_path), inputs={"x": 1})
+
+
 def test_mutation_a_line_given_by_its_first_point_would_pick_the_wrong_lake():
     """The rule is the length inside, not where the line starts (it starts in lake 1, lies mostly in lake 2)."""
     line = LineString([(80, 60), (190, 60)])

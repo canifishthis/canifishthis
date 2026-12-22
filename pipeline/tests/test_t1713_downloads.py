@@ -229,6 +229,19 @@ def test_a_source_left_out_unsaid_is_refused_by_name():
         sources_to_build(["osm"], ["osm"], _NOW)
 
 
+def test_the_readmes_command_builds_every_source_of_the_committed_file(monkeypatch):
+    from pipeline.atlas import fwa
+    from pipeline.atlas.waters.added_streams import build_dataset as D
+    from pipeline.common.curated import CURATED
+    built = []
+    monkeypatch.setattr(D, "build", lambda sources, tree: built.append(sources))
+    monkeypatch.setattr(fwa, "source_tree", lambda d: None)
+    monkeypatch.setattr("sys.argv", ["build_dataset"])
+    D.main()
+    now = json.loads(CURATED.waters.added_streams.read_text(encoding="utf-8"))["streams"]
+    assert built == [D.sources_in(now)] and len(built[0]) > 1
+
+
 # ---------------------------------------------------------------- facts-7: the two layers of graph.gpkg
 
 @pytest.mark.parametrize("argv, writes", [([], False), (["--lakes"], True), (["--tributaries-of", "Adams River"], True),

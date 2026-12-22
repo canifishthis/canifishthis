@@ -351,7 +351,8 @@ def shipping(frozen: Mapping) -> List[dict]:
     return [r for r in frozen["placings"] if is_shipping(r)]
 
 
-#: (T1713) the lakes a sheet covers that a NEWER sheet draws: [{the lake's own fields, kept: the newer sheet}]
+#: (T1713) the lakes a sheet covers that a NEWER sheet draws: [{the lake's own fields, kept: the newer sheet, at: its
+#: place in the sheet's own list}]
 SUPERSEDED = "lakes_superseded"
 
 
@@ -1580,6 +1581,11 @@ def one_survey_per_lake(cands: List[dict], have: Mapping[str, dict], withdraw, h
     # one survey per lake. A lake is drawn by ONE shipping row (a two-lake sheet's two lakes are two lakes)
     # and a sheet of several lakes loses only the lake with the newer chart (T1713, r2-curate-6: the whole sheet went, and
     # its other lakes were left with no chart). It is dropped only when every lake of it has a newer one
+    # Asked afresh each time: a lake comes back to its older sheet when the newer one no longer ships
+    for h in have.values():
+        if is_shipping(h) and h.get(SUPERSEDED):
+            for lk in sorted(h.pop(SUPERSEDED), key=lambda lk: lk["at"]):
+                h["lakes"].insert(lk["at"], {k: v for k, v in lk.items() if k not in ("kept", "at")})
     by_lake: Dict[str, List[dict]] = defaultdict(list)
     cand_sheets = {c["sheet"] for c in cands}
     rows = {c["sheet"]: c for c in cands + [h for h in have.values() if is_shipping(h) and h["sheet"] not in cand_sheets]}
@@ -1601,10 +1607,11 @@ def one_survey_per_lake(cands: List[dict], have: Mapping[str, dict], withdraw, h
                 hold("older_survey_of_one_lake", sheet, lake=w, draft_date=c.get("draft_date"), kept=keep["sheet"],
                      kept_draft_date=keep.get("draft_date"))
             for row in [c] + ([old] if old is not None and old is not c else []):
-                gone = [{**lk, "kept": newer[lk["wbk"]]["sheet"]} for lk in row["lakes"] if lk["wbk"] in newer]
+                gone = [{**lk, "kept": newer[lk["wbk"]]["sheet"], "at": i} for i, lk in enumerate(row["lakes"])
+                        if lk["wbk"] in newer]
                 if gone:
                     row["lakes"] = [lk for lk in row["lakes"] if lk["wbk"] not in newer]
-                    row[SUPERSEDED] = (row.get(SUPERSEDED) or []) + gone
+                    row[SUPERSEDED] = gone
             continue
         w, keep = next(iter(newer.items()))
         if old is not None:
