@@ -1,0 +1,33 @@
+name: bench T1643 (temporary, deploys nothing)
+# (T1643) times the full staging page build on a GitHub runner by thread count. Public staging data, no secrets. Never merged.
+on: { push: { branches: ["bench/t1643-**"] } }
+permissions: { contents: read }
+env: { TZ: America/Vancouver }
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { threads: [3, 4] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/app-setup
+        with: { python: "false" }
+      - name: The live staging release, from its public address
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+          B = "https://data-staging.canifishthis.ca/release/"
+          def get(u): return urllib.request.urlopen(urllib.request.Request(B + u, headers={"User-Agent": "ci-bench"}), timeout=60).read()
+          raw = get("manifest.json"); m = json.loads(raw); rel = m["data_release"]
+          os.makedirs(f"data/release/{rel}", exist_ok=True)
+          def put(e):
+              p = "data/release/" + e["url"]; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(get(e["url"]))
+          with ThreadPoolExecutor(8) as x: list(x.map(put, [*m["files"].values(), m["water_digests"], m["synopsis"]]))
+          open(f"data/release/{rel}/manifest.json", "wb").write(raw); open("data/release/LATEST", "w").write(rel + "\n"); print(rel)
+          PY
+      - run: pnpm -C app/apps/mobile export:web:staging
+      - name: Pages
+        run: |
+          (while sleep 60; do free -m | awk '/Mem/{print "mem used " $3 " MB, available " $7 " MB"}'; uptime; done) &
+          time node app/tools/build-seo.mjs --release-dir "data/release/$(cat data/release/LATEST)" --app app/dist/web-staging --threads ${{ matrix.threads }}
