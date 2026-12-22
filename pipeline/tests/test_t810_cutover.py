@@ -533,14 +533,12 @@ def test_kathie_canuck_and_similkameen_name_each_subject(request):
     got, m, bundle, data = _live_tables(request, ("Kathie Lake", TWIN_4_34, "Similkameen River"))
     assert list(got["Kathie Lake"]["table"]["elsewhere"]) == [
         "Trout and char: Your own limit, counted across every water in Zone A you fish, lakes and streams alike.",
-        "Brook trout: This lake’s rule: 10 a day here. Brook trout you kept anywhere else count toward those 10. These "
-        "fish are counted apart from the region’s total: they don’t use it up. They also count toward Zone A’s 5 trout "
-        "and char a day."]
+        "Brook trout: This lake’s rule: 10 a day here. Brook trout you kept anywhere else count toward those 10. They "
+        "also count toward Zone A’s 5 trout and char a day."]
     assert list(got[TWIN_4_34]["table"]["elsewhere"]) == [
         "Trout and char: Your own limit, counted across every water in Region 4 you fish, lakes and streams alike.",
-        "Brook trout: This lake’s rule: 20 a day here. Brook trout you kept anywhere else count toward those 20. These "
-        "fish are counted apart from the region’s total: they don’t use it up. They also count toward Region 4’s 5 "
-        "trout and char a day."]
+        "Brook trout: This lake’s rule: 20 a day here. Brook trout you kept anywhere else count toward those 20. They "
+        "also count toward Region 4’s 5 trout and char a day."]
     assert (got["Kathie Lake"]["table"]["top"]["lead"], got["Kathie Lake"]["table"]["top"]["sub"]) == (
         "Keep 5 trout and char {day}", "or 10 if they’re brook trout")                  # owner 01:28: the subline
 

@@ -1215,6 +1215,32 @@ A_ELSEWHERE_EVERY_FISH = True
 A_ELSEWHERE_EVERY_LINE = True
 
 
+#: (T1675) a size limit the table states for a fish counted by its water's own rule is also in the kept-elsewhere list: a
+#: big fish kept on another water used it up. False = the check is off (the mutation pin)
+A_ELSEWHERE_SIZE_PROOF = True
+
+
+def elsewhere_size_problems(c: Cell, T: Table) -> List[str]:
+    """Byers Lake's own "2 a day" counted 105 waters' fish kept elsewhere and left out Zone A's "1 over 50 cm", which the
+    table states: each "Only N over X cm" on the sheet of a fish of a covered water's-own row needs a kept-elsewhere line
+    over X (or over a smaller size, which holds it too). A piece in two regions says no worked line (`two_tables`)."""
+    if not A_ELSEWHERE_SIZE_PROOF:
+        return []
+    rows = c.today.get("rows") or []
+    own = {S for i in c.cell["covers"] if i < len(rows) and rows[i].get("kind") == "keep"
+           for sc in [rows[i].get("scope") or {}] if sc.get("of") == "water" and not sc.get("both")
+           for S in rows[i].get("members") or ()}
+    said = [q[2] for _t, (q, _a) in T.elsewhere if q[0] == "over"]
+    probs = []
+    for r in T.rows:
+        for h in r.r["sheet"]["here"] if r.fish in own else ():
+            m = W.re.match(rf"Only {W._NUM} over {W._CM}", h["t"])
+            if m and not any(x <= W._cm(m[2], m[3]) for x in said):
+                probs.append(f"{r.fish}: the sheet says {h['t']!r} and the kept-elsewhere list says nothing of a fish that "
+                             "size kept elsewhere")
+    return probs
+
+
 def elsewhere_said_problems(c: Cell, T: Table) -> List[str]:
     """The kept-elsewhere SENTENCES (T810 L): the cutover dropped `elsewhere` from the rows the table covers, so the
     table must say it. Held to the shipped rows frame (never to the words the builder read): each covered keep row
@@ -1746,7 +1772,7 @@ def check_key(cells, frames, displays, licences, starts, moments, rule: Callable
             got.append(f"covers {list(cell['covers'])}; the rows frame's trout rows are {covers_of(frames[j])}")
         try:
             for f in (law_problems, top_problems, possession_problems, origin_problems, sheet_problems,
-                      elsewhere_problems, elsewhere_said_problems, src_problems, down_problems):
+                      elsewhere_problems, elsewhere_said_problems, elsewhere_size_problems, src_problems, down_problems):
                 got += f(c, T)
             got += joint_problems(c, T, f"{seed}:{j}")
             got += stated_cap_problems(c, T)

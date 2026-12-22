@@ -21,6 +21,9 @@ Python that runs in the data build, so nothing changes on a page until the next 
 | answers-8 | a long heading was cut before its dates | the dates stay: "…, Apr 1–Sep 30" |
 | answers-x1 | "No cutthroat trout over 40 cm" where the book prints "40 cm or more" | "40 cm (16 in) or longer" (4 rules) |
 | r2-rules-1 | a bull trout with its own limit of 1 ended "So: Keep up to 5 a day here." | "Keep up to 1 a day here, part of the 5 trout and char."; the build checks that number |
+| trout-1 | "they don’t use it up" beside "They also count toward Zone A’s 5" (43 waters) | only the second, as RULINGS T17 reads it; the words grammar refuses both together |
+| trout-2 | a lake’s own "2 a day" left out the region’s "only 1 over 50 cm" for a big fish kept elsewhere (105 waters) | the line is there; a new build check asks for it wherever the table states such a limit |
+| r3-gear-6 | the 2 from streams on the line of Regions 3 and 5 was "every water … lakes and streams alike" | "every stream in Regions 3 and 5"; the other region’s clause is the answer’s `narrow` |
 | r3-words-3 | "Covers only the tributary streams, not Lake Revelstoke's Tributaries itself" | "Covers the streams that flow into Lake Revelstoke, not the lake itself" |
 
 Compared over every rule of the ten region files: 35 sentences change, each one listed above.

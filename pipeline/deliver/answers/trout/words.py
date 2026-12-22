@@ -891,6 +891,9 @@ def parse_elsewhere_says(text: str) -> tuple:
     m = _SAYS_RULE.fullmatch(text)
     if m:
         n = None if m[3] is None else _num(m[3])
+        if m[6] and m[7]:
+            raise WordsError(f"trout words: a kept-elsewhere sentence says its fish do not use up a total and that they "
+                             f"count toward it: {text!r}")
         if n is not None and (_num(m[5]) if m[5] else 1) != n:
             raise WordsError(f"trout words: a kept-elsewhere sentence counts toward another number: {text!r}")
         return ("rule", m[1], n, m[4], m[6] is not None, m[7])

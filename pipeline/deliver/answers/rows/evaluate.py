@@ -185,6 +185,11 @@ def _inside(p: R, win: R) -> bool:
             and (win.f.get("unlimited") or (win.f.get("take") is not None and p.f["take"] <= win.f["take"])))
 
 
+#: (T1675) a clause outside the winner's own total that lowers the day for every fish of it (the other region's "2 from
+#: streams" on the line of two regions) is the answer's `narrow`, as one of its own is. False = the mutation pin
+A_PEERS_CLAUSE_NARROWS = True
+
+
 def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
     """The decided answer for fish `S` of origin `o`: status, winner, the day's number after the
     winner's clauses, every line, every rule's role — or None (no rule in scope speaks)."""
@@ -357,12 +362,19 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
         for r in A:
             if r.k in ("subcap", "sizecap") and r.key not in in_chain \
                     and not _ge(r.f.get("take"), daily):
+                if r.k == "subcap" and r.f.get("take") < daily and all(x in r.species for x in Pw.species):
+                    # the clause that lowers the day here, as one of the winner's own does: on the line of two regions
+                    # (Spanish Creek) Region 5's "2 from streams" under Region 3's equal total
+                    daily = r.f["take"]
+                    if A_PEERS_CLAUSE_NARROWS:
+                        setr(r, "narrows")
+                        res["narrow"] = r
+                    else:
+                        setr(r, "limit")
+                    continue
                 setr(r, "limit")
                 if r.k == "subcap":
-                    if r.f.get("take") < daily and all(x in r.species for x in Pw.species):
-                        daily = r.f["take"]
-                    else:
-                        lines.append({"t": "orphan", "r": r})
+                    lines.append({"t": "orphan", "r": r})
                 else:
                     size_lines(r, daily, lines)
         for r in partly:
