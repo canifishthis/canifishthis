@@ -8,7 +8,8 @@
 #   front-door.sh sync                  fetch, rebase on origin/main (clean tree only), regenerate, then `make check`
 #   front-door.sh pr [BASE]             push, open the PR (or reuse it), then scripts/before_pr.sh --enqueue
 #   front-door.sh why-red PR            the failing checks of a PR, from gh (spec: tickets/T1493-files/spec-why-red.md)
-#   front-door.sh clean                 merged clean worktrees, and $TMPDIR leftovers over 24 h (DRY=1: only list them)
+#   front-door.sh clean                 vitest workers whose parent died, merged clean worktrees nothing runs in, and $TMPDIR
+#                                       leftovers over 24 h (DRY=1: only list them)
 #   front-door.sh doctor                disk, $TMPDIR, worktrees, memory: warns, changes nothing
 #
 # Never removes a worktree with uncommitted or untracked work, the main checkout or the one it runs in (AGENTS 6, 18).
@@ -144,8 +145,42 @@ cmd_why_red() {
   next "fix, git commit, git push, then make pr again (it re-arms the queue)"
 }
 
+# "<pid>TAB<folder>" for every process of this user. This script has a folder itself, so an empty answer means "cannot tell".
+cwds() { lsof -w -a -d cwd -u "$(id -u)" -Fpn 2>/dev/null | awk '/^p/ {p = substr($0, 2)} /^n/ {print p "\t" substr($0, 2)}'; }
+
+# LEFTOVER TEST WORKERS: a `node (vitest N)` whose parent died (its parent is now pid 1) has nobody to stop it or read its
+# result; one used a whole core for 6 days after its worktree was removed (2026-12-15 to 12-21). Only those, and only in a
+# folder of this repo or one that is gone: a running suite's workers have a living parent, and nothing else is matched.
+strays() {  # <cwds output>: "<pid>TAB<folder>" of each
+  local pid dir w
+  ps -axo pid=,ppid=,uid=,command= | awk -v u="$(id -u)" '$2 == 1 && $3 == u && $4 == "node" && $5 == "(vitest" && $6 ~ /^[0-9]+\)/ {print $1}' \
+    | while read -r pid; do
+        dir=$(awk -F'\t' -v p="$pid" '$1 == p {print $2; exit}' <<<"$1"); [[ -n $dir ]] || continue
+        if [[ ! -d $dir ]]; then printf '%s\t%s (gone)\n' "$pid" "$dir"; continue; fi
+        while read -r w; do
+          [[ $dir == "$w" || $dir == "$w"/* ]] && { printf '%s\t%s\n' "$pid" "$dir"; break; }
+        done < <(worktrees)
+      done
+}
+
+stop_strays() {  # <dry> <cwds output>
+  local pid dir n=0
+  while IFS=$'\t' read -r pid dir; do
+    [[ -n $pid ]] || continue
+    if (( $1 )); then echo "  would stop leftover test worker $pid ($dir)"; continue; fi
+    kill -TERM "$pid" 2>/dev/null
+    for _ in 1 2 3 4 5 6; do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null
+    echo "  stopped leftover test worker $pid ($dir)"; n=$((n + 1))
+  done < <(strays "$2")
+  echo "clean: $n leftover test worker(s) stopped"
+}
+
 cmd_clean() {
-  local dry=${DRY:-0} removed=0 kept=0 w b tip merged
+  local dry=${DRY:-0} removed=0 kept=0 w b tip merged where busy
+  where=$(cwds)
+  if [[ -n $where ]]; then stop_strays "$dry" "$where"; (( dry )) || where=$(cwds)
+  else echo "clean: WARNING: lsof does not say which folders are in use: no leftover worker stopped, no worktree removed"; fi
   git fetch -q origin main 2>/dev/null
   for w in $(worktrees | tail -n +2); do
     w=$(cd "$w" 2>/dev/null && pwd -P) || continue
@@ -157,6 +192,9 @@ cmd_clean() {
     command -v gh >/dev/null 2>&1 && gh pr list --state merged --head "$b" --json headRefOid --jq '.[].headRefOid' 2>/dev/null | grep -qx "$tip" && merged=1
     if (( ! merged )); then echo "  keep $w ($b: not merged)"; kept=$((kept + 1)); continue; fi
     if [[ -n $(git -C "$w" status --porcelain) ]]; then echo "  keep $w ($b merged, but it holds uncommitted or untracked work)"; kept=$((kept + 1)); continue; fi
+    if [[ -z $where ]]; then echo "  keep $w ($b merged, but whether something runs in it is unknown)"; kept=$((kept + 1)); continue; fi
+    busy=$(awk -F'\t' -v w="$w" '$2 == w || index($2, w "/") == 1 {print $1}' <<<"$where" | head -n 3 | tr '\n' ' ')
+    if [[ -n $busy ]]; then echo "  keep $w ($b merged, but a process runs in it: pid ${busy% })"; kept=$((kept + 1)); continue; fi
     if (( dry )); then echo "  would remove $w ($b)"; continue; fi
     git worktree remove "$w" && git branch -q -D "$b" && { echo "  removed $w and branch $b"; removed=$((removed + 1)); }
   done
@@ -181,6 +219,8 @@ cmd_doctor() {
   (( gb < 20 && n < 20000 )) || { echo "  WARNING: test leftovers: make clean"; warn=1; }
   n=$(( $(worktrees | wc -l) - 1 )); echo "worktrees: $n (cap $CAP)"
   (( n <= CAP )) || { echo "  WARNING: over the cap: make clean"; warn=1; }
+  n=$(strays "$(cwds)" | grep -c .); echo "leftover test workers: $n"
+  (( n == 0 )) || { echo "  WARNING: vitest workers whose parent died are still running: make clean"; warn=1; }
   if command -v memory_pressure >/dev/null 2>&1; then
     local free; free=$(memory_pressure | awk -F': ' '/free percentage/ {gsub("%","",$2); print $2}')
     echo "memory: ${free}% free"; (( ${free:-100} >= 15 )) || { echo "  WARNING: under 15% free: heavy jobs will queue (heavy.sh)"; warn=1; }
