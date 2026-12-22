@@ -1213,6 +1213,25 @@ def cut_border(b: _Build) -> None:
     b.border_inside = border_inside
 
 
+def _say_missed(what: str, missed: list) -> None:
+    """Print the points of one cutting pass that made no boundary (`split_graph_at(missed=)`)."""
+    if missed:
+        print(f"  ** {len(missed)} {what} point(s) made NO boundary (inside a lake, past the line's end, or on an id "
+              "already taken):")
+        for p in missed:
+            print(f"      {p.split_id}  blk {p.blk} at {p.route_measure:.0f} m")
+
+
+def record_missed(b: _Build, unplaced: list, missed: list) -> None:
+    """A curated or gauge point that resolved and made no boundary is UNPLACED too: `split_unplaced.json` is written again
+    with those defs beside `unplaced`, so `pipeline.atlas.promote` refuses a candidate that lacks an authored cut."""
+    from pipeline.atlas.splits.splits import not_made, write_unplaced
+    b.missed_splits.extend(missed)
+    _say_missed("curated", missed)
+    if missed:
+        write_unplaced([*unplaced, *not_made(missed, b.applied_splits)], Path(b.args.out))
+
+
 def cut_curated(b: _Build) -> None:
     """CURATED + GAUGE CUTS: placed together (T179), the braid sweep judged before they are made
     (it must see the graph uncut), area points in their own call. The braid cuts the sweep asks for
@@ -1302,20 +1321,11 @@ def cut_curated(b: _Build) -> None:
                     marked = mark_inside_area(graph, geoms, poly, s.label, blks=blks)
                     print(f"  area '{s.label}': cut {sum(1 for p in area_pts if p.split_id == s.id)} "
                           f"crossing(s), flagged {marked} inside piece(s)")
-        b.missed_splits = missed
-        if missed:
-            # A point that resolved but was never cut is unplaced too: the record is written again with those defs, so
-            # `pipeline.atlas.promote` refuses a candidate that lacks an authored cut.
-            from pipeline.atlas.splits.splits import not_made
-            write_unplaced([*_unplaced, *not_made(missed, applied_splits)], Path(args.out))
+        record_missed(b, _unplaced, missed)
         b.braid_sweep, b.braid_swept = _sweep, _swept
         n_pick = sum(1 for s in applied_splits if s.picked_up)
         print(f"  resolved {len(pts)} curated split point(s) ({n_pick} picked up existing "
               f"boundaries) -> {len(graph.nodes)} nodes")
-        if missed:
-            print(f"  ** {len(missed)} point(s) made NO boundary (inside a lake, past the line's end, or its id is taken):")
-            for _p in missed:
-                print(f"      {_p.split_id}  blk {_p.blk} at {_p.route_measure:.0f} m")
         if aliased_splits:
             # Could not be cut because the measure sits inside a LAKE RUN — a dam or weir at the
             # outlet, whose coordinate projects a little way into the water. Recorded as another name
@@ -1350,8 +1360,11 @@ def cut_braids(b: _Build) -> None:
     from pipeline.atlas.splits.sectionizer import split_graph_at
     graph, geoms = b.graph, b.geoms
     if _sweep.points:
+        _missed: list = []
         split_graph_at(graph, geoms, _sweep.points, b.fid_index, exact=True,
-                       applied=b.applied_splits)
+                       applied=b.applied_splits, missed=_missed)
+        _say_missed("braid", _missed)
+        b.missed_splits.extend(_missed)
     _rehomed = _bs.apply_rehomes(graph, _sweep.rehomes)
     _moved = _bs.rehome_host_edges(graph, geoms, _swept) + _bs.make_edges_consistent(graph, geoms, _sweep)
     _resid = _bs.residual_straddles(graph, geoms, _swept)
@@ -1493,7 +1506,9 @@ def _apply_area_cuts(b: _Build, ad: dict, polys: dict, apts: list) -> None:
     live = {n.blk for n in graph.nodes.values()}
     apts = [p for p in apts if p.blk in live]
     before = len(b.applied_splits)
-    split_graph_at(graph, b.geoms, apts, b.fid_index, applied=b.applied_splits)
+    missed: list = []
+    split_graph_at(graph, b.geoms, apts, b.fid_index, applied=b.applied_splits, missed=missed)
+    b.missed_splits.extend(missed)
     done = len(b.applied_splits) - before
     note = "" if done == len(apts) else f"  ** {len(apts) - done} not applied **"
     print(f"  area '{ad['id']}': {len(polys)} polygon(s), "
@@ -1579,7 +1594,10 @@ def cut_length(b: _Build) -> None:
                              "junction choice failed — see braid_sweep_length.json")
         if _len_pts:
             _before = len(graph.nodes)
-            split_graph_at(graph, geoms, _len_pts, fid_index, applied=applied_splits)
+            _missed: list = []
+            split_graph_at(graph, geoms, _len_pts, fid_index, applied=applied_splits, missed=_missed)
+            _say_missed("length", _missed)
+            b.missed_splits.extend(_missed)
             # a braid's own mouth AT a length cut keeps the side the rest of the braid is on, and an edge
             # FWA's x/y hung on the wrong side of a length cut is re-homed by geometry
             _bs.apply_rehomes(graph, _len_sweep.rehomes)
@@ -1731,7 +1749,10 @@ def cut_shores(b: _Build) -> None:
     before = len(graph.nodes)
     moved, resid = [], []
     if pts:
-        split_graph_at(graph, geoms, pts, fid_index, applied=applied_splits)
+        missed: list = []
+        split_graph_at(graph, geoms, pts, fid_index, applied=applied_splits, missed=missed)
+        _say_missed("coast", missed)
+        b.missed_splits.extend(missed)
         _bs.apply_rehomes(graph, sweep.rehomes)
         moved = _bs.rehome_host_edges(graph, geoms, pts)
         resid = _bs.residual_straddles(graph, geoms, pts)

@@ -457,6 +457,15 @@ def test_a_missing_source_file_is_never_an_empty_layer(tmp_path):
     assert fwa.has_layer("streams") and not fwa.has_layer("wetlands")
     assert fwa.layer_names == ["streams"]                       # a listing of the tree: what a scratch tree has
 
+def test_promote_onto_a_folder_with_no_registry_has_nothing_to_compare(tmp_path):
+    from pipeline.atlas import promote as PR
+    cand = _reg(tmp_path / "full_next", {"a__lake": "lake:1"})
+    (tmp_path / "full").mkdir()
+    got = PR.promote(cand, target=tmp_path / "full", tiles=tmp_path / "tiles", bundle=tmp_path / "b.sqlite",
+                     log=lambda *_: None, dry_run=True)
+    assert got["parity"] == ""
+
+
 def _parity_word(tmp_path, before: dict, after: dict) -> str:
     import subprocess
     import sys

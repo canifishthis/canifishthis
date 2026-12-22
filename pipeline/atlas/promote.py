@@ -212,7 +212,7 @@ def promote(candidate: Path, name: str | None = None, *, dry_run: bool = False,
     if candidate == target:
         raise SystemExit(f"promote: {candidate} already is the promoted build")
     parity = ""
-    if target.is_dir():
+    if (target / "registry.json").exists():
         got = subprocess.run([sys.executable, "-m", "pipeline.tools.audit.build_parity",
                               str(target), str(candidate)],
                              capture_output=True, text=True, check=False)

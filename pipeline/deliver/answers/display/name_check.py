@@ -167,10 +167,12 @@ _SLICE_Q = (("part", "SELECT p.item_ord, p.part_ix, p.akey, p.grp, p.run, l.text
 
 def slice_problems(release: Path, limit: int = 30) -> List[str]:
     """Every `water-<region>` slice holds, for each water it holds, exactly the whole file's parts, marks and
-    sections. Asked of every water in the slice's own `item` table, so a water that lost ALL its rows is found too. A
-    release with no slice file fails: nothing was checked."""
+    sections. Asked of every water in the slice's own `item` table, so a water that lost ALL its rows is found too, and
+    every water with an answer must be in some slice (a tidal slough with none is in no region, so in none). A release
+    with no slice file fails: nothing was checked."""
     out: List[str] = []
     checked = 0
+    covered: set = set()
     with tempfile.TemporaryDirectory() as t:
         whole = _water_db(release, t)
         full = {k: {} for k, _ in _SLICE_Q}
@@ -186,8 +188,7 @@ def slice_problems(release: Path, limit: int = 30) -> List[str]:
             db = sqlite3.connect(p)
             checked += 1
             held = {o for (o,) in db.execute("SELECT item_ord FROM item")}
-            if not held:
-                out.append(f"slice: {gz.name} holds no water")
+            covered |= held
             for k, q in _SLICE_Q:
                 got: Dict[int, set] = {}
                 for row in db.execute(q):
@@ -198,6 +199,9 @@ def slice_problems(release: Path, limit: int = 30) -> List[str]:
             db.close()
     if not checked:
         out.append(f"slice: {Path(release).name} has no water-<region> file, so no slice was checked")
+    else:
+        out += [f"slice: water ord {o} has an answer in the whole water file and is in no slice"
+                for o in sorted({o for o, rows in full["part"].items() if any(r[2] is not None for r in rows)} - covered)]
     return out[:limit]
 
 

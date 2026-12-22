@@ -296,6 +296,9 @@ def test_the_name_check_reads_every_water_of_every_slice(tmp_path):
     ship("water-0123456789ab", water)
     assert slice_problems(rel) == ["slice: rel has no water-<region> file, so no slice was checked"]
     ship("water-2-0123456789ab", out["water-2"])
+    in_no_slice = "slice: water ord 6 has an answer in the whole water file and is in no slice"
+    assert slice_problems(rel) == [in_no_slice]
+    ship("water-3-0123456789ab", out["water-3"])
     assert slice_problems(rel) == []
     c = sqlite3.connect(out["water-2"])
     c.executescript("DELETE FROM part WHERE item_ord = 0; DELETE FROM part_mark WHERE ord = 0;")

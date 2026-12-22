@@ -11,8 +11,9 @@ Curated splits are unaffected — their ids come from the curation source (`spli
 The remap keys on the ITEM and the `ref`, NOT on the id string: `ref` ("lake:329..." / "split:...") is the
 place, stable across builds, and two rivers that meet one lake each have a boundary with that same `ref`. By
 `ref` alone the Tranquille River's cut at Kamloops Lake became the Thompson River's. An item is looked up by its
-id, or by the item that absorbed it (`aliases`). A boundary id that still exists is left alone, and one that is
-gone with no single successor is reported rather than guessed.
+id, or by the item that absorbed it (`aliases`). A boundary id that still names its place is left alone, and one that is
+gone with no single successor is reported rather than guessed. An id that names ANOTHER place now is moved like one
+that is gone. Run it once per rebuild, with the registry from before it: two ids that traded places trade again.
 
     PYTHONPATH="$PWD" .venv/bin/python -m pipeline.regs.parsing.remap_boundaries \\
         --old-registry /path/to/registry.before.json --dry-run
@@ -29,27 +30,41 @@ from pipeline.regs.parsing.validate_catalogue import rename_cut_picks
 from pipeline.atlas.registry import default_registry_path, load_registry
 
 def build_remap(old_registry: dict, new_registry: dict) -> tuple[dict[str, str], dict[str, str]]:
-    """({old boundary id: new boundary id}, {old boundary id: why it has no successor}). The first holds an id that is
-    GONE and whose item has exactly one boundary at the same `ref` now; the second every other id that is gone."""
+    """({old boundary id: new boundary id}, {old boundary id: why it has no successor}). An id that still names the same
+    `ref` on its water is in neither. The first holds an id whose water has exactly one boundary at that `ref` now, under
+    another id; the second every other id that is gone, or that names another place now (a readable id is made from
+    names, so a rebuild can hand it to another lake or river)."""
     from collections import defaultdict
-    survivor = {a: i for i, it in new_registry.items() for a in getattr(it, "aliases", ()) or ()}
-    live = {b.id for it in new_registry.values() for b in it.boundaries}
-    live |= {a for it in new_registry.values() for b in it.boundaries for a in b.aliases}
-    at: dict[tuple[str, str], set[str]] = defaultdict(set)
+    survivor = {a: i for i, it in new_registry.items() for a in it.aliases or ()}
+    at: dict[tuple[str, str], list] = defaultdict(list)          # (item, ref) -> its boundaries there
+    refs: dict[str, set[str]] = defaultdict(set)                 # every id a cut answers to -> the refs it names now
     for iid, it in new_registry.items():
         for b in it.boundaries:
+            for i in b.answers_to():
+                refs[i].add(b.ref)
             if b.ref:
-                at[(iid, b.ref)].add(b.id)
+                at[(iid, b.ref)].append(b)
+    stands: set[str] = set()
     found: dict[str, set[str]] = defaultdict(set)
     for iid, it in old_registry.items():
         now = iid if iid in new_registry else survivor.get(iid, iid)
         for b in it.boundaries:
-            if b.id not in live:
-                found[b.id] |= at.get((now, b.ref), set()) if b.ref else set()
-    remap = {old: next(iter(new)) for old, new in sorted(found.items()) if len(new) == 1}
-    lost = {old: ("its water has no boundary at that place now" if not new else
-                  f"{len(new)} boundaries could be it: {', '.join(sorted(new))}")
-            for old, new in sorted(found.items()) if len(new) != 1}
+            here = at.get((now, b.ref), []) if b.ref else []
+            if any(b.id in n.answers_to() for n in here) or (not here and b.ref in refs.get(b.id, ())):
+                stands.add(b.id)                                 # there still, or it went with its section to another item
+            else:
+                found[b.id] |= {n.id for n in here}
+    remap, lost = {}, {}
+    for old, new in sorted(found.items()):
+        if old in stands:
+            continue
+        if len(new) == 1:
+            remap[old] = next(iter(new))
+        elif new:
+            lost[old] = f"{len(new)} boundaries could be it: {', '.join(sorted(new))}"
+        else:
+            lost[old] = "its water has no boundary at that place now" + (
+                ", and the id names another place" if old in refs else "")
     return remap, lost
 
 

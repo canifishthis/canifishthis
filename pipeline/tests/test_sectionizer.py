@@ -868,6 +868,24 @@ def test_a_point_that_made_no_boundary_is_missed_not_applied():
                   "taken): blk X at 99000 m"}]
 
 
+def test_promote_refuses_an_authored_point_that_made_no_boundary(tmp_path, capsys):
+    from types import SimpleNamespace
+
+    from pipeline.atlas import build as AB
+    from pipeline.atlas import promote as PR
+    from pipeline.atlas.splits.splits import write_unplaced
+    earlier = {"split_id": "nowhere", "anchor_type": "point", "source": "curated", "reason": "no such line"}
+    write_unplaced([earlier], tmp_path, log=lambda *_: None)
+    b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), applied_splits=[], missed_splits=[])
+    AB.record_missed(b, [earlier], [SplitPoint("past_end", "X", 99_000.0, "", "Past", AnchorType.point)])
+    assert [p.split_id for p in b.missed_splits] == ["past_end"]
+    assert "past_end  blk X at 99000 m" in capsys.readouterr().out
+    assert PR.unplaced_cuts(tmp_path, lambda *_: None) == [
+        "nowhere [curated/point]: no such line",
+        "past_end [curated/point]: resolved, but no boundary could be cut there (inside a lake, past the line's end, or on "
+        "an id already taken): blk X at 99000 m"]
+
+
 def test_a_cut_in_a_lake_is_applied_only_when_it_became_the_lakes_edge():
     from pipeline.common.models import BoundaryKind, SectionBoundary
     lake = SectionBoundary("lake:9", BoundaryKind.lake, 1000.0, "Duncan Lake")

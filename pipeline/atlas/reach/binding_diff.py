@@ -190,10 +190,14 @@ def _standing(run: Path) -> dict:
                                  f"{x['resolved']} resolved" for x in r.get("override_id_gaps") or ()]}
 
 
-def _said_by_licensing(key: str, ch: dict, licensing: set[tuple[str, str]]) -> bool:
-    """A record placed on sections that came or went whole: `licensing_section` already lists it, section by section."""
+def _said_by_licensing(key: str, changes: dict, licensing: set[tuple[str, str]]) -> bool:
+    """A record placed on sections that came or went whole: `licensing_section` already lists it, section by section.
+    Never a record that changed its KIND (one row gone, one new): the sections do not say that."""
+    ch, who = changes[key], key.split("|")[:2]
+    if any(k != key and k.split("|")[:2] == who for k in changes):
+        return False
     whole = ch["after"] if ch["before"] is None else ch["before"] if ch["after"] is None else None
-    return (whole is not None and tuple(key.split("|")[:2]) in licensing
+    return (whole is not None and tuple(who) in licensing
             and json.loads(whole).get("placement") == "sections")
 
 
@@ -216,7 +220,7 @@ def _side_diffs(before: Path, after: Path, licensing: set[tuple[str, str]] = fro
         if (before / fn).exists() and (after / fn).exists():
             ch = _changed(_side_table(before / fn, keys), _side_table(after / fn, keys))
             if name == "licensing_placement":
-                ch = {k: v for k, v in ch.items() if not _said_by_licensing(k, v, licensing)}
+                ch = {k: v for k, v in ch.items() if not _said_by_licensing(k, ch, licensing)}
             if ch:
                 out["side"][name] = {"changed": len(ch), "sample": dict(list(ch.items())[:SAMPLE])}
         else:

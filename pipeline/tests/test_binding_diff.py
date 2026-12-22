@@ -261,6 +261,12 @@ def test_a_licensing_record_added_whole_is_listed_once_under_licensing(tmp_path)
     assert BD.diff_runs(a, other)["side"]["licensing_placement"]["changed"] == 1       # another record: listed
 
 
+def test_a_licensing_record_that_changes_its_kind_is_listed_when_its_sections_move_too(tmp_path):
+    a = _side(_run(tmp_path / "a", SAME, licensing=[("e1", "cw", "s1")]), placed=[_PLACED])
+    b = _side(_run(tmp_path / "b", SAME, licensing=[("e1", "cw", "s2")]), placed=[{**_PLACED, "kind": "exemption"}])
+    assert BD.diff_runs(a, b)["side"]["licensing_placement"]["changed"] == 2
+
+
 def test_two_rows_for_one_key_of_a_side_table_are_refused(tmp_path):
     a = _side(_run(tmp_path / "a", SAME), steelhead=[_STEEL, _STEEL])
     with pytest.raises(ValueError, match="two rows for s1"):

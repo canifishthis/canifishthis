@@ -45,6 +45,19 @@ def test_a_cut_two_rivers_share_stays_on_its_own_river():
         {"tranquille_river__kamloops_lake": "tranquille_creek__kamloops_lake"}, {})
 
 
+def test_an_id_that_names_another_place_now_is_not_left_on_it():
+    """A readable id is made from names: a rebuild can hand `mill_creek__foo` to another Mill Creek."""
+    old = _item("gnis:1", "Mill Creek", [("mill_creek__foo", "Foo", "lake:1")])
+    another = _item("gnis:2", "Mill Creek", [("mill_creek__foo", "Foo", "lake:9")])
+    renamed = _item("gnis:1", "Mill Creek A", [("mill_creek_a__foo", "Foo", "lake:1")])
+    assert build_remap(old, {**another, **renamed}) == ({"mill_creek__foo": "mill_creek_a__foo"}, {})
+    assert build_remap(old, another) == (
+        {}, {"mill_creek__foo": "its water has no boundary at that place now, and the id names another place"})
+    two = _item("gnis:1", "X", [("x__foo", "Foo", "lake:1"), ("x__foo_2", "Foo", "lake:2")])
+    traded = _item("gnis:1", "X", [("x__foo", "Foo", "lake:2"), ("x__foo_2", "Foo", "lake:1")])
+    assert build_remap(two, traded) == ({"x__foo": "x__foo_2", "x__foo_2": "x__foo"}, {})
+
+
 def test_an_absorbed_items_cut_follows_its_survivor_and_two_successors_are_reported():
     old = _item("gnis:1", "Slough", [("slough__foo_lake", "Foo Lake", "lake:1")])
     new = _item("gnis:9", "River X", [("river_x__foo_lake", "Foo Lake", "lake:1")])

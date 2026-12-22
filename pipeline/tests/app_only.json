@@ -25,6 +25,7 @@
   "pipeline/tests/test_before_pr.py",
   "pipeline/tests/test_before_pr_enqueue.py",
   "pipeline/tests/test_before_push.py",
+  "pipeline/tests/test_binding_diff.py",
   "pipeline/tests/test_build_command.py",
   "pipeline/tests/test_build_counter.py",
   "pipeline/tests/test_build_key_holes.py",

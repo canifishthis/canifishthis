@@ -945,6 +945,35 @@ def test_a_change_of_the_same_fish_its_new_number_does_not_explain_is_listed(pai
     assert _only(r, "other")["detail"] == [f"fish.{sp}.hatchery.lines, fish.{sp}.wild.lines"]
 
 
+def test_a_number_said_again_in_words_is_not_another_change(pair):
+    """The answer line and the rule line repeat the limit: only the limit is listed. Other words on them still are."""
+    a, b = pair
+
+    def said(d, n, more=""):
+        return {**d, "daily": n, "decided": {**d.get("decided", {}), "answer": f"Keep up to {n} a day here.{more}"}}
+    _plant_decided(a, lambda d: said(d, d["daily"]))
+    _, _, sp = _plant_decided(b, lambda d: said(d, d["daily"] - 1))
+    r = _diff(a, b)
+    assert [g["kind"] for g in r["groups"]] == ["limit_lower"]
+    _plant_decided(b, lambda d: said(d, d["daily"], " Only on Sundays."))
+    r = _diff(a, b)
+    assert f"fish.{sp}.hatchery.decided.answer" in next(g for g in r["groups"] if g["block"] == "net:rows")["detail"][0]
+
+
+def test_a_shared_card_row_is_compared_for_its_other_fish():
+    row = {"kind": "keep", "win": 1, "daily": 5, "members": ["RB", "ST", "EB"], "all_members": ["RB", "ST", "EB"],
+           "real_daily": {"n": 5, "open": ["RB"]},
+           "conds": [{"c": "group", "who": ["EB"], "r": 7}, {"c": "group", "who": ["ST", "RB"], "r": 8}],
+           "items": [{"members": ["EB"], "conds": [0]}, {"members": ["RB", "ST"], "conds": [1]}],
+           "elsewhere": {"says": "Your own limit.", "ask": [["Kept 2 elsewhere today?", "Keep 3 more here"]]}}
+    assert AD._less_row(row, {"EB"}) == {
+        "kind": "keep", "members": ["RB", "ST"], "all_members": ["RB", "ST"],
+        "conds": [{"c": "group", "who": ["ST", "RB"], "r": 8}],
+        "items": [{"members": ["RB", "ST"], "conds": [{"c": "group", "who": ["ST", "RB"], "r": 8}]}],
+        "elsewhere": {"says": "Your own limit.", "ask": [["Kept # elsewhere today?", "Keep # more here"]]}}
+    assert AD._less_row(row, {"EB", "RB", "ST"}) is None
+
+
 def test_one_gear_change_never_hides_another_in_the_same_frame(pair):
     a, b = pair
     st = Store(b)

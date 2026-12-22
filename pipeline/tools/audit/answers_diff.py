@@ -83,6 +83,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import sqlite3
 import sys
 import tempfile
@@ -1335,6 +1336,10 @@ def _rows_pair(A, B, ra, rb, resolve_refs) -> dict:
 GEAR_ROLLUPS = ("main", "decides", "repeats", "circumstantial", "overruled")
 #: a card row's own numbers, the ones the keeping law compares (`Keeping`)
 SHARED_ROW_KEYS = ("daily", "real_daily", "group")
+#: a card row's own rules, each fish's of which `fish` holds too: a row with a changed fish is compared without them
+ROW_RULE_KEYS = ("win", "wins", "narrow", "pool")
+#: lists naming the fish a line is about: a line whose list holds only changed fish is that change
+WHOSE_KEYS = ("members", "all_members", "species", "who", "kinds")
 
 
 def _refs_in(v) -> set:
@@ -1371,6 +1376,41 @@ def _changed_fish(diffset: set, facets) -> Tuple[Dict[Tuple[str, str], set], set
     return parts, {S for S, _o in parts}
 
 
+def _no_numbers(v):
+    """`v` with every number inside its words masked: "Keep up to 20 a day here." says the limit again, and only the
+    rest of that line is news."""
+    if isinstance(v, str):
+        return re.sub(r"\d+(?:\.\d+)?", "#", v)
+    if isinstance(v, dict):
+        return {k: _no_numbers(x) for k, x in v.items()}
+    return [_no_numbers(x) for x in v] if isinstance(v, list) else v
+
+
+def _without(v, fish: set):
+    """`v` with `fish` taken out of every list that names fish; None for a line that was about them alone."""
+    if isinstance(v, list):
+        if any(isinstance(x, str) and x in fish for x in v):
+            return [x for x in v if x not in fish]
+        return [y for y, x in ((_without(x, fish), x) for x in v) if y is not None or x is None]
+    if not isinstance(v, dict):
+        return v
+    out = {k: _without(x, fish) for k, x in v.items()}
+    if any(v.get(k) and out[k] == [] for k in WHOSE_KEYS):
+        return None
+    return {k: x for k, x in out.items() if x is not None or v[k] is None}
+
+
+def _less_row(r: dict, fish: set) -> Optional[dict]:
+    """A card row without its changed fish, what the row says of the others kept; None when no other fish is on it."""
+    r = dict(r)
+    if r.get("items") and r.get("conds"):       # an item names its conditions by place in the row's list: by content here
+        r["items"] = [{**x, "conds": [r["conds"][c] for c in x.get("conds") or []]} for x in r["items"]]
+    out = _without({k: v for k, v in r.items() if k not in SHARED_ROW_KEYS + ROW_RULE_KEYS}, fish)
+    if out is not None and out.get("elsewhere"):
+        out["elsewhere"] = _no_numbers(out["elsewhere"])
+    return out
+
+
 def _less_fish(d: dict, what: set) -> dict:
     """One decided answer without the parts of it that changed."""
     drop, roles = set(), set()
@@ -1385,6 +1425,10 @@ def _less_fish(d: dict, what: set) -> dict:
     if "size" in what:
         out["lines"] = [x for x in d.get("lines", []) if "a" not in x and "b" not in x]
     out["roles"] = [r for r in d.get("roles", []) if r[1] not in roles]
+    if d.get("decided"):                        # the same answer in words, one line a rule
+        words = {k: [x for x in v if x.get("role") not in roles] if isinstance(v, list) else v
+                 for k, v in d["decided"].items() if not (k == "answer" and "size" in what)}
+        out["decided"] = _no_numbers(words) if what & {"fish", "possession"} else words
     return out
 
 
@@ -1409,6 +1453,9 @@ def unexplained(A, B, name: str, sides: tuple, frames: dict, diffset: set, share
             for r in fr.get("rows") or ():
                 mem = set(r.get("all_members") or r.get("members") or ())
                 if mem & fish:
+                    r = _less_row(r, fish)
+                    if r is not None:
+                        keep.append(r)
                     continue
                 keep.append({k: v for k, v in r.items() if k not in SHARED_ROW_KEYS} if mem & shared else r)
             out["rows"] = keep
