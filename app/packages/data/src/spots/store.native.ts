@@ -205,6 +205,11 @@ export function openPushStore(): { read(): string | null; write(text: string): v
   return fileStore("push-token.json");
 }
 
+/** (T1603) Whether a new install has answered the first download's page ("pending" | "yes"), a small file of its own. */
+export function openFirstStartStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("first-start.txt");
+}
+
 /** (T1386) The Mapbox usage switch's last answer from our worker ({step, admitted, at}), a small file of its own: an offline phone keeps it. */
 export function openMapGuardStore(): { read(): string | null; write(text: string): void } {
   return fileStore("map-guard.json");

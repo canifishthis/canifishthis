@@ -72,6 +72,8 @@ export declare function openInstallIdStore(): { read(): string | null; write(tex
 /** (T739) The push token last sent to our worker ({platform, token, env, url}, or empty), as whole text; device-only. */
 export declare function openPushStore(): { read(): string | null; write(text: string): void };
 /** (T1386) the Mapbox usage switch's last answer */
+/** (T1603) whether a new install has answered the first download's page */
+export declare function openFirstStartStore(): { read(): string | null; write(text: string): void };
 export declare function openMapGuardStore(): { read(): string | null; write(text: string): void };
 /** (T254) The Data setting for low-bandwidth mode ("auto" | "on" | "off"), as whole text. */
 export declare function openDataModeStore(): { read(): string | null; write(text: string): void };

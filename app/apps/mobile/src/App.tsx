@@ -24,10 +24,10 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openMeteo } from "@app/data/spots";
-import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
-import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
+import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
@@ -125,19 +125,23 @@ const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
 /** (T1458) the "Units" choice: Metric by default, kept on the device (T1397's stored "feet" reads as Imperial) */
 const units = createUnitsSetting(openUnitsStore());
 const crashContext = { release: "none" };
+/** (T1603) read before the id is made: a phone with an id already is an install from before the first download's page */
+const firstStart = createFirstStart(WEB ? null : openFirstStartStore(), openInstallIdStore());
 /** (T352) the random install id, made once on this device: crash reports and problem reports carry the same one */
 const INSTALL = installId(openInstallIdStore());
 if (!INSTALL.kept) console.warn("[crash-reports] the install id could not be stored; this run has its own");
+/** (T1603) no error report leaves a new install before it has answered the first download's page, where the switch is */
+const crashSends = { ...crashSetting, get: () => firstStart.answered() && crashSetting.get() };
 if (CRASH_URL) {
   const reporter = createCrashReporter({
-    url: CRASH_URL, test: TEST_REPORTS, setting: crashSetting, online: () => connectivity.online(), store: openCrashPendingStore(),
+    url: CRASH_URL, test: TEST_REPORTS, setting: crashSends, online: () => connectivity.online(), store: openCrashPendingStore(),
     context: () => ({ app: MENU_INFO.appBuild, env: APP_ENV.env, platform: platformLine(),
                      release: crashContext.release, install: INSTALL.id, ...crashWhere(place.route) }),
   });
   installCrashHandlers(reporter);
   // a kept JS fatal error first, then why earlier runs ended (Android: native crashes, ANRs, low-memory kills)
   void reporter.flush().then((jsFatalSent) => reportPastExits({
-    reporter, source: exitSource, seen: openCrashExitStore(), setting: crashSetting, online: () => connectivity.online(), jsFatalSent }));
+    reporter, source: exitSource, seen: openCrashExitStore(), setting: crashSends, online: () => connectivity.online(), jsFatalSent }));
 }
 /**
  * (T1330) THE RESUME NOTE the restart before this launch kept (`@app/ui` `resume.ts`), taken once, before anything
@@ -306,6 +310,9 @@ export default function App() {
    */
   const updatesRef = useRef<UpdateService | null>(null);
   const [mobileAsk, setMobileAsk] = useState<{ bytes: number; answer: (a: "now" | "wifi") => void } | null>(null);
+  // (T1603) a new install: the download asked for with its size, on Wi-Fi too, and what the app sends said first
+  const [firstAsk, setFirstAsk] = useState<{ bytes: number; metered: boolean; answer: (a: "now" | "wifi") => void } | null>(null);
+  useEffect(() => { firstStart.reportLoadFailure(); }, []);
   const [mobileSaved, setMobileSaved] = useState(false);
   const [wifiWait, setWifiWait] = useState<(() => void) | null>(null);
   // (T298) Android 13+: the system's download notification needs the app's leave to notify — asked once, with why
@@ -319,7 +326,18 @@ export default function App() {
   const mobileGate = useMemo((): MobileDataGate | null => WEB ? null : {
     decide: async (bytes) => {
       const u = updatesRef.current;
-      const metered = (await connectivity.meteredNow?.()) ?? false;
+      let metered = (await connectivity.meteredNow?.()) ?? false;
+      if (!firstStart.answered()) {
+        const a = await new Promise<"now" | "wifi">((answer) => setFirstAsk({ bytes, metered, answer }));
+        setFirstAsk(null);
+        firstStart.answer();
+        if (metered) {   // the page said so: its answer is the mobile-data one too
+          u?.setMobileData(a === "now" ? "always" : "wifi");
+          setMobileSaved(true);
+          return a === "now" ? "go" : "wifi";
+        }
+        metered = (await connectivity.meteredNow?.()) ?? false;   // asked on Wi-Fi: has the phone left it since?
+      }
       const d = mobileDataDecision(u?.snapshot().mobileData ?? "ask", metered, bytes);
       if (d !== "ask") return d === "go" ? "go" : "wifi";
       const a = await new Promise<"now" | "wifi">((answer) => setMobileAsk({ bytes, answer }));
@@ -699,7 +717,7 @@ export default function App() {
         the tab bar. RN's own SafeAreaView padded iOS only; react-native-safe-area-context pads every edge on both. */}
     <SafeAreaProvider>
     <NetRoot net={NET} connectivity={connectivity} store={dataModeStore}>
-    <MapGuardRoot url={WEB ? null : MAP_GUARD_URL}>
+    <MapGuardRoot url={WEB ? null : MAP_GUARD_URL} firstStart={firstStart}>
     <CrashSettingRoot setting={CRASH_URL ? crashSetting : null}>
     <ZoomButtonsRoot setting={zoomButtons}>
     <UnitsRoot setting={units}>
@@ -788,6 +806,8 @@ export default function App() {
         {/* (T231) a downloaded update was put in use (T1330: by the restart before this launch): said */}
         <UpdateToast text={toast} palette={palette} onDone={clearToast} />
         </View>
+      ) : firstAsk ? (
+        <FirstDownload palette={palette} bytes={firstAsk.bytes} metered={firstAsk.metered} onAnswer={firstAsk.answer} />
       ) : (
         // THE LOADING SCREEN, and on a phone's first run the download screen: which step, and how much is down
         <BootScreen palette={palette} line={splashLine} words={bootWords}
