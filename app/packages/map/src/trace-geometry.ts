@@ -29,6 +29,7 @@
 import { reportFailure, now as clockNow } from "@app/core";
 import type { SectionKey } from "@app/core";
 import { PMTiles, type DecompressFunc } from "pmtiles";
+import { openPMTiles } from "./archive-source";
 import { decodeTile, type TileLayer } from "./mvt";
 import { perSectionLayers } from "./sections";
 
@@ -280,10 +281,14 @@ export class Lru<K, V> {
   clear(): void { this.m.clear(); }
 }
 
+/** One tile's sections, by id. */
+type TileShapes = Map<number, SectionShape>;
+
 /** Per archive: sections by id, and tiles by z/x/y. */
 export interface TraceCache {
   sections: Lru<number, SectionShape>;
-  tiles: Lru<string, Promise<Map<number, SectionShape>>>;
+  /** `null`: the read failed (T1680), which is not the same as a tile with nothing in it. */
+  tiles: Lru<string, Promise<TileShapes | null>>;
 }
 export const newTraceCache = (): TraceCache =>
   ({ sections: new Lru(SECTION_CACHE_MAX), tiles: new Lru(TILE_CACHE_MAX) });
@@ -313,6 +318,8 @@ function shapeReader(wanted: ReadonlySet<number>, src: TileSource, cache: TraceC
   }
   const asked: string[] = [];
   let fetched = 0;
+  /** (T1680) a tile this read asked for did not come: what was found may lack a piece */
+  let holed = false;
   const missingNow = () => [...wanted].filter((id) => !shapes.has(id));
   const seen = new Set<string>();
   const read = async (tiles: readonly [number, number, number][]) => {
@@ -328,28 +335,31 @@ function shapeReader(wanted: ReadonlySet<number>, src: TileSource, cache: TraceC
         fetched++;
         // ALL route-layer features with an id are kept for the tile cache, not only the ones
         // wanted now: the next route opened nearby asks for different ids from the same tile.
-        p = src.tile(z, x, y).then((b) => (b ? shapesIn(decodeTile(b, TRACE_LAYERS, () => true),
-                                                        z, x, y) : new Map()))
+        p = src.tile(z, x, y).then((b): TileShapes | null =>
+          (b ? shapesIn(decodeTile(b, TRACE_LAYERS, () => true), z, x, y) : new Map()))
           .catch((e: unknown) => {
             // (T368) a failed tile is REPORTED (unless offline) and NOT kept: the next trace asks for it again
             reportFailure(e);
             if (cache.tiles.get(key) === p) cache.tiles.delete(key);
-            return new Map<number, SectionShape>();
+            return null;
           });
         cache.tiles.set(key, p);
       }
       return p;
     }));
-    for (const m of got)
+    for (const m of got) {
+      if (m === null) { holed = true; continue; }
       for (const [id, s] of m) {
         if (!want.has(id)) continue;
         const had = shapes.get(id);
         if (!had || had.z < s.z) shapes.set(id, { lines: [...s.lines], areas: [...s.areas], z: s.z });
         else if (had.z === s.z) { had.lines.push(...s.lines); had.areas.push(...s.areas); }
       }
+    }
   };
   const done = (): TraceRead => {
-    for (const [id, sh] of shapes) cache.sections.set(id, sh);
+    // (T1680) a line read with a tile missing is drawn now but not kept: kept, its gap outlived the lost signal
+    if (!holed) for (const [id, sh] of shapes) cache.sections.set(id, sh);
     return { shapes, missing: missingNow(), fetched, asked };
   };
   return { read, missingNow, seen, done };
@@ -530,7 +540,7 @@ function pmtilesArchive(url: string): ArchiveSource {
     if (!archiveDecompress) return new PMTiles("about:blank").decompress(buf, compression);   // the library's own (refuses byte 4)
     return (mine ??= archiveDecompress(() => made.pm as PMTiles))(buf, compression);
   };
-  const pm = new PMTiles(url, undefined, lazy);
+  const pm = openPMTiles(url, lazy);
   made.pm = pm;
   return {
     tile: async (z, x, y) => {

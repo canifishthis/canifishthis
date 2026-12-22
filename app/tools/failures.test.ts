@@ -197,6 +197,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/map/src/native/useFindTarget.ts": { n: 1, why: "a test-bed target finder" },
   "packages/map/src/native/useMapReport.ts": { n: 1, why: "the OS's reduced-motion setting not read: the camera glides as before" },
   "packages/map/src/native/useWaterCopyKeep.ts": { n: 1, why: "a fresh copy starts clean (mirrored after)" },
+  "packages/map/src/archive-source.ts": { n: 2, why: "(T1680) a range in flight is forgotten however it ends, and its failure is handed to each caller that waits for it (`reject`)" },
   "packages/map/src/web/tileIds.ts": { n: 1, why: "the next tile event asks again" },
   "packages/ui-native/src/FirstRunNotice.tsx": { n: 2, why: PREF },
   "packages/ui-native/src/Walkthrough.tsx": { n: 3, why: PREF },
