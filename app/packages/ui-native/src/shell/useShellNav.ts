@@ -32,10 +32,15 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const routeSeen = useRef(route);
   routeSeen.current = route;
   // (T1629) a move that leaves the water asks the gate first (the Facts window's close waits for the browse map to draw the reader's view)
+  // (T1682) and the moves asked for after it wait with it, in order: "Show on map" and a tapped link close the water, then go somewhere,
+  // and asked while the water was still open that second move did nothing
+  const held = useRef<Parameters<typeof rawGo>[0][] | null>(null);
   const go = useCallback((a: Parameters<typeof rawGo>[0]) => {
     const r = routeSeen.current;
     const leaves = r.mode === "water" && (a.type === "close" || (a.type === "back" && r.stack.length <= 1));
-    if (leaves && leaveGate?.current?.(() => rawGo(a))) return;
+    if (held.current) { if (!leaves) held.current.push(a); return; }
+    const fire = () => { const after = held.current ?? []; held.current = null; rawGo(a); after.forEach(rawGo); };
+    if (leaves && leaveGate?.current?.(fire)) { held.current = []; return; }
     rawGo(a);
   }, [rawGo, leaveGate]);
   // (T50) told of every move, so an app can reopen here after Android recreates its activity
