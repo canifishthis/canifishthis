@@ -6,6 +6,13 @@
 import { describe, expect, it } from "vitest";
 import { readGaugePage, readGaugeRows } from "@app/data/release";
 import { gaugeNotes, servedItems } from "@app/core";
+import { speakerFor, speaks, type SectionId } from "@app/data";
+import { makeReleaseSource } from "@app/data/release";
+import { openRegsStore } from "@app/data/regs";
+import { frameSection } from "../packages/ui/src/frameView";
+import { gaugeHomeOf } from "../packages/ui/src/gaugeHome";
+import { openGaugeHome } from "../packages/ui/src/openWater";
+import { HOME, reduce, waterFrame } from "../packages/ui/src/route";
 import { gaugeGeoJSON } from "../packages/ui/src/gaugePoints";
 import { queryGauge, type GaugeFeature } from "../packages/map/src/gauge-hit";
 import { readFileSync } from "node:fs";
@@ -91,5 +98,33 @@ describe.skipIf(!at.dir)("(T1194) every dot, through the tap path", () => {
     const level = JSON.parse(gaugeGeoJSON(points, INDEX, "level", 0)!) as { features: GaugeFeature[] };
     const drawnAny = new Set([...drawn, ...level.features.map((x) => String(x.properties!.station))]);
     expect(fifteen.filter((st) => !drawnAny.has(st))).toEqual([]);          // every one of the 15 has a dot under Flow or Level
+  }, 300_000);
+});
+
+/**
+ * (T1683) EVERY GAUGE OPENS ITS OWN STRETCH. 127 of the gauges on a river of several stretches opened the river's first one, and on 21
+ * of them that page said open where the river at the gauge was closed. The card opened is about the section the gauge stands on, in the
+ * part that holds it, and lists the gauge. The few no card of their own section lists stay on their own page: named here.
+ */
+const NO_CARD = ["07FC008", "08GC006", "08GC007", "08HDX05", "08MH032", "08ND017", "08NK031"];
+describe.skipIf(!at.dir)("(T1683) every gauge on a water opens the stretch it stands on", () => {
+  it("its card is that section's and lists it; the ones no card lists keep their own page", async () => {
+    const loader = openReleaseDir(at.dir!), source = makeReleaseSource(loader), store = await openRegsStore(loader);
+    const home = gaugeHomeOf(loader, source);
+    const stands = await (await loader.db("conditions")).all("SELECT station, item_id, sid FROM gauge WHERE sid IS NOT NULL AND item_id <> '' ORDER BY station");
+    const own: string[] = [], wrong: string[] = [];
+    for (const g of stands) {
+      const station = String(g.station), sid = Number(g.sid), h = (await home(station))!;
+      const r = reduce(HOME, openGaugeHome(h)), f = waterFrame(r);
+      if (!f) { own.push(station); continue; }
+      const ord = (await store.itemOrd(h.item))!, nav = await store.navRows(ord);
+      const section = frameSection(f, f.part, nav);
+      const holds = nav.sections.some((s) => s.sid === sid && s.partIx === f.part);
+      const panel = (await source.panelsFor([sid as SectionId])).get(sid as SectionId), lake = (await source.lakeStationsFor([sid as SectionId])).get(sid as SectionId);
+      if (section !== sid || !holds || !speaks(speakerFor(panel, lake), station) || f.gauge !== station) wrong.push(station);
+    }
+    expect(stands.length).toBeGreaterThan(400);                               // a floor, never the count: an empty read would pass the lines under it
+    expect(wrong).toEqual([]);
+    expect(own).toEqual(NO_CARD);
   }, 300_000);
 });
