@@ -109,6 +109,15 @@ def test_a_several_lake_sheet_gives_each_whole_line_to_the_lake_holding_most_of_
     assert st["wbk:2"]["outside_m"] == pytest.approx(20 + 100)
 
 
+def test_a_lake_a_newer_sheet_draws_gets_no_line_and_gives_none_away():
+    """T1713 (r2-curate-6): the older sheet still covers lake 1. Its lines there are left out, never given to lake 2."""
+    row = {**_row(lakes=(("wbk:2", 2),)), "lakes_superseded": [{"item": "wbk:1", "wbk": "wbk:1", "kept": "00000002"}]}
+    outlines = {1: box(0, 0, 90, 100), 2: box(110, 0, 200, 100)}
+    lines = [(-3.0, "HA", [(10, 50), (80, 50)]), (-4.0, "HA", [(120, 60), (190, 60)])]
+    pieces, _st = PC.place_sheet(row, lines, outlines)
+    assert [(p["native"], p["item"]) for p in pieces] == [(4.0, "wbk:2")]
+
+
 def test_mutation_a_line_given_by_its_first_point_would_pick_the_wrong_lake():
     """The rule is the length inside, not where the line starts (it starts in lake 1, lies mostly in lake 2)."""
     line = LineString([(80, 60), (190, 60)])

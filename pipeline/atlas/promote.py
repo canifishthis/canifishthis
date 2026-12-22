@@ -268,6 +268,7 @@ def promote(candidate: Path, name: str | None = None, *, dry_run: bool = False,
         raise SystemExit(f"promote: refused — {len(moved)} boundary id(s) a curated rule names moved to another place "
                          "(listed above). Fix the rules (or the ids) first, or promote with --accept-moved-boundaries "
                          "after reading the list")
+    own_files(candidate, log)
     if prev.exists():
         from pipeline.common.vintage import promoted_atlas
         carrier = promoted_atlas(prev, Path(tiles) if tiles else GENERATED.tiles,
@@ -339,6 +340,27 @@ def boundary_loss(parity: str) -> int:
         return 0
     before, after = (int(x.replace(",", "")) for x in m.groups())
     return max(0, before - after)
+
+
+def own_files(candidate: Path, log=print) -> list[str]:
+    """(T1713, facts-1) Every symlink of `candidate` replaced by a copy of the file it points to, so a promoted atlas
+    holds its own files. A side build made by `atlas.sidecars --out` links into the atlas it was made from: promoted
+    onto that atlas, each link pointed at itself and nothing opened. COPIED, never a hard link: a later write in place
+    would go through it into `.prev`. A link to nothing refuses, before anything is moved."""
+    links = sorted(p for p in Path(candidate).rglob("*") if p.is_symlink())
+    dead = [p.name for p in links if not p.exists()]
+    if dead:
+        raise SystemExit(f"promote: refused — {candidate} links to files that are gone: {', '.join(dead)}. Make it again")
+    for p in links:
+        tmp = p.with_name(p.name + ".own")
+        if tmp.is_dir():
+            shutil.rmtree(tmp)
+        (shutil.copytree if p.is_dir() else shutil.copy2)(p.resolve(), tmp)
+        p.unlink()
+        tmp.rename(p)
+    if links:
+        log(f"promote: {len(links)} linked file(s) of {Path(candidate).name} copied into it")
+    return [p.name for p in links]
 
 
 def _same_handles(a: Path, b: Path) -> bool:

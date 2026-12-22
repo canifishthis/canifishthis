@@ -213,6 +213,21 @@ def demotions(before: dict, promoted: dict, candidates: dict) -> list[tuple[str,
     return out
 
 
+def left_their_water(rows: dict, rev: dict) -> list[tuple[str, tuple, list]]:
+    """(T1713, r2-curate-2) `(station, confirmed keys, the row's keys)` for every row a person CONFIRMED whose match shares
+    no water with the one confirmed, or names none. The matcher marks such a drift and nothing read the mark: the row was
+    written on the new water and still called reviewed. Compared as `match.match_stations` does: any shared key is fine."""
+    out = []
+    for sid in sorted(rows):
+        d = rev.get(sid)
+        if d is None or d.verdict != "confirmed" or not d.keys:
+            continue
+        got = [k for k in [*(rows[sid].get("wbk") or []), *(rows[sid].get("wsc") or [])] if k]
+        if not set(got) & set(d.keys):
+            out.append((sid, tuple(d.keys), got))
+    return out
+
+
 def merge(before: dict, before_cand: dict, promoted: list[dict], candidates: list[dict],
           only: list[str] | None = None) -> tuple[dict, dict]:
     """The `(promoted, candidates)` station maps to write, sorted by station.
@@ -302,6 +317,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="change only these stations' rows; every other row is kept as it is")
     ap.add_argument("--accept-demotions", action="store_true",
                     help="write although rows would lose trust (once a person has read the list)")
+    ap.add_argument("--keep-confirmed", action="store_true",
+                    help="write the others, and keep the stored row of a confirmed gauge whose new match is on another water")
     a = ap.parse_args(argv)
 
     matches, stations, types, mags, rev = load_inputs(a.matches)
@@ -334,6 +351,18 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"--only needs the review queue at {a.candidates} and there is none")
     new_p, new_c = merge(before, before_cand or {}, promoted, candidates, a.only)
 
+    # asked of the rows this run brings, so a `--only` elsewhere is not stopped by them
+    ours = {s: r for s, r in new_p.items() if a.only is None or s in a.only}
+    moved = left_their_water(ours, rev)
+    if moved:
+        print(f"{len(moved)} CONFIRMED GAUGE(S) whose new match is on another water, or on none:")
+        for sid, was, now in moved:
+            print(f"  {sid}  confirmed on {', '.join(was)}; now {', '.join(now) or 'no water'}")
+        if a.keep_confirmed and (bare := [sid for sid, _w, _n in moved if sid not in before]):
+            raise SystemExit(f"--keep-confirmed: no stored row to keep for {', '.join(bare)}")
+        if a.keep_confirmed:
+            new_p.update({sid: before[sid] for sid, _w, _n in moved})
+            print("  their stored rows are kept as they are (--keep-confirmed)")
     changed = sorted(s for s in set(before) | set(new_p) if before.get(s) != new_p.get(s))
     head = ", ".join(changed[:8]) + (" ..." if len(changed) > 8 else "")
     print(f"\n{len(changed):,} promoted row(s) would change" + (f": {head}" if changed else ""))
@@ -345,6 +374,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.dry_run:
         print("\n--dry-run: nothing written")
         return 0
+    if moved and not a.keep_confirmed:
+        print("\nREFUSED, nothing written. Look at each gauge above on the map: record its water in the curated review, "
+              "or rerun with --keep-confirmed to keep its stored row and write the others.")
+        return 2
     if down and not a.accept_demotions:
         print("\nREFUSED, nothing written. Splice in what you meant with --only <station ...>, or rerun "
               "with --accept-demotions once a person has reviewed every line above.")
