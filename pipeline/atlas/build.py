@@ -497,6 +497,7 @@ class _Build:
         self.cuts_sha = None            # the digest of the gauge cut set made from it (T159)
         self.area_polys = None          # rule-scoped area polygons (cut_curated, when a split names one)
         self.applied_splits: list = []
+        self.missed_splits: list = []       # resolved, but no boundary could be cut there (`split_graph_at(missed=)`)
         self.braid_sweep = None         # the braid sweep judged before the curated cuts (cut_curated)
         self.braid_swept: list = []     # the points it judged; cut_braids re-homes and reports against them
         self.area_defs: list = []
@@ -1175,7 +1176,7 @@ def alias_tidal_mouths(b: _Build) -> None:
         return
     from pipeline.atlas.splits import tidal as _tidal
     _n0 = len(b.graph.nodes)
-    _tidal.refuse_end_cuts(b.applied_splits, b.graph,
+    _tidal.refuse_end_cuts([*b.applied_splits, *b.missed_splits], b.graph,
                            [b.tidal_ids[r.blk] for r in b.tidal_limits if r.limit == "cut"])
     b.tidal_placed = _tidal.alias_mouths(b.graph, b.tidal_limits, b.tidal_ids)
     if len(b.graph.nodes) != _n0:
@@ -1286,13 +1287,14 @@ def cut_curated(b: _Build) -> None:
         _alone = {id(p) for p in area_pts}
         other_pts = [p for p in pts if id(p) not in _alone]
         aliased_splits: list = []
+        missed: list = []
         split_graph_at(graph, geoms, other_pts, fid_index,
-                       applied=applied_splits, aliased=aliased_splits)
+                       applied=applied_splits, aliased=aliased_splits, missed=missed)
         if area_pts:
             from pipeline.atlas.splits.anchors import ChainIndex, _target_blks
             from pipeline.atlas.splits.border import mark_inside_area
             index = ChainIndex(chains)
-            split_graph_at(graph, geoms, area_pts, fid_index, applied=applied_splits)
+            split_graph_at(graph, geoms, area_pts, fid_index, applied=applied_splits, missed=missed)
             for s in splits:
                 poly = (area_polys or {}).get(s.anchor.area_name) if s.anchor.type == AnchorType.area_boundary else None
                 if poly is not None:
@@ -1300,10 +1302,20 @@ def cut_curated(b: _Build) -> None:
                     marked = mark_inside_area(graph, geoms, poly, s.label, blks=blks)
                     print(f"  area '{s.label}': cut {sum(1 for p in area_pts if p.split_id == s.id)} "
                           f"crossing(s), flagged {marked} inside piece(s)")
+        b.missed_splits = missed
+        if missed:
+            # A point that resolved but was never cut is unplaced too: the record is written again with those defs, so
+            # `pipeline.atlas.promote` refuses a candidate that lacks an authored cut.
+            from pipeline.atlas.splits.splits import not_made
+            write_unplaced([*_unplaced, *not_made(missed, applied_splits)], Path(args.out))
         b.braid_sweep, b.braid_swept = _sweep, _swept
         n_pick = sum(1 for s in applied_splits if s.picked_up)
         print(f"  resolved {len(pts)} curated split point(s) ({n_pick} picked up existing "
               f"boundaries) -> {len(graph.nodes)} nodes")
+        if missed:
+            print(f"  ** {len(missed)} point(s) made NO boundary (inside a lake, past the line's end, or its id is taken):")
+            for _p in missed:
+                print(f"      {_p.split_id}  blk {_p.blk} at {_p.route_measure:.0f} m")
         if aliased_splits:
             # Could not be cut because the measure sits inside a LAKE RUN — a dam or weir at the
             # outlet, whose coordinate projects a little way into the water. Recorded as another name

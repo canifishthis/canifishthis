@@ -846,3 +846,33 @@ def test_minted_id_reads_the_family_by_its_first_separator():
     assert minted_id("gauge__08HB008") and minted_id("split:area:6") and minted_id("area:x__y")
     assert minted_id("border:360512399:0") and minted_id("length:356559402:23614")
     assert not minted_id("stamp_river__great_central_lake") and not minted_id("gauge_road_bridge")
+
+
+def test_a_point_that_made_no_boundary_is_missed_not_applied():
+    """A point past the line's end, or deep in a lake, was in `applied` too: the build said the cut was made, and the
+    promote gate never heard of it."""
+    from pipeline.atlas.splits.splits import not_made
+    g, _ = _graph()
+    pts = [SplitPoint("good", "X", 120.0, "", "Good", AnchorType.point),
+           SplitPoint("past_end", "X", 99_000.0, "", "Past the end", AnchorType.point),
+           SplitPoint("both", "X", 250.0, "", "Both", AnchorType.point),
+           SplitPoint("both", "NO_SUCH_LINE", 10.0, "", "Both", AnchorType.point)]
+    applied, missed = [], []
+    split_graph_at(g, {}, pts, applied=applied, missed=missed)
+    assert sorted((p.split_id, p.blk) for p in applied) == [("both", "X"), ("good", "X")]
+    assert sorted((p.split_id, p.blk) for p in missed) == [("both", "NO_SUCH_LINE"), ("past_end", "X")]
+    # a def that stands on one of its lines is placed; one that stands nowhere is refused by promote
+    assert not_made(missed, applied) == [{
+        "split_id": "past_end", "anchor_type": "point", "source": "curated",
+        "reason": "resolved, but no boundary could be cut there (inside a lake, past the line's end, or on an id already "
+                  "taken): blk X at 99000 m"}]
+
+
+def test_a_cut_in_a_lake_is_applied_only_when_it_became_the_lakes_edge():
+    from pipeline.common.models import BoundaryKind, SectionBoundary
+    lake = SectionBoundary("lake:9", BoundaryKind.lake, 1000.0, "Duncan Lake")
+    for measure, held in ((1100.0, True), (8000.0, False)):
+        g = _line((0, 1000, None, lake), (15000, 16000, lake, None))
+        applied, missed = [], []
+        split_graph_at(g, {}, [_p("dam", measure)], applied=applied, missed=missed, aliased=[])
+        assert ([p.split_id for p in applied], [p.split_id for p in missed]) == ((["dam"], []) if held else ([], ["dam"]))

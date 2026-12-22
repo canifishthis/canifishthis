@@ -389,7 +389,7 @@ def test_a_net_boundary_loss_is_refused_unless_accepted(tmp_path, monkeypatch):
     cand = _reg(tmp_path / "full_next", {"a__lake": "lake:1"})
 
     class Done:
-        stdout, stderr = "boundaries  before 2   after 1   delta -1\n", ""
+        returncode, stdout, stderr = 0, "boundaries  before 2   after 1   delta -1\n\nDIFFERS\n", ""
     monkeypatch.setattr(PR.subprocess, "run", lambda *a, **k: Done)
     kw = dict(target=target, tiles=tmp_path / "tiles", bundle=tmp_path / "b.sqlite", log=lambda *_: None)
     with pytest.raises(SystemExit, match="1 fewer boundaries"):
@@ -397,6 +397,28 @@ def test_a_net_boundary_loss_is_refused_unless_accepted(tmp_path, monkeypatch):
     assert cand.exists()
     PR.promote(cand, accept_loss=True, **kw)
     assert not cand.exists()
+
+
+@pytest.mark.parametrize("code, said, why", [
+    (1, "items  before 1   after 1\n", "ended with an error (exit 1)"),
+    (0, "items  before 1   after 1\n", "has no line for the boundaries"),
+    (0, "boundaries  before 1   after 1   delta +0\n", "stopped before its result"),
+])
+def test_a_parity_report_that_did_not_finish_is_refused(tmp_path, monkeypatch, code, said, why):
+    """`boundary_loss` reads a report with no boundaries line as 0 lost, so a crashed report promoted the candidate."""
+    from pipeline.atlas import promote as PR
+    target = _reg(tmp_path / "full", {"a__lake": "lake:1"})
+    cand = _reg(tmp_path / "full_next", {"a__lake": "lake:1"})
+
+    class Done:
+        returncode, stdout, stderr = code, said, "Traceback"
+    monkeypatch.setattr(PR.subprocess, "run", lambda *a, **k: Done)
+    with pytest.raises(SystemExit) as e:
+        PR.promote(cand, target=target, tiles=tmp_path / "tiles", bundle=tmp_path / "b.sqlite", log=lambda *_: None,
+                   accept_loss=True)
+    assert str(e.value) == (f"promote: refused — the parity report against full {why} (its output is above), so nobody "
+                            "knows which cuts the candidate lost. Fix that and promote again; nothing was moved")
+    assert cand.exists() and target.exists()
 
 
 def test_a_failed_second_rename_restores_the_served_atlas(tmp_path, monkeypatch):
@@ -434,3 +456,29 @@ def test_a_missing_source_file_is_never_an_empty_layer(tmp_path):
     fwa = FWADataAccessor(tree)
     assert fwa.has_layer("streams") and not fwa.has_layer("wetlands")
     assert fwa.layer_names == ["streams"]                       # a listing of the tree: what a scratch tree has
+
+def _parity_word(tmp_path, before: dict, after: dict) -> str:
+    import subprocess
+    import sys
+    for name, item in (("a", before), ("b", after)):
+        (tmp_path / name).mkdir(exist_ok=True)
+        (tmp_path / name / "registry.json").write_text(json.dumps({"items": [item]}))
+    got = subprocess.run([sys.executable, "-m", "pipeline.tools.audit.build_parity", str(tmp_path / "a"),
+                          str(tmp_path / "b")], capture_output=True, text=True, check=True)
+    return got.stdout.strip().split("\n")[-1]
+
+
+def test_parity_reads_every_field_of_an_item(tmp_path):
+    """It compared a chosen few: a cut that lost the alias a rule binds by, or whose label moved it 9 km, was IDENTICAL."""
+    cut = {"id": "x__s", "ref": "split:x__s", "kind": "point", "label": "100 m above the bridge", "aliases": ["old__s", "o2"]}
+    item = {"id": "gnis:1", "name": "X", "section_ids": ["1:0", "1:5"], "aliases": ["gnis:2"], "boundaries": [cut]}
+
+    def with_cut(**kw):
+        return {**item, "boundaries": [{**cut, **kw}]}
+    assert _parity_word(tmp_path, item, item) == "IDENTICAL"
+    assert _parity_word(tmp_path, item, {**item, "section_ids": ["1:5", "1:0"], "ref_ids": []}) == "IDENTICAL"
+    assert _parity_word(tmp_path, item, with_cut(aliases=["o2", "old__s"])) == "IDENTICAL"
+    assert _parity_word(tmp_path, item, with_cut(aliases=["o2"])) == "DIFFERS"
+    assert _parity_word(tmp_path, item, with_cut(label="9,000 m above the bridge")) == "DIFFERS"
+    assert _parity_word(tmp_path, item, {**item, "aliases": []}) == "DIFFERS"
+    assert _parity_word(tmp_path, item, {**item, "ref_ids": ["gnis:3"]}) == "DIFFERS"

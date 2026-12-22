@@ -16,6 +16,10 @@ Compared, per (entry, rule) or (entry, record):
   * `dfo_salmon.jsonl.gz` — each DFO location's sections and outcome (T546 item 8: placed by the same
                             `build_reach`, outside the rules' digest, so nothing else saw a moved place)
   * `tidal.jsonl`, `outside_bc.jsonl` — the sections taken out of every binding
+  * `steelhead_presence.jsonl` — where steelhead water is marked, and which rules that brings
+  * `licensing_carried.jsonl`  — where the app says "may need" a Classified Waters licence
+  * `licensing_placement.jsonl` — every licensing record's outcome, the ones that bind no section too
+                            (reach-1: all three are outside the rules' digest, so a change to only one read as "same")
   * the diagnostics a curator must see: each `unclassified` piece (and its reason) and each `ambiguous_cut`
     pick, from `rule_diagnostic.jsonl` and `dfo_salmon_diagnostic.jsonl`
 And STANDING (the after run's report, not a change): pieces withheld (`unplaced`), rows whose scope does not
@@ -118,9 +122,13 @@ def _unresolved(path: Path) -> dict[tuple[str, str], str]:
     return out
 
 
-#: the side tables compared whole (small): name -> (file, key fields, value field or None)
-SIDE_TABLES = {"tidal": ("tidal.jsonl", ("section_id",), "entry_id"),
-               "outside_bc": ("outside_bc.jsonl", ("section_id",), None)}
+#: the side tables compared whole: name -> (file, key fields). Every other field of a row is its value.
+SIDE_TABLES = {"tidal": ("tidal.jsonl", ("section_id",)),
+               "outside_bc": ("outside_bc.jsonl", ("section_id",)),
+               "steelhead_presence": ("steelhead_presence.jsonl", ("section_id",)),
+               "licensing_carried": ("licensing_carried.jsonl", ("section_id",)),
+               "licensing_placement": ("licensing_placement.jsonl", ("entry_id", "record_id", "kind"))}
+LICENSING_FILE = "licensing_section.jsonl"
 DFO_FILE, DFO_DIAG_FILE, RULE_DIAG_FILE = "dfo_salmon.jsonl.gz", "dfo_salmon_diagnostic.jsonl", "rule_diagnostic.jsonl"
 
 
@@ -131,6 +139,19 @@ def _jsonl(path: Path) -> Iterator[dict]:
         for line in fh:
             if line.strip():
                 yield json.loads(line)
+
+
+def _side_table(path: Path, keys: tuple[str, ...]) -> dict[str, str]:
+    """{key: the row's other fields} of one side table; a key held twice is refused (one row would hide the other)."""
+    out: dict[str, str] = {}
+    for r in _jsonl(path):
+        k = "|".join(str(r[x]) for x in keys)
+        if k in out:
+            raise ValueError(f"{path}: two rows for {k} — not a `write_run` table")
+        rest = {f: v for f, v in r.items() if f not in keys}
+        out[k] = (str(next(iter(rest.values()))) if len(rest) == 1
+                  else json.dumps(rest, sort_keys=True, ensure_ascii=False) if rest else "")
+    return out
 
 
 def _dfo(path: Path) -> dict[str, tuple[str, frozenset]]:
@@ -169,8 +190,16 @@ def _standing(run: Path) -> dict:
                                  f"{x['resolved']} resolved" for x in r.get("override_id_gaps") or ()]}
 
 
-def _side_diffs(before: Path, after: Path) -> dict:
-    """T546 item 8: DFO placements, the tidal / outside sets and the curator's diagnostics."""
+def _said_by_licensing(key: str, ch: dict, licensing: set[tuple[str, str]]) -> bool:
+    """A record placed on sections that came or went whole: `licensing_section` already lists it, section by section."""
+    whole = ch["after"] if ch["before"] is None else ch["before"] if ch["after"] is None else None
+    return (whole is not None and tuple(key.split("|")[:2]) in licensing
+            and json.loads(whole).get("placement") == "sections")
+
+
+def _side_diffs(before: Path, after: Path, licensing: set[tuple[str, str]] = frozenset()) -> dict:
+    """T546 item 8: DFO placements, the side tables and the curator's diagnostics. `licensing`: the (entry, record)
+    pairs `licensing_section` already lists as changed."""
     out: dict = {"dfo": {}, "side": {}, "diagnostics": {}, "not_compared": []}
     if (before / DFO_FILE).exists() and (after / DFO_FILE).exists():
         db, da = _dfo(before / DFO_FILE), _dfo(after / DFO_FILE)
@@ -181,11 +210,13 @@ def _side_diffs(before: Path, after: Path) -> dict:
                                    "sample_gained": sorted(sa - sb)[:SAMPLE], "sample_lost": sorted(sb - sa)[:SAMPLE]}
     else:
         out["not_compared"].append(DFO_FILE)
-    for name, (fn, keys, val) in SIDE_TABLES.items():
+    if not ((before / LICENSING_FILE).exists() and (after / LICENSING_FILE).exists()):
+        out["not_compared"].append(LICENSING_FILE)
+    for name, (fn, keys) in SIDE_TABLES.items():
         if (before / fn).exists() and (after / fn).exists():
-            rows = [{"|".join(str(r[k]) for k in keys): str(r.get(val)) if val else "" for r in _jsonl(d / fn)}
-                    for d in (before, after)]
-            ch = _changed(*rows)
+            ch = _changed(_side_table(before / fn, keys), _side_table(after / fn, keys))
+            if name == "licensing_placement":
+                ch = {k: v for k, v in ch.items() if not _said_by_licensing(k, v, licensing)}
             if ch:
                 out["side"][name] = {"changed": len(ch), "sample": dict(list(ch.items())[:SAMPLE])}
         else:
@@ -219,14 +250,14 @@ def diff_runs(before: str | Path, after: str | Path) -> dict:
     unresolved = {f"{e}::{r}": {"before": ub.get((e, r)), "after": ua.get((e, r))}
                   for (e, r) in sorted(set(ub) | set(ua)) if ub.get((e, r)) != ua.get((e, r))}
     lic: dict = {}
-    lb, la = before / "licensing_section.jsonl", after / "licensing_section.jsonl"
+    lb, la = before / LICENSING_FILE, after / LICENSING_FILE
     if lb.exists() and la.exists():
         lic = diff_sections(lb, la, owner="record_id")
 
     def _ranked(changes):
         return {f"{e}::{r}": c.as_dict()
                 for (e, r), c in sorted(changes.items(), key=lambda kv: (-kv[1].blast, kv[0]))}
-    side = _side_diffs(before, after)
+    side = _side_diffs(before, after, set(lic))
     return {"before": str(before), "after": str(after),
             "rules_changed": len(rules), "unresolved_changed": len(unresolved),
             "licensing_changed": len(lic),
@@ -257,7 +288,7 @@ def summary(rep: dict, top: int = 40) -> str:
              f"{rep['unresolved_changed']:,} unresolved change(s) · "
              f"{rep['licensing_changed']:,} licensing record(s) moved · "
              f"{rep.get('dfo_changed', 0):,} DFO place(s) moved · "
-             f"{rep.get('side_changed', 0):,} tidal/outside table(s) changed · "
+             f"{rep.get('side_changed', 0):,} side table(s) changed · "
              f"{rep.get('diagnostics_changed', 0):,} diagnostic(s) changed", *_standing_lines(rep), ""]
     for k, c in list(rep["rules"].items())[:top]:
         lines.append(f"  {k}  +{c['gained']:,} -{c['lost']:,}"
@@ -272,7 +303,8 @@ def summary(rep: dict, top: int = 40) -> str:
         lines.append(f"  dfo {k}  +{c['gained']:,} -{c['lost']:,}"
                      + (f" outcome {c['outcome'][0]} → {c['outcome'][1]}" if c["outcome"][0] != c["outcome"][1] else ""))
     for k, c in (rep.get("side") or {}).items():
-        lines.append(f"  {k}: {c['changed']:,} section(s) changed")
+        lines.append(f"  {k}: {c['changed']:,} row(s) changed")
+        lines += [f"    {x}: {v['before']} → {v['after']}" for x, v in c["sample"].items()]
     for k, v in list((rep.get("diagnostics") or {}).items())[:top]:
         lines.append(f"  {k}: {v['before']} → {v['after']}")
     return "\n".join(lines)

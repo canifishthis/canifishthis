@@ -167,8 +167,10 @@ _SLICE_Q = (("part", "SELECT p.item_ord, p.part_ix, p.akey, p.grp, p.run, l.text
 
 def slice_problems(release: Path, limit: int = 30) -> List[str]:
     """Every `water-<region>` slice holds, for each water it holds, exactly the whole file's parts, marks and
-    sections."""
+    sections. Asked of every water in the slice's own `item` table, so a water that lost ALL its rows is found too. A
+    release with no slice file fails: nothing was checked."""
     out: List[str] = []
+    checked = 0
     with tempfile.TemporaryDirectory() as t:
         whole = _water_db(release, t)
         full = {k: {} for k, _ in _SLICE_Q}
@@ -182,14 +184,20 @@ def slice_problems(release: Path, limit: int = 30) -> List[str]:
             p = Path(t) / gz.name.replace(".gz", "")
             p.write_bytes(gzip.decompress(gz.read_bytes()))
             db = sqlite3.connect(p)
+            checked += 1
+            held = {o for (o,) in db.execute("SELECT item_ord FROM item")}
+            if not held:
+                out.append(f"slice: {gz.name} holds no water")
             for k, q in _SLICE_Q:
                 got: Dict[int, set] = {}
                 for row in db.execute(q):
                     got.setdefault(row[0], set()).add(row)
-                for o, rows in sorted(got.items()):
-                    if rows != full[k].get(o, set()):
+                for o in sorted(held | set(got)):
+                    if got.get(o, set()) != full[k].get(o, set()):
                         out.append(f"slice: {gz.name} {k} of water ord {o} differs from the whole water file")
             db.close()
+    if not checked:
+        out.append(f"slice: {Path(release).name} has no water-<region> file, so no slice was checked")
     return out[:limit]
 
 

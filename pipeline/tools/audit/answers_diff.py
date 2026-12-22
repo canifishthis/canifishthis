@@ -36,7 +36,8 @@ starts, so every day is covered once; a weekday or hours moment is compared per 
     water       the key's steelhead presence, steelhead rules, water kind, tidal flag
     the rest    every section frame (ladder, rows, gear, licence, display) whole, rule refs as rule ids: a difference no
                 field above explains is listed as "wording only" (only text fields differ) or "other" (its field paths
-                named) — never dropped. A rows frame whose difference is only the card's layout (the rows' order and
+                named) — never dropped. Where a frame has a listed change, only the fields that change explains are
+                taken out (`unexplained`) and the rest is still compared. A rows frame whose difference is only the card's layout (the rows' order and
                 grouping, the fish it asks about, the steelhead line, the page's possession row; nothing under
                 `LAW_PATH_KEYS`: a decided answer, a group's or a row's numbers, a stamp) with the keeping law the same
                 is "the fish card's rows" (it says when rows split, join or reorder). The year strips (`rows[].year`,
@@ -590,8 +591,13 @@ def leaf_diffs(a, b, path: str = "", out: Optional[list] = None, cap: int = 12) 
 
 
 def only_words(paths: Iterable[str]) -> bool:
+    """Every path is words. `when` is words only as a leaf ("Jan 1 to Mar 31"): a licence document's `when` is a table
+    (`when.act`, `when.species`), and a change inside it changes who needs the document."""
+    def words(p: str) -> bool:
+        segs = [seg.split("[")[0] for seg in p.split(".") if seg]
+        return any(k in TEXT_KEYS and (k != "when" or i == len(segs) - 1) for i, k in enumerate(segs))
     paths = list(paths)
-    return bool(paths) and all(any(seg.split("[")[0] in TEXT_KEYS for seg in p.split(".") if seg) for p in paths)
+    return bool(paths) and all(map(words, paths))
 
 
 # ------------------------------------------------------------------------------------------------------- the facets
@@ -984,8 +990,8 @@ def joint_changes(ka: Keeping, kb: Keeping, skip: set, seed: str, st_water: bool
     """Where two sides' keeping law differs, by the baskets each accepts (J's method: every fish alone at every length
     piece, seeded random baskets, each limit of either side filled to its number and one past it). A fish whose own
     answer or size lines changed is left out (its facets say it); on a steelhead water a rainbow over the steelhead
-    length and a steelhead under it are no fish (p.80, J's `_st_skip`). [(kind, errs, subject, before, after)]: a
-    fish alone whose most moved (a limit it shares: the fish moving alike are one change) and a basket of several fish
+    length and a steelhead under it are no fish (p.80, J's `_st_skip`). [(kind, errs, subject, before, after, the fish
+    codes)]: a fish alone whose most moved (a limit it shares: the fish moving alike are one change) and a basket of several fish
     (the smallest the sides disagree on) are each a `shared_limit`."""
     import random
     from pipeline.deliver.answers.trout import check as CHK
@@ -1020,7 +1026,7 @@ def joint_changes(ka: Keeping, kb: Keeping, skip: set, seed: str, st_water: bool
         subject = species_words(species) + ("" if len(origins) == 2 else f" ({origins[0]})")
         at = "; ".join(f"{L:g} cm: {_num(a)} -> {_num(b)}" for L, a, b in xs[:3]) + (" …" if len(xs) > 3 else "")
         out.append(("shared_limit", errs, subject, f"keep {_num(xs[0][1])} of one kind alone",
-                    f"keep {_num(xs[0][2])} ({at})"))
+                    f"keep {_num(xs[0][2])} ({at})", frozenset(species)))
     if not both:
         return out
     rng = random.Random(f"answers_diff:{seed}")
@@ -1053,7 +1059,7 @@ def joint_changes(ka: Keeping, kb: Keeping, skip: set, seed: str, st_water: bool
         a = "allowed" if ka.accepts(seq) else "not allowed"
         b = "allowed" if kb.accepts(seq) else "not allowed"
         out.append(("shared_limit", errs, species_words(sorted(key)), f"{_basket_words(seq)} together: {a}",
-                    f"{_basket_words(seq)} together: {b}"))
+                    f"{_basket_words(seq)} together: {b}", key))
     return out
 
 
@@ -1325,6 +1331,191 @@ def _rows_pair(A, B, ra, rb, resolve_refs) -> dict:
             "va": va, "vb": vb, "ka": _keeping(A, fra, ra[1], ra[5]), "kb": _keeping(B, frb, rb[1], rb[5])}
 
 
+#: gear lists that only restate the elements and counts: an entry citing an explained rule goes with it
+GEAR_ROLLUPS = ("main", "decides", "repeats", "circumstantial", "overruled")
+#: a card row's own numbers, the ones the keeping law compares (`Keeping`)
+SHARED_ROW_KEYS = ("daily", "real_daily", "group")
+
+
+def _refs_in(v) -> set:
+    """Every rule index named in a gear `by` / `over` value (`[rule, n]`, or a list of them)."""
+    if isinstance(v, int) and not isinstance(v, bool):
+        return {v}
+    if isinstance(v, list):
+        if len(v) == 2 and all(type(x) is int for x in v):
+            return {v[0]}
+        return set().union(*(_refs_in(x) for x in v)) if v else set()
+    return set()
+
+
+def _names(v, words: set) -> bool:
+    """Whether any string anywhere in `v` is one of `words`."""
+    if isinstance(v, str):
+        return v in words
+    return any(_names(x, words) for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()))
+
+
+def _changed_fish(diffset: set, facets) -> Tuple[Dict[Tuple[str, str], set], set]:
+    """({(species, origin): what changed of it}, the species): `whole` when the answer itself (its status, or the rule
+    deciding it) is another one, so every line under it is that change; else only the parts named by the facet."""
+    parts: Dict[Tuple[str, str], set] = defaultdict(set)
+    for k in diffset:
+        if k[0] not in ("fish", "size", "possession"):
+            continue
+        what = {k[0]}
+        if k[0] == "fish":
+            x, y = (f.get(k) for f in facets)
+            if not x or not y or not x[5] or not y[5] or x[5][0] != y[5][0]:
+                what = {"whole"}
+        parts[(k[1], k[2])] |= what
+    return parts, {S for S, _o in parts}
+
+
+def _less_fish(d: dict, what: set) -> dict:
+    """One decided answer without the parts of it that changed."""
+    drop, roles = set(), set()
+    if "fish" in what:
+        drop |= {"daily", "win", "narrow"}
+        roles |= {"governs"}
+    if "size" in what:
+        roles |= {"limit"}
+    if "possession" in what:
+        roles |= {"possession", "possession_cap"}
+    out = {k: v for k, v in d.items() if k not in drop}
+    if "size" in what:
+        out["lines"] = [x for x in d.get("lines", []) if "a" not in x and "b" not in x]
+    out["roles"] = [r for r in d.get("roles", []) if r[1] not in roles]
+    return out
+
+
+def unexplained(A, B, name: str, sides: tuple, frames: dict, diffset: set, shared: set, facets) -> tuple:
+    """Both sides of section `name` without the fields that the changes already listed account for (`diffset`: the
+    facets that differ; `shared`: the fish whose shared limits moved). What is left and differs is listed by the net."""
+    if name == "rows":
+        parts, fish = _changed_fish(diffset, facets)
+
+        def rows(fr):
+            out = dict(fr)
+            out["fish"] = {}
+            for S, x in fr["fish"].items():
+                if not any(S == T for T, _o in parts):
+                    out["fish"][S] = x
+                    continue
+                got = {o: _less_fish(x[o], parts.get((S, o), set())) for o in ORIGINS
+                       if x.get(o) is not None and "whole" not in parts.get((S, o), ())}
+                if got:
+                    out["fish"][S] = got
+            keep = []
+            for r in fr.get("rows") or ():
+                mem = set(r.get("all_members") or r.get("members") or ())
+                if mem & fish:
+                    continue
+                keep.append({k: v for k, v in r.items() if k not in SHARED_ROW_KEYS} if mem & shared else r)
+            out["rows"] = keep
+            out["spp"] = [S for S in fr.get("spp") or () if S not in fish]
+            if any("possession" in w or "whole" in w for w in parts.values()):
+                out.pop("page_possession", None)
+            return out
+        return tuple(rows(fr) for fr in sides)
+
+    gear = {k[1] for k in diffset if k[0] == "gear"}
+
+    def gear_rules(fr) -> set:
+        got = set()
+        for e in gear:
+            v = fr.get("elements", {}).get(e) or fr.get("counts", {}).get(e.partition("count:")[2]) or {}
+            got |= _refs_in(v.get("by")) | _refs_in(v.get("over"))
+        return got
+
+    if name == "gear":
+        def less(fr):
+            rules = gear_rules(fr)
+            out = dict(fr)
+            out["elements"] = {e: v for e, v in fr.get("elements", {}).items() if e not in gear}
+            out["counts"] = {c: v for c, v in fr.get("counts", {}).items() if "count:" + c not in gear}
+            out["specs"] = {c: v for c, v in (fr.get("specs") or {}).items() if "count:" + c not in gear}
+            for f in ("hook", "fly", "bait_ban"):
+                if f in gear:
+                    out.pop(f, None)
+            if ("boats",) in diffset:
+                out.pop("vessel", None)
+            if gear:
+                out.pop("summary", None)                    # words made of the fields compared here
+                for k in GEAR_ROLLUPS:
+                    out[k] = [x for x in fr.get(k) or [] if not (_refs_in(x.get("by") or x.get("rule"))
+                                                                 if isinstance(x, dict) else _refs_in(x)) & rules]
+            return out
+        a, b = (less(fr) for fr in sides)
+        # a bait or a method answered by an explained rule on either side is that rule's change
+        for key, label in (("bait", "element"), ("ways", "method")):
+            gone = {x[label] for fr in sides for x in fr.get(key) or [] if _refs_in(x.get("by")) & gear_rules(fr)}
+            if key == "bait" and "bait_ban" in gear:
+                gone |= {x[label] for fr in sides for x in fr.get(key) or []}
+            for out, fr in ((a, sides[0]), (b, sides[1])):
+                out[key] = [x for x in fr.get(key) or [] if x[label] not in gone]
+        return a, b
+
+    if name == "licence":
+        docs: Dict[int, set] = defaultdict(set)
+        freed: set = set()
+        for i in range(max(len(fr["profiles"]) for fr in sides)):
+            ps = [fr["profiles"][i] if i < len(fr["profiles"]) else {} for fr in sides]
+            have = [{d["doc"] for d in p.get("documents", [])} for p in ps]
+            docs[i] = have[0] ^ have[1]
+            if bool(ps[0].get("none_needed")) != bool(ps[1].get("none_needed")):
+                freed.add(i)
+        des = [set(fr["holds"].get("designations", [])) for fr in sides]
+        named = [{rel.lid(x) for x in d} for rel, d in zip((A, B), des)]
+
+        def lic(rel, fr, other):
+            out = dict(fr)
+            reqs = {x for x in fr["holds"].get("designations", []) if rel.lid(x) not in other}
+            profiles = []
+            for i, p in enumerate(fr["profiles"]):
+                q = dict(p)
+                if i in freed:
+                    q = {}
+                else:
+                    q["documents"] = [d for d in p.get("documents", []) if d["doc"] not in docs[i]]
+                    for key in ("requirements", "others"):
+                        hit = {r["req"] for r in p.get(key) or [] if docs[i] and _names(r.get("paths"), docs[i])}
+                        reqs |= hit
+                        q[key] = [r for r in p.get(key) or [] if r["req"] not in hit]
+                profiles.append(q)
+            for q in profiles:
+                for key in ("requirements", "others"):
+                    if key in q:
+                        q[key] = [r for r in q[key] if r["req"] not in reqs]
+            out["profiles"] = profiles
+            keys = {str(x) for x in reqs} | {rel.lid(x) for x in reqs}      # a dict here is keyed by requirement
+            holds = {}
+            for k, v in fr["holds"].items():
+                holds[k] = ([x for x in v if x not in reqs] if isinstance(v, list) else
+                            {x: y for x, y in v.items() if x not in keys} if isinstance(v, dict) else v)
+            out["holds"] = holds
+            return out
+        return lic(A, sides[0], named[1]), lic(B, sides[1], named[0])
+
+    if name == "display":
+        drop = set()
+        if ("closure",) in diffset:
+            drop |= {"status", "closing", "closers", "unless_opened", "lifts"}
+        if ("tidal",) in diffset:
+            drop |= {"status"}
+        return tuple({k: v for k, v in fr.items() if k not in drop} for fr in sides)
+
+    # the ladder (fish -> origin -> rule id -> how it fared): the fish that changed, and the rules behind any change
+    _parts, fish = _changed_fish(diffset, facets)
+    rules = set()
+    for i, (rel, f) in enumerate(((A, facets[0]), (B, facets[1]))):
+        rules |= {rel.rid(r) for r in gear_rules(frames["gear"][i])}
+        for k in diffset:
+            if k in f and f[k][3]:
+                rules |= set(f[k][3].split(","))
+    return tuple({S: {o: {r: v for r, v in got.items() if r not in rules} for o, got in x.items()}
+                  for S, x in fr.items() if S not in fish} for fr in sides)
+
+
 def _diff_frames(A, B, ka, sa, kb, sb, resolve_refs, when, cache) -> List[tuple]:
     """The changes between key `ka` segment `sa` of A and key `kb` segment `sb` of B (cached per frame pair)."""
     ra, rb = A.refs(ka, sa), B.refs(kb, sb)
@@ -1345,12 +1536,9 @@ def _diff_frames(A, B, ka, sa, kb, sb, resolve_refs, when, cache) -> List[tuple]
     fa.update(rp["fa"])
     fb.update(rp["fb"])
     out = []
-    changed_sections = set()
     diff_keys_ = sorted((k for k in set(fa) | set(fb) if k[0] != "net" and
                          (fa.get(k) or (None, None))[1] != (fb.get(k) or (None, None))[1]), key=canon)
     diffset = set(diff_keys_)
-    for k in diff_keys_:
-        changed_sections.add((fa.get(k) or fb.get(k))[4])
     # per fish: hatchery and wild that change alike are one change; one that changes alone may be wild/hatchery
     done = set()
     for k in diff_keys_:
@@ -1382,20 +1570,22 @@ def _diff_frames(A, B, ka, sa, kb, sb, resolve_refs, when, cache) -> List[tuple]
                     x[3] if x else None, y[3] if y else None, when, ""))
     # the keeping law: what each side lets you keep, alone and together (the group's caps, the trout table)
     skip = {k[1] for k in diffset if k[0] in ("fish", "size")}
-    for kind, errs, subject, bw, aw in joint_changes(rp["ka"], rp["kb"], skip, canon([ra, rb, when]), st_water):
+    shared: set = set()
+    for kind, errs, subject, bw, aw, fish in joint_changes(rp["ka"], rp["kb"], skip, canon([ra, rb, when]), st_water):
         out.append(("regs", kind, errs, "joint", subject, bw, aw, None, None, when, ""))
-        changed_sections.add("rows")
-    # the net: a frame that differs with no field above explaining it
+        shared |= fish
+    # the net: what a frame still differs in once the fields the changes above explain are taken out of both sides. A
+    # change to one fish, one gear element or one document never hides another change of the same frame.
     for n, x_ref, y_ref in zip(SECTION_NAMES, ra, rb):
-        x, y = fa[("net", n)], fb[("net", n)]
-        if x[1] == y[1] or n in changed_sections or (n == "ladder" and diff_keys_):
+        if fa[("net", n)][1] == fb[("net", n)][1]:
             continue
-        if n == "rows":
-            va = net_value(A, n, None, resolve_refs, rp["va"])
-            vb = net_value(B, n, None, resolve_refs, rp["vb"])
-        else:
-            va = net_value(A, n, x_ref, resolve_refs)
-            vb = net_value(B, n, y_ref, resolve_refs)
+        sides = (rp["va"], rp["vb"]) if n == "rows" else (decode(A, n, x_ref), decode(B, n, y_ref))
+        if diffset or shared:
+            sides = unexplained(A, B, n, sides, {m: (decode(A, m, x), decode(B, m, y)) for m, x, y in
+                                                 zip(SECTION_NAMES, ra, rb)}, diffset, shared, (fa, fb))
+        va, vb = net_value(A, n, None, resolve_refs, sides[0]), net_value(B, n, None, resolve_refs, sides[1])
+        if canon(va) == canon(vb):
+            continue
         paths = leaf_diffs(va, vb)
         kind = "wording" if only_words(paths) else "card_rows" if n == "rows" and (
             card_only(paths) or _reordered(va, vb)) else "other"

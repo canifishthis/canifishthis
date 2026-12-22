@@ -1,0 +1,35 @@
+# T1710 — Our own checks no longer miss a changed rule or a lost river cut
+
+Status: OPEN — built, waiting for review.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1710 | Our own checks no longer miss a changed rule or a lost river cut | OPEN | — | the second review, the pull request; then the first atlas build and release after it (below) |
+
+Release: next release
+Affects: repo only
+
+Eight bugs the bug hunt found and the owner answered "Yes, a bug" to on the All findings page (2026-12-22). Each one let a
+wrong or lost rule pass a check that said all was well. Proofs: `bug-hunt/proof.md` in the project files, by ref.
+
+| ref | what passed | now |
+|---|---|---|
+| common-7 | the answers diff skipped a whole section once one change in it was explained | only the explained fields are taken out; the rest is compared |
+| reach-1 | the binding diff never read the steelhead, "may need" and licence-placement lists | it reads all three, and names a list it could not compare |
+| atlas-3 | a cut that could not be made was recorded as made | only a cut on the river is recorded; the others reach promote's "not placed" refusal |
+| atlas-4 | a cut with a typing mistake was skipped with a warning | the build stops and names each one |
+| common-9 | build_parity said IDENTICAL when a cut lost an alias or changed its label | the whole item is compared (`MAY_DIFFER` lists exceptions; it is empty) |
+| facts-8 | promote read a crashed parity report as "nothing lost" | promote refuses a report that did not finish |
+| parsing-4 | `remap_boundaries` moved one river's cut to another river at the same lake | a cut is matched by its water and its place; one still there is left alone; a lost one is named |
+| r4-pipe-2 | the slice check looked only at waters that still had rows | every water of every slice is checked, and a release with no slices fails |
+
+## What the next builds will show
+- The first release after this merges says `NOT COMPARED` for the three lists of reach-1, once: the saved baseline of the
+  last release does not have them. It keeps them from then on.
+- The first atlas build may refuse to promote a cut it used to call made (atlas-3). That is the point: look at each one,
+  fix its place, or pass `--accept-unplaced` after reading the list.
+- build_parity lists more items as changed than before, each with the fields that changed.
+
+## Not checked
+No atlas, reach run or release was built (cloud). The answers diff was run on two real releases, r-b533cb47afd5 and
+r-82fc4a03690c: the old and new code print the same. The slice check passes on r-82fc4a03690c.

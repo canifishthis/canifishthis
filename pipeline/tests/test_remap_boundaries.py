@@ -1,6 +1,7 @@
 """remap_boundaries re-points entries at renamed auto boundaries, keyed on the stable `ref`."""
 
 import json
+from dataclasses import replace
 
 from pipeline.common.models import RegistryBoundary, RegistryItem
 from pipeline.regs.parsing.remap_boundaries import apply_remap, build_remap
@@ -18,19 +19,48 @@ def test_remap_follows_the_ref_not_the_name():
                 [("mcarthur_island_slough__kamloops_lake", "Kamloops Lake", "lake:329")])
     new = _item("gnis:39492", "Thompson River",
                 [("thompson_river__kamloops_lake", "Kamloops Lake", "lake:329")])
-    assert build_remap(old, new) == {
-        "mcarthur_island_slough__kamloops_lake": "thompson_river__kamloops_lake"}
+    assert build_remap(old, new) == ({
+        "mcarthur_island_slough__kamloops_lake": "thompson_river__kamloops_lake"}, {})
 
 
 def test_unchanged_boundary_is_not_in_the_remap():
     same = _item("gnis:1", "River X", [("river_x__foo_lake", "Foo Lake", "lake:1")])
-    assert build_remap(same, same) == {}
+    assert build_remap(same, same) == ({}, {})
 
 
 def test_a_ref_missing_from_the_new_registry_is_not_guessed():
     old = _item("gnis:1", "River X", [("river_x__gone_lake", "Gone Lake", "lake:99")])
     new = _item("gnis:1", "River X", [("river_x__foo_lake", "Foo Lake", "lake:1")])
-    assert "river_x__gone_lake" not in build_remap(old, new)
+    assert build_remap(old, new) == ({}, {"river_x__gone_lake": "its water has no boundary at that place now"})
+
+
+def test_a_cut_two_rivers_share_stays_on_its_own_river():
+    """The Tranquille and the Thompson each have a boundary at the same lake: same `ref`, two waters. By `ref` alone a
+    Tranquille rule moved to the Thompson."""
+    thompson = _item("gnis:39492", "Thompson River", [("thompson_river__kamloops_lake", "Kamloops Lake", "lake:329")])
+    tranquille = _item("gnis:2", "Tranquille River", [("tranquille_river__kamloops_lake", "Kamloops Lake", "lake:329")])
+    assert build_remap({**tranquille, **thompson}, {**tranquille, **thompson}) == ({}, {})
+    renamed = _item("gnis:2", "Tranquille Creek", [("tranquille_creek__kamloops_lake", "Kamloops Lake", "lake:329")])
+    assert build_remap({**tranquille, **thompson}, {**renamed, **thompson}) == (
+        {"tranquille_river__kamloops_lake": "tranquille_creek__kamloops_lake"}, {})
+
+
+def test_an_absorbed_items_cut_follows_its_survivor_and_two_successors_are_reported():
+    old = _item("gnis:1", "Slough", [("slough__foo_lake", "Foo Lake", "lake:1")])
+    new = _item("gnis:9", "River X", [("river_x__foo_lake", "Foo Lake", "lake:1")])
+    new["gnis:9"] = replace(new["gnis:9"], aliases=("gnis:1",))
+    assert build_remap(old, new) == ({"slough__foo_lake": "river_x__foo_lake"}, {})
+    two = _item("gnis:1", "River X", [("river_x__in", "Foo Lake", "lake:1"), ("river_x__out", "Foo Lake", "lake:1")])
+    assert build_remap(old, two) == ({}, {"slough__foo_lake": "2 boundaries could be it: river_x__in, river_x__out"})
+
+
+def test_a_dead_cut_an_entry_still_names_is_reported_and_left(tmp_path):
+    p = tmp_path / "region-3.json"
+    p.write_text(json.dumps({"region": "3", "entries": [_entry("gnis:1#a", ["river_x__gone_lake"])]}), encoding="utf-8")
+    before = p.read_text()
+    report = apply_remap(tmp_path, {}, lost={"river_x__gone_lake": "why"})
+    assert report == {"changed": [], "lost": [("3", "gnis:1#a", "river_x__gone_lake", "why")]}
+    assert p.read_text() == before
 
 
 def _entry(eid, splits, *, entry_splits=None):
