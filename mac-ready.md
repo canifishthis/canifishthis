@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 19:50Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-22 20:10Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
@@ -36,9 +36,10 @@ All of it is on its own page: `git show origin/notes:mac-data-build.md`. One sma
 ## D. Release pass on a phone (blocks no merge; on the first build or staging deploy that holds the change)
 1. The Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
    /water/chilliwack-river in a phone's browser; #1153 the date set to April 5, 2027; #1137 Update button; #1111 Esri words, slow bar.
-2. Once merged (the steps are in each PR's "Test on the Mac"): #1147 Vedder link, #1162 "Read the day again", #1163 the in-season box,
-   #1164 a closed river with salmon, #1169 photo and Save, pin and Cancel, #1171 Refresh after airplane mode, #1173 a visit moved
+2. Once merged (the steps are in each PR's "Test on the Mac"): #1147 Vedder link, #1162 "Read the day again" (move a visit's day, save, edit another visit at once: both stay), #1163 the in-season box,
+   #1164 Bugaboo Creek's headline, #1177 a search for "Revelstoke Dam", #1169 photo and Save, pin and Cancel, #1171 Refresh after airplane mode, #1173 a visit moved
    to another day with no signal, #1180 Satellite on a slow line, #1183 alerts, #1185 Kootenay Lake Main Body, #1186 two gauge taps.
+   #1163, #1164, #1177 and #1185 wait for Dawson's answers before they merge.
 3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
 4. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
    Many are being fixed now: look for a merged fix first.
