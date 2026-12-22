@@ -50,6 +50,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
+    Also (T1651, link to a one-part river): open `https://canifishthis.ca/?regs=gnis:3062` from another app. The app opens the
+    Vedder's Regulations, not its Map; `?regs=gnis:8634` (Chilliwack) still opens its Map with the list of parts.
 
 ## 4. Full test tier (every cloud PR)
 16. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
