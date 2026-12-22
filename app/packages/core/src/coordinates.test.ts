@@ -55,6 +55,25 @@ describe("map links and geo:", () => {
     expect(at("Fishing hole https://maps.apple.com/?ll=49.0975,-121.9671")).toEqual([49.0975, -121.9671]);
   });
 
+  it("(T1702) Google's search links, with a plus for the space, and the pin before the view", () => {
+    for (const link of ["https://www.google.com/maps/search/49.0975,+-121.9671?entry=tts", "https://www.google.com/maps/search/49.0975,-121.9671",
+                        "https://www.google.com/maps?q=49.0975,+-121.9671", "https://www.google.com/maps/search/?api=1&query=49.0975,-121.9671",
+                        "https://www.google.com/maps/place/49.0975,-121.9671/@49.2,-122.3,12z"])
+      expect(at(link), link).toEqual([49.0975, -121.9671]);
+  });
+
+  it("(T1702) a directions link is read for its end, and refused in words when the end is a name", () => {
+    for (const link of ["https://maps.apple.com/?saddr=49.2,-123.1&daddr=49.0975,-121.9671", "https://maps.apple.com/?daddr=49.0975,-121.9671&saddr=49.2,-123.1",
+                        "https://www.google.com/maps/dir/49.2,-123.1/49.0975,-121.9671/@49.15,-122.5,10z", "https://www.google.com/maps/dir//49.0975,-121.9671",
+                        "https://www.google.com/maps/dir/49.2,-123.1/49.0975,+-121.9671/@49.15,-122.5,10z/data=!3m1!4b1",
+                        "https://www.google.com/maps/dir/?api=1&origin=49.2,-123.1&destination=49.0975%2C-121.9671",
+                        "https://www.openstreetmap.org/directions?engine=osrm_car&route=49.2,-123.1;49.0975,-121.9671#map=10/49.15/-122.5"])
+      expect(at(link), link).toEqual([49.0975, -121.9671]);
+    for (const link of ["https://www.google.com/maps/dir/49.2,-123.1/Harrison+Mills/@49.15,-122.5,10z", "https://maps.apple.com/?saddr=49.2,-123.1&daddr=Mission",
+                        "https://maps.apple.com/?saddr=49.2,-123.1"])
+      expect(why(link), link).toBe(FORMAT_WORDS.linkNoPoint);
+  });
+
   it("OpenStreetMap and geo:", () => {
     expect(at("https://www.openstreetmap.org/?mlat=49.0975&mlon=-121.9671#map=15/49.0975/-121.9671")).toEqual([49.0975, -121.9671]);
     expect(at("https://www.openstreetmap.org/#map=15/49.0975/-121.9671")).toEqual([49.0975, -121.9671]);

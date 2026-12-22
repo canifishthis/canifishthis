@@ -7,6 +7,28 @@
  * so the dot is where the app thinks you are, on every platform, and following is the camera going to each new fix.
  */
 import { colour } from "./chrome";
+import { cameraMs } from "./motion";
+
+/** the zoom a press goes in to when the map is further out than this: street scale */
+const CENTRE_ZOOM = 15;
+
+/**
+ * (T1681) WHERE MY LOCATION SENDS THE CAMERA: on a press, in to street scale (or the press's own zoom); while following, to
+ * each new fix AT THE ZOOM THE READER HAS, so zooming out holds. A fix that lands during a press's glide keeps that glide's
+ * zoom, never the half-way one; one that lands while the reader is zooming (`zooming`) waits for the next. Null: stay. Pure but for the clock it is handed.
+ */
+export function meCamera() {
+  let glide: { zoom: number; until: number } | null = null;
+  return (pressed: boolean, following: boolean, zoomNow: number, asked: number | null | undefined, at: number, zooming: boolean): { zoom: number; duration: number } | null => {
+    if (!pressed && !following) return null;
+    const gliding = glide !== null && at < glide.until;
+    if (!pressed && zooming && !gliding) return null;
+    const duration = cameraMs(pressed ? 500 : 300);
+    const zoom = pressed ? asked ?? Math.max(zoomNow, CENTRE_ZOOM) : gliding ? glide!.zoom : zoomNow;
+    if (pressed) glide = { zoom, until: at + duration };
+    return { zoom, duration };
+  };
+}
 
 export const ME_SOURCE = "me";
 /** the dot's fill radius and its ring: 18 px across, as the web's */

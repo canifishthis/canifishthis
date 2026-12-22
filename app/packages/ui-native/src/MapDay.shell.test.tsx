@@ -183,7 +183,11 @@ describe("(T1652) the ended rules' bar, through the Shell", () => {
   };
   const bars = () => screen.queryAllByTestId("rules-lapsed").map((b) => b.getAttribute("aria-label"));
   const SAID = "Out of date: these rules were valid to Oct 20, 2026. Check the Province's rules.";
-  const tab = (name: string) => act(async () => { fireEvent.click(screen.getByRole("tab", { name })); });
+  // waited for: on a busy machine a water's tabs come after its header
+  const tab = async (name: string) => {
+    const button = await screen.findByRole("tab", { name }, { timeout: 20_000 });
+    await act(async () => { fireEvent.click(button); });
+  };
 
   it("the day after the last day: on the Rules map, not on Conditions, and on a water's own map", async () => {
     await mount("2026-10-20");

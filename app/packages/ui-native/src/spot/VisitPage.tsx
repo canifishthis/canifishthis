@@ -51,6 +51,8 @@ export interface VisitPageProps {
   onRefresh?: () => void; refreshing?: boolean;
   /** read the day's record again (the page says its record is of another day) */
   onReread?: () => void;
+  /** (T1658) that read is running: the button waits */
+  rereading?: boolean;
   /** the ⋯ rows: remove this visit (the spot has another), report a problem */
   onRemove?: () => void; onReport?: () => void;
   error: string | null;
@@ -146,7 +148,7 @@ export function VisitPage(p: VisitPageProps) {
       {!editing && vm.stale && (
         <View testID="visit-stale" accessibilityRole="alert" style={{ gap: 10, padding: 14, borderRadius: palette.r.box, backgroundColor: palette.tint }}>
           <Text style={{ ...TYPE.small, color: palette.ink }}>{vm.stale}</Text>
-          {p.onReread && <Button palette={palette} kind="small" label={W.visit.readAgain} onPress={p.onReread} />}
+          {p.onReread && <Button palette={palette} kind="small" label={W.visit.readAgain} onPress={p.onReread} busy={p.rereading} />}
         </View>
       )}
       {!editing && !vm.stale && <VisitSummaryCard summary={vm.summary} palette={palette} theme={p.theme} />}
