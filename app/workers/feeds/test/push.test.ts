@@ -340,7 +340,8 @@ describe("when a wake is sent (T739)", () => {
     expect(wakeReason("dfo", true, { regions: 6, unchangedRegions: 6, notices: 3, answersChanged: 0 })).toBe(null);   // (M1) notices never wake
     expect(wakeReason("dfo", true, { regions: 6, unchangedRegions: 5, notices: 0, answersChanged: 0 })).toBe(null);   // a one-region retry
     expect(wakeReason("dfo", true, { regions: 6, unchangedRegions: 5, notices: 0, answersChanged: 1 })).toBe("dfo");
-    expect(wakeReason("dfo", false, { answersChanged: 1 })).toBe(null);
+    expect(wakeReason("dfo", false, { answersChanged: 1 })).toBe("dfo");                                              // (T1691) published, then a later write failed
+    expect(wakeReason("dfo", false, {})).toBe(null);
     expect(wakeReason("inseason", true, { new: 0, changed: 0, removed: 0 })).toBe(null);
     expect(wakeReason("inseason", true, { new: 1, changed: 0, removed: 0, moved: 1 })).toBe("inseason");
   });

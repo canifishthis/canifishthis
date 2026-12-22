@@ -10,6 +10,7 @@ first check. Read only: nothing was fixed and no ticket was opened.
 - [New problems](new-problems.md), worst first.
 - [Where each round was wrong or missed something](two-rounds.md), and how the error rates were counted.
 - [Questions for Dawson](questions.md).
+- [Third round](third-round.md), the same day: three kinds of mistake checked across every water, 5 more problems.
 - [The December 2, 2026 book](december-book.md), kept apart from the errors.
 
 ## Result

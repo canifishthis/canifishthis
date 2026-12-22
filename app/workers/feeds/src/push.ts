@@ -693,10 +693,11 @@ export function dfoAnswersChanged(prev: unknown, next: unknown): boolean {
 
 /** What a feed run changed that a phone's check reads, in a word for the record — or null (no wake). */
 export function wakeReason(job: "gauges" | "dfo" | "inseason", ok: boolean, counts: Record<string, number>): string | null {
+  // (M1) only answers that changed this run (`dfoAnswersChanged`); notices and region counts never wake. (T1691) `ok` or not:
+  // a run whose index is out and whose later write failed changed what the phones read, and no later run would say so
+  if (job === "dfo") return (counts.answersChanged ?? 0) > 0 ? "dfo" : null;
   if (!ok) return null;
   if (job === "gauges") return (counts.stations ?? 0) > 0 && (counts.unchanged ?? 0) < (counts.asked ?? 0) ? "gauges" : null;
-  // (M1) only answers that changed this run (`dfoAnswersChanged`); notices and region counts never wake
-  if (job === "dfo") return (counts.answersChanged ?? 0) > 0 ? "dfo" : null;
   // (T1690) only the run that changed the notices: new / changed / removed stand until the page moves again, and woke every
   // iPhone at every later run; or the run that first reads a notice's new water or hand-set date from the curated links
   if ((counts.linked ?? 0) > 0) return "inseason";

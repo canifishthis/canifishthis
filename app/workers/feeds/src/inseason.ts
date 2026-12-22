@@ -9,7 +9,11 @@
 // The page sits behind Akamai: Python needed a Chrome TLS fingerprint from GitHub's runners. A Worker sends a browser
 // User-Agent; a refusal is a failed run (status page + health alert), never an empty snapshot.
 //
-// Private: inseason/latest.json (the snapshot), inseason/history/<stamp>.json (each changed snapshot).
+// (T1658) NOTHING PRINTED IN A PANEL IS SKIPPED IN SILENCE: a row with too few or merged cells is read as far as it goes, and
+// whatever could not be read whole (such a row, a second table, new words beside the table) is told to the owner once.
+//
+// Private: inseason/latest.json (the snapshot), inseason/history/<stamp>.json (each changed snapshot), inseason/outside.json
+// (the panels' words outside their tables, as last read).
 import { classOfStatus, SourceError } from "./health";
 import type { Fetch, Meter, Store } from "./io";
 import { contentHash, readStored } from "./io";
@@ -45,34 +49,151 @@ const SECTION_RE = /^(Provincial\b|Region \d{1,2}[AB]?\b)/;
 /** (T609 W4) the words every in-season table's header row carries */
 const HEADER_WORDS = ["water", "change", "effective"];
 
+/** (T1658) Something printed in a region's panel that the feed could not read whole. `shown`: the app shows what was read. */
+export interface Unread {
+  section: string;
+  text: string;
+  why: string;
+  shown: boolean;
+}
+export interface InSeasonPage {
+  rows: Row[];
+  unread: Unread[];
+  /** section -> the words of its panel outside its tables, a block (paragraph, list item, heading) each */
+  outside: Record<string, string[]>;
+}
+const COLUMNS = 3;
+const BLOCKS = new Set(["p", "li", "ul", "ol", "div", "h1", "h2", "h3", "h4", "h5", "h6", "br", "tr", "td", "th", "section", "blockquote", "dt", "dd"]);
+
+/** (T1658) A table's rows under its heading row. A cell that spans rows is read in each of them; one that spans columns is
+ *  read in its first; a cell that is not there is empty. The Province's page keeps two-cell rows under three headings, empty
+ *  today: a notice typed into one is a notice. */
+function readTable(section: string, trs: readonly Tag[]): Pick<InSeasonPage, "rows" | "unread"> {
+  const rows: Row[] = [], unread: Unread[] = [];
+  const num = (c: Tag, a: string) => Math.max(1, Math.trunc(Number(c.get(a) ?? 1)) || 1);
+  let down: { text: string; left: number }[] = [];                       // by column: a cell above that reaches this row
+  for (const tr of trs.slice(1)) {
+    const cells = tr.findAll(["td", "th"], false).map((c) => ({ c, text: norm(c.getText(" ", true)) }));
+    const got: (string | undefined)[] = [];
+    const next: typeof down = [];
+    down.forEach((d, i) => { if (d) { got[i] = d.text; if (d.left > 1) next[i] = { text: d.text, left: d.left - 1 }; } });
+    let col = 0, merged = false;
+    for (const { c, text } of cells) {
+      while (got[col] !== undefined) col++;
+      const across = num(c, "colspan"), rowspan = num(c, "rowspan");
+      for (let k = 0; k < across; k++) {
+        const t = k ? "" : text;
+        got[col + k] = t;
+        if (rowspan > 1) next[col + k] = { text: t, left: rowspan - 1 };
+      }
+      if (across > 1) merged = true;
+      col += across;
+    }
+    down = next;
+    if (!cells.some((x) => x.text)) continue;                             // an empty row
+    const said = cells.map((x) => x.text).join(" | ");
+    if (HEADER_WORDS.every((w) => said.toLowerCase().includes(w)) && cells.every((x) => x.c.name === "th")) continue; // the headings again
+    const [water = "", change = "", effective = ""] = got;
+    const why = merged ? "it has a merged cell" : got.length < COLUMNS ? "it has fewer cells than the table has headings"
+      : got.slice(COLUMNS).some((t) => t) ? "it has more cells than the table has headings" : null;
+    const shown = why === null || (water !== "" && change !== "");        // which water, and what: else it is only told
+    if (shown) rows.push({ section, water, change, effective });
+    if (why !== null) unread.push({ section, text: said, why, shown });
+  }
+  return { rows, unread };
+}
+
+/** (T1658) A panel's words outside its tables and its title, block by block (a file's size in brackets is not a word). */
+function wordsOutside(panel: Tag, title: Tag | null): string[] {
+  const out: string[] = [];
+  let line = "";
+  const end = () => { const t = norm(line.replace(/\(PDF,[^)]*\)/g, "")); if (t) out.push(t); line = ""; };
+  const walk = (t: Tag) => {
+    for (const c of t.children) {
+      if (c instanceof Str) { if (c.kind === "text" || c.kind === "cdata") line += c.data; continue; }
+      const tag = c as Tag;
+      if (tag === title || tag.name === "table" || tag.name === "script" || tag.name === "style") continue;
+      const block = BLOCKS.has(tag.name);
+      if (block) end();
+      walk(tag);
+      if (block) end();
+    }
+  };
+  walk(panel);
+  end();
+  return out;
+}
+
+/** (T1658) what a panel printed that was not read whole: told ONCE per set (keyed by it), as something to act on */
+export function unreadEvent(unread: readonly Unread[], at: string): FeedEvent[] {
+  if (!unread.length) return [];
+  const n = unread.length;
+  return [{
+    key: `inseason-unread:${contentHash(JSON.stringify(unread))}`, kind: "inseason",
+    title: `${n} ${n === 1 ? "thing" : "things"} on the provincial in-season page the feed could not read whole`,
+    text: `${unread.map((u) => `${u.section} · "${u.text}": ${u.why}. ${u.shown ? "The app shows what was read; check it." : "The app does NOT show it."}`).join("\n")}\n\nRead the page and check what anglers see.\n\nSource: ${SOURCE_URL}`,
+    at, data: { unread, source: SOURCE_URL },
+  }];
+}
+
+/** (T1658) the panels' words outside their tables that were not there at the last read: told once, as something to read (a
+ *  closure can be printed in a line under the table, or as a new PDF link), per panel: "All streams are closed" under Region 6
+ *  is news though Region 1 has said it for weeks. `was` null: the first read, a baseline. */
+export function outsideEvent(was: InSeasonPage["outside"] | null, now: InSeasonPage["outside"], at: string): FeedEvent[] {
+  if (!was) return [];
+  const where = new Map<string, string[]>();
+  for (const [section, lines] of Object.entries(now))
+    for (const t of lines) if (!(was[section] ?? []).includes(t)) where.set(t, [...(where.get(t) ?? []), section]);
+  if (!where.size) return [];
+  const fresh = [...where].map(([text, sections]) => ({ text, sections: [...new Set(sections)] }));
+  return [{
+    key: `inseason-outside:${contentHash(JSON.stringify(fresh))}`, kind: "inseason",
+    title: `New words on the provincial in-season page, outside its tables (${fresh.length})`,
+    text: `${fresh.map((f) => `${f.sections.join(", ")} · "${f.text}"`).join("\n")}\n\nThe app shows only the tables. If one of these changes a rule, it is not in the app.\n\nSource: ${SOURCE_URL}`,
+    at, data: { outside: fresh, source: SOURCE_URL },
+  }];
+}
+
 /** scraper.scrape_in_season_changes: every accordion panel with a table → its rows. Throws when the page has no
  *  accordion (a block page, a redesign): never an empty answer. */
 export function parseInSeason(html: string): Row[] {
+  return readInSeason(html).rows;
+}
+/** (T1658) The page read whole: its rows, what could not be read whole, and the words beside the tables. */
+export function readInSeason(html: string): InSeasonPage {
   const root = parseHtml(html);
   const container = root.findAll("div").find((d) => hasClass(d, "accordion-container"));
   if (!container) throw new Error("in-season: no accordion-container on the page (blocked or redesigned?)");
-  const rows: Row[] = [];
+  const rows: Row[] = [], unread: Unread[] = [];
+  const outside: InSeasonPage["outside"] = {};
   for (const panel of container.findAll("div", false).filter((d) => hasClass(d, "panel"))) {
     const title = panel.findAll("div").find((d) => hasClass(d, "panel-title"));
     const section = norm((title ?? firstTag(panel))?.getText(" ", true) ?? "");
     if (!section) continue;
-    const table = panel.find("table");
+    if (SECTION_RE.test(section)) outside[section] = wordsOutside(panel, title ?? null);
+    const [table, ...more] = panel.findAll("table").filter((t) => !t.findParent("table"));
     if (!table) continue;
     // (T609 W4) only THE in-season tables: a known section name and the three header words; any other page of the same
     // build (a redirect, a redesign) fails the run as `parse` instead of publishing its tables as regulation changes
     if (!SECTION_RE.test(section)) throw new Error(`in-season: a table under an unknown section "${section.slice(0, 80)}" (not Provincial / Region N)`);
-    const trs = table.findAll("tr");
-    const head = (trs[0] ? [...trs[0].findAll("th"), ...trs[0].findAll("td")] : []).map((c) => norm(c.getText(" ", true)).toLowerCase()).join(" | ");
+    const trsOf = (t: Tag) => t.findAll("tr").filter((tr) => tr.findParent("table") === t);
+    const headOf = (trs: Tag[]) => (trs[0] ? [...trs[0].findAll("th"), ...trs[0].findAll("td")] : []).map((c) => norm(c.getText(" ", true)).toLowerCase()).join(" | ");
+    const trs = trsOf(table), head = headOf(trs);
     if (!HEADER_WORDS.every((w) => head.includes(w))) throw new Error(`in-season: the table under "${section.slice(0, 60)}" has no water / change / effective header (got "${head.slice(0, 120)}")`);
-    for (const tr of trs.slice(1)) {
-      const cells = tr.findAll("td");
-      if (cells.length < 3) continue;
-      const [water, change, effective] = cells.slice(0, 3).map((c) => norm(c.getText(" ", true)));
-      if (!water && !change && !effective) continue;
-      rows.push({ section, water: water!, change: change!, effective: effective! });
+    const tables = [trs];
+    // (T1658) another table in the panel: read like the first when it has the headings, else told with its words
+    for (const t of more) {
+      const rs = trsOf(t), text = norm(t.getText(" ", true));
+      if (HEADER_WORDS.every((w) => headOf(rs).includes(w))) tables.push(rs);
+      else if (text) unread.push({ section, text, why: "a second table without the water, change and effective headings", shown: false });
+    }
+    for (const t of tables) {
+      const got = readTable(section, t);
+      rows.push(...got.rows);
+      unread.push(...got.unread);
     }
   }
-  return rows;
+  return { rows, unread, outside };
 }
 function firstTag(t: Tag): Tag | null {
   for (const c of t.children) if (!(c instanceof Str)) return c as Tag;
@@ -146,6 +267,8 @@ export interface InSeasonResult {
 }
 
 const SUSPECT = "suspect.json";
+/** (T1658) priv: section -> the words of its panel outside its tables, as last read */
+const OUTSIDE = "outside.json";
 export const SUSPECT_RUNS = 3;
 
 export async function runInSeason(deps: {
@@ -172,9 +295,10 @@ export async function runInSeason(deps: {
     html = await r.text();
   }
   const looksBlocked = (t: string) => /access denied|request rejected|captcha|are you a robot|reference #\d/i.test(t);
-  let rows: Row[];
+  let rows: Row[], page: InSeasonPage;
   try {
-    rows = parseInSeason(html);
+    page = readInSeason(html);
+    rows = page.rows;
   } catch (e) {
     throw new SourceError(looksBlocked(html) ? "blocked" : "parse", String((e as Error)?.message ?? e), "inseason-page");
   }
@@ -189,7 +313,8 @@ export async function runInSeason(deps: {
     at: (deps.now ?? new Date()).toISOString(), data: { duplicates: collapsed.dups, source: SOURCE_URL },
   }] : [];
   if (collapsed.dups.length) log(`in-season: ${collapsed.dups.length} row(s) printed twice, collapsed`);
-  dupEvents.push(...undatedEvent(rows, now.toISOString()), ...noSuchDayEvent(rows, now.toISOString()));
+  dupEvents.push(...undatedEvent(rows, now.toISOString()), ...noSuchDayEvent(rows, now.toISOString()),
+                 ...unreadEvent(page.unread, now.toISOString()));
   // (T1353) a notice the owner already dated is in the published links with its curated from / to: not listed. Links that do
   // not read (bad format / not JSON) list every undatable row as before, logged — the publish step below fails that run on
   // the same links, so nothing is silently dropped or skipped; no feed store = no links = every row listed. A store read
@@ -231,14 +356,21 @@ export async function runInSeason(deps: {
   }
   // (T1690) a page that reads whole ends the count: only short readings IN A ROW are a real mass removal
   if (!drop && ((await deps.priv.get(SUSPECT)) ?? "null") !== "null") await deps.priv.put(SUSPECT, "null");
+  // (T1658) the words beside the tables, against the last read; kept, like the snapshot, once the outbox has the event
+  const outsideWas = await readStored<InSeasonPage["outside"]>(deps.priv, OUTSIDE);
+  dupEvents.push(...outsideEvent(outsideWas, page.outside, now.toISOString()));
+  const outsideMoved = JSON.stringify(outsideWas) !== JSON.stringify(page.outside);
+  const saveOutside = async () => { if (outsideMoved) await deps.priv.put(OUTSIDE, JSON.stringify(page.outside)); };
   const snap: Snapshot = { format: "inseason/1", at: now.toISOString(), url: SOURCE_URL, sha, rows };
   const sections = new Set(rows.map((r) => r.section)).size;
   const feed = deps.feed ? await publishFeed(deps, rows, sha, now) : null;
   if (prev && prev.sha === sha) {
     log(`in-season: ${rows.length} rows in ${sections} sections, unchanged`);
-    return { feed, rows: rows.length, sections, changed: false, first: false, diff: null, events: dupEvents };
+    const kept = !outsideMoved ? {} : deps.holdSnapshot ? { save: saveOutside } : (await saveOutside(), {});
+    return { feed, rows: rows.length, sections, changed: false, first: false, diff: null, events: dupEvents, ...kept };
   }
   const save = async () => {
+    await saveOutside();
     await deps.priv.put("latest.json", JSON.stringify(snap));
     await deps.priv.put(`history/${now.toISOString().replace(/[-:]/g, "").slice(0, 15)}.json`, JSON.stringify(snap));
   };
@@ -493,6 +625,23 @@ export function undatableEvent(rows: readonly Row[], at: string, dated: Readonly
   }];
 }
 
+/** (T1167) a range in a notice's text. A bare day ends one only when it is a day: never a time of day ("to 11:59 pm September
+ *  15", "12 noon") nor a day whose month follows it ("July 30 - 31 August"): such a text reads as no range, never a wrong one */
+const RANGE_IN_TEXT = "\\b([A-Z][a-z]+\\.?\\s+\\d{1,2})\\s*(?:to|-|–)\\s*([A-Z][a-z]+\\.?\\s+\\d{1,2}|\\d{1,2}(?![\\d:])(?!\\s*(?:[AaPp]\\.?[Mm]\\b|noon\\b|midnight\\b))(?!\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*))\\b";
+/** (T1690) "Exempt from spring closure (April 1 to June 14)": the range of the rule it lifts. Not "exempt from June 1 to June 30", its own */
+const LIFTED_RANGE = new RegExp(`\\b([Ee]xempt from\\s+)(?!${RANGE_IN_TEXT})([^.;]*?)${RANGE_IN_TEXT}`, "g");
+/** (T1690) "... during the spring closure (April 1 to June 14)": the range that says when a closure it names is */
+const NAMED_CLOSURE_RANGE = new RegExp(`(\\bclosures?\\s*[("“])\\s*${RANGE_IN_TEXT}`, "gi");
+/**
+ * (T1690) A notice's text without a range that is ANOTHER rule's: that of a closure it lifts or only names. Read as the notice's
+ * own, it ended a lasting change on the closure's last day. A notice that closes the water itself keeps a closure's range: its own.
+ * The owner is still told of such a notice once (`undatableEvent`: it prints dates and has no range of its own), so each is looked at.
+ */
+function ownWords(text: string, kinds: readonly string[]): string {
+  const t = text.replace(LIFTED_RANGE, "$1$4");
+  return kinds.includes("closure") ? t : t.replace(NAMED_CLOSURE_RANGE, "$1");
+}
+
 const SPECIES = ["steelhead", "rainbow trout", "bull trout", "lake trout", "cutthroat trout", "brook trout", "dolly varden", "kokanee", "whitefish", "burbot", "salmon", "trout", "char"];
 /** only what reads confidently; undefined when nothing does */
 export function parseChange(text: string): FeedRow["parsed"] | undefined {
@@ -515,9 +664,7 @@ export function parseChange(text: string): FeedRow["parsed"] | undefined {
   if (found.length) out.species = found;
   const q = /daily quota\s*=\s*(\d+)/.exec(t) ?? /\b(\d+)\s+per day\b/.exec(t);
   if (q && kinds.includes("limit")) out.dailyQuota = Number(q[1]);
-  // (T1167) a bare day ends a range only when it is a day: never a time of day ("to 11:59 pm September 15", "12 noon")
-  // nor a day whose month follows it ("July 30 - 31 August"): such a text reads as no range, never a wrong one
-  const ranges = [...text.matchAll(/\b([A-Z][a-z]+\.?\s+\d{1,2})\s*(?:to|-|–)\s*([A-Z][a-z]+\.?\s+\d{1,2}|\d{1,2}(?![\d:])(?!\s*(?:[AaPp]\.?[Mm]\b|noon\b|midnight\b))(?!\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*))\b/g)];
+  const ranges = [...ownWords(text, kinds).matchAll(new RegExp(RANGE_IN_TEXT, "g"))];
   if (ranges.length === 1) {
     const r = readDates(`${ranges[0]![1]} to ${ranges[0]![2]}`);
     if (r.kind === "ok" && r.ranges.length === 1) out.window = r.ranges[0];
