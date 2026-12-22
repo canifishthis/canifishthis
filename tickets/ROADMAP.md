@@ -64,6 +64,8 @@ book can go into 1.2.0 with stocked lakes." ("Austin" read as "audit", dictated.
   side channel, T281 in-part lake areas, T55 sloughs (owner marks).
 - Sources and checks: T1610 441 streams missing from the atlas, T593, T631, T633, T782, T827, T974, T1065, T1105,
   T1329, T1472, T1352 depth wedge, T1583 smaller rule data, T1442 obstacle details into the data.
+- Places audit, check again before any fix (owner 2026-12-22): T1646 closed rec sites, T1647 missing reserves, T1648 depth
+  chart numbers, T1649 side-creek falls on main rivers.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
   T1318 best-day prediction, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
   sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data

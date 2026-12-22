@@ -50,7 +50,7 @@ describe("the outbox", () => {
       const m = /^=\?UTF-8\?B\?(.*)\?=$/.exec(v);
       return m ? new TextDecoder().decode(Uint8Array.from(atob(m[1]!), (c) => c.charCodeAt(0))) : v;
     };
-    expect(sent.map((s) => subj(s.raw))).toEqual(["[staging] DFO: 2 new places to place (Region 6)", "[staging] New HYDAT 20261015 — run the HYDAT action"]);
+    expect(sent.map((s) => subj(s.raw))).toEqual(["ACTION [staging] DFO: 2 new places to place (Region 6)", "ACTION [staging] New HYDAT 20261015 — run the HYDAT action"]);
     expect(sent[0]!.raw).toMatch(/\r\nMessage-ID: <[^>]+@example\.com>\r\n/);
     expect(bodyOf(sent[0]!.raw)).toContain("place dfo-new:6:a");
     expect(sent[0]!.raw).toMatch(/Content-Type: multipart\/alternative/);
@@ -90,14 +90,14 @@ describe("the outbox", () => {
     const { sent, cfg } = mailbox();
     const c = { ...cfg, digest: true, digestHourUtc: 15 };
     const r1 = await deliver([ev("dfo-a"), ev("health:gauges:ok>failing:t", "health", "Gauge feed FAILED")], { store, config: c, fetch: okFetch, now: T("2026-10-28T09:00:00Z") });
-    expect(r1.messages.map((m) => m.subject)).toEqual(["[staging] DFO: 1 new place to place (Region 6)"]);
+    expect(r1.messages.map((m) => m.subject)).toEqual(["ACTION [staging] DFO: 1 new place to place (Region 6)"]);
     expect(r1.queued).toBe(1);
     const r2 = await deliver([ev("inseason:h", "inseason"), ev("hydat:20261015", "hydat")], { store, config: c, fetch: okFetch, now: T("2026-10-28T12:00:00Z") });
-    expect(r2.messages.map((m) => m.subject)).toEqual(["[staging] In-season: 1 added (Region 4)"]);
+    expect(r2.messages.map((m) => m.subject)).toEqual(["ACTION [staging] In-season: 1 added (Region 4)"]);
     const r3 = await deliver([], { store, config: c, fetch: okFetch, now: T("2026-10-28T15:05:00Z") });
     expect(r3.messages).toHaveLength(1);
-    expect(r3.messages[0]!.subject).toMatch(/^\[staging\] Daily digest: /);
-    expect(bodyOf(sent.at(-1)!.raw)).toMatch(/Daily digest — 2 items[\s\S]*Gauge feed FAILED[\s\S]*New HYDAT 20261015 is out/);
+    expect(r3.messages[0]!.subject).toBe("ACTION [staging] DFO salmon feed stale; New HYDAT 20261015 — run the HYDAT action");
+    expect(bodyOf(sent.at(-1)!.raw)).toMatch(/2 things for you to do[\s\S]*Gauge feed FAILED[\s\S]*New HYDAT 20261015 is out/);
     // the next digest is a day later, not the next run
     await deliver([ev("hydat:x", "hydat")], { store, config: c, fetch: okFetch, now: T("2026-10-28T18:00:00Z") });
     expect(sent).toHaveLength(3);
@@ -124,7 +124,7 @@ describe("the outbox", () => {
     expect(r1.queued).toBe(1);
     const r2 = await deliver([], { store, config: c, fetch: okFetch, now: T("2026-11-03T15:05:00Z") });
     expect(r2.messages.map((m) => m.keys)).toEqual([[rows.key]]);
-    expect(r2.messages[0]!.subject).toBe("[staging] Daily digest: DFO: rule rows changed on 1 place (Region 2)");
+    expect(r2.messages[0]!.subject).toBe("ACTION [staging] DFO: rule rows changed on 1 place (Region 2)");
     const body = bodyOf(sent.at(-1)!.raw);
     expect(body).toContain("Fraser River: mainstem waters downstream of the CPR Bridge at Mission");
     expect(body).toMatch(/Was[\s\S]*Chum \| Oct 1 to Oct 31 \| No fishing for salmon/);
@@ -148,7 +148,7 @@ describe("the outbox", () => {
     expect(sent).toHaveLength(0);
     const r2 = await deliver([], { store, config: c, fetch: okFetch, now: T("2026-10-28T15:05:00Z") });
     expect(r2.messages).toHaveLength(1);
-    expect(r2.messages[0]!.subject).toMatch(/^\[staging\] Daily digest: /);
+    expect(r2.messages[0]!.subject).toBe("ACTION [staging] Gauge feed failing");
   });
 
   it("no 'all fine' digest: a day with only a recovery sends nothing", async () => {
@@ -160,10 +160,10 @@ describe("the outbox", () => {
     expect(r.messages).toEqual([]);
     expect(sent).toHaveLength(0);
     expect((await readState(store)).pending).toEqual([]);
-    // but with an issue the same day, the recovery rides along
-    await deliver([{ ...ev("health:dfo:ok>stale:u", "health", "DFO STALE") }, { ...ev("health:dfo:stale>ok:v", "health", "DFO OK again"), fine: true }], { store, config: c, fetch: okFetch, now: T("2026-10-29T16:00:00Z") });
+    // but with something to act on the same day, the recovery rides along
+    await deliver([ev("hydat:20261015", "hydat"), { ...ev("health:dfo:stale>ok:v", "health", "DFO OK again"), fine: true }], { store, config: c, fetch: okFetch, now: T("2026-10-29T16:00:00Z") });
     expect(sent).toHaveLength(1);
-    expect(bodyOf(sent[0]!.raw)).toMatch(/DFO STALE[\s\S]*DFO OK again/);
+    expect(bodyOf(sent[0]!.raw)).toMatch(/New HYDAT 20261015 is out[\s\S]*News: nothing to do[\s\S]*DFO salmon feed: working again/);
   });
 
   it("dry run: shows the messages, sends nothing, records nothing", async () => {
