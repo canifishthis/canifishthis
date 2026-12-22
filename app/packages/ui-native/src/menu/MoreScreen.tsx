@@ -38,6 +38,8 @@ import { SettingsPage, type MobileDataControl } from "./SettingsPage";
 import { GetAppBlock } from "../GetAppBlock";
 import { arrowFocusProps } from "../arrowFocus";
 import { surface } from "../surface";
+import { Button } from "../Button";
+import { reloadPage } from "./reloadPage";
 
 export type { MobileDataControl };
 
@@ -194,6 +196,15 @@ function DataBlock({ vm, palette, sync, onSync }: { vm: MoreVM["data"]; palette:
         {/* (T703) only what the table does not say: a release this app cannot use, a download (when there is no sync button
             to say it), and a source that failed */}
         {vm.updates && <UpdateLines vm={vm.updates} palette={palette} showRelease={!sync} indent={sync ? TOP_BAR.slot + 4 + SPACE.s2 : 0} />}
+        {/* (T1413) the website's: this page is too old for the new data, so reload it (the phone's `updates` says "update the app") */}
+        {vm.reload !== null && (
+          <View style={{ gap: SPACE.s1, paddingLeft: GUTTER + (sync ? TOP_BAR.slot + 4 + SPACE.s2 : 0), paddingRight: GUTTER,
+                         paddingTop: SPACE.s1, paddingBottom: SPACE.s2 }}>
+            <Text testID="data-reload" style={{ ...TYPE.small, color: palette.ink }}>{vm.reload.line}</Text>
+            <Button palette={palette} kind="link" size="meta" label={vm.reload.button} onPress={reloadPage} testID="data-reload-action"
+                    style={{ alignSelf: "flex-start" }} />
+          </View>
+        )}
         {/* a newer release: the sync button's words say it, and where there is none, this does */}
         {vm.newRelease !== null && !sync && (
           <View testID="data-new-release"

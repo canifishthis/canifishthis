@@ -226,7 +226,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                     data={{ ...dataFacts, newRelease: syncState.newRelease,
                             // (T231) the update service's sources and download, for the Updates row
                             updates: syncState.updates
-                              ? { sources: syncState.sources, release: syncState.updates.release } : null,
+                              ? { sources: syncState.sources, release: syncState.updates.release,
+                                  needsApp: syncState.updates.needsApp ?? null } : null,
                           }}
                     // (T231, T298) a phone downloads whole sets: the mobile-data setting (Always / Ask / Wi-Fi only)
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"
