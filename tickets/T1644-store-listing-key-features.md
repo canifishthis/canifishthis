@@ -20,8 +20,8 @@ free and to email to support if you want to help with the costs"
 
 ## What it says, and what each line rests on
 All of it is in 1.0.0, the version people can download now (checked on tag `v1.0.0`).
-- The Synopsis reader: `ui-native/src/regs/PdfViewer.native.tsx` opens the page, `book_box` marks the passage; the PDF is
-  part of the phone's first download. Salmon and in-season rules link to web pages with no highlight, so the text says so.
+- The Synopsis reader: `ui-native/src/regs/PdfViewer.native.tsx` opens the page, `book_box` marks the passage for most rules (a
+  salmon card's Synopsis page opens unmarked, so the text says "most"); the PDF is part of the phone's first download. Salmon and in-season rules link to web pages with no highlight, so the text says so.
 - Land, depth charts, launches, obstacles: the layers and the Info tab (`core/src/layers.ts`, `infoCard.ts`, `obstacles.ts`).
 - Privacy: not "only app analytics". The app also sends crash reports (on by default, with a switch), an install count, a
   spot's rough place to Open-Meteo and the reports a person sends (`docs/play/data-safety.md`). The text names the first
@@ -29,11 +29,18 @@ All of it is in 1.0.0, the version people can download now (checked on tag `v1.0
 
 ## Left out
 - Municipal regulations: the data holds one, Lost Lagoon (`data/curated/regulations/local_closures/region-2.json`), and
-  its source is not an official page. Google refused 1.0.0 over sources (T1631), so the listing does not claim them.
+  its source, StanleyParkVan.com, is not an official page (T981 found no by-law that names it). Google refused 1.0.0 over
+  sources (T1631), so the listing does not claim them; it names that site under "Other sources".
+
+## The costs line
+Google's payments help page lets a gift to a creator skip Play billing when all of it goes to the creator and it unlocks
+nothing. Apple's 3.2.1(vii) allows the same kind of gift, but 3.1.1 bans steering people to outside purchases, so Apple is
+the bigger risk. If either store objects, that one line goes.
 
 ## Kept from T1631
 The "NOT A GOVERNMENT APP" block near the top, the non-affiliation sentence, and every government source with its link.
 
 ## Proved
+- A second agent checked every line against `v1.0.0` (W69); its fixes are in: "most" on the highlight, size limits back.
 - `tools/store-listing.test.ts` and `tools/not-affiliated.test.ts` pass (33): the text is under the 4,000 limit of both stores.
 - Not verified: whether Google or Apple accept it. That is known only after a review.
