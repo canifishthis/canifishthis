@@ -5,7 +5,8 @@
 
 `carry` (a real step of the annual update, `docs/runbooks/annual-synopsis.md`): writes into NEW
 every entry of OLD the new book still prints UNCHANGED — the same `entry_id` in a full export of the new
-extraction (`batch_exporter --force`) whose `raw_regs` equal the entry's `regs_verbatim` — copied as it
+extraction (`batch_exporter --force`) whose `raw_regs` equal the entry's `regs_verbatim` and whose printed
+marks ("Incl. Tribs", "Classified", "Stocked") are the entry's `symbols` — copied as it
 is, curator work and all (display names, matched items, binds to other waters' cut-points, which a
 re-ingest would refuse: they are not on the row's own menu). Province and zone tables (`z…`) are
 carried whole: the parser never writes them; the owner checks those pages by hand. Rows that changed
@@ -26,6 +27,7 @@ from pathlib import Path
 from typing import Optional
 
 from pipeline.common import entry_id as EID
+from pipeline.regs.parsing.io import printed_words, row_marks
 from pipeline.tools.synopsis_diff import load_book
 
 
@@ -36,17 +38,20 @@ def batch_items(batches: Path) -> list[dict]:
     return [it for f in files for it in json.loads(f.read_text(encoding="utf-8"))["items"]]
 
 
-def _words(text) -> list[str]:
-    """The printed words, whitespace aside: what decides whether a row's text changed."""
-    return str(text or "").split()
-
-
 def carry(batches: Path, old_dir: Path, out: Path) -> dict[str, list[str]]:
     """Write OLD's unchanged entries + every table into OUT (region files laid out as OLD's).
     Returns {"carried", "changed", "new", "gone", "reflowed"} entry ids. (Owner 2026-11-05) a row whose printed WORDS are
     the same and only its line breaks / spacing moved is carried (its curated text kept): `reflowed` lists those, a subset
-    of `carried`, so a reflow is seen and never parsed again (T415: Heber's "when open" vs "when\nopen")."""
-    raw = {str(it["entry_id"]): str(it["raw_regs"]) for it in batch_items(batches)}
+    of `carried`, so a reflow is seen and never parsed again (T415: Heber's "when open" vs "when\nopen"). (T1658) A row whose
+    printed marks moved is `changed` though its words are the same: "Incl. Tribs" decides whether its side creeks get the rule."""
+    rows: dict[str, dict] = {}
+    for it in batch_items(batches):
+        eid = str(it["entry_id"])
+        if eid in rows:         # the exporter sends a row printed twice once (`printed_twice` in its manifest)
+            raise ValueError(f"{batches}: {eid} is in the batches twice, so one printing would hide the other — export "
+                             "every row again (batch_exporter --force)")
+        rows[eid] = it
+    raw = {eid: str(it["raw_regs"]) for eid, it in rows.items()}
     if any(out.glob("region-*.json")):
         raise FileExistsError(f"{out}: already holds region files — carry into an empty dir")
     out.mkdir(parents=True, exist_ok=True)
@@ -62,7 +67,8 @@ def carry(batches: Path, old_dir: Path, out: Path) -> dict[str, list[str]]:
                 keep.append(e)
             elif eid not in raw:
                 got["gone"].append(eid)
-            elif _words(raw[eid]) != _words(e.get("regs_verbatim")):
+            elif printed_words(raw[eid]) != printed_words(e.get("regs_verbatim")) \
+                    or row_marks(rows[eid]["symbols"]) != row_marks(e.get("symbols")):
                 got["changed"].append(eid)
             else:
                 keep.append(e)
@@ -104,7 +110,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if a.cmd == "carry":
         got = carry(a.batches, a.catalogue, a.out)
         print(f"carried {len(got['carried'])} unchanged water rows + every table -> {a.out}")
-        for k, why in (("changed", "printed text changed — parse"), ("new", "not in last year's book — parse"),
+        for k, why in (("changed", "printed text or marks changed — parse"), ("new", "not in last year's book — parse"),
                        ("gone", "not in the new book — confirm removal"),
                        ("reflowed", "same words, other line breaks — carried, curated text kept")):
             print(f"{len(got[k])} {k} ({why})")
