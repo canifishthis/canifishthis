@@ -83,6 +83,8 @@ export function dfoSection(events: FeedEvent[]): Section {
   const rows = ds.filter((d) => d.kind === "rows");
   const nRows = rows.reduce((n, d) => n + (d.rows?.length ?? 0), 0);
   const unread = ds.filter((d) => d.kind === "rows-baseline");
+  // (T1691) a limit in words the feed knows but cannot turn into a number
+  const noNumber = ds.filter((d) => d.kind === "unread");
   const parts: string[] = [];
   if (toPlace.length) parts.push(`${plural(toPlace.length, "new place")} to place`);
   if (held.length) parts.push(`${plural(held.length, "item")} held`);
@@ -90,6 +92,7 @@ export function dfoSection(events: FeedEvent[]): Section {
   if (header.length) parts.push(`${plural(header.length, "header note")}`);
   if (texts.length) parts.push(`header text changed in ${plural(texts.length, "region")}`);
   if (wording.length) parts.push(`${plural(wording.length, "new wording", "new wordings")} in a limits cell`);
+  if (noNumber.length) parts.push(`${plural(noNumber.length, "limit")} the app could not read`);
   if (rows.length) parts.push(`rule rows changed on ${plural(nRows, "place")}`);
   if (unread.length) parts.push(`row changes not compared in ${plural(unread.length, "region")}`);
   for (const d of site) parts.push(d.affects);
@@ -112,6 +115,8 @@ export function dfoSection(events: FeedEvent[]): Section {
         : d.kind === "wording"
         ? [{ name: `New wording: "${d.clause ?? ""}"`, text: d.cell,
              note: [d.place, [d.species, d.dates || "all year", d.fn].filter(Boolean).join(", "), d.affects].filter(Boolean).join(" · ") }]
+        : d.kind === "unread"
+        ? [{ name: d.place, text: d.cell, note: [[d.species, d.dates || "all year"].filter(Boolean).join(", "), d.affects].join(" · ") }]
         : d.kind === "text"
         ? [...(d.was ?? []).map((t: string) => ({ name: "Was", text: t, note: "" })),
            ...(d.now ?? []).map((t: string) => ({ name: "Now", text: t, note: "" })),
@@ -139,6 +144,8 @@ export function dfoSection(events: FeedEvent[]): Section {
     steps.push({
       text: `Read DFO's words for each new wording below (DFO's page for ${listRegions(sortRegions(wording.map((d) => d.region)))}) — it may change a limit. Then add one entry per template to data/curated/dfo_salmon/wording.json: kind "structure" (teach pipeline/regs/dfo_salmon/typed.py and the Worker's src/dfo/typed.ts to read it first), "note" (the card shows the row in DFO's words) or "provenance", status "accepted" (a "proposed" entry stays unknown: T549); add a line for it to pipeline/tests/test_dfo_wording.py; redeploy the feeds worker. Until then the row shows DFO's words and no number. Templates: ${[...new Set(wording.map((d) => d.template ?? ""))].map((t) => `"${t}"`).join(", ")}`,
     });
+  if (noNumber.length)
+    steps.push({ text: "Read each limit below on DFO's page. The app shows DFO's own words, so anglers are not misled. Then ask Claude to teach the feed to read it (data/curated/dfo_salmon/wording.json)." });
   if (rows.length)
     steps.push({ text: `Rule rows (${listRegions(sortRegions(rows.map((d) => d.region)))}): nothing to re-review — the places stand and the feed already publishes the new rows. Skim each "Now" row and how it was read; if one was misread, fix the reading (pipeline/regs/dfo_salmon/typed.py and the Worker's src/dfo/typed.ts). The same list, locally:`, code: `python -m pipeline.regs.dfo_salmon.live run --regions ${sortRegions(rows.map((d) => d.region)).join(" ")} --dry-run` });
   if (unread.length)
