@@ -48,7 +48,7 @@ export function useMe({ map }: WebMapRefs, me: MapProps["me"], theme: string) {
     const last = me.centred ?? own;
     const pressed = me.centre !== last.current;
     last.current = me.centre;
-    const to = aim.current(pressed, me.following, m.getZoom(), me.zoom, now());
+    const to = aim.current(pressed, me.following, m.getZoom(), me.zoom, now(), m.isZooming());
     if (to) m.easeTo({ center: [fix.lon, fix.lat], ...to, essential: false });
   }, [me?.centre, me?.following, fix?.lat, fix?.lon]);
 

@@ -14,7 +14,7 @@ import { LABEL_SOURCE_LAYERS, bankInput, halfInput, issueInput, methodInput, run
 import type { MapProps } from "../map-props";
 import { sourceTiles, tileIds } from "./tileIds";
 import { atlasTarget, copyTarget, layerHandle, publicSections } from "./handles";
-import { devCost, forcePublic, whenAtlas } from "./ready";
+import { devCost, forcePublic, rebuilding, styledOnce, whenAtlas } from "./ready";
 import type { WebMapRefs } from "./refs";
 import type { Lit } from "./useHighlight";
 
@@ -60,15 +60,19 @@ export function useChannels(refs: WebMapRefs, { wasLit, wasWater, wasCue, wasNea
     const m = map.current;
     if (!m) return;
     const again = () => {
+      if (rebuilding.delete(m)) styledOnce.add(m);
       const c = colouring.current, r = renderer.current;
       if (!c || !r) return;
       r.forget();
       copy.current.forgetStates();
       c.rebuilt(layerHandle(m, r), atlasTarget(m, r, copy.current, copyTarget(m)), tileRenderer(m, r), latestTheme.current);
     };
-    const onRestored = () => { void m.once("style.load", again); };
+    // a theme or tab changed in between waits for the style too (`afterLoad`); a map lost before its first load has that still
+    const onLost = () => { if (styledOnce.delete(m)) rebuilding.add(m); };
+    const onRestored = () => { onLost(); void m.once("style.load", again); };
+    m.on("webglcontextlost", onLost);
     m.on("webglcontextrestored", onRestored);
-    return () => { m.off("webglcontextrestored", onRestored); m.off("style.load", again); };
+    return () => { m.off("webglcontextlost", onLost); m.off("webglcontextrestored", onRestored); m.off("style.load", again); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener per map; everything it reads is a ref
   }, [map.current]);
   const statusDay = status ? readingDayOf(status.day) : 0;

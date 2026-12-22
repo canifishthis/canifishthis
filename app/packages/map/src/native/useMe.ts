@@ -18,7 +18,7 @@ export function useMe(live: Live, me: MapProps["me"], theme: MapProps["theme"], 
     const last = me.centred ?? own;
     const pressed = me.centre !== last.current;
     last.current = me.centre;
-    const to = aim.current(pressed, me.following, live.camNow.current.zoom, me.zoom, now());
+    const to = aim.current(pressed, me.following, live.camNow.current.zoom, me.zoom, now(), live.asked.current.pending(now()));
     if (to) renderer.easeTo({ lon: me.fix.lon, lat: me.fix.lat, zoom: to.zoom }, { duration: to.duration });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.centre, me?.on, me?.following, me?.fix?.lat, me?.fix?.lon]);

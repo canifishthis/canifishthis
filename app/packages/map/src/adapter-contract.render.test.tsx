@@ -94,6 +94,8 @@ class FakeGl {
   /** the style and every tile in (T175's water copy asks a settled map at once) */
   loaded() { return true; }
   getZoom() { return 9; }
+  zooming = false;
+  isZooming() { return this.zooming; }
   getBounds() { return { getWest: () => -123, getSouth: () => 48, getEast: () => -121, getNorth: () => 50 }; }
   querySourceFeatures() { return []; }
   fitBounds(b: unknown, o?: unknown) { log.push(`fit ${JSON.stringify(b)}`); web.fitOpts.push(o); }
@@ -1294,6 +1296,40 @@ it("no listener, no long press: the binding is handed no handler (its long press
     act(() => web.map!.fire("style.load"));
     expect(log.filter((l) => l.startsWith("set atlas")).sort()).toEqual(lit);
     expect(lit.some((l) => l.includes('"selected":true'))).toBe(true);
+  });
+  it("(T1681) web: a look picked while the graphics are lost is drawn once the style is back, never on a map with no style", async () => {
+    const r = render(<WebMap {...base()} />);
+    await act(async () => {});
+    const paint = vi.spyOn(web.map!, "setPaintProperty"), layout = vi.spyOn(web.map!, "setLayoutProperty");
+    const calls = () => { const n = paint.mock.calls.length + layout.mock.calls.length; paint.mockClear(); layout.mockClear(); return n; };
+    act(() => web.map!.fire("webglcontextlost"));
+    calls();
+    r.rerender(<WebMap {...base({ view: "conditions" })} />);
+    await act(async () => {});
+    expect(calls()).toBe(0);
+    act(() => { web.map!.fire("webglcontextrestored"); web.map!.fire("style.load"); });
+    expect(calls()).toBeGreaterThan(5);
+  });
+  it.each(["web", "native"] as const)("(T1681) %s: a new fix does not cut short the reader's own zoom; the next one centres again", async (which) => {
+    const { Map } = PLATFORMS[which];
+    vi.useFakeTimers({ toFake: ["Date"], now: 2_000_000 });
+    try {
+      const me = (lat: number) => ({ on: true, fix: { lat, lon: -121.95 }, following: true, centre: 0 });
+      const map = (lat: number) => <Map {...base({ me: me(lat), zoomControls: true, bare: true, data: undefined, highlight: undefined })} />;
+      const r = render(map(49.1));
+      await act(async () => {});
+      const plus = which === "native" ? screen.getByLabelText("Zoom in") : null;
+      if (plus) fireEvent.click(plus); else web.map!.zooming = true;
+      log.length = 0;
+      r.rerender(map(49.2));
+      await act(async () => {});
+      const during = log.splice(0).filter((l) => l.startsWith("ease"));
+      vi.setSystemTime(2_001_000);
+      if (!plus) web.map!.zooming = false;
+      r.rerender(map(49.3));
+      await act(async () => {});
+      expect([during, log.filter((l) => l.startsWith("ease")).map((l) => l.replace(/ z.*/, ""))]).toEqual([[], ["ease [-121.95,49.3]"]]);
+    } finally { vi.useRealTimers(); }
   });
   it("(T1681) native: + steps from where the map is, though satellite pictures still hold its rest back", async () => {
     render(<NativeMap {...base({ data: undefined, highlight: undefined, bare: true, zoomControls: true })} />);
