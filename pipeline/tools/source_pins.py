@@ -10,7 +10,8 @@ source is re-fetched (its `upstream`).
     python -m pipeline.tools.source_pins check            # verify only (exit 1 naming each file that is off)
     python -m pipeline.tools.source_pins pin PATH [...]   # hash + upload a data/source file and record it (rclone)
     python -m pipeline.tools.source_pins pin --dry-run PATH   # print what each file would take up; uploads nothing
-    python -m pipeline.tools.source_pins unpinned         # list the bucket's files no pin names (deletes nothing)
+    python -m pipeline.tools.source_pins unpinned [--ref origin/release/X ...]
+                                                          # list the bucket's files no pin names (deletes nothing)
 
 The manifest is `data/source/pins.json` (in git): per file its size, sha256, the URL it is fetched from, and where its
 bytes first came from; a GeoPackage the fetch dated (`<stem>.source.json`, `pipeline.common.source_dates`) also carries
@@ -21,7 +22,8 @@ changes under a release that was built from it.
 packed already and goes up as it is). The pin then carries `stored`, `{"codec": "zstd", "bytes": <size in the bucket>}`;
 a pin without it is stored as it is, as every pin was before. `bytes` and `sha256` are ALWAYS the unpacked file's, so
 `check` reads both kinds alike and `fetch` hashes what it unpacked: the bytes a build reads are the ones pinned, however
-they were stored. Runbook: `docs/runbooks/refresh-sources.md`. `data/fetch_data.py` stays the way to REFRESH from upstream (its live
+they were stored. (Pinned again at another `--level`, the compressed copy is replaced by one that unpacks to the same
+bytes; the older pin still fetches.) Runbook: `docs/runbooks/refresh-sources.md`. `data/fetch_data.py` stays the way to REFRESH from upstream (its live
 layers drift); pin the result again when a build should move to it.
 """
 from __future__ import annotations
@@ -37,7 +39,7 @@ from pathlib import Path
 import zstandard
 
 from pipeline.common import source_dates
-from pipeline.common.curated import SOURCE
+from pipeline.common.curated import ROOT, SOURCE
 
 MANIFEST = SOURCE / "pins.json"
 BUCKET = "r2:bc-fishing-build-assets"
@@ -193,7 +195,10 @@ def fetch() -> int:
         dest.parent.mkdir(parents=True, exist_ok=True)
         packed = "" if size is None else f", {size / 1e9:.2f} GB compressed"
         print(f"  ↓ {rel} ({pin['bytes'] / 1e9:.2f} GB{packed}) <- {pin['url']}")
-        why = _fetch_raw(pin, dest) if size is None else _fetch_packed(pin, dest, size)
+        try:
+            why = _fetch_raw(pin, dest) if size is None else _fetch_packed(pin, dest, size)
+        except OSError as e:                            # a full disk: this file fails by name, the others are still tried
+            why = str(e)
         if why:
             failed.append(f"{rel}: {why}")
     for f in failed:
@@ -208,23 +213,48 @@ def bucket_objects() -> dict[str, int]:
     return {o["Path"]: o["Size"] for o in json.loads(out)}
 
 
-def unpinned() -> int:
-    """Print the bucket's files no pin of THIS checkout names, and fail on a pin whose file is not there. It deletes
-    nothing: an older release branch or tag may still name a file listed here."""
+def _keys(files: dict) -> dict[str, str]:
+    """{the bucket key a pin names: the pin} of a manifest's `files`."""
+    return {pin["url"].removeprefix(BASE_URL + "/"): rel for rel, pin in files.items() if pin["url"]}
+
+
+def _pins_at(ref: str) -> dict:
+    """`pins.json`'s files as the git ref (`origin/release/1.1.0`) has them; a ref git does not know fails."""
+    rel = MANIFEST.relative_to(ROOT).as_posix()
+    return json.loads(subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=ROOT, check=True, capture_output=True,
+                                     text=True).stdout)["files"]
+
+
+def unpinned(refs: list[str] = ()) -> int:
+    """Print the bucket's files no pin of THIS checkout names, and fail on a pin whose file is not there or is not the
+    size its pin says. A file that a pin of one of the git `refs` names is marked `keep`. It deletes nothing."""
     have = bucket_objects()
-    named = {pin["url"].removeprefix(BASE_URL + "/"): rel for rel, pin in load()["files"].items() if pin["url"]}
+    pins = load()["files"]
+    named = _keys(pins)
+    keep = dict(READ_WITHOUT_A_PIN)
+    for ref in refs:
+        for k, rel in _keys(_pins_at(ref)).items():
+            keep.setdefault(k, f"{ref} pins it as {rel}")
     extra = {k: n for k, n in sorted(have.items()) if k not in named}
     print(f"bucket: {len(have)} files, {sum(have.values()) / 1e9:.2f} GB; {len(extra)} of them "
           f"({sum(extra.values()) / 1e9:.2f} GB) named by no pin")
     for k, n in extra.items():
-        why = READ_WITHOUT_A_PIN.get(k)
+        why = keep.get(k)
         print(f"  {'keep' if why else '?   '} {k} ({n / 1e6:.1f} MB)" + (f": {why}" if why else ""))
-    if set(extra) - set(READ_WITHOUT_A_PIN):
-        print("nothing was deleted. Deleting a '?' file is the owner's decision: docs/runbooks/refresh-sources.md")
-    missing = sorted(set(named) - set(have))
-    for k in missing:
-        print(f"  ✗ {named[k]}: its pin names {k}, which is not in the bucket")
-    return 1 if missing else 0
+    if set(extra) - set(keep):
+        print(f"nothing was deleted. Read for this list: this checkout's pins{''.join(f', {r}' for r in refs)}; another "
+              "branch may need a '?' file. Deleting one is the owner's decision: docs/runbooks/refresh-sources.md")
+    bad = 0
+    for k, rel in sorted(named.items()):
+        want = (pins[rel].get("stored") or pins[rel])["bytes"]
+        if k not in have:
+            print(f"  ✗ {rel}: its pin names {k}, which is not in the bucket")
+        elif have[k] != want:
+            print(f"  ✗ {rel}: {k} is {have[k]} bytes in the bucket, its pin says {want}")
+        else:
+            continue
+        bad += 1
+    return 1 if bad else 0
 
 
 def _upload(p: Path, digest: str, level: int, dry_run: bool) -> dict:
@@ -277,11 +307,13 @@ def pin(paths: list[str], upstream: str | None, accept_drop: bool = False, level
         if layers is not None:
             # T561: the day each layer's SOURCE is from, as the fetch recorded it beside the file
             man["files"][rel]["layer_dates"] = layers
+        if not dry_run:
+            # after each file: a later one that fails never loses the record of one already uploaded
+            man["files"] = dict(sorted(man["files"].items()))
+            MANIFEST.write_text(json.dumps(man, indent=2) + "\n", encoding="utf-8")
     if dry_run:
         print("dry run: nothing uploaded, pins.json not changed")
         return 0
-    man["files"] = dict(sorted(man["files"].items()))
-    MANIFEST.write_text(json.dumps(man, indent=2) + "\n", encoding="utf-8")
     return unpinned()
 
 
@@ -290,7 +322,9 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("fetch")
     sub.add_parser("check")
-    sub.add_parser("unpinned", help="list the bucket's files no pin names (read only)")
+    u = sub.add_parser("unpinned", help="list the bucket's files no pin names (read only)")
+    u.add_argument("--ref", action="append", default=[], metavar="GIT_REF",
+                   help="also keep what this branch's or tag's pins name (repeatable)")
     p = sub.add_parser("pin")
     p.add_argument("paths", nargs="+")
     p.add_argument("--upstream", help="where these bytes first came from (kept from the old pin when omitted)")
@@ -304,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "pin":
         return pin(a.paths, a.upstream, a.accept_drop, a.level, a.dry_run)
     if a.cmd == "unpinned":
-        return unpinned()
+        return unpinned(a.ref)
     return fetch() if a.cmd == "fetch" else check()
 
 

@@ -62,7 +62,7 @@ def test_pin_copies_the_fetchs_layer_dates_into_the_manifest(tmp_path, monkeypat
     monkeypatch.setattr(P, "SOURCE", src)
     monkeypatch.setattr(P, "MANIFEST", src / "pins.json")
     monkeypatch.setattr(P.subprocess, "run", lambda *a, **k: None)
-    monkeypatch.setattr(P, "unpinned", lambda: 0)
+    monkeypatch.setattr(P, "unpinned", lambda *a: 0)
     assert P.pin([str(g)], "upstream") == 0
     pinned = json.loads((src / "pins.json").read_text())["files"]["fwa.gpkg"]
     assert pinned["layer_dates"] == {"streams": {"date": "2024-03-26", "basis": "FWA publication"}}
@@ -78,7 +78,7 @@ def test_a_layer_that_lost_rows_is_refused_at_pin_unless_accepted(tmp_path, monk
     monkeypatch.setattr(P, "SOURCE", src)
     monkeypatch.setattr(P, "MANIFEST", src / "pins.json")
     monkeypatch.setattr(P.subprocess, "run", lambda *a, **k: None)
-    monkeypatch.setattr(P, "unpinned", lambda: 0)
+    monkeypatch.setattr(P, "unpinned", lambda *a: 0)
     source_dates.record(g, "land_access", "2026-07-22", "osm", rows=136)
     source_dates.record(g, "waterfalls", "2026-07-20", "osm", rows=2411)
     assert P.pin([str(g)], "up") == 0
@@ -113,7 +113,7 @@ def test_a_linked_source_file_is_pinned_by_where_it_sits_and_uploaded_as_its_byt
     monkeypatch.setattr(P, "MANIFEST", src / "pins.json")
     ran = []
     monkeypatch.setattr(P.subprocess, "run", lambda cmd, **k: ran.append(cmd))
-    monkeypatch.setattr(P, "unpinned", lambda: 0)
+    monkeypatch.setattr(P, "unpinned", lambda *a: 0)
     assert P.pin([str(src / "fwa" / "fwa.gpkg")], "upstream") == 0
     assert list(json.loads((src / "pins.json").read_text())["files"]) == ["fwa/fwa.gpkg"]
     assert "--copy-links" in ran[0] and ran[0][-1].endswith("/fwa.gpkg")
@@ -333,3 +333,104 @@ def test_a_pin_whose_file_is_not_in_the_bucket_fails_the_listing(bucket, capsys)
     assert P.main(["unpinned"]) == 1
     key = pin["url"].removeprefix(P.BASE_URL + "/")
     assert f"  ✗ fwa.gpkg: its pin names {key}, which is not in the bucket\n" in capsys.readouterr().out
+
+
+def test_a_pinned_file_of_the_wrong_size_in_the_bucket_fails_the_pin_and_the_listing(bucket, capsys):
+    _, pin = _pinned("fwa.gpkg", ROWS)
+    _object(bucket, pin).write_bytes(b"cut short")
+    capsys.readouterr()
+    key, size = pin["url"].removeprefix(P.BASE_URL + "/"), pin["stored"]["bytes"]
+    assert P.unpinned() == 1
+    assert f"  ✗ fwa.gpkg: {key} is 9 bytes in the bucket, its pin says {size}\n" in capsys.readouterr().out
+    other = P.SOURCE / "coast.gpkg"
+    other.write_bytes(ROWS[:1000])
+    assert P.pin([str(other)], "up") == 1                       # `pin` ends with the same check
+
+
+def test_the_listing_keeps_what_another_branch_pins(bucket, monkeypatch, capsys):
+    old = _raw_pin(bucket, ROWS)
+    p = P.SOURCE / "fwa.gpkg"
+    p.write_bytes(ROWS)
+    assert P.pin([str(p)], None) == 0
+    monkeypatch.setattr(P, "_pins_at", lambda ref: {"fwa.gpkg": old})
+    capsys.readouterr()
+    assert P.main(["unpinned", "--ref", "origin/release/1.1.0"]) == 0
+    out = capsys.readouterr().out
+    key = old["url"].removeprefix(P.BASE_URL + "/")
+    assert f"  keep {key} ({len(ROWS) / 1e6:.1f} MB): origin/release/1.1.0 pins it as fwa.gpkg\n" in out
+    assert "nothing was deleted" not in out                     # nothing is offered
+
+
+def test_another_branchs_pins_are_read_from_git_and_an_unknown_one_fails(monkeypatch):
+    ran = []
+
+    def show(cmd, **k):
+        ran.append((cmd, k["cwd"], k["check"]))
+        return subprocess.CompletedProcess(cmd, 0, '{"files": {"a": {}}}', "")
+
+    monkeypatch.setattr(P.subprocess, "run", show)
+    assert P._pins_at("origin/release/1.1.0") == {"a": {}}
+    path = P.MANIFEST.relative_to(ROOT).as_posix()
+    assert ran == [(["git", "show", f"origin/release/1.1.0:{path}"], ROOT, True)]
+
+
+def test_a_failed_upload_writes_no_pin_and_keeps_the_ones_before_it(bucket, monkeypatch):
+    good, bad = P.SOURCE / "a.gpkg", P.SOURCE / "b.gpkg"
+    good.write_bytes(ROWS)
+    bad.write_bytes(ROWS[:5000])
+    run = P.subprocess.run
+
+    def flaky(cmd, **k):
+        if cmd[1] == "copyto" and "b.gpkg" in cmd[-1]:
+            assert k["check"] is True
+            raise subprocess.CalledProcessError(1, cmd)
+        return run(cmd, **k)
+
+    monkeypatch.setattr(P.subprocess, "run", flaky)
+    with pytest.raises(subprocess.CalledProcessError):
+        P.pin([str(good), str(bad)], "up")
+    assert list(P.load()["files"]) == ["a.gpkg"]
+    assert _left(P.SOURCE) == ["a.gpkg", "b.gpkg", "pins.json"]
+
+
+def test_a_full_disk_fails_that_file_by_name_and_the_next_is_still_fetched(bucket, monkeypatch, capsys):
+    _pinned("a.gpkg", ROWS)
+    b, _ = _pinned("b.zip", NOISE)
+
+    def full(*a):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(P, "unpack", full)
+    capsys.readouterr()
+    assert P.fetch() == 1
+    assert "  ✗ a.gpkg: [Errno 28] No space left on device\n" in capsys.readouterr().out
+    assert b.read_bytes() == NOISE
+
+
+def test_the_level_asked_for_is_the_level_used(bucket, monkeypatch):
+    p = P.SOURCE / "fwa.gpkg"
+    p.write_bytes(ROWS)
+    used, pack = [], P.pack
+    monkeypatch.setattr(P, "pack", lambda src, dest, level: (used.append(level), pack(src, dest, level)))
+    P.main(["pin", "--dry-run", "--level", "7", str(p)])
+    P.main(["pin", "--dry-run", str(p)])
+    assert used == [7, P.LEVEL]
+
+
+@pytest.mark.parametrize("share,stored", [(0.94, True), (0.96, False)])
+def test_five_percent_is_what_makes_a_packed_copy_worth_it(bucket, share, stored):
+    n = int(len(NOISE) * share)
+    _, pin = _pinned("mixed.gpkg", NOISE[:n] + b"0" * (len(NOISE) - n))
+    assert ("stored" in pin) is stored
+
+
+def test_the_listing_asks_for_every_file_in_every_folder(monkeypatch):
+    ran = []
+
+    def ls(cmd, **k):
+        ran.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, '[{"Path": "a/b", "Size": 3}]', "")
+
+    monkeypatch.setattr(P.subprocess, "run", ls)
+    assert P.bucket_objects() == {"a/b": 3}
+    assert ran == [["rclone", "lsjson", "-R", "--files-only", "--fast-list", "--no-modtime", "--no-mimetype", P.BUCKET]]
