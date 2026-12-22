@@ -52,8 +52,8 @@ name = "EMAIL"
 
 [vars]
 NOTIFY_EMAIL_FROM = "status@canifishthis.ca"
-NOTIFY_DIGEST = "daily"          # DFO + in-season are urgent (at once); the rest one digest a day, only on a day with an issue
-FEEDS_ENV = "staging"            # the [staging] subject tag + footer of every email (src/email.ts)
+NOTIFY_DIGEST = "daily"          # what must be acted on: DFO + in-season at once, the rest once a day; news once a week (src/need.ts)
+FEEDS_ENV = "staging"            # the ACTION [staging] subject tag + footer of every email (src/email.ts)
 STATUS_URL = "https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/status"
 # (T404) this deployment's own names, said in emails and the backup manifest (src/index.ts Env)
 WORKER_NAME = "bc-fishing-feeds-staging"
