@@ -67,6 +67,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     shows it. Android: `install` and `bg-install`; iPhone: `first-relaunch`. A network capture shows no request to our map count or crash
     address before the press; note whether Mapbox sends one (its set-up runs at app start).
 
+19. T1658, before #1167 merges: on an Android phone, damage a saved release file (one byte), start the app: it opens and repairs itself.
+20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
+21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
+    between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
+    bull trout "in your possession: no more than 1". Compare the exemption lines before and after: one closed fish drops the group's line.
+22. T1658, next atlas and bundle build (#1179, #1177): Kitsumkalum River's length and fish; read report.json's list of rivers whose main
+    line changed, and the falls and dam distances on them. The bundle must be built again (`cut_place` has a new column); the release
+    step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
+23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
+    Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
+
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
     main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
