@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-22 20:50Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-22 23:25Z; section D of mac-ready.md)
 Blocks no merge. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -9,9 +9,18 @@ A failed line becomes a new ticket.
      #1185 Kootenay Lake Main Body, Facts; #1197 words for the picked day; #1199 facts of the last water do not stay.
    - Spots: #1162 "Read the day again" (move a visit's day, save, edit another visit at once: both stay); #1169 photo and Save, pin and
      Cancel; #1173 a visit moved to another day with no signal.
-   - Links and alerts: #1183 alerts; #1186 two gauge taps; #1192 a link over an open spot; #1194 links and restarts.
-   - Downloads and signal: #1171 Refresh after airplane mode; #1180 Satellite on a slow line; #1188 satellite Try again and Storage used;
+   - Links and alerts: #1183 alerts; #1186 two gauge taps; #1192 a link over an open spot; #1194 links and restarts, and:
+     an alert on a gauge not on the river's first part opens that part on Conditions with the gauge chosen; one made under More,
+     Notifications opens the gauge's own page; a bell notice for one part opens that part's Rules with the notice; Android on a slow
+     line: the closed "Slow connection" bar stays closed at the next load. Test bed `big-update` now expects More to say "New data
+     needs the latest app." or "New data needs a newer app."
+   - Downloads and signal: #1171 Refresh after airplane mode; #1180 (T1681) Satellite on a slow line: a first open until rivers have colours
+     (over about 3 s: a ticket), and "Zoom buttons" before the pictures are in; #1188 satellite Try again and Storage used;
      #1191 an update cut short; #1200 "Slow connection" goes away.
+   - Layout (T1687; T1684 is the gauge chart; no PR seen here yet): a sheet with a long title at the largest text on the smallest phone; the Stamp River
+     mark card; a phone browser held sideways; a saved spot opened from the Spots tab, then Back.
+   - T1740 a lake with no name (18 ha at 49.0565, -124.1323): it shows its map, Share gives a link, and a saved satellite area still says
+     saved when the lake is tapped at its other end.
    - Settings: #1196 Colour-blind stays after a restart.
 3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
 4. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
