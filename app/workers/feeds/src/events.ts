@@ -14,6 +14,9 @@
 // degraded feed (some stations / a region / a source failing) and a source down 3 runs running wait for the digest.
 // Owner 2026-10-29: GAUGE failures are the exception to the exception — a gauge feed failing, stale or degraded NEVER
 // emails alone; it rides only in the daily digest (DFO + in-season stay urgent).
+// T1650 (owner 2026-12-22): every email says in its subject if he must act (`ACTION`) or not (`FYI`), src/need.ts. The daily
+// digest goes out only on a day with something to act on, that first; news that needs nothing rides in it, or waits for
+// ONE email a week (WEEK_MS) when nothing else goes out. An urgent kind's event that needs nothing waits too.
 // Dry run: nothing sent, nothing recorded — the messages are returned (POST /run/<job>?dryNotify=1, /notify/preview).
 //
 // State (private): notify/state.json — {told: {key: at}, pending: [...], lastDigest}. A key is forgotten after a year.
@@ -21,6 +24,7 @@ import { body as webhookBody } from "./notify";
 import { isVersioned, readStored, writeMerged, type Fetch, type Store } from "./io";
 import { apkSection, render, sectionFor, type ApkInfo, type RenderCtx } from "./email";
 import { renderDigest } from "./digest";
+import { needOf, settling } from "./need";
 
 export type EventKind = "hydat" | "roster" | "inseason" | "dfo" | "health" | "report" | "crash" | "skill" | "runtiming" | "synopsis" | "card";
 export interface FeedEvent {
@@ -36,6 +40,9 @@ export interface FeedEvent {
   /** sent at once even in digest mode (a whole feed failing / stale; owner 2026-10-28). For a URGENT kind (dfo,
    *  inseason) `false` sends it to the digest instead (T366: DFO rule-row changes) */
   urgent?: boolean;
+  /** (T1650) "fyi": it needs nothing from the owner. Absent = he must act (src/need.ts): a new event is never quiet by
+   *  accident */
+  need?: "fyi";
   /** what the email template renders (src/email.ts), per kind; absent → the title + text, once */
   data?: any; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
@@ -78,6 +85,8 @@ export const NOTIFY_STATE = "notify/state.json";
  */
 export const PERSONAL_EVENT_KINDS: readonly EventKind[] = ["report", "crash"];
 const FORGET_MS = 366 * 86_400_000;
+/** (T1650) news that needs nothing waits at most this long for an email of its own */
+export const WEEK_MS = 7 * 86_400_000;
 const KIND_TITLE: Record<EventKind, string> = {
   card: "Gauge share cards",
   hydat: "HYDAT",
@@ -142,7 +151,8 @@ export function compose(events: FeedEvent[], digest = false, ctx: RenderCtx = DE
   const kinds = ORDER.filter((k) => events.some((e) => e.kind === k));
   return kinds.map((k) => {
     const es = events.filter((e) => e.kind === k);
-    return { ...render([sectionFor(k, es, ctx)], ctx), keys: es.map((e) => e.key) };
+    const need = es.some((e) => needOf(e, es) === "act") ? "act" as const : "fyi" as const;
+    return { ...render([sectionFor(k, es, ctx)], ctx, need), keys: es.map((e) => e.key) };
   });
 }
 void KIND_TITLE;
@@ -218,16 +228,24 @@ export async function deliver(
   // (T366) a DFO / in-season event marked `urgent: false` (DFO's rule-row digest) waits for the digest like the rest
   const isUrgent = (e: FeedEvent) =>
     URGENT.includes(e.kind) ? e.urgent !== false : !!e.urgent && !(e.kind === "health" && e.data?.job === "gauges");
-  const now: FeedEvent[] = digest ? fresh.filter(isUrgent) : fresh;
-  const later = digest ? fresh.filter((e) => !isUrgent(e)) : [];
+  // (T1650) at once only when he must act: an urgent kind's event that needs nothing waits like the rest
+  const atOnce = (e: FeedEvent) => isUrgent(e) && needOf(e, fresh) === "act";
+  const now: FeedEvent[] = digest ? fresh.filter(atOnce) : fresh;
+  const later = digest ? fresh.filter((e) => !atOnce(e)) : [];
   const pending = [...st.pending, ...later];
   const hour = o.config.digestHourUtc ?? 15;
+  // (T1650) a feed's trouble that began just now stays queued (never told as over, never forgotten) until it ends or lasts
+  const ready = pending.filter((e) => !settling(e, pending, o.now));
+  const waiting = pending.filter((e) => !ready.includes(e));
+  const something = ready.some((e) => needOf(e, pending) === "act")
+    || ready.some((e) => !e.fine && o.now.getTime() - Date.parse(e.at) >= WEEK_MS)
+    || (!!o.flushDigest && ready.some((e) => !e.fine));
   const due =
     digest &&
-    pending.some((e) => !e.fine) &&
+    something &&
     (o.flushDigest || ((!st.lastDigest || o.now.getTime() - Date.parse(st.lastDigest) >= 20 * 3600_000) && o.now.getUTCHours() >= hour));
-  const messages = [...compose(now, false, o.config.ctx), ...(due ? compose(pending, true, o.config.ctx) : [])];
-  const res: NotifyResult = { messages, sentVia: [], queued: due ? 0 : pending.length, failed: 0, dryRun: !!o.dryRun };
+  const messages = [...compose(now, false, o.config.ctx), ...(due ? compose(ready, true, o.config.ctx) : [])];
+  const res: NotifyResult = { messages, sentVia: [], queued: due ? waiting.length : pending.length, failed: 0, dryRun: !!o.dryRun };
   if (o.dryRun) return res;
   // a day that held only good news sends nothing: drop it once the digest hour has passed
   const quietDay = digest && !due && pending.length > 0 && pending.every((e) => e.fine) && o.now.getUTCHours() >= hour;
@@ -246,7 +264,7 @@ export async function deliver(
   }
   for (const k of told) st.told[k] = nowIso;
   // what failed waits in `pending` and goes again next run (digest or not)
-  st.pending = due ? pending.filter((e) => failedKeys.has(e.key)) : quietDay ? [] : pending;
+  st.pending = due ? pending.filter((e) => failedKeys.has(e.key) || waiting.includes(e)) : quietDay ? [] : pending;
   if (quietDay) for (const e of pending) st.told[e.key] = nowIso;
   for (const e of now) if (failedKeys.has(e.key) && !st.pending.some((p) => p.key === e.key)) st.pending.push(e);
   if (due && !res.failed) st.lastDigest = nowIso;
@@ -292,11 +310,11 @@ export async function sendTest(c: NotifyConfig, fetch: Fetch, now: Date, label: 
   const m: Message = sample.length
     ? (() => {
         const r = compose(sample, false, c.ctx)[0]!;
-        return { ...r, subject: r.subject.replace(/^(\[[^\]]+\] )?/, (t) => `${t}TEST — `) };
+        return { ...r, subject: `TEST: ${r.subject}` };
       })()
     : {
-        subject: `[${label}] TEST — notifications are wired`,
-        text: `This is a TEST message from the ${label} feeds worker, sent ${now.toISOString()}.\n\nPolicy: DFO places to review and in-season changes are emailed at once; HYDAT, roster drift and feed health come in one daily digest, sent only on a day with an issue (gauge failures too, even a whole gauge feed failing). Current state: /status on the worker.\n\nNothing needs doing.\n`,
+        subject: `TEST: FYI [${label}] the feed emails work`,
+        text: `This is a TEST message from the ${label} feeds worker, sent ${now.toISOString()}.\n\nACTION in a subject: you need to do something. FYI: you do not. DFO places to review, in-season changes and a whole feed failing are emailed at once; everything else that needs you comes in one email a day, only on a day that has something. News that needs nothing comes with it, or once a week. Current state: /status on the worker.\n\nNothing needs doing.\n`,
         keys: [],
       };
   return send(m, c, fetch, now, log);
@@ -304,7 +322,7 @@ export async function sendTest(c: NotifyConfig, fetch: Fetch, now: Date, label: 
 
 /** (owner 2026-10-29) the new-APK email: urgent, sent at once, no dedupe / state. */
 export async function sendApk(c: NotifyConfig, fetch: Fetch, now: Date, a: ApkInfo, log: (s: string) => void = () => {}): Promise<"email" | "webhook" | "log" | null> {
-  const r = render([apkSection(a)], c.ctx ?? DEFAULT_CTX);
+  const r = render([apkSection(a)], c.ctx ?? DEFAULT_CTX, "fyi");
   return send({ ...r, keys: [] }, c, fetch, now, log);
 }
 

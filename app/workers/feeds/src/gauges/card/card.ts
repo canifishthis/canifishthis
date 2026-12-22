@@ -425,7 +425,7 @@ export async function cardEvents(bucket: CardBucket, run: CardRun | null, known:
   const day = at.slice(0, 10);
   if (run && !run.ok) out.push({ key: `card-run:${day}:${run.error}`, kind: "card", title: `Gauge share cards not drawn: ${run.error}`,
     text: `The gauge run could not draw the share cards: ${run.error}. The cards already on R2 stay, older each run; a gauge without one shows the site card.`, at });
-  if (run?.failed.length) out.push({ key: `card-failed:${day}:${run.failed.map((f) => f.station).join(",")}`, kind: "card",
+  if (run?.failed.length) out.push({ key: `card-failed:${day}:${run.failed.map((f) => f.station).join(",")}`, kind: "card", need: "fyi", // the next run draws them again
     title: `${run.failed.length} gauge share card(s) failed to draw`, text: run.failed.map((f) => `${f.station}: ${f.error}`).join("\n"), at });
   if (run?.climate?.error) out.push({ key: `card-clim:${day}:${run.climate.error}`, kind: "card", title: `Gauge share cards drawn without the normal range: ${run.climate.error}`,
     text: `The gauge run could not read the climatology (${run.climate.error}), so this run's cards show the readings and forecast but no normal-range band.`, at });
@@ -451,7 +451,7 @@ export async function cardEvents(bucket: CardBucket, run: CardRun | null, known:
     if (state[m.station] && state[m.station]!.t > m.last) { await bucket.delete(k); continue; }   // drawn since: cleared
     const key = `card-missing:${m.station}:${m.first}`;
     if (known(key)) continue;
-    out.push({ key, kind: "card", title: `Gauge card missing: ${m.station} (the site card was shown)`,
+    out.push({ key, kind: "card", need: "fyi", title: `Gauge card missing: ${m.station} (the site card was shown)`,
       text: `/gauge/${m.station}/card.png had no card on R2 (${CARDS_PREFIX}${m.station}.png); the site's fixed card was served. ` +
             `Seen ${m.count} time(s), first ${m.first}, last ${m.last}. The gauge run draws a card for every station in the site's ${STATIONS_PATH}.`, at });
   }

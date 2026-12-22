@@ -17,6 +17,9 @@ export const BUTTON = 'GitHub → Actions → "feeds — run timing (PSF + DFO) 
 export const runTimingInputs = (latest: string): Record<string, string> =>
   ({ upload: "true", refresh: "true", expect_dfo: latest });
 
+/** (T1650) the worker started the run and it is not overdue: the owner has nothing to do */
+const nothingToPress = (d: Dispatch): { need?: "fyi" } => (d.state === "started" && !unfinished(d) ? { need: "fyi" } : {});
+
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** The newest "All Areas NuSEDS_<date>.zip" the record lists, or throws (a changed record is a failure to see). */
@@ -46,6 +49,7 @@ export async function checkRunTiming(env: DispatchEnv, fetch_: Fetch, bucket: { 
     text: `NuSEDS ${latest} is out; run timing was built from ${current ?? "nothing"}.\n\n` +
       dispatchSteps(dispatch, BUTTON).map((s) => s.text).join("\n"),
     data: { latest, current, dispatch },
+    ...nothingToPress(dispatch),
   };
 }
 
@@ -87,5 +91,6 @@ export async function checkSourceRefresh(env: DispatchEnv, fetch_: Fetch, bucket
     text: `The kept run-timing sources (PSF + NuSEDS) are due for their monthly refresh: ${why}. Releases are not waiting on it.\n\n` +
       dispatchSteps(dispatch, BUTTON).map((s) => s.text).join("\n"),
     data: { fetched, age, dispatch },
+    ...nothingToPress(dispatch),
   };
 }

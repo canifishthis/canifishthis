@@ -1,16 +1,16 @@
-// T627 (owner 2026-11-10/11): THE DAILY DIGEST, EASY TO READ. It opens with a few plain lines — one of counts (problem
-// reports, new error kinds, known kinds that came back), the feeds line, and what else is in it — then each
-// problem report as a short block (what and where, the reporter's words trimmed, when in B.C. time and on which build,
-// the id last), each new error kind as one entry (message, screen, build, count), repeats as a count, and after those
-// every other kind exactly as its own email says it (src/email.ts `sectionFor`: DFO, in-season, feed health, HYDAT, run
-// timing, roster, model scores, gauge cards).
+// T627 (owner 2026-11-10/11), T1650 (owner 2026-12-22): THE DAILY DIGEST, EASY TO READ. It opens with a numbered list of
+// what the owner must do (src/need.ts says what needs him), then the details of each: a problem report as a short block
+// (what and where, the reporter's words trimmed, when in B.C. time and on which build, the id last), a new error kind as
+// one entry (message, screen, build, count), every other kind exactly as its own email says it (src/email.ts
+// `sectionFor`). What needs nothing comes last, short. With nothing to do it is the week's news.
 //
 // NOTHING IS DROPPED UNSAID. Words cut short say how many more there are; a block names what else the full report
 // holds and where to read it (Review app → Reports; GET /crashes); past MAX_LINES_PER_KIND (T609) a line counts the
 // rest; an event of a kind this file does not know still gets its section.
 import { bcStampWords } from "../../../packages/core/src/day";
-import { JOB_NAME, MAX_LINES_PER_KIND, render, sectionFor, type Item, type Rendered, type RenderCtx, type Section } from "./email";
+import { JOB_NAME, MAX_LINES_PER_KIND, renderDaily, sectionFor, type Item, type Rendered, type RenderCtx, type Section } from "./email";
 import type { EventKind, FeedEvent } from "./events";
+import { feedOf, needOf } from "./need";
 
 /** the order of a digest: what people said first, then what broke, then the feeds, then the rest as before */
 export const DIGEST_ORDER: readonly EventKind[] = ["report", "crash", "health", "dfo", "inseason", "hydat", "runtiming", "synopsis", "roster", "skill", "card"];
@@ -67,14 +67,12 @@ export function reportSection(events: FeedEvent[]): Section {
   return {
     heading: `Problem reports from the app: ${events.length}`,
     subject: `${plural(events.length, "problem report")} from the app`,
+    todo: `Read ${plural(events.length, "problem report")}, then fix or dismiss ${events.length === 1 ? "it" : "each"}`,
     blocks: [{ items: shown }],
     steps: [{ text: `${REPORTS_WHERE}: each report in full, then fix or dismiss each.` }],
     why: "Someone used Report a problem in the app.",
   };
 }
-
-const isNewKind = (e: FeedEvent) => /^crash:/.test(e.key);
-const isRepeats = (e: FeedEvent) => typeof e.data?.repeats === "number";
 
 function crashItem(e: FeedEvent): Item {
   const d = e.data as Record<string, any> | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -100,64 +98,68 @@ function crashItem(e: FeedEvent): Item {
   };
 }
 
+/** the new error kinds; the kinds that are not faults and the known ones seen again are news (`newsSection`) */
 export function crashSection(events: FeedEvent[]): Section {
-  const fresh = events.filter(isNewKind);
-  const repeats = events.filter(isRepeats);
-  const other = events.filter((e) => !isNewKind(e) && !isRepeats(e));
-  const again = repeats.reduce((n, e) => n + (e.data.repeats as number), 0);
-  const shown = fresh.slice(0, MAX_LINES_PER_KIND).map(crashItem);
-  if (fresh.length > MAX_LINES_PER_KIND) shown.push({ text: `…and ${fresh.length - MAX_LINES_PER_KIND} more: ${CRASHES_WHERE}.` });
-  const counts = [fresh.length ? plural(fresh.length, "new kind") : "", again ? `${plural(again, "known kind")} seen again` : ""].filter(Boolean).join(", ");
+  const shown = events.slice(0, MAX_LINES_PER_KIND).map(crashItem);
+  if (events.length > MAX_LINES_PER_KIND) shown.push({ text: `…and ${events.length - MAX_LINES_PER_KIND} more: ${CRASHES_WHERE}.` });
   return {
-    heading: fresh.length ? `New app errors: ${fresh.length}${again ? `, and ${plural(again, "known kind")} seen again` : ""}`
-      : `App errors: ${counts || plural(other.length, "note")}`,
-    subject: fresh.length ? plural(fresh.length, "new app error") : (repeats[0] ?? other[0])!.title,
-    blocks: [
-      ...(shown.length ? [{ title: "New", items: shown }] : []),
-      // a count, never a list: a known kind is not told again (its line was in the digest of the day it was new)
-      ...(repeats.length ? [{ title: "Seen again", items: repeats.map((e) => ({ text: e.text })) }] : []),
-      ...(other.length ? [{ title: "Not defects", items: other.map((e) => ({ text: e.text })) }] : []),
-    ],
+    heading: `New app errors: ${events.length}`,
+    subject: plural(events.length, "new app error"),
+    todo: `Look at ${plural(events.length, "new app error")}, then fix or ignore ${events.length === 1 ? "it" : "each"}`,
+    blocks: [{ items: shown }],
     steps: [{ text: `Each error's stack and every report of it: ${CRASHES_WHERE}. Fix or ignore each.` }],
     why: "The app reported an error kind it had not reported before (Send crash reports, More → Data).",
   };
 }
 
-/** what one health event says of its feed, short: "Gauge feed failing", "DFO salmon feed recovered" */
-function healthWords(e: FeedEvent): string {
-  const job = e.data?.job as string | undefined;
-  if (!job) return e.title.split(" — ")[0]!;
-  return `${JOB_NAME[job] ?? job} ${e.fine ? "recovered" : String(e.data.to ?? "changed")}`;
+/** (T1650) news lines of one sort are one block, by the first part of their key */
+const NEWS_GROUPS: Record<string, string> = {
+  "card-failed": "Gauge share pictures that did not draw (each is drawn again on the next run)",
+  "crash-other": "App errors that are not faults (a lost connection, a crawler)",
+  "crash-repeats": "App errors you already know, seen again",
+};
+/** "08JC001: put: …" lines → the stations, then each cause once */
+function failedCards(e: FeedEvent): string {
+  const rows = e.text.split("\n").map((l) => { const at = l.indexOf(": "); return at < 0 ? [l, ""] : [l.slice(0, at), l.slice(at + 2)]; });
+  return `${e.key.split(":")[1]}: ${rows.map((r) => r[0]).join(", ")}. ${[...new Set(rows.map((r) => r[1]).filter(Boolean))].join(" ")}`.trim();
 }
 
-/** THE OPENING LINES. Each says only what this digest holds: a kind with nothing in it is said as "none in this
- *  digest", never as a claim about the app or the feeds now (the status page has the current state). */
-export function digestSummary(events: FeedEvent[], rest: Section[], ctx: RenderCtx): string[] {
-  const of = (k: EventKind) => events.filter((e) => e.kind === k);
-  const reports = of("report").length;
-  const crash = of("crash");
-  const fresh = crash.filter(isNewKind).length;
-  const again = crash.filter(isRepeats).reduce((n, e) => n + (e.data.repeats as number), 0);
-  const health = of("health");
-  const out = [
-    // ONE LINE OF COUNTS (owner 2026-11-11); a repeat count is said only when the day's count was taken
-    `In this digest: ${[reports ? plural(reports, "problem report") : "no problem reports",
-                        fresh ? plural(fresh, "new error kind") : "no new error kinds",
-                        again ? `${plural(again, "known error kind")} seen again` : ""].filter(Boolean).join(" · ")}`,
-    `Feeds: ${health.length ? health.map(healthWords).join("; ") : `no change of state in this digest${ctx.statusUrl ? " (the status page has the state now)" : ""}`}`,
-  ];
-  if (rest.length) out.push(`Also: ${rest.map((s) => s.subject).join("; ")}`);
-  return out;
+/** (T1650) WHAT NEEDS NOTHING, said short: a feed's troubles that ended by themselves are one block with a count and each
+ *  cause once, lines of one sort are one block, anything else its own title and text. Every event is in it. */
+export function newsSection(events: FeedEvent[]): Section {
+  const items: Item[] = [];
+  for (const job of [...new Set(events.map(feedOf).filter((j): j is string => !!j))]) {
+    const es = events.filter((e) => feedOf(e) === job);
+    const bad = es.filter((e) => !e.fine);
+    const name = JOB_NAME[job] ?? job;
+    const causes = new Map<string, number>();
+    for (const e of bad) { const c = String(e.data?.detail ?? e.title); causes.set(c, (causes.get(c) ?? 0) + 1); }
+    items.push(bad.length
+      ? { name: `${name}: ${plural(bad.length, "problem")}, ${bad.length === 1 ? "and it" : "and each"} ended by itself`,
+          text: [...causes].map(([c, n]) => (n > 1 ? `${n} times: ${c}` : c)).join("\n") }
+      : { name: `${name}: working again` });
+  }
+  const rest = events.filter((e) => !feedOf(e));
+  for (const [prefix, name] of Object.entries(NEWS_GROUPS)) {
+    const es = rest.filter((e) => e.key.startsWith(`${prefix}:`));
+    if (es.length) items.push({ name, text: es.map((e) => (prefix === "card-failed" ? failedCards(e) : e.title)).join("\n") });
+  }
+  const own = rest.filter((e) => !Object.keys(NEWS_GROUPS).some((p) => e.key.startsWith(`${p}:`)));
+  for (const e of own.slice(0, MAX_LINES_PER_KIND)) items.push({ name: e.title, text: e.text });
+  if (own.length > MAX_LINES_PER_KIND) items.push({ text: `…and ${own.length - MAX_LINES_PER_KIND} more.` });
+  return { heading: "News: nothing to do", subject: "news", blocks: [{ items }], steps: [], why: "" };
 }
 
-/** The digest of `events`: every event is in it, in `DIGEST_ORDER` (a kind that list does not name comes last). */
+/** The digest of `events`: every event is in it. What needs the owner comes first, by kind in `DIGEST_ORDER` (a kind that
+ *  list does not name comes last); what needs nothing is one short section at the end. */
 export function renderDigest(events: FeedEvent[], ctx: RenderCtx = DEFAULT_CTX): Rendered {
-  const present = [...new Set(events.map((e) => e.kind))];
+  const act = events.filter((e) => needOf(e, events) === "act");
+  const news = events.filter((e) => !act.includes(e));
+  const present = [...new Set(act.map((e) => e.kind))];
   const kinds = [...DIGEST_ORDER.filter((k) => present.includes(k)), ...present.filter((k) => !DIGEST_ORDER.includes(k)).sort()];
   const sections = kinds.map((k) => {
-    const es = events.filter((e) => e.kind === k);
+    const es = act.filter((e) => e.kind === k);
     return k === "report" ? reportSection(es) : k === "crash" ? crashSection(es) : sectionFor(k, es, ctx);
   });
-  const rest = sections.filter((_, i) => !["report", "crash", "health"].includes(kinds[i]!));
-  return render(sections, ctx, true, digestSummary(events, rest, ctx));
+  return renderDaily(sections, news.length ? newsSection(news) : null, ctx);
 }
