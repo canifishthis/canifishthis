@@ -73,7 +73,7 @@ or for the app), makes `.venv`, then fetches:
 | the basemap the app ships (`data/generated/tiles/basemap.pmtiles`) | BUILT here from `protomaps/basemap.pmtiles` (`pipeline.deliver.tiles.basemap`), then released; not pinned (T1383: nothing we make is) | 225 MB | the build checks `protomaps/basemap.pmtiles` against its sidecar |
 | DFO salmon pages, typed | DFO's live pages (`pipeline.regs.dfo_salmon.live`) | small | today's pages |
 
-Downloads resume (`curl -C -`); rerun the script after a drop (the message says "rerun to resume" for a 404 too). A file whose sha256 differs is deleted and the run fails.
+Downloads resume (`curl -C -`); rerun the script after a drop (the message says "rerun to resume" for a 404 too). A file whose sha256 differs is deleted and the run fails. A file stored compressed (T1089) is unpacked first, and needs room for both copies.
 About 17 minutes for the 25 GB at ~24 MB/s (derived, not timed since the split); on 2026-11-25 (3-8 MB/s, a shared link) the old 10 GB file dropped three times and took four runs.
 
 Everything else the build reads is in git (curated data, places, stations, the synopsis PDF and its extraction and row
@@ -103,7 +103,7 @@ lakes` one dataset). One command fetches every upstream source (T1383): the Prov
 zips (`bathymetry_vectors`, checked against their committed hash list) and the basemap source (`basemap`: Protomaps'
 latest build, kept when the file is there; delete it to move to a newer build). HYDAT stays its own run (AGENTS 64). Then `.venv/bin/python -m pipeline.tools.source_pins pin data/source/fwa/fwa.gpkg --upstream "…"`
 for each file it rewrote. Live layers drift between fetches, so a refreshed file gives a slightly different release: a
-data update, reviewed through the binding diff.
+data update, reviewed through the binding diff. Step by step, with how often: `docs/runbooks/refresh-sources.md`.
 
 Not mirrored on purpose: the region PDFs (no longer kept; nothing reads them), `data/source/psf/run_timing/cu_tiles/` (the
 run-timing workflow fetches its own). The steelhead records and the survey chart PDFs are pinned since T1414.

@@ -1,10 +1,10 @@
 # T1089 — The build-assets bucket is over R2's 10 GB free tier: store the big source file compressed, and write down how to refresh it
 
-Status: OPEN.
+Status: OPEN — the code and the runbook are in review; the files already stored are not compressed yet.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1089 | The build-assets bucket is over R2's 10 GB free tier: store the big source file compressed, and a runbook for refreshing the sources | OPEN — 0.10.1, or the first free lane before it | | owner 2026-11-24 |
+| T1089 | The build-assets bucket is over R2's 10 GB free tier: store the big source file compressed, and a runbook for refreshing the sources | OPEN — 0.10.1, or the first free lane before it | | the Mac tries one pin and fetch, then pins the big files again; the owner confirms each delete |
 
 Release: next release
 Affects: repo only
@@ -59,6 +59,21 @@ sources in one compressed, hash-named upload (or compress each: a gpkg shrinks w
 size (build sources, old releases, tiles, old-site leftovers, the release history) with a keep / prune policy. The
 trade-off to state: one bundle is simpler, but any changed input re-uploads all of it. Nothing in R2 is deleted
 without his confirmation.
+
+## 2026-12-22: the code and the runbook (cloud), and what changed since the measurement
+Dawson, 2026-12-22, on building the small tickets of the release after 1.1.0: "yes you can do those 3 items."
+- Items 1, 4 and 5 are built: `source_pins pin` compresses (zstd) where it saves 5 % or more, `fetch` unpacks and
+  checks the unpacked sha256, `check` is unchanged, `pin --dry-run` measures, `unpinned` lists what no pin names and
+  deletes nothing. Runbook: `docs/runbooks/refresh-sources.md`. The cadences in it are proposals.
+- Since 2026-11-24 the one big file was split (T1333) and more was pinned. `pins.json` now adds up to **25.4 GB** in
+  3,225 files, the 4.4 GB basemap included. About 7.2 GB of that is packed already (`.pmtiles`, zips, PDFs) and will
+  hardly shrink. The other 18.2 GB would have to shrink to about 15 % for the bucket to be under 10 GB, so
+  **compression alone will probably not reach the 10 GB target**. The owner's later words make it a soft target
+  (OWNER-RULINGS, "R2 storage is a soft target").
+- Not measured: the real files. The cloud has none of them; the Mac's `--dry-run` gives the sizes for item 1.
+- Item 3: the tidal line is a pin already (`dfo/tidal_boundary.gpkg`). `data/fetch_data.py` still downloads the old
+  `DFO_TIDAL_BOUNDARY.gpkg` at the bucket's root, so that copy stays until the fetch no longer reads it.
+- Left: item 2 on the Mac (pin again, prove a clean fetch), the sizes before and after, then the owner's deletes.
 
 ## Owner
 
