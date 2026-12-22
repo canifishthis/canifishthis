@@ -5,7 +5,7 @@ import type React from "react";
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
-import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, bcNow, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
+import { INBOX_WORDS, INSEASON_FAILURES, INSEASON_LINKS_FORMAT, bcNow, inSeasonUnplaced, isoDayOf, joinInSeason, setFailureSink } from "@app/core";
 import { httpInSeason } from "@app/data";
 import { InSeasonContext, useInSeason, useInSeasonBanners, useInSeasonCovers, useInSeasonInbox, type InboxTrack, type InSeasonInboxState, type InSeasonNow, type InSeasonOnPage } from "./inseason";
 
@@ -142,6 +142,27 @@ describe("useInSeasonInbox (T700)", () => {
       await waitFor(() => expect(out.s!.count).toBe(1));
       expect((seen[0] as Error).message).toMatch(/^in-season inbox: the saved history could not be read \(.+\) — started again$/);
     } finally { undo(); }
+  });
+
+  it("(T1658) the links did not come on a fresh device: asked again within a minute, not in an hour, and the change lands", async () => {
+    vi.useRealTimers();   // the file fakes only the clock; this test steps the timers too
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    let links = false;
+    const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [A] };
+    const serve = (async (u: string) => (String(u).endsWith("index.json") ? new Response(JSON.stringify(feed))
+      : links ? new Response(JSON.stringify({ format: INSEASON_LINKS_FORMAT, notices: { "is-a": { waters: { "gnis:1": { all: true } } } } }))
+      : new Response("", { status: 503 }))) as unknown as typeof fetch;
+    const source = httpInSeason("http://x/feeds/inseason", mem(), serve);
+    let now: InSeasonNow | null = null;
+    function One() { now = useInSeason(source, 0, "r-1", null); return null; }
+    const step = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    render(<One />);
+    await step(10);
+    expect([inSeasonUnplaced(now!.data), now!.matched.map((c) => c.id)]).toEqual([true, []]);
+    links = true;
+    await step(60_000);
+    await step(10);   // the tick's own read lands
+    expect([inSeasonUnplaced(now!.data), now!.matched.map((c) => c.id)]).toEqual([false, ["is-a"]]);
   });
 
   it("an index in a format this app does not read FAILS LOUDLY: reported, and the inbox says so while the capture answers", async () => {

@@ -85,3 +85,22 @@ export function InSeasonBanners({ banners: all, palette }: { banners: readonly I
     </View>
   );
 }
+
+/**
+ * (T1658) The changes came and the file that says which waters they are on did not: no notice can be drawn on its page, so
+ * the page says that instead of nothing (a missed closure reads as "no change"). The in-force notice's own look and place.
+ */
+export function InSeasonMissing({ url, palette }: { url: string; palette: Palette }) {
+  return (
+    <View testID="inseason-missing" style={{ marginTop: SPACE.s3, marginHorizontal: GUTTER, borderRadius: RADIUS.box,
+                                             borderLeftWidth: 6, padding: SPACE.s3, borderLeftColor: palette.warning,
+                                             backgroundColor: palette.noAccessBand }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+        <Text aria-hidden style={[TYPE.regsBodyBold, { color: palette.ink }]}>{INSEASON_WORDS.warn}</Text>
+        <Text accessibilityRole="alert" style={[TYPE.regsBodyBold, { color: palette.ink, flex: 1 }]}>{INSEASON_WORDS.missing}</Text>
+      </View>
+      <Text style={[TYPE.regsBody, { color: palette.ink, marginTop: SPACE.s1 }]}>{INSEASON_WORDS.missingNote}</Text>
+      <SourceRow vm={inSeasonSourcesOf({ url })} palette={palette} testID="inseason-missing-source" />
+    </View>
+  );
+}

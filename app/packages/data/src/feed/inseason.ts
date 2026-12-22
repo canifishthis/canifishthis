@@ -7,6 +7,10 @@
  * when a fetch fails, the last capture answers. A feed fetched without its links (links missing or unreadable) is
  * kept with the captured links, never with none: an outage of one file must not turn matched changes into the
  * "not on the map yet" notice. Asked once per `ttlMs`; every answer resolves, never rejects.
+ *
+ * (T1658) CHANGES WITH NO LINKS ARE ASKED FOR AGAIN SOON. A device with no captured links whose `matches.json` did not come
+ * places no change on any water: that answer stands for `INSEASON_RETRY_MS` (doubling to `INSEASON_RETRY_MAX_MS` while it
+ * keeps failing), never for the hour, and the water pages say so meanwhile (core `inSeasonUnplaced`).
  */
 import { INSEASON_FAILURES, inSeasonFeedRefusal, inSeasonRowsRefused, isFeedTooNew, parseInSeasonFeed, reported, parseInSeasonLinks,
          type FeedGate, type InSeasonFeed, type InSeasonLinks } from "@app/core";
@@ -34,6 +38,8 @@ export interface InSeasonSource {
 }
 
 export const INSEASON_TTL_MS = 60 * 60_000;
+/** (T1658) how soon a feed read without its links is read again, and the longest wait while it keeps failing */
+export const INSEASON_RETRY_MS = 30_000, INSEASON_RETRY_MAX_MS = 5 * 60_000;
 
 export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typeof fetch = fetch,
                              opts: { ttlMs?: number; now?: () => number;
@@ -41,7 +47,9 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
                                      gate?: FeedGate } = {}): InSeasonSource {
   const ttl = opts.ttlMs ?? INSEASON_TTL_MS, now = opts.now ?? Date.now;
   const root = base.replace(/\/$/, "");
-  let held: { at: number; p: Promise<InSeasonData | null> } | null = null;
+  let held: { at: number; ttl: number; p: Promise<InSeasonData | null> } | null = null;
+  /** (T1658) the newest read's links did not come (no answer, not another format's), and how many reads in a row */
+  let linksLost = false, lostRuns = 0;
   let failure: string | null = null;
   let failureRows: { unread: number; of: number } | null = null;
   const captured = (): InSeasonData | null => {
@@ -68,6 +76,7 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
   };
   const get = async (): Promise<InSeasonData | null> => {
     const [f, l] = await Promise.all([getJson("index.json"), getJson("matches.json")]);
+    linksLost = l === null;
     // (T676 item 2) an index for a newer app: not a failure (no line, no report), the capture answers, the prompt is up
     if (f !== null && tooNew(f)) { failure = null; failureRows = null; return captured(); }
     const feed = parseInSeasonFeed(f);
@@ -96,7 +105,14 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
   };
   return {
     latest() {
-      if (!held || now() - held.at > ttl) held = { at: now(), p: get() };
+      if (!held || now() - held.at > held.ttl) {
+        const mine: { at: number; ttl: number; p: Promise<InSeasonData | null> } = { at: now(), ttl, p: get().then((d) => {
+          lostRuns = d && !d.links && linksLost ? lostRuns + 1 : 0;
+          if (lostRuns) mine.ttl = Math.min(ttl, INSEASON_RETRY_MAX_MS, INSEASON_RETRY_MS * 2 ** (lostRuns - 1));
+          return d;
+        }) };
+        held = mine;
+      }
       return held.p;
     },
     refresh() { held = null; },
