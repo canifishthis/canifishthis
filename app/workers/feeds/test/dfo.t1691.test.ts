@@ -49,21 +49,22 @@ const seeded = () => {
 const WAS = "<td>4 per day, only 2 over 50&nbsp;cm.</td>";
 const changed = read("pages/region8-eng.html").replace(WAS, "<td>2 per day, only 1 over 50&nbsp;cm.</td>");
 
+const start = () => {
+  expect(changed).not.toBe(read("pages/region8-eng.html"));
+  const page = { html: read("pages/region8-eng.html") };
+  vi.stubGlobal("fetch", async () => new Response(page.html));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const b = seeded();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const run = async (q = "") => (await worker.fetch(new Request(`https://w/run/dfo?regions=8${q}`, { method: "POST", headers: { Authorization: "Bearer t" } }), { BUCKET: b, RUN_TOKEN: "t" } as never)).json() as Promise<any>;
+  const told = () => { const s = JSON.parse(b.m.get(OUTBOX)!) as { told: Record<string, string>; pending: { key: string }[] };
+    return [...Object.keys(s.told), ...s.pending.map((e) => e.key)].filter((k) => k.startsWith("dfo-rows:")); };
+  return { page, b, run, told };
+};
+
 describe("a DFO change when storage fails (T1691)", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-  const start = () => {
-    expect(changed).not.toBe(read("pages/region8-eng.html"));
-    const page = { html: read("pages/region8-eng.html") };
-    vi.stubGlobal("fetch", async () => new Response(page.html));
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    const b = seeded();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const run = async (q = "") => (await worker.fetch(new Request(`https://w/run/dfo?regions=8${q}`, { method: "POST", headers: { Authorization: "Bearer t" } }), { BUCKET: b, RUN_TOKEN: "t" } as never)).json() as Promise<any>;
-    const told = () => { const s = JSON.parse(b.m.get(OUTBOX)!) as { told: Record<string, string>; pending: { key: string }[] };
-      return [...Object.keys(s.told), ...s.pending.map((e) => e.key)].filter((k) => k.startsWith("dfo-rows:")); };
-    return { page, b, run, told };
-  };
 
   it("the changed rows are told by the next run when the outbox could not take them", async () => {
     const { page, b, run, told } = start();
@@ -80,7 +81,7 @@ describe("a DFO change when storage fails (T1691)", () => {
   });
 
   it("the phones are told of a published change though a later save failed", async () => {
-    for (const k of ["feeds/dfo/unplaced.json", "private/feeds/dfo/state.json", "private/feeds/dfo/inputs.json"]) {
+    for (const k of ["feeds/dfo/unplaced.json", "private/feeds/dfo/state.json"]) {
       const { page, b, run } = start();
       await run();
       page.html = changed;
@@ -90,6 +91,39 @@ describe("a DFO change when storage fails (T1691)", () => {
       expect([k, (await run()).push?.reason ?? null]).toEqual([k, null]);
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("a page that goes back to what it was (T1691)", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  /** the published feed without its check time */
+  const feed = (b: Bucket) => ({ ...(JSON.parse(b.m.get("feeds/dfo/index.json")!) as { regions: Record<string, object>; locs: object; verdicts: object }), at: null });
+
+  it("is published again, also when the outbox failed on the run between", async () => {
+    const { page, b, run } = start();
+    const first = page.html;
+    await run();
+    const was = feed(b);
+    page.html = changed;
+    b.failGet.add(OUTBOX);
+    await run();
+    expect(feed(b).verdicts).not.toEqual(was.verdicts);
+    b.failGet.clear();
+    page.html = first;
+    await run();
+    expect([feed(b).locs, feed(b).verdicts]).toEqual([was.locs, was.verdicts]);
+  });
+
+  it("nothing is published while the old comparison cannot be dropped; the next run publishes and wakes the phones", async () => {
+    const { page, b, run } = start();
+    await run();
+    const was = feed(b);
+    page.html = changed;
+    b.failPut.add("private/feeds/dfo/inputs.json");
+    expect((await run()).push?.reason ?? null).toBe(null);
+    expect(feed(b)).toEqual(was);
+    b.failPut.clear();
+    expect((await run()).push?.reason).toBe("dfo");
   });
 });
 

@@ -114,7 +114,7 @@ export interface DfoDeps {
 }
 
 /** Bump when a code change alters what a region's page types to: unchanged pages are re-typed once after a deploy. */
-export const DFO_REV = "2026-11-20.1"; // T623 F13: the quota quote keeps a trailing "hatchery marked (fish) only"; T759: close matches apply, issues + dfo shape in index.json; T758: + the page-default places (cascade.ts statementLocators); T757: + one loc per closed-area piece today's row names; T521: an unplaced row carries its water's app items (`items`); T332 quota trees
+export const DFO_REV = "2026-12-22.1"; // T1691: a limit no reading accounts for is told, also on a page that has not changed since; T623 F13: the quota quote keeps a trailing "hatchery marked (fish) only"; T759: close matches apply, issues + dfo shape in index.json; T758: + the page-default places (cascade.ts statementLocators); T757: + one loc per closed-area piece today's row names; T521: an unplaced row carries its water's app items (`items`); T332 quota trees
 // (T549 items 7, 10) index.json is written by EVERY run that gets to the end, so its `at` is when DFO was last CHECKED.
 // It was skipped while unchanged and under a 20 h heartbeat: in season (a run every 6 h) `at` moved once a day and sat
 // exactly on the app's stale line, so the card said "checked 24 h ago" 6 h after a check. One small put a run.
@@ -641,9 +641,10 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   // feed carries none and the app keeps both regions' words (a pair not held); invalid THROWS, as the wording registry.
   const pairs = robust ? readPairs(await deps.priv.get("pairs.json"), log) : null;
   let inputs: { rev?: string; wording?: string; regions?: Record<string, { page: string; entries: string }> } = {};
+  const inputsRead = aware ? await deps.priv.get("inputs.json") : null;
   if (aware)
     try {
-      inputs = JSON.parse((await deps.priv.get("inputs.json")) ?? "{}");
+      inputs = JSON.parse(inputsRead ?? "{}");
     } catch {
       inputs = {};
     }
@@ -925,15 +926,24 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   const stateText = JSON.stringify(state);
   const putState = async () => { if (stateText !== stateRead) await deps.priv.put(STATE_KEY, stateText, { contentType: "application/json" }); };
   if (stateRead === null) await putState();
+  // a region not run this time keeps its last inputs; one held / failed this run has none (re-typed next run)
+  const keep: Record<string, { page: string; entries: string }> = {};
+  if (aware && inputs.rev === rev(DFO_REV)) for (const [s2, v] of Object.entries(inputs.regions ?? {})) if (!todo.includes(s2)) keep[s2] = v;
+  const inputsText = (regions: Record<string, { page: string; entries: string }>) => JSON.stringify({ rev: rev(DFO_REV), wording: wordingHash, regions });
+  const inputsNext = inputsText({ ...keep, ...inputsOut });
+  // (T1691) A REGION TYPED AGAIN LOSES ITS OLD INPUTS BEFORE THE INDEX IS OUT. Kept until the outbox answers, a page that went
+  // A, B, A read as "unchanged" on the third run, over the answers of B: DFO's lower limit or closure would not come back.
+  // A failure here stops the run before anything is published: the next run finds the same change.
+  let inputsKept = inputsRead;
+  if (inputsRead !== null && inputsRead !== inputsNext) {
+    inputsKept = inputsText({ ...keep, ...Object.fromEntries(Object.entries(inputsOut).filter(([s2]) => skipped.includes(s2))) });
+    if (inputsKept !== inputsRead) await deps.priv.put("inputs.json", inputsKept);
+  }
   await deps.feed.put("index.json", feedText(index), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
   await feedStore.put("unplaced.json", feedText(unplacedSorted), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
   const saves: (() => Promise<void>)[] = stateRead !== null ? [putState] : [];
   if (aware) {
-    // a region not run this time keeps its last inputs; one held / failed this run has none (re-typed next run)
-    const keep: Record<string, { page: string; entries: string }> = {};
-    if (inputs.rev === rev(DFO_REV)) for (const [s2, v] of Object.entries(inputs.regions ?? {})) if (!todo.includes(s2)) keep[s2] = v;
-    const next = JSON.stringify({ rev: rev(DFO_REV), wording: wordingHash, regions: { ...keep, ...inputsOut } });
-    if (next !== JSON.stringify(inputs)) saves.push(() => deps.priv.put("inputs.json", next));
+    if (inputsNext !== inputsKept) saves.push(() => deps.priv.put("inputs.json", inputsNext));
     if ((feedStore as { changed?: boolean }).changed) await deps.priv.put("writes.json", JSON.stringify(writes));
     if (skipped.length) log(`unchanged (page + entries): region ${skipped.join(", ")} — typing skipped, last answers carried`);
   }
