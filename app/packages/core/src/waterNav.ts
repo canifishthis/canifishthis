@@ -73,6 +73,10 @@ export interface NavPart {
    *  map joins where the live salmon reads them alike (`mergeNav`). */
   readonly grp: number;
   readonly run: number;
+  /** (T1679) The answers keys of its pieces, each once (`part.akey`; [] a part with none): all that a page's rules are read
+   *  from but the salmon, so two entries of the same keys have the same rules though their `grp` (which also holds the
+   *  no-access tier) differs. Absent: rows that carry none. */
+  readonly akeys?: readonly number[];
   /** The box of its geometry `[w, s, e, n]` in degrees, or null where the builder wrote none. */
   readonly box: Bbox | null;
   /** A point on it (`part_geo.mid_lon / mid_lat`), in degrees. */
@@ -146,6 +150,8 @@ export interface ItemNavRows {
   readonly parts: readonly { readonly partIx: number; readonly label: string;
                               readonly lo: string | null; readonly hi: string | null;
                               readonly side?: boolean; readonly grp: number; readonly run: number;
+                              /** (T1679) its answers key (`NavPart.akeys`); null: none (outside B.C.) */
+                              readonly akey?: number | null;
                               /** (T1140) outside B.C.: no key, no facts (`NavPart.outside`) */
                               readonly outside?: boolean;
                               /** (T1140) a part with no ends: the release's words for its runs (`NavPart.said`) */
@@ -216,7 +222,8 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?:
       if (!own) throw defect(i, `part ${p.partIx} has no part_section row`);
       at.set(`${i.ord}:${p.partIx}`, parts.length);
       parts.push({ item: i.item, itemName: i.name, kind: i.kind, partIx: p.partIx, pieces: [p.partIx], label: p.label,
-                   lo: p.lo, hi: p.hi, grp: p.grp, run: p.run, ...(p.side ? { side: true } : {}),
+                   lo: p.lo, hi: p.hi, grp: p.grp, run: p.run, ...(p.akey !== undefined ? { akeys: p.akey === null ? [] : [p.akey] } : {}),
+                   ...(p.side ? { side: true } : {}),
                    ...(p.outside ? { outside: true } : {}), ...(p.said ? { said: p.said } : {}),
                    ...(p.place ? { place: p.place, km: p.km ?? null } : {}),
                    box: g.box, mid: g.mid, sids: [...own].sort((a, b) => a - b) });
@@ -322,7 +329,8 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     const joined = facts.every((f) => f)
       ? joinFacts(gr.map((i, k) => ({ fact: facts[k]!, lo: g.parts[i]!.lo, hi: g.parts[i]!.hi, km: g.parts[i]!.km ?? null })))
       : null;
-    return { ...rest, box, sids, pieces, lo, hi, ...(side ? { side: true } : {}),
+    const akeys = gr.every((i) => g.parts[i]!.akeys) ? { akeys: [...new Set(gr.flatMap((i) => g.parts[i]!.akeys!))].sort((a, b) => a - b) } : {};
+    return { ...rest, ...akeys, box, sids, pieces, lo, hi, ...(side ? { side: true } : {}),
              ...(joined ? { place: joined.fact, km: joined.km ?? null } : {}) };
   });
   const marks: NavMark[] = [];
@@ -365,8 +373,10 @@ export function entryNames(g: WaterGroup, item: string): ReadonlyMap<number, str
  * another rule set (`grp`, the picker's choice), or, with the live salmon read, another salmon reading. Entries of one
  * rule set and one salmon reading (two runs of one rule set a lake parts) are not "different". Empty for a group the map
  * shows as ONE entry: then the page is the whole water's, and says nothing new (a single-part water is unchanged).
+ * (T1679, r9-agree-3) `access`: no other entry has other rules, but one of the same answers key is of another `grp`, which then
+ * is the no-access tier alone (Page Creek's middle part, inside a naval radio station).
  */
-export interface PartPlace { readonly differs: boolean }
+export interface PartPlace { readonly differs: boolean; readonly access?: true }
 export type PartPlaces = ReadonlyMap<number, PartPlace>;
 
 export function entryPlaces(g: WaterGroup, item: string, salmonKey: ((sid: number) => string) | null): PartPlaces {
@@ -374,14 +384,16 @@ export function entryPlaces(g: WaterGroup, item: string, salmonKey: ((sid: numbe
   if (g.parts.length < 2) return out;
   // each entry's salmon reading, as `mergeNav` keys it (null: not read, never a difference)
   const keys = salmonKey ? g.parts.map((p) => [...new Set(p.sids.map(salmonKey))].sort().join("|")) : null;
-  const other = (a: number, b: number) => {
+  const other = (a: number, b: number): "rules" | "access" | null => {
     const p = g.parts[a]!, q = g.parts[b]!;
-    return p.item !== q.item || p.grp !== q.grp || (keys !== null && keys[a] !== keys[b]);
+    if (p.item !== q.item || (keys !== null && keys[a] !== keys[b])) return "rules";
+    if (p.grp === q.grp) return null;
+    return p.akeys?.length && p.akeys.join() === q.akeys?.join() ? "access" : "rules";
   };
   g.parts.forEach((p, i) => {
     if (p.item !== item) return;
-    const differs = g.parts.some((_, j) => j !== i && other(i, j));
-    for (const k of p.pieces) out.set(k, { differs });
+    const how = new Set(g.parts.map((_, j) => (j === i ? null : other(i, j)))), differs = how.has("rules");
+    for (const k of p.pieces) out.set(k, { differs, ...(!differs && how.has("access") ? { access: true as const } : {}) });
   });
   return out;
 }
@@ -605,6 +617,8 @@ export const WATER_MAP_WORDS = {
    *  other rules (`entryPlaces` `differs`): opens the Map with the list of parts open. No part is ever numbered (owner
    *  2026-11-25: "there should be no partt x of n nameas anywhewre in the app"). */
   partsOthers: "Other parts of this water have different rules",
+  /** (T1679, proposed words for the owner) the same line where only the access differs (`entryPlaces` `access`) */
+  partsAccess: "Access is different on other parts of this water",
   /** (T150) A row's mark: the part the map (and the Regulations view) is on. */
   partsHere: "✓",
   /** The mouth's link into the water it flows into: "Flows into Vedder River" (the screen draws the chevron, T1395). */

@@ -18,7 +18,8 @@ export type SheetKey =
   | `share:r${number}`
   /** (T481) a card row's "Fishing more than one water today? ›": how the region's total holds across waters */
   | `multi:r${number}`
-  /** (T810 P) a trout table row's fish sheet: `tf:ST`, `tf:ST/hatchery` (the row key, `model/trout.py` RowKey); (T1031) its
+  /** (T810 P) a trout table row's fish sheet: `tf:ST`, `tf:ST/hatchery` (the row key, `model/trout.py` RowKey); (T1679) `tf:ST` where the
+   *  table holds both twins: the two in one sheet; (T1031) its
    *  Sources tab, and `tf:ST|id` its Identification tab */
   | `tf:${string}`
   /** (T810 P) the trout table's every rule (`TroutTable.src`): its "Sources ›" and the fish sheet's "All sources ›" */

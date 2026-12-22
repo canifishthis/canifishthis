@@ -163,7 +163,8 @@ export function downstreamLabel(inp: RegsInputs, downstream: string | null | und
 
 /**
  * (T1140) THE LINE TO THE OTHER PARTS, said on the head of a part whose water the map lists as several where another
- * entry has other rules (`entryPlaces` `differs`): "Other parts of this water have different rules" — the part itself is
+ * entry has other rules (`entryPlaces` `differs`): "Other parts of this water have different rules"; (T1679) where only the
+ * access differs (`access`), that — the part itself is
  * said by its NAME (the place row; owner 2026-11-25: no "Part x of n" anywhere). Null where there is nothing to say: no
  * named water, a group the map shows as one entry, no places yet (the group not read: the Regulations view waits for it,
  * `@app/ui` `useMapEntries`), or no other part with other rules; none either on a piece the map never lists (a TIDAL
@@ -179,7 +180,7 @@ export function partsOthersOf(inp: RegsInputs, places: PartPlaces | null | undef
                new Error(`regs header: the map lists no part ${inp.partIx} of ${inp.item.id}`));
     return null;
   }
-  return p.differs ? WATER_MAP_WORDS.partsOthers : null;
+  return p.differs ? WATER_MAP_WORDS.partsOthers : p.access ? WATER_MAP_WORDS.partsAccess : null;
 }
 
 /** (T1140) the place row under the water's name: each candidate by `nameUnder`; `aria` the full name, set only where a
