@@ -57,6 +57,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     once back online. The What happened box stops at 4000 characters.
 13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
+- T1073 (Update only when the store's build reads the new data): Play Internal, a phone two builds behind, a staging
+   manifest that asks for the newest app. While Play offers the middle build, the bell says "not available for your
+   phone yet" with no Update. When Play offers the newest, Update is there and installs. Close the app during that
+   update and open it again: Update is still there and resumes it.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
 
 16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
@@ -74,3 +78,4 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
+The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.
