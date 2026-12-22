@@ -188,12 +188,13 @@ describe("checkSynopsis: a new book", () => {
     const at = (iso: string) => new Date(iso + "T11:10:00Z");
     const look = async (iso: string) => checkSynopsis(TOKEN, posts().f, bucket(unchanged(weekOf(at(iso)))), mem(), at(iso));
     expect(await look("2027-02-13")).toEqual([]);   // 46 days before
-    expect(await look("2027-02-14")).toEqual([{ key: "synopsis-book-ends:2027-03-31:2027-02-08", kind: "synopsis", at: "2027-02-14T11:10:00.000Z",
+    expect(await look("2027-02-14")).toEqual([{ key: "synopsis-book-ends:2027-03-31:2027-02-08", kind: "synopsis", need: "fyi", at: "2027-02-14T11:10:00.000Z",
       title: "No new fishing book yet: the app's 2025-2027 book ends March 31, 2027",
       text: "The Province's page still links only the 2025-2027 book (checked 2027-02-08T11:14:00Z). The app's rules end on March 31, 2027, in 45 days. " +
         "The weekly check emails you when the new book is out." }]);
     expect((await look("2027-03-30"))[0]!.text).toContain("in 1 day.");
     const after = await look("2027-04-02");
+    expect(after[0]!.need).toBeUndefined();   // (T1650) the app's book is over: his to act on
     expect([after[0]!.key, after[0]!.title]).toEqual(["synopsis-book-ends:2027-03-31:2027-03-29", "No new fishing book yet: the app's 2025-2027 book ended March 31, 2027"]);
     expect(after[0]!.text).toBe("The Province's page still links only the 2025-2027 book (checked 2027-03-29T11:14:00Z). The app's rules ended on March 31, 2027, 2 days ago. " +
       "The weekly check emails you when the new book is out.");

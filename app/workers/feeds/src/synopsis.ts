@@ -133,6 +133,7 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
       evs.push({
         key: `synopsis-book-ends:${check.valid_to}:${week}`,
         kind: "synopsis",
+        ...(left >= 0 ? { need: "fyi" as const } : {}), // (T1650) nothing to do while the app's book is in force
         at,
         title: left >= 0 ? `No new fishing book yet: the app's ${check.book[0]} book ends ${dayWords(check.valid_to)}`
           : `No new fishing book yet: the app's ${check.book[0]} book ended ${dayWords(check.valid_to)}`,

@@ -37,7 +37,7 @@ const report: FeedEvent = { key: "report:0123456789abcdef", kind: "report", titl
 describe("the email template", () => {
   it("DFO (the owner's first email, redone): every place once, in full; one queue command; no truncation", () => {
     const [m] = compose(sampleDfoEvents(), false, ctx);
-    expect(m!.subject).toBe("[staging] DFO: 2 new places to place (Region 1)");
+    expect(m!.subject).toBe("ACTION [staging] DFO: 2 new places to place (Region 1)");
     for (const e of sampleDfoEvents()) {
       expect(count(m!.text.replace(/\n\s+/g, " "), e.data.place)).toBe(1);
       expect(count(m!.html!, htmlEsc(e.data.place))).toBe(1);
@@ -65,18 +65,18 @@ describe("the email template", () => {
   it("DFO: a place gone from the page is named with what it means and what to do; no queue command", () => {
     const n = goneNotice("8", { location_id: "8:mabel-lake:northerly-of-a-line", water: "Mabel Lake", place: "Northerly of a line drawn from a white triangular sign", page: "0123456789ab" });
     const [m] = compose(dfoEvents([n], at), false, ctx);
-    expect(m!.subject).toBe("[staging] DFO: 1 place gone from DFO's page (Region 8)");
+    expect(m!.subject).toBe("ACTION [staging] DFO: 1 place gone from DFO's page (Region 8)");
     const flat = m!.text.replace(/\n\s+/g, " ");
     expect(flat).toContain("Mabel Lake");
     expect(flat).toContain("8:mabel-lake:northerly-of-a-line is no longer on DFO's page: its rule left the feed and the wider rule of its water answers; if DFO still prints the row, the page was misread");
-    expect(flat).toContain("Read DFO's page for Region 8: each place above left it, so its rule left the feed and the wider rule of its water answers in the app. If DFO removed the row, nothing to do (mark the place dormant in DFO review). If the row is still printed, the page was misread: tell Claude.");
+    expect(flat).toContain("Read DFO's page for Region 8: each place below left it, so its rule left the feed and the wider rule of its water answers in the app. If DFO removed the row, nothing to do (mark the place dormant in DFO review). If the row is still printed, the page was misread: tell Claude.");
     expect(m!.text).not.toContain("queue --regions");
     checkWidth(m!.text);
   });
 
   it("in-season: added / changed (before → after) / removed, per region", () => {
     const [m] = compose([inseason], false, ctx);
-    expect(m!.subject).toBe("[staging] In-season: 1 added, 1 changed, 1 removed (Regions 1, 4, 7B)");
+    expect(m!.subject).toBe("ACTION [staging] In-season: 1 added, 1 changed, 1 removed (Regions 1, 4, 7B)");
     expect(m!.text).toContain("was: No fishing");
     expect(m!.html).toContain("<s>No fishing</s>");
     checkWidth(m!.text);
@@ -89,10 +89,10 @@ describe("the email template", () => {
     const groups = [health, hydat, roster, [report]];
     const subjects = groups.map((es) => compose(es, false, ctx)[0]!.subject);
     expect(subjects).toEqual([
-      "[staging] Gauge feed failing",
-      "[staging] New HYDAT 20261015 — run the HYDAT action",
-      "[staging] ECCC lists 2 stations we've never seen",
-      "[staging] 1 problem report from the app",
+      "ACTION [staging] Gauge feed failing",
+      "ACTION [staging] New HYDAT 20261015 — run the HYDAT action",
+      "ACTION [staging] ECCC lists 2 stations we've never seen",
+      "ACTION [staging] 1 problem report from the app",
     ]);
     for (const es of groups) {
       const [m] = compose(es, false, ctx);
@@ -105,7 +105,7 @@ describe("the email template", () => {
 
   it("the daily digest: one section per kind, each with its own what-to-do", () => {
     const [m] = compose([...health, ...hydat, ...roster], true, ctx);
-    expect(m!.subject).toBe("[staging] Daily digest: Gauge feed failing; New HYDAT 20261015 — run the HYDAT action; ECCC lists 2 stations we've never seen");
+    expect(m!.subject).toBe("ACTION [staging] Gauge feed failing; New HYDAT 20261015 — run the HYDAT action; ECCC lists 2 stations we've never seen");
     expect(count(m!.text, "What to do:")).toBe(3);
     checkWidth(m!.text);
     expect(m!.text).toMatchSnapshot("digest.txt");
@@ -121,14 +121,17 @@ import { apkSection, parseApk, render } from "../src/email";
 describe("new APK email", () => {
   it("renders the subject, link and changes; refuses a body without a url", () => {
     const a = parseApk({ version: "0.1.0", build: "1", sha: "abc1234", date: "2026-10-29", size: "49.6 MB", url: "https://data-staging.canifishthis.ca/app/android/latest.apk", changes: ["T1: a", "T2: b"] })!;
-    const r = render([apkSection(a)], { env: "staging", statusUrl: null });
-    expect(r.subject).toBe("[staging] New Android dev APK 0.1.0 (49.6 MB)");
+    const r = render([apkSection(a)], { env: "staging", statusUrl: null }, "fyi");
+    expect(r.subject).toBe("FYI [staging] New Android dev APK 0.1.0 (49.6 MB)");
     expect(r.text).toContain("latest.apk");
+    // an FYI's steps are an offer: never "nothing to do" over a list of what to do
+    expect(r.text).toContain("NOTHING YOU MUST DO. IF YOU WANT TO\n  1. Open the download link");
+    expect(r.text).not.toMatch(/what to do/i);
     expect(r.text).toContain("T2: b");
     expect(parseApk({ version: "1", sha: "x", url: "javascript:1" })).toBeNull();
     // (T267) a Play upload: tester-link steps, not sideload steps
     const p = parseApk({ channel: "play", version: "0.1.2", build: "4", sha: "abc1234", date: "2026-10-29", size: "40 MB", url: "https://play.google.com/apps/internaltest/1", changes: [] })!;
-    const rp = render([apkSection(p)], { env: "staging", statusUrl: null });
+    const rp = render([apkSection(p)], { env: "staging", statusUrl: null }, "fyi");
     expect(rp.subject).toContain("on Google Play");
     expect(rp.text).not.toContain("unknown apps");
   });

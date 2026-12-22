@@ -450,7 +450,7 @@ export async function crashEvents(bucket: R2BucketLike, known: (key: string) => 
   const key = `crash-other:${now.toISOString().slice(0, 10)}`;
   if (n > 0 && !known(key)) {
     const parts = Object.entries(others).sort(([a], [b]) => (a < b ? -1 : 1)).map(([cls, k]) => `${k} ${cls}`).join(", ");
-    events.push({ key, kind: "crash", title: `${n} new error kind${n === 1 ? "" : "s"} that are not defects (${parts})`,
+    events.push({ key, kind: "crash", need: "fyi", title: `${n} new error kind${n === 1 ? "" : "s"} that are not defects (${parts})`,
                   text: `${n} error kind${n === 1 ? "" : "s"} first seen today or yesterday are not defects: ${parts}. ` +
                         `List them: GET /crashes?class=network,expected,crawler on the feeds worker (Bearer RUN_TOKEN).`, at });
   }
