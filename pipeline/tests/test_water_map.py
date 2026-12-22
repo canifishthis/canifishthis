@@ -95,8 +95,8 @@ def test_salmon_units_read_the_salmon_file(fixture_river):
     rest = [u for u in units[1:]]
     assert all(u.today.state in ("closed", "closed_all") for u in rest)
     assert all("closed: chinook, coho, sockeye, pink, chum" in u.today.words for u in rest)
-    # a book closure closes all fishing on the salmon map too
-    assert {u.title for u in rest if u.today.state == "closed_all"} == {"Mock Creek", "Mockup Creek"}
+    # a book closure closes all fishing on the salmon map too, and so does a local authority's (Stub Creek inside Mock Range)
+    assert {u.title for u in rest if u.today.state == "closed_all"} == {"Mock Creek", "Mockup Creek", "Stub Creek"}
     # a mode joins a water's parts that read the same: Fixture River's two freshwater parts share one salmon answer
     fr = [u for u in units if u.title == "Fixture River" and u.today.state != "tidal"]
     assert len(fr) == 1 and fr[0].span == "km 1.0–25.0 and km 27.0–46.0"

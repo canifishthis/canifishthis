@@ -25,9 +25,9 @@ describe("T1494: the first tab", () => {
 
 describe("T1512: a local authority's closure is told as itself", () => {
   it("names the board and quotes it; the tag and the level are its own", () => {
-    expect(LOCAL_WORDS.CLOSES("Vancouver Park Board", "Lost Lagoon", QUOTE))
+    expect(LOCAL_WORDS.PLACE.city_park.CLOSES("Vancouver Park Board", "Lost Lagoon", QUOTE))
       .toBe("The Vancouver Park Board closes Lost Lagoon: “Boating, swimming, and fishing are prohibited in Lost Lagoon.”");
-    expect([LOCAL_WORDS.TAG, LOCAL_WORDS.LEVEL]).toEqual(["Local rule", "City park"]);
+    expect([LOCAL_WORDS.TAG, LOCAL_WORDS.PLACE.city_park.LEVEL]).toEqual(["Local rule", "City park"]);
   });
   it("the banner's line and level for a cited closure; never the Synopsis's row nor Federal / parks", () => {
     const r = lagoon({ link: "StanleyParkVan.com", url: "https://stanleyparkvan.com/x", quote: QUOTE, body: "Vancouver Park Board" });
@@ -36,6 +36,13 @@ describe("T1512: a local authority's closure is told as itself", () => {
     expect(line).not.toMatch(/Synopsis/);
     expect(levelOf(r)).toBe("City park");
     expect([localClosureLine(lagoon(null)), levelOf(lagoon(null))]).toEqual([null, "Federal / parks"]);
+  });
+  it("(T1720) a drinking-water supply area says its own words, never a city park's", () => {
+    const r = { ...lagoon({ link: "metrovancouver.org", url: "https://metrovancouver.org/x", body: "Greater Vancouver Water District",
+                            quote: "A person must not fish in the water supply areas.", place: "water_supply" }),
+                export: { prov: { entry_name: "Capilano Water Supply Area" } } } as unknown as RuleView;
+    expect([levelOf(r), localClosureLine(r)]).toEqual(["Drinking water area",
+      "The Greater Vancouver Water District closes the Capilano Water Supply Area: “A person must not fish in the water supply areas.”"]);
   });
   it("a release without the authority's name (built before T1512): null, and reported", () => {
     const seen: unknown[] = [];

@@ -406,12 +406,14 @@ def cited_applies(auth: dict) -> str:
 
 def cited_of(auth: dict) -> dict:
     """(T981) `cited` (the model's `Cited`): the link's words are the page's site ("StanleyParkVan.com" when the
-    instrument names it so, else the host without www.), its url, the page's words, and (T1512) the authority's short name."""
+    instrument names it so, else the host without www.), its url, the page's words, (T1512) the authority's short
+    name, and (T1720) the kind of place."""
     from urllib.parse import urlparse
     host = urlparse(auth["url"]).hostname or ""
     host = host[4:] if host.startswith("www.") else host
     named = re.search(re.escape(host), auth["instrument"], re.I)
-    return {"link": named.group(0) if named else host, "url": auth["url"], "quote": auth["quote"], "body": auth["short"]}
+    return {"link": named.group(0) if named else host, "url": auth["url"], "quote": auth["quote"], "body": auth["short"],
+            "place": auth["place"]}
 
 
 def add_sources(facts: List[dict], doc: dict, order: Sequence[str]) -> None:

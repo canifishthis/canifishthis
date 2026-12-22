@@ -93,6 +93,18 @@ describe("(T796 A5) a stretch the B.C. Synopsis closes reads closed for salmon: 
     });
   }
 
+  it("(T1720) a local authority's closure names the authority, never the Synopsis: badge, place and source", () => {
+    const words = "Closed to all fishing by the Test Water District (Water Bylaw No. 1, section 59): A person must not fish.";
+    const cited = { body: "Test Water District", link: "example.org", url: "https://example.org/bylaw" };
+    const F = facts({ ...PAYLOAD, verdicts: [...PAYLOAD.verdicts.slice(0, 2), { s: "closed", t: words }],
+      p: { ...PAYLOAD.p, [BOOK]: { r: "2", water: "Test Supply Area", static: 1, book: { rule: "r2:x_local@2-8::x_local.r1", pages: [], cited } } } });
+    const card = salmonCard(F, { sids: [2], item: null }, OCT_10);
+    expect([card.badge, card.rows.map((r) => [r.statusLabel, r.notes, r.from])]).toEqual(
+      ["Local rule", [["Closed", [words], "Test Water District · Test Supply Area"]]]);
+    expect(salmonStripOf(card, { runs: [], line: [], todayAt: 282 / 365 })!.title).toBe("Salmon (DFO and Local rule)");
+    expect(card.book.map((b) => [b.pages, b.cited])).toEqual([[[], { link: "example.org", url: "https://example.org/bylaw" }]]);
+  });
+
   it("under a live feed the static place's year is the release's, composed as the Python composes it (`live.compose`)", () => {
     const live = withSalmonFeed(facts(), FEED());
     const [rel, got] = [facts().payload.chains[2]!, live.payload.chains[2]!];

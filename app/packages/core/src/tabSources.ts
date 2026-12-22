@@ -158,8 +158,10 @@ export function troutSourcesOf(page: Pick<RegsPage, "sheet">): TabSourcesVM {
   return sourceLineOf({ sheet: whoSaysSo(TROUT_SOURCES_KEY, TROUT_NAV.ENTRY) });
 }
 
-/** A rule-book closure on the salmon card: "Source  B.C. Synopsis p.9 ↗" (its pages, linked where `salmonWithPdf` gave them). */
-export const salmonBookSourcesOf = (b: Pick<SalmonBookVM, "pages">): TabSourcesVM => sourceLineOf({ pages: b.pages });
+/** A closure on the salmon card: "Source  B.C. Synopsis p.9 ↗" (its pages, linked where `salmonWithPdf` gave them), or
+ *  (T1720) a local authority's page, "Source  metrovancouver.org ↗". */
+export const salmonBookSourcesOf = (b: Pick<SalmonBookVM, "pages" | "cited">): TabSourcesVM =>
+  sourceLineOf({ pages: b.pages, web: b.cited ? [{ name: b.cited.link, url: b.cited.url }] : [] });
 
 /** The salmon card's DFO Source line: each DFO region page the card reads, "DFO notices, Region 6 Skeena ↗". */
 export const salmonDfoSourcesOf = (card: Pick<SalmonCardVM, "dfoPages">): TabSourcesVM =>

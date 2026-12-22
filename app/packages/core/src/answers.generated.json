@@ -447,6 +447,14 @@
        "title": "Link",
        "type": "string"
       },
+      "place": {
+       "enum": [
+        "city_park",
+        "water_supply"
+       ],
+       "title": "Place",
+       "type": "string"
+      },
       "quote": {
        "minLength": 1,
        "title": "Quote",
@@ -462,7 +470,8 @@
       "link",
       "url",
       "quote",
-      "body"
+      "body",
+      "place"
      ],
      "title": "Cited",
      "type": "object"

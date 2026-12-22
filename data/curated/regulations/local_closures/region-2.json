@@ -1,5 +1,5 @@
 {
- "_about": "T981: waters a local authority closes to fishing, Region 2. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-11-21: Lost Lagoon only for now). A second entry source beside synopsis/ (pipeline.regs.local_closures): one water's whole closure per entry, its authority cited. Written by pipeline.regs.local_closures.write_region.",
+ "_about": "T981, T1720: waters a local authority closes to fishing, Region 2. AUTHORED, ACCEPTED ROWS ONLY (Lost Lagoon: owner 2026-11-21; Metro Vancouver's drinking-water areas: owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). A second entry source beside synopsis/ (pipeline.regs.local_closures): one water's or one area's whole closure per entry, its authority cited. Written by pipeline.regs.local_closures.write_region.",
  "region": "2",
  "entries": [
   {
@@ -39,7 +39,159 @@
     "short": "Vancouver Park Board",
     "instrument": "Stanley Park rules, as StanleyParkVan.com gives them",
     "url": "https://stanleyparkvan.com/stanley-park-van-location-lost-lagoon.html",
-    "quote": "Boating, swimming, and fishing are prohibited in Lost Lagoon."
+    "quote": "Boating, swimming, and fishing are prohibited in Lost Lagoon.",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:capilano_water_supply_area_local@2-8",
+   "name": "CAPILANO WATER SUPPLY AREA",
+   "display_name": "Capilano Water Supply Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "capilano_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:capilano_watershed_13691312",
+       "outside_items": [
+        "gnis:21016",
+        "gnis:24596"
+       ]
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Greater Vancouver Water District",
+    "short": "Greater Vancouver Water District",
+    "instrument": "Water Supply Areas Protection Bylaw No. 268, 2026",
+    "section": "section 59",
+    "url": "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+    "quote": "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in accordance with a written authorization and appropriate provincial and federal permitting.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:seymour_water_supply_area_local@2-8",
+   "name": "SEYMOUR WATER SUPPLY AREA",
+   "display_name": "Seymour Water Supply Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "seymour_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:seymour_watershed_678689186"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Greater Vancouver Water District",
+    "short": "Greater Vancouver Water District",
+    "instrument": "Water Supply Areas Protection Bylaw No. 268, 2026",
+    "section": "section 59",
+    "url": "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+    "quote": "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in accordance with a written authorization and appropriate provincial and federal permitting.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:coquitlam_water_supply_area_local@2-8",
+   "name": "COQUITLAM WATER SUPPLY AREA",
+   "display_name": "Coquitlam Water Supply Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "coquitlam_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:coquitlam_watershed_13480215"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Greater Vancouver Water District",
+    "short": "Greater Vancouver Water District",
+    "instrument": "Water Supply Areas Protection Bylaw No. 268, 2026",
+    "section": "section 59",
+    "url": "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+    "quote": "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in accordance with a written authorization and appropriate provincial and federal permitting.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:cornett_lakes_local@2-8",
+   "name": "CORNETT LAKES",
+   "display_name": "Cornett Lakes",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329532582"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "cornett_lakes_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Greater Vancouver Water District",
+    "short": "Greater Vancouver Water District",
+    "instrument": "Water Supply Areas Protection Bylaw No. 268, 2026",
+    "section": "section 59",
+    "url": "https://metrovancouver.org/boards/Water/WAT-2026-01-21-AGE.pdf#page=42",
+    "quote": "A person must not fish, take fish, or attempt to take fish by any method in the water supply areas unless in accordance with a written authorization and appropriate provincial and federal permitting.",
+    "place": "water_supply"
    }
   }
  ]

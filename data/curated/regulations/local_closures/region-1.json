@@ -1,0 +1,44 @@
+{
+ "_about": "T1720: waters a local authority closes to fishing, Region 1. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). One area's whole closure, its authority cited. Written by pipeline.regs.local_closures.write_region.",
+ "region": "1",
+ "entries": [
+  {
+   "entry_id": "r1:greater_victoria_water_supply_area_local@1-2",
+   "name": "GREATER VICTORIA WATER SUPPLY AREA",
+   "display_name": "Greater Victoria Water Supply Area",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "greater_victoria_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:greater_victoria_water_supply_area_5421076",
+       "outside_items": [
+        "gnis:6277"
+       ]
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Capital Regional District",
+    "short": "Capital Regional District",
+    "instrument": "Water Supply Area Regulations Bylaw No. 1, 2000 (Bylaw No. 2804)",
+    "section": "section 33",
+    "url": "https://www.crd.ca/media/file/2026-05-20agendapkgrwsc#page=40",
+    "quote": "No person shall fish or take fish or attempt to take fish by any method in the water supply area, except by written permission of the General Manager.",
+    "place": "water_supply"
+   }
+  }
+ ]
+}

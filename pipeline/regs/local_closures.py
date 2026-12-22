@@ -8,19 +8,25 @@ binds its entries and the bundle writes them with no other change. Only the owne
 `everything-added-is-a-proposal`); the inventory of the others is in the ticket and in
 `data/generated/review/t981_local_closures_proposals.json` (read by nothing; removed from git 2026-11-27, in history at 9337319f7).
 
-ONE SHAPE, held by `check_entry`: an entry is one water's whole closure — a water row (`r<n>:<slug>_local@<mu>`, see
-below), `matched` exactly one item, `extents` whole, no synopsis page, its `authority` cited (`LocalAuthority`), and ONE
-rule: "No Fishing" (`retention_limit`, every game fish, take 0, not to be fished for) whole, `authority: superior`. A
-superior authority sits outside the ladder (`bundle.read.source`, rank -1): nothing in the book reopens what the city
-closed, the way a national park's closure stands (`zp:superior_closures`).
+TWO SHAPES, held by `check_entry`. Both are a water row (`r<n>:<slug>_local@<mu>`, see below) with no synopsis page, its
+`authority` cited (`LocalAuthority`), and ONE rule: "No Fishing" (`retention_limit`, every game fish, take 0, not to be
+fished for), `authority: superior`. A superior authority sits outside the ladder (`bundle.read.source`, rank -1): nothing
+in the book reopens what the city closed, the way a national park's closure stands (`zp:superior_closures`).
+  - ONE WATER: `matched` exactly one item, the entry's and the rule's `extents` whole (Lost Lagoon).
+  - ONE AREA (T1720): every water of one area the atlas already draws, as a drinking-water supply area. The shape of the
+    book's own area row (RULINGS Z13, `r6:chilkoot_trail_national_historic_park_waters@6-28`): no `matched`, no entry
+    `extents`, the rule's one extent `within` the `area_id`; `outside_items` (Z11) names a water the area's edge only
+    clips. A lake partly inside is closed whole (Z10).
 
 THE ENTRY ID: a water row's (`r<n>:`), slug ending `_local`. The water kind is what every reader already treats as "this
 water's own row" (the reach binding, the ladder's scope, the export's kind) — a new kind would have every one of the ~70
 kind tests in the readers to revisit; the `_local` suffix keeps the id apart from any row the book might print for the
 same water (`r2:lost_lagoon@2-8`), which `check_against_book` then refuses.
 
-NEVER BESIDE A BOOK ROW (`check_against_book`): a water the synopsis has a water row for is refused. The two would answer
-the angler from two documents with no ruling on which; such a water is an owner call, kept in the ticket.
+NEVER BESIDE A BOOK ROW (`check_against_book`): a ONE-WATER closure on a water the synopsis has a water row for is
+refused. The two would answer the angler from two documents with no ruling on which; such a water is an owner call, kept
+in the ticket. An AREA closure is not asked: it closes only the length inside the area, as a park's closure does, and the
+book's row keeps the rest of the river (the Seymour River's row above and below its watershed line).
 """
 from __future__ import annotations
 
@@ -39,6 +45,8 @@ CLOSURE = {"type": "retention_limit", "species": ["ALL_GAME_FISH"], "take": 0, "
            "authority": "superior"}
 VERBATIM = "No Fishing"
 WHOLE = [{"op": "whole"}]
+#: the keys an area closure's one extent may hold
+AREA_KEYS = {"op", "area_id", "outside_items"}
 
 
 class LocalClosureError(ValueError):
@@ -73,21 +81,40 @@ def check_entry(e: dict, region: str) -> None:
         bad(f"region {ce.region!r} in a region-{region} file")
     if ce.authority is None:
         bad("cites no `authority` (body, instrument, url, quote)")
-    if len(ce.matched) != 1:
-        bad(f"must match exactly one water (matched {list(ce.matched)})")
-    if list(ce.extents) != WHOLE:
-        bad(f"closes the whole water (extents {list(ce.extents)})")
+    area = _is_area(e)
+    if area:
+        if ce.matched or ce.extents:
+            bad(f"closes an area: no `matched` and no entry `extents` (RULINGS Z13), its rule holds the area "
+                f"(matched {list(ce.matched)}, extents {list(ce.extents)})")
+    else:
+        if len(ce.matched) != 1:
+            bad(f"must match exactly one water (matched {list(ce.matched)})")
+        if list(ce.extents) != WHOLE:
+            bad(f"closes the whole water (extents {list(ce.extents)})")
     if ce.licensing or ce.see or ce.includes_tributaries:
         bad("holds only its closure: no licensing, pointer or tributaries")
     if len(e.get("rules") or []) != 1:
         bad(f"holds exactly one rule, its closure ({len(e.get('rules') or [])} rules)")
     r = e["rules"][0]
     wrong = {k: r.get(k) for k, v in CLOSURE.items() if r.get(k) != v}
-    if wrong or r.get("verbatim") != VERBATIM or (r.get("extents") or []) != WHOLE:
+    exts = r.get("extents") or []
+    if area and (len(exts) != 1 or set(exts[0]) - AREA_KEYS or not exts[0].get("area_id")):
+        bad(f"its rule must close exactly one named area (op within, area_id, outside_items at most: {exts})")
+    if wrong or r.get("verbatim") != VERBATIM or (not area and exts != WHOLE):
         bad(f"its rule is not the whole-water '{VERBATIM}' closure of a superior authority "
             f"({wrong or {'verbatim': r.get('verbatim'), 'extents': r.get('extents')}})")
     if e.get("regs_verbatim") != VERBATIM:
         bad(f"regs_verbatim must be {VERBATIM!r}")
+
+
+def _is_area(e: dict) -> bool:
+    """Is the entry an AREA closure (its rule bound `within`), not one water's?"""
+    return any(x.get("op") == "within" for r in e.get("rules") or [] for x in r.get("extents") or [])
+
+
+def closes(e: dict) -> str:
+    """What the entry closes, for a list: its one water's item, or its area."""
+    return e["rules"][0]["extents"][0]["area_id"] if _is_area(e) else e["matched"][0]
 
 
 def check_file(path: Path) -> dict[str, dict]:
@@ -172,7 +199,7 @@ def main(argv=None) -> int:
         ap.error("--check is the only action")
     got = load()
     for eid, e in got.items():
-        print(f"  {eid}  {e['matched'][0]}  closed by {e['authority']['body']} ({e['authority']['instrument']})")
+        print(f"  {eid}  {closes(e)}  closed by {e['authority']['body']} ({e['authority']['instrument']})")
     print(f"ok: {len(got)} local closure(s)")
     return 0
 

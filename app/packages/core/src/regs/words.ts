@@ -8,7 +8,7 @@
  */
 import { MONTHS, WEEKDAYS } from "../calendar.generated";
 import { ATTACHMENTS_PER_LINE, ATTACHMENTS_PER_LINE_BY_MEMBERS } from "../gearWords.generated";
-import type { PlaceNames } from "../answers.generated";
+import type { Cited, PlaceNames } from "../answers.generated";
 import type { Line } from "./line";
 import { DECIDE } from "./decidedWords";
 import { RULE_BOOK, SOURCE_AUTHORITIES, SOURCE_LINE } from "../sourceNames";
@@ -492,14 +492,17 @@ export const SPECIES_SHEET = Object.freeze({
 /**
  * (T1512, owner 2026-12-10 "A: name the board, quote it") A LOCAL AUTHORITY'S CLOSURE (T981, `RuleFacts.cited`) told as
  * itself, never as a rule-book row: its block's tag, the level word beside its line, and the line naming the authority (its
- * short name, `cited.body`) and quoting it. "City park" is the owner's word for Lost Lagoon, the one local closure there is;
- * a later local closure that is not a city's park asks him for its own word.
+ * short name, `cited.body`) and quoting it. The level word and the line are the KIND OF PLACE's (`cited.place`): "City
+ * park" is the owner's word for Lost Lagoon; (T1720) a drinking-water supply area's words are a proposal until he picks.
  */
 export const LOCAL_WORDS = Object.freeze({
   TAG: "Local rule",
-  LEVEL: "City park",
-  CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”`,
-} as const);
+  PLACE: {
+    city_park: { LEVEL: "City park", CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”` },
+    water_supply: { LEVEL: "Drinking water area",
+                    CLOSES: (body: string, water: string, quote: string) => `The ${body} closes the ${water}: “${quote}”` },
+  },
+} as const satisfies { TAG: string; PLACE: Record<Cited["place"], { LEVEL: string; CLOSES: (body: string, water: string, quote: string) => string }> });
 
 /** (T990) the every-source sheet's words and group heads, and (T991 round 3) the Source row's "All sources ›" that opens it
  *  (app words; none states a rule). */

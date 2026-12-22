@@ -40,7 +40,43 @@
     "instrument": "Parks Bylaw No. 1, as example.org gives it",
     "section": "s.4",
     "url": "https://example.org/mini-east/parks-bylaw",
-    "quote": "No person shall fish in Bylaw Pond."
+    "quote": "No person shall fish in Bylaw Pond.",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:mock_range_water_supply_area_local@2-1",
+   "name": "MOCK RANGE WATER SUPPLY mock_range_way_970000001",
+   "display_name": "Mock Range Water Supply Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "mock_range_water_supply_area_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:restricted_land_access:mock_range_way_970000001"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Mini East Water District",
+    "short": "Mini East Water District",
+    "instrument": "Water Supply Bylaw No. 2",
+    "section": "section 9",
+    "url": "https://example.org/mini-east/water-bylaw#page=3",
+    "quote": "No person shall fish in the water supply area.",
+    "place": "water_supply"
    }
   }
  ]

@@ -427,6 +427,13 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
 - Asked: "on a lake that crosses a region line, does the stricter region also win for gear, such as set lines?" Owner:
   "Yes for lakes crosses boundaries the stricter wins" (RULINGS Z4c). T1653.
 
+### Drinking water areas and National Wildlife Areas (findings page and chat, 2026-12-22)
+- Close the waters in the Metro Vancouver and Greater Victoria drinking water areas by their bylaws: yes. "No we just need to add
+  the rule to the waterbodies too on top of access". Every closure keeps where we found it: "Make sure proper source is there",
+  "Make sure we source the place we found closures too also we aren't doing other municipal closures yet?" (RULINGS Z19, T1720).
+- Add the five National Wildlife Areas and their fishing rules: yes, if we do not have them. "Are these national parks? We have
+  those already? If not we can add" They are not national parks and the app has none of them (T1722).
+
 ## Known, not new (the audit's finds he had already ruled on)
 - A lake divided into closure areas is deferred (his lake splits); the lake page already says "Open, except some parts".
 - Waters whose rules bind nowhere (Squirrel Lake 6-1, Frog, Redfern) are the known unfound waters.
