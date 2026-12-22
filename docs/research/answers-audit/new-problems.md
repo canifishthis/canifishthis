@@ -82,7 +82,7 @@ Page numbers are the printed ones. Back to the [summary](SUMMARY.md).
 ### 8. Nilkitkwa Lake says no set lines (Region 6, key 1312)
 
 - **Book, p.53:** "Fly fishing only, bait ban (EXCEPT dead fin fish may be used as bait when set lining".
-- **Ruling:** G4 names this lake: "set lining is allowed". The app shows it under Not allowed, all year.
+- **Ruling:** G4 names this lake: "set lining is allowed". The app shows it under Not allowed, all year. T1657.
 
 ### 9. Short pieces of the Petitot River and Sleigh Creek (Region 7B, key 305)
 

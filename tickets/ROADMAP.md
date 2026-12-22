@@ -45,6 +45,8 @@ makes it a minor, so a new feature waits for 1.2.0.
   - T1179 the December 2026 book (PR 1135), and three late rulings: marshes are lakes, Robb Lake, Campbell River (PR 1141).
   - T1645 salmon closures printed only in DFO notices: the Yukon drainage and Silver Salmon River (PR 1132 first).
   - T1653 no set lines on six lakes in two regions (owner 2026-12-22: "Add as ticket for next release").
+  - T1656 the Creston wildlife area's bass and perch rule stops at its edge, T1657 set lines on Nilkitkwa Lake (both ruled on before;
+    added by the coordinating chat 2026-12-22, he can take them out).
 - Web: T1152 the site says what the app is today (the owner reads the words first).
 - Phone: T1073 update notice on TestFlight, T1543 small gaps in saved satellite areas (pulled in 2026-12-21, a proposal).
 - Both: T1413 small leftovers, T1652 the map says when its rules have ended (owner 2026-12-22: "All 3 items sounds good").
