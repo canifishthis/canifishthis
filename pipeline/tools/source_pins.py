@@ -51,7 +51,7 @@ LEVEL = 19
 #: a packed copy at or over this share of the file is not worth an unpack on every fetch: the file goes up as it is
 WORTH_PACKING = 0.95
 #: bucket files no pin names that are still read, with who reads them: `unpinned` never offers one for deletion
-READ_WITHOUT_A_PIN = {"DFO_TIDAL_BOUNDARY.gpkg": "data/fetch_data.py --layers tidal_boundary downloads it"}
+READ_WITHOUT_A_PIN = {"DFO_TIDAL_BOUNDARY.gpkg": "read by `data/fetch_data.py --layers tidal_boundary`"}
 
 
 def sha256(path: Path) -> str:

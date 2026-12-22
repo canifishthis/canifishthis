@@ -321,7 +321,7 @@ def test_repinning_an_old_pin_compressed_lists_the_old_copy_and_deletes_nothing(
     out = capsys.readouterr().out
     old_key = old["url"].removeprefix(P.BASE_URL + "/")
     assert f"  ?    {old_key} ({len(ROWS) / 1e6:.1f} MB)\n" in out
-    assert "  keep DFO_TIDAL_BOUNDARY.gpkg (0.0 MB): data/fetch_data.py --layers tidal_boundary downloads it\n" in out
+    assert "  keep DFO_TIDAL_BOUNDARY.gpkg (0.0 MB): read by `data/fetch_data.py --layers tidal_boundary`\n" in out
     assert "nothing was deleted." in out
     assert _object(bucket, old).read_bytes() == ROWS            # the old copy is still there
 
