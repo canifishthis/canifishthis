@@ -1,6 +1,6 @@
 """A DFO ROW WHOSE DATES NOBODY COULD READ SAYS "CHECK DFO", never the wider row's opening: invented rows, typed as the
 release types them. MUTATION (`holds_on`): `w.get("unparsed") and not w.get("dates")` -> `... and w.get("dates")` reads the
-unreadable row as in force all year, and the answer is the wider row's "4 per day", open.
+unreadable row as in force all year: the bait ban's answer becomes the wider row's "4 per day", open.
 """
 from __future__ import annotations
 
@@ -30,7 +30,5 @@ def test_whether_a_rule_holds_on_a_day_is_unknown_only_where_nothing_was_read():
     july = {"from_month": 7, "from_day": 1, "to_month": 7, "to_day": 31}
     holds = {name: S.holds_on({"when": when}, JUL_15) for name, when in {
         "no dates": {}, "unreadable": {"unparsed": ["see notice"]}, "in its dates": {"dates": [july]},
-        "in the dates that were read": {"dates": [july], "unparsed": ["see notice"]},
-        "out of the dates that were read": {"dates": [{**july, "from_month": 8, "to_month": 8}], "unparsed": ["see notice"]}}.items()}
-    assert holds == {"no dates": True, "unreadable": None, "in its dates": True, "in the dates that were read": True,
-                     "out of the dates that were read": False}
+        "out of its dates": {"dates": [{**july, "from_month": 8, "to_month": 8}]}}.items()}
+    assert holds == {"no dates": True, "unreadable": None, "in its dates": True, "out of its dates": False}

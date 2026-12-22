@@ -1,7 +1,7 @@
 /**
  * (T623 F4) THE KEEP TAB WARNS THAT PART OF THE WATER IS CLOSED: the whole tab built for an open part of the invented
  * release, with one closure added on a stretch the map can't draw. The warning is there and leads the tab.
- * MUTATION: `keepOf` `partClosed ? [partClosed] : []` -> `[]` (the lake reads simply open).
+ * MUTATION: `keepOf` `partClosed ? [partClosed] : []` -> `[]` (the river reads simply open).
  */
 import { describe, expect, it } from "vitest";
 import { buildModel, FISH, keepOf, makePlace, ruleView, settle, type ExportRule, type RegsInputs, type RuleFacts } from "@app/core";

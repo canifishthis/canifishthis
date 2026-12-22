@@ -1,5 +1,5 @@
 /**
- * AN IN-SEASON CLOSURE STOPS SHOWING THE DAY AFTER IT ENDS, asked through `joinInSeason` (what the app draws): the two
+ * AN IN-SEASON CLOSURE STOPS SHOWING THE DAY AFTER IT ENDS, asked through `joinInSeason` (what the app draws): the
  * ranges whose end could be read as no end, or as a year late.
  * MUTATION (`inSeasonDating`): `td < fd` -> `td <= fd` (a one-day closure is undated: shown for good) turns the first test
  * red; `tm < fm` -> `tm <= fm` (a range inside one month ends a year on) turns the second red.

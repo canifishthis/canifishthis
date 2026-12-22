@@ -29,7 +29,7 @@ def _days(*spans) -> set[int]:
 def test_a_set_of_days_reads_as_its_seasons(spans, want):
     got = CAL.runs(_days(*spans))
     assert got == want
-    # and no day is gained or lost on the way
+    # and no day but Feb 29 is gained or lost on the way
     assert set(CAL.run_days(got)) == _days(*spans) - {CAL.LEAP}
 
 
