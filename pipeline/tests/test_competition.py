@@ -642,6 +642,39 @@ def test_a_water_release_beaten_by_a_named_zone_release_still_silences_the_zone(
     assert _speak(path, "DV") == {"q.r9"}
 
 
+def _group_release_and_a_named_quota(tmp_path, **rel):
+    """A row's "Trout/char catch and release" beside its own "rainbow trout" number, over a zone's quota and size."""
+    return _tiny(tmp_path, [
+        {"entry": "r9:w", "rule": "w.rel", "species": ["TROUT_CHAR"], "take": 0, "may_target": True, "_rank": 0, **rel},
+        {"entry": "r9:w", "rule": "w.rb", "species": ["RB"], "take": 2, "_rank": 0},
+        {"entry": "z9:q", "rule": "q.all", "species": ["TROUT_CHAR"], "take": 5, "_rank": 3},
+        {"entry": "z9:q", "rule": "q.min", "species": ["RB"], "dimension": "daily/size", "lengths": [{"min_cm": 30}],
+         "_rank": 3}])
+
+
+@pytest.mark.parametrize("on", [True, False], ids=["a beaten release is out", "mutation: it still empties the zone"])
+def test_a_waters_release_beaten_by_its_own_quota_leaves_the_zone_speaking(tmp_path, monkeypatch, on):
+    """bundle-1 (RULINGS Q24): the rainbow number answers for rainbow, so the row's group release says nothing of rainbow and
+    the zone's minimum size still holds. The other trout are released as printed."""
+    monkeypatch.setattr(R.ladder, "A_BEATEN_RELEASE_RELEASES_NOTHING", on)
+    path = _group_release_and_a_named_quota(tmp_path)
+    got = {x["rule"] for x in R.effective_rules(1, (5, 10), "RB", path)}
+    assert "w.rb" in got and "w.rel" not in got and ("q.min" in got) is on
+    assert {x["rule"] for x in R.effective_rules(1, (5, 10), "CT", path)} == {"w.rel"}
+
+
+@pytest.mark.parametrize("on", [True, False], ids=["the dated release stands", "mutation: no rule is left"])
+def test_a_rows_dated_group_release_stands_over_its_own_undated_quota_for_a_named_fish(tmp_path, monkeypatch, on):
+    """RU-3 (RULINGS Q12) where the quota NAMES the fish and the release its group: on the dates the release answers; it
+    used to be out with the quota and the zone, and the fish had no rule at all. Off the dates the number is back."""
+    monkeypatch.setattr(R.ladder, "A_BEATEN_RELEASE_RELEASES_NOTHING", on)
+    may = {"dates": [{"from_month": 5, "from_day": 1, "to_month": 5, "to_day": 31}]}
+    path = _group_release_and_a_named_quota(tmp_path, when=may)
+    got = {x["rule"] for x in R.effective_rules(1, (5, 10), "RB", path)}
+    assert got == ({"w.rel"} if on else set())
+    assert "w.rb" in {x["rule"] for x in R.effective_rules(1, (7, 1), "RB", path)}
+
+
 def test_a_release_beaten_by_a_superior_quota_releases_nothing(tmp_path):
     """A release displaced by a SUPERIOR authority that keeps the fish stays displaced and silences
     nothing; one displaced by a superior closure (a national park) still silences the region's
