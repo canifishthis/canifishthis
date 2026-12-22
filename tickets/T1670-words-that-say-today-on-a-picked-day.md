@@ -20,11 +20,12 @@ this was decided. No answer was wrong for the picked day.
 - One place says the day: `packages/core/src/dayWords.ts`. Words carry a `{day}` slot. `sayDay` fills it once for the whole page
   and its sheets with `dayPhrase`: "today", or "on Aug 1".
 - "Today's answer: …" is now "The answer today: …", so the same words work for every day. This changes what today's page says.
-- Python's stored tag "Not used today" is turned into the same slot in `regs/flow.ts`; no data build is needed.
-- Words about the angler's own day keep "today": "Fished elsewhere today?".
+- A stored line's "today" ("Not used today", "after keeping 2, stop fishing this river today") is the page's day too: `sayPageDay`.
+  No data build is needed.
+- The Salmon card's "Check DFO today" is "Check DFO": "Check DFO on Aug 1" would read as "wait until August 1".
 - `tools/page-day.release.test.ts` reads whole pages for picked days: no slot left, and no "today" on a picked day.
 
 ## Owner
 - [x] 2026-12-22 — Is "Here, today" over another day's answer a bug (r4-appread-2)? → "Should have date be defined one place that
   propogates through all words in all pages like this" (2026-12-22)
-- [ ] 2026-12-22 — Are the words "on Aug 1" and "The answer today: …" right? Pictures are on the findings page.
+- [ ] 2026-12-22 — Are the words "Here, on Aug 1", "applies on May 15", "The answer today: …" and "Check DFO" right? Pictures are on the findings page.
