@@ -326,17 +326,6 @@ HAND_FIXED_ROWS = {
         'downstream of vedder crossing bridge: (a) fly fishing only, bait ban, hatchery rainbow trout catch '
         'and release (50 cm or less), and hatch- ery cutthroat catch and release, may 1-31; (b) no fishing '
         'june 1-30; (c) hatchery rainbow trout of any length 50 cm or less: daily quota = 4, july 1-apr 30'),
-    "r2:coquihalla_river@2-17": (
-        "downstream of the southern entrance to the lower most railway tunnel, nov",
-        "downstream of the southern entrance to the lower most railway tunnel, nov 1-mar 31",
-        "the extraction loses the last words: 'Nov'; stored 'Nov 1-Mar 31'",
-        'no fishing upstream of the northern entrance to the upper most railway tunnel, nov 1-june 30 (see '
-        'map on page 24) fly fishing only; bait ban upstream of the northern entrance to the upper most '
-        'railway tunnel, jul 1-oct 31 no fishing downstream of the southern entrance to the lower most '
-        'railway tunnel, apr 1-oct 31 no fishing at othello tunnels from the northern entrance to the upper '
-        'most railway tunnel to the southern entrance of the lower most tunnel; approximately 700 m length '
-        'trout/char (including steelhead) catch and release, bait ban, downstream of the southern entrance '
-        'to the lower most railway tunnel, nov'),
 }
 
 

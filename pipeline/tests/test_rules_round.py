@@ -238,6 +238,16 @@ def test_q4_every_global_star_row_walks_every_rule_it_does_not_scope_in_words():
 # Q5 — a tributary with its own row: both apply, its own row beats what it inherits
 # ---------------------------------------------------------------------------------------------
 GRANBY, KETTLE_T = "r8:granby_river@8-15", "r8:kettle_river_s_tributaries@8-14"
+CHRISTINA = "r8:christina_creek@8-15"
+
+
+def _christina(db) -> int:
+    """A Christina Creek piece with its own bass quota and the closure of the Kettle's tributaries by the walk."""
+    got = sorted(set(_sections(db, "gnis:13822", CHRISTINA, "christina_creek.r1"))
+                 & set(_sections(db, "gnis:13822", KETTLE_T, "kettle_river_s_tributaries.r1", "trib")))
+    if not got:
+        pytest.fail("pinned: the bundle has no Christina Creek section walked by the Kettle's tributaries' closure")
+    return got[0]
 
 
 def _granby_upper(db) -> int:
@@ -250,8 +260,38 @@ def _granby_upper(db) -> int:
 
 @pytest.mark.needs_bundle
 def test_q5_the_kettle_walk_still_reaches_granby(db):
-    """No exclusion (user): Granby River's sections carry Kettle River's tributaries' rules."""
-    assert _sections(db, "gnis:18775", KETTLE_T, "kettle_river_s_tributaries.r1", "trib")
+    """Granby River's sections carry Kettle River's tributaries' rules (user), all but the closure: the book prints the
+    Granby its own "No Fishing July 30-Sept 15 from 12 pm to midnight", and the owner ruled 2026-12-22 (RULINGS T26)
+    "should use new rule". MUTATION: r1's `tributary_excludes` removed -> the all-day closure is back on the Granby."""
+    for rid in ("kettle_river_s_tributaries.r2", "kettle_river_s_tributaries.r3"):
+        assert _sections(db, "gnis:18775", KETTLE_T, rid, "trib"), rid
+    assert _sections(db, "gnis:18775", KETTLE_T, "kettle_river_s_tributaries.r1", "trib") == []
+    own = {s for rid in ("granby_river.r1", "granby_river.r2", "granby_river.r3", "granby_river.r4", "granby_river.r5")
+           for s in _sections(db, "gnis:18775", GRANBY, rid)}
+    assert own and set(_sections(db, "gnis:18775", GRANBY, "granby_river.r6")) == own    # both sides of Burrell Creek
+    # the Granby's own tributaries: its row's hours walk to them, the Kettle's all-day closure does not
+    tribs = {s for (s,) in db.execute(
+        "SELECT DISTINCT sr.sid FROM section_ruleset sr JOIN ruleset r ON r.set_id = sr.set_id "
+        "WHERE r.entry_id = 'r8:granby_river_s_tributaries@8-15' AND r.rule_id = 'granby_river_s_tributaries.r2'")}
+    kettle = {s for (s,) in db.execute(
+        "SELECT DISTINCT sr.sid FROM section_ruleset sr JOIN ruleset r ON r.set_id = sr.set_id "
+        "WHERE r.entry_id = ? AND r.rule_id = 'kettle_river_s_tributaries.r1'", (KETTLE_T,))}
+    assert tribs and kettle and not tribs & kettle
+
+
+def test_t26_only_the_kettles_closure_leaves_the_granby_out():
+    """RULINGS T26, on the curated rows: the Kettle's tributaries' closure carves the Granby out, its release and bait
+    ban do not, and both Granby rows print their own closure in hours."""
+    rows = _entries("8")
+    kettle = {r["rule_id"]: r.get("tributary_excludes") for r in rows[KETTLE_T]["rules"]}
+    assert kettle == {"kettle_river_s_tributaries.r1": [{"op": "whole", "item_id": "gnis:18775"}],
+                      "kettle_river_s_tributaries.r2": None, "kettle_river_s_tributaries.r3": None}
+    when = {"dates": [{"from_month": 7, "from_day": 30, "to_month": 9, "to_day": 15}],
+            "hours": {"start": {"at": "12:00"}, "end": {"at": "00:00"}}}
+    own = [r for e in (GRANBY, "r8:granby_river_s_tributaries@8-15") for r in rows[e]["rules"]
+           if r["verbatim"].startswith("No Fishing")]
+    assert [(r["rule_id"], r["when"], r["take"], r["may_target"]) for r in own] == [
+        ("granby_river.r6", when, 0, False), ("granby_river_s_tributaries.r2", when, 0, False)]
 
 
 @pytest.mark.needs_bundle
@@ -275,12 +315,11 @@ def test_q5_own_row_beats_the_inherited_release(db):
 
 @pytest.mark.needs_bundle
 def test_q5_an_inherited_closure_still_closes(db):
-    """Aug 1 (inside 'No Fishing Jul 25-Sept 15' of Kettle River's tributaries): the inherited
-    closure speaks and the own quota is silent — an own row never out-ranks a closure."""
-    sid = _granby_upper(db)
-    got = _states(sid, (8, 1), "RB")
+    """Aug 1 (inside 'No Fishing Jul 25-Sept 15' of Kettle River's tributaries): on Christina Creek the inherited
+    closure speaks and the own 'Bass daily quota = 8' is silent — an own row never out-ranks a closure."""
+    got = _states(_christina(db), (8, 1), "SMB")
     assert got[f"{KETTLE_T}::kettle_river_s_tributaries.r1"][0] == "speaks"
-    assert got[f"{GRANBY}::granby_river.r3"][0] == "displaced"
+    assert got[f"{CHRISTINA}::christina_creek.r1"][0] == "displaced"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -315,9 +354,9 @@ def test_c5_granbys_dated_bait_ban_replaces_the_inherited_all_year_ban(db):
 @pytest.mark.needs_bundle
 def test_c5_an_inherited_closure_is_not_replaced_by_the_own_row(db):
     """The step never touches a closure (L20: closures combine): Kettle River's tributaries'
-    'No Fishing Jul 25-Sept 15' still closes upper Granby on Aug 1 with the step on."""
+    'No Fishing Jul 25-Sept 15' still closes Christina Creek on Aug 1 with the step on."""
     assert R.OWN_ROW_REPLACES_INHERITED
-    got = _states(_granby_upper(db), (8, 1), "RB")
+    got = _states(_christina(db), (8, 1), "SMB")
     assert got[f"{KETTLE_T}::kettle_river_s_tributaries.r1"][0] == "speaks"
 
 

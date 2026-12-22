@@ -42,7 +42,7 @@ WATER_CLOSURE_DOMINANT = True
 #: ROW SPEAKS — before naming: Granby River's own "trout/char daily quota = 1" (upstream of Burrell
 #: Creek) beats the inherited "Rainbow trout catch and release" for a rainbow, although the inherited
 #: line names the fish. A CLOSURE IS NOT A STATEMENT AN OWN ROW OUT-RANKS: an inherited "No Fishing
-#: Jul 25-Sept 15" still closes Granby River on its dates (it gives way only to a lift — a printed
+#: Jul 25-Sept 15" still closes Christina Creek on its dates (it gives way only to a lift — a printed
 #: exemption, or a dated opening inside it — exactly as a zone closure does under the strict
 #: lift, RULINGS L1), and an inherited keeping rule an own CLOSURE beats is silenced as before.
 #: `effective_rules` step 4; named so a test can switch it off and prove the step decides it.
@@ -76,7 +76,7 @@ NEARER_ROW_BEATS_FARTHER = True
 #: (all year) and that closes outright (`closure_grade` "full") is taken out (`own_row` / `nearer_row`) on a section
 #: where the water's own row, or a nearer ✱ row (`trib_nearer`), speaks: Frosst Creek's own "No Fishing Oct 15-Apr 15"
 #: decides Frosst Creek, not Sweltzer River's all-year ✱ "No Fishing" climbed through Cultus Lake. A dated inherited
-#: closure still closes (Kettle River's tributaries' Jul 25-Sept 15 on the Granby), and a stream with no row keeps the
+#: closure still closes (Kettle River's tributaries' Jul 25-Sept 15 on Christina Creek), and a stream with no row keeps the
 #: all-year closure (Dick Creek closes with Eagle Creek). WHICH ROW "speaks" is the open question (`_yields_to`):
 #: "retention" = a rule of that row about keeping or closing (a `retention_limit`) that speaks for the fish asked,
 #: any day; "any" = any rule of that row at all (a bait ban too). None = off (T4/T14 as before: the mutation pin).

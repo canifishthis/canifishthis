@@ -8531,7 +8531,7 @@
    "name": "SALMON RIVER",
    "display_name": "Salmon River",
    "region": "3",
-   "regs_verbatim": "Rainbow trout and char catch and release, bait ban downstream of Hwy 97 bridge at Falkland",
+   "regs_verbatim": "**No Fishing **July 30-Sept 15 including tributaries\nRainbow trout and char catch and release, bait ban downstream of Hwy 97 bridge at Falkland",
    "source_pages": [
     32
    ],
@@ -8540,10 +8540,7 @@
    ],
    "extents": [
     {
-     "op": "downstream_of",
-     "splits": [
-      "salmon_river__hwy_97_bridge_at_falkland"
-     ]
+     "op": "whole"
     }
    ],
    "rules": [
@@ -8559,7 +8556,10 @@
      "may_target": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "downstream_of",
+       "splits": [
+        "salmon_river__hwy_97_bridge_at_falkland"
+       ]
       }
      ]
     },
@@ -8575,6 +8575,35 @@
        ]
       }
      ],
+     "extents": [
+      {
+       "op": "downstream_of",
+       "splits": [
+        "salmon_river__hwy_97_bridge_at_falkland"
+       ]
+      }
+     ]
+    },
+    {
+     "rule_id": "salmon_river.r3",
+     "type": "retention_limit",
+     "verbatim": "No Fishing July 30-Sept 15 including tributaries",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 7,
+        "from_day": 30,
+        "to_month": 9,
+        "to_day": 15
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "includes_tributaries": true,
      "extents": [
       {
        "op": "whole"

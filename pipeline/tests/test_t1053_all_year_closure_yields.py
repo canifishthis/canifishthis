@@ -4,7 +4,7 @@ all-year "No Fishing" yields to the stream's own row, or to a nearer ✱ row (`l
 an inherited DATED closure still closes (T4/T14), and a stream with no row keeps the all-year closure.
 
 Shapes of the real cases: Frosst Creek (own "No Fishing Oct 15-Apr 15") under Sweltzer River's all-year ✱ "No Fishing"
-climbed through Cultus Lake; the Granby (own row) under Kettle River's tributaries' "No Fishing Jul 25-Sept 15"; Dick
+climbed through Cultus Lake; Christina Creek (own row) under Kettle River's tributaries' "No Fishing Jul 25-Sept 15"; Dick
 Creek (no row) under Eagle Creek's all-year ✱ "No Fishing"."""
 from __future__ import annotations
 
@@ -53,9 +53,10 @@ def test_frosst_creek_answers_by_its_own_row_not_the_inherited_all_year_closure(
 def test_a_dated_inherited_closure_still_closes_a_stream_with_its_own_row(tmp_path):
     kettle = {"entry": "r8:kettle_tribs", "rule": "kettle.r1", "species": ALL, "take": 0, "may_target": 0,
               "when": {"dates": [{"from_month": 7, "from_day": 25, "to_month": 9, "to_day": 15}]}}
-    granby = {"entry": "r8:granby", "rule": "granby.r3", "species": ["TROUT_CHAR"], "take": 1}
-    path = _tiny(tmp_path, [kettle, granby], via={"kettle.r1": "trib"})
-    assert "kettle.r1" in _speaks(path, (8, 1))
+    christina = {"entry": "r8:christina", "rule": "christina.r1", "species": ["BASS"], "take": 8}
+    path = _tiny(tmp_path, [kettle, christina], via={"kettle.r1": "trib"})
+    assert _speaks(path, (8, 1), "SMB") == {"kettle.r1"}
+    assert _speaks(path, (7, 1), "SMB") == {"christina.r1"}
 
 
 def test_a_stream_with_no_row_keeps_the_all_year_closure(tmp_path):

@@ -71,8 +71,8 @@ Vessel Operation Restriction Regulations, SOR/2008-120 (Transport Canada TP 1558
 
 ## C. Rows the newer book lost, or loosely printed
 17. **R1, Little Qualicum River (1-6) and Lizard Lake (1-3), p.17 (PDF 19).** Printed in our copy (2025-11-18): "LITTLE QUALICUM RIVER 1-6 ..." and "LIZARD LAKE 1-3 electric motor only - max 7.5 kW".
-    Missing from the gov.bc.ca copy edited 2026-08-25 (rendered pp. 18-20), with no notice; the new copy also prints PUNTLEDGE RIVER twice (pp. 19, 20). Meanwhile: dropped with a `drop` flag and a note when
-    the new book is adopted (owner P11, T1179). Evidence: T1157's page comparison. Found 2026-11-25. To send: an error?
+    Missing from the gov.bc.ca copy edited 2026-08-25 (rendered pp. 18-20), with no notice; the new copy also prints PUNTLEDGE RIVER twice (pp. 19, 20). Back in the copy edited
+    2026-12-02 (PDF pp. 18, 19), same words, so both rows stay live (T1179). PUNTLEDGE RIVER is still printed twice there. Found 2026-11-25. To send: only the doubled Puntledge.
 18. **R6 and R7A, Stellako River, p.53 (PDF 59) and p.61 (PDF 67).** Printed: "No Fishing Nov 15-May 14; Class II water when open (Steelhead Stamp not required)"; the neighbours (Endako, Nithi)
     print "Nov 15-June 30". Meanwhile (owner P7a): the row's Nov 15-May 14 replaces the spring closure; it opens May 15. Found 2026-11-26. To send: is May 14 intended?
 19. **R5, spring closure "other streams listed in the tables", p.42 (PDF 48).** Printed: "Spring closure: No fishing in any stream in Fraser River Watershed of Region 5 (including the Thompson River Watershed)

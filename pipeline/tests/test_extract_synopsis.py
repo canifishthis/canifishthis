@@ -64,11 +64,7 @@ def pdf():
 
 EXPECTED_FIRST_ROWS = {
     17: {"water": "COMOX LAKE", "mu": "1-6", "regs_contains": "No wild rainbow trout"},
-    19: {
-        "water": "LITTLE QUALICUM RIVER",
-        "mu": "1-6",
-        "regs_contains": "Fly fishing only",
-    },
+    19: {"water": "LIZARD LAKE", "mu": "1-3", "regs_contains": "electric motor only"},
     24: {"water": "ALICE LAKE", "mu": "2-7", "regs_contains": "No powered boats"},
     25: {"water": "COQUITLAM RIVER", "mu": "2-8", "regs_contains": "Hatchery trout"},
     26: {"water": "KOKOMO LAKE", "mu": "2-5", "regs_contains": "Electric motor only"},
@@ -77,8 +73,8 @@ EXPECTED_FIRST_ROWS = {
 }
 
 EXPECTED_LAST_ROWS = {
-    17: {"water": "FICKLE LAKE", "regs_contains": "No trout over 50 cm"},
-    19: {"water": "PROVOST DAM", "mu": "1-5", "regs_contains": "No powered boats"},
+    17: {"water": "FORBUSH LAKE", "regs_contains": "No trout over 50 cm"},
+    19: {"water": "PUNTLEDGE RIVER", "mu": "1-6", "regs_contains": "Fly fishing only"},
     24: {"water": "COQUIHALLA RIVER", "mu": "2-17", "regs_contains": "steelhead"},
     25: {"water": "KLEIN LAKE", "mu": "2-5", "regs_contains": "Electric motor only"},
     26: {"water": "NANTON LAKE", "mu": "2-12", "regs_contains": "Wild trout/char"},
@@ -450,12 +446,12 @@ def test_a_row_carries_the_printed_page_and_keeps_the_pdf_index(parser, pdf):
     assert result.metadata.page_number == 49
 
 
-#: PDF p.18 as the 2025-27 book prints it (T415, in T239). Heber's last line "open" sits 5.0 pt under
+#: PDF p.18 as the December 2026 copy prints it (T415, in T239; T1179). Heber's last line "open" sits 5.0 pt under
 #: "...confluence when" (tight leading); the 5 pt line rule joined them and the x sort interleaved the
 #: two: "Folpye fnishing only ... when". The neighbours pin that the stacked-glyph rule moved nothing else.
-HEBER_P18 = ("**No Fishing** upstream of top of lower canyon, located 1.3km upstream of the Gold River "
-             "confluence Nov 1-Sept 14\n**No Fishing **downstream of top of lower canyon, located 1.3km "
-             "upstream of the Gold River confluence\nFly fishing only downstream of Saunders Creek to the top "
+HEBER_P18 = ("**No Fishing **upstream of top lower canyon, located 1.3km upstream of the Gold River "
+             "confluence Nov 1-Aug 31\n**No Fishing **downstream of top lower canyon, located 1.3km "
+             "upstream of the Gold River confluence Jan 1-Dec 31\nFly fishing only downstream of Saunders Creek to the top "
              "of the lower canyon, located 1.3km upstream of the Gold River confluence when\nopen")
 
 

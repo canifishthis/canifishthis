@@ -104,7 +104,7 @@ def ladder(pick) -> dict:
                       "'trout/char daily quota = 1' above Burrell Creek, not the inherited "
                       "'Rainbow trout catch and release' of Kettle River's tributaries, answers "
                       "for a rainbow. Never a closure: the inherited 'No Fishing Jul 25-Sept 15' "
-                      "still closes Granby River on its dates (only a lift removes a closure). "
+                      "still closes Christina Creek on its dates (only a lift removes a closure). "
                       "TWO ✱ ROWS ON ONE TRIBUTARY (owner ruling 2026-10-16): where two rows "
                       "reach a stream by the tributary walk and speak to one key, the row whose "
                       "own water is NEARER the stream speaks, before naming — nearer meaning its "

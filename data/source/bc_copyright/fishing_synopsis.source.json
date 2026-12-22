@@ -10,9 +10,20 @@
   },
   "layers": {
     "fishing_synopsis": {
-      "date": "2025-11-18",
-      "basis": "the PDF's own ModDate (D:20251118135325-08'00'); not byte-identical to any gov.bc.ca download (T1190)",
+      "date": "2026-12-02",
+      "basis": "the PDF's own ModDate (D:20261202134632-07'00'); fetched from gov.bc.ca 2026-12-22",
       "rows": 88
     }
+  },
+  "upstream": {
+    "about": "T1179: the Province's synopsis as gov.bc.ca served it on the fetch day (a revision of the 2025-27 book), adopted as THE BOOK in place of the 2025-11-18 copy (sha256 08f58537261f..., in git history). Written by hand from the fetch.",
+    "upstream_url": "https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/freshwater-fishing/fishing_synopsis.pdf",
+    "fetched_at": "2026-12-22",
+    "http_last_modified": "Wed, 02 Dec 2026 20:47:29 GMT",
+    "bytes": 25411045,
+    "sha256": "bd6d926ed3c60fcc5a9b3fcabcb2baa8751e35665652468017da1446b3b1b37c",
+    "pdf_pages": 88,
+    "pdf_created": "2026-12-02T10:41:30-07:00",
+    "pdf_modified": "2026-12-02T13:46:32-07:00"
   }
 }

@@ -29,13 +29,13 @@ def _box(pdf, *b):
 
 @pytest.mark.parametrize("pdf, text, boxes", [
     # printed p.8, "It Is Unlawful To…": a passage across three lines of the middle column
-    (10, "Snag (foul hook) fish (see definition, page 80).", [_box(10, 215.0, 250.75, 349.67, 275.25)]),
+    (10, "Snag (foul hook) fish (see definition, page 80).", [_box(10, 215.0, 617.78, 349.67, 642.28)]),
     # printed p.9, the quota definitions
     (11, "Quotas are not cumulative: you cannot possess a quota from each region that you fish.",
-     [_box(11, 34.0, 188.81, 187.53, 224.31)]),
+     [_box(11, 34.0, 522.78, 187.53, 558.28)]),
     # printed p.10, Keeping and Transporting Your Catch
     (12, "Leave the head, tail, and all fins on your catch until you get them to your permanent (ordinary) residence.",
-     [_box(12, 43.0, 326.27, 178.18, 361.63)]),
+     [_box(12, 43.0, 670.12, 178.18, 705.48)]),
     # printed p.49, Region 6 General Regulations
     (55, BARBLESS, [_box(55, 37.08, 451.91, 188.89, 476.41)]),
     # printed p.49: starting mid-line ("or slime. If you capture…"), the passage is two boxes, never the line's head

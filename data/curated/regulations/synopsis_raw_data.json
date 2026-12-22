@@ -26,8 +26,8 @@
         ],
         "raw_regs": "**Class II water Apr 1-Oct 31; Steelhead Stamp mandatory Apr 1-June 30**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 14,
         "image": "page_016_row_001.png",
@@ -543,7 +543,7 @@
         "mu": [
           "1-4"
         ],
-        "raw_regs": "**No Fishing July 4-July 14\nNo Fishing** July 15-Aug 31[Includes Tributaries], **No Fishing** from weir (dam) at Cowichan Lake's outlet to Greendale Trestle, Nov 15-Apr 15\n**No Fishing** in tributaries upstream of and including Holt Creek\nFly fishing only upstream of CNR Trestle (Mile 66) Sept 1-Nov 15\n**No Fishing** downstream of the CNR Mile 66 Trestle between Sept 1-Nov 15\nFly fishing only from signs at Greendale Trestle to CNR Bridge (mile 70.2)\nSpeed restriction (8 km/h) and engine power restriction - 7.5 kW (10 hp) on parts",
+        "raw_regs": "**No Fishing** July 15-Aug 31[Includes Tributaries], **No Fishing** from weir (dam) at Cowichan Lake's outlet to Greendale Trestle, Nov 15-Apr 15\n**No Fishing** in tributaries upstream of and including Holt Creek\nFly fishing only upstream of CNR Trestle (Mile 66) Sept 1-Nov 15\n**No Fishing** downstream of the CNR Mile 66 Trestle between Sept 1-Nov 15\nFly fishing only from signs at Greendale Trestle to CNR Bridge (mile 70.2)\nSpeed restriction (8 km/h) and engine power restriction - 7.5 kW (10 hp) on parts",
         "symbols": [
           "Stocked"
         ],
@@ -656,8 +656,7 @@
         ],
         "raw_regs": "**No Fishing** upstream of fishing boundary signs at second bridge approximately 5 km upstream of the tidal boundary[Includes Tributaries], Feb 1-May 31;\nCutthroat catch and release;\nBait ban Nov 1-Apr 30[Includes Tributaries]; C**lass II water Sept 1-Apr 30; Steelhead Stamp mandatory Dec 1-Apr 30**",
         "symbols": [
-          "Classified",
-          "Stocked"
+          "Classified"
         ],
         "page": 15,
         "image": "page_017_row_014.png",
@@ -855,6 +854,18 @@
         "image": "page_017_row_029.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 17
+      },
+      {
+        "water": "FORBUSH LAKE",
+        "mu": [
+          "1-6"
+        ],
+        "raw_regs": "No trout over 50 cm; bait ban, single barbless hook",
+        "symbols": [],
+        "page": 15,
+        "image": "page_017_row_030.png",
+        "region": "REGION 1 - Vancouver Island",
+        "pdf_page": 17
       }
     ]
   },
@@ -865,18 +876,6 @@
     },
     "rows": [
       {
-        "water": "FORBUSH LAKE",
-        "mu": [
-          "1-6"
-        ],
-        "raw_regs": "No trout over 50 cm; bait ban, single barbless hook",
-        "symbols": [],
-        "page": 16,
-        "image": "page_018_row_000.png",
-        "region": "REGION 1 - Vancouver Island",
-        "pdf_page": 18
-      },
-      {
         "water": "FRENCH CREEK",
         "mu": [
           "1-5"
@@ -886,7 +885,7 @@
           "Incl. Tribs"
         ],
         "page": 16,
-        "image": "page_018_row_001.png",
+        "image": "page_018_row_000.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -900,7 +899,7 @@
           "Stocked"
         ],
         "page": 16,
-        "image": "page_018_row_002.png",
+        "image": "page_018_row_001.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -914,7 +913,7 @@
           "Stocked"
         ],
         "page": 16,
-        "image": "page_018_row_003.png",
+        "image": "page_018_row_002.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -926,7 +925,7 @@
         "raw_regs": "No trout over 50 cm; bait ban, single barbless hook",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_004.png",
+        "image": "page_018_row_003.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -938,7 +937,7 @@
         "raw_regs": "**No Fishing** upstream of the Muchalat River[Includes Tributaries] (see river specific regulations for Muchalat River)\n**No Fishing** downstream of the Muchalat River[Includes Tributaries], Dec 1-**Aug 15**, but not including the Muchalat or Heber Rivers (see river specific\nregulations for those waters)\n**No Fishing** between the cascade falls (located approximately 6.5 km upstream of Muchalat Inlet, UTM 709137E, 5512420N) and fishing\nboundary signs approximately 80 m downstream\nNo powered boats",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_005.png",
+        "image": "page_018_row_004.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -952,7 +951,7 @@
           "Incl. Tribs"
         ],
         "page": 16,
-        "image": "page_018_row_006.png",
+        "image": "page_018_row_005.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -966,7 +965,7 @@
           "Incl. Tribs"
         ],
         "page": 16,
-        "image": "page_018_row_007.png",
+        "image": "page_018_row_006.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -980,7 +979,7 @@
           "Stocked"
         ],
         "page": 16,
-        "image": "page_018_row_008.png",
+        "image": "page_018_row_007.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -992,7 +991,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_009.png",
+        "image": "page_018_row_008.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1004,7 +1003,7 @@
         "raw_regs": "**No Fishing** Jan 1-Apr 30, from the dam to fishing boundary signs approximately 50 m upstream (southwest) of the Ash Main Bridge\nSingle barbless hook, no wild rainbow trout over 50 cm",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_010.png",
+        "image": "page_018_row_009.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1018,7 +1017,7 @@
           "Stocked"
         ],
         "page": 16,
-        "image": "page_018_row_011.png",
+        "image": "page_018_row_010.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1032,7 +1031,7 @@
           "Incl. Tribs"
         ],
         "page": 16,
-        "image": "page_018_row_012.png",
+        "image": "page_018_row_011.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1044,7 +1043,7 @@
         "raw_regs": "Trout catch and release; bait ban, single barbless hook; electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_013.png",
+        "image": "page_018_row_012.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1056,7 +1055,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_014.png",
+        "image": "page_018_row_013.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1070,7 +1069,7 @@
           "Incl. Tribs"
         ],
         "page": 16,
-        "image": "page_018_row_015.png",
+        "image": "page_018_row_014.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1082,7 +1081,7 @@
         "raw_regs": "Trout daily quota = 2",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_016.png",
+        "image": "page_018_row_015.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1094,7 +1093,7 @@
         "raw_regs": "**No Fishing**",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_017.png",
+        "image": "page_018_row_016.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1106,7 +1105,7 @@
         "raw_regs": "**No Fishing**",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_018.png",
+        "image": "page_018_row_017.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1118,7 +1117,7 @@
         "raw_regs": "Trout catch and release; fly fishing only, bait ban, single barbless hook",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_019.png",
+        "image": "page_018_row_018.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1130,7 +1129,7 @@
         "raw_regs": "**No Fishing**",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_020.png",
+        "image": "page_018_row_019.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1139,12 +1138,12 @@
         "mu": [
           "1-9"
         ],
-        "raw_regs": "**No Fishing** upstream of top of lower canyon, located 1.3km upstream of the Gold River confluence Nov 1-Sept 14\n**No Fishing **downstream of top of lower canyon, located 1.3km upstream of the Gold River confluence\nFly fishing only downstream of Saunders Creek to the top of the lower canyon, located 1.3km upstream of the Gold River confluence when open",
+        "raw_regs": "**No Fishing **upstream of top lower canyon, located 1.3km upstream of the Gold River confluence Nov 1-Aug 31\n**No Fishing **downstream of top lower canyon, located 1.3km upstream of the Gold River confluence Jan 1-Dec 31\nFly fishing only downstream of Saunders Creek to the top of the lower canyon, located 1.3km upstream of the Gold River confluence when\nopen",
         "symbols": [
           "Incl. Tribs"
         ],
         "page": 16,
-        "image": "page_018_row_021.png",
+        "image": "page_018_row_020.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1158,7 +1157,7 @@
           "Incl. Tribs"
         ],
         "page": 16,
-        "image": "page_018_row_022.png",
+        "image": "page_018_row_021.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1170,7 +1169,7 @@
         "raw_regs": "Trout catch and release; artificial fly only, bait ban, single barbless hook",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_023.png",
+        "image": "page_018_row_022.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1182,7 +1181,7 @@
         "raw_regs": "Trout catch and release; bait ban, single barbless hook",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_024.png",
+        "image": "page_018_row_023.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1194,7 +1193,7 @@
         "raw_regs": "No powered boats",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_025.png",
+        "image": "page_018_row_024.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1209,7 +1208,7 @@
           "Classified"
         ],
         "page": 16,
-        "image": "page_018_row_026.png",
+        "image": "page_018_row_025.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1221,7 +1220,7 @@
         "raw_regs": "No trout over 50 cm; bait ban, single barbless hook",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_027.png",
+        "image": "page_018_row_026.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1233,7 +1232,7 @@
         "raw_regs": "No powered boats",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_028.png",
+        "image": "page_018_row_027.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1245,7 +1244,7 @@
         "raw_regs": "Trout catch and release; bait ban, single barbless hook",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_029.png",
+        "image": "page_018_row_028.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1257,7 +1256,7 @@
         "raw_regs": "**No Fishing** Apr 15-July 15 (includes channel downstream of Ladore Dam)",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_030.png",
+        "image": "page_018_row_029.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1269,7 +1268,7 @@
         "raw_regs": "Trout daily quota = 2",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_031.png",
+        "image": "page_018_row_030.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1281,7 +1280,7 @@
         "raw_regs": "Trout catch and release; bait ban, single barbless hook",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_032.png",
+        "image": "page_018_row_031.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1296,7 +1295,7 @@
           "Classified"
         ],
         "page": 16,
-        "image": "page_018_row_033.png",
+        "image": "page_018_row_032.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1310,7 +1309,7 @@
           "Stocked"
         ],
         "page": 16,
-        "image": "page_018_row_034.png",
+        "image": "page_018_row_033.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1322,7 +1321,7 @@
         "raw_regs": "**No Fishing** downstream of lower fish counting fence near tidewater\n**No Fishing** in all parts[Includes Tributaries], Dec 1-May 31",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_035.png",
+        "image": "page_018_row_034.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1337,7 +1336,7 @@
           "Classified"
         ],
         "page": 16,
-        "image": "page_018_row_036.png",
+        "image": "page_018_row_035.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1349,7 +1348,7 @@
         "raw_regs": "**No Fishing** from boundary signs in Kokish canyon to Ida Lake, Nov 1-Apr 30;\n**No Fishing** from the log boom located approximately 100 m upstream of the IPP intake to signs at the tail of the canyon pool located\napproximately 250 m downstream\n**No Fishing** between signs at the IPP tail race confluence downstream approximately 500 m to signs",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_037.png",
+        "image": "page_018_row_036.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1363,7 +1362,7 @@
           "Incl. Tribs"
         ],
         "page": 16,
-        "image": "page_018_row_038.png",
+        "image": "page_018_row_037.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1375,7 +1374,7 @@
         "raw_regs": "Trout daily quota = 1 (none over 50 cm); bait ban, single barbless hook; electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_039.png",
+        "image": "page_018_row_038.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1389,7 +1388,7 @@
           "Stocked"
         ],
         "page": 16,
-        "image": "page_018_row_040.png",
+        "image": "page_018_row_039.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1401,7 +1400,7 @@
         "raw_regs": "See Marble River",
         "symbols": [],
         "page": 16,
-        "image": "page_018_row_041.png",
+        "image": "page_018_row_040.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 18
       },
@@ -1411,6 +1410,18 @@
           "1-15"
         ],
         "raw_regs": "Bait ban and single barbless hook, Nov 1-Apr 30; electric motor only - max 7.5 kW",
+        "symbols": [],
+        "page": 16,
+        "image": "page_018_row_041.png",
+        "region": "REGION 1 - Vancouver Island",
+        "pdf_page": 18
+      },
+      {
+        "water": "LITTLE QUALICUM RIVER",
+        "mu": [
+          "1-6"
+        ],
+        "raw_regs": "**No Fishing** July 15-Aug 31[Includes Tributaries], **No Fishing** - All tributaries\n**No Fishing** from the falls in Little Qualicum Falls Provincial Park downstream to the hatchery fence, Dec 1-May 31\nThe standard 100 m closure around a fish rearing facility has been reduced to a no fishing area from the hatchery fence to signs\napproximately 35 m downstream\nFly fishing only, Sept 1-Nov 30 (where open)",
         "symbols": [],
         "page": 16,
         "image": "page_018_row_042.png",
@@ -1426,18 +1437,6 @@
     },
     "rows": [
       {
-        "water": "LITTLE QUALICUM RIVER",
-        "mu": [
-          "1-6"
-        ],
-        "raw_regs": "**No Fishing** July 15-Aug 31[Includes Tributaries], **No Fishing** - All tributaries\n**No Fishing** from the falls in Little Qualicum Falls Provincial Park downstream to the hatchery fence, Dec 1-May 31\nThe standard 100 m closure around a fish rearing facility has been reduced to a no fishing area from the hatchery fence to signs\napproximately 35 m downstream\nFly fishing only, Sept 1-Nov 30 (where open)",
-        "symbols": [],
-        "page": 17,
-        "image": "page_019_row_000.png",
-        "region": "REGION 1 - Vancouver Island",
-        "pdf_page": 19
-      },
-      {
         "water": "LIZARD LAKE",
         "mu": [
           "1-3"
@@ -1447,7 +1446,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_001.png",
+        "image": "page_019_row_000.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1459,7 +1458,7 @@
         "raw_regs": "Trout daily quota = 1; artificial fly only, bait ban, single barbless hook",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_002.png",
+        "image": "page_019_row_001.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1473,7 +1472,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_003.png",
+        "image": "page_019_row_002.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1487,7 +1486,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_004.png",
+        "image": "page_019_row_003.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1501,7 +1500,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_005.png",
+        "image": "page_019_row_004.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1513,7 +1512,7 @@
         "raw_regs": "**No Fishing**",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_006.png",
+        "image": "page_019_row_005.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1525,7 +1524,7 @@
         "raw_regs": "No wild rainbow trout over 50 cm; bait ban, single barbless hook",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_007.png",
+        "image": "page_019_row_006.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1537,7 +1536,7 @@
         "raw_regs": "**No Fishing** Nov 1-Apr 30",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_008.png",
+        "image": "page_019_row_007.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1549,7 +1548,7 @@
         "raw_regs": "Bait ban and single barbless hook, Nov 1-Apr 30;\nEngine power restriction - 7.5 kW (10 hp)",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_009.png",
+        "image": "page_019_row_008.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1564,7 +1563,7 @@
           "Classified"
         ],
         "page": 17,
-        "image": "page_019_row_010.png",
+        "image": "page_019_row_009.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1578,7 +1577,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_011.png",
+        "image": "page_019_row_010.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1590,7 +1589,7 @@
         "raw_regs": "Fly fishing only[Includes Tributaries]",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_012.png",
+        "image": "page_019_row_011.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1604,7 +1603,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_013.png",
+        "image": "page_019_row_012.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1618,7 +1617,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_014.png",
+        "image": "page_019_row_013.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1630,7 +1629,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_015.png",
+        "image": "page_019_row_014.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1644,7 +1643,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_016.png",
+        "image": "page_019_row_015.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1656,7 +1655,7 @@
         "raw_regs": "No powered boats",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_017.png",
+        "image": "page_019_row_016.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1668,7 +1667,7 @@
         "raw_regs": "Trout catch and release; bait ban, single barbless hook",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_018.png",
+        "image": "page_019_row_017.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1680,7 +1679,7 @@
         "raw_regs": "No trout over 50 cm; bait ban, single barbless hook",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_019.png",
+        "image": "page_019_row_018.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1692,7 +1691,7 @@
         "raw_regs": "No powered boats",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_020.png",
+        "image": "page_019_row_019.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1706,7 +1705,7 @@
           "Incl. Tribs"
         ],
         "page": 17,
-        "image": "page_019_row_021.png",
+        "image": "page_019_row_020.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1718,7 +1717,7 @@
         "raw_regs": "Engine power restriction - 7.5 kW (10 hp)",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_022.png",
+        "image": "page_019_row_021.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1730,7 +1729,7 @@
         "raw_regs": "**No Fishing** (located in an Ecological Reserve)",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_023.png",
+        "image": "page_019_row_022.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1744,7 +1743,7 @@
           "Incl. Tribs"
         ],
         "page": 17,
-        "image": "page_019_row_024.png",
+        "image": "page_019_row_023.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1756,7 +1755,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_025.png",
+        "image": "page_019_row_024.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1770,7 +1769,7 @@
           "Incl. Tribs"
         ],
         "page": 17,
-        "image": "page_019_row_026.png",
+        "image": "page_019_row_025.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1782,7 +1781,7 @@
         "raw_regs": "**No Fishing**",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_027.png",
+        "image": "page_019_row_026.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1794,7 +1793,7 @@
         "raw_regs": "No trout over 50 cm; bait ban, single barbless hook; engine power restriction 7.5 kW (10 hp)",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_028.png",
+        "image": "page_019_row_027.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1806,7 +1805,7 @@
         "raw_regs": "**No Fishing** Nahmint River (upstream and downstream of the lake), Nov 1-Apr 30; fly fishing only upstream of Nahmint Lake when open",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_029.png",
+        "image": "page_019_row_028.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1818,9 +1817,10 @@
         "raw_regs": "**No Fishing** July 15-Aug 31\n**No Fishing** from power line crossing at \"Bore Hole\" upstream to fishing boundary signs at the mouth of Boulder Creek\n**No Fishing** from the Cedar Road Bridge upstream to the Hwy 19 bridge, Sept 1-Oct 15\n**No Fishing** upstream of the Hwy 1 bridge[Includes Tributaries], Dec 1-May 31\nArtificial fly only upstream of the westernmost of the two Nanaimo Lakes, known locally as \"Second\" Lake, including tributaries\nEngine power restriction on parts - 7.5 kW (10 hp)",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_030.png",
+        "image": "page_019_row_029.png",
         "region": "REGION 1 - Vancouver Island",
-        "pdf_page": 19
+        "pdf_page": 19,
+        "raw_regs_marked": "**No Fishing** July 15-Aug 31\n**No Fishing** from power line crossing at \"Bore Hole\" upstream to fishing boundary signs at the mouth of Boulder Creek\n**No Fishing** from the Cedar Road Bridge upstream to the Hwy 19 bridge, Sept 1-Oct ~~15~~\n**No Fishing** upstream of the Hwy 1 bridge[Includes Tributaries], Dec 1-May 31\nArtificial fly only upstream of the westernmost of the two Nanaimo Lakes, known locally as \"Second\" Lake, including tributaries\nEngine power restriction on parts - 7.5 kW (10 hp)"
       },
       {
         "water": "NIMPKISH RIVER",
@@ -1832,7 +1832,7 @@
           "Incl. Tribs"
         ],
         "page": 17,
-        "image": "page_019_row_031.png",
+        "image": "page_019_row_030.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1844,7 +1844,7 @@
         "raw_regs": "Note: Nitinat Lake is tidal water; tidal regulations apply and a (federal) Tidal Waters Sport Fishing Licence is required",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_032.png",
+        "image": "page_019_row_031.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1858,7 +1858,7 @@
           "Incl. Tribs"
         ],
         "page": 17,
-        "image": "page_019_row_033.png",
+        "image": "page_019_row_032.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1870,7 +1870,7 @@
         "raw_regs": "**No Fishing**",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_034.png",
+        "image": "page_019_row_033.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1882,7 +1882,7 @@
         "raw_regs": "No trout over 50 cm; bait ban, single barbless hook",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_035.png",
+        "image": "page_019_row_034.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1896,7 +1896,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_036.png",
+        "image": "page_019_row_035.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1911,7 +1911,7 @@
           "Classified"
         ],
         "page": 17,
-        "image": "page_019_row_037.png",
+        "image": "page_019_row_036.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1923,7 +1923,7 @@
         "raw_regs": "See Healy Lake",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_038.png",
+        "image": "page_019_row_037.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1935,7 +1935,7 @@
         "raw_regs": "Trout daily quota = 1 (none over 50 cm); bait ban, single barbless hook",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_039.png",
+        "image": "page_019_row_038.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1947,7 +1947,7 @@
         "raw_regs": "Trout catch and release; artificial fly only, bait ban, single barbless hook",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_040.png",
+        "image": "page_019_row_039.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1959,7 +1959,7 @@
         "raw_regs": "No powered boats",
         "symbols": [],
         "page": 17,
-        "image": "page_019_row_041.png",
+        "image": "page_019_row_040.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1973,7 +1973,7 @@
           "Stocked"
         ],
         "page": 17,
-        "image": "page_019_row_042.png",
+        "image": "page_019_row_041.png",
         "region": "REGION 1 - Vancouver Island",
         "pdf_page": 19
       },
@@ -1983,6 +1983,18 @@
           "1-5"
         ],
         "raw_regs": "No powered boats",
+        "symbols": [],
+        "page": 17,
+        "image": "page_019_row_042.png",
+        "region": "REGION 1 - Vancouver Island",
+        "pdf_page": 19
+      },
+      {
+        "water": "PUNTLEDGE RIVER",
+        "mu": [
+          "1-6"
+        ],
+        "raw_regs": "Exempt from July 15-August 31 summer closure\n**No Fishing** downstream of the BC Hydro diversion dam (approximately 3.5 km downstream of Comox Lake) to the base of Stotan Falls\n(approximately 450 m downstream of the Duncan Bay Mainline logging road)\n**No Fishing** between fishing boundary signs approximately 100 m upstream and downstream of the confluence with Morrison Creek\n**No Fishing** from fishing boundary signs located 50 m upstream of the BC Hydro generating station tailrace to signs located 75 m\ndownstream of the Puntledge River hatchery fence (total distance approximately 500 m)\n**No Fishing** tributaries\nFly fishing only upstream of the BC Hydro diversion dam (approximately 3.5 km downstream of Comox Lake), including tributaries",
         "symbols": [],
         "page": 17,
         "image": "page_019_row_043.png",
@@ -2409,8 +2421,8 @@
         ],
         "raw_regs": "Bait ban Nov 1-Apr 30; Cutthroat trout catch and release\n**Class II water Sept 1-Apr 30; Steelhead Stamp mandatory Dec 1-Apr 30**\nTidal waters regulations apply to waters downstream of tidal boundary sign located 1.5 km upstream of Hwy 16 Bridge",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 18,
         "image": "page_020_row_031.png",
@@ -3296,7 +3308,7 @@
         "mu": [
           "2-17"
         ],
-        "raw_regs": "**No Fishing **upstream of the northern entrance to the upper most railway tunnel, Nov 1-June 30 (see map on page 24)\nFly fishing only; bait ban upstream of the northern entrance to the upper most railway tunnel, Jul 1-Oct 31\n**No Fishing **downstream of the southern entrance to the lower most railway tunnel, Apr 1-Oct 31\n**No Fishing** at Othello Tunnels from the northern entrance to the upper most railway tunnel to the southern entrance of the lower most tunnel;\napproximately 700 m length\nTrout/char (including steelhead) catch and release, bait ban, downstream of the southern entrance to the lower most railway tunnel, Nov",
+        "raw_regs": "**No Fishing **upstream of the northern entrance to the upper most railway tunnel, Nov 1-June 30 (see map on page 24)\nFly fishing only; bait ban upstream of the northern entrance to the upper most railway tunnel, Jul 1-Oct 31\n**No Fishing **downstream of the southern entrance to the lower most railway tunnel, Apr 1-Oct 31\n**No Fishing** at Othello Tunnels from the northern entrance to the upper most railway tunnel to the southern entrance of the lower most tunnel;\napproximately 700 m length\nTrout/char (including steelhead) catch and release, bait ban, downstream of the southern entrance to the lower most railway tunnel, Nov 1-Mar 31",
         "symbols": [
           "Incl. Tribs"
         ],
@@ -3832,8 +3844,8 @@
         ],
         "raw_regs": "**No Fishing** Dec 1-Mar 31; trout/char catch and release, bait ban, single barbless hook",
         "symbols": [
-          "Incl. Tribs",
-          "Stocked"
+          "Stocked",
+          "Incl. Tribs"
         ],
         "page": 23,
         "image": "page_025_row_040.png",
@@ -4089,8 +4101,8 @@
         ],
         "raw_regs": "**No Fishing** Feb 1-June 15\nTrout/char 20-30 cm in lenth Jun 16-Jan 31\nYouth/Disabled Accompanied Water year round (see page 4)",
         "symbols": [
-          "Incl. Tribs",
-          "Stocked"
+          "Stocked",
+          "Incl. Tribs"
         ],
         "page": 24,
         "image": "page_026_row_013.png",
@@ -5158,8 +5170,8 @@
         ],
         "raw_regs": "**No Fishing** from fishing boundary signs at log booms on Weaver Lake downstream to where Sakwi Creek enters Weaver Creek\nEngine power restriction on Weaver Lake - 7.5 kW (10 hp)",
         "symbols": [
-          "Incl. Tribs",
-          "Stocked"
+          "Stocked",
+          "Incl. Tribs"
         ],
         "page": 26,
         "image": "page_028_row_019.png",
@@ -7080,7 +7092,7 @@
         "mu": [
           "3-26"
         ],
-        "raw_regs": "Rainbow trout and char catch and release, bait ban downstream of Hwy 97 bridge at Falkland",
+        "raw_regs": "**No Fishing **July 30-Sept 15 including tributaries\nRainbow trout and char catch and release, bait ban downstream of Hwy 97 bridge at Falkland",
         "symbols": [],
         "page": 32,
         "image": "page_034_row_005.png",
@@ -9210,8 +9222,8 @@
         ],
         "raw_regs": "**Class II water when open, including tributaries**\nTrout/char catch and release, June 15-Mar 31 and bait ban, June 15-Oct 31.",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 38,
         "image": "page_040_row_028.png",
@@ -9279,8 +9291,8 @@
         ],
         "raw_regs": "**No Fishing** Sept 1-Oct 31\nTrout/char catch and release and bait ban, June 15-Aug 31\n**Class II water when open, including all tributaries - Elk River classified licence required for non-resident anglers**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 38,
         "image": "page_040_row_033.png",
@@ -10500,8 +10512,8 @@
         ],
         "raw_regs": "**No Fishing** upstream of Tweedsmuir Provincial Park plus Tenas Lake, Apr 1-June 30\n**No Fishing** from Tenas Lake to fishing boundary signs near Atnarko Park campsite\nTrout/char daily quota = 1 (none under 25 cm and all cutthroat trout catch and release) EXCEPT: on Bella Coola R. MAINSTEM ONLY, trout/\nchar daily quota = 2, of which only one may be a trout (cutthroat or rainbow) and none may be under 25 cm, no cutthroat may be over 33\ncm, and no rainbow may be over 50 cm), Apr 1-May 31 ONLY, EXCEPT: char catch and release (on TRIBUTARIES ONLY), Sept 1-May 31\nBait ban downstream of eastern boundary of Tweedsmuir Provincial Park, Sept 1- May 15\nNo angling from powered boats on mainstems of Atnarko River and Bella Coola River\nNo powered boats on Atnarko River, from Goat Creek to the confluence with Talchako River\n**No Fishing** for steelhead\n**Class II water downstream of Young Creek, Mar 1-May 31. NOTE: Classified Waters Licence or Steelhead Stamp not required until\nreopened to steelhead fishing**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 43,
         "image": "page_049_row_004.png",
@@ -10821,8 +10833,8 @@
         ],
         "raw_regs": "Bait ban; **No Fishing** for steelhead\n**Class II water Mar 1-May 31. NOTE: Classified Waters Licence or Steelhead Stamp not required until reopened to steelhead fishing**\nDownstream of Sitkatapa Creek: see Atnarko/Bella Coola Rivers[Includes Tributaries]",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 43,
         "image": "page_049_row_029.png",
@@ -12018,8 +12030,8 @@
         ],
         "raw_regs": "**Class II water Apr 1-May 31; Steelhead Stamp mandatory Apr 1-May 31**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 46,
         "image": "page_052_row_020.png",
@@ -13183,8 +13195,8 @@
         ],
         "raw_regs": "Bait ban\n**Class II water all year; Steelhead Stamp not required unless angling for steelhead**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 51,
         "image": "page_057_row_001.png",
@@ -13248,8 +13260,8 @@
         ],
         "raw_regs": "Bait ban\n**Class I water all year; Steelhead Stamp mandatory Apr 1-May 31**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 51,
         "image": "page_057_row_006.png",
@@ -13431,8 +13443,8 @@
         ],
         "raw_regs": "**Angling prohibited for non-guided non-resident aliens on Saturdays and Sundays, Sept 1-Oct 31**\nBait ban\nNo angling from boats, no powered boats\n**Class II water Sept 1-Oct 31; Steelhead Stamp mandatory Sept 1-Oct 31**\nSee Skeena River/Kispiox River confluence",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 51,
         "image": "page_057_row_020.png",
@@ -13494,8 +13506,8 @@
         ],
         "raw_regs": "**Angling prohibited for non-guided non-resident aliens on Saturdays from the outlet of Kitsumkalum Lake to Glacier Creek confluence\nall year (See map page 56)\nAngling prohibited for non-guided non-resident aliens on Sundays for the entire river all year\nClass II water all year**[Includes Tributaries]** ; Steelhead Stamp mandatory Aug 7 - May 31**\nBait ban",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 52,
         "image": "page_058_row_001.png",
@@ -13509,8 +13521,8 @@
         ],
         "raw_regs": "**Angling prohibited for non-guided non-resident aliens on Saturdays and Sundays, all year**\nBait ban\n**Class II water all year; Steelhead Stamp mandatory Sept 1-Oct 31**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 52,
         "image": "page_058_row_002.png",
@@ -13548,8 +13560,8 @@
         ],
         "raw_regs": "Bait ban\n**Class II water all year; Steelhead Stamp mandatory Sept 1-Oct 31**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 52,
         "image": "page_058_row_005.png",
@@ -13611,8 +13623,8 @@
         ],
         "raw_regs": "**No Fishing** upstream from the lower bridge abutments, July 1-Aug 20\n**Class II water Apr 1-Sept 30; Steelhead Stamp mandatory Apr 1-May 31**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 52,
         "image": "page_058_row_010.png",
@@ -13626,8 +13638,8 @@
         ],
         "raw_regs": "**Class II water Sept 1-Oct 31; Steelhead Stamp mandatory Sept 1-Oct 31**\nBait ban",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 52,
         "image": "page_058_row_011.png",
@@ -13641,8 +13653,8 @@
         ],
         "raw_regs": "See Ksi X'anmas River",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 52,
         "image": "page_058_row_012.png",
@@ -13693,8 +13705,8 @@
         ],
         "raw_regs": "**Angling prohibited for non-guided non-resident aliens from the outlet of Lakelse Lake to the power line crossing, located 3.5 km\nupstream of the Lakelse River mouth, all year (See map **page 55**)**\nFly fishing only between Lakelse Lake and CNR Bridge, Mar 1-May 31\nBait ban, no powered boats\nNote: The mouth of the river is designated by signs 1.7 km downstream of Lakelse River logging road bridge\n**Class I water all year; Steelhead Stamp mandatory Sept 1-May 31**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 52,
         "image": "page_058_row_016.png",
@@ -13796,8 +13808,8 @@
         ],
         "raw_regs": "**Angling prohibited for non-guided non-resident aliens on Saturdays and Sundays, Sept 1-Oct 31\nNo Fishing** from fishing boundary signs near outlet of Morice Lake (UTM: 602539.02E, 5997165.96N) to the fishing boundary signs\napproximately 2 km downstream (the \"Dunes\", UTM: 603741.00E, 5998628.00N)\n**No Fishing** Jan 1-Sept 30 from fishing boundary signs approximately 2 km downstream (the \"Dunes\", UTM: 603741.00E, 5998628.00N) of\nMorice Lake to Gosnell Creek\n**No Fishing** from Gosnell Creek to Lamprey Creek, Jan 1-Aug 31; Fly fishing only from Gosnell Creek to Lamprey Creek, Sept 1-Sept 30\nBait ban\nNo angling from boats, Aug 15-Dec 31 (all parts)\n**Class II water Sept 1-Oct 31; Steelhead Stamp mandatory Sept 1-Oct 31**",
         "symbols": [
-          "Classified",
-          "Incl. Tribs"
+          "Incl. Tribs",
+          "Classified"
         ],
         "page": 52,
         "image": "page_058_row_024.png",
@@ -16811,6 +16823,20 @@
         "pdf_page": 75
       },
       {
+        "water": "BESSETTE CREEK",
+        "mu": [
+          "8-22"
+        ],
+        "raw_regs": "**No Fishing** July 30-Sept 15",
+        "symbols": [
+          "Incl. Tribs"
+        ],
+        "page": 69,
+        "image": "page_075_row_005.png",
+        "region": "REGION 8 - Okanagan",
+        "pdf_page": 75
+      },
+      {
         "water": "BIGHORN RESERVOIR (Lakeview Irrigation District)",
         "mu": [
           "8-11"
@@ -16818,7 +16844,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_005.png",
+        "image": "page_075_row_006.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16830,7 +16856,7 @@
         "raw_regs": "**No Fishing**\nIncludes all unnamed lakes within 2 km of Bluey Lake (except Bluey Lake itself and Kentucky Lake)",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_006.png",
+        "image": "page_075_row_007.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16844,7 +16870,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_007.png",
+        "image": "page_075_row_008.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16858,7 +16884,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_008.png",
+        "image": "page_075_row_009.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16870,7 +16896,7 @@
         "raw_regs": "**No Ice Fishing**\nEngine power restriction - 7.5 kW (10 hp)\n**WARNING! Dangerous thin ice due to aeration!**",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_009.png",
+        "image": "page_075_row_010.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16882,7 +16908,7 @@
         "raw_regs": "**No Ice Fishing**\nTrout daily quota = 2",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_010.png",
+        "image": "page_075_row_011.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16894,7 +16920,7 @@
         "raw_regs": "Bass daily quota = 8, yellow perch daily quota = 20",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_011.png",
+        "image": "page_075_row_012.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16906,7 +16932,7 @@
         "raw_regs": "**No Fishing** north of a line between Bald and Knob Points, Mar 1-May 31\nRainbow trout daily quota = 2, bass daily quota = 8, yellow perch daily quota = 20",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_012.png",
+        "image": "page_075_row_013.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16918,7 +16944,7 @@
         "raw_regs": "Engine power restriction - 7.5 kW (10 hp)",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_013.png",
+        "image": "page_075_row_014.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16932,7 +16958,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_014.png",
+        "image": "page_075_row_015.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16944,7 +16970,7 @@
         "raw_regs": "Engine power restriction - 7.5 kW (10 hp)",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_015.png",
+        "image": "page_075_row_016.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16956,7 +16982,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_016.png",
+        "image": "page_075_row_017.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16970,7 +16996,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_017.png",
+        "image": "page_075_row_018.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16984,7 +17010,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_018.png",
+        "image": "page_075_row_019.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -16996,7 +17022,7 @@
         "raw_regs": "Exempt from spring closure",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_019.png",
+        "image": "page_075_row_020.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17008,7 +17034,7 @@
         "raw_regs": "Exempt from spring closure",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_020.png",
+        "image": "page_075_row_021.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17020,7 +17046,7 @@
         "raw_regs": "Yellow perch daily quota = 20",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_021.png",
+        "image": "page_075_row_022.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17034,7 +17060,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_022.png",
+        "image": "page_075_row_023.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17046,7 +17072,7 @@
         "raw_regs": "Bass daily quota = 8, yellow perch daily quota = 20",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_023.png",
+        "image": "page_075_row_024.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17060,7 +17086,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_024.png",
+        "image": "page_075_row_025.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17072,7 +17098,7 @@
         "raw_regs": "Bass daily quota = 8, yellow perch daily quota = 20",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_025.png",
+        "image": "page_075_row_026.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17086,7 +17112,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_026.png",
+        "image": "page_075_row_027.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17098,7 +17124,7 @@
         "raw_regs": "**No Fishing**\nElectric motor only - max 7.5 kW; **WARNING! Dangerous thin ice due to aeration!**",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_027.png",
+        "image": "page_075_row_028.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17110,7 +17136,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_028.png",
+        "image": "page_075_row_029.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17119,10 +17145,10 @@
         "mu": [
           "8-15"
         ],
-        "raw_regs": "Upstream of Burrell Creek: exempt from spring closure; bait ban Apr 1-Oct 31; trout/char daily quota = 1\nDownstream of Burrell Creek: bait ban July 1-Oct 31; rainbow trout catch and release",
+        "raw_regs": "**No Fishing** July 30-Sept 15 from 12 pm to midnight\nUpstream of Burrell Creek: exempt from spring closure; bait ban Apr 1-Oct 31; trout/char daily quota = 1\nDownstream of Burrell Creek: bait ban July 1-Oct 31; rainbow trout catch and release",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_029.png",
+        "image": "page_075_row_030.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17131,10 +17157,10 @@
         "mu": [
           "8-15"
         ],
-        "raw_regs": "Bait ban",
+        "raw_regs": "**No Fishing** July 30-Sept 15 from 12 pm to midnight\nBait ban",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_030.png",
+        "image": "page_075_row_031.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17148,7 +17174,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_031.png",
+        "image": "page_075_row_032.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17160,7 +17186,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_032.png",
+        "image": "page_075_row_033.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17172,7 +17198,7 @@
         "raw_regs": "Engine power restriction - 7.5 kW (10 hp); this lake is part of McCulloch Reservoir",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_033.png",
+        "image": "page_075_row_034.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17186,7 +17212,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_034.png",
+        "image": "page_075_row_035.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17200,7 +17226,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_035.png",
+        "image": "page_075_row_036.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17214,7 +17240,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_036.png",
+        "image": "page_075_row_037.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17228,7 +17254,7 @@
           "Stocked"
         ],
         "page": 69,
-        "image": "page_075_row_037.png",
+        "image": "page_075_row_038.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17240,7 +17266,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 69,
-        "image": "page_075_row_038.png",
+        "image": "page_075_row_039.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 75
       },
@@ -17253,18 +17279,6 @@
         "symbols": [
           "Stocked"
         ],
-        "page": 69,
-        "image": "page_075_row_039.png",
-        "region": "REGION 8 - Okanagan",
-        "pdf_page": 75
-      },
-      {
-        "water": "JEWEL CREEK",
-        "mu": [
-          "8-14"
-        ],
-        "raw_regs": "**No Fishing** from Jewel Lake downstream approximately 1.5 km to fishing boundary signs",
-        "symbols": [],
         "page": 69,
         "image": "page_075_row_040.png",
         "region": "REGION 8 - Okanagan",
@@ -17279,6 +17293,18 @@
     },
     "rows": [
       {
+        "water": "JEWEL CREEK",
+        "mu": [
+          "8-14"
+        ],
+        "raw_regs": "**No Fishing** from Jewel Lake downstream approximately 1.5 km to fishing boundary signs",
+        "symbols": [],
+        "page": 70,
+        "image": "page_076_row_000.png",
+        "region": "REGION 8 - Okanagan",
+        "pdf_page": 76
+      },
+      {
         "water": "JEWEL LAKE",
         "mu": [
           "8-14"
@@ -17288,7 +17314,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_000.png",
+        "image": "page_076_row_001.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17302,7 +17328,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_001.png",
+        "image": "page_076_row_002.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17314,7 +17340,7 @@
         "raw_regs": "Kokanee daily quota = 5, Yellow perch daily quota = 20\nSpeed restrictions or no vessels (as buoyed and signed), various locations",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_002.png",
+        "image": "page_076_row_003.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17328,7 +17354,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_003.png",
+        "image": "page_076_row_004.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17341,7 +17367,7 @@
         "raw_regs": "Exempt from spring closure\n**No Fishing** July 25-Sept 15; bait ban Apr 1-Oct 31\nRainbow trout catch and release",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_004.png",
+        "image": "page_076_row_005.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17353,7 +17379,7 @@
         "raw_regs": "**No Fishing** Jul 25-Sept 15\nRainbow trout catch and release; bait ban",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_005.png",
+        "image": "page_076_row_006.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17367,7 +17393,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_006.png",
+        "image": "page_076_row_007.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17381,7 +17407,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_007.png",
+        "image": "page_076_row_008.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17395,7 +17421,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_008.png",
+        "image": "page_076_row_009.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17409,7 +17435,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_009.png",
+        "image": "page_076_row_010.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17423,7 +17449,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_010.png",
+        "image": "page_076_row_011.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17435,7 +17461,7 @@
         "raw_regs": "Yellow perch daily quota = 20",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_011.png",
+        "image": "page_076_row_012.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17447,7 +17473,7 @@
         "raw_regs": "**No Ice Fishing**\nTrout daily quota = 2; bait ban",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_012.png",
+        "image": "page_076_row_013.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17461,7 +17487,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_013.png",
+        "image": "page_076_row_014.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17475,7 +17501,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_014.png",
+        "image": "page_076_row_015.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17487,7 +17513,7 @@
         "raw_regs": "**No Fishing** south of a line between fishing boundary signs on the lakeshore approximately 800 m north of Shuswap River inlet, Jan 1-May 31\nBull trout (Dolly Varden) daily quota = 1 (none under 50 cm)\nSingle barbless hook",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_015.png",
+        "image": "page_076_row_016.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17499,7 +17525,7 @@
         "raw_regs": "See Shuswap Lake in Region 3\nNo powered boats south of the CPR bridge",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_016.png",
+        "image": "page_076_row_017.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17513,7 +17539,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_017.png",
+        "image": "page_076_row_018.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17525,7 +17551,7 @@
         "raw_regs": "Engine power restriction - 7.5 kW (10 hp)",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_018.png",
+        "image": "page_076_row_019.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17537,7 +17563,7 @@
         "raw_regs": "**No Fishing** downstream of falls situated approximately 4 km upstream of Christina Lake",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_019.png",
+        "image": "page_076_row_020.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17549,7 +17575,7 @@
         "raw_regs": "**No Ice Fishing;** trout/char daily quota = 2; bait ban",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_020.png",
+        "image": "page_076_row_021.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17561,7 +17587,7 @@
         "raw_regs": "Engine power restriction - 7.5 kW (10 hp); this lake is part of McCulloch Reservoir",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_021.png",
+        "image": "page_076_row_022.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17573,7 +17599,7 @@
         "raw_regs": "**No Fishing** from falls at Gallagher Canyon to Okanagan Lake",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_022.png",
+        "image": "page_076_row_023.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17585,7 +17611,7 @@
         "raw_regs": "Rainbow trout daily quota = 2 (only one over 50 cm), bass daily quota = 8, yellow perch daily quota = 20\nSpeed restrictions or no vessels (as buoyed and signed), various locations",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_023.png",
+        "image": "page_076_row_024.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17594,10 +17620,10 @@
         "mu": [
           "8-1"
         ],
-        "raw_regs": "**No Fishing** Oct 1-Nov 15; bass daily quota = 8, yellow perch daily quota = 20\nExempt from spring closure from Okanagan Lake Dam downstream to McIntyre Dam and downstream of Drop Structure No. 1 (located\nabout 1 km upstream of Osoyoos Lake)\nRainbow trout catch and release; no powered boats",
+        "raw_regs": "**No Fishing **July 30-Sept 15\n**No Fishing** Oct 1-Nov 15; bass daily quota = 8, yellow perch daily quota = 20\nExempt from spring closure from Okanagan Lake Dam downstream to McIntyre Dam and downstream of Drop Structure No. 1 (located\nabout 1 km upstream of Osoyoos Lake)\nRainbow trout catch and release; no powered boats",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_024.png",
+        "image": "page_076_row_025.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17606,10 +17632,10 @@
         "mu": [
           "8-1"
         ],
-        "raw_regs": "These isolated oxbows adjacent to Okanagan River downstream of the McIntyre Dam and upstream of Vaseux Lake are EXEMPT from the\nspring closure",
+        "raw_regs": "**No Fishing **July 30-Sept 15\nThese isolated oxbows adjacent to Okanagan River downstream of the McIntyre Dam and upstream of Vaseux Lake are EXEMPT from the\nspring closure",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_025.png",
+        "image": "page_076_row_026.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17621,7 +17647,7 @@
         "raw_regs": "Kokanee daily quota = 5 (none over 30cm from July 1-Oct 31), bass daily quota = 8, yellow perch daily quota = 20\nBarbless hook July 1-Oct 31\nSpeed restriction on parts, no vessels (see definition on page 4) in 5 signed swimming areas",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_026.png",
+        "image": "page_076_row_027.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17633,7 +17659,7 @@
         "raw_regs": "Engine power restriction - 7.5 kW (10 hp)",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_027.png",
+        "image": "page_076_row_028.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17645,7 +17671,7 @@
         "raw_regs": "**No Fishing** from Hardy Falls to Okanagan Lake",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_028.png",
+        "image": "page_076_row_029.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17655,7 +17681,7 @@
         "raw_regs": "Yellow perch daily quota = 20",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_029.png",
+        "image": "page_076_row_030.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17667,7 +17693,7 @@
         "raw_regs": "**No Fishing** downstream of Hwy 97 bridge to Okanagan Lake",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_030.png",
+        "image": "page_076_row_031.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17679,7 +17705,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_031.png",
+        "image": "page_076_row_032.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17693,7 +17719,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_032.png",
+        "image": "page_076_row_033.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17705,7 +17731,7 @@
         "raw_regs": "No powered boats south of the CPR Bridge",
         "symbols": [],
         "page": 70,
-        "image": "page_076_row_033.png",
+        "image": "page_076_row_034.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17719,7 +17745,7 @@
           "Stocked"
         ],
         "page": 70,
-        "image": "page_076_row_034.png",
+        "image": "page_076_row_035.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 76
       },
@@ -17729,18 +17755,6 @@
           "8-15"
         ],
         "raw_regs": "**No Fishing**",
-        "symbols": [],
-        "page": 70,
-        "image": "page_076_row_035.png",
-        "region": "REGION 8 - Okanagan",
-        "pdf_page": 76
-      },
-      {
-        "water": "SATURDAY LAKE",
-        "mu": [
-          "8-6"
-        ],
-        "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 70,
         "image": "page_076_row_036.png",
@@ -17756,6 +17770,18 @@
     },
     "rows": [
       {
+        "water": "SATURDAY LAKE",
+        "mu": [
+          "8-6"
+        ],
+        "raw_regs": "Electric motor only - max 7.5 kW",
+        "symbols": [],
+        "page": 71,
+        "image": "page_077_row_000.png",
+        "region": "REGION 8 - Okanagan",
+        "pdf_page": 77
+      },
+      {
         "water": "SAWMILL LAKE",
         "mu": [
           "8-1"
@@ -17765,7 +17791,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_000.png",
+        "image": "page_077_row_001.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17779,7 +17805,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_001.png",
+        "image": "page_077_row_002.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17793,7 +17819,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_002.png",
+        "image": "page_077_row_003.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17805,7 +17831,7 @@
         "raw_regs": "**No Fishing** from Westside Road Bridge to Okanagan Lake",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_003.png",
+        "image": "page_077_row_004.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17817,7 +17843,7 @@
         "raw_regs": "**No Fishing** from Mara Lake upstream to Mara Bridge\n**No Fishing** 50 m upstream and 50 m downstream of Trinity Bridge, Jun 15-Nov 15\nRainbow trout/char catch and release; exempt from spring closure from Mara Bridge upstream to Sugar Lake\nUpstream of Sugar Lake: **No fishing** Sept 1-Oct 31; bait ban",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_004.png",
+        "image": "page_077_row_005.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17831,7 +17857,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_005.png",
+        "image": "page_077_row_006.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17840,12 +17866,12 @@
         "mu": [
           "8-2"
         ],
-        "raw_regs": "Rainbow and cutthroat trout catch and release\nBait ban, Apr 1-Oct 31; exempt from spring closure",
+        "raw_regs": "**No Fishing **July 30-Sept 15\nRainbow and cutthroat trout catch and release\nBait ban, Apr 1-Oct 31; exempt from spring closure",
         "symbols": [
           "Incl. Tribs"
         ],
         "page": 71,
-        "image": "page_077_row_006.png",
+        "image": "page_077_row_007.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17857,7 +17883,7 @@
         "raw_regs": "**No Fishing** Sept 1-Oct 15",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_007.png",
+        "image": "page_077_row_008.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17869,7 +17895,7 @@
         "raw_regs": "Kokanee daily quota = 5 (none over 35 cm from July 10-Oct 31)\nBass daily quota = 8, yellow perch daily quota = 20\nSpeed restrictions or no vessels (as buoyed and signed), various locations",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_008.png",
+        "image": "page_077_row_009.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17881,7 +17907,7 @@
         "raw_regs": "**No Ice Fishing**\nTrout/char daily quota = 2; bait ban",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_009.png",
+        "image": "page_077_row_010.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17895,7 +17921,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_010.png",
+        "image": "page_077_row_011.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17907,7 +17933,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_011.png",
+        "image": "page_077_row_012.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17919,7 +17945,7 @@
         "raw_regs": "Bull trout/Dolly Varden daily quota = 1 (none under 50 cm); single barbless hook",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_012.png",
+        "image": "page_077_row_013.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17933,7 +17959,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_013.png",
+        "image": "page_077_row_014.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17947,7 +17973,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_014.png",
+        "image": "page_077_row_015.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17961,7 +17987,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_015.png",
+        "image": "page_077_row_016.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17973,7 +17999,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_016.png",
+        "image": "page_077_row_017.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17985,7 +18011,7 @@
         "raw_regs": "Electric motor only - max 7.5 kW",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_017.png",
+        "image": "page_077_row_018.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -17997,7 +18023,7 @@
         "raw_regs": "**No Fishing** from Hwy 97C to Okanagan Lake",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_018.png",
+        "image": "page_077_row_019.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18009,7 +18035,7 @@
         "raw_regs": "**No Fishing** from the trestle in Trout Creek Canyon to Okanagan Lake\nUpstream of the trestle exempt from spring closure",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_019.png",
+        "image": "page_077_row_020.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18021,7 +18047,7 @@
         "raw_regs": "Bass daily quota = 8, yellow perch daily quota = 20\nElectric motor only - max 7.5 kW",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_020.png",
+        "image": "page_077_row_021.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18033,7 +18059,7 @@
         "raw_regs": "Bass daily quota = 8, yellow perch daily quota = 20\nElectric motor only - max 7.5 kW",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_021.png",
+        "image": "page_077_row_022.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18045,7 +18071,7 @@
         "raw_regs": "Rainbow and cutthroat trout catch and release\nBait ban Apr 1-Oct 31\nExempt from spring closure",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_022.png",
+        "image": "page_077_row_023.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18059,7 +18085,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_023.png",
+        "image": "page_077_row_024.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18071,7 +18097,7 @@
         "raw_regs": "**No Fishing**\nKnown by Ministry of Forests designations as lakes 711, 712, 713, 364 and 309 on Map 92H-088",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_024.png",
+        "image": "page_077_row_025.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18083,7 +18109,7 @@
         "raw_regs": "No powered boats (Migratory Bird Sanctuary Regulations)\nBass daily quota = 8, yellow perch daily quota = 20",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_025.png",
+        "image": "page_077_row_026.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18095,7 +18121,7 @@
         "raw_regs": "**No Fishing** downstream of Frog Falls (excluding Wap Lake) Sept 1-June 30\nExempt from spring closure upstream of Frog Falls",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_026.png",
+        "image": "page_077_row_027.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18107,7 +18133,7 @@
         "raw_regs": "**No Fishing** July 25-Sept 15\nRainbow trout catch and release; bait ban Apr 1-Oct 31\nExempt from spring closure",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_027.png",
+        "image": "page_077_row_028.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18119,7 +18145,7 @@
         "raw_regs": "**No Fishing **Jul 25-Sept 15\nRainbow trout catch and release; bait ban",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_028.png",
+        "image": "page_077_row_029.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18131,7 +18157,7 @@
         "raw_regs": "**No Ice Fishing\nNo Fishing** for kokanee Sept 1-Mar 31\nKokanee daily quota = 3, Apr 1-Aug 31\nYellow perch daily quota = 20\nSpeed restriction (10 km/h) on parts",
         "symbols": [],
         "page": 71,
-        "image": "page_077_row_029.png",
+        "image": "page_077_row_030.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       },
@@ -18145,7 +18171,7 @@
           "Stocked"
         ],
         "page": 71,
-        "image": "page_077_row_030.png",
+        "image": "page_077_row_031.png",
         "region": "REGION 8 - Okanagan",
         "pdf_page": 77
       }
