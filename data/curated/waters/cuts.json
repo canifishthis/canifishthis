@@ -308,19 +308,17 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -125.33989,
-       50.04179
+       -125.310574,
+       50.044315
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal H] John Hart Dam / Power Station (John Hart Lake outlet) on Campbell River (John Hart Dam -> power line ~200 m above Quinsam confl). Candidate coord [-125.33978, 50.04171]. OSM: https://www.openstreetmap.org/?mlat=50.04171&mlon=-125.33978#map=15/50.04171/-125.33978. Verify: Confirm point at John Hart Lake outlet; the reg means the generating-station tailrace which is ~1 km below the dam - decide dam-face vs tailrace.. John Hart Dam impounds John Hart Lake; the Campbell River flows out to the John Hart generating station. Coord = FWA Campbell River exit from John Hart Lake polygon (dam face). Downstream terminus is a power-line crossing ~200 m above the Quinsam confluence (~[-125.294,50.038]). [structural-split 2026-08-05 from \"From John Hart Dam Power Station to power line crossing appr\"] boundary=John Hart Dam Power Station [human-review 2026-08-06 OSM dam] John Hart Dam.",
+     "_note": "[owner 2026-11-11, T623 F2] the no-fishing water is Elk Falls down to the John Hart generating station (1.86 km below the falls); fly only starts at the station. Point = the river (blk 354154635) at 5644 m, beside the powerhouse (OSM node 13523318514, power=generator, 52 m off the line). It stood on the dam face (8504 m, [-125.33989, 50.04179]), 1.0 km ABOVE the falls, so the closure was on the wrong side of them. His tick was recorded as given 2026-11-20 (T623), but the move never reached this file.",
      "_coord": [
-      -125.33989,
-      50.04179
-     ],
-     "proximity_m": 60.0,
-     "at_edge": true
+      -125.310574,
+      50.044315
+     ]
     },
     {
      "id": "campbell_river__strathcona_dam_100_m_downstream",
@@ -389,16 +387,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -125.30918,
-       50.04401
+       -125.298018,
+       50.038902
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal H] John Hart Dam / Power Station (John Hart Lake outlet) on Campbell River (John Hart Dam -> power line ~200 m above Quinsam confl). Candidate coord [-125.33978, 50.04171]. OSM: https://www.openstreetmap.org/?mlat=50.04171&mlon=-125.33978#map=15/50.04171/-125.33978. Verify: Confirm point at John Hart Lake outlet; the reg means the generating-station tailrace which is ~1 km below the dam - decide dam-face vs tailrace.. John Hart Dam impounds John Hart Lake; the Campbell River flows out to the John Hart generating station. Coord = FWA Campbell River exit from John Hart Lake polygon (dam face). Downstream terminus is a power-line crossing ~200 m above the Quinsam confluence (~[-125.294,50.038]). [structural-split 2026-08-05 from \"From John Hart Dam Power Station to power line crossing appr\"] boundary=power line crossing approximately 200 m upstream of Quinsam River confluence [human-review 2026-08-06] power line ~200m up of Quinsam confluence.",
+     "_note": "[owner 2026-11-11, T623 F9] the cleared power-line strip about 320 m above the Quinsam mouth. Point = the river (blk 354154635) at 4519 m (Quinsam mouth 4199 m), read from imagery. It stood at 5534 m ([-125.30918, 50.04401]), 1,332 m above the mouth, beside the generating station.",
      "_coord": [
-      -125.30918,
-      50.04401
+      -125.298018,
+      50.038902
      ]
     },
     {
