@@ -24,7 +24,9 @@ machine and has no cache step, so a retry or a second deploy of the same thing r
   and the log says which it was and why.
 - A stored build is checked file by file against its recorded checksums before use, and the smoke still runs after deploy.
 - No renaming: never patch the app's file names into stored pages (`relink-seo.mjs`) as part of this.
-- Measure first: how long GitHub's build takes, and how long storing and fetching one takes.
+- Measured (rc1's site job, run 50973746519, stopped at 60 min): GitHub's runner has 4 cores, so `--threads auto` takes ONE
+  render thread; ~330 s per 1,000 pages, ~110 min for all. Its memory (13.7 GB free) fits more threads: try 3 there. Still to
+  measure: that, and how long storing and fetching a finished build takes.
 
 ## Not in this ticket
 Step 2, rebuilding only the waters that changed: an idea the owner likes but finds risky; not approved. A page today also
