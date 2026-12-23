@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 05:10Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 07:20Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -17,17 +17,14 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
 6. The zstd data goes to production only once 1.1.0 is live in BOTH stores (Dawson). A BSD notice page for zstd is still owed.
 
 ## B. BEFORE THE DATA BUILD: do these in order, then stop. Every other part comes after it.
-W. FIRST, STARTED IN A MORNING, nothing heavy beside it: the small website update Dawson said yes to on 12-22. Its own page has every step:
-   `git show origin/notes:mac-website.md`. The Mac builds, checks and rehearses; only Dawson runs the production line. Not morning? Do 4 to 8, and W the next morning.
-Done, by the Mac's report of 12-22 evening: B1 #1132, B2 #1167, B3 #1168, #1139, #1140, #1205, T1660's cause, #1195 and #1086 (review tool;
-its test fix is #1228), #1084 (0.1 s, nothing to fix), the forecast file. Armed is not merged: if one of them leaves the queue, say so.
-4. T1637 test bed: finish the Android run of the three fixed scenarios, then the iPhone run. The fix goes in by a PR.
-5. Feeds worker on staging, once #1132 and #1168 are BOTH merged (#1202 and #1214 are): the steps and checks are in part F. It sends real messages.
-6. #1132's map stripe, not looked at yet: on staging, Salmon view, Kuthai and Atlin Lakes, on the computer. (The phone look is in D.)
+Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map
+stripe; the forecast score (#1248, armed); #1195, #1086, #1084. Waiting in the queue: #1140, #1205, #1228. If one of them leaves the queue, say so.
 7. Pins, once #1140 is merged: store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
-   In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR. Delete no old copy without Dawson's yes.
-8. LAST, only once its `ci ok` is green: #1136 Reports tab (T558) again, the fix is pushed. Steps at the end of the PR; step 1 is the one that failed.
-   No feeds deploy first: a Sync may take a minute or more (it waits up to 3). Then arm. After the next feeds deploy: Sync again, seconds. (8 is the only new job here since 12-22 6:24 PM.)
+   In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR. Delete no old copy (Dawson, 12-22).
+   Not finished at 07:23? Stop it cleanly and go on after W: each file is written to pins.json as soon as it is up.
+8. #1136 Reports tab (T558): tested and passed, arm it. After the next feeds deploy that holds it: press Sync once more, it should take seconds.
+W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawson said yes to on 12-22. Read its page fresh just before you start, the commit
+   to build has changed: `git show origin/notes:mac-website.md`. The Mac builds, checks and rehearses; only Dawson runs the production line.
 
 ## C. The one data build (for 1.1.0)
 What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `git show origin/notes:mac-build-steps.md`. It starts only when that page says all three late pieces are ready.
@@ -46,15 +43,15 @@ What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `
 - **January 1, 2027** (part 4 of the plan): about 1,700 waters close that day. If job W's website (date switches, T1739) or 1.1.0's is live by then, its
   pages change by themselves: only look at a few of those waters. If not, the production website is built again and deployed: from
   v1.1.0 if its website is live, else from v1.0.0 on the day itself (then A4). Claude builds and rehearses, Dawson deploys.
-- Dawson: drop `forecasts-2026-11.jsonl` (on the Desktop) in the thread "Review what forecast accuracy taught us".
+- January 1: read December's forecast score, lay it beside November's in T178, and ask Dawson again about the weights. Until then they stay equal (Dawson, 12-23).
 - After #1209 merges, Dawson's: `deploy/staging/r2-lifecycle.sh` adds a rule that deletes pictures in `pr-shots/` after 14 days.
 - **Feeds worker, in production by December 31, 2026, with #1202 in it, also if 1.1.0 is late:** else the January 1 forecast score compares nothing
-  and says all is well. Merged, not in production: #1131, #1134, #1165, #1166, #1170, #1183, #1202, #1214. In the merge queue: #1132, #1168. Once for all of them:
-  `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh` (#1132 and #1168 need the sync).
+  and says all is well. All merged: #1131, #1132, #1134, #1165, #1166, #1168, #1170, #1183, #1202, #1214. On STAGING since 12-23, checks passed (mac-1-1-0.md,
+  "job 5"): 0 of 275 salmon places changed, 69,460 scored cases. If more worker changes merge before December 31: staging once more, first
+  `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`.
   REAL MESSAGES: feeds.sh runs gauges, dfo and inseason for real. News in them is emailed to Dawson or queued for his daily email, and a changed feed
   wakes every iPhone on staging (#1132's test: 3 owner messages queued, 1 iPhone push). feeds.sh has no quiet way: run it once. A repeat by
   hand is quiet with `POST /run/dfo?dryNotify=1` (gauges, inseason too). `/run/skill` has no quiet way. Report what was sent.
-  Check on staging: obs.json names about 40 gauges in `offRecord` (#1183); `POST /run/skill` names more than 0 scored cases (#1202): write
-  that number into T178; after one DFO run the feed reports no change of text, no new issue and the same answers as the run before (#1214); read any salmon row it reports as unread. Then production,
+  `offRecord` in obs.json names 1 to 3 gauges, not about 40: the 40 was a wrong count (38 of them send their level some minutes after their flow; two that are really off are missed, the cloud has it). Then production,
   the same two in deploy/prod/: Dawson runs them on December 31, not before: from v1.1.0, or from a green main if there is no final tag (then
   `deploy/staging/feeds.sh` from that same commit first). Store phones are on 1.0.0: check that they still read its feeds.
