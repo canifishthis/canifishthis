@@ -1,10 +1,13 @@
 // (T344) the group's pages drawn: the first page's name and "1 of 2", every page in the pager, adjustable for a reader
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LIGHT } from "../theme";
+import { Text } from "../Text";
+import { SwipePages } from "./SwipePages";
 import { SheetBody } from "./SheetBody";
 
 afterEach(cleanup);
+const said = () => [screen.getByTestId("swipe-title").textContent, screen.getByTestId("swipe-of").textContent];
 
 describe("T344: a swipe block in a sheet", () => {
   it("draws each member's page, says where you are, and is one adjustable control", () => {
@@ -16,5 +19,26 @@ describe("T344: a swipe block in a sheet", () => {
     expect([screen.getByTestId("swipe-page-0").textContent, screen.getByTestId("swipe-page-1").textContent])
       .toEqual(["About Lake whitefish", "About Mountain whitefish"]);
     expect(screen.getByTestId("swipe-pages").getAttribute("role")).toBe("slider");
+  });
+
+  it("(T1736) on the web a dot or an arrow key turns the page: a mouse and a keyboard do not swipe", () => {
+    render(<SwipePages titles={["Lake whitefish", "Mountain whitefish"]} palette={LIGHT}>{(i) => <Text>{`page ${i}`}</Text>}</SwipePages>);
+    fireEvent.keyDown(screen.getByTestId("swipe-pages"), { key: "ArrowRight" });
+    const byKey = said();
+    fireEvent.click(screen.getByTestId("swipe-dot-0"));
+    expect([byKey, said()]).toEqual([["Mountain whitefish", "2 of 2"], ["Lake whitefish", "1 of 2"]]);
+  });
+
+  // MUTATION: name the page only at the end of a scroll (an event the web never sends) -> "Lake whitefish" over the second fish
+  it("(T1736) the name follows the page in view as it scrolls", () => {
+    render(<SwipePages titles={["Lake whitefish", "Mountain whitefish"]} palette={LIGHT}>{(i) => <Text>{`page ${i}`}</Text>}</SwipePages>);
+    // jsdom measures nothing: the layout event react-native-web would send
+    act(() => (screen.getByTestId("swipe-pages") as unknown as { __reactLayoutHandler: (e: object) => void })
+      .__reactLayoutHandler({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 200 } } }));
+    // page, its snapping wrapper, the content, the scroller
+    const pager = screen.getByTestId("swipe-page-0").parentElement!.parentElement!.parentElement!;
+    pager.scrollLeft = 300;
+    fireEvent.scroll(pager);
+    expect(said()).toEqual(["Mountain whitefish", "2 of 2"]);
   });
 });

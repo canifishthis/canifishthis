@@ -6,7 +6,7 @@ Status: IN PROGRESS (b012/6-naming) — facts (b012/6-facts, merged 0950db265), 
 |---|---|---|---|---|
 | T1191 | The naming model: one `part_place` fact, one composer, names and chips for every part | IN PROGRESS (b012/6-naming) | 16490836f, cfe0c9c4b, 0950db265, 734324a5d | batch 6 data build shipped in 1.0.0 (ticket sweep 2026-12-17); left: the merged tickets' leftovers (T1191-files/merged.md) and the Work items not built |
 
-Release: future
+Release: next release
 Affects: data
 
 Source: the owner's naming rulings, 2026-11-26 (planning chat), verbatim; the notes `naming-pathway-audit` (the audit),

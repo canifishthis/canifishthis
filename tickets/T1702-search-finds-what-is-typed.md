@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1702 | Search finds a water the way people type it, and a map link gives its point | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All findings page (2026-12-22, "yes" to every row below; he wrote no

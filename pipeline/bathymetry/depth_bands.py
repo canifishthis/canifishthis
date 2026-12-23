@@ -1194,10 +1194,11 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
     the lines' own conversion (`placed_contours.depth_m`), so a band edge and its line carry the same number."""
     import shapely
     from shapely.ops import unary_union
-    from pipeline.bathymetry.placings import place_row
+    from pipeline.bathymetry.placings import covered_lakes, place_row
     from pipeline.bathymetry import place
     contours = list(contours)
-    lakes = [(lk["item"], int(lk["wbk"].split(":")[1])) for lk in row["lakes"]]
+    lakes = [(lk["item"], int(lk["wbk"].split(":")[1])) for lk in covered_lakes(row)]
+    drawn = {lk["item"] for lk in row["lakes"]}
     wbk = {item: w for item, w in lakes}
     unit_m = metres_per_unit(row, contours)
     open_shore = None
@@ -1269,7 +1270,7 @@ def place_bands(row: Mapping, contours, soundings, outlines: Mapping[int, object
             mine[_lake_of_part(p, lakes, outlines)].append(p)
         lo = to_metres(b["lo"], row["units"])
         hi = None if b["hi"] is None else to_metres(b["hi"], row["units"])
-        for item in sorted(mine):
+        for item in sorted(set(mine) & drawn):      # (T1713) not a lake a newer sheet draws
             out.append({"item": item, "wbk": f"wbk:{wbk[item]}", "sheet": row["sheet"], "band": b["k"],
                         "shallow_m": lo, "deep_m": hi, "open": b["open"],
                         "colour_m": colour_m(lo, hi), "geom": unary_union(mine[item])})

@@ -105,6 +105,8 @@ class Effective(BaseModel):
     # `from` is a keyword: the field is `from_`, the JSON key `from`
     from_: Optional[str] = Field(default=None, alias="from")
     to: Optional[str] = None
+    #: (T1690) the Province's effective cell as it read when the date was set: the date stands while the page prints it
+    printed: Optional[str] = None
 
     model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
 
@@ -329,7 +331,15 @@ def _whole(v) -> bool:
 
 
 def _is_day(v) -> bool:
-    return isinstance(v, str) and bool(DATE_RE.match(v))
+    """A "YYYY-MM-DD" that is a real day (core's `isDay`; T1690: "2027-06-31" is none)."""
+    import datetime as _dt
+    if not (isinstance(v, str) and DATE_RE.match(v)):
+        return False
+    try:
+        _dt.date.fromisoformat(v)
+    except ValueError:
+        return False
+    return True
 
 
 def dating(row: dict) -> tuple[str, Optional[str], Optional[str]]:
@@ -374,12 +384,24 @@ def dating(row: dict) -> tuple[str, Optional[str], Optional[str]]:
     return "dated", first.isoformat(), last.isoformat()
 
 
+def _cell(v) -> str:
+    return " ".join(str(v or "").split()).lower()
+
+
+def hand_date_stands(effective: Effective, row: dict) -> bool:
+    """(T1690) `@app/core` `inSeasonHandDateStands`: a hand-set date stands while the page prints the date it was set
+    beside; one with no `printed` always stands."""
+    return effective.printed is None or _cell(effective.printed) == _cell(row.get("effective"))
+
+
 def span(row: dict, effective: Optional[Effective] = None) -> tuple[Optional[str], Optional[str], bool]:
     """WHEN A ROW IS IN FORCE — `@app/core` `inSeasonSpan`, the one rule (T520): `(from, to, dated)`. The curated override
     first, then the row's dates. DATED (T1167): by the range its own text states (`dating`), or by an effective cell
     printing both ends; when the text and the cell both give an end, the LATER (the banner may outstay the closure,
     never leave it early). An undated row keeps the rule of 2026-11-11 (T548): in force from its `from` until the page
     drops it. ONE case file pins both: `app/packages/core/src/inseason-span.parity.json`."""
+    if effective is not None and not hand_date_stands(effective, row):
+        effective = None
     kind, first, last = dating(row)
     cell_from = row.get("from") if _is_day(row.get("from")) else None
     cell_to = row.get("to") if _is_day(row.get("to")) else None

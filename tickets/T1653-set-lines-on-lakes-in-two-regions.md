@@ -6,7 +6,7 @@ Status: OPEN — ruled by the owner on 2026-12-22, not started.
 |---|---|---|---|---|
 | T1653 | A lake in two regions takes the stricter region's gear rule: no set lines on six lakes | OPEN | — | the fix below, a release data build beside live, the answers diff, a PR (W69 second review: it changes an angler answer) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-12-22, asked if the stricter region also wins for gear on a lake that crosses a region line, verbatim: "Yes for

@@ -136,7 +136,7 @@ export function newsSection(events: FeedEvent[], all: readonly FeedEvent[] = eve
     const bad = es.filter((e) => !e.fine);
     const name = JOB_NAME[job] ?? job;
     const causes = new Map<string, number>();
-    for (const e of bad) { const c = String(e.data?.detail ?? e.title); causes.set(c, (causes.get(c) ?? 0) + 1); }
+    for (const e of bad) { const c = e.key.startsWith("source-down:") ? e.title : String(e.data?.detail ?? e.title); causes.set(c, (causes.get(c) ?? 0) + 1); }
     items.push(bad.length
       ? { name: `${name}: ${plural(bad.length, "problem")}, ${bad.length === 1 ? "and it" : "and each"} ended by itself${bad.length === 1 ? " after " : ", the longest after "}${span(Math.max(...bad.map((e) => lastedMs(e, all) ?? 0)))}`,
           text: [...causes].map(([c, n]) => (n > 1 ? `${n} times: ${c}` : c)).join("\n") }
@@ -165,7 +165,9 @@ export function renderDigest(events: FeedEvent[], ctx: RenderCtx = DEFAULT_CTX):
     // a trouble that is over but lasted long says so: "failing for 23 h, now working again"
     const es = act.filter((e) => e.kind === k).map((e) => {
       const ms = lastedMs(e, events);
-      return ms !== null && e.data?.job ? { ...e, data: { ...e.data, to: `${e.data.to} for ${span(ms)}, then working again` } } : e;
+      // a source is told at its third failed run: its trouble began at the first (`since`)
+      const before = e.data?.since ? Date.parse(e.at) - Date.parse(e.data.since) : 0;
+      return ms !== null && e.data?.job ? { ...e, data: { ...e.data, to: `${e.data.to} for ${span(ms + before)}, then working again` } } : e;
     });
     return k === "report" ? reportSection(es) : k === "crash" ? crashSection(es) : sectionFor(k, es, ctx);
   });

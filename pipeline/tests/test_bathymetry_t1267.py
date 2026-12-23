@@ -524,6 +524,53 @@ def test_two_surveys_of_one_lake_keep_the_newer(tmp_path):
                                                   "kept": "00000002", "kept_draft_date": "1987-04-15"}
 
 
+_TWO_LAKES = {"00000001": {"draft_date": "1971-11-01Z"}, "00000002": {"draft_date": "1987-04-15Z"}}
+
+
+@pytest.mark.parametrize("frozen_first", [True, False])
+def test_a_newer_survey_of_one_lake_leaves_the_sheet_its_other_lake(tmp_path, frozen_first):
+    """T1713 (r2-curate-6): the whole sheet went, and its second lake was left with no chart."""
+    env = _Env(tmp_path)
+    _zip(env.dir, "00000001.zip")
+    _zip(env.dir, "00000002.zip")
+    both = _row("00000001", "high", lake="wbk:1+wbk:2")
+    frozen = _freeze(env, [both], meta=_TWO_LAKES)[0] if frozen_first else None
+    for _again in range(2):                                     # a rerun over its own result changes nothing
+        frozen, rep = _freeze(env, [both, _row("00000002", "high")], frozen=frozen, meta=_TWO_LAKES)
+        assert [(r["sheet"], [lk["wbk"] for lk in r["lakes"]], [(lk["wbk"], lk["kept"]) for lk in r.get(P.SUPERSEDED, [])])
+                for r in P.shipping(frozen)] == [("00000001", ["wbk:2"], [("wbk:1", "00000002")]), ("00000002", ["wbk:1"], [])]
+        assert rep["WITHDRAWN"] == {} and rep.get("rerun_disagrees") == []
+        assert rep["held_out"]["older_survey_of_one_lake"] == [
+            {"sheet": "00000001", "lake": "wbk:1", "draft_date": "1971-11-01", "kept": "00000002",
+             "kept_draft_date": "1987-04-15"}]
+
+
+@pytest.mark.parametrize("older_in_the_run", [True, False])
+def test_a_lake_comes_back_to_the_older_sheet_when_the_newer_one_is_withdrawn(tmp_path, older_in_the_run):
+    env = _Env(tmp_path)
+    _zip(env.dir, "00000001.zip")
+    _zip(env.dir, "00000002.zip")
+    both, one = _row("00000001", "high", lake="wbk:1+wbk:2"), _row("00000002", "high")
+    frozen, _ = _freeze(env, [both], meta=_TWO_LAKES)
+    alone = json.loads(json.dumps(frozen["placings"][0]))
+    frozen, _ = _freeze(env, [both, one], frozen=frozen, meta=_TWO_LAKES)
+    wrong = {"00000002": {"verdict": "wrong_fit", "saved_at": "2026-11-29T01:00:00Z", "note": "off"}}
+    frozen, rep = _freeze(env, [both, one] if older_in_the_run else [one], frozen=frozen, marks=wrong, meta=_TWO_LAKES)
+    assert P.shipping(frozen) == [alone] and rep["rerun_disagrees"] == []
+
+
+def test_a_sheet_goes_only_when_every_lake_of_it_has_a_newer_one(tmp_path):
+    env = _Env(tmp_path)
+    for n in "123":
+        _zip(env.dir, f"0000000{n}.zip")
+    meta = {**_TWO_LAKES, "00000003": {"draft_date": "1990-01-01Z"}}
+    frozen, _ = _freeze(env, [_row("00000001", "high", lake="wbk:1+wbk:2")], meta=meta)
+    frozen, rep = _freeze(env, [_row("00000001", "high", lake="wbk:1+wbk:2"), _row("00000002", "high"),
+                                _row("00000003", "high", lake="wbk:2")], frozen=frozen, meta=meta)
+    assert [r["sheet"] for r in P.shipping(frozen)] == ["00000002", "00000003"]
+    assert [w["sheet"] for w in rep["WITHDRAWN"]["superseded_by_newer_survey"]] == ["00000001"]
+
+
 def test_a_two_lake_sheet_is_one_row_with_both_lakes(tmp_path):
     env = _Env(tmp_path)
     _zip(env.dir, "00000001.zip")
