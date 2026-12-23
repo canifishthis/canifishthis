@@ -7,7 +7,7 @@ Status: OPEN — the first patch after 0.10.0 (owner 2026-11-25: "a soon to be r
 | T1152 | The site tells search engines and AI assistants what Can I Fish This is today: phone apps, offline, forecasts, layers | OPEN — the first patch after 0.10.0 (owner 2026-11-25: "a soon to be release") | — | planning chat 2026-11-25; step 1 (what is shipped, what the site says today) is read-only and can start any time; plus T1011, T1173 (merged, T1599) |
 
 Release: next release
-Affects: web app
+Affects: both apps
 
 Source: owner 2026-11-25 evening (planning chat), with a Google AI answer pasted in. The answer described Can I
 Fish This as "a free browser map" for "quick desktop planning", said dedicated apps are the upgrade "when you lose
@@ -89,3 +89,6 @@ From tickets/T1173-search-console-index-errors.md (full text in the archive afte
 - [ ] 2026-10-27 — Add the new sitemap beside the old one once the site is live, and for two months watch Pages > Not found (404) and Redirect error (the 19,331 old `/waterbody/` URLs should show as "Page with redirect").
 - [ ] 2026-11-26 — When this starts: export the three URL lists from Search Console and send them. Default: the ticket waits for them.
 - [ ] 2026-11-22 — In Search Console (URL inspection) check what Google renders on `/water/` pages. (from T1015)
+- [x] 2026-12-23 — Which website changes to prepare first (from the search report)? → "Water, region and home pages, new title" (2026-12-22 PT; the option also said: home title becomes "BC Fishing Regulations Map — Can I Fish This?")
+- [x] 2026-12-23 — Links to the region pages on every water page and in the first-visit notice (looks A, B, C)? He did not pick one: "why do we need this? i dont understand the wuestion", "the region pags are only for seo? ideally users use the map in practice..." (2026-12-22 8:05 PM PT). Dropped: no new links in the app.
+- [ ] 2026-12-23 — The smaller version: the first-visit notice's first line says what the app does ("Can I Fish This? shows the B.C. fishing regulations on a map. Tap a river or lake to see if it is open today, what you can keep, and how the water is running."), and the region pages say "Region 1 Vancouver Island fishing regulations" with no release code. OK? Default: the pull request waits for his yes.

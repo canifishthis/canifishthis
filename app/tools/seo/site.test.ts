@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { parse } from "./layouts";
 import { LAYOUTS } from "./prerender";
 import type { LayoutClass } from "@app/ui";
-import { PLAY_STORE_URL, STORE_CONTACT, androidGeoUrl, bcNow, buildRegsPage, noticesVM, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
+import { PLAY_STORE_URL, STORE_CONTACT, androidGeoUrl, bcNow, buildRegsPage, noticesVM, regionPageName, iosDirectionsUrl, versionHeaders, type RegsPage } from "@app/core";
 import { loadRegsInputs, openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
 import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
@@ -452,6 +452,10 @@ describe("T195 hubs and dated pages", () => {
       // inside B.C. (the province's own box, roughly): never a box spilling across the continent
       expect([fit[0] > -140, fit[2] < -114, fit[1] > 48, fit[3] < 60.1], r.path).toEqual([true, true, true, true]);
       expect(text(r.html), r.path).toMatch(/built 2026-10-27/);
+      // (T1152) the region by number and name in the title and the heading, and no release code for a reader to puzzle over
+      expect(/<title>([^<]*)<\/title>/.exec(r.html)![1], r.path).toBe(`${regionPageName(n)} fishing regulations, B.C.`);
+      expect(/<h1>([^<]*)<\/h1>/.exec(r.html)![1], r.path).toBe(`${regionPageName(n)} fishing regulations`);
+      expect(text(r.html), r.path).not.toContain(built.build.snapshot.release);
     }
     // (T1010, option B) the region page leads with a picture of its waters (inline SVG, a text alternative), the "Open the map"
     // link right after it, and a search over the region's names file; the picture is a build-time drawing, never an image host

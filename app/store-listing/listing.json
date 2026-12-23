@@ -24,6 +24,7 @@
   },
   "firstDownloadMB": 300,
   "contactEmail": "support@canifishthis.ca",
+  "websiteHomeTitle": "BC Fishing Regulations Map — Can I Fish This?",
   "websiteHomeDescription": "Your pocket guide to BC fishing regulations: tap any lake, river or stream on an interactive map to view its fishing regulations and river conditions.",
   "whatsNew": {
     "source": "app/packages/core/src/changelog.ts, this version's bullets: core notesOn(entry, \"android\") for Play (build-apk.sh notes_json, cut to 500 characters), notesOn(entry, \"ios\") for the iPhone (build-ios-testflight.sh ios_notes, app/ios/appstore.json). Not stored here.",
@@ -39,6 +40,7 @@
     "appStorePromotionalText": 170,
     "fullDescription": 4000,
     "appStoreKeywords": 100,
+    "websiteHomeTitle": 60,
     "websiteHomeDescription": 155
   }
 }

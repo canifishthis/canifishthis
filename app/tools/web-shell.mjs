@@ -216,8 +216,10 @@ export function shellZstdWasm(root) {
  * 92). The owner's store words (app/store-listing/listing.json, `websiteHomeDescription`: the one source of the store words, T1072), under 155 characters as the site's pages are.
  * The water pages take it out: their own description is the page's (tools/seo `appDocument`).
  */
-export const HOME_DESCRIPTION = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../store-listing/listing.json", import.meta.url)), "utf8")).websiteHomeDescription;
+const LISTING = JSON.parse(readFileSync(fileURLToPath(new URL("../store-listing/listing.json", import.meta.url)), "utf8"));
+export const HOME_DESCRIPTION = LISTING.websiteHomeDescription;
+/** (T1152, owner 2026-12-23) the home page's title: what people search for, then the app's name (the installed app keeps the name alone) */
+export const HOME_TITLE_TAG = `<title>${LISTING.websiteHomeTitle}</title>`;
 export const HOME_DESCRIPTION_TAG = `<meta name="description" content="${HOME_DESCRIPTION}">`;
 
 /**
@@ -228,11 +230,11 @@ export const HOME_DESCRIPTION_TAG = `<meta name="description" content="${HOME_DE
  */
 export const HOME_CANONICAL_TAG = `<link rel="canonical" href="https://canifishthis.ca/">`;
 
-/** The export's index.html with the home description and canonical after its title (a second run: the same page). */
+/** The export's index.html with the home page's own title, its description and canonical after it (a second run: the same page). */
 export function withHomeHead(html) {
   if (!/<\/title>/.test(html)) throw new Error("web-shell: the export's index.html has no <title>");
   return html.replace(HOME_DESCRIPTION_TAG, "").replace(HOME_CANONICAL_TAG, "")
-    .replace(/<\/title>/, `</title>${HOME_DESCRIPTION_TAG}${HOME_CANONICAL_TAG}`);
+    .replace(/<title>[^<]*<\/title>/, `${HOME_TITLE_TAG}${HOME_DESCRIPTION_TAG}${HOME_CANONICAL_TAG}`);
 }
 
 /** Put the shell into a web export in place: frame 0 inlined, the paint first, the faces, GL's worker checked. (T1011's home link row was dropped, T1045: Google's hidden-links policy.) */

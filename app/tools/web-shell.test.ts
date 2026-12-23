@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { JSDOM } from "jsdom";
 // @ts-expect-error a plain .mjs tool (no types)
-import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, MARKED, paintFirst, shellExport, withBootCoho,
+import { afterPaint as shellAfterPaint, bootCoho, cohoFacts, HOME_CANONICAL_TAG, HOME_DESCRIPTION, HOME_DESCRIPTION_TAG, HOME_TITLE_TAG, MARKED, paintFirst, shellExport, withBootCoho,
          withHomeHead } from "./web-shell.mjs";
 import { ICON_LINKS } from "./web-icons.mjs";
 import { COHO } from "../packages/ui-native/src/coho.generated";
@@ -149,6 +149,12 @@ describe("the web's opening is the coho (T844)", () => {
     expect(HOME_DESCRIPTION).not.toMatch(/["<>&]/);
     expect(withHomeHead(t)).toBe(t);
     expect(t.match(/<meta name="description"/g)).toHaveLength(1);
+  });
+
+  it("(T1152, owner 2026-12-23) the home page's title says what people search for, then the app's name; the export's title is gone", () => {
+    const t = withHomeHead(EXPORT_APP);
+    expect(HOME_TITLE_TAG).toBe("<title>BC Fishing Regulations Map — Can I Fish This?</title>");
+    expect(t.match(/<title>[^<]*<\/title>/g)).toEqual([HOME_TITLE_TAG]);
   });
 
   it("(T1477) the home page names `/` as its canonical once (so `/?show=` and `/?fit=` fold into it); a water page keeps only its own", () => {
