@@ -61,6 +61,8 @@ export interface InSeasonPage {
   unread: Unread[];
   /** section -> the words of its panel outside its tables, a block (paragraph, list item, heading) each */
   outside: Record<string, string[]>;
+  /** (T1762) the sections whose panel has its table (one with no notices keeps an empty table on the page) */
+  tables: string[];
 }
 const COLUMNS = 3;
 const BLOCKS = new Set(["p", "li", "ul", "ol", "div", "h1", "h2", "h3", "h4", "h5", "h6", "br", "tr", "td", "th", "section", "blockquote", "dt", "dd"]);
@@ -165,7 +167,7 @@ export function readInSeason(html: string): InSeasonPage {
   const container = root.findAll("div").find((d) => hasClass(d, "accordion-container"));
   if (!container) throw new Error("in-season: no accordion-container on the page (blocked or redesigned?)");
   const rows: Row[] = [], unread: Unread[] = [];
-  const outside: InSeasonPage["outside"] = {};
+  const outside: InSeasonPage["outside"] = {}, withTable: string[] = [];
   for (const panel of container.findAll("div", false).filter((d) => hasClass(d, "panel"))) {
     const title = panel.findAll("div").find((d) => hasClass(d, "panel-title"));
     const section = norm((title ?? firstTag(panel))?.getText(" ", true) ?? "");
@@ -176,6 +178,7 @@ export function readInSeason(html: string): InSeasonPage {
     // (T609 W4) only THE in-season tables: a known section name and the three header words; any other page of the same
     // build (a redirect, a redesign) fails the run as `parse` instead of publishing its tables as regulation changes
     if (!SECTION_RE.test(section)) throw new Error(`in-season: a table under an unknown section "${section.slice(0, 80)}" (not Provincial / Region N)`);
+    withTable.push(section);
     const trsOf = (t: Tag) => t.findAll("tr").filter((tr) => tr.findParent("table") === t);
     const headOf = (trs: Tag[]) => (trs[0] ? [...trs[0].findAll("th"), ...trs[0].findAll("td")] : []).map((c) => norm(c.getText(" ", true)).toLowerCase()).join(" | ");
     const trs = trsOf(table), head = headOf(trs);
@@ -193,11 +196,18 @@ export function readInSeason(html: string): InSeasonPage {
       unread.push(...got.unread);
     }
   }
-  return { rows, unread, outside };
+  return { rows, unread, outside, tables: withTable };
 }
 function firstTag(t: Tag): Tag | null {
   for (const c of t.children) if (!(c instanceof Str)) return c as Tag;
   return null;
+}
+
+/** (T1762) the sections that had notices and now have no table: no panel at all, or one without its table. By region, not by
+ *  heading: a heading worded anew is the same region */
+export function sectionsGone(before: readonly Row[], tables: readonly string[]): string[] {
+  const has = new Set(tables.map(regionOf));
+  return [...new Set(before.map((r) => r.section))].filter((s) => !has.has(regionOf(s)));
 }
 
 const rowKey = (r: Row) => `${r.section}\u0000${r.water}\u0000${r.change}\u0000${r.effective}`;
@@ -295,6 +305,9 @@ export async function runInSeason(deps: {
     html = await r.text();
   }
   const looksBlocked = (t: string) => /access denied|request rejected|captcha|are you a robot|reference #\d/i.test(t);
+  // (T1762) a page cut short reads as "the rest was rescinded": the Province's page ends with </html>
+  if (!/<\/html>/i.test(html))
+    throw new SourceError(looksBlocked(html) ? "blocked" : "parse", `in-season: the page is cut short (no </html> in its ${html.length} characters); nothing written`, "inseason-page");
   let rows: Row[], page: InSeasonPage;
   try {
     page = readInSeason(html);
@@ -336,10 +349,12 @@ export async function runInSeason(deps: {
   const prev = await readStored<Snapshot>(deps.priv, "latest.json");
   // ROBUSTNESS (owner 2026-10-28): a page that reads as empty — or lost most of its rows at once — is a block page or a
   // redesign, not "everything was rescinded": nothing is written (the last good feed stands) and the run fails `parse`
-  // (or `blocked` when the body says so). A real mass removal (the same non-empty reading SUSPECT_RUNS runs running) is
+  // (or `blocked` when the body says so). (T1762) The same for a region that had notices and has no table now: a region
+  // whose notices all ended keeps an empty table on the page. A real mass removal (the same non-empty reading SUSPECT_RUNS runs running) is
   // then accepted; an empty page never is.
   const prevN = prev?.rows?.length ?? 0;
-  const drop = prevN >= 8 && rows.length < prevN * 0.4;
+  const gone = sectionsGone(prev?.rows ?? [], page.tables);
+  const drop = (prevN >= 8 && rows.length < prevN * 0.4) || gone.length > 0;
   let suspect: { sha: string; runs: number } | null = null;
   if (rows.length && drop) {
     try {
@@ -352,7 +367,7 @@ export async function runInSeason(deps: {
   }
   if (!rows.length || (drop && suspect!.runs < SUSPECT_RUNS)) {
     const blocked = looksBlocked(html);
-    throw new SourceError(blocked ? "blocked" : "parse", `in-season: page read ${rows.length} row(s) (last good ${prevN})${blocked ? " — looks like a block page" : ""}; nothing written`, "inseason-page");
+    throw new SourceError(blocked ? "blocked" : "parse", `in-season: page read ${rows.length} row(s) (last good ${prevN})${gone.length ? `, no table under ${gone.map((s) => `"${s}"`).join(", ")}` : ""}${blocked ? " — looks like a block page" : ""}; nothing written`, "inseason-page");
   }
   // (T1690) a page that reads whole ends the count: only short readings IN A ROW are a real mass removal
   if (!drop && ((await deps.priv.get(SUSPECT)) ?? "null") !== "null") await deps.priv.put(SUSPECT, "null");

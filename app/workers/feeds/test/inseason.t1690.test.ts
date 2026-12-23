@@ -19,8 +19,8 @@ const links = (notices: object = {}) => JSON.stringify({ format: INSEASON_LINKS_
 /** the page with `n` of its notices left */
 const cut = (n: number) => {
   const rows = parseInSeason(PAGE).slice(0, n);
-  return `<div class="accordion-container">${rows.map((r) => `<div class="panel"><div class="panel-title">${r.section}</div><table>
-    <tr><th>Water</th><th>Change</th><th>Effective</th></tr><tr><td>${r.water}</td><td>${r.change}</td><td>${r.effective}</td></tr></table></div>`).join("")}</div>`;
+  return `<html><body><div class="accordion-container">${rows.map((r) => `<div class="panel"><div class="panel-title">${r.section}</div><table>
+    <tr><th>Water</th><th>Change</th><th>Effective</th></tr><tr><td>${r.water}</td><td>${r.change}</td><td>${r.effective}</td></tr></table></div>`).join("")}</div></body></html>`;
 };
 const amended = PAGE.replace("No fishing", "No fishing at all");
 const diffs = (r: { events: { key: string; title: string }[] }) => r.events.filter((e) => /^inseason:/.test(e.key)).map((e) => e.title);
@@ -77,6 +77,39 @@ describe("a run of the in-season page (T1690)", () => {
     const more: unknown[] = [];
     for (let i = 1; i < SUSPECT_RUNS; i++) more.push(await run(cut(7), `2026-10-1${i}`));
     expect(more.at(-1)).toBe(7);
+  });
+
+  it("(T1762) a page cut short is refused and writes nothing, however many of its notices were read", async () => {
+    const priv = new MemStore(), feed = new MemStore();
+    feed.m.set("matches.json", links());
+    await runInSeason({ fetch: noFetch, priv, feed, html: PAGE, now: at("2026-10-28T12:00:00Z") });
+    const was = [new Map(priv.m), new Map(feed.m)];
+    const whole = parseInSeason(PAGE).length;
+    for (const [n, part] of [[whole, PAGE.slice(0, PAGE.lastIndexOf("</html>"))], [whole - 6, PAGE.slice(0, PAGE.indexOf("Region 8 - Okanagan"))]] as const) {
+      expect(parseInSeason(part)).toHaveLength(n);
+      await expect(runInSeason({ fetch: noFetch, priv, feed, html: part, now: at("2026-10-29T12:00:00Z") })).rejects.toMatchObject({ cls: "parse",
+        message: `in-season: the page is cut short (no </html> in its ${part.length} characters); nothing written` });
+    }
+    expect([priv.m, feed.m]).toEqual(was);
+  });
+
+  it("(T1762) a whole region gone from the page is taken only when it stays gone; one whose notices all ended is taken at once", async () => {
+    const SKEENA = "Region 6 - Skeena", PEACE = "Region 7B - Peace";
+    const page = (peace: string) => `<html><body><div class="accordion-container">${[[SKEENA, "<tr><td>Kispiox River</td><td>No fishing</td><td>Nov 1, 2026</td></tr>"], [PEACE, peace]]
+      .filter(([, rows]) => rows !== "gone").map(([title, rows]) => `<div class="panel"><div class="panel-title">${title}</div>${rows === "no table" ? "<p>Peace</p>"
+        : `<table><tr><th>Water</th><th>Change</th><th>Effective</th></tr>${rows}</table>`}</div>`).join("")}</div></body></html>`;
+    const both = page("<tr><td>Sukunka River</td><td>No fishing</td><td>Nov 1, 2026</td></tr>");
+    const run = (priv: MemStore, html: string, day: number) => runInSeason({ fetch: noFetch, priv, html, now: at(`2026-11-0${day}T12:00:00Z`) })
+      .then((r) => r.rows, (e: Error) => e.message);
+    const refused = `in-season: page read 1 row(s) (last good 2), no table under "${PEACE}"; nothing written`;
+    for (const missing of ["gone", "no table"]) {
+      const priv = new MemStore();
+      expect([await run(priv, both, 1), await run(priv, page(missing), 2), await run(priv, both, 3), await run(priv, page(missing), 4),
+        await run(priv, page(missing), 5), await run(priv, page(missing), 6)]).toEqual([2, refused, 2, refused, refused, 1]);
+    }
+    const priv = new MemStore();
+    expect([await run(priv, both, 1), await run(priv, page(""), 2)]).toEqual([2, 1]);
+    expect(await run(priv, both.replace(SKEENA, "Region 6 - Skeena and Haida Gwaii"), 3)).toBe(2);   // the same region, worded anew
   });
 
   it("a notice taken off and put back is told each time; the same diff taken again keeps its key", async () => {

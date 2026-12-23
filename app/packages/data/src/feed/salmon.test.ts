@@ -25,6 +25,17 @@ describe("httpSalmonFeed", () => {
     expect(JSON.parse(store.t!).at).toBe(FEED.at);
   });
 
+  it("(T1762) read while the phone's clock was ahead, then put right: asked again at once", async () => {
+    const seen: string[] = [];
+    let t = 1_000;
+    const f = httpSalmonFeed("http://x/feeds/dfo/", mem(), ok(FEED, seen), { ttlMs: 10, now: () => t });
+    await f.latest();
+    t = 500;
+    await f.latest();
+    await f.latest();
+    expect(seen).toHaveLength(2);
+  });
+
   it("offline: the last capture answers; never captured: null", async () => {
     expect((await httpSalmonFeed("http://x", mem(JSON.stringify(FEED)), offline).latest())?.at).toBe(FEED.at);
     expect(await httpSalmonFeed("http://x", mem(), offline).latest()).toBeNull();
