@@ -127,7 +127,8 @@ export function legendText(l: StripVM["legend"][number]): string {
   return (l.mark ? `${l.mark} ` : "") + l.label.charAt(0).toUpperCase() + l.label.slice(1);
 }
 
-const SOON_WINDOW = 21;
+/** how many days before a closure the strip says it ("Closed from Jan 1") */
+export const SOON_WINDOW = 21;
 
 /**
  * The year strip of the selected day `inp.day` (`today` only picks "today" over "on <day>"). Null where page v36 draws

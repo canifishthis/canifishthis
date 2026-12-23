@@ -67,7 +67,7 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       expect(text(p.html), p.path).toMatch(/not a legal document/i);
     }
     for (const p of waters()) {
-      expect([...p.html.matchAll(/<script(?![^>]*ld\+json)([^>]*)>/g)].map((m) => m[1]), p.path).toEqual([' type="module"']);
+      expect([...p.html.matchAll(/<script(?![^>]*ld\+json)([^>]*)>/g)].map((m) => m[1]), p.path).toEqual([' type="application/json" id="days"', ' type="module"']);
       expect(text(pane(p.html)), p.path).toMatch(/Not legal advice/);   // the pane's own line, as the app draws it
     }
   });

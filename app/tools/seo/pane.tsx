@@ -19,8 +19,11 @@ import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishI
 // react-native-web's record of pictures already loaded: a server render draws a picture only when it is in there
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
 import { HOME, LayoutWidthContext, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
+import { bcNow } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
+import { bcNoon, pinClock } from "./buildClock";
+import { asOf, asOn, dateOf, daysBlock, editsOf, isoOf, turnsOf, type Version } from "./days";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
 import { LAYOUTS, linkHeader, mergeThemes, PRERENDER_CSS, ThemeVars } from "./prerender";
 
@@ -36,6 +39,8 @@ export interface PaneInputs {
   readonly source: WaterSource; readonly loader: ReleaseLoader;
   /** the app's fish pictures (`apps/mobile` fishImages.generated.ts), as the web export serves them */
   readonly fishImages?: FishImages;
+  /** tests: a release that lacks files a pane asks for (the fixture's) is drawn without them, not refused */
+  readonly gaps?: boolean;
 }
 
 /** react-native-web's server render goes through its app registry: one key, drawing whichever tree is being rendered */
@@ -67,14 +72,16 @@ function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" |
 
 export class PaneRenderer {
   /** every hook's answer, shared across waters (the store and the release's files are asked once for the build) */
-  private readonly answers = new Map<string, Async<unknown>>();
+  private answers = new Map<string, Async<unknown>>();
   readonly vars = new ThemeVars();
   readonly layoutStyles = new LayoutStyles();
   /** waters whose two themes did not merge (shipped twice instead): reported in budget.json */
   readonly unmerged: string[] = [];
   /** the answers every water shares (the store, the release's files): kept; a water's own are dropped after it (memory) */
   private shared: Set<string> | null = null;
-  constructor(private readonly p: PaneInputs, private readonly waitMs = 4000) {
+  /** (T1739) the same two, for each later day drawn: an answer of one day is never read on another */
+  private readonly later = new Map<string, { answers: Map<string, Async<unknown>>; shared: Set<string> | null }>();
+  constructor(private readonly p: PaneInputs, private readonly waitMs = 60_000) {
     // the pictures are the web export's files, which the page loads like any other: drawn as loaded, as the app draws them
     // (T405) a row draws a picture's thumbnail; the full picture is the fish sheet's, never in a prerendered pane
     const uris = Object.values(p.fishImages ?? {}).flat().map((f) => f.thumb)
@@ -97,8 +104,11 @@ export class PaneRenderer {
         const late = new Promise<typeof LOADING>((r) => { timer = setTimeout(() => r(LOADING), this.waitMs); });
         try {
           const v = await Promise.race([run(), late]);
-          this.answers.set(k, v === LOADING ? LOADING : { state: "ready", value: v, error: null });
+          // (T1739) a later day drawn half loaded would be kept as that day's answer: the build stops
+          if (v === LOADING) throw new Error(`seo: the pane asked "${k}" and had no answer in ${this.waitMs / 1000} s; the build stops`);
+          this.answers.set(k, { state: "ready", value: v, error: null });
         } catch (e) {
+          if (!this.p.gaps) throw e;
           this.answers.set(k, { state: "failed", value: null, error: e instanceof Error ? e : new Error(String(e)) });
         } finally { clearTimeout(timer); }
       }));
@@ -121,9 +131,47 @@ export class PaneRenderer {
 
   /** The water's pane: every layout as one tree (layouts.ts), themes merged, the header's ‹ and × linked to the map at this water. */
   async water(item: ItemId): Promise<string> {
-    const byLayout = new Map<LayoutClass, string>();
+    const day = isoOf(bcNow()), today = await this.pane(item), base = asOf(today, day);
+    const { dates, end } = await turnsOf(this.p.loader, item, day);
+    const versions: Version[] = [];
+    const first = this.light;
+    this.drop();
+    let now = first;
+    for (const from of dates) await this.on(from, async () => {
+      // most dates change nothing here (another region's, another part's): one drawing tells, before all six are made
+      const then = asOn(await this.sketch(item), from, first, day);
+      if (then === now) return;
+      now = then;
+      versions.push({ from, edits: editsOf(base, asOf(asOn(await this.pane(item), from, today, day), day)) });
+    });
+    return base + daysBlock(base, day, end, versions);
+  }
+  /** One light drawing: what the page says, without the other layouts and the dark theme. */
+  private async sketch(item: ItemId): Promise<string> {
+    return this.render(item, "desktop", "light");
+  }
+  /** `draw`, with the app's clock at noon of `day` and that day's own answers. */
+  private async on(day: string, draw: () => Promise<void>): Promise<void> {
+    const was = { answers: this.answers, shared: this.shared }, back = pinClock(bcNoon(dateOf(day)));
+    ({ answers: this.answers, shared: this.shared } = this.later.get(day) ?? { answers: new Map<string, Async<unknown>>(), shared: null });
+    try { await draw(); this.drop(); } finally {
+      this.later.set(day, { answers: this.answers, shared: this.shared });
+      ({ answers: this.answers, shared: this.shared } = was);
+      back();
+    }
+  }
+  /** The first water's answers are kept (every water shares most of them); a later water's own are dropped once it is drawn. */
+  private drop(): void {
+    if (!this.shared) this.shared = new Set(this.answers.keys());
+    else for (const k of [...this.answers.keys()]) if (!this.shared.has(k)) this.answers.delete(k);
+  }
+  /** the last pane's `sketch`: the same drawings, made on the way */
+  private light = "";
+  private async pane(item: ItemId): Promise<string> {
+    const byLayout = new Map<LayoutClass, string>(), drawnLight = new Map<LayoutClass, string>();
     for (const layout of LAYOUTS) {
       const [light, dark] = [await this.render(item, layout, "light"), await this.render(item, layout, "dark")];
+      drawnLight.set(layout, light);
       let one = mergeThemes(light, dark, this.vars);
       if (one === null) {
         this.unmerged.push(`${item}:${layout}`);
@@ -131,8 +179,7 @@ export class PaneRenderer {
       }
       byLayout.set(layout, one);
     }
-    if (!this.shared) this.shared = new Set(this.answers.keys());
-    else for (const k of [...this.answers.keys()]) if (!this.shared.has(k)) this.answers.delete(k);
+    this.light = drawnLight.get("desktop")!;
     return linkHeader(mergeLayouts(byLayout, this.layoutStyles), item);
   }
 
@@ -191,8 +238,8 @@ export function mergeRnwSheets(sheets: readonly string[]): string {
 export function paneCss(fontFaces: string, parts: readonly PaneCssParts[]): string {
   const vars = new ThemeVars(), styles = new LayoutStyles();
   for (const p of parts) { vars.add(p.vars); styles.add(p.styles); }
-  const bg = vars.name(THEMES.light.card, THEMES.dark.card);
-  return `${fontFaces}${vars.css()}:root{--cift-bg:var(${bg})}html,body{background:var(--cift-bg)}` +
+  const bg = vars.name(THEMES.light.card, THEMES.dark.card), ink = vars.name(THEMES.light.ink, THEMES.dark.ink);
+  return `${fontFaces}${vars.css()}:root{--cift-bg:var(${bg});--cift-ink:var(${ink})}html,body{background:var(--cift-bg)}` +
     `.th{display:flex;flex:1;min-width:0}.th-dark{display:none}@media (prefers-color-scheme:dark){.th-light{display:none}.th-dark{display:flex}}\n` +
     `${mergeRnwSheets(parts.map((p) => p.rnw))}\n${layoutCss()}${styles.css()}`;
 }

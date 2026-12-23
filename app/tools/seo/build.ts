@@ -112,7 +112,7 @@ export const BARE_APP = `<!DOCTYPE html><html lang="en"><head><meta charset="utf
   `<body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>`;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 /** bumped when the pane stylesheet's makeup changes without its inputs changing */
-const PANE_CSS_VERSION = 2;   // 2 (T409): the faces as WOFF2
+const PANE_CSS_VERSION = 3;   // 2 (T409): the faces as WOFF2; 3 (T1739): the later days' classes, the ink
 /** (T279) the water pages as stored: raw, gzip and brotli totals (the upload is the two compressed sets) */
 function compressedTotals(b: SiteBuild): { pages: number; rawBytes: number; gzipBytes: number; brBytes: number } {
   let pages = 0, rawBytes = 0, gzipBytes = 0, brBytes = 0;
@@ -156,7 +156,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     waterPage = (m, head, file) => pool!.page(m.id, m.focus, head, file);
     cssParts = () => pool!.css();
   } else {
-    const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader,
+    const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader, gaps: true,
                                      ...(a.images ? { fishImages: a.images.fish } : {}) });
     // one render at a time: a render owns the hooks' answers (site.ts asks for every page at once)
     let chain: Promise<unknown> = Promise.resolve();
