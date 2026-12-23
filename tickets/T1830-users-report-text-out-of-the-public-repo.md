@@ -1,10 +1,10 @@
 # T1830 — Take the text of users' reports out of the public repo
 
-Status: IN PROGRESS — the pull request that takes the quotes out
+Status: DONE — a5e851a29
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1830 | Take the text of users' reports out of the public repo | IN PROGRESS | — | the pull request merges |
+| T1830 | Take the text of users' reports out of the public repo | DONE | a5e851a29 | — |
 
 Release: this release
 Affects: repo only
