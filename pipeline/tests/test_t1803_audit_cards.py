@@ -49,6 +49,8 @@ def test_a_cut_says_no_distance_of_ours_and_keeps_its_spot_and_evidence(cut, say
 @pytest.mark.parametrize("entry,rule,says", [
     (ADAMS, "adams_river_downstream.r1", "No fishing, Sep 1-Oct 31 — between fishing boundary signs in the vicinity of the "
      "public salmon viewing platforms in Tsutswecew Provincial Park"),
+    (FRASER, "fraser_river_upstream_of_mission.r1", "Dead fin fish may be used, when fishing for white sturgeon — upstream of the "
+     "CPR Bridge at Mission"),
     (CHUCKWALLA, "chuckwalla_river.r2", "No fishing — between fishing boundary signs at Ten Mile Pool"),
     (WIGWAM, "wigwam_river_upstream_km42.r1", "No fishing, Sep 1-Oct 31 — upstream of the Forest Service recreation site "
      "adjacent to km 42 on the Bighorn (Ram) Forest Service Road"),

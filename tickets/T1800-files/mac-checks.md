@@ -43,4 +43,4 @@ no other water.
 - T1803: the registry holds `columbia_river__mud_lake` at 1,926,922 m. Binding diff, only these: `columbia_river.r11` starts there (was the Fairmont cut,
    1,933,351 m) and ends at Columbia Lake as before; `columbia_river.r12` is on Columbia Lake to the Donald gauge only; the three side channels 355994562,
    355992187 and 355991777 gain `fraser_river_upstream_of_mission.r1` and `.r6`. No fish answer changes but bait for sturgeon in those channels. Twelve lakes
-   lose the star in their name; nine cuts have new words, and no saved cut moves. The search for "Ten Mile Pool" still finds the Chuckwalla.
+   lose the star in their name; eight cuts have new words, and no saved cut moves. The search for "Ten Mile Pool" still finds the Chuckwalla.
