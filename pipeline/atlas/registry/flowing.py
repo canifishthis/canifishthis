@@ -814,7 +814,7 @@ def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, 
                      subset: bool = False) -> dict[str, RegistryItem]:
     """THE PONDS THE OWNER CALLED THE RIVER (T1659; T679 D1, "yes, river for both"): each joins the stream item its call names, as a
     widening pond does (`fold_widening_ponds`, which runs first), so every rule on that river holds on it. For the ponds
-    that test never takes: a side channel enters them. Returns a NEW dict.
+    that test never takes: a side channel enters them, or their creek has only a found name. Returns a NEW dict.
 
     A call that cannot be done as he said STOPS THE BUILD, every such pond named at once: the pond or the river is not in
     this build, the pond has a name or another water holds it, it is not fishing water, or it does not touch the river.

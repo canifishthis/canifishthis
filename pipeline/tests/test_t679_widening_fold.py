@@ -225,13 +225,13 @@ def test_the_pond_calls_file_says_lake_or_river_with_its_river(tmp_path):
 
 
 def test_the_owners_river_calls_are_the_ones_he_answered():
-    """The file itself: the pool below Terzaghi Dam, the 42 he said to build, the five like the pool, the 14 small ponds on creeks and
-    "Ewen", each with his words; no lake among them. A creek known only by a found name must be one the atlas makes an item of."""
+    """The file itself: the pool below Terzaghi Dam, the 42 he said to build, the five like the pool, 18 ponds on creeks, "Ewen" and the
+    75 on side channels, each with his words; no lake among them. A `blk:` creek is one the found names know, by one line of its own."""
     import json
     from pipeline.common.curated import CURATED
     calls = F.load_river_calls()
-    assert len(calls) == 63 and not F.load_pond_calls() & set(calls)
+    assert len(calls) == 142 and not F.load_pond_calls() & set(calls)
     entries = json.loads(CURATED.waters.found_names.read_text(encoding="utf-8"))["entries"]
-    found = {str(b) for e in entries for b in e["target"].get("blks") or []}
+    found = {str(b) for e in entries if len(e["target"].get("blks") or []) == 1 for b in e["target"]["blks"]}
     by_found_name = [i for i in calls.values() if i.startswith("blk:")]
     assert len(by_found_name) == 8 and {i.removeprefix("blk:") for i in by_found_name} <= found
