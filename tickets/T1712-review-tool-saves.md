@@ -1,10 +1,10 @@
 # T1712 — The review tool never loses, misplaces or misreports a save
 
-Status: OPEN — built, waiting to merge.
+Status: OPEN — merged (#1195), checked on the Mac; the fix of two of its tests waits to merge.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1712 | The review tool never loses, misplaces or misreports a save | OPEN | — | the pull request; the tests that need built data, and a look at the screens, on the Mac |
+| T1712 | The review tool never loses, misplaces or misreports a save | OPEN | — | the pull request that fixes two tests |
 
 Release: next release
 Affects: repo only
@@ -48,3 +48,11 @@ they do today, never ahead of it.
 ## Not checked
 The tests that serve built data (`--with-data`) and the screens in a browser: the cloud has no build. The screens' rules
 are tested as functions (`frontend/tests/`), and the screens type-check.
+
+## 2026-12-22: checked on the Mac (main at 922ef0f5f)
+- The six test files with built data: api, queue, screen, vintage, writes, inseason. Two tests failed, and only in the tests:
+  the new helper `entry_seen` opens the entry before the mark is sent, so "a mark on an entry that does not exist" stopped in the
+  helper (`test_a_mark_is_refused_without_what_it_needs`, `test_a_refused_save_is_logged_to_a_file`). Both now name a digest
+  themselves, and the tool refuses the mark as before. All pass.
+- In a browser, on a copied root (`make_root`): Bull River (r4) deferred with a note, still there after a reload, then marked verified,
+  still there after a reload. The store only grew by two lines; the live marks file did not change.

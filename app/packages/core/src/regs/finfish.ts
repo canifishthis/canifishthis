@@ -18,6 +18,7 @@
  * Facts tab said "Keep · counts toward the 2, here, today" on the closed Stamp. That day a fish opens its looks alone
  * (`looksAlone`). Keys nothing on the closed page opens (a rule's own sources) still answer as the page's.
  */
+import { sayDay } from "../dayWords";
 import { keepOrder } from "./keep";
 import type { BannerVM, Day, RegsPage, SheetVM, StripVM } from "./model";
 import type { SheetKey } from "./sheetKey";
@@ -36,7 +37,7 @@ export function closeForFinfish(regs: RegsPage, finfish: readonly string[], year
   const k = page.keep;
   const strip = k.strip && { ...k.strip, status: "closed" as const,
     line: [{ kind: "status" as const, text: WORDS.STRIP_CLOSED }, ...k.strip.line.filter((l) => l.kind === "when" || l.kind === "soonOpen")] };
-  const banner = { kind: "closed" as const, big: [], paras: [SALMON_WORDS.finfishClosed(finfish)], chain: [], reopen: null, merged: null };
+  const banner = { kind: "closed" as const, big: [], paras: [sayDay(SALMON_WORDS.finfishClosed(finfish), page.today ? WORDS.TODAY_LC : WORDS.ON_DAY(fmtDay(page.day)))], chain: [], reopen: null, merged: null };
   const caveats = k.caveats.filter((c) => c.kind === "note" || c.kind === "partclosed");   // (T796) the notes stay
   const keep = { ...k, strip, banner, caveats, groups: [], plainRows: [], trout: null, otherFish: null, otherFishKey: [], possession: null,
                  order: keepOrder({ strip: !!strip, inherited: !!k.inherited, banner: true, caveats, rows: [],

@@ -466,6 +466,16 @@ def the_name(name: str) -> str:
     return f"the {name}" if last in _THE_NOUNS else name
 
 
+def poss(name: str) -> str:
+    """A name's possessive: "Trout Lake’s", "Chilko Lake’s tributary streams’" (T1658: never "streams’s")."""
+    return f"{name}’" if name.endswith("s") else f"{name}’s"
+
+
+def the_poss(name: str) -> str:
+    """`the_name`, possessive: "the Quinsam River’s"."""
+    return poss(the_name(name))
+
+
 def inches(cm) -> int:
     """ROUND18 2 (owner): a length in WHOLE INCHES, the nearest (half up) — 30 cm → 12 in, 50 → 20, 25 → 10,
     33 → 13, 60 → 24, 90 → 35. The cm is the book's; the inches only help an angler read it."""

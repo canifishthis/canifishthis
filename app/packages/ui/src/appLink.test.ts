@@ -34,7 +34,7 @@ describe("(T625) a shared link opened by the installed app", () => {
   it("is not ours: another host or scheme is null; a link of ours it cannot read throws, naming it", () => {
     expect(parseAppLink("https://example.com/water/x")).toBeNull();
     expect(parseAppLink("canifishthis://water/x")).toBeNull();
-    expect(() => parseAppLink("https://canifishthis.ca/?blk=12&m=300")).toThrow(/blk, m, which the app does not open yet/);
+    expect(parseAppLink("https://canifishthis.ca/?blk=12&m=300", NOW)?.place).toEqual({ blk: 12, m: 300 });   // (T1698) read now
     expect(() => parseAppLink("https://canifishthis.ca/about")).toThrow(/not a water page/);
     expect(() => parseAppLink("https://canifishthis.ca/water/x?view=bogus")).toThrow(/view=bogus/);
     expect(() => parseAppLink("https://canifishthis.ca/?regs=sid:7:ab")).toThrow(/regs=/);
@@ -122,6 +122,23 @@ describe("(T625) a shared link opened by the installed app", () => {
     expect(["/water/vedder-river?view=regs", "/?regs=gnis:5&view=map", "/?regs=gnis:5&part=1", "/?regs=gnis:5&tab=keep",
             "/?regs=gnis:5&view=map&whole=1", "/?regs=gnis:5&view=conditions&gauge=08MH001", "/", "/?fit=-123,49,-122,50"]
       .map((p) => plain(`https://canifishthis.ca${p}`))).toEqual([false, false, false, false, false, false, false, false]);
+  });
+
+  it("(T1698) a key somebody else added (fbclid, utm_...) opens the water as if it were not there; one of the site's own the app cannot read is refused", () => {
+    const bare = parseAppLink("https://canifishthis.ca/water/vedder-river", NOW);
+    for (const q of ["fbclid=IwAR0", "utm_source=news&utm_medium=mail", "gclid=%E0%A4%A", "x"])
+      expect(parseAppLink(`https://canifishthis.ca/water/vedder-river?${q}`, NOW), q).toEqual(bare);
+    expect(parseAppLink("https://canifishthis.ca/?fbclid=x", NOW)).toEqual(parseAppLink("https://canifishthis.ca/", NOW));
+    expect(() => parseAppLink("https://canifishthis.ca/?show=gnis:5", NOW)).toThrow("carries show, which the app does not open yet");
+  });
+
+  it("(T1698) a place is both keys, on its own; a tap beside it changes nothing", () => {
+    const at = (q: string) => parseAppLink(`https://canifishthis.ca/water/x?${q}`, NOW);
+    expect(at("blk=356363114&m=2000&view=map&here=49.1,-122.0&tap=1")).toEqual({ slug: "x", item: null, view: "map", part: null, theme: null,
+      days: D0, page: PN, problems: [], place: { blk: 356363114, m: 2000 } });
+    for (const [q, why] of [["blk=1", "blk without m"], ["m=1", "m without blk"], ["blk=a&m=1", "blk=a is not a stream key"], ["blk=1&m=-1", "m=-1 is not a distance in metres"],
+                            ["blk=1&m=1&part=2", "names a part beside a place"], ["blk=1&m=1&view=conditions&gauge=08MH024", "gauge=08MH024 is not a station"]] as const)
+      expect(() => at(q), q).toThrow(why);
   });
 
   it("a page that cannot be read throws, never opening some other water", async () => {
