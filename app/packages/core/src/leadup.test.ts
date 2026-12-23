@@ -53,7 +53,7 @@ describe("placeInBand", () => {
     expect(placeInBand(Number.NaN, band)).toBeNull();
   });
 
-  it("does not divide by zero on a flat stretch of envelope", () => {
-    expect(placeInBand(20, [10, 20, 20, 60, 100])).toBe(0.25);
+  it("reads a flat stretch of envelope at its middle (T1685: a tied value is among its ties)", () => {
+    expect(placeInBand(20, [10, 20, 20, 60, 100])).toBe(0.375);
   });
 });

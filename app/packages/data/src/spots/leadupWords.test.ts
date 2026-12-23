@@ -126,11 +126,14 @@ describe("the station's daily means", () => {
 
   it("says a value ON p10 / p90 truthfully: the ranking clamps at the edge, so the words say 'at or' (T107 review)", () => {
     // A dry creek at 0 on a day whose p10 is 0 cannot be BELOW it. Mutation pin: "below the 10th" / "<p10" fails here.
-    const onEdge = [g("2026-08-23", 0, placeInBand(0, [0, 0, 0, 0.4, 1.7])),
-                    g("2026-08-24", 1.7, placeInBand(1.7, [0, 0, 0, 0.4, 1.7]))];
+    const onEdge = [g("2026-08-23", 0, placeInBand(0, [0, 0.1, 0.2, 0.4, 1.7])),
+                    g("2026-08-24", 1.7, placeInBand(1.7, [0, 0.1, 0.2, 0.4, 1.7])),
+                    // (T1685) dry in half the years: the middle of the levels it ties with, not the lowest
+                    g("2026-08-25", 0, placeInBand(0, [0, 0, 0, 0.4, 1.7]))];
     expect(onEdge.map((d) => [leadUpGaugeSentence(d, "discharge"), leadUpGaugeCells(d, "discharge").place])).toEqual([
       ["Sun 23 Aug: 0 m³/s, lower than at least 9 days in 10 for the day", "9+ in 10 days higher"],
       ["Mon 24 Aug: 1.7 m³/s, higher than at least 9 days in 10 for the day", "9+ in 10 days lower"],
+      ["Tue 25 Aug: 0 m³/s, lower than 7 days in 10 for the day", "7 in 10 days higher"],
     ]);
   });
 
