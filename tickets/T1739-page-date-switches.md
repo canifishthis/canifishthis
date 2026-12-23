@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1739 | A water page on the website shows the right day's rules by itself | IN PROGRESS | — | the pull request; the copy for 1.1.0 |
 
-Release: next release
+Release: this release
 Affects: web app
 
 Source: r3-live-1 of the bug hunt of 2026-12-22 (Dawson: "yes"). His words on the first fix, which only hid old answers, 2026-12-23: "For
