@@ -26,8 +26,9 @@ describe("the phone", () => {
   it("a release download: progress; waiting for Wi-Fi: Resume now; ready: said", () => {
     expect(offlineVM({ ...PHONE, update: { phase: "downloading", bytes: 50, of: 200 } }).update)
       .toEqual({ line: "Downloading new map data · 25%", progress: 0.25, resume: null });
-    expect(offlineVM({ ...PHONE, update: { phase: "waiting-wifi", bytes: 0, of: 0 } }).update)
-      .toEqual({ line: "New map data is waiting for Wi-Fi", progress: null, resume: "Resume now" });
+    expect(offlineVM({ ...PHONE, update: { phase: "waiting-wifi", bytes: 0, of: 90_000_000 } }).update)
+      .toEqual({ line: "New map data is waiting for Wi-Fi", progress: null, resume: { label: "Resume now", confirm: {
+        text: "Download 90.0 MB over mobile data? This sets \"Download over mobile data\" to Always in More → Settings.", yes: "Download", no: "Not now" } } });
     expect(offlineVM({ ...PHONE, update: { phase: "current", bytes: 0, of: 0 } }).update).toBeNull();
   });
 });

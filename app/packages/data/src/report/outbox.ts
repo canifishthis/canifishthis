@@ -14,6 +14,8 @@
  *   KEPT      (T558 item 4) a report refused for good while flushing, that no `send()` is waiting on (it was queued
  *             earlier, and the reader was told it would go later), is not dropped: it moves to `refused()`, with the
  *             worker's words, in a store of its own (`refusedStore`), until `dismiss(id)`. The reader's text is not lost.
+ *   SHARED    (T1695) two tabs of the website share the two stores: each write reads the list again, adds or takes out only
+ *             its own report, by id, and goes on from that list, so a report the other tab queued is never written over.
  *   ONCE      a payload carries its own id (made on the device); the endpoint stores by id, so a report re-sent after an
  *             answer was lost is stored once.
  */
@@ -46,6 +48,44 @@ const MAX_QUEUED = 50;
 /** Refused reports kept at most (T558 item 4): the oldest are dropped past this. */
 const MAX_REFUSED = 20;
 
+/**
+ * (T1695) A list kept in a store another tab may also write. `edit` starts from what the store holds NOW. What this run took
+ * out never comes back, and what it could not write is kept in memory, so a store that refuses writes loses nothing.
+ */
+function sharedList<T>(o: {
+  store: ReportStore | undefined; what: string; first: T[]; readable: boolean; id: (x: T) => string;
+  parse: (text: string) => T[]; onWriteFailure: (e: unknown) => void;
+}) {
+  let list = o.first;
+  const out = new Set<string>(), unsaved = new Set<string>();
+  const fresh = (): T[] => {
+    let text: string | null;
+    try { text = o.store?.read() ?? null; } catch (e) {
+      reportFailure(new Error(`the report ${o.what} could not be read again: ${String(e)}`));
+      return list;
+    }
+    if (!text) return list;                      // never written: what is held here is all there is
+    const now = o.parse(text), has = new Set(now.map(o.id));
+    return [...now.filter((x) => !out.has(o.id(x))), ...list.filter((x) => unsaved.has(o.id(x)) && !has.has(o.id(x)))];
+  };
+  return {
+    get: () => list,
+    /** what the store holds now, another tab's entries too */
+    now: () => (o.readable ? fresh() : list),
+    edit(f: (now: T[]) => T[]) {
+      const was = o.readable ? fresh() : list;
+      list = f(was);
+      const kept = new Set(list.map(o.id));
+      for (const x of was) if (!kept.has(o.id(x))) out.add(o.id(x));
+      if (!o.readable) return;
+      try { o.store?.write(JSON.stringify(list)); unsaved.clear(); } catch (e) {
+        for (const x of list) unsaved.add(o.id(x));   // kept in memory for this run
+        o.onWriteFailure(e);
+      }
+    },
+  };
+}
+
 export function createReportOutbox(o: {
   url: string;
   store?: ReportStore;
@@ -77,27 +117,19 @@ export function createReportOutbox(o: {
   };
   const queueText = readStore(o.store, "outbox");
   const refusedText = readStore(o.refusedStore, "refused list");
-  let queue = parseList(queueText, "outbox").filter((p): p is ReportPayload => !!p && typeof (p as ReportPayload).id === "string");
-  dropped("outbox", queue.slice(0, -MAX_QUEUED).map((p) => p.id));
-  queue = queue.slice(-MAX_QUEUED);
-  let refused = parseList(refusedText, "refused list").filter((x): x is RefusedReport =>
+  const queued = (t: string | null | undefined) => parseList(t, "outbox")
+    .filter((p): p is ReportPayload => !!p && typeof (p as ReportPayload).id === "string");
+  const refusals = (t: string | null | undefined) => parseList(t, "refused list").filter((x): x is RefusedReport =>
     !!x && typeof (x as RefusedReport).error === "string" && !!(x as RefusedReport).report && typeof (x as RefusedReport).report.id === "string");
-  dropped("refused list", refused.slice(0, -MAX_REFUSED).map((x) => x.report.id));
-  refused = refused.slice(-MAX_REFUSED);
+  const queue0 = queued(queueText), refused0 = refusals(refusedText);
+  dropped("outbox", queue0.slice(0, -MAX_QUEUED).map((p) => p.id));
+  dropped("refused list", refused0.slice(0, -MAX_REFUSED).map((x) => x.report.id));
+  const queue = sharedList({ store: o.store, what: "outbox", first: queue0.slice(-MAX_QUEUED), readable: queueText !== undefined,
+    id: (p) => p.id, parse: queued, onWriteFailure: () => { /* kept in memory for this run */ } });
+  const refused = sharedList({ store: o.refusedStore, what: "refused list", first: refused0.slice(-MAX_REFUSED), readable: refusedText !== undefined,
+    id: (x) => x.report.id, parse: refusals, onWriteFailure: reportFailure });
   const listeners = new Set<() => void>();
   const tell = () => { for (const l of [...listeners]) l(); };
-  const save = () => {
-    if (queueText !== undefined) {
-      try { o.store?.write(JSON.stringify(queue)); } catch { /* kept in memory for this run */ }
-    }
-    tell();
-  };
-  const saveRefused = () => {
-    if (refusedText !== undefined) {
-      try { o.refusedStore?.write(JSON.stringify(refused)); } catch (e) { reportFailure(e); /* kept in memory for this run */ }
-    }
-    tell();
-  };
 
   /** one POST: sent, retry later, or refused for good */
   async function post(p: ReportPayload): Promise<ReportSendResult> {
@@ -129,23 +161,26 @@ export function createReportOutbox(o: {
   let posting: string | null = null;
   /** add one at the end; past MAX_QUEUED drop the oldest that no send() waits on and no POST holds (said) */
   const enqueue = (p: ReportPayload) => {
-    queue = [...queue, p];
     const out: string[] = [];
-    while (queue.length > MAX_QUEUED) {
-      const i = queue.findIndex((q) => !waiting.has(q.id) && q.id !== posting && q.id !== p.id);
-      if (i < 0) break;
-      out.push(queue[i]!.id);
-      queue = [...queue.slice(0, i), ...queue.slice(i + 1)];
-    }
+    queue.edit((now) => {
+      let next = [...now, p];
+      while (next.length > MAX_QUEUED) {
+        const i = next.findIndex((q) => !waiting.has(q.id) && q.id !== posting && q.id !== p.id);
+        if (i < 0) break;
+        out.push(next[i]!.id);
+        next = [...next.slice(0, i), ...next.slice(i + 1)];
+      }
+      return next;
+    });
     dropped("outbox", out);
-    save();
+    tell();
   };
   let flushing: Promise<number> | null = null;
   return {
     async send(p0) {
       const p = o.test ? { ...p0, test: true as const } : p0;
       // a report already queued goes after them, in order
-      if (queue.length) {
+      if (queue.get().length) {
         waiting.add(p.id);
         enqueue(p);
         try {
@@ -156,7 +191,13 @@ export function createReportOutbox(o: {
         const why = refusedNow.get(p.id);
         refusedNow.delete(p.id);
         if (why !== undefined) return { kind: "refused", error: why };
-        if (queue.some((q) => q.id === p.id)) return { kind: "queued", offline: !!o.online && !o.online() };
+        // (T1695) another tab over the same store may have POSTed it, and kept its refusal
+        const there = refused.now().find((x) => x.report.id === p.id);
+        if (there) {
+          refused.edit((now) => now.filter((x) => x.report.id !== p.id));
+          return { kind: "refused", error: there.error };
+        }
+        if (queue.get().some((q) => q.id === p.id)) return { kind: "queued", offline: !!o.online && !o.online() };
         return { kind: "sent" };
       }
       const r = await post(p);
@@ -167,38 +208,42 @@ export function createReportOutbox(o: {
       if (flushing) return flushing;
       flushing = (async () => {
         let sent = 0;
-        while (queue.length) {
+        while (queue.get().length) {
           // the report POSTed is the one taken out, by id: a send() may add to the queue while it is in flight
-          const gone = queue[0]!;
+          const gone = queue.get()[0]!;
           posting = gone.id;
           let r: ReportSendResult;
           try { r = await post(gone); } finally { posting = null; }
           if (r.kind === "queued") break;
           // sent, or refused for good (never sendable): either way it leaves the queue
-          queue = queue.filter((q) => q.id !== gone.id);
+          // (written last: a stop in between leaves it queued, never lost)
           if (r.kind === "sent") sent++;
           else if (r.kind === "refused") {
             if (waiting.has(gone.id)) refusedNow.set(gone.id, r.error);
             else {
               // queued earlier: the reader was told it would go later, so it is kept for them, never dropped
-              refused = [...refused.filter((x) => x.report.id !== gone.id), { report: gone, error: r.error }];
-              dropped("refused list", refused.slice(0, -MAX_REFUSED).map((x) => x.report.id));
-              refused = refused.slice(-MAX_REFUSED);
-              saveRefused();
+              const error = r.error;
+              refused.edit((now) => {
+                const all = [...now.filter((x) => x.report.id !== gone.id), { report: gone, error }];
+                dropped("refused list", all.slice(0, -MAX_REFUSED).map((x) => x.report.id));
+                return all.slice(-MAX_REFUSED);
+              });
+              tell();
             }
           }
-          save();
+          queue.edit((now) => now.filter((q) => q.id !== gone.id));
+          tell();
         }
         return sent;
       })().finally(() => { flushing = null; });
       return flushing;
     },
-    pending: () => queue.length,
-    refused: () => refused,
+    pending: () => queue.get().length,
+    refused: () => refused.get(),
     dismiss(id) {
-      if (!refused.some((x) => x.report.id === id)) return;
-      refused = refused.filter((x) => x.report.id !== id);
-      saveRefused();
+      if (!refused.get().some((x) => x.report.id === id)) return;
+      refused.edit((now) => now.filter((x) => x.report.id !== id));
+      tell();
     },
     subscribe(on) { listeners.add(on); return () => { listeners.delete(on); }; },
   };

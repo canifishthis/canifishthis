@@ -7,7 +7,7 @@
  *
  * The angler is the adult resident, as the app defaults (the licence never changes open/closed).
  */
-import { closeForFinfish, finfishOn, WEEKDAYS, type BannerVM, type Day, type Line, type RegsPage, type TreeNodeVM, type TroutVM, type Weekday } from "@app/core";
+import { closeForFinfish, finfishOfSections, WEEKDAYS, type BannerVM, type Day, type Line, type RegsPage, type TreeNodeVM, type TroutVM, type Weekday } from "@app/core";
 import type { ReleaseLoader } from "@app/data/release";
 import { liveParts, PAGE_ORDS_SQL, regionsOfKeys, regsPage, type RegsStore } from "@app/data/regs";
 
@@ -328,7 +328,7 @@ export async function appPage(store: RegsStore, salmon: SalmonOf, itemId: string
   const facts = await salmon.salmon(akey === null ? undefined : await salmon.regionsOf(akey));
   if (!facts) return page;
   const sids = (await store.navRows(ord)).sections.filter((s) => s.partIx === partIx).map((s) => s.sid);
-  const { finfish, finfishYear } = finfishOn(facts, sids, new Date(on.year, on.day.month - 1, on.day.day, 12));
+  const { finfish, finfishYear } = finfishOfSections(facts, sids, new Date(on.year, on.day.month - 1, on.day.day, 12));
   return closeForFinfish(page, finfish, finfishYear);
 }
 
