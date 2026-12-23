@@ -15,18 +15,17 @@ reading). Two things keep their day: the feeds worker by December 31, and Januar
 - Staging keeps rc.1's site: a push to main does not deploy while 1.1.0 has no final tag (`deploy/staging/ci-commit.sh`).
 
 ## 1. What goes in
-Seen on GitHub December 23, 1:30 AM. Look again before each step. The order to merge is kept by the cloud thread that runs the queue.
+Seen on GitHub December 23, 5 AM. Look again before each step. The order to merge is kept by the cloud thread that runs the queue.
 The owner answered every card on the findings page by December 23, 1:11 AM. So only small word picks that come out of those answers are
 still open (that night: the short text under "Rising", and where 21 Mile Creek's closure ends; the recommended line is built). None holds 1.1.0.
 
 | Group | What | Waits for |
 |---|---|---|
-| On main | every fix merged since rc.1 was cut, from #1146 to #1221: with #1132 #1167 #1168 (their Mac test is done), #1202 and the date switches #1216 | nothing |
-| Finished, his words are in | #1163 #1164 #1175 #1177 #1185 #1189 #1194 #1197 #1204 #1211 #1219 #1222 #1226 #1227 #1229 #1231 #1232 #1234 #1237 #1238 #1239 #1241 #1242 #1243 #1245 #1246 #1249 #1250 #1251 #1252 #1253 | green checks and the queue |
+| On main | every fix merged since rc.1 was cut: with #1132 #1167 #1168 (their Mac test is done), #1202, the date switches #1216 and #1231 | nothing |
+| Finished, his words are in | #1164 #1177 #1185 #1204 #1219 #1222 #1226 #1227 #1229 #1234 #1237 #1238 #1239 #1241 #1242 #1243 #1245 #1246 #1249 #1250 #1251 #1252 #1253 | green checks and the queue |
 | Finished, no words | #1147 (one-part river link), #1223 (T1741, T1742: a map line that was missing or cut) | the same |
-| Behind another one | #1203 after #1164; #1178 after #1175 and #1243, then T1672; #1244 (T1747); T1820 after #1194 and #1244; T1688's looks and T1740 after #1219 and #1226; #1225 (one gauge program) after #1219; T1737 (privacy page) after #1222 | that one |
-| Built, no pull request yet | T1674, T1679, T1822 (a "Land" group in the map key), T1761 (alerts when notifications are off) | their own threads |
-| New: his answers of December 23 | being built now: rules and salmon (seven answers, such as "Catch and release" for Squamish chum), map and gauges (switches that do nothing, five gauge bugs), alerts and updates (eight), website, search and phone (the boat list, location only on a tap, "okanagan lake kelowna") | code, a second review, the queue; each goes in if it is merged by the cutoff |
+| Behind another one | #1203 after #1164; #1178 after #1175 and #1243, then T1672; #1244 (T1747); T1820 after #1244; T1688's looks and T1740 after #1219 and #1226; #1225 (one gauge program) after #1219; T1737 (privacy page) after #1222 | that one |
+| New: his answers of December 23 | #1258 #1262 #1263 #1265 #1266 #1267 #1269 #1270 #1271 #1272 #1273 #1274 #1276 #1277 #1280, and what their threads still build (such as the gauge bugs) | green checks, each one's review, the queue; #1270 first needs the Mac to build both phone apps once from its branch; each goes in if it is merged by the cutoff |
 | The one data build | #1135 #1141 #1207 (143 river ponds), #1224 (below), #1247 (T1645 step 2), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1264 (T1832), #1268 (T1753 to T1755: Hamber Park's tag, two reservoirs as lakes, river names in full), #1275 (T1686 and three more fixes) | the Mac, `mac-data-build.md`. None merges alone |
 | New in it: #1264 (T1832) | Frog Lake (5-6), Redfern Lake (5-15) and both Squirrel Lakes (6-1) get their rules, and Katherine Lake's rule moves to the right lake (5-15). He said yes to each | built and reviewed; green checks. It needs the new atlas |
 | Also in it: #1224 | T1653, T1660 to T1664, and T1800 to T1803: the closure lines he answered. Being added: the Rubble Creek area and note, the thin ice and mercury warnings, twelve rule cards | that work, its review, its push. It needs the new atlas |
@@ -41,7 +40,7 @@ T1665 (its list must be settled first), T1656 (he must see pictures first), the 
   by hand: deploy the staging data worker before the data if `deploy/staging/data-worker.js` changed (it had not on December 22), and
   compare the release the production pages were built on with the live data before that website goes up.
 - Code structure fixes 1, 2 and 5: they merge only after main is in release/1.1.0 for the last time, with the data. 3, 4 and 6 may go in if merged by the cutoff.
-- Dependabot PRs: never during a release (W70). #1136 #1140 #1257: our own tools, no need to wait for them.
+- Dependabot PRs: never during a release (W70). #1136 #1140 #1257 #1259: our own tools, no need to wait for them.
 - Stocked lakes (T200), and audit findings he has not gone through: 1.2.0.
 
 ## 2. How 1.1.0 is cut again
