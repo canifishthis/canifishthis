@@ -512,7 +512,7 @@ export const LOCAL_WORDS = Object.freeze({
     // (T1722) words: a proposal, in the shape the owner picked for the drinking-water areas
     wildlife_area: { LEVEL: "National Wildlife Area",
                      CLOSES: areaCloses },
-    // (T1723) a lake a nature sanctuary closes; the level word is a proposal until the owner agrees (q-city-18)
+    // (T1723) a lake a nature sanctuary closes; the owner said yes to the level word 2026-12-22 (q-city-18)
     nature_sanctuary: { LEVEL: "Nature sanctuary", CLOSES: areaCloses },
   },
 } as const satisfies { TAG: string; PLACE: Record<Cited["place"], { LEVEL: string; CLOSES: (body: string, water: string, quote: string) => string }> });

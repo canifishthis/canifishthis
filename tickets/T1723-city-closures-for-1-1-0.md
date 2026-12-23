@@ -1,10 +1,10 @@
 # T1723 — City closures the owner says yes to, for 1.1.0
 
-Status: OPEN — the review cards are out and the rows are ready; nothing is in the data until the owner says yes to its card.
+Status: OPEN — the owner said yes to cards 11 to 18; those 12 closures are in the data source. Stocking Lake waits for his answer.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | the owner's answers to q-city-11 to q-city-19, then the accepted rows, then the Mac's atlas build and binding diff before merge |
+| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | his answer to q-city-19 (Stocking Lake), then the Mac's atlas build and binding diff before merge |
 
 Release: next release
 Affects: data
@@ -19,7 +19,8 @@ water, one "No Fishing" rule of a superior authority, and its `authority` (who, 
 T1720 and T1722 work on 2026-12-22: no second path. This branch stands on PR 1181 and merges after it.
 
 ## The rows, one per card on the findings page
-All of them, ready in the data's own shape: [T1723-files/city-closures.json](T1723-files/city-closures.json). Read by nothing.
+The proposals in the data's own shape: [T1723-files/city-closures.json](T1723-files/city-closures.json), read by nothing. The accepted ones
+are copied into `data/curated`.
 
 | card | water | item | source | also needs |
 |---|---|---|---|---|
@@ -38,7 +39,7 @@ by the provincial dam register (WRIS_DAMS_PUBLIC_SVW), whose dam of that name st
 Lund) and Peach Creek (`blk:360830493`, near Malibu) are other creeks: never use them for Chilliwack.
 
 ## In this change already
-- `authority.place` takes `nature_sanctuary`, with the small label "Nature sanctuary" (a proposal, card q-city-18).
+- `authority.place` takes `nature_sanctuary`, with the small label "Nature sanctuary" (owner 2026-12-22, his yes to card q-city-18).
 - A drinking-water closure of one lake reads "closes Allen Lake"; only an area takes "the" ("closes the Capilano Water Supply Area").
 
 ## When he answers
@@ -64,4 +65,7 @@ Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape 
 
 ## Owner
 - [x] 2026-12-22 — "we want them in this release. same with municipal ones once we go through them"
-- [ ] 2026-12-22 — Which of these waters should the app show as closed? Cards q-city-11 to q-city-19 on the findings page.
+- [x] 2026-12-22 — Which of these waters should the app show as closed? On the findings page he picked "Yes, close it" on q-city-11, 12, 13,
+  14, 15 (after the card showed both shapes of Sunstone Park), 16 and 18, and
+  "Yes, close all five" on 17, with no note on any.
+- [ ] 2026-12-22 — q-city-19: close Stocking Lake, and keep the book's boat rule beside it?

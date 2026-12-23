@@ -200,8 +200,9 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
     OdbFile("added_lakes",
             "data/curated/waters/added_lakes.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "features with `properties.source: \"osm\"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, "
-            "5 Minnekhada Marsh, 6 Cahilty Lake (their polygons)", "Overpass, reviewed by hand 2026-09-03", "osm",
-            "five lake and pond outlines"),
+            "5 Minnekhada Marsh, 6 Cahilty Lake, 26 Surrey Lake, 27 Salish Pond (their polygons)",
+            "Overpass, reviewed by hand 2026-09-03 (26 and 27: 2026-12-22)", "osm",
+            "seven lake and pond outlines"),
     OdbFile("found_names",
             "data/curated/waters/found_names.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "each `entries[].names[]` record with `source: \"osm\"` (182 names). The `municipal` and `gauge` records "

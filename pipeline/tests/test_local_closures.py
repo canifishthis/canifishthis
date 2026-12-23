@@ -15,6 +15,58 @@ from pipeline.tests import under_test
 LOST_LAGOON = "r2:lost_lagoon_local@2-8"
 
 
+#: (T1723) the city closures the owner said yes to, one card each: water, who, place, document, section, link, words
+CITY = {
+    "r1:allen_lake_local@1-6": ("wbk:328966267", "Village of Cumberland", "water_supply",
+        "Trail-based events page", None,
+        "https://cumberland.ca/trail-based-events/",
+        "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir)."),
+    "r1:hamilton_lake_local@1-6": ("wbk:329095587", "Village of Cumberland", "water_supply",
+        "Trail-based events page", None,
+        "https://cumberland.ca/trail-based-events/",
+        "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir)."),
+    "r1:henderson_lake_local@1-6": ("wbk:329096660", "Village of Cumberland", "water_supply",
+        "Trail-based events page", None,
+        "https://cumberland.ca/trail-based-events/",
+        "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir)."),
+    "r1:no_2_reservoir_local@1-6": ("wbk:329095856", "Village of Cumberland", "water_supply",
+        "Trail-based events page", None,
+        "https://cumberland.ca/trail-based-events/",
+        "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir)."),
+    "r1:stevens_lake_local@1-6": ("wbk:328966294", "Village of Cumberland", "water_supply",
+        "Trail-based events page", None,
+        "https://cumberland.ca/trail-based-events/",
+        "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir)."),
+    "r1:swan_lake_local@1-1": ("wbk:329676327", "Swan Lake Christmas Hill Nature Sanctuary", "nature_sanctuary",
+        "Visitors' guide", None,
+        "https://www.swanlake.bc.ca/visitors-guide/",
+        "NO HUNTING / FISHING / BOATING"),
+    "r2:diefenbaker_park_pond_local@2-4": ("wbk:329292313", "City of Delta", "city_park",
+        "Parks Regulation Bylaw No. 8544, 2025", "section 4.4(10)",
+        "https://delta.civicweb.net/document/246615",
+        "Within any park or municipal land, a person must not: ... (10) fish in Rotary, Diefenbaker or Sunstone parks, or as posted by signage"),
+    "r2:godwin_lake_local@2-4": ("wbk:329292854", "City of Surrey", "city_park",
+        "Godwin Farm Biodiversity Preserve Park Dedication Bylaw, 2016, No. 18896", "section 3(b)",
+        "https://www.surrey.ca/sites/default/files/bylaws/BYL_LRP_18896.pdf",
+        "this dedication prohibits fishing, hunting or disturbance of natural habitats"),
+    "r2:rainbow_lake_local@2-11": ("wbk:329303505", "Resort Municipality of Whistler", "water_supply",
+        "Alpine trail network page, Rainbow Mountain section", None,
+        "https://www.whistler.ca/parks-recreation-culture/trails/alpine-trail-network/",
+        "There is no fishing, camping or washroom activities in the watershed."),
+    "r2:salish_pond_local@2-4": ("wbk:-27", "City of Chilliwack", "city_park",
+        "Parks, Recreation and Culture Bylaw 2006, No. 3290", "section 24(1)(a)",
+        "https://www.chilliwack.com/main/attachments/attachView.cfm?attachID=3306",
+        "no person shall: (a) wade, swim, bathe, fish or attempt to catch fish in any manner"),
+    "r2:sunstone_park_pond_local@2-4": ("wbk:329292142", "City of Delta", "city_park",
+        "Parks Regulation Bylaw No. 8544, 2025", "section 4.4(10)",
+        "https://delta.civicweb.net/document/246615",
+        "Within any park or municipal land, a person must not: ... (10) fish in Rotary, Diefenbaker or Sunstone parks, or as posted by signage"),
+    "r2:surrey_lake_local@2-4": ("wbk:-26", "City of Surrey", "city_park",
+        "Surrey Lake Park page", None,
+        "https://www.surrey.ca/parks-recreation/parks/surrey-lake-park",
+        "dogs and water access (including fishing, boating and swimming) are not permitted in the water"),
+}
+
 #: (T1722) the section of the Wildlife Area Regulations each unit cites
 RULED = "sections 3(1) and 3.1(3), and Schedule I.1, Part VIII"
 SECTIONS = {("r2:alaksen_nwa_local@2-4", "section 3(1)(b)"),
@@ -160,15 +212,18 @@ def test_the_guard_refuses_a_water_the_book_has_a_row_for():
     LC.check_against_book(merged, origin)
 
 
-def test_the_accepted_rows_are_lost_lagoon_the_drinking_water_and_the_wildlife_areas():
+def test_the_accepted_rows_are_the_ones_the_owner_said_yes_to():
     """The live source, and nothing else: Lost Lagoon (owner 2026-11-21) and the drinking-water supply areas (T1720, owner
-    2026-12-22) and the National Wildlife Areas (T1722, the same day: "we want them in this release"). The other city rules wait for him. Every row says where it was found: the document, its section, a link
+    2026-12-22) and the National Wildlife Areas (T1722, the same day: "we want them in this release"). The city closures (T1723) are the
+    ones he said yes to, card by card; the others wait for him. Every row says where it was found: the document, its section, a link
     to the page, the page's words."""
     got = LC.load()
     areas = {"r1:greater_victoria_water_supply_area_local@1-2", "r2:capilano_water_supply_area_local@2-8",
              "r2:seymour_water_supply_area_local@2-8", "r2:coquitlam_water_supply_area_local@2-8", "r2:cornett_lakes_local@2-8"}
     wildlife = {k for k, _s in SECTIONS}
-    assert set(got) == {LOST_LAGOON} | areas | wildlife
+    assert set(got) == {LOST_LAGOON} | areas | wildlife | set(CITY)
+    assert {k: (e["matched"][0], *(e["authority"].get(f) for f in ("short", "place", "instrument", "section", "url", "quote")))
+            for k, e in got.items() if k in CITY} == CITY
     cited = {(a["short"], a["instrument"], a["section"], a["url"], a["quote"])
              for a in (got[k]["authority"] for k in areas)}
     assert cited == {

@@ -1,5 +1,5 @@
 {
- "_about": "T1720: waters a local authority closes to fishing, Region 1. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). One area's whole closure, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here.",
+ "_about": "T1720: waters a local authority closes to fishing, Region 1. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). One area's whole closure, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Allen Lake, Hamilton Lake, Stevens Lake, Henderson Lake, No. 2 Reservoir, Swan Lake.",
  "region": "1",
  "entries": [
   {
@@ -191,6 +191,252 @@
     "place": "wildlife_area",
     "section": "sections 3(1) and 3.1(3), and Schedule I.1, Part VIII",
     "quote": "Sport fishing in designated areas of the Rosewall Creek Unit in accordance with any applicable federal permit and any authorization required by the laws of British Columbia for sport fishing in that province"
+   }
+  },
+  {
+   "entry_id": "r1:allen_lake_local@1-6",
+   "name": "ALLEN LAKE",
+   "display_name": "Allen Lake",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:328966267"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "allen_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Village of Cumberland",
+    "short": "Village of Cumberland",
+    "instrument": "Trail-based events page",
+    "url": "https://cumberland.ca/trail-based-events/",
+    "quote": "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir).",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r1:hamilton_lake_local@1-6",
+   "name": "HAMILTON LAKE",
+   "display_name": "Hamilton Lake",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329095587"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "hamilton_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Village of Cumberland",
+    "short": "Village of Cumberland",
+    "instrument": "Trail-based events page",
+    "url": "https://cumberland.ca/trail-based-events/",
+    "quote": "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir).",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r1:stevens_lake_local@1-6",
+   "name": "STEVENS LAKE",
+   "display_name": "Stevens Lake",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:328966294"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "stevens_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Village of Cumberland",
+    "short": "Village of Cumberland",
+    "instrument": "Trail-based events page",
+    "url": "https://cumberland.ca/trail-based-events/",
+    "quote": "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir).",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r1:henderson_lake_local@1-6",
+   "name": "HENDERSON LAKE",
+   "display_name": "Henderson Lake",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329096660"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "henderson_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Village of Cumberland",
+    "short": "Village of Cumberland",
+    "instrument": "Trail-based events page",
+    "url": "https://cumberland.ca/trail-based-events/",
+    "quote": "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir).",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r1:no_2_reservoir_local@1-6",
+   "name": "NO. 2 RESERVOIR",
+   "display_name": "No. 2 Reservoir",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329095856"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "no_2_reservoir_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Village of Cumberland",
+    "short": "Village of Cumberland",
+    "instrument": "Trail-based events page",
+    "url": "https://cumberland.ca/trail-based-events/",
+    "quote": "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir).",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r1:swan_lake_local@1-1",
+   "name": "SWAN LAKE",
+   "display_name": "Swan Lake",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329676327"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "swan_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Swan Lake Christmas Hill Nature Sanctuary",
+    "short": "Swan Lake Christmas Hill Nature Sanctuary",
+    "instrument": "Visitors' guide",
+    "url": "https://www.swanlake.bc.ca/visitors-guide/",
+    "quote": "NO HUNTING / FISHING / BOATING",
+    "place": "nature_sanctuary"
    }
   }
  ]

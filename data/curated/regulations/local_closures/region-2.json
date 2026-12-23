@@ -1,5 +1,5 @@
 {
- "_about": "T981, T1720: waters a local authority closes to fishing, Region 2. AUTHORED, ACCEPTED ROWS ONLY (Lost Lagoon: owner 2026-11-21; Metro Vancouver's drinking-water areas: owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). A second entry source beside synopsis/ (pipeline.regs.local_closures): one water's or one area's whole closure per entry, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here.",
+ "_about": "T981, T1720: waters a local authority closes to fishing, Region 2. AUTHORED, ACCEPTED ROWS ONLY (Lost Lagoon: owner 2026-11-21; Metro Vancouver's drinking-water areas: owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). A second entry source beside synopsis/ (pipeline.regs.local_closures): one water's or one area's whole closure per entry, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Godwin Lake, Surrey Lake, Salish Pond, Diefenbaker Park Pond, Sunstone Park Pond, Rainbow Lake.",
  "region": "2",
  "entries": [
   {
@@ -330,6 +330,256 @@
     "place": "wildlife_area",
     "section": "sections 3(1) and 3.1(3), and Schedule I.1, Part VIII",
     "quote": "Sport fishing from a non-motorized boat in accordance with any applicable federal permit and any authorization required by the laws of British Columbia for sport fishing in that province"
+   }
+  },
+  {
+   "entry_id": "r2:godwin_lake_local@2-4",
+   "name": "GODWIN LAKE",
+   "display_name": "Godwin Lake",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329292854"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "godwin_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Surrey",
+    "short": "City of Surrey",
+    "instrument": "Godwin Farm Biodiversity Preserve Park Dedication Bylaw, 2016, No. 18896",
+    "section": "section 3(b)",
+    "url": "https://www.surrey.ca/sites/default/files/bylaws/BYL_LRP_18896.pdf",
+    "quote": "this dedication prohibits fishing, hunting or disturbance of natural habitats",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:surrey_lake_local@2-4",
+   "name": "SURREY LAKE",
+   "display_name": "Surrey Lake",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:-26"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "surrey_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Surrey",
+    "short": "City of Surrey",
+    "instrument": "Surrey Lake Park page",
+    "url": "https://www.surrey.ca/parks-recreation/parks/surrey-lake-park",
+    "quote": "dogs and water access (including fishing, boating and swimming) are not permitted in the water",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:salish_pond_local@2-4",
+   "name": "SALISH POND",
+   "display_name": "Salish Pond",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:-27"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "salish_pond_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Chilliwack",
+    "short": "City of Chilliwack",
+    "instrument": "Parks, Recreation and Culture Bylaw 2006, No. 3290",
+    "section": "section 24(1)(a)",
+    "url": "https://www.chilliwack.com/main/attachments/attachView.cfm?attachID=3306",
+    "quote": "no person shall: (a) wade, swim, bathe, fish or attempt to catch fish in any manner",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:diefenbaker_park_pond_local@2-4",
+   "name": "DIEFENBAKER PARK POND",
+   "display_name": "Diefenbaker Park Pond",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329292313"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "diefenbaker_park_pond_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Delta",
+    "short": "City of Delta",
+    "instrument": "Parks Regulation Bylaw No. 8544, 2025",
+    "section": "section 4.4(10)",
+    "url": "https://delta.civicweb.net/document/246615",
+    "quote": "Within any park or municipal land, a person must not: ... (10) fish in Rotary, Diefenbaker or Sunstone parks, or as posted by signage",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:sunstone_park_pond_local@2-4",
+   "name": "SUNSTONE PARK POND",
+   "display_name": "Sunstone Park Pond",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329292142"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "sunstone_park_pond_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "City of Delta",
+    "short": "City of Delta",
+    "instrument": "Parks Regulation Bylaw No. 8544, 2025",
+    "section": "section 4.4(10)",
+    "url": "https://delta.civicweb.net/document/246615",
+    "quote": "Within any park or municipal land, a person must not: ... (10) fish in Rotary, Diefenbaker or Sunstone parks, or as posted by signage",
+    "place": "city_park"
+   }
+  },
+  {
+   "entry_id": "r2:rainbow_lake_local@2-11",
+   "name": "RAINBOW LAKE",
+   "display_name": "Rainbow Lake",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329303505"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "rainbow_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Resort Municipality of Whistler",
+    "short": "Resort Municipality of Whistler",
+    "instrument": "Alpine trail network page, Rainbow Mountain section",
+    "url": "https://www.whistler.ca/parks-recreation-culture/trails/alpine-trail-network/",
+    "quote": "There is no fishing, camping or washroom activities in the watershed.",
+    "place": "water_supply"
    }
   }
  ]
