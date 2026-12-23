@@ -1,10 +1,10 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 09:30Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 09:35Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
 
 1. All ready? In this order: #1135, #1141, #1224 (holds #1220), #1207, #1247 (T1645 step 2), T1686, #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722),
-   #1233 (built on #1181, so after it; only the city rows Dawson accepted), #1264 (T1832, Frog and Katherine Lakes; if ready), and last #1268 (T1753 to T1755). #1268 is NOT READY: do not merge it while its lakes in
+   #1233 (built on #1181, so after it; only the city rows Dawson accepted), #1264 (T1832, Frog, Katherine, Redfern and Squirrel Lakes; if ready), and last #1268 (T1753 to T1755). #1268 is NOT READY: do not merge it while its lakes in
    added_lakes.geojson still use numbers 26 and 27, which #1233 uses for other lakes (it must use 28 and 29). Must be in: #1135, #1181, #1233.
    Rides only if ready: #1260 (T1647, all 1,602 reserves from the federal map; atlas and tiles), after #1255 and before #1181. Its source file is job 9 in part B.
    A late one of the others is left out. T1686 has no pull request yet.
