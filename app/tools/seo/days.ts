@@ -16,6 +16,7 @@ import type { ItemId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { liveParts, nextRulesDate } from "@app/data/regs";
 import { loadRegsStore } from "@app/ui";
+import { gz } from "./budget";
 import { buildDayOf } from "./model";
 import { MARK } from "./daysScript";
 import { parse } from "./layouts";
@@ -32,6 +33,12 @@ export interface Turns { /** the later days the answers may change on, in order 
 /** The page says a change this many days before it ("Closed from Jan 1", core): the day it begins to is a turn too. */
 export const AHEAD = Math.max(SOON_WINDOW, SOON_DAYS);
 
+/** Counted as the page counts, in days of a common year: February 29 is not one. */
+const ahead = (d: string): string => {
+  const x = plus(d, -AHEAD), leap = `${d.slice(0, 4)}-02-29`;
+  return new Date(Date.parse(leap)).getUTCDate() === 29 && x <= leap && leap < d ? plus(x, -1) : x;
+};
+
 /** The turns from the day after `from`. `next` gives the first later date something may read differently; null: never. */
 export async function turnsFrom(from: string, validUntil: string | null, next: (day: string) => Promise<string | null>): Promise<Turns> {
   const cap = plus(from, COVER_DAYS), last = validUntil ? plus(validUntil, 1) : cap;
@@ -41,7 +48,7 @@ export async function turnsFrom(from: string, validUntil: string | null, next: (
   for (let d = await next(from); d && d < plus(end, AHEAD); was = d, d = await next(d)) {
     // a day by day stretch (rules by weekday, or by the hour): the page stops at its first day
     if (d < end && d === plus(was, 1) && await next(d) === plus(d, 1)) end = d;
-    for (const x of [plus(d, -AHEAD), d]) if (x > from) dates.add(x);
+    for (const x of [ahead(d), d]) if (x > from) dates.add(x);
   }
   return { dates: [...dates].filter((d) => d < end).sort(), end };
 }
@@ -88,24 +95,29 @@ export function asOn(pane: string, day: string, base: string, baseDay: string): 
 }
 const SUN = /"Sunrise (\d{1,2}:\d\d), sunset (\d{1,2}:\d\d) PT"/;
 
-/** One place that differs: the way to it (child numbers from the pane's box), its new markup, and whether that is the inside (1) or the whole element. */
-export type Edit = readonly [path: readonly number[], html: string, inside: 0 | 1];
+/** One place that differs: the way to a parent (child numbers from the pane's box), the child it starts at, how many go, the markup that comes there. */
+export type Edit = readonly [parent: readonly number[], at: number, out: number, html: string];
 interface Bit { readonly t: "el" | "tx"; readonly text?: string; readonly tag?: string; readonly attrs?: ReadonlyMap<string, readonly (readonly [string, string | null])[]>; readonly children?: readonly Bit[] }
 const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
 const open = (n: Bit): string => `<${n.tag}${[...n.attrs!.values()][0]!.map(([k, v]) => (v === null ? ` ${k}` : ` ${k}="${v}"`)).join("")}>`;
 const write = (n: Bit): string => (n.t === "tx" ? n.text! : VOID.test(n.tag!) ? open(n) : `${open(n)}${n.children!.map(write).join("")}</${n.tag}>`);
 
-/** What turns `a` into `b`, as few whole places as there are. */
+/** What turns `a` into `b`: each child list's own changes (longest common subsequence by opening tag or text), so a block that stays is not sent again. */
 export function editsOf(a: string, b: string): Edit[] {
   const out: Edit[] = [];
   const inside = (x: readonly Bit[], y: readonly Bit[], path: number[]): void => {
-    if (x.length !== y.length || x.some((n, i) => n.t !== y[i]!.t || (n.t === "tx" && n.text !== y[i]!.text))) { out.push([path, y.map(write).join(""), 1]); return; }
-    x.forEach((n, i) => {
-      if (n.t === "tx") return;
-      const m = y[i]!, at = [...path, i];
-      if (open(n) !== open(m)) out.push([at, write(m), 0]);
-      else inside(n.children!, m.children!, at);
-    });
+    const key = (n: Bit) => (n.t === "tx" ? n.text! : open(n)), kx = x.map(key), ky = y.map(key);
+    const len = Array.from({ length: x.length + 1 }, () => new Array<number>(y.length + 1).fill(0));
+    for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--)
+      len[i]![j] = kx[i] === ky[j] ? len[i + 1]![j + 1]! + 1 : Math.max(len[i + 1]![j]!, len[i]![j + 1]!);
+    let i = 0, j = 0;
+    while (i < x.length || j < y.length) {
+      if (i < x.length && j < y.length && kx[i] === ky[j]) { if (x[i]!.t === "el") inside(x[i]!.children!, y[j]!.children!, [...path, i]); i++; j++; continue; }
+      const [i0, j0] = [i, j];
+      while ((i < x.length || j < y.length) && !(i < x.length && j < y.length && kx[i] === ky[j]))
+        if (j >= y.length || (i < x.length && len[i + 1]![j]! >= len[i]![j + 1]!)) i++; else j++;
+      out.push([path, i0, i - i0, y.slice(j0, j).map(write).join("")]);
+    }
   };
   inside(parse(a, "phone") as readonly Bit[], parse(b, "phone") as readonly Bit[], []);
   return out;
@@ -113,8 +125,12 @@ export function editsOf(a: string, b: string): Edit[] {
 const elements = (html: string): number => html.match(/<[a-zA-Z]/g)?.length ?? 0;
 
 export interface Version { readonly from: string; readonly edits: readonly Edit[] }
+/** (budget.ts) the most a page's later versions may weigh, gzip: past it the last ones are left out, and the page speaks for fewer days */
+export const LATER_GZIP = 10 * 1024;
+
 /** The page's data block: its day, the first day it cannot speak for, its count of elements, the later versions. Data, never run. */
 export function daysBlock(pane: string, day: string, end: string, versions: readonly Version[]): string {
   const json = JSON.stringify({ day, end, n: elements(pane), later: versions.map((v) => [v.from, v.edits]) });
-  return `<script type="application/json" id="days">${json.replaceAll("</", "<\\/").replaceAll("<!--", "\\u003c!--")}</script>`;
+  const block = `<script type="application/json" id="days">${json.replaceAll("</", "<\\/").replaceAll("<!--", "\\u003c!--")}</script>`;
+  return versions.length && gz(block) > LATER_GZIP ? daysBlock(pane, day, versions.at(-1)!.from, versions.slice(0, -1)) : block;
 }

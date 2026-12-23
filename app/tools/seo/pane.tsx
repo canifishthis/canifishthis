@@ -160,7 +160,7 @@ export class PaneRenderer {
     const day = isoOf(bcNow()), today = await this.pane(item), base = asOf(today, day);
     const { dates, end } = await turnsOf(this.p.loader, item, day);
     const versions: Version[] = [];
-    const first = await this.sketch(item);
+    const first = this.light;
     this.drop();
     let now = first;
     for (const from of dates) await this.on(from, async () => {
@@ -192,13 +192,16 @@ export class PaneRenderer {
     if (!this.shared) this.shared = new Set(this.answers.keys());
     else for (const k of [...this.answers.keys()]) if (!this.shared.has(k)) this.answers.delete(k);
   }
+  /** the last pane's `sketch`: the same drawings, made on the way */
+  private light = "";
   private async pane(item: ItemId): Promise<string> {
-    const byLayout = new Map<LayoutClass, string>();
+    const byLayout = new Map<LayoutClass, string>(), drawnLight = new Map<LayoutClass, string>();
     // (T1140) the app lands a water of several parts on its Map, and a phone or tablet has the Map as a view of its own
     const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);
     for (const layout of LAYOUTS) {
       const onMap = several && layout !== "desktop";
       const [light, dark] = [await this.render(item, layout, "light", onMap), await this.render(item, layout, "dark", onMap)];
+      drawnLight.set(layout, light);
       let one = mergeThemes(light, dark, this.vars);
       if (one === null) {
         this.unmerged.push(`${item}:${layout}`);
@@ -206,6 +209,7 @@ export class PaneRenderer {
       }
       byLayout.set(layout, one);
     }
+    this.light = drawnLight.get("desktop")! + (several ? drawnLight.get("phone")! : "");
     return linkHeader(mergeLayouts(byLayout, this.layoutStyles), item);
   }
 

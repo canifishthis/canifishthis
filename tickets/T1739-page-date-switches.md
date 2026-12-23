@@ -30,9 +30,13 @@ loaded. On January 1 about 1,600 waters close (8 in 100 of the waters looked at)
 `app/tools/seo/days.ts` (what is stored), `daysScript.ts` (what the browser runs), `pane.tsx` (the drawing).
 
 ## Measured (release r-82fc4a03690c, built for December 22)
-- 37 waters opened on up to 9 later days, 276 comparisons with a page freshly drawn on that day: all the same.
-- Download: 60 to 80 bytes more on a page with no change; about 1.3 KB more in brotli (2.4 KB in gzip) where the water closes on January 1.
-- Build: about 1.0 s a page in a test with 3 at once. A whole site build was not run here: compare its time and its 95th-percentile page.
+- 37 waters opened on up to 9 later days, 276 comparisons with a page freshly drawn on that day: all the same. The review did
+  226 more, from four build days: all the same. After the review the changes are stored in smaller pieces, checked again: 91, all the same.
+- Download: 60 to 80 bytes more on a page with no change; about 0.8 KB more in brotli (1.4 KB in gzip) where the water closes on January 1. A
+  site built in spring has bigger changes: 4 KB more in brotli. Past 10 KB (gzip) a page leaves out its last changes and covers fewer days.
+- Build: about twice the drawing time of a page, by the review (0.33 s to 0.67 s), a little less since. Not timed on a whole site: the first
+  staging build shows it. The GitHub job stops at 180 minutes; its build took 37 to 45 before.
+- Not looked at in a real browser on a slow line: the build day's answer ("As of Dec 22") may show for a moment before the day's own.
 
 ## Owner
 - [ ] 2026-12-23 — Are these words right: "Checking today's rules" while the page waits for the app, and "As of Dec 22" with scripts off?
