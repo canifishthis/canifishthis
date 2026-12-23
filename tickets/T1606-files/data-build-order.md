@@ -7,7 +7,7 @@ the Mac's page, `mac-data-build.md` on the `notes` branch. This page is the orde
 READY means: the code is written, its second review is done, `ci ok` is green on its last commit, main is merged in by its own thread, and
 it waits for no answer from the owner.
 
-1. **Ready:** #1135, #1141, #1224 (it holds #1220), #1207, T1645 step 2, T1686, T1675 (with T1657), T1676, #1181 (T1720 and T1722),
+1. **Ready:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), T1686, T1675 (with T1657), T1676, #1181 (T1720 and T1722),
    and #1233 (the city rows he accepted; every city card is answered). What must be in: #1135, #1181 and #1233. The others go without if
    they are late.
 2. **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
@@ -33,5 +33,9 @@ it waits for no answer from the owner.
    It also reads code files, packages and config: so no other atlas code lands on main between the build and the merge.
 7. **Main goes into `release/1.1.0` a second and last time** (rc.2 went out without the data), then rc.3. So until this step nothing
    lands on main that 1.1.0 must not have: code structure fixes 1, 2 and 5, Dependabot, #1209 (that one waits for `v1.1.0`).
+8. **Shipping order, because of #1247,** on staging for rc.3 and again in production: the feeds worker that holds it, then the data release,
+   then that release's day in `closes.live` (`data/curated/dfo_salmon/notices.json`) and a sync. If the worker that goes to
+   production by December 31 does not hold #1247 yet, the worker is deployed once more before the data. Its fixes after the second
+   review were not reviewed again: that is owed before it counts as ready.
 
 The Mac's own page with every command: `mac-build-steps.md` on the `notes` branch.
