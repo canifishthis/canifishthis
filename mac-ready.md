@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 08:50Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 09:05Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -18,7 +18,7 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
    T1559, T1633, T1469, T1510). Close T1641 and T1642.
 6. The zstd data goes to production only once 1.1.0 is live in BOTH stores (Dawson). A BSD notice page for zstd is still owed.
 
-## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name. Coming, no steps yet: T1832.
+## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name.
 Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map
 stripe; the forecast score (#1248, armed); #1195, #1086, #1084. Waiting in the queue: #1140, #1205, #1228. If one of them leaves the queue, say so.
 7. Pins, once #1140 is merged: store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
