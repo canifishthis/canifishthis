@@ -177,10 +177,10 @@ export function shellFonts(root) {
 /**
  * (T1252) THE WEB MAP'S GL WORKER, checked in the export: maplibre-gl 6 starts its worker from a file of its own, which
  * Metro copies into `public/maplibre-gl-<version>/` (apps/mobile/gl-worker.js) and the export carries at the site's root.
- * Refused: an export without it, or with files not the installed GL's byte for byte. Without them the map draws no tile.
+ * Refused: an export without it, or with files that are not the installed GL's as gl-worker.js writes them, byte for byte. Without them the map draws no tile.
  */
 export function shellGlWorker(root) {
-  const { glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js");
+  const { forOldBrowsers, glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js");
   // the GL the web map's package resolves (`packages/map` declares maplibre-gl)
   const pkg = createRequire(here("../packages/map/package.json")).resolve("maplibre-gl/package.json");
   const { version } = JSON.parse(readFileSync(pkg, "utf8"));
@@ -189,7 +189,7 @@ export function shellGlWorker(root) {
   for (const f of glWorkerFiles(dist)) {
     const got = join(root, dir, f);
     if (!existsSync(got)) throw new Error(`web-shell: the export has no ${dir}/${f}: the web map would draw no tile (apps/mobile/gl-worker.js runs when Metro starts)`);
-    if (!readFileSync(got).equals(readFileSync(join(dist, f)))) throw new Error(`web-shell: ${dir}/${f} is not maplibre-gl ${version}'s own: export again`);
+    if (readFileSync(got, "utf8") !== forOldBrowsers(f, readFileSync(join(dist, f), "utf8"))) throw new Error(`web-shell: ${dir}/${f} is not maplibre-gl ${version}'s own, as gl-worker.js writes it: export again`);
   }
   return `/${dir}/maplibre-gl-worker.mjs`;
 }
