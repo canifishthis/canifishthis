@@ -33,7 +33,7 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
   PR waits for no answer from Dawson. The area-edge gate (G6) may stop on wildlife_areas_closed or wildlife_areas_open, and calendar.moments on two night windows on
   one creek (Widgeon beside the Pitt River): write what it lists into the PR; the G6 stretches are Dawson's calls. T1722's binding diff: only waters inside the eleven outlines
   move; Wilmer, Brisco and Bonell creeks and the last stretches of Bugaboo and Nanoose creeks read closed inside only. T1720's: its Lines.
-- #1233 (T1723; atlas FIRST: new names, outlines and one cut join only there) city closures; holds #1181, so merge it after. Seen at 85d60c77e.
+- #1233 (T1723; atlas FIRST: new names, outlines and one cut join only there) city closures; holds #1181, so merge it after. Head 8fb627722 (green, main merged in), or newer.
   Binding diff, all closed all year: Godwin Lake, Surrey Lake (Surrey), Salish Pond, Diefenbaker Park Pond, Sunstone Park Pond, Rainbow Lake
   (Whistler), Allen, Hamilton, Stevens and Henderson Lakes, No. 2 Reservoir, Swan Lake (Saanich), Stocking Lake (its boat rule stays), 21 Mile Creek
   above its new cut 2.7 km from the mouth, and the waters inside Browne Creek Wetlands, Peach Creek Spawning Channels, Great Blue Heron
