@@ -13,7 +13,7 @@
  */
 import { agoWords } from "./freshness";
 import { isoDayWords, MENU_WORDS } from "./menu";
-import { MOBILE_DATA_WORDS } from "./install";
+import { megabytes, MOBILE_DATA_WORDS } from "./install";
 
 export type UpdateSourceKey = "gauges" | "dfo" | "inseason" | "release";
 
@@ -75,12 +75,12 @@ export const UPDATE_WORDS = {
     release: {
       title: "Data update",
       // (T1310, owner Q2 A: the Wi-Fi wait stays, a line says so) the system holds the download and starts it on Wi-Fi
-      waiting: (mb: number) => `New regulations waiting for Wi-Fi (${mb} MB). They download by themselves on Wi-Fi, even with the app closed.`,
+      waiting: (size: string) => `New regulations waiting for Wi-Fi (${size}). They download by themselves on Wi-Fi, even with the app closed.`,
       // (T1310 review) HELD in the app (a slow line, or no system downloader): nothing is queued, so no "by themselves"
       // (the line before T1310, unchanged)
-      held: (mb: number) => `New regulations ready to download — waiting for Wi-Fi (${mb} MB).`,
+      held: (size: string) => `New regulations ready to download — waiting for Wi-Fi (${size}).`,
       download: "Download now",
-      confirm: (mb: number) => `Download ${mb} MB over mobile data? This sets "${UPDATE_WORDS_CELLULAR_LABEL}" to ${MOBILE_DATA_WORDS.choices.always} in More → Settings.`,
+      confirm: (size: string) => `Download ${size} over mobile data? This sets "${UPDATE_WORDS_CELLULAR_LABEL}" to ${MOBILE_DATA_WORDS.choices.always} in More → Settings.`,
       confirmYes: "Download",
       confirmNo: "Not now",
       downloading: (pct: number) => `Downloading new regulations… ${pct}%`,
@@ -189,31 +189,38 @@ export interface UpdatesVM {
   readonly release: string | null;
 }
 
+/**
+ * `needsApp`: the app version any live feed asks for, one with no row here (run timing) too. `appLine` (T1698): the bell's
+ * sentence for an app too old for new data; it knows what the store answered, so it never promises an app the store has not
+ * got. Absent (no app updater): this file's own words.
+ */
 export function updateSourcesVM(i: { sources: readonly UpdateSourceInput[]; release: UpdateReleaseInput | null;
+                                     needsApp?: string | null; appLine?: string | null;
                                      now: number }): UpdatesVM {
   const R = UPDATE_WORDS.row;
   const sources = i.sources.map((s): UpdateSourceRowVM => {
     const name = UPDATE_WORDS.names[s.k];
     const line = `${s.checkedAt !== null ? R.checked(ago(s.checkedAt, i.now)) : R.notChecked} · `
       + (s.updatedAt !== null ? R.updated(ago(s.updatedAt, i.now)) : R.notUpdated);
-    const problem = s.error !== null ? failureWords(s.error, s.offline) : s.needsApp ? R.feedTooOld : null;
+    const problem = s.error !== null ? failureWords(s.error, s.offline) : s.needsApp ? i.appLine ?? R.feedTooOld : null;
     return { k: s.k, name, line, problem, shown: `${name}: ${line}${problem ? ` · ${problem}` : ""}` };
   });
   const failed = i.sources.filter((s) => s.error !== null && !s.offline).length;
   // (T676 item 2) a live feed this app is too old for: said on the More tab, as a release's app-too-old is
-  const feedTooOld = i.sources.some((s) => s.k !== "release" && !!s.needsApp);
+  const feedTooOld = !!i.needsApp || i.sources.some((s) => s.k !== "release" && !!s.needsApp);
+  const tooOld = { release: i.appLine ?? R.appTooOld, feed: i.appLine ?? R.feedTooOld };
   const checked = i.sources.map((s) => s.checkedAt).filter((t): t is number => t !== null);
   const r = i.release;
   const line = r?.phase === "downloading"
     ? R.downloading(r.progress && r.progress.of > 0 ? Math.round((100 * r.progress.bytes) / r.progress.of) : 0)
     : r?.phase === "waiting-wifi" ? R.waitingWifi
     : r?.phase === "ready" ? R.ready
-    : r?.phase === "app-too-old" ? R.appTooOld
+    : r?.phase === "app-too-old" ? tooOld.release
     : r?.refused ? R.refused
     : failed > 0 ? R.failed(failed)
-    : feedTooOld ? R.feedTooOld
+    : feedTooOld ? tooOld.feed
     : checked.length ? R.checked(ago(Math.max(...checked), i.now)) : R.notChecked;
-  const notice = r?.phase === "app-too-old" ? R.appTooOld : r?.refused ? R.refused : feedTooOld ? R.feedTooOld : null;
+  const notice = r?.phase === "app-too-old" ? tooOld.release : r?.refused ? R.refused : feedTooOld ? tooOld.feed : null;
   const release = r?.phase === "downloading" || r?.phase === "waiting-wifi" || r?.phase === "ready" ? line : null;
   return { title: R.title, line, label: `${R.title}: ${line}.`, sources, notice, release };
 }
@@ -270,8 +277,17 @@ export interface ReleaseNoticeVM {
   /** the one button, or null */
   readonly action: { readonly kind: "download" | "apply"; readonly label: string;
                      /** download only: asked first, in these words */
-                     readonly confirm?: { readonly text: string; readonly yes: string; readonly no: string } } | null;
+                     readonly confirm?: MobileDataAsk } | null;
 }
+
+/** The question asked before a release is fetched over mobile data, and its two answers. */
+export interface MobileDataAsk { readonly text: string; readonly yes: string; readonly no: string }
+
+/** (T1696) That question for a release of `of` bytes: the bell and Offline maps ask it in one way. */
+export const mobileDataAsk = (of: number): MobileDataAsk => {
+  const B = UPDATE_WORDS.bell.release;
+  return { text: B.confirm(megabytes(of)), yes: B.confirmYes, no: B.confirmNo };
+};
 
 /**
  * (T263, owner 2026-10-29: Claude decides the wording) THE BELL'S "DATA UPDATE" ROW: the release's state in plain
@@ -282,12 +298,12 @@ export interface ReleaseNoticeVM {
 export function releaseNoticeVM(r: UpdateReleaseInput | null): ReleaseNoticeVM | null {
   const B = UPDATE_WORDS.bell.release;
   if (!r || r.phase === "current" || r.phase === "app-too-old") return null;
-  const mb = Math.max(1, Math.round((r.progress?.of ?? 0) / 1048576));
+  const of = r.progress?.of ?? 0, size = megabytes(of);   // (T1696) the app's one size function: the same download is one size everywhere
   switch (r.phase) {
     case "waiting-wifi":
-      return { phase: r.phase, title: B.title, text: r.queued ? B.waiting(mb) : B.held(mb), label: B.label.waiting, counts: true,
+      return { phase: r.phase, title: B.title, text: r.queued ? B.waiting(size) : B.held(size), label: B.label.waiting, counts: true,
                action: { kind: "download", label: B.download,
-                         confirm: { text: B.confirm(mb), yes: B.confirmYes, no: B.confirmNo } } };
+                         confirm: mobileDataAsk(of) } };
     case "downloading": {
       const pct = r.progress && r.progress.of > 0 ? Math.round((100 * r.progress.bytes) / r.progress.of) : 0;
       return { phase: r.phase, title: B.title, text: B.downloading(pct), label: B.downloading(pct), counts: false,

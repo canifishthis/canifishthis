@@ -14,7 +14,7 @@ afterEach(cleanup);
 
 function Probe({ out }: { out: { api?: AddSpotApi } }) {
   out.api = useAddSpot({ source: {} as WaterSource, at: null, visitOf: null, spots: [], locate: null,
-                         onSaved: () => { throw new Error("nothing is saved with no point"); }, onCancel: () => {}, onAllSpots: () => {} });
+                         onSaved: () => { throw new Error("nothing is saved with no point"); }, onVisitSaved: () => {}, onCancel: () => {}, onAllSpots: () => {} });
   return null;
 }
 
@@ -33,13 +33,97 @@ describe("useAddSpot: a save with no point", () => {
   });
 });
 
+/** the hook with a fix that comes only when told to, and waters read one by one */
+function mountHook(over: Partial<Parameters<typeof useAddSpot>[0]> = {}) {
+  const out: { api?: AddSpotApi } = {};
+  function P() {
+    out.api = useAddSpot({ source: {} as WaterSource, at: null, visitOf: null, spots: [], locate: null, onSaved: () => {}, onVisitSaved: () => {}, onCancel: () => {}, onAllSpots: () => {}, ...over });
+    return null;
+  }
+  render(<P />);
+  return out;
+}
+const PARK = { lat: 49.2, lon: -122.2 };
+
+describe("(T1700) an answer that comes after a later choice is dropped", () => {
+  const slowFix = () => {
+    let end!: () => void;
+    const locate: Locate = { permission: async () => "prompt", here: () => new Promise((done) => { end = () => done({ lat: 49.1, lon: -122.3, accuracy: 20 }); }) };
+    return { locate, end: () => act(async () => { end(); }) };
+  };
+
+  it("parking: the phone's place comes after a place was picked, and the picked one stays; with nothing chosen since, it lands", async () => {
+    const f = slowFix();
+    const out = mountHook({ locate: f.locate });
+    act(() => { void out.api!.parkHere(); });
+    act(() => out.api!.setParking(PARK));
+    await f.end();
+    expect(out.api!.parking).toEqual(PARK);
+    act(() => { void out.api!.parkHere(); });
+    await f.end();
+    expect(out.api!.parking).toEqual({ lat: 49.1, lon: -122.3 });
+  });
+
+  it("the pin's map cancelled while the parking's location is on its way: the location still lands", async () => {
+    const f = slowFix();
+    const out = mountHook({ locate: f.locate });
+    act(() => { void out.api!.parkHere(); });
+    act(() => out.api!.setView({ kind: "pick", only: "point" }));
+    act(() => out.api!.cancelPick());
+    await f.end();
+    expect(out.api!.parking).toEqual({ lat: 49.1, lon: -122.3 });
+  });
+
+  it("a long press opens on the water map: a water tapped there and cancelled is not kept", async () => {
+    const source = { waterFor: async () => ({ item: "gnis:1", name: "Small Creek" }), water: async () => null } as unknown as WaterSource;
+    const out = mountHook({ at: PARK });
+    await act(async () => { await out.api!.pickWater(source, 1 as never); });
+    expect(out.api!.water?.name).toBe("Small Creek");
+    act(() => out.api!.cancelPick());
+    expect([out.api!.view.kind, out.api!.water, out.api!.point]).toEqual(["steps", null, PARK]);
+  });
+
+  // MUTATION: drop the tap's number -> "Small Creek"
+  it("the water: two taps, the first read last, and the last tap's water stays; after Cancel no water lands", async () => {
+    const ends = new Map<number, () => void>();
+    const source = { waterFor: (s: number) => new Promise((done) => { ends.set(s, () => done({ item: `gnis:${s}`, name: s === 1 ? "Small Creek" : "Big River" })); }),
+                     water: async () => null } as unknown as WaterSource;
+    const out = mountHook();
+    act(() => out.api!.setView({ kind: "pick", only: "both" }));
+    act(() => { void out.api!.pickWater(source, 1 as never); void out.api!.pickWater(source, 2 as never); });
+    await act(async () => { ends.get(2)!(); });
+    await act(async () => { ends.get(1)!(); });
+    expect(out.api!.water?.name).toBe("Big River");
+    act(() => { void out.api!.pickWater(source, 1 as never); });
+    act(() => out.api!.cancelPick());
+    await act(async () => { ends.get(1)!(); });
+    expect([out.api!.view.kind, out.api!.water]).toEqual(["steps", null]);
+  });
+
+  it("a save while a photo is on its way does not run: the visit would be saved without it", async () => {
+    const onSaved = vi.fn();
+    let picked!: () => void;
+    const photos = { store: { add: async () => "photos/a-1.jpg", remove: async () => {}, uri: async () => null }, sources: ["library"],
+                     pick: () => new Promise((done) => { picked = () => done({ uri: "a" }); }) } as never;
+    const source = { gaugeForSection: async () => null, gaugeNow: async () => null, traceToGauge: async () => [], panelsFor: async () => new Map(),
+                     lakeStationsFor: async () => new Map() } as unknown as WaterSource;
+    const out = mountHook({ at: PARK, onSaved, photos, source });
+    act(() => { void out.api!.cap.photos.add("library"); });
+    await act(async () => { await out.api!.save(); });
+    expect([onSaved.mock.calls.length, out.api!.cap.photos.busy]).toEqual([0, true]);
+    await act(async () => { picked(); });
+    await act(async () => { await out.api!.save(); });
+    expect(onSaved.mock.calls.map((c) => (c[0] as { visits: { photos: string[] }[] }).visits[0]!.photos)).toEqual([["photos/a-1.jpg"]]);
+  });
+});
+
 describe("(T1093) the add page's reads of where the phone is", () => {
   it("the distance read (granted, no last fix) never asks the system prompt; the At my location row does", async () => {
     const here = vi.fn<Locate["here"]>(async () => ({ lat: 49.1, lon: -122.3, accuracy: 20 }));
     const locate: Locate = { permission: async () => "granted", here };
     const out: { api?: AddSpotApi } = {};
     function P() {
-      out.api = useAddSpot({ source: {} as WaterSource, at: null, visitOf: null, spots: [], locate, onSaved: () => {}, onCancel: () => {}, onAllSpots: () => {} });
+      out.api = useAddSpot({ source: {} as WaterSource, at: null, visitOf: null, spots: [], locate, onSaved: () => {}, onVisitSaved: () => {}, onCancel: () => {}, onAllSpots: () => {} });
       return null;
     }
     render(<P />);

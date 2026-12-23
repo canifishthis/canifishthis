@@ -127,6 +127,38 @@ describe("(T1411 review) a lake's shore, a closed ring", () => {
     expect([Math.round((n - s) * 110.54 * 10) / 10, Math.round((e - w) * 111.32 * Math.cos((49 * Math.PI) / 180) * 10) / 10])
       .toEqual([7.8, 7.8]);
   });
+
+  /** the outline's area, km² (its holes taken out) */
+  const km2 = (g: ReturnType<typeof corridorShape>) => g!.shape.flatMap((poly) => poly.map((r, i) => (i ? -1 : 1) * Math.abs(r.slice(1).reduce(
+    (n, [x, y], k) => n + (r[k]![0] - r[0]![0]) * (y - r[0]![1]) - (x - r[0]![0]) * (r[k]![1] - r[0]![1]), 0) / 2)))
+    .reduce((n, v) => n + v, 0) * 110.54 * 111.32 * Math.cos((49 * Math.PI) / 180);
+
+  it("(T1749) a lake's outline holds its middle: one ring, no hole; its shore alone leaves one", () => {
+    const lake = corridorShape([ring], { filled: true })!, shore = corridorShape([ring])!;
+    expect([lake.shape.length, lake.shape[0]!.length, shore.shape[0]!.length, lake.box]).toEqual([1, 1, 2, shore.box]);
+    // a circle of 3.9 km: 47.8 km², a little under for its flat sides
+    expect(km2(lake)).toBeGreaterThan(47);
+    expect(km2(lake)).toBeLessThan(47.8);
+    expect([corridorOnScreen({ ...a, ...lake }, [-123.001, 48.999, -122.999, 49.001]),
+            corridorOnScreen({ ...a, ...shore }, [-123.001, 48.999, -122.999, 49.001])]).toEqual([true, false]);
+  });
+
+  it("(T1749) a lake read in two map tiles (a ring in each, sharing the tiles' edge) is one outline with no hole", () => {
+    const cut = (keep: (lon: number) => boolean) => {
+      const half = ring.slice(0, -1).filter(([lon]) => keep(lon));
+      const from = half.findIndex((p, i) => Math.abs(p[1] - half[(i + half.length - 1) % half.length]![1]) > 0.03);
+      const turned = [...half.slice(from), ...half.slice(0, from)];
+      return [[-123, turned[0]![1]] as const, ...turned, [-123, turned[turned.length - 1]![1]] as const, [-123, turned[0]![1]] as const];
+    };
+    const got = corridorShape([cut((lon) => lon <= -123), cut((lon) => lon >= -123)], { filled: true })!;
+    expect([got.shape.length, got.shape[0]!.length]).toEqual([1, 1]);
+    expect(km2(got)).toBeGreaterThan(47);
+  });
+
+  it("(T1749) a small lake, its band already whole: filled or not, the same outline", () => {
+    const pond = ring.map(([lon, lat]) => [-123 + (lon + 123) / 20, 49 + (lat - 49) / 20] as const);
+    expect(km2(corridorShape([pond], { filled: true }))).toBeCloseTo(km2(corridorShape([pond])), 6);
+  });
 });
 
 describe("(T1411 review) on screen is the outline, cheaply", () => {

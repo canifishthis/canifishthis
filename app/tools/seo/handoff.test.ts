@@ -27,8 +27,8 @@ beforeEach(() => {
   frames = []; clock = 0;
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
   vi.spyOn(performance, "now").mockImplementation(() => clock);
-  // jsdom has no layout: every element counts as drawn
-  Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get() { return this.parentNode; } });
+  // jsdom has no layout: every element counts as drawn but what stands in a `hidden` box (another layout's markup)
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.closest("[hidden]") ? null : this.parentNode; } });
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent; });
 
@@ -71,6 +71,16 @@ describe("T405: the prerendered pane goes when the app's pane is complete and st
     expect([gone(), said.mock.calls.length]).toEqual([true, 1]);
   });
 
+  it.each(["boot-failed", "regs-retry", "water-retry"])("(T1708) the app could not load its data (%s): its words show at once, before or after its header", async (id) => {
+    page(pane("keep-tab"));
+    app(part(id)); await settle();
+    expect(gone()).toBe(true);
+    page(pane("keep-tab"));
+    app(pane()); await settle();
+    app(part("regs-header") + part(id)); await settle();
+    expect(gone()).toBe(true);
+  });
+
   it("nothing goes before the app's header is drawn", async () => {
     page(pane("keep-tab"));
     app(part("boot-slow"));
@@ -89,6 +99,84 @@ describe("T405: the prerendered pane goes when the app's pane is complete and st
     pre.querySelector("a")!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(gone()).toBe(false);                       // the ‹ is a link to the map: it goes where it says
     pre.querySelector('[data-testid="keep-tab"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(gone()).toBe(true);
+  });
+
+  /** the app on a water's Map: a phone or tablet has the Map as a tab, a desktop draws it beside the card (no tab) */
+  const map = (o: { tab?: boolean; bar?: string }) => part("water-frame",
+    (o.tab === false ? "" : '<div role="tab" data-testid="water-view-regs" aria-selected="false"></div><div role="tab" data-testid="water-view-map" aria-selected="true"></div>')
+    + part("water-map", part("water-map-bar", o.bar ?? "")));
+  const LOADING = part("water-map-status"), PARTS = part("water-map-parts", part("water-map-part-0") + part("water-map-part-1"));
+
+  it("(T1140) a water of several parts opens on its Map: the page goes once the Map's tab is open and its bar has read the water and held still", async () => {
+    page(map({ bar: PARTS }));
+    app(map({ bar: LOADING }));
+    await settle();
+    pump(SETTLE_FRAMES + 5);
+    expect(gone()).toBe(false);                       // the Map is open, its parts still loading
+    app(map({ bar: PARTS + part("water-map-part-2") }));
+    pump(SETTLE_FRAMES + 5);
+    app(map({ bar: PARTS }));                         // the live salmon joined two parts: the time counts again
+    pump(Math.ceil(QUIET_MS / 16));
+    expect(gone()).toBe(false);
+    pump(1);
+    expect(gone()).toBe(true);
+  });
+
+  it("(T1140) a Map view prerendered is no twin of a link to the Regulations: it goes at once; a bare link keeps it", () => {
+    page(map({ bar: PARTS }) + `<div hidden>${pane("keep-tab")}</div>`, "?view=regs");   // the desktop's Regulations, not drawn here
+    expect(gone()).toBe(true);
+    page(map({ bar: PARTS }), "");
+    expect(gone()).toBe(false);
+  });
+
+  it("(T1140) the reader's place in the list of parts is kept across the hand-over", async () => {
+    const list = part("water-map-parts-list");
+    page(map({ bar: list }));
+    document.querySelector('#prerender [data-testid="water-map-parts-list"]')!.scrollTop = 120;
+    app(map({ bar: list }));
+    await settle();
+    pump(Math.ceil(QUIET_MS / 16) + 1);
+    expect([gone(), document.querySelector('#root [data-testid="water-map-parts-list"]')!.scrollTop]).toEqual([true, 120]);
+  });
+
+  it("(T1140) a Map whose bar never reads the water is handed over after SETTLE_MAX_MS, said in the console", async () => {
+    const said = vi.spyOn(console, "info").mockImplementation(() => {});
+    page(pane("keep-tab"));
+    app(map({ bar: LOADING }));
+    await settle();
+    pump(Math.floor(SETTLE_MAX_MS / 16));
+    expect([gone(), said.mock.calls.length]).toEqual([false, 0]);
+    pump(2);
+    expect([gone(), said.mock.calls.map((c) => c[0])]).toEqual([true, ["hand-over: the app's pane did not settle in 5000 ms; handed over"]]);
+  });
+
+  it("(T1140) the reader's first click hands over at once when the Map's tab is open, still loading or not", async () => {
+    page(pane("keep-tab"));
+    app(map({ bar: LOADING }));
+    await settle();
+    document.querySelector('#prerender [data-testid="keep-tab"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(gone()).toBe(true);
+  });
+
+  it("(T1140) a Map tab that is there but not the open one hands nothing over: Regulations is still on its way", async () => {
+    page(pane("keep-tab"));
+    app('<div role="tab" data-testid="water-view-map" aria-selected="false"></div>');
+    await settle();
+    document.querySelector('#prerender [data-testid="keep-tab"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    pump(Math.ceil(SETTLE_MAX_MS / 16) + 2);
+    expect(gone()).toBe(false);
+  });
+
+  it("(T1140) a desktop's Map stands beside the card and has no tab: the page waits for the card's Regulations", async () => {
+    page(pane("keep-tab"));
+    app(map({ tab: false, bar: PARTS }));
+    await settle();
+    pump(200);
+    expect(gone()).toBe(false);
+    app(map({ tab: false, bar: PARTS }) + pane("keep-tab"));
+    await settle();
+    pump(SETTLE_FRAMES + 1);
     expect(gone()).toBe(true);
   });
 

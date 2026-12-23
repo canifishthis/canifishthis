@@ -37,7 +37,7 @@ export interface NetHints {
   rttMs: number | null;
   /** a phone's NetInfo `details.cellularGeneration` ("2g" | "3g" | "4g" | "5g") on cellular; null on Wi-Fi / unknown */
   cellularGeneration: string | null;
-  /** the app's own measured rate over its real fetches, bytes per second (`meter.ts`); null: nothing measured yet */
+  /** the app's own measured rate over its real fetches, bytes per second (`meter.ts`); null: nothing measured yet, or not lately */
   measuredBps: number | null;
 }
 

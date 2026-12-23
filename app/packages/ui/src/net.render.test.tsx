@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { createNet, type Net, type NetMeter } from "@app/data";
 import type { Connectivity } from "./imagery";
-import { connectionHints, NetContext, readDataSetting, useNetQuiet, useNetState, type NetState } from "./net";
+import { connectionHints, LOW_RECHECK_MS, NetContext, readDataSetting, useNetQuiet, useNetState, type NetState } from "./net";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -74,6 +74,17 @@ describe("useNetState", () => {
     expect([out.s!.mode.why, stored]).toEqual(["setting", "on"]);
     act(() => { out.s!.setSetting("off"); meter.set(1000); });
     expect(out.s!.mode.low).toBe(false);
+  });
+  it("(T1706) a slow mode ends by itself when its measured rate runs out, though the meter says nothing", () => {
+    vi.useFakeTimers();
+    let rate: number | null = 50_000;
+    const out: { s?: NetState } = {};
+    render(<Probe net={createNet({ meter: { ...fakeMeter(), bps: () => rate } })} c={fakeConnectivity({ effectiveType: "4g" }).c} store={{ read: () => null, write: () => {} }} out={out} />);
+    expect(out.s!.mode.why).toBe("measured");
+    rate = null;
+    act(() => { vi.advanceTimersByTime(LOW_RECHECK_MS); });
+    expect(out.s!.mode).toEqual({ low: false, why: null, offline: false });
+    vi.useRealTimers();
   });
   it("nothing measured: the platform's word decides", () => {
     const net = createNet({ meter: fakeMeter() });

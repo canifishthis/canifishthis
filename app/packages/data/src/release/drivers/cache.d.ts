@@ -14,8 +14,12 @@ export interface ByteCache {
   readonly kind: "cache-storage" | "memory" | "none";
   get(url: string): Promise<Uint8Array | null>;
   put(url: string, bytes: Uint8Array): Promise<void>;
-  /** (T238) Whether `url` is held, without reading its bytes (the Offline maps page asks this of every file). */
+  /** (T238) Whether `url` is held, without reading its bytes. */
   has?(url: string): Promise<boolean>;
+  /** (T1706) Whether `url` is kept between visits: `has`, but never a file only held in memory for this visit. */
+  keeps?(url: string): Promise<boolean>;
+  /** (T1706) Delete every kept file but these: the files of releases this browser no longer opens. */
+  keepOnly?(urls: readonly string[]): Promise<void>;
 }
 
 export declare function releaseCache(name?: string): Promise<ByteCache>;

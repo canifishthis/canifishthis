@@ -40,6 +40,8 @@ export const firstRelaunchIos = {
       while (Date.now() - t0 < 240_000) {
         const w = d.screenText();
         if (w.some((x) => /Would Like to Send You Notifications/i.test(x))) ctx.flow('ios-alert', { BUTTON: 'Allow.*' });
+        // (T1603) a new install asks before its first download, on Wi-Fi too: answered as a reader would
+        if (w.some((x) => /^Download the map and rules\?$/.test(x))) ctx.flow('tap-text', { TEXT: 'Download now' });
         bar = barOf(w) ?? bar;
         if (bar && bar[0] >= KILL_MB) break;
         await d.sleep(400);

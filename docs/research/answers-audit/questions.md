@@ -33,8 +33,8 @@ The book or a ruling can be read two ways here. The stricter reading is named ea
 
 ## Smaller notes, no answer needed now
 
-- **Set lines on lakes in two regions** (new problem 7): fixing it needs one line from you, that the stricter region also
-  wins for gear.
+- **Set lines on lakes in two regions** (new problem 7): answered. Owner, 2026-12-22, verbatim: "Yes for lakes crosses
+  boundaries the stricter wins" (RULINGS Z4c). T1653 builds it.
 - **Tatsatua Creek above Tatsamenie Lake** (Region 6, 18.7 km): no closure. A test pins it, but no ruling of yours does.
 - **Cowichan River:** "tributaries upstream of and including Holt Creek" against the streams that feed Cowichan Lake. That
   part of T18 is still marked as proposed.

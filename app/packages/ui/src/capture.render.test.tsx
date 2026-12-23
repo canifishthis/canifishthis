@@ -108,7 +108,7 @@ describe("useCaptureSpot", () => {
     const second = mount();
     act(() => second.out.api!.shiftDay(-1));
     const next: Spot[] = [];
-    await act(async () => { await second.out.api!.recordVisit(spot, { notes: "again", rating: 5, clarity: 2 }, async (s) => { next.push(s); }); });
+    await act(async () => { await second.out.api!.recordVisit(spot, { notes: "again", rating: 5, clarity: 2 }, async (_id, change) => { next.push(change(spot)); }); });
     const n = next[0]!;
     expect(n.visits.map((v) => [v.notes, v.rating, v.clarity])).toEqual([["again", 5, 2], ["", null, null]]);
     expect([n.title, n.about, n.id, n.lat, n.lon]).toEqual([spot.title, spot.about, spot.id, spot.lat, spot.lon]);
@@ -185,7 +185,7 @@ describe("useCaptureSpot: the draft's photographs (S1)", () => {
     const { out } = mount({ photos: f.photos });
     await act(async () => { await out.api!.photos.add("library"); });
     const next: Spot[] = [];
-    await act(async () => { await out.api!.recordVisit(made[0]!, { notes: "again", rating: 3, clarity: 4 }, async (s) => { next.push(s); }); });
+    await act(async () => { await out.api!.recordVisit(made[0]!, { notes: "again", rating: 3, clarity: 4 }, async (_id, change) => { next.push(change(made[0]!)); }); });
     const added = next[0]!.visits.find((v) => v.id !== made[0]!.visits[0]!.id)!;
     expect([added.photos, added.rating, added.clarity, added.notes]).toEqual([[`photos/${added.id}-1.jpg`], 3, 4, "again"]);
     // and the first visit's own record is untouched

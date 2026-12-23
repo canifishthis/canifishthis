@@ -1,10 +1,10 @@
 # T1129 — Put what we learn on OpenStreetMap: missing BC streams and the names anglers use
 
-Status: OPEN — back in the catalogue (owner 2026-12-04, T1412: "openstreetmap … could maybe get a different state?"); was: OPEN — after the Play launch (its own chat); research and one small trial first
+Status: OPEN — measured 2026-12-22 and the plan made smaller by the owner; next is names by hand; was: OPEN — back in the catalogue (owner 2026-12-04, T1412: "openstreetmap … could maybe get a different state?"); was: OPEN — after the Play launch (its own chat); research and one small trial first
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | all (Claude); see the catalogue (`tickets/T1412-files/`) |
+| T1129 | Put what we learn on OpenStreetMap: missing BC streams and the names anglers use | OPEN | — | owner: a first few names by hand from `T1129-files/names-to-add.csv`; then the roadmap below; the catalogue is in `tickets/T1412-files/` |
 
 Release: future
 Affects: repo only
@@ -15,6 +15,35 @@ The repo is public: the thread is summarised here, without account names. Relate
 sources), T235 (attribution and licences; the app already uses 177 accepted OSM names and one OSM geometry under
 ODbL), T1118 (name variants bound across management units: wrong ones must not be exported), T1119 (we take boat
 launches from OSM: this is the other direction).
+
+## The plan now (owner, 2026-12-22; it replaces the mass import below)
+Asked in the thread, with these six recommendations. Answer, verbatim: "Yes to all. One thing is we need to make sure
+everything has its provence with it so we have sources for review".
+1. Fill blank blocks only, not a mass import.
+2. First block: east of Quesnel (map square 93A/13).
+3. Names first: the streams that only need a name, by hand.
+4. City creeks later, by hand, starting with Squamish.
+5. The owner does the edits from his own account. An agent makes lists and files, and uploads nothing.
+6. What our own map is missing is T1654.
+
+**Source rule.** No row goes on OSM, or into a file for it, without: where the value comes from (dataset, layer, its id
+there), the licence, a link a person can open, and the date it was checked. A row with no source stays out. A value that
+came from OSM is never given back as ours. The OSM changeset names the source too.
+
+**Measured** (report: https://claude.ai/artifact/RPGA8ZdmHqUMTuvkFJ9mDe; OSM of 2026-12-21, staging atlas): 8% of the stream
+length our map draws is missing from OSM, not a third. 101 map squares hold 91% of it. Of 11,572 official names, 8,992 are
+the same there, 1,126 have no line, 227 have a line with no name.
+
+**The lists**, and how each was made: [T1129-files/sources.md](T1129-files/sources.md).
+- [names-to-add.csv](T1129-files/names-to-add.csv): one row per OSM line. 159 streams are ready to check by hand, 2 more have another
+  name on a part, 20 have only rough lines. (The first version gave one line per stream, and about 11 of 197 were the wrong line.)
+- [names-that-differ.csv](T1129-files/names-that-differ.csv): 30 streams with another name on OSM: 5 likely spelling, 17 ask first, 8 leave.
+- [blank-squares.csv](T1129-files/blank-squares.csv): the 101 squares.
+
+**The roadmap** (owner, 2026-12-22, verbatim: "We want to prepare everything basically have a full roadmap planned with proof etc
+etc."; asked if this is "only getting everything ready", the answer was yes): https://claude.ai/artifact/DpX5VbcDyy2j7aX1kqo7jb. Order: names by hand, post
+the plan, wait, a test of 14 streams, the other 10 parts of 93A/13, the next squares, city creeks. The OSM files, draft texts
+and scripts are in the project files, `osm-streams/ready/`. Nothing was uploaded or posted.
 
 ## What the owner proposed (his words, 2026-11-19)
 "I would probably want to do it as a mass import. I haven't checked how many streams are missing from OSM but from

@@ -40,6 +40,9 @@ const SETTINGS = [
   "spots/notify.json",          // notification settings and gauge alert rules
   "spots/low-data.txt",         // the Data setting
   "spots/crash-reports.txt",    // the "Send crash reports" switch: a consent the reader gave
+  "spots/depth-unit.txt",       // the Units choice: the first-run page, carried as accepted, never asks again
+  "spots/zoom-buttons.txt",     // the Zoom buttons switch
+  "spots/theme.txt",            // the Colours choice
   "spots/run-species.json",     // the species the Runs tab paints
   "spots/first-run.txt",        // the first-run notice already accepted (a version bump re-asks)
   "spots/walkthrough.txt",      // the walkthrough already seen

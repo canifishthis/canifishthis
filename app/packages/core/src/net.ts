@@ -35,7 +35,7 @@ export const NET_WORDS = Object.freeze({
     slow: "Slow connection. Showing saved data.",
     offline: "Offline. Showing data saved on this device.",
     a11ySettings: "Data settings",
-    /** (T1470) the close button's name: it hides the offline bar until the device is online again */
+    /** (T1470, T1655) the close button's name: it hides the offline bar until the device is online again, the slow-line bar until the line is good */
     close: "Close",
     settingsLink: "Data settings",
   },
@@ -52,6 +52,8 @@ export const NET_WORDS = Object.freeze({
     failed: (what: string) => `The app could not load ${what}`,
     retry: "Try again",
     salmon: "Salmon rules",
+    /** (T1682) the Facts tab's own file, when the connection was lost as it was read */
+    facts: "the facts for this water",
     /** (T368) a lazy part whose code could not be fetched */
     code: "Couldn’t load this part of the app. Check your connection.",
   },

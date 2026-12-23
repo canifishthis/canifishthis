@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { ItemId, SectionId } from "@app/data";
 import { openRegsStore } from "@app/data/regs";
-import { openRegsFixture, openRegsFixtureWithLines, regsFixtureLines, sectionNames } from "@app/data/release/node";
+import { openMiniRelease, sectionNames } from "@app/data/release/node";
 import { frameBasinAsk } from "./basin";
 import { carryRoute, entryAt } from "./carry";
 import { frameHere, frameSection, type FrameNav } from "./frameView";
@@ -77,20 +77,28 @@ describe("(T369 D8, owner 2026-11-04) a new release with a water open: the same 
       .toEqual([{ part: 0 }, { part: 2 }, { part: 2 }]);
   });
 
+  it("(T667) a point on any edge of a part's box is in that part, though another part's middle is nearer", () => {
+    // the long part 0 holds its edges; part 1's middle lies just outside each of them in turn
+    const beside = (lon: number, lat: number) => ({ geo: [{ partIx: 0, midSid: 1, mid: [10, 10], box: [0, 0, 20, 20] },
+      { partIx: 1, midSid: 2, mid: [lon, lat], box: [lon, lat, lon, lat] }] }) as Pick<FrameNav, "geo">;
+    expect([entryAt(beside(1, -1), { lon: 1, lat: 0 }), entryAt(beside(1, 21), { lon: 1, lat: 20 }),
+            entryAt(beside(-1, 1), { lon: 0, lat: 1 }), entryAt(beside(21, 1), { lon: 20, lat: 1 })])
+      .toEqual([{ part: 0 }, { part: 0 }, { part: 0 }, { part: 0 }]);
+  });
+
 });
 
-// (T667) its own block: the test above runs on invented geometry (NAV); this one on the regs fixture release, whose
-// sections and parts are named, never numbered
+// (T667) its own block: the test above runs on invented geometry (NAV); this one on the mini release (the
+// real pipeline's release of an invented world), whose sections and parts are named, never numbered
 describe("(T369 D8, owner 2026-11-04) a new release with a water open: carried into the same release", () => {
   it("carried into the same release, every named frame stays on its part (its tap dropped); an unnamed reach is left", async () => {
-    const st = await openRegsStore(openRegsFixture());
-    const names = sectionNames(openRegsFixtureWithLines());
-    const C = "gnis:19986" as ItemId;
-    // the Coquitlam's part from the Lougheed Highway bridge up to the watershed area, and a section on it (the Coquitlam's
-    // stream key from 7028 m); the unnamed reach is the fixture's own, never a typed handle
-    const upper = await names.part(C, "coquitlam_river__lougheed_highway_bridge", "area:Coquitlam Watershed [13480215]");
-    const onUpper = await names.stream(356364584, 7028) as SectionId;
-    const unnamed = regsFixtureLines().unnamed as SectionId;
+    const loader = openMiniRelease(), st = await openRegsStore(loader), names = sectionNames(loader);
+    const C = "gnis:990004" as ItemId;
+    // Stub Creek's top part, from Mock Range's upper line (km 5) to its source, and the section on it; the unnamed reach is
+    // Mock Creek's tributary
+    const upper = await names.part(C, "area:Mock Range [way/970000001]@km5", "source");
+    const onUpper = await names.stream(900000004, 5000) as SectionId;
+    const unnamed = await names.stream(900000003, 0) as SectionId;
     const r: WaterRoute = { mode: "water", from: HOME, stack: [
       { item: C, part: upper, tapSid: onUpper, at: null, view: "conditions" },
       { item: C, part: 0, tapSid: null, at: null, view: "map" },

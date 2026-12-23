@@ -24,7 +24,11 @@ import type { StationFile } from "./http";
 export type ObsRow = readonly [string, number | null, number | null];
 
 /** What the publisher writes beside the index each run (`obs.json`): every station's newest rows. */
-export interface ObsFile { fetchedAt: string; stations: Record<string, readonly ObsRow[]> }
+export interface ObsFile {
+  fetchedAt: string; stations: Record<string, readonly ObsRow[]>;
+  /** (T1694) the stations whose level is on another zero than their record (T550); absent: a feed from before */
+  offRecord?: readonly string[];
+}
 
 /**
  * Where the week is kept, as whole text. A phone's file is read at once (`read`). (T633 item 6) A store that can only be
@@ -221,9 +225,12 @@ export function gaugeHistory(store: HistoryText | null, o: { now?: () => number;
   };
 }
 
+/** (T1701) The longest stretch of a day with no row that still leaves its rows' mean the day's. */
+const DAY_GAP_MS = 3 * 3_600_000;
+
 /**
  * The kept daily means, and after the last of them each WHOLE day the kept rows cover (the mean of its rows, in the
- * feed's own day): the year chart of a station never opened, or opened days ago, still reaches the last full day. The
+ * feed's own day; T1701: no more than `DAY_GAP_MS` of it without a row, so one evening is never the day's mean): the year chart of a station never opened, or opened days ago, still reaches the last full day. The
  * last day the rows reach is not over in them, so it is never made a mean.
  */
 export function withDays(daily: readonly (readonly [string, number | null, number | null, ...unknown[]])[],
@@ -232,11 +239,15 @@ export function withDays(daily: readonly (readonly [string, number | null, numbe
   if (!recent.length) return out;
   const lastKept = out.length ? out[out.length - 1]![0] : "";
   const lastRowDay = recent[recent.length - 1]![0].slice(0, 10);
-  const sums = new Map<string, { l: number; nl: number; q: number; nq: number }>();
+  const sums = new Map<string, { l: number; nl: number; q: number; nq: number; upTo: number; whole: boolean }>();
+  const midnight = (day: string, t: string) => Date.parse(`${day}T00:00:00${zoneOf(t)}`);
   for (const [t, l, q] of recent) {
     const day = t.slice(0, 10);
     if (day <= lastKept || day >= lastRowDay) continue;
-    const a = sums.get(day) ?? { l: 0, nl: 0, q: 0, nq: 0 };
+    const a = sums.get(day) ?? { l: 0, nl: 0, q: 0, nq: 0, upTo: midnight(day, t), whole: true };
+    const ms = Date.parse(t);
+    if (ms - a.upTo > DAY_GAP_MS) a.whole = false;
+    a.upTo = ms;
     if (l !== null) { a.l += l; a.nl++; }
     if (q !== null) { a.q += q; a.nq++; }
     sums.set(day, a);
@@ -244,6 +255,7 @@ export function withDays(daily: readonly (readonly [string, number | null, numbe
   const r3 = (v: number) => Math.round(v * 1000) / 1000;
   for (const day of [...sums.keys()].sort()) {
     const a = sums.get(day)!;
+    if (!a.whole || midnight(day, recent[0]![0]) + 86_400_000 - a.upTo > DAY_GAP_MS) continue;
     out.push([day, a.nl ? r3(a.l / a.nl) : null, a.nq ? r3(a.q / a.nq) : null]);
   }
   return out;
