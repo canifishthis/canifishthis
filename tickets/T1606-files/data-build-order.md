@@ -8,8 +8,8 @@ READY means: the code is written, its second review is done, `ci ok` is green on
 it waits for no answer from the owner.
 
 1. **Ready:** #1135, #1141, #1224 (it holds #1220), #1207, T1645 step 2, T1686, T1675 (with T1657), T1676, #1181 (T1720 and T1722),
-   and #1233 with the city rows the owner accepted. What must be in: #1135, #1181, and #1233 if he accepted rows. The others go without
-   if they are late. If his city answers are all that is missing, ask him whether the build waits.
+   and #1233 (the city rows he accepted; every city card is answered). What must be in: #1135, #1181 and #1233. The others go without if
+   they are late.
 2. **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
    Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181 and #1233 each cut the mini release again
    (`app/packages/data/dev/mini-release`). Do not pick a side: cut it once more on this branch after the last merge. In
