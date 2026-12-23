@@ -183,11 +183,12 @@ describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout inclu
       expect([nov.finfish, closeForFinfish(OPEN_PAGE, nov.finfish)]).toEqual([[], OPEN_PAGE]);
     });
   }
-  it("(T1670) a picked day is named, on the card and in the banner, never called today", () => {
+  it("(T1670) a picked day is named on the card, and the banner (T1820: no day in its words) never calls it today", () => {
     const dec22 = new Date(2026, 11, 22), card = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10, dec22);
     expect([card.when, card.headline]).toEqual(["on Oct 10", "Closed on Oct 10"]);
-    expect(closeForFinfish({ ...OPEN_PAGE, today: false }, card.finfish).keep.banner!.paras).toEqual(
-      ["DFO closes this water to all fishing on Oct 10 (a finfish closure), trout and other fish included: Finfish closure (Aug 25–Oct 15)"]);
+    const banner = closeForFinfish({ ...OPEN_PAGE, today: false }, card.finfish).keep.banner!;
+    expect([banner.big, banner.paras]).toEqual([["Closed by DFO"],
+      ["No fishing for any fish, trout and salmon included.", "DFO’s notice: Finfish closure (Aug 25–Oct 15)"]]);
     // the same date a year later is another day than today
     expect(salmonCard(finFacts(), { sids: [1], item: null }, new Date(2027, 9, 10), OCT_10).when).toBe("on Oct 10");
   });
