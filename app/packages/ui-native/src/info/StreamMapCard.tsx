@@ -161,17 +161,19 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
  * the top-left, no expand button. The height is the lake's own rule (`factsMapFrame`:
  * 160 to 320 px from the water's shape). `fill`: the wide split's map pane. Draws nothing without a model that has a map.
  */
-export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, name = null, fill = false, paneHeight = 600, testID = "stream-pinned-map" }: {
+export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, name = null, fill = false, low = false, paneHeight = 600, testID = "stream-pinned-map" }: {
   model: StreamMapModel; tiles: TileEndpoints; theme: string; palette: Palette; basemap?: MapProps["basemap"];
   width: number; name?: string | null; fill?: boolean; paneHeight?: number; testID?: string;
+  /** (T1817) in a low window: the least height (core `factsMapFrame`) */
+  low?: boolean;
 }) {
   const { view, stem, box, key } = model;
   const frame = useMemo(() => {
     if (!box) return null;
     if (fill) return { height: paneHeight, camera: fitCamera(box, FRAME_MAX_ZOOM, width, paneHeight, FRAME_PAD), pad: FRAME_PAD, room: null };
-    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM });
+    const f = factsMapFrame(box, { width, edge: MAP_EDGE, maxZoom: FRAME_MAX_ZOOM, low });
     return { height: f.height, camera: f.camera, pad: f.room.top, room: f.room };
-  }, [box, width, fill, paneHeight]);
+  }, [box, width, fill, low, paneHeight]);
   // (T1536 A) each "Along the river" number is named on the map once zoomed in (`INFO_NAMES_FROM`)
   const info = useMemo(() => ({ key, box, stem, reach: view.reach, marks: view.marks, access: null,
                                 names: Object.fromEntries((view.along?.rows ?? []).map((r) => [r.n, r.words])) }), [key, box, stem, view]);
