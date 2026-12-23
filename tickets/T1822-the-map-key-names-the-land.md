@@ -1,10 +1,10 @@
 # T1822 — The map key does not explain the red hatching or the brown and green land
 
-Status: IN PROGRESS — built as proposed, waits for the owner's pick
+Status: IN PROGRESS — built as proposed, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1822 | The map key does not explain the land colours | IN PROGRESS | — | the owner's pick, then the pull request |
+| T1822 | The map key does not explain the land colours | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -24,5 +24,5 @@ regulated watershed (the Liard), whose own rules are on its waters.
 ## Owner
 - [x] 2026-12-22 — Is it a bug that the key does not explain the land? (findings page, isbug-r11-land-4). "yes", to "Add a short “Land”
   group to the key. You will see the words and pictures first."
-- [ ] 2026-12-23 — How should the key explain the land colours: A a group "Land" with four lines (recommended, built), B the four words side
-  by side with no heading, C as today? Pictures are on the findings page.
+- [x] 2026-12-23 — How should the key explain the land colours: A a group "Land" with four lines, B the four words side by side with no
+  heading, C as today? (findings page, q-words-54) "a", no note.
