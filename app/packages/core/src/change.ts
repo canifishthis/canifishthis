@@ -328,6 +328,17 @@ function fallWords(e: ChangeEnd, today: string, last: string | undefined, tail =
 }
 
 /**
+ * (T1824) WHICH WAY A CHANGE IS SAID TO GO. The publisher calls a run `steady` until it moves by its own, wider limits; the page's headline
+ * ("Rising", `changeKind`) starts sooner. So a steady run whose end farthest from today is past the headline's limit is said by that end:
+ * one page said "Rising", and under it, of the same gauge, "Little change expected."
+ */
+function saidDir(c: RunChange): RunChange["dir"] {
+  if (c.dir !== "steady") return c.dir;
+  const up = Math.log(c.peak.ratio) >= -Math.log(c.trough.ratio), kind = changeKind(up ? c.peak.ratio : c.trough.ratio);
+  return kind === "steady" ? "steady" : up ? "rise" : "fall";
+}
+
+/**
  * ONE MODEL'S EXPECTED CHANGE, as the panel says it, the model named first:
  *   "CLEVER: rises to about 23× today's flow on Mon (very high for the time of year), back down by Tue."
  *   "ELF: falls to about 60% of today's flow by Sun 1 Nov (low for the time of year)."
@@ -335,10 +346,11 @@ function fallWords(e: ChangeEnd, today: string, last: string | undefined, tail =
  * `today` is the reader's calendar day ("YYYY-MM-DD"); the run's days are the Centre's (Pacific).
  */
 export function changeLine(model: string | null, c: RunChange, today: string, stops?: Stops): string {
+  const dir = saidDir(c);
   const last = c.days.length ? c.days[c.days.length - 1]![0] : undefined;
-  const said = c.dir === "rise" ? riseWords(c.peak, today, last, true, stops)
-    : c.dir === "fall" ? fallWords(c.trough, today, last, true, stops)
-    : c.dir === "both"
+  const said = dir === "rise" ? riseWords(c.peak, today, last, true, stops)
+    : dir === "fall" ? fallWords(c.trough, today, last, true, stops)
+    : dir === "both"
       ? (dayNumber(c.peak.day) <= dayNumber(c.trough.day)
         ? `${riseWords({ ...c.peak, back: null }, today, last, false)}, then ${fallWords(c.trough, today, last, true, stops)}`
         : `${fallWords({ ...c.trough, back: null }, today, last, false)}, then ${riseWords(c.peak, today, last, true, stops)}`)
@@ -349,10 +361,11 @@ export function changeLine(model: string | null, c: RunChange, today: string, st
 
 /** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "little change". */
 export function changeShort(c: RunChange, today: string): string {
-  if (c.dir === "steady") return "little change";
-  const end = c.dir === "fall" ? c.trough : c.peak;
-  const verb = c.dir === "both" ? "rises then falls" : c.dir === "rise" ? "rises to" : "falls to";
-  return c.dir === "both" ? verb : `${verb} ${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
+  const dir = saidDir(c);
+  if (dir === "steady") return "little change";
+  const end = dir === "fall" ? c.trough : c.peak;
+  const verb = dir === "both" ? "rises then falls" : dir === "rise" ? "rises to" : "falls to";
+  return dir === "both" ? verb : `${verb} ${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
 }
 
 /**
