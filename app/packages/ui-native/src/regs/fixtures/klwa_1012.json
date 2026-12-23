@@ -1190,7 +1190,7 @@
    "elsewhere": [
     "This lake’s rule: 2 a day here. Trout and char other than steelhead you kept anywhere else count toward those 2."
    ],
-   "elsewhereLink": "Fished elsewhere today? ›",
+   "elsewhereLink": "Fished elsewhere on Oct 12? ›",
    "fold": {
     "date": null,
     "name": "Trout and char",
@@ -2836,10 +2836,10 @@
         {
          "a": "Keep 13 more here",
          "at": "elsewhere",
-         "q": "Kept 2 elsewhere today?"
+         "q": "Kept 2 elsewhere on Oct 12?"
         }
        ],
-       "says": "Your own limit, counted across every water in Region 4 you fish today, lakes and streams alike."
+       "says": "Your own limit, counted across every water in Region 4 you fish on Oct 12, lakes and streams alike."
       },
       "year": null
      },
@@ -2985,7 +2985,7 @@
      "line": [
       {
        "open": "multi:r2",
-       "s": "Fishing more than one water today? ›",
+       "s": "Fishing more than one water on Oct 12? ›",
        "t": "link"
       }
      ]
@@ -4848,7 +4848,7 @@
      "k": "para",
      "text": [
       {
-       "s": "Shared with all of Region 4 today.",
+       "s": "Shared with all of Region 4 on Oct 12.",
        "t": "text"
       }
      ]

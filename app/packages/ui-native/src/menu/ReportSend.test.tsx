@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReportPayload } from "@app/core";
 import type { ReportSendResult } from "@app/data";
-import { ERROR_LOG, useMenu, type ReportSender, type Route } from "@app/ui";
+import { ERROR_LOG, draftOpen, useMenu, type ReportSender, type Route } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MenuHost, type MenuInfo } from "./MenuHost";
 
@@ -117,6 +117,26 @@ describe("Send report (T237)", () => {
     act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
     await flush();
     expect(sent[0]!.context).toEqual({ platform: "web", tiles: "10cbcb72e9f907cf.edc12ab96087" });
+  });
+
+  it("(T1698) while it is being written the app does not restart onto an update; sent, cleared or closed, it may", async () => {
+    const { s } = sender({ kind: "queued", offline: true });
+    const { unmount } = render(<Host info={{ appBuild: null, contact: null, report: s }} />);
+    click("open");
+    const held = [draftOpen()];
+    type("report-what", "The Chilliwack");
+    held.push(draftOpen());
+    type("report-what", "");
+    held.push(draftOpen());
+    type("report-what", "The Chilliwack is open");
+    act(() => { fireEvent.click(screen.getByLabelText("Send report")); });
+    await flush();
+    held.push(draftOpen());
+    act(() => { fireEvent.click(screen.getByLabelText("Report something else")); });
+    type("report-what", "x");
+    held.push(draftOpen());
+    unmount();
+    expect([...held, draftOpen()]).toEqual([false, true, false, false, true, false]);
   });
 
   it("offline: saved on the device, to be sent later", async () => {

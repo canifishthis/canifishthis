@@ -406,7 +406,9 @@ export interface GearVM {
 export interface GearLineVM { readonly k: "lines" | "hook" | "weight"; readonly label: string; readonly values: readonly string[]; readonly terms: readonly string[]; readonly changes: readonly ChangeVM[]; readonly src: SourceLineVM | null;
   /** (T30) the ⓘ after each value (`terms` is their union): one id an ⓘ, two or more one "What these words mean" */
   readonly valueTerms: readonly (readonly string[])[] }
-export interface ChangeVM { readonly chip: "Now" | "Next"; readonly when: string; readonly says: string; readonly inForce: boolean }
+export interface ChangeVM { readonly chip: "Now" | "Next"; readonly when: string; readonly says: string; readonly inForce: boolean;
+  /** (T1670) in force on the page's day, in words that name it ("· applies on May 15") */
+  readonly mark?: string }
 export interface SourceLineVM {
   readonly who: string;                     // includes the trailing " ›" exactly as golden
   readonly aria: string;
