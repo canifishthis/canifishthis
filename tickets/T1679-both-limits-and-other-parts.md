@@ -6,7 +6,7 @@ Status: IN PROGRESS — built; waits for the words of r9-agree-3 and its PR
 |---|---|---|---|---|
 | T1679 | Both limits from Facts; "different rules" only where they are | IN PROGRESS | — | Dawson's pick of the access words, the PR |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (`isbug.json` on the findings page). Dawson answered yes to each.
