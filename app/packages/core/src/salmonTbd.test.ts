@@ -97,6 +97,20 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
     expect(salmonStripOf(c, null)!.word).toBe("Open");
   });
 
+  it("(T1678, r3-year-2) a date only a DFO notice gave is not promised for the year after; the same year, or a row with no notice, it is", () => {
+    const soon = (rows: string[], y: number, month: number, d: number) => {
+      const f = decodeSalmon(encode({ ...PAYLOAD, chains: PAYLOAD.chains.map((c, i) => (i === 1 ? { ...c, sp: [[0, CH_SHUT, AUG28, CH_OPEN, SEP23, CH_SHUT], closed, closed, closed, closed], m: [0, 3, AUG28, 1, SEP23, 3] } : c)),
+        p: { ...PAYLOAD.p, "3:south-thompson": { r: "3", water: "South Thompson River" } }, pr: { "3:south-thompson": rows } }), HANDLES, [shard("3", [[100, 1, 1]])]);
+      const on = new Date(y, month - 1, d);
+      return salmonStripOf(salmonCard(f, { sids: [100], item: null }, on), { runs: [{ bits: 0 }], line: [], todayAt: Math.round((Date.UTC(y, month - 1, d) - Date.UTC(y, 0, 1)) / 864e5) / 365 })!.soon?.text ?? null;
+    };
+    const notice = ["Chinook | Aug 28 to Sept 22 | 1 per day FN1179"], yearly = ["Chinook | Aug 28 to Sept 22 | 1 per day"];
+    // DFO's page is of Nov 6 2026: Aug 28 is next year's from the closure on, and still so in January
+    expect([soon(notice, 2026, 8, 1), soon(notice, 2026, 12, 22), soon(notice, 2027, 1, 5)]).toEqual(["Opens Aug 28", null, null]);
+    expect([soon(yearly, 2026, 12, 22), soon(yearly, 2027, 1, 5)]).toEqual(["Opens Aug 28", "Opens Aug 28"]);
+    expect(soon([...notice, "Coho | Aug 28 to Sept 22 | 2 per day"], 2026, 12, 22)).toBe("Opens Aug 28");
+  });
+
   it("(T1678) an opening that runs into undecided days ends on its own last day, never on a later closure's first", () => {
     const at = (month: number, d: number) => {
       const on = new Date(2026, month - 1, d);
