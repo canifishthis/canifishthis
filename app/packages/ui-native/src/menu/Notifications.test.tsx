@@ -227,6 +227,61 @@ describe("More → Notifications (T234, T527)", () => {
     expect(screen.queryByTestId("alert-form")).toBeNull();
   });
 
+  it("(T1698) one alert switched on while all notifications are off: the phone is not asked until the top switch is on", async () => {
+    const { c, platform, settings } = controls({ on: false, rules: [{ ...RULE, on: false }] });
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-alert-on-r1"));
+    await flush();
+    expect([settings.read().rules[0]!.on, settings.read().on, platform.ask.mock.calls.length]).toEqual([true, false, 0]);
+    fireEvent.click(screen.getByTestId("notify-master"));
+    await flush();
+    expect([settings.read().on, platform.ask.mock.calls.length]).toEqual([true, 1]);
+  });
+
+  it("(T1698) a gauge that cannot be read: a plain sentence, Try again and Cancel, never the error's own words; Cancel while it loads", async () => {
+    const { c } = controls();
+    const { source } = fakeSource();
+    let answer: (v: readonly string[]) => void = () => {};
+    const read = vi.fn<() => Promise<readonly string[]>>().mockRejectedValueOnce(new Error("no such table: series_index"))
+      .mockImplementationOnce(() => new Promise((ok) => { answer = ok; }));
+    (source as unknown as { gaugeParameters: typeof read }).gaugeParameters = read;
+    setFailureSink(() => {});
+    render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: "08MH" } });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "CHILLIWACK RIVER AT VEDDER CROSSING (08MH001)" }));
+    await flush();
+    expect([screen.getByTestId("notify-add-failed").textContent, screen.getByTestId("notify-add-retry").textContent,
+            screen.getByTestId("notify-add-cancel").textContent]).toEqual(["The app could not load this gauge", "Try again", "Cancel"]);
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect([screen.queryByTestId("notify-add-failed"), screen.getByTestId("notify-add-cancel").textContent]).toEqual([null, "Cancel"]);
+    await act(async () => { answer(["discharge"]); });
+    await flush();
+    expect(screen.getByTestId("alert-form")).toBeTruthy();
+    setFailureSink(null);
+  });
+
+  it("(T1698) the list of gauges that cannot be read: the same plain sentence, and Try again reads it", async () => {
+    const { c } = controls();
+    const { source } = fakeSource();
+    (source.gaugePoints as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("no such table: gauges"));
+    setFailureSink(() => {});
+    render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: "08MH" } });
+    await flush();
+    expect(screen.getByTestId("notify-add-failed").textContent).toBe("The app could not load the gauges");
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect([screen.queryByTestId("notify-add-failed"), !!screen.getByTestId("notify-add-hit-08MH001")]).toEqual([null, true]);
+    setFailureSink(null);
+  });
+
   it("saved alerts that could not be kept are said, with their words, until dismissed", async () => {
     const text = JSON.stringify({ v: 2, on: true, rules: [
       { id: "a", station: "08MH001", stationName: "Vedder Crossing", quantity: "discharge", kind: "above", value: 50, gapH: null,

@@ -8,7 +8,7 @@
 import { afterEach, expect, it } from "vitest";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { INSEASON_LINKS_FORMAT } from "@app/core";
-import { InSeasonContext, useInSeasonCovers, useInSeasonPage, type InSeasonOnPage } from "./inseason";
+import { InSeasonContext, noticeParts, useInSeasonCovers, useInSeasonPage, type InSeasonOnPage } from "./inseason";
 
 afterEach(cleanup);
 
@@ -34,4 +34,12 @@ it.each([[0, ["section 1", "whole water"]], [1, ["whole water"]]] as const)("par
   render(<InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: "r", data }}><Page part={part} out={out} /></InSeasonContext.Provider>);
   await waitFor(() => expect(out.notices!.map((n) => n.change.id)).toEqual(want));
   expect(out.notices!.map((n) => n.cover.failure)).toEqual(want.map(() => null));
+});
+
+it("(T1698) the parts a notice covers: its own; null for the whole water, for ranges on every part and for one it cannot place", async () => {
+  const own = { ...(store as object), itemOrd: async () => WATER.ord } as never;
+  const at = (runs: readonly (readonly [number, number, number])[]) => ({ ...row("x"), waters: { [WATER.id]: { runs } } }) as never;
+  const whole = { ...row("x"), waters: { [WATER.id]: { all: true } } } as never;
+  expect(await Promise.all([at([[7, 0, 90]]), at([[7, 210, 390]]), whole, at([[7, 50, 350]]), at([[9, 0, 90]]), undefined]
+    .map((c) => noticeParts(own, lines, c, WATER.id)))).toEqual([[0], [1], null, null, null, null]);
 });
