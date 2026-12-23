@@ -427,9 +427,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--no-added-streams", action="store_true",
                     help="skip merging the minted municipal added-streams dataset (on by default)")
     ap.add_argument("--tributaries-of", metavar="NAME|BLK",
-                    help="export the upstream tributary walk of this node as a 'tributaries' layer")
+                    help="export the upstream tributary walk of this node as a 'tributaries' layer of "
+                         "graph.gpkg (turns on --write-gpkg)")
     ap.add_argument("--lakes", action="store_true",
-                    help="export lake inlet/outlet points as a 'lake_io' layer")
+                    help="export lake inlet/outlet points as a 'lake_io' layer of graph.gpkg (turns on "
+                         "--write-gpkg)")
     ap.add_argument("--no-leaf-prune", action="store_true",
                     help="keep unnamed headwater capillaries. The leaf prune removes ~9%% of "
                          "stream vertices and is the switch to reach for first if water is "
@@ -448,7 +450,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="build INTO an atlas a shipped bundle or tile set was cut from. Never what "
                          "you want: its handle table is what they key sections by. Build to a new "
                          "--out and promote it (pipeline.atlas.promote).")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    # (T1713, facts-7) both write a layer INTO graph.gpkg: without it the build died at its very end
+    args.write_gpkg = args.write_gpkg or bool(args.tributaries_of) or args.lakes
+    return args
 
 
 def _refuse_promoted(args: argparse.Namespace) -> None:
