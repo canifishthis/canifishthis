@@ -188,6 +188,10 @@ describe("sayOnce: each sentence once, the strip's first", () => {
       raw({ big: "Closed · opens again Jul 1", golink: "Opens again Jul 1.", reopen: D(7, 1) }));
     expect([v.big, v.reopen]).toEqual([[], { text: "", day: D(7, 1) }]);
   });
+  it("(T1706) the reopening words are read sentence by sentence, a decimal point is no end", () => {
+    const v = sayOnce(strip("Closed"), raw({ golink: "Closed. Opens Jul 1 above 2.5 km.  Lakes stay open.", reopen: D(7, 1) }));
+    expect(v.reopen!.text).toBe("Opens Jul 1 above 2.5 km. Lakes stay open.");
+  });
   it("a fresh phrase stays; a paragraph said before goes", () => {
     const v = sayOnce(strip("Closed"), raw({ big: "Closed · opens again Jul 1", para: "Opens again: Jul 1!" }));
     expect([v.big, v.paras]).toEqual([["opens again Jul 1"], []]);

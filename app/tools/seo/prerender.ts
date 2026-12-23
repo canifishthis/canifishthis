@@ -14,6 +14,7 @@
 import type { LayoutClass } from "@app/ui";
 import { regionOfTile } from "@app/data/release";
 import { withIconLinks } from "../web-icons.mjs";
+import { DAYS_CSS, DAYS_SCRIPT } from "./daysScript";
 
 const COLOUR = /rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}\b/g;
 /** SVG presentation attributes holding a colour: moved into `style`, where a CSS variable works. */
@@ -50,6 +51,14 @@ export function shortHash(s: string): string {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(36);
 }
+
+/** (T1643) The page draws its rules: the Regulations view's own scroll box, as an element (its bare name is in every page's hand-over script). */
+export const hasRules = (html: string): boolean => /<[a-z]+ [^>]*data-testid="regs-scroll"/.test(html);
+/** (T1643) The Map view of a water of several parts (T1140) says which part it is on: its bar is drawn, not its "loading" or "no answer" line. */
+export const hasMap = (html: string): boolean => /<[a-z]+ [^>]*data-testid="water-map-bar"/.test(html) && !html.includes('data-testid="water-map-status"');
+
+/** (T1643) A part of the page that did not load (the salmon card, the access tags), drawn as the app says so: no built page holds one. */
+export const partsFailed = (html: string): string[] => [...html.matchAll(/data-testid="(salmon-pending|access-failed)"/g)].map((m) => m[1]!);
 
 const split = (html: string): string[] => html.split(/(<[^>]+>)/);
 
@@ -138,7 +147,7 @@ export const LAYOUTS: readonly LayoutClass[] = ["phone", "tablet", "desktop"];
  * element first painted when it is shown counts then, at full size (measured, T405).
  */
 export const PRERENDER_CSS = "#prerender{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;z-index:1;background:var(--cift-bg)}" +
-  "#prerender~#root{transform:scale(.01);transform-origin:0 0}";
+  "#prerender~#root{transform:scale(.01);transform-origin:0 0}" + DAYS_CSS;
 
 /** (T405) Frames the app's pane must hold still (the same boxes) once it has every part the prerendered pane shows. */
 export const SETTLE_FRAMES = 3;
@@ -165,7 +174,7 @@ export const SETTLE_MAX_MS = 5000;
  * A start on another view (`?view=conditions|map`), or on a part or a
  * day the build did not draw (`?blk=&m=`, `?ix=`, `?date=`), has no prerendered twin: it goes at once. So does it when the app has moved off the page.
  */
-export const HANDOFF = `<script type="module">` +
+export const HANDOFF = `<script type="module">${DAYS_SCRIPT}` +
   `const p=document.getElementById("prerender"),r=document.getElementById("root"),q=new URLSearchParams(location.search),v=q.get("view"),w=location.pathname;` +
   // the drawn one of an id (a prerendered pane holds every layout's; only the window's is drawn)
   `const d=(e,i)=>[...e.querySelectorAll('[data-testid="'+i+'"]')].find(x=>x.offsetParent!==null);` +

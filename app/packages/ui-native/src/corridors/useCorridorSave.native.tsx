@@ -41,7 +41,7 @@ const seedLink: typeof import("./native/bench").seedLink | null =
   process.env.EXPO_PUBLIC_PAN_PROBE === "1" ? require("./native/bench").seedLink : null;
 
 /** The water's lines read from the map's tiles (once per water): the river as one line (null: a lake), and the point the
- *  window's pictures look at; or why not (reported). */
+ *  window's pictures look at; or that they could not be read (reported). */
 type Read = { readonly key: string; readonly lines: LonLat[][]; readonly river: RiverLine | null; readonly at: LonLat | null }
   | { readonly key: string; readonly unread: true };
 /** The outline of the stretch chosen (worked out once the rings rest); null piece: it could not be made (reported). */
@@ -106,13 +106,16 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   useEffect(() => { setOpen(false); setHome(false); setRead(null); setRange(null); setSized(null); setStart(null); setDl(null); }, [item]);
   // (T1579) a window closed with a ring held hears no release: nothing stays held
   useEffect(() => { if (!open) setHolding(false); }, [open]);
+  // (T1696) a read that failed is not kept past its window: opened again, the water is read again
+  useEffect(() => { if (!open) setRead((r) => (r && "unread" in r ? null : r)); }, [open]);
   /** the window opened: on the whole river (Close-up), or on the part saved (its detail) to choose another */
   const begin = (s: Start) => { if (savesOff) return; pickMark("window-begin"); setStart(s); setDetail(s?.detail ?? "closeup"); setHome(false); setOpen(true); };
-  // what the phone has free, read each time the window opens
+  // what the phone has free, read each time the window opens and (T1696) each time a size is found: another area may be
+  // downloading into it meanwhile
   useEffect(() => {
     if (!open) return;
     try { setFree(Paths.availableDiskSpace); setTotal(Number.isFinite(Paths.totalDiskSpace) ? Paths.totalDiskSpace : null); } catch (e) { reportFailure(e); setFree(null); setTotal(null); }
-  }, [open]);
+  }, [open, sized?.key]);
 
   // THE SCOPE'S LINES, read from the map's tiles once the window opens (once per water and scope); the river as one line,
   // its km counted from the mouth: the release's mouth, or else the lowest part's own lines (a river of one part with no
@@ -158,7 +161,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const sizeNow = (): Sized | null => {
     if (!got || !sizeKey) return null;
     let piece: CorridorPiece | null = null;
-    try { piece = corridorPiece(river && at ? stretchLines(river, at) : got.lines); } catch (e) { reportFailure(e); }
+    try { piece = corridorPiece(river && at ? stretchLines(river, at) : got.lines, { lake: w?.kind !== "stream" }); } catch (e) { reportFailure(e); }
     // (T1505) the pictures look at the river itself where it is wide: LOOK_KM up from the stretch's lower end, not its middle
     // (a lake: a point of its shore)
     return { key: sizeKey, piece, spot: river && at ? pointAtKm(river, Math.min(at[1], at[0] + LOOK_KM)) : got.at };
@@ -251,6 +254,9 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
     setDl(c.id);
     void saver().save(c);
   };
+  /** (T1696) "Try again" on a failed area: that same area again, its stretch and detail; never a new one beside it. The
+   *  owner's switch that stops new saves stops it too, as it stops the window */
+  const retry = (id: string) => { if (savesOff) return; try { void saver().retry(id).catch(reportFailure); } catch (e) { reportFailure(e); } };
   const cancelDl = () => { const id = dlC?.id; leave(); if (id) void saver().stop(id).catch(reportFailure); };
 
   // (T1502, owner 2026-12-10) THE SATELLITE'S OWN PLACE: the Map tab's body holds no save block (the map keeps its room); a
@@ -275,7 +281,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: SPACE.s3 }}>
         {savesOff ? <Text testID="satellite-saves-off" style={{ ...TYPE.small, color: palette.sub, marginBottom: SPACE.s2 }}>{MAP_GUARD_WORDS.savesOff}</Text> : null}
         <SatelliteBlock vm={block} palette={palette}
-                        onMain={() => (saved ? begin({ at: saved.start, detail: saved.detail, replaces: saved.id }) : begin(null))}
+                        onMain={() => (block.state === "failed" && block.id ? retry(block.id) : saved ? begin({ at: saved.start, detail: saved.detail, replaces: saved.id }) : begin(null))}
                         onSecond={(id, act) => { try { void (act === "stop" ? saver().stop(id) : saver().remove(id)); } catch (e) { reportFailure(e); } }} />
       </ScrollView>
     </View>

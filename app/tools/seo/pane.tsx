@@ -20,10 +20,13 @@ import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishI
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
 import { HOME, LayoutWidthContext, loadRegsStore, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
 import { plainLandsOnMap } from "@app/ui/place";
+import { bcNow, setFailureSink } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
+import { bcNoon, pinClock } from "./buildClock";
+import { asOf, asOn, dateOf, daysBlock, editsOf, isoOf, turnsOf, type Version } from "./days";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
-import { LAYOUTS, linkHeader, mergeThemes, PRERENDER_CSS, ThemeVars } from "./prerender";
+import { hasMap, hasRules, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
 export const CLASS_WIDTH: Readonly<Record<LayoutClass, number>> = { phone: 390, tablet: 1024, desktop: 1440 };
@@ -37,6 +40,8 @@ export interface PaneInputs {
   readonly source: WaterSource; readonly loader: ReleaseLoader;
   /** the app's fish pictures (`apps/mobile` fishImages.generated.ts), as the web export serves them */
   readonly fishImages?: FishImages;
+  /** (T1643) tests: a release that lacks files a pane asks for (the fixture's). A failed answer or part is drawn as the app draws it, not refused */
+  readonly gaps?: boolean;
 }
 
 /** react-native-web's server render goes through its app registry: one key, drawing whichever tree is being rendered */
@@ -48,7 +53,10 @@ const registry = AppRegistry as unknown as typeof AppRegistry & {
 let drawn: ReactElement | null = null;
 AppRegistry.registerComponent(APP_KEY, () => () => drawn);
 
-const LOADING: Async<unknown> = { state: "loading", value: null, error: null };
+/** no answer in time (`answer`) */
+const LATE = Symbol("late");
+/** the one report that is no failure here: a render thread has no browser Worker, so the app inflates the rules itself (rulesDecode.web.ts) */
+export const expectedReport = (e: unknown): boolean => e instanceof Error && e.message.startsWith("regs rules: this browser has no Web Worker;");
 const NOOP = () => {};
 const NO_TILES = { pmtiles: "", basemap: "", glyphs: "", sprite: "" } as never;
 
@@ -68,14 +76,16 @@ function tree(p: PaneInputs, item: ItemId, layout: LayoutClass, theme: "light" |
 
 export class PaneRenderer {
   /** every hook's answer, shared across waters (the store and the release's files are asked once for the build) */
-  private readonly answers = new Map<string, Async<unknown>>();
+  private answers = new Map<string, Async<unknown>>();
   readonly vars = new ThemeVars();
   readonly layoutStyles = new LayoutStyles();
   /** waters whose two themes did not merge (shipped twice instead): reported in budget.json */
   readonly unmerged: string[] = [];
   /** the answers every water shares (the store, the release's files): kept; a water's own are dropped after it (memory) */
   private shared: Set<string> | null = null;
-  constructor(private readonly p: PaneInputs, private readonly waitMs = 4000) {
+  /** (T1739) the same two, for each later day drawn: an answer of one day is never read on another */
+  private readonly later = new Map<string, { answers: Map<string, Async<unknown>>; shared: Set<string> | null }>();
+  constructor(private readonly p: PaneInputs, private readonly waitMs = 60_000) {
     // the pictures are the web export's files, which the page loads like any other: drawn as loaded, as the app draws them
     // (T405) a row draws a picture's thumbnail; the full picture is the fish sheet's, never in a prerendered pane
     const uris = Object.values(p.fishImages ?? {}).flat().map((f) => f.thumb)
@@ -84,52 +94,114 @@ export class PaneRenderer {
   }
 
   /**
-   * Render until the page asks nothing new: each pass answers what the last asked (the hooks' own `run`s). A question
-   * not settled in `waitMs` stays loading — the app's own waiting state for it, as on a slow line.
+   * One version of the page (a layout in light or dark), as react-native-web's own server render makes it (its app container,
+   * its class names): drawn until it asks nothing new, each pass answering what the last asked (the hooks' own `run`s), and
+   * the first drawing with no open question is the page. (T1643) That drawing was thrown away and made again: a third of the time.
    */
-  private async settle(el: ReactElement, place: { value: string | null }): Promise<void> {
-    for (let i = 0; i < 12; i++) {
-      const asked = new Map<string, () => Promise<unknown>>();
-      setPrerenderAnswers({ answers: this.answers, asked, place });
-      try { renderToStaticMarkup(el); } finally { setPrerenderAnswers(null); }
-      if (!asked.size) return;
-      await Promise.all([...asked].map(async ([k, run]) => {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const late = new Promise<typeof LOADING>((r) => { timer = setTimeout(() => r(LOADING), this.waitMs); });
-        try {
-          const v = await Promise.race([run(), late]);
-          this.answers.set(k, v === LOADING ? LOADING : { state: "ready", value: v, error: null });
-        } catch (e) {
-          this.answers.set(k, { state: "failed", value: null, error: e instanceof Error ? e : new Error(String(e)) });
-        } finally { clearTimeout(timer); }
-      }));
-    }
-    throw new Error("seo: the pane kept asking new questions after 12 renders");
-  }
-
-  /** One render, as react-native-web's own server render makes it (its app container, its class names). */
   private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark", onMap: boolean): Promise<string> {
-    const el = tree(this.p, item, layout, theme, onMap);
+    const at = `${item} (${layout}, ${theme})`;
     // (T910) the water's Regulations page is a lazy part on the web (ui-native `part`, later.ts): the server render asks
     // for it first, so the pane is the page, never its loading face
     await preloadParts();
-    // (T1140) the Map's part, said by the view and drawn by the bar above it: this render's own
+    drawn = tree(this.p, item, layout, theme, onMap);
+    // (T1140) the Map's part, said by the view and drawn by the bar above it on the next pass: this version's own
     const place: { value: string | null } = { value: null };
-    await this.settle(el, place);
-    drawn = el;
-    const app = registry.getApplication(APP_KEY, {});
-    setPrerenderAnswers({ answers: this.answers, asked: new Map(), place });
-    try { return renderToString(app.element); } finally { setPrerenderAnswers(null); }
+    for (let i = 0; i < 12; i++) {
+      const asked = new Map<string, () => Promise<unknown>>();
+      const app = registry.getApplication(APP_KEY, {});
+      const barSays = place.value;
+      let html: string;
+      setPrerenderAnswers({ answers: this.answers, asked, place });
+      try { html = renderToString(app.element); } finally { setPrerenderAnswers(null); }
+      if (!asked.size) {
+        if (place.value !== barSays) continue;   // the bar was drawn before the view said its part: once more, with it
+        if (onMap ? !hasMap(html) : !hasRules(html)) throw new Error(`seo: ${at} was drawn without its ${onMap ? "Map's part" : "rules"}; the build stops`);
+        const failed = partsFailed(html);
+        if (failed.length && !this.p.gaps) throw new Error(`seo: ${at} was drawn with a part that did not load (${failed.join(", ")}); the build stops`);
+        return html;
+      }
+      await Promise.all([...asked].map(([k, run]) => this.answer(at, k, run)));
+    }
+    throw new Error(`seo: ${at} kept asking new questions after 12 renders`);
+  }
+
+  /**
+   * A question the page asked, answered. (T1643) One with no answer in `waitMs` stops the build: until 2026-12-22 it was kept
+   * as "still loading" after 4 s, so on a slow start the first pages went out with the water's name and no rules. One that failed
+   * stops it too: the page would say "could not load" to everyone who opens it.
+   */
+  private async answer(at: string, key: string, run: () => Promise<unknown>): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<typeof LATE>((r) => { timer = setTimeout(() => r(LATE), this.waitMs); });
+    let v: unknown;
+    try { v = await Promise.race([run(), late]); }
+    catch (e) {
+      const error = e instanceof Error ? e : new Error(String(e));
+      if (!this.p.gaps) throw new Error(`seo: ${at} asked "${key}" and it failed: ${error.message}; the build stops`, { cause: e });
+      this.answers.set(key, { state: "failed", value: null, error });
+      return;
+    }
+    finally { clearTimeout(timer); }
+    if (v === LATE) throw new Error(`seo: ${at} asked "${key}" and had no answer in ${this.waitMs / 1000} s; the build stops`);
+    this.answers.set(key, { state: "ready", value: v, error: null });
   }
 
   /** The water's pane: every layout as one tree (layouts.ts), themes merged, the header's ‹ and × linked to the map at this water. */
   async water(item: ItemId): Promise<string> {
-    const byLayout = new Map<LayoutClass, string>();
+    // (T1643) a failure the app catches, shows and reports (core `reportFailure`) has nobody to report to here: it stops the build
+    const failures: unknown[] = [], undo = setFailureSink((e) => { if (!expectedReport(e)) failures.push(e); });
+    let html: string;
+    try { html = await this.withDays(item); } finally { undo(); }
+    if (failures.length && !this.p.gaps) throw new Error(`seo: ${item}: the app reported a failure while its page was drawn: ${String(failures[0])}; the build stops`, { cause: failures[0] });
+    return html;
+  }
+  /** (T1739) The pane of the build's day, and beside it what is different on each later day its answers change (days.ts). */
+  private async withDays(item: ItemId): Promise<string> {
+    const day = isoOf(bcNow()), today = await this.pane(item), base = asOf(today, day);
+    const { dates, end } = await turnsOf(this.p.loader, item, day);
+    const versions: Version[] = [];
+    const first = this.light;
+    this.drop();
+    let now = first;
+    for (const from of dates) await this.on(from, async () => {
+      // most dates change nothing here (another region's, another part's): one drawing tells, before all six are made
+      const then = asOn(await this.sketch(item), from, first, day);
+      if (then === now) return;
+      now = then;
+      versions.push({ from, edits: editsOf(base, asOf(asOn(await this.pane(item), from, today, day), day)) });
+    });
+    return base + daysBlock(base, day, end, versions);
+  }
+  /** One light drawing of each view the page has: what it says, without the other layouts and the dark theme. */
+  private async sketch(item: ItemId): Promise<string> {
+    const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);
+    return (await this.render(item, "desktop", "light", false)) + (several ? await this.render(item, "phone", "light", true) : "");
+  }
+  /** `draw`, with the app's clock at noon of `day` and that day's own answers. */
+  private async on(day: string, draw: () => Promise<void>): Promise<void> {
+    const was = { answers: this.answers, shared: this.shared }, back = pinClock(bcNoon(dateOf(day)));
+    ({ answers: this.answers, shared: this.shared } = this.later.get(day) ?? { answers: new Map<string, Async<unknown>>(), shared: null });
+    try { await draw(); this.drop(); } finally {
+      this.later.set(day, { answers: this.answers, shared: this.shared });
+      ({ answers: this.answers, shared: this.shared } = was);
+      back();
+    }
+  }
+  /** The first water's answers are kept (every water shares most of them); a later water's own are dropped once it is drawn. */
+  private drop(): void {
+    if (!this.shared) this.shared = new Set(this.answers.keys());
+    else for (const k of [...this.answers.keys()]) if (!this.shared.has(k)) this.answers.delete(k);
+  }
+  /** the last pane's `sketch`: the same drawings, made on the way */
+  private light = "";
+  private async pane(item: ItemId): Promise<string> {
+    const byLayout = new Map<LayoutClass, string>(), drawnLight = new Map<LayoutClass, string>();
     // (T1140) the app lands a water of several parts on its Map, and a phone or tablet has the Map as a view of its own
     const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);
     for (const layout of LAYOUTS) {
       const onMap = several && layout !== "desktop";
       const [light, dark] = [await this.render(item, layout, "light", onMap), await this.render(item, layout, "dark", onMap)];
+      drawnLight.set(layout, light);
       let one = mergeThemes(light, dark, this.vars);
       if (one === null) {
         this.unmerged.push(`${item}:${layout}`);
@@ -137,8 +209,7 @@ export class PaneRenderer {
       }
       byLayout.set(layout, one);
     }
-    if (!this.shared) this.shared = new Set(this.answers.keys());
-    else for (const k of [...this.answers.keys()]) if (!this.shared.has(k)) this.answers.delete(k);
+    this.light = drawnLight.get("desktop")! + (several ? drawnLight.get("phone")! : "");
     return linkHeader(mergeLayouts(byLayout, this.layoutStyles), item);
   }
 
@@ -197,8 +268,8 @@ export function mergeRnwSheets(sheets: readonly string[]): string {
 export function paneCss(fontFaces: string, parts: readonly PaneCssParts[]): string {
   const vars = new ThemeVars(), styles = new LayoutStyles();
   for (const p of parts) { vars.add(p.vars); styles.add(p.styles); }
-  const bg = vars.name(THEMES.light.card, THEMES.dark.card);
-  return `${fontFaces}${vars.css()}:root{--cift-bg:var(${bg})}html,body{background:var(--cift-bg)}` +
+  const bg = vars.name(THEMES.light.card, THEMES.dark.card), ink = vars.name(THEMES.light.ink, THEMES.dark.ink);
+  return `${fontFaces}${vars.css()}:root{--cift-bg:var(${bg});--cift-ink:var(${ink})}html,body{background:var(--cift-bg)}` +
     `.th{display:flex;flex:1;min-width:0}.th-dark{display:none}@media (prefers-color-scheme:dark){.th-light{display:none}.th-dark{display:flex}}\n` +
     `${mergeRnwSheets(parts.map((p) => p.rnw))}\n${layoutCss()}${styles.css()}`;
 }

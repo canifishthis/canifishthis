@@ -390,3 +390,18 @@ describe("reset: the map dropped every state (a style swap on MapLibre Native, T
     expect(r.take()).toEqual(['state stream 10 {"p":"p0"}', 'state stream 11 {"p":"p1"}']);
   });
 });
+
+describe("(T1681) the web map rebuilt itself: every feature-state is gone", () => {
+  it("puts the highlight back, labels the tiles it holds and installs each channel's values again, the fields' too", () => {
+    const r = rig(CONDITIONS);
+    r.setTiles([{ stream: [10, 12] }]);
+    r.c.set(r.h, r.target, r.renderer, "status", statusInput({ index: A, day: JUN1 }), "light");
+    r.c.set(r.h, r.target, r.renderer, "standing", standingInput(standing(CLASSES, FEED1)), "light");
+    r.take();
+    r.c.rebuilt(r.h, r.target, r.renderer, "light");
+    expect(r.take()).toEqual(["restore", 'state stream 10 {"p":"p0","standing":42.5}', 'state stream 12 {"p":"p2","standing":-1}',
+                              'basin 08MF {"standing":12}']);
+    // and a tile that comes in after is labelled once, as ever
+    expect([r.c.label(r.target, { stream: [10, 11] }), r.take()]).toEqual([1, ['state stream 11 {"p":"p1","standing":42.5}']]);
+  });
+});

@@ -10,7 +10,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { Spot } from "@app/data/spots";
 import { SPOT_LINK_WORDS as W, type SharedSpot } from "@app/core";
-import { HOME, reduce } from "@app/ui";
+import { HOME, reduce, type Route } from "@app/ui";
+import type { ItemId } from "@app/data";
 import { LIGHT } from "./theme";
 
 vi.mock("./MapScreen", () => ({ MapScreen: () => <Text testID="map">map</Text> }));
@@ -55,7 +56,7 @@ describe("(T1572) a spot's link over the spot page", () => {
   it("(P01) over a new spot being added: Add saves the shared spot, the add screen stays, and the sheet says it is added", async () => {
     const onSave = vi.fn(async () => {});
     const route = reduce(HOME, { type: "addSpot" } as never);
-    const { rerender, getByTestId, getByText, queryByTestId } = render(shell(route, null, onSave));
+    const { rerender, getByTestId, getByText, queryByTestId, queryByText } = render(shell(route, null, onSave));
     await act(async () => {});
     getByTestId("add-page");
     rerender(shell(route, { item: null, spot: LINK, n: 2 }, onSave));
@@ -64,6 +65,12 @@ describe("(T1572) a spot's link over the spot page", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
     getByText(W.added);
     getByTestId("add-page");
+    // (T1700) a second link opened before OK is a fresh question, never "Spot added" of a spot that was not. MUTATION: drop the `key`
+    rerender(shell(route, { item: null, spot: { ...LINK, name: "Second" }, n: 3 }, onSave));
+    await waitFor(() => getByTestId("spot-link-add"));
+    expect(queryByText(W.added)).toBeNull();
+    await act(async () => { fireEvent.click(getByTestId("spot-link-add")); });
+    expect(onSave).toHaveBeenCalledTimes(2);
     fireEvent.click(getByTestId("spot-link-done"));
     expect(queryByTestId("spot-link-add")).toBeNull();
     getByTestId("add-page");
@@ -76,11 +83,28 @@ describe("(T1572) a spot's link over the spot page", () => {
     await act(async () => {});
     await act(async () => { fireEvent.click(getByTestId("spot-page")); });
     getByText("editing");
-    rerender(shell(route, { item: null, spot: LINK, n: 3 }, onSave));
+    rerender(shell(route, { item: null, spot: LINK, n: 4 }, onSave));
     await waitFor(() => getByTestId("spot-link-add"), { timeout: 20_000 });
     await act(async () => { fireEvent.click(getByTestId("spot-link-add")); });
     expect(onSave).toHaveBeenCalledTimes(1);
     getByText(W.added);
     getByText("editing");
+  });
+
+  it("(T1709) a gauge alert tapped with the spot open over a water: the spot closes and the alert's water opens, over the first", async () => {
+    const [vedder, chilliwack] = ["gnis:3062", "gnis:8634"] as ItemId[], routes: Route[] = [];
+    const under = reduce(HOME, { type: "openWater", item: vedder!, view: "map" });
+    const tree = (openRequest: unknown) => (
+      <GestureHandlerRootView>
+        <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}} spots={[SAVED]} onSaveSpot={async () => {}}
+               tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={reduce(under, { type: "openSpot", id: SAVED.id } as never)}
+               onRoute={(r: Route) => routes.push(r)} openRequest={openRequest as never} />
+      </GestureHandlerRootView>);
+    const { rerender, getByTestId, queryByTestId } = render(tree(null));
+    await act(async () => {});
+    getByTestId("spot-page");
+    rerender(tree({ item: chilliwack, n: 5 }));
+    await act(async () => { await Promise.resolve(); });
+    expect([routes.at(-1), queryByTestId("spot-page")]).toEqual([reduce(under, { type: "openWater", item: chilliwack!, view: "conditions" }), null]);
   });
 });

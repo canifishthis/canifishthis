@@ -1,17 +1,20 @@
 # T1643 — Reuse the website build when nothing changed
 
-Status: OPEN — approved by the owner; starts after v1.1.0-rc.1 is done
+Status: IN PROGRESS — the owner picked B (2026-12-22); the bug fix and the faster build first, then reuse
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1643 | Reuse the website build when nothing changed | OPEN | — | measure, build |
+| T1643 | Reuse the website build when nothing changed | IN PROGRESS | — | reuse an identical build; Chrome before the build |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Source: the owner, 2026-12-21, verbatim: "could we make the build more effiencent. like it should know which pages need to be
 rebuilt. just so slow right now? seems cacheable in general"; then, on the two steps offered: "step 1 if nothing changed. i dont
 like the renaming part to it tho.  i like step 2 but sounds like a lot to go wrong."
+Owner, 2026-12-22, verbatim: "this was crazy long. we really need to improve this". Asked for the profile and the options
+first; on the card "Which build speed-up should I make?" he picked "B: one machine, all the fixes" (over C, the pages split
+over 8 machines, and A, the smallest fix).
 
 ## What happens now
 Every build renders all 19,777 water pages (881 s on the Mac for r-82fc4a03690c). GitHub's site job starts on an empty
@@ -29,6 +32,23 @@ machine and has no cache step, so a retry or a second deploy of the same thing r
 - Done with it: a build keeps one day from start to end (`buildClock.ts`). rc1's second try ran over B.C. midnight and was
   refused: the page in hand was light on Dec 21 and dark on Dec 22. Two builds of one day now show the same day everywhere,
   which reuse needs too.
+
+## B: one machine, all the fixes (picked 2026-12-22)
+- [x] **Bug first:** a page question with no answer in 4 s was stored as "still loading": on a slow start the first pages had
+  the water's name and no rules, and every check passed (4 of 19,777 in a normal build; in the code since 2026-10-29). Now no
+  answer in 60 s, or a failed one, stops the build, and each page is checked for its rules (`stops.test.ts`).
+- [x] Each layout and theme was drawn twice (once to load its data, once to keep): the first complete drawing is kept.
+- [x] The render threads draw while the main thread reads the waters, and 4 job threads (not 2) pack on GitHub's 4 cores.
+- [x] Titles, region, gauge and other pages are checked before the wait for the water pages, and a bad water page stops the
+  build when it is found.
+- [ ] Step 1 above (reuse), and Chrome started once before the build so a missing browser shows in seconds.
+
+Profile, GitHub's 4-core runner, 2026-12-22 (its CPUs differ about 1.6x: compare runs on one `lscpu` model): of 76 min, 71 is
+drawing (314 ms a water) and packing (129 ms), 2 reading the waters, 3 the share pictures; the deploy's upload 1 min 46 s.
+Drawing once: 51 min on the same CPU. All of B, a trial on a faster CPU: 37 min.
+
+The Mac's own page build in the release stays (it runs before the staging upload; GitHub can only build after). Removing it
+is the owner's call.
 
 ## Not in this ticket
 Step 2, rebuilding only the waters that changed: an idea the owner likes but finds risky; not approved. A page today also
