@@ -15,7 +15,7 @@ it waits for no answer from the owner.
    reviewed. First, as a job of its own, the Mac fetches and pins its source file and commits the pin on that branch; `ci ok` is red until
    then. It needs a new atlas and tiles. The access tag check expects about 1,200 parts (an estimate); write the measured count into SHEET.
 2. **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
-   Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181 and #1233 each cut the mini release again
+   Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181, #1224, #1233, #1256 and #1268 each cut the mini release again
    (`app/packages/data/dev/mini-release`). Do not pick a side: cut it once more on this branch after the last merge. In
    `tickets/T1600-files/cloud-mac-checks.md` keep the lines of both, and in `RULINGS.md` both sides. POLICY_VERSION is #1255's 61, over #1141's 60. A clash in a generated file is never settled by hand.
    #1264 clashes in two more files (tried December 23): `name_variants.json` with #1233 (both add new entries at the end: keep all, each lake
