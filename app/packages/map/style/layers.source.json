@@ -1196,7 +1196,7 @@
         "field": "name",
         "placement": "point",
         "minzoom": 9,
-        "priority": 6,
+        "priority": 2,
         "font": [
           "Noto Sans Regular"
         ],
@@ -1222,7 +1222,9 @@
         "halo": {
           "token": "color.outside"
         },
-        "haloWidth": 1.4
+        "haloWidth": 1.4,
+        "anchors": ["center", "bottom", "top", "right", "left"],
+        "away": 3
       },
       "$comment": "AN AREA THE BOOK WARNS ABOUT (T1802, owner 2026-12-23: \"i just want the poolygon on th emap with a label\"): the Rubble Creek Landslide Hazard Area. The page's warning amber, a light tint and a dashed edge, never the closure's crimson: fishing there is allowed. Under the water, so no river or lake changes colour. Not tapped, like every other area."
     },

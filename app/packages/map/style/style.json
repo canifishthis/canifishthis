@@ -1472,58 +1472,6 @@
       ]
     },
     {
-      "id": "hazard_area__label",
-      "type": "symbol",
-      "source": "atlas",
-      "source-layer": "hazard_area",
-      "layout": {
-        "visibility": "visible",
-        "symbol-placement": "point",
-        "text-field": [
-          "get",
-          "name"
-        ],
-        "text-font": [
-          "Noto Sans Regular"
-        ],
-        "text-size": [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          9,
-          11,
-          12,
-          12,
-          15,
-          13
-        ],
-        "text-letter-spacing": 0.03,
-        "text-max-width": 9,
-        "text-allow-overlap": false,
-        "text-padding": 3
-      },
-      "minzoom": 9,
-      "filter": [
-        "all",
-        [
-          "has",
-          "name"
-        ],
-        [
-          "!=",
-          [
-            "get",
-            "name"
-          ],
-          ""
-        ]
-      ]
-    },
-    {
       "id": "park_closed__label",
       "type": "symbol",
       "source": "atlas",
@@ -1857,6 +1805,66 @@
           [
             "get",
             "mu_id"
+          ],
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "hazard_area__label",
+      "type": "symbol",
+      "source": "atlas",
+      "source-layer": "hazard_area",
+      "layout": {
+        "visibility": "visible",
+        "symbol-placement": "point",
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          9,
+          11,
+          12,
+          12,
+          15,
+          13
+        ],
+        "text-letter-spacing": 0.03,
+        "text-max-width": 9,
+        "text-variable-anchor": [
+          "center",
+          "bottom",
+          "top",
+          "right",
+          "left"
+        ],
+        "text-radial-offset": 3,
+        "text-allow-overlap": false,
+        "text-padding": 3
+      },
+      "minzoom": 9,
+      "filter": [
+        "all",
+        [
+          "has",
+          "name"
+        ],
+        [
+          "!=",
+          [
+            "get",
+            "name"
           ],
           ""
         ]

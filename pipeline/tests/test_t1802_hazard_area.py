@@ -17,8 +17,7 @@ RULE = {"entry_id": "z2:rubble_creek", "rule_id": "rubble_creek.r1"}
 BOOK = ("NOTICE TO ANGLERS The area known as the Rubble Creek Landslide Hazard Area is a high risk slide area. People who "
         "fish in this area do so at THEIR OWN RISK.")
 NOTE = ("⚠ Notice to anglers: The area known as the Rubble Creek Landslide Hazard Area is a high risk slide area. People "
-        "who fish in this area do so at THEIR OWN RISK. (B.C. Synopsis p.21) This water is in the area or runs through "
-        "it. The area is on the map.")
+        "who fish in this area do so at THEIR OWN RISK. (B.C. Synopsis p.21) The map shows the area.")
 
 
 def _def():

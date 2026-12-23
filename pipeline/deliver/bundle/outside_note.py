@@ -17,8 +17,7 @@ missing note).
 THE BOOK'S WARNING ABOUT AN AREA (T1802, owner 2026-12-23: "then the note in each waters page") is a note of the same
 kind: an area def with a `notice` names the book's own rule, and every water with a section in that area says its words:
 
-    "⚠ Notice to anglers: The area known as … at THEIR OWN RISK. (B.C. Synopsis p.21) This water is in the area or
-    runs through it. The area is on the map."
+    "⚠ Notice to anglers: The area known as … at THEIR OWN RISK. (B.C. Synopsis p.21) The map shows the area."
 
 A NAMED WATER SAYS IT ON EVERY SECTION, not only those inside: the note is the page's, and a note on half of a river
 would make a part of its own there (`derived`), when no rule changes. It opens with `WARNING`, by which the app draws
@@ -42,8 +41,7 @@ NOTE_POND = "The pond on {water} here lies mostly outside {area}: its closure ({
 
 #: A note that opens with this is a warning: the app draws it as one (core `regs/keep.ts` `sectionNotesOf`).
 WARNING = "⚠ "
-NOTE_HAZARD = (WARNING + "Notice to anglers: {says} ({pages}) This water is in the area or runs through it. "
-               "The area is on the map.")
+NOTE_HAZARD = (WARNING + "Notice to anglers: {says} ({pages}) The map shows the area.")
 #: The heading the book prints over such a notice; the note says it in the app's own case.
 NOTICE_HEAD = "NOTICE TO ANGLERS "
 
