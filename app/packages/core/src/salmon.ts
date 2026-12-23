@@ -1581,7 +1581,7 @@ export function finfishWordsOn(f: SalmonFacts, sids: readonly number[], on: Date
 /** (T1820) The days of the book year on which DFO closes a page's water to all fishing, Jan 1 first: for the game-fish year bar. */
 export function finfishDaysOn(f: SalmonFacts, sids: readonly number[]): readonly boolean[] {
   const chains = pageChains(f, sids);
-  return Array.from({ length: BOOK_YEAR_DAYS }, (_, day) => finfishToday(f, chains, day).length > 0);
+  return Array.from({ length: BOOK_YEAR_DAYS }, (_, i) => finfishToday(f, chains, fileDay(i)).length > 0);
 }
 
 /** The chains of a page's sections; a page with no section in the file reads the unlisted chain. */

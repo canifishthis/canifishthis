@@ -1,9 +1,11 @@
 /**
  * (T1820, owner 2026-12-22) WHAT IS SAID ABOUT DFO'S CLOSURES: nothing while they are fresh (also offline) or on their way, "not checked"
- * with no list, the day of the last check past the one limit (`STALE_AFTER.dfo`). The words are proposals until the owner picks.
+ * with no list, the day of the last check past the one limit (`STALE_AFTER.dfo`).
  */
 import { describe, expect, it } from "vitest";
-import { DFO_GAP_WORDS, dfoGap, dfoGapMap, dfoGapPage } from "./dfoClosures";
+import { DFO_GAP_WORDS, dfoGap, dfoGapMap, dfoGapOfMap, dfoGapPage, dfoReadAt } from "./dfoClosures";
+import type { SalmonFacts } from "./salmon";
+import { pickSalmon, type SalmonFeed } from "./salmonFeed";
 import { STALE_AFTER } from "./staleness";
 
 const NOW = Date.parse("2026-12-22T20:00:00Z"), ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -25,5 +27,30 @@ describe("(T1820) dfoGap", () => {
       "DFO closures did not load. A closed river may look open. The app will try again soon.",
       "DFO closures last checked Dec 19. A river closed after that may look open.",
       "Bait ban and fly-only marks did not load. The app will try again soon."]);
+  });
+});
+
+describe("(T1820) when DFO was last read", () => {
+  const facts = (asof: string | null): SalmonFacts => ({
+    handles: "0", chains: 1, chainOf: () => 0,
+    payload: { format: "salmon/4", credit: "", default: 0, verdicts: [{ s: "closed", t: "x", d: 1 }], gears: [], unmapped: [],
+               regions: { "3": { name: "Thompson", asof, url: "u", shared: [], sizes: [] }, "5b": { name: "Chilcotin", asof, url: "u", shared: [], sizes: [] } },
+               chains: [{ r: ["3"], w: "", l: [], sp: [[0, -1], [0, -1], [0, -1], [0, -1], [0, -1]], g: [0, -1], m: [0, 3] }] },
+  }) as unknown as SalmonFacts;
+  const feed = (at: string, checked: Record<string, string>): SalmonFeed => ({ format: "dfo-feed/3", at, verdicts: [{ s: "closed", t: "x", d: 1 }], gears: [], locs: {},
+    regions: Object.fromEntries(Object.entries(checked).map(([k, c]) => [k, { name: k, url: "u", asof: null, checked: c, stale: false, held: null }])) }) as unknown as SalmonFeed;
+
+  it("a loader with no feed says nothing; a device that never read one: null; a release newer than the capture: its newest page's day", () => {
+    expect(dfoReadAt(facts("2026-12-21"), [1])).toBeUndefined();
+    expect(dfoReadAt(pickSalmon(facts("2026-12-21"), null), [1])).toBeNull();
+    const read = dfoReadAt(pickSalmon(facts("2026-12-22"), feed("2026-12-21T06:00:00Z", {})), [1]);
+    expect([read, dfoGap({ missing: false, readAt: read, now: NOW })]).toEqual(["2026-12-22T12:00:00Z", null]);
+  });
+  it("one region's page failing for days: its waters say so, the others do not, and the map names the region", () => {
+    const f = pickSalmon(facts("2026-12-01"), feed(ago(0), { "3": ago(0), "5b": "2026-12-19T20:00:00Z" }));
+    expect(dfoGap({ missing: false, readAt: dfoReadAt(f, [1]), now: NOW })).toBeNull();
+    const gap = dfoGapOfMap(f, false, NOW)!;
+    expect(dfoGapMap(gap)).toBe("DFO closures in Region 5B last checked Dec 19. A river closed there after that may look open.");
+    expect([dfoGapOfMap(f, true, NOW), dfoGapOfMap(null, false, NOW)]).toEqual([{ kind: "missing" }, null]);
   });
 });

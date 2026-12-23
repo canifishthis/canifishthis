@@ -28,7 +28,7 @@ import { ScrollView } from "react-native";
 import { NET_WORDS, asOfLine, closeForFinfish, closedWithSalmon, withFinfishYear, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
+import { checkFeedsNow, InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
          useFinfishClosure, useFinfishHold, useSalmonAhead, useSalmonCard, useSalmonHold, useNet, usePageSubject,
          useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
@@ -308,7 +308,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   inSeason={inSeason}
                   // (T1820) one notice for what of DFO's is not there: its Try again asks for the closures and the salmon card together
                   dfoGap={closure.gap && { gap: closure.gap, salmonFailed: !salmonShown && salmonExpected && salmon.state !== "loading",
-                                           onRetry: () => { closure.again(); setSalmonTry((x) => x + 1); } }}
+                                           onRetry: async () => { await checkFeedsNow(); closure.again(); setSalmonTry((x) => x + 1); } }}
                   asOf={asOfLine({ release: loader.manifest ?? null, inSeasonAt, now: clockNow(),
                                    salmonAt: salmon.value ? salmon.value.feedAt ?? null : undefined })}
                   salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} palette={palette} actions={actions} images={images} stamps={salmonStampsFor(salmonShown, page.keep.salmonStamps)} />

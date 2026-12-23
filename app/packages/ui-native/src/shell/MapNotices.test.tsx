@@ -61,7 +61,7 @@ describe("<MapNotices>", () => {
     expect(screen.getAllByRole("alert").map((x) => x.textContent)).toEqual([
       "DFO closures did not load. A closed river may look open. The app will try again soon.",
       "Bait ban and fly-only marks did not load. The app will try again soon."]);
-    fireEvent.click(screen.getByTestId("lost-marks-close-gear"));
+    fireEvent.click(screen.getByRole("button", { name: "Close. Bait ban and fly-only marks did not load. The app will try again soon." }));
     expect(close.mock.calls).toEqual([["gear"]]);
   });
 });

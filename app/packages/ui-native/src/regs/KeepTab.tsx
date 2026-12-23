@@ -62,8 +62,9 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
   );
   const folds: GlanceFold[] = !glance ? [] : [
     // (T1052) the closed banner says the salmon's closure too (core `closedWithSalmon`): no Salmon row under it; (T1820, owner 2026-12-22
-    // "why is salmon listed here it is closed this is redundant") nor under DFO's closure of all fishing: the page has no fish list then
-    ...(glance.salmon && !keep.banner?.salmon && !keep.banner?.dfo ? [{ key: "salmon", row: glance.salmon.row, body: glance.salmon.card, arrow: true }] : []),
+    // "why is salmon listed here it is closed this is redundant") nor under DFO's closure of all fishing: the page has no fish list then (a
+    // part with a stretch DFO leaves open to salmon keeps the row: its card is the only place that says so)
+    ...(glance.salmon && !keep.banner?.salmon && !(keep.banner?.dfo && glance.salmon.row.tone === "closed") ? [{ key: "salmon", row: glance.salmon.row, body: glance.salmon.card, arrow: true }] : []),
     // (T810 O) ONE trout fold for the table (owner 15:47: the existing entry, its short line, the expand arrow); the other
     // fish's quota groups keep their own folds, unchanged
     ...keep.order.flatMap((b): GlanceFold[] => b === "trout" && trout ? [{ key: "trout", row: troutGlance(trout, keep.troutFrom), body: () => troutCard(false), arrow: true }]

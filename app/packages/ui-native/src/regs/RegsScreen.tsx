@@ -123,7 +123,7 @@ export interface RegsScreenProps {
    *  as one collapsed line above the species table (T472); informational, they change no answer. */
   inSeason?: readonly InSeasonBannerVM[];
   /** (T1820) DFO's closures were not checked, or too long ago (core `dfoGap`): said above a page that says open. Null: nothing to say. */
-  dfoGap?: { gap: DfoGap; /** the salmon rules did not load: said in the box, never a second time under it */ salmonFailed: boolean; onRetry: () => void } | null;
+  dfoGap?: { gap: DfoGap; /** the salmon rules did not load: said in the box, never a second time under it */ salmonFailed: boolean; onRetry: () => Promise<void> } | null;
   /**
    * (T236) how current this page's sources are (core `asOfLine`: "Regulations as of … · salmon feed … · in-season …"),
    * drawn at the page's foot under the "not legal advice" line (`LEGAL_WORDS.footer`, always drawn). Absent: that line only.
@@ -380,7 +380,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
           failed, is drawn here in its place (its pending / failed face) — never a silent gap */}
       {/* (T1052) a closed banner that says the salmon's closure too (core `closedWithSalmon`) is the card's one statement */}
       {/* (T1820) nor under DFO's closure of all fishing, which says the salmon's too; and a failed card is in the notice above */}
-      {(!glance || !glance.salmon) && !page.keep.banner?.salmon && !page.keep.banner?.dfo && !gapBox?.salmonFailed && (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon)}
+      {(!glance || !glance.salmon) && !page.keep.banner?.salmon && !(page.keep.banner?.dfo && !glance?.salmon) && !gapBox?.salmonFailed && (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon)}
       <AnchorContext.Provider value={sink}>
         <InSeasonKeepContext.Provider value={inSeasonKeep}>
           <KeepTab keep={page.keep} troutSources={troutSources} daylight={daylight} palette={palette} actions={keepActions} images={images} salmonStrip={salmonStrip}

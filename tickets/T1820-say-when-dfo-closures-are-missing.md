@@ -14,8 +14,9 @@ Source: bug hunt r2-net-2, r14-free-1 and r15-lost-1, 2026-12-22. T1747 and T174
 ## What it does
 - A page DFO closes: "Salmon Closed", "Game fish Closed", then "Closed by DFO": what is closed, DFO's own words with its dates, when it was
   checked, and a link to DFO. No fish list. The game-fish year bar draws DFO's closed days red (it was green all year beside "Closed").
-- A page that says Open while DFO's closures were not read, or read too long ago: one box above it, with Try again in it. Salmon rules that did
+- A page that says Open while DFO's closures were not read, or read too long ago: one box above it, with Try again in it (it asks the app's update check). Salmon rules that did
   not load are a line of that box.
+- One DFO region's page can fail for days while the others are read: the map's line names it ("DFO closures in Region 5B last checked Dec 19").
 - The Rules map, and a water's own map: a line while DFO's closures are missing or old, or the bait ban and fly-only marks are missing. The run
   timing's line is the same part now. Each can be closed; then it stays in the bell until it is fixed (`useStandingNotices`). The browser has
   no bell (T909): there a closed line stays away until the fault ends and comes again.

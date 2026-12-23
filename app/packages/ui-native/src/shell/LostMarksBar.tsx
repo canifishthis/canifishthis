@@ -23,7 +23,7 @@ export function LostMarksBar({ notices, onClose, palette, row = false }: {
                    backgroundColor: palette.noAccessBand, borderLeftWidth: 4, borderLeftColor: palette.warning }}>
       <Text accessibilityRole="alert" style={{ ...TYPE.metaBold, color: palette.ink, flexGrow: row ? 1 : 0, flexShrink: 1, paddingVertical: SPACE.s2 }}>{n.text}</Text>
       <Pressable {...hitProps({ w: 44, h: 44 })} testID={`lost-marks-close-${n.id}`} onPress={() => onClose(n.id)} accessibilityRole="button"
-                 accessibilityLabel={NET_WORDS.banner.close}
+                 accessibilityLabel={`${NET_WORDS.banner.close}. ${n.text}`}
                  style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
         <Icon name="close" colour={palette.ink} size={20} />
       </Pressable>

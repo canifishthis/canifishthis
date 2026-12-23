@@ -7,11 +7,11 @@
 import { MONTHS } from "./calendar.generated";
 import { bcFields } from "./day";
 import type { SalmonFacts } from "./salmon";
-import { salmonFeedOf, salmonReadAt } from "./salmonFeed";
+import { releaseReadAt, salmonFeedOf, salmonReadAt } from "./salmonFeed";
 import { byCadence } from "./staleness";
 
 /** Not known: no list could be read. Old: the list is from `at`, longer ago than the limit. */
-export type DfoGap = { readonly kind: "missing" } | { readonly kind: "old"; readonly at: string };
+export type DfoGap = { readonly kind: "missing" } | { readonly kind: "old"; readonly at: string; /** (the map) only these regions are old; absent: all of it */ readonly regions?: readonly string[] };
 
 export const DFO_GAP_WORDS = {
   /** a water page's box: its head, then its line */
@@ -26,15 +26,18 @@ export const DFO_GAP_WORDS = {
   map: {
     missing: "DFO closures did not load. A closed river may look open. The app will try again soon.",
     old: (day: string) => `DFO closures last checked ${day}. A river closed after that may look open.`,
+    oldIn: (regions: string, day: string) => `DFO closures in Region ${regions} last checked ${day}. A river closed there after that may look open.`,
     gear: "Bait ban and fly-only marks did not load. The app will try again soon.",
   },
 } as const;
 
-/** When DFO was last read for these sections' regions: the live feed's own time; null: no feed was ever read on this device. */
-export function dfoReadAt(f: SalmonFacts, sids?: readonly number[]): string | null {
+/**
+ * When DFO was last read for these sections' regions: the live feed's own time, or that of a release newer than it. Null: no feed was
+ * ever read on this device. Undefined: these facts have no feed to read (a website page built in Node), so nothing is said about it.
+ */
+export function dfoReadAt(f: SalmonFacts, sids: readonly number[]): string | null | undefined {
   const live = salmonFeedOf(f);
-  if (!live) return null;
-  return salmonReadAt(live, sids && dfoRegionsOf(f, sids));
+  return live ? salmonReadAt(live, dfoRegionsOf(f, sids)) : releaseReadAt(f);
 }
 
 /** The DFO regions these sections' rules come from. */
@@ -48,10 +51,22 @@ export function dfoGap(i: { missing: boolean; readAt: string | null | undefined;
   return byCadence("dfo", i.now - Date.parse(i.readAt)) === "fresh" ? null : { kind: "old", at: i.readAt };
 }
 
+/**
+ * The gap of the whole map: DFO's page of one region can fail for days while the others are read, so each region is asked, and the line
+ * names the old ones. `f`: null while the answer is on its way.
+ */
+export function dfoGapOfMap(f: SalmonFacts | null, missing: boolean, now: number): DfoGap | null {
+  const live = f && salmonFeedOf(f);
+  const all = dfoGap({ missing, readAt: live ? live.at : f ? releaseReadAt(f) : undefined, now });
+  if (all || !live) return all;
+  const old = Object.keys(f.payload.regions).sort().map((r) => ({ r, at: salmonReadAt(live, [r]) })).filter((x) => dfoGap({ missing: false, readAt: x.at, now }));
+  return old.length ? { kind: "old", at: old.map((x) => x.at).sort()[0]!, regions: old.map((x) => x.r) } : null;
+}
+
 /** The day a list was read, by B.C.'s clock: "Dec 19". */
 const dayOf = (at: string): string => { const b = bcFields(Date.parse(at)); return `${MONTHS[b.month - 1]} ${b.day}`; };
 
 export const dfoGapPage = (g: DfoGap): { readonly head: string; readonly note: string } =>
   ({ head: g.kind === "old" ? DFO_GAP_WORDS.page.old(dayOf(g.at)) : DFO_GAP_WORDS.page.missing, note: DFO_GAP_WORDS.page.note });
 
-export const dfoGapMap = (g: DfoGap): string => (g.kind === "old" ? DFO_GAP_WORDS.map.old(dayOf(g.at)) : DFO_GAP_WORDS.map.missing);
+export const dfoGapMap = (g: DfoGap): string => (g.kind === "old" ? (g.regions ? DFO_GAP_WORDS.map.oldIn(g.regions.map((r) => r.toUpperCase()).join(", "), dayOf(g.at)) : DFO_GAP_WORDS.map.old(dayOf(g.at))) : DFO_GAP_WORDS.map.missing);

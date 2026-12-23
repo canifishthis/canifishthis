@@ -147,9 +147,12 @@ describe("(T1820) the game-fish year bar shows DFO's closure of all fishing", ()
 
   it("Aug 25 to Oct 15 is closed on it, the other days are the book's, and the key names both", () => {
     const days = finfishDaysOn(finFacts(), [1]);
-    expect([days.length, days.indexOf(true), days.lastIndexOf(true), days.filter(Boolean).length]).toEqual([365, 237, 288, 52]);
+    expect([days.length, days.indexOf(true), days.lastIndexOf(true), days.filter(Boolean).length]).toEqual([365, 236, 287, 52]);
+    // the salmon bar over it draws the same days
+    const salmon = salmonCard(finFacts(), { sids: [1], item: null }, OCT_10).year.bars[0]!.runs.flatMap((r) => Array.from({ length: r.days }, () => r.status === "closed"));
+    expect(days).toEqual(salmon);
     expect(drawn(withFinfishYear(bar([{ bits: 0, days: 100 }, { bits: 16, days: 265 }]), days))).toEqual([
-      [{ bits: 0, days: 100 }, { bits: 16, days: 137 }, { bits: 1, days: 52 }, { bits: 16, days: 76 }], ["open", "closed", "bait ban"]]);
+      [{ bits: 0, days: 100 }, { bits: 16, days: 136 }, { bits: 1, days: 52 }, { bits: 16, days: 77 }], ["open", "closed", "bait ban"]]);
   });
   it("closed all year: one closed bar, and the key names nothing the bar does not draw", () => {
     expect(drawn(withFinfishYear(bar([{ bits: 16, days: 365 }]), Array<boolean>(365).fill(true)))).toEqual([[{ bits: 1, days: 365 }], ["closed"]]);

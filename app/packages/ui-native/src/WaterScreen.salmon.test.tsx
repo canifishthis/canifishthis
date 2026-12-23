@@ -4,7 +4,8 @@
  * page and in the Keep tab's at-a-glance table alike. The glance used to fold the card into its table only when the
  * card's row was there, and drew nothing at all while the card was coming or had failed: a silent gap.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { handFeedChecker } from "@app/ui";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SalmonFacts } from "@app/core";
 import { makeFixtureSource } from "@app/data/fixture";
@@ -71,8 +72,10 @@ describe("<WaterScreen> the Salmon card on a water with salmon", () => {
                         day={new Date(2026, 9, 10, 12)} part={0} />);
     await waitFor(() => expect(screen.getByTestId("dfo-gap-salmon")).toBeTruthy(), LOADED);
     up = true;
+    const check = vi.fn(async () => {}), done = handFeedChecker(check);
     fireEvent.click(screen.getByTestId("dfo-gap-retry"));
     await waitFor(() => expect(screen.getByTestId("glance:salmon")).toBeTruthy(), LOADED);
-    expect(screen.queryByTestId("dfo-gap-salmon")).toBeNull();
+    done();
+    expect([check.mock.calls.length, screen.queryByTestId("dfo-gap")]).toEqual([1, null]);   // the app's one checker is asked, for the feed itself
   }, 30_000);
 });
