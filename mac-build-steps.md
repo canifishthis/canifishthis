@@ -1,4 +1,4 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 07:35Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 07:45Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. Ask Dawson before you start.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
@@ -32,5 +32,5 @@ READY means: code written, second review done, `ci ok` green on its last commit,
     `.venv/bin/python -m pipeline.atlas.inputs --build data/generated/side/next/atlas/full_next` must say it "is current". Then
     `.venv/bin/python -m pipeline.atlas.promote data/generated/side/next/atlas/full_next --dry-run`, read it, then the same without `--dry-run`.
     If the first command says it NEEDS REBUILDING (main moved in between): build the atlas again on main.
-11. Merge main into release/1.1.0 a second and last time (part 2 of the plan; rc.2 went out without the data), then rc.3 (#1247: the feeds worker goes before the data, the day in `closes.live` and a sync after). Until then nothing
+11. Merge main into release/1.1.0 a second and last time (part 2 of the plan; rc.2 went out without the data), then rc.3 (#1247: the feeds worker goes before the data, the day in `live` of dfo_salmon/notices.json and a sync after). Until then nothing
     lands on main that 1.1.0 must not have: code structure fixes 1, 2 and 5, Dependabot, #1209 (that one waits for v1.1.0).
