@@ -68,6 +68,8 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [ ] Before the 1.2.0 build: what does the GoFishBC permission cover (who gave it, does it include a daily automatic read)? Not asked yet. →
+- [x] 2026-12-23 — An email to GoFishBC (unclear lakes, the daily read in writing) → "dont need to email gofishbc" (2026-12-23).
 - [x] 2026-12-23 — Where an angler turns on a stocked lake alert: A Switch in Stocked fish (recommended) / B Button, then choose which fish /
   C Bell at the top, on every tab. Asked with pictures. From: "we will also want to be able to set notifications for when stocking is updated for a
   waterbody. like notifiy me as soon as x lake is stocked ... etc?" → "A: Switch in Stocked fish" (2026-12-23, card). The words are still proposals.
