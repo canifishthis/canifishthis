@@ -12,6 +12,11 @@ Affects: data, both apps
 Source: owner 2026-10-25 ("at the end, alongside the stocked and bathy maps"); decisions.md "OWNER 2026-10-21 — lake
 Stocked / Depth modes: prepared, not fed yet".
 
+## The plan now (2026-12-22, proposal)
+[`T200-files/plan-2026-12-22.md`](T200-files/plan-2026-12-22.md): GoFishBC as the one source, a match file keyed by its lake number, a daily read by the feeds
+worker, "Stocked fish" on the Facts tab. It replaces the FISS / FIDQ steps and the matcher below: a release point or a map pin
+comes from the lake code, so it proves nothing. Proven matches: project files `stocked-lakes/`.
+
 ## State
 The release's optional per-lake values slot (contract + reader) and the colouring engine's stocked ramp exist; the
 Stocked toggle is disabled with "no data yet"; the bundle's stocking tables are empty (stock_water, stock_code, release).
@@ -69,3 +74,4 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 - [x] 2026-11-26 — The 11 picks of the stocking and depth build plan (the planning chat's notes `stocking-depth-build-plan`; mock-ups of the stocking and depth cards to be published for you). Pick 10: a scheduled fetch of GoFishBC's JSON rests on your permission (their robots.txt asks robots to stay off /wp-json/). Default: none built before you pick.
   → pick 10: "i got permission to use go fish bc data we are ok" (2026-11-26; Credits and NOTICE must say so). Pick 2 (depth card = a picture): "the bathy map pdfs we would convert to iamges if shipping with app to compress them best" (2026-11-26). Pick 3 (which lakes get a Lake tab): superseded by T1189's Info tab (2026-11-27). Picks 4-9 and 11, the recommended set: "everything is good except the stocking matching we need to spend some time with to make sure everything is matched correctly. and that is the reason this is in next version" (2026-11-27). Reading: the recommended set stands; the lake matching (the 132 unnamed lakes with it) is reviewed with him before it ships.
 - [ ] 2026-11-27 — Pick 1, the stocking card look (A release list / B one line a year / C latest + calendar), asked with a picture after the T1189 prototype (the cards now live in the Info view).
+- [ ] 2026-12-22 — Pick 1 again, now with real pictures of the Facts tab: A Year by year (recommended) / B Every stocking / C Latest, and which months. The words are proposals too.
