@@ -4,7 +4,7 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1747 | A river DFO closes to all fishing first says "Open", then "Closed" | IN PROGRESS | — | the pull request; the words for "could not ask DFO" (T1749) |
+| T1747 | A river DFO closes to all fishing first says "Open", then "Closed" | IN PROGRESS | — | the pull request; the words for "could not ask DFO" (T1820) |
 
 Release: this release
 Affects: both apps

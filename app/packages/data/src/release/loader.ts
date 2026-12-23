@@ -218,7 +218,7 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
     return fetchBytes(name, o).finally(() => { extras.delete(name); });
   };
   const raise = (name: FileName, extra: boolean): void => {
-    if (!extra && extras.delete(name)) source.bytes(name).catch(() => { /* the same download: its first asker is told */ });
+    if (!extra && extras.delete(name)) void source.bytes(name);   // the same download, its first asker is told of a failure
   };
   const touch = (n: FileName) => { if (!order.includes(n)) order.push(n); };
   /** (T1706) the file did not open: it is not one this session has opened (`opened`, `prefetched`), and may be fetched ahead */
