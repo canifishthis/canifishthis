@@ -164,7 +164,7 @@ and when it is safe). "Never" means there is no escape, or you should not use it
 
 #### min-app (T992's list: "the app-version gate", asked here before the build)
 - Protects: a release in a data format an app cannot read would break that app. The release is stamped with the oldest
-  app allowed to apply it; older apps keep what they hold and say "Update the app to get new regulations".
+  app allowed to apply it; older apps keep what they hold and say that new data needs a newer app.
 - Stops when: the code writes a format no recorded app reads, or a `--min-app-version` you gave is lower than the
   formats need.
 - What it does for you: it derives the number (T993 item 2): the live release's stamp, raised to what the code's

@@ -70,6 +70,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
     these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
 
+### Both apps, T1670
+19. T1670, the picked day: on a phone, pick August 1 on Anderson River and open Lake trout, Sources. It says "Here, on Aug 1". Go back to
+    today: it says "Here, today".
+
 ### Mobile app
 - T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
    the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.

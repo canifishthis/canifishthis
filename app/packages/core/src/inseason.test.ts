@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   INSEASON_FAILURES, INSEASON_LINKS_FORMAT, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
-  inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
+  inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonUnplaced, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
   type InSeasonRun, type InSeasonSection,
 } from "./inseason";
 // imported, never read from disk: core has no platform (AGENTS rule 22, the boundaries gate)
@@ -334,3 +334,12 @@ describe("in-season: waters this release does not hold (T693)", () => {
   });
 });
 
+
+describe("inSeasonUnplaced (T1658)", () => {
+  const feed = (rows: number) => ({ format: "inseason-feed/1" as const, fetchedAt: "x", source: "s", removed: [],
+                                    rows: Array.from({ length: rows }, (_, i) => ({ id: `is-${i}` })) as never });
+  it("changes with no links; not when the links came, when there is no change, or before the first answer", () => {
+    expect([inSeasonUnplaced({ feed: feed(1), links: null }), inSeasonUnplaced({ feed: feed(1), links: { format: INSEASON_LINKS_FORMAT, notices: {} } }),
+            inSeasonUnplaced({ feed: feed(0), links: null }), inSeasonUnplaced(null)]).toEqual([true, false, false, false]);
+  });
+});
