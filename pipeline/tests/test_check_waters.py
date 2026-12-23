@@ -13,7 +13,7 @@ import pytest
 from pipeline.tests import under_test
 from pipeline.tools.audit import check_curated as C
 
-FILES = ("name_variants", "area_closures", "added_areas", "added_lakes", "added_streams", "continuations",
+FILES = ("name_variants", "area_closures", "added_areas", "wildlife_areas", "added_lakes", "added_streams", "continuations",
          "unmapped_waters", "cuts", "tidal_limits")
 
 
@@ -50,6 +50,7 @@ def test_the_real_files_pass_without_a_registry(waters, tmp_path):
     ("area_closures", lambda d: d["areas"][0].update(file="added_areas"), "exactly one of `layer`"),
     ("added_areas", lambda d: d["features"][0]["geometry"].update(
         coordinates=[[[p[1], p[0]] for p in d["features"][0]["geometry"]["coordinates"][0]]]), "outside BC"),
+    ("wildlife_areas", lambda d: d["features"][0]["geometry"].update(type="Point"), "wildlife_areas"),
     ("added_lakes", lambda d: d["features"][1]["properties"].update(id=d["features"][0]["properties"]["id"]),
      "duplicate id"),
     ("added_streams", lambda d: d["name_variants"][0].update(target_blk="-1"), "is no added stream"),

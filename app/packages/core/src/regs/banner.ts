@@ -201,7 +201,7 @@ export function sayOnce(strip: StripVM | null, raw: RawBanner): BannerVM {
   const big = raw.big === null ? [] : (() => { const ph = raw.big.split(" · ").filter(fresh); return ph.length ? [ph.join(" · ")] : []; })();
   const paras = raw.para !== null && fresh(raw.para) ? [raw.para] : [];
   const reopen = raw.golink !== null && raw.reopen
-    ? { text: raw.golink.split(/(?<=\.)\s+/).filter(fresh).join(" "), day: raw.reopen } : null;
+    ? { text: raw.golink.replace(/\.\s+/g, ".\n").split("\n").filter(fresh).join(" "), day: raw.reopen } : null;
   return { kind: raw.kind, big, paras, chain: raw.chain, reopen, merged: raw.merged };
 }
 

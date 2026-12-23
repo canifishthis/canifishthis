@@ -145,7 +145,7 @@ def test_every_notice_section_names_and_prints_its_licences():
 #: THE CREDITS PAGE'S ORDER: today's LICENCE_ROWS (licences.ts), plus the Terrain Tiles row (owner 2026-11-30), and (T1428) the map switch's painted fish. The pin
 #: until step 3b emits the TypeScript from the registry
 ROW_ORDER = ("synopsis", "inseason", "dfo", "fwa", "gnis", "osm", "osmland", "protomaps", "abbotsford", "burnaby",
-             "portmoody", "squamish", "terrain", "access", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
+             "portmoody", "squamish", "terrain", "access", "wildlife_areas", "obstacles", "fishobs", "lakesurveys", "recsites", "bcparks",
              "fwaobstructions", "habitataccess", "thermalscapes", "cabd", "stocking", "depth", "hydat", "forecast",
              "runs", "weather", "imagery", "imagery_mapbox", "icons", "access_icons", "switch_fish")
 

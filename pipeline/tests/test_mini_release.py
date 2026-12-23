@@ -394,7 +394,8 @@ def test_the_mini_world_holds_the_plans_inventory(chain):
     assert "lake:800000006" in in_region(1) & in_region(2)
     # a part closed all year: Mock Creek above its falls, the closure with no `when`
     closed = [p for p in parts(mock) if in_set(p[1], "r1:mock_creek@1-1", "mock_creek.r2")]
-    assert len(parts(mock)) == 2 and len(closed) == 1
+    # (T1722) four: the split at the falls and the two edges of the invented wildlife area; the row's closure holds above the falls
+    assert len(parts(mock)) == 4 and len(closed) == 2
     assert q("SELECT when_, take FROM rule WHERE rule_id = 'mock_creek.r2'") == [(None, 0)]
     # a weekday rule and an hours window, bound, and read by the reader as moments of their keys
     assert bound("r1:fixture_lake@1-1", "fixture_lake.r2") and bound("r1:fixture_river@1-1", "fixture_river.r3")
@@ -427,7 +428,7 @@ def test_the_mini_world_holds_the_plans_inventory(chain):
     assert [in_set(p[1], *supply) for p in parts(stub)] == [False, True, False]
     # 19 entries of the mini's own (two of them local closures) and 10 of the book's provincial rows the answers'
     # glossary needs (copied)
-    assert q("SELECT COUNT(*) FROM entry")[0][0] == 29
+    assert q("SELECT COUNT(*) FROM entry")[0][0] == 31
 
 
 def test_under_test_mini_is_the_committed_release_and_ci_no_build_hides_none_of_it():

@@ -152,6 +152,8 @@ export const WORDS = Object.freeze({
   DAYLIGHT_HOURS: (range: string) => `Daylight only · fishing ${range}`,
   TIMED_H: (min: number) => (min % 60 === 0 ? `${min / 60} h` : `${min} min`),
   ANGLER_TITLE: "⚠ Closed to some anglers",
+  /** (T1722, proposal) the head over an area's own rules, each listed under it: "Rules in Widgeon Valley National Wildlife Area" */
+  PLACE_TITLE: (area: string) => `Rules in ${area}`,
   TODAY_PAREN: (m: string) => "today (" + m + ")",
   NO_RULE: "no rule", ANSWER_NOLIMIT: "no limit", ANSWER_RELEASE: "release", ANSWER_CLOSED: "closed",
   OTHER_HOURS: "other hours",
@@ -489,6 +491,11 @@ export const SPECIES_SHEET = Object.freeze({
   NOTES_SUM: (region: string, n: number) => `${region}, all waters: ${n} ${n === 1 ? "note" : "notes"}`,
 } as const);
 
+/** (T1720, T1722) the line of a named area: "the" before a name that ends in "Area" (or its unit in brackets), none before a
+ *  lake's own name ("closes Cornett Lakes") */
+const areaCloses = (body: string, water: string, quote: string): string =>
+  `The ${body} closes ${/ Area( \(.+\))?$/.test(water) ? "the " : ""}${water}: “${quote}”`;
+
 /**
  * (T1512, owner 2026-12-10 "A: name the board, quote it") A LOCAL AUTHORITY'S CLOSURE (T981, `RuleFacts.cited`) told as
  * itself, never as a rule-book row: its block's tag, the level word beside its line, and the line naming the authority (its
@@ -501,10 +508,12 @@ export const LOCAL_WORDS = Object.freeze({
   PLACE: {
     city_park: { LEVEL: "City park", CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”` },
     water_supply: { LEVEL: "Drinking water area",
-                    // (T1723) an area takes "the" ("the Capilano Water Supply Area"), one lake does not ("Allen Lake")
-                    CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water.endsWith(" Area") ? "the " : ""}${water}: “${quote}”` },
+                    CLOSES: areaCloses },
+    // (T1722) words: a proposal, in the shape the owner picked for the drinking-water areas
+    wildlife_area: { LEVEL: "National Wildlife Area",
+                     CLOSES: areaCloses },
     // (T1723) a lake a nature sanctuary closes; the level word is a proposal until the owner agrees (q-city-18)
-    nature_sanctuary: { LEVEL: "Nature sanctuary", CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”` },
+    nature_sanctuary: { LEVEL: "Nature sanctuary", CLOSES: areaCloses },
   },
 } as const satisfies { TAG: string; PLACE: Record<Cited["place"], { LEVEL: string; CLOSES: (body: string, water: string, quote: string) => string }> });
 

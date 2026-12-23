@@ -53,6 +53,22 @@ describe("T1512: a local authority's closure is told as itself", () => {
     const marsh = at("Test Nature Sanctuary", "Test Lake", "NO FISHING", "nature_sanctuary");
     expect([levelOf(marsh), localClosureLine(marsh)]).toEqual(["Nature sanctuary", "The Test Nature Sanctuary closes Test Lake: “NO FISHING”"]);
   });
+  it("(T1722) a National Wildlife Area says its own words and names who runs it", () => {
+    const r = { ...lagoon({ link: "gazette.gc.ca", url: "https://gazette.gc.ca/x", body: "Canadian Wildlife Service",
+                            quote: "no person shall … fish", place: "wildlife_area" }),
+                export: { prov: { entry_name: "Columbia National Wildlife Area" } } } as unknown as RuleView;
+    expect([levelOf(r), localClosureLine(r)]).toEqual(["National Wildlife Area",
+      "The Canadian Wildlife Service closes the Columbia National Wildlife Area: “no person shall … fish”"]);
+  });
+  it("(T1722) \"the\" stands before a named Area, with or without its unit in brackets, never before a lake's own name", () => {
+    const say = (kind: "water_supply" | "wildlife_area", water: string) => LOCAL_WORDS.PLACE[kind].CLOSES("Water District", water, "No fishing.");
+    expect([say("water_supply", "Capilano Water Supply Area"), say("wildlife_area", "Columbia National Wildlife Area"),
+            say("wildlife_area", "Qualicum National Wildlife Area (Nanoose Bay)"), say("water_supply", "Cornett Lakes")]).toEqual([
+      "The Water District closes the Capilano Water Supply Area: “No fishing.”",
+      "The Water District closes the Columbia National Wildlife Area: “No fishing.”",
+      "The Water District closes the Qualicum National Wildlife Area (Nanoose Bay): “No fishing.”",
+      "The Water District closes Cornett Lakes: “No fishing.”"]);
+  });
   it("a release without the authority's name (built before T1512): null, and reported", () => {
     const seen: unknown[] = [];
     const undo = setFailureSink((e) => seen.push(e));

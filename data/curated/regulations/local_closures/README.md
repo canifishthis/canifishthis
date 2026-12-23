@@ -11,7 +11,10 @@ entry is the whole closure of one water, or (T1720) of every water inside one ar
   atlas draws, and `outside_items` leaves out a water the area's edge only clips;
 - one rule, "No Fishing", from a superior authority, so nothing in the book reopens it;
 - `authority`: who closed it and where it says so (body, instrument, section, url, quote) and the
-  kind of `place` (`city_park`, `water_supply`, `nature_sanctuary`), in place of a book row's pages.
+  kind of `place` (`city_park`, `water_supply`, `wildlife_area`, `nature_sanctuary`), in place of a book row's pages.
+
+(T1722) An area where the authority allows fishing with conditions holds its own rules in place of the closure: where an angler
+may stand, the hours, a sentence as printed. Each quotes its words. They add to the book's rules and open nothing it closes.
 
 The app says who closed the water and links that page.
 

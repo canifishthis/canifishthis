@@ -35,6 +35,7 @@ from pipeline.regs.parsing import io as parse_io
 from pipeline.atlas.reach.covered import live_match_ids, make_matcher
 from pipeline.atlas.registry import load_registry
 from pipeline.common.curated import GENERATED
+from pipeline.common.curated_write import sha_of
 
 
 def main() -> int:
@@ -88,10 +89,11 @@ def main() -> int:
 
     for region, rows in reparse_g.items():
         path = entries_dir / f"region-{region}.json"
+        was = sha_of(path)
         entries = parse_io.read_entryfile(path)
         drop = {eid for eid, _i, _n in rows}
         parse_io.write_entryfile(path, region,
-                                 [e for eid, e in entries.items() if eid not in drop])
+                                 [e for eid, e in entries.items() if eid not in drop], was=was)
         print(f"  region {region}: {len(entries)} -> {len(entries) - len(drop)} entries")
     print("\nNow re-parse the deleted rows (HUMAN-ONLY — spends credits):")
     print("    bash pipeline/regs/parsing/run_parse.sh parse")

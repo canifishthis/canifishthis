@@ -281,9 +281,9 @@ def test_hole1_the_tiles_key_holds_every_file_an_areas_def_names(tmp_path, monke
     _fake_tools(tmp_path / "bin", "tippecanoe v2.79.0")
     monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}/usr/bin{os.pathsep}/bin")
     files = area_files()
-    assert set(files) == {"added_areas"}
+    assert set(files) == {"added_areas", "wildlife_areas"}
     before = B.tiles_key(build)
-    assert set(before["area_files"]) == {"added_areas"}
+    assert set(before["area_files"]) == {"added_areas", "wildlife_areas"}
     sign = files["added_areas"]
     sign.write_bytes(sign.read_bytes() + b" ")
     after = B.tiles_key(build)
@@ -295,7 +295,7 @@ def test_hole1_the_tiles_key_holds_every_file_an_areas_def_names(tmp_path, monke
     doc["areas"].append({"id": "t1229", "file": str(second), "name_field": "name", "not_drawn": "a test"})
     defs_file.write_text(json.dumps(doc), encoding="utf-8")
     with_second = B.tiles_key(build)
-    assert set(with_second["area_files"]) == {"added_areas", str(second)}
+    assert set(with_second["area_files"]) == {"added_areas", "wildlife_areas", str(second)}
     second.write_text('{"type": "FeatureCollection", "features": [] }')
     assert B.tiles_key(build)["area_files"] != with_second["area_files"]
     second.unlink()

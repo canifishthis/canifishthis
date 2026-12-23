@@ -46,6 +46,15 @@ describe("<KeepTab> over the frozen pages", () => {
     expect(screen.getByTestId("keep-possession").textContent).toBe("Possession2 days’ quota");
   });
 
+  it("(T1722) an area's own rules stand right under the season bar, above the fish, once", () => {
+    const base = keepOf(vedder1010), at = base.caveats.length;
+    const keep: KeepVM = { ...base, order: [...base.order, { caveat: at }], caveats: [...base.caveats, {
+      kind: "place", hot: false, title: "Rules in Widgeon Valley National Wildlife Area", calm: null, later: null,
+      items: [{ what: [{ t: "text", s: "No angling (from shore)" }], where: null, rule: null, fish: null, book: [{ t: "web", s: "gazette.gc.ca", url: "https://gazette.gc.ca/x" }] }] }] };
+    expect(mount(keep).drawn).toEqual(["keep-strip", "keep-caveat", "keep-trout", "keep-otherfish", "keep-possession", "keep-wherenot"]);
+    expect(screen.getByTestId("keep-caveat").textContent).toBe("Rules in Widgeon Valley National Wildlife AreaNo angling (from shore)gazette.gc.ca ↗");
+  });
+
   it("(T1418) the possession value beside its label up to 1.3x; past it under the label, at the right (\"Possessio\" / \"n\" at 2x)", () => {
     const at = (scale: number) => {
       vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);

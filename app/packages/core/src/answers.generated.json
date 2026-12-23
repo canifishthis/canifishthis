@@ -451,6 +451,7 @@
        "enum": [
         "city_park",
         "water_supply",
+        "wildlife_area",
         "nature_sanctuary"
        ],
        "title": "Place",

@@ -12,6 +12,9 @@ calls `write` (or `write_any` when its `--out` may also be a scratch path). One 
   4. WRITE ATOMICALLY (`atomic_write`, `pipeline.common.safe_write`: the ONE copy of the temp-and-replace dance).
   5. LOG one line (`log.jsonl`): the file, the tool, who, when, the source, the old and new sha256, the backup.
 
+`was`: the sha256 of the file the new text was made from (`sha_of`, taken before the read). Another program wrote the
+file since: REFUSED, so its edit is never lost under this one. The check and the write hold one lock (`store_lock`).
+
 Same bytes as on disk: nothing is written, backed up or logged. Backups and the log are MACHINE output, so they live
 in `generated/curated_writes/` (beside a `CURATED_ROOT` copy, never inside it, for a sandboxed tree); git stays the
 history of record. Provenance (who / when / tool / source) is on the LOG RECORD: record schemas such as
@@ -71,6 +74,11 @@ def _sha(b: bytes | None) -> str | None:
     return hashlib.sha256(b).hexdigest() if b is not None else None
 
 
+def sha_of(path: Path) -> str | None:
+    """The version of a curated file as `write(was=…)` names it: take it BEFORE reading the file."""
+    return _sha(Path(path).read_bytes()) if Path(path).exists() else None
+
+
 class CuratedWriteRefused(ValueError):
     """The writer refused: nothing was written."""
 
@@ -101,7 +109,7 @@ def _validate(path: Path, text: str, old: bytes | None, validate: Callable[[str]
             if isinstance(had, dict) and "_about" in had and not (isinstance(doc, dict) and "_about" in doc):
                 raise CuratedWriteRefused(f"{name}: the new text drops the file's `_about` (AGENTS 36a) — nothing written")
     elif path.suffix == ".jsonl":
-        for i, line in enumerate(text.splitlines(), 1):
+        for i, line in enumerate(text.split("\n"), 1):
             if line.strip():
                 try:
                     json.loads(line)
@@ -147,15 +155,25 @@ def _backup(path: Path, old: bytes, stamp: str) -> Path:
 
 
 def write(path: Path, text: str, *, tool: str | None = None, by: str | None = None, source: str = "",
-          validate: Callable[[str], None] | None = None) -> dict | None:
-    """Write `text` to the curated file `path`: refuse outside the tree, validate, back up, write atomically, log.
-    Returns the log record, or None when the file already holds exactly this text (nothing done)."""
+          validate: Callable[[str], None] | None = None, was: str | None = None) -> dict | None:
+    """Write `text` to the curated file `path`: refuse outside the tree, or when the file is no longer the version `was`
+    names; validate, back up, write atomically, log. Returns the log record, or None when the file already holds exactly this text (nothing done)."""
     path = Path(path)
     if not under_curated(path):
         raise CuratedWriteRefused(f"{path} is not under the curated tree ({curated_root()}): `curated_write.write` "
                                   "writes curated files only (`write_any` for a path that may be scratch)")
+    from pipeline.regs.review.marks import store_lock          # the one lock across processes, here on the writes folder
+    with store_lock(writes_root() / "log.jsonl"):
+        return _write(path, text, tool=tool, by=by, source=source, validate=validate, was=was)
+
+
+def _write(path: Path, text: str, *, tool: str | None, by: str | None, source: str,
+           validate: Callable[[str], None] | None, was: str | None) -> dict | None:
     old = path.read_bytes() if path.exists() else None
     new = text.encode("utf-8")
+    if was is not None and _sha(old) != was:
+        raise CuratedWriteRefused(f"{path.name}: another program changed this file after it was read — nothing written; "
+                                  "run this again so both changes are kept")
     if old == new:
         return None
     _validate(path, text, old, validate)
@@ -177,5 +195,7 @@ def write_any(path: Path, text: str, **kw) -> dict | None:
     `atomic_write`. For tools whose output path is an argument that defaults to a curated file."""
     if under_curated(path):
         return write(path, text, **kw)
+    if kw.get("was") is not None and sha_of(path) != kw["was"]:
+        raise CuratedWriteRefused(f"{Path(path).name}: another program changed this file after it was read — nothing written")
     atomic_write(Path(path), text)
     return None
