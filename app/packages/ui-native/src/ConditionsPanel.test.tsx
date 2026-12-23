@@ -395,7 +395,11 @@ describe("the Change block, mounted (T144)", () => {
     expect(screen.getByText(changeBrief(low as never, "2026-09-04"))).toBeTruthy();
     expect(screen.queryByText(changeSourceLine(low as never, "2026-09-04"))).toBeNull();
     expect(screen.queryByTestId("change-more")).toBeNull();
-    fireEvent.click(within(screen.getByTestId("change-block")).getByText("More details"));
+    // the block is drawn anew when the gauge's data settles, and the fold starts closed: press until the settled one is open
+    await waitFor(() => {
+      if (!screen.queryByTestId("change-more")) fireEvent.click(within(screen.getByTestId("change-block")).getByText("More details"));
+      expect(screen.getByTestId("change-more")).toBeTruthy();
+    });
     expect(screen.getByTestId("change-more").textContent).toBe("The water is still falling on the last day shown.This is the ELF forecast.");
     expect(screen.getByTestId("change-caveat").textContent).toBe(CHANGE_LOW_WATER);
   });
