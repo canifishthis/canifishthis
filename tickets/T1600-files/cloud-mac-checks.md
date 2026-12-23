@@ -24,7 +24,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T558 item 7 (the review tool's Reports tab, branch `claude/project-thread-rwrdv9`): with the real `.run-token.prod` and
    `.run-token`, start the review tool, open Reports, press Sync. "Live app" and "Staging" each fill and say when they
    synced; statuses set before are still there; Crashes lists both. Move `.run-token.prod` away and Sync: Live app says
-   why, Staging still fills. Put it back.
+   why, Staging still fills. Put it back. (2026-12-22: Staging gave up after 30 s. Fixed; test again. It needs no worker
+   deploy: the first Sync of an old worker may take a minute or more, up to 3. After the next worker deploy: seconds.)
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 

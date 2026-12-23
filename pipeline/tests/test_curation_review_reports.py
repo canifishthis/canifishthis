@@ -101,7 +101,7 @@ def test_the_list_asks_the_worker_with_the_token_and_resolves_this_vintage(env):
     assert env["client"].get(f"/api/reports/section?sid={sid}&tiles=0000000000000000.x").json()["features"] == []
 
 
-def _workers(monkeypatch, answers: dict) -> list[tuple[str, str]]:
+def _workers(monkeypatch, answers: dict, waits: list | None = None) -> list[tuple[str, str]]:
     """The two workers stood in at the network edge: {(worker, path): body or exception}; what was asked, with which token."""
     asked = []
 
@@ -109,6 +109,8 @@ def _workers(monkeypatch, answers: dict) -> list[tuple[str, str]]:
         url = req.full_url
         host, path = url.split("/")[2].split(".")[0], url.split("/")[3].split("?")[0]
         asked.append((url, req.headers.get("Authorization")))
+        if waits is not None:
+            waits.append(timeout)
         got = answers[(host, path)]
         if isinstance(got, Exception):
             raise got
@@ -120,7 +122,8 @@ def _workers(monkeypatch, answers: dict) -> list[tuple[str, str]]:
 def test_each_source_is_asked_at_its_own_worker_with_its_own_token(env, monkeypatch):
     """(T558 item 7) production's token never goes to staging, nor staging's to production; the look-back is as long as
     the worker keeps a report."""
-    asked = _workers(monkeypatch, {("prod", "reports"): {"reports": [_report(place="A")], "truncated": False, "skipped": 0},
+    waits = []
+    asked = _workers(monkeypatch, waits=waits, answers={("prod", "reports"): {"reports": [_report(place="A")], "truncated": False, "skipped": 0},
                                    ("staging", "reports"): {"reports": [], "truncated": False, "skipped": 0}})
     since = (date.today() - timedelta(days=180)).isoformat()
     live = env["client"].get("/api/reports?source=production").json()
@@ -130,6 +133,7 @@ def test_each_source_is_asked_at_its_own_worker_with_its_own_token(env, monkeypa
     assert (live["source"], live["since"], [r["context"]["place"] for r in live["reports"]]) == ("production", since, ["A"])
     assert (test["source"], test["reports"]) == ("staging", [])
     assert "tok-" not in json.dumps([live, test])
+    assert waits == [180, 180]                                # 30 s was too short for staging's 180 days (2026-12-22)
 
 
 def test_the_look_back_is_what_the_worker_keeps(env):

@@ -43,6 +43,9 @@ SOURCES = {"production": "prod", "staging": "staging"}
 KEPT_DAYS = 180
 #: the most reports the worker sends (the `max` index.ts passes; pinned by the same test)
 SENT_MAX = 500
+#: seconds to wait for a worker. One from before T558 item 7's worker half reads 180 days day by day, which took longer
+#: than the 30 s this waited on staging (the Mac, 2026-12-22), so its list never came.
+WAIT_S = 180
 
 
 class ReportsUnavailable(Exception):
@@ -71,7 +74,7 @@ def _ask(source: str, what: str, since: str | None, opener, **query: str) -> dic
     token = _token(source)
     url = f"{WORKERS[SOURCES[source]][0]}/{what}?{urllib.parse.urlencode({'since': since, **query})}"
     try:
-        body = http_get_json(url, token, opener)
+        body = http_get_json(url, token, opener, timeout=WAIT_S)
     except SourceError as e:
         raise ReportsUnavailable(f"the {source} worker: {e}") from e
     if not isinstance(body, dict) or not isinstance(body.get(what), list):
@@ -83,8 +86,9 @@ def _ask(source: str, what: str, since: str | None, opener, **query: str) -> dic
 def fetch(source: str, since: str | None = None, opener=None) -> dict:
     """Every report the `source` worker holds since `since` (YYYY-MM-DD; default KEPT_DAYS back), newest first. (T291)
     Reports a tool sent come back too, flagged `test: true`: the Reports tab hides them by default and a toggle shows
-    them. A FULL list the worker calls whole is "not known" (None): it stops reading days at SENT_MAX, so it can hold
-    exactly that many, have older ones, and still say `truncated: false` (T558 item 7)."""
+    them. A FULL list the worker calls whole is "not known" (None): one from before T558
+    item 7's worker half stops reading days at SENT_MAX, so it can hold exactly that many, have older ones, and still say
+    `truncated: false`."""
     got = _ask(source, "reports", since, opener, test="1")
     if got["truncated"] is False and len(got["reports"]) + (got["skipped"] or 0) >= SENT_MAX:
         got["truncated"] = None

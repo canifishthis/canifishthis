@@ -49,9 +49,10 @@ window (cb1ac2397); W9 purge failures (dd7032d6c).
    live app first".
    LEFT (owner): triage state in a file beside the marks. AGENTS 66 says the review app writes one thing, a mark, and
    "never add a write route", so the status stays in the browser until he changes that rule.
-   LEFT (Claude, worker): `listReportsCounted` says `truncated: false` when the days read hold exactly 500 reports and
-   older days hold more (it stops before looking). The review tool reads a list of 500 as "not known if complete" and drops
-   no kept report on it; the fix is to stop only past 500.
+   Mac test 2026-12-22, FAILED: "Staging's Reports list never fills: the tool gives up after 30 seconds." Fixed in the same
+   PR: the worker lists the store whole and reads six reports at once (it asked for each of the 180 days, twice), and no
+   longer calls a list whole when a day fills it to exactly 500; the tool waits 180 s, so it also works on a worker not
+   yet deployed. Waits for the Mac to test again. The worker half reaches staging and production with their next deploy.
 8. **report/3 locator.** (Severity 2.) A report's `section` is a section handle of one tiles vintage (core/src/menu/report.ts:89,
    194-195, 242) plus water id, part and the MAP CENTRE rounded to 3 places (report.ts:111-115), not the tap point; the
    review app resolves the handle only for this build's handle digest (curation-review/backend/reports.py:86-88,
