@@ -59,11 +59,18 @@ export const OPEN = Object.freeze({
 const TF = /^tf:(?:CT|DV|EB|GB|LT|RB|ST)(?:\/(?:wild|hatchery))?(?:\|id)?$/;
 const SRCS = /^srcs:(?:bait|ways|always|boats|gear|gl\|(?:mode|lines|hook|weight))$/;
 
+/** `rule:<entry>::<rule>`, no space in it. Looked for by position: a pattern with "::" between two open runs reads a long
+ *  key again and again (CodeQL js/polynomial-redos), and a key comes from a link. */
+function isRuleKey(k: string): boolean {
+  const at = k.indexOf("::", "rule:x".length);
+  return k.startsWith("rule:") && at > 0 && at + 2 < k.length && !/\s/.test(k);
+}
+
 /** A sheet key the app knows, or null (an unknown shape is refused — the date sheet is D7's, not a SheetKey). */
 export function parseSheetKey(k: string): SheetKey | null {
   // no "parts": the Parts sheet is removed (T698, owner 2026-11-12) — a start link `sheet=parts` is refused, said
   if (k === "hatch" || k === "pos:pos") return k;
-  if (/^rule:\S+::\S+$/.test(k)) return k as SheetKey;   // entry ids carry ":" ("zp:conduct"); "::" joins entry and rule
+  if (isRuleKey(k)) return k as SheetKey;   // entry ids carry ":" ("zp:conduct"); "::" joins entry and rule
   if (/^gl:[a-z0-9_]+(?:,[a-z0-9_]+)*$/.test(k)) return k as SheetKey;
   if (/^sp:[A-Za-z0-9_]+(?:\|src)?$/.test(k)) return k as SheetKey;
   if (SRCS.test(k)) return k as SheetKey;
