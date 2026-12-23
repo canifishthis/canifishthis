@@ -17,7 +17,7 @@ Seen on GitHub December 22, 6 PM. Look again before each step. The order to merg
 | Group | What | Waits for |
 |---|---|---|
 | On main | every fix merged since rc.1 was cut, with #1146, #1148, #1150, #1151 | nothing |
-| Fixes with no question open | #1186 #1194 #1195 #1199 #1202 #1206 #1208 #1210 #1211 #1212 #1213 #1214, and T1671, T1684, T1685, T1687, T1689, T1707, T1730, T1731, T1738, T1740 (no PR seen yet) | green checks and the queue |
+| Fixes with no question open | #1186 #1194 #1195 #1199 #1202 #1206 #1208 #1210 #1211 #1212 #1213 #1214 #1217 (T1718, before rc.2: it saves 191 live water addresses the new data could move), and T1671, T1684, T1685, T1687, T1689, T1707, T1730, T1731, T1738, T1740 (no PR seen yet) | green checks and the queue |
 | The website's date switches (T1705) | their own pull request, not open yet | being made smaller after its review; no answer from him (part 4) |
 | Words he picked December 22 | #1189 #1193 #1198, and T1708, T1732, T1737 | the words put in, green checks and the queue. He may still change some |
 | The owner's words | #1163 #1164 #1175 #1177 #1178 #1185 #1197, and T1672, T1674, T1679, T1688, T1734 | his picks on the findings page |
@@ -32,7 +32,9 @@ pictures first), #1181, the regions tile rebuild of T1688, any "no code yet" lin
 answered by the cutoff. A fix that waits for words may not go in with words he has not agreed to.
 
 **Kept out on purpose:**
-- #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`, so this release runs on tools rc.1 proved.
+- #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`. Without it, two checks are
+  by hand: deploy the staging data worker before the data if `deploy/staging/data-worker.js` changed (it had not on December 22), and
+  compare the release the production pages were built on with the live data before that website goes up.
 - Code structure fixes 1, 2 and 5: they merge only after main is in release/1.1.0 (part 2). 3, 4 and 6 may go in if merged by the cutoff.
 - Dependabot PRs: never during a release (W70). #1136 #1139 #1140 #1205: our own tools, no need to wait for them.
 - Stocked lakes (T200), and audit findings he has not gone through: 1.2.0.
@@ -60,7 +62,9 @@ Then, before the push:
 1. Write `CHANGELOG.md`'s 1.1.0 entry again: `release_version.changelog_with(text, changelog_section("1.1.0", <day>, decide_at("HEAD")),
    "1.1.0")`, then `changelog_window`. The cut did this by itself; a merge does not.
 2. New What's new bullets in `changelog.ts` for the bigger release. The owner clears the words. `node scripts/check-changelog.mjs`.
-3. Push. From here nothing merges main in again: a late fix lands on main, then `git cherry-pick -x` (release-by-hand.md).
+3. The release tools are not rc.1's any more: #1182 (merged) and #1210 make them stricter. Expected once: "NOT COMPARED" for three lists.
+   Any other new stop (the card check, a river cut that could not be made, a gauge that moved) is a finding to read, never to skip.
+4. Push. From here nothing merges main in again: a late fix lands on main, then `git cherry-pick -x` (release-by-hand.md).
 
 ## 3. Order and dates (a proposal)
 | When (Vancouver) | What | Who |
