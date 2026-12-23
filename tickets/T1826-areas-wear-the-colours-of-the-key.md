@@ -21,5 +21,5 @@ The areas are drawn in the key's own colours (`opacity.basin` 1 in the three loo
 
 ## Owner
 - [x] 2026-12-23 — Is it a bug that the areas are paler than their key? (findings page, isbug-r14-paint-1) "yes", no note.
-- [ ] 2026-12-23 — Zoomed out, how should the areas and the key get the same colour: A the areas get the key's full colours (built), B the areas
-  stay pale and the key turns pale too, C as today? (findings page)
+- [x] 2026-12-23 — Zoomed out, how should the areas and the key get the same colour? (findings page, q-words-63) A: the areas get the key's full
+  colours. No note.
