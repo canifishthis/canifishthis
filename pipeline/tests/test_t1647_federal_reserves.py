@@ -11,14 +11,15 @@ import pytest
 from shapely.geometry import box
 
 from pipeline.common import sources
-from pipeline.common.curated import CURATED, SOURCE
+from pipeline.common.curated import SOURCE
+from pipeline.tests import under_test
 
 RESERVES, NATIONS = "indian_reserves", "aboriginal_lands"
 
 
 @pytest.fixture(scope="module")
 def defs():
-    areas = json.loads(Path(CURATED.waters.area_closures).read_text(encoding="utf-8"))["areas"]
+    areas = json.loads(Path(under_test.curated().waters.area_closures).read_text(encoding="utf-8"))["areas"]
     return {a["id"]: a for a in areas if a.get("tile_layer") == "indigenous_land"}
 
 
