@@ -140,3 +140,58 @@ def test_the_curated_places_and_notices_name_each_other():
     places, closing = NP.load(), [n for n in N.load() if "closes" in n]
     assert {p.location_id.removesuffix(NP.ENDED) for p in places} == {n["closes"]["place"] for n in closing}
     assert all(isinstance(e, Extent) for p in places for e in p.binding.extents)
+
+
+def _silver_salmon():
+    """The real atlas steps on the river's own Freshwater Atlas lines: chains, graph, the curated cuts, the registry."""
+    from pathlib import Path
+
+    from shapely.geometry import LineString
+
+    from pipeline.atlas.graph import cutting
+    from pipeline.atlas.graph.blk_chains import FidRow, build_blk_chains
+    from pipeline.atlas.graph.graph import build_section_geometries, build_stream_graph
+    from pipeline.atlas.registry.build import build_registry
+    from pipeline.atlas.splits.anchors import resolve_split_defs
+    from pipeline.atlas.splits.sectionizer import split_graph_at
+    from pipeline.atlas.splits.splits import load_split_defs
+    from pipeline.common.curated import CURATED
+    doc = json.loads((Path(__file__).parent / "fixtures" / "silver_salmon_river.json").read_text(encoding="utf-8"))
+    rows = []
+    for r in (dict(zip(doc["fields"], x)) for x in doc["rows"]):
+        line = LineString(r["coords"])
+        down, up = cutting.blk_endpoints(line)
+        rows.append(FidRow(fid=str(r["fid"]), blk=r["blk"], wsc=r["wsc"], edge_type=r["edge_type"], wbk=r["wbk"],
+                           gnis_id=r["gnis_id"], gnis_name=r["gnis_name"], stream_order=r["order"],
+                           stream_magnitude=r["magnitude"], down_m=r["down_m"], up_m=r["up_m"], geometry=line,
+                           down_node=down, up_node=up, watershed_key=r["blk"]))
+    kuthai, blks = "329409949", {r.blk for r in rows}
+    chains = build_blk_chains(rows, {kuthai: "lake"})
+    g = build_stream_graph(chains, rows, {kuthai: "lake"}, {kuthai: "Kuthai Lake"})
+    unplaced: list = []
+    defs = [d for d in load_split_defs(str(CURATED.waters.cuts)) if "kuthai_lake" in d.id]
+    split_graph_at(g, build_section_geometries(chains, rows, {kuthai: "lake"}), resolve_split_defs(defs, chains, unplaced=unplaced))
+    assert (len(defs), unplaced, len(blks)) == (2, [], 2)
+    return g, build_registry(g, pinned={}, source=None)
+
+
+def test_silver_salmon_river_is_closed_from_its_mouth_to_and_including_kuthai_lake_and_no_further(monkeypatch):
+    """The creek between the lake and the river has no name, so the registry holds no item for it (`with_unnamed_lines`)."""
+    from pipeline.atlas.splits import pfma_drainage
+    monkeypatch.setattr(pfma_drainage, "basin_areas", lambda *a, **kw: {})
+    g, reg = _silver_salmon()
+    place = [p for p in NP.load() if p.water == "Silver Salmon River and Kuthai Lake"]
+    rows = D.resolve_notice_places(place, reg, g, outside=frozenset())
+    assert [r["sections"] for r in rows] == [rows[0]["sections"]] * 2       # the place and its `-ended` twin
+    shut = set(rows[0]["sections"])
+
+    def km(name):
+        """(the part of the line that is closed, the part that is not), in km from its mouth"""
+        on = [n for n in g.nodes.values() if n.kind.value == "stream" and (n.display_name or "a creek with no name") == name]
+        return [(round(min(n.down_m for n in ns) / 1000, 1), round(max(n.up_m for n in ns) / 1000, 1))
+                for ns in ([n for n in on if n.node_id in shut], [n for n in on if n.node_id not in shut])]
+    # 25.1 km on the atlas's own line: the fixture's is thinned, so a little shorter
+    assert km("Silver Salmon River") == [(0.0, 24.7), (24.7, 44.0)]
+    assert km("a creek with no name") == [(0.0, 0.4), (4.0, 10.8)]
+    assert [n.display_name for n in g.nodes.values() if n.kind.value == "lake" and n.node_id in shut] == ["Kuthai Lake"]
+    assert not any(i.startswith("blk:") for i in reg)                        # the item lives in the reach run only

@@ -191,6 +191,25 @@ def resolve_all(registry, graph, *, entries_dir: Optional[Path] = None, outside=
     return rows
 
 
+def with_unnamed_lines(places: Iterable, registry, graph):
+    """The registry with one item for each UNNAMED blue line (`blk:`) a notice's place names. The atlas registry keeps
+    named waters only, and a notice can reach through a creek nobody named (Kuthai Lake's, into the Silver Salmon River).
+    For this run only: no screen and no search ever sees the item, so no name is made up for it."""
+    from pipeline.atlas.registry.build import item_boundaries
+    from pipeline.common.models.enums import NodeKind
+    wanted = {i for p in places for e in p.binding.extents for i in ([e.item_id] if e.item_id else e.item_ids)
+              if i.startswith("blk:") and i not in registry}
+    if not wanted:
+        return registry
+    lines: Dict[str, list] = {}
+    for n in graph.nodes.values():
+        if f"blk:{n.blk}" in wanted and n.kind == NodeKind.stream:
+            lines.setdefault(f"blk:{n.blk}", []).append(n)
+    from pipeline.common.models.registry import RegistryItem
+    return {**registry, **{i: RegistryItem(id=i, name="", kind="stream", section_ids=tuple(n.node_id for n in ns),
+                                           boundaries=item_boundaries(ns, i.replace(":", "_"))) for i, ns in lines.items()}}
+
+
 def resolve_notice_places(places: Iterable, registry, graph, *, outside=None, tidal=None,
                           diagnostics: Optional[list] = None) -> List[dict]:
     """T1645: one row per fishery notice's place, in the places' shape. One that binds nothing STOPS the run: it is a
@@ -198,6 +217,8 @@ def resolve_notice_places(places: Iterable, registry, graph, *, outside=None, ti
     from pipeline.atlas.reach.build import build_reach
     from pipeline.regs.dfo_salmon import entries as E
     rows: List[dict] = []
+    places = list(places)
+    registry = with_unnamed_lines(places, registry, graph)
     for p in places:
         entry, rules = E.to_reach_input(p, [{}], None, siblings={})
         b, diags = build_reach(entry, rules[0], registry, graph, outside=outside, regional=False, tidal=tidal)

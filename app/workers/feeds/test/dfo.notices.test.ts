@@ -210,6 +210,13 @@ describe("(T1645) approved fishery notices", () => {
     expect(() => readNotices(file(C, other), () => {})).toThrow("the notices of 6:test-drainage:notice close different fish: give each its own place");
   });
 
+  it("a renewal must hold the older notice's live day, or no notice would speak for the place", () => {
+    const next = { ...C, fn: "FN0002", from: "2027-04-01", to: "2028-03-31", closes: { ...C.closes!, live: null } };
+    const old = { ...C, closes: { ...C.closes!, live: "2026-12-01" } };
+    expect(() => readNotices(file(old, next), () => {})).toThrow("the notices of 6:test-drainage:notice hold different `live` days: it is the place's day, the same on each");
+    expect(readNotices(file(old, { ...next, closes: old.closes }), () => {})!.length).toBe(2);
+  });
+
   it("the file R2 holds before the next sync (dfo-notices/1) is still read", () => {
     expect(readNotices(JSON.stringify({ format: "dfo-notices/1", notices: [N] }), () => {})).toEqual([N]);
   });

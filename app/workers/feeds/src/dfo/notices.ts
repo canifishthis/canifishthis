@@ -87,12 +87,15 @@ export function readNotices(text: string | null, log: (s: string) => void): Fish
   const keys = list.map(keyOf);
   const twice = keys.find((k, i) => keys.indexOf(k) !== i);
   if (twice) throw new Error(`dfo: notices.json holds ${twice} twice`);
-  const fish = new Map<string, string>();
+  const fish = new Map<string, string>(), live = new Map<string, string | null>();
   for (const { closes: c } of list) {
     if (!c) continue;
     const mine = [...c.species].sort().join();
     if ((fish.get(c.place) ?? mine) !== mine) throw new Error(`dfo: notices.json: the notices of ${c.place} close different fish: give each its own place`);
     fish.set(c.place, mine);
+    // a renewal with no `live` would speak for the place in nobody's name, and the water would open
+    if (live.has(c.place) && live.get(c.place) !== c.live) throw new Error(`dfo: notices.json: the notices of ${c.place} hold different \`live\` days: it is the place's day, the same on each`);
+    live.set(c.place, c.live);
   }
   return list;
 }

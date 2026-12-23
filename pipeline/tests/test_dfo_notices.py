@@ -59,6 +59,9 @@ def test_the_notices_of_one_place_close_the_same_fish(tmp_path):
     one, two = {**GOOD, "closes": c}, {**GOOD, "fn": "FN0002", "closes": {**c, "species": ["CM"]}}
     with pytest.raises(N.NoticeError, match="the notices of 6:x:notice close different fish"):
         N.load(_file(tmp_path, one, two))
+    old, renewed = {**one, "closes": {**c, "live": "2026-12-01"}}, {**one, "fn": "FN0002"}
+    with pytest.raises(N.NoticeError, match="the notices of 6:x:notice hold different `live` days: it is the place's day, the same on each"):
+        N.load(_file(tmp_path, old, renewed))
 
 
 def test_the_curated_file_is_staged_as_it_is(tmp_path):

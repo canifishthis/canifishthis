@@ -14,7 +14,8 @@ gets wrong), `items_from` (how the ids were found), `approved` (the owner's word
 (T1645 step 2) Optional `closes`: the notice is the ANSWER on a place of `notice_places.json`, not only a banner:
 `{place, species, rows, live}`: the place's id, the fish it closes (DFO codes, or SA: all salmon), which of its `rows` say
 so, and `live`: null until the data release that holds the place is live, then the day it went live. From then the live
-feed says the closure; the banner stays 30 days more, for the phones that still hold an older release.
+feed says the closure; the banner stays 30 days more, for the phones that still hold an older release. It is the PLACE's day,
+so a renewal carries the older notice's: with null there, no notice would speak for the place, and the water would open.
 """
 from __future__ import annotations
 
@@ -90,12 +91,16 @@ def _is_day(v) -> bool:
 
 
 def _one_fish_list_a_place(p: Path, notices: list[dict]) -> None:
-    """The notices of one place close the same fish: one speaks for the place at a time, so another list would open a fish."""
+    """The notices of one place close the same fish and hold the same `live`: one speaks for the place at a time, so another
+    list would open a fish, and a renewal with no `live` would open the water."""
     fish: dict[str, tuple] = {}
+    live: dict[str, str | None] = {}
     for n in (n for n in notices if "closes" in n):
         mine = tuple(sorted(n["closes"]["species"]))
         if fish.setdefault(n["closes"]["place"], mine) != mine:
             raise NoticeError(f"{p}: the notices of {n['closes']['place']} close different fish: give each its own place")
+        if live.setdefault(n["closes"]["place"], n["closes"]["live"]) != n["closes"]["live"]:
+            raise NoticeError(f"{p}: the notices of {n['closes']['place']} hold different `live` days: it is the place's day, the same on each")
 
 
 def closing_rule(n: dict) -> dict:

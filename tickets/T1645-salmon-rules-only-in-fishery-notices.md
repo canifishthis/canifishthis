@@ -48,11 +48,14 @@ Order: the worker first, then the input (`sync-inputs.sh` refuses a format the d
 - Order: the worker (it reads the old and the new file), then the data release, then the day it went live in `closes.live` and a
   sync. Until that sync the waters read as today, with the banner. After it the banner stays 30 days more, for phones that still
   hold the older release; those also read "DFO lists 1 place in Region 6 that are not in this app yet" until they update.
-- Known and left: a notice approved before its first day shows in the feed only from that day.
+- A renewal carries the older notice's `live` day (it is the place's); both checkers refuse another one, or the water would open.
+- Known and left: a notice approved before its first day shows in the feed only from that day. While the feed does not speak for a
+  place (before `closes.live`, or once a notice is removed), the card's Source still prints the notice's words under the page's answer.
 - **Silver Salmon River ends at Kuthai Lake.** Asked "Close all of Silver Salmon River to salmon, or only below Kuthai Lake?" the
   owner chose "Close only up to Kuthai Lake" and wrote "No use the actual location dfo said" (2026-12-22, RULINGS E47). Closed:
   the river from the Nakina to the creek that drains the lake (25.1 of its 44.0 km), that creek (382 m), and the lake. The 18.9
-  km above, and the creeks into the lake, keep the Taku page's rules. Two new cuts in `waters/cuts.json`: this step needs an atlas
+  km above, and the creeks into the lake, keep the Taku page's rules. The creek has no
+  name, so the reach run gives it an item of its own, that no screen sees. Two new cuts in `waters/cuts.json`: this step needs an atlas
   build before its reach run (PR 1141 needs one too). Until the release, the banner shows on the whole river, in DFO's words.
 - Before any Taku sockeye opening is read, Silver Salmon River must be its own place, or the opening would cover it.
   FN0780 prints that opening's first day as "July 15, 2025" and its last as "September 01, 2026": the year needs a person.
