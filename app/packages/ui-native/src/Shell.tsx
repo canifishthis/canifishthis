@@ -635,7 +635,7 @@ export function Shell(p: ShellProps) {
   const layersSheet = () => screen("sheet", "layers", (
     // G1: an open sheet is a back layer — every platform's back closes it before it pops the route
       <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} palette={palette}
-                   vm={sheetKind === "picker" ? col.groundLayers : sheetKind === "water" ? col.infoLayers : col.sheetLayers}
+                   vm={sheetKind === "picker" ? col.groundLayers : sheetKind === "water" ? col.waterLayers : col.sheetLayers}
                    // (T1501, owner 2026-12-11) every tile is chosen, Corridors too: it never jumps to Offline maps
                    onChoose={col.onChooseLayer}
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
@@ -695,7 +695,7 @@ export function Shell(p: ShellProps) {
                      mapDay={mapDay} onDay={setMapDay}
                      // (T1297) the Info tab's "Show on map": the browse map framed on a box, as a region page's "Open the map" does (line ~419)
                      onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); nav.afterClose(() => search.landOnBox(box)); }}
-                     // (T1378) the water map's Layers button: the water's own sheet (the ground rows, Map / Satellite / Corridors, and the water's switches: Spots, Private, Obstacles)
+                     // (T1378) the water map's Layers button: the water's own sheet (the ground rows alone: Map / Satellite / Corridors, T1825)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;
