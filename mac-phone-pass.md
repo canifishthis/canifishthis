@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 09:10Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 09:50Z; section D of mac-ready.md)
 Blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -39,6 +39,9 @@ A failed line becomes a new ticket.
      coming and open it again: the "Regulations data" download does not come a second time.
    - T1764 and T1761 (a second PR, after #1194): new install on Android 13 or later: More, Notifications says "The phone will ask you to allow notifications when you turn one on."
      before anything is turned on. The test bed's push-absent (Android) and push (iPhone) scenarios press the new question.
+   - #1270 (T1765), once merged. iPhone on another phone's hotspot, "Wi-Fi only" on: save a small satellite area, it says "Waiting for Wi-Fi". Android, installed from Google Play, with an
+     update on offer: Update, then "No thanks": the Update button in the bell comes back. Update again and accept, type a visit until the download ends: the app does not restart
+     until the visit is saved or closed, then it restarts by itself a few seconds later.
    - After the data build, #1224 (T1800 to T1803; tickets/T1800-files/mac-checks.md in that PR): the amber striped Rubble Creek area with its name; amber warnings on Daisy Lake,
      Cheakamus River, Bleeker Lake and Pinchi Lake; the red part of Seton, Morice and Prudhomme lakes on closed days.
    - Settings: #1196 Colour-blind stays after a restart.
