@@ -55,7 +55,7 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
     : status ? [{ colour: palette.waterStatus[status], word: WATER_STATUS[status].label }] : [];
   const [focus, setFocus] = useState<"row" | "go" | null>(null);
   // (T1418) the name's line, measured: at a large text size the name grows only as far as its longest word fits it
-  const [nameWidth, setNameWidth] = useState(0);
+  const [rowWidth, setRowWidth] = useState(0);
   // The ring is for the KEYBOARD. A tap focuses the control too, and a ring left round every row the reader clicked
   // reads as a second, louder selection — so a focus that follows a press is not drawn (what the web calls
   // :focus-visible).
@@ -85,8 +85,8 @@ export function Hit({ palette, tone, bar, band, name, alias, sub, strongSub, sel
                    ...(focus === "row" || highlight === "row" ? ring : null),
                  })}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-              onLayout={(e) => setNameWidth(e.nativeEvent.layout.width - dots.length * 16)}>
-          <Text testID="hit-name" maxFontSizeMultiplier={wholeWordScale(name, 20, nameWidth)}
+              onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
+          <Text testID="hit-name" maxFontSizeMultiplier={wholeWordScale(name, 20, rowWidth - dots.length * 16)}
                 style={{ ...TYPE.name, fontSize: 20, lineHeight: 23, color: palette.ink, flexShrink: 1 }}>
             {name}
           </Text>

@@ -52,6 +52,8 @@ describe("one water, one day, one status on every surface", () => {
     expect(/<SearchSheet[^>]*day=\{mapDay\}/s.test(shell)).toBe(true);
     // (T1733) and the salmon the map holds, whose closures of all fishing the map draws
     expect(/<SearchSheet[^>]*salmon=\{col\.salmonFacts\}/s.test(shell)).toBe(true);
+    // (T1734) and whether the map is in its Salmon view, whose answers the dots then are
+    expect(/<SearchSheet[^>]*salmonView=\{tab === "map" && col\.regsLayer === "salmon"\}/s.test(shell)).toBe(true);
     const row = readFileSync(new URL("../packages/ui-native/src/search/SheetRow.tsx", import.meta.url), "utf8");
     expect(row).not.toMatch(/bcNow\(|new Date\(/);
     const search = readFileSync(new URL("../packages/ui/src/search.ts", import.meta.url), "utf8");
