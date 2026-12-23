@@ -159,7 +159,14 @@ export interface NotificationsVM {
   /** (T527) the note on saved alerts this version could not keep has been read */
   dismissRefused(): void;
   openSettings(): void;
+  /** (T1761) the question to put before a switch moves (core `NOTIFY_WORDS.ask`); null: none */
+  readonly ask: NotifyAsk | null;
+  /** its answer: yes does what was pressed, no leaves every switch as it was */
+  answer(yes: boolean): Promise<void>;
 }
+
+/** (T1761, owner 2026-12-22) `off`: everything is about to be turned off. `on`: one thing is turned on while everything is off. */
+export type NotifyAsk = "off" | "on";
 
 /** The notifications' state and actions; null where the app has none (the web, a screen mounted alone). */
 export function useNotifications(): NotificationsVM | null {
@@ -169,6 +176,7 @@ export function useNotifications(): NotificationsVM | null {
   const [permission, setPermission] = useState<NotifyPermission | null>(() => ctx?.permission.get() ?? null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState<{ readonly ask: NotifyAsk; readonly go: () => Promise<void> } | null>(null);
   useEffect(() => {
     if (!c) return;
     setState(c.settings.read());
@@ -208,20 +216,29 @@ export function useNotifications(): NotificationsVM | null {
   }, [ctx]);
 
   if (!c || !state) return null;
+  /** One switch turned on. While all notifications are off it is asked first, unless the phone's own dialog is about to ask. */
+  const turnOn = async (fn: (s: NotifyState) => NotifyState) => {
+    const go = async () => { write((s) => fn(setNotifyOn(true)(s))); await allow(); };
+    if (c.settings.read().on || permission === "undetermined") await go();
+    else setAsked({ ask: "on", go });
+  };
   return {
     state, permission, asking, error, canAppVersion: c.appVersion === true, push: hasPush(c), pushStatus,
     // (re-review) the send that is pending or failed, again: the register while a notification is on (T1116: and the
     // phone's permission granted), else the unregister
     retryPush: () => { c.platform.push?.(pushWanted(state, permission)).catch(reportFailure); },
-    setOn: async (on) => { write(setNotifyOn(on)); if (on) await allow(); },
-    setUpdateReady: async (on) => { write((s) => (on ? setNotifyOn(true)(setReady(true)(s)) : setReady(false)(s))); if (on) await allow(); },
-    setAppVersion: async (on) => { write((s) => (on ? setNotifyOn(true)(setAppVersionNotice(true)(s)) : setAppVersionNotice(false)(s))); if (on) await allow(); },
+    setOn: async (on) => {
+      if (on) { write(setNotifyOn(true)); await allow(); } else setAsked({ ask: "off", go: async () => write(setNotifyOn(false)) });
+    },
+    setUpdateReady: async (on) => { if (on) await turnOn(setReady(true)); else write(setReady(false)); },
+    setAppVersion: async (on) => { if (on) await turnOn(setAppVersionNotice(true)); else write(setAppVersionNotice(false)); },
     putRule: async (r, seen = null) => { write(put(r, seen)); await allow(); },
-    // (T1698) with all notifications off nothing would ring, so the phone is not asked: the top switch asks when it is turned on
-    setRuleOn: async (id, on) => { write(ruleOn(id, on)); if (on && c.settings.read().on) await allow(); },
+    setRuleOn: async (id, on) => { if (on) await turnOn(ruleOn(id, true)); else write(ruleOn(id, false)); },
     removeRule: (id) => write(drop(id)),
     dismissRefused: () => write(dismissRefused),
     openSettings: () => c.platform.openSettings(),
+    ask: asked?.ask ?? null,
+    answer: async (yes) => { setAsked(null); if (yes) await asked?.go(); },
   };
 }
 

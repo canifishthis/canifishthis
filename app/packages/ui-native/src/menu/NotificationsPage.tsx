@@ -21,6 +21,7 @@ import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
 import { ErrorState } from "../ErrorState";
+import { Sheet } from "../Sheet";
 import { AlertEditor, AlertStatus, newAlert } from "../AlertMe";
 import { Fold } from "../regs/sheet/Fold";
 import { hitProps } from "../regs/hit";
@@ -182,6 +183,23 @@ function PushLine({ n, palette }: { n: NotificationsVM; palette: Palette }) {
   );
 }
 
+/** (T1761) the question before everything is turned off, or before one thing turns notifications on again; closing it is Cancel */
+function AskSheet({ n, palette }: { n: NotificationsVM; palette: Palette }) {
+  const q = n.ask && W.ask[n.ask];
+  const no = () => { void n.answer(false); };
+  return (
+    <Sheet open={q !== null} onClose={no} title={q?.title ?? ""} palette={palette} dialog>
+      {q && (
+        <View testID={`notify-ask-${n.ask}`} style={{ paddingVertical: SPACE.s2, gap: SPACE.s3 }}>
+          <Text style={{ ...TYPE.body, color: palette.ink }}>{q.text}</Text>
+          <Button palette={palette} label={q.yes} testID="notify-ask-yes" onPress={() => { void n.answer(true); }} />
+          <Button palette={palette} kind="ghost" label={q.no} testID="notify-ask-no" onPress={no} />
+        </View>
+      )}
+    </Sheet>
+  );
+}
+
 export function NotificationsPage({ n, palette, source = null }: {
   n: NotificationsVM; palette: Palette;
   /** the gauges: "Add an alert" and its editor; null: adding is not offered here */
@@ -193,6 +211,7 @@ export function NotificationsPage({ n, palette, source = null }: {
   const [saved, setSaved] = useState(false);
   return (
     <View testID="notifications-page" style={{ gap: SPACE.s4 }}>
+      <AskSheet n={n} palette={palette} />
       <Card palette={palette}>
         <SwitchRow palette={palette} testID="notify-master" first label={W.master.label} hint={W.master.hint} on={s.on}
                    onPress={() => { void n.setOn(!s.on); }} />
@@ -249,10 +268,10 @@ export function NotificationsPage({ n, palette, source = null }: {
         <Kicker palette={palette}>{W.sections.other}</Kicker>
         <Card palette={palette}>
           <SwitchRow palette={palette} testID="notify-update-ready" first label={W.updateReady.label} hint={W.updateReady.hint}
-                     on={s.on && s.updateReady} onPress={() => { void n.setUpdateReady(!(s.on && s.updateReady)); }} />
+                     on={s.updateReady} onPress={() => { void n.setUpdateReady(!s.updateReady); }} />
           {n.canAppVersion && (
             <SwitchRow palette={palette} testID="notify-app-version" label={W.appVersion.label} hint={W.appVersion.hint}
-                       on={s.on && s.appVersion} onPress={() => { void n.setAppVersion(!(s.on && s.appVersion)); }} />
+                       on={s.appVersion} onPress={() => { void n.setAppVersion(!s.appVersion); }} />
           )}
         </Card>
       </View>

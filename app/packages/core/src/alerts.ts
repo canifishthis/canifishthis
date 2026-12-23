@@ -411,7 +411,19 @@ export const NOTIFY_WORDS = {
     pendingOff: "Turning off server signals is pending. The server is busy for this connection. The app will try again the next time it starts.",
     retry: "Try again",
   },
-  master: { label: "Notifications", on: "On", off: "Off", hint: "Turn every notification from this app on or off." },
+  master: { label: "Notifications", on: "On", off: "Off", hint: "Turn off to stop every notification from this app." },
+  /**
+   * (T1761, owner 2026-12-22) THE TWO QUESTIONS ON MORE → NOTIFICATIONS. PROPOSED WORDS until the owner agrees. `off`: before the top
+   * switch turns every switch on the page off. `on`: a switch turned on while all notifications are off.
+   */
+  ask: {
+    off: { title: "Turn off all notifications?",
+           text: "This turns off every gauge alert and every other notification. Your alerts stay in the list. You can turn each one on again.",
+           yes: "Turn off all", no: "Cancel" },
+    on: { title: "Turn notifications on?",
+          text: "All notifications are off. This turns on notifications, but only the one that you picked.",
+          yes: "Turn on", no: "Cancel" },
+  },
   updateReady: { label: "New regulations data", hint: "Tell me when new regulations data is ready to download." },
   appVersion: { label: "New app version", hint: "Tell me when a newer version of the app is out." },
   permission: {

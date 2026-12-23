@@ -380,6 +380,9 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
     v = 80; h.tick(21 * 24 * 3_600_000);
     h.settings.update((s) => setNotifyOn(true)(setUpdateReady(false)(s)));
     await runBackgroundCheck(h.deps);
+    expect(h.settings.read().rules[0]!.on).toBe(false);                  // (T1761) off with the rest: turned on by itself
+    h.settings.update(setRuleOn(rule.id, true));
+    await runBackgroundCheck(h.deps);
     expect(h.told).toEqual([]);                                          // MUTATION PIN: "flow went up"
     for (const next of [30, 80]) { v = next; h.tick(3_600_000); await runBackgroundCheck(h.deps); }
     expect(h.told).toHaveLength(1);

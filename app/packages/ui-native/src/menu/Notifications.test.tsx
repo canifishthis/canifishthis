@@ -237,16 +237,64 @@ describe("More → Notifications (T234, T527)", () => {
       .closest('[data-testid^="notify-alert-on-"]')!.getAttribute("data-testid")).toBe("notify-alert-on-r1");
   });
 
-  it("(T1698) one alert switched on while all notifications are off: the phone is not asked until the top switch is on", async () => {
-    const { c, platform, settings } = controls({ on: false, rules: [{ ...RULE, on: false }] });
+  const on = (id: string) => screen.getByTestId(id).getAttribute("aria-checked") === "true";
+  const press = async (id: string) => { await act(async () => { fireEvent.click(screen.getByTestId(id)); }); await flush(); };
+  const ALL = { on: true, updateReady: true, rules: [RULE, { ...RULE, id: "r2" }, { ...RULE, id: "r3", on: false }] };
+
+  it("(T1761) the top switch asks before it turns everything off; Cancel leaves every switch as it was", async () => {
+    const { c, settings, platform } = controls(ALL, "granted", "granted");
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
-    fireEvent.click(screen.getByTestId("notify-alert-on-r1"));
+    await press("notify-master");
+    expect(screen.getByText("Turn off all notifications?")).toBeTruthy();
+    expect(screen.getByTestId("notify-ask-off").textContent).toBe("This turns off every gauge alert and every other notification. "
+      + "Your alerts stay in the list. You can turn each one on again.Turn off allCancel");
+    await press("notify-ask-no");
+    expect(settings.read()).toMatchObject(ALL);
+    await press("notify-master");
+    await press("notify-ask-yes");
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-alert-on-r3", "notify-update-ready"].map(on))
+      .toEqual([false, false, false, false, false]);
+    expect(settings.read()).toMatchObject({ on: false, updateReady: false, rules: [{ id: "r1", on: false }, { id: "r2", on: false }, { id: "r3", on: false }] });
+    // turned on again: nothing comes back by itself
+    await press("notify-master");
+    expect(["notify-master", "notify-alert-on-r1", "notify-update-ready"].map(on)).toEqual([true, false, false]);
+    expect(platform.ask).not.toHaveBeenCalled();
+  });
+
+  it("(T1761) one alert turned on while all are off: asked first, then notifications and only that alert are on", async () => {
+    const off = { on: false, rules: ALL.rules.map((r) => ({ ...r, on: false })) };
+    const { c, settings } = controls(off, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
-    expect([settings.read().rules[0]!.on, settings.read().on, platform.ask.mock.calls.length]).toEqual([true, false, 0]);
-    fireEvent.click(screen.getByTestId("notify-master"));
+    await press("notify-alert-on-r2");
+    expect(screen.getByText("Turn notifications on?")).toBeTruthy();
+    expect(screen.getByTestId("notify-ask-on").textContent)
+      .toBe("All notifications are off. This turns on notifications, but only the one that you picked.Turn onCancel");
+    await press("notify-ask-no");
+    expect(settings.read()).toMatchObject(off);
+    await press("notify-alert-on-r2");
+    await press("notify-ask-yes");
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-alert-on-r3"].map(on)).toEqual([true, false, true, false]);
+    // with notifications on, the next one is turned on at once
+    await press("notify-alert-on-r1");
+    expect([screen.queryByTestId("notify-ask-on"), on("notify-alert-on-r1")]).toEqual([null, true]);
+  });
+
+  it("(T1761) a phone that was never asked shows its own dialog, not two questions one after the other", async () => {
+    const { c, settings, platform } = controls({ on: false, rules: [{ ...RULE, on: false }] });
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
-    expect([settings.read().on, platform.ask.mock.calls.length]).toEqual([true, 1]);
+    await press("notify-alert-on-r1");
+    expect([screen.queryByTestId("notify-ask-on"), platform.ask.mock.calls.length, settings.read().on, settings.read().rules[0]!.on])
+      .toEqual([null, 1, true, true]);
+  });
+
+  it("(T1761) a file from before, with alerts on under a top switch that is off, shows them off", async () => {
+    const { c } = controls({ ...ALL, on: false }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(["notify-master", "notify-alert-on-r1", "notify-alert-on-r2", "notify-update-ready"].map(on)).toEqual([false, false, false, false]);
   });
 
   it("(T1698) a gauge that cannot be read: a plain sentence, Try again and Cancel, never the error's own words; Cancel while it loads", async () => {
