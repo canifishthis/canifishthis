@@ -34,7 +34,7 @@ still open (that night: the short text under "Rising", and where 21 Mile Creek's
 
 **Left out if late** (none holds 1.1.0; a finished fix that lands a little after the cutoff is weighed, not dropped by rule):
 T1665 (its list must be settled first), T1656 (he must see pictures first), the regions tile rebuild of T1688 (he said yes), T1647
-(federal reserves), T1832, any new answer not built by then, step 3 of T1645. A fix that waits for words may not go in with words he has not agreed to.
+(federal reserves, #1260), T1832, any new answer not built by then, step 3 of T1645. A fix that waits for words may not go in with words he has not agreed to.
 
 **Kept out on purpose:**
 - #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`. Without it, two checks are
