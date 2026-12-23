@@ -54,6 +54,8 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
   let fileLost = false, lostRuns = 0;
   let failure: string | null = null;
   let failureRows: { unread: number; of: number } | null = null;
+  /** (T1692) the index the update service handed over, until one is fetched here: it has already reached this phone */
+  let offered: unknown = null;
   const captured = (): InSeasonData | null => {
     try {
       const t = store?.read();
@@ -77,8 +79,12 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
     try { opts.gate?.check(f, "inseason"); return false; } catch (e) { if (isFeedTooNew(e)) return true; throw e; }
   };
   const get = async (): Promise<InSeasonData | null> => {
-    const [f, l] = await Promise.all([getJson("index.json"), getJson("matches.json")]);
-    fileLost = f === null || l === null;
+    const [fetched, l] = await Promise.all([getJson("index.json"), getJson("matches.json")]);
+    fileLost = fetched === null || l === null;     // (T1692) the handed-over index may answer meanwhile: the read is still asked again soon
+    // (T1692) the line was cut after the update service read the new index: that copy answers, so a new notice shows
+    // now and not at the next hourly read. Its links may be missing, and then it is in the bell's list
+    if (fetched !== null) offered = null;
+    const f = fetched ?? offered;
     // (T676 item 2) an index for a newer app: not a failure (no line, no report), the capture answers, the prompt is up
     if (f !== null && tooNew(f)) { failure = null; failureRows = null; return captured(); }
     const feed = parseInSeasonFeed(f);
@@ -125,6 +131,7 @@ export function httpInSeason(base: string, store?: InSeasonStore, fetchImpl: typ
       opts.gate?.check(raw, "inseason");   // (T676 item 2) throws for a newer app: the service keeps it unseen and says so
       const why = inSeasonFeedRefusal(raw);   // (T548 L5) the words say why (the rows: how many of how many, which)
       if (why) throw new Error(why);
+      offered = raw;
       held = null;
     },
   };

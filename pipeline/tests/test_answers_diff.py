@@ -901,6 +901,113 @@ def test_a_difference_inside_a_decided_answer_no_facet_reads_stays_other(pair):
     assert g["block"] == "net:rows" and g["errs"] == "unclear"
 
 
+def _two_fish(rel: Path, first, second):
+    """Two fish of one rows frame, each origin of each pointed at an edited copy of its decided answer; their names.
+    The first is one that may be kept."""
+    st = Store(rel)
+    akey, _starts = _plain_key(st)
+    fr = st.get("rows_frame", st.cell(akey, 1, "rows"))
+    one = next(sp for sp in fr[0] if st.get("rows_decided", fr[1][sp][0])["status"] == "keep")
+    two = next(sp for sp in fr[0] if sp != one)
+    for sp, edit in ((one, first), (two, second)):
+        h, w, lead = fr[1][sp]
+        fr[1][sp] = [*(st.add("rows_decided", edit(dict(st.get("rows_decided", d)))) for d in (h, w)), lead]
+    st.cell(akey, 1, "rows", st.add("rows_frame", fr))
+    st.save()
+    return one, two
+
+
+def _shut(d):
+    return {**d, "status": "closed", "daily": None}
+
+
+def _annual(d):
+    return {**d, "lines": [*d["lines"], {"t": "annual", "r": 0}]}
+
+
+def test_one_fishs_change_never_hides_another_fishs_in_the_same_frame(pair):
+    """common-7: a season-limit line on one fish was dropped from the list when another fish of the frame closed."""
+    a, b = pair
+    closed, limited = _two_fish(b, _shut, _annual)
+    r = _diff(a, b)
+    assert list(_only(r, "closes")["subjects"]) == [AD.fish_words(closed)]
+    g = _only(r, "other")
+    assert g["block"] == "net:rows" and g["errs"] == "unclear"
+    assert g["detail"] == [f"fish.{limited}.hatchery.lines, fish.{limited}.wild.lines"]
+    assert len(r["groups"]) == 2
+
+
+def test_a_change_of_the_same_fish_its_new_number_does_not_explain_is_listed(pair):
+    a, b = pair
+    _, _, sp = _plant_decided(b, lambda d: _annual({**d, "daily": d["daily"] - 1}))
+    r = _diff(a, b)
+    assert _only(r, "limit_lower")["errs"] == "closed"
+    assert _only(r, "other")["detail"] == [f"fish.{sp}.hatchery.lines, fish.{sp}.wild.lines"]
+
+
+def test_a_number_said_again_in_words_is_not_another_change(pair):
+    """The answer line and the rule line repeat the limit: only the limit is listed. Other words on them still are."""
+    a, b = pair
+
+    def said(d, n, more=""):
+        return {**d, "daily": n, "decided": {**d.get("decided", {}), "answer": f"Keep up to {n} a day here.{more}"}}
+    _plant_decided(a, lambda d: said(d, d["daily"]))
+    _, _, sp = _plant_decided(b, lambda d: said(d, d["daily"] - 1))
+    r = _diff(a, b)
+    assert [g["kind"] for g in r["groups"]] == ["limit_lower"]
+    _plant_decided(b, lambda d: said(d, d["daily"], " Only on Sundays."))
+    r = _diff(a, b)
+    assert f"fish.{sp}.hatchery.decided.answer" in next(g for g in r["groups"] if g["block"] == "net:rows")["detail"][0]
+
+
+def test_a_shared_card_row_is_compared_for_its_other_fish():
+    row = {"kind": "keep", "win": 1, "daily": 5, "members": ["RB", "ST", "EB"], "all_members": ["RB", "ST", "EB"],
+           "real_daily": {"n": 5, "open": ["RB"]},
+           "conds": [{"c": "group", "who": ["EB"], "r": 7}, {"c": "group", "who": ["ST", "RB"], "r": 8}],
+           "items": [{"members": ["EB"], "conds": [0]}, {"members": ["RB", "ST"], "conds": [1]}],
+           "elsewhere": {"says": "Your own limit.", "ask": [["Kept 2 elsewhere today?", "Keep 3 more here"]]}}
+    assert AD._less_row(row, {"EB"}) == {
+        "kind": "keep", "members": ["RB", "ST"], "all_members": ["RB", "ST"],
+        "conds": [{"c": "group", "who": ["ST", "RB"], "r": 8}],
+        "items": [{"members": ["RB", "ST"], "conds": [{"c": "group", "who": ["ST", "RB"], "r": 8}]}],
+        "elsewhere": {"says": "Your own limit.", "ask": [["Kept # elsewhere today?", "Keep # more here"]]}}
+    assert AD._less_row(row, {"EB", "RB", "ST"}) is None
+
+
+def test_one_gear_change_never_hides_another_in_the_same_frame(pair):
+    a, b = pair
+    st = Store(b)
+    akey, _ = _plain_key(st)
+    g = st.get("gear_frame", st.cell(akey, 1, "gear"))
+    e = next(k for k, v in sorted(g["elements"].items()) if v["verdict"] == "ban")
+    g["elements"][e] = {**g["elements"][e], "verdict": "allow"}
+    g["conduct"] = {**g["conduct"], "test_heading": [["a line of conduct", [0]]]}
+    st.cell(akey, 1, "gear", st.add("gear_frame", g))
+    st.save()
+    r = _diff(a, b)
+    assert list(_only(r, "gear")["subjects"]) == [e]
+    assert _only(r, "other")["detail"] == ["conduct.test_heading"] and len(r["groups"]) == 2
+
+
+def test_one_licence_change_never_hides_another_in_the_same_frame(pair):
+    """A new stamp and, beside it, another use of a document both sides need."""
+    a, b = pair
+    st = Store(b)
+    akey, _ = _plain_key(st)
+    h, d, *u = st.get("licence_frame", st.cell(akey, 1, "licence"))
+    docs = st.get("licence_doc", d)
+    ans = st.get("licence_answer", docs[0])
+    first, *rest = ans["documents"]
+    ans = {**ans, "documents": [{**first, "when": {"act": "retaining"}}, *rest,
+                                {"doc": "test_stamp", "when": {"act": "fishing"}, "base": False}]}
+    docs = [st.add("licence_answer", ans), *docs[1:]]
+    st.cell(akey, 1, "licence", st.add("licence_frame", [h, st.add("licence_doc", docs), *u]))
+    st.save()
+    r = _diff(a, b)
+    assert _only(r, "licence")["errs"] == "closed"
+    assert _only(r, "other")["detail"] == ["profiles[0].documents[0].when.act"] and len(r["groups"]) == 2
+
+
 # --- rows 34: the trout cutover (spec ticket L; contract 2.7, Q-D9, 2.11, the A0 amendment), made by the real
 # trout builder on the mini release, as L's `answers.cut_over` makes it (lane/t810-l bfc3faba3)
 

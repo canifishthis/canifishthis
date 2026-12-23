@@ -51,7 +51,7 @@ export function ShellSheets({ nav, col, rail, menu, palette, loader, menuInfo, m
   const imagery = useCorridorOffline({ wifiOnly: sync?.updates ? !sync.updates.allowMetered : null });
   const offline = useOfflineMaps({ loader, open: menu.state.page === "offline", platform: Platform.OS === "web" ? "web" : "phone",
                                    imagery,
-                                   updates: sync?.updates ?? null, check: sync?.refresh ?? null,
+                                   updates: sync?.updates ?? null,
                                    allowMetered: sync?.allowMetered ?? null });
   return (
     <>

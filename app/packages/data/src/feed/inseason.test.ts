@@ -140,6 +140,25 @@ describe("httpInSeason", () => {
         "not a readable inseason-feed/1 feed: 7 of 8 rows could not be read (is-x1, is-x2, is-x3, is-x4, is-x5 and 2 more), more than half");
     } finally { undo(); }
   });
+  it("(T1692) the line cut right after the update service read a new index: its new notice answers, and is kept; the next index fetched takes over", async () => {
+    const store = mem(), undo = setFailureSink(() => {});
+    try {
+      await httpInSeason("http://x", store, serve({ "index.json": FEED, "matches.json": LINKS })).latest();
+      const NEW = { ...FEED, fetchedAt: "2026-10-28T13:00:00Z", rows: [...FEED.rows, { ...FEED.rows[0]!, id: "is-b" }] };
+      const files: Record<string, unknown> = {};
+      const src = httpInSeason("http://x", store, serve(files));
+      expect((await src.latest())?.feed.rows.map((r) => r.id)).toEqual(["is-a"]);
+      src.offer!(JSON.stringify(NEW));
+      const got = await src.latest();
+      expect(got?.feed.rows.map((r) => r.id)).toEqual(["is-a", "is-b"]);   // MUTATION PIN: ["is-a"], for up to an hour
+      expect(Object.keys(got?.links?.notices ?? {})).toEqual(["is-a"]);     // the links kept: is-b goes to the bell's list
+      const off = await httpInSeason("http://x", store, serve({})).latest();
+      expect(off?.feed.rows.map((r) => r.id)).toEqual(["is-a", "is-b"]);
+      files["index.json"] = { ...FEED, fetchedAt: "2026-10-28T14:00:00Z" };
+      src.refresh!();
+      expect((await src.latest())?.feed.rows.map((r) => r.id)).toEqual(["is-a"]);
+    } finally { undo(); }
+  });
   it("nothing ever captured and nothing reached: null, never a throw", async () => {
     expect(await httpInSeason("http://x", mem(), serve({})).latest()).toBeNull();
   });

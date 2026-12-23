@@ -139,16 +139,16 @@ describe("in-season", () => {
 });
 
 describe("T263: the bell's Data update row", () => {
-  const MB = 1048576;
+  const MB = 1_000_000;
   const vm = (phase: "waiting-wifi" | "downloading" | "ready", progress: { bytes: number; of: number } | null = null, queued = true) =>
     releaseNoticeVM({ phase, progress, queued })!;
   const draw = (v: ReturnType<typeof vm>, onAction: (k: string) => void = () => {}) =>
     render(<InSeasonNotice open palette={LIGHT} onClose={() => {}} release={{ vm: v, onAction }} />);
 
   it("words and counting, per state", () => {
-    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }).text).toBe("New regulations waiting for Wi-Fi (120 MB). They download by themselves on Wi-Fi, even with the app closed.");
+    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }).text).toBe("New regulations waiting for Wi-Fi (120.0 MB). They download by themselves on Wi-Fi, even with the app closed.");
     // (T1310 review) HELD in the app (a slow line, no system downloader): nothing is queued, so it never says "by themselves"
-    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }, false).text).toBe("New regulations ready to download — waiting for Wi-Fi (120 MB).");
+    expect(vm("waiting-wifi", { bytes: 0, of: 120 * MB }, false).text).toBe("New regulations ready to download — waiting for Wi-Fi (120.0 MB).");
     expect(vm("downloading", { bytes: 30, of: 100 }).text).toBe("Downloading new regulations… 30%");
     expect(vm("ready").text).toBe("New regulations are downloaded. The app uses the new regulations the next time you leave the app and come back.");
     expect([vm("waiting-wifi").counts, vm("downloading").counts, vm("ready").counts]).toEqual([true, false, true]);
@@ -161,7 +161,7 @@ describe("T263: the bell's Data update row", () => {
     const seen: string[] = [];
     draw(vm("waiting-wifi", { bytes: 0, of: 120 * MB }), (k) => seen.push(k));
     fireEvent.click(screen.getByLabelText("Download now"));
-    expect(screen.getByTestId("notice-release-text").textContent).toContain("Download 120 MB over mobile data?");
+    expect(screen.getByTestId("notice-release-text").textContent).toContain("Download 120.0 MB over mobile data?");
     fireEvent.click(screen.getByLabelText("Not now"));
     expect(seen).toEqual([]);
     fireEvent.click(screen.getByLabelText("Download now"));
@@ -253,12 +253,12 @@ describe("T700: the bell's in-season inbox", () => {
   const TODAY = "2026-11-13";
   const row = (id: string, water: string, o: Partial<InSeasonRow> = {}): InSeasonRow =>
     ({ id, region: "4", water, effective: "", from: null, to: null, change: `No fishing on ${water}`, status: "unchanged",
-       firstSeen: "2026-11-12T00:00:00Z", ...o });
+       firstSeen: "2026-11-12T20:00:00Z", ...o });
   const feed = (rows: InSeasonRow[]): InSeasonFeed => ({ format: "inseason-feed/1", fetchedAt: "x", source: SRC, rows, removed: [] });
   const links = { format: "inseason-links/4" as const, notices: { "is-a": { waters: { "gnis:1": { all: true as const } } } } };
   const s0 = inboxMerge(null, feed([]), { matched: [], unmatched: [], ended: [] }, TODAY);
-  const f = feed([row("is-a", "Kaslo River"), row("is-b", "Okanagan River", { region: "8", firstSeen: "2026-11-13T00:00:00Z" }),
-                  row("is-c", "Slocan River", { firstSeen: "2026-11-01T00:00:00Z" })]);
+  const f = feed([row("is-a", "Kaslo River"), row("is-b", "Okanagan River", { region: "8", firstSeen: "2026-11-13T20:00:00Z" }),
+                  row("is-c", "Slocan River", { firstSeen: "2026-11-01T20:00:00Z" })]);
   const state = inboxRead(inboxMerge(s0, f, joinInSeason(f, links, TODAY), TODAY), ["is-c"]);
   const draw = (o: { detail?: string; failure?: string | null; vm?: ReturnType<typeof inboxVM> } = {}) => {
     const seen: string[] = [];

@@ -3,8 +3,8 @@
 
 Distance from the mouth (`Stems.from_mouth`), the unit every km column of the barriers tables is in:
 
-- the main stem is the streams builder's (`streams.main_stem`: the item's line with the greatest FWA STREAM_MAGNITUDE
-  on its own part, then a primary flow, then the longer part, then the lower key), and the MOUTH is where the item's own
+- the main stem is the streams builder's (`streams.main_stem`: a primary flow of the item, then the greatest FWA
+  STREAM_MAGNITUDE on its own part, then the longer part, then the lower key), and the MOUTH is where the item's own
   part of it starts (its lowest section measure), as there, so a falls and the lake the river runs through are measured
   from one place;
 - a point on the main stem is its measure less the mouth's;
