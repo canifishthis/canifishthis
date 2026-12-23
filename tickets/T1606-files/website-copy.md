@@ -1,15 +1,18 @@
-# T1606: the website copy with the date switches (v1.0.0 plus two fixes)
+# T1606: the website copy with the date switches (v1.0.0 plus map fixes)
 
 For part 4 of [plan-1-1-0.md](plan-1-1-0.md): the live website gets the date switches (T1739) and T1743's map fix without 1.1.0.
 Owner, December 22, on the card "Put a small website update live before the big 1.1.0?": **"Yes, before the data build"**. The
 card told him: nobody has built the whole site with the switches yet, the Mac tests that first, he runs the last command himself,
 and the Mac keeps a copy of today's site.
 
-It holds those two changes and nothing else. It touches no data, no phone and no feeds worker, and the 1.1.0 website later goes over it.
+Added after his card: T1745, closed waters blue on their own Map after Salmon is picked, also live now. His word on that fix, December 23:
+"Yes, fix it now". His card named two changes, so tell him about the third before he runs the last command.
+
+It holds those three changes and nothing else. It touches no data, no phone and no feeds worker, and the 1.1.0 website later goes over it.
 Any day the Mac has a free half day, but not beside the data build or a release (heavy.sh, rule 18). A build made now already covers
 every day to March 31.
 
-1. [cloud] DONE: `fix/T1739-on-v1.0.0` at e89a2db49 holds the switches and #1231. Type checks pass, and so do the tests of the
+1. [cloud] DONE: `fix/T1739-on-v1.0.0` at 5973f79a2 holds the switches, #1231 and T1745 (#1238). Type checks pass, and so do the tests of the
    website build and the map. Not run: the rest of the app suite, which is too slow in the cloud. Left out on purpose: his small
    box "Checking for updates" (#1222), which comes with 1.1.0.
 2. [Mac] In a clean worktree of that branch: the whole app suite, then the two builds of Step 7, item 6 as `v1.0.0`'s own

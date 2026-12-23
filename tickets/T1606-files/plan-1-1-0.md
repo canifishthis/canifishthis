@@ -117,8 +117,9 @@ His "checking for updates" sign is a separate, later pick and holds nothing.
 
 **They go live first, before the data build.** Owner, December 22, on the card "Put a small website update live before the big
 1.1.0?": "Yes, before the data build". It is today's live website plus two things: the switches and #1231 (T1743, closed lakes
-that turn blue after Depth). Branch `fix/T1739-on-v1.0.0`, at e89a2db49. The website alone, by hand; he runs the last command.
-Steps: `T1606-files/website-copy.md`. 1.1.0's website goes over it later.
+that turn blue after Depth). Branch `fix/T1739-on-v1.0.0`, at 5973f79a2, which also has T1745 (closed waters blue on their own Map
+after Salmon). The website alone, by hand; he runs the last command. Steps: `T1606-files/website-copy.md`. 1.1.0's website goes
+over it later.
 
 Drawing a page takes up to twice as long with it. On the first staging build look at the job's time (it stops at 180 minutes; 37 to 45
 before) and at `budget.json` (the 95th-percentile page must stay under 16 KB gzip; the estimate is 14).
