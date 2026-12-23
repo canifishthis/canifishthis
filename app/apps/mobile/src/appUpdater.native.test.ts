@@ -13,6 +13,8 @@ vi.mock("expo-in-app-updates", () => {
   return { checkForUpdate: async () => phone.offers.shift(), startUpdate: async (now: boolean) => { phone.started.push(now); return phone.starts; } };
 });
 import { PLAY_STORE_URL } from "@app/core";
+const failed = vi.hoisted(() => vi.fn());
+vi.mock("@app/core", async (real) => ({ ...await real<object>(), reportFailure: (e: unknown) => { failed(String(e)); } }));
 import { makeAppUpdater } from "./appUpdater.native";
 
 const OWN = { version: "1.0.0", build: 10 } as Parameters<typeof makeAppUpdater>[0];
@@ -24,7 +26,7 @@ const env = (e: Record<string, string>) => {
 const play = () => { phone.os = "android"; env({ EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_APP_DISTRIBUTION: "play" }); return makeAppUpdater(OWN)!; };
 
 beforeEach(() => {
-  phone.opened.length = 0; phone.offers.length = 0; phone.started.length = 0; phone.starts = true; phone.files.clear();
+  phone.opened.length = 0; phone.offers.length = 0; phone.started.length = 0; phone.starts = true; phone.files.clear(); failed.mockClear();
   vi.stubGlobal("fetch", async (u: string) => (phone.files.has(u) ? new Response(JSON.stringify(phone.files.get(u))) : new Response("", { status: 404 })));
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
@@ -55,6 +57,12 @@ describe("makeAppUpdater (native)", () => {
     phone.files.set("https://data.test/app/android/play.json", { version: "1.2.0", build: 13, notes: ["Not offered yet."] });
     expect(await u.check()).toMatchObject({ available: true, version: "1.1.0", notes: ["Offered."] });
   });
+  it("Google Play: a file that is not there costs the notes, not the update, and is reported", async () => {
+    const u = play();
+    phone.offers.push({ updateAvailable: true, storeVersion: "12" });
+    expect(await u.check()).toEqual({ available: true, version: null });
+    expect(failed.mock.calls).toEqual([["Error: HTTP 404 for https://data.test/app/android/play/12.json"]]);
+  });
   it("Google Play: the full-screen update only when Play allows it; else the download behind the app", async () => {
     const u = play();
     phone.offers.push({ updateAvailable: true, immediateAllowed: true }, { updateAvailable: true, immediateAllowed: false }, { updateAvailable: true, immediateAllowed: true });
@@ -69,10 +77,13 @@ describe("makeAppUpdater (native)", () => {
     phone.starts = false;
     expect(await u.start({ immediate: false })).toBe("none");
   });
-  it("the App Store: the button opens the listing", async () => {
+  it("the App Store: the store names the version, that version's iPhone file its notes, and the button opens the listing", async () => {
     phone.os = "ios";
     env({ EXPO_PUBLIC_APP_ENV: "production", EXPO_PUBLIC_APP_STORE_URL: LISTING });
     const u = makeAppUpdater(OWN)!;
+    phone.offers.push({ updateAvailable: true, storeVersion: "1.1.0" });
+    phone.files.set("https://data.test/app/ios/1.1.0.json", { version: "1.1.0", build: 11, notes: ["For iPhone."] });
+    expect(await u.check()).toEqual({ available: true, version: "1.1.0", notes: ["For iPhone."] });
     expect([u.channel, await u.start({ immediate: false }), phone.opened]).toEqual(["app-store", "opened", [LISTING]]);
   });
 });

@@ -51,6 +51,11 @@ describe("a platform pair against its declaration", () => {
     expect(judge(DECL, GOOD, "import { thing } from \"no-such-package\";\nexport const send = thing;\n")).toEqual([
       "send.native.ts: Cannot find module 'no-such-package' or its corresponding type declarations."]);
   });
+  it("a declaration whose own import or namespace is not found fails: its callers would get `any`", () => {
+    expect(judge("import type { Out } from \"./gone\";\nexport declare function send(to: string): Out;\n", GOOD, GOOD)).toEqual([
+      "send.d.ts: Cannot find module './gone' or its corresponding type declarations."]);
+    expect(judge("export declare function send(to: string): JSX.Element;\n", GOOD, GOOD)).toEqual(["send.d.ts: Cannot find namespace 'JSX'."]);
+  });
   it("a pair with no declaration fails", () => {
     expect(judge(null, GOOD, GOOD)).toEqual(["send: no send.d.ts, so nothing types its callers"]);
   });

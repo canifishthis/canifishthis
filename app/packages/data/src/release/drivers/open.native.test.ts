@@ -12,11 +12,11 @@ vi.mock("expo-sqlite", () => {
     return answer;
   };
   const db = {
-    getAllAsync: (sql: string) => call(sql, [{ n: 1 }]), getFirstAsync: (sql: string) => call(sql, null),
+    getAllAsync: (sql: string, p: unknown[]) => call([sql, ...p].join(" | "), [{ n: 1 }]), getFirstAsync: (sql: string, p: unknown[]) => call([sql, ...p].join(" | "), null),
     closeAsync: () => call("close", undefined), execAsync: (sql: string) => call(sql, undefined),
   };
   return {
-    openDatabaseAsync: async (...a: unknown[]) => { sqlite.opened.push(["file", ...a]); return db; },
+    openDatabaseAsync: async (...a: unknown[]) => { sqlite.opened.push(["file", ...a]); return call("open", db); },
     deserializeDatabaseAsync: async (...a: unknown[]) => { sqlite.opened.push(["bytes", ...a]); return db; },
   };
 });
@@ -41,7 +41,17 @@ describe("releaseOpener (native)", () => {
     const open = releaseOpener(at);
     const [a, b] = [await open("core", vi.fn()), await open("water", async () => new Uint8Array())];
     await Promise.all([a.all("select 1"), b.all("select 2"), a.get("select 3"), b.shrink!(), a.close!()]);
-    expect([sqlite.most, sqlite.ran]).toEqual([1, ["select 1", "select 2", "select 3", "PRAGMA shrink_memory", "close"]]);
+    expect([sqlite.most, sqlite.ran]).toEqual([1, ["open", "select 1", "select 2", "select 3", "PRAGMA shrink_memory", "close"]]);
+  });
+  it("a query's values reach the database, in order", async () => {
+    const db = await releaseOpener(at)("core", vi.fn());
+    await db.all("select ? , ?", 1, "b");
+    await db.get("select ?", 2);
+    expect(sqlite.ran).toEqual(["open", "select ? , ? | 1 | b", "select ? | 2"]);
+  });
+  it("files opened together are opened one at a time", async () => {
+    await Promise.all((["core", "core", "core"] as const).map((n) => releaseOpener(at)(n, vi.fn())));
+    expect([sqlite.most, sqlite.ran.length]).toEqual([1, 3]);
   });
   it("a row that is not there is undefined", async () => {
     expect(await (await releaseOpener(at)("core", vi.fn())).get("select 1")).toBeUndefined();

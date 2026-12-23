@@ -404,16 +404,21 @@ def scope(area: str, env=os.environ, paths_of=pr_paths) -> tuple[str, str]:
 
 #: (T1791) what the phone's own Kotlin, Swift and C is compiled from: the modules, the config plugins that shape the generated
 #: project, and the lockfile (an Expo or React Native upgrade changes what they are compiled against)
-PHONE_CODE = ["app/apps/mobile/modules/**", "app/apps/mobile/plugins/**", "app/pnpm-lock.yaml", "app/tools/phone-code.sh"]
+#: The last lines are the jobs themselves: a change to them is tried on the pull request that makes it.
+PHONE_CODE = ["app/apps/mobile/modules/**", "app/apps/mobile/plugins/**", "app/pnpm-lock.yaml", "app/patches/**",
+              "app/apps/mobile/app.json", "app/apps/mobile/app.config.js", "app/apps/mobile/mapbox-token.js",
+              "app/apps/mobile/package.json", "app/packages/core/src/mapApps.json",
+              "app/tools/phone-code.sh", ".github/workflows/app-ci.yml", ".github/actions/app-setup/**", "app/.nvmrc", "scripts/ci_paths.py"]
 
 
-def phone(env=os.environ, paths_of=pr_paths) -> tuple[bool, str]:
-    """(T1791) (is the phone's own code compiled, why), asked once the app's long suites run at all: a pull request or merge
-    group only when it touches PHONE_CODE (a Mac runner and about ten minutes otherwise spent on nothing); a push always
-    (one that needs proving: `release/**`, or a commit on main no queue run passed)."""
+def phone(suites_run: bool, env=os.environ, paths_of=pr_paths) -> tuple[bool, str]:
+    """(T1791) (is the phone's own code compiled, why): a pull request or merge group when it touches PHONE_CODE (a Mac
+    runner and about ten minutes otherwise spent on nothing); a push when its suites run (`suites_run`: `release/**`, or a
+    commit on main nothing proved). A MERGE GROUP IS ASKED WHATEVER `suites` SAID: a green run of its tree can be a pull
+    request stacked on an unmerged phone change, which touched no phone code itself and so compiled none."""
     event = env.get("EVENT_NAME", "")
     if event not in FILTERED:
-        return True, f"{event or 'no event'}: compiled"
+        return suites_run, f"{event or 'no event'}: " + ("compiled" if suites_run else "a green run proved this commit")
     hit = [p for p in paths_of(env["BASE_SHA"], env["HEAD_SHA"]) if matches(p, PHONE_CODE)]
     return bool(hit), f"the {FILTERED[event]} changes " + (", ".join(hit[:5]) if hit else "no Kotlin, Swift or what they are built with")
 
@@ -437,8 +442,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ci-paths: {argv[1]}: suites={'true' if long_run else 'false'} — {long_why}")
             what, scope_why = scope(argv[1])
             print(f"ci-paths: {argv[1]}: scope={what} — {scope_why}")
-            if long_run and argv[1] == "app":
-                native, native_why = phone()
+            if argv[1] == "app":
+                native, native_why = phone(long_run)
                 print(f"ci-paths: app: phone={'true' if native else 'false'} — {native_why}")
         out = os.environ.get("GITHUB_OUTPUT")
         if out:

@@ -2,7 +2,7 @@
  * (T1791) THE PHONE'S NOTIFICATIONS (notify.native.ts): the two background tasks, how a notice is raised, the permission,
  * and what a tap opens. What the check itself decides is @app/data's (its own tests); the phone's modules are stand-ins.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Task = (e: { data?: unknown; error?: unknown }) => Promise<unknown>;
 const phone = vi.hoisted(() => ({
@@ -11,6 +11,7 @@ const phone = vi.hoisted(() => ({
   raised: [] as unknown[], lastTap: null as unknown, taps: [] as Array<(r: unknown) => void>, handler: null as unknown,
   app: { state: "active", on: [] as Array<(s: string) => void> },
   check: null as unknown, checkFails: false, wake: { fired: 0, told: false, downloading: null as string | null }, woke: null as unknown,
+  sources: null as Record<string, unknown> | null, channel: "main",
 }));
 const failed = vi.hoisted(() => vi.fn());
 vi.mock("react-native", () => ({
@@ -33,10 +34,10 @@ vi.mock("expo-task-manager", () => ({
 vi.mock("expo-notifications", () => ({
   AndroidImportance: { HIGH: "high", DEFAULT: "default" },
   BackgroundNotificationTaskResult: { NewData: "new", NoData: "none", Failed: "failed" },
-  setNotificationChannelAsync: async (id: string) => { if (phone.channelFails) throw new Error("no channels"); phone.log.push(`channel ${id}`); },
+  setNotificationChannelAsync: async (id: string, o: { importance: string }) => { if (phone.channelFails) throw new Error("no channels"); phone.log.push(`channel ${id} ${o.importance}`); },
   scheduleNotificationAsync: async (n: unknown) => { phone.raised.push(n); phone.log.push("raised"); },
   getPermissionsAsync: async () => ({ status: phone.permission }),
-  requestPermissionsAsync: async () => { phone.log.push("asked"); return { status: phone.permission }; },
+  requestPermissionsAsync: async () => { phone.log.push((await import("@app/core")).inExternalFlow() ? "asked, as the phone's own flow" : "asked"); return { status: phone.permission }; },
   registerTaskAsync: async (t: string) => { phone.registered.add(t); },
   setNotificationHandler: (h: unknown) => { phone.handler = h; },
   getLastNotificationResponse: () => phone.lastTap,
@@ -45,7 +46,7 @@ vi.mock("expo-notifications", () => ({
 }));
 vi.mock("@app/ui-native", () => ({ platformLine: () => "a phone" }));
 vi.mock("./config", () => ({ APP_VERSION: { version: "1.0.0" }, PUSH_URL: "https://worker.test",
-  ENDPOINTS: { base: "https://data.test", alertFeed: "https://data.test/obs", manifest: "https://data.test/manifest", channel: "main" } }));
+  ENDPOINTS: { base: "https://data.test", alertFeed: "https://data.test/obs", manifest: "https://data.test/manifest", get channel() { return phone.channel; } } }));
 vi.mock("./pushToken", () => ({ get pushSeam() { return phone.push ? { platform: "ios", token: async () => "t" } : null; } }));
 vi.mock("@app/data/spots", async (real) => {
   const text = () => { let t: string | null = null; return { read: () => t, write: (x: string) => { t = x; }, drop: () => { phone.log.push("dropped"); } }; };
@@ -54,6 +55,8 @@ vi.mock("@app/data/spots", async (real) => {
 vi.mock("@app/core", async (real) => ({ ...await real<object>(), reportFailure: (e: unknown) => { failed(String(e)); } }));
 vi.mock("@app/data", async (real) => ({
   ...await real<object>(),
+  createCheckSources: (o: Record<string, unknown>) => { phone.sources = o; return {}; },
+  createPushRegistrar: (o: { url: string }) => ({ sync: async (on: boolean) => { phone.log.push(`${on ? "register" : "withdraw"} at ${o.url}`); } }),
   runBackgroundCheck: async (c: unknown) => { phone.check = c; if (phone.checkFails) throw new Error("a defect"); return {}; },
   runWake: async (c: { updates: unknown }) => { phone.woke = c.updates; if (phone.checkFails) throw new Error("a defect"); return phone.wake; },
 }));
@@ -64,9 +67,13 @@ const task = (word: string) => phone.tasks.get([...phone.tasks.keys()].find((k) 
 type Check = { notify: (n: unknown) => Promise<void>; allowed: () => Promise<boolean>; makeRoom: () => void };
 const NOTICE = { title: "River up", body: "Now", channel: "gauges", data: { kind: "gauge", water: "w" } };
 
+/** a river alert interrupts; the others do not */
+const CHANNELS = ["channel gauges high", "channel updates default", "channel app default"];
+
+afterEach(() => vi.unstubAllEnvs());
 beforeEach(() => {
   Object.assign(phone, { os: "android", push: true, permission: "granted", channelFails: false, lastTap: null, handler: null, check: null,
-                         checkFails: false, wake: { fired: 0, told: false, downloading: null }, woke: null });
+                         checkFails: false, wake: { fired: 0, told: false, downloading: null }, woke: null, sources: null, channel: "main" });
   for (const l of [phone.log, phone.raised, phone.taps, phone.app.on]) l.length = 0;
   phone.app.state = "active";
   phone.tasks.clear(); phone.registered.clear(); failed.mockClear();
@@ -96,13 +103,33 @@ describe("the periodic check", () => {
   });
 });
 
+describe("what the check reads", () => {
+  const PAGE = "https://page.test/app/android/index.html";
+  const built = async (env: Record<string, string>, channel = "main") => {
+    for (const k of ["EXPO_PUBLIC_DEV_APK_URL", "EXPO_PUBLIC_APP_STORE_URL", "EXPO_PUBLIC_APP_ENV", "EXPO_PUBLIC_APP_DISTRIBUTION"]) vi.stubEnv(k, env[k] ?? "");
+    const { notifications } = await load({ channel });
+    return { said: notifications!.appVersion, file: phone.sources!.versionFile };
+  };
+  it("this build's own feed and release", async () => {
+    await load();
+    expect(phone.sources).toMatchObject({ alertFeed: "https://data.test/obs", manifestUrl: "https://data.test/manifest", appVersion: { version: "1.0.0" } });
+  });
+  it("a new version is told in the background only by the APK page's build; a store tells its own", async () => {
+    expect(await built({ EXPO_PUBLIC_DEV_APK_URL: PAGE, EXPO_PUBLIC_APP_ENV: "staging" })).toEqual({ said: true, file: "https://page.test/app/android/latest.json" });
+    expect(await built({ EXPO_PUBLIC_APP_DISTRIBUTION: "play", EXPO_PUBLIC_APP_ENV: "production" })).toEqual({ said: false, file: null });
+  });
+  it("the test channel reads the test channel's version file", async () => {
+    expect((await built({ EXPO_PUBLIC_DEV_APK_URL: PAGE, EXPO_PUBLIC_APP_ENV: "staging" }, "test")).file).toBe("https://data.test/test/app/android/latest.json");
+  });
+});
+
 describe("raising a notice", () => {
   const raise = async (n = 1) => { await task("check")({}); for (let i = 0; i < n; i++) await (phone.check as Check).notify(NOTICE); };
   const content = { title: "River up", body: "Now", data: NOTICE.data };
   it("Android: the three channels are made first, once, and the notice goes to its own", async () => {
     await load();
     await raise(2);
-    expect(phone.log).toEqual(["channel gauges", "channel updates", "channel app", "raised", "raised"]);
+    expect(phone.log).toEqual([...CHANNELS, "raised", "raised"]);
     expect(phone.raised[0]).toEqual({ content, trigger: { channelId: "gauges" } });
   });
   it("Android: channels that could not be made are made at the next notice, not given up", async () => {
@@ -129,7 +156,7 @@ describe("the permission", () => {
     const { platform } = (await load({ permission: "undetermined" })).notifications!;
     expect([await platform.permission(), phone.log]).toEqual(["undetermined", []]);
     phone.permission = "denied";
-    expect([await platform.ask(), phone.log]).toEqual(["denied", ["channel gauges", "channel updates", "channel app", "asked"]]);
+    expect([await platform.ask(), phone.log]).toEqual(["denied", [...CHANNELS, "asked, as the phone's own flow"]]);
   });
   it("is read again on each return to the front, not on each word from the phone", async () => {
     const { platform } = (await load()).notifications!;
@@ -159,6 +186,19 @@ describe("the push that wakes the app", () => {
     setWakeUpdates(updates);
     phone.wake.downloading = "r-new";
     expect([await task("wake")({ data: {} }), phone.woke === updates]).toEqual(["new", true]);
+    phone.wake = { fired: 1, told: false, downloading: null };
+    expect(await task("wake")({ data: {} })).toBe("new");
+    phone.wake = { fired: 0, told: true, downloading: null };
+    expect(await task("wake")({ data: {} })).toBe("new");
+    setWakeUpdates(null);           // the app has gone: its service must not be asked again
+    await task("wake")({ data: {} });
+    expect(phone.woke).toBeNull();
+  });
+  it("this phone is registered with our worker while notifications are on, and withdrawn when they go off", async () => {
+    const { platform } = (await load({ os: "ios" })).notifications!;
+    await platform.push!(true);
+    await platform.push!(false);
+    expect(phone.log).toEqual(["register at https://worker.test", "withdraw at https://worker.test"]);
   });
   it("a tap that reaches the same task is not a wake-up; a failure is reported and said", async () => {
     await load();
@@ -187,6 +227,15 @@ describe("a tap on a notification", () => {
     onTap(on)();
     onTap(on);
     expect(on.mock.calls.length).toBe(1);
+  });
+  it("one tapped while the app is open is not opened again by a screen made anew", async () => {
+    const { onTap } = await load();
+    const on = vi.fn(), stop = onTap(on);
+    phone.lastTap = tap({ kind: "app" });
+    phone.taps[0]!(phone.lastTap);
+    stop();
+    onTap(on);
+    expect(on.mock.calls).toEqual([[{ kind: "app" }]]);
   });
   it("one that is not ours opens nothing", async () => {
     const { onTap } = await load({ lastTap: tap({ kind: "other" }) });

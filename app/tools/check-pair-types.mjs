@@ -11,6 +11,9 @@
  *                                      and a side exports no name the declaration lacks
  *   an import                          must be found: what it brings is `any` otherwise, and `any` fits everything
  *
+ * What TypeScript itself lets through passes here too: an `any` written on a side, a method's wider or narrower argument,
+ * a side that ignores an option.
+ *
  *   node tools/check-pair-types.mjs
  */
 import { existsSync, readdirSync } from "node:fs";
@@ -20,8 +23,9 @@ import ts from "typescript";
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOTS = ["packages", "apps/mobile/src"];
-/** "Cannot find module", "could not find a declaration file for module", "cannot find name" */
-const UNFOUND = new Set([2307, 7016, 2304]);
+/** "Cannot find module", "could not find a declaration file for module", "cannot find name" / "namespace"
+ *  (`skipLibCheck` off below: with it on, TypeScript says nothing about a .d.ts file, ours included) */
+const UNFOUND = new Set([2307, 7016, 2304, 2503]);
 const SIDE = /^(.+)\.(web|native|ios|android)\.tsx?$/;
 
 /** Every platform pair under `dirs`: its stem (a path without suffix) and the file of each side. */
@@ -51,7 +55,7 @@ export function mismatches(found, root) {
     return false;
   });
   const options = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-                    strict: true, noUncheckedIndexedAccess: true, skipLibCheck: true, jsx: ts.JsxEmit.ReactJSX, noEmit: true };
+                    strict: true, noUncheckedIndexedAccess: true, skipLibCheck: false, jsx: ts.JsxEmit.ReactJSX, noEmit: true };
   const program = ts.createProgram(typed.flatMap(([stem, sides]) => [`${stem}.d.ts`, ...Object.values(sides)]), options);
   const checker = program.getTypeChecker();
   for (const file of typed.flatMap(([stem, sides]) => [`${stem}.d.ts`, ...Object.values(sides)]))

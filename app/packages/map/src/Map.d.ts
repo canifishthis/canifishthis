@@ -7,6 +7,7 @@
  * is the property that matters: a prop only one renderer honours is how two platforms
  * start drawing different maps.
  */
+import type { JSX } from "react";
 import type { MapProps } from "./map-props";
 
-export declare function Map(props: MapProps): JSX.Element;
+export declare function Map(props: MapProps): JSX.Element | null;

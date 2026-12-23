@@ -192,16 +192,26 @@ def test_only_a_change_under_app_alone_runs_the_short_list_of_pipeline_tests(eve
     assert CP.scope("app", env, paths_of=lambda b, h: paths)[0] == "all"
 
 
-@pytest.mark.parametrize("event, paths, want", [
-    ("pull_request", ["app/apps/mobile/modules/tile-server/ios/Zstd.swift"], True),
-    ("merge_group", ["app/apps/mobile/modules/bg-download/android/build.gradle", "docs/x.md"], True),
-    ("pull_request", ["app/pnpm-lock.yaml"], True),                    # an Expo upgrade: what they are compiled against
-    ("pull_request", ["app/apps/mobile/src/App.tsx", "app/packages/core/src/index.ts"], False),
-    ("push", [], True),                                                # a push that has to be proved
-])
-def test_the_phones_own_code_is_compiled_when_it_changes(event, paths, want):
+@pytest.mark.parametrize("path", [
+    "app/apps/mobile/modules/tile-server/ios/Zstd.swift", "app/apps/mobile/modules/bg-download/android/build.gradle",
+    "app/apps/mobile/plugins/with-r8.js", "app/pnpm-lock.yaml", "app/patches/a.patch", "app/apps/mobile/app.json",
+    "app/apps/mobile/app.config.js", "app/apps/mobile/mapbox-token.js", "app/apps/mobile/package.json",
+    "app/packages/core/src/mapApps.json", "app/tools/phone-code.sh", ".github/workflows/app-ci.yml",
+    ".github/actions/app-setup/action.yml", "app/.nvmrc", "scripts/ci_paths.py"])
+def test_the_phones_own_code_is_compiled_when_what_it_is_built_from_changes(path):
     """(T1791) Mutation: drop a pattern of PHONE_CODE -> its case fails."""
-    assert CP.phone({"EVENT_NAME": event, "BASE_SHA": "b", "HEAD_SHA": "h"}, lambda b, h: paths)[0] is want
+    env = {"EVENT_NAME": "pull_request", "BASE_SHA": "b", "HEAD_SHA": "h"}
+    assert CP.phone(True, env, lambda b, h: ["docs/x.md", path])[0] is True
+
+
+def test_the_phones_own_code_is_left_alone_otherwise_and_a_merge_group_never_trusts_a_green_tree():
+    """(T1791 review) a pull request stacked on an unmerged Swift change touches none itself, is green, and leaves a proof
+    of a tree that holds that change: the merge group of the same tree still compiles it."""
+    ask = lambda event, ran, *paths: CP.phone(ran, {"EVENT_NAME": event, "BASE_SHA": "b", "HEAD_SHA": "h"}, lambda b, h: paths)[0]   # noqa: E731
+    assert ask("pull_request", True, "app/apps/mobile/src/App.tsx", "app/packages/core/src/index.ts") is False
+    assert ask("merge_group", False, "app/apps/mobile/modules/tile-server/ios/Zstd.swift") is True
+    assert ask("merge_group", True, "app/apps/mobile/src/App.tsx") is False
+    assert (ask("push", True), ask("push", False)) == (True, False)
 
 
 def test_every_kotlin_and_swift_file_of_the_app_is_in_a_module_that_is_compiled():

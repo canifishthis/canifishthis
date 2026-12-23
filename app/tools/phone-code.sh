@@ -20,7 +20,7 @@ if [[ $P == android ]]; then
   for g in modules/*/android/build.gradle; do
     m=${g#modules/}; m=${m%%/*}
     tasks+=(":$m:assembleRelease")
-    [[ ! -d modules/$m/android/src/test ]] || tasks+=(":$m:testReleaseUnitTest")
+    [[ ! -d modules/$m/android/src/test ]] || tasks+=(":$m:testDebugUnitTest")   # AGP 9 gives only the debug build its tests
   done
   echo "phone-code: ${tasks[*]}"
   cd android
