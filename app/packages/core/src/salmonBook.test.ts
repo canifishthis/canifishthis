@@ -14,8 +14,8 @@
  * page's drawn chains that day; `closeForFinfish` closes the provincial page from the card's `finfish`.
  */
 import { describe, expect, it } from "vitest";
-import { closeForFinfish, type RegsPage } from "./regs";
-import { decodeSalmonHead, gearTabsFor, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonStripOf, salmonTable, SalmonError,
+import { closeForFinfish, withFinfishYear, type RegsPage } from "./regs";
+import { decodeSalmonHead, finfishDaysOn, gearTabsFor, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonStripOf, salmonTable, SalmonError,
          type SalmonFacts } from "./salmon";
 import { salmonGlance } from "./glance";
 import { composeChain, feedTables, parseSalmonFeed, withSalmonFeed, type SalmonFeed } from "./salmonFeed";
@@ -138,6 +138,28 @@ const OPEN_PAGE = {
           groups: [{ title: "Trout" }], plainRows: [], otherFish: [{}], otherFishKey: [], caveats: [], possession: {} },
   licence: { any: 1 }, gear: { closed: null, closedMore: [], lines: [{}] }, methods: { closed: null, closedMore: [] },
 } as unknown as RegsPage;
+
+describe("(T1820) the game-fish year bar shows DFO's closure of all fishing", () => {
+  const legend = [{ bit: 0, mark: "✓", label: "open" }, { bit: 16, mark: null, label: "bait ban" }];
+  const bar = (runs: { bits: number; days: number }[]) =>
+    ({ ...OPEN_PAGE, keep: { ...OPEN_PAGE.keep, strip: { ...OPEN_PAGE.keep.strip!, runs, legend } } }) as unknown as RegsPage;
+  const drawn = (p: RegsPage) => [p.keep.strip!.runs, p.keep.strip!.legend.map((l) => l.label)];
+
+  it("Aug 25 to Oct 15 is closed on it, the other days are the book's, and the key names both", () => {
+    const days = finfishDaysOn(finFacts(), [1]);
+    expect([days.length, days.indexOf(true), days.lastIndexOf(true), days.filter(Boolean).length]).toEqual([365, 237, 288, 52]);
+    expect(drawn(withFinfishYear(bar([{ bits: 0, days: 100 }, { bits: 16, days: 265 }]), days))).toEqual([
+      [{ bits: 0, days: 100 }, { bits: 16, days: 137 }, { bits: 1, days: 52 }, { bits: 16, days: 76 }], ["open", "closed", "bait ban"]]);
+  });
+  it("closed all year: one closed bar, and the key names nothing the bar does not draw", () => {
+    expect(drawn(withFinfishYear(bar([{ bits: 16, days: 365 }]), Array<boolean>(365).fill(true)))).toEqual([[{ bits: 1, days: 365 }], ["closed"]]);
+  });
+  it("no closed day, or DFO's days not known: the page as it was; a bar of another length is an error", () => {
+    const p = bar([{ bits: 0, days: 365 }]);
+    expect([withFinfishYear(p, Array<boolean>(365).fill(false)), withFinfishYear(p, null)]).toEqual([p, p]);
+    expect(() => withFinfishYear(p, [true])).toThrow("withFinfishYear: the bar has 365 days, DFO's closures 1");
+  });
+});
 
 describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout included — offline and live", () => {
   for (const [how, f] of [["offline (the release)", finFacts], ["under a live feed", () => withSalmonFeed(finFacts(), finFeed())]] as const) {

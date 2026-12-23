@@ -5,7 +5,7 @@
  * card's row was there, and drew nothing at all while the card was coming or had failed: a silent gap.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SalmonFacts } from "@app/core";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
@@ -52,13 +52,27 @@ describe("<WaterScreen> the Salmon card on a water with salmon", () => {
       expect(screen.queryByTestId("salmon-pending")).toBeNull();
     }, 30_000);
 
-    it(`a card that failed is said in its place, never a gap${glance ? " (the at-a-glance Keep tab)" : ""}`, async () => {
+    it(`(T1820, owner 2026-12-22 "try again should be in the notice not below") salmon rules that did not load are said once, in the DFO notice${glance ? " (the at-a-glance Keep tab)" : ""}`, async () => {
       render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} glance={glance}
                           loader={withSalmon(async () => { throw new Error("salmon: damaged"); })}
                           day={new Date(2026, 9, 10, 12)} part={0} />);
       await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), LOADED);
-      await waitFor(() => expect(screen.getByTestId("salmon-pending")).toBeTruthy(), LOADED);
+      await waitFor(() => expect(screen.getByTestId("dfo-gap-salmon").textContent).toBe("The salmon rules did not load."), LOADED);
+      expect(screen.getByTestId("dfo-gap").contains(screen.getByRole("button", { name: "Try again" }))).toBe(true);
+      expect(screen.queryByTestId("salmon-pending")).toBeNull();
       expect(screen.queryByTestId("salmon-card")).toBeNull();
     }, 30_000);
   }
+
+  it("(T1820) Try again asks for the closures and the salmon card together, and the notice goes when they are in", async () => {
+    let up = false;
+    render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} glance
+                        loader={withSalmon(async () => { if (!up) throw new Error("salmon: damaged"); return FACTS; })}
+                        day={new Date(2026, 9, 10, 12)} part={0} />);
+    await waitFor(() => expect(screen.getByTestId("dfo-gap-salmon")).toBeTruthy(), LOADED);
+    up = true;
+    fireEvent.click(screen.getByTestId("dfo-gap-retry"));
+    await waitFor(() => expect(screen.getByTestId("glance:salmon")).toBeTruthy(), LOADED);
+    expect(screen.queryByTestId("dfo-gap-salmon")).toBeNull();
+  }, 30_000);
 });

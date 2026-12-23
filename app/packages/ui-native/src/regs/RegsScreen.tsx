@@ -41,7 +41,6 @@ import { SourceRow } from "../SourceRow";
 import { recallRegsScroll, regsScrollItem, rememberRegsScroll } from "./scrollMemory";
 import { useWindowClass, type LayoutClass, type RegsStart } from "@app/ui";
 import { AnchorContext, useAnchors } from "./useAnchors";
-import { ClosedBanner } from "./KeepBlocks";
 import { DfoGapBox } from "./DfoGapBox";
 import { InSeasonBanners } from "./InSeasonBanner";
 import { InSeasonKeepContext } from "./InSeasonYear";
@@ -124,7 +123,7 @@ export interface RegsScreenProps {
    *  as one collapsed line above the species table (T472); informational, they change no answer. */
   inSeason?: readonly InSeasonBannerVM[];
   /** (T1820) DFO's closures were not checked, or too long ago (core `dfoGap`): said above a page that says open. Null: nothing to say. */
-  dfoGap?: DfoGap | null;
+  dfoGap?: { gap: DfoGap; /** the salmon rules did not load: said in the box, never a second time under it */ salmonFailed: boolean; onRetry: () => void } | null;
   /**
    * (T236) how current this page's sources are (core `asOfLine`: "Regulations as of … · salmon feed … · in-season …"),
    * drawn at the page's foot under the "not legal advice" line (`LEGAL_WORDS.footer`, always drawn). Absent: that line only.
@@ -361,6 +360,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
   // header and open the scrolled page, so the rules get the screen; at or under it they stay pinned under the header
   const notesScroll = useCappedScale() > LABEL_SCALE;
   const notes = <AccessNoticeBlock access={access} palette={palette} place={placeChips} row={notesScroll ? undefined : hg} />;
+  // (T1820) only over a page that says open: DFO cannot close a closed one
+  const gapBox = page.status === "open" ? dfoGap : null;
   const body = (
     <View ref={content} collapsable={false} testID="regs-content">
       {notesScroll && notes}
@@ -373,14 +374,13 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       {/* (T565, owner 2026-11-09) an in-season change is B.C. Fish and Wildlife's notice for the WATER, not a salmon or a
           species thing: first on the page, above the salmon card and every calendar and species block (T472: collapsed to one line) */}
       <InSeasonBanners banners={inSeason} palette={palette} />
-      {/* (T1820) DFO closes the water to all fishing: said first, over the calendars of the two fish it closes */}
-      {page.keep.banner?.dfo && <ClosedBanner banner={page.keep.banner} palette={palette} actions={keepActions} />}
-      {dfoGap && page.status === "open" && <DfoGapBox gap={dfoGap} palette={palette} />}
+      {gapBox && <DfoGapBox {...gapBox} palette={palette} />}
       {/* (T395) the vessel restrictions are no longer here: their own section under Methods (`MethodsTab` boats) */}
       {/* (T387 review) the glance folds the card into its table only when it has the card's row: a card still coming, or
           failed, is drawn here in its place (its pending / failed face) — never a silent gap */}
       {/* (T1052) a closed banner that says the salmon's closure too (core `closedWithSalmon`) is the card's one statement */}
-      {(!glance || !glance.salmon) && !page.keep.banner?.salmon && (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon)}
+      {/* (T1820) nor under DFO's closure of all fishing, which says the salmon's too; and a failed card is in the notice above */}
+      {(!glance || !glance.salmon) && !page.keep.banner?.salmon && !page.keep.banner?.dfo && !gapBox?.salmonFailed && (typeof salmon === "function" ? salmon({ actions: keepActions, images }) : salmon)}
       <AnchorContext.Provider value={sink}>
         <InSeasonKeepContext.Provider value={inSeasonKeep}>
           <KeepTab keep={page.keep} troutSources={troutSources} daylight={daylight} palette={palette} actions={keepActions} images={images} salmonStrip={salmonStrip}

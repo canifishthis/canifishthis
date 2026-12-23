@@ -20,7 +20,7 @@ import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, h
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip,
-         dfoGap, dfoReadAt, dfoRegionsOf, salmonFeedLine, type DfoGap, finfishWordsOn, mayCloseWithSalmon, START_COMING_MAX_MS, type RuleIndex } from "@app/core";
+         dfoGap, dfoReadAt, dfoRegionsOf, salmonFeedLine, type DfoGap, finfishDaysOn, finfishWordsOn, mayCloseWithSalmon, START_COMING_MAX_MS, type RuleIndex } from "@app/core";
 import { downstreamWater, openProbe, type SalmonOnDevice, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 /** a bundle region, as the loader names it */
@@ -391,6 +391,10 @@ export interface FinfishClosure {
   readonly gap: DfoGap | null;
   /** (T1820) "Checked with DFO …", the Salmon card's own line; null: no live feed */
   readonly checked: string | null;
+  /** (T1820) the days of the year DFO closes the water, for the game-fish bar; null: not known */
+  readonly days: readonly boolean[] | null;
+  /** (T1820) the reader's Try again */
+  readonly again: () => void;
 }
 
 /**
@@ -421,7 +425,8 @@ export function useFinfishClosure(loader: SalmonLoader | null, store: Pick<RegsS
   const waited = !useBoundedHold(coming && words === null, FINFISH_HOLD_MAX_MS, key) && coming && words === null;
   const v = got?.value ?? null;
   const gap = !asks || got?.value === null ? null : dfoGap({ missing: missing || waited, readAt: v ? dfoReadAt(v.f, v.sids) : undefined, now: clockNow() });
-  return { words, coming: coming && words === null, missing, gap, checked: v ? salmonFeedLine(v.f, dfoRegionsOf(v.f, v.sids)) : null };
+  const days = useMemo(() => (v ? finfishDaysOn(v.f, v.sids) : null), [v]);
+  return { words, coming: coming && words === null, missing, gap, days, again: ask.again, checked: v ? salmonFeedLine(v.f, dfoRegionsOf(v.f, v.sids)) : null };
 }
 
 /**

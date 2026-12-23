@@ -751,8 +751,8 @@ export function Shell(p: ShellProps) {
         {topBar && (
           <TopBar ref={field} palette={palette} placeholder={placeholder} sync={sync} onSync={onSync}
                   // (T231, owner 2026-10-28) one bell: the unread in-season notices (T700), and the updates that failed
-                  notices={{ count: inbox.count + dfoNotice.count + syncState.failed.length + releaseCount,
-                             label: bellLabel([inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,
+                  notices={{ count: inbox.count + dfoNotice.count + col.standing.bell.length + syncState.failed.length + releaseCount,
+                             label: bellLabel([...col.standing.bell.map((n) => n.text.replace(/\.$/, "")), inbox.label, dfoNotice.label], syncState.failed.length, releaseVM?.counts ? releaseVM : null,
                                               appVM?.counts ? appVM : null),
                              onPress: () => setBellOpen(true) }}
                   open={searching}
@@ -916,7 +916,7 @@ export function Shell(p: ShellProps) {
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}
-                      inbox={inbox} downloads={downloads}
+                      inbox={inbox} downloads={downloads} standing={col.standing.bell}
                       palette={palette} onClose={() => { setBellOpen(false); inbox.close(); }}
                       sync={{ failed: syncState.failed, checking: syncState.checking, onRetry: syncState.refresh }}
                       release={releaseVM ? { vm: releaseVM, onAction: onReleaseAction } : null}

@@ -42,7 +42,7 @@ export function MapNotices({ col, lapsed, palette, top, left, onNet }: {
       <View testID="map-notices" pointerEvents="box-none" // the right edge stays clear: the zoom buttons and the map rail start under the search bar there
             style={{ position: "absolute", left, right: CONTROLS_CLEAR, top, zIndex: 2 }}>
         {lapsed && col.regsDrawn && <RulesLapsedBar vm={lapsed} palette={palette} />}
-        <LostMarksBar dfo={col.dfoClosures} gear={col.gearMissing} palette={palette} />
+        <LostMarksBar notices={col.standing.map} onClose={col.standing.close} palette={palette} />
         <PairBanner col={col} palette={palette} />
         {!desktop && net}
       </View>

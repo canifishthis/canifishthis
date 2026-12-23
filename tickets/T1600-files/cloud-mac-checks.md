@@ -94,6 +94,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     T1745, any phone, once: on Rules pick Salmon, open Lost Lagoon (Vancouver), Map tab: the lake is red, not blue.
     T1746, any phone, once: Nitinat River, Map tab, the part "Little Nitinat River confluence to Powerline crossing": red, not orange.
     T1747, any phone, once, app just started on a weak line: open Nitinat River at the same part: the page says Closed from the start, never Open.
+    T1820, any phone, once: app not opened for two days, then opened in airplane mode: the Rules map says "DFO closures last checked ...";
+    close the line: the bell counts one more and holds it; back online it leaves the bell by itself.
     T1682, any phone, once: open a lake with a depth chart from Rules, Facts, "Show on map": the Runs tab opens on that lake. With the same
     lake's Facts open, tap a link to a gauge's page: the gauge's page opens.
 

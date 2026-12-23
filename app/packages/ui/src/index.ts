@@ -86,6 +86,7 @@ export * from "./prefetch";
 export * from "./offline";
 // (T254) low-bandwidth mode: the Data setting, the platform's word and the meter as one mode; what is downloading
 export * from "./net";
+export * from "./standingNotices";
 
 export * from "./layout";
 export * from "./gestures";

@@ -19,6 +19,8 @@ export const DFO_GAP_WORDS = {
     missing: "DFO closures not checked",
     old: (day: string) => `DFO closures last checked ${day}`,
     note: "DFO may have closed this water. The app will check again soon.",
+    /** (a line of the box) the salmon rules did not load either */
+    salmon: "The salmon rules did not load.",
   },
   /** the map's bar */
   map: {

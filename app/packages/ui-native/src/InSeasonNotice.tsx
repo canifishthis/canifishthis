@@ -17,12 +17,13 @@ import { DownloadRows } from "./DownloadRows";
 import { InSeasonInbox, InSeasonInboxDetail, type InboxProps } from "./InSeasonInbox";
 import { Sheet } from "./Sheet";
 import { TYPE } from "./type";
+import type { StandingNotice } from "@app/ui";
 import type { Palette } from "./theme";
 import { errorTone } from "@app/core";
 import type { DownloadsVM } from "@app/core/corridor-download";
 import { toneColour } from "./tone";
 
-export function InSeasonNotice({ open, inbox = null, downloads = null, palette, onClose, sync = null, release = null, app = null, dfo = null }: {
+export function InSeasonNotice({ open, inbox = null, downloads = null, palette, onClose, sync = null, release = null, app = null, dfo = null, standing = [] }: {
   open: boolean; palette: Palette; onClose: () => void;
   /** (T700) the in-season inbox (`@app/ui` `useInSeasonInbox`); null: no section */
   inbox?: InboxProps | null;
@@ -31,6 +32,8 @@ export function InSeasonNotice({ open, inbox = null, downloads = null, palette, 
   /** (T521) THE BELL'S DFO SECTION, after the in-season rows: DFO rules on a water no curated binding knows (core
    *  `dfoNoticeRows`), and a list the feed could not read. Null or nothing: no section. */
   dfo?: DfoNoticeVM | null;
+  /** (T1820) what is still missing from the map, whose line over it the reader closed (`useStandingNotices` `bell`); none: no section */
+  standing?: readonly StandingNotice[];
   /**
    * (T231, owner 2026-10-28) THE BELL'S SYNC SECTION: the update service's failed sources (what failed, when each last
    * succeeded) and Retry, above the in-season rows; null or none failed: no section.
@@ -54,11 +57,13 @@ export function InSeasonNotice({ open, inbox = null, downloads = null, palette, 
   // (T700) the inbox counts as a section while it holds a notice (read or not) or a line saying the feed failed
   const inboxOn = !!inbox && (!inbox.vm.empty || !!inbox.failure);
   const dlOn = !!downloads;
-  const others = inboxOn || dfoOn || dlOn || !!(sync && sync.failed.length);
+  const mapOn = standing.length > 0;
+  const others = mapOn || inboxOn || dfoOn || dlOn || !!(sync && sync.failed.length);
   const failed = sync && sync.failed.length ? syncErrorVM(sync.failed, now()) : null;
   // (owner 2026-10-29) the bell is always drawn, so it can open on nothing: "No notifications"
-  const empty = !upd && !rel && !failed && !inboxOn && !dfoOn && !dlOn;
-  const title = empty ? UPDATE_WORDS.bell.noneTitle : upd && !rel && !others ? upd.title
+  const empty = !upd && !rel && !failed && !inboxOn && !dfoOn && !dlOn && !mapOn;
+  const title = empty ? UPDATE_WORDS.bell.noneTitle 
+    : mapOn ? UPDATE_WORDS.bell.title : upd && !rel && !others ? upd.title
     : upd ? UPDATE_WORDS.bell.title : rel && !others ? rel.title
     : failed && inboxOn || rel && others ? UPDATE_WORDS.bell.title
     : failed && dfoOn || inboxOn && dfoOn ? UPDATE_WORDS.bell.title
@@ -129,18 +134,28 @@ export function InSeasonNotice({ open, inbox = null, downloads = null, palette, 
           </View>
         )}
         {rel && others && <Divider palette={palette} />}
+        {mapOn && (
+          <View testID="notice-map" style={{ gap: 8 }}>
+            <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{UPDATE_WORDS.bell.map}</Text>
+            {standing.map((n) => (
+              <View key={n.id} testID={`notice-map-${n.id}`} style={{ borderLeftWidth: 4, borderLeftColor: palette.warning, paddingLeft: 10 }}>
+                <Text style={{ ...TYPE.body, color: palette.ink }}>{n.text}</Text>
+              </View>
+            ))}
+          </View>
+        )}
         {failed && (
           <View testID="notice-sync" style={{ gap: 8 }}>
-            {(inboxOn || !!rel) && <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{failed.title}</Text>}
+            {(mapOn || inboxOn || !!rel) && <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{failed.title}</Text>}
             <Text style={{ ...TYPE.small, color: palette.sub }}>{failed.sub}</Text>
             <SyncFailures vm={failed} palette={palette} checking={sync!.checking} onRetry={sync!.onRetry} />
           </View>
         )}
-        {dlOn && <DownloadRows vm={downloads!} palette={palette} header={!!failed || !!rel || !!upd || inboxOn || dfoOn} />}
-        {inboxOn && <InSeasonInbox inbox={inbox!} palette={palette} header={!!failed || !!rel || !!upd || dfoOn} />}
+        {dlOn && <DownloadRows vm={downloads!} palette={palette} header={mapOn || !!failed || !!rel || !!upd || inboxOn || dfoOn} />}
+        {inboxOn && <InSeasonInbox inbox={inbox!} palette={palette} header={mapOn || !!failed || !!rel || !!upd || dfoOn} />}
         {dfoOn && (
           <View testID="notice-dfo" style={{ gap: 8, paddingTop: inboxOn || failed ? 6 : 0 }}>
-            {(inboxOn || !!failed || !!rel || !!upd) && (
+            {(mapOn || inboxOn || !!failed || !!rel || !!upd) && (
               <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{DFO_NOTICE_WORDS.title}</Text>
             )}
             {dfo!.rows.length > 0 && <Text style={{ ...TYPE.body, color: palette.ink }}>{DFO_NOTICE_WORDS.intro}</Text>}

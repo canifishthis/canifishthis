@@ -61,8 +61,9 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
                todayAt={keep.strip?.todayAt ?? null} months={keep.strip?.months ?? []} sources={troutSources} />
   );
   const folds: GlanceFold[] = !glance ? [] : [
-    // (T1052) the closed banner says the salmon's closure too (core `closedWithSalmon`): no Salmon row under it
-    ...(glance.salmon && !keep.banner?.salmon ? [{ key: "salmon", row: glance.salmon.row, body: glance.salmon.card, arrow: true }] : []),
+    // (T1052) the closed banner says the salmon's closure too (core `closedWithSalmon`): no Salmon row under it; (T1820, owner 2026-12-22
+    // "why is salmon listed here it is closed this is redundant") nor under DFO's closure of all fishing: the page has no fish list then
+    ...(glance.salmon && !keep.banner?.salmon && !keep.banner?.dfo ? [{ key: "salmon", row: glance.salmon.row, body: glance.salmon.card, arrow: true }] : []),
     // (T810 O) ONE trout fold for the table (owner 15:47: the existing entry, its short line, the expand arrow); the other
     // fish's quota groups keep their own folds, unchanged
     ...keep.order.flatMap((b): GlanceFold[] => b === "trout" && trout ? [{ key: "trout", row: troutGlance(trout, keep.troutFrom), body: () => troutCard(false), arrow: true }]
@@ -138,8 +139,6 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
         if (b === "strip") return [salmonBar, <YearStrip key={i} strip={keep.strip!} palette={palette} dated={!salmonBars} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />, axis,
           timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />, oneList];
         if (b === "inherited") return <InheritedLine key={i} inherited={keep.inherited!} palette={palette} actions={actions} />;
-        // (T1820) DFO's closure of all fishing is said at the top of the page (`RegsScreen`): it closes the salmon and the game fish alike
-        if (b === "banner" && keep.banner?.dfo) return null;
         if (b === "banner") return <ClosedBanner key={i} banner={keep.banner!} palette={palette} actions={actions} />;
         if (b === "otherFish") return <OtherFish key={i} rows={keep.otherFish!} keys={keep.otherFishKey} palette={palette} actions={actions} images={images} />;
         if (b === "possession") return <PossessionRow key={i} possession={keep.possession!} palette={palette} actions={actions} />;

@@ -2,13 +2,13 @@
  * WHAT EVERY MAP IS COLOURED BY: the layers choice, the tiles/data pair, the day's status, the lake values, the
  * Conditions colouring and its horizon — decided in `@app/ui` hooks and only gathered here for the Shell (T62 3.4).
  */
-import { chooseLayer, dfoGap, dfoReadAt, now as clockNow, chooseShow, groundOnly, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
+import { chooseLayer, DFO_GAP_WORDS, dfoGap, dfoGapMap, dfoReadAt, RUN_WORDS, now as clockNow, chooseShow, groundOnly, IMAGERY, layersVM, mapHorizon, wantsLakeFacts, withImageryCredit, type Horizon, type InfoSegment, type SalmonMapStatus,
          type SectionKey, type WaterStatus } from "@app/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { tilesHandles, type GaugeFeed, type RunTimingSource, type WaterSource, type SectionId } from "@app/data";
 import { useBcToday, useMapModes, useLayerChoice, type BrowseTab, type FlowParam, type LayerStore } from "@app/ui";
 import { viewBasinAsk, useForecastRow, useViewBasin, useConditionsColour, useGaugeGeoJSON, useLakeColour, lakeFileState, releaseHasDepthTint, lakeModesReady, lakeValuesCarried, usePairing,
-         useStatusIndex, statusFeed, useHorizon, flowHorizon, useImageryReach,
+         useStatusIndex, statusFeed, useHorizon, useStandingNotices, flowHorizon, useImageryReach,
          useBookHalves, useFinfishCue, useIssueColour, useMethodColour, useRegsLayer, useRunTiming, useSalmonColour, useSalmonHead, type PairingInput, type RegsLayer, type RunSpeciesStore,
          type StatusSource } from "@app/ui";
 import { useMapGuard, type Camera, type TileEndpoints } from "@app/map";
@@ -327,14 +327,23 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T759) the stripe's labels ride the salmon facts already held; the map draws them in the Salmon view only
   const issueFeed = useIssueColour({ source, facts: salmon.facts, mapTab: mapTab === "map" });
   // (T1029 Q6) the rule book's one-half closures: the salmon head alone, so a cold Standard map draws them (no slice read)
+  // (T1820) each fault the map stands with now: its line, null once it is fixed, undefined where this tab cannot tell
+  const lostHead = headMissing || salmon.missing;
+  const gap = dfoGap({ missing: lostHead, readAt: salmonHead ? dfoReadAt(salmonHead) : undefined, now: clockNow() });
+  // (T367) on the Runs tab, why nothing is painted; (T1401) only while Runs is the picked segment: the Depth segment draws no run timing
+  const runsProblem = runsBannerProblem(mapTab, infoDepth, runs.problem);
+  const standing = useStandingNotices([
+    { id: "dfo", text: !regsDrawn ? undefined : gap ? dfoGapMap(gap) : salmonHead ? null : undefined },
+    { id: "gear", text: !regsDrawn ? undefined : method.missing ? DFO_GAP_WORDS.map.gear : method.feed ? null : undefined },
+    { id: "runs", text: runsProblem ? RUN_WORDS[runsProblem] : runsShown && !infoDepth ? null : undefined },
+  ]);
   const halvesFeed = useBookHalves({ head: salmonHead, paired, mapTab: mapTab === "map" });
   // (T1038) `setHorizon`: the horizon set as a start sets it (`initialHorizon`), not a chip's pick (which may move the quantity)
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, infoLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
-           // (T1748, T1820) what the Rules map draws without: DFO's closures (lost, or checked too long ago), the gear marks (lost)
-           dfoClosures: regsDrawn ? dfoGap({ missing: headMissing || salmon.missing, readAt: salmonHead ? dfoReadAt(salmonHead) : undefined, now: clockNow() }) : null,
-           gearMissing: regsDrawn && method.missing,
+           // (T1748, T1820) what the map draws without: DFO's closures, the gear marks, the run timing
+           standing,
            regsLayer: keyLayer,
            setRegsLayer, salmonFacts: salmon.facts,
            // (T377) the regulations class the key shows alone (null: all), and the key's tap
@@ -343,9 +352,6 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
            regsDrawn,
            // (T199, T261) the run timing: offered (the Runs tab), its state, and what the map paints (on Runs only)
            runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
-           // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1401) only while Runs is the picked
-           // segment: the Depth segment draws no run timing, so its map is not "not drawn" for that reason
-           runsProblem: runsBannerProblem(mapTab, infoDepth, runs.problem),
            viewBasin: view.viewBasin, viewBasinError: view.viewBasinError, noteView: view.noteView, corridors,
            // (T1189) the map group's forecast row, while a day can be picked (else null: nothing drawn)
            forecastRow: mm.horizonsShown && paired ? forecastRow : null };
