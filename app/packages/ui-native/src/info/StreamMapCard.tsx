@@ -204,19 +204,19 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
     } />
   );
   // (T1687) the window's class, as the lake's map: a desktop's card is as narrow as a phone, its window is not
-  const zoomControls = zoomButtonsShown(useWindowClass());
+  const windowClass = useWindowClass(), zoomControls = fill || zoomButtonsShown(windowClass);
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} pointerEvents={slot.on ? "box-none" : undefined}
             accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
         {!slot.on && (
         <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
-                 zoomControls={fill || zoomControls} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock}
+                 zoomControls={zoomControls} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock}
                  modes={STREAM_CARD_MODES} groups={STREAM_CARD_GROUPS} highlight={sections as never} focus selection="dim" />
         )}
         {/* (T1629) the window covered until the browse map has drawn its fit */}
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
-        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={fill} />
+        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {/* (T1536 A, owner 2026-12-11) the reach line's key is ON the map, behind the Key button (the one key pattern) */}
         {keyPlace !== "inline" && keyEl}
         {name && !fill && (
