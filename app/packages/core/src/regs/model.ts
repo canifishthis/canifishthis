@@ -180,6 +180,8 @@ export interface BannerVM {
   readonly chain: readonly { text: string; scope: string; rule: RuleKey; book: Line;
     /** (T1611) the areas this outright closure (`closingAreas` form "in") closes the part by, by name; absent: none named */
     areas?: readonly string[];
+    /** (T1811) who made this closure, when it is a local authority's and not the synopsis's (`facts.cited.body`); absent: the synopsis */
+    by?: string;
     /** (T1052) what the line's Source links are about for a screen reader, where `text` is too long to name it ("Nelson
      *  Creek’s row"); absent: `text` */
     about?: string }[];  // .closechain li

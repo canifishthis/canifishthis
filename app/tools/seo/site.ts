@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import type { RegsStore } from "@app/data/regs";
 import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@app/ui";
 import { spotPageHtml, spotPageScript } from "./spotPageBuild";
-import { aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, esc, headOf, NOT_LEGAL, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
+import { accessOfWater, aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, descriptionProblem, esc, headOf, NOT_LEGAL, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
 import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
 import { TOPICS, topicLines, type TopicKey } from "./topics";
@@ -20,7 +20,7 @@ import { verifyAgainstApp } from "./verify";
 import { regionYear, yearCardHtml } from "./regionYear";
 import { pageSize, type PageSize } from "./budget";
 import { dotPicture, namesFile, regionLead } from "./regionMap";
-import type { IndexPlace, IndexWater, SearchIndexData } from "@app/core";
+import type { AccessTagsFile, IndexPlace, IndexWater, SearchIndexData } from "@app/core";
 import { gaugeSearchFile } from "./gaugeSearch";
 import { gaugeFindScript, gaugeWordsProblems, searchGauges, chartInputsOf, chartScript, clientScript, findScript, LIVE, gaugeBody, gaugeDescription, gaugeModels, gaugesIndexBody, gaugeTitle, siteGaugeCardSvg, stationsFile, type GaugeModel, type GaugeRows } from "./gauges";
 import type { StationClim } from "@app/data";
@@ -63,6 +63,8 @@ export function changesOf(was: Snapshot["waters"], ids: readonly string[], rules
 export interface BuildOpts {
   readonly store: RegsStore; readonly site: Site; readonly release: Release; readonly on: BuildDay;
   readonly slugMap: SlugMap; readonly previous: Snapshot | null;
+  /** (T1811) the release's access tags, for the text search engines show; null: a release (the regs fixture) that ships none */
+  readonly access: AccessTagsFile | null;
   /** a region with more waters than this lists them on A-Z pages, not on its hub (default 400) */
   readonly hubSplitAt?: number;
   /**
@@ -229,7 +231,10 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       : qual0(m) && twins.length > 1 ? `${qual0(m)}, no. ${twins.indexOf(m) + 1}` : qual0(m);
     const title = titleOf(m.name, site, [wasWords, qual].filter(Boolean).join(", "));
     const label = line !== undefined ? m.name : `${m.name}${/no\. \d+$/.exec(qual)?.[0] ? ` ${/no\. \d+$/.exec(qual)![0]}` : ""}`;
-    const description = descriptionOf(m, `${label}${wasWords ? ` (${wasWords})` : ""}`, town, line ?? null);
+    const access = accessOfWater(o.access, m.ord);
+    const description = descriptionOf(m, `${label}${wasWords ? ` (${wasWords})` : ""}`, town, line ?? null, access);
+    const wrong = descriptionProblem(m, access, description);
+    if (wrong) bad.push(`${path}: the text for search engines ${wrong}`);
     unique(titles, title, path); unique(descriptions, description, path);
     const hash = sha(JSON.stringify(m.parts.map((p) => [p.label, p.sections.filter((s) => s.title !== "Why it is closed").map((s) => [s.title, s.items.filter((i) => !i.dated)])])));
     waterHash.set(m.id, hash);

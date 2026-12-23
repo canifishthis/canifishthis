@@ -4,7 +4,7 @@
  * critical part inlined, system fonts. (T269) A WATER'S page is not drawn here: it is the app's own regs pane, prerendered
  * (pane.tsx, prerender.ts); this file gives it only its head (`headOf`).
  */
-import { STORE_BADGES, appStoreLink, badgeDrawn, playStoreLink, WEB_SPOTS_WORDS, BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SYNOPSIS_PDF } from "@app/core";
+import { STORE_BADGES, appStoreLink, badgeDrawn, playStoreLink, WEB_SPOTS_WORDS, BOOK_DAYS, NOTICE_WORDS, noticesVM, IMAGERY_KEPT_PRIVACY, IMAGERY_SAVED_PRIVACY, MONTHS, regionWords, SEARCH_RESULT_WORDS, SYNOPSIS_PDF, type AccessTagsFile } from "@app/core";
 import meta from "../../packages/map/style/style.meta.json" with { type: "json" };
 import type { PartModel, WaterModel } from "./model";
 
@@ -140,6 +140,39 @@ function steadyMarks(p: PartModel): string[] {
   return p.marks.filter((k) => k.bit > 1 && open.every((r) => ((r.bits ?? 0) & k.bit) !== 0)).map((k) => k.label);
 }
 
+/** The windows every part is open in, when they are the same for all of them; null: they differ, or one is not known. */
+function openingsOf(m: Pick<WaterModel, "parts">): string[] | null {
+  const wins = m.parts.map((p) => openWindows(p.year));
+  return wins.length && wins.every((w) => w !== null) && new Set(wins.map((w) => w!.join("|"))).size === 1 ? wins[0]! : null;
+}
+
+/** (T1811) A part's no-access tag, in the release's own words ("No public access"); null: the public may go there. */
+export type AccessOf = (partIx: number) => string | null;
+const NO_LAND: AccessOf = () => null;
+/** The `AccessOf` of one water, from the release's tags (the ones its page draws); a release without the file knows none. */
+export const accessOfWater = (file: AccessTagsFile | null, ord: number): AccessOf => (partIx) =>
+  file?.part(ord, [partIx]).tags.find((t) => t.tier === "no_access")?.tag ?? null;
+
+/** "Closed all year", when no part opens on any day of its strip, and by whom when one local authority closed every part; else null. */
+function closedAllYear(m: Pick<WaterModel, "parts">): string | null {
+  if (!m.parts.every((p) => openWindows(p.year)?.length === 0)) return null;
+  const by = new Set(m.parts.map((p) => p.closedBy));
+  return SEARCH_RESULT_WORDS.closed(by.size === 1 ? [...by][0]! : null);
+}
+
+/**
+ * (T1811) What a page's text for search engines must hold, asked of every water page of a build: it never says a water is open when no
+ * part of it can be fished on any day (closed all year, or on land nobody may enter), and says so first when that land is all of it.
+ */
+export function descriptionProblem(m: Pick<WaterModel, "parts">, access: AccessOf, description: string): string | null {
+  const barred = m.parts.map((p) => access(p.partIx));
+  const never = m.parts.every((p, i) => barred[i] !== null || openWindows(p.year)?.length === 0);
+  const says = description.slice(description.indexOf("): ") + 1);   // after the name and place: a creek may be named Open
+  if (never && /\bOpen\b/.test(says)) return `says Open of a water nobody may fish: ${description}`;
+  if (m.parts.length && barred.every((t) => t !== null) && !says.startsWith(`: ${barred[0]!}`)) return `does not say ${barred[0]!} first: ${description}`;
+  return null;
+}
+
 /**
  * (T1042) THE FACTS OF A PAGE, in the page's own words, each TRUE ON EVERY DAY OF THE YEAR (the independent review built the
  * fixture on 24 days: Other fish rows and the Hooks line are the build day's, so a description from them changed with the day).
@@ -147,14 +180,17 @@ function steadyMarks(p: PartModel): string[] {
  * the same on every day: site.days.slow.test.ts sweeps a whole year to prove it) and the strip's marks that hold on every open day.
  * Only what every part says, no dated line, no day word.
  */
-export function factsOf(m: Pick<WaterModel, "parts">): string[] {
+export function factsOf(m: Pick<WaterModel, "parts">, access: AccessOf = NO_LAND): string[] {
   if (m.parts.length === 0) return [];
   const out: string[] = [];
+  // (T1811, owner 2026-12-22: "yes" to “No public access” first) land nobody may enter, on every part: that, and who closed the water;
+  // never the days it is "open", nor how to fish it
+  const barred = m.parts.map((p) => access(p.partIx)), shut = closedAllYear(m);
+  if (barred.every((t) => t !== null)) return [barred[0]!, ...(shut ? [shut] : [])];
   const trim = (t: string) => t.replace(/[.\s]+$/, "");
-  const wins = m.parts.map((p) => openWindows(p.year));
-  if (wins.every((w) => w !== null) && new Set(wins.map((w) => w!.join("|"))).size === 1) {
-    const w = wins[0]!;
-    if (w.length === 0) out.push("Closed all year");
+  const w = openingsOf(m);
+  if (w) {
+    if (w.length === 0) out.push(shut!);
     else if (w[0] === "all year") out.push("Open all year");
     else if (w.length <= 4) out.push(`Open ${w.join(", ")}`);
   }
@@ -175,15 +211,17 @@ export function factsOf(m: Pick<WaterModel, "parts">): string[] {
  * fact the text says so in whole words (`descriptionHasFacts` is how the build counts them), and is never cut mid-sentence.
  */
 export function descriptionOf(m: WaterModel, label: string = m.name, town: string | null = null,
-                              sameName: string | null = null): string {
+                              sameName: string | null = null, access: AccessOf = NO_LAND): string {
   // (T1425 pick B) a shared name says the composer's line ("Cariboo · near 100 Mile House"), unique among its namesakes
   const where = sameName ? sameName : town ? `near ${town}, ${waterRegions(m)}` : waterRegions(m);
   const heads = [`${label} fishing regulations, B.C. (${where}): `, `${label}, B.C. (${where}): `, `${label} (${where}): `];
-  const facts = factsOf(m);
-  for (const head of heads) {
+  const facts = factsOf(m, access);
+  // (T1811, owner 2026-12-22) the book's days, then that a tap shows what changed since: a notice moves them between two releases
+  const dated = openingsOf(m) !== null && !m.parts.every((p) => access(p.partIx) !== null);
+  for (const more of dated ? [` ${SEARCH_RESULT_WORDS.inSeason}`, ""] : [""]) for (const head of heads) {
     const got: string[] = [];
-    for (const f of facts) if ((head + [...got, f].join("; ")).length + 1 <= DESC_MAX) got.push(f);
-    if (got.length) return `${head}${got.join("; ")}.`;
+    for (const f of facts) if ((head + [...got, f].join("; ")).length + 1 + more.length <= DESC_MAX) got.push(f);
+    if (got.length && (!more || got[0] === facts[0])) return `${head}${got.join("; ")}.${more}`;
   }
   for (const head of heads) for (const tail of [FACTLESS_TAIL, FACTLESS_SHORT]) if ((head + tail).length <= DESC_MAX) return head + tail;
   return clip(`${label} (${where})`);   // a name too long for any whole sentence: the name, cut at a word
