@@ -111,6 +111,11 @@ describe("(T797 item 4) the Pitt Lake head: the in-part caveat says which fish (
     expect(items(pitt({ what: "Trout and char — release all", conditions: "wild only" })))
       .toEqual([`Trout and char — release all, wild only | Where: North of fishing boundary signs (east and west shores) near the head of the lake`]);
   });
+  // MUTATION: drop the size -> "Dolly Varden/bull trout" with no limit (Upper Arrow Lake, François Lake)
+  it("(T1671) its size after its words: a bound in brackets, a class attached", () => {
+    expect([items(pitt({ what: "Dolly Varden/bull trout", size: "no more than 1, none under 60 cm" })), items(pitt({ what: "Release all", size: "over 50 cm", conditions: "wild only" }))]
+      .map(([l]) => l!.split(" | ")[0])).toEqual(["Dolly Varden/bull trout (no more than 1, none under 60 cm)", "Release all over 50 cm, wild only"]);
+  });
   it("a rule with no conditions says its words alone", () => {
     expect(items(pitt({ what: "Trout and char — release all" })).map((l) => l.split(" | ")[0])).toEqual(["Trout and char — release all"]);
   });

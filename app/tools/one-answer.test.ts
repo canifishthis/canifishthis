@@ -66,7 +66,8 @@ describe("Runs has its own day, named from the one B.C. clock (T624)", () => {
   it("the map's day never reaches Runs' slider, and Runs' caption is core's label", () => {
     const timing = src("../packages/ui/src/runTiming.ts");
     expect(timing).not.toMatch(/mapDay/);
-    expect(timing).toMatch(/useState\(today\)/);
+    // (T1673) no day held until the reader moves it: it opens on today's pentad and follows it
+    expect(timing).toMatch(/const \[held, setHeld\] = useState<number \| null>\(null\);\n\s*const pentad = held \?\? today;/);
     const colouring = src("../packages/ui-native/src/shell/useMapColouring.ts");
     expect(/useRunTiming\(\{[^}]*\bmapDay\b/s.test(colouring)).toBe(false);
     expect(src("../packages/ui-native/src/RunsControls.tsx")).toMatch(/DAY_LABELS\.runs\(pentad, today\)/);

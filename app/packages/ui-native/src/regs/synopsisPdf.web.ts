@@ -40,8 +40,11 @@ export async function loadSynopsis(s: SynopsisSource, fetchImpl: typeof fetch = 
 export async function openHighlighted(s: SynopsisSource, pdf: number, boxes: readonly SourceBox[],
                                       hooks: Partial<LoadHooks> = {}): Promise<void> {
   const win = window.open("", "_blank");
+  // (T1673) a browser inside another app may give no new window, or this page's own: 25 MB would come and then nothing open, or
+  // the page be written over. Nothing is fetched and the page stays; the loading card offers Retry and the Province's own PDF.
+  if (!win || win === window) throw new Error("synopsis: this browser opened no new window for the book");
   // the new tab is blank until the bytes arrive: say so in it
-  try { if (win) win.document.body.textContent = "Loading the synopsis…"; } catch { /* a blocked write is only a missing label */ }
+  try { win.document.body.textContent = "Loading the synopsis…"; } catch { /* a blocked write is only a missing label */ }
   try {
     // (T354) the phone's mark: the release's index, a few hundred bytes after the book (`appendPdf.ts`), the highlight
     // on the page in its place. No index, or bytes of another size: thrown (the card says so), never the book unmarked.
@@ -51,9 +54,9 @@ export async function openHighlighted(s: SynopsisSource, pdf: number, boxes: rea
     const tail = appendHighlight(s.append, bytes.length, boxes);
     const out = tail ? joined(bytes, tail) : bytes;
     const url = `${URL.createObjectURL(new Blob([out as BlobPart], { type: "application/pdf" }))}#page=${pdf}`;
-    if (win) win.location.href = url; else window.open(url, "_blank");
+    win.location.href = url;
   } catch (e) {
-    win?.close();
+    win.close();
     throw e;
   }
 }
