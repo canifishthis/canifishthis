@@ -12,6 +12,7 @@ import { Pressable } from "./Pressable";
 import { LABEL_SCALE, TYPE, labelMinWidth } from "./type";
 import { Badge, BadgeRow, fitBadgeWidth } from "./Badge";
 import { SPACE, type Palette } from "./theme";
+import { radioKeyProps } from "./radioKeys";
 import { hitProps } from "./regs/hit";
 
 /** room round the tag inside a card: its 1.5 border each side and a little air */
@@ -51,7 +52,7 @@ export function OptionRow({ palette, options, value, onChange, shape, label }: {
   return (
     // (T1480) a card that cannot hold its tag's longest word does not shrink further: the row wraps, the card grows to a
     // whole row, so a tag never leaves its card at any phone width or text size
-    <View accessibilityRole="radiogroup" accessibilityLabel={label}
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} {...radioKeyProps()}
           style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {options.map((o) => {
         const on = o.k === value;

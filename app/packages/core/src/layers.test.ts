@@ -98,6 +98,13 @@ describe("availability: built -> release -> network", () => {
 const SHARED_ROWS = ["overlay.spots *", "overlay.private", "overlay.obstacles"];
 
 describe("layersVM: the sheet, whole", () => {
+  it("(T1707) where no map is kept on the device (the web) the Map tile does not say it works offline; the others are as they were", () => {
+    const notes = (f: Parameters<typeof layersVM>[2]) => layersVM("map", LAYER_DEFAULTS, f).ground.tiles.map((t) => [t.label, t.note]);
+    expect([notes({ ...NONE, corridors: false, offline: false }), notes({ ...NONE, corridors: false })]).toEqual([
+      [["Map", null], ["Satellite", "Photo map · needs internet"]],
+      [["Map", "Works offline"], ["Satellite", "Photo map · needs internet"]]]);
+  });
+
   it("the default sheet on the Map tab: the ground, then the shared switches; no colouring tile, no tab group", () => {
     const vm = layersVM("map", LAYER_DEFAULTS, NONE);
     expect({ title: vm.title, ground: { ...vm.ground, tiles: tiles(vm.ground.tiles) },
