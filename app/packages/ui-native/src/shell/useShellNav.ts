@@ -105,8 +105,8 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
     return ord === null ? null : (await store.parts(ord)).length;
   } : undefined), [loader]);
   // (T1140) a plain link to a water of several parts lands on its Map, the list of parts open (the web's start link's rule)
-  const plainMap = useMemo(() => (loader ? async (item: ItemId) => plainLandsOnMap(await loadRegsStore(loader), item) : undefined),
-                           [loader]);
+  const plainMap = useMemo(() => (loader ? async (item: ItemId) => plainLandsOnMap(placeReads(await loadRegsStore(loader), loader), item)
+                                             : undefined), [loader]);
   // (T1683) a gauge opens its water at the section it stands on
   const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
   const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeAt, searchPart, partCount, plainMap, gaugeHome });

@@ -70,6 +70,18 @@ def test_dfo_records_need_three_dated_years_and_keep_runs_and_brood_lines_apart(
     assert rep["records"] == 4 and rep["under_3_years"] == 2           # sockeye, and the single even pink year
 
 
+def test_t1846_a_peak_is_inside_its_own_dates():
+    """Keith River's coho: a peak was written down in late years only, after the middle last day of all years."""
+    early = [nuseds("1", "Coho", y, arrive="21-SEP", end="20-OCT") for y in (2001, 2002, 2003, 2004)]
+    late = [nuseds("1", "Coho", y, arrive="01-OCT", end="15-NOV", peak="31-OCT") for y in (2005, 2006, 2007)]
+    sites = {"1": (-121.7, 49.1, "Stream")}
+    said = lambda rows: [(r["window"], r["peak"], r["years"]) for r in P.dfo_records(rows, sites)[0]]  # noqa: E731
+    assert said(early + late) == [(["Oct 1", "Nov 15"], "Oct 31", 7)]        # both from the three years that hold a peak
+    assert said(early + late[:2]) == [(["Sep 21", "Oct 20"], None, 6)]       # two such years: an anecdote, no peak said
+    inside = [nuseds("1", "Coho", y, arrive="21-SEP", end="20-OCT", peak="05-OCT") for y in (2005,)]
+    assert said(early + inside) == [(["Sep 21", "Oct 20"], "Oct 5", 5)]      # a peak inside the dates of all years: as before
+
+
 def test_a_psf_curve_is_scaled_to_its_own_peak_and_a_trace_never_rounds_away():
     assert P.scaled([0, 0.001, 5, 10, 0]) == [0, 1, 50, 100, 0]
     with pytest.raises(ValueError):

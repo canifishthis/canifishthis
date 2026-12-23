@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { UNPLACED_RETRY_MS, httpSalmonFeed, withLiveSalmon } from "./salmon";
 import { SALMON_FEED_FORMAT, salmonFeedLine, salmonFeedOf, setFailureSink, type SalmonFacts } from "@app/core";
+import { openMiniRelease } from "../sql/drivers/releaseDir";
 
 /** A whole dfo-feed/3, one location (cut from core's salmonFeed.golden.ts). */
 const FEED = {"format": "dfo-feed/3", "at": "2026-10-27T18:00:00Z", "verdicts": [{"s": "closed", "t": "Not opened by DFO: closed to salmon fishing", "d": 1}, {"s": "open", "t": "4 per day (Apr 1\u2013Mar 31)"}, {"s": "closed", "t": "No fishing for coho (Apr 1\u2013Mar 31)"}, {"s": "open", "t": "4 per day, only 2 over 50 cm (Aug 1\u2013Sep 15)"}], "gears": [["No natural bait"]], "locs": {"6:resort": {"r": "6", "sp": [[0, -1], [0, 2], [0, -1], [0, -1], [0, -1]], "g": [0, -1]}}, "unplaced": 0, "regions": {"6": {"name": "Skeena", "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region6-eng.html", "asof": "2026-10-20", "sha256": "x", "changed": "2026-10-27T18:00:00Z", "checked": "2026-10-27T18:00:00Z", "stale": false, "held": null, "failures": 0}}};
@@ -82,6 +83,13 @@ describe("withLiveSalmon", () => {
     expect([a, asked, live.other(), salmonFeedOf(a)?.at]).toEqual([b, 1, "own", FEED.at]);
     expect(withLiveSalmon(loader)).toBe(loader);
   });
+
+  it("(T1651) the loader's `shippedSalmon` stays the release's own: a feed that never answers does not hold it", async () => {
+    const live = withLiveSalmon(openMiniRelease(), { latest: () => new Promise(() => undefined) });
+    const f = await live.shippedSalmon(["2"]);
+    expect([f?.loaded, salmonFeedOf(f)]).toEqual([["2"], null]);
+  });
+
   it("(T1706) a new DFO update drops the answers kept for the older one, for every set of regions", async () => {
     let asked = 0, version = 1;
     const loader = { salmon: async (_r?: readonly string[]) => { asked++; return rel(); } };

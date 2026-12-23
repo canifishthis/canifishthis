@@ -6,7 +6,7 @@
     "url": null,
     "publisher": "Pacific Salmon Foundation",
     "source": "https://www.salmonexplorer.ca",
-    "applies_to": "the saved Salmon Explorer pages and the curves parsed from them",
+    "applies_to": "the run-timing curves parsed from the Salmon Explorer (its saved pages are not in git)",
     "permission": {
       "record": "psf/run_timing/fetched.json `permission`",
       "granted": "2026-10-24",

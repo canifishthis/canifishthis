@@ -45,6 +45,7 @@ import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { flowRampStops, GUTTER, SPACE, type Palette, round } from "./theme";
+import { arrowFocusProps } from "./arrowFocus";
 import { hitProps } from "./regs/hit";
 import { NoneLine } from "./EmptyState";
 import { SourceRow } from "./SourceRow";
@@ -62,7 +63,7 @@ const W = CONDITIONS_WORDS;
 
 export function ConditionsPanel({ source, section, palette, tiles, theme, colour,
                                   parameter, onParameter, gauge = null, from, feed, scroll = true,
-                                  footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, waterBox, alertWater, reportAbout = null,
+                                  footer, credits, horizon = 0, onHorizon, day = null, regsDay, waterLine, lineBox, waterBox, alertWater, reportAbout = null,
                                   note = null, offer = null, holding = false, lead = null }: {
   /** (T1568) a block drawn at the top of the scrolling body (a water view's place, parts line and access tags), not pinned over it.
    *  The panel, which owns the body's padding, gives it the full width back: these blocks carry their own gutter (the water frame's). */
@@ -101,6 +102,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
   regsDay?: Date | null;
   /** (T175) The water's own sections, kept at every zoom on the route map (`MapProps.waterLine`). */
   waterLine?: readonly SectionId[];
+  /** (T1742) Where the water is: its line is read from the atlas file there. */
+  lineBox?: readonly [number, number, number, number] | null;
   /** (T175) The water's box, framed with the gauges when there is no tap (`DonorViewOptions.place`). */
   waterBox?: readonly [number, number, number, number] | null;
   /** (T234) The water a gauge alert set here opens (its durable item, its name); absent: the alert names the gauge. */
@@ -361,7 +364,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
                   chain={vm.chain} standing={vm.route.standing}
                   onHorizon={onHorizon} onQuantity={onParameter} quantity={parameter ?? "discharge"} rankedIn={vm.estimateQuantity}
                   detail={detail} chart={graph}
-                  foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} place={waterBox}
+                  foot={small} sources={<SourceRow vm={conditionsSourcesOf()} palette={palette} testID="conditions-sources" />} after={footer} holdKey={`${section ?? ""}:${String(horizon)}:${vm.day.toDateString()}`} sides={vm.sides} count={vm.count} waterLine={waterLine} lineBox={lineBox} place={waterBox}
                   own={vm.own} />
       {/* (T569) the way to report a problem from here, with the gauge charted, its quantity and span filled in */}
       {reportAbout && (
@@ -453,7 +456,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
         </Pressable>
       )}
       {open && (
-        <View testID="gauge-list" accessibilityRole="radiogroup" accessibilityLabel={W.card.list}
+        <View testID="gauge-list" accessibilityRole="radiogroup" {...arrowFocusProps()} accessibilityLabel={W.card.list}
               style={{ borderWidth: 1, borderColor: palette.line2, borderRadius: palette.r.box }}>
           {groups ? <GaugeGroups palette={palette} groups={groups} keyOf={(g) => g.station} render={row}
                                  headings={false} testID="switch-groups" />

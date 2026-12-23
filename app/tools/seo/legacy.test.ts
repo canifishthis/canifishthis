@@ -30,6 +30,16 @@ describe("the committed crosswalk", () => {
   });
 });
 
+describe("(T1812) the seven whole rivers of the old site", () => {
+  const RIVERS = { 100: "fraser-river", 300: "columbia-river", 400: "skeena-river", 500: "nass-river", 600: "stikine-river", 700: "taku-river", 990: "alsek-river" };
+  it("each old link opens that river's page, not the home map", () => {
+    const slugs = (JSON.parse(readFileSync(join(APP, "seo/slug-map.json"), "utf8")) as { waters: Record<string, { slug: string }> }).waters;
+    const map = legacyRedirects(committed, new Map(Object.entries(slugs).map(([id, w]) => [id, `/water/${w.slug}`])), new Set([2, 4, 6])).map;
+    expect(Object.fromEntries(Object.keys(RIVERS).map((k) => [k, map[`/waterbody/${k}`]]))).toEqual(
+      Object.fromEntries(Object.entries(RIVERS).map(([k, slug]) => [k, `/water/${slug}`])));
+  });
+});
+
 describe("v1 redirects on the fixture release", () => {
   let built: Built;
   const FIXTURE_OLD = ["w-one", "w-two", "gone-with-region", "gone-region-text", "unknown"];

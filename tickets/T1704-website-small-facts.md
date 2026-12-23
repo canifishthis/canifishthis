@@ -20,6 +20,6 @@ Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All finding
 
 The website's other bugs touch files that PR 1151 changes, so they come after it (T1705).
 
-## Words, proposals until Dawson says yes (both are the bug list's own suggestions)
+## Words. Dawson, 2026-12-22, on the card with the list of small new words: "Use them all"
 - "Open this gauge in the web app": no gauge page needs it today.
 - "Tidal water: the federal (DFO) tidal fishing rules apply." in a wholly tidal water's search description.

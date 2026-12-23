@@ -215,5 +215,7 @@ Outside a release (LATEST moved another way, e.g. a promote by hand):
 
 ## Not in this command
 
+- Newer source files (the FWA, HYDAT, the Province's layers): `docs/runbooks/refresh-sources.md`, before the build.
+
 - **A new atlas.** Build and promote it first (`python -m pipeline build --atlas`, read the parity, `--promote`).
 - **Run timing (T412).** Deliver stages only the binding base; the workflow publishes run timing, started by the staging upload.

@@ -25,7 +25,7 @@ import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
-import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox, useWaterBoxRead,
+import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -126,8 +126,10 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const failed = loader ? store.error ?? fv.error : null;
   // (T175) the water's own sections: the Conditions map keeps their line at every zoom (`MapProps.waterLine`)
   const line = useWaterLine(source, item, tapSid);
-  // and where it is, for the frame when no point says where the reader stands
-  const box = useWaterBox(source, here ? null : item);
+  // and where it is: (T1742) for that line, read from the atlas file there; and for the frame when no point says where the reader stands
+  const boxRead = useWaterBoxRead(source, item);
+  // a reach with no name has no box and none is read (`useAsync` then keeps its last state): its map steps in as before
+  const box = item !== null && boxRead.state === "ready" ? boxRead.value ?? null : null;
   // THE WATER'S NAME, in the same place the Regulations view puts it — one water, one header, every view (T369: the
   // water's own sheet, as the Map view titles it, never a read that waits on which reach is shown)
   const water = useWaterName(source, item === null ? null : section);
@@ -192,7 +194,7 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
           </>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
-                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={line} waterBox={box}
+                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
@@ -314,7 +316,10 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   const inSection = { alignItems: "center", paddingVertical: 8 } as const;
   // (T1508, owner: "short line below") a lake's runs say that dams are not counted, once: the short line stands for the long sentence in its caption
   const damLine = waterKind === "lake" ? LAKE_RUN_DAM_WORDS.line : null;
-  const tilesCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
+  // (T1658, owner 2026-12-22: "yes but add disclaimer to bottom") a lake part's facts are the whole lake's: said over the tiles, and first in the small print under them
+  const wholeLake = facts?.whole ? INFO_CARD_WORDS.wholeLake(facts.whole) : null;
+  const ownCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
+  const tilesCaption = [wholeLake, ownCaption].filter(Boolean).join(" ") || null;
   const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
     : runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
     // (T1297) a failed load is a quiet line inside its own section, never the page
@@ -359,7 +364,7 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
     <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
               label={chart ? W.map : lakeAccessMapLabel(access)}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
-              lockTo={mapLock} fill={!!splitMap} height={frame?.height}
+              box={box} lockTo={mapLock} fill={!!splitMap} height={frame?.height}
               name={chipped ? name ?? "" : null}
               onMap={frame && box ? { box, room: frame.room, maxZoom: PIN_FIT.maxZoom, key: `lake:${item}` } : null} />
   );
@@ -434,6 +439,8 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
             <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed"
                         onRetry={askStream.again} retryLabel={NET_WORDS.part.retry} retryTestID="stream-map-retry" />
           )}
+          {/* (T1658) a part of a split lake: the facts below are the whole lake's */}
+          {section !== null && wholeLake && line(wholeLake, "info-whole-lake")}
           {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />
