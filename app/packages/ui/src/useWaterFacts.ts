@@ -26,10 +26,12 @@ export function useWaterFacts(source: WaterSource, ord: number | null): Async<Wa
  * (T1332) THE FACTS OF A WATER BY ITS ITEM: the release's ord of `item` (`store.itemOrd`), then `useWaterFacts`'s read. No
  * store (a source with no release), no item or an item the release does not hold: null, nothing to show.
  */
-export function useItemFacts(source: WaterSource, store: RegsStore | null, item: string | null): Async<WaterFactsOf | null> {
+export function useItemFacts(source: WaterSource, store: RegsStore | null, item: string | null,
+                             /** (T1682) a new number asks again (`useAskAgain`) */
+                             retry = 0): Async<WaterFactsOf | null> {
   return useAsync(async () => {
     const ord = store && item !== null ? await store.itemOrd(item) : null;
     const f = ord === null ? null : await source.waterFacts();
     return f === null || ord === null ? null : f.of(ord);
-  }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}`, item !== null);
+  }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}${retry ? `#${retry}` : ""}`, item !== null);
 }
