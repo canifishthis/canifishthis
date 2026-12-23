@@ -27,4 +27,5 @@ On a link straight to a water the website did not read them either (45 seconds w
 files are read after it is painted. The large ones (about 1 MB in all) only on a day when DFO closes some stretch, as on the Rules map.
 
 ## Owner
-- [ ] 2026-12-23 — Fix river stretches DFO closed to all fish, not shown red on their own Map? (asked on a card, with a picture)
+- [ ] 2026-12-23 — Fix river stretches DFO closed to all fish, not shown red on their own Map? (asked on a card, with a picture).
+  2026-12-22 (Vancouver): "Later, with the others". So it waits on the findings page; nothing is merged before a yes there
