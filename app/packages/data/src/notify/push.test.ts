@@ -4,7 +4,7 @@ import type { Manifest } from "../manifest";
 import { createPushRegistrar, PUSH_REFRESH_MS, PUSH_RETRY_MS, PUSH_TOKEN_WAIT_MS, type PushSeam } from "./push";
 import { runWake } from "./wake";
 import { createNotifySettings, NOTIFY_DEFAULT, type NotifyState } from "./settings";
-import type { Notice } from "./check";
+import { runBackgroundCheck, type Notice } from "./check";
 
 function memory(init: string | null = null) {
   let text: string | null = init;
@@ -212,6 +212,27 @@ describe("a push wake-up (T739)", () => {
       expect(h.told.map((n) => `${n.title}. ${n.body}`)).toEqual(["New regulations data is ready to download. Open the app to download it."]);
       expect(h.told[0]!.title).toBe(UPDATE_DOWNLOAD_NOTE.title);
     }
+  });
+
+  it("(T1694) a download that stops for Wi-Fi, or finishes, after the wake that started it is told then, once", async () => {
+    for (const [then, words] of [["waiting-wifi", "New regulations data is ready to download"], ["ready", "New regulations data is ready"]] as const) {
+      const h = harness({ on: true, updateReady: true, held: "r-1" }, "downloading");
+      await runWake(h.deps);
+      expect(h.settings.read().toldRelease).toBeNull();
+      const later = { ...h.deps, updates: { check: async () => {}, snapshot: () => ({ release: { phase: then, target: "r-2" } }) as never } };
+      await runWake(later); await runWake(later);
+      expect(h.told.map((n) => n.title)).toEqual([words]);
+    }
+  });
+
+  it("(T1694) a release still downloading is not told as ready by the phone's own check; six hours on, it is", async () => {
+    const h = harness({ on: true, updateReady: true, held: "r-1" }, "downloading");
+    await runWake(h.deps);
+    const later = (hours: number) => runBackgroundCheck({ ...h.deps, now: () => hours * 3_600_000 });
+    await later(1);
+    expect(h.told).toEqual([]);                                  // MUTATION PIN: "New regulations data is ready"
+    await later(6); await later(7);
+    expect(h.told.map((n) => n.title)).toEqual(["New regulations data is ready"]);
   });
 
   it("the reader's \"New regulations data\" switch off: nothing told, the download still starts when allowed", async () => {

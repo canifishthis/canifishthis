@@ -19,8 +19,8 @@ describe("T917: how many threads the SEO build runs", () => {
     expect(c.said).toMatch(/held to 5 by memory/);
     expect(threadCounts("12", 16 * GB, 48 * GB, 18).render).toBe(5);
   });
-  it("(T1643) runs 4 render threads on GitHub's 4 cores, and never more than its memory pays for", () => {
-    expect(threadCounts("auto", 13.7 * GB, 15.6 * GB, 4)).toMatchObject({ render: 4, jobs: 2 });
+  it("(T1643) runs 4 render and 4 job threads on GitHub's 4 cores, and never more than its memory pays for", () => {
+    expect(threadCounts("auto", 13.7 * GB, 15.6 * GB, 4)).toMatchObject({ render: 4, jobs: 4 });
     expect(threadCounts("auto", 8 * GB, 15.6 * GB, 4)).toMatchObject({ render: 1, jobs: 2 });
   });
   it("never runs fewer than two job threads", () => {
