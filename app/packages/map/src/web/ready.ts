@@ -39,6 +39,8 @@ export function registerPMTiles() {
  * waited on a `styledata` that never came, and the field stayed blank (N2 review web walk).
  */
 export const styledOnce = new WeakSet<maplibregl.Map>();
+/** (T1681) The maps between a lost graphics context and the style put back: they have no style to call, and no second `load`. */
+export const rebuilding = new WeakSet<maplibregl.Map>();
 
 /**
  * Run `fn` once the route overlay's sources exist — now, almost always.
@@ -66,6 +68,10 @@ export function whenTraced(m: maplibregl.Map, fn: () => void): () => void {
  */
 export function afterLoad(m: maplibregl.Map, fn: () => void): () => void {
   if (styledOnce.has(m)) { fn(); return () => {}; }
+  if (rebuilding.has(m)) {
+    void m.once("style.load", fn);
+    return () => { m.off("style.load", fn); };
+  }
   void m.once("load", fn);   // MapLibre types once() as `this | Promise`: given a listener it returns the map
   return () => { m.off("load", fn); };
 }

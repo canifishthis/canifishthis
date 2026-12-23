@@ -50,7 +50,7 @@ import { appSiteAssociationFile, assetLinksFile, headersFile, IOS_TEAM_ID_RE, ho
 import { descriptionHasFacts, type Site } from "./html";
 import { legacyRedirects, legacyWorker, type Crosswalk, type LegacyBuilt } from "./legacy";
 import { buildDayOf, type BuildDay } from "./model";
-import { buildSite, changesOf, rulesSha, type Snapshot, type SiteBuild, type WaterMade } from "./site";
+import { buildSite, changesOf, rulesSha, type BuildOpts, type Snapshot, type SiteBuild, type WaterMade } from "./site";
 import { listWaterOrds, rulesKey } from "./model";
 import { gzipSync } from "node:zlib";
 import { EMPTY_SLUG_MAP, type SlugMap } from "./slug";
@@ -94,7 +94,7 @@ export interface BuildArgs {
    * and `jobs` job threads (compression, share cards), as `threadCounts` decided; absent → rendered here, kept in `files`
    * (a test's few)
    */
-  readonly threads?: { readonly n: number; readonly jobs: number; readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly at: number };
+  readonly threads?: { readonly n: number; readonly jobs: number; readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly at: number; readonly gaps: boolean };
   readonly only?: ReadonlySet<string>;
   /** no water page is rendered (a stub stands in): for `--snapshot-only`, whose output is the snapshot alone */
   readonly bare?: boolean;
@@ -157,7 +157,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     waterPage = (m, head, file) => pool!.page(m.id, m.focus, head, file);
     cssParts = () => pool!.css();
   } else {
-    const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader,
+    const panes = new PaneRenderer({ source: makeReleaseSource(a.loader), loader: a.loader, gaps: true,
                                      ...(a.images ? { fishImages: a.images.fish } : {}) });
     // one render at a time: a render owns the hooks' answers (site.ts asks for every page at once)
     let chain: Promise<unknown> = Promise.resolve();
@@ -168,6 +168,24 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     };
     cssParts = async () => [panes.parts()];
   }
+  /** what the export, the chart's script and the gauges must hold, whatever the water pages are */
+  const siteProblems = (f: ReadonlyMap<string, string>, gauges: number): string[] => {
+    const noTtf = a.app ? FACES_REQUIRED.filter((x) => !a.app!.font(x)) : [];
+    return [
+      // (T1039) the gauge chart's script, gzip (the one page script that is not a few KB)
+      ...chartJsProblems(f),
+      ...(web ? web.problems : []),
+      // (T1011) the home page (the app's own index.html) links the site's pages: only pages this build made, every region's
+      ...(gaugeRows && !a.only && !gauges ? ["the release's conditions file names no gauge that serves a water with a page (no /gauge pages)"] : []),
+      ...(noTtf.length ? [`the app's web export has no file for the face(s) ${noTtf.join(", ")}`] : []),
+    ];
+  };
+  // (T1643) a real build asks these before it waits for the water pages, minutes in, and again at the end. The p95 page needs
+  // the water pages: left to the end
+  const early: NonNullable<BuildOpts["early"]> = ({ files: f, pages, gauges }) => {
+    const sizes = pages.map((p) => p.size);
+    return [...checkBudget({ ...measure(sizes, []), p95GzipBytes: 0 }, sizes), ...siteProblems(f, gauges.length)];
+  };
   let build: SiteBuild, parts: PaneCssParts[], files: Map<string, string>;
   // (T406) each water's card drawn as the PNG its head names; its SVG source is not shipped
   const binary = new Map<string, Uint8Array>(), toDraw: [string, string][] = [];
@@ -184,7 +202,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
       build = await buildSite({
         store, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
         on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
-        waterPage, ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
+        waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();
     } finally { await pool?.close(); }
@@ -228,13 +246,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const cards = [...binary].filter(([n]) => n.startsWith("share/")).map(([, b]) => b.length);
   const share = { files: cards.length, bytes: cards.reduce((x, y) => x + y, 0), largest: Math.max(0, ...cards) };
   if (share.largest > BUDGET.sharePngBytes) problems.push(`a share card is ${share.largest} B, over ${BUDGET.sharePngBytes}`);
-  // (T1039) the gauge chart's script, gzip (the one page script that is not a few KB)
-  problems.push(...chartJsProblems(files));
-  if (web) problems.push(...web.problems);
-  // (T1011) the home page (the app's own index.html) links the site's pages: only pages this build made, every region's
-  if (gaugeRows && !a.only && !build.gauges.length) problems.push("the release's conditions file names no gauge that serves a water with a page (no /gauge pages)");
-  const noTtf = a.app ? FACES_REQUIRED.filter((f) => !a.app!.font(f)) : [];
-  if (noTtf.length) problems.push(`the app's web export has no file for the face(s) ${noTtf.join(", ")}`);
+  problems.push(...siteProblems(files, build.gauges.length));
   if (unmerged.length) problems.push(`${unmerged.length} pane(s) whose light and dark renders differ beyond colour, shipped twice: ${unmerged.slice(0, 5).join(", ")}`);
   // the page count, the sitemap's count and the bundle's waters with rules are one number
   const listed = [...files.get("sitemap-1.xml")!.matchAll(/<loc>/g)].length - 1;   // minus the app's own "/"
@@ -321,7 +333,7 @@ export async function main(args: readonly string[]): Promise<void> {
   // many: `--threads N|auto` against the cores and the free memory (threads.ts), said here
   let counts: ThreadCounts | null = null;
   if (app) { counts = threadCounts(opt(args, "--threads") ?? "auto"); console.log(`seo: ${counts.said}`); }
-  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial, at: bcNoon(now) } : undefined;
+  const threads = app && counts ? { n: counts.render, jobs: counts.jobs, releaseDir: dir ? resolve(dir) : regsFixtureDir(), appDir: resolve(appDir!), out: partial, at: bcNoon(now), gaps: fixture } : undefined;
   // (T724) no Team ID → no apple-app-site-association, said once; `--require-ios-links` (a production build) makes it an error
   const iosTeamId = readIosTeamId();
   if (!iosTeamId) {

@@ -36,22 +36,42 @@ function bangPoint(text: string): { lat: number; lon: number } | null {
   return null;
 }
 
+/** The longest trip link read for its end: many stops, and still cheap. */
+const MAX_TRIP = 2000;
+
+/**
+ * (T1702) WHERE A DIRECTIONS LINK ENDS: `daddr=` / `destination=`, the last stop of `/maps/dir/a/b/`, or of `route=a;b`. Refused in words when the
+ * link is a trip whose end is a name; null when it is no trip.
+ */
+function tripEnd(full: string): Candidate | null {
+  const t = full.slice(0, MAX_TRIP).replace(/%3B/gi, ";");
+  const stops = /\/dir\/([^?#@]*)/i.exec(t)?.[1]?.split("/").filter((s) => s.trim() !== "" && !/^(?:data=|am=)/.test(s));
+  const last = /[?&](?:daddr|destination)=([^&#]*)/i.exec(t)?.[1] ?? /[?&]route=([^&#]*)/i.exec(t)?.[1]?.split(";").at(-1) ?? stops?.at(-1);
+  if (last === undefined) return /[?&](?:saddr|origin)=/i.test(t) ? { why: FORMAT_WORDS.linkNoPoint } : null;
+  const m = new RegExp(`^(${num})(?: ?, ?| )(${num})(?![\\d.])`).exec(squash(last));
+  return m ? { lat: Number(m[1]), lon: Number(m[2]) } : { why: FORMAT_WORDS.linkNoPoint };
+}
+
 /** Google Maps, Apple Maps, OpenStreetMap and geo: links, found anywhere in the text. null: no link here. */
 export function linkCandidate(text: string): Candidate | null {
   const isLink = /:\/\//.test(text) || /(^|\s)geo:/i.test(text);
   if (!isLink) return null;
-  // the two escapes a point's link holds: the comma and the space
-  const full = text.replace(/%2C/gi, ",").replace(/%20/g, " ");
+  // the escapes a point's link holds: the comma, and the space as %20 or (T1702) as a plus
+  const full = text.replace(/%2C/gi, ",").replace(/%20|\+/g, " ");
+  // (T1702) a trip is asked for its end, never for its start nor the middle of the map it was seen on
+  const end = tripEnd(full);
+  if (end !== null) return end;
   // Google's own place data: !3d(lat)!4d(lon). It sits near the END of a long link, so it is found in the whole text, before
   // the cap, by a linear scan (indexOf) with one bounded number read: no backtracking.
   const bang = bangPoint(full);
   if (bang) return bang;
   const t = squash(full);
   const found =
-    pair("@", "").exec(t)                                                          // google.com/maps/@49.09,-121.96,15z
-    ?? pair("(?:[?&](?:ll|q|sll|center|query|destination|daddr|saddr|coordinate)=)", "").exec(t)  // ?q=  ?ll=  &q=
-    ?? pair("(?:^| )geo:", "").exec(t)                                           // geo:49.09,-121.96
-    ?? pair("/place/", "").exec(t);                                                // /place/49.09,-121.96
+    pair("/(?:place|search)/", "").exec(t)                                         // /place/49.09,-121.96  /search/49.09,+-121.96
+    ?? pair("@", "").exec(t)                                                       // google.com/maps/@49.09,-121.96,15z
+    ?? pair("(?:[?&](?:ll|q|query|coordinate)=)", "").exec(t)                      // ?q=  ?ll=  &q=
+    ?? pair("(?:[?&](?:sll|center)=)", "").exec(t)                                 // what the map was centred on
+    ?? pair("(?:^| )geo:", "").exec(t);                                          // geo:49.09,-121.96
   if (found) return { lat: Number(found[1]), lon: Number(found[2]) };
   const osm = /mlat=(-?\d+(?:\.\d+)?)&(?:amp;)?mlon=(-?\d+(?:\.\d+)?)/.exec(t) ?? /#map=\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/.exec(t);
   if (osm) return { lat: Number(osm[1]), lon: Number(osm[2]) };

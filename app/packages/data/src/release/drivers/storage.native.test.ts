@@ -52,7 +52,7 @@ describe("(T1582) the phone's storage, read from its folders", () => {
       "files/release/data/0123abcd": 30,
       "files/release/tiles/v1/atlas.pmtiles": 144, "files/release/tiles/v1/mask.bin": 1, "files/release/tiles/v1/map-assets-1/a.pbf": 17,
       "files/release/basemap/b1/base.pmtiles": 118, "files/release/current": 1,
-      "files/synopsis-abc.pdf": 11, "files/synopsis-abc.part": 3, "files/feeds/runtiming.json": 6, "files/spots/gauge-history.json": 4,
+      "files/synopsis-abc.pdf": 11, "files/synopsis-abc.part": 3, "files/feeds/runtiming.json.gz": 6, "files/spots/gauge-history.json": 4,
       "files/spots/spots.json": 2, "files/.mapbox/map_data/map_data.db": 58, "files/.mapbox/tile_store/t.db": 200,
       "databases/x.db": 7, "cache/synopsis-open.pdf": 11, "code_cache/c": 9,
     }).map(([k, v]) => [k, v * B])));
@@ -73,7 +73,9 @@ describe("(T1582) the phone's storage, read from its folders", () => {
     disk.clear(); unreadable.clear(); DOC.uri = "file:///data/data/app/files";
     put("file:///data/data/app", { "files/feeds/runtiming.json": 100, "files/spots/gauge-history.json": 0, "files/synopsis-a.pdf": 4097 });
     const r = (await load())();
-    expect([r.runTiming, r.gauges, r.book]).toEqual([8192, 4096, 12288]);
+    expect([r.runTiming, r.gauges, r.book]).toEqual([8192, 4096, 12288]);   // (T1696) the plain file an older app left, on its own
+    put("file:///data/data/app", { "files/feeds/runtiming.json.gz": 5000 });
+    expect((await load())().runTiming).toBe(8192 + 12288);
   });
 
   it("Android: the app's folder on shared storage is in the total (User data counts it), not in any named part", async () => {
