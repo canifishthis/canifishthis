@@ -1,13 +1,17 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 01:55Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 02:30Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, after the cutoff (plan-1-1-0.md; proposed Sun Dec 27). Late ones wait for the next release: T1656, T1665, #1181, T1688's tile rebuild, and anything under 2 without a PR at the cutoff. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## Today
-In the live reach run (data/generated/reaches/full) read why the rule atnarko_bella_coola_rivers.r2 (cut
-south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T1660: its code waits on it.
+Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which holds #1220's commit.
 
 ## 1. PRs that wait for this build (do not arm them before it)
 - #1135 December book, #1141 three late rulings (both T1179).
+- #1224 (T1653, T1660 to T1664; new atlas) six fixes Dawson already ruled on. A reach run on the old atlas stops: wbk:328991062
+  is only in the new one. Check that the new registry also holds seeley_creek__seeley_lake and south_atnarko_river__tenas_lake.
+  Binding diff: 360878501:0 (630 m of the South Atnarko) gains atnarko_bella_coola_rivers.r2 and nothing else gains it; Seeley Creek
+  above the lake loses its row; Weaver Lake and Kootenay Lake (Main Body) gain one note each; four lakes swap the Morgan and Little
+  Mitten rows; wbk:329220512 is no longer a named water. Answers diff and looks: its Lines.
 - T1645 step 2, salmon closed on the Yukon drainage and Silver Salmon River: its PR comes once #1132 is merged.
 - #1207 (T1659, a draft; atlas) ponds that close with their river. river_call_report.json says 43 ponds, 0 held, 0 outside; the binding diff
   lists those 43 and no other. If the build stops and names a pond, tell the cloud. The pool below Terzaghi Dam (50.7875, -122.2191)
@@ -18,17 +22,13 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
   and a printed list of names left out; Honeymoon Lake with no "See down to"; Sherwood Pond with a Size. Lakes counted under
   "secchi > the lake's max" go into T1648: in some the depth is the wrong figure.
 - T1688 the regions are in the tiles twice (branch fix/T1688-regions-once): one tile build. Only after Dawson's yes on the findings page.
-- T1675 stored answers (no PR yet): compare the answers with the live release; only the waters named in its ticket change.
+- T1675 stored answers, with T1657 set lines on Nilkitkwa Lake (branch fix/T1675-stored-answers, no PR yet): compare the answers with the live release; only the waters named in its ticket change.
 - T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change.
 - Optional, never hold the build for it: #1181 (T1720) drinking water areas closed by bylaw. No new atlas.
   Ready for its build since 2026-12-23 (branch at 42b008b5a; check that `ci ok` is green).
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
-- Maybe atlas: T1660 South Atnarko closes from Tenas Lake down; T1664 Seeley Creek stops at the lake.
-- No atlas: T1653 no set lines on six lakes; T1657 set lines allowed on Nilkitkwa Lake; T1661 closed-end warnings on Weaver and
-  Kootenay Lakes; T1662 the Morgan and Little Mitten rules move to the right lakes (after #1135, same file); T1663 one lake
-  trout over 50 cm in Gwillim and Muncho.
 - T1665 closures of upper creeks go on above the lake: a reach run and a count FIRST. If Dawson has not settled that list, build without it.
 
 ## 3. Fixes that merge without the build, and show after it (look at each on the new build)
