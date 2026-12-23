@@ -35,11 +35,13 @@ export interface WebRenderer extends MapRenderer {
    * for "already set" and never sent (colour-ap review).
    */
   clearSourceLayer(source: string, sourceLayer: string): void;
+  /** (T1681) The map was rebuilt and holds no feature-state (`webglcontextrestored`): the sink forgets it all. */
+  forget(): void;
 }
 
 export function webRenderer(m: GlMapSlice, maxZoom: number, mirror?: CopyMirror): WebRenderer {
   const present = (ids: readonly string[]) => ids.filter((id) => m.getLayer(id) !== undefined);
-  // GL JS keeps feature-state for the life of the map (the style is never replaced), so nothing is ever forgotten
+  // GL JS keeps feature-state for the life of the map (the style is never replaced), until it rebuilds itself (`forget`)
   // (T1446) a section's state goes to its ATLAS feature's key (`tile-keys.ts`); a handle no feature has is not sent
   const feature = (t: { source: string }, id: string | number) => (t.source === "atlas" ? featureOfSection(id) : id);
   const raw = {
@@ -71,6 +73,7 @@ export function webRenderer(m: GlMapSlice, maxZoom: number, mirror?: CopyMirror)
       m.removeFeatureState({ source, sourceLayer });
       sink.forget({ source, sourceLayer });
     },
+    forget: () => sink.forget(),
     states: (lit: () => readonly SectionKey[]) => stateHandle(sink, lit),
     fitBounds: (b, { padding, duration }) =>
       void m.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding, maxZoom, duration }),

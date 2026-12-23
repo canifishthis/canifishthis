@@ -38,7 +38,7 @@ import { READING_MAX_AGE_HOURS } from "../../../packages/core/src/gauge-policy.g
 import { checkMapGuard, handleMapStart, purgeMapGuard, runMapGuard } from "./mapguard";
 import { checkToken, dispatchOnce, OVERDUE_MS, unfinished, type Dispatch, type DispatchEnv } from "./dispatch";
 import { checkRunTiming, checkSourceRefresh } from "./runtiming";
-import { checkSynopsis } from "./synopsis";
+import { checkSynopsis, weekOf } from "./synopsis";
 import { dfoAnswersChanged, handlePush, newRelease, purgePushTokens, PUSH_TOKEN_MAX_AGE_DAYS, pushMissing, PUSH_CARRY_KEY, PUSH_STATUS_KEY, sendWake, wakePhones, wakeReason, writePushFailure, type PushEnv } from "./push";
 import { capEvents, CORS as REPORT_CORS, handleReport, listReportsCounted, purgeLimits, purgeReports, purgeTestReports, reportEvents, RETENTION_DAYS, RETENTION_STATUS_KEY, type ReportEnv } from "./reports";
 
@@ -150,6 +150,8 @@ export function gaugeEvents(maintenance: any[], at: string): FeedEvent[] {
  * the event becomes "did not finish", keyed by the day, so the owner is told once a day while it lasts.
  */
 export function hydatUnfinished(e: FeedEvent, dis: Dispatch, at: string): void {
+  // (T1699) a start GitHub refused: told again each week it lasts, never once and then silence
+  if (!unfinished(dis) && dis.state === "failed") e.key = `${e.key}:refused:${weekOf(new Date(at))}`;
   if (!unfinished(dis) || dis.state === "no-token") return;
   const d = e.data as Record<string, unknown>;
   const n = dis.starts ?? 1;
@@ -181,6 +183,7 @@ export function dfoEvents(notices: { key: string; text: string; urgent?: boolean
       // (T321) a new wording is not a place to review: its own text says what to do; (T366) nor is a row change; (T549
       // item 4) nor a place that left the page. (T549 item 9) the command reads DFO's page on the Mac first, then queues
       text: n.key.startsWith("dfo-wording:") || n.key.startsWith("dfo-rows") || n.key.startsWith("dfo-gone:") ||
+        n.key.startsWith("dfo-unread:") || // (T1691) its text says what to do
         n.key.startsWith("dfo-site:") ? n.text : // (T1518) a site notice: nothing to review
         `${n.text}\n\n` +
         (m ? `First: ${QUEUE_ACTION(m[1]!)}\n` : "") +
@@ -227,6 +230,10 @@ export function sourceDownEvents(job: Job, names: string[], st: Awaited<ReturnTy
         `Last 24 h: ${w.last24h.ok} ok / ${w.last24h.fail} failed (${fmtErrors(w.last24h.errors)}); last ok ${w.lastOk ?? "never"}.\n` +
         `Last error: ${w.lastError ? `${w.lastError.cls} — ${w.lastError.detail}` : "?"}\n\nStatus: /status on the feeds worker.`,
       at,
+      // (T1699) the feed's name and its first failed run, so an outage that is over says for how long, and that it ended
+      data: { job, from: "working", to: `source ${n} down`, detail: `${n} answered nothing usable on 3 runs in a row (${w.lastError?.cls ?? "error"}); the rest of the feed still updates and its last good data is kept (marked stale). ` +
+        `Last 24 h: ${w.last24h.ok} ok, ${w.last24h.fail} failed (${fmtErrors(w.last24h.errors)}); last ok ${w.lastOk ?? "never"}.` + (w.lastError ? ` Last error: ${w.lastError.detail}` : ""),
+              ...(w.failingSince ? { since: w.failingSince } : {}) },
     };
   });
 }
@@ -301,6 +308,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
   const stepErrors: string[] = [];
   const logErr = (s: string) => { logs.push(s); stepErrors.push(s); console.error(JSON.stringify({ job, stepError: s })); };
   let saveInSeason: (() => Promise<void>) | undefined;
+  let saveDfo: (() => Promise<void>) | undefined;
   const t0 = Date.now(); // Workers' clock advances only across I/O: this is wall time, not CPU (CPU: tail / observability)
   const started = new Date();
   const at = started.toISOString();
@@ -404,7 +412,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       if (s.forecastFailed?.length) held.push({ where: "forecast", why: `${s.forecastFailed.join(", ")} summary unavailable; last good runs carried` });
       if (s.seriesFailed?.length)
         held.push({ where: "forecast series", why: `${s.seriesFailed.length} not read (${s.seriesFailed.slice(0, 5).join(", ")}${s.seriesFailed.length > 5 ? ", ..." : ""}): no forecast there until a later run reads them` });
-      if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last index ${s.listShrunk.was}: not believed, the roster's realtime stations asked` });
+      if (s.listShrunk) held.push({ where: "station list", why: `ECCC listed ${s.listShrunk.now} BC stations, the last good list ${s.listShrunk.was}: not believed, the roster's realtime stations asked. If the list stays this short it is believed from ${s.listShrunk.until.slice(0, 16)}Z, and the gauges it leaves out go from the app` });
       if (s.answered === 0 && !turn) throw new Error(`no station answered (asked ${s.asked}); index.json ${s.indexKept ? "kept (last good)" : "rewritten"}`);
       if (s.rankDrop) throw new Error(`${s.rankDrop.lost} of ${s.rankDrop.had} stations ranked last run lost their rank with a current reading (clim.json broken or for another roster); index.json kept (last good)`);
     } else if (job === "dfo") {
@@ -412,15 +420,24 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       let prevIndex: unknown = null;
       try { prevIndex = await readStored(meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m), "index.json"); }
       catch (e) { logErr(`push: the last DFO index was not read (${String((e as Error)?.message ?? e)}); this run counts as changed`); }
+      const dfoFeed = meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m);
       const s = await runDfo({
         fetch: fetch_,
-        feed: meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m),
+        feed: dfoFeed,
         priv: meteredStore(r2Store(env.BUCKET, "private/feeds/dfo/"), m),
         regions: opts.regions ?? null,
         notifyUrl: null,
         meter: m,
         log,
+        holdState: true,      // (T1691) saved below, once the outbox has its notices; a dry run saves none of it
+      }).catch(async (e) => {
+        // (T1691) the index may be out though a later write failed: the phones are told of what was published
+        const now = await readStored(dfoFeed, "index.json")
+          .catch((r) => logErr(`push: the published DFO index was not read (${String((r as Error)?.message ?? r)}); no wake this run`));
+        if (prevIndex && now && dfoAnswersChanged(prevIndex, now)) counts = { answersChanged: 1 };
+        throw e;
       });
+      saveDfo = s.saveState;
       // (T905) `failures` is the run's own bookkeeping (priv state.json, out of the published index): read with it
       const regions = regionsWithState(s.index, s.state);
       held = dfoHeld(regions);
@@ -434,7 +451,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
           if (cls) health.part(`region ${slug}`, cls, health.sources[src]?.last?.detail ?? cls);
           else if (health.sources[src]) {
             // every attempt answered 200 but no body passed validation
-            health.demote(src, "parse", "page failed validation on every attempt", url);
+            health.demote(src, "parse", "the page did not arrive whole or failed validation on every attempt", url);
             health.part(`region ${slug}`, "parse", "page failed validation");
           }
         } else if (r.held && health.sources[src]?.ok) {
@@ -536,6 +553,10 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
   // (T558) the in-season snapshot moves on only once its diff is in the outbox: otherwise the next run computes it again
   if (saveInSeason && queued) {
     try { await saveInSeason(); } catch (e) { logErr(`in-season: snapshot not saved (${String((e as Error)?.message ?? e)}); the same diff is told again next run`); }
+  }
+  // (T1691) as the in-season snapshot: the DFO pages count as compared only once their notices are in the outbox
+  if (saveDfo && queued) {
+    try { await saveDfo(); } catch (e) { logErr(`dfo: state not saved (${String((e as Error)?.message ?? e)}); the same changes are found again next run`); }
   }
   if (st) {
     // an alert counts as announced only once the outbox has it (sent, or queued and retried)

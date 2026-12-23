@@ -173,8 +173,13 @@ def test_a_gzip_file_out_of_order_or_beside_the_old_one_is_refused(tmp_path):
 # T546 item 8: DFO placements, tidal / outside, the curator's diagnostics — and what was not compared
 # ---------------------------------------------------------------------------------------------
 
-def _side(d, *, dfo=(), tidal=(), diags=(), dfo_diags=(), report=None):
+def _side(d, *, dfo=(), tidal=(), diags=(), dfo_diags=(), report=None, steelhead=(), carried=(), placed=()):
     import gzip
+    for name, rows in (("licensing_section", ()), ("steelhead_presence", steelhead), ("licensing_carried", carried),
+                       ("licensing_placement", placed)):
+        f = d / f"{name}.jsonl"
+        if rows or not f.exists():
+            f.write_text("".join(json.dumps(r) + "\n" for r in rows))
     (d / "dfo_salmon.jsonl.gz").write_bytes(gzip.compress("".join(
         json.dumps({"location_id": loc, "outcome": oc, "sections": list(secs)}) + "\n"
         for loc, oc, secs in dfo).encode(), mtime=0))
@@ -218,7 +223,59 @@ def test_a_side_table_a_run_lacks_is_listed_not_skipped(tmp_path, capsys):
     a, b = _run(tmp_path / "a", SAME), _side(_run(tmp_path / "b", SAME), tidal=[("t1", "e9")])
     rep = BD.diff_runs(a, b)
     assert not BD.differs(rep)
-    assert set(rep["not_compared"]) == {"dfo_salmon.jsonl.gz", "tidal.jsonl", "outside_bc.jsonl",
+    assert set(rep["not_compared"]) == {"licensing_section.jsonl", "steelhead_presence.jsonl",
+                                        "licensing_carried.jsonl", "licensing_placement.jsonl", "dfo_salmon.jsonl.gz", "tidal.jsonl", "outside_bc.jsonl",
                                         "rule_diagnostic.jsonl", "dfo_salmon_diagnostic.jsonl"}
     assert BD.main([str(a), str(b)]) == 0
     assert "NOT COMPARED" in capsys.readouterr().out
+
+
+_STEEL = {"section_id": "s1", "steelhead": "known", "entry_id": "curated list", "rules": True}
+_MAY_NEED = {"section_id": "s2", "entry_id": "e1", "record_id": "cw", "through": [["gnis:1", "A Creek"]]}
+_PLACED = {"entry_id": "e1", "record_id": "cw", "kind": "designation", "placement": "sections", "reason": None}
+
+
+@pytest.mark.parametrize("kw,table,before,after,said", [
+    ("steelhead", "steelhead_presence", [_STEEL], [{**_STEEL, "rules": False}], '"rules": true'),
+    ("carried", "licensing_carried", [], [_MAY_NEED], "s2: None → "),
+    ("placed", "licensing_placement", [_PLACED], [{**_PLACED, "placement": "undrawn", "reason": "no_cut"}],
+     '"reason": "no_cut"')])
+def test_a_steelhead_or_licence_list_that_moves_alone_fails_the_diff(tmp_path, capsys, kw, table, before, after, said):
+    """reach-1: with only one of these three changed the diff said "no binding changed" and nothing "not compared"."""
+    a = _side(_run(tmp_path / "a", SAME), **{kw: before})
+    b = _side(_run(tmp_path / "b", SAME), **{kw: after})
+    rep = BD.diff_runs(a, b)
+    assert BD.differs(rep) and rep["not_compared"] == [] and list(rep["side"]) == [table]
+    assert rep["side"][table]["changed"] == 1 and rep["rules_changed"] == 0
+    assert BD.main([str(a), str(b)]) == 1
+    out = capsys.readouterr().out
+    assert "1 side table(s) changed" in out and said in out
+
+
+def test_a_licensing_record_added_whole_is_listed_once_under_licensing(tmp_path):
+    a = _side(_run(tmp_path / "a", SAME, licensing=[]))
+    b = _side(_run(tmp_path / "b", SAME, licensing=[("e1", "cw", "s1")]), placed=[_PLACED])
+    rep = BD.diff_runs(a, b)
+    assert rep["licensing_changed"] == 1 and rep["side"] == {}
+    other = _side(_run(tmp_path / "c", SAME, licensing=[("e1", "cw", "s1")]), placed=[{**_PLACED, "record_id": "x"}])
+    assert BD.diff_runs(a, other)["side"]["licensing_placement"]["changed"] == 1       # another record: listed
+
+
+def test_a_licensing_record_that_changes_its_kind_is_listed_when_its_sections_move_too(tmp_path):
+    a = _side(_run(tmp_path / "a", SAME, licensing=[("e1", "cw", "s1")]), placed=[_PLACED])
+    b = _side(_run(tmp_path / "b", SAME, licensing=[("e1", "cw", "s2")]), placed=[{**_PLACED, "kind": "exemption"}])
+    assert BD.diff_runs(a, b)["side"]["licensing_placement"]["changed"] == 2
+
+
+def test_two_rows_for_one_key_of_a_side_table_are_refused(tmp_path):
+    a = _side(_run(tmp_path / "a", SAME), steelhead=[_STEEL, _STEEL])
+    with pytest.raises(ValueError, match="two rows for s1"):
+        BD.diff_runs(a, _side(_run(tmp_path / "b", SAME)))
+
+
+def test_the_release_keeps_and_keys_every_file_the_diff_reads():
+    """The kept baseline and the "same reach run" key hold each file `diff_runs` compares, so none reads as absent."""
+    from pipeline import release as R
+    read = {f for f, _keys in BD.SIDE_TABLES.values()} | {BD.DFO_FILE, BD.DFO_DIAG_FILE, BD.RULE_DIAG_FILE,
+                                                          BD.LICENSING_FILE, "rule_unresolved.jsonl"}
+    assert read <= set(R.BASELINE_FILES)

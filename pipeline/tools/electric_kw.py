@@ -24,6 +24,7 @@ import argparse
 import re
 from pathlib import Path
 
+from pipeline.common.curated_write import sha_of
 from pipeline.regs.parsing import io
 
 #: "max 7.5 kW", "max. 7.5 kW", "maximum 7.5 kW" — the cap the rule's own words print
@@ -54,6 +55,7 @@ def run(entries_dir: Path, dry_run: bool) -> dict:
     report: dict[str, list] = {"filled": [], "skipped": [], "had": []}
     for path in sorted(Path(entries_dir).glob("region-*.json")):
         region = path.stem.split("region-")[1]
+        was = sha_of(path)
         by_id = io.read_entryfile(path)
         changed = False
         for eid, e in by_id.items():
@@ -71,7 +73,7 @@ def run(entries_dir: Path, dry_run: bool) -> dict:
                     changed = True
                     report["filled"].append((eid, r, kw))
         if changed and not dry_run:
-            io.write_entryfile(path, region, by_id.values())    # atomic; the file is validated
+            io.write_entryfile(path, region, by_id.values(), was=was)    # atomic; the file is validated
     return report
 
 

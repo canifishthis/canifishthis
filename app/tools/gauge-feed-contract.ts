@@ -27,8 +27,8 @@ export const BUNDLE_OWNED = ["name", "at", "areaKm2", "area_km2", "river", "sect
 export const STATION_KEYS = ["format", "minAppVersion", "fetchedAt", "station", "now", "recent", "daily", "priorYears", "forecasts",
                              "change"] as const;
 export const NOW_KEYS = ["discharge", "level", "at", "dischargeAt", "levelAt", "percentile", "parameter"] as const;
-/** obs.json (`ObsFile`). */
-export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations"] as const;
+/** obs.json (`ObsFile`); `offRecord` (T1694) names the stations whose level does not fit their record, read by the alert check. */
+export const OBS_KEYS = ["format", "minAppVersion", "fetchedAt", "windowHours", "stations", "offRecord"] as const;
 /** One forecast day (`ahead[N]`); `move` (T1299) is the day's flow over the day before, read by the forecast row's arrows. */
 const AHEAD_KEYS = ["discharge", "level", "model", "levelModel", "move"];
 
@@ -93,6 +93,8 @@ export function gaugeFeedContract(files: Record<string, unknown>): string[] {
       for (const [st, rows] of Object.entries(d.stations as Record<string, unknown>))
         if (!Array.isArray(rows) || rows.some((r) => !Array.isArray(r) || typeof r[0] !== "string"))
           bad.push(`${name} ${st}: rows are not [time, level, discharge]`);
+      if ("offRecord" in d && !(Array.isArray(d.offRecord) && d.offRecord.every((st) => st in (d.stations as object))))
+        bad.push(`${name}: offRecord is not a list of its own stations`);
     } else {
       unknownKeys(name, d, STATION_KEYS);
       if (`${d.station}.json` !== name) bad.push(`${name}: names station ${JSON.stringify(d.station)}`);

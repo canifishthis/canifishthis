@@ -4,21 +4,22 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { MapRenderer } from "../contract";
 import type { MapProps } from "../map-props";
-import { meData, mePaint } from "../me";
-import { cameraMs } from "../motion";
+import { now } from "@app/core";
+import { meCamera, meData, mePaint } from "../me";
 import type { Live } from "./live";
 
 export function useMe(live: Live, me: MapProps["me"], theme: MapProps["theme"], renderer: MapRenderer) {
   // (T303) My location: the camera goes to the fix each time the button asks and, while following, to each new fix (as
   // the web's `useMe`). The dot is ours (`me.ts`), not MapLibre's UserLocation, which drew nothing on Android.
-  const centred = useRef(0);
+  const own = useRef(0);
+  const aim = useRef(meCamera());
   useEffect(() => {
     if (!me?.on || !me.fix) return;
-    const pressed = me.centre !== centred.current;
-    centred.current = me.centre;
-    if (!pressed && !me.following) return;
-    renderer.easeTo({ lon: me.fix.lon, lat: me.fix.lat, zoom: pressed && me.zoom != null ? me.zoom : Math.max(live.camNow.current.zoom, 15) },
-                    { duration: cameraMs(pressed ? 500 : 300) });
+    const last = me.centred ?? own;
+    const pressed = me.centre !== last.current;
+    last.current = me.centre;
+    const to = aim.current(pressed, me.following, live.camNow.current.zoom, me.zoom, now(), live.asked.current.pending(now()));
+    if (to) renderer.easeTo({ lon: me.fix.lon, lat: me.fix.lat, zoom: to.zoom }, { duration: to.duration });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.centre, me?.on, me?.following, me?.fix?.lat, me?.fix?.lon]);
   const meFix = me?.on ? me.fix : null;

@@ -118,6 +118,41 @@ describe("usePhotoEdit", () => {
     expect(out.api!.refs).toEqual(["photos/s1-1.jpg"]);
   });
 
+  /** the picker answers only when told to */
+  const slowPick = () => {
+    const f = fakePhotos();
+    let answer!: (p: PickedPhoto) => void;
+    f.photos.pick = () => new Promise((done) => { answer = done; });
+    return { ...f, answer: () => act(async () => { answer({ uri: "file:///cache/a.jpg" }); }) };
+  };
+
+  // MUTATION: read `session.current` after the picker answers (as before T1700) -> the photo is in v2's edit
+  it("(T1700) a photo picked for a cancelled edit is not added to the next visit's edit, and the next edit is not held busy by it", async () => {
+    const f = slowPick();
+    const { out } = mount(f.photos);
+    act(() => out.api!.begin("v1", []));
+    act(() => { void out.api!.add("library"); });
+    expect(out.api!.busy).toBe(true);
+    await act(async () => { await out.api!.discard(); });
+    act(() => out.api!.begin("v2", ["photos/v2-1.jpg"]));
+    expect(out.api!.busy).toBe(false);
+    await f.answer();
+    expect([out.api!.refs, [...f.kept]]).toEqual([["photos/v2-1.jpg"], ["photos/s1-1.jpg"]]);
+  });
+
+  it("(T1700) a photo still being stored when its edit is cancelled is deleted when it lands", async () => {
+    const f = fakePhotos();
+    let stored!: () => void;
+    const { add } = f.photos.store;
+    f.photos.store.add = async (...a) => { await new Promise<void>((done) => { stored = done; }); return add(...a); };
+    const { out } = mount(f.photos);
+    act(() => out.api!.begin("v1", []));
+    await act(async () => { void out.api!.add("library"); });
+    await act(async () => { await out.api!.discard(); });
+    await act(async () => { stored(); });
+    expect([out.api!.refs, f.removed]).toEqual([[], ["photos/v1-1.jpg"]]);
+  });
+
   it("offers nothing when the app wired no photos", () => {
     const { r } = mount(undefined);
     expect(r.container.textContent).toBe("||");

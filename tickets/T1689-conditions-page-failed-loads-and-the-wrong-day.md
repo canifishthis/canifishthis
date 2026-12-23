@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1689 | Conditions: failed loads read as no gauge, and forecasts a day late | IN PROGRESS | — | the pull request; the words for a failed live reading and for a quiet gauge (T1688) |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (proof of each: its page of findings). Dawson confirmed each one there on 2026-12-22 ("yes" to every row

@@ -36,7 +36,7 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse" }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false }: {
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -58,6 +58,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   /** (T1411) the map in front: a water's page over the browse map ("water"), else the browse map; each map's corridor
    *  scene is its own camera's (`useCorridors`) */
   frontMap?: CorridorMap;
+  /** (T1733) Search is open: its rows wear the Map tab's status on every tab, so they ask for the salmon the Map tab asks for. */
+  searching?: boolean;
   /** (T261) Where the Runs tab's species are kept between visits (`openRunSpeciesStore`). */
   runSpeciesStore?: RunSpeciesStore | null;
   /**
@@ -221,10 +223,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * composed with the live feed, the answer the map paints). A phone hands the salmon over whatever the toggle says.
    */
   // (T1029 Q6, T1091) the salmon head, read once for both: the book's halves and this cue
-  const salmonHead = useSalmonHead({ source, paired, statusOk, mapTab: mapTab === "map", settled });
+  const salmonTab = mapTab === "map" || searching;
+  const salmonHead = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
   const finfishCue = useFinfishCue({ head: salmonHead, day: mapDay,
-                                     enabled: salmonOnDemand && mapTab === "map" && layers.effective.water === "regulations" });
-  const salmon = useSalmonColour({ source, paired, statusOk, mapTab: mapTab === "map", day: mapDay, settled,
+                                     enabled: salmonOnDemand && (searching || (mapTab === "map" && layers.effective.water === "regulations")) });
+  const salmon = useSalmonColour({ source, paired, statusOk, mapTab: salmonTab, day: mapDay, settled,
                                    onDemand: salmonOnDemand, wanted: regsLayer === "salmon" || finfishCue });
   const salmonOffered = salmon.offered && layers.effective.water === "regulations";
   // (T182) on the web the first Salmon press reads the file: the map stays Standard (the toggle says Loading) until it is in
@@ -306,9 +309,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const [picked, setPicked] = useState<{ layer: RegsLayer; cls: string } | null>(null);
   const regsDrawn = mapTab === "map" && statusOk && layers.effective.water === "regulations";
-  const isolated = regsDrawn && picked && picked.layer === regsShown ? picked.cls : null;
+  // (T1681) the colouring the KEY speaks for: Salmon from its press on, while the map still draws Standard. No class is alone
+  // until the map draws it too, so the class handed out is always one of `regsLayer`'s own
+  const keyLayer: RegsLayer = salmonLoading ? "salmon" : regsShown;
+  const isolated = regsDrawn && !salmonLoading && picked && picked.layer === regsShown ? picked.cls : null;
   const isolate = useCallback((cls: string) =>
-    setPicked((p) => (p && p.layer === regsShown && p.cls === cls ? null : { layer: regsShown, cls })), [regsShown]);
+    setPicked((p) => (p && p.layer === keyLayer && p.cls === cls ? null : { layer: keyLayer, cls })), [keyLayer]);
   const statusOnly = regsShown === "standard" ? isolated as WaterStatus | null : null;
   const mapStatus = useMemo(() => {
     const f = statusFeed({ statusOk, index: statusIndex, day: mapDay ?? today });
@@ -327,7 +333,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, infoLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
-           regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,
+           regsLayer: keyLayer,
            setRegsLayer, salmonFacts: salmon.facts,
            // (T377) the regulations class the key shows alone (null: all), and the key's tap
            isolated, isolate,

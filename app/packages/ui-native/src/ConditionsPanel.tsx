@@ -329,7 +329,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       )}
       {/* (T234) ALERT ME: a line on this gauge's quantity, told by the phone's background check (none on the web) */}
       {available.includes(shown) && (
-        <AlertMe palette={palette} source={source}
+        // (T1694) a gauge of its own: another one picked starts the open editor again, on that gauge's number
+        <AlertMe key={station} palette={palette} source={source}
                  target={{ station, stationName: title, quantity: shown, quantities: available,
                            current: currentFigure(reading, shown),
                            water: alertWater ?? null }} />

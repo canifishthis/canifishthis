@@ -9,11 +9,11 @@
  */
 import { now, shiftVisitDay, spotBack, spotReportWhere, type ReportWhere } from "@app/core";
 import type { MutableRefObject } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { nextRating, parkingHere, rereadVisit, reportFailure, spotPageView, spotSaveFailed, tabsAsRail, useBackLayer, useLayoutClass,
          useSpotShare, useUnits, visitPageView, type SharePort, type SpotPhotos, type useDayFlow, type useLikeVisit } from "@app/ui";
-import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withVisit, type FolderStore, type Spot } from "@app/data/spots";
+import { folderOf, isUntitled, moveSpot, removeVisit, spotLabel, visitSpot, withRereadRecord, withVisit, withVisitOf, type FolderStore, type Spot } from "@app/data/spots";
 import type { AddVisitOptions } from "@app/ui";
 import type { Camera, TileEndpoints } from "@app/map";
 import type { Locate } from "@app/ui";
@@ -22,11 +22,11 @@ import { FolderPick } from "../spot/FolderPick";
 import { SpotPage } from "../spot/SpotPage";
 import { SpotShareSheet } from "../spot/SpotShareSheet";
 import { VisitPage } from "../spot/VisitPage";
-import { TABS, TabBar, type TabKey } from "../TabBar";
+import { TABS, TabBar } from "../TabBar";
 import { NavRail } from "../NavRail";
 import type { Palette } from "../theme";
 import type { ShellNav } from "./useShellNav";
-import type { useSpotEdit } from "./useSpotEdit";
+import type { PendingLeave, useSpotEdit } from "./useSpotEdit";
 import { useSpotFolders } from "./useSpotFolders";
 import { openDirections } from "../directions";
 
@@ -36,7 +36,7 @@ type DayFlowBlock = ReturnType<typeof useDayFlow>;
 type Point = { lat: number; lon: number };
 const same = (a?: Point | null, b?: Point | null) => (a?.lat ?? null) === (b?.lat ?? null) && (a?.lon ?? null) === (b?.lon ?? null);
 
-export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlow, photos, onSaveSpot, onDeleteSpot,
+export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlow, photos, onSaveSpot, onPatchSpot, onDeleteSpot,
                            onRefreshSpots, refreshing, show, onAddVisit, tiles, theme, locate, names, folders: folderStore,
                            onReport, sharePort, visitSources }: {
   viewing: Spot; spotEdit: ReturnType<typeof useSpotEdit>; nav: ShellNav; palette: Palette;
@@ -44,6 +44,8 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   like: ReturnType<typeof useLikeVisit>; dayFlow: DayFlowBlock;
   photos?: SpotPhotos;
   onSaveSpot?: (spot: Spot) => void | Promise<void>;
+  /** one spot changed as the store holds it now (`useSpots.patch`); absent: a visit is not edited, and no "Read the day again" */
+  onPatchSpot?: (id: string, change: (spot: Spot) => Spot) => Promise<void>;
   onDeleteSpot?: (id: string) => void | Promise<void>;
   onRefreshSpots?: () => void | Promise<void>;
   refreshing?: boolean;
@@ -67,12 +69,19 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
   sharePort?: SharePort | null;
 }) {
   const units = useUnits();   // (T1458) the visit's weather in the reader's units
-  const { edit, setEdit, visitEdit, setVisitEdit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, shownVisit,
+  const { edit, setEdit, visitEdit, setVisitEdit, visitSave, dropVisitEdit, savingVisit, setSavingVisit, photoEdit, spotError, setSpotError, pendingTab, setPendingTab, leaveGate, shownVisit,
           setShownVisit } = spotEdit;
   const { route, tab, back, toTab } = nav;
   const tabsRail = tabsAsRail(useLayoutClass());
   const [pickingParking, setPickingParking] = useState<Point | null | false>(false);
+  /** (T1658) the visits whose day is being read again */
+  const [rereading, setRereading] = useState<ReadonlySet<string>>(new Set());
   const [parkingNotice, setParkingNotice] = useState<string | null>(null);
+  // (T1700) a location asked for the parking belongs to the edit that asked, and to the parking as it was: a later choice, or that
+  // edit's end, drops it
+  const parkingAsk = useRef(0);
+  const editing = edit !== null;
+  useEffect(() => () => { parkingAsk.current++; }, [viewing.id, editing]);
   // the folder picker: from ⋯ Move to folder (moves at once) or from the edit's folder row (sets the draft)
   const [pickingFolder, setPickingFolder] = useState<"move" | "edit" | null>(null);
   const share = useSpotShare(sharePort ?? null, viewing);
@@ -94,7 +103,15 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                                    || !same(edit.parking, viewing.parking)))
     || (visitEdit !== null && shown !== null && (visitEdit.visitedAt !== shown.visitedAt || visitEdit.rating !== shown.rating
                                || visitEdit.clarity !== shown.clarity || visitEdit.notes !== shown.notes
-                               || photoEdit.refs.join("\n") !== shown.photos.join("\n")));
+                               || photoEdit.busy || photoEdit.refs.join("\n") !== shown.photos.join("\n")));
+  /** the tab asked for, read when a save ENDS (it can be pressed while the save reads the new day) */
+  const pendingRef = useRef(pendingTab);
+  pendingRef.current = pendingTab;
+  // (T1709) an alert or a link tapped over an unsaved edit asks first, as a tab does (P01)
+  useEffect(() => {
+    leaveGate.current = dirty ? (go) => { setPickingParking(false); setPickingFolder(null); setPendingTab({ go }); return true; } : null;
+    return () => { leaveGate.current = null; };
+  }, [dirty, leaveGate, setPendingTab]);
   /** Save; true only when it was written (a caller that goes on after it goes on only then) */
   const saveOr = async (next: Spot): Promise<boolean> => {
     try { await onSaveSpot!(next); setSpotError(null); return true; }
@@ -112,19 +129,39 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
       return r.spot;
     } catch (e) { reportFailure(e); return spot; }
   };
+  /**
+   * (T1658) "READ THE DAY AGAIN": the read can take half a minute, and the page stays in use. What it found goes onto the spot as it is
+   * when the read ends (`withRereadRecord`, inside the store's queue), never onto the copy it began with: notes and photos saved
+   * meanwhile stay, and a visit removed meanwhile stays removed. Nothing read: nothing is written.
+   */
+  const readAgain = async (id: string, at: number) => {
+    setRereading((s) => new Set(s).add(id));
+    try {
+      const r = await rereadVisit(viewing, id, at, visitSources!);
+      if (r.ok) { await onPatchSpot!(viewing.id, (cur) => withRereadRecord(cur, r.spot, id, at)); setSpotError(null); }
+      else reportFailure(new Error("A visit's day was changed and its readings could not be read again"));
+    } catch (e) { reportFailure(e); setSpotError(spotSaveFailed(e)); }
+    finally { setRereading((s) => { const n = new Set(s); n.delete(id); return n; }); }
+  };
   // an unsaved edit's added photos go with it; after a save there are none left to delete
   const endSpotEdit = () => { setEdit(null); setParkingNotice(null); setPickingFolder(null); };
-  const endVisitEdit = () => { if (visitEdit) void photoEdit.discard(); setVisitEdit(null); };
+  const endVisitEdit = () => { if (visitEdit) dropVisitEdit(); };
   const endEdits = () => { endSpotEdit(); endVisitEdit(); };
   const close = () => { endEdits(); setSpotError(null); setPendingTab(null); setShownVisit(null); back(); };
-  const goTab = (k: TabKey) => { endEdits(); setSpotError(null); setPendingTab(null); toTab(k); };
+  const goTab = (k: PendingLeave) => {
+    endEdits(); setSpotError(null); setPendingTab(null);
+    if (typeof k === "string") toTab(k); else k.go();
+  };
 
   if (pickingParking !== false && edit && tiles) {
     return (
       <ParkingPick palette={palette} tiles={tiles} theme={theme} point={pickingParking}
                    camera={edit.parking ? { ...edit.parking, zoom: 15 } : { lat: viewing.lat, lon: viewing.lon, zoom: 15 }}
                    onPoint={setPickingParking} onCancel={() => setPickingParking(false)}
-                   onUse={() => { if (pickingParking) setEdit({ ...edit, parking: pickingParking }); setPickingParking(false); }} />
+                   onUse={() => {
+                     if (pickingParking) { parkingAsk.current++; setEdit({ ...edit, parking: pickingParking }); }
+                     setPickingParking(false);
+                   }} />
     );
   }
 
@@ -166,7 +203,8 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                   const { parking: _was, ...rest } = viewing;
                   const base: Spot = { ...rest, ...(edit.parking ? { parking: edit.parking } : {}), title: edit.title.trim(),
                                        about: edit.about, updatedAt: now() };
-                  await onSaveSpot(moveSpot(base, folders, edit.folder));
+                  // (T1700) the folder is touched only when it was changed: a folders file that cannot be read stops no other edit
+                  await onSaveSpot(edit.folder === viewing.folder ? base : moveSpot(base, folders, edit.folder));
                   setEdit(null); setParkingNotice(null); setSpotError(null);
                   if (pendingTab) goTab(pendingTab);
                 } catch (e) {
@@ -182,13 +220,15 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
               onParkingHere={edit && locate ? () => {
                 setParkingNotice(null);
                 // (T1163 G5 / G6) a rough fix is said, a refusal says so with "Open Settings" under it (`parkingHere`)
+                const ask = ++parkingAsk.current;
                 void parkingHere(locate).then((r) => {
+                  if (parkingAsk.current !== ask) return;
                   // functional: what was typed while the fix was coming is kept
                   if (r.parking) setEdit((e) => e && { ...e, parking: r.parking });
                   setParkingNotice(r.notice);
                 });
               } : undefined}
-              onParkingRemove={edit ? () => setEdit({ ...edit, parking: null }) : undefined}
+              onParkingRemove={edit ? () => { parkingAsk.current++; setEdit({ ...edit, parking: null }); } : undefined}
               parkingNotice={parkingNotice}
               onFolder={edit && folderStore && foldersError === null ? () => setPickingFolder("edit") : undefined}
               askToDiscard={pendingTab !== null && edit !== null} onKeepEditing={() => setPendingTab(null)}
@@ -212,34 +252,46 @@ export function SpotHost({ viewing, spotEdit, nav, palette, camera, like, dayFlo
                  if (await saveOr(removeVisit(viewing, openId))) setShownVisit(null);
                } : undefined}
                onReport={report} error={errorLine}
-               onReread={onSaveSpot && visitSources ? async () => { await saveOr(await reread(viewing, shown.visitId, shown.visitedAt)); } : undefined}
+               onReread={onPatchSpot && visitSources ? () => readAgain(shown.visitId, shown.visitedAt) : undefined} rereading={rereading.has(shown.visitId)}
                edit={visitEdit} dirty={dirty} photoEdit={visitEdit ? photoEdit : undefined}
-               onEdit={onSaveSpot && (() => {
+               onEdit={onPatchSpot && (() => {
                  setVisitEdit({ visitedAt: shown.visitedAt, rating: shown.rating, clarity: shown.clarity, notes: shown.notes });
                  // a visit's new photos are named after the visit (a converted first visit's id is the spot's)
                  photoEdit.begin(shown.visitId, shown.photos);
                })}
-               onSave={visitEdit && onSaveSpot ? async () => {
+               saving={savingVisit}
+               // (T1658) written onto the spot as it is when the read ends, the edited visit alone (`withVisitOf`): the read of a
+               // moved day can take half a minute, and another visit can be edited in it
+               onSave={visitEdit && onPatchSpot ? async () => {
+                 if (visitSave.current || photoEdit.busy) return;
+                 const run = { live: true, writing: false };
+                 visitSave.current = run;
+                 setSavingVisit(true);
                  try {
                    let next = withVisit({ ...viewing, updatedAt: now() }, shown.visitId,
                                         { ...shown, visitedAt: visitEdit.visitedAt, rating: visitEdit.rating, clarity: visitEdit.clarity,
                                           notes: visitEdit.notes, photos: [...photoEdit.refs] });
                    if (visitEdit.visitedAt !== shown.visitedAt) next = await reread(next, shown.visitId, visitEdit.visitedAt);
-                   await onSaveSpot(next);
+                   if (!run.live) return;             // discarded or left while the day was read: nothing is saved
+                   run.writing = true;
+                   await onPatchSpot(viewing.id, (cur) => withVisitOf(cur, next, shown.visitId, now()));
+                   if (!run.live) return;             // left meanwhile: saved, and that edit is already closed
                    photoEdit.committed();
                    setVisitEdit(null); setSpotError(null);
-                   if (pendingTab) goTab(pendingTab);
+                   if (pendingRef.current) goTab(pendingRef.current);
                  } catch (e) {
                    setPendingTab(null);
                    reportFailure(e);
                    setSpotError(spotSaveFailed(e));    // the edit stays open, nothing dropped
+                 } finally {
+                   if (visitSave.current === run) { visitSave.current = null; setSavingVisit(false); }
                  }
                } : undefined}
                onDiscard={discardEdit}
-               onRating={visitEdit ? (n) => setVisitEdit({ ...visitEdit, rating: nextRating(visitEdit.rating, n) }) : undefined}
-               onClarity={visitEdit ? (n) => setVisitEdit({ ...visitEdit, clarity: nextRating(visitEdit.clarity, n) }) : undefined}
+               onRating={visitEdit && !savingVisit ? (n) => setVisitEdit({ ...visitEdit, rating: nextRating(visitEdit.rating, n) }) : undefined}
+               onClarity={visitEdit && !savingVisit ? (n) => setVisitEdit({ ...visitEdit, clarity: nextRating(visitEdit.clarity, n) }) : undefined}
                onNotes={visitEdit ? (t) => setVisitEdit({ ...visitEdit, notes: t }) : undefined}
-               onDay={visitEdit ? (n) => setVisitEdit({ ...visitEdit, visitedAt: shiftVisitDay(visitEdit.visitedAt, n, now()) }) : undefined}
+               onDay={visitEdit ? (n) => savingVisit || setVisitEdit({ ...visitEdit, visitedAt: shiftVisitDay(visitEdit.visitedAt, n, now()) }) : undefined}
                askToDiscard={pendingTab !== null && visitEdit !== null} onKeepEditing={() => setPendingTab(null)} />
   );
 

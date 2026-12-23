@@ -17,7 +17,7 @@ import type { Camera } from "@app/map";
 import type { ReleaseLoader } from "@app/data/release";
 import type { RegsStore } from "@app/data/regs";
 import { reportOnce } from "@app/core";
-import { mapSpotOf, pageRegion, spotDropped, parseStartLink, reportDropped, reportFailure, setRegsFirstStart, setStartRegion, WATER_PATH,
+import { gaugeHomeOf, mapSpotOf, pageRegion, spotDropped, parseStartLink, reportDropped, reportFailure, setRegsFirstStart, setStartRegion, WATER_PATH,
          type StartLink } from "@app/ui";
 import { placeReads, resolveStartLink } from "@app/ui/place";
 import { preloadParts } from "@app/ui-native";
@@ -86,6 +86,6 @@ export function startCamera(link: StartLink | null): Camera | null {
 
 /** (T369) The start link resolved in the open release (`@app/ui/place`): only a link that carries a place opens `lines`. */
 export function resolveStart(link: StartLink, store: RegsStore, loader: ReleaseLoader,
-                             itemFor: Pick<WaterSource, "itemForSection">): Promise<StartLink> {
-  return resolveStartLink(link, placeReads(store, loader), itemFor);
+                             source: Pick<WaterSource, "itemForSection" | "panelsFor" | "lakeStationsFor">): Promise<StartLink> {
+  return resolveStartLink(link, placeReads(store, loader), source, gaugeHomeOf(loader, source));
 }
