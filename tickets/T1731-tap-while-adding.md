@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1731 | A tap keeps a half-typed new spot, and a long folder list scrolls | IN PROGRESS | — | the pull request; one phone check in the release pass |
 
-Release: next release
+Release: this release
 Affects: mobile app
 
 Source: r9-saves-1 and r7-phoneui-11 of the bug hunt of 2026-12-22. Dawson said yes to both on the All findings page (2026-12-22, no notes).
@@ -24,3 +24,7 @@ stayed on the phone with no spot. T1709 fixed the same for a saved spot's edit; 
 the folder's own "add spots" list does.
 
 No new words.
+
+## Also here
+A link to a gauge that no card lists (T1683), opened while a saved spot lay over a river, did nothing. The spot now closes and the gauge's
+page opens. Found when the fixes of T1683 and T1709 came together.
