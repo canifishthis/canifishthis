@@ -391,7 +391,9 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
                       { obs: async () => { await new Promise((r) => setTimeout(r, 1)); return obs(v, minutes(h)); }, manifest: async () => manifest("r-1") });
     await runBackgroundCheck(h.deps);
     v = 80; h.tick(3_600_000);
-    const both = { ...h.deps, manifest: async () => manifest("r-2") };
+    // a phone takes a moment to raise one: without it the first check was done before the second read what it had told
+    const notify: typeof h.deps.notify = async (n) => { await new Promise((r) => setTimeout(r, 2)); return h.deps.notify(n); };
+    const both = { ...h.deps, notify, manifest: async () => manifest("r-2") };
     await Promise.all([runBackgroundCheck(both), runBackgroundCheck({ ...both, woke: { downloading: null } })]);
     expect(h.told.map((n) => n.title)).toEqual(["Chilliwack River: flow went up", "New regulations data is ready"]);
   });
