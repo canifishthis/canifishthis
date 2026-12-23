@@ -42,6 +42,8 @@ a later closure). Both now read "check DFO". Those cells are cases in `dfo-rows.
 
 ## Left as it is
 - r3-year-2 (dates from a one-year notice come back next year) is fixed in T1678, in the app.
+- The banner on a guessed place still says "The app applies it where the earlier wording was". For a guess that opens nothing
+  that is half true. New words need Dawson's yes.
 - "4 per day. No fishing for eulachon" in an "All" row still reads as a eulachon line only. DFO has never printed it.
 - The typed file's number stays 4: no stored row types differently, so no file has to be made again.
 
