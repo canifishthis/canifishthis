@@ -60,11 +60,13 @@ export function RegionCascade({ name, setName }: { name: string; setName: (n: st
 
   useEffect(() => { loadRegions().then((d) => setRegions(d.regions)).catch((e) => { regionsCache = null; setError(String(e)); }); }, []);
   useEffect(() => {
-    setMapData(null); setPicked("");
+    setMapData(null); setPicked(""); setError("");
+    let live = true;                        // T1719: the map of the region left behind is dropped
     window.history.replaceState(null, "", `#cascade/${name}`);
     fetch(`/api/dfo/cascade-regions/${encodeURIComponent(slug)}/map?min_order=${minOrder}`)
       .then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(`${r.status} ${t}`)))))
-      .then(setMapData).catch((e) => setError(String(e)));
+      .then((d) => { if (live) setMapData(d); }).catch((e) => { if (live) setError(String(e)); });
+    return () => { live = false; };
   }, [slug, name, minOrder]);
 
   const region = regions?.find((r) => r.slug === slug) ?? null;
