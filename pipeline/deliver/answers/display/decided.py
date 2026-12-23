@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 from pipeline.common import entry_id as EID
 from pipeline.deliver.answers.common import BOOK_TITLE, AnswersError, cap, join, range_txt
 from pipeline.deliver.bundle.rules import closure_grade
@@ -111,24 +111,34 @@ def inherited_kind(t: dict) -> Optional[str]:
     return None
 
 
-def inherited_line(lifter: str, lifted: Sequence[str], doc: dict) -> str:
+def inherited_line(lifter: str, lifted: Sequence[str], doc: dict,
+                   shut: Optional[Callable[[List[str]], set]] = None) -> Optional[str]:
     """RULINGS P12: a lift the tributary walk carries from a ✱ row, in words — whose rule it is (the
     water `applies_trib` names), what it lifts and when: "Open Jul 15–Aug 31: the Quinsam River’s
     exemption from the summer stream closure (MUs 1-1 to 1-6) covers its tributaries." `doc`: the
-    export ({rules, entries}) or the bundle's rules by id ({rules})."""
-    from pipeline.deliver.answers.common import lc_names
+    export ({rules, entries}) or the bundle's rules by id ({rules}).
+    (T1658, answers-7) `shut(fish)`: the days ANOTHER closure holds one of these fish here ([]: the whole water). They are
+    no "Open" or "may be kept" days whatever the exemption lifts (Edmond Creek, a Chilko Lake tributary, is "No Fishing
+    Aug 1-June 30" by its own row); None: no day is left, and there is no line."""
+    from pipeline.deliver.answers.common import lc_names, the_poss
+    from pipeline.deliver.calendar import LEAP
     x = doc["rules"][lifter]
     ts = [doc["rules"][t] for t in lifted]
     fx = _fx(x)
     owner = trib_owner(x, doc.get("entries"))
-    from pipeline.deliver.answers.common import the_name
-    whose = f"{the_name(owner)}’s"                     # RULINGS P24: "the Quinsam River’s", "Trout Lake’s"
+    whose = the_poss(owner)                            # RULINGS P24: "the Quinsam River’s", "Trout Lake’s"
     days: set = set()
     for t in ts:
         days |= _days(_fx(t).get("when"))
     days &= _days(fx.get("when"))
-    when = _days_txt(days)
     t0 = ts[0]
+    kind = inherited_kind(t0)
+    sp = [c for c in fx.get("species") or [] if c != "ALL_GAME_FISH"]
+    if shut is not None and kind in ("closure", "release"):
+        days -= shut(sp or ([] if kind == "closure" else list(_fx(t0).get("species") or [])))
+        if not days - {LEAP}:
+            return None
+    when = _days_txt(days)
     # what it lifts: the row's own words ("Summer stream closure lifted — …"), else the lifted line
     label = x.get("label") or ""
     if re.search(r" lifted\b", label):
@@ -142,8 +152,6 @@ def inherited_line(lifter: str, lifted: Sequence[str], doc: dict) -> str:
     where = (_parts(t0).get("where") or "")
     if where.startswith("within "):
         what += " (" + where[len("within "):].replace("Management Units", "MUs") + ")"
-    kind = inherited_kind(t0)
-    sp = [c for c in fx.get("species") or [] if c != "ALL_GAME_FISH"]
     fish = lc_names(sp) if sp else None
     if kind == "closure":
         lead = "Open" + (f" for {fish}" if fish else "") + f" {when}"

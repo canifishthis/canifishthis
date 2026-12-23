@@ -252,7 +252,7 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
     const sMode = mode ?? "plain";
     const sw = streamWidths(sMode, tk);
     // (no mode: the stream is the catalogue's bare layer, and nothing is drawn over it)
-    const split = mode ? splitStream(streamPaint, sw) : { stream: streamPaint, heavy: { "line-opacity": 0 } };
+    const split = mode ? splitStream(streamPaint, sw, nobaselineOpacity(sMode)) : { stream: streamPaint, heavy: { "line-opacity": 0 } };
     const stream = { ...painted, paint: split.stream } as typeof painted;
     const heavy = { ...painted, id: STREAM_HEAVY, paint: split.heavy } as unknown as typeof painted;
     const copied = [
@@ -313,9 +313,9 @@ export function runtimeStyle(at: TileEndpoints, theme: string,
      *
      * ITS OWN LAYER, because `line-dasharray` is not data-driven in MapLibre — it
      * cannot be varied per feature. What CAN be is opacity, so this layer covers every
-     * stream and shows only where the feature-state says -1. The base `stream` layer
-     * paints that same state the neutral ungauged grey underneath, so the dash carries
-     * the whole distinction and the colour carries none of it.
+     * stream and shows only where the feature-state says -1. The dash is the neutral
+     * ungauged grey, so it carries the whole distinction and the colour carries none of
+     * it; the solid line is hidden under it (T1825, `splitStream`), or nobody sees a gap.
      */
     {
       id: "stream-nobaseline", type: "line" as const, source: "atlas",

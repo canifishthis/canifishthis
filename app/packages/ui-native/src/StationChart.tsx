@@ -35,7 +35,7 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
   oneControl?: boolean;
 }) {
   const chartRing = useCoachTarget("cond:chart");
-  const { chart, charts, shown, options, span, runs, run, drawsForecast } = vm;
+  const { chart, charts, shown, options, span, runs, switches, run, drawsForecast } = vm;
   const view = charts && chart.state === "ready" ? chart.value : null;
   const forecast = chart.state === "ready" ? chart.value?.shape.forecast : null;
   // (T1511) the chart draws the forecast days too, so the chip's spoken name says it. (T1206, proposal) the chips are the short
@@ -66,14 +66,14 @@ export function StationChart({ vm, palette, colour, hideChart = false, oneContro
           <Hydrograph shape={view.shape} palette={palette} colour={colour}
                       unit={W.unit[shown]} view={view}
                       forecastLabel={run && forecast ? forecastChartLabel(run) : undefined}
-                      models={runs.length > 0 ? runs.map((f) => {
+                      models={switches.length > 0 ? switches.map((f) => {
                         // (T377) several at once: each entry says whether its trace is on the chart; (T895) its colour and
                         // dash are the model's own (`modelLook`, in the Hydrograph), whichever others are on
                         const also = view.shape.alsoForecasts.some((a) => a.key === f.model);
                         return { key: f.model, label: forecastModelOption(f), on: f.model === run?.model || also,
                                  onPress: () => vm.setPick((p) => pickModel(p, f.model, run?.model ?? null, drawsForecast)) };
                       }) : undefined}
-                      realtime={runs.length > 0 ? { on: !drawsForecast, onPress: () => vm.setPick(realtimeOnly) } : undefined}
+                      realtime={switches.length > 0 ? { on: !drawsForecast, onPress: () => vm.setPick(realtimeOnly) } : undefined}
                       label={chartLabel(span)} />
         </View>
       )}

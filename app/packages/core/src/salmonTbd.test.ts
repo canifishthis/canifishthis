@@ -146,7 +146,7 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
 
   it("a HELD place whose carried answer was 'To be determined' keeps 'Check DFO' and the held line (DFO has changed that row)", () => {
     const c = card(300, NOV18);
-    expect([c.headline, rowsOf(c), salmonGlance(c).value]).toEqual(["Check DFO today", ["Chinook · coho · sockeye · pink · chum: Check DFO"], "check DFO"]);
+    expect([c.headline, rowsOf(c), salmonGlance(c).value]).toEqual(["Check DFO", ["Chinook · coho · sockeye · pink · chum: Check DFO"], "check DFO"]);
     const bar = c.year.bars[0]!;
     expect([bar.todayWord, bar.todayTbd, bar.keyTbd]).toEqual(["check DFO", undefined, undefined]);
     expect(c.waterRules).toContain("DFO changed a row here. The app could not read the change. The app shows DFO's earlier answer. Check DFO's page.");
@@ -160,7 +160,7 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
   it("a row nobody could read keeps 'Check DFO' — alone, or beside a 'To be determined' in one verdict", () => {
     for (const sid of [200, 400]) {
       const c = card(sid, NOV18);
-      expect([c.headline, rowsOf(c)]).toEqual(["Check DFO today", ["Chinook · coho · pink · chum: Closed", "Sockeye: Check DFO"]]);
+      expect([c.headline, rowsOf(c)]).toEqual(["Check DFO", ["Chinook · coho · pink · chum: Closed", "Sockeye: Check DFO"]]);
       const bar = c.year.bars[0]!;
       expect([bar.todayWord, bar.todayTbd, bar.keyTbd]).toEqual(["check DFO", undefined, undefined]);
       const s = salmonStripOf(c, null)!;

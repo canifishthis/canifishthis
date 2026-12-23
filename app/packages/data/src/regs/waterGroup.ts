@@ -90,7 +90,7 @@ export async function siblingItems(store: Pick<RegsReads, "itemOrd" | "siblingOr
   return Promise.all(ords.map(async (o) => (o === ord ? item : (await store.item(o)).id)));
 }
 
-/** (T688) A WHOLLY TIDAL water, as its map needs it: the water has no listed part (every piece is tidal, T278), so no group
+/** (T688) A WHOLLY TIDAL water (or, T1687, one tidal part), as its map needs it: the water has no listed part (every piece is tidal, T278), so no group
  *  holds its frame; the release's own rows for its tidal pieces do. */
 export interface TidalWater {
   readonly item: string;
@@ -103,13 +103,15 @@ export interface TidalWater {
   readonly sids: readonly number[];
 }
 
-/** The water `item` as a wholly tidal water, or null: not in the store, or it lists a part, or it has no tidal piece. */
-export async function loadTidalWater(store: GroupStore, item: string): Promise<TidalWater | null> {
+/** The water `item` as a wholly tidal water, or (T1687) its tidal part `part` on a water that has others too (a link to the
+ *  Fraser's tidal reach): that part alone. Null: neither. */
+export async function loadTidalWater(store: GroupStore, item: string, part: number | null = null): Promise<TidalWater | null> {
   const ord = await store.itemOrd(item);
   if (ord === null) throw new RegsInputsError(`water map: no water ${item} in the regs store`);
   const [it, parts, nav] = await Promise.all([store.item(ord), store.parts(ord), store.navRows(ord)]);
-  const tidal = parts.filter((p) => p.tidal);
-  if (!tidal.length || tidal.length !== parts.length) return null;
+  const every = parts.filter((p) => p.tidal);
+  const tidal = every.length === parts.length ? every : every.filter((p) => p.partIx === part);
+  if (!tidal.length) return null;
   const ix = new Set(tidal.map((p) => p.partIx));
   return { item: it.id, name: it.name, partIx: Math.min(...ix),
            bounds: geoBounds(nav.geo.filter((g) => ix.has(g.partIx))),

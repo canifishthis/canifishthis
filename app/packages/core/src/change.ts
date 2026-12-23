@@ -145,12 +145,14 @@ export function ratioWords(r: number): string {
   if (r >= CHANGE_POLICY.riseRatio) return `about ${times(r)} today's flow`;
   if (r >= STEADY_RATIO) return `about ${round5((r - 1) * 100)}% more than today's flow`;
   if (r > 1 / STEADY_RATIO) return "about today's flow";
-  return `about ${Math.max(5, round5(r * 100))}% of today's flow`;
+  if (r < 0.025) return "almost none of today's flow";   // (T1684) a forecast of no water said "about 5%"
+  return `about ${round5(r * 100)}% of today's flow`;
 }
 
 /** "0.6×", "1.3×", "3×" — the short form, for a range. */
 export function ratioShort(r: number): string {
   if (r >= 100) return "100×+";
+  if (r < 0.05) return "under 0.1×";
   return r >= 2 ? `${Math.round(r)}×` : `${(Math.round(r * 10) / 10).toFixed(1)}×`;
 }
 

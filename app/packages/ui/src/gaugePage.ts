@@ -11,7 +11,7 @@ import { CONDITIONS_WORDS, GAUGE_PAGE_WORDS, donorLastReport, gaugeLevelTrend, g
 import type { Parameter, Series } from "@app/data";
 import { readGaugePage, type GaugePageFacts, type ReleaseLoader } from "@app/data/release";
 import { useSyncExternalStore } from "react";
-import type { Conditions } from "./hooks";
+import { readingAt, type Conditions } from "./hooks";
 import { readingQuantityOf } from "./panel/conditions";
 import { useAsync, type Async } from "./async";
 
@@ -45,7 +45,7 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
                                                     noReading: GAUGE_PAGE_WORDS.noReading(last) });
   if (!c) return none("There is no live reading from this gauge.");
   const rq = readingQuantityOf(c);
-  if (!rq || !readingCurrentNow(c.observedAt, at)) return none(donorLastReport(c.observedAt));
+  if (!rq || !readingCurrentNow(readingAt(c, rq.quantity), at)) return none(donorLastReport(c.observedAt));
   const ranked = readingRanked(c);                // core decides what a reading is (T123); this file only switches over it
   return {
     figure: `${figureIn(rq.figure, rq.quantity)} ${CONDITIONS_WORDS.unit[rq.quantity]}`,
@@ -56,7 +56,7 @@ export function gaugeReadingVM(c: Conditions | null, measured: Pick<Series, "at"
     // Flow by the ratio, Level by the change in the stage (a 2 cm deadband); tidal water none (the tide swings the stage metres); no line, no word
     trend: measured && !(rq.quantity === "level" && tidal)
       ? (() => { const t = (rq.quantity === "discharge" ? gaugeTrend : gaugeLevelTrend)(measured.at, measured.values); return t ? GAUGE_PAGE_WORDS.trend[t] : null; })() : null,
-    age: readingAgeLine(freshness(c.fetchedAt, at), c.observedAt, undefined, !!c.kept),
+    age: readingAgeLine(freshness(c.fetchedAt, at), readingAt(c, rq.quantity), undefined, !!c.kept),
     noReading: null,
   };
 }

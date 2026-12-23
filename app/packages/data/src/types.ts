@@ -85,6 +85,9 @@ export interface Reading {
   discharge: number | null;
   level: number | null;
   at: string;
+  /** (T1685) That quantity's own time, only where it is older than `at`: the newest row had the other one alone. */
+  dischargeAt?: string;
+  levelAt?: string;
   /** Where this sits in the station's own record for this day of year. */
   percentile: number | null;
   standing: Standing;

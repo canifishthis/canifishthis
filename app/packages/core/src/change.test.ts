@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { runOffered } from "./change";
 import { CHANGE_LEGEND, CHANGE_POLICY, CHANGE_STOP_RATIOS, changeDay, changeDotLabel, changeModelsNote, changeShort, changeSparkWords, changeHeadline,
          changeLine, changeRange, changeRatio, changeReachNote, changeReads, changeSentence, changeSourceLine,
-         changeSourceName, CHANGE_LOW_WATER, changeLowWaterNote, codedChange, ratioWords, type SourceChange,
+         changeSourceName, CHANGE_LOW_WATER, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
          type RunChange } from "./change";
 import { CONDITIONS_WORDS, donorReads, donorReason, estimateHeadline, estimateRange, estimateSentence, forecastRunLine,
          HORIZON_LABELS, isAhead, aheadDays, silentLine, type DonorFacts } from "./conditions";
@@ -139,11 +139,12 @@ describe("the pieces", () => {
   });
 
   it("words a ratio to today's flow", () => {
-    expect([150, 22.79, 2, 1.94, 1.4, 1.24, 1, 0.81, 0.79, 0.5884, 0.02].map(ratioWords)).toEqual([
+    expect([150, 22.79, 2, 1.94, 1.4, 1.24, 1, 0.81, 0.79, 0.5884, 0.026, 0.02, 0].map(ratioWords)).toEqual([
       "more than 100 times today's flow", "about 25× today's flow", "about 2× today's flow",
       "about 95% more than today's flow", "about 40% more than today's flow", "about today's flow",
       "about today's flow", "about today's flow", "about 80% of today's flow", "about 60% of today's flow",
-      "about 5% of today's flow"]);
+      "about 5% of today's flow", "almost none of today's flow", "almost none of today's flow"]);
+    expect([0, 0.04, 0.05, 1.3, 3].map(ratioShort)).toEqual(["under 0.1×", "under 0.1×", "0.1×", "1.3×", "3×"]);
   });
 
   it("heads a section's change by the publisher's thresholds", () => {
