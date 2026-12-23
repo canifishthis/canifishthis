@@ -51,6 +51,8 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
   let metered = false, on: ((m: boolean) => void) | null = null;
   const net = { metered: () => metered, watchMetered: (f: (m: boolean) => void) => { on = f; return () => {}; } };
   const reports: string[] = [];
+  /** (T1696) the frees that had ended each time the saver said one had */
+  const freed: number[] = [];
   const store = corridorStore([], (e) => reports.push(String(e)));
   /** (T1549) the foreground service, as a log of what it was told */
   const svc: string[] = [];
@@ -65,20 +67,57 @@ function engine(listed: { id: string; done: boolean; bytes: number; record: unkn
     hold: async (n) => { svc.push(`hold ${n.title} | ${n.text}`); },
     stop: say("stop"), askNotifications: say("ask"),
   };
-  const saver = corridorSaver({ packs, store, net, report: (e) => reports.push((e as Error).message), tick: 50,
+  const saver = corridorSaver({ packs, store, net, report: (e) => reports.push((e as Error).message), tick: 50, freed: () => { freed.push(frees.length - freeing.now); },
                                 ...(o.service ? { service: () => service } : {}), ...(o.freeTimeout ? { freeTimeout: o.freeTimeout } : {}),
                                 ...(o.sweep ? { sweep: o.sweep } : {}) });
   if (o.wifiOnly !== undefined) saver.setWifiOnly(o.wifiOnly);
   const tick = (s: Partial<PackStatus> & { id: string }) =>
     w!.progress({ done: false, bytes: 0, progress: null, required: null, completed: null, ...s });
-  return { calls, frees, freeing, store, saver, reports, tick, svc, fail: (id: string, m: string) => w!.error(id, m),
+  return { calls, frees, freed, freeing, store, saver, reports, tick, svc, fail: (id: string, m: string) => w!.error(id, m),
            net: (m: boolean) => { metered = m; on?.(m); } };
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 5));
 const row = (e: ReturnType<typeof engine>) => e.store.get().corridors.map((c) => [c.id, c.state, c.bytes, c.progress]);
 
+describe("(T1696) a failed area tried again", () => {
+  it("the same area goes on, its stretch and detail kept; no second one beside it", async () => {
+    const e = engine([], { wifiOnly: false });
+    await e.saver.start();
+    const c = river("a", { detail: "standard", part: "middle", km: 12, stretch: { from: 3, to: 15, total: 40 } });
+    await e.saver.save(c);
+    e.fail("a", "network");
+    expect(e.store.get().corridors.map((x) => [x.id, x.state, x.failure])).toEqual([["a", "failed", "network"]]);
+    await e.saver.retry("a");
+    expect([e.store.get().corridors, e.calls]).toEqual([[{ ...c, state: "downloading", bytes: 0, progress: 0, failure: null }],
+      ["create a", "made a", "create a", "made a"]]);
+  });
+
+  it("on mobile data it waits for Wi-Fi like any other; an area that did not fail, or cannot be read, is left alone", async () => {
+    const e = engine([{ id: "c", done: true, bytes: 1_000, record: { v: 9 } }], { wifiOnly: true });
+    await e.saver.start();
+    await e.saver.save(river("a"));
+    await e.saver.retry("a");
+    await e.saver.retry("c");
+    expect(e.calls).toEqual(["create a", "made a"]);
+    e.fail("a", "network");
+    e.net(true); await flush();
+    await e.saver.retry("a");
+    expect([row(e).find((r) => r[0] === "a")![1], e.calls.at(-1)]).toEqual(["waiting-wifi", "pause a"]);
+  });
+});
+
 describe("(T1411 PR 2) a phone's corridor downloads", () => {
+  it.each([false, true])("(T1696) says when the pictures of a removed area are gone, not before (the free fails: %s)", async (freeFails) => {
+    const e = engine([{ id: "a", done: true, bytes: 5, record: corridorRecord(river("a")) }], { wifiOnly: false, freeMs: 20, freeFails });
+    await e.saver.start();
+    const gone = e.saver.remove("a");
+    await new Promise((r) => setTimeout(r, 10));
+    expect([row(e), e.freed]).toEqual([[], []]);
+    await gone;
+    expect(e.freed).toEqual([1]);
+  });
+
   it("after a restart the store is what the engine keeps; one the app was closed in goes on; an unreadable record is reported", async () => {
     const e = engine([{ id: "a", done: true, bytes: 5, record: corridorRecord(river("a")) },
                       { id: "b", done: false, bytes: 2, record: corridorRecord(river("b")) }], { wifiOnly: false });
@@ -281,7 +320,7 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     await e.saver.save(river("a"));
     e.fail("a", "Tile pack limit exceeded");
     expect([row(e), e.reports]).toEqual([[["a", "failed", 0, 0]],
-      ["corridor a (River a): the download failed: Tile pack limit exceeded"]]);
+      ["corridor a: the download failed: Tile pack limit exceeded"]]);
   });
 
   it("(T1549) a failed save keeps the engine's words for the window (DISK_FULL), and a save again clears them", async () => {
@@ -292,7 +331,7 @@ describe("(T1411 PR 2) a phone's corridor downloads", () => {
     await e.saver.save(river("a"));
     const failure = () => e.store.get().corridors.map((c) => [c.id, c.state, c.failure ?? null]);
     expect([failure(), e.reports]).toEqual([[["a", "failed", "DISK_FULL: no space left on the device"]],
-      ["corridor a (River a): the download failed: DISK_FULL: no space left on the device"]]);
+      ["corridor a: the download failed: DISK_FULL: no space left on the device"]]);
     const again = engine([], { wifiOnly: false, create: new Promise<void>(() => {}) });
     again.store.put({ ...river("a"), state: "failed", failure: "DISK_FULL" });
     await again.saver.start();

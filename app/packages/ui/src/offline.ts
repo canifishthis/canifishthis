@@ -2,7 +2,7 @@
  * (T238) THE OFFLINE MAPS PAGE, headless (owner 2026-10-29: the regulations are never per region): the page's view model
  * (`@app/core` `offlineVM`) over the release's sizes — the regulations for all of B.C., the province-wide map, the
  * regions as parts of it — and, on the web, how much of the regulations the release cache holds (asked when the page
- * opens); on a phone the update service's release download (progress; Resume = a check now) and T231's
+ * opens); on a phone the update service's release download (progress; Resume = allow mobile data, asked first) and T231's
  * large-updates-on-mobile-data setting, shown as "Wi-Fi only". No action can drop the regulations.
  * (T1154, T1411) And the satellite kept by area: a phone's saved corridors (ui-native `useCorridorOffline`), each with
  * its one action (Stop, Remove); the web keeps none.
@@ -15,7 +15,7 @@ import { readPhoneStorage } from "@app/data/release/storage";
 
 export interface OfflineControls {
   readonly vm: OfflineVM;
-  /** phone: fetch a paused release download now */
+  /** phone: fetch a release held for Wi-Fi now, over mobile data (the page asks first): what the bell's "Download now" does */
   resume(): void;
   /** phone: large downloads on Wi-Fi only (the inverse of T231's mobile-data setting) */
   setWifiOnly(on: boolean): void;
@@ -30,9 +30,8 @@ export function useOfflineMaps(o: {
   /** (T1154, T1411) the satellite kept by area (a phone's corridors); null: none kept here (the web) */
   imagery: KeptImagery | null;
   platform: "phone" | "web";
-  /** phone: the update service's state, its check and its mobile-data setting (null: no service) */
+  /** phone: the update service's state and its mobile-data setting (null: no service) */
   updates?: UpdateSnapshot | null;
-  check?: (() => void) | null;
   allowMetered?: ((on: boolean) => void) | null;
 }): OfflineControls | null {
   const { loader, platform } = o;
@@ -44,9 +43,11 @@ export function useOfflineMaps(o: {
     void regsKept(loader).then((n) => { if (live) setHeld(n); }, reportFailure);   // (T368) the size unsaid, reported
     return () => { live = false; };
   }, [loader, web, o.open]);
-  // (T1582) a phone reads its folders when the page is open, and again when an area is added, kept or removed
+  // (T1582) a phone reads its folders when the page is open, and again when an area is added, kept or
+  // removed, and (T1696) when the pictures of a removed one are gone: they stay on the phone until freeing ends
   const [stored, setStored] = useState<PhoneStorage | "failed" | null>(null);
   const areas = useMemo(() => (o.imagery?.regions ?? []).map((r) => `${r.id}:${r.state}`).join(","), [o.imagery?.regions]);
+  const freed = o.imagery?.freed ?? 0;
   useEffect(() => {
     if (web || !o.open || !readPhoneStorage) return;
     const read = readPhoneStorage;
@@ -54,7 +55,7 @@ export function useOfflineMaps(o: {
       try { setStored(read()); } catch (e) { reportFailure(e); setStored("failed"); }
     }, 0);
     return () => clearTimeout(t);
-  }, [web, o.open, areas]);
+  }, [web, o.open, areas, freed]);
   if (!loader) return null;
   const sizes = offlineSizes(loader.manifest);
   const regions = Object.keys(loader.manifest.files).filter((f) => /^regs-(?!sid$)/.test(f)).map((f) => f.slice(5)).sort();
@@ -70,7 +71,7 @@ export function useOfflineMaps(o: {
   });
   return {
     vm,
-    resume: () => { o.check?.(); },
+    resume: () => { o.allowMetered?.(true); },
     setWifiOnly: (on) => { o.allowMetered?.(!on); },
     imagery: (id, action) => { o.imagery?.act(id, action); },
   };

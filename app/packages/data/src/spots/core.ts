@@ -5,6 +5,9 @@
  *
  *   - SAVE IS ATOMIC. Write `<name>.writing` whole, keep the old file as `<name>.bak`, then rename `.writing` into place.
  *     A crash at any point leaves a complete list in one of the three.
+ *     (T1700) ONCE `.writing` IS WHOLE THE LIST IS SAVED: `load` prefers it. A step after that which fails is reported, never
+ *     told to the reader as "not saved" (they would save the visit twice, or discard it and lose its photo); `load`
+ *     tries the move again, and no later save writes over a `.writing` that still waits.
  *   - LOAD RECOVERS. A `.writing` that parses is a save that did not finish, so it is the newest list and is preferred.
  *     Then the file itself, then `.bak`.
  *   - A CORRUPT FILE IS KEPT, NEVER OVERWRITTEN. It is renamed to `<name>.corrupt-<time>` and `SpotsCorrupt` is thrown,
@@ -102,7 +105,10 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
       try { parsed = JSON.parse(text); } catch { fs.remove(writing); }           // a torn write: the old file still holds
       if (parsed !== undefined) {
         // a WHOLE write the reader refuses is no torn write: kept aside and said, never removed
-        try { return readSpots(parsed); } catch (e) { throw setAside(writing, e); }
+        let spots: Spot[];
+        try { spots = readSpots(parsed); } catch (e) { throw setAside(writing, e); }
+        settle();
+        return spots;
       }
     }
     if (fs.exists(name)) {
@@ -165,10 +171,19 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
   };
 
   const save = (spots: Spot[]): void => {
-    fs.write(writing, JSON.stringify(spots));
-    if (fs.exists(name)) fs.rename(name, bak);
-    fs.rename(writing, name);
-    if (fs.exists(setAsideNote)) fs.remove(setAsideNote);
+    // `load` moved a whole `.writing` into place first. One still here is the only copy of saves the reader was told are saved:
+    // a torn write over it would lose them, so this save is refused and said
+    if (fs.exists(writing)) throw new Error("the spots file could not be replaced");
+    fs.write(writing, JSON.stringify(spots));                      // throws: not saved
+    settle();
+  };
+  /** The whole `.writing` moved into place. The list is saved already, so a failure is reported and the next load tries again. */
+  const settle = (): void => {
+    try {
+      if (fs.exists(name)) fs.rename(name, bak);
+      fs.rename(writing, name);
+      if (fs.exists(setAsideNote)) fs.remove(setAsideNote);
+    } catch (e) { reportFailure(e); }
   };
   /** Of `refs`, the photos no spot in `all` holds any more: only those may be deleted (two spots never share a file). */
   const unheld = (refs: readonly string[], all: readonly Spot[]) => {

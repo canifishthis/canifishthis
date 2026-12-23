@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from pipeline.regs.parsing import ingest_catalogue
+from pipeline.regs.parsing import ingest_catalogue, io
 from pipeline.regs.parsing.ingest_catalogue import ingest, load_batch
 
 SRC = "TRANQUILLE LAKE 3-29 Rainbow trout daily quota = 8. Bait ban."
@@ -466,3 +466,107 @@ def test_replace_entry_replaces_one_edited_entry_and_carries_its_placement(tmp_p
     got, notes = carry_curation(disk, third["r3:tranquille@3-29"])
     assert got.rules[0].extents != curated and not got.rules[0].tributary_excludes
     assert any(n.startswith("NOT carried t.r1") for n in notes)
+
+
+def _curator_edits(out, **fields):
+    doc = json.loads((out / "region-3.json").read_text())
+    doc["entries"][0]["rules"][0].update(fields.pop("rule", {}))
+    doc["entries"][0].update(fields)
+    (out / "region-3.json").write_text(json.dumps(doc))
+
+
+def test_a_placement_kept_by_a_replace_is_kept_by_the_next_reparse_too(tmp_path):
+    """r2-curate-1: the carried entry was recorded as ingest's own write, so the next plain re-parse put the parser's whole
+    river back over the curator's stretch, without a word."""
+    ledger = tmp_path / "ingested.json"
+    out, first = _ingest_once(tmp_path)
+    write(first, out, ledger=ledger)
+    curated = [{"op": "whole", "within_area": "area:region:3"}]
+    _curator_edits(out, rule={"extents": curated})
+    write(_ingest_once(tmp_path)[1], out, ledger=ledger, replace_edited=True)
+    written, kept = write(_ingest_once(tmp_path)[1], out, ledger=ledger)
+    assert (written, kept) == ({"region-3.json": 0}, ["r3:tranquille@3-29"])
+    assert _on_disk(out)[0]["rules"][0]["extents"] == curated
+
+
+def test_a_water_the_curator_added_is_kept_and_named(tmp_path):
+    """parsing-5: Seton's canal is on the entry and in no match the parser makes."""
+    from pipeline.regs.parsing.ingest_catalogue import carry_curation
+    _, new = _ingest_once(tmp_path)
+    entry = new["r3:tranquille@3-29"]
+    disk = {**io.dump_entry(entry), "matched": [*entry.matched, "wbk:canal"]}
+    got, notes = carry_curation(disk, entry)
+    assert list(got.matched) == [*entry.matched, "wbk:canal"]
+    assert notes == ["kept water wbk:canal: on the edited entry, not in the new match"]
+
+
+def test_the_ledger_holds_each_region_as_soon_as_it_is_written(tmp_path, monkeypatch):
+    """parsing-10: a later region that failed to write left the first one unrecorded, and its entries read as edited."""
+    ledger = tmp_path / "ingested.json"
+    out, accepted = _ingest_once(tmp_path)
+    entry = accepted["r3:tranquille@3-29"]
+    other = entry.model_copy(update={"entry_id": "r4:x@4-1", "region": "4"})
+    real = io.write_entryfile
+
+    def fails(path, region, entries):
+        if region == "4":
+            raise OSError("disk full")
+        real(path, region, entries)
+    monkeypatch.setattr(io, "write_entryfile", fails)
+    with pytest.raises(OSError):
+        write({entry.entry_id: entry, "r4:x@4-1": other}, out, ledger=ledger)
+    monkeypatch.setattr(io, "write_entryfile", real)
+    assert write({entry.entry_id: entry}, out, ledger=ledger)[1] == []
+
+
+def test_ingest_lists_the_entries_no_reviewer_has_read(tmp_path):
+    ledger = tmp_path / "ingested.json"
+    out, accepted = _ingest_once(tmp_path)
+    write(accepted, out, ledger=ledger, checked=frozenset(accepted))
+    assert io.read_unreviewed(tmp_path) == {}                       # its answer was reviewed before it was ingested
+    (out / "region-3.json").unlink()
+    write(accepted, out, ledger=ledger)
+    assert list(io.read_unreviewed(tmp_path)) == ["r3:tranquille@3-29"]
+    io.note_unreviewed(tmp_path, drop=accepted)
+    write(accepted, out, ledger=ledger)                             # the same answer again changes nothing
+    assert io.read_unreviewed(tmp_path) == {}
+
+
+def test_one_unreadable_answer_does_not_stop_the_others(tmp_path, monkeypatch, capsys):
+    """parsing-6."""
+    from pipeline.regs.parsing import ingest_catalogue as IC
+    from pipeline.regs.parsing.batch_exporter import compute_rows_digest
+    monkeypatch.setattr(IC, "ingest_registry", lambda: None)
+    rows = tmp_path / "rows.json"
+    rows.write_text(json.dumps([{"context": {}, "rows": []}]))
+    batch = tmp_path / "batch_000.json"
+    batch.write_text(json.dumps({"rows_digest": compute_rows_digest([]), "items": [{**BATCH["r3:tranquille@3-29"], "index": 0}]}))
+    good, bad = tmp_path / "batch_000.r.json", tmp_path / "batch_001.r.json"
+    good.write_text(json.dumps([{"index": 0, "entry": _cand()}]))
+    bad.write_text(json.dumps([{"index": "5", "entry": {}}]))
+    marks = tmp_path / "marks.jsonl"
+    marks.write_text("")
+    assert IC.run([str(batch)], [str(bad), str(good)], str(tmp_path / "cat"), ledger=tmp_path / "ingested.json",
+                  rows_path=rows, marks_path=marks) == 1
+    out = capsys.readouterr().out
+    assert "FAIL batch_001.r.json: every row must be" in out and "wrote 1 entries -> region-3.json" in out
+
+
+def test_a_water_the_curator_took_off_stays_off_and_is_named(tmp_path):
+    from pipeline.regs.parsing.ingest_catalogue import carry_curation
+    _, new = _ingest_once(tmp_path)
+    entry = new["r3:tranquille@3-29"].model_copy(update={"matched": ["gnis:right", "gnis:wrong"]})
+    got, notes = carry_curation({**io.dump_entry(entry), "matched": ["gnis:right"]}, entry)
+    assert list(got.matched) == ["gnis:right"]
+    assert notes == ["NOT added water gnis:wrong: in the new match, not on the edited entry — add it by hand if it belongs"]
+
+
+def test_a_batch_reviewed_before_its_ingest_is_known_as_reviewed(tmp_path):
+    from pipeline.regs.parsing.ingest_catalogue import reviewed_entries
+    for sub in ("batches", "responses", "reviews"):
+        (tmp_path / sub).mkdir()
+    for b, verdict in enumerate(("pass", None, "unreadable")):
+        (tmp_path / "batches" / f"batch_{b:03d}.json").write_text(json.dumps({"items": [{"index": b, "entry_id": f"e{b}"}]}))
+        if verdict:
+            (tmp_path / "reviews" / f"batch_{b:03d}.review.json").write_text(json.dumps({"verdict": verdict}))
+    assert reviewed_entries([str(p) for p in (tmp_path / "batches").iterdir()]) == {"e0"}
