@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 05:10Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 06:35Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -28,7 +28,12 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
   PR waits for no answer from Dawson. The area-edge gate (G6) may stop on wildlife_areas_closed or wildlife_areas_open, and calendar.moments on two night windows on
   one creek (Widgeon beside the Pitt River): write what it lists into the PR; the G6 stretches are Dawson's calls. T1722's binding diff: only waters inside the eleven outlines
   move; Wilmer, Brisco and Bonell creeks and the last stretches of Bugaboo and Nanoose creeks read closed inside only. T1720's: its Lines.
-- #1233 (T1723, a draft; atlas FIRST, not only the bundle) city closures, merges after #1181. Empty until Dawson answers q-city-11 to 19 on the findings page; if he accepts none by then, do not wait for it. Binding diff: only the waters he accepted move, each to closed all year; Surrey Lake in Region 3 and Mahood Creek do not move.
+- #1233 (T1723; atlas FIRST: new names, outlines and one cut join only there) city closures; holds #1181, so merge it after. Seen at 253b9678f.
+  Binding diff, all closed all year: Godwin Lake, Surrey Lake (Surrey), Salish Pond, Diefenbaker Park Pond, Sunstone Park Pond, Rainbow Lake
+  (Whistler), Allen, Hamilton, Stevens and Henderson Lakes, No. 2 Reservoir, Swan Lake (Saanich), Stocking Lake (its boat rule stays), 21 Mile Creek
+  above its new cut 2.7 km from the mouth, and the waters inside Browne Creek Wetlands, Peach Creek Spawning Channels, Great Blue Heron
+  Nature Reserve and Lexw Qwò:m Park. Must NOT move: Surrey Lake in Region 3, Mahood Creek, the Vedder River with its side channel and Canal.
+  Lake Maxwell has no new rule: look that it is grey on the Rules map and its own map, says "No public access" and keeps its motor rule.
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
