@@ -71,4 +71,6 @@ export const SEARCH_RESULT_WORDS = {
   closed: (by: string | null): string => (by === null ? "Closed all year" : `Closed all year by the ${by}`),
   /** after the book's days: a notice can move them between two releases of the page */
   inSeason: "See in-season changes in the app.",
+  /** (T1812, owner 2026-12-23) part of the water is on land the public may not enter */
+  someBarred: "Some parts have no public access.",
 } as const;
