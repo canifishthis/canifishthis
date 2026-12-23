@@ -463,7 +463,7 @@ export function Shell(p: ShellProps) {
     // a remount (an applied update, a recreated activity) does not open the same tap again
     if (!openReq || openReq.n <= openedTap.n) return;
     openedTap.n = openReq.n;
-    // (T1709) a spot's unsaved edit is asked about before what was tapped opens over it (a shared spot is itself a question over the page)
+    // (T1709, T1731) a spot's unsaved edit, or a new spot half filled in, is asked about before what was tapped opens over it (a shared spot is itself a question over the page)
     if (openReq.spot === undefined && spotEdit.leaveGate.current?.(() => openTapped.current(openReq))) return;
     openTapped.current(openReq);
   }, [openReq?.n]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per tap
@@ -682,7 +682,7 @@ export function Shell(p: ShellProps) {
                    history={{ ...(hydat ? { hydat } : {}),
                               ...(connectivity.watches ? { online: connectivity.online } : {}) }}
                    theme={theme} camera={camera.current}
-                   onCancel={back}
+                   onCancel={back} leaveGate={spotEdit.leaveGate}
                    onAllSpots={() => go({ type: "tab", tab: "spots" })}
                    // awaited: a rejection reaches the page, which shows it and stays open (P01)
                    // saved: the spot itself, on the Spots tab (T819 item 12: back is the list it is in, not the map)
