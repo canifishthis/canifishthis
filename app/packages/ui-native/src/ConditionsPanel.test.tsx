@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
-import { CHANGE_LOW_WATER, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
+import { CHANGE_LOW_WATER, changeBrief, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
          stageLine, TIDAL_NOTE, BACKWATER_NOTE, rankedOnWords } from "@app/core";
 import type { Panel, WaterSource, SectionId } from "@app/data";
 import { clearPanelCache } from "@app/ui";
@@ -391,7 +391,12 @@ describe("the Change block, mounted (T144)", () => {
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} horizon="change"
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("change-block")).toBeTruthy());
-    expect(screen.getByText(changeSourceLine(low as never, "2026-09-04"))).toBeTruthy();
+    // (T1824) the short sentence stands on the page, the rest in its fold
+    expect(screen.getByText(changeBrief(low as never, "2026-09-04"))).toBeTruthy();
+    expect(screen.queryByText(changeSourceLine(low as never, "2026-09-04"))).toBeNull();
+    expect(screen.queryByTestId("change-more")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("change-block")).getByText("More details"));
+    expect(screen.getByTestId("change-more").textContent).toBe("The water is still falling on the last day shown.");
     expect(screen.getByTestId("change-caveat").textContent).toBe(CHANGE_LOW_WATER);
   });
 
