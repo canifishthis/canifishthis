@@ -75,6 +75,8 @@ function fakeCaches(opts: { failOpen?: boolean; failPut?: boolean } = {}) {
         return {
           match: async (url: string) => store.get(url)?.clone(),
           put: async (url: string, r: Response) => { if (opts.failPut) throw new Error("QuotaExceeded"); store.set(url, r); },
+          keys: async () => [...store.keys()].map((url) => new Request(url)),
+          delete: async (r: Request) => store.delete(r.url),
         };
       },
     },
@@ -113,6 +115,19 @@ describe("cache.web: Cache Storage by immutable url, memory when it is not there
       const c = await releaseCache();
       await c.put("u", b);                                      // the quota error is not the reader's problem
       expect(await c.get("u")).toEqual(b);
+      // (T1706) it is here to read, and it is not kept between visits
+      expect([await c.has!("u"), await c.keeps!("u")]).toEqual([true, false]);
+    });
+  });
+  it("(T1706) keepOnly deletes every file but the ones named", async () => {
+    const f = fakeCaches();
+    await withCaches(f.caches, async () => {
+      const c = await releaseCache();
+      for (const u of ["https://r2/r-1/core-a", "https://r2/r-1/paint-b", "https://r2/r-2/core-c"]) await c.put(u, b);
+      expect(await c.keeps!("https://r2/r-1/core-a")).toBe(true);
+      await c.keepOnly!(["https://r2/r-2/core-c", "https://r2/r-2/paint-d"]);
+      expect([...f.store.keys()]).toEqual(["https://r2/r-2/core-c"]);
+      expect(await c.keeps!("https://r2/r-1/core-a")).toBe(false);
     });
   });
 });

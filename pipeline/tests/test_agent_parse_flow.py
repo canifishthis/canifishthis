@@ -3,8 +3,11 @@ Synthetic registry + rows; no FWA data, no network."""
 
 import json
 
+import pytest
+
 from pipeline.common.models import RegistryBoundary, RegistryItem
 from pipeline.regs.parsing.batch_exporter import export
+from pipeline.regs.parsing.io import row_marks
 from pipeline.regs.matching.matcher import match_rows
 from pipeline.atlas.registry import load_registry, write_registry
 
@@ -132,3 +135,54 @@ def test_two_rows_sharing_one_item_with_identical_regs_are_both_exported(tmp_pat
     ids = [it["entry_id"] for it in items]
     assert ids == ["r5:atnarko_river@5-4", "r5:atnarko@5-4"]      # kept apart by the row, not the item
     assert len(set(ids)) == 2
+
+
+def test_only_changed_skips_a_row_whose_line_breaks_alone_moved(tmp_path):
+    """parsing-8: the owner ruled (2026-11-05) that a reflowed row is never parsed again; `carry` carries it."""
+    river = _rows()[0]
+    eid = "r5:atnarko_river@5-4"
+
+    def pending(name, stored):
+        return export([river], _registry(), tmp_path / name, batch_size=40, overrides={}, existing_ids={eid}, force=False,
+                      only_changed=True, existing_regs={eid: stored}, existing_marks={eid: row_marks(None)})["pending_count"]
+    assert pending("reflowed", river["raw_regs"].replace(" ", "\n")) == 0
+    assert pending("changed", river["raw_regs"] + " Bait ban.") == 1
+
+
+def test_a_row_the_book_prints_twice_is_exported_once_with_both_pages(tmp_path):
+    """parsing-x1: the Puntledge is on two pages under one entry id."""
+    river = {**_rows()[0], "page": 17}
+    again = {**river, "page": 18, "raw_regs": river["raw_regs"].replace("No powered boats.", "**No powered boats.**")}
+    got = export([river, again], _registry(), tmp_path / "a", batch_size=40, overrides={}, existing_ids=set(), force=True)
+    items = json.loads((tmp_path / "a" / "batches" / "batch_000.json").read_text())["items"]
+    assert [(i["entry_id"], i["pages"], i["raw_regs"]) for i in items] == [
+        ("r5:atnarko_river@5-4", [17, 18], river["raw_regs"])]
+    assert got["printed_twice"] == {"r5:atnarko_river@5-4": [17, 18]}
+    # the printing the catalogue holds stands for the row: no false "changed"
+    eid = "r5:atnarko_river@5-4"
+    got = export([river, again], _registry(), tmp_path / "b", batch_size=40, overrides={}, existing_ids={eid}, force=False,
+                 only_changed=True, existing_regs={eid: again["raw_regs"]}, existing_marks={eid: row_marks(None)})
+    assert got["pending_count"] == 0
+    with pytest.raises(ValueError, match="with other words or marks"):
+        export([river, {**again, "symbols": ["Incl. Tribs"]}], _registry(), tmp_path / "d", batch_size=40, overrides={},
+               existing_ids=set(), force=True)
+    with pytest.raises(ValueError, match="prints this row more than once .pages 17, 18. with other words or marks"):
+        export([river, {**again, "raw_regs": "Bait ban."}], _registry(), tmp_path / "c", batch_size=40, overrides={},
+               existing_ids=set(), force=True)
+
+
+# MUTATION: compare the words alone -> a row that only gained "Incl. Tribs" is never sent to the parse
+def test_only_changed_exports_a_row_whose_printed_mark_moved(tmp_path):
+    """(T1658) the same words and the same marks (in any order): skipped; another mark: exported."""
+    river = _rows()[0]
+    eid = "r5:atnarko_river@5-4"
+
+    def skipped(name, marks, stored):
+        out = export([{**river, "symbols": marks}], _registry(), tmp_path / name, batch_size=40, overrides={},
+                     existing_ids={eid}, force=False, only_changed=True, existing_regs={eid: river["raw_regs"]},
+                     existing_marks={eid: row_marks(stored)})
+        return out["skipped_existing"], out["pending_count"]
+    assert skipped("same", ["Classified", "Incl. Tribs"], ["Incl. Tribs", "Classified"]) == ([0], 0)
+    assert skipped("none", [], None) == ([0], 0)
+    assert skipped("gained", ["Incl. Tribs"], None) == ([], 1)
+    assert skipped("lost", [], ["Incl. Tribs"]) == ([], 1)

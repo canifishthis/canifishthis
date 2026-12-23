@@ -98,15 +98,24 @@ export function withVisit(spot: Spot, id: string, changed: VisitSpot): Spot {
   return { ...spot, visits: visits.sort(byVisitedAt) };
 }
 
+/**
+ * (T1658) ONE VISIT OF `edited` ONTO THE SPOT AS IT IS NOW. A save that waits for the day's readings holds an old copy of the spot:
+ * only the visit it edited is written, so another visit's notes and photos saved meanwhile stay. A visit removed meanwhile stays removed.
+ */
+export function withVisitOf(now: Spot, edited: Spot, id: string, at: number = clockNow()): Spot {
+  if (!now.visits.some((v) => v.id === id)) return now;
+  return { ...withVisit(now, id, visitSpot(edited, id)), updatedAt: at };
+}
+
 /** A visit's rating changed (null clears it). */
 export function rateVisit(spot: Spot, id: string, rating: number | null, now: number = clockNow()): Spot {
   const r = isRating(rating) ? rating : null;
   return { ...withVisit(spot, id, { ...visitSpot(spot, id), rating: r }), updatedAt: now };
 }
 
-/** A new visit added (kept oldest first). */
+/** A new visit added (kept oldest first). (T1700) One with the same id is replaced: a save tried again never adds the visit twice. */
 export function addVisit(spot: Spot, visit: Visit, now: number = clockNow()): Spot {
-  return { ...spot, visits: [...spot.visits, visit].sort(byVisitedAt), updatedAt: now };
+  return { ...spot, visits: [...spot.visits.filter((v) => v.id !== visit.id), visit].sort(byVisitedAt), updatedAt: now };
 }
 
 /**
@@ -248,7 +257,7 @@ async function readingNow(source: CaptureInput["source"], station: string, now: 
 }
 
 /** the fields of a visit that are the record of its day */
-const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater"] as const;
+const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater", "flowHours"] as const;
 
 /**
  * (T1317 review) A VISIT'S DAY WAS CHANGED: read the record again for the new day, through the same capture a backdated visit uses
@@ -265,4 +274,18 @@ export async function rereadVisitRecord(spot: Spot, id: string, input: CaptureVi
   const record = Object.fromEntries(REREAD_FIELDS.map((k) => [k, (got as unknown as Loose)[k]]).filter(([, v]) => v !== undefined));
   const rest = Object.fromEntries(Object.entries(was).filter(([k]) => !(REREAD_FIELDS as readonly string[]).includes(k)));
   return { spot: withVisit(spot, id, { ...rest, ...record, visitedAt: input.visitedAt, dayFlow: got.dayFlow ?? null } as VisitSpot), ok };
+}
+
+/**
+ * (T1658) THE READ'S RECORD ONTO THE SPOT AS IT IS NOW. A read takes seconds, and the spot can be edited while it runs: only the
+ * record of the day is taken from `read` (`rereadVisitRecord`'s spot), so notes, photos and ratings saved meanwhile stay. The spot is
+ * returned as it is when the visit was removed, or moved to another day, while the read ran.
+ */
+export function withRereadRecord(now: Spot, read: Spot, id: string, visitedAt: number): Spot {
+  const v = now.visits.find((x) => x.id === id), got = read.visits.find((x) => x.id === id);
+  if (!v || !got || v.visitedAt !== visitedAt) return now;
+  const fields: readonly string[] = [...REREAD_FIELDS, "dayFlow"];
+  const keep = Object.entries(v).filter(([k]) => !fields.includes(k)), take = Object.entries(got).filter(([k]) => fields.includes(k));
+  // (T1701) a new `updatedAt`, so a refresh that began before this read does not write its older copy over it
+  return { ...now, updatedAt: Math.max(clockNow(), now.updatedAt + 1), visits: now.visits.map((x) => (x === v ? Object.fromEntries([...keep, ...take]) as unknown as Visit : x)) };
 }

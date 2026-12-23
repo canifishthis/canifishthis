@@ -6,7 +6,7 @@ Status: IN PROGRESS — built; waits for its review and the pull request
 |---|---|---|---|---|
 | T1671 | The app gives a salmon or limit answer where there is none | IN PROGRESS | — | review; merge after T1682 |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes to each ref below.

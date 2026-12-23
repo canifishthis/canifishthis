@@ -146,14 +146,18 @@ export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): 
   if (!feed) return loader;
   // per set of slices asked (a page's region; every one for the map): the feed is fetched once (`latest`) either way
   const live = new Map<string, Promise<SalmonFacts | null>>();
+  let version = 0;
   const out = Object.create(loader) as L;
   out.salmon = (regions?: readonly Region[]) => {
     // (T231) keyed by the feed's version too: a feed the update service took is read at the next ask
-    const key = `${feed.version?.() ?? 0}:${regions ? [...regions].sort().join(",") : "*"}`;
+    const at = feed.version?.() ?? 0;
+    // (T1706) an older version is never asked for again: kept, each held its own copy of the salmon (1.8 MB an update)
+    if (at !== version) { live.clear(); version = at; }
+    const key = regions ? [...regions].sort().join(",") : "*";
     let p = live.get(key);
     if (!p) {
       p = loader.salmon(regions).then(async (f) => (f ? picked(f, await feed.latest().catch(() => null)) : f));
-      p.catch(() => live.delete(key));
+      p.catch(() => { if (live.get(key) === p) live.delete(key); });
       live.set(key, p);
     }
     return p;

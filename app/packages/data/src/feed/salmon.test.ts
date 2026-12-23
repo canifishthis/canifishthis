@@ -82,6 +82,18 @@ describe("withLiveSalmon", () => {
     expect([a, asked, live.other(), salmonFeedOf(a)?.at]).toEqual([b, 1, "own", FEED.at]);
     expect(withLiveSalmon(loader)).toBe(loader);
   });
+  it("(T1706) a new DFO update drops the answers kept for the older one, for every set of regions", async () => {
+    let asked = 0, version = 1;
+    const loader = { salmon: async (_r?: readonly string[]) => { asked++; return rel(); } };
+    const live = withLiveSalmon(loader, { latest: async () => null, version: () => version } as unknown as Parameters<typeof withLiveSalmon>[1]);
+    const both = async () => { await live.salmon(); await live.salmon(["2"]); };
+    await both(); await both();
+    expect(asked).toBe(2);
+    version = 2; await both(); await both();
+    expect(asked).toBe(4);
+    version = 1; await both();                 // version 1's answers are gone (MUTATION: keyed by the version, they were kept)
+    expect(asked).toBe(6);
+  });
 });
 
 // (T521) DFO's places no curated location knows: read beside the index in the same fetch, kept in the same capture;

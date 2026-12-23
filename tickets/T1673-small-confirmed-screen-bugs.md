@@ -6,7 +6,7 @@ Status: IN PROGRESS — built; waits for its review and the pull request
 |---|---|---|---|---|
 | T1673 | Small screen and word bugs Dawson confirmed | IN PROGRESS | — | review and merge with T1671 |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes to each ref below. No new words: each fix uses words the app has.
