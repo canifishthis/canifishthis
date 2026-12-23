@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { appUpdateVM, bellLabel, inSeasonBanner, inboxDetail, inboxMerge, inboxObserve, inboxRead, inboxVM, joinInSeason, releaseNoticeVM,
          type InSeasonFeed, type InSeasonRow } from "@app/core";
 import { InSeasonInboxContext } from "@app/ui";
-import { InSeasonBanners } from "./regs/InSeasonBanner";
+import { InSeasonBanners, InSeasonMissing } from "./regs/InSeasonBanner";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { TopBar } from "./TopBar";
 import { DARK, LIGHT } from "./theme";
@@ -73,6 +73,13 @@ describe("in-season", () => {
     expect(screen.getByTestId("inseason-banner").textContent).toBe(
       "No fishing July 30 to September 15."
       + "Shown as posted; the answers on this page do not include it yet.SourceB.C. in-season changes ↗");
+  });
+  it("(T1658) <InSeasonMissing>: the changes came without their waters: the page says it may miss one, with the province's page", () => {
+    render(<InSeasonMissing url={SRC} palette={LIGHT} />);
+    expect(screen.getByTestId("inseason-missing").textContent).toBe(
+      "⚠In-season changes did not load"
+      + "This page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗");
+    expect(screen.getByRole("alert").textContent).toBe("In-season changes did not load");
   });
   it("(T518) <InSeasonBanners>: a change on part of the water says where, in its own ends", () => {
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: "From Hell's Gate to Spuzzum Creek confluence" })]} palette={LIGHT} />);
