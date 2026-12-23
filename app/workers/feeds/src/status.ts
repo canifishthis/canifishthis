@@ -79,6 +79,7 @@ export interface Status {
 export const INPUT_FORMATS: Readonly<Record<string, readonly string[]>> = {
   "private/feeds/dfo/wording.json": [WORDING_FORMAT],
   "private/feeds/dfo/pairs.json": [FEED_FORMATS.dfoPairs],
+  "private/feeds/dfo/notices.json": [FEED_FORMATS.dfoNotices],
   "feeds/inseason/matches.json": [INSEASON_LINKS_FORMAT],
 };
 

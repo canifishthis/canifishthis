@@ -41,7 +41,7 @@ const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
-                             photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
+                             photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, appLine = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
@@ -60,6 +60,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   dfoCheckedAt?: string | null;
   /** (T300) the top bar's sync icon state and tap, for the More tab's button */
   sync?: SyncVM | null; onSync?: () => void;
+  /** (T1698) the bell's sentence while this app is too old for new data: More says the same */
+  appLine?: string | null;
   menu: MenuControls; menuInfo?: MenuInfo; mapDay: Date | null;
   onSaveSpot?: (spot: Spot) => void | Promise<void>;
   /** Open the Layers sheet (the Shell's). */
@@ -232,7 +234,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                             // (T231) the update service's sources and download, for the Updates row
                             updates: syncState.updates
                               ? { sources: syncState.sources, release: syncState.updates.release,
-                                  needsApp: syncState.updates.needsApp ?? null } : null,
+                                  needsApp: syncState.updates.needsApp ?? null, appLine } : null,
                           }}
                     // (T231, T298) a phone downloads whole sets: the mobile-data setting (Always / Ask / Wi-Fi only)
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"

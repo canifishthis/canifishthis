@@ -72,6 +72,22 @@ describe("flow-small, read beside flow-area (T823)", () => {
       .toEqual([panel.areaKm2, panel.members, panel.small, text]);
   });
 
+  it("(T1682) one failed read does not stay: the classes and the panels are read again the next time they are asked for", async () => {
+    for (const file of ["paint", "flow-area"]) {
+      let down = true;
+      const s = makeReleaseSource(openMiniRelease({ bytes: (n, b) => { if (n === file && down) throw new Error(`${n}: 503`); return b; } }));
+      await expect(s.standingClasses()).rejects.toThrow(`${file}: 503`);
+      down = false;
+      expect((await s.standingClasses()).classes.length).toBeGreaterThan(0);
+      const loader = openMiniRelease({ bytes: (n, b) => { if (n === file && down) throw new Error(`${n}: 503`); return b; } });
+      const sid = await firstSection(openMiniRelease()), t = makeReleaseSource(loader);
+      down = true;
+      await expect(t.panelsFor([sid])).rejects.toThrow(`${file}: 503`);
+      down = false;
+      expect((await t.panelsFor([sid])).size).toBe(1);
+    }
+  });
+
   it("broken files are refused, never read as no bits: another paint's length, another format, a bit past the last member", async () => {
     const two = flagged([0, 0]);
     await expect(two.flowSmall()).rejects.toThrow("flow-small: its sections are not the paint's");

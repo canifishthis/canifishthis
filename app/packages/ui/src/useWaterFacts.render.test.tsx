@@ -6,10 +6,13 @@
  * Mutations each test kills: the hook asks with ord null; a failure read as null; another water's facts returned.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { WaterFacts, WaterFactsOf } from "@app/core";
 import type { WaterSource } from "@app/data";
 import type { RegsStore } from "@app/data/regs";
+import { useAskAgain } from "./askAgain";
+import { NetContext, NO_NET } from "./net";
 import { useItemFacts, useWaterFacts } from "./useWaterFacts";
 
 afterEach(cleanup);
@@ -42,6 +45,33 @@ describe("useItemFacts", () => {
     const { result } = renderHook(() => useItemFacts(source(facts), store(3), "gnis:1"));
     await waitFor(() => expect(result.current.state).toBe("ready"));
     expect(result.current.value?.species?.[0]?.last_year).toBe(2023);
+  });
+  it("(T1682) Back from a named water to one with no name: no facts, never the last water's", async () => {
+    const src = source(facts), st = store(3);
+    const { result, rerender } = renderHook(({ item }) => useItemFacts(src, st, item), { initialProps: { item: "gnis:1" as string | null } });
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    rerender({ item: null });
+    expect([result.current.state, result.current.value]).toEqual(["loading", null]);
+  });
+  it("(T1682) a failed read is asked again on Try again and when the line comes back; one that has its answer is not", async () => {
+    let down = true, asks = 0;
+    const src = { waterFacts: async () => { asks++; if (down) throw Object.assign(new Error("cut"), { environment: true }); return facts; } } as unknown as WaterSource;
+    let offline = false;
+    const st = store(3), wrapper = ({ children }: { children: ReactNode }) =>
+      <NetContext.Provider value={{ ...NO_NET, mode: { low: false, why: null, offline } }}>{children}</NetContext.Provider>;
+    const { result, rerender } = renderHook(() => {
+      const ask = useAskAgain(), read = useItemFacts(src, st, "gnis:1", ask.n);
+      ask.watch(read.state === "failed");
+      return { read, again: ask.again };
+    }, { wrapper });
+    await waitFor(() => expect(result.current.read.state).toBe("failed"));
+    act(() => result.current.again());
+    await waitFor(() => expect([result.current.read.state, asks]).toEqual(["failed", 2]));
+    down = false; offline = true; rerender(); offline = false; rerender();
+    await waitFor(() => expect([result.current.read.state, asks]).toEqual(["ready", 3]));
+    offline = true; rerender(); offline = false; rerender();
+    await act(async () => {});
+    expect(asks).toBe(3);
   });
   it("no store, an item the release does not hold, or no facts file: ready and null (nothing to show)", async () => {
     const none = renderHook(() => useItemFacts(source(facts), null, "gnis:1"));

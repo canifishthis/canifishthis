@@ -89,6 +89,18 @@ describe("(T1683) a gauge opens its own stretch", () => {
     e.go({ type: "tab", tab: "spots" });
     expect([await dropped, waterFrame(e.route())]).toEqual([false, null]);
   });
+  it("(T1698) a tapped alert: the water at the gauge's section; a gauge on another water, or no card's, its own page, an open water left first", async () => {
+    const onWater = reduce(conditions, openWater({ item: "gnis:9" as ItemId, view: "regs" }));
+    for (const from of [conditions, onWater]) {
+      const d = drive(from);
+      expect([await d.o.rang("08NH126" as StationId, "gnis:7" as ItemId), waterFrame(d.route())]).toEqual([true, FRAME]);
+      for (const [s, item] of [["08NH126", "gnis:8"], ["08MH032", "gnis:7"], ["ZZZZZZZ", "gnis:7"]] as const) {
+        const e = drive(from);
+        await e.o.rang(s as StationId, item as ItemId);
+        expect(e.route()).toEqual(tapped(s));
+      }
+    }
+  });
   it("its own water picked on its page opens at its section; another water it serves opens as any", async () => {
     const d = drive(tapped("08MH032")), { gauge: _own, ...at } = FRAME;
     await d.o.served("08MH032" as StationId, "gnis:7" as ItemId);
