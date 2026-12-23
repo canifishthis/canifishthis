@@ -17,6 +17,8 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from pipeline.regs.parsing.catalogue_parts.vocab import says_no_fishing
+
 FORMAT = "closed_lake_parts/1"
 #: 6 decimals of a degree are 0.1 m
 DECIMALS = 6
@@ -66,12 +68,12 @@ def stamp(payload: dict, db, parts: Optional[List[dict]] = None) -> int:
     out: Dict[str, dict] = {}
     for p in load() if parts is None else parts:
         who = f"closed lake part {p['id']} ({p['entry_id']}::{p['rule_id']})"
-        row = db.execute("SELECT take, may_target, undrawn_part, species, while_, when_ FROM rule WHERE entry_id = ? AND rule_id = ?",
+        row = db.execute("SELECT type, take, may_target, undrawn_part, species, while_, when_ FROM rule WHERE entry_id = ? AND rule_id = ?",
                          (p["entry_id"], p["rule_id"])).fetchone()
         if row is None:
             raise ValueError(f"{who}: no such rule in the bundle")
-        take, may_target, undrawn, species, while_, when = row
-        if take != 0 or may_target != 0 or not undrawn or while_ or json.loads(species or "[]") != ["ALL_GAME_FISH"]:
+        kind, take, may_target, undrawn, species, while_, when = row
+        if not says_no_fishing(kind, take, may_target) or not undrawn or while_ or json.loads(species or "[]") != ["ALL_GAME_FISH"]:
             raise ValueError(f"{who}: not a closure of every game fish held as an undrawn part")
         if db.execute("SELECT 1 FROM ruleset r JOIN section_ruleset s ON s.set_id = r.set_id "
                       "JOIN item_section x ON x.sid = s.sid JOIN item i ON i.ord = x.ord "

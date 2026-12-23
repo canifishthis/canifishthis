@@ -1,5 +1,4 @@
-"""T1800: the owner's answers of 2026-12-23 on the Rancheria, the Nass, and the lines on Hays Creek, the Ash River and Blue Lead
-Creek, read from the curated files and by the real reach builder on small made-up waters (no atlas).
+"""T1800: the owner's answers of 2026-12-23 on the Rancheria, the Nass, and the lines on Hays Creek and the Ash River, read from the curated files and by the real reach builder on small made-up waters (no atlas).
 """
 from __future__ import annotations
 
@@ -15,9 +14,8 @@ from pipeline.tests import under_test
 from pipeline.tests.test_t1660_t1664_stop_at_the_lake import River, _build, _item, _raw, _rule
 
 RANCHERIA, NASS = "r6:rancheria_river_s_tributaries@6-25", "r6:nass_river@6-30"
-HAYS, BLUE = "r6:hays_creek_in_prince_rupert@6-14", "r5:blue_lead_creek@5-15"
+HAYS = "r6:hays_creek_in_prince_rupert@6-14"
 CULVERT, LANTERMAN = "hays_creek__lower_culvert_near_cannery", "ash_river__lanternman_falls_200_m_downstream"
-LOWER_FALLS, HIGH_FALLS = "blue_lead_creek__falls_near_quesnel_lake", "blue_lead_creek__15_m_falls"
 KITSAULT, MEZIADIN, HWY37 = "nass_river__kitsault_bridge", "nass_river__meziadin_river_into_nass_river", "nass_river__hwy_37_bridge"
 
 
@@ -102,10 +100,18 @@ def test_the_ash_closure_ends_200_m_below_the_falls_in_the_photo():
     assert (anchor["coord"], anchor["offset_m"], anchor["offset_dir"]) == ([-125.00893, 49.38763], 200, "downstream")
 
 
-def test_blue_lead_creek_closes_in_fall_up_to_the_15_m_falls_and_opens_in_spring_only_below_the_lower_one():
-    cuts, entry = _cuts(), _raw(BLUE)
-    assert cuts[HIGH_FALLS]["anchor"]["coord"] == [-120.37573, 52.62705] and cuts[LOWER_FALLS]["anchor"]["coord"] == [-120.38212, 52.62151]
-    assert _rule(entry, "blue_lead_creek.r1")["extents"] == [{"op": "downstream_of", "splits": [HIGH_FALLS]}]
-    lift = _rule(entry, "blue_lead_creek.r1x")
-    assert (lift["extents"], lift["exempts"][0]["default_id"]) == (
-        [{"op": "downstream_of", "splits": [LOWER_FALLS]}], "spring_stream_closure")
+def test_the_kitimat_closure_runs_from_our_lower_point_up_to_the_hatchery():
+    """RULINGS E57: 4,294 m and 6,265 m up the Kitimat."""
+    cuts, sign = _cuts(), "kitimat_river__kitimat_hatchery_outfall_"
+    assert [cuts[sign + s]["anchor"]["coord"] for s in ("d_s_sign", "u_s_sign")] == [[-128.68209, 54.03179], [-128.68438, 54.04591]]
+
+
+def test_the_anzac_circle_meets_the_river_below_the_creek_that_was_missed():
+    """RULINGS E58: the creek joins 513 m down the bends from the bridge and 481 m in a straight line, inside the 500 m circle."""
+    below = _cuts()["anzac_river__500_m_below_upper_anzac_bridge"]["anchor"]
+    assert (below["offset_m"], below["offset_dir"]) == (533, "downstream") and below["offset_m"] > 513
+
+
+def test_the_clearwater_line_has_the_books_name():
+    cut = _cuts()["clearwater_river__old_north_thompson_highway_bridge"]
+    assert (cut["label"], cut["anchor"]["coord"]) == ("old Clearwater Bridge", [-120.06695, 51.64926])

@@ -9,7 +9,7 @@ zone's of its own area. 295c4ac3 extended the wild release to every lake; the th
 that. Beyond those streams, EVERY WATER A RULE OF A STEELHEAD ROW BINDS carries the WHOLE provincial
 set (user rulings 2026-10-02, revised): a STEELHEAD ROW names steelhead in a rule, is flagged
 `anadromous_rainbow`, or speaks of the Steelhead Stamp (its waiver included: Chilko, Horsefly, West
-Road, the Stellako) — Tenas Lake by the Atnarko's spring closure, Khartoum and Lois, the Vedder Canal,
+Road, the Stellako) — Tenas Lake by its own flagged row, Khartoum and Lois, the Vedder Canal,
 the Stellako in Zone 7A. NO TRIBUTARY WALK. It reaches them through the TWINS `steelhead.r1b`/`r2b`/
 `r4b` and the stamp's `steelhead_targeting_known` (`{op: steelhead_waters, siblings: [<base>]}`: the
 book-known set minus the base's sections), so the stream rules keep their extents and competition
@@ -259,7 +259,7 @@ def test_every_provincial_and_zone_steelhead_rule_binds_streams_only(raw):
                     "steelhead.r4": "daily@origin=hatchery&water=stream&record",
                     "steelhead.r4b": "daily@origin=hatchery&record"}
     assert [x["id"] for x in e["licensing"]] == ["steelhead_targeting", STAMP_TWIN]
-    # Khartoum and Lois are the only own-row steelhead lakes, both in Region 2
+    # Khartoum and Lois are the only lakes whose row PRINTS steelhead, both in Region 2 (Tenas Lake: S16)
     assert own_steelhead_lakes(raw) == {"2": sorted([KHARTOUM, LOIS])}
     # every listed wild release is in the corpus, and is one
     for eid, rid in WILD_RELEASES:
@@ -389,13 +389,13 @@ def _steelhead_lakes(db) -> set[str]:
         if f"{e}::{r}" in ids} & _real_lakes(db)
 
 
-#: lakes that are steelhead water: Khartoum and Lois (their own rows print "hatchery steelhead").
-#: Tenas Lake, bound by the Atnarko's spring closure, is NOT (FIX D13, user ruling 2026-10-06: a
-#: lake only by its own row; its row prints "No Fishing Apr 1-June 30"). The Vedder Canal — a polygon of the flagged Chilliwack/Vedder row's water — is the
+#: lakes that are steelhead water: Khartoum and Lois (their own rows print "hatchery steelhead") and Tenas Lake
+#: (owner 2026-12-23, T1800, RULINGS S16: "yes" to "Is Tenas Lake steelhead water?"; its own row is flagged). A lake
+#: is one only by its own row (FIX D13). The Vedder Canal — a polygon of the flagged Chilliwack/Vedder row's water — is the
 #: Vedder River's own (`registry.flowing`, user ruling 2026-10-03): its section is the river's
 VEDDER_CANAL = "gnis:3062"
 VEDDER_CANAL_SECTION = "lake:329707189"
-STEELHEAD_ROW_LAKES = {"wbk:329197063", "wbk:329197058"}
+STEELHEAD_ROW_LAKES = {"wbk:329197063", "wbk:329197058", "wbk:329021804"}
 #: waters drawn as polygons that only the curated list makes known — Gravel Slough, Maria Slough
 #: (their polygons folded into their lines), the Alouette's polygon (into the Alouette River):
 #: STREAMS (AGENTS 55), so the Region 2 stream steelhead rules bind them and they are steelhead
@@ -421,13 +421,12 @@ def _book_lakes(db) -> set[str]:
 @pytest.mark.needs_bundle
 def test_a_lake_carries_a_steelhead_rule_only_when_a_steelhead_row_binds_it(db):
     """A provincial or zone steelhead rule — the wild release included — or the stamp is on a lake
-    only where the lake's OWN row is a steelhead row (Khartoum, Lois; not Tenas, FIX D13), and no other (a slough or
+    only where the lake's OWN row is a steelhead row (Khartoum, Lois, Tenas), and no other (a slough or
     canal is a stream, AGENTS 55; the list binds no rule)."""
-    # every wild release is in the bundle but Region 1's two twins: no lake of Region 1 is bound
-    # by a steelhead row, so they are unresolved (`no_sections`), not shipped as rules on nothing
+    # every wild release is in the bundle but Region 1's two twins: no lake of Region 1 is
+    # a steelhead row's own water, so they are unresolved (`no_sections`), not shipped as rules on nothing
     shipped = {x for (x,) in db.execute(STEELHEAD_RULES)} & WILD
-    assert WILD - shipped <= {"z1:daily_quotas::trout_quota.r5b", "z1:hg_quota::hg_quota.r6b",
-                              "z5:daily_quotas::trout_char_quota.r6b"}   # Tenas was Region 5's only
+    assert WILD - shipped <= {"z1:daily_quotas::trout_quota.r5b", "z1:hg_quota::hg_quota.r6b"}
     book = _book_lakes(db)
     assert book == STEELHEAD_ROW_LAKES, book ^ STEELHEAD_ROW_LAKES
     assert _known_lakes(db) == book                 # the list names no lake (only sloughs)
@@ -1174,8 +1173,8 @@ def test_the_export_refuses_a_missing_provincial_steelhead_rule_id(doc, gone):
 
 
 def test_mutation_a_lake_another_line_binds_was_book_known(monkeypatch):
-    """MUTATION (FIX D13): with `LAKES_ONLY_BY_OWN_ROW` off, Tenas Lake (bound only by the
-    Atnarko's closure) is book-known again."""
+    """MUTATION (FIX D13): with `LAKES_ONLY_BY_OWN_ROW` off, a lake bound only by another
+    row's closure is book-known again."""
     from types import SimpleNamespace as NS
     from pipeline.atlas.reach import steelhead as SH
     monkeypatch.setattr(SH, "LAKES_ONLY_BY_OWN_ROW", False)
@@ -1377,12 +1376,14 @@ NOT_STEELHEAD_WATER = {
 
 #: flagged by ruling ("Rainbow over 50 cm on Chilliwack is steelhead"); its row prints no "steelhead"
 CHILLIWACK = "r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4"
+#: a lake, flagged by the owner's word (RULINGS S16); its row prints no "steelhead"
+TENAS_ROW = "r5:tenas_lake@5-11"
 
 
 def test_every_stream_row_naming_steelhead_is_steelhead_water(raw):
     named = {k for k, e in raw.items() if not k.startswith("z")
              and "steelhead" in (e.get("regs_verbatim") or "").lower()}
-    flagged = {k for k, e in raw.items() if e.get("anadromous_rainbow")} - {CHILLIWACK}
+    flagged = {k for k, e in raw.items() if e.get("anadromous_rainbow")} - {CHILLIWACK, TENAS_ROW}
     assert flagged == named - NOT_STEELHEAD_WATER
     assert "r6:kitimat_river_angling_regulations_for_the_kitimat_river_are@6-3" in flagged
     assert "r5:dean_river@5-9" in flagged
@@ -1529,12 +1530,12 @@ def steelhead_rows(raw: dict) -> set[str]:
                         for x in e.get("licensing") or []))}
 
 
-def test_the_steelhead_rows_are_57_and_no_designation_without_steelhead_words_is_one(raw):
-    """57 steelhead rows; the 25 Classified Water rows whose designation prints no steelhead (all in
-    Region 4: "Class II water when open, including tributaries") are none of them."""
+def test_the_steelhead_rows_are_58_and_no_designation_without_steelhead_words_is_one(raw):
+    """58 steelhead rows (Tenas Lake's by its flag alone); the 25 Classified Water rows whose designation prints no steelhead
+    (all in Region 4: "Class II water when open, including tributaries") are none of them."""
     from pipeline.atlas.reach import steelhead as SH
     rows = steelhead_rows(raw)
-    assert rows == {k for k, e in raw.items() if SH.steelhead_row(e)} and len(rows) == 57
+    assert rows == {k for k, e in raw.items() if SH.steelhead_row(e)} and len(rows) == 58
     plain = {k for k, e in raw.items() if not k.startswith("z")
              and any(x.get("kind") == "designation" for x in e.get("licensing") or [])
              and k not in rows}
@@ -1542,7 +1543,7 @@ def test_the_steelhead_rows_are_57_and_no_designation_without_steelhead_words_is
 
 
 def steelhead_row_rules(raw: dict) -> set[str]:
-    """EVERY rule of a steelhead row — any line binds its water into the set (Tenas Lake)."""
+    """EVERY rule of a steelhead row — any line binds its STREAMS into the set."""
     rows = steelhead_rows(raw)
     return {f"{eid}::{r['rule_id']}" for eid in rows for r in raw[eid].get("rules") or []}
 
@@ -1643,31 +1644,32 @@ def test_every_steelhead_row_s_water_carries_the_provincial_set(raw, classes, se
     assert province_set_problems(*_inputs(raw, classes, sets)) == []
 
 
+def test_tenas_lakes_own_row_is_a_steelhead_row_by_the_owners_word(raw):
+    """RULINGS S16 (owner 2026-12-23, T1800): the book prints no steelhead on the row, so the flag is all that makes it one.
+    MUTATION: the flag dropped."""
+    from pipeline.atlas.reach import steelhead as SH
+    row = raw["r5:tenas_lake@5-11"]
+    assert row["matched"] == [TENAS] and "steelhead" not in row["regs_verbatim"].lower()
+    assert SH.steelhead_row(row) and not SH.prints_steelhead(row)
+    assert not SH.steelhead_row({k: v for k, v in row.items() if k != "anadromous_rainbow"})
+
+
 @pytest.mark.needs_bundle
-def test_tenas_lake_is_not_steelhead_water_by_another_rows_closure(db, raw):
-    """FIX D13 (user ruling 2026-10-06): a lake is steelhead water only where its OWN row prints
-    steelhead. Tenas Lake is bound by the Atnarko row's "No Fishing upstream of Tweedsmuir
-    Provincial Park plus Tenas Lake, Apr 1-June 30" — that closure still binds it — but its own row
-    (`r5:tenas_lake`) prints only "No Fishing Apr 1-June 30": no provincial steelhead twin, no
-    stamp twin, no Region 5 "ALL STEELHEAD" twin, not known. Asked about a big rainbow in
-    September, the rainbow's rules answer (a resident rainbow is a rainbow)."""
+def test_tenas_lake_carries_the_provincial_set_and_region_5s_release(db):
+    """RULINGS S16: steelhead are released on Tenas Lake and need the stamp, outside its own closure (Apr 1-June 30). It stays a
+    lake: a big rainbow in it is a rainbow (S6). The river's "No Fishing for steelhead" is not on it."""
     from pipeline.deliver.bundle import read as R
     secs = _sections(db, TENAS)
     assert secs
-    assert "steelhead" not in raw["r5:tenas_lake@5-11"]["regs_verbatim"].lower()
     for sid in secs:
         on = _rules_on(db, sid)
-        assert f"{ATNARKO}::atnarko_bella_coola_rivers.r1" in on, "the closure still binds it"
-        assert not {f"zp:steelhead::{r}" for r in ("steelhead.r1b", "steelhead.r2b",
-                                                   "steelhead.r4b")} & on
-        assert not on & PROVINCE
-        assert "z5:daily_quotas::trout_char_quota.r6b" not in on
-        assert f"zp:steelhead#{STAMP_TWIN}" not in _requirements_on(db, sid)
-        assert R.steelhead_presence(db, sid) != "known"
+        assert {f"{ATNARKO}::atnarko_bella_coola_rivers.r1", "zp:steelhead::steelhead.r1b", "zp:steelhead::steelhead.r2b",
+                "zp:steelhead::steelhead.r4b", "z5:daily_quotas::trout_char_quota.r6b"} <= on
+        assert f"{ATNARKO}::atnarko_bella_coola_rivers.r13" not in on
+        assert f"zp:steelhead#{STAMP_TWIN}" in _requirements_on(db, sid)
+        assert R.steelhead_presence(db, sid) == "known"
         assert not db.execute("SELECT 1 FROM steelhead_water WHERE sid = ?", (sid,)).fetchone()
-        st = {f"{x['entry']}::{x['rule']}" for x in R.effective_rules(sid, (9, 1), "ST", str(BUNDLE))
-              if x["state"] == "speaks"}
-        assert not {r for r in st if r.startswith("zp:steelhead")}, st
+
 
 
 def test_no_row_outside_the_steelhead_regions_has_a_steelhead_rule(raw):
@@ -1709,7 +1711,7 @@ def _mutated(raw, classes, sets, fn):
     "khartoum loses the annual 10", "lois loses the lake stamp", "capilano loses the record duty",
     "a steelhead stream loses the stamp", "stave lake gains the annual 10",
     "a region 4 stream gains the wild release", "a steelhead section with no presence code",
-    "tenas gains the wild release", "a stream past the regions loses the stamp twin",
+    "tenas loses the wild release", "a stream past the regions loses the stamp twin",
     "a steelhead row's water is not known", "a possible stream outside the regions",
     "a listed region 8 stream gains the annual 10",
 ])
@@ -1768,10 +1770,6 @@ def test_the_set_check_catches_a_mutation(raw, classes, sets, name):
             and not any(x.split(":", 1)[0] in STEELHEAD_ZONES for x in r))
         rules[k[0]].add("zp:steelhead::steelhead.r1b")
 
-    def tenas_gains(cl, rules, recs, rows):
-        k = _class_of(classes, sets, lambda k, r, q: k[2] == TENAS)
-        rules[k[0]].add("zp:steelhead::steelhead.r2b")
-
     def no_code(cl, rules, recs, rows):
         k = _class_of(classes, sets, lambda k, r, q: k[3] == 2)
         cl[(k[0], k[1], k[2], None)] = cl.pop(k)
@@ -1783,9 +1781,8 @@ def test_the_set_check_catches_a_mutation(raw, classes, sets, name):
            "stave lake gains the annual 10": stave,
            "a region 4 stream gains the wild release": region4,
            "a steelhead section with no presence code": no_code,
-           # FIX D13: Tenas Lake is NOT steelhead water (its own row prints none); the set there is
-           # a defect even though the Atnarko's closure binds it
-           "tenas gains the wild release": tenas_gains,
+           # RULINGS S16: Tenas Lake is steelhead water by its own flagged row
+           "tenas loses the wild release": drop("zp:steelhead::steelhead.r2b", TENAS),
            "a stream past the regions loses the stamp twin": beyond,
            "a steelhead row's water is not known": not_known,
            "a listed region 8 stream gains the annual 10": listed_gains,

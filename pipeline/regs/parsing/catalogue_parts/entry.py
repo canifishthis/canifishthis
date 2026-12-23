@@ -134,7 +134,8 @@ class CatalogueEntry(BaseModel):
     #: are found" — `DEFINITIONAL_SIZE`): a rainbow over 50 cm IS a steelhead, governed by the
     #: steelhead rules, and a rainbow rule speaks only for rainbow of 50 cm or less. The book states
     #: the definition for every such water but lists none, so it is set per row where the fact is
-    #: known (Chilliwack/Vedder, user ruling 2026-09-25), never inferred. The bundle marks the row's
+    #: known (Chilliwack/Vedder, user ruling 2026-09-25; Tenas Lake, 2026-12-23, S16: a lake, so it gets the
+    #: steelhead rules and the stamp, and its big rainbow stay rainbow, S6), never inferred. The bundle marks the row's
     #: waters (`steelhead_water`); `read.effective_rules` reads a rainbow there by it.
     anadromous_rainbow: bool = False
     #: THE BOOK SAYS THIS WATER IS TIDAL: "Nitinat Lake is tidal water; tidal regulations apply and a

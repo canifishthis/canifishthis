@@ -10,15 +10,15 @@ steelhead in any rule or licensing record (`prints_steelhead`): a rule naming st
 Steelhead Stamp in any form — "Steelhead Stamp mandatory <dates>" (Kingcome, Babine, ...), the
 outright waiver "(Steelhead Stamp not required)" (Chilko, Dean, Horsefly, West Road, Stellako),
 "not required unless fishing for steelhead" (Seymour, Ecstall, Skeena) — or one flagged
-`CatalogueEntry.anadromous_rainbow` (Chilliwack/Vedder). A Classified Water designation that prints
+`CatalogueEntry.anadromous_rainbow` (Chilliwack/Vedder, Tenas Lake). A Classified Water designation that prints
 no steelhead (Region 4's "Class II water when open") is not one.
 A steelhead row's OWN WATER (`OWN_WATER_RULE`: its matched waters within its scope, held as its rules
 are — no tributaries) and every STREAM section ANY rule of it binds are BOOK-KNOWN (`Presence.close`):
 Khartoum and Lois lakes (their own rows print "hatchery steelhead"); the Vedder Canal; the Kingcome,
 whose row prints only its Class II water and 'Steelhead Stamp mandatory'. A LAKE (or wetland) is
 book-known only as a steelhead row's own water (`LAKES_ONLY_BY_OWN_ROW`, user ruling 2026-10-06):
-Tenas Lake, reached only by the Atnarko/Bella Coola spring closure, is not — its own row prints no
-steelhead. There is NO tributary walk: a row's tributaries are
+a lake another row's closure reaches is not. Tenas Lake is one by its own flagged row (owner 2026-12-23, S16), not by
+the Atnarko/Bella Coola spring closure. There is NO tributary walk: a row's tributaries are
 book-known only where one of its own rules binds them. The book-known set is what the `steelhead_waters` twins bind
 (the provincial set beyond the steelhead-region streams, each zone's wild release on its region's
 book-known lakes).
@@ -116,11 +116,10 @@ def require_province_set(rule_ids, where: str) -> None:
 
 #: A LAKE IS STEELHEAD WATER ONLY BY ITS OWN ROW (user ruling 2026-10-06, FIX D13): steelhead rules,
 #: the stamp and the zone's steelhead release reach a LAKE (any water that is not a stream: lake,
-#: wetland) only where that lake's OWN row prints steelhead — the lake is the steelhead row's own
+#: wetland) only where that lake's OWN row is a steelhead row — the lake is the steelhead row's own
 #: water (`OWN_WATER_RULE`: Khartoum and Lois, "Rainbow trout/hatchery steelhead quota = 6"). A lake
-#: another line of a steelhead row merely binds is not (Tenas Lake, reached only by the Atnarko's
-#: spring closure; its own row prints "No Fishing Apr 1-June 30"): big resident rainbow there are
-#: rainbow. Streams are unchanged (every section any rule of a steelhead row binds). The curated list
+#: another line of a steelhead row merely binds is not (Tenas Lake is one by its own flagged row, S16,
+#: not by the Atnarko's spring closure): big resident rainbow there are rainbow. Streams are unchanged (every section any rule of a steelhead row binds). The curated list
 #: never brings a lake in either (it binds no rule).
 LAKES_ONLY_BY_OWN_ROW = True
 
@@ -308,8 +307,8 @@ def steelhead_row(e) -> bool:
     """A STEELHEAD ROW: a water row that PRINTS steelhead (`prints_steelhead`: any rule or
     licensing record — stamp wording included, "Steelhead Stamp mandatory", "(Steelhead Stamp not
     required)", "not required unless fishing for steelhead"; user ruling 2026-10-02 as corrected),
-    or one flagged `anadromous_rainbow` (the Chilliwack/Vedder, by ruling: its row prints no
-    steelhead). A Classified Water designation printing no steelhead is not one. A dict (the
+    or one flagged `anadromous_rainbow` (the Chilliwack/Vedder and Tenas Lake, by ruling: their rows
+    print no steelhead). A Classified Water designation printing no steelhead is not one. A dict (the
     corpus) or a `CatalogueEntry`."""
     return (not EID.is_table(str(_get(e, "entry_id") or ""))
             and (bool(_get(e, "anadromous_rainbow")) or prints_steelhead(e)))

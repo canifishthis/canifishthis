@@ -36,7 +36,12 @@ Affects: data
 | r6-hays | **yes** | close the last 130 m. Note: "isnt it tidal below that so it should be cut and removed? so closed but removed closed. " |
 | r6-nass | **yes** | say that the closure goes on to the signs below the Meziadin |
 | q-closures-ash | **yes** | "Yes, follow the photo" |
-| q-closures-blue-lead | **yes** | move the fall closure up to the 15 m falls; spring stays closed |
+| q-closures-blue-lead | **yes** | then held: new evidence (report 10874) speaks for our falls, so he is asked again (q-closures-blue-lead-2). Nothing is moved |
+| q-closures-kitimat | **yes** | move the two points up to the hatchery. Note: "keep our bottom and take that other point as the top. it is close enough ... " |
+| q-closures-17 | **whole** | "No, close the whole creeks": "The missed creek closes too, all of it." |
+| q-answers-20 | **yes** | Tenas Lake is steelhead water: "steelhead must be released, and that you need the steelhead stamp" |
+| r3-clearwater-bridge | **yes** | "The line stays. The page uses the book's name, “old Clearwater Bridge”." |
+| q-closures-12, q-closures-13 | **keep** | Iskut canyon "Keep our line"; Copper Canyon Falls "Keep our place" |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
@@ -99,20 +104,27 @@ Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO 
   in the lake, 121 m from the river.
 - Neither row states a stretch of its own any more (it said `whole`, which would cut the note away), as the Kootenay River's row. The rest of both lakes stays as it is. The closed part in colour on the map is T1801.
 
-**Answers of 10:58 to 11:19 PM Vancouver, 2026-12-22** (RULINGS E52 to E57, T22)
+**Answers of 10:58 to 11:19 PM Vancouver, 2026-12-22** (RULINGS E52 to E56, T22)
 - **South Atnarko** (Region 5, p.43): the tributaries' char release. No creek joins the closed 630 m on the Freshwater Atlas; one that did
   would be closed too (a test holds it).
 - **Vaseux Lake** (Region 8, p.71): `wbk:329459458`, 3.06 ha, is the second lagoon. The photo and two maps show no other pond there.
 - **Rancheria River** (Region 6, p.53): every B.C. stream of its basin, the Little Rancheria too. New: Tootsee, Freer, Alan, Carlick and Big creeks.
-- **Flathead River** (Region 4, p.36): on the list of rivers whose creeks join them past the border. North Kintla Creek (14 km) has the same kind
-  of code as the five creeks he was shown, so it may come too: read it in the binding diff.
+- **Flathead River** (Region 4, p.36): on the list of rivers whose creeks join them past the border. North Kintla Creek (14 km) and five
+  unnamed streams (4 km) come too: they join it through a water that runs in Montana alone, which the walk now climbs past. The Similkameen gains nothing.
 - **Hays Creek** (Region 6, p.51): the 135 m below the culvert, a buried pipe, is tidal.
 - **Nass River** (Region 6, p.53): `nass_river.r2b`, a note from the Meziadin down to the Kitsault Bridge.
-- **Ash River** (Region 1, p.16): the line is at 5,384 m, 173 m farther down. **Blue Lead Creek** (Region 5, p.43): new cut at 2,351 m, 809 m farther up.
+- **Ash River** (Region 1, p.14): the line is at 5,384 m, 173 m farther down.
+
+**Answers of 11:21 to 11:31 PM Vancouver, 2026-12-22** (RULINGS E57, E58, S16)
+- **Kitimat River** (Region 6, p.51): the upper sign is at the hatchery, 6,265 m; the west half closed all year is 1,971 m long, was 752 m.
+  DFO's salmon closure on the west bank uses the same two points and grows with it.
+- **Anzac River** (Zone 7A, p.59): the lower cut is where the 500 m circle meets the river, 31 m farther down, so the missed creek joins inside.
+- **Tenas Lake** (Region 5, p.47): its row is flagged as steelhead water: release and stamp. It is a lake, so the river's "No Fishing for steelhead" is not on it.
+- **Clearwater River** (Region 3, p.29): only the cut's label changed; its id keeps the old words.
 
 ## New words (proposals until the owner agrees)
 "Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river", "Zymoetz
-Canyon lower entrance", "Northrop Spawning Channel" and "15 m falls, 1.7 km up from Quesnel Lake"; the credit line "Two side channels (Northrop Channel, Ruskin Channel)".
+Canyon lower entrance", "Northrop Spawning Channel", "old Clearwater Bridge" (agreed); the credit line "Two side channels (Northrop Channel, Ruskin Channel)".
 
 ## Done when
 - `test_t1800_answered_closures.py` passes, and `test_northrop_side_channel.py` on the Mac (it reads the freshwater atlas).

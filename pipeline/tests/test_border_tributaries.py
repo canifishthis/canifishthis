@@ -144,6 +144,22 @@ def test_a_stream_joining_a_similkameen_feeder_past_the_border_is_in_too():
     assert ("S:1553",) in T.border_mouths(g).values()
 
 
+def test_a_stream_whose_parent_runs_wholly_outside_bc_joins_the_listed_river_at_that_parents_place():
+    """T1800: North Kintla Creek (FWA ...-763055-807370) joins Kintla Creek (...-763055), which has no line in B.C., and that joins the
+    Flathead. MUTATION: with no listed river above it, the climb never starts."""
+    def under(river):
+        g = _world(parent_code=river)
+        for nid in list(g.nodes):
+            n = g.nodes[nid]
+            if nid[0] in "SCK":
+                g.nodes[nid] = dataclasses.replace(n, wsc=n.wsc.replace(SNEH, river + "-173428-807370", 1))
+        T._BORDER_MOUTHS[:] = [None, {}, frozenset()]
+        return g
+    assert T.border_mouths(under(FLATHEAD)) == {"P:44751": ("S:1553",)}
+    assert {"S:1553", "S:1567", "C:0"} <= T.tributaries_of_reach(under(FLATHEAD), {"P:44751", "P:60000"})
+    assert T.border_mouths(under("970-106243")) == {}
+
+
 def test_mutation_an_empty_list_takes_nothing(monkeypatch, tmp_path):
     import json
     f = tmp_path / "b.json"

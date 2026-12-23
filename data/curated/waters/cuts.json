@@ -207,7 +207,7 @@
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-ash): \"yes\", \"Yes, follow the photo\", \"The closure goes on 200 m below the falls in the photo.\" BOOK (Region 1, printed p.16): \"No Fishing from Dickson Lake to signs 200 m downstream of Lanternman Falls, Dec 1-Apr 30\". FOR: the air photo shows one white drop across the whole river, about 40 m wide, with its foot 5,584 m up; the 1993 survey plan of the falls (B.C. report 40929, Figure 9) draws a shelf about 48 m wide. FOR: a crew measured the river in 2006 (B.C. report 40969, PDF p.8): \"Lanterman Falls at 1+855 m in Reach Ash 1 C, 13 September 2006.\", 1,205 m above Lanterman Creek and 413 m below the old trestle, so between 5,473 and 5,631 m. FOR: the 2002 report on the two falls (B.C. report 54002, PDF p.31 and p.20) puts it about 330 and about 400 m below the old logging bridge, so 5,556 and 5,486 m. FOR: B.C. report 50745, PDF p.4: \"located 5.5km above the confluence with the Stamp River\". AGAINST: B.C. fish obstacle record 27511, a falls 4.7 m high, is at 5,761 m, where the photo shows only a bend with small waves; B.C. report 40929, PDF p.44: \"located 5.80 km from the mouth of the\", which fits that record and may be taken from it. The owner ticked this row on 2026-10-29, for its lake ends. Nobody has seen the signs. MEASURED: 200 m down the river from the foot of the white drop on the Freshwater Atlas line, 5,384 m. WHY THIS POINT: the drop is the only falls in the photo there, and three measurements in two reports put the falls beside it. ALTERNATIVES: (a) 200 m below the obstacle record, 5,557 m, our point before. (b) 200 m below another unnamed falls record, 6,449 m: above every printed distance. (c) below 4.4 km, as one report's bridge distance would have it: Lanterman Creek joins at 4,426 m and below the falls, so no. HOW SURE: medium. OLD PLACE: anchor (-125.00961, 49.38907), cut at 5,557 m, 173 m farther up. REPORTS: https://a100.gov.bc.ca/pub/acat/documents/r40929/05.AS.04_Passage_1389359897936_9359222675.pdf https://a100.gov.bc.ca/pub/acat/documents/r40969/06ASH02_hab_assess_1389629352196_9620131597.pdf https://a100.gov.bc.ca/pub/acat/documents/r54002/DL_all_1520879509944_0870891714.pdf https://a100.gov.bc.ca/pub/acat/documents/r50745/14.ASH.01-FinalReport-Hupacasath-AshSteelheadGene_1468874003301_8873849296.pdf BEFORE: anchor moved onto Lanterman Falls itself (FISS 49.38907N,125.00961W). The coord had been the ALREADY-offset signs position 197 m below the falls, so the 200 m offset was applied a second time and the cut landed ~400 m below. Matches ash_river__dickson_falls_30_m_downstream, which anchors on its falls. here: https://www.worldwaterfalldatabase.com/waterfall/Lanterman-Falls-1897 ... FISS Database: survey_id 16550 - OBJECTID: 71745289 -- Lat: 49.38907° N, Lon: 125.00961° W which then puts (Lat: 49.38739° N, Lon: 125.00873° W) approximately 200m downstream. — coord = signs (200 m downstream of Lanterman Falls @ 49.38907N,125.00961W); other boundary is Dickson Lake.",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-ash): \"yes\", \"Yes, follow the photo\", \"The closure goes on 200 m below the falls in the photo.\" BOOK (Region 1, printed p.14): \"No Fishing from Dickson Lake to signs 200 m downstream of Lanternman Falls, Dec 1-Apr 30\". FOR: the air photo shows one white drop across the whole river, about 40 m wide, with its foot 5,584 m up; the 1993 survey plan of the falls (B.C. report 40929, Figure 9) draws a shelf about 48 m wide. FOR: a crew measured the river in 2006 (B.C. report 40969, PDF p.8): \"Lanterman Falls at 1+855 m in Reach Ash 1 C, 13 September 2006.\", 1,205 m above Lanterman Creek and 413 m below the old trestle, so between 5,473 and 5,631 m. FOR: the 2002 report on the two falls (B.C. report 54002, PDF p.31 and p.20) puts it about 330 and about 400 m below the old logging bridge, so 5,556 and 5,486 m. FOR: B.C. report 50745, PDF p.4: \"located 5.5km above the confluence with the Stamp River\". AGAINST: B.C. fish obstacle record 27511, a falls 4.7 m high, is at 5,761 m, where the photo shows only a bend with small waves; B.C. report 40929, PDF p.44: \"located 5.80 km from the mouth of the\", which fits that record and may be taken from it. The owner ticked this row on 2026-10-29, for its lake ends. Nobody has seen the signs. MEASURED: 200 m down the river from the foot of the white drop on the Freshwater Atlas line, 5,384 m. WHY THIS POINT: the drop is the only falls in the photo there, and three measurements in two reports put the falls beside it. ALTERNATIVES: (a) 200 m below the obstacle record, 5,557 m, our point before. (b) 200 m below another unnamed falls record, 6,449 m: above every printed distance. (c) below 4.4 km, as one report's bridge distance would have it: Lanterman Creek joins at 4,426 m and below the falls, so no. HOW SURE: medium. OLD PLACE: anchor (-125.00961, 49.38907), cut at 5,557 m, 173 m farther up. REPORTS: https://a100.gov.bc.ca/pub/acat/documents/r40929/05.AS.04_Passage_1389359897936_9359222675.pdf https://a100.gov.bc.ca/pub/acat/documents/r40969/06ASH02_hab_assess_1389629352196_9620131597.pdf https://a100.gov.bc.ca/pub/acat/documents/r54002/DL_all_1520879509944_0870891714.pdf https://a100.gov.bc.ca/pub/acat/documents/r50745/14.ASH.01-FinalReport-Hupacasath-AshSteelheadGene_1468874003301_8873849296.pdf BEFORE: anchor moved onto Lanterman Falls itself (FISS 49.38907N,125.00961W). The coord had been the ALREADY-offset signs position 197 m below the falls, so the 200 m offset was applied a second time and the cut landed ~400 m below. Matches ash_river__dickson_falls_30_m_downstream, which anchors on its falls. here: https://www.worldwaterfalldatabase.com/waterfall/Lanterman-Falls-1897 ... FISS Database: survey_id 16550 - OBJECTID: 71745289 -- Lat: 49.38907° N, Lon: 125.00961° W which then puts (Lat: 49.38739° N, Lon: 125.00873° W) approximately 200m downstream. — coord = signs (200 m downstream of Lanterman Falls @ 49.38907N,125.00961W); other boundary is Dickson Lake.",
      "_coord": [
       -125.00742,
       49.38615
@@ -529,7 +529,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "no obvious, again not in the obstacles.. but it is around 12km up from tidal i think it is the bottom of the canyon here based on white water kayaking maps (Lat: 48.88965° N, Lon: 123.77181° W) mark this to double check. we will assume where the sign is and that will be the locator. (fishing boundary sign or whatev)",
+     "_note": "OWNER 2026-12-23 (findings page, q-closures-13): \"keep\", \"Keep our place\". BEFORE: no obvious, again not in the obstacles.. but it is around 12km up from tidal i think it is the bottom of the canyon here based on white water kayaking maps (Lat: 48.88965° N, Lon: 123.77181° W) mark this to double check. we will assume where the sign is and that will be the locator. (fishing boundary sign or whatev)",
      "_coord": [
       -123.77181,
       48.88965
@@ -4283,7 +4283,7 @@
    "splits": [
     {
      "id": "clearwater_river__old_north_thompson_highway_bridge",
-     "label": "old North Thompson Highway bridge",
+     "label": "old Clearwater Bridge",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -4294,7 +4294,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal M] old Clearwater Bridge (Clearwater townsite) on Clearwater River. Candidate coord [-120.07673, 51.64191]. OSM: https://www.openstreetmap.org/?mlat=51.64191&mlon=-120.07673#map=15/51.64191/-120.07673. Verify: ROAD 2A crosses the Clearwater ~1.1 km up, at the Clearwater townsite; confirm it is the 'old Clearwater Bridge'.. Reg = 'downstream of old Clearwater Bridge'. A road crossing (ROAD 2A) intersects the river near the mouth at the Clearwater townsite -> strong candidate for the old bridge. Verify old vs new bridge on map. [curated 2026-08-08 manual-review batch=clearwater-3-40-46] [old Clearwater Bridge = Old North Thompson Highway bridge, OSM way 41836189]",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, r3-clearwater-bridge): \"yes\", \"Yes, keep the bridge where it is\", \"The line stays. The page uses the book's name, “old Clearwater Bridge”.\" BOOK (Region 3, printed p.29): \"Downstream of old Clearwater Bridge exempt from spring closure, except No Fishing May 1-June 30\". Only the label changed; it was \"old North Thompson Highway bridge\". FOR: the B.C. Digital Road Atlas calls the road on this bridge \"Old North Thompson Hwy\", \"Old Hwy 5 E\", and it is the only place where the old highway crosses the river; the 1979 flood survey (B.C. report 1891) measured a bridge here, \"CLEAR. CENTRE SPBRDG @ XS7\". AGAINST: the same survey has a second old bridge 1.4 km farther down, \"6 RD LEVEL BRDG @ XS4\"; no source calls either one the old Clearwater Bridge. MEASURED: 2,490 m up the Freshwater Atlas line. WHY THIS POINT: the old highway passes the lower bridge on the west bank without crossing it. ALTERNATIVES: (a) the lower bridge below Brookfield Creek, 1,119 m (-120.07674, 51.64192), our first note's pick. (b) the present Highway 5 bridge, 585 m: the new one. HOW SURE: medium. REPORT: https://a100.gov.bc.ca/pub/acat/documents/r1891/cl79xscrd_1169412257142_18e641479fb9401a928fe7f07cab7ae3.txt BEFORE: [auto-proposal M] old Clearwater Bridge (Clearwater townsite) on Clearwater River. Candidate coord [-120.07673, 51.64191]. OSM: https://www.openstreetmap.org/?mlat=51.64191&mlon=-120.07673#map=15/51.64191/-120.07673. Verify: ROAD 2A crosses the Clearwater ~1.1 km up, at the Clearwater townsite; confirm it is the 'old Clearwater Bridge'.. Reg = 'downstream of old Clearwater Bridge'. A road crossing (ROAD 2A) intersects the river near the mouth at the Clearwater townsite -> strong candidate for the old bridge. Verify old vs new bridge on map. [curated 2026-08-08 manual-review batch=clearwater-3-40-46] [old Clearwater Bridge = Old North Thompson Highway bridge, OSM way 41836189]",
      "_coord": [
       -120.06695,
       51.64926
@@ -6929,31 +6929,11 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "T1800, owner 2026-12-23 (findings page, q-closures-blue-lead): this lower falls (891 m from the lake) ends only the lift of the spring closure now; the fall closure ends at the 15 m falls (blue_lead_creek__15_m_falls, which holds the evidence). BEFORE: FISS Database: survey_id 10742 -- OBJECTID: 71738178, Lat: 52.62151° N, Lon: 120.38212° W.. it is actually 0.91km ish from lake but it is only recorded falls.",
+     "_note": "FISS Database: survey_id 10742 -- OBJECTID: 71738178, Lat: 52.62151° N, Lon: 120.38212° W.. it is actually 0.91km ish from lake but it is only recorded falls.",
      "_coord": [
       -120.38212,
       52.62151
      ]
-    },
-    {
-     "id": "blue_lead_creek__15_m_falls",
-     "label": "15 m falls, 1.7 km up from Quesnel Lake",
-     "kind": "point",
-     "anchor": {
-      "type": "point",
-      "coord": [
-       -120.37573,
-       52.62705
-      ],
-      "is_lonlat": true
-     },
-     "note": "",
-     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-blue-lead): \"yes\" to \"Move the fall closure up to the 15 m falls?\", \"Yes, move it\", \"The extra water reads closed August 15 to October 31. April 1 to June 30 stays as it is now, closed, until the Province says which falls it means.\" BOOK (Region 5, printed p.43): \"No Fishing downstream of falls situated approximately 2 km from Quesnel Lake, Aug 15-Oct 31\". FOR: B.C. report 58216 (BGC Engineering, 2001), PDF p.13: \"A 15 m high waterfall is present in Reach 2, 1.7 km from the mouth of the creek.\"; p.28: \"Chutes and a waterfall in reach 2 are barriers to upstream fish migration.\" (https://a100.gov.bc.ca/pub/acat/documents/r58216/47_ReportEC58216_1583134141367_3133692832.pdf). FOR: 1.7 km is near the printed 2 km; the lower falls is 0.9 km. The air photo shows white water there, 2,322 to 2,392 m up the line. AGAINST: the same report, p.14: \"No fish were caught upstream of the waterfall located at the boundary between Reaches 1 and 2\", which is the lower falls; its table speaks of one waterfall, its map marks only the lower one, and the heights of the Freshwater Atlas line show no single 15 m drop here. MEASURED: 1,700 m above the lake along the Freshwater Atlas line (the creek enters the lake at 651 m), so 2,351 m. WHY THIS POINT: it is the only falls in print near 2 km, and the closure is the stricter side. ALTERNATIVES: (a) the lower falls, 1,542 m, our point before: B.C. fish obstacle record 21202, 0.9 km from the lake. (b) the next white drop up, 2,510 m, 1,859 m from the lake: seen on the photo only, it may be the top step of the same falls. (c) the printed 2 km, 2,651 m: the creek looks calm there. HOW SURE: medium. OLD PLACE: 1,542 m, 809 m farther down.",
-     "_coord": [
-      -120.37573,
-      52.62705
-     ],
-     "confidence": "medium"
     }
    ]
   },
@@ -7942,7 +7922,7 @@
       ],
       "is_lonlat": true
      },
-     "note": "Cut at the lower culvert, not at the fishing boundary signs: the book places the signs 'downstream of lower culvert near fish cannery' and no source locates them. The culvert is essentially the mouth (the cut lands 0.25 m above the bottom of the FWA line), so the closure 'upstream of the signs' and 'upstream of the culvert' cover the same FWA water.",
+     "note": "Cut at the lower culvert, not at the fishing boundary signs: the book places the signs 'downstream of lower culvert near fish cannery' and no source locates them. The cut is at the top of the culvert, 135 m up the FWA line; the piece below it is a buried pipe and tidal (T1800).",
      "_note": "T1800. OWNER 2026-12-23 (findings page, r6-hays): \"yes\", \"Yes, close it\"; his note: \"isnt it tidal below that so it should be cut and removed? so closed but removed closed. \" So this cut is also where tidal water starts (waters/tidal_limits.json), and the 135 m below it is off the freshwater map: no open piece is left below the closure. BOOK (Region 6, printed p.51): \"No Fishing upstream of fishing boundary signs downstream of lower culvert near fish cannery in Prince Rupert\". FOR: the 135 m is a buried pipe that ends in the harbour: OpenStreetMap draws it as the culvert itself (tunnel=culvert, from -130.308469, 54.321373 to -130.309769, 54.322230); the Freshwater Atlas draws it as a connector and not as a stream (edge type 1410, line 360659433, 0 to 135 m), and names a \"Sinkhole\" at its top (obstruction 333175800); the air photo shows roofs and a yard there. AGAINST: the signs stand below the culvert and nobody has seen them or the pipe; DFO has no written tidal boundary here, and how far up the pipe the tide goes is not known. WHY THIS POINT: it is where the open creek goes under the road, the last place to fish, so every metre that can be fished is closed. ALTERNATIVES: (a) the harbour end of the pipe, 0 m: the same water to an angler, but the closure would be drawn over the yard. (b) 6th Avenue East, 351 m: a bridge on the maps, not a culvert. HOW SURE: medium. BEFORE: the 135 m read as open fresh water, keep 1 trout a day. [auto-proposal L] boundary signs at lower culvert near fish cannery, Prince Rupert on Hays Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the lower culvert / fish cannery on Hays Creek in Prince Rupert; culvert+signs, map-only.. Small urban creek in Prince Rupert; landmark is a culvert near a cannery with boundary signs, not a road bridge. Not in FWA/FSR. Map-only. [curated 2026-08-11 needs-pin batch6] [user: culvert d/s ~54.32141,-130.30852 = essentially the mouth; incl Oldfield Ck]",
      "_coord": [
       -130.30827,
@@ -7971,7 +7951,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": " [human-review 2026-08-06] downstream end of Forrest Kerr/Iskut Canyon (user-located, snapped to FWA).",
+     "_note": "OWNER 2026-12-23 (findings page, q-closures-12, where \"upstream of the canyon\" starts): \"keep\", \"Keep our line\". BEFORE:  [human-review 2026-08-06] downstream end of Forrest Kerr/Iskut Canyon (user-located, snapped to FWA).",
      "_coord": [
       -130.70018,
       56.70499
@@ -7998,7 +7978,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] Boundary signs near Kitimat Hatchery outfall (west half of river) on Kitimat River (near hatchery). Candidate coord [-128.66227, 54.01089]. OSM: https://www.openstreetmap.org/?mlat=54.01089&mlon=-128.66227#map=15/54.01089/-128.66227. Verify: Locate the Kitimat Hatchery outfall and its boundary signs; note this is a west-half-of-river (partial-width) closure - not a clean cross-channel cut.. Partial-width closure on the west half of the Kitimat River between signs near the Kitimat Hatchery outfall. Candidate = FWA Kitimat River mouth as a reference; the hatchery is on the lower river. Partial-width geometry may not fit the split model - flag for map review. [curated 2026-08-10 needs-pin batch4] [user outfall 54.03470,-128.68244; on-river 54.03377,-128.68147; d/s sign 54.03179,-128.68209; u/s sign 54.03727,-128.67679; PARTIAL-WIDTH (west half only) - not a clean cross-channel split] partial_width→two points at boundary signs; WEST-HALF-only closure — flag for map review",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-kitimat, asked \"Move the two points up to the hatchery now?\"): \"yes\", \"keep our bottom and take that other point as the top. it is close enough ... \". BOOK (Region 6, printed p.51): \"No Fishing on the west half of river between fishing boundary signs near Kitimat Hatchery outfall\". DFO, Region 6: \"on west bank between signs at Kitimat hatchery outfall.\"; its row uses the same two cuts. KEPT: this lower point stays at 4,294 m; only the upper one moved, to the hatchery at 6,265 m. FOR THE HATCHERY: the 1986 report on the first closure (B.C. report 54171, printed p.35, PDF p.39): \"To reduce this problem a section of the river at the hatchery was closed to all sport fishing until December 31st.\"; the hatchery stands on the west bank between 5,979 and 6,265 m (air photo; LNG Canada fish report 2014, map F-2: \"DFO Hatchery\"); a B.C. map of 2019 has \"DFO Hatchery Intake\" at about 6,256 m (report 59685, Figure 8, PDF p.34). AGAINST: nobody has seen the signs or the pipe; the hatchery corner was read off an air photo; the 1986 closure was \"approximately 150 feet in length\" (report 54171, PDF p.40), so 1,970 m is far more than it was; the only outfall that map marks between our two old points is \"Kitimat LNG Outfall\", at about 4,731 m. The owner ticked the old DFO row on 2026-11-15. WHY THIS POINT: the owner keeps it, the stricter side: the signs may stand anywhere along the hatchery. ALTERNATIVES: (a) the lower corner of the fish tanks, 5,979 m (-128.68079, 54.04449). (b) the side channel mouth that the old pins stood around, 4,546 m. (c) the Kitimat LNG outfall, 4,731 m. HOW SURE: low. REPORTS: https://a100.gov.bc.ca/pub/acat/documents/r54171/KitimatSub-District1986AnnualSportFishingReport_1521654642985_1654535841.pdf https://a100.gov.bc.ca/pub/acat/documents/r59685/2020-05-05_kitimat_river_wqa_rpt_final_1657664841695_F881F9EB21.pdf BEFORE: [auto-proposal L] Boundary signs near Kitimat Hatchery outfall (west half of river) on Kitimat River (near hatchery). Candidate coord [-128.66227, 54.01089]. OSM: https://www.openstreetmap.org/?mlat=54.01089&mlon=-128.66227#map=15/54.01089/-128.66227. Verify: Locate the Kitimat Hatchery outfall and its boundary signs; note this is a west-half-of-river (partial-width) closure - not a clean cross-channel cut.. Partial-width closure on the west half of the Kitimat River between signs near the Kitimat Hatchery outfall. Candidate = FWA Kitimat River mouth as a reference; the hatchery is on the lower river. Partial-width geometry may not fit the split model - flag for map review. [curated 2026-08-10 needs-pin batch4] [user outfall 54.03470,-128.68244; on-river 54.03377,-128.68147; d/s sign 54.03179,-128.68209; u/s sign 54.03727,-128.67679; PARTIAL-WIDTH (west half only) - not a clean cross-channel split] partial_width→two points at boundary signs; WEST-HALF-only closure — flag for map review",
      "_coord": [
       -128.68209,
       54.03179
@@ -8011,16 +7991,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -128.67679,
-       54.03727
+       -128.68438,
+       54.04591
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] Boundary signs near Kitimat Hatchery outfall (west half of river) on Kitimat River (near hatchery). Candidate coord [-128.66227, 54.01089]. OSM: https://www.openstreetmap.org/?mlat=54.01089&mlon=-128.66227#map=15/54.01089/-128.66227. Verify: Locate the Kitimat Hatchery outfall and its boundary signs; note this is a west-half-of-river (partial-width) closure - not a clean cross-channel cut.. Partial-width closure on the west half of the Kitimat River between signs near the Kitimat Hatchery outfall. Candidate = FWA Kitimat River mouth as a reference; the hatchery is on the lower river. Partial-width geometry may not fit the split model - flag for map review. [curated 2026-08-10 needs-pin batch4] [user outfall 54.03470,-128.68244; on-river 54.03377,-128.68147; d/s sign 54.03179,-128.68209; u/s sign 54.03727,-128.67679; PARTIAL-WIDTH (west half only) - not a clean cross-channel split] partial_width→two points at boundary signs; WEST-HALF-only closure — flag for map review",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-kitimat, asked \"Move the two points up to the hatchery now?\"): \"yes\", \"keep our bottom and take that other point as the top. it is close enough ... \". BOOK (Region 6, printed p.51): \"No Fishing on the west half of river between fishing boundary signs near Kitimat Hatchery outfall\". DFO, Region 6: \"on west bank between signs at Kitimat hatchery outfall.\"; its row uses the same two cuts. FOR THE HATCHERY: the 1986 report on the first closure (B.C. report 54171, printed p.35, PDF p.39): \"To reduce this problem a section of the river at the hatchery was closed to all sport fishing until December 31st.\"; the hatchery stands on the west bank between 5,979 and 6,265 m (air photo; LNG Canada fish report 2014, map F-2: \"DFO Hatchery\"); a B.C. map of 2019 has \"DFO Hatchery Intake\" at about 6,256 m (report 59685, Figure 8, PDF p.34). AGAINST: nobody has seen the signs or the pipe; the hatchery corner was read off an air photo; the 1986 closure was \"approximately 150 feet in length\" (report 54171, PDF p.40), so 1,970 m is far more than it was; the only outfall that map marks between our two old points is \"Kitimat LNG Outfall\", at about 4,731 m. The owner ticked the old DFO row on 2026-11-15. WHY THIS POINT: the ramp at the upper end of the hatchery is the top of its river front, so the whole front is inside. MEASURED: 6,265 m up the Freshwater Atlas line. ALTERNATIVES: (a) the lower corner of the fish tanks, 5,979 m (-128.68079, 54.04449). (b) the side channel mouth that the old pins stood around, 4,546 m. (c) the Kitimat LNG outfall, 4,731 m. HOW SURE: low for the sign itself, high that the hatchery stands here. OLD PLACE: (-128.67679, 54.03727), 5,046 m, 1,219 m farther down. REPORTS: https://a100.gov.bc.ca/pub/acat/documents/r54171/KitimatSub-District1986AnnualSportFishingReport_1521654642985_1654535841.pdf https://a100.gov.bc.ca/pub/acat/documents/r59685/2020-05-05_kitimat_river_wqa_rpt_final_1657664841695_F881F9EB21.pdf BEFORE: [auto-proposal L] Boundary signs near Kitimat Hatchery outfall (west half of river) on Kitimat River (near hatchery). Candidate coord [-128.66227, 54.01089]. OSM: https://www.openstreetmap.org/?mlat=54.01089&mlon=-128.66227#map=15/54.01089/-128.66227. Verify: Locate the Kitimat Hatchery outfall and its boundary signs; note this is a west-half-of-river (partial-width) closure - not a clean cross-channel cut.. Partial-width closure on the west half of the Kitimat River between signs near the Kitimat Hatchery outfall. Candidate = FWA Kitimat River mouth as a reference; the hatchery is on the lower river. Partial-width geometry may not fit the split model - flag for map review. [curated 2026-08-10 needs-pin batch4] [user outfall 54.03470,-128.68244; on-river 54.03377,-128.68147; d/s sign 54.03179,-128.68209; u/s sign 54.03727,-128.67679; PARTIAL-WIDTH (west half only) - not a clean cross-channel split] partial_width→two points at boundary signs; WEST-HALF-only closure — flag for map review",
      "_coord": [
-      -128.67679,
-      54.03727
+      -128.68438,
+      54.04591
      ]
     },
     {
@@ -9165,16 +9145,16 @@
        54.98124
       ],
       "is_lonlat": true,
-      "offset_m": 500,
+      "offset_m": 533,
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "[curated 2026-08-09: Upper Anzac bridge, UTM 10 552426/6093011; No-Fishing 500m radius buffer around this point] buffer→two offset points; 500 m radius = ±500 m [split-name audit 2026-10-26] renamed from `anzac_river__within_500_m_downstream` / \"within (500 m downstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-17, asked \"Close only the part of each side creek that is inside the 500 m circle?\"): \"whole\", \"No, close the whole creeks\", \"The missed creek closes too, all of it.\" BOOK (Zone 7A, printed p.59): \"No Fishing within 500 m radius of the Upper Anzac bridge Aug 15-Mar 31, located at approximately UTM 10 552426, 6093011\". FOR THE BRIDGE: B.C. stream crossing record 198129 has a 30 m bridge 16 m from that spot, and the B.C. forest road map has the East Anzac Mainline crossing there: 50,187 m up the Freshwater Atlas line. WHY THIS POINT: a radius is a straight line. The book's circle cuts the river 533 m down its bends, at 49,654 m; an unnamed creek (line 359459130) joins at 49,674 m, 481 m from the bridge, so inside it. AGAINST: \"approximately\": the printed spot is not exact. ALTERNATIVES: (a) 500 m along the bends, 49,685 m, our point before: it left that creek open. HOW SURE: high. OLD PLACE: 49,685 m, 31 m farther up. BEFORE: [curated 2026-08-09: Upper Anzac bridge, UTM 10 552426/6093011; No-Fishing 500m radius buffer around this point] buffer→two offset points; 500 m radius = ±500 m [split-name audit 2026-10-26] renamed from `anzac_river__within_500_m_downstream` / \"within (500 m downstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
       -122.18081,
       54.98124
      ],
-     "_offset_m": 500
+     "_offset_m": 533
     },
     {
      "id": "anzac_river__500_m_above_upper_anzac_bridge",
@@ -9191,7 +9171,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[curated 2026-08-09: Upper Anzac bridge, UTM 10 552426/6093011; No-Fishing 500m radius buffer around this point] buffer→two offset points; 500 m radius = ±500 m [split-name audit 2026-10-26] renamed from `anzac_river__within_500_m_upstream` / \"within (500 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "T1800. BOOK (Zone 7A, printed p.59): \"No Fishing within 500 m radius of the Upper Anzac bridge Aug 15-Mar 31, located at approximately UTM 10 552426, 6093011\". FOR THE BRIDGE: B.C. stream crossing record 198129 has a 30 m bridge 16 m from that spot, and the B.C. forest road map has the East Anzac Mainline crossing there: 50,187 m up the Freshwater Atlas line. KEPT at 500 m along the bends, 50,684 m: the owner was asked about the side creeks only (2026-12-23, q-closures-17, \"whole\"). ALTERNATIVE: where the book's circle cuts the river, 50,736 m, 52 m farther up; no creek joins between the two. HOW SURE: high. BEFORE: [curated 2026-08-09: Upper Anzac bridge, UTM 10 552426/6093011; No-Fishing 500m radius buffer around this point] buffer→two offset points; 500 m radius = ±500 m [split-name audit 2026-10-26] renamed from `anzac_river__within_500_m_upstream` / \"within (500 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
       -122.18081,
       54.98124

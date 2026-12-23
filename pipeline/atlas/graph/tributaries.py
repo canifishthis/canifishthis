@@ -769,9 +769,9 @@ def _parent_line_length(graph: StreamGraph, pieces: list[str], parent: str) -> f
 def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     """{parent piece: (the lowest pieces of streams that leave B.C. and join that parent past the border)}
     (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is a stream piece outside B.C.,
-    the lowest of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out; its parent is the water its code
-    names one level up, when the graph holds a piece of that parent inside B.C. and the parent lies at or below a river of
-    the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
+    the lowest of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out; its parent is the nearest water its
+    code names that the graph holds a piece of inside B.C. (one level up, or above a water that runs wholly outside), when that
+    parent lies at or below a river of the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
     main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""
     from pipeline.atlas.reach.border_rivers import load as _listed
     listed = _listed()                  # cached by the file's path and mtime (`border_rivers.load`)
@@ -795,6 +795,11 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
             continue
         code = wsc.trim_wsc(n.wsc)
         parent = wsc.parent(code)
+        # A PARENT WITH NO LINE IN B.C. IS CLIMBED PAST (T1800): North Kintla Creek joins Kintla Creek, which runs in Montana
+        # alone and joins the Flathead there, so it is the Flathead's at Kintla Creek's place on it. Never past a listed river.
+        while (not any(not graph.nodes[x].out_of_bc for x in by_code.get(parent, ()))
+               and any(wsc.is_strictly_below(parent, r) for r in listed)):
+            parent = wsc.parent(parent)
         grp = wsc.group_after(code, parent)
         pieces = by_code.get(parent, [])
         if parent == code or not grp or not grp.isdigit() or not any(not graph.nodes[x].out_of_bc for x in pieces):
