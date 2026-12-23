@@ -21,7 +21,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
-import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoNoun, infoTiles, runsDoubt, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -289,6 +289,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     [runs.facts, runs.problem, section, runs.chosen, runs.pentad, runs.year]);
   // (T1332, F5) the river's runs as ONE table (every species the water has, from `runSheet`'s rows: one load path, T369)
   const table = useMemo(() => (vm ? runsTable(vm) : null), [vm]);
+  // (T1849) the fish map speaks against a listed run: the runs start folded, and the page says why
+  const doubt = useMemo(() => (table ? runsDoubt(facts?.reach ?? null, table.fish, infoNoun(waterKind, facts?.stream ?? null)) : null), [table, facts, waterKind]);
   // DRAWN WHOLE (T508): the pane is held until the section is known and the run timing in, or why not
   // (T1332) and the water's facts and its stream map card, so neither moves the page in after it is shown
   // (an unnamed reach, item null, asks no facts: its read never starts, so it is not waited on)
@@ -424,7 +426,12 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
           )}
           {section !== null && fish && <FishSeenSection fish={fish} fishImages={fishImages} palette={palette} source={source} item={item} section={section} part={part} loader={loader} />}
           {section !== null && (
-            <InfoSection testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}>{runsBody}</InfoSection>
+            // `key`: a doubt known only after the page was drawn (the water's facts came late) still starts the fold shut
+            <InfoSection key={doubt ? "doubt" : "sure"} testID="info-runs" title={RUN_WORDS.sheetTitle} palette={palette}
+                         open={!doubt} summary={doubt?.brief}>
+              {doubt && line(doubt.why, "info-runs-doubt")}
+              {runsBody}
+            </InfoSection>
           )}
           {section !== null && chart && (
             <InfoSection testID="info-depth" title={W.depthTitle} palette={palette}

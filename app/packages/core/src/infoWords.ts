@@ -184,6 +184,11 @@ export const INFO_CARD_WORDS = {
   runs: {
     title: "Fish runs here",
     caption: "Tap a fish to see its runs. A run shows dates, spawning or passing, and DFO counts.",
+    /** (T1849) the fish map says that these fish cannot get into this water, and a run of them is listed all the same */
+    doubt: (fish: string, noun: string) => `Not sure: ${fish} may not get up this ${noun}.`,
+    /** ... said whole, above the runs once they are opened */
+    doubtWhy: (fish: string, noun: string) =>
+      `The app's fish map says that ${fish} cannot swim up this ${noun}. The runs below can be for a bigger area, or from old counts.`,
     /** the season key's names (the colours are named, never a swatch alone) */
     season: { "early": "early", "spring": "spring", "early summer": "early summer", "summer": "summer", "fall": "fall",
               "late": "late", "winter": "winter", "other": "no season given" },

@@ -5,7 +5,7 @@
  * with this test's own section numbers.
  */
 import { describe, expect, it } from "vitest";
-import { mainStem, reachDraw, reachTile, reachWords, SNAP_M, stemPoint, type StemSection } from "./infoReach";
+import { mainStem, reachDraw, reachTile, reachWords, runsDoubt, SNAP_M, stemPoint, type StemSection } from "./infoReach";
 import type { ReachRow } from "./waterFacts.generated";
 
 const reach = (o: Partial<ReachRow>): ReachRow => ({ salmon: null, salmon_km: null, salmon_dam_below: null, steelhead: null,
@@ -163,5 +163,27 @@ describe("drawing the reach (R3)", () => {
     expect(reachDraw(reach({}), stem)).toBeNull();
     expect(reachDraw(reach({ salmon: "none", steelhead: "none" }), stem)).toBeNull();
     expect(reachDraw(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }), stem)).toBeNull();
+  });
+});
+
+describe("the runs the fish map speaks against (T1849)", () => {
+  const fish = (...codes: (string | null)[]) => codes.map((code) => ({ code }));
+  const NONE = reach({ salmon: "none", steelhead: "none" });
+
+  it("both, one alone, in the water's own noun", () => {
+    expect(runsDoubt(NONE, fish("CO", "ST"), "creek")).toEqual({
+      brief: "Not sure: salmon and steelhead may not get up this creek.",
+      why: "The app's fish map says that salmon and steelhead cannot swim up this creek. The runs below can be for a bigger area, or from old counts." });
+    expect(runsDoubt(NONE, fish("ST"), "river")!.brief).toBe("Not sure: steelhead may not get up this river.");
+    expect(runsDoubt(reach({ salmon: "none", steelhead: "whole" }), fish("CH", "ST"), "creek")!.brief).toBe("Not sure: salmon may not get up this creek.");
+  });
+
+  it("no doubt: a fish that gets up, a fish with no run here, no answer, no runs", () => {
+    expect(runsDoubt(reach({ salmon: "none", steelhead: "whole" }), fish("ST"), "creek")).toBeNull();
+    expect(runsDoubt(ENGLISHMAN, fish("CO", "ST"), "river")).toBeNull();
+    expect(runsDoubt(reach({}), fish("CO"), "river")).toBeNull();
+    expect(runsDoubt(null, fish("CO"), "river")).toBeNull();
+    expect(runsDoubt(NONE, fish(null), "creek")).toBeNull();
+    expect(runsDoubt(NONE, [], "creek")).toBeNull();
   });
 });
