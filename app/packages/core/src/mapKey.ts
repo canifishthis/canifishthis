@@ -44,6 +44,9 @@ export const MAP_KEY = {
   depth: { digitised: "Depth lines", sheet: "Chart only", none: "No depth lines" },
   /** (T1401) the key row for private land, while the Layers sheet's "Private land" switch has it drawn */
   privateLand: "Private land",
+  /** (T1822) the land areas the map always draws, in the key's own small group: one word or two for each */
+  landTitle: "Land",
+  land: { park: "Park", indigenous: "Indigenous land", closed: "No entry or no fishing", permit: "Permission needed" },
   /** the fish obstacles' marks, by icon kind */
   obstacle: { falls: "Falls", cascade: "Cascade", canyon: "Canyon", velocity: "Fast water", culvert: "Culvert", dam: "Dam", other: "Other" } satisfies Record<ObstacleIconKind, string>,
   /** the Runs map's vertical key: the colour a stream wears, top (most to say) to bottom, and what it says */
