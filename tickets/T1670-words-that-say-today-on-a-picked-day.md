@@ -1,10 +1,10 @@
 # T1670 — Words that say "today" when another day is picked
 
-Status: IN PROGRESS — built; the new words wait for Dawson's answer
+Status: IN PROGRESS — built, and Dawson chose the words; waits to merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1670 | Words that say "today" when another day is picked | IN PROGRESS | — | Dawson's answer on the new words |
+| T1670 | Words that say "today" when another day is picked | IN PROGRESS | — | the merge of PR 1197 |
 
 Release: this release
 Affects: both apps
@@ -28,4 +28,6 @@ this was decided. No answer was wrong for the picked day.
 ## Owner
 - [x] 2026-12-22 — Is "Here, today" over another day's answer a bug (r4-appread-2)? → "Should have date be defined one place that
   propogates through all words in all pages like this" (2026-12-22)
-- [ ] 2026-12-22 — Are the words "Here, on Aug 1", "applies on May 15", "The answer today: …" and "Check DFO" right? Pictures are on the findings page.
+- [x] 2026-12-22 — Which words should the page use when another day is picked? → "A: Name the day everywhere: “Here, on Aug 1”,
+  “applies on May 15”, “Fished elsewhere on Aug 1?”" (option picked on the findings page, 2026-12-22). The question also named
+  the two words that change on today's page: "The answer today" and "Check DFO".
