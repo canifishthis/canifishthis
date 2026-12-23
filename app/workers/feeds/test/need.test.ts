@@ -50,6 +50,20 @@ describe("does an event need the owner", () => {
     expect(made[0]!.key).toBe(down.key);
   });
 
+  it("(T1699) a source outage that is over says for how long, from its first failed run, and that it ended", async () => {
+    const { foldHealth } = await import("../src/health");
+    const run = (ok: number, fail: number) => ({ sources: { "rfc-forecast-layers": { ok, fail, errors: fail ? { http_5xx: fail } : {}, last: null } }, parts: {} }) as never;
+    let h: Awaited<ReturnType<typeof foldHealth>>["health"] | undefined, down: string[] = [];
+    const runs = ["08:00", "08:30", "09:00"].map((t) => `2026-12-20T${t}:00Z`);
+    for (const t of runs) ({ health: h, newlyDown: down } = foldHealth(h, run(0, 1), t));
+    expect(down).toEqual(["rfc-forecast-layers"]);
+    const e = sourceDownEvents("gauges", down, { feeds: { gauges: { health: h } } } as never, runs[2]!)[0]!;
+    const ok = gauge("ok", "2026-12-20T13:00:00Z");
+    expect(compose([e, ok], true)[0]!.subject).toContain("Gauge feed source rfc-forecast-layers down for 5 h, then working again");
+    ({ health: h } = foldHealth(h, run(1, 0), "2026-12-20T13:00:00Z"));
+    expect(h!.sources["rfc-forecast-layers"]!.failingSince).toBeUndefined();
+  });
+
   it("run timing: a run the worker started needs nothing; one it could not start does, and says its own name", async () => {
     const env = (status: number) => ({ e: { GITHUB_DISPATCH_TOKEN: "t" }, f: async () => (status === 204 ? new Response(null, { status }) : new Response("no such input", { status })) });
     const none = { get: async () => null };

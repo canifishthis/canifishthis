@@ -20,7 +20,7 @@ Mutations that fail these tests (each tried by hand, T94):
 Adversarial review (T94):
     M8  `write_match` loses its `refuse_curated` call
             -> test_write_match_refuses_both_curated_files
-    M9  `PROMOTE_FILES` holds only matches.json (drops candidates.json)
+    M9  `promote_paths` holds only matches.json (drops candidates.json)
             -> test_write_match_refuses_both_curated_files
     M10 `_stations` reads a top-level JSON list with `.get` (AttributeError)
             -> test_a_top_level_list_baseline_is_refused
@@ -190,9 +190,9 @@ def test_check_curated_prints_the_surgical_command(tmp_path):
 
 def test_the_matcher_refuses_to_write_over_the_curated_file(tmp_path):
     from pipeline.gauges.generate import match as M
-    from pipeline.gauges.matches import MATCH_FILE
+    from pipeline.gauges.matches import match_path
     with pytest.raises(SystemExit, match="refusing to write the raw match over the curated"):
-        M.main(["--build", str(tmp_path), "--out", str(MATCH_FILE)])
+        M.main(["--build", str(tmp_path), "--out", str(match_path())])
 
 
 def test_write_match_refuses_both_curated_files(tmp_path, monkeypatch):
@@ -203,13 +203,13 @@ def test_write_match_refuses_both_curated_files(tmp_path, monkeypatch):
     import inspect
 
     from pipeline.gauges import matches as M
-    assert M.PROMOTE_FILES == (M.MATCH_FILE, under_test.generated().gauges.candidates)
+    assert M.promote_paths() == (M.match_path(), under_test.generated().gauges.candidates)
     assert inspect.signature(M.write_match).parameters["path"].default is inspect.Parameter.empty
     (tmp_path / "curated").mkdir()
-    fakes = tuple(tmp_path / "curated" / p.name for p in M.PROMOTE_FILES)
+    fakes = tuple(tmp_path / "curated" / p.name for p in M.promote_paths())
     for f in fakes:
         f.write_text("{}", "utf-8")
-    monkeypatch.setattr(M, "PROMOTE_FILES", fakes)
+    monkeypatch.setattr(M, "promote_paths", lambda: fakes)
     rows = [M.StationMatch("A", "unresolved", None, None)]
     for curated in fakes:
         with pytest.raises(SystemExit, match="refusing to write the raw match over the curated"):
@@ -240,7 +240,7 @@ def test_a_missing_match_names_the_two_step_regeneration(tmp_path, monkeypatch):
     writes it); a missing raw file says run the matcher. Whole messages (T94 review)."""
     from pipeline.gauges import matches as M
     committed, raw = tmp_path / "matches.json", tmp_path / "match.json"
-    monkeypatch.setattr(M, "PROMOTE_FILES", (committed, tmp_path / "candidates.json"))
+    monkeypatch.setattr(M, "promote_paths", lambda: (committed, tmp_path / "candidates.json"))
     with pytest.raises(FileNotFoundError) as e:
         M.read_match(committed)
     assert str(e.value) == (
@@ -278,3 +278,50 @@ def test_without_a_matched_name_the_display_name_alone_still_decides():
     assert P.evidence(m, st, None, None)["name_agrees"] is False
     _, cand = P.build([m], [st], {}, {}, {})
     assert [c["station"] for c in cand] == ["R"] and "matched_name" not in cand[0]
+
+
+# ---- T1713 (r2-curate-2): a gauge a person CONFIRMED on a water never moves off it by a promote -------------------------
+
+def _confirmed(*sids, **kw):
+    from pipeline.gauges.review import Decision
+    return {s: Decision(verdict="confirmed", wsc=(f"100-{s}",), **kw) for s in sids}
+
+
+@pytest.fixture
+def moved(files, monkeypatch):
+    """A and B are confirmed on their water. The new match puts A on another river and finds none for B; C is new."""
+    out, cand, run = files
+    before = {s: {**BEFORE[s], "trust": "reviewed"} for s in BEFORE}
+    out.write_text(P.dump(P.MATCHES_ABOUT, before), "utf-8")
+    a = StationMatch("A", "matched", "name+radius!drifted", 40.0, lon=-120.0, lat=50.0, wsc="100-Z", name="Alpha River", blk="9Z")
+    b = StationMatch("B", "unresolved", None, None, "nothing named")
+    monkeypatch.setattr(P, "load_inputs", lambda path: ([a, b, FRESH[2]], STATIONS, {}, {}, _confirmed("A", "B")))
+    return out, cand, run, before
+
+
+def test_a_confirmed_gauge_on_another_water_or_none_stops_the_promote_with_a_list(moved, capsys):
+    out, cand, run, _before = moved
+    was = (out.read_bytes(), cand.read_bytes())
+    assert run() == 2 and run("--only", "A") == 2 and run("--accept-demotions") == 2
+    assert (out.read_bytes(), cand.read_bytes()) == was
+    said = capsys.readouterr().out
+    assert "2 CONFIRMED GAUGE(S) whose new match is on another water, or on none:" in said
+    assert "  A  confirmed on 100-A; now 100-Z\n  B  confirmed on 100-B; now no water\n" in said
+
+
+def test_keep_confirmed_keeps_their_stored_rows_and_writes_the_others(moved):
+    out, _cand, run, before = moved
+    assert run("--keep-confirmed") == 0
+    assert _read(out) == {**before, "C": _row("C", "CHARLIE LAKE NEAR Z", "Charlie Lake", 5.0, "auto")}
+
+
+def test_a_promote_of_another_gauge_is_not_stopped_by_a_moved_one(moved):
+    out, _cand, run, before = moved
+    assert run("--only", "C") == 0 and _read(out)["A"] == before["A"]
+
+
+def test_any_shared_water_is_the_confirmed_one():
+    from pipeline.gauges.review import Decision
+    rev = {"A": Decision(verdict="confirmed", wbk=("1",), wsc=("100-A",))}
+    assert P.left_their_water({"A": {"wbk": ["2"], "wsc": ["100-A"]}}, rev) == []
+    assert P.left_their_water({"A": {"wbk": ["2"], "wsc": []}}, rev) == [("A", ("1", "100-A"), ["2"])]

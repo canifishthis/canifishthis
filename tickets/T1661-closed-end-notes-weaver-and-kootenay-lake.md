@@ -6,7 +6,7 @@ Status: OPEN — ruled on 2026-11-11 (T623 F4), these two lakes were missed.
 |---|---|---|---|---|
 | T1661 | Weaver Lake and Kootenay Lake: warn that one end is closed | OPEN | — | two curated note records, the release build, the binding and answers diffs, a PR (W69 second review: curated data) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner reading 2026-11-11, as T623 records it (F4): "part-of-lake closures (Shuswap, Quesnel, every lake like them): a clear warning

@@ -217,7 +217,8 @@ export function useNotifications(): NotificationsVM | null {
     setUpdateReady: async (on) => { write((s) => (on ? setNotifyOn(true)(setReady(true)(s)) : setReady(false)(s))); if (on) await allow(); },
     setAppVersion: async (on) => { write((s) => (on ? setNotifyOn(true)(setAppVersionNotice(true)(s)) : setAppVersionNotice(false)(s))); if (on) await allow(); },
     putRule: async (r, seen = null) => { write(put(r, seen)); await allow(); },
-    setRuleOn: async (id, on) => { write(ruleOn(id, on)); if (on) await allow(); },
+    // (T1698) with all notifications off nothing would ring, so the phone is not asked: the top switch asks when it is turned on
+    setRuleOn: async (id, on) => { write(ruleOn(id, on)); if (on && c.settings.read().on) await allow(); },
     removeRule: (id) => write(drop(id)),
     dismissRefused: () => write(dismissRefused),
     openSettings: () => c.platform.openSettings(),
@@ -310,8 +311,8 @@ export interface AlertGauge { readonly station: string; readonly name: string }
  * (T527) "ADD AN ALERT", STEP 1: the release's gauges (`gaugePoints`, read once through the answer path `useAsync`
  * keeps) whose name or number holds every word typed (core `findGauges`); under two letters nothing is listed.
  */
-export function useAlertGauges(source: WaterSource, q: string): Async<readonly AlertGauge[]> {
-  const all = useAsync(() => source.gaugePoints(), "alert-gauge-points", true);
+export function useAlertGauges(source: WaterSource, q: string, /** "Try again" pressed this many times */ attempt = 0): Async<readonly AlertGauge[]> {
+  const all = useAsync(() => source.gaugePoints(), `alert-gauge-points#${attempt}`, true);
   const t = q.trim();
   return useMemo((): Async<readonly AlertGauge[]> => {
     if (all.state !== "ready") return all;

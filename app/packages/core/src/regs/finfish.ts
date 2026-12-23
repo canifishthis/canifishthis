@@ -14,6 +14,7 @@
  * Its days (`SalmonCardVM.finfishYear`) are closed days of the page's year bar, and every day the page names (when it opens, the
  * closure coming in the next weeks, the closed banner's day) is read from the two together.
  */
+import { sayDay } from "../dayWords";
 import { keepOrder } from "./keep";
 import type { BannerVM, Day, RegsPage, StripVM } from "./model";
 import { WORDS } from "./words";
@@ -31,7 +32,7 @@ export function closeForFinfish(regs: RegsPage, finfish: readonly string[], year
   const k = page.keep;
   const strip = k.strip && { ...k.strip, status: "closed" as const,
     line: [{ kind: "status" as const, text: WORDS.STRIP_CLOSED }, ...k.strip.line.filter((l) => l.kind === "when" || l.kind === "soonOpen")] };
-  const banner = { kind: "closed" as const, big: [], paras: [SALMON_WORDS.finfishClosed(finfish)], chain: [], reopen: null, merged: null };
+  const banner = { kind: "closed" as const, big: [], paras: [sayDay(SALMON_WORDS.finfishClosed(finfish), page.today ? WORDS.TODAY_LC : WORDS.ON_DAY(fmtDay(page.day)))], chain: [], reopen: null, merged: null };
   const caveats = k.caveats.filter((c) => c.kind === "note" || c.kind === "partclosed");   // (T796) the notes stay
   const keep = { ...k, strip, banner, caveats, groups: [], plainRows: [], otherFish: null, otherFishKey: [], possession: null,
                  order: keepOrder({ strip: !!strip, inherited: !!k.inherited, banner: true, caveats, rows: [],

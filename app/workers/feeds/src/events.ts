@@ -230,9 +230,12 @@ export async function deliver(
     URGENT.includes(e.kind) ? e.urgent !== false : !!e.urgent && !(e.kind === "health" && e.data?.job === "gauges");
   // (T1650) at once only when he must act: an urgent kind's event that needs nothing waits like the rest
   const atOnce = (e: FeedEvent) => isUrgent(e) && needOf(e, fresh) === "act";
-  const now: FeedEvent[] = digest ? fresh.filter(atOnce) : fresh;
+  // (T1699) an urgent one whose send failed goes again on EVERY run, first: with the daily email on it used to wait for it.
+  // One that is over by now (its "ok" came with this run) is news, and waits like the rest
+  const again = digest ? st.pending.filter((e) => isUrgent(e) && needOf(e, [...st.pending, ...fresh]) === "act") : [];
+  const now: FeedEvent[] = digest ? [...again, ...fresh.filter(atOnce)] : fresh;
   const later = digest ? fresh.filter((e) => !atOnce(e)) : [];
-  const pending = [...st.pending, ...later];
+  const pending = [...st.pending.filter((e) => !again.includes(e)), ...later];
   const hour = o.config.digestHourUtc ?? 15;
   const toDo = pending.some((e) => needOf(e, pending) === "act");
   const something = toDo || (pending.some((e) => !e.fine) && (o.flushDigest ||
@@ -260,7 +263,7 @@ export async function deliver(
     }
   }
   for (const k of told) st.told[k] = nowIso;
-  // what failed waits in `pending` and goes again next run (digest or not)
+  // what failed waits in `pending`: an urgent one goes again next run (digest or not), the rest with the next daily email
   st.pending = due ? pending.filter((e) => failedKeys.has(e.key)) : quietDay ? [] : pending;
   if (quietDay) for (const e of pending) st.told[e.key] = nowIso;
   for (const e of now) if (failedKeys.has(e.key) && !st.pending.some((p) => p.key === e.key)) st.pending.push(e);
