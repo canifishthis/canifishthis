@@ -7,7 +7,8 @@
  * (T254) With the app's `net`, a network fetch takes its turn (the gate: in low-bandwidth mode the tapped water's files
  * first, then the page's extras, then any prefetch — a prefetch the reader then asks for is raised to the reader's turn),
  * survives a bad line (timeouts per size, retries with backoff, waiting out an offline spell) and says how far it got.
- * The cache is read first and never waits its turn.
+ * The cache is read first and never waits its turn. (T1706) The gate knows a download by its URL, which names the release: by
+ * its file name, a page that asked for `core` while a newer release's `core` was being staged was handed the newer one.
  *
  * (T409) THE CHECK RUNS IN THE BROWSER'S OWN CODE: sha256 by WebCrypto (`crypto.subtle.digest`) and a stored `.gz` body
  * (a host that does not send `Content-Encoding`) ungzipped by `DecompressionStream`, both off the page's main thread. The
@@ -65,10 +66,14 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
   const readerWants = new Set<FileName>();
   const urlOf = (name: FileName) => { const spec = m.files[name]; return spec ? `${at.base}${spec.url}` : null; };
   return {
-    // (T238) what the Offline maps page asks: is a file kept in the release cache
+    // is a file here to be read whole with no download; and (T238, T1706) what the Offline page asks: is it kept between visits
     async stored(name) {
       const url = urlOf(name);
       return !!url && !!at.cache.has && at.cache.kind === "cache-storage" && await at.cache.has(url);
+    },
+    async kept(name) {
+      const url = urlOf(name);
+      return !!url && !!at.cache.keeps && await at.cache.keeps(url);
     },
     bytes(name, o) {
       const ahead = o?.ahead === true;
@@ -86,7 +91,7 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
         const was = lane.promote(name);
         if (was === null) readerWants.add(name);
         if (was === "running" && net) {
-          void net.gate.run(name, priorityOf(name), () => p!).catch(() => {});
+          void net.gate.run(urlOf(name)!, priorityOf(name), () => p!).catch(() => {});
           net.activity.raise(name, priorityOf(name));
         }
       }
@@ -115,7 +120,7 @@ async function fetchVerifiedWeb(url: string, expect: Expect,
                                      init?: RequestInit; signal?: AbortSignal }): Promise<Uint8Array> {
   const { net, key } = o;
   net.activity.queued(key, o.priority, null);
-  return net.gate.run(key, o.priority, async () => {
+  return net.gate.run(url, o.priority, async () => {
     net.activity.started(key);
     const once = async (resumable: boolean) => {
       let decoded = false, wireLen: number | null = null;

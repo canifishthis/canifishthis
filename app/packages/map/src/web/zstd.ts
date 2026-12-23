@@ -18,6 +18,7 @@
  * Safari 15), which GL 6's own floor already exceeds. Parity with the phones: `modules/tile-server/tools/zstd-check.sh`.
  */
 import { PMTiles, type DecompressFunc } from "pmtiles";
+import { openPMTiles } from "../archive-source";
 
 /** The decoder's file in `apps/mobile/public/`, named by the first 8 hex of its sha256 (`zstd-wasm/build.sh`; a test checks it). */
 export const ZSTD_WASM_FILE = "tile-zstd-e8c22f8b.wasm";
@@ -49,14 +50,17 @@ export interface TileZstd {
 }
 
 let compiled: Promise<WebAssembly.Module> | null = null;
-/** The module, compiled once a page; the bytes are fetched from our own origin. A failed load stays failed (loud on every tile). */
+/**
+ * The module, compiled once a page; the bytes are fetched from our own origin. A failed load is loud on the tiles that
+ * waited for it and is then forgotten (T1680): the next tile asks for the file again.
+ */
 function wasmModule(): Promise<WebAssembly.Module> {
   compiled ??= (async () => {
     const url = zstdWasmUrl();
     const r = await fetch(url);
     if (!r.ok) throw new Error(`the zstd decoder ${url} did not load (HTTP ${r.status}): this map's tiles are zstd and cannot be read`);
     return WebAssembly.compile(await r.arrayBuffer());
-  })();
+  })().catch((e: unknown) => { compiled = null; throw e; });
   return compiled;
 }
 
@@ -121,23 +125,24 @@ export async function dictionaryDecoder(meta: Record<string, unknown>, wasm: Pro
 /**
  * `decompress` for ONE archive: none and gzip as the library does, zstd with this archive's dictionary, anything else
  * refused by name. `pm` is the archive itself: its metadata (read through gzip, so never through this function's byte 4)
- * holds the dictionary, read once on the first zstd tile.
+ * holds the dictionary, read once on the first zstd tile; a read that failed is forgotten (T1680), so the next tile tries again.
  */
 export function archiveDecompress(pm: () => PMTiles, wasm?: Promise<WebAssembly.Module> | BufferSource): DecompressFunc {
   const base = libraryDefault();
   let decoder: Promise<TileZstd> | null = null;
   return async (buf, compression) => {
     if (compression !== 4) return base(buf, compression);
-    decoder ??= pm().getMetadata().then((m: unknown) => dictionaryDecoder(m as Record<string, unknown>, wasm));
+    decoder ??= pm().getMetadata().then((m: unknown) => dictionaryDecoder(m as Record<string, unknown>, wasm))
+      .catch((e: unknown) => { decoder = null; throw e; });
     const o = (await decoder).decode(new Uint8Array(buf));
     return o.buffer.slice(o.byteOffset, o.byteOffset + o.byteLength) as ArrayBuffer;
   };
 }
 
-/** One archive opened the way the web reads every archive: with `archiveDecompress`. */
+/** One archive opened the way the web reads every archive: with `archiveDecompress`, over `openPMTiles`' reads. */
 export function openArchive(address: string, wasm?: Promise<WebAssembly.Module> | BufferSource): PMTiles {
   const made: { pm?: PMTiles } = {};
-  made.pm = new PMTiles(address, undefined, archiveDecompress(() => made.pm as PMTiles, wasm));
+  made.pm = openPMTiles(address, archiveDecompress(() => made.pm as PMTiles, wasm));
   return made.pm;
 }
 

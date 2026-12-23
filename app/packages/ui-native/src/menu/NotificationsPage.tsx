@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { named, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type GaugeAlertRule } from "@app/core";
+import { named, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type AlertReading, type GaugeAlertRule } from "@app/core";
 import type { StationId, WaterSource } from "@app/data";
 import { useAlertGauges, useGaugeParameters, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
@@ -69,7 +69,7 @@ function Kicker({ palette, children }: { palette: Palette; children: string }) {
 /** Step 2–3 for a picked gauge: its quantities (the release's record), then the editor; a gauge with none says so. */
 function PickedGauge({ palette, source, gauge, onSave, onCancel }: {
   palette: Palette; source: WaterSource; gauge: AlertGauge;
-  onSave: (r: GaugeAlertRule) => Promise<void>; onCancel: () => void;
+  onSave: (r: GaugeAlertRule, seen: AlertReading | null) => Promise<void>; onCancel: () => void;
 }) {
   const params = useGaugeParameters(source, gauge.station as StationId);
   if (params.state === "loading") return <Text style={{ ...TYPE.small, color: palette.sub }}>{W.editor.loading}</Text>;
@@ -87,7 +87,7 @@ function PickedGauge({ palette, source, gauge, onSave, onCancel }: {
     <AlertEditor palette={palette} source={source}
                  gauge={{ station: gauge.station, stationName: gauge.name, quantity: qs[0]!, quantities: qs, current: null,
                           water: null }}
-                 onCancel={onCancel} onSave={(d) => onSave(newAlert(gauge.station, d))} />
+                 onCancel={onCancel} onSave={(d, seen) => onSave(newAlert(gauge.station, d), seen)} />
   );
 }
 
@@ -103,7 +103,7 @@ function AddAlert({ palette, source, n, onDone, onCancel }: { palette: Palette; 
       <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{A.title}</Text>
       {picked
         ? <PickedGauge palette={palette} source={source} gauge={picked} onCancel={onCancel}
-                       onSave={async (r) => { await n.putRule(r); onDone(); }} />
+                       onSave={async (r, seen) => { await n.putRule(r, seen); onDone(); }} />
         : (
           <>
             <Text style={{ ...TYPE.metaBold, color: palette.sub }}>{A.step}</Text>

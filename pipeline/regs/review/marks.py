@@ -822,7 +822,10 @@ def line(mark: Mark) -> str:
         if n.get("amends"):                     # T355: the cut it edits, by its anchor — only what is set
             n["amends"] = {k: v for k, v in n["amends"].items()
                            if v not in (None, "") and k not in ("amends", "quote", "note")}
-    return json.dumps(got, ensure_ascii=False, separators=(",", ":")) + "\n"
+    text = json.dumps(got, ensure_ascii=False, separators=(",", ":"))
+    for ch in "\x85\u2028\u2029":              # pasted line breaks JSON leaves as they are: a mark is ONE line to any reader
+        text = text.replace(ch, f"\\u{ord(ch):04x}")
+    return text + "\n"
 
 
 def _retired(text: str) -> bool:
@@ -840,7 +843,7 @@ def load(path: Path) -> list[Mark]:
         raise FileNotFoundError(f"no marks store at {p} — it is checked in (empty) under "
                                 f"data/curated/review/")
     out: list[Mark] = []
-    for n, text in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+    for n, text in enumerate(p.read_text(encoding="utf-8").split("\n"), 1):
         if not text.strip():
             continue
         if '"proposal"' in text and _retired(text):

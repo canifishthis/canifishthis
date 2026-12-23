@@ -36,6 +36,7 @@ import argparse
 from pathlib import Path
 
 from pipeline.regs.matching.matcher import load_overrides
+from pipeline.common.curated_write import sha_of
 from pipeline.regs.parsing import io
 from pipeline.atlas.registry import default_registry_path, load_registry
 from pipeline.common.curated import CURATED, SOURCE
@@ -71,6 +72,7 @@ def backfill(entries_dir: Path, ids: dict[str, dict], dry_run: bool = False, *,
     report: dict[str, list] = {"stamped": [], "combined": [], "disagree": []}
     for path in sorted(Path(entries_dir).glob("region-*.json")):
         region = path.stem.split("region-")[1]
+        was = sha_of(path)
         by_id = io.read_entryfile(path)
         changed = False
         for eid, e in by_id.items():
@@ -86,7 +88,7 @@ def backfill(entries_dir: Path, ids: dict[str, dict], dry_run: bool = False, *,
             if len(want["matched"]) > 1:
                 report["combined"].append((region, eid, want["matched"]))
         if changed and not dry_run:
-            io.write_entryfile(path, region, by_id.values())     # atomic; the file is validated
+            io.write_entryfile(path, region, by_id.values(), was=was)     # atomic; the file is validated
     return report
 
 

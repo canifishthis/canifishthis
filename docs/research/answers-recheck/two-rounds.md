@@ -40,7 +40,7 @@ Both rounds missed Bennett Lake's possession sizes and the 47 m of the Kootenay 
 | claim | why it is wrong |
 |---|---|
 | Unnamed wetlands give lake or stream answers | they are not drawn and cannot be tapped |
-| Other "beside X" lakes are wrong like Morgan | about 40 checked, all right |
+| Other "beside X" lakes are wrong like Morgan | about 40 checked, one wrong: "Little Mitten", found in the [third round](third-round.md) |
 | Many creeks are lost like Fleetwood | one named creek only |
 | Koksilah, Stellako, Chilliwack and Eve stretch names are odd | stored labels; the screen builds its own names |
 | Sicamous Narrows should have Shuswap Lake's rules | it has its own row and the book does not send it there |
