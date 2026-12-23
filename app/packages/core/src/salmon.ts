@@ -551,6 +551,31 @@ export function salmonDayIndex(d: Date): number {
   return DAYS_BEFORE_MONTH[d.getMonth()]! + d.getDate() - 1;
 }
 
+/**
+ * (T1705) The next date after `on` on which the Salmon card of these sections may read differently ("2027-01-01"); null: DFO's answer is the
+ * same all year. Every run its chains, and the water's undrawn places' chains, hold: the verdicts, gear, closure lines and who answers.
+ */
+export function nextSalmonDate(f: SalmonFacts, page: { readonly sids: readonly number[]; readonly item: string }, on: Date): string | null {
+  const P = f.payload, day = salmonDayIndex(on), year = on.getFullYear();
+  const own = page.sids.length ? page.sids.map((s) => f.chainOf(s)) : [P.default];
+  // an undrawn place reaches the card by its water or by a chain that names it (`u`)
+  const named = new Set(own.flatMap((c) => P.chains[c]?.u ?? []));
+  const chains = new Set([...own, ...P.unmapped.filter((u) => u.items.includes(page.item) || P.chains[u.chain]?.l.some((l) => named.has(l))).map((u) => u.chain)]);
+  const starts = new Set<number>();
+  for (const c of chains) {
+    const ch = P.chains[c];
+    if (!ch) throw new SalmonError(`salmon: chain ${c} is not in the salmon file`);
+    // one pair is one answer all year; more, and the year's turn is a change too
+    for (const runs of [...ch.sp, ch.g, ch.o ?? [], ch.n ?? [], ...(ch.a ?? [])]) if (runs.length > 2) runs.forEach((s, k) => { if (k % 2 === 0) starts.add(s); });
+  }
+  if (!starts.size) return null;
+  const next = Math.min(...[...starts].filter((s) => s > day));
+  if (next === Infinity) return `${year + 1}-01-01`;
+  let m = 11;
+  while (DAYS_BEFORE_MONTH[m]! > next) m--;
+  return new Date(Date.UTC(year, m, next - DAYS_BEFORE_MONTH[m]! + 1)).toISOString().slice(0, 10);
+}
+
 /** The value of runs [start0, v0, start1, v1, …] on day `day`. */
 function at(runs: readonly number[], day: number): number {
   let v = runs[1] ?? -1;
@@ -1895,7 +1920,7 @@ export interface SalmonStripVM {
  *  provincial strip that hold for salmon fishing too: fly fishing only 4, artificial flies only 8, bait ban 16 */
 export const SALMON_GEAR_BITS = 4 | 8 | 16;
 
-const SOON_DAYS = 21;
+export const SOON_DAYS = 21;
 const bookDayWords = (i: number) => fmtDay(BOOK_DAYS[i]!);   // book day i (no Feb 29) → "Nov 16"
 
 /**

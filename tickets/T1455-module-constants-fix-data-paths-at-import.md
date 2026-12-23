@@ -1,10 +1,10 @@
 # T1455 — Module constants fix curated and generated paths at import (the T1454 kind, ~50 places)
 
-Status: PARTIAL — left (Claude): the 58 in the scanner's ALLOWED list (14 curated, 44 generated) and `app.py` `WRITE_THROUGH`; built: the review app's curated readers and the DFO dossier read at call time, and the scanner (cloud, owner 2026-12-17: "Yes do that with the 3 tickets.")
+Status: PARTIAL — left (Claude): the 45 in the scanner's ALLOWED list (8 curated, 37 generated) and `app.py` `WRITE_THROUGH`; built: the review app's curated readers, the DFO dossier, the gauges and the tidal audit tools read at call time, and the scanner (cloud, owner 2026-12-17: "Yes do that with the 3 tickets.")
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1455 | Module constants fix curated and generated paths at import (the T1454 kind, ~50 places) | PARTIAL | — | the 58 in `test_t1455_import_time_paths.py` ALLOWED, then `WRITE_THROUGH` |
+| T1455 | Module constants fix curated and generated paths at import (the T1454 kind, ~50 places) | PARTIAL | — | the 45 in `test_t1455_import_time_paths.py` ALLOWED, then `WRITE_THROUGH` |
 
 Release: next release
 Affects: repo only
@@ -45,5 +45,20 @@ test's `curated_root` / `generated_root`) the module reads the other tree, a mix
   `row_images_dir()` (generated) is not in it.
 - Not changed: `app.py` `WRITE_THROUGH = _wt.from_env(reuse.marks_path())` is still decided once at import (the app is
   started with its root; the tests re-import it per sandbox). No answer changes: one root gives the same paths.
+
+## Built (2026-12-22, cloud): `pipeline/gauges` and the tidal audit tools
+Owner, 2026-12-22, on building the small tickets as pull requests to check: "yes you can do those 3 items. we still need
+more streams to do at same time".
+- `matches.match_path()` / `promote_paths()`, `review.review_path()`, `tidal.tidal_path()` / `backwater_path()`,
+  `diversion.diversion_path()`, `datum.datum_path()` and `bundle_tables.clim_file()` replace the eight constants;
+  `tidal_pass2`, `tidal_triage`, `tidal_words` have `out_dir()`, `tidal_preverify` `candidates_path()` / `out_path()`.
+  13 entries leave ALLOWED. `build.py`, `atlas/build.py` and `promote.py` call them (their imported copies were pinned too).
+- Two caches kept the FIRST root's rows after the root moved: `gauges.review.load()` and the cut labels in
+  `tidal_words`. Both are now kept by the file they read.
+- A file missing under the moved root stops the read, naming its key; no fallback to the other tree.
+- The stage-key guard saw clim's curated read only because a constant was made at import. It now runs clim's own `main`
+  up to the HYDAT arithmetic and pins the one curated file it opens (`test_stage_content_keys.py`).
+- Not run in the cloud: the data tests and a binding diff on real data. The Mac runs them before the merge
+  ([page](T1600-files/cloud-mac-checks.md)).
 
 Model: Opus for the curated readers that bind (dossier, match, reuse), Sonnet for the rest. Size: M. Owner: no.
