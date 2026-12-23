@@ -111,7 +111,8 @@ const creditsDepth = () => {
   const look = JSON.parse(screen.getByTestId("map-look").textContent!) as { modes: Record<string, string>; groups?: Record<string, boolean> };
   return look.groups?.depth === true || Object.values(look.modes).includes("surveyed");
 };
-const depthLines = () => (JSON.parse(screen.getByTestId("map-look").textContent!) as { groups?: Record<string, boolean> }).groups?.depth === true;
+/** The depth group as the map is handed it. (T1743) A look that leaves it out is `undefined`, not off: the web map would go on drawing it. */
+const depthLines = () => (JSON.parse(screen.getByTestId("map-look").textContent!) as { groups?: Record<string, boolean> }).groups?.depth;
 
 describe("the Info picker's Depth segment (T1189 lane ii)", () => {
   it("a fresh start asks for nothing; opening Info asks once; with the file the picker is Runs | Depth, Runs chosen", async () => {

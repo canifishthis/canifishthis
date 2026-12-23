@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /** (T1680) a source or a tile that did not come is asked for again: on a growing wait, and when the connection is back. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AGAIN_MS, QUIET_MS, followFailures } from "./again";
+import { AGAIN_MS } from "../water-read";
+import { QUIET_MS, followFailures } from "./again";
 
 const T1 = { z: 9, x: 81, y: 175 }, T2 = { z: 9, x: 82, y: 175 };
 let now = 0;
