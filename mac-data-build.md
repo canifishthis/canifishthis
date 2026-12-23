@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 01:35Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 01:55Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, after the cutoff (plan-1-1-0.md; proposed Sun Dec 27). Late ones wait for the next release: T1656, T1665, #1181, T1688's tile rebuild, and anything under 2 without a PR at the cutoff. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -57,4 +57,4 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
 4. On that build: `--with-data` and `-m slow` tests; the answers diff (Robb Lake releases bull trout Aug 15 to Oct 15); one marsh's
    card and map. #1135: `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json`. #1181:
    `.venv/bin/python -m pipeline.regs.local_closures --outside <bundle.sqlite>`, and the salmon size gate passes.
-5. Clean: arm them. T1656 only after Dawson has seen before and after pictures of Goat River and Corn Creek.
+5. Clean: arm them. T1656 only after Dawson has seen before and after pictures of Goat River and Corn Creek. Once merged: build the new atlas on main and promote it (plan part 3), before main goes into release/1.1.0.
