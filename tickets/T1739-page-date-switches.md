@@ -51,5 +51,5 @@ pictures, he chose "C: a small box at the bottom".
 
 ## Owner
 - [x] 2026-12-23 — Which sign while a page checks for updates? Dawson: "C: a small box at the bottom".
-- [ ] 2026-12-23 — Are these words right: "Checking today's rules" while the page waits for the app, "As of Dec 22" with scripts off, and "Could
-  not check for updates" when there is no connection?
+- [x] 2026-12-23 — "Could not check for updates" when offline, "Checking today's rules" while answers are hidden, "As of Dec 22" when a
+  browser blocks scripts. Dawson, on the card "Use these three new lines on the website's water pages?": "Use all three".
