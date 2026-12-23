@@ -17,13 +17,14 @@ export const DAYS_CSS = "#prerender[data-day] [data-testid=regs-sun]{visibility:
  * fixed hours (core clock.ts), never the reader's zone. Anything unlike what the build left (a count, a missing place) is said in the
  * console and shows the checking line, never another day's answer.
  */
-export const DAYS_SCRIPT = `{const p=document.getElementById("prerender"),b=document.getElementById("days");if(b){` +
+export const DAYS_SCRIPT = `{const p=document.getElementById("prerender"),b=document.getElementById("days");if(b)try{` +
   `const j=JSON.parse(b.textContent),t=new Date(Date.now()+${bcOffsetHours(Date.UTC(2027, 0, 1))}*36e5).toISOString().slice(0,10),M=${JSON.stringify(MONTHS)},` +
   `s=d=>M[d.slice(5,7)-1]+" "+ +d.slice(8),k=d=>(Date.UTC(2027,d.slice(5,7)-1,d.slice(8))-Date.UTC(2027,0,1))/864e5/365*100;b.remove();` +
-  `try{if(t!==j.day){if(t<j.day||t>=j.end)throw 0;if(p.querySelectorAll("*").length!==j.n)throw Error("the page is not as built");` +
-  `const v=j.later.filter(v=>v[0]<=t).pop();if(v)for(const[e,h,i]of v[1].map(([w,h,i])=>[w.reduce((e,n)=>e.childNodes[n],p),h,i]))if(i)e.innerHTML=h;else e.outerHTML=h;` +
+  `if(t!==j.day){if(t<j.day||t>=j.end)throw 0;if(p.querySelectorAll("*").length!==j.n)throw Error("the page is not as built");` +
+  `const v=j.later.filter(v=>v[0]<=t).pop();if(v)for(const[e,o,x,h]of v[1].map(([w,i,k,h])=>{const e=w.reduce((e,n)=>e.childNodes[n],p),c=[...e.childNodes];if(c.length<i+k)throw Error("the page is not as built");return[e,c.slice(i,i+k),c[i+k]??null,h]})){` +
+  `const m=e.cloneNode(false);m.innerHTML=h;for(const n of[...m.childNodes])e.insertBefore(n,x);for(const n of o)n.remove()}` +
   `p.setAttribute("data-day",t);for(const e of p.querySelectorAll('[style*="${MARK}'+k(j.day)+'%"]'))e.style.left=k(t)+"%"}` +
   `const a=s(j.day),y=s(t),w=document.createTreeWalker(p,4);for(let n;n=w.nextNode();){const x=n.nodeValue;if(x==="As of "+a)n.nodeValue="Today, "+y;else if(n.parentElement.closest("[data-testid=regs-date]")){if(x==="As of")n.nodeValue="Today";else if(x===a)n.nodeValue=y}}` +
   `for(const e of p.querySelectorAll('[aria-label^="As of "]')){const x=e.getAttribute("aria-label");if(x.startsWith("As of "+a+","))e.setAttribute("aria-label","Today "+y+x.slice(6+a.length))}` +
   `}catch(e){if(e)console.error("still page:",e);p.setAttribute("data-old","");for(const x of p.querySelectorAll("[data-testid=regs-scroll],[data-testid=water-map-parts-list]")){` +
-  `const q=document.createElement("p");q.className="old-day";q.setAttribute("role","status");q.textContent=${JSON.stringify(CHECKING)};x.prepend(q)}}}}`;
+  `const q=document.createElement("p");q.className="old-day";q.setAttribute("role","status");q.textContent=${JSON.stringify(CHECKING)};x.prepend(q)}}}`;

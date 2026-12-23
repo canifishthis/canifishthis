@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { makeReleaseSource } from "@app/data/release";
 import type { ItemId } from "@app/data";
 import { bcNoon, pinClock } from "./buildClock";
-import { AHEAD, asOf, asOn, COVER_DAYS, dateOf, daysBlock, editsOf, turnsFrom, turnsOf } from "./days";
+import { AHEAD, asOf, asOn, COVER_DAYS, dateOf, daysBlock, editsOf, LATER_GZIP, turnsFrom, turnsOf } from "./days";
 import { DAYS_SCRIPT } from "./daysScript";
 import { openFixture } from "./fixture";
 import { listWaterOrds, waterModel, buildDayOf } from "./model";
@@ -31,6 +31,9 @@ describe("the turns", () => {
     expect(await turnsFrom("2026-12-22", "2027-03-31", over("2027-01-01", "2027-02-01", "2027-04-01", "2027-06-01"))).toEqual(
       { dates: ["2027-01-01", "2027-01-11", "2027-02-01", "2027-03-11"], end: "2027-04-01" });
     expect([AHEAD, COVER_DAYS]).toEqual([21, 120]);
+  });
+  it("a common year's days are counted: February 29 is not one, as on the page", async () => {
+    expect((await turnsFrom("2028-01-20", null, over("2028-03-10"))).dates).toEqual(["2028-02-17", "2028-03-10"]);
   });
   it("no end named, or a far one: as far as the page covers", async () => {
     expect([await turnsFrom("2026-12-22", null, over()), await turnsFrom("2026-12-22", "2029-03-31", over())]).toEqual([
@@ -84,10 +87,33 @@ describe("the script", () => {
     expect(read(opened(page("<hr>"), "2027-01-01")).slice(2)).toEqual(["Checking today’s rulesOpenKept", true]);
     expect(said).toEqual(["still page: Error: the page is not as built"]);
   });
+  it("moves the mark on the year bars to the day", () => {
+    const bar = '<u style="position:absolute;top:-4px;left:97.26027397260275%;width:2px"></u>';
+    expect(opened(bar + daysBlock(bar, "2026-12-22", "2027-04-01", []), "2027-01-20").querySelector("u")!.style.left).toBe("5.205479452054795%");
+  });
+  it("a block that cannot be read is said too, and never stops the hand-over", () => {
+    expect(read(opened(`${base}<script type="application/json" id="days">{"day"</script>`, "2027-01-01")).slice(2)).toEqual(["Checking today’s rulesOpenKept", true]);
+    expect(said).toHaveLength(1);
+  });
+  it("sends a block that stays only once: what comes, goes or changes beside it, in a list or a drawing", () => {
+    const a = '<ul><li class="a">1</li><li class="b">2</li><li class="c">3</li></ul><svg><rect x="1"></rect><g></g></svg><p>end</p>';
+    const b = '<h2>New</h2><ul><li class="b">2</li><li class="c">three</li><li class="d">4</li></ul><svg><rect x="2"></rect><g><path d="M0"></path></g></svg><p>end</p>';
+    const edits = editsOf(a, b);
+    expect(edits).toEqual([[[], 0, 0, "<h2>New</h2>"], [[0], 0, 1, ""], [[0, 2], 0, 1, "three"], [[0], 3, 0, '<li class="d">4</li>'],
+      [[1], 0, 1, '<rect x="2"></rect>'], [[1, 1], 0, 0, '<path d="M0"></path>']]);
+    const p = opened(a + daysBlock(a, "2026-12-22", "2027-04-01", [{ from: "2027-01-01", edits }]), "2027-01-01");
+    expect([p.innerHTML, p.querySelector("path")!.namespaceURI]).toEqual([b, "http://www.w3.org/2000/svg"]);
+  });
+  it("versions past the size a page may add are left out, the last first, and the page speaks for fewer days", () => {
+    const big = (n: number) => Array.from({ length: 1500 }, (_, i) => Math.sin(n * 9999 + i).toString(36).slice(3, 9)).join(" ");
+    const j = JSON.parse(/id="days">(.*)<\/script>$/s.exec(daysBlock("<i></i>", "2026-12-22", "2027-04-01",
+      ["2027-01-01", "2027-02-01", "2027-03-01"].map((from, i) => ({ from, edits: [[[0], 0, 0, big(i + 1)]] }))))![1]!) as { end: string; later: unknown[] };
+    expect([j.later.length, j.end, LATER_GZIP]).toEqual([1, "2027-02-01", 10240]);
+  });
   it("is the hand-over's first lines, and its data can never end the block early", () => {
     expect(HANDOFF.startsWith(`<script type="module">${DAYS_SCRIPT}`)).toBe(true);
-    expect(daysBlock("<i></i>", "2026-12-22", "2027-04-01", [{ from: "2027-01-01", edits: [[[0], "</script><!-- x", 0]] }]))
-      .toBe('<script type="application/json" id="days">{"day":"2026-12-22","end":"2027-04-01","n":1,"later":[["2027-01-01",[[[0],"<\\/script>\\u003c!-- x",0]]]]}</script>');
+    expect(daysBlock("<i></i>", "2026-12-22", "2027-04-01", [{ from: "2027-01-01", edits: [[[0], 0, 0, "</script><!-- x"]] }]))
+      .toBe('<script type="application/json" id="days">{"day":"2026-12-22","end":"2027-04-01","n":1,"later":[["2027-01-01",[[[0],0,0,"<\\/script>\\u003c!-- x"]]]]}</script>');
   });
 });
 
@@ -110,15 +136,18 @@ describe("a page opened on a later day says what a page drawn that day says", ()
     waters.sort((a, b) => b.turns - a.turns);
     const some = [...waters.filter((w) => w.parts === 1).slice(0, 2), ...waters.filter((w) => w.parts > 1).slice(0, 2)];
     const old = make(), fresh = new Map<string, PaneRenderer>();
-    let changed = 0;
+    let changed = 0, compared = 0;
     for (const { item } of some) {
-      const page = await drawn(old, item, from), later = (JSON.parse(/id="days">(.*)<\/script>$/s.exec(page)![1]!) as { later: [string, unknown][] }).later;
+      const page = await drawn(old, item, from), { later, end } = JSON.parse(/id="days">(.*)<\/script>$/s.exec(page)![1]!) as { later: [string, unknown][]; end: string };
       changed += later.length;
       for (const day of new Set(["2026-10-31", ...later.map(([d]) => d), "2027-01-20"])) {
+        // (`LATER_GZIP`) a page with many changes covers fewer days: past them it is checking
+        if (day >= end) { expect(opened(page, day).hasAttribute("data-old"), `${item} on ${day}`).toBe(true); continue; }
+        compared++;
         if (!fresh.has(day)) fresh.set(day, make());
         expect(read(opened(page, day)), `${item} on ${day}`).toBe(read(opened(await drawn(fresh.get(day)!, item, day), day)));
       }
     }
-    expect([some.length, changed > 3, said]).toEqual([4, true, []]);
+    expect([some.length, changed > 3, compared > 10, said]).toEqual([4, true, true, []]);
   }, 60_000);
 });

@@ -57,7 +57,7 @@ const hubs = () => built.build.pages.filter((p) => p.kind !== "water");
 const pane = (html: string) => html.slice(html.indexOf('<div id="prerender">'), html.indexOf('<div id="root">'));
 
 describe("T193 + T269 water pages (the app's own pane) and About", () => {
-  it("one page per water with rules; a hub page ships no script, a water page only the app's (deferred) and the hand-over (a module)", () => {
+  it("one page per water with rules; a hub page ships no script, a water page only the app's (deferred), its later days (data, T1739) and the hand-over (a module)", () => {
     expect(waters().length).toBe(built.build.models.length);
     expect(waters().length).toBeGreaterThan(20);
     for (const p of built.build.pages) expect(blockingScripts(p.html), p.path).toEqual([]);
