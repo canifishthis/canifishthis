@@ -59,6 +59,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     once back online. The What happened box stops at 4000 characters.
 13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
+- T1073 (Update only when the store's build reads the new data): Play Internal, a phone two builds behind, a staging
+   manifest that asks for the newest app. While Play offers the middle build, the bell says "not available for your
+   phone yet" with no Update. When Play offers the newest, Update is there and installs. Close the app during that
+   update and open it again: Update is still there and resumes it.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
 
 16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
@@ -68,6 +72,19 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     Started in airplane mode, then back online with no tap: the page comes up within about a minute. An update over 1.0.0 never
     shows it. Android: `install` and `bg-install`; iPhone: `first-relaunch`. A network capture shows no request to our map count or crash
     address before the press; note whether Mapbox sends one (its set-up runs at app start).
+    T1681, Android and iPhone, Satellite on a slow line, "Zoom buttons" on: pan, press + before the pictures are in; the map must
+    not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
+
+19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
+20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
+21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
+    between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
+    bull trout "in your possession: no more than 1". Compare the exemption lines before and after: one closed fish drops the group's line.
+22. T1658, next atlas and bundle build (#1179, #1177): Kitsumkalum River's length and fish; read report.json's list of rivers whose main
+    line changed, and the falls and dam distances on them. The bundle must be built again (`cut_place` has a new column); the release
+    step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
+23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
+    Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
@@ -76,3 +93,4 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
+The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

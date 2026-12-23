@@ -53,7 +53,7 @@ const ENVELOPE: Band = [10, 20, 40, 60, 80];
  * A fake source for the editor: the 72 h series (the reading now and today's band), the year series (the record, per
  * day) — `record: false` has none, as a gauge with no climatology — the gauge's quantities and the release's gauges.
  */
-function fakeSource(o: { record?: boolean; params?: readonly string[] } = {}) {
+function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[] } = {}) {
   const record = o.record ?? true;
   const series = vi.fn(async (_st: string, span: "72h" | "year", parameter = "discharge") => {
     if (span === "year") return record ? { fetchedAt: null, value: { parameter, yearBand: Array.from({ length: 366 }, () => ENVELOPE),
@@ -65,6 +65,9 @@ function fakeSource(o: { record?: boolean; params?: readonly string[] } = {}) {
   return {
     source: {
       gaugeSeries: series,
+      // (T1694) `off`: its level is on another zero than its record (the feed leaves it out of `reports`)
+      gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: 42.5, level: 1.2, parameter: "discharge", percentile: 0.5, standing: null, at: AT,
+                                                            reports: o.off ? ["discharge"] : ["discharge", "level"] } })),
       gaugeParameters: vi.fn(async () => o.params ?? ["discharge", "level"]),
       gaugePoints: vi.fn(async () => [{ station: "08HA002", name: "COWICHAN RIVER AT LAKE COWICHAN", lon: 0, lat: 0, mag: 1 },
                                       { station: "08HA011", name: "COWICHAN RIVER NEAR DUNCAN", lon: 0, lat: 0, mag: 1 },
@@ -339,6 +342,20 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     fireEvent.click(chip);
     expect(screen.getByRole("radio", { name: NOTIFY_WORDS.editor.lineKinds.value }).getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByTestId("alert-form-p75")).toBeNull();
+  });
+
+  it("(T1694) a level on another zero than the gauge's record: no level for the day and no normal range; its flow has both", async () => {
+    const { c } = controls();
+    const { source } = fakeSource({ off: true });
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={{ ...target, quantities: ["discharge", "level"] }} source={source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    const chip = () => screen.getByTestId("alert-form-line-percentile").getAttribute("aria-disabled") ?? "false";
+    expect(chip()).toBe("false");
+    fireEvent.click(screen.getByTestId("alert-form-q-level"));
+    await flush();
+    expect([chip(), screen.getByTestId("alert-form-no-percentile").textContent, screen.getByTestId("alert-form-context").textContent]).toEqual(["true",
+      "You cannot set a level-for-the-day alert here. This gauge has no past data on its level.", "Now 42.50 m · no range of past years for today"]);
   });
 
   it("saves a value alert in the new shape, turns notifications on and asks the permission then", async () => {
