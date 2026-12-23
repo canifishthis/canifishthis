@@ -129,7 +129,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
 
   it("(T1743) leaving Depth takes its lines off again: the map changes only the groups it is handed, so every tab names the depth group", () => {
     // the groups the app really hands over, which name no depth group: the switch for it was retired (T1288)
-    const { groups } = layersVM("map", LAYER_DEFAULTS, { carries: {}, online: true }).effective;
+    const { groups } = layersVM("map", LAYER_DEFAULTS, { carries: { stocked: false }, online: true }).effective;
     expect(groups).toEqual({ ownership: false, obstacles: false });
     const depth = (over: Partial<MapModeInput>) => at({ groups, runs: true, infoDepth: true, ...over }).activeGroups;
     expect(depth({ tab: "runs" })).toEqual({ ownership: false, obstacles: false, depth: true });
