@@ -91,6 +91,14 @@ ALL_YEAR_INHERITED_CLOSURE_YIELDS = "retention"
 #: released). False = the daily dimension only (the mutation pin: the Shuswap annual 5 speaks beside the release).
 SAME_ROW_RELEASE_SILENCES_ANNUAL = True
 
+#: POLICY (RULINGS Z4c, owner 2026-12-22, T1653: "Yes for lakes crosses boundaries the stricter wins"): A LIFT PRINTED FOR
+#: SOME REGIONS' LAKES FREES A LAKE ONLY WHEN EVERY REGION THE LAKE LIES IN HAS IT. The province bans set lines and lifts
+#: that ban for "lakes of Region 6 and Region 7A" (dead fin fish while set lining likewise); a lake across the line binds
+#: the lift too, and it freed the whole lake: Kinbasket Lake (Regions 4 and 7A) read "set lines allowed". There the lift
+#: lifts nothing and is taken out (`stricter_region`, by the rule it would have lifted). Only a lift for lakes (`water:
+#: lake`): river pieces were not asked about and keep a printed exemption (L23). False = every lift lifts (the mutation pin).
+A_REGIONAL_LIFT_NEEDS_EVERY_REGION_OF_A_LAKE = True
+
 #: The states of a rule that is IN the answer (`effective_rules`). With `trace=True` the answer also
 #: holds the rules that took part and lost, each with a state outside this set ("lifted",
 #: "displaced", "moot"), its `reason` (`LOSS_REASONS`) and `by` (the rule that beat it).
@@ -110,7 +118,7 @@ LOSS_REASONS = {
     "water_release": "displaced",            # step 5: the water's release silences the zone
     "same_row_release": "displaced",         # step 5: its row's dated release or closure (RU-3)
     "moot_size_clause": "moot",              # step 5b: "doesn't matter today"
-    "stricter_region": "displaced",          # step 6: the other region's stricter rule
+    "stricter_region": "displaced",          # step 6: the other region's stricter rule; step 3: a lift one region lacks
     "same_as_peer": "displaced",             # step 6: the other region's identical line (RU-8)
     "nearer_row": "displaced",               # step 4: the nearer ✱ row beats a farther one (T14)
 }
@@ -347,6 +355,9 @@ def effective_rules(section: int, on, fish: str, path: str = BUNDLE, *,
          water row naming a fish its region closes lifts that closure for the fish both name — the
          only way a closure leaves (step 4 never displaces one) — never further than the lifter
          covers, and never a closure that prints its own exemption list.
+         A LIFT OF A PROVINCE'S RULE PRINTED FOR SOME REGIONS' LAKES lifts nothing on a lake that also lies in a
+         region it does not name (RULINGS Z4c, `A_REGIONAL_LIFT_NEEDS_EVERY_REGION_OF_A_LAKE`): it is out, and the
+         rule it would have lifted holds — no set lines on Kinbasket Lake (Regions 4 and 7A).
       4. COMPETITION, on `(type, dimension)`. Among competitors, for this fish:
            a SUPERIOR authority first (nothing below it opens what it closed); then
            NAMING — a rule that names the fish beats one naming a group that holds it (Zone B's
@@ -907,14 +918,45 @@ def _step1_in_force(s: _Ask) -> None:
     s.live = {k for k, st in state.items() if st != "no"}
 
 
+_REGION_AREA = "area:region:"
+
+
+def _regions_printed(x: dict) -> frozenset:
+    """The regions a rule is printed for ("6", "7a"), when every extent of it is one region's area; else none."""
+    ids = [e.get("area_id") or "" for e in x.get("extents") or []]
+    if not ids or not all(a.startswith(_REGION_AREA) for a in ids):
+        return frozenset()
+    return frozenset(a[len(_REGION_AREA):] for a in ids)
+
+
+def _short_of_a_region(s: _Ask, k, regions: frozenset) -> bool:
+    """Is `k` a lift for the lakes of some regions, on a lake that also lies in another one (RULINGS Z4c)?"""
+    x = s.every[k]
+    printed = _regions_printed(x) if x.get("water") == "lake" else frozenset()
+    return bool(A_REGIONAL_LIFT_NEEDS_EVERY_REGION_OF_A_LAKE and printed and regions - printed)
+
+
+def _province_rules_lifted(s: _Ask, k) -> list:
+    """The province's own rules in force here that `k` lifts: a region's lift of its own table's line is that region's."""
+    targets = {(x["entry_id"], x["rule_id"]) for x in s.every[k].get("exempts") or []}
+    return sorted(t for t in targets & s.live if s.every[t]["_rank"] >= 2 and s.base(t) is None)
+
+
 def _step3_lifts(s: _Ask) -> None:
     """3. LIFTS (see `effective_rules`)."""
     every, state, live, undrawn = s.every, s.state, s.live, s.undrawn
     fish, origin, on, at = s.fish, s.origin, s.on, s.at
     lifted, partly, partly_by, why = s.lifted, s.partly, s.partly_by, s.why
+    regions = frozenset(r for r in map(s.base, s.here) if r is not None)    # each region's own table is bound (Z4)
     for k in sorted(live):                                   # 3. lifts
         if state[k] != "yes" or k in undrawn:
             continue
+        if _short_of_a_region(s, k, regions):
+            held = _province_rules_lifted(s, k)
+            if held:
+                lifted.add(k)
+                why.setdefault(k, ("stricter_region", held[0]))
+                continue
         for x in every[k].get("exempts") or []:
             t = (x["entry_id"], x["rule_id"])
             # the lift's fish, read as a rule's species ("ALL_FIN_FISH" is every fin fish); a
