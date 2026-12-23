@@ -144,7 +144,8 @@ STAGE_GRAPH: tuple[Stage, ...] = (
           after=("reach",)),
     # (T1332) THE WATER FACTS: the fetched per-water sources (FISS observations, lake surveys, Rec Sites, OSM access,
     # barriers, thermalscapes ...) linked to the atlas's waters ONCE, into a sidecar keyed by item_id
-    # (`pipeline.atlas.water_facts`); read only the atlas and the source files, so independent of reach and tiles.
+    # (`pipeline.atlas.water_facts`); read only the atlas, the source files and one curated file (T1648), so
+    # independent of reach and tiles.
     # Deliver packs it (`deliver.water_facts`) and keys it BY CONTENT: a rerun that writes the same facts reships nothing
     Stage("facts", (), (), ("pipeline/atlas/water_facts", "pipeline/common"),
           "the per-water facts sidecar (T1332): fetched sources linked to the atlas's waters"),
@@ -214,6 +215,8 @@ NOT_DELIVER_INPUTS = ("review.proposal_overrides", "review.closed",
                       # (T1267) the charts' units: read by `placings --freeze` only. (T1269) The frozen placings are a
                       # deliver input now (the lake facts step asks them which lakes ship lines): in `curated_digest`
                       "bathymetry.sheet_units",
+                      # (T1648) read by the facts stage, which holds it in its key; deliver keys that stage's output
+                      "bathymetry.lake_surveys",
                       "stocking.matches", "dfo_salmon.closed_areas")
 
 
@@ -371,8 +374,8 @@ def facts_digest(facts_dir: Path, missing_ok: bool = False) -> str | None:
 
 def facts_key(build_dir: Path, m: dict | None = None) -> dict:
     """(T1332) What the facts stage reads: the atlas's waters (handles + registry: the item ids it links to), every
-    source file `water_facts.schema.SOURCES` names, by its bytes (`stamp`, T1220; the FWA layers by the gpkg's), and
-    its code. A source not fetched yet keys as None: the stage then runs and raises naming the fetch (AGENTS 37)."""
+    source file `water_facts.schema.SOURCES` names, by its bytes (`stamp`, T1220; the FWA layers by the gpkg's), the
+    lake surveys put right by hand (`curated_parts`, T1648), and its code. A source not fetched yet keys as None: the stage then runs and raises naming the fetch (AGENTS 37)."""
     from pipeline.atlas.water_facts import schema as WF
     from pipeline.common.section_handles import digest_for, registry_digest_for
     root = Path(ROOTS.source)
@@ -565,9 +568,9 @@ def curated_parts(stage: str, corpus: str | None = None) -> dict:
         return {"corpus": corpus, "curated": curated_digest(),
                 "chart_matches": hashlib.sha256(m.read_bytes()).hexdigest()[:16] if m.exists() else None}
     if stage == "facts":
-        # (T1332) the facts stage reads the atlas and the fetched sources only, no curated file (the guard,
-        # `test_stage_content_keys.py`, holds it to that: a curated read it adds must become a part here)
-        return {}
+        # (T1332) the facts stage reads the atlas, the fetched sources and one curated file: the lake surveys put right
+        # by hand (T1648). `test_stage_content_keys.py` holds it to that: a curated read it adds must become a part here
+        return {"lake_surveys": _bytes_digest("bathymetry.lake_surveys")}
     raise KeyError(f"build: no curated parts for stage {stage!r} (the atlas's are atlas.inputs.ATLAS_INPUTS)")
 
 

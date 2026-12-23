@@ -492,7 +492,7 @@ class InSeason(_Tree):
 class Bathymetry(_Tree):
     """The lake bathymetry charts matched to lakes: the owner's accepted matches, frozen. Written ONLY by
     `python -m pipeline.bathymetry.accept`, one owner decision per row, from the proposals under `GENERATED.bathymetry`;
-    no build reads them yet. The accepted PLACINGS of the vector depth sheets (T1267) are written ONLY by
+    the lake facts step of deliver reads them. The accepted PLACINGS of the vector depth sheets (T1267) are written ONLY by
     `python -m pipeline.bathymetry.placings`; the printed charts' depth units by a person reading them."""
 
     model_config = _STRICT
@@ -506,6 +506,9 @@ class Bathymetry(_Tree):
     #: sheets whose vector file says no units (the words read, where, the page). `placings` holds a sheet out until
     #: its row here names a unit.
     sheet_units: Annotated[FilePath, At("bathymetry/sheet_units.json")]
+    #: AUTHORED (T1648): the lakes whose depth or clarity the Province's survey table files under another lake's number,
+    #: or holds wrong, each row from the lake's own printed chart. Read by the water facts' lakes builder.
+    lake_surveys: Annotated[FilePath, At("bathymetry/lake_surveys.json")]
 
     #: PROMOTED: chart -> lake matches the owner accepted (or refused, with the reason). A plain `Path`: the file MAY BE
     #: ABSENT until the first accept writes it.

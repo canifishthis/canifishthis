@@ -24,6 +24,11 @@ Per lake, each value comes from the LATEST matched survey holding it (by survey 
 survey's year. Sentinels are dropped, counted: max depth > 520 m (deeper than any B.C. lake), mean depth >= 9999 or
 deeper than the same survey's max (or than the lake's max), Secchi >= 99.9 m or > 40 m, shoal share > 100 %.
 
+THE PROVINCE'S OWN MISTAKES (T1648) are put right by hand, `CURATED.bathymetry.lake_surveys` (`load_corrections`): a
+survey filed under another lake's number is taken off the one (`drop`) and given to the other (`take`: past the overlap and
+the size check, which judge by the number it is wrongly filed under), and a value that no survey row holds right is said
+from the lake's printed chart (`say`; null says nothing). Everything else is as above.
+
 FWA: elevation = the Z of the lake's outlet (its streams' segments inside the polygon, WATERBODY_KEY = the lake's: the
 lowest segment on the most common blue line, the lower of its two end Zs, as the lakes lane measured); shoreline = the
 polygon's GEOMETRY_Length. `max_depth_source` is "survey" wherever a survey depth is set; the chart's depth for the
@@ -201,6 +206,79 @@ def keep_right_sized(matched: Dict[str, List[dict]], area: Dict[str, float], sho
     return out
 
 
+# ---- the corrections made by hand (T1648) --------------------------------------------------------------------------
+CORRECTIONS_SCHEMA = "lake-surveys/1"
+SAYS = ("max_depth", "mean_depth", "secchi", "shoal")
+
+
+def check_corrections(doc: dict) -> List[dict]:
+    """The rows of `CURATED.bathymetry.lake_surveys`, or ValueError naming the first one that is not whole."""
+    if doc.get("schema") != CORRECTIONS_SCHEMA:
+        raise ValueError(f"lake_surveys.json: schema {doc.get('schema')!r}, wanted {CORRECTIONS_SCHEMA!r}")
+    seen, taken = set(), {}
+    for r in doc["lakes"]:
+        who = f"lake_surveys.json: {r.get('water')} ({r.get('name')})"
+        if set(r) - {"water", "name", "drop", "take", "say", "chart", "why"} or not (r.get("water") and r.get("name") and r.get("why")):
+            raise ValueError(f"{who}: a row holds water, name, why, and any of drop, take, say, chart")
+        if not (r.get("drop") or r.get("take") or r.get("say")):
+            raise ValueError(f"{who}: changes nothing")
+        if r["water"] in seen:
+            raise ValueError(f"{who}: named twice")
+        seen.add(r["water"])
+        for sid in r.get("take", ()):
+            if sid in taken:
+                raise ValueError(f"{who}: survey {sid} is given to {taken[sid]} too")
+            taken[sid] = r["water"]
+        for k, v in r.get("say", {}).items():
+            if k not in SAYS or (v is not None and not (len(v) == 2 and 0 < v[0] <= MAX_DEPTH_MAX_M and isinstance(v[1], int))):
+                raise ValueError(f"{who}: {k} says {v!r}, wanted [metres or percent, year] or null")
+        if any(r.get("say", {}).values()) and not r.get("chart"):
+            raise ValueError(f"{who}: says a value and names no chart")
+    return doc["lakes"]
+
+
+def load_corrections() -> List[dict]:
+    import json
+
+    from pipeline.common.curated import CURATED
+    return check_corrections(json.loads(CURATED.bathymetry.lake_surveys.read_text(encoding="utf-8")))
+
+
+def correct_surveys(matched: Dict[str, List[dict]], surveys: List[dict], rows: List[dict], lakes: set, cls: Counter,
+                    keep=lambda m: m) -> Dict[str, List[dict]]:
+    """`matched` with each row's `drop` taken off its lake, then the size check (`keep`), then each row's `take` added. A survey to
+    take that the table does not hold raises: the row was written from another copy of it. A lake this atlas does not hold, and a
+    survey to drop that is not on its lake, change nothing and are counted (a small build; a row the Province has since mended)."""
+    by_id = {int(s["LAKE_SURVEY_ID"]): s for s in surveys}
+    here = [r for r in rows if r["water"] in lakes]
+    cls["corrected_by_hand"] += len(here)
+    cls["corrected_lake_not_here"] += len(rows) - len(here)
+    out = {i: list(ss) for i, ss in matched.items()}
+    for r in here:
+        gone = set(r.get("drop", ()))
+        had = out.get(r["water"], [])
+        cls["corrected_drop_not_there"] += len(gone - {int(s["LAKE_SURVEY_ID"]) for s in had})
+        out[r["water"]] = [s for s in had if int(s["LAKE_SURVEY_ID"]) not in gone]
+    out = keep({i: ss for i, ss in out.items() if ss})
+    for r in here:
+        for sid in r.get("take", ()):
+            if sid not in by_id:
+                raise ValueError(f"lake_surveys.json: {r['water']} ({r['name']}) takes survey {sid}, which the survey table does not hold")
+            if all(int(s["LAKE_SURVEY_ID"]) != sid for s in out.get(r["water"], [])):
+                out.setdefault(r["water"], []).append(by_id[sid])
+    return out
+
+
+def say(p: Dict[str, tuple], row: Optional[dict]) -> Dict[str, tuple]:
+    """`pick_latest`'s values with what the row `say`s from the printed chart in their place; null takes the value away."""
+    out = dict(p)
+    for k, v in (row or {}).get("say", {}).items():
+        out.pop(k, None)
+        if v is not None:
+            out[k] = (float(v[0]), v[1])
+    return out
+
+
 # ---- FWA ----------------------------------------------------------------------------------------------------------
 def read_polygons(src: Sources, wbks: set) -> Dict[str, list]:
     """Per FWA layer key: [(fid, wbk, code, names, GEOMETRY_Length, AREA_HA)] of the polygons of the wanted
@@ -356,9 +434,11 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
              for code in sorted(c for c in codes if c in by_code)}
     names_of = {iid: (ix.waters[iid].name, *sorted(fwa_names[w])) for w, iid in lakes.items()}
     cls: Counter = Counter()
-    matched = keep_right_sized(match_surveys(surveys, cands, names_of, cls),
-                               {iid: area[w] for w, iid in lakes.items() if w in area},
-                               {iid: shore[w] for w, iid in lakes.items() if w in shore}, cls)
+    by_hand = load_corrections()
+    matched = correct_surveys(match_surveys(surveys, cands, names_of, cls), surveys, by_hand, set(lakes.values()), cls,
+                              lambda m: keep_right_sized(m, {iid: area[w] for w, iid in lakes.items() if w in area},
+                                                         {iid: shore[w] for w, iid in lakes.items() if w in shore}, cls))
+    said = {r["water"]: r for r in by_hand}
     rep.update({f"match.{k}": v for k, v in cls.items()})
     rep["lakes_with_a_matched_survey"] = len(matched)
 
@@ -366,7 +446,7 @@ def build(ix: AtlasIndex, src: Sources) -> Built:
     z = outlet_z(src, set(lakes))
     rows = []
     for w, iid in sorted(lakes.items(), key=lambda kv: kv[1]):
-        p = pick_latest(matched.get(iid, []), drops)
+        p = say(pick_latest(matched.get(iid, []), drops), said.get(iid))
         mx, mn, sc, sh = (p.get(k, (None, None)) for k in ("max_depth", "mean_depth", "secchi", "shoal"))
         row = (iid,
                q(mx[0], 0.1), 0 if mx[0] is not None else None, _year(mx[1]),
