@@ -175,6 +175,12 @@ describe("(T1045) gauge pages for the searcher's words", () => {
   const model = (name: string, parameters: GaugeModel["parameters"]): GaugeModel => ({ station: "08MH005", name, path: "/gauge/08MH005/x", lat: 49.2, lon: -122.4,
     close: [{ id: "w", name: "Alouette River", path: "/water/alouette-river" }], main: [], more: [], rough: [], parameters, flags: { tidal: false, backwater: false, diversion: false } });
   const body = (m: GaugeModel) => gaugeBody(m, "r-x", "/c.js", "2026-11-23", "/ch.js", { clim: [], fonts: null });
+  it("(T1704) with only a rough water the button names the gauge, which is what it opens", () => {
+    const m = model("Alouette River Near Haney", ["level"]), button = (x: GaugeModel) => /<a class="app"[^>]*>[^<]*<\/a>/.exec(body(x))![0];
+    expect([button(m), button({ ...m, close: [], rough: m.close })]).toEqual([
+      '<a class="app" href="/water/alouette-river?view=conditions&amp;gauge=08MH005">Open Alouette River in the web app</a>',
+      '<a class="app" href="/?gauge=08MH005">Open this gauge in the web app</a>']);
+  });
   it("the words come from what the release holds for the station: level, flow, both, or none known; never twice, never 'forecast'", () => {
     expect(gaugeTitle(g("Alouette River Near Haney", ["discharge", "level"]))).toBe("Alouette River Near Haney level and flow (08MH005)");
     expect(gaugeTitle(g("Alouette River Near Haney", ["level"]))).toBe("Alouette River Near Haney level (08MH005)");

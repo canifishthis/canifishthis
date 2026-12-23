@@ -22,12 +22,13 @@ atlas build: drop fwa_exclude fids, add the artifact's fids, attach_connectors, 
 ```
 PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.fetch_osm --bbox W S E N   # Overpass
 PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.harness                     # standalone check
-PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.build_dataset burnaby squamish port_moody
+PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.build_dataset      # every source of the current file
 PYTHONPATH="$PWD" .venv/bin/python -m pipeline.atlas.waters.added_streams.mapcheck burnaby --only package
 PYTHONPATH="$PWD" .venv/bin/python -m pytest pipeline/atlas/waters/added_streams/tests -q
 ```
 
-`build_dataset` resolves each source in its own bbox (a combined bbox cross-contaminates), merges with
+`build_dataset` writes the whole file from the sources it mints, so a source of the current file that is not named is
+refused; `--drop SOURCE` leaves one out on purpose. It resolves each source in its own bbox (a combined bbox cross-contaminates), merges with
 per-source blk offsets, then the verify maps (`data/generated/added_streams/verify_<source>.html`) are
 eyeballed and the artifact committed. The tests are synthetic (no gpkg, no network, no credits) and the root
 `pytest.ini` `testpaths` collects them with the main suite.

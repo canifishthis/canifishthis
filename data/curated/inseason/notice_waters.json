@@ -137,7 +137,8 @@
         }
       ],
       "effective": {
-        "from": "2025-09-16"
+        "from": "2025-09-16",
+        "printed": "Sept 16, 2025"
       },
       "note": "auto",
       "by": "auto",
@@ -355,7 +356,8 @@
         }
       ],
       "effective": {
-        "from": "2025-09-16"
+        "from": "2025-09-16",
+        "printed": "Sept 16, 2025"
       },
       "note": "owner 2026-10-29: within Region 5 — checked: the extent (Chilcotin confluence at 481.9 km down to the Region 3/5 crossing at 418.4 km) lies wholly inside the Fraser's Region 5 stretch (418.4–674.5 km); every section is a Region 5 section, unchanged",
       "by": "claude (owner-directed)",
@@ -603,7 +605,8 @@
         }
       ],
       "effective": {
-        "from": "2026-08-27"
+        "from": "2026-08-27",
+        "printed": "August 27, 2026"
       },
       "note": "auto",
       "by": "auto",
@@ -683,7 +686,8 @@
         }
       ],
       "effective": {
-        "from": "2025-09-16"
+        "from": "2025-09-16",
+        "printed": "September 16, 2025"
       },
       "note": "Claude 2026-10-29 at owner's request — check: Region 2 row: the Fraser item below the Spuzzum Creek confluence (that confluence is also the Region 2/3 crossing); the Fraser item is the mainstem, channels/sloughs are their own waters",
       "by": "claude",
@@ -831,7 +835,8 @@
         }
       ],
       "effective": {
-        "from": "2025-04-04"
+        "from": "2025-04-04",
+        "printed": "April 4, 2025"
       },
       "note": "auto",
       "by": "auto",

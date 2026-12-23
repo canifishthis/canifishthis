@@ -427,9 +427,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--no-added-streams", action="store_true",
                     help="skip merging the minted municipal added-streams dataset (on by default)")
     ap.add_argument("--tributaries-of", metavar="NAME|BLK",
-                    help="export the upstream tributary walk of this node as a 'tributaries' layer")
+                    help="export the upstream tributary walk of this node as a 'tributaries' layer of "
+                         "graph.gpkg (turns on --write-gpkg)")
     ap.add_argument("--lakes", action="store_true",
-                    help="export lake inlet/outlet points as a 'lake_io' layer")
+                    help="export lake inlet/outlet points as a 'lake_io' layer of graph.gpkg (turns on "
+                         "--write-gpkg)")
     ap.add_argument("--no-leaf-prune", action="store_true",
                     help="keep unnamed headwater capillaries. The leaf prune removes ~9%% of "
                          "stream vertices and is the switch to reach for first if water is "
@@ -448,7 +450,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="build INTO an atlas a shipped bundle or tile set was cut from. Never what "
                          "you want: its handle table is what they key sections by. Build to a new "
                          "--out and promote it (pipeline.atlas.promote).")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    # (T1713, facts-7) both write a layer INTO graph.gpkg: without it the build died at its very end
+    args.write_gpkg = args.write_gpkg or bool(args.tributaries_of) or args.lakes
+    return args
 
 
 def _refuse_promoted(args: argparse.Namespace) -> None:
@@ -989,8 +994,8 @@ def loop_keep_inputs(b: _Build, graph) -> tuple[Path, dict, dict]:
         if getattr(b, "matches_sha", None):
             # every matched station, a cut or not (the bundle places them all); the file's whole identity is recorded
             # beside the graph (`gauge_matches.json`)
-            from pipeline.gauges.matches import MATCH_FILE
-            files["a gauge"] = MATCH_FILE
+            from pipeline.gauges.matches import match_path
+            files["a gauge"] = match_path()
     if given:
         return given[0], dict(given[1]), sets
     return CURATED.waters.loop_exemptions, files, sets
@@ -1097,7 +1102,7 @@ def gauge_cuts(b: _Build) -> None:
             # MATCHER lives in `gauges.generate` and is deliberately not importable from
             # here — a build that could re-derive a match is a build that can silently
             # change one, and 206 of these were confirmed by a person against a map.
-            from pipeline.gauges.matches import MATCH_FILE, matches_digest, read_match
+            from pipeline.gauges.matches import match_path, matches_digest, read_match
             from pipeline.gauges.matches import REGENERATE as _REGENERATE
             from pipeline.gauges.consume.cuts import split_defs as _gauge_defs
             from pipeline.gauges.consume.shed import load_stations
@@ -1114,8 +1119,8 @@ def gauge_cuts(b: _Build) -> None:
                 # runs between Hope and Lillooet. This is the `--splits` incident exactly —
                 # an omission that produces a plausible result — so it stops the build.
                 raise SystemExit(
-                    f"no gauge matches at {MATCH_FILE}\n"
-                    f"  restore it (git checkout -- {MATCH_FILE}) or regenerate it:  {_REGENERATE}\n"
+                    f"no gauge matches at {match_path()}\n"
+                    f"  restore it (git checkout -- {match_path()}) or regenerate it:  {_REGENERATE}\n"
                     "  or build without cutting rivers at their gauges: --no-gauge-splits\n"
                     "  (a build without them is valid and wrong: a river of 20 sections "
                     "with 18 stations on it\n"
@@ -1134,7 +1139,7 @@ def gauge_cuts(b: _Build) -> None:
                 _d = _rev.get(_r["station"])
                 _by[_d.verdict if _d else "auto"] = _by.get(_d.verdict if _d else "auto", 0) + 1
             _mix = ", ".join(f"{n} {k}" for k, n in sorted(_by.items(), key=lambda kv: -kv[1]))
-            print(f"gauge cuts:     {len(_rows)} offered from {MATCH_FILE.name}  ({_mix})")
+            print(f"gauge cuts:     {len(_rows)} offered from {match_path().name}  ({_mix})")
     b.splits = splits
     b.splits_doc = splits_doc
     b.matches_sha = _matches_sha

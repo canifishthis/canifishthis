@@ -43,8 +43,6 @@ from pipeline.tools.audit.tidal_candidates import _gpkg_geom, _to_lonlat, point_
 import shapely
 
 ROOT = Path(__file__).resolve().parents[3]
-CANDIDATES = GENERATED.review / "tidal/tidal-candidates.json"
-OUT = GENERATED.review / "tidal/tidal-preverify.json"
 
 THRESHOLD_M = 4.0
 THRESHOLD_ERR_M = 1.5          # how wrong the threshold (datum + DEM bias) may be
@@ -263,12 +261,22 @@ def run(cands_path: Path, tree, thr: float, ids: set[str] | None = None) -> dict
     return out
 
 
+def candidates_path() -> Path:
+    """The candidates it reads, asked at the call (T1455): it follows the generated root."""
+    return GENERATED.review / "tidal/tidal-candidates.json"
+
+
+def out_path() -> Path:
+    """The file it writes, asked at the call (T1455)."""
+    return GENERATED.review / "tidal/tidal-preverify.json"
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--candidates", type=Path, default=CANDIDATES)
+    ap.add_argument("--candidates", type=Path, default=candidates_path())
     ap.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     ap.add_argument("--threshold", type=float, default=THRESHOLD_M)
-    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--out", type=Path, default=out_path())
     ap.add_argument("--ids", nargs="*")
     ap.add_argument("--control", type=float, default=0.0, help="negative control: also judge each proposal moved this far upstream")
     ap.add_argument("--profiles", type=Path, help="also dump the sampled profiles here (debug)")

@@ -351,6 +351,17 @@ def shipping(frozen: Mapping) -> List[dict]:
     return [r for r in frozen["placings"] if is_shipping(r)]
 
 
+#: (T1713) the lakes a sheet covers that a NEWER sheet draws: [{the lake's own fields, kept: the newer sheet, at: its
+#: place in the sheet's own list}]
+SUPERSEDED = "lakes_superseded"
+
+
+def covered_lakes(row: Mapping) -> List[dict]:
+    """Every lake the sheet covers, the drawn ones first. A line or band is given to one of THESE, and what falls to a
+    lake a newer sheet draws is left out: given only the drawn ones, it would be drawn as theirs, over the newer chart."""
+    return [*row["lakes"], *(row.get(SUPERSEDED) or [])]
+
+
 def load_units(path: Optional[Path] = None) -> Dict[str, dict]:
     if path is None:
         from pipeline.common.curated import CURATED
@@ -1568,27 +1579,48 @@ def one_survey_per_lake(cands: List[dict], have: Mapping[str, dict], withdraw, h
     if SURVEYS_PER_LAKE != "newest":
         return cands
     # one survey per lake. A lake is drawn by ONE shipping row (a two-lake sheet's two lakes are two lakes)
+    # and a sheet of several lakes loses only the lake with the newer chart (T1713, r2-curate-6: the whole sheet went, and
+    # its other lakes were left with no chart). It is dropped only when every lake of it has a newer one
+    # Asked afresh each time: a lake comes back to its older sheet when the newer one no longer ships
+    for h in have.values():
+        if is_shipping(h) and h.get(SUPERSEDED):
+            for lk in sorted(h.pop(SUPERSEDED), key=lambda lk: lk["at"]):
+                h["lakes"].insert(lk["at"], {k: v for k, v in lk.items() if k not in ("kept", "at")})
     by_lake: Dict[str, List[dict]] = defaultdict(list)
     cand_sheets = {c["sheet"] for c in cands}
-    for c in cands + [h for h in have.values() if is_shipping(h) and h["sheet"] not in cand_sheets]:
+    rows = {c["sheet"]: c for c in cands + [h for h in have.values() if is_shipping(h) and h["sheet"] not in cand_sheets]}
+    for c in rows.values():
         for lk in c["lakes"]:
             by_lake[lk["wbk"]].append(c)
-    drop = set()
+    lost: Dict[str, Dict[str, dict]] = defaultdict(dict)        # sheet -> its lake -> the newer sheet that draws it
     for w, cs in sorted(by_lake.items()):
-        if len({c["sheet"] for c in cs}) < 2:
-            continue
         keep = max(cs, key=lambda c: (c.get("draft_date") or "", c["sheet"]))
         for c in cs:
-            if c["sheet"] == keep["sheet"] or c["sheet"] in drop:
-                continue
-            old = have.get(c["sheet"])
-            if old is not None and is_shipping(old):
-                withdraw(old, "superseded_by_newer_survey", lake=w, draft_date=c.get("draft_date"),
-                         kept=keep["sheet"], kept_draft_date=keep.get("draft_date"))
-            else:
-                hold("older_survey", c["sheet"], lake=w, draft_date=c.get("draft_date"),
+            if c is not keep:
+                lost[c["sheet"]][w] = keep
+    drop = set()
+    for sheet, newer in lost.items():
+        c, old = rows[sheet], have.get(sheet)
+        old = old if old is not None and is_shipping(old) else None
+        if len(newer) < len(c["lakes"]):
+            for w, keep in newer.items():
+                hold("older_survey_of_one_lake", sheet, lake=w, draft_date=c.get("draft_date"), kept=keep["sheet"],
+                     kept_draft_date=keep.get("draft_date"))
+            for row in [c] + ([old] if old is not None and old is not c else []):
+                gone = [{**lk, "kept": newer[lk["wbk"]]["sheet"], "at": i} for i, lk in enumerate(row["lakes"])
+                        if lk["wbk"] in newer]
+                if gone:
+                    row["lakes"] = [lk for lk in row["lakes"] if lk["wbk"] not in newer]
+                    row[SUPERSEDED] = gone
+            continue
+        w, keep = next(iter(newer.items()))
+        if old is not None:
+            withdraw(old, "superseded_by_newer_survey", lake=w, draft_date=c.get("draft_date"),
                      kept=keep["sheet"], kept_draft_date=keep.get("draft_date"))
-            drop.add(c["sheet"])
+        else:
+            hold("older_survey", sheet, lake=w, draft_date=c.get("draft_date"),
+                 kept=keep["sheet"], kept_draft_date=keep.get("draft_date"))
+        drop.add(sheet)
     return [c for c in cands if c["sheet"] not in drop]
 
 
