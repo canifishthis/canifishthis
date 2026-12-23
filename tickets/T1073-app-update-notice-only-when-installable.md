@@ -6,7 +6,7 @@ Status: PARTIAL — built, store-gated notice (the device check accepted as ship
 |---|---|---|---|---|
 |  T1073 | The "app update" notice shows only when this phone can actually install the update | PARTIAL | 0e10879e8, 3ab7492ec | TestFlight install cannot be told at run time (needs native + phone build; follow-up) |
 
-Release: next release
+Release: this release
 Affects: mobile app
 
 Source: owner 2026-11-24 (planning chat), verbatim: "inside the app (for someone on closed and internal) got a

@@ -352,8 +352,9 @@ def place_sheet(row: Mapping, contours: Iterable[Tuple], outlines: Mapping[int, 
     import numpy as np
     from shapely.geometry import LineString, MultiLineString
     from shapely.ops import unary_union
-    from pipeline.bathymetry.placings import place_row
-    lakes = [(lk["item"], int(lk["wbk"].split(":")[1])) for lk in row["lakes"]]
+    from pipeline.bathymetry.placings import covered_lakes, place_row
+    lakes = [(lk["item"], int(lk["wbk"].split(":")[1])) for lk in covered_lakes(row)]
+    drawn = {lk["item"] for lk in row["lakes"]}
     missing = [w for _i, w in lakes if w not in outlines]
     if missing:
         raise ValueError(f"{row['sheet']}: no FWA outline for lake(s) {missing} (layers {LAKE_LAYERS})")
@@ -382,6 +383,8 @@ def place_sheet(row: Mapping, contours: Iterable[Tuple], outlines: Mapping[int, 
     # the zip breaks one contour into arcs at every node: a lake's arcs of one depth are JOINED where they meet
     # (`_merged`) before the minimum, so the minimum drops a short line, never a short arc of a long one
     for (item, native), lines in sorted(groups.items()):
+        if item not in drawn:                   # (T1713) a newer sheet draws this lake
+            continue
         st = stats[item]
         d = depth_m(native, row["units"])
         z, index = depth_line_zoom(native, steps)
@@ -397,7 +400,7 @@ def place_sheet(row: Mapping, contours: Iterable[Tuple], outlines: Mapping[int, 
                            "native": native, "units": row["units"], "index": index, "minzoom": z,
                            "coords": [(round(x, ROUND), round(y, ROUND)) for x, y in line.coords]})
     if EVERY_DRAWN_LAKE_HAS_AN_INDEX_LINE:
-        for item, _w in lakes:
+        for item in drawn:
             stats[item]["index_from_deepest"] = _index_deepest([p for p in pieces if p["item"] == item])
     return pieces, stats
 
@@ -759,7 +762,7 @@ def make(frozen: Mapping, *, build_dir: Path, out: Optional[Path] = None, source
     rows = placings.shipping(frozen)
     reg = registry_items(build_dir)
     require_items(rows, {it["id"] for it in reg}, build_dir)
-    wbks = [int(lk["wbk"].split(":")[1]) for r in rows for lk in r["lakes"]]
+    wbks = [int(lk["wbk"].split(":")[1]) for r in rows for lk in placings.covered_lakes(r)]
     outlines = lake_outlines(tree, wbks)
     # (T1296) each digitised lake over the FWA lakes under it: one key filed over two lakes is split (`digitised.split`),
     # and each lake is banded against its own FWA outline (its thin gaps filled, as on a chart)
