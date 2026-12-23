@@ -1,13 +1,14 @@
 /** One row of search's sheet, drawn from its `Row` (search/rows.ts): a heading, a note, a pointer, a place or a water. */
+import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { Text } from "../Text";
 import { ErrorState } from "../ErrorState";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
-import { capFirst, type LatLon, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, nearRowSub, waterRowWords, type StatusIndex } from "@app/core";
-import type { ItemId } from "@app/data";
+import { capFirst, type LatLon, searchAlsoLine, searchNameLine, SEARCH_BAR, SEARCH_FIND, nearRowSub, waterRowWords, type SalmonFacts, type StatusIndex } from "@app/core";
+import type { ItemId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
-import { isSelected, rowStatus, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
+import { isSelected, useRowStatus, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
 import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
@@ -18,7 +19,7 @@ import { hitProps } from "../regs/hit";
 import { goStop, recentStop, seeStop } from "./keys";
 import { stopProps } from "./listKeys";
 
-export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAddSpot, statusIndex, today, onRecent, onClearRecents,
+export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAddSpot, statusIndex, today, source, salmon = null, onRecent, onClearRecents,
                           active = null }: {
   r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction) => void; onOpenWater: (item: ItemId) => void;
   /** (T927) a boundary place's open action: its water, at the place (absent: the water as a name opens it) */
@@ -26,6 +27,8 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
   /** (T1482) the point row's "Add a spot here": the add flow at that point (absent: no such button) */
   onAddSpot?: (at: LatLon) => void;
   statusIndex: StatusIndex | null; today: Date;
+  /** (T1733) the source a row reads its water from, and the salmon facts the map holds: DFO closures count in the dot */
+  source: WaterSource; salmon?: SalmonFacts | null;
   /** (T247) a recent search tapped: search it again */
   onRecent?: (q: string) => void;
   /** (T247) the recents' Clear */
@@ -141,11 +144,12 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
            stop={r.key} highlight={active === r.key ? "row" : null} />
     );
   }
+  const dots: DotReads = { source, index: statusIndex, facts: salmon, on: today };
   if (r.t === "near") {
     const t: SearchTarget = { kind: "water", item: r.near.item, name: r.near.name };
     return (
-      <Hit palette={palette} tone={palette.accent} name={r.near.name}
-           status={rowStatus(r.near.item, statusIndex, today)}
+      <WaterHit palette={palette} tone={palette.accent} name={r.near.name}
+           item={r.near.item} dots={dots}
            sub={nearRowSub(r.near.kind, r.near.km)}
            selected={isSelected(pick, t)}
            label={SEARCH_BAR.show(r.near.name)}
@@ -161,8 +165,8 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
     const c = r.cut;
     const t: SearchTarget = { kind: "cut", cut: c };
     return (
-      <Hit palette={palette} tone={palette.accent} name={c.words}
-           status={rowStatus(c.item, statusIndex, today)}
+      <WaterHit palette={palette} tone={palette.accent} name={c.words}
+           item={c.item} dots={dots}
            alias={c.matchedAs !== null ? searchAlsoLine(c.matchedAs) : null}
            sub={SEARCH_FIND.cutLine(c.water)}
            selected={isSelected(pick, t)}
@@ -179,8 +183,8 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
   const named = words.spoken;
   const t: SearchTarget = { kind: "water", item: h.item, name: h.name };
   return (
-    <Hit palette={palette} tone={palette.accent} name={h.name}
-         status={rowStatus(h.item, statusIndex, today)}
+    <WaterHit palette={palette} tone={palette.accent} name={h.name}
+         item={h.item} dots={dots}
          alias={searchNameLine(h)}
          sub={words.sub}
          strongSub={r.dup}
@@ -191,6 +195,13 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
          onGo={() => onOpenWater(h.item)}
          stop={r.key} highlight={highlightOf(r.key, active)} />
   );
+}
+
+interface DotReads { source: WaterSource; index: StatusIndex | null; facts: SalmonFacts | null; on: Date }
+
+/** A water's row: `Hit` with the dot its water wears on the map's day. */
+function WaterHit({ item, dots, ...row }: { item: ItemId; dots: DotReads } & Omit<ComponentProps<typeof Hit>, "status">) {
+  return <Hit {...row} status={useRowStatus(dots.source, item, dots.index, dots.facts, dots.on)} />;
 }
 
 /** (T858) which of a result's two controls the keyboard highlights: the row, its open action, or neither. */

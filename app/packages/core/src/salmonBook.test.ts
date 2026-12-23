@@ -15,7 +15,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { closeForFinfish, type RegsPage } from "./regs";
-import { decodeSalmonHead, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonStripOf, salmonTable, SalmonError,
+import { decodeSalmonHead, gearTabsFor, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonStripOf, salmonTable, SalmonError,
          type SalmonFacts } from "./salmon";
 import { salmonGlance } from "./glance";
 import { composeChain, feedTables, parseSalmonFeed, withSalmonFeed, type SalmonFeed } from "./salmonFeed";
@@ -130,12 +130,13 @@ const finFeed = () => FEED({ verdicts: [{ s: "closed", t: "Not opened by DFO: cl
 /** an open provincial page, as `buildRegsPage` shapes the parts `closeForFinfish` reads */
 const OPEN_PAGE = {
   status: "open", who: { age: "adult", residency: "resident" },
-  header: { name: "Stamp River", dot: "open", dayWord: "Today", date: "Oct 10", dateAria: "", place: null, tabs: [] },
+  header: { name: "Stamp River", dot: "open", dayWord: "Today", date: "Oct 10", dateAria: "", place: null,
+            tabs: [{ tab: "keep", label: "Keep" }, { tab: "gear", label: "Gear" }, { tab: "methods", label: "Methods" }, { tab: "licence", label: "Licence" }] },
   keep: { order: ["strip", { group: 0 }, "otherFish", "possession"], inherited: null, banner: null, whereNot: null, outside: null,
           strip: { status: "open", line: [{ kind: "status", text: "Open" }, { kind: "when", text: "today" }, { kind: "soon", text: "Closed from Nov 1" }],
                    runs: [], todayAt: 0.77, months: [], legend: [] },
           groups: [{ title: "Trout" }], plainRows: [], otherFish: [{}], otherFishKey: [], caveats: [], possession: {} },
-  licence: { any: 1 }, gear: null, methods: null,
+  licence: { any: 1 }, gear: { closed: null, closedMore: [], lines: [{}] }, methods: { closed: null, closedMore: [] },
 } as unknown as RegsPage;
 
 describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout included — offline and live", () => {
@@ -148,6 +149,9 @@ describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout inclu
       expect([page.status, page.header.dot, page.licence, page.keep.strip!.status, page.keep.strip!.line]).toEqual(
         ["closed", "closed", null, "closed", [{ kind: "status", text: "Closed" }, { kind: "when", text: "today" }]]);
       expect([page.keep.order, page.keep.groups, page.keep.otherFish, page.keep.possession]).toEqual([["strip", "banner"], [], null, null]);
+      // (T1678) closed to all fishing: no gear, no methods, no Licence tab, as on a day the book closes
+      expect([page.gear, page.methods, page.header.tabs.map((t) => t.tab), gearTabsFor(page, null, salmonStripOf(card, page.keep.strip), card)])
+        .toEqual([null, null, ["keep", "gear", "methods"], { gear: null, methods: null, salmonGear: null }]);
       expect(page.keep.banner!.paras).toEqual(
         ["DFO closes this water to all fishing today (a finfish closure), trout and other fish included: Finfish closure (Aug 25–Oct 15)"]);
       const nov = salmonCard(F, { sids: [1], item: null }, new Date(2026, 10, 1));
