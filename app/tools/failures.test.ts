@@ -241,7 +241,7 @@ export const FINE: Record<string, { n: number; why: string }> = {
   "packages/ui/src/release.ts": { n: 1, why: UNCACHE },
   "packages/ui/src/replaced.ts": { n: 2, why: "T1016: reloadOnce, T1330: reloadOncePerRelease — session storage that throws (a blocked or private window) means NO automatic reload (it could loop); the reason is returned, and createReplacedState shows it on the notice and reports it (ReplacedRefreshNotMade)" },
   "packages/ui/src/runTiming.ts": { n: 3, why: PREF },
-  "packages/ui/src/spots.ts": { n: 2, why: "T314: one spot's fill kept and asked again next refresh; the retry runner (write() shows and reports)" },
+  "packages/ui/src/spots.ts": { n: 3, why: "T314: one spot's fill kept and asked again next refresh; the retry runner (write() shows and reports); T1732: the Refresh button waits for that same write" },
   "packages/ui/src/sync.ts": { n: 2, why: "stamps: the update service shows these failures (SyncErrorSheet) and reports them (failSource)" },
   // (T431) the feeds worker: a server job, so "handled" is WORKER_HANDLES (logged / answered / recorded); what is left is
   "workers/feeds/src/backup.ts": { n: 5, why: "(T559) a personal record whose date cannot be read: a report is aged by its folder day, an error kind is never copied; (T994 #3) an outbox that does not parse is not copied (skipped, named, the run failed), and an outbox copy that does not parse is deleted by the prune (it may hold a report's words); (T999) a backup manifest that does not parse is collected, and the prune / forget-report THROWS naming it once the copies that had to go are deleted (a throw at the first one would leave a privacy deletion undone)" },
