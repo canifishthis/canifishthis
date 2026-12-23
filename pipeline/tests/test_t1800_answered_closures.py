@@ -204,6 +204,7 @@ def test_the_note_binds_the_lake_and_the_other_rules_of_the_row_stay(entry_id, n
     w.joins("creek into the lake", "lake:the lake", 400, "lake_in")
     graph, registry = w.graph(), {river: _item(river, ("river",), (cut, "lake:the lake")), lake: _item(lake, ("lake:the lake",))}
     entry = _raw(entry_id)
+    assert "extents" not in entry
     whole = [r["rule_id"] for r in entry["rules"] if r["extents"] == [{"op": "whole"}]]
     with_the_lake = [_build(entry, _rule(entry, r), graph, registry, [river]) for r in whole]
     assert _build(entry, _rule(entry, note_id), graph, registry, [river]) == ["lake:the lake"]

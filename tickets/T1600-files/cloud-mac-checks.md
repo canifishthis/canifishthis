@@ -41,6 +41,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    `campbell_river.r2` is on 36,026 to 35,926 m, the dam's cut IS the end of Upper Campbell Lake (no piece above it), and 35,881 to 36,026 m
    gains the two rules that start at the dam; the Puntledge `puntledge_river.r2` goes down to 6,801 m (was 7,009 m).
    Bighorn Creek (`gnis:12449`) and its side creeks gain `wigwam_river_upstream_km42.r1` to `.r3`, and nothing of the Wigwam below km 42 does.
+   Read the place words on both pages: the Wigwam's cut label stops at "on the Bighorn", and "Bighorn Creek" now follows it.
    Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
    `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
 

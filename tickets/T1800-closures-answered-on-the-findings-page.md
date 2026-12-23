@@ -9,7 +9,7 @@ Status: IN PROGRESS — built 2026-12-23, waits for the atlas and data build.
 Release: this release
 Affects: data
 
-## The owner's answers (2026-12-23, taps on his findings page, notes in his words)
+## The owner's answers (night of 2026-12-22 to 23: evening of the 22nd in Vancouver, the 23rd in UTC; taps on his findings page, notes in his words)
 | card | answer | what the option says |
 |---|---|---|
 | q-closures-zymoetz | **yes** | move the Jan 1-June 15 line to the first power line crossing. Note: "this is tricky could we add this with the evidence to the gotchas both sides should be represented." |
@@ -73,7 +73,8 @@ place "downstream from the base of Stotan Falls" starts at the same point.
 - Its row only says "A tributary of Wigwam River; see Wigwam River", so no rule reached it. The Wigwam row that includes tributaries (above
   km 42, p.40) now also binds the creek and its side creeks: all trout and char released, bait ban, No Fishing Sept 1-Oct 31.
 - Against: the creek joins just below that row's lower end, so the book does not say which Wigwam row it means. Both rows release and ban
-  bait; only this one closes. RULINGS T9 (a creek that joins at a line goes with both sides) points the same way.
+  bait; only this one closes. The mouth is 5.5 m from the cut, and RULINGS T9 (a creek at a
+  confluence cut goes with both sides) points the same way.
 
 **Seton Lake and Morice Lake: a note** (Region 3, p.32; Region 6, p.52; RULINGS E2, as T1661 did for Weaver Lake)
 - `seton_river.r4` on Seton Lake: "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake", No Fishing Apr 1-May 31. The

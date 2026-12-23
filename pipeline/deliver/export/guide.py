@@ -220,7 +220,7 @@ def guide_entries(d: dict) -> dict:
                        "the regulations, on the waters it matches, in the region those "
                        "waters lie in ('MARA LAKE — See Shuswap Lake in Region 3': Shuswap "
                        "Lake's row covers Mara Lake). Where the target does not cover the "
-                       "pointer's water (Panther Lake, Bighorn Creek, Nation River, the Arrow "
+                       "pointer's water (Panther Lake, Nation River, the Arrow "
                        "Lakes rows) that water carries only what else binds it — a gap in "
                        "the target's reach, never something the pointer supplies. "
                        "`unresolved` (no `entry_ids`) is a pointer that names no row — show "
