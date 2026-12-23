@@ -252,6 +252,8 @@ describe("in-season: the words, whole", () => {
     expect(inSeasonDates("2026-10-15", "2026-11-30")).toBe("Oct 15–Nov 30");
     expect(inSeasonDates("2025-09-16", "2026-01-31")).toBe("Sep 16, 2025–Jan 31, 2026");
     expect(inSeasonDates("2026-04-01", null)).toBe("since Apr 1, 2026");
+    // (T1673) a change of one day names the day once
+    expect(inSeasonDates("2026-10-15", "2026-10-15")).toBe("Oct 15");
     expect(inSeasonDates(null, null)).toBeNull();
   });
   it("the banner line, as the owner wrote it", () => {

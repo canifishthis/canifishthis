@@ -37,6 +37,8 @@ export function GlossaryPage({ glossary, term, onTerm, onCloseTerm, palette }: {
   palette: Palette;
 }) {
   const [q, setQ] = useState("");
+  // (T1673) how far the A–Z list was scrolled: an open term takes the list's place, and Back lands where the reader was
+  const kept = useRef(0);
   const g = glossary.value;
   const searching = q.trim().length > 0;
   const rows = useMemo(() => (g && searching ? glossaryRows(g.terms, q) : []), [g, q, searching]);
@@ -79,7 +81,7 @@ export function GlossaryPage({ glossary, term, onTerm, onCloseTerm, palette }: {
             contentContainerStyle={{ paddingBottom: 40 }}
             ListEmptyComponent={<Note palette={palette} text={MENU_WORDS.glossary.none(q.trim())} />}
             renderItem={({ item, index }) => <TermRow r={item} first={index === 0} palette={palette} onTerm={onTerm} />} />
-        : <Lettered sections={lettered.sections} rail={lettered.rail} palette={palette} onTerm={onTerm} />}
+        : <Lettered sections={lettered.sections} rail={lettered.rail} palette={palette} onTerm={onTerm} kept={kept} />}
     </View>
   );
 }
@@ -113,11 +115,14 @@ function SearchBox({ q, setQ, palette }: { q: string; setQ: (s: string) => void;
 }
 
 /** The A–Z list: a sticky letter head over each letter's terms, the rail beside it. */
-function Lettered({ sections, rail, palette, onTerm }: {
+function Lettered({ sections, rail, palette, onTerm, kept }: {
   sections: readonly { letter: string; rows: readonly GlossaryRowVM[] }[];
   rail: readonly { letter: string; has: boolean }[]; palette: Palette; onTerm: (id: string) => void;
+  kept: { current: number };
 }) {
   const scroll = useRef<ScrollViewInstance>(null);
+  // where the list starts, put back once its rows are laid out (before that there is nothing to scroll)
+  const back = useRef(kept.current);
   const at = useRef<Record<string, number>>({});
   const head = useRef(0);
   const [showing, setShowing] = useState<string | null>(null);
@@ -156,6 +161,8 @@ function Lettered({ sections, rail, palette, onTerm }: {
     <View style={{ flex: 1, flexDirection: "row" }}>
       <ScrollView ref={scroll} testID="glossary-list" focusable style={{ flex: 1 }} stickyHeaderIndices={sticky}
                   keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}
+                  onScroll={(e) => { if (!back.current) kept.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={100}
+                  onContentSizeChange={() => { const y = back.current; back.current = 0; if (y) scroll.current?.scrollTo({ y, animated: false }); }}
                   onScrollBeginDrag={() => setShowing(null)}>
         {children}
       </ScrollView>
