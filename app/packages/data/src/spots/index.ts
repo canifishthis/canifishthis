@@ -7,13 +7,13 @@
  */
 export type { Spot, SpotReading, DailyWeather, DailyGauge, LeadUp, Visit, VisitSpot } from "./model";
 // T294 / T1317: a spot holds every visit; each reads as a spot (`visitSpot`) and is written back alone (`withVisit`)
-export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, spotOf, spotOnly, spotVisits,
-         visitIdOf, visitSpot, withVisit } from "./visits";
+export { addVisit, captureVisit, latestVisitId, onVisit, rateVisit, removeVisit, rereadVisitRecord, withRereadRecord, spotOf, spotOnly, spotVisits,
+         visitIdOf, visitSpot, withVisit, withVisitOf } from "./visits";
 export { spotLabel, isUntitled } from "./model";
 export { hasSameSpot, spotFromSharedLink } from "./sharedSpot";
 export { captureSpot, type WeatherSource } from "./capture";
 export { openSpots, openFolders, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore,
-         openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openMapCacheStore, openSatelliteSweepStore,
+         openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openMapCacheStore, openSatelliteSweepStore,
          openInstallIdStore, openNotifyStore, openHeldCopyStore, openPushStore, openMapGuardStore, openFirstStartStore } from "./store";
 export { openSpotsWith, type SpotsFs } from "./core";
 // (T1317) the spot page's ⋯ Move to folder: the folders' file and the move
@@ -37,7 +37,7 @@ export { syncBackupSet } from "./backupSet";
 export { comingConditions, fetchLike, NOTHING_FETCHED, readLike, visitConditions, visitHour, writeLike,
          type LikeFetched, type LikeSources, type LikeStore } from "./likeVisit";
 // T170: the visit day's flow from the day's record — the one read (`flowOnDay`), HYDAT from our data host, the fill
-export { dayFlowAskable, dayFlowStation, fillDayFlow, storedHydat, readingIsTheDays, visitDay, type DayFlowAnswer,
+export { dayFlowAskable, dayFlowOf, dayFlowStation, fillDayFlow, storedHydat, readingIsTheDays, visitDay, type DayFlowAnswer,
          type HydatDaily } from "./dayFlow";
 // Q161: the trip day's gauge panel for a spot added for an earlier day
 export { savedGauges } from "./dayFlow";

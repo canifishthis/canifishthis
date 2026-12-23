@@ -44,3 +44,19 @@ describe("notify.json that cannot be read (T554 item 2)", () => {
     expect(st.now()).toBe("not json");
   });
 });
+
+describe("(T1694) one failed read of notify.json never loses the alerts", () => {
+  it("the last state read stands, reported; a change throws and writes nothing; the next good read is whole", () => {
+    const got: string[] = [];
+    undo = setFailureSink((e) => got.push(String(e)));
+    let text = JSON.stringify({ ...NOTIFY_DEFAULT, on: true, toldRelease: "r-1" }), broken = false;
+    const n = createNotifySettings({ read: () => { if (broken) throw new Error("EIO"); return text; }, write: (t) => { text = t; } });
+    const good = n.read(), saved = text;
+    broken = true;
+    expect(n.read()).toEqual(good);
+    expect(() => n.update((s) => ({ ...s, runs: [{ at: 1, ms: 1, result: "x" }] }))).toThrow("EIO");
+    expect([text, got]).toEqual([saved, ["Error: EIO"]]);               // MUTATION PIN: the file without its alerts
+    broken = false;
+    expect(n.read()).toEqual(good);
+  });
+});

@@ -31,7 +31,7 @@ describe("(T1549) the download view's words", () => {
     const vm = corridorDownloadVM(river({ state: "failed" }), { ios: false, failure: "TileRegionError DISK_FULL" });
     expect([vm.view, vm.head, vm.line, vm.note, vm.small, vm.cancel, vm.close]).toEqual(
       ["failed", "The download stopped", null, "The phone is full. Free some space, then try again.",
-       ["We got a report of this problem."], null, "Close"]);
+       [], null, "Close"]);
   });
   it("no estimate: the bytes so far, no estimate line", () => {
     const vm = corridorDownloadVM(river({ of: null }), { ios: false });

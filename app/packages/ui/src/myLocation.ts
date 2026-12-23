@@ -39,6 +39,8 @@ export interface MyLocation {
   fix: Fix | null;
   /** counts up each time the map should centre on `fix` */
   centre: number;
+  /** (T1681) the last `centre` a map carried out, kept here so a map made again (back from Spots or More) does not take it as new */
+  centred: { current: number };
   /** (T384) the zoom that centre goes to; null: a press's (street scale, or nearer if the map is already) */
   zoom: number | null;
   /** a line when location was refused or not found, else null */
@@ -70,6 +72,7 @@ export function useMyLocation(locate: Locate | null): MyLocation | null {
   const [on, setOn] = useState(false);
   const [following, setFollowing] = useState(false);
   const [centre, setCentre] = useState(0);
+  const centred = useRef(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
@@ -128,7 +131,7 @@ export function useMyLocation(locate: Locate | null): MyLocation | null {
   const offer = useCallback(() => setOffered(true), []);
   const release = useCallback(() => { setFollowing(false); }, []);
   const dismiss = useCallback(() => setNotice(null), []);
-  return locate ? { on, following, fix, centre, zoom, notice, busy, offered: offered && !on, offer, press, open, release, dismiss } : null;
+  return locate ? { on, following, fix, centre, centred, zoom, notice, busy, offered: offered && !on, offer, press, open, release, dismiss } : null;
 }
 
 /** (T384) Where "asked on the first open" is kept (`@app/data` `openLocationAskStore`): "asked", or nothing yet. */

@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from pipeline.common.models import BlkChain, SplitDef, SplitPoint
+from pipeline.common.models import AnchorType, BlkChain, SplitDef, SplitPoint
 
 #: Words a split label may not START with: they open a phrase ("within 100 m downstream of the falls
 #: ...", "in Moricetown Canyon or within ...", "signs about 2 km ..."), not a place.
@@ -183,7 +183,7 @@ def _flatten_waterbodies(data: dict) -> tuple[list[dict], list[tuple[str, str]]]
         wb_tgt = _norm_target(wb.get("applies_to"))
         for s in wb.get("splits", []):
             if not isinstance(s, dict) or not s.get("id"):
-                continue
+                raise ValueError(f"splits.json validation: a split of {wb.get('name', '?')!r} has no `id`: {str(s)[:120]}")
             d = dict(s)
             tgt = _norm_target(s.get("applies_to")) or wb_tgt   # per-split override wins
             if not tgt:
@@ -230,21 +230,16 @@ def load_split_defs(path: str) -> list[SplitDef]:
     defs: list[SplitDef] = []
     skipped: list[tuple[str, str]] = []
     for e in entries:
-        if not isinstance(e, dict) or not e.get("id"):
-            continue
         try:
             defs.append(SplitDef.from_dict(e))
         except ValueError as exc:
-            skipped.append((e.get("id", "?"), str(exc)))
+            skipped.append((e["id"], str(exc)))
     if skipped:
-        # Say WHY, per split. This used to report every skip as "needs applies_to", which is only one
-        # of the reasons `SplitDef.from_dict` rejects a row — a lake anchor carrying an offset was
-        # refused by model validation and reported as a targeting problem, so six curated cuts vanished
-        # from a full build behind a warning that pointed at the wrong thing.
-        import logging
-        logging.getLogger(__name__).warning(
-            "load_split_defs: skipped %d split(s):\n%s", len(skipped),
-            "\n".join(f"    - {i}: {why}" for i, why in skipped[:12]))
+        # Say WHY, per split, and STOP. A skipped cut was only warned about, and it never reached the "could not
+        # place" list the promote gate reads, so a typo in one cut built an atlas without it. Six curated cuts once
+        # vanished from a full build this way.
+        raise ValueError(f"splits.json validation: {len(skipped)} split(s) cannot be read, fix each and rebuild:\n"
+                         + "\n".join(f"    - {i}: {why}" for i, why in skipped))
     ids = [d.id for d in defs]
     dupes = {i for i in ids if ids.count(i) > 1}
     if dupes:
@@ -308,6 +303,21 @@ def write_resolved(points: list[SplitPoint], path: str) -> None:
 #: (`[]` when none). A cut that drops is never silent: the build prints each one and `pipeline.atlas.promote` refuses a
 #: candidate holding an authored one (`--accept-unplaced-cuts` after reading the list).
 UNPLACED_FILE = "split_unplaced.json"
+
+
+def not_made(missed: list[SplitPoint], applied: list[SplitPoint]) -> list[dict]:
+    """`UNPLACED_FILE` rows for the split defs that resolved to a point and yet have no boundary on the graph: every
+    point of the def is in `missed` (`sectionizer.split_graph_at`). A def that stands on one of its blue lines is
+    placed; its other points are printed by the build."""
+    stands = {p.split_id for p in applied}
+    at: dict[str, list[SplitPoint]] = {}
+    for p in missed:
+        if p.split_id not in stands:
+            at.setdefault(p.split_id, []).append(p)
+    return [{"split_id": sid, "anchor_type": ps[0].anchor_type.value, "source": "gauge" if ps[0].anchor_type is AnchorType.gauge else "curated",
+             "reason": "resolved, but no boundary could be cut there (inside a lake, past the line's end, or on an id "
+                       "already taken): " + ", ".join(f"blk {p.blk} at {p.route_measure:.0f} m" for p in ps)}
+            for sid, ps in sorted(at.items())]
 
 
 def write_unplaced(rows: list[dict], out_dir, log=print) -> None:

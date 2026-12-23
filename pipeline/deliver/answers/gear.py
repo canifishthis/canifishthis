@@ -654,14 +654,22 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
                 row["why"] = "banned_roe_ok"
             elif x["s"] != "ban":
                 row["why"] = "allowed"
-        if el == "roe" and x is not None and x["s"] == "allow" and pos and \
+        if fly_only and row.get("why") != "bait_ban":
+            # (T1658, answers-6; owner 2026-12-22: "Flyfishing implies artificial lure ") fly fishing is "a line to which
+            # only an artificial fly is attached" (p.80): no natural bait on it, though the row prints no bait ban (the
+            # Stellako River) — `bait_ban` stays the book's own ban. No `why`: the installed apps print a code they do not
+            # know, and the frame already leads with "Fly fishing only"
+            row = {"element": el, "ok": False, "by": ref(elems["method:fly_fishing"]["e"])}
+        elif el == "roe" and x is not None and x["s"] == "allow" and pos and \
                 "roe" in (pos["c"].get("of") or []):
             row["carry_kg"] = pos["c"].get("max")
         probe = "dead_fin_fish" if el == "fin_fish" else el
         held = [e for e in circ if e["c"].get("slot") == "bait"
                 and (e["c"].get("allow") or e["c"].get("only"))
                 and says_about(e["c"], probe) == "allow"
-                and all(method_ok(m) for m in e["circ"])]
+                and all(method_ok(m) for m in e["circ"])
+                # on fly-only water an allowance holds only for another way to fish (set lining, RULINGS G4)
+                and (not fly_only or any(m in METHOD_TOKENS and m not in ("angling", "fly_fishing") for m in e["circ"]))]
         if held:
             row["also_allowed"] = [circ_ref(e) for e in held]
             row["allowances"] = allowances(el, held, ref)

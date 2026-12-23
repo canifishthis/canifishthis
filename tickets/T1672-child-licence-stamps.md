@@ -6,7 +6,7 @@ Status: IN PROGRESS — built; its two new lines wait for Dawson's pick
 |---|---|---|---|---|
 | T1672 | A child's licence answer: stamps and own limit | IN PROGRESS | — | the word pick, review, merge after PR 1178 |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (kinds-1, kinds-2). Dawson answered yes to both.

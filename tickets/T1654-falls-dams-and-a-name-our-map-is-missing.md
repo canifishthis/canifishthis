@@ -28,7 +28,9 @@ where its position came from and the full note from `data/curated/waters/cuts.js
 
 ## Work
 1. Check each of the 34 places: does it exist, and where? Write a source on every row: dataset and id, licence, link, date.
-   A place with no source is not drawn.
+   A place with no source is not drawn. First pass, 2026-12-22: [places-with-sources.csv](T1654-files/places-with-sources.csv).
+   10 have a source, 2 have a falls with no name on it, 5 only something near by, 15 none. 2 disagree with our split point: Albert
+   Canyon (1.4 km) and Ptarmigan Creek falls (332 m, a dam at our point). Verdicts are proposals until the owner has seen them.
 2. Falls names: look for each in BC Geographical Names and the Freshwater Atlas first, then OSM (credited as OSM's).
 3. Decide with the owner what a fish fence looks like on the map (it is there for part of the year). Pictures first (34d).
 4. Add the points and names in the data build, with the source kept in the row. Look at T1649 first: it checks falls and
