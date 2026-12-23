@@ -28,7 +28,7 @@ Seen on GitHub December 22, 6 PM. Look again before each step. The order to merg
 | The one-part river link | #1147 | main merged in; its old question, "into 1.1.0 or not", is answered by his pick |
 | A Mac test first | #1132 (first, others wait on it) #1167 #1168 | the Mac, part B of `mac-ready.md` |
 | The one data build | #1135 #1141 #1207, T1645 step 2, T1675, T1676, T1686 | the Mac, `mac-data-build.md` |
-| Closures by other laws, same build | #1181 (T1720 drinking water areas, and T1722 the five National Wildlife Areas, coming on the same branch); T981 the city rules | #1181: the Mac. T1722: code, its look and words shown to him as pictures, a second review, a new atlas. T981: his q-city answers first, then code and a second review |
+| Closures by other laws, same build | #1181 (T1720 drinking water areas, and T1722 the five National Wildlife Areas, coming on the same branch); T981 the city rules | #1181: the Mac. T1722: code, its look and words shown to him as pictures, a second review, a new atlas. City rules (T1723, #1233 on top of #1181): his yes on q-city-11 to 19 first (up to 13 waters), then a second review. Both need a full new atlas. Dock and beach notes, Sardis Pond's ages, 21 Mile Creek and Chilliwack's nature areas: after 1.1.0 |
 | Ruled, built, in the same build | #1224 (T1653, T1660 to T1664); T1657 comes with T1675 (no PR seen yet) | the same data build. T1662 needs the new atlas first |
 
 **Left out if late** (none holds 1.1.0; a finished fix that lands a little after the cutoff is weighed, not dropped by rule):
@@ -90,7 +90,8 @@ same with municipal ones once we go through them". There is one build, so it sta
 accepts are all ready. December 27 is now the earliest day, not a likely one: T1722 has no code, and the city rules wait for his
 answers. Claude's proposal: the build waits for them, and rc.2 goes to staging on December 28 without the data, so the other fixes
 are tried meanwhile. The data then comes in rc.3, and the final tag, the store builds and the website of 1.1.0 move by the same
-days. January 1 does not wait: way 2 in part 4 covers it. No city rule goes in before he has answered it.
+days. January 1 does not wait: way 2 in part 4 covers it. No city rule goes in before he has answered it; if his city
+answers are all that is missing, ask him whether the build waits or goes without them.
 
 **If the data build is not clean by Mon Dec 28 noon:** do not arm its PRs. Make rc.2 from main without them, so the app and website
 fixes go on. The data then comes in rc.3, or he decides to ship without it.
@@ -112,9 +113,11 @@ pick and no other pull request. A site built by December 31 with it needs no reb
 Tested by its own thread on production's data: 38 waters, 108 comparisons with freshly drawn pages, no difference. No whole site build yet.
 His "checking for updates" sign is a separate, later pick and holds nothing. The switches reach the public in one of two ways:
 1. With 1.1.0's website on December 31. This is the plan.
-2. If 1.1.0 is late: branch `fix/T1739-on-v1.0.0`, that one change on `v1.0.0`, built and deployed as the website alone, by hand and only on
-   his word. Its website tests pass; the rest of the suite was not run. Do not build it across midnight, and run the
-   empty-page check below on it. Decide it on December 30.
+2. If 1.1.0 is late, or earlier if he wants it: the website copy. Branch `fix/T1739-on-v1.0.0` (the switches on `v1.0.0`) plus the
+   app files of #1231 (T1743, closed lakes that turn blue after Depth, live now), built and deployed as the website alone, by hand
+   and only on his word. Decide it by December 30.
+
+**That copy may go out before December 31**, on any day the Mac has a free half day. Its steps: `T1606-files/website-copy.md`.
 
 Drawing a page takes up to twice as long with it. On the first staging build look at the job's time (it stops at 180 minutes; 37 to 45
 before) and at `budget.json` (the 95th-percentile page must stay under 16 KB gzip; the estimate is 14).

@@ -1,0 +1,20 @@
+# T1606: the website copy with the date switches (v1.0.0 plus two fixes)
+
+For part 4 of [plan-1-1-0.md](plan-1-1-0.md): the live website gets the date switches (T1739) and T1743's map fix without 1.1.0. A
+proposal: nothing is deployed until the owner says so.
+
+**Can it go before December 31? Yes**, on any day the Mac has a free half day. A build made now already covers every day to March
+31. It must not run beside the one data build or a release (heavy.sh, rule 18).
+
+**The website copy, step by step** (it touches no data, no phone and no feeds worker, and the 1.1.0 website later goes over it):
+1. [cloud] Put #1231 (commit 95b56d990) on `fix/T1739-on-v1.0.0`. Tried December 22: it applies, both type checks pass, and of 152 test
+   files about the website build and the map 149 passed and 2 were skipped; the one that failed passes with that commit. Not run:
+   the rest of the app suite, which is too slow in the cloud.
+2. [Mac] In a clean worktree of that branch: the whole app suite, then the two builds of Step 7, item 6 as `v1.0.0`'s own
+   release-by-hand.md has them, on `r-b533cb47afd5` (look first that this release is still on the Mac). Start in the morning,
+   never across midnight: drawing takes up to twice as long with the switches, on a build without T1643's speedups.
+3. [Mac] The empty-page check (part A, step 4 of `mac-ready.md`) must print nothing. `deploy/prod/site.sh --dry-run`. Serve the
+   result locally and open a few waters, one that closes January 1, with the clock set later.
+4. [owner] `CONFIRM_PROD=canifishthis.ca deploy/prod/site.sh` in that worktree. Then Claude runs `smoke-staging.mjs --production`.
+5. If it is wrong: deploy the site that is live now again (commit af0b3cbdc, `v1.0.0` plus a phone build number). Keep a copy of
+   it built.
