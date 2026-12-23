@@ -10,6 +10,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
+import { searchCover } from "../SearchSheet";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
 import { MapDayStrip } from "../DayCalendar";
@@ -128,7 +129,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // shell's `rail.fly` / `arrive` (its key unchanged since before the card) would send the map back to the old box, and so would the restore
   // going out after its 3 s (T1506)
   const shellFit = rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
-    : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
+    : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine,
+                                      // (T1735) a phone's results list stands over the map's lower half: the pick is framed above it
+                                      cover: wideSearch ? null : searchCover(insetTop) }
     : arrive;
   const shellKey = shellFit?.key ?? null;
   const restored = useRef<RestoreHold | null>(null);
