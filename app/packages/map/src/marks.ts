@@ -1,7 +1,7 @@
 /**
  * A boundary mark's label (P15, `MapProps.marks`), kept inside the map. The prototype's `--dx` (`regs-v11.html`
  * `placeMarks`) moved the label's POINT sideways by what would hang over an edge; as a map point that was wrong (T929,
- * a tester on 0.8.3: "the labels for the sections just move around with you as you pan"): a mark off screen had its
+ * a tester on 0.8.3: the labels moved with the map as it was panned): a mark off screen had its
  * label pulled up to 100 px inside the edge at every settle, so the label followed the camera, and a shift measured in
  * pixels at one zoom was another distance at the next. Now the label's point IS the mark's (the cut point it names) and
  * only its ANCHOR changes: centred over the ring where there is room, hanging right of it near the left edge and left of
