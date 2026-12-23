@@ -7,14 +7,13 @@ the Mac's page, `mac-data-build.md` on the `notes` branch. This page is the orde
 READY means: the code is written, its second review is done, `ci ok` is green on its last commit, main is merged in by its own thread, and
 it waits for no answer from the owner.
 
-1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), T1686, T1675 (with T1657), T1676, T1751,
-   T1752 (its POLICY_VERSION 61 goes over #1141's 60), #1181 (T1720 and T1722), and #1233 (the city rows he accepted; every city card is
-   answered). What must be in: #1135, #1181 and #1233. The others go without if they are late. T1675, T1676, T1751 and T1752 are built but
-   have no pull request yet, and the Mac cannot read them until they do: their thread was asked to open all four by December 25.
+1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), T1686, #1256 (T1675, T1657, T1751), #1255
+   (T1676, T1752), #1181 (T1720 and T1722), and #1233 (the city rows he accepted; every city card is answered). What must be in: #1135,
+   #1181 and #1233. The others go without if they are late. T1686 has no pull request seen yet.
 2. **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
    Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181 and #1233 each cut the mini release again
    (`app/packages/data/dev/mini-release`). Do not pick a side: cut it once more on this branch after the last merge. In
-   `tickets/T1600-files/cloud-mac-checks.md` keep the lines of both. A clash in a generated file is never settled by hand.
+   `tickets/T1600-files/cloud-mac-checks.md` keep the lines of both, and in `RULINGS.md` both sides. POLICY_VERSION is #1255's 61, over #1141's 60. A clash in a generated file is never settled by hand.
    A clash in any other file: stop and tell the cloud. After the last merge run the generators again, and read their diff:
    `python -m pipeline.tools.mini_release --write` then `--check`; `python -m pipeline.deliver.answers.model`;
    `python -m pipeline.tools.emit.pack`, `emit.notice` and `emit.sources`; in `app/`: `pnpm style:build`, then
