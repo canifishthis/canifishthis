@@ -17,7 +17,7 @@ Source: the bug hunt of 2026-12-22. Dawson answered yes to each ref below. The w
 | r2-fuzz-5 | a saved visit said "0.4 mm of rain in the week before, on 0 days." | "0.4 mm of rain in the week before, less than 1 mm on any day."; a trace is "No rain in the week before." |
 | web-use-8 | a link to a day after the regulations end answered "Open" | opens on today with "The regulations here do not cover the day this link names, so today is shown." |
 | kinds-3 | the Licence tab printed the $1.14 licence for disabled people, never the $5.71 one for people of 65 and over (p.5) | "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71." from the stored answer (`bookTerms`) |
-| r6-combos-2 | three rivers the book closes 21:00 to 05:00 (Campbell in Surrey, Nicomekl, Serpentine; p.22) said so under game fish only; DFO's hour after sunset is later in August | "No fishing 21:00–05:00, salmon too" with its page, under DFO's hours (`salmonBookHours`, p.77, RULINGS L25). Not said where the book's hours are the same as DFO's |
+| r6-combos-2 | three rivers the book closes 21:00 to 05:00 (Campbell in Surrey, Nicomekl, Serpentine; p.22) said so under game fish only; DFO's hour after sunset is later in August | "No fishing 21:00–05:00, salmon too" with its page, under DFO's hours (`salmonBookHours`, p.77, RULINGS L25). Not said on a day salmon is closed, nor where the book's hours are DFO's own |
 | r2-web-9 | a printed water was one sheet, cut at the screen's edge | the whole open tab prints, without the map beside it (`printStyle.web.ts`); a closed fold prints closed |
 
 The link past the end is the Shell's (`afterRange`), so the website's links and the phone's app links behave alike.

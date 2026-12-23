@@ -210,16 +210,18 @@ describe("(T1674, r6-combos-2) salmonBookHours: the book's closed hours hold for
   const night = (over: Partial<CaveatItemVM> = {}): CaveatItemVM => ({ what: [{ t: "text", s: "No fishing for any game fish, Aug 1–Dec 31" }],
     where: "21:00–05:00", rule: CAMPBELL, fish: null, book: BOOK_LINE, ...over }) as unknown as CaveatItemVM;
   const at = (...items: CaveatItemVM[]) => ({ keep: { banner: null, caveats: [{ kind: "timed", items, later: null }, { kind: "inpart", items: [night()], later: null }] } }) as unknown as RegsPage;
-  const open = (over: Partial<SalmonCardVM> = {}) => card({ closedOnly: false, hours: DFO, ...over });
+  const open = (over: Partial<SalmonCardVM> = {}) => card({ closedOnly: false, headlineStatus: "open", hours: DFO, ...over });
   const said_ = (p: RegsPage, c: SalmonCardVM, r: RuleView) => salmonBookHours(p, c, inp(r)).map((x) => [timedLineText(x), x.rule, x.book]);
 
   // MUTATION: return no line -> the salmon part gives DFO's later evening hour alone, as it did
   it("Campbell River (p.22): one line with the hours, its rule and its page", () => {
     expect(said_(at(night()), open(), closure())).toEqual([["No fishing 21:00–05:00, salmon too", CAMPBELL, BOOK_LINE]]);
   });
-  it("none where salmon is closed all day, or the book's hours are the ones DFO's line gives; said where the card has no DFO hours", () => {
+  // MUTATION: ask only whether salmon is closed all YEAR -> "Open in daylight only" under "Closed today" (the Fraser, 337 days)
+  it("none on a day salmon is closed, or the book's hours are the ones DFO's line gives; said where the card has no DFO hours", () => {
     const sun = night({ where: "60 min after sunset–60 min before sunrise", daylight: { after: 60, before: 60 } });
-    expect(said_(at(night()), open({ closedOnly: true }), closure())).toEqual([]);
+    expect(said_(at(night()), open({ headlineStatus: "closed", hours: null }), closure())).toEqual([]);
+    expect(said_(at(sun), open({ headlineStatus: "closed", hours: null }), closure())).toEqual([]);
     expect(said_(at(sun), open(), closure())).toEqual([]);
     expect(said_(at(sun), open({ hours: null }), closure())).toEqual([["Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.", CAMPBELL, BOOK_LINE]]);
     expect(said_(at(night({ daylight: { after: 30, before: 60 } })), open(), closure())).toHaveLength(1);

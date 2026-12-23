@@ -127,11 +127,12 @@ function partYear(page: RegsPage, b: NonNullable<RegsPage["keep"]["banner"]>, ca
  * fishing, that applies to salmon as well.
  *
  * The lines are the page's own timed items (`timedOf`: the stored moments), only those of a closure of every game fish,
- * none that another authority may lift. None where the salmon is closed all day, and none where the book's hours are the
+ * none that another authority may lift. None on a day the salmon is closed (hours to fish under "Closed today" would read as
+ * open by day), and none where the book's hours are the
  * ones DFO's own line already gives (one hour after sunset to one hour before sunrise).
  */
 export function salmonBookHours(page: RegsPage, card: SalmonCardVM, inp: RegsInputs): readonly CaveatItemVM[] {
-  if (card.closedOnly) return [];
+  if (card.headlineStatus === "closed") return [];
   const game = gameFish(inp.statics.exportSpecies);
   return page.keep.caveats.filter((c) => c.kind === "timed").flatMap((c) => c.items).filter((x) => {
     if (!x.rule || !x.where || (card.hours && x.daylight?.after === 60 && x.daylight.before === 60)) return false;
