@@ -1,4 +1,4 @@
-# mac-website: a small website update, live BEFORE the data build (cloud, written 2026-12-23 04:20Z; job W in part B of mac-ready.md)
+# mac-website: a small website update, live BEFORE the data build (cloud, updated 2026-12-23 04:35Z; job W in part B of mac-ready.md)
 Dawson, 2026-12-22, on the card "Put a small website update live before the big 1.1.0?": "Yes, before the data build".
 It is today's live website plus two things: the date switches (T1739, pages change by themselves on January 1) and the fix for closed
 lakes that turn blue (T1743, #1231). No data, no phone app, no feeds worker. 1.1.0's website goes over it later.
@@ -19,8 +19,11 @@ midnight. Nobody has built the whole site with the switches yet: drawing may tak
      pnpm exec expo export --clear --platform web --output-dir ../../dist/web-prod --source-maps \
      && node ../../tools/web-shell.mjs ../../dist/web-prod && node ../../tools/sourcemaps.mjs keep-web ../../dist/web-prod)
    scripts/heavy.sh seo-prod 30 -- node app/tools/build-seo.mjs --release-dir "$ROOT/data/release/r-b533cb47afd5" \
-     --app app/dist/web-prod --threads 4 --out app/dist/seo-prod
+     --app app/dist/web-prod --threads 4 --out app/dist/seo-prod \
+     --previous "$ROOT/app/dist/seo-snapshots/r-133751c05352.json"
    ```
+   Look first that the `--previous` file is there: it is what the live /changes page was compared with. A new worktree has none, and without it
+   /changes is not built and its address stops working. Not there: stop, ask. Never take the newest file in that folder (a test release).
    Write down how long it took. In app/dist/seo-prod/budget.json the 95th-percentile page stays under 16 KB gzip.
 4. Pages without rules: the command in part A, step 4 of mac-ready.md, in this worktree. It must print nothing.
 5. Rehearse: `deploy/prod/site.sh --dry-run`. It uploads nothing and leaves the whole site in app/dist/prod-site.
@@ -28,8 +31,9 @@ midnight. Nobody has built the whole site with the switches yet: drawing may tak
    - a few waters today: the same answers as the live site;
    - clock at January 1, 2027: a lake that closes that day says "Today, Jan 1" and Closed;
    - clock after March 31, 2027: a water hides its answers and shows no wrong one;
+   - /changes: the same two waters as the live page, Similkameen River and Canimred Creek (too short is a known bug, not part of this);
    - the map: open Depth, then go back to Rules: a closed lake is red, not blue.
-7. The way back: do 3, 4 and 5 again in ../site-live, which is the site that is live now. This old code can make pages without rules:
+7. The way back: do 3 (with the same `--previous`), 4 and 5 again in ../site-live, which is the site that is live now. This old code can make pages without rules:
    if 4 prints any, say which. Read, only: `npx --prefix app wrangler deployments list -c deploy/prod/site.wrangler.toml`,
    and write down the version that is live. Keep both worktrees until 1.1.0's website is live.
 8. Tell Dawson in a few lines what passed, what failed and what was not run. Then give him the step below, with the full path, and WAIT.
