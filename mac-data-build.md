@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 08:15Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 08:55Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -7,17 +7,17 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
 
 ## 1. PRs that wait for this build (never arm them one by one: they land together, by the steps page)
 - #1135 December book, #1141 three late rulings (both T1179).
-- #1224 (T1653, T1660 to T1664; new atlas) six fixes Dawson already ruled on. A reach run on the old atlas stops: wbk:328991062
+- #1224 (T1653, T1660 to T1664, and since 12-23 T1800 to T1803; new atlas). For all of them, read tickets/T1800-files/mac-checks.md on its branch: it wins over the lines here (not there
+  yet on 12-23 08:30Z? wait for the push). A reach run on the old atlas stops: wbk:328991062
   is only in the new one. Check that the new registry also holds seeley_creek__seeley_lake and south_atnarko_river__tenas_lake.
   Binding diff: 360878501:0 (630 m of the South Atnarko) gains atnarko_bella_coola_rivers.r2 and nothing else gains it; Seeley Creek
   above the lake loses its row; Weaver Lake and Kootenay Lake (Main Body) gain one note each; four lakes swap the Morgan and Little
-  Mitten rows; wbk:329220512 is no longer a named water. Answers diff and looks: its Lines.
+  Mitten rows; wbk:329220512 is no longer a named water. T1800 to T1803 move more, by that page.
 - #1247 (T1645 step 2; full atlas) salmon closed on the Yukon drainage and Silver Salmon River. Both new cuts are placed; the reach run places both notice places, none of their
   waters outside Region 6. Salmon diff: only chinook in the Yukon drainage, and salmon on Silver Salmon River and Kuthai Lake, change, to closed. Nothing opens.
   Shipping order, also in production: the feeds worker, then the data release, then the release's day in `live` at the top of data/curated/dfo_salmon/notices.json (once for each of the two places) and a sync. Its new words and 150 days are proposals.
 - #1207 (T1659, a draft; atlas) ponds that close with their river. river_call_report.json says 43 ponds, 0 held, 0 outside; the binding diff
-  lists those 43 and no other. If the build stops and names a pond, tell the cloud. The pool below Terzaghi Dam (50.7875, -122.2191)
-  says closed all year; Carpenter Lake above it is unchanged.
+  lists those 43 and no other. If the build stops and names a pond, tell the cloud. The pool below Terzaghi Dam (50.7875, -122.2191) says closed all year; Carpenter Lake above it is unchanged.
 - T1686 seventeen bugs in the atlas, tiles, gauges and trout data (branch fix/T1686-next-data-build, no PR yet). Read the binding diff and
   look at the lakes whose way out changed; Adams and Waneta were the hard ones. The build must show: a line "exits: N left out" with the
   Theodosia, the Kloiya and Lava Fork (a person reads any other name on it); about 4,376 cascades on the obstacles map (3,911 before)
