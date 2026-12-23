@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 00:50Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 01:10Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
@@ -28,7 +28,7 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
 4. #1139 gauge and tidal paths (T1455): data tests, a side atlas and reach run; the binding diff must be empty. Do it BEFORE C,
    while the live run still matches main.
 5. #1168 in-season notices (T1690): `test_inseason_publish.py --with-data` on its branch, because data/curated/ changes.
-6. #1167 a damaged data file on the phone (T1658): three starts on an emulator, steps in the PR. It changes how every phone starts.
+6. #1167 a damaged data file on the phone (T1658): three starts on an emulator, on its newest commit, steps in the PR. It changes how every phone starts.
 7. #1205 the website build reuses a finished build (T1643): `deploy/staging/site-all.sh --dry-run`, then `node app/tools/smoke-staging.mjs --chrome`.
 
 ## C. One data build for the next release
@@ -44,6 +44,7 @@ Its own page: `git show origin/notes:mac-phone-pass.md`.
 4. Delete bench/t1643-profile and bench/t1643-threads once #1205 is merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
 5. After #1195 merges: its six review tool data tests, then one mark saved in the review tool on a copied root, never the live marks.jsonl (A8).
    After #1196 merges: the next production website build runs with `--production`; if it stops, run the command it prints, build again.
+   After #1203 merges, on that build: a creek DFO closes to all fishing until August 31 no longer says "Open Jul 1–Nov 30" in its search text.
 6. New code in our own tools, no PR yet for T1713 to T1716. The next release is its first real run (1.1.0 keeps its own copy): `release --staging`,
    `make rc`, the website deploy (T1714, T1715), and a wider card check, about a minute longer (T1716). T1713: before the next salmon map
    refresh look in `cu_tiles/`, then empty it; the next FWA and parcel download fetches its zip files once more, as expected.
