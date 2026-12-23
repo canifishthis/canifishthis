@@ -28,8 +28,11 @@ BIG_POINTS = 0.25
 
 # (T1841, owner 2026-12-03 "Mark low-confidence (Recommended)", 2026-12-23 "mark": say the app is not sure) A FORECAST THAT STARTS FAR
 # FROM THE GAUGE. Only PEAK_MODELS' runs are put on the gauge's reading; CLEVER and ELF rank as they come. Where such a run stands this
-# many times above or below the reading now, the station's change says `far` and the app says that it is not sure.
+# many times above or below the reading now, the station's change (and each day ahead made of it) says `far` and the app says that it is not sure.
 FAR_START_RATIO = 1.5
+# Under this flow (m3/s) all water is the same to that question: 2 and 4 litres a second are both "almost none", and a gauge that reads 0
+# against a forecast of 5 m3/s is far.
+FAR_FLOOR = 0.01
 
 # A RISE THAT COMES BACK is a SPIKE: some later day in the window whose highest step is back under today plus half the
 # rise (a fall's mirror: back over today less half the drop). Otherwise it is a STEP — it holds to the end of the window —

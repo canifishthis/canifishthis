@@ -262,6 +262,7 @@ export const RISE_RATIO = {_ts(c.RISE_RATIO)};
 export const FALL_RATIO = {_ts(c.FALL_RATIO)};
 export const BIG_POINTS = {_ts(c.BIG_POINTS)};
 export const FAR_START_RATIO = {_ts(c.FAR_START_RATIO)};
+export const FAR_FLOOR = {_ts(c.FAR_FLOOR)};
 export const SPIKE_BACK = {_ts(c.SPIKE_BACK)};
 /** (T347) a run is current to the next working day's issue plus this many hours */
 export const STALE_GRACE_HOURS = {_ts(c.STALE_GRACE_HOURS)};

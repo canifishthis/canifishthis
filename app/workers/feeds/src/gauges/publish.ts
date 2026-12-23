@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { dayMoves, dayPicks, forecastDays, forecastStarts, markFar, modelName, startsFar, stationChange, type Rank } from "./change";
+import { dayMoves, dayPicks, forecastDays, forecastStarts, farModels, markDaysFar, markFar, modelName, stationChange, type Rank, type Starts } from "./change";
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -958,8 +958,8 @@ interface Cached {
   lm: string | null;
   reading: { at: string; level: Num; discharge: Num; dischargeAt?: string; levelAt?: string };
   base: Base;
-  /** (T1841) the flow now of each forecast that is not put on the reading (`forecastStarts`), for the next run's own reading */
-  starts?: number[];
+  /** (T1841) what each forecast that is not put on the reading says for the hours of this day (`forecastStarts`), for the next run's own reading */
+  starts?: Starts;
   newest: string | null;
   beyond?: string[][];
 }
@@ -1226,10 +1226,10 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const pt = percentileOf(tC, (tEnv[st] || {})[String(pent)]);
       if (pt !== null) per.temperature = pt;
     }
-    const ahead = reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: r.discharge, level: r.level });
+    const starts = reuseF ? cprev!.starts : forecastStarts(runsNow, now);
+    const far = farModels(starts, now, r.discharge);
+    const ahead = markDaysFar(reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: r.discharge, level: r.level }), far);
     const days = reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, r.discharge, rankDay);
-    const starts = reuseF ? cprev!.starts : forecastStarts(changed[0], changed[1]);
-    const far = startsFar(starts, r.discharge);
     const idxChange = markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], far);
     index[st] = {
       percentile: percentileOf(observed, band),

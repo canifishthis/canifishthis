@@ -396,7 +396,7 @@ describe("the Change block, mounted (T144)", () => {
     expect(screen.queryByText(changeSourceLine(low as never, "2026-09-04"))).toBeNull();
     expect(screen.queryByTestId("change-more")).toBeNull();
     fireEvent.click(within(screen.getByTestId("change-block")).getByText("More details"));
-    expect(screen.getByTestId("change-more").textContent).toBe("The water is still falling on the last day shown.");
+    expect(screen.getByTestId("change-more").textContent).toBe("The water is still falling on the last day shown.This is the ELF forecast.");
     expect(screen.getByTestId("change-caveat").textContent).toBe(CHANGE_LOW_WATER);
   });
 

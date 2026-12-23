@@ -312,10 +312,10 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
       const out = await runOn(dir, risenBy(withLayers(edit), times), { now: later(h) });
       expect(out.s.forecastReused).toBe(true);
       const idx = JSON.parse((await out.feed.get("index.json"))!);
-      return Promise.all(alone.map(async (st) => [idx.stations[st].change.far ?? null, JSON.parse((await readStation(out.feed, st))!).change.far ?? null]));
+      return Promise.all(alone.map(async (st) => [Object.values(idx.stations[st].ahead ?? {}).filter((d: any) => String(d.model).split("+").every((m) => idx.stations[st].change.models.includes(m))).every((d: any) => (d.far ?? null) === ("discharge" in d ? idx.stations[st].change.far ?? null : null)), idx.stations[st].change.far ?? null, JSON.parse((await readStation(out.feed, st))!).change.far ?? null]));
     };
-    expect(await run(1, 4)).toEqual(alone.map(() => [true, true]));
-    expect(await run(2, 1)).toEqual(alone.map(() => [null, null]));   // and back
+    expect(await run(1, 4)).toEqual(alone.map(() => [true, true, true]));
+    expect(await run(2, 1)).toEqual(alone.map(() => [true, null, null]));   // and back
   });
 
   it("a moved layer edit date recomputes", async () => {

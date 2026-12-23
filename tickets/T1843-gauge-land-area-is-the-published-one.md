@@ -24,5 +24,8 @@ weighs one gauge against another. 227 of 419 gauges showed less than two thirds 
 ## Not here
 Facts count only the B.C. side of a watershed (the other half of r12-contradict-3): a data build.
 
+## Later
+"2.0 times different in size" beside a gauge still compares with the model's area, not the published one (it is the figure the weights use).
+
 ## Owner
 - [x] 2026-12-23 — Is it a bug that the estimate says a wrong land area for each gauge? (r21-facts-1) yes

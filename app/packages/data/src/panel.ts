@@ -71,7 +71,7 @@ export interface DonorRow {
    * `change.lowWater`, T144: ELF, no flood model reaches it), so the answer it counts in carries the caveat (T157).
    */
   lowWater?: true;
-  /** (T1841) `true` only, under a day ahead or Change: this member's forecast starts far from its reading (the feed's `change.far`). */
+  /** (T1841) `true` only, under a day ahead or Change: this member's forecast starts far from its reading (the feed's `far` on the change, or on that day's flow). */
   far?: true;
 }
 
@@ -128,7 +128,7 @@ export type Quantity = "discharge" | "level";
 
 /** `model` ran the discharge (else the level); `levelModel` only where the level came from another run (T143 review);
  *  `move` (T1299) the day's flow over the day before, flow only (`dayMove`). */
-type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number }>;
+type Ahead = Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number; far?: true }>;
 
 /**
  * A station's EXPECTED CHANGE over the next ten days (T52, the feed's `change`, the feeds worker's `stationChange`): the
@@ -308,7 +308,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(other ? { otherOnly: other } : {}),
                // (T157 review) only a member the answer counts: a reserve member that stood back is not part of "this change"
                ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}),
-               ...(own !== null && !back && horizon !== 0 && row?.change?.far ? { far: true as const } : {}) });
+               ...(own !== null && !back && farAhead(row, chosen, horizon) ? { far: true as const } : {}) });
   }
   /*
    * A DAY AHEAD THAT NO RUN REACHES is said as that. With no donor reading at the horizon
@@ -460,6 +460,12 @@ export function aheadWhy(row: NonNullable<Index>["stations"][string] | null | un
     return undefined;
   if (quantity === "level" && reading(row, "discharge", horizon) !== null) return "flow-only";
   return row.forecast && row.change && !row.ahead ? "no-record" : undefined;
+}
+
+/** (T1841) Does the forecast this answer reads start far from the gauge's reading? The feed compares flow only, so a level ahead is never marked. */
+function farAhead(row: NonNullable<Index>["stations"][string] | null | undefined, quantity: Quantity, horizon: Asked): boolean {
+  if (horizon === "change") return row?.change?.far === true;
+  return quantity === "discharge" && row?.ahead?.[String(horizon)]?.far === true;
 }
 
 /**

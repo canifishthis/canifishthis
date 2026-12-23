@@ -215,6 +215,16 @@ describe("the Change block for the charted gauge", () => {
       null]);
   });
 
+  it("(T1824) the chart draws and marks the end the words say, where the feed calls the run steady", () => {
+    const s: SourceChange = { ...ELF, dir: "steady", base: 1, models: ["CLEVER"], lowWater: false, reach: { CLEVER: "2026-10-24" },
+      peak: { day: "2026-10-22", ratio: 1.05, value: 1.05, back: null }, trough: { day: "2026-10-23", ratio: 0.6, value: 0.6, back: null },
+      days: [["2026-10-22", 1, 1.05], ["2026-10-23", 0.6, 0.9], ["2026-10-24", 0.8, 0.9]] };
+    const vm = changeView([{ model: "CLEVER", change: ELF }], TODAY, ATTRIBUTION, { width: 40, height: 40 }, s);
+    expect(`${vm.runs[0]!.brief} / ${vm.chart?.mark?.label}`).toBe("Tomorrow the river has the least water: about 40% less than today. / Lowest tomorrow");
+    // the fold is never empty: with one model it names it
+    expect(changeView([], TODAY, ATTRIBUTION, { width: 40, height: 40 }, { ...s, trough: s.peak, days: s.days.slice(0, 1) }).runs[0]!.more).toEqual(["This is the CLEVER forecast."]);
+  });
+
   it("(T1841) a change that starts far from the gauge's reading says so, before the low-water caveat", () => {
     const s: SourceChange = { ...ELF, dir: "steady", base: 1, models: ["CLEVER"], lowWater: false, reach: { CLEVER: "2026-11-01" }, far: true };
     const said = (c: SourceChange) => changeView([{ model: c.models[0]!, change: ELF }], TODAY, ATTRIBUTION, { width: 40, height: 40 }, c).caveat;
@@ -286,10 +296,10 @@ describe("the donor panel under Change", () => {
 
   it("(T1841) the spot is not sure of a forecast that rests, for half or more, on gauges whose forecast starts far from their reading", () => {
     const far = (s: Record<string, true>) => ({ stations: Object.fromEntries((["A", "B"] as const).map((k) => [k, { percentile: 0.5, discharge: 0.5, parameter: "discharge",
-      ahead: { 3: { discharge: 0.5, model: "CLEVER" } }, change: { discharge: codedChange(1.05), ...(s[k] ? { far: true } : {}) } }])) }) as never;
-    const said = (idx: never, horizon: "change" | 3 | 0) => {
-      const a = answerFrom(PANEL, idx, "discharge", horizon);
-      const vm = donorView(a, { day: TODAY, horizon, from: null, size: { width: 300, height: 200 }, selected: null, pickable: false, quantity: "discharge" });
+      ahead: { 3: { discharge: 0.5, level: 0.5, model: "CLEVER", ...(s[k] ? { far: true } : {}) } }, change: { discharge: codedChange(1.05), ...(s[k] ? { far: true } : {}) } }])) }) as never;
+    const said = (idx: never, horizon: "change" | 3 | 0, quantity: "discharge" | "level" = "discharge") => {
+      const a = answerFrom(PANEL, idx, quantity, horizon);
+      const vm = donorView(a, { day: TODAY, horizon, from: null, size: { width: 300, height: 200 }, selected: null, pickable: false, quantity });
       if (!vm.ok) throw new Error("expected an answer");
       return [vm.far, vm.rank?.[1]?.value ?? null, /fairly sure/.test(`${vm.sentence} ${vm.change?.more.join(" ") ?? ""}`)];
     };
@@ -297,6 +307,7 @@ describe("the donor panel under Change", () => {
     expect(said(far({ A: true, B: true }), "change")).toEqual([FAR, null, false]);
     expect(said(far({ A: true, B: true }), 3)).toEqual([FAR, "Not much", false]);
     expect(said(far({ A: true, B: true }), 0)).toEqual([null, "Fairly", true]);     // today is a reading, not a forecast
+    expect(said(far({ A: true, B: true }), 3, "level")).toEqual([null, "Fairly", true]);   // the feed compares flow only
     // A carries more than half of this answer, B less
     expect(said(far({ A: true }), "change")).toEqual([FAR, null, false]);
     expect(said(far({ B: true }), "change")).toEqual([null, null, true]);

@@ -7,10 +7,10 @@ import type { Run, Runs } from "./forecast";
 
 // (T557 item 2) The policy constants are pipeline/gauges/feed/policy.py's, generated (pipeline.tools.emit.gauge_policy), never typed here.
 import {
-  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
+  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_FLOOR, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
 } from "./policy.generated";
 export {
-  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
+  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_FLOOR, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
 };
 
 /** `rank(flow, day)`: that day's percentile for a flow, or null. */
@@ -135,20 +135,30 @@ function maxOf(vs: number[]): number {
 
 /** change.base_of: `nowLocal` a Centre wall clock. */
 export function baseOf(series: Record<string, any>, nowLocal: number, key = "mid"): number | null {
-  let best: [number, number] | null = null;
-  const today = dayOf(nowLocal);
+  return basesOf(series, [nowLocal], key)[0]!;
+}
+
+/** `baseOf` at several clocks, each stamp read once. */
+function basesOf(series: Record<string, any>, clocks: readonly number[], key = "mid"): Array<number | null> {
+  const daily = new Map<string, number>();
+  const steps: Array<[number, number]> = [];
   for (const [at, v] of zip<unknown, number | null>(series.at, series[key])) {
     if (v === null || v === undefined) continue;
     const t = local(at);
     if (t === null) continue;
-    if (stepDay(series, at) !== null) {
-      if (dayOf(t) === today) return v;
-      continue;
-    }
-    const off = Math.abs(hours(t, nowLocal));
-    if (off <= 3.0 && (best === null || off < best[0])) best = [off, v];
+    if (stepDay(series, at) === null) steps.push([t, v]);
+    else if (!daily.has(dayOf(t))) daily.set(dayOf(t), v);
   }
-  return best === null ? null : best[1];
+  return clocks.map((clock) => {
+    const named = daily.get(dayOf(clock));
+    if (named !== undefined) return named;
+    let best: [number, number] | null = null;
+    for (const [t, v] of steps) {
+      const off = Math.abs(hours(t, clock));
+      if (off <= 3.0 && (best === null || off < best[0])) best = [off, v];
+    }
+    return best === null ? null : best[1];
+  });
 }
 
 function back(days: Day[], after: number, rise: boolean, base: number, extreme: number, until: string | null = null): string | null {
@@ -393,22 +403,49 @@ function extreme(c: Record<string, any>): Record<string, any> {
   return c.trough;
 }
 
-/** (T1841) The flow, now, of each model a station's change is made of that is NOT put on the gauge's reading (`PEAK_MODELS` are). */
-export function forecastStarts(per: Record<string, any>, source: Record<string, any> | null | undefined): number[] {
-  return ((source?.models ?? []) as string[]).filter((m) => !PEAK_MODELS.includes(m)).map((m) => per[m].base as number);
+/**
+ * (T1841) WHAT EACH FORECAST THAT IS NOT PUT ON THE GAUGE'S READING (`PEAK_MODELS` are) SAYS FOR THE HOURS OF THIS CENTRE DAY, from the hour
+ * `from` (a Centre wall clock). A run that reuses a stored forecast (never past the Centre's day) compares its new reading with the forecast's
+ * flow for its own hour: a river that rises just as forecast is not far from its forecast.
+ */
+export interface Starts { readonly from: number; readonly flow: Readonly<Record<string, readonly (number | null)[]>> }
+
+export function forecastStarts(runs: Runs | null | undefined, now: number): Starts {
+  const wall = centreWall(now), from = Math.floor(wall / HOUR) * HOUR, clocks: number[] = [];
+  for (let t = from; dayOf(t) === dayOf(wall); t += HOUR) clocks.push(t);
+  const flow: Record<string, Array<number | null>> = {};
+  for (const m of Object.keys(runs || {}).sort()) {
+    const run = runs![m]!;
+    if (!PEAK_MODELS.includes(m) && run.series && !stale(run, now)) flow[m] = basesOf(run.series, clocks);
+  }
+  return { from, flow };
 }
 
-/** (T1841) Does one of those start far from the gauge's reading (`FAR_START_RATIO`, either way)? Asked again at every new reading, with no new forecast too. */
-export function startsFar(starts: readonly number[] | undefined, observed: number | null): boolean {
-  if (!observed || observed <= 0) return false;
-  return (starts ?? []).some((v) => v / observed >= FAR_START_RATIO || v / observed <= 1 / FAR_START_RATIO);
+/** (T1841) The models of `starts` that stand far from the gauge's reading now (`FAR_START_RATIO`, either way; under `FAR_FLOOR` all water is the same). */
+export function farModels(starts: Starts | undefined, now: number, observed: number | null): string[] {
+  if (!starts || observed === null) return [];
+  const read = Math.max(observed, FAR_FLOOR);
+  return Object.keys(starts.flow).filter((m) => {
+    const hoursOf = starts.flow[m]!, v = hoursOf[Math.min(hoursOf.length - 1, Math.max(0, Math.round((centreWall(now) - starts.from) / HOUR)))] ?? null;
+    if (v === null) return false;
+    const ratio = Math.max(v, FAR_FLOOR) / read;
+    return ratio >= FAR_START_RATIO || ratio <= 1 / FAR_START_RATIO;
+  });
 }
 
-/** (T1841) A station's change with the mark `far` on it, or off it. */
-export function markFar<T extends Record<string, any>>(change: T | null | undefined, far: boolean): T | null {
+/** (T1841) A station's change with the mark `far` on it, or off it: on where a model it is made of is one of `far`. */
+export function markFar<T extends Record<string, any>>(change: T | null | undefined, far: readonly string[]): T | null {
   if (!change) return null;
   const { far: _was, ...rest } = change;
-  return { ...rest, ...(far ? { far: true } : {}) } as unknown as T;
+  return { ...rest, ...(((rest.models ?? []) as string[]).some((m) => far.includes(m)) ? { far: true } : {}) } as unknown as T;
+}
+
+/** (T1841) The same for the days ahead (`forecastPercentiles`), each by the models that made ITS flow; a day ranked in level only is not compared. */
+export function markDaysFar(ahead: Record<string, any>, far: readonly string[]): Record<string, any> {
+  return Object.fromEntries(Object.entries(ahead).map(([n, day]) => {
+    const { far: _was, ...rest } = day;
+    return [n, { ...rest, ...("discharge" in rest && String(rest.model).split("+").some((m) => far.includes(m)) ? { far: true } : {}) }];
+  }));
 }
 
 /** change.station_change: `[per model, source, summary]`. */

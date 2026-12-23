@@ -13,6 +13,8 @@ export const CHANGE_WORDS = {
   /** the fold under the short line */
   more: "More details",
   little: "The river stays about the same.",
+  /** whose forecast it is, where one model alone makes it */
+  model: (m: string) => `This is the ${m} forecast.`,
   /** the joined line's name in the chart's key, beside each forecast's own */
   joined: "Both together",
 } as const;
@@ -52,7 +54,8 @@ function endsOf(c: RunChange): readonly { readonly high: boolean; readonly end: 
 
 /** The change in one short sentence: "On Friday the river has the most water: about 60% more than today." */
 export function changeBrief(c: RunChange, today: string): string {
-  return endsOf(c).map(({ high, end }) => {
+  // an end that is as much water as today is no change to tell (the feed calls it one where it moves the rank alone; the fold says the rank)
+  return endsOf(c).filter(({ end }) => changeKind(end.ratio) !== "steady").map(({ high, end }) => {
     const now = end.day === today;                    // an end on the day itself is still to come: compared with the water now
     const day = now ? "Later today" : cap(dayWords(end.day, today, "on"));
     return `${day}${day.includes(",") ? "," : ""} the river has the ${high ? "most" : "least"} water: ${waterThanToday(end.ratio, false, now ? "now" : "today")}.`;
@@ -64,7 +67,7 @@ export function changeMore(c: SourceChange, parts: readonly { model: string; cha
   const out: string[] = [];
   const said = endsOf(c), last = said[said.length - 1], lastDay = c.days[c.days.length - 1]?.[0];
   if (last?.end.percentile !== undefined) out.push(`${standingHeadline(standing(last.end.percentile))}.`);
-  if (last) {
+  if (last && changeKind(last.end.ratio) !== "steady") {
     const { high, end } = last, level = high ? "high" : "low";
     if (end.back) out.push(`The water is back ${high ? "down" : "up"} ${dayWords(end.back, today, "by")}.`);
     else if (end.until) out.push(`The water is still ${level} when the ${c.models.filter((m) => c.reach[m] === end.until).join(" and ")} forecast ends.`);
@@ -76,6 +79,7 @@ export function changeMore(c: SourceChange, parts: readonly { model: string; cha
   const far = Math.max(...ends.map((e) => isoDayNumber(e.day)));
   const stay = ends.filter((e) => isoDayNumber(e.day) === far).map((e) => e.m);
   for (const e of ends) if (isoDayNumber(e.day) < far) out.push(`The ${e.m} forecast ends ${dayWords(e.day, today, "on")}. After that, the line is ${stay.join(" and ")} alone.`);
+  if (c.models.length === 1) out.push(CHANGE_WORDS.model(c.models[0]!));
   return out;
 }
 

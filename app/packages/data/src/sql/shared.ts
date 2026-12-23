@@ -575,6 +575,9 @@ export async function alongMetres(path: readonly SectionId[], role: "up" | "down
     if (l === null) return null;
     m += l;
   }
+  const sure = Math.max(ALONG_SURE_M, ALONG_SURE * m);
+  let off = spot / 2 + own;
+  if (off > sure) return null;      // most ways end here, before any name is asked
   // the reaches between the ends that the way enters from another water: the confluence, and each change of water on the way down to it
   const names = await Promise.all(path.map(async (s) => (nameOf ? (await nameOf(s))?.name ?? null : null)));
   const entered = new Set<number>(join !== undefined ? [join] : []);
@@ -583,14 +586,13 @@ export async function alongMetres(path: readonly SectionId[], role: "up" | "down
     const flowsOn = join !== undefined ? i <= join : role === "down";
     entered.add(flowsOn ? i : i - 1);
   }
-  let off = spot / 2 + own;
   for (const i of entered) {
     if (i === 0 || i === last) continue;
     const l = await lenOf(path[i]!);
     if (l === null) return null;
     off += l;
   }
-  return off <= Math.max(ALONG_SURE_M, ALONG_SURE * m) ? m : null;
+  return off <= sure ? m : null;
 }
 
 /**
