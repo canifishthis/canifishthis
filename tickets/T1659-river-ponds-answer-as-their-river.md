@@ -6,7 +6,7 @@ Status: OPEN — the six ruled on 2026-11-11 (T679 D1), the 42 on 2026-12-22; th
 |---|---|---|---|---|
 | T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | OPEN | — | the polygon ids, the fold, the full atlas and release build, the binding diff, a PR (W69 second review: it changes angler answers) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-11-11, as T679 records it: "D1 (#5, Q154) - ANSWERED: yes, river for both." Whole-river rules and "in streams" rules both

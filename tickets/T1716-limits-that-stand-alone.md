@@ -6,7 +6,7 @@ Status: OPEN — built, waits to merge after T1710.
 |---|---|---|---|---|
 | T1716 | The card check proves the fish that stand alone | OPEN | — | the pull request, after T1710's; then the next release's own card check on the Mac |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Three bugs the owner answered "Yes, a bug" to on the All findings page (2026-12-22). No answer an angler reads changes.
