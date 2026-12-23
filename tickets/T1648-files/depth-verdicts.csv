@@ -1,0 +1,34 @@
+lake,wbk,sheet,app_value,chart_value,survey_value_live,problem,verdict,how_checked
+Donnely,329354723,00095401,lines 58-641 m; deepest 35.5 m,lines 3-33 m; deepest 35.5 m,1990: 35.5 m (unchanged from our copy),vector-file line depths wrong; fact right,wrong (lines),eye: chart picture; live survey table
+Diana,329679835,00302001,lines 10-100 m; deepest 31.7 m,lines 10-100 ft; deepest 104 ft (31.7 m),1972: 31.7 m (unchanged from our copy),feet lines labelled metres; fact right,wrong (lines),eye: chart picture; live survey table
+Rainbow,329679834,00201601,"deepest 99 m, mean 32.1 m","99 ft (30.2 m), mean 32.1 ft",1952: 20.0 m; 1972: 99.0 m (unchanged from our copy),feet stored as metres; lines right,wrong (fact),eye: chart picture; live survey table
+West,329197065,00222701,deepest 83 m; no lines,"83 ft (25.3 m), mean 37.8 ft",1970: 83.0 m (unchanged from our copy),feet stored as metres,wrong (fact),eye: chart picture; live survey table
+Tatlayoko,329182794,00220701,deepest 44.2 m; lines to 198 m,"688 ft (209.7 m), lines to 650 ft",1952: 152.0 m; 1973: 44.2 m (unchanged from our copy),"fact far too shallow, NOT a feet mix-up",wrong (fact),eye: chart picture; live survey table
+Tetachuck,329613015,00161301,"deepest 201 m, mean 50 m","201 ft (61.3 m), mean app. 50 ft",1951: 61.3 m; 1952: 201.0 m (unchanged from our copy),NEW: feet stored as metres in the 1952 survey,wrong (fact),eye: chart picture; live survey table
+Punti,329595987,00149501,deepest 10.1 m; lines to 15.2 m,53 ft (16.2 m),1972: 10.1 m (unchanged from our copy),"NEW: same survey date, likely 53 read as 33 ft",wrong (fact),eye: chart picture; live survey table
+Kains,329450134,00018201,deepest 11 m; lines to 21.3 m,77 ft (23.5 m),1969: 23.5 m; 1988: 11.0 m (unchanged from our copy),NEW: later 1988 reservoir report replaces full survey,wrong (fact),eye: chart picture; live survey table
+Three Kettle,329576646,00162701,deepest 4.2 m,"19 m, mean 4.6 m",1980: 4.2 m (unchanged from our copy),NEW: survey max below its own mean,wrong (fact),eye: chart picture; live survey table
+Whitley,329060826,00173301,deepest 1.5 m,38 ft (11.6 m),1961: 11.6 m; 1993: 5.0 m; 1993: 1.5 m (unchanged from our copy),NEW: later survey entry (1.5 m) replaces full survey,wrong (fact),eye: chart picture; live survey table
+Friendly,329354754,00058201/00065301,deepest 4.2 m,"east 31 ft, west 52 ft (15.8 m)",1953: 15.8 m; 1978: 4.2 m (unchanged from our copy),NEW: 1978 general note replaces full survey,wrong (fact),eye: chart picture; live survey table
+Fletcher,329276277,00038101,deepest 6.5 m,40 ft (12.2 m),1960: 12.2 m; 1993: 6.5 m (unchanged from our copy),NEW: 1993 winter sampling depth replaces full survey,wrong (fact),eye: chart picture; live survey table
+Cultus (Baldwin),329106530,00052101,deepest 6 m,37 ft (11.3 m),1966: 11.3 m; 1972: 11.3 m; 1978: 6.0 m (unchanged from our copy),NEW: 1978 wetland report replaces full survey,wrong (fact),eye: chart picture; live survey table
+Emmett,329318448,00060401,deepest 9 m,15 m,1978: 9.0 m (unchanged from our copy),NEW: chart and survey one day apart disagree (deep hole missed),wrong (fact),eye: chart picture; live survey table
+Knot Lakes,329238136,00258401/00258402,deepest 25 m; lines to 40 m,"south lake 43 m, north lake 25 m",1975: 25.0 m (unchanged from our copy),"two lakes in one item, fact is the north one only",unclear,eye: chart picture; live survey table
+Paul,329320869,00312501,deepest 73 m,181 ft (55.2 m),1949: 55.5 m; 1950: 55.5 m; 1950: 55.2 m; 1962: 54.3 m; 1981: 54.0 m; 1994: 73.0 m (unchanged from our copy),1994 partial survey 73; six others 54-55.5,unclear,eye: chart picture; live survey table
+Meziadin,329223895,00186201,deepest 120 m; lines to 121.9 m,439 ft (133.8 m),1972: 133.8 m; 1972: 133.8 m; 1975: 120.0 m (unchanged from our copy),fact shallower than deepest line,unclear,eye: chart picture; live survey table
+Grizzly Lakes,329086759,00341501,deepest 12.2 m,"30 m, lines to 30",1975: 12.5 m; 1993: 12.2 m (unchanged from our copy),chart may be another Grizzly Lake,unclear,eye: chart picture; live survey table
+Red,329106518,00202201,deepest 7.3 m,34 ft (10.4 m),1960: 10.4 m; 1964: 7.3 m (unchanged from our copy),later partial survey,unclear,eye: chart picture; live survey table
+Keane,329634408,00088001,deepest 6.7 m,30 ft (9.1 m),1972: 6.7 m (unchanged from our copy),"survey says 22 ft, chart 30 ft",unclear,eye: chart picture; live survey table
+Larry,328965703,00093901,deepest 34 m,prints 34' but mean 44.2'; lines 6/10/20/30 fit metres,1968: 34.0 m (unchanged from our copy),chart foot-mark is the error; app fits volume/area,right,eye: chart picture; live survey table
+Drewry,329060773,00289001/00289002,deepest 39.3 m,prints 80 ft but sheet 2 has a 120 ft line,1970: 39.3 m (unchanged from our copy),chart statistic too small,right,eye: chart picture; live survey table
+Cook,,00268501,37.8 m,124 ft,see app_value (sheet is filed under another lake or covers several),,right,eye: chart picture; live survey table
+Simmon(s),,00268501,46.3 m,152 ft,see app_value (sheet is filed under another lake or covers several),,right,eye: chart picture; live survey table
+Waugh,,00131401,31.4 m,103 ft,1965: 31.4 m (unchanged from our copy),,right,eye: chart picture; live survey table
+Vallee,,00320101/00220101,4.0 m,17 ft (5.2 m) 1959; 4.0 m 1982 sheet,see app_value (sheet is filed under another lake or covers several),,right,eye: chart picture; live survey table
+Emerslund lower/upper,,00350101/00349701,14.7 / 11.5 m,14.7 / 11.5 m,see app_value (sheet is filed under another lake or covers several),,right,eye: chart picture; live survey table
+Surveyors,,00319001,18.9 / 1.8 m,62 ft (18.9 m),see app_value (sheet is filed under another lake or covers several),,right,eye: chart picture; live survey table
+Clowhom,,00098101,none shown,"upper 318 ft, lower 54 ft",1950: 16.5 m (unchanged from our copy),app shows no depth,right,eye: chart picture; live survey table
+Norma,,00347201,13.7 m,45 ft (13.7 m),1971: 13.7 m; 1992: 13.7 m (unchanged from our copy),,right,eye: chart picture; live survey table
+Frisken,329534164,00340201/00065601,deepest 6 m,lines to 10 m; other sheet 36 ft (11 m),1958: 10.9 m; 1979: 6.0 m (unchanged from our copy),NEW: 1979 wetland report replaces full survey,wrong (fact),eye: chart picture; live survey table
+Pinkerton,329058740,00138601,deepest 37 m,37 m,1983: 37.0 m (unchanged from our copy),,right,"machine text only, not by eye"
+Wolverine Lakes no. 4,,00321101,37 m,37 m,1979: 37.0 m (unchanged from our copy),,right,eye: chart picture; live survey table

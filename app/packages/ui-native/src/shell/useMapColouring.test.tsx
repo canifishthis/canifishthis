@@ -131,11 +131,11 @@ describe("(T1091) a cold Standard map: what it draws from the salmon, and the sa
                                                         { s: "closed", t: "Finfish closure", f: 1 }],
                              chains: [{ sp: [[0, 0]] }, { sp: [[0, 0, d, 1, d + 1, 0]] }] } } as unknown as SalmonFacts;
   /** the web: slices on demand; the source's salmon is the loader's composed answer (here the release's own: no capture) */
-  const mountCold = (asked: string[]) => {
+  const mountCold = (asked: string[], mapTab: "map" | "conditions" = "map", searching = false) => {
     const src = { ...makeFixtureSource(),
                   salmonHead: async () => { asked.push("salmonHead"); return facts; },
                   salmonFacts: async () => { asked.push("salmonFacts"); return facts; } };
-    return renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab: "map",
+    return renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab, searching,
                                               mapDay: DAY, epoch: 0, salmonOnDemand: true }));
   };
   /** what the Standard map is drawn from: the status day, the finfish labels over it (`statusInput`), the halves */
@@ -151,6 +151,15 @@ describe("(T1091) a cold Standard map: what it draws from the salmon, and the sa
     await waitFor(() => expect(result.current.salmonFeed).not.toBeNull());
     expect(standard(result.current)).toEqual({ layer: "standard", day: "2026-07-20", finfish: ["s1"], halves: [[7, "R"]] });
     expect(asked.filter((a) => a === "salmonFacts")).toEqual(["salmonFacts"]);
+  });
+
+  // MUTATION: ask on the Map tab alone -> a search from Conditions has no closures, and its rows say the book's answer
+  it("(T1733) search opened on the Conditions tab reads the closures its rows count; with search shut nothing is read there", async () => {
+    const shut: string[] = [], asked: string[] = [];
+    mountCold(shut, "conditions");
+    const { result } = mountCold(asked, "conditions", true);
+    await waitFor(() => expect(result.current.salmonFacts).not.toBeNull());
+    expect([shut, asked]).toEqual([[], ["salmonHead", "salmonFacts"]]);
   });
 
   it("is the same map before and after a visit to the Salmon map", async () => {
@@ -186,5 +195,31 @@ describe("(T1401) the run-timing bar over the map shows only while Runs is the p
     expect(runsBannerProblem("runs", true, "stale")).toBeNull();
     expect(runsBannerProblem("map", false, "stale")).toBeNull();
     expect(runsBannerProblem("runs", false, null)).toBeNull();
+  });
+});
+
+/**
+ * (T1681) A CLASS SHOWN ALONE BELONGS TO THE COLOURING THE KEY NAMES. From the Salmon press until its file is in, the key says
+ * Salmon while the map draws Standard: a Standard class handed out then has no salmon colour, and the key threw.
+ */
+describe("(T1681) Salmon pressed while a Standard class is shown alone", () => {
+  afterEach(cleanup);
+  it("no class is alone while Salmon loads; one picked on the loading key is alone once Salmon is drawn", async () => {
+    const facts = { handles: H, chains: 1, chainOf: () => 0,
+                    payload: { verdicts: [{ s: "closed", t: "Not opened by DFO", d: 1 }], chains: [{ sp: [[0, 0]] }] } } as unknown as SalmonFacts;
+    let arrive: (f: SalmonFacts) => void = () => {};
+    const src = { ...makeFixtureSource(), salmonHead: async () => facts, salmonFacts: () => new Promise<SalmonFacts>((r) => { arrive = r; }) };
+    const { result } = renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES,
+      mapTab: "map", mapDay: null, epoch: 0, salmonOnDemand: true }));
+    await waitFor(() => expect([result.current.salmonOffered, result.current.regsDrawn]).toEqual([true, true]));
+    const seen: string[] = [];
+    const say = () => seen.push(`${result.current.regsLayer} ${result.current.salmonLoading ? "loading" : "drawn"}: ${result.current.isolated}`);
+    act(() => result.current.isolate("base")); say();
+    act(() => result.current.setRegsLayer("salmon"));
+    await waitFor(() => expect(result.current.salmonLoading).toBe(true)); say();
+    act(() => result.current.isolate("closed")); say();
+    await act(async () => { arrive(facts); });
+    await waitFor(() => expect(result.current.salmonLoading).toBe(false)); say();
+    expect(seen).toEqual(["standard drawn: base", "salmon loading: null", "salmon loading: null", "salmon drawn: closed"]);
   });
 });

@@ -803,7 +803,9 @@ def build(bundle: str, export_dir: Path, *, workers: int = 0, items: Optional[It
                 out[s.name].append(s.compose_key({n: out[n][ki] for n in s.compose_from}, segs[ki], seg_moments[ki],
                                                  ctx))
             except AnswersError as e:
-                named = sorted(i for i, ks in parts.items() if ki in ks)
+                # (T1716) a water by its name and id, so a refused book row is found without a lookup
+                named = [f"{(data['waters'].get(i) or {}).get('name') or 'unnamed'} {i}"
+                         for i in sorted(i for i, ks in parts.items() if ki in ks)]
                 raise AnswersError(f"answers: section {s.name}, key {ki} (waters {named[:3]}"
                                    f"{' …' if len(named) > 3 else ''}): {e}") from e
     # T810 ticket L (contract Q-D9, the A0 amendment): THE CUTOVER — the rows frames as they ship beside the trout table:

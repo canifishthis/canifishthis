@@ -44,5 +44,5 @@ export function PrintedCredit({ words, chrome, right, foot, maxWidth, open, onPr
     </Pressable>
   );
 }
-/** the eight points round the words, 1.5 dp out */
-const HALO = [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]] as const;
+/** the eight points round the words, 1.5 dp out (Esri's badge wears the same halo, `MapCredits`) */
+export const HALO = [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]] as const;

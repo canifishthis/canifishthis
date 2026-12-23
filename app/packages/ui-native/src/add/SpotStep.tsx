@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { ADD_SPOT_WORDS as W, addWhereLine } from "@app/core";
-import { parkingHere, type AddSpotApi } from "@app/ui";
+import type { AddSpotApi } from "@app/ui";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { Button } from "../Button";
@@ -89,7 +89,7 @@ export function SpotStep({ palette, add, tiles, theme, locate, onNext }: {
         <ParkingBlock palette={palette} parking={add.parking} editable notice={notice} title={W.parkingTitle}
                       onHere={locate ? () => {
                         setNotice(null);
-                        void parkingHere(locate).then((r) => { if (r.parking) add.setParking(r.parking); setNotice(r.notice); });
+                        void add.parkHere().then(setNotice);
                       } : undefined}
                       onPick={() => add.setView({ kind: "parking" })}
                       onRemove={() => add.setParking(null)} />

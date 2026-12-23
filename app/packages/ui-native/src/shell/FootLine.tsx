@@ -8,7 +8,7 @@
  *
  * The cells WRAP rather than clip (T1203: nothing cut at a large text size). The line holds no words of its own: the cells' labels only.
  */
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { creditsRowHeight } from "@app/map";
 import { tabsAsRail, useLayoutClass } from "@app/ui";
@@ -102,8 +102,14 @@ export function FootLine({ children, onHeight, palette, testID = "foot-line" }: 
  * (T1534 A) WHAT STANDS OVER THE BAR: the open key card, then the mode's card (the Facts runs card, the Conditions day tiles; none on the
  * Map tab or under Depth). Both are in the foot, so the map's credits row (over the whole foot) rises over the open key and is never under
  * it, at any text size; the bar under them never moves.
+ * (T1655, owner 2026-12-19 "could we not have key being skinnier on desktop then ?") ON A DESKTOP THE KEY IS NARROW (`DESK_KEY_WIDTH`) AND
+ * STANDS BESIDE the centred card at the bottom right, on the credits row over the bar, where there is room (`DESK_KEY_LEAST`); else over it.
  */
-export function KeyOver({ card, children }: { card?: ReactNode; children?: ReactNode }) {
+export function KeyOver({ card, children, besideWidth }: {
+  card?: ReactNode; children?: ReactNode;
+  /** (T1655) the widest the centred card under the key can be (the day tiles, the runs card); absent: no card under it */
+  besideWidth?: number;
+}) {
   const room = useContext(KeyRoomContext);
   const said = useRef(room.onOver);
   said.current = room.onOver;
@@ -111,12 +117,25 @@ export function KeyOver({ card, children }: { card?: ReactNode; children?: React
   // DESKTOP the credits row (Esri's badge at the left, the words at the right) stands over the bar, where the foot's cards float, so
   // the cards stand ABOVE the row (never over a credit; Esri's terms), and the open key opens at the right, by the attribution
   const desktop = tabsAsRail(useLayoutClass());
-  // (T1532) the card closed or gone, the foot has nothing over the rest
-  useEffect(() => { if (!card) said.current?.(0); }, [card]);
+  const [w, setW] = useState(0);
+  const [h, setH] = useState(0);
+  const besideRoom = besideWidth === undefined ? DESK_KEY_WIDTH : deskKeyBeside(w, besideWidth);
+  const beside = desktop && w > 0 && besideRoom >= DESK_KEY_LEAST;
+  // (T1532) the card closed or gone, the foot has nothing over the rest; beside, the card stands on the credits row: the rest is the bar
+  useEffect(() => { if (!card) said.current?.(0); else if (beside) said.current?.(Math.max(0, h - creditsRowHeight() - FOOT_ROW_GAP)); }, [card, beside, h]);
   useEffect(() => () => said.current?.(0), []);
   return (
-    <View pointerEvents="box-none" style={desktop && (card || children) ? { paddingBottom: creditsRowHeight() } : undefined}>
-      {card && (
+    <View pointerEvents="box-none" style={desktop && (card || children) ? { paddingBottom: creditsRowHeight() } : undefined}
+          onLayout={(e) => { setW(Math.round(e.nativeEvent.layout.width)); setH(Math.round(e.nativeEvent.layout.height)); }}>
+      {card && beside && (
+        <View testID="foot-over" pointerEvents="box-none"
+              style={{ position: "absolute", right: FOOT_EDGE, bottom: creditsRowHeight() + FOOT_ROW_GAP,
+                       ...(besideWidth !== undefined ? { width: Math.min(DESK_KEY_WIDTH, Math.floor(besideRoom)) } : null),
+                       alignItems: besideWidth !== undefined ? "stretch" : "flex-end" }}>
+          {card}
+        </View>
+      )}
+      {card && !beside && (
         <View testID="foot-over" pointerEvents="box-none" style={{ paddingHorizontal: FOOT_EDGE, paddingBottom: FOOT_ROW_GAP, alignItems: desktop ? "flex-end" : "flex-start" }}
               onLayout={(e) => room.onOver?.(Math.round(e.nativeEvent.layout.height))}>
           {card}
@@ -126,3 +145,9 @@ export function KeyOver({ card, children }: { card?: ReactNode; children?: React
     </View>
   );
 }
+/** (T1655) a desktop's open key: at most this wide (its rows wrap) */
+export const DESK_KEY_WIDTH = 320;
+/** (T1655) the narrowest it may stand beside the centred card; narrower room, it stands over the card */
+export const DESK_KEY_LEAST = 260;
+/** (T1655) the room for the key beside a centred card `cardW` wide in a foot `footW` wide: the card's right half, a gap and the edge less */
+export const deskKeyBeside = (footW: number, cardW: number): number => footW / 2 - Math.min(cardW, footW) / 2 - FOOT_ROW_GAP - FOOT_EDGE;

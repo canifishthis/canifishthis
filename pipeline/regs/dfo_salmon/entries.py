@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import hashlib
 import json
 import logging
 import re
@@ -276,6 +277,8 @@ class EntryFile:
     locations: List[EntryLocation] = field(default_factory=list)
     #: Last accepted region shape; a change is structural.
     structure: dict = field(default_factory=dict)
+    #: sha256 of the file this was read from (`load`), not a field of the file: `save` refuses over a newer one
+    read_sha = None
 
     def chain_for(self, scope_id: Optional[str]) -> List[str]:
         """Narrowest-first resolution order for a scope, e.g. [E:areas-5, E, A]."""
@@ -507,7 +510,9 @@ def bind_scopes(ef: EntryFile) -> tuple[list, list]:
 def propose_groups(ef: EntryFile, threshold: float = DUPLICATE_THRESHOLD) -> List[tuple]:
     """Fold near-identical scopes on the same water into one primary.
 
-    The primary is the location that is live today (falling back to the longest scope,
+    The primary is a place that is DRAWN, or else one the owner has checked: his work is never
+    made a variant of an empty record (DFO rewords a line, and the drawn place is the dormant one).
+    Among equals it is the location that is live today (falling back to the longest scope,
     which is usually the most explicit wording). Never touches a location the curator
     contested, and never groups across waters or sections.
 
@@ -535,8 +540,10 @@ def propose_groups(ef: EntryFile, threshold: float = DUPLICATE_THRESHOLD) -> Lis
     for _key, locs in by_water.items():
         if len(locs) < 2:
             continue
-        # Live first, then the most explicit wording — that is the one worth binding.
-        locs = sorted(locs, key=lambda l: (l.status != "active",
+        # Drawn first, then checked, then live, then the most explicit wording — that is the one worth binding.
+        locs = sorted(locs, key=lambda l: (not (l.binding.extents or l.tidal_water),
+                                           not (l.locked or l.reviewed_by),
+                                           l.status != "active",
                                            -len(l.source_text.get("specific_area", "")),
                                            l.location_id))
         taken: set = set()
@@ -589,11 +596,14 @@ def load(slug: str, entries_dir: Path = ENTRIES_DIR, registry=None) -> EntryFile
     if not p.exists():
         return EntryFile(region=slug, region_number=PAGES[slug].region,
                          region_name=PAGES[slug].name)
-    d = json.loads(p.read_text(encoding="utf-8"))
+    raw = p.read_bytes()
+    d = json.loads(raw.decode("utf-8"))
     if registry is not None and d.get("waters"):
         from pipeline.atlas.registry.flowing import canonical_ids
         d = {**d, "waters": [canonical_ids(w, registry) for w in d["waters"]]}
-    return _from_dict(d)
+    ef = _from_dict(d)
+    ef.read_sha = hashlib.sha256(raw).hexdigest()
+    return ef
 
 
 def _from_dict(d: dict) -> EntryFile:
@@ -664,7 +674,9 @@ def save(ef: EntryFile, entries_dir: Path = ENTRIES_DIR) -> Path:
         raise ValueError(f"dfo entries region {ef.region}: does not read back as itself; nothing written")
     p = path_for(ef.region, entries_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
-    write_any(p, json.dumps(d, indent=2, ensure_ascii=False) + "\n", source=f"dfo places region {ef.region}")
+    text = json.dumps(d, indent=2, ensure_ascii=False) + "\n"
+    write_any(p, text, source=f"dfo places region {ef.region}", was=ef.read_sha if p.exists() else None)
+    ef.read_sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return p
 
 

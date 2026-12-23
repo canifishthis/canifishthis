@@ -51,7 +51,7 @@ export function openFolders(): FolderStore {
   const dir = new Directory(Paths.document, "spots");
   const file = () => new File(dir, "folders.json");
   return openFoldersWith({
-    read: () => { const f = file(); return f.exists ? f.textSync() : null; },
+    read: () => readOwn(dir, "folders.json"),
     write: (t) => {
       if (!dir.exists) dir.create({ intermediates: true });
       const part = new File(dir, "folders.json.part");
@@ -130,6 +130,11 @@ export function openZoomButtonsStore(): { read(): string | null; write(text: str
   return fileStore("zoom-buttons.txt");
 }
 
+/** (T1695) The Settings "Colours" choice (a theme's name; nothing stored = the phone's own light or dark), a small file of its own. */
+export function openThemeStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("theme.txt");
+}
+
 /** (T1458) The "Units" choice ("metric" | "imperial"; nothing stored = metric), a small file of its own: T1397's Depth units file, so an older "feet" reads as imperial. */
 export function openUnitsStore(): { read(): string | null; write(text: string): void } {
   return fileStore("depth-unit.txt");
@@ -194,7 +199,9 @@ export function openRunSpeciesStore(): { read(): string | null; write(text: stri
 export function openNotifyStore(): { read(): string | null; write(text: string): void; keepAside(text: string): void } {
   const dir = new Directory(Paths.document, "spots");
   return {
-    ...fileStore("notify.json"),
+    // (T1694) a read that fails THROWS here, so `createNotifySettings` never writes "no alerts" over the reader's own
+    read: () => readOwn(dir, "notify.json"),
+    write: fileStore("notify.json").write,
     // (T554 item 2) an unreadable notify.json is copied aside before anything writes over it
     keepAside: (t) => { if (!dir.exists) dir.create({ intermediates: true }); new File(dir, `notify.json.corrupt-${now()}`).writeSync(t); },
   };
@@ -203,6 +210,19 @@ export function openNotifyStore(): { read(): string | null; write(text: string):
 /** (T739) The push token last sent to our worker ({platform, token, env, url}, or empty), a small file of its own. */
 export function openPushStore(): { read(): string | null; write(text: string): void } {
   return fileStore("push-token.json");
+}
+
+/**
+ * (T1603) Whether a new install has answered the first download's page ("pending" | "yes"), a small file of its own. Its reads THROW
+ * (`fileStore`'s answer null): a file that is there and cannot be read must not look like an install that never answered.
+ */
+export function openFirstStartStore(): { read(): string | null; write(text: string): void; hadInstall(): boolean } {
+  const at = (n: string) => new File(new Directory(Paths.document, "spots"), n);
+  return {
+    read: () => { const f = at("first-start.txt"); return f.exists ? f.textSync() : null; },
+    write: fileStore("first-start.txt").write,
+    hadInstall: () => at("install-id.txt").exists,
+  };
 }
 
 /** (T1386) The Mapbox usage switch's last answer from our worker ({step, admitted, at}), a small file of its own: an offline phone keeps it. */
@@ -220,7 +240,7 @@ export function openDataModeStore(): { read(): string | null; write(text: string
  * not with the spots — a copy the origin can always send again, so not backed up, and the OS emptying it costs one whole
  * read. Atomic like `fileStore`; a failed read is reported and answers null (a whole read follows).
  */
-export function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void } {
+export function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void; drop(): void } {
   const name = `${what}-held.json`;
   const file = () => new File(Paths.cache, name);
   return {
@@ -235,7 +255,30 @@ export function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(
       if (to.exists) to.delete();
       part.moveSync(to);
     },
+    // (T1694) the copy and a half-written one, gone: room on a full phone for the reader's own small files
+    drop: () => {
+      for (const f of [file(), new File(Paths.cache, `${name}.part`)])
+        try { if (f.exists) f.delete(); } catch (e) { reportFailure(e); }
+    },
   };
+}
+
+/**
+ * (T1694) THE READER'S OWN FILE (alerts, folders), or null when there is none. Read errors throw. The replace is two
+ * steps (delete, move), so an app killed between them leaves only the whole new text in `.part`: that one is read. A
+ * `.part` cut short (a first write that never finished) is no file.
+ */
+function readOwn(dir: Directory, name: string): string | null {
+  const f = new File(dir, name);
+  if (f.exists) return f.textSync();
+  const part = new File(dir, `${name}.part`);
+  if (!part.exists) return null;
+  const text = part.textSync();
+  try { JSON.parse(text); } catch (e) {
+    reportFailure(new Error(`${name}.part is cut short and there is no ${name}: ${e instanceof Error ? e.message : String(e)}`));
+    return null;
+  }
+  return text;
 }
 
 /**

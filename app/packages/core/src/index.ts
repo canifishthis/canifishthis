@@ -70,6 +70,7 @@ export * from "./mapUnavailable";
 export * from "./webAgent";
 export * from "./temperature";
 export * from "./install";
+export * from "./firstDownload";
 export * from "./pairing";
 export * from "./menu";
 export * from "./tabSources";
@@ -108,6 +109,7 @@ export * from "./spotVisits";
 export * from "./gestures";
 export * from "./waterViews";
 export * from "./tabs";
+export * from "./rowStatus";
 export * from "./spotWords";
 // (T1317) the spot page and a visit's page: their words, the one table and the summary card
 export * from "./spotLink";

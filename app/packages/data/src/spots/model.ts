@@ -234,7 +234,9 @@ export type DayFlow =
       source: "feed" | "hydat";
       /** When it was filled (device time). */
       filledAt: number }
-  | { state: "none"; station: string; date: string; why: "no-discharge" | "no-record"; askedAt: number }
+  | { state: "none"; station: string; date: string; why: "no-discharge" | "no-record"; askedAt: number;
+      /** (T1701) stored since a day HYDAT has not reached yet is told apart from one with no record; absent: asked once more */
+      settled?: true }
   | { state: "not-published"; station: string; date: string; askedAt: number };
 
 /**
