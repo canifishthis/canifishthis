@@ -11,6 +11,7 @@
 import type { Store } from "../io";
 import { AHEAD_DAYS, combineDay, FLOOD_MODELS, LOW_WATER_MODEL, type Rank } from "./change";
 import { bandFor, percentileOf } from "./publish";
+import { StationShards } from "./shards";
 import { pyFloatRepr, pyRound, pySum, splitlines, truthy } from "./py";
 import type { RunsState } from "./skill";
 import { RUNS_STATE } from "./skill";
@@ -152,13 +153,16 @@ export function verdict(row: Record<string, any>): { weights: Record<string, num
   return { weights, why: `${d.mean < 0 ? c : f} better: difference ${pyFloatRepr(d.mean)}, se ${pyFloatRepr(d.se)}` };
 }
 
-/** skill.feed_observed for the stations asked: `{station: {day: discharge daily mean}}` from `<station>.json` `daily`. */
+/** skill.feed_observed for the stations asked: `{station: {day: discharge daily mean}}` from each station file's `daily`, read out of
+ *  its shard (T1337; the per-station objects are gone, so reading those compared nothing). A shard that is missing throws. */
 export async function feedObserved(feed: Store, stations: Iterable<string>): Promise<Record<string, Record<string, number>>> {
   const out: Record<string, Record<string, number>> = {};
+  const shards = new StationShards(feed);
   for (const st of [...new Set(stations)].sort()) {
+    const text = await shards.station(st);
     let rows: unknown;
     try {
-      rows = JSON.parse((await feed.get(`${st}.json`)) ?? "null")?.daily;
+      rows = JSON.parse(text ?? "null")?.daily;
     } catch {
       continue;
     }
@@ -248,6 +252,8 @@ export async function runSkill(a: { feed: Store; priv: Store; now: Date; month?:
   const { records, objects } = await readMonth(a.priv, month);
   const scored = new Set(records.filter((r) => r.scale !== null && r.scale !== undefined && r.station).map((r) => String(r.station)));
   const observed = await feedObserved(a.feed, scored);
+  // (T1699) nothing to compare with is a failed job, never "every verdict matches"
+  if (scored.size && !Object.keys(observed).length) throw new Error(`the ${month} score has ${records.length} archived runs at ${scored.size} stations and not one observed day to compare them with`);
   let clim: Record<string, any> | null = null;
   try {
     const c = JSON.parse((await a.feed.get("clim.json")) ?? "null");
