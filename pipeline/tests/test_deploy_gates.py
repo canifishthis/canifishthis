@@ -252,7 +252,7 @@ def site_tree(tmp_path):
         (S / "gauges").mkdir()
         (S / "gauges/index.html").write_text(GAUGES_CFG)
         (S / "slug-map.json").write_text(SLUGS)
-        (S / "snapshot.json").write_text('{"release": "r-1"}')
+        (S / "snapshot.json").write_text('{\n "forPublic": true,\n "release": "r-1"\n}\n' if prod else '{"release": "r-1"}')
         (S / "_headers").write_text("/*\n  X-Frame-Options: DENY\n")
         (S / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://canifishthis.ca/sitemap.xml\n")
     (t / "data/release/r-1").mkdir(parents=True)
@@ -356,6 +356,18 @@ def test_production_refuses_a_water_address_the_committed_map_does_not_hold(site
     r = _site(t, "prod")
     assert r.returncode == 1 and "1 water address(es) are not in app/seo/slug-map.json (moose-pond)" in r.stderr
     assert "--slugs-only" in r.stderr
+
+
+def test_production_refuses_a_site_whose_changes_page_was_compared_with_any_kept_release(site_tree):
+    """(T1695) the public /changes page was compared with a staging release: 2 waters listed where 48 had changed.
+    Mutation: drop the check — the site deploys."""
+    t, _, _ = site_tree
+    (t / "app/dist/seo-prod/snapshot.json").write_text('{"release": "r-1"}')
+    r = _site(t, "prod")
+    assert r.returncode == 1
+    assert r.stderr == ("site.sh (prod): app/dist/seo-prod was built without --production, so /changes may compare with a staging release: "
+                        "run build-seo again with --production (release-by-hand.md Step 7 item 6)\n")
+    assert _log(t, "npx.log") == []
 
 
 @pytest.mark.parametrize("which", ["staging", "prod"])

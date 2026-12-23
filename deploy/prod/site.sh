@@ -32,6 +32,8 @@ gunzip -c "$one" | grep -c "$js" >/dev/null || { echo "site.sh: $S's water pages
 gunzip -c "$one" | grep -c '<meta name="cift:region"' >/dev/null || { echo "site.sh: $S's water pages carry no cift:region (built before T304): run build-seo again" >&2; exit 1; }
 grep -q 'X-Robots-Tag' "$S/_headers" && { echo "site.sh: $S/_headers carries X-Robots-Tag: not a production build" >&2; exit 1; }
 grep -q '^Sitemap: https://canifishthis.ca/sitemap.xml' "$S/robots.txt" || { echo "site.sh: $S/robots.txt names no production sitemap" >&2; exit 1; }
+# (T1695) /changes compares with the release the public has, never the newest kept one, which can be a staging release
+grep -q '"forPublic": true' "$S/snapshot.json" || { echo "site.sh (prod): $S was built without --production, so /changes may compare with a staging release: run build-seo again with --production (release-by-hand.md Step 7 item 6)" >&2; exit 1; }
 # (T1714, website-8) the pages say one release's rules: the one production's data is on, asked of production itself. The
 # website goes first only when a release needs it (Step 7 item 3): SITE_BEFORE_DATA=<that r-id> says so. Never guessed.
 rel=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).release ?? "")' "$S/snapshot.json")
