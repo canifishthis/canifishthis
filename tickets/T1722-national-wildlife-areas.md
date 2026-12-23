@@ -74,3 +74,5 @@ is listed it still needs "any applicable federal permit" and B.C.'s own licence 
 - [x] 2026-12-22 — Which release. Verbatim: "we want them in this release. same with municipal ones once we go through them"
 - [x] 2026-12-22 — "Pick how a creek in a wildlife area lists the area's rules": A list above the fish (recommended, built), B below, C one line.
   Answer, tapped on the card: "A: list above the fish (Rec.)". The level word and the lake note were not on the card: still proposals.
+- [ ] 2026-12-22 — On the picture, at the area's tag, verbatim: "color should be better here." Card "Pick the colour of the wildlife area tag on a
+  creek's page": A green tag and green bar, as parks on the map (recommended, built), B green tag only, C purple tag.

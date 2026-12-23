@@ -278,10 +278,10 @@ describe("(T1722) placeRulesOf: the rules of an area another authority runs, lis
   });
   it("two areas on one part: a block each, under its own name with its own link", () => {
     const other = view(5, 529, { entry_id: "r2:park_local@2-8", prov: { rank: -1, entry_name: "Swan Park" }, parts: { what: "No boats" } }, {},
-                       { cited: { ...cited, link: "swan.ca", url: "https://swan.ca/x" }, closure: undefined });
+                       { cited: { ...cited, link: "swan.ca", url: "https://swan.ca/x", place: "city_park" }, closure: undefined });
     const both = { rules: indexOf([shore, other]), ruleset: { reach: [1, 5], trib: [] } } as unknown as RegsInputs;
-    expect(placeRulesOf(both).map((c) => [c.title, plain(c.items[0]!.what), c.items[0]!.book])).toEqual([
-      ["Rules in Widgeon Valley National Wildlife Area", "No angling (from shore)", [{ t: "web", s: "gazette.gc.ca", url: cited.url }]],
-      ["Rules in Swan Park", "No boats", [{ t: "web", s: "swan.ca", url: "https://swan.ca/x" }]]]);
+    expect(placeRulesOf(both).map((c) => [c.title, plain(c.items[0]!.what), c.items[0]!.book, c.land ?? null])).toEqual([
+      ["Rules in Widgeon Valley National Wildlife Area", "No angling (from shore)", [{ t: "web", s: "gazette.gc.ca", url: cited.url }], "park"],
+      ["Rules in Swan Park", "No boats", [{ t: "web", s: "swan.ca", url: "https://swan.ca/x" }], null]]);
   });
 });

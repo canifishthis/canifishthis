@@ -359,6 +359,8 @@ export interface CaveatVM {                                           // page v3
   /** (T208, inpart) the distinct area tags of its items ("Outlet area only (see map 1)"), drawn on the folded head; `areaNow`:
    *  an area rule is in force on the day, so the block opens unfolded. Absent when no item has an area. */
   readonly areas?: readonly string[]; readonly areaNow?: boolean;
+  /** (T1722, place) the area is land the map draws in the park green, so the block's bar wears it as the area's tag does. Absent: the bar's own colour. */
+  readonly land?: "park";
 }
 export interface CaveatItemVM { readonly what: Line; readonly where: string | null; readonly rule: RuleKey | null; readonly fish: string | null; readonly book: Line;
   /** (T208) a rule held on an undrawn part of the water that the book shows on a map ("Outlet area only (see map 1)"): `what`

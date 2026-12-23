@@ -141,6 +141,12 @@ describe("placeChips: ranked, the state first in the words (T1191 P3)", () => {
     const park = placeChips(fact({ areas: [{ a: "pp:strathcona", in: "whole", binds: null }, { a: "np:yoho", in: "part", binds: "rules" }, { a: "wma:creston", in: "whole", binds: "rules" }] }), AREAS, false, nmm);
     expect(park.map((c) => [c.text, c.land ?? null])).toEqual([["Creston Valley WMA rules", null], ["In Strathcona Park", "park"], ["Partly in Yoho National Park", "park"]]);
   });
+  it("(T1722, owner 2026-12-22) a National Wildlife Area's chip says so too: the map draws it with the parks", () => {
+    const key = "area:wildlife_areas_open:widgeon_valley_national_wildlife_area", name = "Widgeon Valley National Wildlife Area";
+    const got = (within: "whole" | "part") => placeChips(fact({ areas: [{ a: key, in: within, binds: "rules" }] }), { [key]: { kind: "other", long: name, short: name } }, false, (i) => i);
+    expect([...got("whole"), ...got("part")].map((c) => [c.text, c.land ?? null]))
+      .toEqual([["Widgeon Valley National Wildlife Area rules", "park"], ["Partly in Widgeon Valley National Wildlife Area", "park"]]);
+  });
   const nm = (i: string) => ({ "gnis:1": "Powell Lake" }[i] ?? i);
   it("closed by an area names it; a lake partly in a cut area says partly; rules, in and partly in follow", () => {
     expect(placeChips(fact({ areas: [{ a: "pp:strathcona", in: "whole", binds: null }, { a: "er:skeena", in: "whole", binds: "closes" }] }),

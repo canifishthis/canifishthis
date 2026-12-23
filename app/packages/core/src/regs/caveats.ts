@@ -210,6 +210,7 @@ export function placeRulesOf(inp: RegsInputs): readonly CaveatVM[] {
   }
   return [...byEntry.values()].map((own) => ({
     kind: "place", hot: false, title: WORDS.PLACE_TITLE(own[0]!.export.prov.entry_name!), calm: null, later: null,
+    ...(own[0]!.facts!.cited!.place === "wildlife_area" ? { land: "park" as const } : {}),
     items: own.map((r, i) => {
       const x = item([text(clean(parts(r).what || r.facts!.title))], null, r);
       return i === own.length - 1 ? x : { ...x, book: [] };       // one source link under the last: an area's rules cite one page
