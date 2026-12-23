@@ -134,7 +134,7 @@ describe("(T1780) DFO's closures to all fishing are in the website's year (owner
     const m = await river(dfoClosing(() => true));
     expect(factsOf(m)[0]).toBe("Open Sep 1–May 31");
     expect(descriptionOf(m)).toContain(": Open Sep 1–May 31");
-    const [row] = regionYear([m]);
+    const [row] = regionYear([m], m.parts[0]!.regions[0]!);
     expect([22, 30, 33].map((w) => row!.open[w])).toEqual([0, 0, 0]);   // the weeks of Jun 4, Jul 30 and Aug 20
     expect(m.status).toBe("open");                                       // built on a day DFO does not close it
   }, 60_000);

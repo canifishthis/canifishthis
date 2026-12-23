@@ -123,6 +123,8 @@ export interface IndexAnswer<W extends IndexWater, P extends IndexPlace> {
 const foldKey = (s: string): string => searchKey(searchKey(s).replace(/\./g, ""));
 /** (T1702) Short ways to write a kind of water. */
 const SHORT_KINDS: ReadonlyMap<string, string> = new Map([["ck", "creek"], ["crk", "creek"], ["lk", "lake"]]);
+/** A key with those written out. */
+const longKinds = (key: string): string => key.split(" ").map((t) => SHORT_KINDS.get(t) ?? t).join(" ");
 /** (T1702) A key with its spaces, hyphens and brackets out: "white swan lake" and "whiteswan lake" are one. */
 const unspaced = (key: string): string => key.replace(/[\s\-(/]+/g, "");
 /** (T1702) The words between a water's name and its town ("green lake near lantzville"). */
@@ -329,8 +331,9 @@ export function* searchIndexSteps<W extends IndexWater, P extends IndexPlace>(da
     if (++n % 256 === 0) yield;
     const w = byItem.get(c.item);
     if (w === undefined) continue;
-    const keys = [{ key: foldKey(c.words), alt: null as string | null },
-                  ...c.alt.map((a) => ({ key: foldKey(a), alt: a }))]
+    // (T1738) "Bridge below Chehalis Lk": a place's own short words are written out as the typed ones are
+    const keys = [{ key: longKinds(foldKey(c.words)), alt: null as string | null },
+                  ...c.alt.map((a) => ({ key: longKinds(foldKey(a)), alt: a }))]
       .filter((k) => k.key).map((k) => ({ ...k, wordKey: wordKeyOf(k.key) }));
     cuts.push({ cut: c, water: w, keys, words: [...new Set(keys.flatMap((k) => wordsOf(cutWordsKey(k.key))))] });
   }
@@ -418,7 +421,7 @@ export function queryIndex<W extends IndexWater, P extends IndexPlace>(
     ix: SearchIndex<W, P>, query: string, limit = 40, placeLimit = 6): IndexAnswer<W, P> {
   const typed = foldKey(query);
   // (T1702) "kyle ck": read as creek, where no name has the text as typed (a stocking record's "PETE LK" does)
-  const long = typed.split(" ").map((t) => SHORT_KINDS.get(t) ?? t).join(" ");
+  const long = longKinds(typed);
   const key = long === typed || ix._e.some((e) => e.wordKey.includes(` ${typed}`)) ? typed : long;
   if (key.length < 2) return { waters: [], places: [], area: null, fuzzy: false, cuts: [] };
   // "near creek" is Near Creek; "near cr" is still a town being typed
@@ -597,7 +600,8 @@ function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string): { e: E
  * typed in any order and with some left out ("mission bridge" is "CPR Bridge at Mission"), one of them naming more than a kind of place.
  */
 export function queryCuts<W extends IndexWater, P extends IndexPlace>(
-    ix: SearchIndex<W, P>, q: string, inArea: ((w: W) => boolean) | null = null, limit = CUT_LIMIT): CutMatch<W>[] {
+    ix: SearchIndex<W, P>, asked: string, inArea: ((w: W) => boolean) | null = null, limit = CUT_LIMIT): CutMatch<W>[] {
+  const q = longKinds(asked);
   if (q.length < 3 || !ix._c.length) return [];
   const qWord = !hasSep(q);
   const qWords = wordsOf(cutWordsKey(q));
@@ -606,7 +610,7 @@ export function queryCuts<W extends IndexWater, P extends IndexPlace>(
   const nameWords = new Map<number, readonly string[]>();
   const wordsOfWater = (w: number) => {
     let n = nameWords.get(w);
-    if (!n) nameWords.set(w, n = wordsOf(cutWordsKey(ix._e[w]!.key)));
+    if (!n) nameWords.set(w, n = wordsOf(cutWordsKey(longKinds(ix._e[w]!.key))));
     return n;
   };
   for (const c of ix._c) {

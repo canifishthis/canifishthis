@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Line, RegsPage, TroutVM } from "@app/core";
 import { openFixture, TODAY } from "./fixture";
 import { appPage, listWaterOrds, partModel, waterModel, type WaterModel } from "./model";
-import { topicLines } from "./topics";
+import { sentenceTopics } from "./topics";
 import { verifyAgainstApp } from "./verify";
 
 const stamp = (name: string, when: string): Line =>
@@ -38,7 +38,7 @@ function planted(p: RegsPage, plant = true): RegsPage {
   return { ...p, keep: { ...keep, trout: { ...t, boxes }, ...(plant ? { salmonStamps: [SALMON] } : {}) } };
 }
 /** the fixture water's model, its one part drawn from `p` */
-const modelOf = (p: RegsPage): WaterModel => ({ ...water, parts: [partModel(p)] });
+const modelOf = (p: RegsPage): WaterModel => ({ ...water, parts: [{ ...water.parts[0]!, ...partModel(p) }] });
 
 describe("(T1563) the stamp lines on the site", () => {
   it("a fixture page with a trout table was found", () => { expect(page).toBeDefined(); });
@@ -59,8 +59,9 @@ describe("(T1563) the stamp lines on the site", () => {
     expect(bad.filter((b) => /says "(text|link)"/.test(b))).toEqual([]);   // run types are never words
   });
 
-  it("no topic hub quotes a stamp line (its words lack the stamp's name)", () => {
-    const m = modelOf(planted(page));
-    for (const lines of topicLines(m).values()) expect(lines.filter((l) => l.startsWith("You need"))).toEqual([]);
+  it("a stamp line puts no water on a topic list (it is about the licence, not the water's rules)", () => {
+    const licence = modelOf(planted(page)).parts[0]!.sections.filter((s) => s.title === "Licence stamps");
+    expect(licence.map((s) => s.items.length)).toEqual([2]);
+    expect([...sentenceTopics(licence)]).toEqual([]);
   });
 });
