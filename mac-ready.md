@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 02:00Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 02:30Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -30,7 +30,7 @@ Not needed for 1.1.0, only if there is time:
 7. #1205 the website build reuses a finished build (T1643): `deploy/staging/site-all.sh --dry-run`, then `node app/tools/smoke-staging.mjs --chrome`.
 
 ## C. The one data build (for 1.1.0)
-All of it is on its own page: `git show origin/notes:mac-data-build.md`. One small step there can be done now (T1660's cause).
+All of it is on its own page: `git show origin/notes:mac-data-build.md`. Nothing there can be done before the cutoff.
 ## D. Release pass on a phone (blocks no merge): its own page: `git show origin/notes:mac-phone-pass.md`.
 
 ## E. No hurry
