@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 01:35Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 01:45Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -47,8 +47,9 @@ Its own page: `git show origin/notes:mac-phone-pass.md`.
    map refresh look in `cu_tiles/`, then empty it; the next FWA and parcel download fetches its zip files once more, as expected.
 
 ## F. Dates and Dawson's own steps
-- **January 1, 2027:** the production website is built again and deployed, in every case: about 1,700 waters close that day. From v1.1.0 if
-  its website is live, else from v1.0.0 on the day itself (then A4). Part 4 of the plan. Claude builds and rehearses, Dawson deploys.
+- **January 1, 2027** (part 4 of the plan): about 1,700 waters close that day. If a website with the date switches (T1705) is live by then, its
+  pages change by themselves: only look at a few of those waters. If not, the production website is built again and deployed: from
+  v1.1.0 if its website is live, else from v1.0.0 on the day itself (then A4). Claude builds and rehearses, Dawson deploys.
 - No hurry, reads only: `rclone copyto r2:bc-fishing-regulations-staging/private/feeds/gauges/runs/2026-11.jsonl ~/Desktop/forecasts-2026-11.jsonl`,
   then drop the file in the thread "Review what forecast accuracy taught us". It lets the cloud score November's forecasts.
 - After #1209 merges, Dawson's: `deploy/staging/r2-lifecycle.sh` adds a rule that deletes pictures in `pr-shots/` after 14 days.
