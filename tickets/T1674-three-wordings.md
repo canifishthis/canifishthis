@@ -1,15 +1,15 @@
 # T1674 — Six things said wrong or not at all: the Runs key, drizzle, a late link, the 65+ price, closed evenings, print
 
-Status: IN PROGRESS — built; the words wait for Dawson's pick
+Status: IN PROGRESS — built; every word picked
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1674 | Six things said wrong or not at all | IN PROGRESS | — | the word pick, review, merge |
+| T1674 | Six things said wrong or not at all | IN PROGRESS | — | merge |
 
 Release: this release
 Affects: both apps
 
-Source: the bug hunt of 2026-12-22. Dawson answered yes to each ref below. The words are proposals.
+Source: the bug hunt of 2026-12-22. Dawson answered yes to each ref below. Dawson picked every word (see Owner).
 
 | ref | what was wrong | now |
 |---|---|---|
@@ -24,7 +24,8 @@ The link past the end is the Shell's (`afterRange`), so the website's links and 
 
 ## Owner
 - [x] 2026-12-22 — Are these three bugs? → yes to each on the findings page (2026-12-22)
-- [ ] 2026-12-22 — The new words: A as built, or other words? Asked on the findings page.
+- [x] 2026-12-22 — The three new lines (`q-words-18`: "Are these three new lines OK?") → "A: Yes, keep them" (picked on the findings page,
+  2026-12-23)
 - [x] 2026-12-22 — kinds-3, r6-combos-2, r2-web-9: are these bugs? → yes to each on the findings page (2026-12-22)
 - [x] 2026-12-22 — r6-combos-2: what should the salmon part say about the night closure? → "A: “No fishing 21:00–05:00, salmon too”"
   (option picked on the findings page, 2026-12-22)
