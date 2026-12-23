@@ -39,7 +39,7 @@ pick not answered by then. A fix that waits for words may not go in with words h
 - #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`. Without it, two checks are
   by hand: deploy the staging data worker before the data if `deploy/staging/data-worker.js` changed (it had not on December 22), and
   compare the release the production pages were built on with the live data before that website goes up.
-- Code structure fixes 1, 2 and 5: they merge only after main is in release/1.1.0 (part 2). 3, 4 and 6 may go in if merged by the cutoff.
+- Code structure fixes 1, 2 and 5: they merge only after main is in release/1.1.0 for the last time, with the data. 3, 4 and 6 may go in if merged by the cutoff.
 - Dependabot PRs: never during a release (W70). #1136 #1139 #1140 #1205: our own tools, no need to wait for them.
 - Stocked lakes (T200), and audit findings he has not gone through: 1.2.0.
 
@@ -68,7 +68,7 @@ Then, before the push:
 2. New What's new bullets in `changelog.ts` for the bigger release. The owner clears the words. `node scripts/check-changelog.mjs`.
 3. The release tools are not rc.1's any more: #1182 (merged) and #1210 make them stricter. Expected once: "NOT COMPARED" for three lists.
    Any other new stop (the card check, a river cut that could not be made, a gauge that moved) is a finding to read, never to skip.
-4. Push. From here nothing merges main in again: a late fix lands on main, then `git cherry-pick -x` (release-by-hand.md).
+4. Push. From here nothing merges main in again, but for the data build (once, for rc.3): a late fix lands on main, then `git cherry-pick -x` (release-by-hand.md).
 
 ## 3. Order and dates (a proposal)
 | When (Vancouver) | What | Who |
@@ -79,7 +79,7 @@ Then, before the push:
 | the first free half day, before the data build | the website copy: tests, two builds, rehearsal, then live (`website-copy.md`) | Mac, owner |
 | **Sat Dec 26, 6 PM** | **The planned cutoff. After it, only repairs, and a finished fix that is worth it** | everyone |
 | Sun Dec 27, or later (below) | the one data build, beside the live one (`mac-data-build.md`); read the binding diff | Mac |
-| Mon Dec 28 | arm the data PRs; build and promote the new atlas; merge main into release/1.1.0 (part 2) | Mac |
+| Mon Dec 28 | merge the data branch; promote the atlas it built; merge main into release/1.1.0 (part 2) | Mac |
 | Mon Dec 28 night | rehearse, then `release --staging --push`: this makes rc.2, and GitHub deploys the staging site and feeds worker | Mac |
 | Tue Dec 29 | store builds 64 to the internal testers; phone pass (`mac-phone-pass.md`); the owner looks at staging | Mac, owner |
 | Wed Dec 30 | `release --final 1.1.0` on his word, then the store submissions | Mac, owner |
@@ -92,7 +92,8 @@ accepts are all ready. December 27 is now the earliest day, not a likely one: th
 proposal: the build waits for them, and rc.2 goes to staging on December 28 without the data, so the other fixes are tried
 meanwhile. The data then comes in rc.3, and the final tag, the store builds and the website of 1.1.0 move by the same days.
 January 1 does not wait: the website copy in part 4 covers it. No city rule goes in before he has answered it; if his city answers
-are all that is missing, ask him whether the build waits or goes without them.
+are all that is missing, ask him whether the build waits or goes without them. **Ready means built, reviewed and green, not
+merged:** the build comes first, then all of them merge at once. The exact order: `T1606-files/data-build-order.md`.
 
 **If the data build is not clean by Mon Dec 28 noon:** do not arm its PRs. Make rc.2 from main without them, so the app and website
 fixes go on. The data then comes in rc.3, or he decides to ship without it.
