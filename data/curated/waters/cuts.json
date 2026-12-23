@@ -2267,16 +2267,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -123.7156,
-       48.43361
+       -123.71693,
+       48.43546
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[structural-split 2026-08-05 from \"from the base of the lower \"potholes\" falls to signs approxi\"] boundary=base of the lower \"potholes\" falls [human-review 2026-08-06] lower Sooke Potholes falls (between candidates 1&2, user-located, snapped).",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-sooke): \"yes\", \"Yes, move it up\". BOOK (Region 1, printed p.18): \"No Fishing from the base of the lower \"potholes\" falls to signs approximately 100 m downstream\". FOR: this is the only falls B.C. has on record on the river (fish obstacles: \"OBSTACLE_NAME: Falls\", 446980 E 5364955 N), with white water there in the air photo. FOR: the 1980 inventory (B.C. report 52901, PDF p.12): \"This short canyon section (approximately 300 m) is extremely narrow and confined and has 4 separate falls with drops of between 4 m and 6 m each.\"; its photo 12 (PDF p.42): \"View of the lower drop of the Sooke River Falls.\" FOR: the 1999 report (52989, PDF p.169): \"Sooke River Potholes area. The series of falls are near the centre of the photo.\" FOR: the fish counts (16270, PDF p.14) put the falls that stops the salmon \"7.3 km up from the mouth\". AGAINST: the owner placed our old point by hand on 2026-08-06, between two candidates; no source writes \"lower potholes falls\"; nobody has written down where the signs are. WHY THIS POINT: it is the lowest of the four falls in the Potholes canyon. MEASURED: 7,385 m up the Freshwater Atlas line. ALTERNATIVES: (a) the narrow rock gap by the lower viewpoint, 7,049 m: no falls on record or in the photo. (b) the top falls of the canyon, 7,650 m: not the lower one. HOW SURE: high that the book means this canyon, medium for the exact foot. OLD PLACE: (-123.7156, 48.43361), 7,146 m, 239 m farther down, an even riffle in the photo. REPORTS: https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52901 https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52989 https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=16270 BEFORE: [structural-split 2026-08-05 from \"from the base of the lower \"potholes\" falls to signs approxi\"] boundary=base of the lower \"potholes\" falls [human-review 2026-08-06] lower Sooke Potholes falls (between candidates 1&2, user-located, snapped).",
      "_coord": [
-      -123.7156,
-      48.43361
+      -123.71693,
+      48.43546
      ]
     },
     {
@@ -2286,18 +2286,18 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -123.71538,
-       48.43272
+       -123.71693,
+       48.43546
       ],
       "is_lonlat": true,
       "offset_m": 100,
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "[structural-split 2026-08-05 from \"from the base of the lower \"potholes\" falls to signs approxi\"] boundary=signs approximately 100 m downstream [human-review 2026-08-06] 100 m downstream of the lower potholes falls. [hint-fix 2026-08-06 falls_obstacle->boundary_signs]",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-sooke): \"yes\", \"Yes, move it up\". BOOK (Region 1, printed p.18): \"No Fishing from the base of the lower \"potholes\" falls to signs approximately 100 m downstream\". FOR: this is the only falls B.C. has on record on the river (fish obstacles: \"OBSTACLE_NAME: Falls\", 446980 E 5364955 N), with white water there in the air photo. FOR: the 1980 inventory (B.C. report 52901, PDF p.12): \"This short canyon section (approximately 300 m) is extremely narrow and confined and has 4 separate falls with drops of between 4 m and 6 m each.\"; its photo 12 (PDF p.42): \"View of the lower drop of the Sooke River Falls.\" FOR: the 1999 report (52989, PDF p.169): \"Sooke River Potholes area. The series of falls are near the centre of the photo.\" FOR: the fish counts (16270, PDF p.14) put the falls that stops the salmon \"7.3 km up from the mouth\". AGAINST: the owner placed our old point by hand on 2026-08-06, between two candidates; no source writes \"lower potholes falls\"; nobody has written down where the signs are. WHY THIS POINT: 100 m down the river from the foot of that falls, counted once. MEASURED: 7,285 m up the Freshwater Atlas line. ALTERNATIVES: (a) 100 m below our old falls point, 7,046 m. (b) 100 m below the top falls of the canyon, 7,550 m. HOW SURE: medium, the signs were not seen. OLD PLACE: 6,944 m, 341 m farther down: the pin was already 100 m below the falls and the 100 m was added again. REPORTS: https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52901 https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=52989 https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=16270 BEFORE: [structural-split 2026-08-05 from \"from the base of the lower \"potholes\" falls to signs approxi\"] boundary=signs approximately 100 m downstream [human-review 2026-08-06] 100 m downstream of the lower potholes falls. [hint-fix 2026-08-06 falls_obstacle->boundary_signs]",
      "_coord": [
-      -123.71538,
-      48.43272
+      -123.71693,
+      48.43546
      ],
      "_offset_m": 100
     },
@@ -6929,7 +6929,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "FISS Database: survey_id 10742 -- OBJECTID: 71738178, Lat: 52.62151° N, Lon: 120.38212° W.. it is actually 0.91km ish from lake but it is only recorded falls.",
+     "_note": "T1800. OWNER 2026-12-22 11:19 PM Vancouver (findings page, q-closures-blue-lead): \"yes\" to moving the fall closure up to the falls at 1.7 km. Asked again with new evidence, 11:56 PM (q-closures-blue-lead-2): \"keep\", \"Keep our falls, and ask\". The second answer stands; the question to the Province is in BOOK-QUESTIONS.md. BOOK (Region 5, printed p.43): \"No Fishing downstream of falls situated approximately 2 km from Quesnel Lake, Aug 15-Oct 31\". FOR: the regional fisheries office's survey of 1992 (B.C. report 10874, PDF p.44): \"A large barrier falls in located .91 km upstream of Quesnel Lake.\"; its picture 35 (PDF p.34): \"Blue Lead Creek falls, .9 kms above Quesnel Lake\"; it caught no fish above it (PDF p.35), so a rule for spawning fish would end there. AGAINST: the printed 2 km; a draft report of 2001 (58216, PDF p.13): \"A 15 m high waterfall is present in Reach 2, 1.7 km from the mouth of the creek.\" MEASURED: 1,542 m up the Freshwater Atlas line, 891 m from the lake. WHY THIS POINT: it is the falls that stops the fish and the only one the office wrote down. ALTERNATIVES: (a) the 15 m falls, 2,351 m (-120.37573, 52.62705). (b) the next white drop, 2,510 m, seen in the air photo only. (c) the printed 2 km, 2,651 m: calm water. HOW SURE: cannot tell. REPORTS: https://a100.gov.bc.ca/pub/acat/documents/r10874/PreliminaryFisheriesAssessmentofCaribooMtnsDeferr_1191367186423_eaf0cab186014a77a0edbd58c9a37a13.pdf https://a100.gov.bc.ca/pub/acat/documents/r58216/47_ReportEC58216_1583134141367_3133692832.pdf BEFORE: FISS Database: survey_id 10742 -- OBJECTID: 71738178, Lat: 52.62151° N, Lon: 120.38212° W.. it is actually 0.91km ish from lake but it is only recorded falls.",
      "_coord": [
       -120.38212,
       52.62151
@@ -9167,16 +9167,16 @@
        54.98124
       ],
       "is_lonlat": true,
-      "offset_m": 500,
+      "offset_m": 549,
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "T1800. BOOK (Zone 7A, printed p.59): \"No Fishing within 500 m radius of the Upper Anzac bridge Aug 15-Mar 31, located at approximately UTM 10 552426, 6093011\". FOR THE BRIDGE: B.C. stream crossing record 198129 has a 30 m bridge 16 m from that spot, and the B.C. forest road map has the East Anzac Mainline crossing there: 50,187 m up the Freshwater Atlas line. KEPT at 500 m along the bends, 50,684 m: the owner was asked about the side creeks only (2026-12-23, q-closures-17, \"whole\"). ALTERNATIVE: where the book's circle cuts the river, 50,736 m, 52 m farther up; no creek joins between the two. HOW SURE: high. BEFORE: [curated 2026-08-09: Upper Anzac bridge, UTM 10 552426/6093011; No-Fishing 500m radius buffer around this point] buffer→two offset points; 500 m radius = ±500 m [split-name audit 2026-10-26] renamed from `anzac_river__within_500_m_upstream` / \"within (500 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "T1800. BOOK (Zone 7A, printed p.59): \"No Fishing within 500 m radius of the Upper Anzac bridge Aug 15-Mar 31, located at approximately UTM 10 552426, 6093011\". FOR THE BRIDGE: B.C. stream crossing record 198129 has a 30 m bridge 16 m from that spot, and the B.C. forest road map has the East Anzac Mainline crossing there: 50,187 m up the Freshwater Atlas line. WHY THIS POINT: a radius is a straight line, and the book's circle cuts the river 549 m up its bends, at 50,736 m, as at the lower end (the owner was asked about the side creeks only: 2026-12-23, q-closures-17, \"whole\"). AGAINST: \"approximately\": the printed spot is not exact. ALTERNATIVE: 500 m along the bends, 50,684 m, our point before; no creek joins between the two (the next one is at 50,786 m). HOW SURE: high. OLD PLACE: 50,684 m, 52 m farther down. BEFORE: [curated 2026-08-09: Upper Anzac bridge, UTM 10 552426/6093011; No-Fishing 500m radius buffer around this point] buffer→two offset points; 500 m radius = ±500 m [split-name audit 2026-10-26] renamed from `anzac_river__within_500_m_upstream` / \"within (500 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
       -122.18081,
       54.98124
      ],
-     "_offset_m": 500
+     "_offset_m": 549
     },
     {
      "id": "anzac_river__north_anzac_river_into_anzac_river",

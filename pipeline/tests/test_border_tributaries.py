@@ -144,6 +144,14 @@ def test_a_stream_joining_a_similkameen_feeder_past_the_border_is_in_too():
     assert ("S:1553",) in T.border_mouths(g).values()
 
 
+def test_a_line_that_ends_just_inside_the_provinces_outline_still_leaves_bc():
+    """T1800: North Kintla Creek's drawn end lies inside the outline, so no piece of it is `out_of_bc`. MUTATION: asking for
+    `out_of_bc` again finds no border mouth."""
+    g = _flathead()
+    g.nodes["S:1553"] = dataclasses.replace(g.nodes["S:1553"], out_of_bc=False)
+    assert T.border_mouths(g) == {"P:44751": ("S:1553",)}
+
+
 def test_a_stream_whose_parent_runs_wholly_outside_bc_joins_the_listed_river_at_that_parents_place():
     """T1800: North Kintla Creek (FWA ...-763055-807370) joins Kintla Creek (...-763055), which has no line in B.C., and that joins the
     Flathead. MUTATION: with no listed river above it, the climb never starts."""

@@ -732,7 +732,7 @@ def dead_end_outlets(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
 
 #: T1240 (owner 2026-11-27, Snehumption Creek: "The whole creek is a Similkameen tributary", built as a rule; RULINGS
 #: T22): A STREAM JOINING ITS RIVER PAST THE BORDER IS ITS TRIBUTARY. FWA draws a stream that leaves B.C. only to the
-#: border: its lowest piece lies outside B.C., starts above measure 0 (its mouth is not drawn) and flows nowhere, so
+#: border: its lowest piece starts above measure 0 (its mouth is not drawn) and flows nowhere, so
 #: the walk, which climbs flow edges, never meets it, though its watershed code says it joins the river its code
 #: names (Snehumption joins the Similkameen in Washington; the Moyie joins the Kootenay in Idaho). Such a stream
 #: flows, for the walk, into its parent's piece at the measure its code gives (`border_mouths`; below the parent's
@@ -768,8 +768,10 @@ def _parent_line_length(graph: StreamGraph, pieces: list[str], parent: str) -> f
 
 def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     """{parent piece: (the lowest pieces of streams that leave B.C. and join that parent past the border)}
-    (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is a stream piece outside B.C.,
-    the lowest of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out; its parent is the nearest water its
+    (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is the lowest stream
+    piece of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out. Not asked: is it `out_of_bc`? FWA ends a line up to
+    some 30 m on either side of the province's outline (T1800: North Kintla Creek ends inside it). Measured on FWA 2026-12-23: every
+    such line of the two listed basins, 16 and 50, ends on the 49th parallel. Its parent is the nearest water its
     code names that the graph holds a piece of inside B.C. (one level up, or above a water that runs wholly outside), when that
     parent lies at or below a river of the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
     main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""
@@ -791,7 +793,7 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     for blk in sorted(lowest):
         nid = lowest[blk]
         n = graph.nodes[nid]
-        if not n.out_of_bc or n.down_m <= _DRAWN_MOUTH_M or graph.down_adj.get(nid) or not n.wsc:
+        if n.down_m <= _DRAWN_MOUTH_M or graph.down_adj.get(nid) or not n.wsc:
             continue
         code = wsc.trim_wsc(n.wsc)
         parent = wsc.parent(code)

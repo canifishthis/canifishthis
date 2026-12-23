@@ -106,10 +106,18 @@ def test_the_kitimat_closure_runs_from_our_lower_point_up_to_the_hatchery():
     assert [cuts[sign + s]["anchor"]["coord"] for s in ("d_s_sign", "u_s_sign")] == [[-128.68209, 54.03179], [-128.68438, 54.04591]]
 
 
-def test_the_anzac_circle_meets_the_river_below_the_creek_that_was_missed():
-    """RULINGS E58: the creek joins 513 m down the bends from the bridge and 481 m in a straight line, inside the 500 m circle."""
-    below = _cuts()["anzac_river__500_m_below_upper_anzac_bridge"]["anchor"]
-    assert (below["offset_m"], below["offset_dir"]) == (533, "downstream") and below["offset_m"] > 513
+def test_the_anzac_cuts_are_where_the_500_m_circle_meets_the_river():
+    """RULINGS E58: along the bends from the printed bridge. The missed creek joins 513 m down, inside; the next one up joins 599 m
+    up, outside."""
+    cut = {d: _cuts()[f"anzac_river__500_m_{d}_upper_anzac_bridge"]["anchor"] for d in ("below", "above")}
+    assert {d: (c["offset_m"], c["offset_dir"]) for d, c in cut.items()} == {"below": (533, "downstream"), "above": (549, "upstream")}
+
+
+def test_the_sooke_signs_are_100_m_below_the_recorded_falls_counted_once():
+    """RULINGS E59: both cuts hang on the falls itself. MUTATION: the old pin already stood 100 m below, so the 100 m came twice."""
+    falls, signs = (_cuts()["sooke_river__" + s]["anchor"] for s in ("lower_potholes_falls", "signs_100_m_downstream_of_potholes_falls"))
+    assert falls == {"type": "point", "coord": [-123.71693, 48.43546], "is_lonlat": True}
+    assert signs == {**falls, "offset_m": 100, "offset_dir": "downstream"}
 
 
 def test_the_clearwater_line_has_the_books_name():

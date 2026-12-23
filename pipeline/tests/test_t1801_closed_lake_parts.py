@@ -67,7 +67,7 @@ def test_no_shape_is_no_key_and_a_shape_that_lost_its_rule_stops_the_build(tmp_p
 
 
 @pytest.mark.parametrize("change", ["may_target = 1", "take = 1, may_target = NULL", "undrawn_part = NULL", "while_ = '[\"spear_fishing\"]'",
-                                    "species = '[\"RB\"]'"])
+                                    "species = '[\"RB\"]'", "type = 'tackle_restriction'"])
 def test_a_rule_that_is_no_closure_of_the_undrawn_part_draws_nothing(tmp_path, change):
     parts = CP.load()
     db = _db(tmp_path, parts)

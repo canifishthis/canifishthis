@@ -200,11 +200,10 @@ EXAMPLES: tuple[Example, ...] = (
       "gnis:32069", "07-01", "ST", ("r8:okanagan_river@8-1::okanagan_river.r5",), (f"{Z8}.r1",)),
     E("khartoum_lake_carries_the_release_twin", ("ladder.steelhead_definition",), "wbk:329197063",
       "07-01", "ST", (f"{Z2}.r7b",)),
-    E("tenas_lake_is_not_steelhead_water", ("ladder.steelhead_definition",), "wbk:329021804",
-      "09-01", "ST", (f"{Z5}.r1",),
-      ("zp:steelhead::steelhead.r1b", "zp:steelhead::steelhead.r2b", f"{Z5}.r6b"),
-      says="a steelhead row's closure binds it, but its own row prints no steelhead (user ruling "
-           "2026-10-06): a big rainbow is a rainbow under Region 5's trout quota"),
+    E("tenas_lake_releases_steelhead", ("ladder.steelhead_definition",), "wbk:329021804",
+      "09-01", "ST", (f"{Z5}.r6b",), (f"{Z5}.r1",),
+      says="its own row prints no steelhead but is flagged `anadromous_rainbow` by the owner's word (2026-12-23): "
+           "steelhead are released; it is a lake, so a big rainbow is a rainbow"),
     E("gravel_slough_is_a_stream", ("ladder.steelhead_definition",), "gnis:8009", "07-01", "ST",
       (f"{Z2}.r2b", f"{Z2}.r7")),
     E("maria_slough_is_a_stream", ("ladder.steelhead_definition",), "gnis:13499", "07-01", "ST",
