@@ -51,6 +51,14 @@ export function shortHash(s: string): string {
   return h.toString(36);
 }
 
+/** (T1643) The page draws its rules: the Regulations view's own scroll box, as an element (its bare name is in every page's hand-over script). */
+export const hasRules = (html: string): boolean => /<[a-z]+ [^>]*data-testid="regs-scroll"/.test(html);
+/** (T1643) The Map view of a water of several parts (T1140) says which part it is on: its bar is drawn, not its "loading" or "no answer" line. */
+export const hasMap = (html: string): boolean => /<[a-z]+ [^>]*data-testid="water-map-bar"/.test(html) && !html.includes('data-testid="water-map-status"');
+
+/** (T1643) A part of the page that did not load (the salmon card, the access tags), drawn as the app says so: no built page holds one. */
+export const partsFailed = (html: string): string[] => [...html.matchAll(/data-testid="(salmon-pending|access-failed)"/g)].map((m) => m[1]!);
+
 const split = (html: string): string[] => html.split(/(<[^>]+>)/);
 
 /**

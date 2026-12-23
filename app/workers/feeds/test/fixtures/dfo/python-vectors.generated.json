@@ -75631,7 +75631,7 @@
      }
     ]
    },
-   "unread_not_asked": {
+   "unread_not_asked_keeps": {
     "dfo": {
      "pieces": 1
     },
@@ -75660,10 +75660,72 @@
     },
     "issues": {
      "no_water": [],
-     "unread": {
-      "8": "not asked"
-     },
-     "waters": {}
+     "unread": {},
+     "waters": {
+      "8:mabel-lake": {
+       "items": [
+        "wbk:329663955"
+       ],
+       "list": [
+        {
+         "area": "Northerly of a line drawn from a white triangular fishing boundary sign situated at the northern edge of Mabel Lake Provincial Park to the prominent point of land on the western shore; south of white triangular fishing boundary signs located on opposite shores approximately 1 km from Wap Creek.",
+         "fingerprint": "5b60e0a0c44932a0",
+         "key": "unmatched:5b60e0a0c44932a0",
+         "kind": "unmatched",
+         "location_id": "8:mabel-lake:northerly-of-a-line-drawn-from-a-w",
+         "rows": [
+          "Chinook | Aug 16 to Sep 12 | 4 per day, only 2 over 50 cm."
+         ],
+         "water": "Mabel Lake",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Mabel Lake",
+       "r": "8"
+      },
+      "8:osoyoos-lake": {
+       "items": [
+        "wbk:328961724"
+       ],
+       "list": [
+        {
+         "area": "In the waters in the portion of Osoyoos Lake (Region 8) north of the bridge at Highway No. 3 (North Basin)",
+         "fingerprint": "afc9f6314421516a",
+         "key": "unmatched:afc9f6314421516a",
+         "kind": "unmatched",
+         "location_id": "8:osoyoos-lake:in-the-waters-in-the-portion-of-os~2",
+         "rows": [
+          "Sockeye | Apr 1 until further notice | No fishing for sockeye"
+         ],
+         "water": "Osoyoos Lake",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Osoyoos Lake",
+       "r": "8"
+      },
+      "8:shuswap-river": {
+       "items": [
+        "gnis:25478"
+       ],
+       "list": [
+        {
+         "area": "(middle) between Shuswap Falls and Mabel Lake except closed from the water survey station (located at 50°19.105' N and 118°48.857' W) approximately 200 m down stream of Shuswap Falls Hatchery to WTFB signs (located at 50°18.181' N and 118°49.105' W) one km down stream.",
+         "fingerprint": "833f87488f7809fc",
+         "key": "unmatched:833f87488f7809fc",
+         "kind": "unmatched",
+         "location_id": "8:shuswap-river:middle-between-shuswap-falls-and-m~2",
+         "rows": [
+          "Chinook | Apr 1 until further notice | No fishing for chinook"
+         ],
+         "water": "Shuswap River",
+         "why": "undrawn"
+        }
+       ],
+       "name": "Shuswap River",
+       "r": "8"
+      }
+     }
     },
     "locs": {
      "1:adam-and-eve-rivers:whole": {
@@ -78248,7 +78310,7 @@
       ]
      }
     },
-    "name": "unread_not_asked",
+    "name": "unread_not_asked_keeps",
     "notices": [],
     "region_keys": [
      "asof",

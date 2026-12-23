@@ -1,7 +1,9 @@
 /** (T1194) A gauge's route and address: `?gauge=<station>` is the same screen the tap opens; the address round-trips. */
 import { describe, expect, it } from "vitest";
-import type { StationId } from "@app/data";
-import { HOME, openGauge, openWater, parseStartLink, reduce, routeSearch, waterFrame, type Route } from "./index";
+import type { ItemId, SectionId, StationId } from "@app/data";
+import { HOME, openGauge, openWater, parseStartLink, reduce, routeSearch, waterFrame, waterOpener, type GaugeHome, type GaugeHomeOf, type Route, type RouteAction } from "./index";
+import { parseAppLink } from "./appLink";
+import { linkSearch, resolveStartLink, type PlaceReads } from "./place";
 
 const tapped = (s: string): Route => reduce(reduce(HOME, { type: "tab", tab: "conditions" }), openGauge(s as StationId));
 
@@ -39,15 +41,88 @@ describe("(T1516) ?regs=<item>&view=conditions&gauge=<station>: the water's Cond
     expect(opened("?regs=gnis:3062&view=conditions&gauge=08MH024")).toMatchObject({ view: "conditions", gauge: "08MH024" });
     expect(opened("?regs=gnis:3062&view=conditions")).not.toHaveProperty("gauge");
   });
-  it("is a start, never a hold: a step, a view and the address drop it", () => {
+  it("is a start: a step and a view drop it; (T1683) the address keeps it, so a reload shows the same gauge", () => {
     const r = parseStartLink("?regs=gnis:3062&view=conditions&gauge=08MH024")!.route;
     expect(waterFrame(reduce(r, { type: "view", view: "map" }))).not.toHaveProperty("gauge", "08MH024");
     expect(waterFrame(reduce(r, { type: "part", part: 1 }))).not.toHaveProperty("gauge", "08MH024");
-    expect(routeSearch(r, "")).toBe("?regs=gnis:3062&view=conditions");
+    expect(routeSearch(r, "")).toBe("?regs=gnis:3062&view=conditions&gauge=08MH024");
+    expect(routeSearch(reduce(r, { type: "view", view: "map" }), routeSearch(r, ""))).toBe("?regs=gnis:3062&view=map");
   });
   it("a gauge beside any other view is refused by name; a gauge page link still opens the gauge page", () => {
     expect(() => parseStartLink("?regs=gnis:3062&view=map&gauge=08MH024")).toThrow(/gauge=08MH024 is not a station beside a water/);
     expect(() => parseStartLink("?regs=gnis:3062&view=conditions&gauge=../x")).toThrow(/gauge=.*station id/);
     expect(parseStartLink("?gauge=08MH024")!.route).toEqual(tapped("08MH024"));
+  });
+});
+
+/** (T1683) Tests of WHERE a gauge opens: the section it stands on, whichever way it was asked for. */
+describe("(T1683) a gauge opens its own stretch", () => {
+  const HOME_AT: GaugeHome = { station: "08NH126" as StationId, item: "gnis:7" as ItemId, sid: 70 as SectionId, at: { lat: 50.2, lon: -116.9 }, part: 3, listed: true };
+  const UNLISTED: GaugeHome = { ...HOME_AT, station: "08MH032" as StationId, listed: false };
+  const homes: GaugeHomeOf = async (s) => (s === "08NH126" ? HOME_AT : s === "08MH032" ? UNLISTED : null);
+  const FRAME = { item: "gnis:7", part: 3, tapSid: 70, at: { lat: 50.2, lon: -116.9 }, view: "conditions", gauge: "08NH126" };
+  const drive = (from: Route) => {
+    let r = from;
+    const o = waterOpener({ itemForSection: async () => null }, (a) => { r = reduce(r, a); }, { now: () => r, gaugeHome: homes });
+    return { o, route: () => r, go: (a: RouteAction) => { r = reduce(r, a); } };
+  };
+  const conditions = reduce(HOME, { type: "tab", tab: "conditions" });
+
+  it("its page goes on to the water at the gauge's section; Back is the map, not the page", async () => {
+    const d = drive(tapped("08NH126"));
+    expect(await d.o.gauge("08NH126" as StationId)).toBe(true);
+    expect(waterFrame(d.route())).toEqual(FRAME);
+    expect(reduce(d.route(), { type: "back" })).toEqual(conditions);
+  });
+  it("one no card can show, or on no water: nothing opens, its own page stays", async () => {
+    for (const s of ["08MH032", "ZZZZZZZ"]) {
+      const d = drive(tapped(s));
+      expect([await d.o.gauge(s as StationId), d.route()]).toEqual([false, tapped(s)]);
+    }
+  });
+  it("a link tapped with search open still opens it: search closing is no move; the reader going elsewhere is", async () => {
+    const searching = reduce(HOME, { type: "search", open: true });
+    const d = drive(searching), asked = d.o.item("gnis:7" as ItemId, "conditions", null, false, "08NH126" as StationId);
+    d.go({ type: "search", open: false });
+    expect([await asked, waterFrame(d.route())]).toEqual([true, FRAME]);
+    const e = drive(searching), dropped = e.o.item("gnis:7" as ItemId, "conditions", null, false, "08NH126" as StationId);
+    e.go({ type: "tab", tab: "spots" });
+    expect([await dropped, waterFrame(e.route())]).toEqual([false, null]);
+  });
+  it("its own water picked on its page opens at its section; another water it serves opens as any", async () => {
+    const d = drive(tapped("08MH032")), { gauge: _own, ...at } = FRAME;
+    await d.o.served("08MH032" as StationId, "gnis:7" as ItemId);
+    expect(waterFrame(d.route())).toEqual(at);
+    const e = drive(tapped("08MH032"));
+    await e.o.served("08MH032" as StationId, "gnis:8" as ItemId);
+    expect(waterFrame(e.route())).toMatchObject({ item: "gnis:8", part: null, tapSid: null, view: "conditions" });
+  });
+  it("a phone link to the water on that gauge: the same frame; one that names a part keeps it", async () => {
+    const d = drive(HOME);
+    await d.o.item("gnis:7" as ItemId, "conditions", null, false, "08NH126" as StationId);
+    expect(waterFrame(d.route())).toEqual(FRAME);
+    await d.o.item("gnis:7" as ItemId, "conditions", 1, false, "08NH126" as StationId);
+    expect(waterFrame(d.route())).toMatchObject({ part: 1, tapSid: null, gauge: "08NH126" });
+    // no card lists it: its page, from a water as from the map
+    await d.o.item("gnis:7" as ItemId, "conditions", null, false, "08MH032" as StationId);
+    expect(d.route()).toEqual({ mode: "gauge", station: "08MH032", from: HOME });
+  });
+  it("a web link, and a reload of the address the app wrote for it, open that frame", async () => {
+    const store = { itemOrd: async () => 1, partLines: async () => [{ partIx: 3, blk: 9, m0: 0, m1: 100 }, { partIx: 5, blk: 9, m0: 100, m1: 200 }],
+                    navRows: async () => ({ geo: [{ partIx: 3, midSid: 71 }, { partIx: 5, midSid: 72 }], sections: [] }), parts: async () => [{ partIx: 3 }, { partIx: 5 }],
+                  } as unknown as PlaceReads;
+    const open = async (q: string) => (await resolveStartLink(parseStartLink(q)!, store, { itemForSection: async () => null }, homes)).route;
+    const link = await open("?regs=gnis:7&view=conditions&gauge=08NH126");
+    expect(waterFrame(link)).toEqual(FRAME);
+    const address = await linkSearch(store, link);
+    expect(address).toBe("?regs=gnis:7&view=conditions&gauge=08NH126");
+    expect(waterFrame(await open(address))).toEqual(FRAME);
+    // the same address is one the phone app reads: a shared card opens there too, on that gauge
+    expect(parseAppLink(`https://canifishthis.ca/${address}`)).toMatchObject({ item: "gnis:7", view: "conditions", pick: "08NH126", problems: [] });
+    // an older address that says a place this release has lost: the gauge still says where
+    expect(waterFrame(await open("?regs=gnis:7&blk=9&m=9999&view=conditions&gauge=08NH126"))).toEqual(FRAME);
+    // a place on ANOTHER part wins: the reader moved there, or the link says so
+    expect(waterFrame(await open("?regs=gnis:7&blk=9&m=150&view=conditions&gauge=08NH126"))).toMatchObject({ part: 5, tapSid: null, gauge: "08NH126" });
+    expect(await open("?regs=gnis:7&view=conditions&gauge=08MH032")).toEqual(tapped("08MH032"));
   });
 });
