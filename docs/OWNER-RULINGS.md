@@ -434,6 +434,7 @@ his words (verbatim, his spelling); "Reading:" is the planning chat's plain read
   The words on the page: "A: name who closed it, quote it", as for Lost Lagoon.
 - Add the five National Wildlife Areas and their fishing rules: yes, if we do not have them. "Are these national parks? We have
   those already? If not we can add" They are not national parks and the app has none of them (T1722).
+  When: "we want them in this release. same with municipal ones once we go through them" (RULINGS Z20).
 
 ### Fish and season questions, taps on the findings page (2026-12-22)
 - **Lake trout in Gwillim and Muncho** (goes with O5): "Only one over 50 cm". T1663.

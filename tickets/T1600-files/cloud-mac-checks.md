@@ -21,6 +21,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    their own rows below the areas; Phyllis, Houlgate, Old Wolf and
    Waugh creeks and the Sooke River do not move. `python -m pipeline.regs.local_closures --outside <bundle.sqlite>` lists three unnamed
    creeks at most (T1720). The `salmon` size gate passes.
+- #1181 (T1722): the same build has the National Wildlife Areas. If the area-edge gate (G6) stops on `wildlife_areas_closed` or `wildlife_areas_open`,
+   write the listed stretches into the PR: they are owner calls. The diff moves only waters inside the eleven outlines (list in the ticket).
 
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).

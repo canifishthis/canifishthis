@@ -78,6 +78,41 @@
     "quote": "No person shall fish in the water supply area.",
     "place": "water_supply"
    }
+  },
+  {
+   "entry_id": "r2:mini_plover_nwa_local@2-1",
+   "name": "MINI PLOVER NATIONAL WILDLIFE AREA",
+   "display_name": "Mini Plover National Wildlife Area",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "rules": [
+    {
+     "rule_id": "mini_plover_nwa_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "within",
+       "area_id": "area:wildlife_areas_closed:mini_plover_national_wildlife_area"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Mini Wildlife Service",
+    "short": "Mini Wildlife Service",
+    "instrument": "Mini Wildlife Regulations",
+    "url": "https://example.org/mini-east/wildlife-rules",
+    "place": "wildlife_area",
+    "section": "section 3",
+    "quote": "No person shall fish in the wildlife area."
+   }
   }
  ]
 }
