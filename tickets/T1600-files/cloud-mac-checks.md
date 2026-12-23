@@ -59,6 +59,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 ### Mobile app
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
+- T1688 (colours and words), any phone, once: Facts, Runs, Steelhead: Harrison Lake wears "Passing through", and the key's square for it. A
+    water's own Map with another day picked says that day. Facts, Depth: the Key button's bars are blue.
 13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
 - T1073 (Update only when the store's build reads the new data): Play Internal, a phone two builds behind, a staging
