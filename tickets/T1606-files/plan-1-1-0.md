@@ -1,9 +1,108 @@
 # T1606: the bigger 1.1.0 (plan)
 
-Owner, 2026-12-23 (December 22, evening, in Vancouver): "I think we might make 1.1.0 a much bigger release and add everything into it even stocking?"
-Then his pick on the card "How big should 1.1.0 be?": "All fixes, stocking next" ("1.1.0 gets every finished fix, the December
-book and the Mac data build. Stocking follows as 1.2.0.").
+Owner, December 22, 2026 (evening, Vancouver): "I think we might make 1.1.0 a much bigger release and add everything into it
+even stocking?" Then his pick on the card "How big should 1.1.0 be?": "All fixes, stocking next" ("1.1.0 gets every finished fix,
+the December book and the Mac data build. Stocking follows as 1.2.0.").
 
-**1.1.0-rc.1 does not become the final 1.1.0.** Until this page has its steps (being written now):
-- no `release --final 1.1.0`, no new rc, no production step and no store submission from release/1.1.0 as it is;
-- release/1.1.0, `v1.1.0-rc.1` and its data tag stay on GitHub: nothing is deleted or moved.
+**1.1.0-rc.1 does not become the final 1.1.0.** The dates and the two "leave out" lists below are Claude's proposals.
+
+## Until the recut
+- No `release --final 1.1.0`, no new rc, no production step and no store submission from release/1.1.0 as it is.
+- `release/1.1.0`, `v1.1.0-rc.1` and `data/r-82fc4a03690c` stay on GitHub. Nothing is deleted or moved.
+- Staging keeps rc.1's site: a push to main does not deploy while 1.1.0 has no final tag (`deploy/staging/ci-commit.sh`).
+
+## 1. What goes in
+Seen on GitHub December 22, 5 PM. Look again before each step. The order to merge is kept by the cloud thread that runs the queue.
+
+| Group | What | Waits for |
+|---|---|---|
+| On main | every fix merged since rc.1 was cut, with #1146, #1148, #1150, #1151 | nothing |
+| Fixes with no question open | #1186 #1194 #1195 #1199 #1202 #1206 #1208 #1210 #1211 #1212 #1213 #1214, and T1671, T1684, T1685, T1687, T1689, T1707, T1730, T1731, T1738, T1740 (no PR seen yet) | green checks and the queue |
+| The owner's words | #1163 #1164 #1175 #1177 #1178 #1185 #1189 #1193 #1197 #1198, and T1672, T1674, T1679, T1688, T1708, T1732, T1734, T1737, the website's date switches (T1705) | his picks on the findings page |
+| Behind one of those | #1204, then #1203 (both hold #1164) | #1164 |
+| The one-part river link | #1147 | main merged in; its old question, "into 1.1.0 or not", is answered by his pick |
+| A Mac test first | #1132 (first, others wait on it) #1167 #1168 | the Mac, part B of `mac-ready.md` |
+| The one data build | #1135 #1141 #1207, T1645 step 2, T1675, T1676, T1686 | the Mac, `mac-data-build.md` |
+| Ruled, no code yet | T1653 T1657 T1660 T1661 T1662 T1663 T1664 | code in the cloud, then the same build. T1660 first needs its cause read on the Mac |
+
+**Left out if late** (each moves to the next release; none holds 1.1.0): T1665 (its list must be settled first), T1656 (he must see
+pictures first), #1181, the regions tile rebuild of T1688, any "no code yet" line without a PR at the cutoff, any word pick not
+answered by the cutoff. A fix that waits for words may not go in with words he has not agreed to.
+
+**Kept out on purpose:**
+- #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`, so this release runs on tools rc.1 proved.
+- The code structure work: its own report says after 1.1.0.
+- Dependabot PRs: never during a release (W70). #1136 #1139 #1140 #1205: our own tools, no need to wait for them.
+- Stocked lakes (T200), and audit findings he has not gone through: 1.2.0.
+
+## 2. How 1.1.0 is cut again
+**Merge main into `release/1.1.0`. Do not cut again:** `release --cut` refuses a branch that exists, and a new branch would mean
+deleting the old one. The branch must also keep its record of rc.1's tile build, or preflight stops (`check_published_tiles`).
+
+- **Version:** stays 1.1.0. The commits since v1.0.0 compute it (`feat` commits on top of 1.0.0), and no `v1.1.0` tag exists.
+- **Release candidate:** the next tag is `v1.1.0-rc.2`. The tool counts from the newest rc on GitHub.
+- **Build numbers:** the branch has 63 for both phones, main has 60. The merge keeps 63, so the next store build is 64.
+- **Only on the branch today:** the version commit, the five What's new bullets, rc.1's fixtures and tile record, versionCode 63, the
+  feedback log (5f74f79f5) and two T1641 commits. All T1641 code is on main too. The feedback log no longer blocks: it is inside rc.2.
+- **Tried in the cloud, December 22:** two files clash, `pipeline/tests/test_staging_deploy_workflow.py` and
+  `tickets/T1493-faster-dev-loop.md`. Main's side is right in both. After it the version is 1.1.0, the release command's 200 tests pass
+  and the ticket check passes. Not run: the full suites, and anything that needs the data or `pmtiles` and `rsync`.
+
+On the Mac, once the cutoff has passed and main is green:
+```
+git fetch origin && git switch release/1.1.0 && git pull --ff-only && git merge --no-ff origin/main
+git checkout --theirs <only the two files above> && git add <them> && git commit --no-edit     # another clash: stop and ask
+.venv/bin/python -m pipeline.release_version                                                   # must say 1.1.0
+```
+Then, before the push:
+1. Write `CHANGELOG.md`'s 1.1.0 entry again: `release_version.changelog_with(text, changelog_section("1.1.0", <day>, decide_at("HEAD")),
+   "1.1.0")`, then `changelog_window`. The cut did this by itself; a merge does not.
+2. New What's new bullets in `changelog.ts` for the bigger release. The owner clears the words. `node scripts/check-changelog.mjs`.
+3. Push. From here nothing merges main in again: a late fix lands on main, then `git cherry-pick -x` (release-by-hand.md).
+
+## 3. Order and dates (a proposal)
+| When (Vancouver) | What | Who |
+|---|---|---|
+| now to Sat Dec 26 | word picks on the findings page | owner |
+| the same days | merge the fixes; write the ruled fixes that have no code | cloud |
+| the same days | stop the small 1.1.0; read T1660's cause; test and arm #1132, #1167, #1168 | Mac |
+| **Sat Dec 26, 6 PM** | **THE CUTOFF. After it nothing new goes in, only repairs of what is in** | everyone |
+| Sun Dec 27 | the one data build, beside the live one (`mac-data-build.md`); read the binding diff | Mac |
+| Mon Dec 28 | arm the data PRs; build and promote the new atlas; merge main into release/1.1.0 (part 2) | Mac |
+| Mon Dec 28 night | rehearse, then `release --staging --push`: this makes rc.2, and GitHub deploys the staging site and feeds worker | Mac |
+| Tue Dec 29 | store builds 64 to the internal testers; phone pass (`mac-phone-pass.md`); the owner looks at staging | Mac, owner |
+| Wed Dec 30 | `release --final 1.1.0` on his word, then the store submissions | Mac, owner |
+| Thu Dec 31 | the production website and feeds worker | owner |
+| Fri Jan 1 | the website built again for the new year (part 4) | Mac, owner |
+
+**If the data build is not clean by Mon Dec 28 noon:** do not arm its PRs. Make rc.2 from main without them, so the app and website
+fixes go on. The data then comes in rc.3, or he decides to ship without it.
+
+**A cost he should know:** he decided on December 19 that the new, smaller data goes to production only once 1.1.0 is live on Google
+Play AND the App Store. So the December book and every rule fixed in the data reach nobody until both stores have it.
+
+## 4. January 1
+About 1,700 waters close that day, and a page opened from Google first shows the answer of the day it was built.
+
+**Can 1.1.0 be live by then?** The website: possible, only if every date above holds. The phones: do not count on it. Review takes days
+that are not ours, over a holiday, and on December 22 there was no answer yet for the iPhone's 1.0.0 (submitted December 16). The
+new data: no, it waits for both stores.
+
+**The date switches** (T1705: from the first day the rules change, the page says "Checking today’s rules" until the app has loaded)
+sit on #1198. They need his words (q-words-11 and q-words-15), then #1198 merges, then the switches' own PR. They reach the public only
+with the 1.1.0 website: nothing can ship a website change alone yet (`T1493-files/spec-web-release.md`). So their last day is the cutoff.
+
+**The website of 1.1.0, December 31.** Production still serves the old data then, so build its pages on production's release
+(`r-b533cb47afd5` on December 22; read it again), not on rc.2's. Staging ran 1.1.0's site on that data once, before rc.1. Rehearse it:
+`deploy/prod/site.sh --dry-run`, and open a few pages. Check first that production's feeds worker serves what the new site reads.
+
+**The rebuild on January 1 happens in every case:**
+- 1.1.0's website is live: build again from `v1.1.0`. `build-seo.mjs --date 2027-01-01` can make the pages the evening before (the build's
+  clock follows that date since #1130; not tried), and he deploys after midnight.
+- It is not live: build from `v1.0.0` in its own worktree, on the same data, on January 1 itself. Its build has no fixed clock, so do not
+  make it the day before. It also has the empty-page bug: run the check in part A, step 4 of `mac-ready.md`; it must print nothing.
+- Claude builds and rehearses, the owner deploys (A7): release-by-hand.md Step 7, item 6.
+
+## 5. After `v1.1.0`
+Merge `release/1.1.0` back into main by PR, then #1209. Every ticket that shipped closes. 1.2.0 starts: stocked lakes and the audits.
+At the cutoff, set `Release:` on tickets that came in with late PRs: `this release` if the fix is in, `next release` if it is not.

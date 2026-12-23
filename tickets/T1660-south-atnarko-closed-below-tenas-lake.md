@@ -6,7 +6,7 @@ Status: OPEN — the owner said yes on 2026-12-22, not built.
 |---|---|---|---|---|
 | T1660 | South Atnarko River: closed from Tenas Lake down to the Atnarko | OPEN | — | find why the stored closure does not land, the fix, the release build (atlas too if the lake cut is missing there), the binding diff, a PR (W69 second review) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-12-22, 16:42 UTC, a tap on his audit review page: **yes** to "Should the South Atnarko be closed all year from Tenas Lake

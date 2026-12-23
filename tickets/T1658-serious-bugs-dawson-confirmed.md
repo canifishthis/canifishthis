@@ -6,7 +6,7 @@ Status: IN PROGRESS — one small pull request per fix
 |---|---|---|---|---|
 | T1658 | The serious bugs Dawson confirmed (bug hunt of 2026-12-22) | IN PROGRESS | — | merge the seven open pull requests below (six wait for the owner's words, 1167 for a Mac test); the data build for items 5-8, 14 and 16 |
 
-Release: next release
+Release: this release
 Affects: both apps, data
 
 Source: the bug hunt's page of findings. Owner 2026-12-22, verbatim: "Can we confirm they are bugs like ask me with questions split into
