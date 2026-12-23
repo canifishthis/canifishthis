@@ -1,4 +1,4 @@
-# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-23 00:30Z; section C of mac-ready.md)
+# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-23 00:45Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Wait until everything under 1 and 2 has a PR, then build once. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -18,7 +18,7 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
 - T1675 stored answers (no PR yet): compare the answers with the live release; only the waters named in its ticket change.
 - T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change.
 - Optional, never hold the build for it: #1181 (T1720) drinking water areas closed by bylaw. No new atlas.
-  Not ready: #1182 merges first (#1176 and #1187 are in), then its branch is brought up to date. Its thread says when it can be built.
+  Not ready: its branch must first be brought up to date (#1176, #1182 and #1187 are merged). Its thread says when it can be built.
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge; T1659 six ponds close with their river, and 42 ponds
@@ -40,6 +40,8 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
 - #1179 (atlas) Kitsumkalum River, Facts: about 110 km, its fish, drainage area, August temperature. Read in report.json the rivers whose main line changed, "main stem shorter than
   the item's longest section".
 - #1182 the first promote may refuse a cut it used to call made: read each one before any `--accept-unplaced`. "NOT COMPARED" for three lists, once, is expected.
+  With it (T1717) brook trout on gnis:24390, Lower Arrow Lake's tributaries, lose "1 over 50 cm", as the book says. The wider card check
+  stopping on any other water is a real finding: keep the message.
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
 - No fix written: search does not find "Hagan Arm" on Babine Lake (bug r4-again-8). Byrne Creek in Burnaby has the wrong
   name and shape (facts-2): not for this build, it belongs to T1529 and needs the source map.
