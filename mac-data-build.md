@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 07:35Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 07:45Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -14,7 +14,7 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
   Mitten rows; wbk:329220512 is no longer a named water. Answers diff and looks: its Lines.
 - #1247 (T1645 step 2; full atlas) salmon closed on the Yukon drainage and Silver Salmon River. Both new cuts are placed; the reach run places both notice places, none of their
   waters outside Region 6. Salmon diff: only chinook in the Yukon drainage, and salmon on Silver Salmon River and Kuthai Lake, change, to closed. Nothing opens.
-  Shipping order, also in production: the feeds worker, then the data release, then the release's day in `closes.live` and a sync. Its new words and 150 days are proposals.
+  Shipping order, also in production: the feeds worker, then the data release, then the release's day in `live` at the top of data/curated/dfo_salmon/notices.json (once for each of the two places) and a sync. Its new words and 150 days are proposals.
 - #1207 (T1659, a draft; atlas) ponds that close with their river. river_call_report.json says 43 ponds, 0 held, 0 outside; the binding diff
   lists those 43 and no other. If the build stops and names a pond, tell the cloud. The pool below Terzaghi Dam (50.7875, -122.2191)
   says closed all year; Carpenter Lake above it is unchanged.
