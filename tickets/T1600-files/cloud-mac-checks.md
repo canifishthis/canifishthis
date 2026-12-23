@@ -34,8 +34,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1800, five closures (the same branch and the same new atlas). The registry holds `wsc:100-046202-028692` (Thompson Creek), `wbk:329520687`,
    `wbk:329522178`, `zymoetz__transmission_line_crossing_6_km`, `zymoetz__top_of_lower_gorge` and `thompson_creek__northrop_spawning_channel`;
    line 355993381 runs to about 1,884 m. Binding diff, only these: the Zymoetz and its creeks gain `zymoetz_river.r3` from 6.1 to 18.3 km and
-   `.r2` from 6.1 to 8.4 km; Thompson Creek above 84 m and its branch 356315359 gain `stave_river.r2`; the two lakes gain the Bluey row.
+   `.r2` from 6.1 to 8.4 km; Thompson Creek above 84 m and its branch 356315359 gain `stave_river.r2`; the two lakes gain the Bluey row; Seton Lake and
+   Morice Lake gain one note each, no creek does.
    Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
+   `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 

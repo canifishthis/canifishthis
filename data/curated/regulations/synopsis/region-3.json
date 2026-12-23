@@ -8734,6 +8734,34 @@
        "item_id": "wbk:328988335"
       }
      ]
+    },
+    {
+     "rule_id": "seton_river.r4",
+     "type": "retention_limit",
+     "verbatim": "No Fishing Apr 1-May 31",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "when": {
+      "dates": [
+       {
+        "from_month": 4,
+        "from_day": 1,
+        "to_month": 5,
+        "to_day": 31
+       }
+      ]
+     },
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329505191"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800)",
+     "undrawn_part": "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake"
     }
    ]
   },

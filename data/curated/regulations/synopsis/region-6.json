@@ -5935,6 +5935,24 @@
        "op": "whole"
       }
      ]
+    },
+    {
+     "rule_id": "morice_river.r8",
+     "type": "retention_limit",
+     "verbatim": "No Fishing from fishing boundary signs near outlet of Morice Lake (UTM: 602539.02E, 5997165.96N) to the fishing boundary signs\napproximately 2 km downstream (the \"Dunes\", UTM: 603741.00E, 5998628.00N)",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329385412"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800)",
+     "undrawn_part": "from fishing boundary signs near outlet of Morice Lake"
     }
    ],
    "licensing": [

@@ -3,7 +3,7 @@ made-up rivers with the shapes of the real ones (no atlas).
 
 The Zymoetz: its Jan 1-June 15 line is at the first power line crossing, and the gorge above it closes all year as well as the
 stretch closed before. The Stave: the whole creek with the fishway beside the Northrop channel closes with it, and the real
-Ruskin channel is drawn. Bluey Lake Potholes: all twelve lakes.
+Ruskin channel is drawn. Bluey Lake Potholes: all twelve lakes. Seton and Morice lakes: their closed end is said on the lake.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import json
 
 import pytest
 
+from pipeline.deliver.bundle.rules import closure_grade
 from pipeline.tests import curated_reader as CR
 from pipeline.tests import under_test
 from pipeline.tests.test_t1660_t1664_stop_at_the_lake import River, _build, _item, _raw, _rule
@@ -64,7 +65,7 @@ def _cuts() -> dict:
 def test_the_new_cuts_say_what_they_are_and_the_guess_says_so():
     cuts = _cuts()
     assert [cuts[c]["label"] for c in (CROSSING, GORGE_TOP, LOWER, NORTHROP_JOIN)] == [
-        "transmission line crossing, 6 km up the river", "top of the lower gorge, 8.4 km up the river",
+        "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river",
         "Zymoetz Canyon lower entrance", "Northrop Spawning Channel"]
     assert cuts[GORGE_TOP]["confidence"] == "low" and "A GUESS, not a sign" in cuts[GORGE_TOP]["_note"]
 
@@ -120,3 +121,30 @@ def test_both_bluey_lakes_are_in_the_row_and_in_its_link(wbk):
     matched = CR.corpus()[BLUEY][0]["matched"]
     assert f"wbk:{wbk}" in matched and wbk in link["waterbody_keys"]
     assert sorted(matched) == sorted(f"wbk:{k}" for k in link["waterbody_keys"]) and len(matched) == 12
+
+
+SETON, MORICE = "r3:seton_river_includes_bc_hydro_power_canal_upstream_of_the_da@3-16", "r6:morice_river@6-9"
+
+
+@pytest.mark.parametrize("entry_id,note_id,river_id,lake,part,quotas,day,closed", [
+    (SETON, "seton_river.r4", "seton_river.r3", "wbk:329505191",
+     "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake", "z3:daily_quotas", (4, 1), True),
+    (SETON, "seton_river.r4", "seton_river.r3", "wbk:329505191",
+     "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake", "z3:daily_quotas", (5, 31), True),
+    (SETON, "seton_river.r4", "seton_river.r3", "wbk:329505191",
+     "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake", "z3:daily_quotas", (6, 1), False),
+    (MORICE, "morice_river.r8", "morice_river.r2", "wbk:329385412",
+     "from fishing boundary signs near outlet of Morice Lake", "z6:daily_quotas", (12, 31), True),
+])
+def test_the_closed_end_of_the_lake_is_a_note_and_the_lake_stays_open(tmp_path, entry_id, note_id, river_id, lake, part,
+                                                                     quotas, day, closed):
+    note, river = CR.rule(entry_id, note_id), CR.rule(entry_id, river_id)
+    assert (note.undrawn_part, note.verbatim, note.when) == (part, river.verbatim, river.when)
+    assert note.extents == [{"op": "whole", "item_id": lake}]
+    path = CR.bundle(tmp_path, entry_id, quotas)
+    quota = next(r.rule_id for r in CR.corpus()[quotas][1].rules if r.rule_id.startswith("trout_char_quota"))
+    got = CR.ask(path, [(entry_id, note_id), (quotas, quota)], day, "RB")
+    # a closure of a part, so never "full": what the card's "Part of this lake is closed" warning reads
+    row = got.get(f"{entry_id}::{note_id}") or {}
+    assert ((row.get("state"), closure_grade(row)) == ("not_yet_mapped", "partial")) is closed
+    assert got[f"{quotas}::{quota}"]["state"] == "speaks"

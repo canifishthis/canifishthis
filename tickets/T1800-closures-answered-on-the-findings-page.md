@@ -1,10 +1,10 @@
-# T1800 — Closures answered on the findings page: Zymoetz, Stave, Bluey Lake
+# T1800 — Closures answered on the findings page
 
 Status: IN PROGRESS — built 2026-12-23, waits for the atlas and data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1800 | Closures answered on the findings page: Zymoetz, Stave, Bluey Lake | IN PROGRESS | fix(T1800) | waits for the data build, the diffs and the Mac test; it needs the new atlas |
+| T1800 | Closures answered on the findings page | IN PROGRESS | fix(T1800) | waits for the data build, the diffs and the Mac test; it needs the new atlas |
 
 Release: this release
 Affects: data
@@ -17,6 +17,9 @@ Affects: data
 | q-closures-15 | **yes** | "Yes, draw it and close it": "The real channel is drawn and closed. Your four lines stay." |
 | q-closures-northrop-creek | **yes** | "Yes, the whole creek": "The whole creek reads closed. We also ask the Province how far the closure goes." |
 | q-closures-bluey | **yes** | "Yes, close them": "Both lakes read closed all year." |
+| q-closures-seton | **yes** | fix it, as a note on Seton Lake. Note: "can we add note + closure color in map? like babine lake in salmon?" |
+| q-closures-7 | **yes** | Morice Lake gets a note about the closed corner. Note: "can we do something like babine where we add note and in the map add color?" |
+| q-closures-6 | **no** | the 200 m at the Bush River bridge does not include the river: nothing to build. Note: "maybe add to gotcha tho." |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 ## Built
@@ -25,6 +28,8 @@ Affects: data
   and the creeks into it (the row includes tributaries).
 - New cut at 8.4 km, the top of the gorge. **It is a guess**, and says so. On the photo and the federal map the river is narrow, with
   rapids, up to about 8.2 km. The gorge closes all year; the 18.3-19.4 km stretch stays closed all year too.
+- The creeks that join the gorge close all year with it, because the row includes tributaries: six creeks, about 25 km. The biggest are
+  FWA lines 360772983 (joins at 6,983 m, about 12 km) and 360777605 (at 8,275 m, about 10 km). An end at 8.2 km would leave the second open.
 - The old cut at 18.3 km is no longer the power line's sign: its label is now "Zymoetz Canyon lower entrance". Same id, same point.
 
 **Stave River** (Region 2, p.26; RULINGS E49)
@@ -42,8 +47,15 @@ Affects: data
 - `329520687` (1.5 ha, 1,763 m from Bluey Lake) and `329522178` (0.2 ha, 1,865 m): twelve lakes now. The next unnamed lake is 2,236 m away.
 - Ten marshes also lie within 2 km. They are not lakes in the Province's map, the card did not ask about them, and they stay as they are.
 
+**Seton Lake and Morice Lake: a note** (Region 3, p.32; Region 6, p.52; RULINGS E2, as T1661 did for Weaver Lake)
+- `seton_river.r4` on Seton Lake: "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake", No Fishing Apr 1-May 31. The
+  780 m above the dam is part of the lake on the map, so the river's closure stopped at the dam.
+- `morice_river.r8` on Morice Lake: "from fishing boundary signs near outlet of Morice Lake", closed all year. The sign's printed point is
+  in the lake, 121 m from the river.
+- The rest of both lakes stays as it is. The closed part in colour on the map is a second step: it changes the look, so pictures first.
+
 ## New words (proposals until the owner agrees)
-"Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, 8.4 km up the river", "Zymoetz
+"Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river", "Zymoetz
 Canyon lower entrance" and "Northrop Spawning Channel"; the credit line "Two side channels (Northrop Channel, Ruskin Channel)".
 
 ## Done when
