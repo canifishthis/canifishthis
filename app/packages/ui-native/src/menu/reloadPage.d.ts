@@ -3,3 +3,5 @@
  * web only (`MORE_WHERE.data.reload`): a phone's code is in its app, so `.native.ts` throws (rule 34a: split by file).
  */
 export declare function reloadPage(): void;
+/** (T1698) the site serves newer code than this page (`@app/ui` `siteServesNewer`): asked before More offers the reload */
+export declare function siteNewer(): Promise<boolean>;
