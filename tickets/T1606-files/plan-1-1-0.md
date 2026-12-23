@@ -28,7 +28,7 @@ Seen on GitHub December 22, 6 PM. Look again before each step. The order to merg
 | The one-part river link | #1147 | main merged in; its old question, "into 1.1.0 or not", is answered by his pick |
 | A Mac test first | #1132 (first, others wait on it) #1167 #1168 | the Mac, part B of `mac-ready.md` |
 | The one data build | #1135 #1141 #1207, T1645 step 2, T1675, T1676, T1686 | the Mac, `mac-data-build.md` |
-| Closures by other laws, same build | #1181 (T1720 drinking water areas, and T1722 the five National Wildlife Areas, coming on the same branch); T981 the city rules | #1181: the Mac. T1722: code, its look and words shown to him as pictures, a second review, a new atlas. City rules (T1723, #1233 on top of #1181): his yes on q-city-11 to 19 first (up to 13 waters), then a second review. Both need a full new atlas. Dock and beach notes, Sardis Pond's ages, 21 Mile Creek and Chilliwack's nature areas: after 1.1.0 |
+| Closures by other laws, same build | #1181 (T1720 drinking water areas and T1722 the five National Wildlife Areas, both built); T981 the city rules | #1181: the Mac. The area-edge gate may stop the build on creeks along a wildlife area's line, and each such stretch is his call. City rules (T1723, #1233 on top of #1181): his yes on q-city-11 to 19 first (up to 13 waters), then a second review. Both need a full new atlas. Dock and beach notes, Sardis Pond's ages, 21 Mile Creek and Chilliwack's nature areas: after 1.1.0 |
 | Ruled, built, in the same build | #1224 (T1653, T1660 to T1664); T1657 comes with T1675 (no PR seen yet) | the same data build. T1662 needs the new atlas first |
 
 **Left out if late** (none holds 1.1.0; a finished fix that lands a little after the cutoff is weighed, not dropped by rule):
@@ -88,11 +88,11 @@ Then, before the push:
 
 **The day of the data build moves with the closures.** Owner, December 22, on the wildlife areas: "we want them in this release.
 same with municipal ones once we go through them". There is one build, so it starts only when #1181, T1722 and the city rules he
-accepts are all ready. December 27 is now the earliest day, not a likely one: T1722 has no code, and the city rules wait for his
-answers. Claude's proposal: the build waits for them, and rc.2 goes to staging on December 28 without the data, so the other fixes
-are tried meanwhile. The data then comes in rc.3, and the final tag, the store builds and the website of 1.1.0 move by the same
-days. January 1 does not wait: the website copy in part 4 covers it. No city rule goes in before he has answered it; if his city
-answers are all that is missing, ask him whether the build waits or goes without them.
+accepts are all ready. December 27 is now the earliest day, not a likely one: the city rules wait for his answers. Claude's
+proposal: the build waits for them, and rc.2 goes to staging on December 28 without the data, so the other fixes are tried
+meanwhile. The data then comes in rc.3, and the final tag, the store builds and the website of 1.1.0 move by the same days.
+January 1 does not wait: the website copy in part 4 covers it. No city rule goes in before he has answered it; if his city answers
+are all that is missing, ask him whether the build waits or goes without them.
 
 **If the data build is not clean by Mon Dec 28 noon:** do not arm its PRs. Make rc.2 from main without them, so the app and website
 fixes go on. The data then comes in rc.3, or he decides to ship without it.
