@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 03:45Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 03:55Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -20,7 +20,7 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
 Done, by the Mac's report of 12-22 evening: B1 #1132, B2 #1167, B3 #1168, #1139, #1140, #1205, T1660's cause, #1195 and #1086 (review tool;
 its test fix is #1228), #1084 (0.1 s, nothing to fix), the forecast file. Armed is not merged: if one of them leaves the queue, say so.
 4. T1637 test bed: finish the Android run of the three fixed scenarios, then the iPhone run. The fix goes in by a PR.
-5. Feeds worker on staging, once #1132, #1168, #1202 and #1214 are ALL merged: the steps and checks are in part F. It sends real messages.
+5. Feeds worker on staging, once #1132, #1168 and #1214 are ALL merged (#1202 is): the steps and checks are in part F. It sends real messages.
 6. #1132's map stripe, not looked at yet: on staging, Salmon view, Kuthai and Atlin Lakes, on the computer. (The phone look is in D.)
 7. Pins, once #1140 is merged: store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
    In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR.
@@ -49,7 +49,7 @@ All of it is on its own page: `git show origin/notes:mac-data-build.md`. It star
 - Dawson: drop `forecasts-2026-11.jsonl` (on the Desktop) in the thread "Review what forecast accuracy taught us".
 - After #1209 merges, Dawson's: `deploy/staging/r2-lifecycle.sh` adds a rule that deletes pictures in `pr-shots/` after 14 days.
 - **Feeds worker, in production by December 31, 2026, with #1202 in it, also if 1.1.0 is late:** else the January 1 forecast score compares nothing
-  and says all is well. Merged, not in production: #1131, #1134, #1165, #1166, #1170, #1183. In the merge queue: #1132, #1168, #1202, #1214 (T1677). Once for all of them:
+  and says all is well. Merged, not in production: #1131, #1134, #1165, #1166, #1170, #1183, #1202. In the merge queue: #1132, #1168, #1214 (T1677). Once for all of them:
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh` (#1132 and #1168 need the sync).
   REAL MESSAGES: feeds.sh runs gauges, dfo and inseason for real. News in them is emailed to Dawson or queued for his daily email, and a changed feed
   wakes every iPhone on staging (#1132's test: 3 owner messages queued, 1 iPhone push). feeds.sh has no quiet way: run it once. A repeat by
