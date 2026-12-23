@@ -68,7 +68,9 @@ export function dfoSection(events: FeedEvent[]): Section {
   // (T1518, owner 2026-12-10 "Separate, one line") a Canada.ca site notice on DFO's pages: one quiet line of its own,
   // not a fishing rule, never a region's header change
   const site = all.filter((d) => d.kind === "site");
-  const ds = all.filter((d) => d.kind !== "site");
+  // (T1645) the approved fishery notices' own lines (one ends, or their file is missing): each says what to do
+  const fishery = all.filter((d) => d.kind === "notice");
+  const ds = all.filter((d) => d.kind !== "site" && d.kind !== "notice");
   const regions = sortRegions(ds.map((d) => d.region));
   const toPlace = ds.filter((d) => PLACE_KINDS.has(d.kind));
   const held = ds.filter((d) => ["held", "row-held", "fetch", "moved"].includes(d.kind));
@@ -96,6 +98,8 @@ export function dfoSection(events: FeedEvent[]): Section {
   if (rows.length) parts.push(`rule rows changed on ${plural(nRows, "place")}`);
   if (unread.length) parts.push(`row changes not compared in ${plural(unread.length, "region")}`);
   for (const d of site) parts.push(d.affects);
+  if (fishery.length) parts.push(plural(fishery.length, "fishery notice reminder"));
+  const fisheryBlocks: Block[] = fishery.length ? [{ title: "Fishery notices", items: fishery.map((d) => ({ text: d.affects })) }] : [];
   const siteBlocks: Block[] = site.map((d) => ({
     title: "Canada.ca site notice (not a fishing rule)",
     items: (d.site ?? []).map((n: { text: string; regions: string[] }) => ({ text: n.text, note: `on ${listRegions(n.regions)}; kept out of the header and the card` })),
@@ -152,13 +156,16 @@ export function dfoSection(events: FeedEvent[]): Section {
     steps.push({ text: `Read DFO's page for ${listRegions(sortRegions(unread.map((d) => d.region)))} by hand: the row digest could not compare it with the last page (its baseline did not read; it is rewritten, so the next page compares again).` });
   if (gone.length)
     steps.push({ text: `Read DFO's page for ${listRegions(sortRegions(gone.map((d) => d.region)))}: each place below left it, so its rule left the feed and the wider rule of its water answers in the app. If DFO removed the row, nothing to do (mark the place dormant in DFO review). If the row is still printed, the page was misread: tell Claude.` });
+  if (fishery.length) steps.push({ text: "Do what each fishery notice line below says." });
   if (held.length) steps.push({ text: "Held items keep their last answers in the app; check the feed status, then the DFO page if a fetch keeps failing." });
   return {
     heading: `DFO salmon: ${parts.join(", ")}${regions.length ? ` — ${listRegions(regions)}` : ""}`,
     subject: `DFO: ${parts.join(", ")}${regions.length ? ` (${listRegions(regions)})` : ""}`,
-    blocks: [...blocks, ...siteBlocks],
+    blocks: [...blocks, ...fisheryBlocks, ...siteBlocks],
     steps,
-    why: !ds.length
+    why: !ds.length && fishery.length
+      ? "The app shows DFO fishery notices you approved. This is a reminder about one of them, not a change on DFO's pages."
+      : !ds.length
       ? "A Canada.ca notice about the government's websites is on DFO's salmon pages. It is not a fishing rule: the feed keeps it out of every region's header and the card. Nothing to do. Not urgent: it comes with the next email, or once a week."
       : rows.length === ds.length
       ? "DFO changed rule rows on places already curated (owner 2026-11-03: places are reviewed, rule rows are skimmed). Not urgent: with NOTIFY_DIGEST=daily these come in the one email a day."

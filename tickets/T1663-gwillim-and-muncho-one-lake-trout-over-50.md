@@ -6,7 +6,7 @@ Status: OPEN — the owner answered on 2026-12-22, not built.
 |---|---|---|---|---|
 | T1663 | Gwillim and Muncho lakes: only one lake trout over 50 cm | OPEN | — | drop two stored lifts, the tests that pin them, the release build, the answers diff, a PR (W69 second review) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-12-22, a tap on his findings page, q-answers-1, "May both lake trout be 50 to 60 cm, or only one over 50 cm?": **"Only one
