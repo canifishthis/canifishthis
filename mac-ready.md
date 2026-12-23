@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 00:30Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 00:50Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
@@ -52,7 +52,8 @@ Its own page: `git show origin/notes:mac-phone-pass.md`.
 - **January 1, 2027:** build and deploy the production website THAT day. About 1,700 waters close, and water pages first show the
   build day's answer. Claude builds and rehearses (release-by-hand.md Step 7 item 6); Dawson deploys.
 - After T1715 merges, Dawson's: `deploy/staging/r2-lifecycle.sh` adds a rule that deletes pictures in `pr-shots/` after 14 days.
-- Feeds worker: merged and not deployed: #1131, #1134, #1165, #1166, #1170. To come: #1132, #1168, #1183, #1202, T1677 (no PR yet). Once for all of them:
+- Feeds worker: merged and not deployed: #1131, #1134, #1165, #1166, #1170. To come: #1132, #1168, #1183, #1202, #1214 (T1677). Once for all of them:
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh` (#1132 and #1168 need the sync).
   Check on staging: obs.json names about 40 gauges in `offRecord` (#1183); `POST /run/skill` names more than 0 scored cases (#1202): write
-  that number into T178; read the salmon rows reported as unread after one DFO run (T1677). Then production, the same two in deploy/prod/: Dawson.
+  that number into T178; after one DFO run the feed reports no change of text, no new issue
+  and the same answers as the run before (#1214); read any salmon row it reports as unread. Then production, the same two in deploy/prod/: Dawson.
