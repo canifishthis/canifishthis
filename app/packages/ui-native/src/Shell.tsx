@@ -76,6 +76,7 @@ import { HOME, useMapColouring } from "./shell/useMapColouring";
 import { useShellNav } from "./shell/useShellNav";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
+import { useInert } from "./inert";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
@@ -568,10 +569,12 @@ export function Shell(p: ShellProps) {
   // `scaleFoot`; the rail) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
   const [areaH, setAreaH] = useState(0);
   const [cornerH, setCornerH] = useState<number | undefined>(undefined);
-  const [overH, setOverH] = useState(0);
+  const [overH, setOverH] = useState<number | null>(null);
+  const [noticesH, setNoticesH] = useState(0);
   const { fontScale } = useWindowDimensions();
   const [railFoot, setRailFoot] = useState(0);
-  const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot));
+  const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot,
+                                                          noticesH > 0 ? barBottom + NOTICES_BELOW_BAR + noticesH : 0));
   const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH }), [ceiling, footH, overH]);
   const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
   if (!pageOpen) {
@@ -592,6 +595,9 @@ export function Shell(p: ShellProps) {
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  // (T1687, web) the controls of the map kept under an open page are out of the keyboard's and a screen reader's way too: Tab
+  // went through seven unseen map buttons before "Back". Never while a tap or the Facts window still needs the map
+  useInert(browseRef, pageOpen && !pane.holding && !winOpen && !tapAwaiting);
   // (T1556) a gauge tap rings its dot; the ring goes out when the gauge page is not on top (Back / close)
   const gaugeLit = useMemo(() => gaugeLitStore(), []);
   useEffect(() => { if (route.mode !== "gauge") gaugeLit.drop(); }, [route.mode === "gauge", gaugeLit]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -846,7 +852,7 @@ export function Shell(p: ShellProps) {
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as `footH` is */}
       <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) setAreaH(Math.round(e.nativeEvent.layout.height)); }}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
-                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onNet={() => nav.toTab("more")} />}
+                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onHeight={setNoticesH} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),

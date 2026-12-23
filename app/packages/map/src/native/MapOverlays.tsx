@@ -6,6 +6,7 @@
  */
 import { Pressable, Text, View } from "react-native";
 import { now as clockNow, type SpotMarker } from "@app/core";
+import { PHONE_ZOOM } from "../chrome";
 import type { MapChrome } from "../map-props";
 import type { MapRenderer } from "../contract";
 import type { MapProps } from "../map-props";
@@ -48,7 +49,7 @@ export function MapOverlays({ live, renderer, spots, spotsSaid, marks, onPressMa
       {zoomControls ? (
         // (T621, G15) the + / − a small map in a scrolling sheet owes a reader (MapProps.zoomControls): the web has them from
         // MapLibre's NavigationControl, top-right, square, a hard ink edge. One level a press, inside the camera's limits.
-        <View accessibilityLabel="zoom" style={{ position: "absolute", right: 10, top: 10 + insetTop, borderWidth: 1.5, borderColor: furniture.ink,
+        <View accessibilityLabel="zoom" style={{ position: "absolute", right: PHONE_ZOOM.edge, top: PHONE_ZOOM.edge + insetTop, borderWidth: 1.5, borderColor: furniture.ink,
                                                 backgroundColor: furniture.card }}>
           {([["Zoom in", "+", 1], ["Zoom out", "\u2212", -1]] as const).map(([label, glyph, dir]) => (
             <Pressable key={label} accessibilityRole="button" aria-label={label} testID={`zoom:${dir}`}
