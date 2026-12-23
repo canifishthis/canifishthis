@@ -27,3 +27,48 @@ test("an older mark, another scope or another rule supersedes nothing", () => {
   assert.equal(supersededBy(refused, [{ scope: "dfo", rule_id: "r1", date: "2026-11-03", verdict: "verified" }]), null);
   assert.equal(supersededBy(refused, []), null);
 });
+
+/** the module as one browser tab holds it, over the storage every tab shares */
+const stored = new Map<string, string>();
+const storage = { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => { stored.set(k, v); } };
+Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+const tab = (n: number): Promise<typeof import("../src/refusals.ts")> => import(`../src/refusals.ts?tab=${n}`);
+const mark = (target: string, targets?: string[]) =>
+  ({ scope: "slough" as never, target, answers: {}, reviewer: "tester", ...(targets ? { targets } : {}) });
+
+test("a refusal in one tab is not erased by the next one in another tab", async () => {
+  stored.clear();
+  const [one, two] = [await tab(1), await tab(2)];
+  one.addRefusal(mark("a"), ["down"]);
+  two.addRefusal(mark("b"), ["down"]);
+  assert.deepEqual(one.refusals().map((r) => r.target), ["a", "b"]);
+  two.resolve(mark("a"));
+  assert.deepEqual(one.refusals().map((r) => r.target), ["b"], "saved in the other tab: resolved for both");
+});
+
+test("a refused batch stays until that batch is saved, and names its items", async () => {
+  stored.clear();
+  const t = await tab(3);
+  t.addRefusal(mark("", ["s2", "s1"]), ["down"]);
+  t.addRefusal(mark("", ["s3"]), ["down"]);
+  t.resolve(mark("", ["s90"]));
+  assert.deepEqual(t.current().map((r) => t.itemsOf(r)), ["2 items: s2, s1", "1 item: s3"]);
+  t.resolve(mark("", ["s1", "s2"]));
+  assert.deepEqual(t.current().map((r) => t.itemsOf(r)), ["1 item: s3"]);
+  // one stored before a batch had its own key resolves too
+  stored.set("review-refused-saves", JSON.stringify([{ ...t.current()[0], key: "slough||" }]));
+  t.resolve(mark("", ["s3"]));
+  assert.deepEqual(t.current(), []);
+});
+
+test("a window that stores nothing keeps its own list", async () => {
+  stored.clear();
+  const real = storage.setItem;
+  storage.setItem = () => { throw new Error("quota"); };
+  try {
+    const t = await tab(4);
+    t.addRefusal(mark("a"), ["down"]);
+    t.addRefusal(mark("b"), ["down"]);
+    assert.deepEqual(t.current().map((r) => r.target), ["a", "b"]);
+  } finally { storage.setItem = real; }
+});

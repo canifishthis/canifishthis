@@ -25,4 +25,4 @@ export declare function startCamera(link: StartLink | null): Camera | null;
  * link), and refuses.
  */
 export declare function resolveStart(link: StartLink, store: RegsStore, loader: ReleaseLoader,
-                                     itemFor: Pick<WaterSource, "itemForSection">): Promise<StartLink>;
+                                     source: Pick<WaterSource, "itemForSection" | "panelsFor" | "lakeStationsFor">): Promise<StartLink>;

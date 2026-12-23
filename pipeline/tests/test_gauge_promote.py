@@ -278,3 +278,50 @@ def test_without_a_matched_name_the_display_name_alone_still_decides():
     assert P.evidence(m, st, None, None)["name_agrees"] is False
     _, cand = P.build([m], [st], {}, {}, {})
     assert [c["station"] for c in cand] == ["R"] and "matched_name" not in cand[0]
+
+
+# ---- T1713 (r2-curate-2): a gauge a person CONFIRMED on a water never moves off it by a promote -------------------------
+
+def _confirmed(*sids, **kw):
+    from pipeline.gauges.review import Decision
+    return {s: Decision(verdict="confirmed", wsc=(f"100-{s}",), **kw) for s in sids}
+
+
+@pytest.fixture
+def moved(files, monkeypatch):
+    """A and B are confirmed on their water. The new match puts A on another river and finds none for B; C is new."""
+    out, cand, run = files
+    before = {s: {**BEFORE[s], "trust": "reviewed"} for s in BEFORE}
+    out.write_text(P.dump(P.MATCHES_ABOUT, before), "utf-8")
+    a = StationMatch("A", "matched", "name+radius!drifted", 40.0, lon=-120.0, lat=50.0, wsc="100-Z", name="Alpha River", blk="9Z")
+    b = StationMatch("B", "unresolved", None, None, "nothing named")
+    monkeypatch.setattr(P, "load_inputs", lambda path: ([a, b, FRESH[2]], STATIONS, {}, {}, _confirmed("A", "B")))
+    return out, cand, run, before
+
+
+def test_a_confirmed_gauge_on_another_water_or_none_stops_the_promote_with_a_list(moved, capsys):
+    out, cand, run, _before = moved
+    was = (out.read_bytes(), cand.read_bytes())
+    assert run() == 2 and run("--only", "A") == 2 and run("--accept-demotions") == 2
+    assert (out.read_bytes(), cand.read_bytes()) == was
+    said = capsys.readouterr().out
+    assert "2 CONFIRMED GAUGE(S) whose new match is on another water, or on none:" in said
+    assert "  A  confirmed on 100-A; now 100-Z\n  B  confirmed on 100-B; now no water\n" in said
+
+
+def test_keep_confirmed_keeps_their_stored_rows_and_writes_the_others(moved):
+    out, _cand, run, before = moved
+    assert run("--keep-confirmed") == 0
+    assert _read(out) == {**before, "C": _row("C", "CHARLIE LAKE NEAR Z", "Charlie Lake", 5.0, "auto")}
+
+
+def test_a_promote_of_another_gauge_is_not_stopped_by_a_moved_one(moved):
+    out, _cand, run, before = moved
+    assert run("--only", "C") == 0 and _read(out)["A"] == before["A"]
+
+
+def test_any_shared_water_is_the_confirmed_one():
+    from pipeline.gauges.review import Decision
+    rev = {"A": Decision(verdict="confirmed", wbk=("1",), wsc=("100-A",))}
+    assert P.left_their_water({"A": {"wbk": ["2"], "wsc": ["100-A"]}}, rev) == []
+    assert P.left_their_water({"A": {"wbk": ["2"], "wsc": []}}, rev) == [("A", ("1", "100-A"), ["2"])]

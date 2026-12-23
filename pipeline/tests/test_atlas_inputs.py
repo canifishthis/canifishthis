@@ -491,3 +491,47 @@ def test_parity_reads_every_field_of_an_item(tmp_path):
     assert _parity_word(tmp_path, item, with_cut(label="9,000 m above the bridge")) == "DIFFERS"
     assert _parity_word(tmp_path, item, {**item, "aliases": []}) == "DIFFERS"
     assert _parity_word(tmp_path, item, {**item, "ref_ids": ["gnis:3"]}) == "DIFFERS"
+
+
+# --------------------------------------------------------------- T1713 (facts-1): a promoted atlas holds its own files
+
+def _own_atlas(d: Path, words: str) -> Path:
+    from pipeline.common.section_handles import FILENAME
+    d.mkdir(parents=True)
+    (d / FILENAME).write_text("h")
+    (d / "registry.json").write_text(json.dumps({"items": []}))
+    (d / "split_unplaced.json").write_text("[]")
+    (d / "graph.pkl").write_text(words)
+    I.write_complete(d, {})
+    return d
+
+
+def _linked(d: Path, over: Path) -> Path:
+    d.mkdir()
+    for p in over.iterdir():
+        (d / p.name).symlink_to(p)
+    return d
+
+
+def test_an_atlas_of_links_into_the_live_one_is_promoted_with_its_own_files(tmp_path):
+    from pipeline.atlas import promote as PR
+    live = _own_atlas(tmp_path / "full", "the graph")
+    side = _linked(tmp_path / "side", live)
+    kw = dict(target=live, tiles=tmp_path / "tiles", bundle=tmp_path / "b.sqlite", log=lambda *_: None)
+    PR.promote(side, **kw)
+    assert (live / "graph.pkl").read_text() == "the graph" and not any(p.is_symlink() for p in live.iterdir())
+    (live / "graph.pkl").write_text("changed in place")
+    assert (tmp_path / "full.prev" / "graph.pkl").read_text() == "the graph"       # a copy: `.prev` is not written through
+    # links into `.prev`, which the next promote deletes
+    PR.promote(_linked(tmp_path / "side2", tmp_path / "full.prev"), **kw)
+    assert (live / "graph.pkl").read_text() == "the graph"
+
+
+def test_a_link_to_a_file_that_is_gone_refuses_before_anything_moves(tmp_path):
+    from pipeline.atlas import promote as PR
+    live, other = _own_atlas(tmp_path / "full", "live"), _own_atlas(tmp_path / "other", "x")
+    side = _linked(tmp_path / "side", other)
+    (other / "graph.pkl").unlink()
+    with pytest.raises(SystemExit, match="graph.pkl"):
+        PR.promote(side, target=live, tiles=tmp_path / "t", bundle=tmp_path / "b", log=lambda *_: None, no_marker="test")
+    assert (live / "graph.pkl").read_text() == "live" and side.is_dir()

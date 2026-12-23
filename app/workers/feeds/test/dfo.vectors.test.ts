@@ -249,7 +249,7 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
   const published = (ix: { regions: Record<string, object> }) =>
     [...new Set(Object.values(ix.regions).flatMap((r) => Object.keys(r)))].filter((k) => k !== "holds").sort();
   const kept = (priv: MemStore) => Object.values<object>(JSON.parse(priv.m.get("state.json")!).regions).map((r) => Object.keys(r).sort());
-  const KINDS = ["dfo-new:", "dfo-drift:", "dfo-new_water:", "dfo-issue:", "dfo-gone:", "dfo-held:", "dfo-fetch:", "dfo-text:", "dfo-site:"]; // the emitter's NOTICE_KINDS
+  const KINDS = ["dfo-new:", "dfo-drift:", "dfo-new_water:", "dfo-issue:", "dfo-gone:", "dfo-held:", "dfo-fetch:", "dfo-text:", "dfo-site:", "dfo-wording:"]; // the emitter's NOTICE_KINDS
   const lines = (f: Pick<Feed, "gears">, runs: number[]) => runs.map((x, k) => (k % 2 ? (x >= 0 ? f.gears[x] : null) : x));
   // (T770) `o`, another fish's closure lines, by the lines themselves too (absent where none, on both sides)
   const named = (f: Pick<Feed, "locs" | "verdicts" | "gears">) => Object.fromEntries(Object.entries(f.locs).map(([lid, c]) => [lid, {
@@ -307,8 +307,9 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
     for (const w of Object.values<{ list: { key: string }[] }>(ix.issues.waters)) expect(w.list.map((i) => i.key)).toEqual(w.list.map((i) => i.key).sort());
   });
   it("the cases the vectors hold: every kind of issue, a removal, the regions not read", () => {
-    expect(Object.keys(L.cases).sort()).toEqual(["closed_area_unbound", "drift_close_match", "drift_confirmed", "drift_proposed_variant", "exact_rewording", "gone",
-      "new_water", "no_default_sentence", "sentence_without_a_place", "site_banner", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
+    expect(Object.keys(L.cases).sort()).toEqual(["bullet_in_limits", "closed_area_back", "closed_area_unbound", "closed_areas_except", "drift_close_match", "drift_confirmed",
+      "drift_guess_opens_nothing", "drift_proposed_variant", "drift_two_sides", "exact_rewording", "gone",
+      "new_water", "no_default_sentence", "sentence_without_a_place", "site_banner", "text_below_the_table", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
       "unread_held", "unread_not_asked_keeps", "unread_stale"]);
   });
   it.each(Object.keys(L.cases))("%s: the worker's run == the Python's (locs, issues, dfo, gone, notices)", async (name) => {
@@ -346,6 +347,25 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
     expect([C.unread_held, C.unread_stale, C.unread_not_asked_keeps].map((c) => (c!.issues as any).unread)).toEqual([{ "1": "held" }, { "1": "stale" }, {}]); // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(Object.keys((C.unread_not_asked_keeps!.issues as any).waters)).toEqual(["8:mabel-lake", "8:osoyoos-lake", "8:shuswap-river"]); // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(L.dfo).toEqual({ pieces: 1 });
+  });
+  it("(T1677) what its cases say: two sides, a guess that opens nothing, closed areas kept or told, text and bullets told", () => {
+    const C = L.cases;
+    const on = (c: Case, lid: string, sp: number, day: number) => {
+      const runs = named(c)[lid]!.sp[sp] as (number | { s: string; t: string })[];
+      let v = runs[1];
+      for (let i = 0; i < runs.length; i += 2) if ((runs[i] as number) <= day) v = runs[i + 1];
+      return (v as { s: string; t: string }).s + ": " + (v as { s: string; t: string }).t;
+    };
+    const [CH, CO] = [0, 1], AUG_20 = 232;
+    expect(on(C.drift_two_sides!, "6:kitimat-river:downstream-of-highway-37-bridge", CO, AUG_20)).toBe("open: 4 per day, only 2 over 50 cm (Apr 1–Oct 31)");
+    expect(on(C.drift_two_sides!, "6:kitimat-river:upstream-of-highway-37-bridge", CO, AUG_20)).toBe("closed: No fishing for Salmon. (Apr 1–Mar 31)");
+    expect(on(C.drift_guess_opens_nothing!, "6:morice-river:below-lamprey-creek", CO, AUG_20)).toBe("check: 4 per day; only 2 over 50 cm (Jul 15–Oct 15)");
+    expect(on(C.drift_guess_opens_nothing!, "6:morice-river:below-lamprey-creek", CH, AUG_20)).toBe("closed: No fishinf for chinook (Apr 1–Mar 31)");
+    expect(Object.keys(C.closed_areas_except!.locs).filter((l) => l.startsWith("3:thompson-river#closed:")).length).toBe(3);
+    const told = (c: Case) => (c.notices as [string, string][]).map((n) => n[1]).join("\n");
+    expect(told(C.closed_area_back!)).toContain("a closed area no curated wording in use names (DFO reworded it inside its place, or went back to older words) on Babine Lake: 'Pinkut Creek'");
+    expect(told(C.text_below_the_table!)).toContain("+ now: Rules for 2027\n+ now: All rivers are closed to salmon fishing until further notice.\n+ now: Tsolum River No fishing");
+    expect(told(C.bullet_in_limits!)).toContain("new wording in a limits cell, 'No fishing Jul 1 to Aug 31', on 1:quatse-river:whole");
   });
   // (T770, T870) a carried place (`live._carry`): its year in words, its closure lines, its rows in DFO's words and as printed
   it("carry: the worker's carried places are the Python's, words for words, `pr` included", () => {
