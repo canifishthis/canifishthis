@@ -14,7 +14,7 @@
 import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { factsMapFrame, fitCamera, INFO_MAP_WORDS, infoMapLock, type AlongRow } from "@app/core";
-import { mapError, useLayoutClass, type StreamMapModel } from "@app/ui";
+import { mapError, useWindowClass, type StreamMapModel } from "@app/ui";
 import { ErrorState } from "../ErrorState";
 import { infoMarkColours, reachKeyColours } from "@app/map/colours";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -98,7 +98,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
   // (W46) a map failure is reported AND said under the map, never a map quietly missing its reach line or numbers
   const [failed, setFailed] = useState(false);
   const onError = (e: Error) => { mapError(e); setFailed(true); };
-  const zoomControls = zoomButtonsShown(useLayoutClass());   // (T1510) as the Facts map: none on a phone-wide window
+  const zoomControls = zoomButtonsShown(useWindowClass());   // (T1510) as the Facts map: none on a phone-wide window
   return (
     <View testID={testID} style={{ borderWidth: 1, borderColor: palette.line, borderRadius: palette.r.box, backgroundColor: palette.card,
                                    overflow: "hidden" }}>
@@ -203,18 +203,20 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
       </View>
     } />
   );
+  // (T1687) the window's class, as the lake's map: a desktop's card is as narrow as a phone, its window is not
+  const windowClass = useWindowClass(), zoomControls = fill || zoomButtonsShown(windowClass);
   return (
     <View testID={testID} pointerEvents={slot.on ? "box-none" : undefined} style={fill ? { flex: 1 } : { borderBottomWidth: 1, borderBottomColor: palette.line2 }}>
       <View ref={slot.ref} onLayout={slot.on ? slot.onLayout : undefined} pointerEvents={slot.on ? "box-none" : undefined}
             accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
         {!slot.on && (
         <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
-                 zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock}
+                 zoomControls={zoomControls} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock}
                  modes={STREAM_CARD_MODES} groups={STREAM_CARD_GROUPS} highlight={sections as never} focus selection="dim" />
         )}
         {/* (T1629) the window covered until the browse map has drawn its fit */}
         {slot.covered && <FactsWindowCover palette={palette} testID={`${testID}-window-cover`} />}
-        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={fill} />
+        <MapLayersMini palette={palette} testID={`${testID}-layers`} belowZoom={zoomControls} />
         {/* (T1536 A, owner 2026-12-11) the reach line's key is ON the map, behind the Key button (the one key pattern) */}
         {keyPlace !== "inline" && keyEl}
         {name && !fill && (

@@ -14,7 +14,7 @@ import { MAP_EDGE, SPACE, type Palette } from "./theme";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { MiniMap } from "./MiniMap";
-import { mapError, mapModes, useLayoutClass } from "@app/ui";
+import { mapError, mapModes, useWindowClass } from "@app/ui";
 import { zoomButtonsShown } from "./MapRail";
 import { ErrorState } from "./ErrorState";
 import { type Camera, type MapProps, type TileEndpoints } from "@app/map";
@@ -141,7 +141,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   onMap?: { box: readonly [number, number, number, number]; room: { top: number; right: number; bottom: number; left: number }; maxZoom: number; key: string } | null;
 }) {
   // (T1401, T1372 item 10; owner T1212 "definitely drop +/-") no + / - on a phone-width window: a phone pinches and double-taps; wide windows keep them
-  const zoomControls = zoomButtonsShown(useLayoutClass());
+  const zoomControls = zoomButtonsShown(useWindowClass());
   const info = useMemo(() => (access?.length ? { key: `access:${sections.join(",")}`, box: null, stem: null, reach: null, marks: [], access } : null),
                        [access, sections]);
   const key = accessKey(access);

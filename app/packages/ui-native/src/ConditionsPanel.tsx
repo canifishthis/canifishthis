@@ -439,7 +439,8 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
                         backgroundColor: g.on ? palette.tint : palette.card }}>
       <View style={{ width: 10, height: 10, borderRadius: round(10), backgroundColor: donorTone(palette, g.row, g.quiet) }} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ ...TYPE.body, color: palette.ink, fontWeight: g.on ? "700" : "400" }}>{g.name ?? g.station}</Text>
+        {/* (T1687) whole, on as many lines as it takes: at a large text size one line cut the place that tells two gauges of a river apart */}
+        <Text style={{ ...TYPE.body, color: palette.ink, fontWeight: g.on ? "700" : "400" }}>{g.name ?? g.station}</Text>
         {g.name && <Text style={{ ...TYPE.meta, color: palette.faint }}>{g.station}</Text>}
       </View>
       <Text style={{ ...TYPE.metaBold, color: g.quiet ? palette.faint : palette.sub }}>{g.share}</Text>
