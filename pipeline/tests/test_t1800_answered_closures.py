@@ -242,6 +242,15 @@ def test_bighorn_creek_and_its_side_creeks_take_the_upper_wigwam_rows_rules(rule
     assert _build(entry, rule, *_wigwam(26352)) == ["creek on wigwam above", "wigwam above"]
 
 
+def test_the_elk_rows_carve_outs_meet_at_the_same_line():
+    """The Elk tributaries' four rules leave the Wigwam to its own two rows, the lower one's side creeks aside (`walk_past`)."""
+    entry = _raw("r4:elk_river_s_tributaries_see_exceptions@4-2+4-23")
+    for n in (1, 2, 3, 4):
+        got = [x for x in _rule(entry, f"elk_river_s_tributaries.r{n}")["tributary_excludes"] if x["item_id"] == "gnis:27703"]
+        assert got == [{"op": "downstream_of", "item_id": "gnis:27703", "splits": [KM42], "walk_past": True},
+                       {"op": "upstream_of", "item_id": "gnis:27703", "splits": [KM42]}], n
+
+
 def test_the_wigwams_line_is_at_km_42_and_both_rows_use_it():
     assert _cuts()[KM42]["anchor"]["coord"] == [-114.97682, 49.20287]             # 22,684 m; was 26,352 m, at Bighorn Creek
     lower = _raw("r4:wigwam_river_downstream_of_the_access_road_adjacent_to_km_42@4-2")

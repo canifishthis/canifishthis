@@ -28,6 +28,8 @@ Affects: data, both apps
 
 ## Not covered
 Weaver Lake and Kootenay Lake have the same kind of note (T1661) and no colour: he was asked about Seton and Morice only.
+The Salmon map does not colour the two parts, although both are closed to all fishing: the question and the pictures were about the Game
+fish map.
 
 ## Done when
 - `test_t1801_closed_lake_parts.py`, `salmonBank.test.ts` and `salmon-circles.test.ts` pass.

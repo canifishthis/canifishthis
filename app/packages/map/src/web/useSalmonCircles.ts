@@ -29,7 +29,7 @@ export function useSalmonCircles({ map }: WebMapRefs, areas: Parameters<typeof c
   const data = closedAreasData(areas, modes?.stream);
   const dataNow = useRef(data);
   dataNow.current = data;
-  const key = JSON.stringify(data.features.map((f) => (f as { properties: unknown }).properties));
+  const key = JSON.stringify(data.features);      // the rings too: a new release may redraw a shape under the same id (T1801)
   // the layers, in this theme: added once the style has loaded, and again whenever a style change has dropped them
   useEffect(() => {
     const m = map.current;

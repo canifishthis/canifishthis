@@ -41,14 +41,16 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    `campbell_river.r2` is on 36,026 to 35,926 m, the dam's cut IS the end of Upper Campbell Lake (no piece above it), and 35,881 to 36,026 m
    gains the two rules that start at the dam; the Puntledge `puntledge_river.r2` goes down to 6,801 m (was 7,009 m).
    The Wigwam's line is at 22,684 m: the river to 26,352 m, its creeks there and Bighorn Creek (`gnis:12449`) with its side creeks gain
-   `wigwam_river_upstream_km42.r1` to `.r3` and leave `wigwam_river_downstream_km42.*`; the classified-water pins of the two rows move by
+   `wigwam_river_upstream_km42.r1` to `.r3`; the river there leaves `wigwam_river_downstream_km42.*`, and the creeks that join it between
+   22,684 and 26,352 m leave `elk_river_s_tributaries.r1` to `.r4`; the classified-water pins of the two rows move by
    the same metres (read the diff, then write them). The Somass is tidal up to 5,712 m (was 5,521 m): `somass_river.r1` and DFO's three
-   places start there, and the pool below reads tidal.
+   places start there, and the pool below reads tidal. Gauge 08HB017 is about 120 m from the new end: see on which side it falls.
    Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
    `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
 - T1801 (same branch): the bundle prints "2 closed lake parts drawn" and the salmon file holds `lp` with both. On the Game fish map Morice
    Lake's outlet is red on any day; Seton Lake's arm above the dam is red on Apr 1 and May 31, not on Mar 31 or Jun 1. Neither shows on the
    Salmon map. Look on web, iPhone and Android, light and dark. A tap on the red opens the lake.
+   `answers_diff` does not compare `lp`: read the two shapes and their days in the salmon file.
 
 
 ## 2. At the next data or tile build (merged; check when the build runs)

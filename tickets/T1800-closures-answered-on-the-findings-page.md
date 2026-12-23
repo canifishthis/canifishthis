@@ -73,7 +73,8 @@ place "downstream from the base of Stotan Falls" starts at the same point.
 
 **Wigwam River and Bighorn (Ram) Creek** (Region 4, p.35 and p.40; RULINGS E51)
 - The line between the two Wigwam rows is at km 42 of the forest road, 22,684 m up, not at the open recreation site at Bighorn Creek
-  (26,352 m, km 44). The 3.7 km between them, and the creeks into it, now read closed Sept 1-Oct 31.
+  (26,352 m, km 44). The 3.7 km of river between them now reads closed Sept 1-Oct 31. The creeks into it already did, by the Elk
+  tributaries' row; they leave that row, so June 15-Aug 31 goes from keep 1 to release, and the bait ban is all year.
 - Bighorn Creek's row only says "A tributary of Wigwam River; see Wigwam River". It joins at 26,346 m, so it is now a tributary of the row
   above km 42, which includes tributaries: the creek and its side creeks release all trout and char, ban bait and close Sept 1-Oct 31.
   Its Class II water now comes through that row too (`pipeline/regs/classified_waters.py`).

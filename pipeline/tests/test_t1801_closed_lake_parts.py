@@ -64,14 +64,22 @@ def test_no_shape_is_no_key_and_a_shape_that_lost_its_rule_stops_the_build(tmp_p
         CP.stamp({}, db, [{**parts[0], "rule_id": "gone"}])
     with pytest.raises(ValueError, match="not bound to wbk:1"):
         CP.stamp({}, db, [{**parts[0], "item_id": "wbk:1"}])
-    db.execute("UPDATE rule SET may_target = 1")
+
+
+@pytest.mark.parametrize("change", ["may_target = 1", "take = 1, may_target = NULL", "undrawn_part = NULL", "while_ = '[\"spear_fishing\"]'",
+                                    "species = '[\"RB\"]'"])
+def test_a_rule_that_is_no_closure_of_the_undrawn_part_draws_nothing(tmp_path, change):
+    parts = CP.load()
+    db = _db(tmp_path, parts)
+    db.execute(f"UPDATE rule SET {change}")
     with pytest.raises(ValueError, match="not a closure of every game fish held as an undrawn part"):
         CP.stamp({}, db, parts)
 
 
-@pytest.mark.parametrize("extra", [{"weekdays": ["Sat"]}, {"unparsed": ["until the signs come down"]}, {"dates": []}])
+@pytest.mark.parametrize("extra", [{"weekdays": ["Sat"]}, {"unparsed": ["until the signs come down"]}, {"dates": []}, {"open_ended": True},
+                                   {"hours": {"start": {"at": "06:00"}, "end": {"at": "20:00"}}}])
 def test_a_closure_with_more_than_dates_is_refused(extra):
     when = {"dates": [{"from_month": 4, "from_day": 1, "to_month": 5, "to_day": 31}]}
     assert CP.day_runs(json.dumps(when)) == [[reading_day(4, 1), reading_day(5, 31)]]
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="more than dates, which the map cannot draw"):
         CP.day_runs(json.dumps({**when, **extra}))
