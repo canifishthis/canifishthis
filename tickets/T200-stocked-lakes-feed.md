@@ -68,9 +68,9 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
-- [ ] 2026-12-23 — Where an angler turns on a stocked lake alert: A Switch in Stocked fish (recommended) / B Button, then choose which fish /
+- [x] 2026-12-23 — Where an angler turns on a stocked lake alert: A Switch in Stocked fish (recommended) / B Button, then choose which fish /
   C Bell at the top, on every tab. Asked with pictures. From: "we will also want to be able to set notifications for when stocking is updated for a
-  waterbody. like notifiy me as soon as x lake is stocked ... etc?" →
+  waterbody. like notifiy me as soon as x lake is stocked ... etc?" → "A: Switch in Stocked fish" (2026-12-23, card). The words are still proposals.
 - [x] 2026-12-23 — "want to make sure our source of data is the first updated too" → compared: GoFishBC is first (Dec 7; the Province and the open
   data stopped at Jun 29). The delay after a truck is not published; the daily read will measure it. Table in the plan page.
 - [x] 2026-12-21 — which release? → "This will also come with adopting the August book." and "All the Austin stuff and
