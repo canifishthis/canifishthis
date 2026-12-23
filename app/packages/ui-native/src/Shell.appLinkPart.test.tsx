@@ -10,7 +10,7 @@ import { Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
-import { HOME, openWater, reduce, type RegsStart, type Route } from "@app/ui";
+import { HOME, loadRegsStore, openWater, reduce, type RegsStart, type Route } from "@app/ui";
 import { LIGHT } from "./theme";
 
 const took: { part: number | null; start: RegsStart }[] = [];
@@ -27,7 +27,7 @@ const { openRegsFixtureWithLines } = await import("@app/data/release/node");
 afterEach(() => { cleanup(); took.length = 0; });
 
 const CHIL = "gnis:8634" as ItemId;
-type Req = { item: string; n: number; view?: "regs"; part?: number | null; regs?: RegsStart };
+type Req = { item: string; n: number; view?: "regs" | "map"; place?: { blk: number; m: number }; resumed?: boolean; part?: number | null; regs?: RegsStart };
 
 describe("(T1038 review) a link to another part of the water on screen", () => {
   it("its start goes to the linked part's page, not to the part still on screen while the open is checked", async () => {
@@ -46,6 +46,29 @@ describe("(T1038 review) a link to another part of the water on screen", () => {
     await waitFor(() => expect(took.length).toBeGreaterThan(0), { timeout: 20_000 });
     await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
     expect(took).toEqual([{ part: 1, start: gear }]);
+  });
+
+  it("(T1698) a link's place opens the part that holds it, and its start goes there; one on no map is said, unless the app's own note asked", async () => {
+    const loader = openRegsFixtureWithLines();
+    const store = await loadRegsStore(loader), ord = (await store.itemOrd(CHIL))!;
+    const run = (await store.partLines(ord)).find((r) => r.partIx === 1)!;
+    const said: string[] = [];
+    const tree = (openRequest: Req | null) => (
+      <GestureHandlerRootView>
+        <Shell source={makeFixtureSource()} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}} loader={loader}
+               tiles={{ atlas: "a", basemap: "b" } as never} openRequest={openRequest} onLinkNotice={(l) => said.push(l)} />
+      </GestureHandlerRootView>);
+    const { rerender } = render(tree(null));
+    await act(async () => {});
+    const gear: RegsStart = { tab: "gear", sheet: null, scroll: 0 };
+    rerender(tree({ item: CHIL, n: 21, view: "regs", place: { blk: run.blk, m: run.m0 }, regs: gear }));
+    await waitFor(() => expect(took).toEqual([{ part: 1, start: gear }]), { timeout: 20_000 });
+    const nowhere = { blk: run.blk, m: 99_999_999 };
+    rerender(tree({ item: CHIL, n: 22, view: "map", place: nowhere, resumed: true }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    expect(said).toEqual([]);
+    rerender(tree({ item: CHIL, n: 23, view: "map", place: nowhere }));
+    await waitFor(() => expect(said).toEqual(["The place this link names is not on this version of the map, so the whole water is shown."]));
   });
 
   it("an open overtaken while its part is checked hands its start to no page", async () => {

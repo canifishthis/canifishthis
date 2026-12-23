@@ -1,7 +1,7 @@
 import type { StationId } from "@app/data";
 import { describe, expect, it, vi } from "vitest";
 import { START_NOTICE_WORDS } from "@app/ui";
-import { applyAppLink, nextAsk, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, tapRequest, type OpenRequest } from "./appLinkOpen";
 
 const D0 = { day: null, past: false, horizon: null };
 const P0 = { regs: { tab: "keep" as const, sheet: null, scroll: 0 }, who: null, whole: false };
@@ -30,6 +30,12 @@ describe("(T1034, T1035) a tapped link in the app", () => {
       .toEqual({ item: "gnis:3062", view: "regs", part: null, day: null, horizon: 0, regs: P0.regs, plain: true, n: 1 });
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).req).not.toHaveProperty("plain");
   });
+  it("(T1698) a place says the part: it reaches the open request, on a water or an unnamed reach; the app's own note says it is one", () => {
+    const place = { blk: 356363114, m: 2000 };
+    expect(run({ item: null, place, view: "regs", part: null, theme: null, ...D0, ...P0 }).req)
+      .toEqual({ item: null, place, view: "regs", part: null, day: null, horizon: 0, regs: P0.regs, n: 1 });
+    expect(run({ item: "gnis:3062" as never, place, resumed: true, view: "map", part: null, theme: null, ...D0, ...P0 }).req).toMatchObject({ place, resumed: true });
+  });
   it("no theme in the link: the theme is left alone; a box link carries no theme or part", () => {
     expect(run({ item: "gnis:3062" as never, view: "regs", part: null, theme: null, ...D0, ...P0 }).setTheme).not.toHaveBeenCalled();
     const box = run({ fit: [-118, 49, -114, 52], ...D0 });
@@ -55,6 +61,14 @@ describe("(T1038) a tapped link hands the Shell what the web's start link hands 
     expect([w.setWho.mock.calls.length, w.setNotice.mock.calls]).toEqual([0, [[START_NOTICE_WORDS["day-past"]]]]);
     expect(run({ fit: [-118, 49, -114, 52], day: XMAS, past: false, horizon: "change" }).req)
       .toEqual({ item: null, fit: [-118, 49, -114, 52], day: XMAS, horizon: "change", n: 1 });
+  });
+});
+
+describe("(T1698) a tapped flow alert asks for the gauge that rang", () => {
+  const TAP = { kind: "gauge", rule: "r1", station: "08MF005" } as const;
+  it("on a river: that water with its gauge chosen; made from the gauge list (no water): the gauge's own page", () => {
+    expect([tapRequest({ ...TAP, item: "gnis:8" }, 3), tapRequest({ ...TAP, item: null }, 4)])
+      .toEqual([{ item: "gnis:8", rang: "08MF005", n: 3 }, { item: null, gauge: "08MF005", n: 4 }]);
   });
 });
 

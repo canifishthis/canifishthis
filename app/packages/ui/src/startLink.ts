@@ -304,13 +304,14 @@ export const START_NOTICE_WORDS: Readonly<Record<StartNotice, string>> = {
 /** (T369) The same, for a link to an unnamed reach (no water to show whole). */
 export const START_NOTICE_REACH_GONE = "The place this link names is not on this version of the map.";
 export const START_NOTICE_UNREAD_REACH = "The place this link names could not be loaded (no connection?). Reload to try again.";
+/** What a link whose place did not open says: `named`, its water is shown whole; else an unnamed reach, nothing to show. */
+export const placeMissLine = (notice: "place-gone" | "place-unread", named: boolean): string =>
+  named ? START_NOTICE_WORDS[notice] : notice === "place-gone" ? START_NOTICE_REACH_GONE : START_NOTICE_UNREAD_REACH;
 /** (T369) The line a start says, or null. */
 export function startNoticeLine(l: Pick<StartLink, "notice" | "route"> | null): string | null {
   if (!l?.notice) return null;
   if (l.notice === "day-past" || l.notice === "day-outside") return START_NOTICE_WORDS[l.notice];
-  if (waterFrame(l.route) === null)
-    return l.notice === "place-gone" ? START_NOTICE_REACH_GONE : START_NOTICE_UNREAD_REACH;
-  return START_NOTICE_WORDS[l.notice];
+  return placeMissLine(l.notice, waterFrame(l.route) !== null);
 }
 
 const TABS: readonly Tab[] = ["keep", "gear", "methods", "licence"];

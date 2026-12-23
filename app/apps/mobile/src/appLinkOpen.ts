@@ -9,15 +9,21 @@
  * day gone by opens as today and says so with the web's own words.
  */
 import type { Horizon, SharedSpot, WaterView, Who } from "@app/core";
+import type { NotifyData } from "@app/data";
 import { START_NOTICE_WORDS, type AppLinkOpen, type RegsStart } from "@app/ui";
 
 export interface OpenRequest {
   item: string | null; n: number; view?: WaterView; part?: number | null;
   fit?: readonly [number, number, number, number];
+  /** (T1698) a place on a stream (`blk`, `m`): it says the part; `item` null: an unnamed reach. `resumed`: the app's own note asked */
+  place?: { readonly blk: number; readonly m: number };
+  resumed?: boolean;
   /** (T1194) a gauge's own page (`/?gauge=<station>`): the Conditions map with that page over it */
   gauge?: string;
   /** (T1516) a water's Conditions link names a gauge: the card's picker opens on it, when the water lists it */
   pick?: string;
+  /** (T1698) the gauge of a tapped flow alert that was set on `item` */
+  rang?: string;
   /** (T1038) the day it opens on (null: today); absent: the day is left as it is (a notification's tap) */
   day?: Date | null;
   /** (T1038) the Conditions horizon it opens on; absent: left as it is */
@@ -50,6 +56,14 @@ export interface AppLinkDeps {
 let asks = 0;
 export const nextAsk = (): number => ++asks;
 
+/**
+ * (T1698) A TAPPED FLOW ALERT OPENS THE GAUGE THAT RANG: its water's Conditions at the section the gauge stands on, with the
+ * gauge chosen (`rang`; the opener looks the section up), and an alert made from the gauge list, which names no water, the
+ * gauge's own page. The day and the horizon are left as they are.
+ */
+export const tapRequest = (d: Extract<NotifyData, { kind: "gauge" }>, n: number): OpenRequest =>
+  d.item === null ? { item: null, gauge: d.station, n } : { item: d.item, rang: d.station, n };
+
 export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
   if ("item" in o && o.theme) d.setTheme(o.theme);
   if ("item" in o && o.who) d.setWho(o.who);
@@ -61,7 +75,7 @@ export function applyAppLink(o: AppLinkOpen, d: AppLinkDeps): void {
   d.setOpenRequest(() => ("home" in o ? { item: null, home: true, ...days, n }
                           : "fit" in o ? { item: null, fit: o.fit, ...days, n }
                           : "gauge" in o ? { item: null, gauge: o.gauge, ...days, n }
-                                      : { item: o.item, view: o.view, part: o.part, ...(o.pick ? { pick: o.pick } : {}), ...days, regs: o.regs ?? undefined,
+                                      : { item: o.item, ...(o.place ? { place: o.place } : {}), ...(o.resumed ? { resumed: true } : {}), view: o.view, part: o.part, ...(o.pick ? { pick: o.pick } : {}), ...days, regs: o.regs ?? undefined,
                                           ...(o.whole ? { whole: true } : {}), ...(o.plain ? { plain: true } : {}), n }));
 }
 
