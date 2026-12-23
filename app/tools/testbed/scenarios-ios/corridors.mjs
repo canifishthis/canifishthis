@@ -18,16 +18,29 @@ export const corridorsIos = {
   async run(ctx) {
     const d = ctx.device;
     const shot = (n) => d.screenshot(path.join(ctx.dir, `T1411-ios-corridor-${n}.png`));
+    /** (T1637) "New data has been downloaded." comes up over the map when a download ends: put off, or it covers the key and the tabs */
+    const noUpdateSheet = async () => {
+      if (d.screenText().some((x) => /^New data has been downloaded/.test(x))) { ctx.flow('tap-text', { TEXT: 'Later' }); await d.sleep(1500); }
+    };
     const keyRows = async (name) => {
+      await noUpdateSheet();
       ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(1500);
       const rows = [...d.screenText()].filter((x) => KEY.test(x));
       shot(name);
       ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(800);
       return rows;
     };
+    const ground = (id) => {
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' });
+      ctx.flow('scroll-to-id', { ID: `option-ground\\.${id}` });
+      ctx.flow('tap-id', { ID: `option-ground\\.${id}` });
+      ctx.flow('tap-text', { TEXT: 'Done' });
+    };
     await ctx.step(`${WATER}: its Map tab, seeded as a kept corridor`, async () => {
       await ctx.ios.coldStart(ctx, { ms: 600_000 });
       await d.sleep(4000);
+      // (T1637) the Corridors ground: since T1501 only it draws the saved corridors and their key rows
+      ground('corridors');
       ctx.flow('search', { Q: WATER });
       await d.sleep(2000);
       ctx.flow('open-result', { LINE });
@@ -49,5 +62,6 @@ export const corridorsIos = {
         throw new Error(`key rows: z12 ${JSON.stringify(near)} · z8 ${JSON.stringify(far)}`);
       return `${near.join(' | ')} · ${far.join(' | ')}`;
     });
+    await ctx.step('put back: the Map base', async () => { await noUpdateSheet(); ground('map'); return 'Map base'; });
   },
 };
