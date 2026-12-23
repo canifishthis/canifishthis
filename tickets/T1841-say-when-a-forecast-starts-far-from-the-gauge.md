@@ -21,6 +21,7 @@ expected" and "The app is fairly sure of the forecast", and beside it "Far lower
 - The gauge's Change block says: "The app is not sure of this forecast. It starts far from today's reading."
 - A spot says the same under a day ahead and under Change, where gauges like that make half of its answer or more. "Fairly sure" is then not said, and the row "Sure" reads
   "Not much".
+- On the staging feed of 2026-12-23, 09:05Z, 67 of 367 gauges with a forecast get the mark; at 54 of them the page said "Little change expected".
 - An app of today reads the feed as before; a feed of today draws the new app as before.
 
 ## Owner
