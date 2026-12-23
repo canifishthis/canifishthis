@@ -13,12 +13,14 @@
  * first ask (nothing shown yet) or another quantity (the old days would answer a different question) draws `loading`.
  */
 import { useMemo, useRef } from "react";
-import { basinDaysVM, bcNow, BASIN_DAYS_WORDS, ROW_HORIZONS, environmentError, type BasinDaysVM, type DayHorizon,
+import { basinDaysVM, bcNow, BASIN_DAYS_WORDS, ROW_HORIZONS, environmentError, wallIso, type BasinDaysVM, type DayHorizon,
          type Horizon } from "@app/core";
 import { basinStandings, type Basin, type BasinMember, type Parameter, type WaterSource } from "@app/data";
 import { useAsync, type Async } from "./async";
 import { sourceKey } from "./conditionsColour";
+import { useFeedVersion } from "./feedVersion";
 import type { PanelFeed } from "./panel";
+import { useBcToday } from "./today";
 
 /** Which view asks: the browse map (what it shows) or a water's Conditions view (its own place). Only the words differ. */
 export type BasinDaysFor = "browse" | "water";
@@ -58,7 +60,7 @@ export function useBasinDays(i: {
   enabled: boolean;
   /** The sync epoch: a refreshed feed re-asks. */
   epoch?: number;
-  /** The day the chips count from (default: B.C.'s now). */
+  /** The day the chips count from (default: the B.C. day they were read on). */
   now?: Date;
 }): BasinDaysState {
   const { source, feed, basin, quantity, enabled } = i;
@@ -67,16 +69,19 @@ export function useBasinDays(i: {
   const group = basin.state === "ready" ? basin.value : null;
   const id = group?.id ?? "";
   const asks = enabled && group !== null;
+  // (T1689) asked again when the gauge feed is read again and when the B.C. day turns: a page left open said the morning's "Now" all day
+  const v = useFeedVersion("gauges"), today = wallIso(useBcToday());
   const days = useAsync(async () => {
     if (!feed) throw environmentError(new Error("basins: no gauge feed to read the days from"));
     const [classes, idx] = await Promise.all([source.standingClasses(), feed.index()]);
-    return { id, quantity, standings: basinDayStandings(classes.basins.get(id) ?? [], idx, quantity) };
-  }, `basin-days:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}`, asks,
+    // the day the horizons were read on goes with them, so a day's name and its value are always of one ask
+    return { id, quantity, from: bcNow(), standings: basinDayStandings(classes.basins.get(id) ?? [], idx, quantity) };
+  }, `basin-days:${sourceKey(source)}:${id}:${quantity}:${i.epoch ?? 0}:${feed ? 1 : 0}#${v}:${today}`, asks,
      // the same group and quantity again (a feed refresh): the last days stay up until the new ones are in
      `basin-days:${sourceKey(source)}:${id}:${quantity}`);
   const now = i.now;
   // (T417) the last group whose days were shown, and for which quantity: held on screen while the next group's load
-  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; standings: Map<DayHorizon, number | null> } | null>(null);
+  const shown = useRef<{ src: number; basin: Basin; quantity: Parameter; from: Date; standings: Map<DayHorizon, number | null> } | null>(null);
   return useMemo((): BasinDaysState => {
     if (basin.state === "failed") return { state: "failed", error: basin.error };
     if (group === null && basin.state === "ready") {
@@ -87,16 +92,16 @@ export function useBasinDays(i: {
     // the days of THIS group: shown, and remembered as what is on screen
     // (the answer is tagged with its group AND quantity: the render right after a new question still holds the last one)
     if (group !== null && days.state === "ready" && days.value.id === group.id && days.value.quantity === quantity) {
-      shown.current = { src: sourceKey(source), basin: group, quantity, standings: days.value.standings };
+      shown.current = { src: sourceKey(source), basin: group, quantity, from: days.value.from, standings: days.value.standings };
       return { state: "ready", basin: group,
-               vm: basinDaysVM(group.name, days.value.standings, answered, quantity, now ?? bcNow()) };
+               vm: basinDaysVM(group.name, days.value.standings, answered, quantity, now ?? days.value.from) };
     }
     // the next group (or the group itself) still loading: the last group's days stay up, as that group's — never
     // shown as the new one's — unless they answer another quantity, or come from another release
     const held = shown.current;
     if (held && held.quantity === quantity && held.src === sourceKey(source))
       return { state: "ready", basin: held.basin,
-               vm: basinDaysVM(held.basin.name, held.standings, answered, quantity, now ?? bcNow()) };
+               vm: basinDaysVM(held.basin.name, held.standings, answered, quantity, now ?? held.from) };
     return { state: "loading" };
   }, [source, basin, group, days, answered, quantity, now, i.for]);
 }

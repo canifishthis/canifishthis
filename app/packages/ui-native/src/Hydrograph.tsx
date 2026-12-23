@@ -35,7 +35,7 @@ const OWN_TOUCH = { touchAction: "none" } as const;
 
 /** What the chart can be asked to do: `useChartView`'s actions, its read-out, and whether it is zoomed. */
 export type ChartActions = Pick<ChartView, "zoomed" | "readout" | "zoomIn" | "zoomOut" | "fit" | "zoomAt" | "zooms" | "panBy"
-                                | "probeAt">;
+                                | "probeAt" | "step" | "rest">;
 
 /**
  * (T367) a forecast model in the legend: tap to draw it; (T377) several are drawn at once, a tap on one drawn hides it.
@@ -196,6 +196,8 @@ export function Hydrograph({ shape, palette, colour, label, unit,
         </G>
       </Svg>
   );
+  // (T1684) the image is the drawing alone: a screen reader skips what is inside one, and the date bar was
+  const picture = <View accessibilityRole="image" accessibilityLabel={label ?? CONDITIONS_WORDS.hydrograph.label}>{svg}</View>;
   return (
     <View style={{ gap: SPACE.s2 }}>
       {view && <ReadoutRow palette={palette} view={view} />}
@@ -203,9 +205,7 @@ export function Hydrograph({ shape, palette, colour, label, unit,
           see ViewSwipe); the band over it and the key are controls and text, and swipe with the page */}
       <View>
         <SwipeShield>
-          <View accessibilityRole="image" accessibilityLabel={label ?? CONDITIONS_WORDS.hydrograph.label}>
-            {view ? <Gestures view={view} plotX={shape.plot.x} box={box} palette={palette}>{svg}</Gestures> : svg}
-          </View>
+          {view ? <Gestures view={view} plotX={shape.plot.x} box={box} palette={palette}>{picture}</Gestures> : picture}
         </SwipeShield>
         <PlotBand palette={palette} view={view} unit={unit} height={box.padTop} />
       </View>
@@ -358,7 +358,7 @@ function Gestures({ view, plotX, box, palette, children }: {
   const hover = useMemo(() => (x: number | null) => live.current.probeAt(x === null || x < plotX ? null : x), [plotX]);
   useChartHover(ref, hover, true);
   const plotWidth = box.width - box.padRight - plotX;
-  const { body, handle, axis, step } = useChartGestures(view, plotX, plotWidth);
+  const { body, handle, axis } = useChartGestures(view, plotX, plotWidth);
   const r = view.readout;
   const W = CONDITIONS_WORDS.scrub;
   return (
@@ -369,22 +369,24 @@ function Gestures({ view, plotX, box, palette, children }: {
         <GestureDetector gesture={body} {...BODY_TOUCH}>
           <View collapsable={false}>{children}</View>
         </GestureDetector>
-        {r && (
-          // THE DATE BAR'S HANDLE: drag it to scrub; arrows (keyboard) and increment / decrement (screen reader) step it
+        {(r ?? view.rest) && (
+          // THE DATE BAR'S HANDLE: drag it to scrub; arrows (keyboard) and increment / decrement (screen reader) step it. (T1684) It is
+          // here before anything is read, unseen and out of the finger's way at the newest reading, so a keyboard can reach it: focus reads there
           <GestureDetector gesture={handle} {...OWN_TOUCH}>
-            <View testID="chart-handle" role="slider" tabIndex={0} aria-label={W.handle} aria-valuetext={chartReadoutLine(r.said)}
+            <View testID="chart-handle" role="slider" tabIndex={0} aria-label={W.handle} aria-valuetext={chartReadoutLine((r ?? view.rest!).said)}
+                  pointerEvents={r ? "auto" : "none"} onFocus={() => { if (!live.current.readout) live.current.step(0); }}
                   accessibilityActions={[{ name: "increment", label: W.later }, { name: "decrement", label: W.earlier }]}
-                  onAccessibilityAction={(e) => { step(e.nativeEvent.actionName === "increment" ? 1 : -1); }}
+                  onAccessibilityAction={(e) => { live.current.step(e.nativeEvent.actionName === "increment" ? 1 : -1); }}
                   {...{ onKeyDown: (e: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
                     const k = e.nativeEvent.key;
                     if (k !== "ArrowRight" && k !== "ArrowLeft") return;
                     e.preventDefault?.();
-                    step(k === "ArrowRight" ? 1 : -1);
+                    live.current.step(k === "ArrowRight" ? 1 : -1);
                   } }}
-                  style={{ position: "absolute", left: r.x - HANDLE_HIT / 2, top: box.padTop - 6, width: HANDLE_HIT, height: HANDLE_HIT,
+                  style={{ position: "absolute", left: (r ?? view.rest!).x - HANDLE_HIT / 2, top: box.padTop - 6, width: HANDLE_HIT, height: HANDLE_HIT,
                            alignItems: "center", justifyContent: "flex-start" }}>
-              <View style={{ width: HANDLE, height: HANDLE, borderRadius: HANDLE / 2, backgroundColor: palette.accent,
-                             borderWidth: 2, borderColor: palette.ink }} />
+              {r && <View style={{ width: HANDLE, height: HANDLE, borderRadius: HANDLE / 2, backgroundColor: palette.accent,
+                                   borderWidth: 2, borderColor: palette.ink }} />}
             </View>
           </GestureDetector>
         )}

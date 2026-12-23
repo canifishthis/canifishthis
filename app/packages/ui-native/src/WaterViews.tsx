@@ -103,7 +103,8 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   // `conditionsOpening`, the one decision). What those gauges measure is the bundle's (`useSpeakerMeasures`); the water's
   // last answer is kept while a part step reads the next (the body stays up, T584), and the card's first spinner waits
   // for the first (`holding`), so a level-only water never draws Flow first.
-  const measures = useSpeakerMeasures(source, section);
+  const askGauges = useAskAgain(), askDays = useAskAgain();   // (T1689) the panel tells the first whether its gauges could be read
+  const measures = useSpeakerMeasures(source, section, askGauges.n);
   const held = useRef<{ item: ItemId | null; value: readonly (readonly Parameter[])[] } | null>(null);
   if (measures.state === "ready") held.current = { item, value: measures.value };
   const measured = measures.state === "ready" ? measures.value : held.current?.item === item ? held.current.value : null;
@@ -137,9 +138,12 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   const views = useContext(WaterViewsContext);
   // (T377) THE WATER'S OWN WATERSHED GROUP and its days — its tap, else its own point; never the map's centre. The
   // quantity is the card's (T728: this view's pick, opening on the map's Flow or Level); a tap on a day is the panel's horizon pick.
-  const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null);
+  const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null, askDays.n);
   const days = useBasinDays({ source, feed, basin, for: "water", quantity: parameter ?? "discharge",
-                              horizon: horizon ?? 0, enabled: section !== null });
+                              horizon: horizon ?? 0, enabled: section !== null, epoch: askDays.n });
+  askDays.watch(days.state === "failed");
+  // one lost file can take both the gauges and the watershed's days: the page's Try again asks for both
+  const askBoth = { ...askGauges, again: () => { askGauges.again(); if (days.state === "failed") askDays.again(); } };
 
   // (T508) DRAWN WHOLE, this view's own part: the reach known (or why not), the place label and the access notices, the
   // watershed group's days — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)
@@ -187,8 +191,9 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
-                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon}
+                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon} onRetry={askDays.again}
                                               testID="water-basin-days" />}
+                           askAgain={askBoth}
                            holding={measured === null && measures.state !== "failed"} />
         </>
       )}
