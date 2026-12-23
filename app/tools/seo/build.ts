@@ -39,6 +39,7 @@ import { PanePool } from "./panePool";
 import { bcNoon } from "./buildClock";
 import type { WaterModel } from "./model";
 import { appDocument } from "./prerender";
+import { FISH_FILE } from "./stillSign";
 
 /** (T1425 pick B) the composer's shared-name lines over the release's own search read and its item_place points. */
 async function sameNamesOf(source: WaterSource): Promise<{ readonly lines: ReadonlyMap<string, string> }> {
@@ -140,7 +141,7 @@ export const BARE_APP = `<!DOCTYPE html><html lang="en"><head><meta charset="utf
   `<body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>`;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 12);
 /** bumped when the pane stylesheet's makeup changes without its inputs changing */
-const PANE_CSS_VERSION = 3;   // 2 (T409): the faces as WOFF2; 3 (T1739): the later days' classes, the ink
+const PANE_CSS_VERSION = 4;   // 2 (T409): the faces as WOFF2; 3 (T1739): the later days' classes, the ink; 4 (T1739): the checking sign
 /** (T279) the water pages as stored: raw, gzip and brotli totals (the upload is the two compressed sets) */
 function compressedTotals(b: SiteBuild): { pages: number; rawBytes: number; gzipBytes: number; brBytes: number } {
   let pages = 0, rawBytes = 0, gzipBytes = 0, brBytes = 0;
@@ -251,6 +252,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   files.set("_headers", headersFile());
   files.set(".well-known/assetlinks.json", assetLinksFile());
   if (a.iosTeamId) files.set(".well-known/apple-app-site-association", appSiteAssociationFile(a.iosTeamId));
+  binary.set(FISH_FILE.path, FISH_FILE.bytes);
   withFavicon(files, binary);
   // (T1633) the stores' badges, the files the app draws, for the website's Get the app links (core's STORE_BADGES)
   for (const b of Object.values(STORE_BADGES)) binary.set(b.path.slice(1), readFileSync(join(APP, "packages/ui-native/src/store", b.file)));
