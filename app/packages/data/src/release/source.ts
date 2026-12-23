@@ -290,6 +290,8 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
     return out;
   }
 
+  // (T1682) A failed read is not kept, here and below: the next ask reads again, as the loader's own do. One lost download had left
+  // the flow colours out until a reload.
   /** paint's section order (flow-area's), as prefix sums over its runs. */
   let index: Promise<(s: number) => number | null> | null = null;
   const indexOf = () => (index ??= loader.paint().then((p) => {
@@ -306,7 +308,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       }
       return null;
     };
-  }));
+  }).catch((e: unknown) => { index = null; throw e; }));
   /** paint's members by panel, in member order. */
   let byPanel: Promise<Map<number, PanelMember[]>> | null = null;
   const membersOf = () => (byPanel ??= loader.paint().then((p) => {
@@ -319,7 +321,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       out.set(m.panel, list);
     }
     return out;
-  }));
+  }).catch((e: unknown) => { byPanel = null; throw e; }));
   /** paint's basins, by basin. */
   let byBasin: Promise<Map<string, BasinMember[]>> | null = null;
   const basinsOf = () => (byBasin ??= loader.paint().then((p) => {
@@ -330,7 +332,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
       out.set(b.basin, list);
     }
     return out;
-  }));
+  }).catch((e: unknown) => { byBasin = null; throw e; }));
   /**
    * (T376) THE WATERSHED GROUPS BY NAME AND BY PLACE — conditions' `basin`, `basin_frame`, `basin_grid`, decoded once. A
    * release cut before them is REFUSED (thrown, and asked again next time), never answered as "in no group".
@@ -656,7 +658,7 @@ export function makeReleaseSource(loader: ReleaseLoader, opts: SourceOptions = {
           }
         }
         return buildStandingClasses(loader.release, sections(), members, lakes, basins);
-      })());
+      })().catch((e: unknown) => { classes = null; throw e; }));
     },
 
     async gaugePoints() {

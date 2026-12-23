@@ -6,7 +6,7 @@ Status: PARTIAL — the atlas is zstd in 1.1.0 (T1445, on release/1.1.0); left (
 |---|---|---|---|---|
 | T1615 | Switch the map tiles from brotli to zstd, if it has no drawbacks | PARTIAL | — | the basemap: 118.5 -> 103.2 MB, but every phone downloads it again; with T1119, once |
 
-Release: future
+Release: next release
 Affects: data, both apps
 
 ## Owner

@@ -6,7 +6,7 @@ Status: PARTIAL (data fix DONE 46c13b267: `zp:superior_closures.r3` takes six la
 |---|---|---|---|---|
 | T795 | Fraser Lake, Kotcho Lake and Cold Fish Lake read closed all year because an ecological reserve covers 0.1 % of the lake | PARTIAL (six lakes fixed 46c13b267; left (Claude): the half-inside build check) | 46c13b267 | general audit 2026-11-16, answers checker B1 (its text: git history, the 2026-11-16 audit folder, a6d3bfcf6 (answers.md)) |
 
-Release: future
+Release: next release
 Affects: data
 
 Source: general audit 2026-11-16, answers checker B1 (its text: git history, the 2026-11-16 audit folder, a6d3bfcf6 (answers.md)).
