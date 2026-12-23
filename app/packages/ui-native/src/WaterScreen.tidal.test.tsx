@@ -51,7 +51,7 @@ afterEach(() => { cleanup(); shown = TIDAL; asked.length = 0; });
 describe("<WaterScreen> a tidal page (T692)", () => {
   it("is the tidal banner alone: no salmon asked, no Salmon (DFO) line, card or pending face", async () => {
     const loader = { release: "r-x", manifest: { files: { salmon: { url: "salmon.bin.gz" } } },
-                     salmon: async () => { asked.push("salmon"); return FACTS; }, method: async () => null, access: async () => null,
+                     salmon: async () => { asked.push("salmon"); return FACTS; }, method: async () => null, access: async () => null, accessTags: async () => null,
                      paint: async () => null } as unknown as ReleaseLoader;
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={loader}
                         day={new Date(2026, 9, 10, 12)} glance />);
