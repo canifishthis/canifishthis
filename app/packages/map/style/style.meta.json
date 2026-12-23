@@ -67,6 +67,9 @@
     "tidal_water_label": [
       "lt"
     ],
+    "hazard_area_label": [
+      "lt"
+    ],
     "obstacle": [
       "lt"
     ]

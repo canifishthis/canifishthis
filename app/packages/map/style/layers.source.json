@@ -1194,6 +1194,7 @@
       },
       "label": {
         "field": "name",
+        "sourceLayer": "hazard_area_label",
         "placement": "point",
         "minzoom": 9,
         "priority": 2,

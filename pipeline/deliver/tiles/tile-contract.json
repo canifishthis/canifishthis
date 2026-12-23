@@ -360,6 +360,20 @@
       "ladder": "none",
       "flows": null
     },
+    "hazard_area_label": {
+      "geometry": "point",
+      "attrs": [
+        "name",
+        "lt"
+      ],
+      "featureId": null,
+      "decorative": true,
+      "mvtId": false,
+      "minzoom": 8,
+      "maxzoom": 12,
+      "ladder": "none",
+      "flows": null
+    },
     "basin": {
       "geometry": "polygon",
       "attrs": [

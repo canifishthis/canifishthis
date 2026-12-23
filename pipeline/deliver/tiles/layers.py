@@ -469,6 +469,9 @@ LABELS: tuple[LayerSpec, ...] = (
               attrs=("name",),
               why=_AREA_LABEL_WHY + " The tidal water, read as ONE area (its pieces dissolved): the open sea and the "
                   "estuaries join, so a river mouth is not named once per removed stream piece."),
+    LayerSpec(name="hazard_area_label", geometry="point", ladder="none", minzoom=8, decorative=True, alone=True,
+              attrs=("name",),
+              why=_AREA_LABEL_WHY + " An area the book warns about (T1802)."),
 )
 
 # NOT BUILT ANY MORE — kept as a record of a decision, not as a layer.

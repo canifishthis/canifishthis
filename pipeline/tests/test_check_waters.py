@@ -48,6 +48,8 @@ def test_the_real_files_pass_without_a_registry(waters, tmp_path):
     ("area_closures", lambda d: d["areas"].append(dict(d["areas"][0])), "duplicate id"),
     ("area_closures", lambda d: d["areas"][-1].update(file="no_such_key_or_path"), "no declared curated file"),
     ("area_closures", lambda d: d["areas"][0].update(file="added_areas"), "exactly one of `layer`"),
+    ("added_areas", lambda d: d["features"][0]["properties"].update(kind="signzone"),
+     "kind 'signzone' is picked by 0 areas defs, not one"),
     ("added_areas", lambda d: d["features"][0]["geometry"].update(
         coordinates=[[[p[1], p[0]] for p in d["features"][0]["geometry"]["coordinates"][0]]]), "outside BC"),
     ("added_lakes", lambda d: d["features"][1]["properties"].update(id=d["features"][0]["properties"]["id"]),

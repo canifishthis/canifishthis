@@ -814,7 +814,8 @@ def export_lake_names(out_dir: Path) -> dict:
 
 #: (T1394, T1396) THE AREA LABEL POINTS: {point layer: the polygon layer whose names it writes} (`layers.LABELS`). The tidal
 #: water is read as ONE area: its pieces (the DFO polygon and each removed stream piece's footprint, `tidal.py`) dissolved.
-AREA_LABELS: dict[str, str] = {"lake_label": "lake", "park_label": "park", "tidal_water_label": "tidal_water"}
+AREA_LABELS: dict[str, str] = {"lake_label": "lake", "park_label": "park", "tidal_water_label": "tidal_water",
+                               "hazard_area_label": "hazard_area"}
 _DISSOLVED = frozenset({"tidal_water_label"})
 #: A WIDE FEATURE IS NAMED ONCE PER WIDE TILE IT FILLS: beside the point in its biggest piece, one in its piece of each
 #: z`LABEL_CELL_ZOOM` tile (~100 km wide at 49 N; a phone at z9 shows about half of one) it covers at least

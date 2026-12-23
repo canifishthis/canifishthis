@@ -358,6 +358,18 @@ def check_waters(waters=None, registry: Path | None = None) -> tuple[list[str], 
             if a.get("file") and getattr(w, a["file"], None) is None and not Path(a["file"]).is_file():
                 err.append(f"{where}: `file` {a['file']!r} is no declared curated file (CURATED.waters) and no path")
 
+    # (T1802) every added area belongs to exactly one areas def (`where` picks its kind): one of no def is never cut,
+    # stamped or drawn, and nothing else would say so
+    added, defs = load("added_areas"), load("area_closures")
+    if isinstance(added, dict) and isinstance(defs, dict):
+        picks = [a.get("where") for a in defs.get("areas") or [] if a.get("file") == "added_areas"]
+        for f in added.get("features") or []:
+            props = f.get("properties") or {}
+            want = f"kind = '{props.get('kind')}'"
+            if picks.count(want) != 1 or None in picks:
+                err.append(f"added_areas[{props.get('id')}]: kind {props.get('kind')!r} is picked by "
+                           f"{picks.count(want)} areas defs, not one")
+
     # added_areas / added_lakes: GeoJSON polygons with unique ids, inside BC
     for name in ("added_areas", "added_lakes"):
         g = load(name)

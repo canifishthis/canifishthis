@@ -1814,7 +1814,7 @@
       "id": "hazard_area__label",
       "type": "symbol",
       "source": "atlas",
-      "source-layer": "hazard_area",
+      "source-layer": "hazard_area_label",
       "layout": {
         "visibility": "visible",
         "symbol-placement": "point",

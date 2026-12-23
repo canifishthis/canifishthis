@@ -19,9 +19,10 @@ kind: an area def with a `notice` names the book's own rule, and every water wit
 
     "⚠ Notice to anglers: The area known as … at THEIR OWN RISK. (B.C. Synopsis p.21) The map shows the area."
 
-A NAMED WATER SAYS IT ON EVERY SECTION, not only those inside: the note is the page's, and a note on half of a river
-would make a part of its own there (`derived`), when no rule changes. It opens with `WARNING`, by which the app draws
-it as a warning.
+A NAMED WATER SAYS IT ON EVERY SECTION, not only those inside: the note is the page's, and the tile check (`calm`)
+refuses a side channel whose note differs from its river's. One with a section outside the area adds `NOTE_PART`, so a
+reader 40 km down the Cheakamus knows the area is not all of it. It opens with `WARNING`, by which the app draws it as a
+warning.
 """
 from __future__ import annotations
 
@@ -41,7 +42,9 @@ NOTE_POND = "The pond on {water} here lies mostly outside {area}: its closure ({
 
 #: A note that opens with this is a warning: the app draws it as one (core `regs/keep.ts` `sectionNotesOf`).
 WARNING = "⚠ "
-NOTE_HAZARD = (WARNING + "Notice to anglers: {says} ({pages}) The map shows the area.")
+NOTE_HAZARD = (WARNING + "Notice to anglers: {says} ({pages}) {part}The map shows the area.")
+#: Said before "The map shows the area." where the water has a section outside it.
+NOTE_PART = "Only part of this water is in the area. "
 #: The heading the book prints over such a notice; the note says it in the app's own case.
 NOTICE_HEAD = "NOTICE TO ANGLERS "
 
@@ -54,6 +57,9 @@ def hazard_sections(area_defs: Iterable[dict], registry_items: Iterable[dict],
     named = [(area_id(ad.get("kind", ad["id"]), slug), rule)
              for ad in area_defs for slug, rule in (ad.get("notice") or {}).items()]
     held = {i["id"]: i.get("section_ids") or [] for i in registry_items if i["id"] in {k for k, _r in named}}
+    strays = sorted({s for k, _r in named for s in held.get(k, ()) if s not in handle_by_id})
+    if strays:
+        raise SystemExit(f"outside_note: {len(strays)} sections of an area with a notice have no handle, e.g. {strays[:3]}")
     out = [(key, rule, sorted(handle_by_id[s] for s in held.get(key, ()))) for key, rule in named]
     empty = [key for key, _r, sids in out if not sids]
     if empty:
@@ -71,12 +77,15 @@ def hazard_notes(db: sqlite3.Connection, hazards: Iterable[Tuple[str, dict, Sequ
                          (rule["entry_id"], rule["rule_id"])).fetchone()
         if row is None:
             raise SystemExit(f"outside_note: {key}: no hazard rule {rule['entry_id']}::{rule['rule_id']}")
-        says = NOTE_HAZARD.format(says=row[0].removeprefix(NOTICE_HEAD),
-                                  pages=f"{SYNOPSIS} p." + ", ".join(str(p) for p in json.loads(row[1])))
+        whole, part = (NOTE_HAZARD.format(says=row[0].removeprefix(NOTICE_HEAD), part=p,
+                                          pages=f"{SYNOPSIS} p." + ", ".join(str(n) for n in json.loads(row[1])))
+                       for p in ("", NOTE_PART))
         inside, held = set(sids), db.execute("SELECT ord, sid FROM item_section").fetchall()
         waters = {o for o, s in held if s in inside}
+        partly = {o for o, s in held if o in waters and s not in inside}
+        cut = {s for o, s in held if o in partly}
         for sid in inside | {s for o, s in held if o in waters}:
-            out.setdefault(sid, []).append(says)
+            out.setdefault(sid, []).append(part if sid in cut else whole)
     return {sid: " ".join(v) for sid, v in out.items()}
 
 

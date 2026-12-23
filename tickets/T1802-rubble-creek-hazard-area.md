@@ -23,7 +23,8 @@ Affects: data, both apps
 - `area_closures.json` `hazard_areas`: membership only. No river is cut at its edge and no answer changes. `notice` names the book's rule.
 - The tiles draw it as their own layer `hazard_area`, with its name. It is never the red of a closure.
 - `bundle/outside_note.py` writes the note on every section of every water in the area (`section_note`, T796), in the book's words. A named
-  water says it on its whole page: a note on half a river would make a part of its own there.
+  water says it on its whole page, and says "Only part of this water is in the area." where that is so (82 km of the Cheakamus, 12 km inside).
+- The website's water pages print the note too; they left every such note out before.
 - The app draws a note that opens with "⚠ " in the warning amber. An older app shows the same words as a plain note.
 
 ## Not covered
