@@ -18,7 +18,9 @@ Seen on GitHub December 22, 6 PM. Look again before each step. The order to merg
 |---|---|---|
 | On main | every fix merged since rc.1 was cut, with #1146, #1148, #1150, #1151 | nothing |
 | Fixes with no question open | #1186 #1194 #1195 #1199 #1202 #1206 #1208 #1210 #1211 #1212 #1213 #1214, and T1671, T1684, T1685, T1687, T1689, T1707, T1730, T1731, T1738, T1740 (no PR seen yet) | green checks and the queue |
-| The owner's words | #1163 #1164 #1175 #1177 #1178 #1185 #1189 #1193 #1197 #1198, and T1672, T1674, T1679, T1688, T1708, T1732, T1734, T1737, the website's date switches (T1705) | his picks on the findings page |
+| The website's date switches (T1705) | their own pull request, not open yet | being made smaller after its review; no answer from him (part 4) |
+| Words he picked December 22 | #1189 #1193 #1198, and T1708, T1732, T1737 | the words put in, green checks and the queue. He may still change some |
+| The owner's words | #1163 #1164 #1175 #1177 #1178 #1185 #1197, and T1672, T1674, T1679, T1688, T1734 | his picks on the findings page |
 | Behind one of those | #1204, then #1203 (both hold #1164) | #1164 |
 | The one-part river link | #1147 | main merged in; its old question, "into 1.1.0 or not", is answered by his pick |
 | A Mac test first | #1132 (first, others wait on it) #1167 #1168 | the Mac, part B of `mac-ready.md` |
@@ -73,7 +75,7 @@ Then, before the push:
 | Tue Dec 29 | store builds 64 to the internal testers; phone pass (`mac-phone-pass.md`); the owner looks at staging | Mac, owner |
 | Wed Dec 30 | `release --final 1.1.0` on his word, then the store submissions | Mac, owner |
 | Thu Dec 31 | the production website and feeds worker | owner |
-| Fri Jan 1 | the website built again for the new year (part 4) | Mac, owner |
+| Fri Jan 1 | look at the pages; if the date switches are not live, build and deploy the website again (part 4) | Mac, owner |
 
 **If the data build is not clean by Mon Dec 28 noon:** do not arm its PRs. Make rc.2 from main without them, so the app and website
 fixes go on. The data then comes in rc.3, or he decides to ship without it.
@@ -88,17 +90,21 @@ About 1,700 waters close that day, and a page opened from Google first shows the
 that are not ours, over a holiday, and on December 22 there was no answer yet for the iPhone's 1.0.0 (submitted December 16). The
 new data: no, it waits for both stores.
 
-**The date switches** (T1705: from the first day the rules change, the page says "Checking today’s rules" until the app has loaded)
-sit on #1198. They need his words (q-words-11 and q-words-15), then #1198 merges, then the switches' own PR. They reach the public only
-with the 1.1.0 website: nothing can ship a website change alone yet (`T1493-files/spec-web-release.md`). So their last day is the cutoff.
+**The date switches** (T1705). Owner, December 22: "maybe all the date switches should be built in logic to the pages?" and "This will be
+ready for Jan 1". Each page carries its own dated answers, shows the one for today and keeps saying "Today". "Checking today’s
+rules" is left only for after the book ends. Built and reviewed. They wait for no word pick and not for #1198: only for their own pull
+request to be opened, green and merged by the cutoff. His "checking for updates" sign is a separate, later pick and holds nothing.
+They reach the public in one of two ways:
+1. With 1.1.0's website on December 31. This is the plan.
+2. If 1.1.0 is late: that one change copied onto `v1.0.0` in its own worktree, built and deployed as the website alone. Not tried. No tool
+   does this yet (`T1493-files/spec-web-release.md`), so it is by hand, and only on his word. Decide it on December 30.
 
 **The website of 1.1.0, December 31.** Production still serves the old data then, so build its pages on production's release
 (`r-b533cb47afd5` on December 22; read it again), not on rc.2's. Staging ran 1.1.0's site on that data once, before rc.1. Rehearse it:
 `deploy/prod/site.sh --dry-run`, and open a few pages. Check first that production's feeds worker serves what the new site reads.
 
-**The rebuild on January 1 happens in every case:**
-- 1.1.0's website is live: build again from `v1.1.0`. `build-seo.mjs --date 2027-01-01` can make the pages the evening before (the build's
-  clock follows that date since #1130; not tried), and he deploys after midnight.
+**The rebuild on January 1 is the fallback:**
+- A website with the switches is live: its pages change by themselves. Look at a few waters that close that day; rebuild only if one is wrong.
 - It is not live: build from `v1.0.0` in its own worktree, on the same data, on January 1 itself. Its build has no fixed clock, so do not
   make it the day before. It also has the empty-page bug: run the check in part A, step 4 of `mac-ready.md`; it must print nothing.
 - Claude builds and rehearses, the owner deploys (A7): release-by-hand.md Step 7, item 6.
