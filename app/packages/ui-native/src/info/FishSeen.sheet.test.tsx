@@ -1,5 +1,5 @@
 /**
- * (T1557, owner 2026-12-13: "same component and code") A FACTS FISH ROW OPENS THE RULES TABLE'S SPECIES SHEET: the row's key is the
+ * (T1557, T1784) A FACTS FISH ROW OPENS THE SHEET ITS PAGE HOLDS (what the fish looks like, `useFishSheets`): the row's key is the
  * one the Rules row opens (`OPEN.troutLooks`), drawn by `regs/SheetHost` over the page's `page.sheet(key)` (the page is stubbed
  * here; its sheets are core's, tested there). A fish the page holds no sheet for is no press and has no chevron. Done closes it.
  */
@@ -18,12 +18,10 @@ const sheets: Record<string, SheetVM> = {
              tabs: [{ label: "Identification", open: OPEN.troutLooks("RB"), on: true }, { label: "Sources", open: OPEN.troutRow("RB"), on: false }] },
 };
 const page = { sheet: (k: SheetKey) => { asked.push(k); return sheets[k] ?? null; } } as unknown as RegsPage;
-const retry = vi.fn();
-let state = { page, unchecked: false, retry };
-vi.mock("./useFishSheets", () => ({ useFishSheets: () => state }));
+vi.mock("./useFishSheets", () => ({ useFishSheets: () => page }));
 const { FishSeenSection } = await import("./FishSeen");
 
-afterEach(() => { cleanup(); asked.length = 0; state = { page, unchecked: false, retry }; });
+afterEach(() => { cleanup(); asked.length = 0; });
 
 const fish = fishSeen([{ sp: "RB", last_year: 2016, spawn: true }, { sp: "BB", last_year: 2010, spawn: false }])!;
 const mount = () => render(<FishSeenSection fish={fish} palette={LIGHT} source={makeFixtureSource() as never} item={"gnis:w" as ItemId}
@@ -34,17 +32,6 @@ describe("Fish seen here rows", () => {
     mount();
     expect(screen.getByTestId("info-fish-RB").getAttribute("role")).toBe("button");
     expect(screen.getByTestId("info-fish-BB").getAttribute("role")).not.toBe("button");
-  });
-  it("(T1784) DFO's closures could not be checked: the section says so, and asks again; else it says nothing", () => {
-    mount();
-    expect(screen.queryByTestId("info-fish-unchecked")).toBeNull();
-    cleanup();
-    state = { ...state, unchecked: true };
-    mount();
-    expect(screen.getByTestId("info-fish-unchecked").textContent)
-      .toBe("DFO’s closures could not be checked. A fish here shows no rules until they load.Try again");
-    fireEvent.click(screen.getByTestId("info-fish-retry"));
-    expect(retry).toHaveBeenCalledTimes(1);
   });
   it("a press opens the Rules row's own key in the one SheetHost, and Done closes it", () => {
     mount();

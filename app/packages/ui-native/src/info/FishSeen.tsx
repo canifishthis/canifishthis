@@ -3,9 +3,8 @@
  * water: its picture (the regulations' own fish art, where the code has one), its name, a SPAWNING tag where spawning was seen,
  * and the last year seen; the caption says it is not a complete list. Core's `fishSeen` gives the rows and every word.
  *
- * (T1557, owner 2026-12-13) A ROW WHOSE FISH THE REGULATIONS PAGE HOLDS A SHEET FOR OPENS THAT SHEET: the Rules table's own, by
- * the same `SheetKey` (core `factsFishKey`), in the same `regs/SheetHost` over the page's `page.sheet(key)` (`useFishSheets`):
- * no second species page. A fish with no sheet is no press and draws no chevron. Done / back close it, back on Facts.
+ * (T1557, T1784) A ROW WHOSE FISH THE REGULATIONS PAGE HOLDS A PICTURE FOR OPENS WHAT IT LOOKS LIKE, in the same `regs/SheetHost`
+ * (`useFishSheets`): facts alone, never a rule. A fish with none is no press and draws no chevron. Done / back close it, back on Facts.
  */
 import { useState } from "react";
 import { Image, View } from "react-native";
@@ -14,7 +13,6 @@ import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
-import { ErrorState } from "../ErrorState";
 import { Chevron } from "../Chevron";
 import { MIN_HIT } from "../regs/hit";
 import { SheetHost } from "../regs/SheetHost";
@@ -31,15 +29,10 @@ export function FishSeenSection({ fish: listed, fishImages, palette, source, ite
   source: WaterSource; item: ItemId | null; section: SectionId | null; part: number | null; loader: ReleaseLoader | null;
 }) {
   const [open, setOpen] = useState<SheetKey | null>(null);
-  const { page, unchecked, retry } = useFishSheets({ on: true, source, item, section, part, loader });
+  const page = useFishSheets({ on: true, source, item, section, part, loader });
   const fish = withFishSheets(listed, page?.sheet ?? null);
   return (
     <InfoSection testID="info-fish" title={fish.title} palette={palette}>
-      {unchecked && (
-        <View testID="info-fish-unchecked">
-          <ErrorState palette={palette} message={fish.dfoUnchecked} onRetry={retry} retryLabel={fish.retry} retryTestID="info-fish-retry" />
-        </View>
-      )}
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Text style={{ ...TYPE.small, color: palette.sub }}>{fish.head}</Text>
         <Text style={{ ...TYPE.small, color: palette.sub }}>{fish.lastSeen}</Text>

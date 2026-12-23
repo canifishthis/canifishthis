@@ -17,7 +17,6 @@ import { areaWords } from "./lakeFacts";
 import { depthText, feetOf, type DepthUnit } from "./depthUnits";
 import { DEFAULT_UNITS, depthUnitOf, kmFigure, kmMark, waterTempText, type Units } from "./units";
 import { INFO_CARD_WORDS } from "./infoWords";
-import { NET_WORDS } from "./net";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
@@ -222,8 +221,8 @@ export interface FishSeenRow {
   readonly lastYear: number | null;
   readonly label: string;
   /**
-   * (T1557, owner 2026-12-13: "same component and code") the key of THE species sheet the Rules table opens for this fish
-   * (`factsFishKey`), or null: the page holds no sheet for it, so the row is not pressable and draws no chevron.
+   * (T1557, T1784) the key of the sheet this fish opens on Facts: what it looks like (`factsFishKey` of core `factsPage`),
+   * or null: the page holds no sheet for it, so the row is not pressable and draws no chevron.
    */
   readonly open: SheetKey | null;
 }
@@ -237,16 +236,12 @@ export interface FishSeen {
   readonly spawningTag: string;
   readonly rows: readonly FishSeenRow[];
   readonly caption: string;
-  /** (T1784) said over the list while DFO's closures could not be checked; `retry` its button's word */
-  readonly dfoUnchecked: string;
-  readonly retry: string;
 }
 
 /**
- * (T1557) THE KEY A FACTS FISH ROW OPENS: the fish's own picture key `sp:<code>` asked of the page's `sheet` (the one the Rules
- * tab's SheetHost draws from), and the Identification tab's key that sheet names for itself (`tabs[0].open`: a trout row's
- * `tf:<row>|id`, an Other fish row's `other:oN|id`, a card fish's `sp:<code>`), so the Facts row and the Rules row open the
- * SAME key. A sheet with no tabs is opened by the picture key. Null: the page cannot open that fish (no row is pressable).
+ * (T1557) THE KEY A FISH ROW OPENS: the fish's own picture key `sp:<code>` asked of a page's `sheet`, and the Identification tab's
+ * key where that sheet has tabs (`tabs[0].open`). On Facts (T1784, `factsPage`) no sheet has tabs, so it is the picture key.
+ * Null: the page cannot open that fish (no row is pressable).
  */
 export function factsFishKey(sheet: (k: SheetKey) => SheetVM | null, code: string): SheetKey | null {
   const pic: SheetKey = `sp:${code}`, vm = sheet(pic);
@@ -268,7 +263,7 @@ export function fishSeen(species: readonly SpeciesRow[] | null | undefined): Fis
     open: null,
   }));
   return { title: W.fish.title, head: W.fish.head, lastSeen: W.fish.lastSeen, spawningTag: W.fish.spawning, rows,
-           caption: W.fish.caption, dfoUnchecked: W.fish.dfoUnchecked, retry: NET_WORDS.part.retry };
+           caption: W.fish.caption };
 }
 
 /** (T1557) the list with each row's `open` read from the page's sheets (`factsFishKey`); no sheets (not read yet): none opens */

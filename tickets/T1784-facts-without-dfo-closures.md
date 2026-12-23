@@ -1,10 +1,10 @@
-# T1784 — Facts never says "Keep" while DFO's closures could not be checked
+# T1784 — A fish on the Facts tab shows what it looks like, and no rule
 
 Status: IN PROGRESS — the pull request below, after PR 1204
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1784 | Facts never says "Keep" while DFO's closures could not be checked | IN PROGRESS | — | the pull request |
+| T1784 | A fish on the Facts tab shows what it looks like, and no rule | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -12,20 +12,23 @@ Affects: both apps
 Source: read in the code while T1781 was fixed (on the findings page isbug-fix-serious-2).
 
 ## What was wrong
-A fish opened from the Facts tab answers from the page's rules. When DFO's salmon file did not load and no copy was saved, the app did not
-know that DFO closes the water to all fishing, and trout could still say "Keep".
+A fish opened from the Facts tab showed the Rules tab's whole sheet (T1557): "Hatchery only" under its name, and a Sources tab with the
+day's answer. So Facts needed DFO's salmon file, and said "Keep" on a river that DFO closes when that file did not load.
 
 ## What changes
-- Then a fish opens what it looks like: no Sources tab, and no "Hatchery only" under its name (T1781's closed day drops that label too).
-- "Fish seen here" says: "DFO’s closures could not be checked. A fish here shows no rules until they load.", with Try again. It also asks
-  again by itself when the line comes back.
-- With a saved copy, of any age, nothing changes: no line, and the fish answer as before. The Rules tab and the map are r2-net-2's.
+- On Facts a fish opens its pictures and "What to look for", on every day and every water. No Sources tab and no label from the rules
+  (core `factsPage`). A salmon too.
+- Facts does not read the salmon file any more, so nothing there can be out of date or missing.
+- The Rules tab's own fish sheet is as it was.
+- It also ends isbug-fix-serious-3: a tidal part could keep the salmon answer of the part opened before it.
 
 ## Checked
-In the web app on staging data, Chilliwack River, 390 px wide, with the salmon file blocked and with it.
+In the web app on staging data, Chilliwack River, 390 px wide: rainbow, steelhead, bull trout, chinook and coho.
 
 ## Owner
 - [x] 2026-12-22 — If the salmon file does not load, the Facts tab can say "Keep" on a closed river: a bug? → "yes", for “Yes, fix it :: Without
-  the file, the tab says that DFO’s closures could not be checked, and does not say “Keep”.” (2026-12-22). On r2-net-2 he wrote: "if you are
-  offline with fresh data we dont want the notice..."
-- [ ] 2026-12-22 — The line's exact words above. Shown to him with a picture. Default: as above.
+  the file, the tab says that DFO’s closures could not be checked, and does not say “Keep”.” (2026-12-22)
+- [x] 2026-12-22 — May the Facts tab say "DFO’s closures could not be checked. A fish here shows no rules until they load."? → "no", with
+  "facts tab shouldnt need dfo closures??? this is really silly it shouldnt need rules... just does facts???" (2026-12-22)
+- [x] 2026-12-22 — A tidal part can keep the salmon rules of another part on Facts: a bug? → "yes", with "we dont do tidal tidal should go?
+  how is it possible to get to tidal rules...." (2026-12-22)
