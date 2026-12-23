@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 07:20Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 08:55Z; section D of mac-ready.md)
 Blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -35,6 +35,8 @@ A failed line becomes a new ticket.
      date set to January 2, 2027: a lake that closes January 1 says "Today, Jan 2" and Closed from the start.
    - After the data build, #1181 (T1722): Widgeon Creek shows the list "Rules in Widgeon Valley National Wildlife Area"; Vaseux Lake says it
      is partly in the area. #1233 (T1723): Osoyoos Lake lists "at swimming beaches, May 1 to October 1" under "Where you can't fish", also in winter.
+   - After the data build, #1224 (T1800 to T1803; tickets/T1800-files/mac-checks.md in that PR): the amber striped Rubble Creek area with its name; amber warnings on Daisy Lake,
+     Cheakamus River, Bleeker Lake and Pinchi Lake; the red part of Seton, Morice and Prudhomme lakes on closed days.
    - Settings: #1196 Colour-blind stays after a restart.
 3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
 4. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
