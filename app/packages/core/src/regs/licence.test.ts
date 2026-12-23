@@ -210,7 +210,7 @@ describe("buildLicence", () => {
       ["needs", "You need", "Conservation Surcharge Stamp for salmon ⓘ Needed to fish at all $20.00 a year",
         "Nothing else, if you fish with a licensed adult (16 or older) What you keep counts toward their limit",
         "Basic angling licence Or, for your own limit: what a 16+ angler buys $62.87 a year · $22.86 a day · $41.15 for 8 days",
-        "Prices as printed for 2025–2027, before tax. Today’s prices: gov.bc.ca/fish-licence"]]);
+        "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]]);
   });
   it("under 16, resident (none needed): the box becomes the one 'You need' item; 'Nothing is required' is not said", () => {
     expect(lines(buildLicence(INP(), WHO.u16_res!, { closed: false, glossary: GLOSS }))).toEqual([["needs", "You need",
@@ -248,7 +248,7 @@ describe("buildLicence", () => {
       "For your own limit you also need:",
       "Steelhead Conservation Surcharge Stamp ⓘ Only if you fish for steelhead, even to release them $28.57 a year",
       "Conservation Surcharge Stamp for salmon ⓘ Only if you keep salmon (not kokanee) $17.14 a year",
-      "Prices as printed for 2025–2027, before tax. Today’s prices: gov.bc.ca/fish-licence"]);
+      "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]);
   });
   it("a profile with no requirement and nothing needed: 'This angler needs nothing here.'", () => {
     const vm = buildLicence(INP(), WHO.adult_alien!, { closed: false, glossary: GLOSS })!;
