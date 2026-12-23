@@ -20,7 +20,7 @@ describe("the land key group", () => {
     const look = landKeyColours(theme);
     expect([look.park.colour, look.indigenous.colour, look.closed.colour, look.permit.colour]).toEqual(
       ["color.park.fill", "color.indigenous.fill", "color.status.closed", "color.status.restricted"].map((t) => colour(theme, t)));
-    expect([look.park.hatch, look.indigenous.hatch, look.closed.hatch, look.permit.hatch]).toEqual(["none", "none", "cross", "single"]);
+    expect([look.park.hatch, look.indigenous.hatch, look.closed.hatch, look.permit.hatch]).toEqual(["none", "none", "both ways", "single"]);
     // each kind is told apart from the others: no two swatches share a colour
     expect(new Set(Object.values(look).map((l) => l.colour)).size).toBe(4);
   });
