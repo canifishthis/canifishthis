@@ -152,6 +152,9 @@ const FUZZY_BASE = 8;
 const TOWN_TIER = 30;
 /** (T1814) A water that passes more towns than the one it is described by: a lake of this many hectares, or a stream of this magnitude. */
 const LONG_WATER = { areaHa: 1000, size: 500 } as const;
+/** (T1814) How far from the town a big water says may the town typed be: the province's longest lakes are 110 to 150 km. A big river may pass a
+ *  town farther off, unless a smaller stream of its name could be the one meant. */
+const LONG_REACH_KM = 150;
 const isLong = (w: IndexWater): boolean => (w.kind === "lake" ? (w.areaHa ?? 0) >= LONG_WATER.areaHa : (w.size ?? 0) >= LONG_WATER.size);
 
 /** Fuzzy matching runs only when fewer than this many waters matched as typed. */
@@ -571,7 +574,7 @@ const isTown = (ix: SearchIndex<IndexWater, IndexPlace>, q: string): boolean => 
  * be half typed. The name is matched from its start, so "lake" alone is not every lake there.
  * (T1814, Dawson 2026-12-23) "okanagan lake kelowna": a big water passes many towns and says one, which may be far from the town typed. With no
  * water of exactly that name found so, the big one of it (`isLong`) nearest to the town follows, with the place it says; a small lake far away never
- * does. `whole`: those of exactly that name alone.
+ * does. A lake reaches `LONG_REACH_KM` at most: "trout lake vancouver" is not the Trout Lake of the Kootenays. `whole`: those of exactly that name alone.
  */
 function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string, whole: boolean): { e: Entry; tier: number }[] {
   const words = q.split(" ");
@@ -594,7 +597,11 @@ function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string, whole: 
     }
     if (at.length && !out.some((r) => r.e.key === name)) {
       const far = (e: Entry) => { const near = ix.waters[e.water]!.near; return near ? Math.min(...at.map((p) => metresApart(p, near))) : Infinity; };
-      const big = ix._e.filter((e) => e.key === name && isLong(ix.waters[e.water]!)).map((e) => ({ e, m: far(e) })).sort((a, b) => a.m - b.m)[0];
+      // a smaller stream of the name with no town known may be the one meant: then none is offered from farther off
+      const unplaced = ix._e.some((e) => e.key === name && !ix.waters[e.water]!.near && !isLong(ix.waters[e.water]!));
+      const reaches = (w: IndexWater, m: number) => m <= LONG_REACH_KM * 1000 || (w.kind !== "lake" && !unplaced);
+      const big = ix._e.filter((e) => e.key === name && isLong(ix.waters[e.water]!)).map((e) => ({ e, m: far(e) }))
+        .filter(({ e, m }) => reaches(ix.waters[e.water]!, m)).sort((a, b) => a.m - b.m)[0];
       if (big) out.push({ e: big.e, tier: TOWN_TIER + 10 });
     }
     if (out.length) return out;

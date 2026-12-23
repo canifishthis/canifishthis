@@ -19,6 +19,8 @@ Source: r14-free-2 of the bug hunt. Dawson's answer on the All findings page, 20
 - When a name and a real town are typed and no water of exactly that name is known near the town, the big water of that name nearest to the town
   is shown: a lake of 1,000 ha or more, or a stream of magnitude 500 or more. The row says its own town, as before.
 - A small lake far away is still never shown ("mud lake kamloops").
+- The big water's own town must be within 150 km of the town typed. A big river may be farther off, unless a smaller stream of its name has
+  no town known. So "trout lake vancouver" finds nothing, and not the Trout Lake of the Kootenays (r25-names-x1 of the bug hunt).
 - With only a bridge or another place on the river found ("fraser river mission"), the river is shown too.
 
 ## Checked on the staging data

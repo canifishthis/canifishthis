@@ -279,6 +279,9 @@ describe("(T1702) what an angler types, found", () => {
       w("a7", "Trout Lake", { kind: "lake", regions: ["7a"] }), w("b7", "Liard River", { regions: ["7b"] }), w("r6", "Stikine River", { regions: ["6"] }),
       w("ka", "Kalamalka Lake", { kind: "lake", regions: ["8"] }), w("sh", "Shuswap River", { regions: ["8"] }), w("ca", "Capilano River"),
       w("fr", "Fraser River", { size: 99999 }),
+      w("tk", "Duck Lake", { kind: "lake", regions: ["4"], size: null, areaHa: 2800, near: { ...town("Trout Lake"), lat: 50.65, lon: -117.53 } }),
+      w("tv", "Duck Lake", { kind: "lake", regions: ["2"], size: null, areaHa: 16, near: null }),
+      w("bb", "Beaver River", { regions: ["4"], size: 900, near: { ...town("Golden"), lat: 51.3, lon: -116.97 } }), w("bs", "Beaver River", { regions: ["3"], size: 20, near: null }),
       w("ok", "Okanagan Lake", { kind: "lake", regions: ["8"], size: null, areaHa: 34000, near: { ...town("Penticton"), lat: 49.5, lon: -119.6 } }),
       w("oc", "Okanagan Lake Creek", { regions: ["8"], near: { ...town("Penticton"), lat: 49.5, lon: -119.6 } }),
       w("e1", "Elk River", { regions: ["1"], size: 796, near: { ...town("Gold River"), lat: 49.78, lon: -126.05 } }), w("e4", "Elk River", { regions: ["4"], size: 7525, near: { ...town("Fernie"), lat: 49.5, lon: -115.06 } }),
@@ -302,6 +305,8 @@ describe("(T1702) what an angler types, found", () => {
   it("(T1814) a big water with a town it passes: the big water of that name, the one nearest the town; never for a made-up town, and never a longer name", () => {
     expect([got("okanagan lake kelowna"), got("okanagan lake near kelowna"), got("okanagan lake kel"), got("elk river elkford"), got("okanagan lake zzz")])
       .toEqual([["ok"], ["ok"], ["ok"], ["e4"], []]);
+    // too far for one lake to reach; and a stream whose smaller namesake has no town known: none, not the wrong one
+    expect([got("duck lake lantzville"), got("duck lake"), got("beaver river lantzville"), got("beaver river elkford")]).toEqual([[], ["tk", "tv"], [], []]);
     expect([got("fraser river mission"), placed("fraser river mission"), got("mission bridge")]).toEqual([["fr"], ["CPR Bridge at Mission"], []]);
   });
   it("a name with a full stop, typed without it or with it", () => {
