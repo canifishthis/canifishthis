@@ -6,7 +6,7 @@ Status: OPEN — ruled on 2026-10-07 (RULINGS G4), not built into the answer.
 |---|---|---|---|---|
 | T1657 | Nilkitkwa Lake: set lines are allowed, as the book and the ruling say | OPEN | — | the fix below, the release build, the answers diff, a PR (W69 second review: it changes an angler answer) |
 
-Release: next release
+Release: this release
 Affects: data
 
 RULINGS G4 (2026-10-07, Q32), as recorded there: "Set lining is allowed on Region 6 and Zone 7A lakes unless the table says otherwise,

@@ -78,7 +78,7 @@ export function useEntryReview({ detail, view, mode, onMarked, onToggleMap, extr
   const m = useMarking({
     key, resetOn: detail.entry.entry_id, link: link.url, onToggleMap,
     mark: { scope: zone ? "rule" : "entry", target: detail.entry.entry_id,
-            rule_id: zone ? key : null, checks, held },
+            rule_id: zone ? key : null, seen: detail.digest, checks, held },
     extra: { tributaries: trib, lake_split_later: extras.lakeSplit,
              // a rule mark carries only its own rule's fix; an entry mark every one made
              extent_fix: Object.values(extras.fixes).filter((f) => !zone || f.scope === key) },

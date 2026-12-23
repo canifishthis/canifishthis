@@ -296,6 +296,15 @@ def export(rows, registry, out_dir: Path, batch_size: int, overrides, existing_i
     return manifest
 
 
+def findings_or_stop(out_dir: Path) -> dict[str, list]:
+    """The reviews' findings, or a stop that names the reply that cannot be read and what to do about it (T1711)."""
+    try:
+        return io.read_review_findings(out_dir)
+    except ValueError as e:
+        sys.exit(f"export: a review names a row its batch does not have: {e}. Nothing was exported. Delete that file in "
+                 f"{out_dir / 'reviews'} (its findings are lost; `run_parse.sh review` makes it again), then export again.")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Export matched synopsis rows into agent-parse batches.")
     ap.add_argument("--batch-size", type=int, default=30,
@@ -347,7 +356,7 @@ def main() -> None:
     if not args.flagged:
         # this export deletes the reviews, and the batches of a repass that stopped half way: every finding no repass has
         # acted on yet is kept for the next one
-        left = {**left, **io.read_review_findings(out_dir)}
+        left = {**left, **findings_or_stop(out_dir)}
         if left:
             keep_repass(left, "", True)
             print(f"  the review findings on {len(left)} entr(y/ies) that no repass has reached are kept in "
@@ -358,7 +367,7 @@ def main() -> None:
         # here, while the batches they were written against still exist, and kept in
         # repass.json, which the export does not touch.
         # What an earlier repass had not reached when it stopped comes along (`io.repass_left`).
-        review_hints = {**left, **io.read_review_findings(out_dir)}
+        review_hints = {**left, **findings_or_stop(out_dir)}
         if not review_hints:
             sys.exit(f"repass: no high/medium review findings in {out_dir / 'reviews'} — nothing "
                      f"to re-parse (run `run_parse.sh review` first). Nothing was exported.")

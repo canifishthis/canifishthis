@@ -50,6 +50,8 @@ describe("one water, one day, one status on every surface", () => {
   it("the wires: the Shell hands the search sheet the map's day, and a row's status has no day of its own", () => {
     const shell = readFileSync(new URL("../packages/ui-native/src/Shell.tsx", import.meta.url), "utf8");
     expect(/<SearchSheet[^>]*day=\{mapDay\}/s.test(shell)).toBe(true);
+    // (T1733) and the salmon the map holds, whose closures of all fishing the map draws
+    expect(/<SearchSheet[^>]*salmon=\{col\.salmonFacts\}/s.test(shell)).toBe(true);
     const row = readFileSync(new URL("../packages/ui-native/src/search/SheetRow.tsx", import.meta.url), "utf8");
     expect(row).not.toMatch(/bcNow\(|new Date\(/);
     const search = readFileSync(new URL("../packages/ui/src/search.ts", import.meta.url), "utf8");

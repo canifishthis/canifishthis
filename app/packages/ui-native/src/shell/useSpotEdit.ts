@@ -3,7 +3,7 @@
  * load later on the web (T282) while the Shell keeps the draft from its first render.
  */
 import { useRef, useState } from "react";
-import { useOnLeave, usePhotoEdit, type SpotPhotos } from "@app/ui";
+import { useDraft, useOnLeave, usePhotoEdit, type SpotPhotos } from "@app/ui";
 import type { TabKey } from "../TabBar";
 import type { SpotDraft } from "../spot/SpotPage";
 import type { VisitDraft } from "../spot/VisitPage";
@@ -19,6 +19,7 @@ export function useSpotEdit(photos: SpotPhotos | undefined, openSpot: string | n
   const [edit, setEdit] = useState<SpotDraft | null>(null);
   // (T1317) a visit's own edit (its page): day, stars, clarity, notes; its photos are `photoEdit`'s
   const [visitEdit, setVisitEdit] = useState<VisitDraft | null>(null);
+  useDraft(edit !== null || visitEdit !== null);   // (T1698) no restart onto an update meanwhile
   // S1: the photos of the spot being edited; files added in an edit that is not saved are deleted with it
   const photoEdit = usePhotoEdit(photos);
   // (T1700) the visit's save under way. Leaving or Discard ENDS it: a save still reading the new day then writes nothing. One already

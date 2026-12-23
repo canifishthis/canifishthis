@@ -57,7 +57,12 @@ from pipeline.common.curated import CURATED, SOURCE
 from pipeline.common.curated import REPO_ROOT
 
 ROOT = REPO_ROOT
-REVIEW_FILE = CURATED.gauges.match_calls
+
+
+def review_path() -> Path:
+    """The hand review, asked at the call (T1455): it follows the curated root."""
+    return CURATED.gauges.match_calls
+
 
 Verdict = Literal["confirmed", "bind", "wrong", "none"]
 
@@ -151,7 +156,6 @@ class Review(BaseModel):
         return dict(collections.Counter(d.verdict for d in self.stations.values()))
 
 
-@functools.lru_cache(maxsize=4)
 def load(path: Path | None = None) -> Review:
     """The review, or an empty one if nobody has curated anything yet.
 
@@ -160,7 +164,12 @@ def load(path: Path | None = None) -> Review:
     edited curation into a shape the matcher will ignore, which is the silent-empty failure
     this repo keeps paying for.
     """
-    path = path or REVIEW_FILE
+    return _load(path or review_path())
+
+
+@functools.lru_cache(maxsize=4)
+def _load(path: Path) -> Review:
+    """`load`, cached by the file it reads: a moved curated root is another file, never the first one's rows (T1455)."""
     if not path.exists():
         return Review()
     return Review.model_validate(json.loads(path.read_text(encoding="utf-8")))
@@ -172,7 +181,7 @@ def save(review: Review, path: Path | None = None) -> Path:
     Only for migrations and tooling. The matcher never writes here — the whole point is that
     the review outlives the thing it corrects.
     """
-    path = path or REVIEW_FILE
+    path = path or review_path()
     body = {
         "_about": review.about or (
             "Hand review of gauge matches, and an INPUT to `pipeline.gauges.generate.match` rather "
@@ -194,5 +203,5 @@ def save(review: Review, path: Path | None = None) -> Path:
     }
     from pipeline.common.curated_write import write_any       # T600: atomic, backed up and logged
     write_any(path, json.dumps(body, indent=1, ensure_ascii=False) + "\n", tool="pipeline.gauges.review")
-    load.cache_clear()
+    _load.cache_clear()
     return path

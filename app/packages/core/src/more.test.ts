@@ -227,6 +227,9 @@ describe("the Data block: always on More, compact — every source, one row each
     const fresh: DataInput = { ...LIVE, validUntil: "2027-03-31", feedFetchedAt: new Date(NOW - H).toISOString() };
     expect([
       sum({ ...LIVE, newRelease: "r-new" }),
+      // (T1698) newer data this app cannot use (a release; a live feed) is newer data all the same
+      sum({ ...fresh, updates: { sources: [], release: { phase: "app-too-old", progress: null } } }),
+      sum({ ...fresh, updates: { sources: [], release: null, needsApp: "9.9.9" } }),
       sum({ ...LIVE, tilesPaired: false }),
       sum(LIVE),
       // DFO past its cadence: a row like any other, so it counts (there is no second list to send the reader to)
@@ -235,6 +238,8 @@ describe("the Data block: always on More, compact — every source, one row each
       sum({ ...fresh, sources: { ...fresh.sources, fwa: undefined } }),
       sum(fresh),
     ]).toEqual([
+      "stale: Newer data is available",
+      "stale: Newer data is available",
       "stale: Newer data is available",
       "stale: 2 likely out of date",
       "stale: 1 likely out of date",
@@ -331,6 +336,9 @@ describe("(T703) the sync row's words on More: its name while all is well, its s
                  now: Date.parse("2026-11-13T12:00:00Z") };
   it("fresh and just-checked say the name; a newer release, a feed not reached, checking say their words", () => {
     expect(syncRowWords(syncVM(base))).toBe(SYNC_WORDS.name);
+    // (T1698) newer data this app cannot use: said aloud, never "up to date"; the row stays quiet, the Data block says it
+    const old = [syncVM({ ...base, tooOld: true }), syncVM({ ...base, tooOld: true, update: { downloading: null, ready: false, waitingWifi: false, failed: [], done: true } })];
+    expect(old.map((v) => [v.label, syncRowWords(v)])).toEqual([["Refresh data: newer data is available", "Refresh data"], ["Refresh data: newer data is available", "Refresh data"]]);
     expect(syncRowWords(syncVM({ ...base, newRelease: "r-9" }))).toBe("Refresh data: newer data is available. Close the app and open it again to get the newer data");
     expect(syncRowWords(syncVM({ ...base, checkedAt: null }))).toBe("Refresh data: the app could not load the river flows");
     expect(syncRowWords(syncVM({ ...base, checking: true }))).toBe("Refresh data: checking now");

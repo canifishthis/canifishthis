@@ -45,9 +45,11 @@ TIDAL_REMARK = re.compile(r"\bTID(?:AL|ES?)\b", re.IGNORECASE)
 
 _STATION = re.compile(r"^\d{2}[A-Z]{2}\d{3}$")
 
-#: The authored list, owned here the way `pipeline.gauges.matches.MATCH_FILE` owns the frozen match: the bundle asks
+#: The authored list, owned here the way `pipeline.gauges.matches.match_path` owns the frozen match: the bundle asks
 #: `tidal_stations` and never names a curated file itself (`test_one_data_flow`: the bundle reads no curated file).
-TIDAL_FILE = CURATED.gauges.tidal_stations
+#: Asked at the call (T1455): it follows the curated root.
+def tidal_path() -> Path:
+    return CURATED.gauges.tidal_stations
 
 
 def remark_evidence(hydat: Path) -> dict[str, str]:
@@ -68,7 +70,7 @@ def remark_evidence(hydat: Path) -> dict[str, str]:
 def load_curated(path: Path | None = None) -> dict[str, str]:
     """The authored list, `station -> reason`. RAISES on a missing file (AGENTS 37) and on a row without a station id
     or a reason — a flag nobody can explain is not one a reader should be shown."""
-    path = path or TIDAL_FILE
+    path = path or tidal_path()
     blob = json.loads(Path(path).read_text(encoding="utf-8"))
     stations = blob["stations"]
     for st, why in stations.items():
@@ -88,8 +90,9 @@ def tidal_stations(hydat: Path, curated: Path | None = None) -> dict[str, str]:
 # ------------------------------------------------------------------ a lake's standing backwater (T160)
 
 #: The authored list of level gauges a LAKE below them backs up (T160; Q49 decided 2026-10-23 under the owner's T78
-#: rule). Owned here like `TIDAL_FILE`: the bundle asks `backwater_stations` and never names a curated file itself.
-BACKWATER_FILE = CURATED.gauges.backwater_stations
+#: rule). Owned here like `tidal_path`: the bundle asks `backwater_stations` and never names a curated file itself.
+def backwater_path() -> Path:
+    return CURATED.gauges.backwater_stations
 
 
 def _norm(text: str) -> str:
@@ -99,7 +102,7 @@ def _norm(text: str) -> str:
 def load_backwater(path: Path | None = None) -> dict[str, dict]:
     """The authored list, `station -> {from, remark, why}`. RAISES on a missing file (AGENTS 37) and on a row without a
     station id, a lake (`from`), a quoted remark or a reason, or whose quote does not name its lake or a backwater."""
-    path = path or BACKWATER_FILE
+    path = path or backwater_path()
     blob = json.loads(Path(path).read_text(encoding="utf-8"))
     stations = blob["stations"]
     for st, row in stations.items():
