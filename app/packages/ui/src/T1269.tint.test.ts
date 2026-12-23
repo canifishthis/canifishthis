@@ -27,7 +27,7 @@ describe("the survey tint (T1269, T1288: Depth is the Info map's, not a Layers c
   });
 
   it("the switch off (SURVEY_TINT_SHIPS false: a file with no survey value): no Depth segment", () => {
-    expect([releaseHasDepthTint(colour(release())), releaseHasDepthTint({ feed: null, file: "none" })]).toEqual([false, false]);
+    expect([releaseHasDepthTint(colour(release())), releaseHasDepthTint({ feed: null })]).toEqual([false, false]);
   });
 
   it("the words, whole: the 'Chart only' row appears from the DATA (a lake the release marks chart-only), none today", () => {

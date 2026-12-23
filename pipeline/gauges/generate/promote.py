@@ -65,7 +65,7 @@ from pipeline.gauges.generate.match import (
     AREA_TOLERANCE_DECADES, KM2_PER_MAGNITUDE, _contains_word, waterbody_name,
 )
 from pipeline.gauges.generate.waterbody_type import load_types
-from pipeline.gauges.matches import MATCH_FILE, read_match
+from pipeline.gauges.matches import match_path, read_match
 from pipeline.common.safe_write import atomic_write
 from pipeline.deliver.tiles.names import normalise
 
@@ -312,7 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="report (demotions too), write nothing")
     ap.add_argument("--matches", type=Path, default=GENERATED.gauges.match,
                     help="the matcher's raw output to promote from")
-    ap.add_argument("--out", type=Path, default=MATCH_FILE,
+    ap.add_argument("--out", type=Path, default=match_path(),
                     help="the promoted file (also the baseline)")
     ap.add_argument("--candidates", type=Path, default=GENERATED.gauges.candidates,
                     help="the review queue (also the baseline)")
