@@ -128,8 +128,9 @@ def rowed_waters(entries) -> dict[str, tuple[tuple[str, tuple[str, ...]], ...]]:
     `sees` the entries the row's `see` pointers name.
 
     What a confluence cut asks of its joining water (`build.confluence_excludes`, user ruling
-    2026-09-30): a water with a row of its own is left out of the mainstem's rule; one without
-    goes with the cut on both sides. A water has a row of its own when a TABLE row (an entry
+    2026-09-30): a water with a row of its own is left out of the mainstem's rule; one without is
+    only the end of a fishing rule and left out too (T1752), and goes with a class boundary on both
+    sides. A water has a row of its own when a TABLE row (an entry
     `r<region>:…`, never a zone entry) lists the water's registry item in `matched` and carries
     at least one rule about the water itself. A pointer row ("See Bulkley River") carries no rule
     and says the water's regulations are printed elsewhere, so it does not count; nor does a row

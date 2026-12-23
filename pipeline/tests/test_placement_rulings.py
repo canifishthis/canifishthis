@@ -326,13 +326,14 @@ def test_the_duncan_closure_stays_out_of_the_lardeau(real, corpus):
 
 @pytest.mark.needs_atlas
 @pytest.mark.slow
-def test_bannon_creek_has_no_row_so_it_takes_both_chemainus_closures(real, corpus):
-    """User ruling 2026-09-30: a joining water with no row goes with the cut on BOTH sides."""
+def test_bannon_creek_is_only_the_end_of_both_chemainus_closures(real, corpus):
+    """T1752 (P5, owner 2026-11-26 and 2026-12-22: "No, leave these creeks out"), replacing the 2026-09-30 ruling: a
+    joining water with no row that only marks the cut is in neither closure."""
     g, reg = real
     banon = set(reg["gnis:18278"].section_ids)
     for rid in ("chemainus_river.r1", "chemainus_river.r2"):
         got, _ = _bind_real(real, corpus, "r1:chemainus_river@1-5", rid)
-        assert banon <= got, rid
+        assert got and not banon & got, rid
 
 
 @pytest.mark.needs_atlas
