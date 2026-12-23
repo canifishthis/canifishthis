@@ -1,0 +1,36 @@
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 05:10Z; goes with mac-data-build.md)
+BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. Ask Dawson before you start.
+What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
+READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
+
+1. All ready? In this order: #1135, #1141, #1224 (holds #1220), #1207, T1645 step 2, T1686, T1675 (with T1657), T1676, #1181 (T1720 and T1722),
+   #1233 (built on #1181, so after it; only the city rows Dawson accepted). Must be in: #1135, #1181, and #1233 if he accepted rows.
+   A late one of the others is left out. If only his city answers are missing: ask him if the build waits.
+2. The branch: `git fetch origin && git switch -c data/1-1-0 origin/main`, then `git merge --no-ff origin/<branch>` for each, in the order of 1. No squash.
+   - Expected clashes: `app/packages/data/dev/mini-release` (#1141, #1181 and #1233 each cut it again): pick no side, it is cut again in step 3.
+     `tickets/T1600-files/cloud-mac-checks.md`: keep the lines of both. Never settle a generated file by hand.
+   - A clash in any other file: stop and tell the cloud.
+3. After the last merge, make the generated files again (`P=.venv/bin/python`), read the diff, commit it on this branch by paths:
+   `$P -m pipeline.tools.mini_release --write`, then `--check`; `$P -m pipeline.deliver.answers.model`; `$P -m pipeline.tools.emit.pack`,
+   `$P -m pipeline.tools.emit.notice`, `$P -m pipeline.tools.emit.sources`; in app/: `pnpm style:build`, then
+   `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts`.
+4. `scripts/fast-fail.sh`, then the full suites, Python and app: each pull request was only tested alone.
+5. Build beside the live one, atlas and tiles too:
+   `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
+6. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in data/generated/side/next/reaches/>`.
+   Every water that moved must be in one of the pull requests' Lines. #1141: the log says "marshes read as lakes (P9): N", 45 plus the
+   Okanagan oxbows. T1645: both new cuts on the Silver Salmon River are placed. #1181: the area-edge gate may stop on creeks along a
+   wildlife area's line: each such stretch is Dawson's call. Anything else moves: push nothing, ask Dawson.
+7. On that build: `--with-data` and `-m slow` tests; the answers diff (Robb Lake releases bull trout Aug 15 to Oct 15); one marsh's
+   card and map. #1135: `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json`. #1181:
+   `.venv/bin/python -m pipeline.regs.local_closures --outside <bundle.sqlite>`, and the salmon size gate passes.
+8. Something is wrong with one of them: it is fixed on its OWN branch, that is merged into data/1-1-0, and you build again. Or make the
+   branch again without it, and build again.
+9. Clean: push `data/1-1-0` and open it as the ONE pull request that merges, then `scripts/before_pr.sh --enqueue` on it. Do not arm the others: the
+   queue makes a merge commit, so GitHub marks each of them merged. What lands is then what was built.
+10. After the merge, on main, promote the atlas that was built. No second atlas build:
+    `.venv/bin/python -m pipeline.atlas.inputs --build data/generated/side/next/atlas/full_next` must say it "is current". Then
+    `.venv/bin/python -m pipeline.atlas.promote data/generated/side/next/atlas/full_next --dry-run`, read it, then the same without `--dry-run`.
+    If the first command says it NEEDS REBUILDING (main moved in between): build the atlas again on main.
+11. Merge main into release/1.1.0 a second and last time (part 2 of the plan; rc.2 went out without the data), then rc.3. Until then nothing
+    lands on main that 1.1.0 must not have: code structure fixes 1, 2 and 5, Dependabot, #1209 (that one waits for v1.1.0).
