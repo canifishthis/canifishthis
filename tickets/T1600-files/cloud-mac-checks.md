@@ -78,6 +78,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
     T1683, any phone, once: on Conditions tap the dot "Chilliwack River Above Slesse Creek": the page is the stretch above Slesse Creek with
     that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
+    T1745, any phone, once: on Rules pick Salmon, open Lost Lagoon (Vancouver), Map tab: the lake is red, not blue.
 
 19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
 20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
