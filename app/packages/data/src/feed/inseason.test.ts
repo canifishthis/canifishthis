@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INSEASON_LINKS_FORMAT, setFailureSink } from "@app/core";
-import { httpInSeason } from "./inseason";
+import { INSEASON_RETRY_MS, INSEASON_TTL_MS, httpInSeason } from "./inseason";
 
 const FEED = { format: "inseason-feed/1", fetchedAt: "2026-10-28T12:00:00Z", source: "s", removed: [],
                rows: [{ id: "is-a", region: "4", water: "W", effective: "", from: null, to: null, change: "No fishing" }] };
@@ -34,6 +34,44 @@ describe("httpInSeason", () => {
     await httpInSeason("http://x", store, serve({ "index.json": FEED, "matches.json": LINKS })).latest();
     const got = await httpInSeason("http://x", store, serve({ "index.json": FEED })).latest();
     expect(got?.links?.notices["is-a"]).toBeTruthy();
+  });
+  it("(T1658) a fresh device whose links did not come asks again in 30 seconds, then 60, and holds the pair for the hour once it has it", async () => {
+    let t = 0, asked = 0;
+    const files: Record<string, unknown> = { "index.json": FEED };
+    const src = httpInSeason("http://x", mem(), (async (u: string) => { asked++; return serve(files)(u); }) as unknown as typeof fetch, { now: () => t });
+    const at = async (ms: number) => { t = ms; const d = await src.latest(); return [asked / 2, d?.links ? "placed" : "no links"]; };
+    expect(await at(0)).toEqual([1, "no links"]);
+    expect(await at(INSEASON_RETRY_MS)).toEqual([1, "no links"]);
+    expect(await at(INSEASON_RETRY_MS + 1)).toEqual([2, "no links"]);
+    expect(await at(2 * INSEASON_RETRY_MS + 2)).toEqual([2, "no links"]);   // the second wait is twice the first
+    files["matches.json"] = LINKS;
+    expect(await at(3 * INSEASON_RETRY_MS + 2)).toEqual([3, "placed"]);
+    expect(await at(3 * INSEASON_RETRY_MS + 2 + INSEASON_TTL_MS)).toEqual([3, "placed"]);
+  });
+  // MUTATION: look at the links file alone -> read 2 (links in, index lost) puts the wait back to the hour
+  it.each([
+    ["the links lost, then the index", { "index.json": FEED }, { "matches.json": LINKS }],
+    ["the index lost twice", { "matches.json": LINKS }, { "matches.json": LINKS }],
+    ["both lost, then the links", {}, { "index.json": FEED }],
+  ] as [string, Record<string, unknown>, Record<string, unknown>][])("(T1658) %s: still asked for again soon, never after the hour", async (_n, first, second) => {
+    let t = 0, files = first;
+    const src = httpInSeason("http://x", mem(), (async (u: string) => serve(files)(u)) as unknown as typeof fetch, { now: () => t });
+    expect((await src.latest())?.links ?? null).toBeNull();
+    files = second; t = INSEASON_RETRY_MS + 1;
+    expect((await src.latest())?.links ?? null).toBeNull();
+    files = { "index.json": FEED, "matches.json": LINKS }; t += 2 * INSEASON_RETRY_MS + 1;
+    const got = await src.latest();
+    expect([got?.feed.rows.length, Object.keys(got?.links?.notices ?? {})]).toEqual([1, Object.keys(LINKS.notices)]);
+  });
+  it("(T1658) links of another format are not asked for again before the hour: the next answer is the same file", async () => {
+    let t = 0, asked = 0;
+    const undo = setFailureSink(() => {});
+    try {
+      const files = { "index.json": FEED, "matches.json": { format: "inseason-links/1", matches: {} } };
+      const src = httpInSeason("http://x", mem(), (async (u: string) => { asked++; return serve(files)(u); }) as unknown as typeof fetch, { now: () => t });
+      await src.latest(); t = INSEASON_TTL_MS; await src.latest();
+      expect(asked).toBe(2);
+    } finally { undo(); }
   });
   it("(T520) links of another format: reported, and the captured links answer meanwhile", async () => {
     const store = mem();

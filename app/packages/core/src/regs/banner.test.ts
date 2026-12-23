@@ -143,6 +143,12 @@ describe("rawBanner / bannerOf", () => {
     expect([b.big, b.para, b.golink, b.reopen, b.chain.map((c) => [c.text, c.scope])])
       .toEqual(["Closed all year", null, null, null, [["No fishing for any game fish.", "This water"]]]);
   });
+  it("(T1811) a local authority's closure says who made it; the synopsis's says no one", () => {
+    const cited = { link: "surrey.ca", url: "https://www.surrey.ca/x", quote: "no fishing", body: "City of Surrey" };
+    const rule = { ...RULES[7]!, export: { ...RULES[7]!.export, prov: { entry_name: "Godwin Lake" } }, facts: { ...RULES[7]!.facts!, cited } } as unknown as RuleView, all = Array.from({ length: 366 }, () => shut([[7, ALL]]));
+    const by = (rules: RuleIndex) => rawBanner({ ...inputs({ byDay: all }), rules }, settled(all[0]!, [7]))!.chain.map((c) => c.by ?? null);
+    expect([by({ ...R, get: (ix) => (ix === 7 ? rule : R.get(ix)) }), by(R)]).toEqual([["City of Surrey"], [null]]);
+  });
   it("(T1078) closed all year by two closures together (Kirkup Creek's case): the year's sentence, both closures, each with its dates, level and page", () => {
     const b = bannerOf(inputs({ byDay: KIRKUP, day: D(11, 26) }), settled(KIRKUP[0]!, [10]), null)!;
     expect([b.big, b.paras, b.reopen]).toEqual([["Closed all year"], ["No fishing for any game fish all year. Together, these closures cover that time:"], null]);

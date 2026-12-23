@@ -371,8 +371,11 @@ export interface MapProps {
    * water's own `sections` (the water a Conditions map is of, lit or not), and — where no zoom has shown any of them
    * yet — steps in about `at` (a point on the water; the centre without one) until its tiles do: it opens no further
    * out than the water's own first zoom. Geometry from the tiles only.
+   * (T1742) `box`, where the water is ([w, s, e, n], from the release): the copy is then read from the atlas file at once,
+   * whatever the map has loaded, and the map keeps the frame it was given (it never steps in).
    */
-  waterLine?: { sections: readonly SectionKey[]; at?: { lat: number; lon: number } | null } | null;
+  waterLine?: { sections: readonly SectionKey[]; at?: { lat: number; lon: number } | null;
+                box?: readonly [number, number, number, number] | null } | null;
   /**
    * (T1411 step 2) THE SATELLITE CORRIDORS, a phone's only (owner 2026-12-05: none on the web): the saved corridors'
    * outlines and, while saved satellite is drawn, the plain ground outside them (`@app/core/corridors` `corridorView`'s

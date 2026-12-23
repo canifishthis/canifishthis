@@ -52,12 +52,12 @@ describe("ALL_WORDS", () => {
   });
 
   it("holds the Gear tab's words and fragments (T30)", () => {
-    for (const w of ["Lines", "Hooks", "Weight on the line", "Next", "Now", "· applies today", "Sources", "›", "No fishing here until ",
+    for (const w of ["Lines", "Hooks", "Weight on the line", "Next", "Now", "· applies {day}", "Sources", "›", "No fishing here until ",
       ".", "No fishing here on any day of the year.", "B.C. rule", "Region ", " rule", " · "]) expect(ALL_WORDS.has(w), w).toBe(true);
   });
 
   it("holds the Bait item's words and fragments (T31)", () => {
-    for (const w of ["Bait", "No natural bait", "Bait ban", " — all year", " · applies today", " · not today", "Roe (fish eggs)", "on streams", "allowed · not part of the ",
+    for (const w of ["Bait", "No natural bait", "Bait ban", " — all year", " · applies {day}", " · not {day}", "Roe (fish eggs)", "on streams", "allowed · not part of the ",
       " ban", "carry up to ", " kg", " is still OK", "Allowed", "Not allowed", "✓", "✕"]) expect(ALL_WORDS.has(w), w).toBe(true);
   });
 

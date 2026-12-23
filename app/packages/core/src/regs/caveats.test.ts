@@ -125,7 +125,7 @@ describe("inPartOf: rules of parts the map can't draw", () => {
     c.later?.map((i) => plain(i.what)) ?? null];
   it("hot: a non-boat rule in force today; the rest fold under 'Other dates'", () => {
     expect(lines(inPartOf(settled({ inpart: [{ rule: dated, now: true }, { rule: spot, now: false }] }), inp, KEEP_FAMS))).toEqual([
-      "Fishing is different in some spots today", "Everywhere else, follow this page.", true,
+      "Fishing is different in some spots {day}", "Everywhere else, follow this page.", true,
       ["Rainbow trout — release all · May 15–Mar 14", "Where: The bay (map B in the regulations)", ""], ["No fishing"]]);
   });
   it("boat rules only today: the lake/river calm words; none today: the later list is the items, no fold", () => {
@@ -140,7 +140,7 @@ describe("inPartOf: rules of parts the map can't draw", () => {
     expect(inPartOf(settled({ inpart: [{ rule: boat, now: true }] }), { item: null, key: { kind: "lake" } } as unknown as RegsInputs, ["vessel"])!.calm)
       .toBe("Fishing rules are the same everywhere on this lake.");
     expect(lines(inPartOf(settled({ inpart: [{ rule: spot, now: false }] }), inp, KEEP_FAMS))).toEqual([
-      "Some spots have their own rules", "These rules do not apply today. The map cannot show these places yet. Check where you are.", false,
+      "Some spots have their own rules", "These rules do not apply {day}. The map cannot show these places yet. Check where you are.", false,
       ["No fishing", "In some spots. Buoys and signs mark these spots. Look for the signs.", "B.C. Synopsis p.32 ↗"], null]);
   });
   it("a place the book leaves vague reads 'some spots … look for signs' (various / do not identify / buoys and signs)", () => {
@@ -201,6 +201,14 @@ describe("sideOf / anglerOf", () => {
     const a = view(5, 3351, { label: "Angling closed to guided anglers" }, {}, { book: [[50, 52]] });
     const c = anglerOf(settled({ anglerclosed: [a] }))!;
     expect([c.title, plain(c.items[0]!.what), c.items[0]!.where, c.items[0]!.rule]).toEqual(["⚠ Closed to some anglers", "Angling closed to guided anglers", null, a.key]);
+    expect(c.hot).toBe(false);
+  });
+  // MUTATION: read the words, or any angler closure, as a closure to an age -> the Skeena's weekend zones turn red
+  it("(T1750) hot only where a rule closes the water to an age, read from its stored `closed_to`", () => {
+    const youth = view(6, 3351, { label: "Angling closed to anglers 16 and over" }, { closed_to: { age: ["16_plus"] } });
+    const alien = view(7, 3351, { label: "Angling closed to non-residents" }, { closed_to: { residency: ["non_resident_alien"], guidance: ["non_guided"] } });
+    const hot = (...r: RuleView[]) => anglerOf(settled({ anglerclosed: r }))!.hot;
+    expect([hot(youth), hot(alien), hot(alien, youth)]).toEqual([true, false, true]);
   });
 });
 
@@ -224,7 +232,7 @@ describe("timedOf: the day reads differently by moment", () => {
 
   it("(b) a fish whose stored answer differs: its answers by days, and today's", () => {
     expect(lines(timedOf(inputs(), settled({ s: 0 }), at([L([]), L([])]), NONE))).toEqual(["⚠ At certain times",
-      ["Kokanee: release Mon–Fri; 5 a day Sat–Sun", "today (Mon–Fri): release", null, "KO", ""]]);
+      ["Kokanee: release Mon–Fri; 5 a day Sat–Sun", "{day} (Mon–Fri): release", null, "KO", ""]]);
   });
   it("(c) an angler closure speaking at another moment, not the card's: its own sentence (T800: as the 'some anglers' note says it) and the days", () => {
     const same = rows("release", 11, null);

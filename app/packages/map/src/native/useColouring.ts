@@ -96,6 +96,8 @@ export interface NativeColouring {
   attached(): void;
   /** A style finished loading: every feature-state is gone. */
   swapped(): void;
+  /** (T1742) The open water was read from the file: label its sections, which no tile event may name. */
+  water(): void;
   /** The probe's sample (development measurement, `EXPO_PUBLIC_COLOUR_PROBE`): is this section's colour on the map? */
   coloured(id: number): boolean;
 }
@@ -207,7 +209,8 @@ export function useNativeColouring(o: {
     },
   }), [schedule]);
   const renderer = useMemo<TileRenderer>(() => ({
-    loaded: () => hold.current.all(),
+    // (T1742) and the open water's own sections: read from the file, some are in no tile this map has asked for
+    loaded: () => [...hold.current.all(), ref.current.copy().tile()],
     restore: () => ref.current.restore(),
   }), []);
 
@@ -272,8 +275,9 @@ export function useNativeColouring(o: {
     c.reset();
     queue.current.forget();
     acked.current = new Uint8Array(0);
-    if (c.active) tabProbe.work("colour relabel after swap", () => { for (const t of hold.current.all()) c.label(target, t); });
-  }, [target]);
+    if (c.active) tabProbe.work("colour relabel after swap", () => { for (const t of renderer.loaded()) c.label(target, t); });
+  }, [target, renderer]);
+  const water = useCallback(() => { engine.current!.label(target, ref.current.copy().tile()); }, [target]);
 
   /*
    * (T451) EACH CHANNEL'S INPUT, made once per change and handed to the engine (the web's `useChannels`, the same calls)
@@ -351,5 +355,5 @@ export function useNativeColouring(o: {
 
   const coloured = useCallback((id: number) =>
     (id >> 3) < acked.current.length && (acked.current[id >> 3]! & (1 << (id & 7))) !== 0, []);
-  return { values, attached, swapped, coloured };
+  return { values, attached, swapped, water, coloured };
 }

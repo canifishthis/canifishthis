@@ -5,9 +5,9 @@
  * reported by the map's `error` handler (W46): this only repairs it.
  */
 import type * as maplibregl from "maplibre-gl";
+import { AGAIN_MS } from "../water-read";
 
-/** The waits between tries, in ms. After the last one only the connection coming back asks again: the fault is not the line's. */
-export const AGAIN_MS = [1000, 3000, 8000, 20000, 60000] as const;
+// (`AGAIN_MS`) after the last wait only the connection coming back asks again: the fault is not the line's
 /** A source quiet for this long has recovered: its next failure starts the waits over. */
 export const QUIET_MS = 120_000;
 

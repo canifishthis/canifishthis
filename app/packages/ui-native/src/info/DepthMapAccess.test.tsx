@@ -10,8 +10,8 @@ import type { AccessPoint } from "@app/core";
 import { LIGHT } from "../theme";
 
 vi.mock("../MiniMap", () => ({
-  MiniMap: (p: { info?: { access: unknown } | null; modes?: unknown; waterLine?: { sections: readonly number[] }; height?: number }) => (
-    <View><Text testID="mini-map">{JSON.stringify({ access: p.info?.access ?? null, modes: p.modes, water: p.waterLine?.sections, height: p.height })}</Text></View>
+  MiniMap: (p: { info?: { access: unknown } | null; modes?: unknown; waterLine?: { sections: readonly number[]; box?: unknown }; height?: number }) => (
+    <View><Text testID="mini-map">{JSON.stringify({ access: p.info?.access ?? null, modes: p.modes, water: p.waterLine?.sections, box: p.waterLine?.box, height: p.height })}</Text></View>
   ),
 }));
 const { DepthMap, DEPTH_CARD_MODES } = await import("../InfoPanels");
@@ -27,7 +27,7 @@ const BREWSTER: AccessPoint[] = [
 ];
 const mount = (access?: readonly AccessPoint[] | null) =>
   render(<DepthMap testID="info-depth-map" at={{} as never} theme="light" palette={LIGHT} camera={{ lon: -125.58, lat: 50.1, zoom: 12 }}
-                   sections={[13043 as never]} lakes={null} label="Depth chart map of this lake" access={access} />);
+                   sections={[13043 as never]} lakes={null} label="Depth chart map of this lake" access={access} box={[-125.6, 50.07, -125.56, 50.12]} />);
 
 /** (T1571) with a name box, the Key stands under it (in the name's column), never at the bottom */
 const mountNamed = (name: string | null) =>
@@ -46,6 +46,7 @@ describe("(T1332) the pinned lake map's access marks", () => {
     expect(map.access).toEqual(BREWSTER);
     expect(map.modes).toEqual(DEPTH_CARD_MODES);
     expect(map.water).toEqual([13043]);
+    expect(map.box).toEqual([-125.6, 50.07, -125.56, 50.12]);   // (T1742) where the map reads the lake's outline
     expect(map.height).toBe(168);
     expect(screen.getByTestId("info-depth-map-access-key").textContent).toBe("boat launchcampground");
     expect(screen.getByTestId("info-depth-map-access-key").getAttribute("aria-label")).toBe("On the map: boat launch, campground");

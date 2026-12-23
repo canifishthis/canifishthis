@@ -72,6 +72,9 @@ The owner answered all ten questions on 2026-12-09: plan.md § 7.
   Before 1.1.0's rc.1: put this on `release/1.1.0` too, or deploy the rc by hand from main (the tag runs its own commit's workflow).
 - Website-only releases (T1165's part), owner 2026-12-21: picked "Website-only changes" on the card; built after 1.1.0 ships,
   with his tap on each live deploy. The plan: `T1493-files/spec-web-release.md`.
+- Mutation report, owner 2026-12-23 on the findings page (q-ci-1, "When should this report run?"), verbatim pick: "Yes, only
+  for sensitive changes". It ran 163 times on December 22 by 2 PM, about 5 minutes each. Now only the label `mutation report`
+  on a pull request runs it, once each time the label is added (AGENTS W69).
 
 ## Finds (open)
 
