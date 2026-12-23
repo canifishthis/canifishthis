@@ -1,0 +1,71 @@
+/** (T1824) The expected change in plain words: the owner's picks of 2026-12-23 (findings page, q-words-57 and q-words-64), whole strings. */
+import { describe, expect, it } from "vitest";
+import { codedChange, type ChangeEnd, type SourceChange } from "./change";
+import { CHANGE_WORDS, changeBrief, changeMore, spotChange, waterThanToday } from "./changeWords";
+import type { Estimate } from "./trust";
+
+const TODAY = "2026-12-23";                                          // a Wednesday
+const end = (day: string, ratio: number, more: Partial<ChangeEnd> = {}): ChangeEnd => ({ day, ratio, value: ratio, back: null, ...more });
+const change = (dir: SourceChange["dir"], peak: ChangeEnd, trough: ChangeEnd, more: Partial<SourceChange> = {}): SourceChange =>
+  ({ dir, base: 1, peak, trough, days: [["2026-12-23", 1, 1], ["2027-01-01", 1, 1]], models: ["CLEVER"], lowWater: false, reach: {}, ...more });
+const same = end("2026-12-23", 1);
+const rise = (day: string, r: number, more: Partial<ChangeEnd> = {}) => change("rise", end(day, r, more), same);
+const fall = (day: string, r: number, more: Partial<ChangeEnd> = {}) => change("fall", same, end(day, r, more));
+
+describe("the short sentence of a gauge's change", () => {
+  it.each<[string, SourceChange, string]>([
+    ["a rise", rise("2026-12-25", 1.6), "On Friday the river has the most water: about 60% more than today."],
+    ["a fall", fall("2026-12-25", 0.6), "On Friday the river has the least water: about 40% less than today."],
+    ["later today", rise("2026-12-23", 1.6), "Later today the river has the most water: about 60% more than now."],
+    ["tomorrow", rise("2026-12-24", 3), "Tomorrow the river has the most water: about 3 times as much as today."],
+    ["a week or more out", rise("2027-01-01", 160), "On Friday, January 1, the river has the most water: more than 100 times as much as today."],
+    ["little change", change("steady", end("2026-12-25", 1.1), same), "The river stays about the same."],
+    ["up, then down", change("both", end("2026-12-25", 2.4), end("2026-12-28", 0.4)),
+      "On Friday the river has the most water: about 2 times as much as today. On Monday the river has the least water: about 60% less than today."],
+    ["down first, then up", change("both", end("2026-12-28", 2.4), end("2026-12-25", 0.4)),
+      "On Friday the river has the least water: about 60% less than today. On Monday the river has the most water: about 2 times as much as today."],
+  ])("%s", (_n, c, want) => expect(changeBrief(c, TODAY)).toBe(want));
+
+  it("says the amounts so that no rounding reads as nothing", () => {
+    expect([1, 1.2, 1.3, 1.9, 2, 23, 101, 0.7, 0.01].map((r) => waterThanToday(r))).toEqual([
+      "about the same as today", "about the same as today", "about 30% more than today", "about 90% more than today", "about 2 times as much as today",
+      "about 25 times as much as today", "more than 100 times as much as today", "about 30% less than today", "about 95% less than today"]);
+  });
+});
+
+describe("what the fold says", () => {
+  it("how it is for the time of year, how it ends, each forecast, and where one stops", () => {
+    const both = change("rise", end("2026-12-25", 1.6, { percentile: 0.8, back: "2026-12-28" }), same,
+                        { models: ["CLEVER", "COFFEE"], reach: { CLEVER: "2027-01-01", COFFEE: "2026-12-27" } });
+    expect(changeMore(both, [{ model: "CLEVER", change: rise("2026-12-25", 1.8) }, { model: "COFFEE", change: change("steady", same, same) }], TODAY)).toEqual([
+      "Higher than normal for the time of year.",
+      "The water is back down by Monday.",
+      "CLEVER forecast: on Friday the river has the most water, about 80% more than today.",
+      "COFFEE forecast: the river stays about the same.",
+      "The COFFEE forecast ends on Sunday. After that, the line is CLEVER alone.",
+    ]);
+  });
+  it.each<[string, SourceChange, string]>([
+    ["still high where a forecast ends", { ...rise("2026-12-25", 1.6, { until: "2026-12-27" }), models: ["CLEVER", "COFFEE"], reach: { COFFEE: "2026-12-27" } },
+      "The water is still high when the COFFEE forecast ends."],
+    ["still rising on the last day", rise("2027-01-01", 1.6), "The water is still rising on the last day shown."],
+    ["still falling on the last day", fall("2027-01-01", 0.6), "The water is still falling on the last day shown."],
+    ["a rise that stays", rise("2026-12-25", 1.6), "The water stays high after that."],
+  ])("%s", (_n, c, want) => expect(changeMore(c, [], TODAY)[0]).toBe(want));
+});
+
+describe("this spot's change, from nearby gauges", () => {
+  const est = (r: number): Estimate => ({ percentile: codedChange(r), plusMinus: 10, spread: 0, donors: 3, trust: "close" } satisfies Estimate);
+  it("has no day of its own", () => {
+    expect([1.6, 0.6, 3, 1.05].map((r) => spotChange(est(r), undefined, null).line)).toEqual([
+      "In the next 10 days the river can have about 60% more water than today.",
+      "In the next 10 days the river can have about 40% less water than today.",
+      "In the next 10 days the river can have about 3 times as much water as today.",
+      CHANGE_WORDS.little]);
+  });
+  it("folds its range, how sure it is and the land behind it", () => {
+    expect(spotChange(est(1.6), { from: 0.5, to: 0.8 }, 120).more).toEqual([
+      "Higher than normal for the time of year.", "It could be from 10% more water to 2 times as much water.", "The app is fairly sure of the forecast. It comes from 3 nearby gauges.",
+      "120 km² of land drains to this spot."]);
+  });
+});
