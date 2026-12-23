@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 08:00Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 08:15Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -24,10 +24,10 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
   and a printed list of names left out; Honeymoon Lake with no "See down to"; Sherwood Pond with a Size. Lakes counted under
   "secchi > the lake's max" go into T1648: in some the depth is the wrong figure.
 - T1688 the regions are in the tiles twice (branch fix/T1688-regions-once): one tile build. Only after Dawson's yes on the findings page.
-- T1675 stored answers, with T1657 set lines on Nilkitkwa Lake (branch fix/T1675-stored-answers, no PR yet): compare the answers with the live release; only the waters named in its ticket change.
-- T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change (T1752 alone moves neither).
-- T1751 (no PR yet) no crayfish on fly fishing only water: the answers diff shows that and nothing else. Vedder River: May 15 crayfish closed, June 15 "25 a day".
-- T1752 (no PR yet, atlas) side creeks that only mark a closure's end are left out; the Classified Waters licence climbs above a head lake. Only the creeks in its ticket's table
+- #1256 (holds T1675, T1657, T1751). T1675 stored answers, with T1657 set lines on Nilkitkwa Lake: compare the answers with the live release; only the waters named in its ticket change.
+- #1255 (holds T1676, T1752; atlas). T1676 rule reader: compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change (T1752 alone moves neither).
+- #1256, T1751 no crayfish on fly fishing only water: the answers diff shows that and nothing else. Vedder River: May 15 crayfish closed, June 15 "25 a day".
+- #1255, T1752 side creeks that only mark a closure's end are left out; the Classified Waters licence climbs above a head lake. Only the creeks in its ticket's table
   move; Kirkup Creek (Jordan) stays closed all year. The licence reaches about 7,000 km more streams: much more, list the rivers for Dawson. POLICY_VERSION 61, over #1141's 60.
 - #1181 (T1720 drinking water areas, and since 12-23 T1722 the National Wildlife Areas: NEW ATLAS AND TILES). Check that `ci ok` is green and that the
   PR waits for no answer from Dawson. The area-edge gate (G6) may stop on wildlife_areas_closed or wildlife_areas_open, and calendar.moments on two night windows on
