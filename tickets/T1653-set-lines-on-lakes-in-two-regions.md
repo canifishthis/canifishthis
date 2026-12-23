@@ -52,7 +52,7 @@ Must stay as it is:
   lies in another region. It leaves the answer with the reason "stricter region", and the rule it would have lifted holds.
 - It reaches two rules only, `zp:set_lining.r1` and `zp:bait.r2`; a test lists them. Spear fishing for burbot (Regions 3, 5, 6, 7, 8)
   has no `water`, so rivers and lakes stay as they are: a lake in Region 4 already has Region 4's full ban.
-- Run on the live release's 43 rule sets with two regions: only the five sets of the six lakes and of the unnamed lake in 7A and 7B
+- Run on the live release's 42 rule sets with two regions or more: only the five sets of the six lakes and of the unnamed lake in 7A and 7B
   change. On that last one set lines were already not allowed; only the rule it cites changes.
 - `test_t1653_lake_in_two_regions.py`, with the switch off as the mutation.
 

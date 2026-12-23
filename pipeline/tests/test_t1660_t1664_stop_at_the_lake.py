@@ -5,7 +5,7 @@ T1660, the South Atnarko (owner 2026-12-22, yes to "closed all year from Tenas L
 "No Fishing from Tenas Lake to fishing boundary signs near Atnarko Park campsite"). The rule's stretch named both rivers and its
 own carve-out named the same fork: the walk seeds the water that joins AT a cut, so "everything above the fork on the Atnarko"
 took the South Atnarko with it, and the 630 m read open. Now the stretch is the South Atnarko's own, below the lake, and the
-upper Atnarko stays out because it is the row's own water.
+upper Atnarko stays out because the tributary walk never climbs from a smaller stream into a larger one.
 
 T1664, Seeley Creek (owner 2026-12-22: "Stop at the lake"; p.53: ""SEELEY" CREEK (outlet of Seeley Lake)"): the row holds below
 the lake only, as Healy Lake's outlet row does.
@@ -13,6 +13,7 @@ the lake only, as Healy Lake's outlet row does.
 from __future__ import annotations
 
 import copy
+import dataclasses
 
 import pytest
 
@@ -46,11 +47,11 @@ class River:
     def __init__(self):
         self.g = StreamGraph()
 
-    def piece(self, node: str, river: str, down: float, up: float, low=None, high=None):
+    def piece(self, node: str, river: str, down: float, up: float, low=None, high=None, order=1):
         self.g.nodes[node] = StreamNode(
             node_id=node, kind=NodeKind.stream, blk=river, wsc=river, gnis_id="", display_name=river, down_m=down, up_m=up,
             length_m=up - down, edge_types=("1000",), lower_bound=low and _bound(low, down), upper_bound=high and _bound(high, up),
-            stream_order=1)
+            stream_order=order)
 
     def lake(self, node: str):
         self.g.nodes[node] = StreamNode(node_id=node, kind=NodeKind.lake, blk="", wsc="", gnis_id="", display_name=node,
@@ -99,6 +100,21 @@ def _atnarko(mouth_on: str):
     return w.graph(), registry
 
 
+def _atnarko_with_a_side_channel():
+    """The same rivers with the side channel that is really there (FWA line 360224408: it leaves the Atnarko above the fork and
+    comes back below it), which a later atlas may draw. Orders as in the freshwater atlas: a large river, a small channel."""
+    graph, registry = _atnarko("atnarko signs to fork")
+    for name, node in list(graph.nodes.items()):
+        if name.startswith("atnarko "):
+            graph.nodes[name] = dataclasses.replace(node, stream_order=6)
+    w = River()
+    w.g = graph
+    w.piece("side channel", "side channel", 0, 700)
+    w.joins("side channel", "atnarko signs to fork", 57900)
+    w.joins("atnarko above fork", "side channel", 700)
+    return w.graph(), registry
+
+
 def _build(entry: dict, rule: dict, graph, registry) -> list:
     scope, failed = B.entry_scope(entry, sorted(registry), registry, graph)      # the row's own stretch, which `whole` means
     assert not failed
@@ -113,6 +129,12 @@ def test_the_south_atnarko_closes_from_tenas_lake_down(mouth_on):
     assert (rule["take"], rule["may_target"], rule.get("when")) == (0, False, None)      # closed, all year
     assert _build(entry, rule, *_atnarko(mouth_on)) == [
         "atnarko signs to fork", "creek on atnarko signs to fork", "creek on south below lake", "south below lake"]
+
+
+def test_a_side_channel_around_the_fork_does_not_close_the_upper_atnarko():
+    entry = _raw(ATNARKO_ROW)
+    assert _build(entry, _rule(entry, "atnarko_bella_coola_rivers.r2"), *_atnarko_with_a_side_channel()) == [
+        "atnarko signs to fork", "creek on atnarko signs to fork", "creek on south below lake", "side channel", "south below lake"]
 
 
 @pytest.mark.parametrize("mouth_on", ["atnarko signs to fork", "atnarko above fork"])
@@ -151,6 +173,18 @@ def test_seeley_creeks_row_stops_at_the_lake(rule_id):
     assert _build(entry, rule, *_seeley()) == ["seeley below lake"]
     del entry["extents"]                                    # mutation: with no stretch of its own the row takes the whole creek
     assert _build(entry, rule, *_seeley()) == ["seeley above lake", "seeley below lake"]
+
+
+@pytest.mark.parametrize("day,above_the_lake", [((1, 1), "closed"), ((6, 15), "closed"), ((6, 16), "open"), ((12, 31), "open")])
+def test_seeley_creek_is_open_all_year_below_the_lake_and_has_the_winter_closure_above(tmp_path, day, above_the_lake):
+    """The answers, from the rules each piece holds: the row and the zone's below the lake, the zone's alone above it."""
+    winter, row = "z6:skeena_nass_winter_closure", ["seeley_creek.r1", "seeley_creek.r2", "seeley_creek.r3"]
+    path = CR.bundle(tmp_path, SEELEY_ROW, winter)
+    zone = [(winter, "skeena_nass_winter_closure.r1")]
+    below, above = CR.ask(path, [(SEELEY_ROW, r) for r in row] + zone, day, "RB"), CR.ask(path, zone, day, "RB")
+    key = f"{winter}::skeena_nass_winter_closure.r1"
+    assert key not in CR.speakers(below) and f"{SEELEY_ROW}::seeley_creek.r1" in CR.speakers(below)      # the bait ban
+    assert (key in CR.speakers(above)) is (above_the_lake == "closed")
 
 
 def test_the_cut_ids_are_the_ones_the_atlas_build_makes():

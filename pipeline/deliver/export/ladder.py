@@ -550,7 +550,10 @@ def ladder(pick) -> dict:
                        "once: the lower entry id's (RU-8, `two_regions_same_statement`: Ahbau "
                        "Lake's '5 per day' of Region 5 and of Zone 7A). Gear and method "
                        "restrictions are never displaced and never folded — both regions' "
-                       "apply. A rule written for the lake itself still outranks both tables.",
+                       "apply. So a LIFT a region prints for its lakes (`exempts` on a zone rule with "
+                       "`water: lake`, such as Zone 7A's set lines) lifts nothing on a lake that also "
+                       "lies in a region that does not print it: the province's rule stands there. "
+                       "A rule written for the lake itself still outranks both tables.",
         "never_compete": "`standing` rules, the information family (hazard, advisory, "
                          "program_membership, facility), LIFT-ONLY rules (dimension `lift`: "
                          "an `exempts` and no number, bound, gear, duty or angler of their own — "

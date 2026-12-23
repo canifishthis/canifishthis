@@ -383,7 +383,8 @@ class CatalogueRule(BaseModel):
     #: tributary set only. There is no entry-wide carve-out: one would cut every rule in the row,
     #: which is wrong where one rule is ABOUT the water another must not touch.
     #:
-    #: The Atnarko is the case. "No Fishing from Tenas Lake to the Atnarko Park campsite" runs up
+    #: The Atnarko was the first case (its fork carve-out went in T1660, when the rule was put on the South Atnarko's own
+    #: stretch: a carve-out at a cut also takes the water that joins at that cut). "No Fishing from Tenas Lake to the Atnarko Park campsite" runs up
     #: the SOUTH Atnarko, and the row says "includes tributaries" — so the walk reaches the fork
     #: and climbs the MAIN Atnarko above it, which the sentence never mentions. Its sibling rule
     #: "No Fishing upstream of Tweedsmuir Park, Apr 1-June 30" is precisely about that upper

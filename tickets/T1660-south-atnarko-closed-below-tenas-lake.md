@@ -32,7 +32,8 @@ diagnostics on the Mac's reach run first: a rule that names a place and lands no
 
 ## Built (2026-12-23)
 - The second span is now the South Atnarko's own, downstream of Tenas Lake, and the carve-out at the fork is gone: the upper Atnarko
-  stays out because it is the row's own water. The other three carve-outs stay. The rule's line now ends "downstream of Tenas Lake".
+  stays out because the walk never climbs from a small stream into a larger one, so the real side channel around the fork (FWA line
+  360224408, not in the atlas today) would not open it either; a test draws that channel. The other three carve-outs stay. The rule's line now ends "downstream of Tenas Lake".
 - Counted over the whole corpus: this was the only rule whose carve-out names a cut its own stretch uses. A test keeps it so.
 - `test_t1660_t1664_stop_at_the_lake.py`, with the old carve-out as the mutation. No new cut is needed.
 
