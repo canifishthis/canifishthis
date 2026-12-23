@@ -31,4 +31,4 @@ for s in modules/*/ios/*.podspec; do targets+=(-target "$(basename "$s" .podspec
 echo "phone-code: ${targets[*]}"
 (cd ios && LANG=en_US.UTF-8 pod install)
 exec xcodebuild -project ios/Pods/Pods.xcodeproj "${targets[@]}" -configuration Release -sdk iphonesimulator \
-  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet build
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO -quiet build
