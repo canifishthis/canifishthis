@@ -1,10 +1,10 @@
 # T1659 — River ponds answer as their river: six on closed rivers, and the 42 he marked
 
-Status: IN PROGRESS — 142 ponds are written, in a pull request that waits for the data build
+Status: IN PROGRESS — 143 ponds are written, in a pull request that waits for the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | IN PROGRESS | — | the full atlas and release build on the Mac, the binding diff (142 ponds), the merge; his answer on Nordic Creek; the Seton Canal piece |
+| T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | IN PROGRESS | — | the full atlas and release build on the Mac, the binding diff (143 ponds), the merge; the Seton Canal piece |
 
 Release: this release
 Affects: data
@@ -42,14 +42,14 @@ None of the six is on a river in the 42, so neither list covers the other.
 
 ## The change
 `waters/pond_calls.json` takes a `river` call that names the river (`item`). `registry.flowing.fold_river_calls` joins each such pond to its
-river after the widening fold, whose own test is unchanged. 142 rows, each with his words: the Terzaghi pool (`329506314`), the 42,
+river after the widening fold, whose own test is unchanged. 143 rows, each with his words: the Terzaghi pool (`329506314`), the 42,
 and from the night of 2026-12-22 the other five of the six, the 14 small ponds of q-bugs-5 and "Ewen" (`329291987`, on the line of Ewen Slough),
-4 of the 17 big ponds (South Nanaimo, Treaty, both on Clode Creek) and the 75 on side channels.
+5 of the 17 big ponds (South Nanaimo, Treaty, Nordic, both on Clode Creek) and the 75 on side channels.
 - Ewen Slough is tidal in whole (his ruling, T678), so "Ewen" turns tidal too.
 - 8 of the 14 are on creeks known only by a found name (Bevan, Outrigger, Round, Skullhead, Teacher's). Such a creek is an item only after
   `add_mined_names`, so its ponds (`item` `blk:…`) join there, in a second call.
 - The 99 new ones were found on the government map (FWA) from their coordinates. Each touches the item named, and one part of it only.
-- South Nanaimo may be held: a gauge cut may stand on its edge, and joining it would drop that cut. The build prints it. Then it needs a fix.
+- South Nanaimo and Nordic may be held: a gauge cut may stand on the edge, and joining would drop that cut. The build prints it. Then it needs a fix.
 - The 42 came by rule: of his 135 "stream" marks, 47 still read as lakes on the staging release. Left out then: Ewen (joined
   now) and Seton Canal `329506580`: a stream by q-answers-18, but it touches no stream line, so a `river` call cannot join it. Also `329292125` (part of Hatzic Lake), and Cheewhat `329504783` and Nicola `329316355` (not in the 42 he was asked about).
 - All of the first 43 touch the river named. 35 flow straight into it by the release's flow pointers; the other 8 have no pointers there.
@@ -68,9 +68,9 @@ and from the night of 2026-12-22 the other five of the six, the 14 small ponds o
   creek": the two on Clode Creek (a mine; the ponds are gone). "It is a real lake": Jacobsen, both on Nome, Byron, North Klinaklini, Twin,
   Wedeene, Round, Nordschow, Cathedral, Lu and Neff (2026-12-22)
 - [x] 2026-12-22 — the 75 side channel ponds → "Yes, all 72"; the three bigger ones (two Horsefly, one Chowade): "It is the river" (2026-12-22)
-- [ ] 2026-12-22 — Nordic Creek, 2.4 ha: he said "a real lake" before he saw the air photo, so he is asked again. Default: it stays a lake.
+- [x] 2026-12-22 — Nordic Creek, 2.4 ha, asked again with an air photo ("a real lake" before it) → "It is the river" (2026-12-22)
 
 ## Mac
-- [ ] In the next data build: `river_call_report.json` says 142 ponds, with none held but perhaps South Nanaimo (`328966554`). The binding diff
+- [ ] In the next data build: `river_call_report.json` says 143 ponds, with none held but perhaps South Nanaimo (`328966554`) and Nordic (`328965778`). The binding diff
   lists those ponds and no other. "Ewen" turns tidal.
 - [ ] The pool below Terzaghi Dam (50.7875, -122.2191) says closed all year, and Carpenter Lake above it does not change.
