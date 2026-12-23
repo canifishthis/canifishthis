@@ -406,7 +406,7 @@ def main(argv=None) -> int:
                    help="the fetched source tree (stations, places, boundary, synopsis, HYDAT, FWA gpkg; default: "
                         "roots.source)")
     b.add_argument("--clim", type=Path, default=None,
-                   help="the gauge envelope clim.json (default: the live feed's, gauges.consume.bundle_tables.CLIM_PATH)")
+                   help="the gauge envelope clim.json (default: the live feed's, gauges.consume.bundle_tables.clim_file)")
     b.add_argument("--dfo-typed", type=Path, default=None,
                    help="the typed DFO salmon feed directory (default: the live one under regs/dfo_salmon/typed)")
     b.add_argument("--dfo-cache", type=Path, default=None,

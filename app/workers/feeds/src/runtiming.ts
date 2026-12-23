@@ -45,12 +45,13 @@ export async function checkRunTiming(env: DispatchEnv, fetch_: Fetch, bucket: { 
   const bad = unfinished(dispatch);
   const at = now.toISOString();
   return {
-    key: bad ? `runtiming:${latest}:unfinished:${now.toISOString().slice(0, 10)}` : `runtiming:${latest}`,
+    // (T1699) a refused start is told each week it lasts, as the monthly refresh below is
+    key: bad ? `runtiming:${latest}:unfinished:${at.slice(0, 10)}` : dispatch.state === "failed" ? `runtiming:${latest}:refused:${at.slice(0, 10)}` : `runtiming:${latest}`,
     kind: "runtiming",
     at,
     title: bad ? `Run timing: the run for NuSEDS ${latest} did not finish` : `New NuSEDS ${latest} — refresh run timing`,
     text: `NuSEDS ${latest} is out; run timing was built from ${current ?? "nothing"}.\n\n` +
-      dispatchSteps(dispatch, BUTTON).map((s) => s.text).join("\n"),
+      dispatchSteps(dispatch, BUTTON, "every week").map((s) => s.text).join("\n"),
     data: { latest, current, dispatch },
     ...nothingToPress(dispatch),
   };
@@ -92,7 +93,7 @@ export async function checkSourceRefresh(env: DispatchEnv, fetch_: Fetch, bucket
     title: bad ? `Run timing sources: the ${month} refresh did not finish`
       : refused ? `Run timing sources: the ${month} refresh could not be started` : `Refreshing the run timing sources (${month})`,
     text: `The kept run-timing sources (PSF + NuSEDS) are due for their monthly refresh: ${why}. Releases are not waiting on it.\n\n` +
-      dispatchSteps(dispatch, BUTTON).map((s) => s.text).join("\n"),
+      dispatchSteps(dispatch, BUTTON, "every week").map((s) => s.text).join("\n"),
     data: { fetched, age, dispatch },
     ...nothingToPress(dispatch),
   };

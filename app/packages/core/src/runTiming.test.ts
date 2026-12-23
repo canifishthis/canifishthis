@@ -1,3 +1,4 @@
+import { runsTable } from "./infoRuns";
 import { describe, expect, it } from "vitest";
 import { checkRunTiming, countHeight, inWaterOn, MONTH_PENTADS, parseRunTimingIndex, pentadDay, pentadLabel, pentadOf,
          restoreRunSpecies, runCounts, sliderKey, runSheet, runSpecies, RunTimingFacts, saveRunSpecies, slotFor, slotsFor,
@@ -141,7 +142,7 @@ describe("run timing", () => {
 
   it("words the sheet whole: the chosen species first, its source's terms, river entry, the km, the counts", () => {
     const sp = runSpecies(facts)[0]!;
-    const vm = runSheet(facts, 15, [sp], 37);
+    const vm = runSheet(facts, 15, [sp], 37, 2026);
     expect(vm.rows.map((r) => [r.title, r.code, r.population, r.relation, r.kind, r.dates, r.nowWords, r.survey,
                                r.counts?.series.map((x) => `${x.label}: ${x.latest}`).join("; ") ?? "No counts"])).toEqual([
       ["Steelhead — summer", "ST", "Skeena Summer", "Passes through here", "pass",
@@ -161,9 +162,24 @@ describe("run timing", () => {
       + "permission of the Pacific Salmon Foundation.");
   });
 
+  it("(T1682) pink of the other brood line are not in the water this year, as the map paints them; their dates stay listed", () => {
+    // the same pentads for both lines, on one section
+    const both: RunsDoc = { ...runs, runs: [
+      { id: "psf:2", src: "psf", sp: "Pink", slot: 3, name: "Fraser River (even)", label: "even", months: 1 << 8, pentads: hex([50]) },
+      { id: "psf:3", src: "psf", sp: "Pink", slot: 4, name: "Fraser River (odd)", label: "odd", months: 1 << 8, pentads: hex([50, 51]) }] };
+    const f = new RunTimingFacts(index, both, { ...paint, sid: [10], p: [0], km: [0], profiles: [{ r: [0, 3], s: 0, m: [] }] });
+    const said = (year: number, pentad: number) => {
+      const vm = runSheet(f, 10, runSpecies(f), pentad, year), pink = runsTable(vm)!.fish[0]!;
+      return [vm.rows.map((r) => [r.population, r.now, r.year.filter(Boolean).length]), pink.now, pink.nowWords];
+    };
+    expect(said(2026, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", false, 2]], false, "Not in the water Sep 13–17"]);
+    expect(said(2027, 51)).toEqual([[["Fraser River (even)", false, 1], ["Fraser River (odd)", true, 2]], true, "In the water Sep 13–17"]);
+    expect(said(2026, 50)[0]).toEqual([["Fraser River (even)", true, 1], ["Fraser River (odd)", false, 2]]);
+  });
+
   it("says no run of the species is recorded — never no fish", () => {
     const sp = runSpecies(facts);
-    expect(runSheet(facts, 10, sp.filter((s) => ["Chinook", "Chum"].includes(s.name)), 37).noneOfSpecies)
+    expect(runSheet(facts, 10, sp.filter((s) => ["Chinook", "Chum"].includes(s.name)), 37, 2026).noneOfSpecies)
       .toBe("No chinook and chum run is recorded on this water. No record does not mean no fish.");
   });
 });

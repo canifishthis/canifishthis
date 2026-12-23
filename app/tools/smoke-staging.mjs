@@ -9,6 +9,7 @@
 //   node app/tools/smoke-staging.mjs [--url https://staging.canifishthis.ca] [--shots <dir>] [--slug vedder-river]
 //                                    [--only http,noindex,browser,desktop,firsttap]   (firsttap is OPT-IN: slow networks, ~40 s)
 //                                    [--commit <sha>]   (T1714) the site just deployed was built from this commit: wait for it
+//   node app/tools/smoke-staging.mjs --chrome        (T1643: only that Chrome starts here; exit 1 when not)
 //   → prints one PASS/WARN/FAIL line per check; exit 1 on any FAIL, with the failing step's screenshot path.
 //   Screenshots of every browser step land in --shots (default: a fresh temp dir; the path is printed).
 //
@@ -20,7 +21,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { open } from './regs-web/cdp.mjs';
+import { CHROME, open } from './regs-web/cdp.mjs';
 import { project, TARGETS, HOME } from './map-tap.mjs';
 import { waitForRuleBook } from './smoke-rulebook.mjs';
 
@@ -43,6 +44,12 @@ for (const u of [SITE, DATA, FEEDS])
       && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)) {
     console.error(`smoke-staging: ${u} is not a staging host — refusing`); process.exit(2);
   }
+
+// (T1643) `--chrome`: only whether this machine's Chrome starts; site-all.sh asks before the long page build
+if (args.includes('--chrome')) {
+  try { const b = await open('about:blank'); await b.close(); console.log(`smoke-staging: Chrome starts (${CHROME})`); process.exit(0); }
+  catch (e) { console.error(`smoke-staging: Chrome does not start, and the smoke after the deploy needs it (CHROME=<path>): ${e.message}`); process.exit(1); }
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];

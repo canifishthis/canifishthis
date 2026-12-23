@@ -5,7 +5,8 @@
 #   deploy/staging/site-all.sh --build-only --release <release dir>    (T1493 step 6) steps 1-3 on that release, no deploy
 #
 #   1. cheap checks first (seconds): LATEST names a release folder with a manifest, the /changes page fits its budget
-#      (build-seo --check-changes), the deploy scripts parse. Any failure stops here, before the 15 minutes.
+#      (build-seo --check-changes), the deploy scripts parse, (T1643) Chrome starts when the smoke will need it. Any
+#      failure stops here, before the page build.
 #   2. web export (`export:web:staging`), under scripts/heavy.sh.
 #   3. SEO pages on LATEST (`build-seo.mjs --app app/dist/web-staging`), under scripts/heavy.sh; or with --relink (only the
 #      app changed, the SEO pages were built on LATEST already) the stored pages are pointed at the new export's assets.
@@ -17,14 +18,19 @@
 # eight pairs of duplicate web titles were found only by this script, after the promote). Nothing is deployed; the
 # pages it leaves in app/dist/seo are this release's, so after the release `site-all.sh --relink` deploys them. A dirty
 # app/ is said, not refused (nothing is deployed from it).
+# (T1643) --pages [--stored]: steps 1-3 on LATEST and stop; GitHub's staging deploy keeps the finished build before it runs
+# site.sh. --stored: a stored finished build (site-store.py) stands in for steps 2-3 when all that decides it is the same and
+# every file is whole; otherwise a full build, and the log says why. SITE_DAY=YYYY-MM-DD: the day the pages are for (site-store.py find).
 # HEAVY_LOCK=<path> picks the heavy-job lane (default: heavy.sh's own). Nothing here touches production.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-RELINK=0; BUILD_ONLY=0; D=""; PASS=()
+RELINK=0; BUILD_ONLY=0; PAGES=0; STORED=0; D=""; PASS=()
 while (( $# )); do
   case "$1" in
     --relink) RELINK=1 ;;
     --build-only) BUILD_ONLY=1 ;;
+    --pages) PAGES=1 ;;
+    --stored) STORED=1 ;;
     --release) D=${2:?--release needs a release folder}; shift ;;
     *) PASS+=("$1") ;;
   esac; shift
@@ -32,6 +38,8 @@ done
 [[ $BUILD_ONLY == 0 || -n $D ]] || { echo "site-all: --build-only needs --release <release dir>" >&2; exit 2; }
 [[ $BUILD_ONLY == 1 || -z $D ]] || { echo "site-all: --release is for --build-only (a deploy is always LATEST)" >&2; exit 2; }
 [[ $BUILD_ONLY == 0 || $RELINK == 0 ]] || { echo "site-all: --build-only builds the pages; --relink is for a deploy" >&2; exit 2; }
+[[ $PAGES == 0 || $((BUILD_ONLY + RELINK)) == 0 ]] || { echo "site-all: --pages is a full build on LATEST: no --build-only, no --relink" >&2; exit 2; }
+[[ $STORED == 0 || ( $PAGES == 1 && -n ${SITE_DAY:-} ) ]] || { echo "site-all: --stored needs --pages and SITE_DAY" >&2; exit 2; }
 if [[ -z $D ]]; then R=$(tr -d '[:space:]' < data/release/LATEST); D=data/release/$R; else R=$(basename "$D"); fi
 W=app/dist/web-staging; S=app/dist/seo
 # (T1714, ops-5) the export the pages in $S name: relink needs ITS asset names. Not the last deployed export's: the pages a
@@ -65,12 +73,19 @@ elif [[ -n $dirty ]]; then
   SITE_DIRTY=true
 else SITE_DIRTY=false; fi
 export SITE_DIRTY
+# (T1643) the smoke opens the deployed site in Chrome: a machine without one is found now, not after the deploy (2026-12-22)
+if [[ $BUILD_ONLY == 0 && ${SMOKE:-1} != 0 && " ${PASS[*]:-} " != *" --dry-run "* ]]; then node app/tools/smoke-staging.mjs --chrome; fi
 node app/tools/build-seo.mjs --release-dir "$D" --check-changes
 if [[ $RELINK == 1 ]]; then
   [[ -f $S/snapshot.json ]] || { echo "site-all: --relink needs the SEO pages in $S (run without --relink)" >&2; exit 1; }
   built=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).release)' "$S/snapshot.json")
   [[ $built == "$R" ]] || { echo "site-all: --relink: $S was built on $built, LATEST is $R: run without --relink" >&2; exit 1; }
   [[ -f $PAGES_APP ]] || { echo "site-all: --relink: no record of the app export $S was built against ($PAGES_APP): run without --relink" >&2; exit 1; }
+fi
+
+if [[ $STORED == 1 ]]; then
+  rc=0; python3 deploy/staging/site-store.py open || rc=$?
+  case $rc in 0) rm -f "$PAGES_APP"; exit 0 ;; 3) ;; *) exit "$rc" ;; esac   # 3: not used, the reason said; the full build follows
 fi
 
 # 2. export -------------------------------------------------------------------------------------------------------------
@@ -81,7 +96,7 @@ if [[ $RELINK == 1 ]]; then
   node deploy/staging/relink-seo.mjs "$S" "$PAGES_APP" "$W/index.html"
 else
   rm -f "$PAGES_APP"                       # a build that stops half way leaves no pages to relink
-  heavy site-seo 50 -- node app/tools/build-seo.mjs --release-dir "$D" --app "$W" --threads auto
+  heavy site-seo 50 -- node app/tools/build-seo.mjs --release-dir "$D" --app "$W" --threads auto ${SITE_DAY:+--date "$SITE_DAY"}
 fi
 cp "$W/index.html" "$PAGES_APP"
 
@@ -89,6 +104,8 @@ if [[ $BUILD_ONLY == 1 ]]; then
   echo "site-all: --build-only: the SEO pages of $R passed every refusal; nothing deployed (after the release: site-all.sh --relink)"
   exit 0
 fi
+
+if [[ $PAGES == 1 ]]; then echo "site-all: --pages: the site of $R is built and passed every refusal; nothing deployed yet"; exit 0; fi
 
 # 4. merge, stamp, deploy, smoke ----------------------------------------------------------------------------------------
 deploy/staging/site.sh ${PASS[@]+"${PASS[@]}"}

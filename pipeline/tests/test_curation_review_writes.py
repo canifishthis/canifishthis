@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.common.curated import CURATED
-from pipeline.tests.conftest import curated_root
+from pipeline.tests.conftest import curated_root, entry_seen
 
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "tools" / "curation-review" / "backend"
@@ -184,7 +184,8 @@ def test_a_refused_save_is_logged_to_a_file(env, tmp_path):
 
 def _post_mark(c, eid: str, **over):
     body = {"scope": "entry", "target": eid, "verdict": "verified",
-            "answers": {"T": "y", "R": "y", "P": "y", "A": "y"}, "reviewer": "tester", **over}
+            "answers": {"T": "y", "R": "y", "P": "y", "A": "y"}, "entry_before": entry_seen(c, eid),
+            "reviewer": "tester", **over}
     return c.post("/api/marks", json=body)
 
 
