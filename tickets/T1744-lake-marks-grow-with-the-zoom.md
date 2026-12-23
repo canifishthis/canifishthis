@@ -1,10 +1,10 @@
 # T1744 — The marks on a lake's small Facts map grow with the zoom
 
-Status: BLOCKED — built as the suggested option; waits for Dawson's pick
+Status: IN PROGRESS — his pick is built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1744 | The marks on a lake's small Facts map grow with the zoom | BLOCKED | — | the pick, then the pull request |
+| T1744 | The marks on a lake's small Facts map grow with the zoom | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -23,4 +23,5 @@ cover the lake. They got that size on 2026-12-11, because one size of 26 px was 
 A phone. Both apps read the same size from one place.
 
 ## Owner
-- [ ] 2026-12-23 — How big should the boat, anchor and tent marks be on the Facts map? He wrote on the picture of Kootenay Lake: "icons are huge? ???"
+- [x] 2026-12-22 — How big should the boat, anchor and tent marks be on the Facts map? He wrote on the picture of Kootenay Lake: "icons are huge? ???"
+  He picked A on the findings page (q-words-39, 2026-12-22): "They grow as you zoom in".

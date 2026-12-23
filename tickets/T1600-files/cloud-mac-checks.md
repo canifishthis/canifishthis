@@ -104,6 +104,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
 23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
     Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
+25. T1744, on a phone at the release pass: Kootenay Lake, Facts: the boat, anchor and tent marks are small on the whole lake and grow when
+    you zoom in.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
