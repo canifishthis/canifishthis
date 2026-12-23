@@ -24,7 +24,7 @@ import { hitProps } from "../regs/hit";
 
 const MEASURE = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
 
-export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel, onMore, moreLabel, error, ask, children, onSave,
+export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel, onMore, moreLabel, error, ask, children, onSave, saving = false,
                             saveLabel, bars, overlay }: {
   palette: Palette;
   /** the ‹ link: its words and press; null: none */
@@ -40,6 +40,8 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
   children: ReactNode;
   /** editing only: Save */
   onSave?: () => void; saveLabel: string;
+  /** a save is running, or waits for a photo: the button waits */
+  saving?: boolean;
   /** the ids the page's text fields name (`inputAccessoryViewID`), each answered by a bar carrying Save */
   bars: readonly string[];
   /** drawn over the whole page (the ⋯ menu, the folder picker) */
@@ -78,12 +80,12 @@ export function PageFrame({ palette, back, editing, onEdit, editLabel, onCancel,
         </PageScroll>
         {editing && onSave && (
           <View style={{ flexDirection: "row", gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: palette.line }}>
-            <View style={{ flex: 1 }}><Button palette={palette} label={saveLabel} onPress={onSave} testID="page-save" /></View>
+            <View style={{ flex: 1 }}><Button palette={palette} label={saveLabel} onPress={onSave} busy={saving} testID="page-save" /></View>
           </View>
         )}
         {editing && onSave && bars.map((id) => (
           <KeyboardBar key={id} id={id} palette={palette}>
-            <Button palette={palette} testID={`${id}-save`} label={saveLabel} onPress={onSave} />
+            <Button palette={palette} testID={`${id}-save`} label={saveLabel} onPress={onSave} busy={saving} />
           </KeyboardBar>
         ))}
         {overlay}

@@ -190,6 +190,32 @@ def test_a_mixed_trout_and_kokanee_closed_row_is_split(mini):
     assert said(fr)[other] == 1 and "KO" not in said(fr)
 
 
+def test_a_trout_total_with_no_daily_number_is_refused_by_its_rule_and_fish(mini):
+    """T1716: a book row "Brook trout daily quota = unlimited" on a lake stops the build; the error names the rule and
+    the fish (the caller, `answers.build`, adds the waters)."""
+    k, _starts, _moms, fs, ds, j, _got = _keep_key(mini)
+    f = copy.deepcopy(fs[j])
+    i, row = next((i, r) for i, r in enumerate(f["rows"]) if r.get("group"))
+    row["group"]["tree"][0]["n"] = None
+    fish = ", ".join(T.common.sp_name(S) for n, _c in T._walk(row["group"]["tree"][0]["children"]) for S in n["species"])
+    with pytest.raises(T.TableError) as e:
+        T.compose_key([f], [ds[j]], [1], None, mini.rules, licences=[mini.lics[k][j]])
+    assert str(e.value) == (f"trout table: rule {mini.rules(row['pool']).key} gives no daily number for {fish} (row {i}; "
+                            'a quota printed as "unlimited"?), and the table has no words for that')
+
+
+def test_the_build_names_the_waters_of_a_row_the_table_refuses(tmp_path_factory):
+    """T1716: by name and id, so the book row is found without a lookup."""
+    from pipeline.tests import mini_chain
+    m = mini_chain.trout_inputs(tmp_path_factory)
+    waters = mini_chain.export(tmp_path_factory)[0]["waters"]
+    ids = sorted(i for i, ks in m.parts.items() if 0 in ks)
+    assert ids, "the mini world's first key is no named water's"
+    named = [f"{waters[i]['name']} {i}" for i in ids]
+    assert mini_chain.refused_words(tmp_path_factory) == (
+        f"answers: section trout, key 0 (waters {named[:3]}{' …' if len(named) > 3 else ''}): a row the table has no words for")
+
+
 def test_the_weekday_words_reach_the_table_from_the_post_pass_rows(mini):
     """Contract 2.2: the weekday lines are composed from the post-pass `rows[].week` (`say_weekdays`), so the table says
     what the page says."""
