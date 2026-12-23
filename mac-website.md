@@ -37,7 +37,8 @@ midnight. Nobody has built the whole site with the switches yet: drawing may tak
 7. The way back: do 3 (with the same `--previous`), 4 and 5 again in ../site-live, which is the site that is live now. This old code can make pages without rules:
    if 4 prints any, say which. Read, only: `npx --prefix app wrangler deployments list -c deploy/prod/site.wrangler.toml`,
    and write down the version that is live. Keep both worktrees until 1.1.0's website is live.
-8. Tell Dawson that the site holds one more fix of the same kind than his card said (T1745), and in a few lines what passed, what failed and what was not run. Then give him the step below, with the full path, and WAIT.
+8. Tell Dawson his card named two changes and there is a third: "It also fixes closed waters that turn blue on their own Map after you pick
+   Salmon." Then, in a few lines, what passed, what failed and what was not run. Then give him the step below, with the full path, and WAIT.
 
 ## Dawson's step, ONLY his, in his own terminal
 The Mac chat never runs this and never types CONFIRM_PROD, also not after a "yes" or "go on" (A7). It hands him the line:
