@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 09:05Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 09:10Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -52,7 +52,7 @@ What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `
   `curl -s -X POST -H "Authorization: Bearer $(tr -d '\n' < app/workers/feeds/.run-token)" "https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/run/skill?month=2026-11"`
   Right: ok true, about 69,000 cases, months ["2026-11"], pooled rows 1, 2, 3, 4, 5 and 10. It sends Dawson one email. Write the answer into T178. #1261 need not be in production.
 - **Feeds worker, in production by December 31, 2026, with #1202 in it, also if 1.1.0 is late:** else the January 1 forecast score compares nothing and says all is well. All merged: #1131, #1132, #1134, #1165, #1166, #1168, #1170, #1183, #1202, #1214. On STAGING since 12-23, checks passed (mac-1-1-0.md,
-  "job 5"): 0 of 275 salmon places changed, 69,460 scored cases. If more worker changes merge before December 31: staging once more, first
+  "job 5"): 0 of 275 salmon places changed, 69,460 scored cases. If more worker changes merge before December 31 (#1262 is on its way: a longer report limit, a refused half page of the Province, an email for a half-read notice date): staging once more, first
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`. REAL MESSAGES: feeds.sh runs gauges, dfo and inseason for real. News in them is emailed to Dawson or queued for his daily email, and a changed feed
   wakes every iPhone on staging. feeds.sh has no quiet way: run it once. A repeat by hand is quiet with `POST /run/dfo?dryNotify=1` (gauges, inseason too). Report what was sent.
   `offRecord` in obs.json names 1 to 3 gauges, not about 40: the 40 was a wrong count (38 of them send their level some minutes after their flow; two that are really off are missed, the cloud has it). Then production,
