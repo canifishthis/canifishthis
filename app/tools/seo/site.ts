@@ -323,7 +323,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     if (!rows.length) continue;
     const ipath = `/topic/${t.key}`, ititle = branded(`${t.hub} in B.C.`, site);
     const total = new Set(rows.flatMap(([, w]) => w.map((m) => m.id))).size;   // (T1705) a water in two regions is one water
-    const idesc = clip(`${t.hub} for ${total} B.C. freshwater waters, by region, each linking to the rule in plain words from the provincial synopsis.`);
+    const idesc = clip(`${t.hub} for ${total} B.C. freshwater waters, by region, each linking to the rule in plain words from ${t.key === "salmon" ? "Fisheries and Oceans Canada (DFO)" : "the provincial synopsis"}.`);
     const ibody = `<nav class="crumbs"><a href="/">Home</a> › ${esc(t.hub)}</nav><h1>${esc(t.hub)} in B.C.</h1>` +
       `<p>${total} waters have a rule on this, listed by region. Each water page has the full rule.</p>` +
       `<ul>${rows.map(([r, w]) => `<li><a href="${regionPath(r)}/${t.key}">${esc(regionLabel(r))}</a> (${w.length})</li>`).join("")}</ul>` +

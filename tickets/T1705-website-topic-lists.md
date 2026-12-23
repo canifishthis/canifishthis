@@ -46,7 +46,9 @@ All 19,777 waters, no problem reported by the build's own checks. Waters on each
 
 Reading the year adds about a minute to the website build, while the render threads draw the water pages.
 
-## Words and looks, proposals until Dawson says yes
+## Words and looks. Dawson, 2026-12-22, on the card with the list of small new words: "Use them all"
+- The list names the two winter closures (Skeena and Nass 264 waters, Iskut 32), q-words-32.
+- The salmon list's search text ends "each linking to the rule in plain words from Fisheries and Oceans Canada (DFO).", q-words-33.
 - The small grey line after a repeated name in the lists ("Lower Mainland · near White Rock"), and the same words in brackets in the search.
   They are the words the water's own page title already uses.
 
