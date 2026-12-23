@@ -16,12 +16,12 @@ import { SALMON_WORDS } from "../salmon";
 
 /** The page as DFO's finfish closure leaves it that day: closed, DFO's words the banner. `finfish`: the Salmon card's
  *  `finfish` (DFO's words; [] none). A page that is not open (closed already, tidal, outside B.C., unknown) is its own. */
-export function closeForFinfish(page: RegsPage, finfish: readonly string[]): RegsPage {
+export function closeForFinfish(page: RegsPage, finfish: readonly string[], /** the card's "Checked with DFO …" line */ checked: string | null = null): RegsPage {
   if (!finfish.length || page.status !== "open") return page;
   const k = page.keep;
   const strip = k.strip && { ...k.strip, status: "closed" as const,
     line: [{ kind: "status" as const, text: WORDS.STRIP_CLOSED }, ...k.strip.line.filter((l) => l.kind === "when")] };
-  const banner = { kind: "closed" as const, big: [], paras: [SALMON_WORDS.finfishClosed(finfish)], chain: [], reopen: null, merged: null };
+  const banner = { kind: "closed" as const, big: [SALMON_WORDS.finfishHead], paras: [SALMON_WORDS.finfishAll, SALMON_WORDS.finfishWords(finfish)], dfo: { checked }, chain: [], reopen: null, merged: null };
   const caveats = k.caveats.filter((c) => c.kind === "note" || c.kind === "partclosed");   // (T796) the notes stay
   const keep = { ...k, strip, banner, caveats, groups: [], plainRows: [], otherFish: null, otherFishKey: [], possession: null,
                  order: keepOrder({ strip: !!strip, inherited: !!k.inherited, banner: true, caveats, rows: [],

@@ -200,7 +200,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
-    const page = closedWithSalmon(closeForFinfish(regs, closure.words ?? salmon.value?.finfish ?? []), salmonShown, inputs.value.rules);
+    const page = closedWithSalmon(closeForFinfish(regs, closure.words ?? salmon.value?.finfish ?? [], closure.checked), salmonShown, inputs.value.rules);
     const salmonStrip = salmon.value ? salmonStripOf(salmon.value, page.keep.strip) : null;
     const tabs = gearTabsFor(page, gearAnyway, salmonStrip, salmon.value ?? null);
     const licence = licenceTabFor(page, licenceAnyway, salmonStrip);
@@ -214,7 +214,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
       { waterPages, inSeason: inSeason.length > 0, dfo: salmonShowsDfo(salmonStrip, glance && !!salmon.value), rules: inputs.value.rules });
     // (T1036) the every-source sheet ("All sources ›") lists the rules those same drawn tabs cite (core `withDrawnSources`)
     return { page: { ...page, sheet: withDrawnSources(page, drawn, inputs.value.rules, salmonBook, salmonShown) }, salmonStrip, tabs, licence, sources, trout };
-  }, [regs, inputs.value, salmon.value, closure.words, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance]);
+  }, [regs, inputs.value, salmon.value, closure.words, closure.checked, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance]);
   // (T45) how much room the window gives (the app shell's width; never read here): the page arranges itself for it
   const layout = useLayoutClass();
   // the sideways swipe between the water's views, anywhere on this one (see WaterViews: inside the ScrollView)
@@ -305,7 +305,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   // (T54, T367) the access notices: pinned strips under the header
                   access={access.value ?? NO_ACCESS_DRAW}
                   placeChips={placeChips.value ?? undefined}
-                  inSeason={inSeason}
+                  inSeason={inSeason} dfoGap={closure.gap}
                   asOf={asOfLine({ release: loader.manifest ?? null, inSeasonAt, now: clockNow(),
                                    salmonAt: salmon.value ? salmon.value.feedAt ?? null : undefined })}
                   salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} palette={palette} actions={actions} images={images} stamps={salmonStampsFor(salmonShown, page.keep.salmonStamps)} />

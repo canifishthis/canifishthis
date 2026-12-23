@@ -15,6 +15,7 @@ import type { WaterScreen as WaterScreenType } from "../WaterScreen";
 import { WaterPageLoading } from "../WaterPageLoading";
 import type { FishImages } from "../regs/types";
 import type { Palette } from "../theme";
+import { LostMarksBar } from "./LostMarksBar";
 import { RulesLapsedBar } from "./RulesLapsedBar";
 import type { ShellNav } from "./useShellNav";
 import type { MapColouring } from "./useMapColouring";
@@ -122,6 +123,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
       ? <MapFrame bare={bare} source={source} item={item} tapSid={frame.tapSid} loader={loader} palette={palette}>
           {/* (T1652) the old book's colours are drawn here too: the browse map's ended-rules bar, a row over this map */}
           {mapStatus && lapsed && <RulesLapsedBar vm={lapsed} palette={palette} row />}
+          {/* (T1820) a water's own map draws DFO's closures (T1746), never the gear marks */}
+          <LostMarksBar dfo={col.dfoClosures} gear={false} palette={palette} />
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
           <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
                         // (T1140) opened from a head's "Other parts of this water have different rules": the list open

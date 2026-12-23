@@ -7,7 +7,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Image, PixelRatio, View, useWindowDimensions } from "react-native";
 import { Text } from "../Text";
 import Svg, { Circle, Path } from "react-native-svg";
-import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, WORDS, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
+import { GLANCE_WORDS, OPEN, SALMON_ISSUE_WORDS, WORDS, authorityWeb, sourceLineOf, daylightOffsets, lineSourcesOf, timedLineText, type BannerVM, type DaylightAt, type GlanceRowVM, type CaveatVM, type InheritedVM, type OtherFishKeyVM, type OtherFishRowVM, type PossessionVM, type WhereNotVM } from "@app/core";
 import { Icon } from "../icons";
 import { Chevron } from "../Chevron";
 import { Badge, BadgeRow } from "../Badge";
@@ -40,6 +40,12 @@ export function ClosedBanner({ banner, palette, actions }: { banner: BannerVM; p
     <View testID="keep-banner" style={{ marginTop: 8, marginHorizontal: GUTTER, paddingTop: 10, paddingBottom: 4, borderTopWidth: 1.5, borderTopColor: tone }}>
       {banner.big.map((b, i) => <Text key={i} testID="st:closed" style={[TYPE.lead, { color: tone }]}>{b}</Text>)}
       {banner.paras.map((p, i) => <Text key={i} style={[TYPE.regsBody, { color: palette.ink, marginVertical: 4 }]}>{p}</Text>)}
+      {banner.dfo && (
+        <>
+          {banner.dfo.checked && <Text testID="closed-dfo-checked" style={[TYPE.meta, { color: palette.sub, marginTop: 2 }]}>{banner.dfo.checked}</Text>}
+          <SourceRow vm={sourceLineOf({ web: [authorityWeb("dfo")] })} palette={palette} testID="closed-source" />
+        </>
+      )}
       {banner.chain.map((c, i) => (
         <View key={i} style={{ minHeight: 44, paddingTop: 8, borderTopWidth: 1, borderTopColor: palette.line }}>
           <Text style={[TYPE.regsBody, { color: palette.ink }]}>{c.text} <Text style={[TYPE.meta, { color: palette.sub }]}>{c.scope}</Text></Text>

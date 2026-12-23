@@ -34,6 +34,7 @@ export * from "./infoAccess";
 export * from "./infoMap";
 export * from "./salmon";
 export * from "./salmonFeed";
+export * from "./dfoClosures";
 export * from "./salmonIssues";
 export * from "./runTiming";
 export * from "./inseason";

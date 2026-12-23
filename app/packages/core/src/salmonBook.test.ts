@@ -153,7 +153,7 @@ describe("(T796 A6) a DFO \"Finfish closure\" closes the whole page, trout inclu
       expect([page.gear, page.methods, page.header.tabs.map((t) => t.tab), gearTabsFor(page, null, salmonStripOf(card, page.keep.strip), card)])
         .toEqual([null, null, ["keep", "gear", "methods"], { gear: null, methods: null, salmonGear: null }]);
       expect(page.keep.banner!.paras).toEqual(
-        ["DFO closes this water to all fishing today (a finfish closure), trout and other fish included: Finfish closure (Aug 25–Oct 15)"]);
+        ["No fishing for any fish, trout and salmon included.", "DFO’s notice: Finfish closure (Aug 25–Oct 15)"]);
       const nov = salmonCard(F, { sids: [1], item: null }, new Date(2026, 10, 1));
       expect([nov.finfish, closeForFinfish(OPEN_PAGE, nov.finfish)]).toEqual([[], OPEN_PAGE]);
     });

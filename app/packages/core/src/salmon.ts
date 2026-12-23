@@ -732,9 +732,10 @@ export const SALMON_WORDS = {
   barSalmonBoth: `Salmon (DFO and ${RULE_BOOK})`,
   barSalmonBook: `Salmon (${RULE_BOOK})`,
   /** (T796 A6, owner 2026-11-16: "Closes the whole page") DFO's "Finfish closure" closes ALL fishing on the stretch
-   *  that day, trout included: the page's closed banner, DFO's words after the colon */
-  finfishClosed: (dfo: readonly string[]) =>
-    `DFO closes this water to all fishing today (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
+   *  that day, trout included: the page's closed banner (T1820: who closes it first, then what, then DFO's own words) */
+  finfishHead: "Closed by DFO",
+  finfishAll: "No fishing for any fish, trout and salmon included.",
+  finfishWords: (dfo: readonly string[]) => `DFO’s notice: ${dfo.join("; ")}`,
   /** (T668) a straddler's answer that is both regions' words together */
   bothRegions: (regions: readonly string[]) => `${regions.map((r) => `Region ${r.toUpperCase()}`).join(" and ")} together`,
   /** between two places on one row */
