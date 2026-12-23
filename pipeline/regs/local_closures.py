@@ -14,7 +14,9 @@ THREE SHAPES, held by `check_entry`. The first two are a water row (`r<n>:<slug>
 `authority` cited (`LocalAuthority`), and ONE rule: "No Fishing" (`retention_limit`, every game fish, take 0, not to be
 fished for), `authority: superior`. A superior authority sits outside the ladder (`bundle.read.source`, rank -1): nothing
 in the book reopens what the city closed, the way a national park's closure stands (`zp:superior_closures`).
-  - ONE WATER: `matched` exactly one item, the entry's and the rule's `extents` whole (Lost Lagoon).
+  - ONE WATER: `matched` exactly one item, the entry's and the rule's `extents` whole (Lost Lagoon). (T1723) A creek the
+    authority closes only above or below one point holds that point: the rule's one extent `upstream_of` / `downstream_of`
+    one cut of `waters/cuts.json` (21 Mile Creek above the edge of its drinking water area); the row stays the whole creek.
   - ONE AREA (T1720): every water of one area the atlas already draws, as a drinking-water supply area. The shape of the
     book's own area row (RULINGS Z13, `r6:chilkoot_trail_national_historic_park_waters@6-28`): no `matched`, no entry
     `extents`, the rule's one extent `within` the `area_id`; `outside_items` (Z11) names a water the area's edge only
@@ -53,6 +55,8 @@ CLOSURE = {"type": "retention_limit", "species": ["ALL_GAME_FISH"], "take": 0, "
            "authority": "superior"}
 VERBATIM = "No Fishing"
 WHOLE = [{"op": "whole"}]
+#: (T1723) the ends a one-water closure may hold in place of the whole water: one side of one curated cut
+SIDES = ("upstream_of", "downstream_of")
 #: the keys an area closure's one extent may hold
 AREA_KEYS = {"op", "area_id", "outside_items"}
 #: (T1722) what a rule of an area's own rules may be: an hours closure, where an angler may stand, or a sentence as printed
@@ -116,7 +120,7 @@ def check_entry(e: dict, region: str) -> None:
     exts = r.get("extents") or []
     if area and (len(exts) != 1 or set(exts[0]) - AREA_KEYS or not exts[0].get("area_id")):
         bad(f"its rule must close exactly one named area (op within, area_id, outside_items at most: {exts})")
-    if wrong or r.get("verbatim") != VERBATIM or (not area and exts != WHOLE):
+    if wrong or r.get("verbatim") != VERBATIM or (not area and exts != WHOLE and not _one_side(exts)):
         bad(f"its rule is not the whole-water '{VERBATIM}' closure of a superior authority "
             f"({wrong or {'verbatim': r.get('verbatim'), 'extents': r.get('extents')}})")
     if e.get("regs_verbatim") != VERBATIM:
@@ -126,6 +130,12 @@ def check_entry(e: dict, region: str) -> None:
 def _is_area(e: dict) -> bool:
     """Is the entry an AREA closure (its rule bound `within`), not one water's?"""
     return any(x.get("op") == "within" for r in e.get("rules") or [] for x in r.get("extents") or [])
+
+
+def _one_side(exts: list) -> bool:
+    """(T1723) Is it one side of exactly one named cut?"""
+    return (len(exts) == 1 and set(exts[0]) == {"op", "splits"} and exts[0]["op"] in SIDES
+            and isinstance(exts[0]["splits"], list) and len(exts[0]["splits"]) == 1)
 
 
 def _closes_whole(e: dict) -> bool:

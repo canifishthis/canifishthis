@@ -1,6 +1,7 @@
 # T1723 — City closures the owner says yes to, for 1.1.0
 
-Status: OPEN — the owner said yes to cards 11 to 19; those 13 closures are in the data source. 21 Mile Creek and Chilliwack's nature areas are next.
+Status: OPEN — the owner said yes to cards 11 to 19; those 13 closures are in the data source, and 21 Mile Creek
+(card 20) down to its drinking water line. Chilliwack's nature areas and Maxwell Lake are next.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -54,9 +55,6 @@ Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape 
 
 ## Not in this ticket
 - Notes on docks and beaches (q-city-22 to 26) and Sardis Pond's ages (q-city-5): the app has no such note. New work with pictures first.
-- 21 Mile Creek and Chilliwack's nature areas (q-city-20, 21): only a part of a creek. They wait for outlines cut at the line, the way
-  T1722 is building it.
-- Maxwell Lake (q-city-9): an access notice, not a closure.
 
 ## Done when
 - On the Mac: an ATLAS build (new names and outlines join only there), then the bundle beside live. The binding diff moves only the
@@ -69,6 +67,8 @@ Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape 
   14, 15 (after the card showed both shapes of Sunstone Park), 16 and 18, and
   "Yes, close all five" on 17, with no note on any.
 - [x] 2026-12-22 — q-city-19: close Stocking Lake, and keep the book's boat rule beside it? "Yes, close it", no note.
-- [ ] 2026-12-22 — q-city-20, 21 Mile Creek: he picked yes and wrote: "just close it below rainbow lake? no town outline should be needed"
+- [x] 2026-12-22 — q-city-20, 21 Mile Creek: he picked yes and wrote: "just close it below rainbow lake? no town outline should be needed"
+- [ ] 2026-12-22 — Where should it end? Built: at the edge of the Province's drinking water area, 2.7 km above the mouth (card with a map).
+- [x] 2026-12-22 — q-city-9, Maxwell Lake: yes, "No public access". He wrote: "lake maxwell no public access should mean it is coloured grey too."
 - [x] 2026-12-22 — q-city-21, Chilliwack's nature areas: "Yes, once we have the outlines", no note.
 - [x] 2026-12-22 — q-city-22, a note for Nelson: yes, no note.

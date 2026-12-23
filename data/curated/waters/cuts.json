@@ -11830,6 +11830,33 @@
      ]
     }
    ]
+  },
+  {
+   "name": "TWENTYONE MILE CREEK",
+   "applies_to": {
+    "gnis_id": "30184"
+   },
+   "splits": [
+    {
+     "id": "twentyone_mile_creek__drinking_water_area_boundary",
+     "label": "edge of the drinking water area, 2.7 km above the mouth",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -122.99661,
+       50.133
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "[T1723, 2026-12-22] Where Whistler's fishing ban on 21 Mile Creek ends. SOURCE of the ban: whistler.ca alpine trail network page, Rainbow Mountain section: \"There is no fishing, camping or washroom activities in the watershed.\" SOURCE of the point: the Province's designated outline \"Twentyone Mile Community Watershed\" (WHSE_WATER_MANAGEMENT.WLS_COMMUNITY_WS_PUB_SVW, CW_CODE 119.007, water user Whistler, point of diversion PD43526). The creek's line (blk 356360066) crosses that outline once, 2,698 m above its mouth. HOW SURE: the crossing is exact on the Province's own lines; that the town's page means this same watershed is our reading (the page draws no line). ALTERNATIVES: the whole creek down to its mouth (the last 2.7 km lie outside the drinking water area, near town), or the intake itself (its point is not in a layer we could read). OWNER: \"just close it below rainbow lake? no town outline should be needed\"; the end point was then shown to him on a map.",
+     "_coord": [
+      -122.99661,
+      50.133
+     ]
+    }
+   ]
   }
  ]
 }

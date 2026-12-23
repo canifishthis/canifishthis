@@ -69,6 +69,10 @@ CITY = {
         "Surrey Lake Park page", None,
         "https://www.surrey.ca/parks-recreation/parks/surrey-lake-park",
         "dogs and water access (including fishing, boating and swimming) are not permitted in the water"),
+    "r2:twentyone_mile_creek_local@2-11": ("gnis:30184", "Resort Municipality of Whistler", "water_supply",
+        "Alpine trail network page, Rainbow Mountain section", None,
+        "https://www.whistler.ca/parks-recreation-culture/trails/alpine-trail-network/",
+        "There is no fishing, camping or washroom activities in the watershed."),
 }
 
 #: (T1722) the section of the Wildlife Area Regulations each unit cites
@@ -214,6 +218,23 @@ def test_the_guard_refuses_a_water_the_book_has_a_row_for():
     # a zone table naming the water is no row of its own: no clash
     del merged[book_row["entry_id"]]
     LC.check_against_book(merged, origin)
+
+
+def test_a_creek_may_be_closed_on_one_side_of_one_named_cut(tmp_path):
+    """(T1723, owner 2026-12-22: "just close it below rainbow lake? no town outline should be needed") 21 Mile Creek closes above
+    the edge of its drinking water area; the cut it names is a curated one. MUTATION: drop `_one_side` and the live source is refused."""
+    creek = LC.load()["r2:twentyone_mile_creek_local@2-11"]
+    [x] = creek["rules"][0]["extents"]
+    assert (creek["extents"], x["op"]) == ([{"op": "whole"}], "upstream_of")
+    cuts = json.loads(under_test.curated().waters.cuts.read_text())["waterbodies"]
+    [home] = [w for w in cuts for s in w["splits"] if s["id"] == x["splits"][0]]
+    assert f"gnis:{home['applies_to']['gnis_id']}" == creek["matched"][0]
+    for wrong in ({"op": "between", "splits": ["a", "b"]}, {"op": "upstream_of", "splits": ["a", "b"]}, {"op": "upstream_of"},
+                  {"op": "upstream_of", "splits": ["a"], "mainstem_only": True}):
+        e = json.loads(json.dumps(creek))
+        e["rules"][0]["extents"] = [wrong]
+        with pytest.raises(ValueError):
+            LC.load(_file(tmp_path, [e]))
 
 
 def test_stocking_lake_alone_may_stand_beside_its_book_row():

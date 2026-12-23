@@ -1,5 +1,5 @@
 {
- "_about": "T981, T1720: waters a local authority closes to fishing, Region 2. AUTHORED, ACCEPTED ROWS ONLY (Lost Lagoon: owner 2026-11-21; Metro Vancouver's drinking-water areas: owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). A second entry source beside synopsis/ (pipeline.regs.local_closures): one water's or one area's whole closure per entry, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Godwin Lake, Surrey Lake, Salish Pond, Diefenbaker Park Pond, Sunstone Park Pond, Rainbow Lake.",
+ "_about": "T981, T1720: waters a local authority closes to fishing, Region 2. AUTHORED, ACCEPTED ROWS ONLY (Lost Lagoon: owner 2026-11-21; Metro Vancouver's drinking-water areas: owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). A second entry source beside synopsis/ (pipeline.regs.local_closures): one water's or one area's whole closure per entry, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Godwin Lake, Surrey Lake, Salish Pond, Diefenbaker Park Pond, Sunstone Park Pond, Rainbow Lake, Twentyone Mile Creek.",
  "region": "2",
  "entries": [
   {
@@ -568,6 +568,50 @@
      "extents": [
       {
        "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Resort Municipality of Whistler",
+    "short": "Resort Municipality of Whistler",
+    "instrument": "Alpine trail network page, Rainbow Mountain section",
+    "url": "https://www.whistler.ca/parks-recreation-culture/trails/alpine-trail-network/",
+    "quote": "There is no fishing, camping or washroom activities in the watershed.",
+    "place": "water_supply"
+   }
+  },
+  {
+   "entry_id": "r2:twentyone_mile_creek_local@2-11",
+   "name": "TWENTYONE MILE CREEK",
+   "display_name": "Twentyone Mile Creek",
+   "region": "2",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "gnis:30184"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "twentyone_mile_creek_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "upstream_of",
+       "splits": [
+        "twentyone_mile_creek__drinking_water_area_boundary"
+       ]
       }
      ],
      "authority": "superior"
