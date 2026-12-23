@@ -31,7 +31,7 @@ import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/d
 import type { ReleaseLoader } from "@app/data/release";
 import { InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
          useSalmonCard, useSalmonHold, useNet, usePageSubject,
-         useDaylight, useFrameView, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useWater, type LatLon, type RegsStart } from "@app/ui";
+         useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import type { FishImages } from "./regs/types";
@@ -164,7 +164,10 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const regsWait = useDelayedShow(!!loader && !regsError && (!regs || !mapRead.settled || salmonHold));
   // (T230) the provincial in-season changes matched to this water / part, in effect on THE day (informational)
   // (T517) the page covers the map entry holding its part (`inSeasonPageOf`)
-  const inSeasonPage = useInSeasonPage(pageItem, inputs.value?.partIx ?? null, entries);
+  // (T1782) an unnamed creek's page: the named water it runs into, for the notices that are on tributaries too
+  const creekPage = useCreekInSeasonPage(store.value ?? null, source, subject?.kind === "section" ? subject.sid : null, inputs.value?.key?.kind ?? null);
+  const waterPage = useInSeasonPage(pageItem, inputs.value?.partIx ?? null, entries);
+  const inSeasonPage = waterPage ?? creekPage;
   // (T520) where each lands: core's `inSeasonCover` over the water's section lines (read only for a part-covering change)
   const inSeasonLines = useReleaseLines(loader ?? null);
   const { banners: inSeason, pending: inSeasonComing } = useInSeasonBanners(store.value ?? null, inSeasonLines, inSeasonPage, day);

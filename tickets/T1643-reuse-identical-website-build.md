@@ -6,7 +6,7 @@ Status: IN PROGRESS — the owner picked B (2026-12-22); the bug fix and the fas
 |---|---|---|---|---|
 | T1643 | Reuse the website build when nothing changed | IN PROGRESS | — | reuse an identical build; Chrome before the build |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Source: the owner, 2026-12-21, verbatim: "could we make the build more effiencent. like it should know which pages need to be

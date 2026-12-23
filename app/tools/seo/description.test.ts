@@ -44,6 +44,16 @@ describe("openWindows (T1042)", () => {
   });
 });
 
+describe("(T1704) a water whose every part is tidal", () => {
+  const tidal = { ...part([boats("No powered boats")], null), status: "tidal" as const };
+  it("says the federal tidal rules apply, never the B.C. synopsis; a river tidal only at its mouth keeps its own facts", () => {
+    expect(descriptionOf(m([1], "1", [tidal, tidal]), "Nitinat Lake", "Malachan"))
+      .toBe("Nitinat Lake fishing regulations, B.C. (near Malachan, Region 1): Tidal water: the federal (DFO) tidal fishing rules apply.");
+    expect(descriptionHasFacts(m([1], "1", [tidal]))).toBe(true);
+    expect(factsOf(m([1], "1", [tidal, part([boats("No powered boats")])]))).toEqual(["No powered boats"]);
+  });
+});
+
 describe("descriptionOf facts (T1042, owner 2026-11-23: season windows)", () => {
   const A = m([2], "2", [part([boats("No powered boats on parts"), dayRows, gear, licence], [{ bits: 0, days: 120 }, { bits: 1, days: 61 }, { bits: 0, days: 184 }])]);
   const B = m([2], "2", [part([licence], [{ bits: 1, days: 151 }, { bits: 0, days: 214 }])]);

@@ -23,6 +23,7 @@
 // Stored at private/push/tokens/<sha256(token)>.json — never backed up (backup.ts `personalKind`: "never"): a lost store
 // is rebuilt by the phones: one with notifications on registers its token again when it changed, or when its last
 // register is over PUSH_REFRESH_MS (7 days) old (packages/data notify/push.ts).
+import { NOTICE_REGION } from "./dfo/notices";
 import { STATE_KEYS } from "./dfo/state";
 import { jsonResponse, readJsonBody, type R2BucketLike } from "./io";
 import { dailyTotal, LIMIT_PREFIXES, listKeys, PUSH_NEW_TOKENS_PER_DAY_TOTAL, rateLimit, sha256hex, noSalt, type ReportEnv } from "./reports";
@@ -680,6 +681,7 @@ export function dfoAnswersChanged(prev: unknown, next: unknown): boolean {
   // left out: no stretch can show it.
   const unreadNext = ((nx.issues as { unread?: Record<string, string> } | undefined)?.unread) ?? {};
   const read = new Set(Object.keys((nx.regions ?? {}) as object).filter((s) => !(s in unreadNext)));
+  read.add(NOTICE_REGION); // (T1645) the approved notices are of no page: every run publishes them all
   const view = (ix: Record<string, unknown>) => {
     const regions: Record<string, unknown> = {};
     for (const [slug, r] of Object.entries((ix.regions ?? {}) as Record<string, Record<string, unknown>>))
@@ -698,5 +700,8 @@ export function wakeReason(job: "gauges" | "dfo" | "inseason", ok: boolean, coun
   if (job === "dfo") return (counts.answersChanged ?? 0) > 0 ? "dfo" : null;
   if (!ok) return null;
   if (job === "gauges") return (counts.stations ?? 0) > 0 && (counts.unchanged ?? 0) < (counts.asked ?? 0) ? "gauges" : null;
-  return (counts.new ?? 0) + (counts.changed ?? 0) + (counts.removed ?? 0) > 0 ? "inseason" : null;
+  // (T1690) only the run that changed the notices: new / changed / removed stand until the page moves again, and woke every
+  // iPhone at every later run; or the run that first reads a notice's new water or hand-set date from the curated links
+  if ((counts.linked ?? 0) > 0) return "inseason";
+  return (counts.moved ?? 0) > 0 && (counts.new ?? 0) + (counts.changed ?? 0) + (counts.removed ?? 0) > 0 ? "inseason" : null;
 }

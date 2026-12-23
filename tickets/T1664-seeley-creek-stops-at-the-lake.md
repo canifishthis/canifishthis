@@ -6,7 +6,7 @@ Status: OPEN — the owner answered on 2026-12-22, not built.
 |---|---|---|---|---|
 | T1664 | Seeley Creek's row stops at Seeley Lake | OPEN | — | the row's extent, the release build (atlas only if the lake cut is missing), the binding diff, a PR (W69 second review) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-12-22, a tap on his findings page, q-answers-4, "Should the Seeley Creek rule stop at the lake, or cover the whole creek?":

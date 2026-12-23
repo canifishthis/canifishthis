@@ -8,13 +8,14 @@ import type {
   SplitPreview, Tributary,
 } from "../types";
 import { getReviewer, isTyping, setReviewer } from "../review";
+import { answered, enterSaves } from "../keys";
 import { MapPanel, type EditPoint } from "./MapPanel";
 import { ExtentFixEditor, loadOps } from "./ExtentFixEditor";
 import { effectHead, extentParts, fixParts, partsText, piecesParts, type Part } from "../extentWords";
 import { failed } from "../failures";
 import { current as writeThrough, keyOf as wtKey, subscribe as onWriteThrough } from "../curatedSave";
 import {
-  CONFIRMED_AS_IS, addPiece, cannotEditOf, dropPiece, effectOf, heldBy, incompletePieces, inlineAction, markBody, newCutsOf, offerProposal, oneProposal, previewOf,
+  CONFIRMED_AS_IS, addPiece, betweenCuts, cannotEditOf, dropPiece, effectOf, heldBy, incompletePieces, inlineAction, markBody, newCutsOf, offerProposal, oneProposal, previewOf,
   proposesCuts, useExistingCut, saveWords, statusLine, withPiece, type DfoCall, type DfoEffect, earlierDiff, sameTribCall, tribWords, tribWarnings,
   sideStreamsWhy,
 } from "../dfoExtent";
@@ -578,7 +579,7 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       if (isTyping(ev.target) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      if (ev.key === "Enter") { void submit(); ev.preventDefault(); return; }
+      if (ev.key === "Enter") { if (enterSaves(ev)) { void submit(); ev.preventDefault(); } return; }
       const a = ev.key === "y" ? "y" : ev.key === "n" ? "n" : ev.key === "?" ? "?" : null;
       if (!a) return;
       const c = (["T", "R"] as const).find((k) => !answers[k]);
@@ -800,7 +801,7 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
                   {(["y", "n", "?"] as CheckAnswer[]).map((a) => (
                     <button key={a} type="button" className={`ans ans-${a === "?" ? "q" : a}${answers[c] === a ? " on" : ""}`}
                       aria-pressed={answers[c] === a} data-testid={`dfo-${c}-${a}`}
-                      onClick={() => setAnswers((x) => ({ ...x, [c]: a }))}>{a}</button>
+                      onClick={(ev) => answered(ev, () => setAnswers((x) => ({ ...x, [c]: a })))}>{a}</button>
                   ))}
                 </span>
               </div>
@@ -812,7 +813,7 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
                   <button key={c.v} type="button" role="radio" aria-checked={call === c.v} disabled={off}
                     className={`dfo-call${call === c.v ? " on" : ""}`} data-testid={`dfo-call-${c.v}`}
                     title={off ? now.cannot_change.join("; ") : c.hint}
-                    onClick={() => { setCall(c.v); setFixPreview(null); }}>
+                    onClick={(ev) => answered(ev, () => { setCall(c.v); setFixPreview(null); })}>
                     <b>{c.words}</b>
                   </button>
                 );
@@ -842,9 +843,7 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
                     // two cuts off one reference ("100 m up and down of the weir"): the first piece between them, on
                     // the waters and tributary call it already holds
                     if (refs.length !== 2) return;
-                    setFixes((cur) => withPiece(cur, 0, { scope: "entry", op: "between",
-                      points: refs.map((r) => ({ kind: "new" as const, split_id: r })),
-                      items: cur[0]?.items ?? [], tributaries: cur[0]?.tributaries ?? null }));
+                    setFixes((cur) => betweenCuts(cur, refs));
                     setFixPreview(null);
                   }} />
                 </Fold>
