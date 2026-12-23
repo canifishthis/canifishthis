@@ -28,6 +28,7 @@ import { DoneBar } from "./DoneBar";
 import { bringIntoView, CoachScrollContext, type Measurable } from "./coachScroll";
 import { CAPPED_SCALE, TYPE } from "./type";
 import { SPACE, type Palette } from "./theme";
+import { radioKeyProps } from "./radioKeys";
 import { errorTone } from "@app/core";
 import { toneColour } from "./tone";
 
@@ -196,7 +197,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
       <Text accessibilityRole="header" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{E.title(gauge.stationName)}</Text>
       {quantities.length > 1 && (
         <Field palette={palette} label={E.quantity}>
-          <View accessibilityRole="radiogroup" aria-label={E.quantity} style={row}>
+          <View accessibilityRole="radiogroup" aria-label={E.quantity} {...radioKeyProps()} style={row}>
             {quantities.map((q) => (
               <Chip key={q} palette={palette} look="choice" label={CONDITIONS_WORDS.quantity[q]} on={quantity === q}
                     testID={`alert-form-q-${q}`}
@@ -214,7 +215,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
         </Field>
       )}
       <Field palette={palette} label={E.condition}>
-        <View accessibilityRole="radiogroup" aria-label={E.condition} style={row}>
+        <View accessibilityRole="radiogroup" aria-label={E.condition} {...radioKeyProps()} style={row}>
           {ALERT_DIRECTIONS.map((d) => (
             <Chip key={d} palette={palette} look="choice" label={E.directions[d]} on={direction === d}
                   testID={`alert-form-${d}`} onPress={() => setDirection(d)} />
@@ -222,7 +223,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
         </View>
       </Field>
       <Field palette={palette} label={E.line}>
-        <View accessibilityRole="radiogroup" aria-label={E.line} style={row}>
+        <View accessibilityRole="radiogroup" aria-label={E.line} {...radioKeyProps()} style={row}>
           <Chip palette={palette} look="choice" label={E.lineKinds.value} on={lineKind === "value"} testID="alert-form-line-value"
                 onPress={() => { setLineKind("value"); setBad(false); }} />
           <Chip palette={palette} look="choice" label={E.lineKinds.percentile} on={lineKind === "percentile"}
@@ -252,7 +253,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
       )}
       {percentile && (
         <Field palette={palette} label={E.percentile}>
-          <View accessibilityRole="radiogroup" aria-label={E.percentile} style={row}>
+          <View accessibilityRole="radiogroup" aria-label={E.percentile} {...radioKeyProps()} style={row}>
             {PERCENTILE_PRESETS.map((x) => (
               <Chip key={x} palette={palette} look="choice" label={E.presets(x)} on={pct === x} testID={`alert-form-p${x}`}
                     onPress={() => { setPct(x); setBad(false); }} />
