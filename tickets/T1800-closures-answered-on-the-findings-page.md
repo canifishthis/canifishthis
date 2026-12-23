@@ -27,6 +27,8 @@ Affects: data
 | q-closures-puntledge | **lower** | "At the lower falls", not the book's 450 m |
 | r4-bighorn | **yes** | Bighorn (Ram) Creek and its side creeks release all trout and char, with no bait |
 | r4-bighorn-closure | **yes** | they also read closed Sept 1-Oct 31 |
+| q-closures-somass | **yes** | "Yes, move it" |
+| q-closures-wigwam | **no**, then moved | 10:37 PM: "for now i wil say no keep ours but if you come back and still disagree i will look again". 10:44 PM, after the road was measured: "okay we are moving it make sure this evidence goes to the chat finding all the evidence" |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
@@ -69,19 +71,24 @@ place "downstream from the base of Stotan Falls" starts at the same point.
 - `329520687` (1.5 ha, 1,763 m from Bluey Lake) and `329522178` (0.2 ha, 1,865 m): twelve lakes now. The next unnamed lake is 2,236 m away.
 - Ten marshes also lie within 2 km. They are not lakes in the Province's map, the card did not ask about them, and they stay as they are.
 
-**Bighorn (Ram) Creek** (Region 4, p.35; RULINGS E51)
-- Its row only says "A tributary of Wigwam River; see Wigwam River", so no rule reached it. The Wigwam row that includes tributaries (above
-  km 42, p.40) now also binds the creek and its side creeks: all trout and char released, bait ban, No Fishing Sept 1-Oct 31.
-- Against: the creek joins just below that row's lower end, so the book does not say which Wigwam row it means. Both rows release and ban
-  bait; only this one closes. The mouth is 5.5 m from the cut, and RULINGS T9 (a creek at a
-  confluence cut goes with both sides) points the same way.
+**Wigwam River and Bighorn (Ram) Creek** (Region 4, p.35 and p.40; RULINGS E51)
+- The line between the two Wigwam rows is at km 42 of the forest road, 22,684 m up, not at the open recreation site at Bighorn Creek
+  (26,352 m, km 44). The 3.7 km between them, and the creeks into it, now read closed Sept 1-Oct 31.
+- Bighorn Creek's row only says "A tributary of Wigwam River; see Wigwam River". It joins at 26,346 m, so it is now a tributary of the row
+  above km 42, which includes tributaries: the creek and its side creeks release all trout and char, ban bait and close Sept 1-Oct 31.
+  Its Class II water now comes through that row too (`pipeline/regs/classified_waters.py`).
+- Against: nobody has seen a km 42 sign or the old site, and the site at the old point is the only one still open.
+
+**Somass River** (Region 1, p.18): the tidal end is at the signs at the top of the rapids, 5,712 m up, not 191 m lower in the pool. The
+Aug 25-Nov 15 closure, DFO's three places there and the tidal water all meet at the new point. From May 1 to Aug 24 the top 120 m of the
+Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO closes that pool to all finfish May 1 to Sept 30.
 
 **Seton Lake and Morice Lake: a note** (Region 3, p.32; Region 6, p.52; RULINGS E2, as T1661 did for Weaver Lake)
 - `seton_river.r4` on Seton Lake: "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake", No Fishing Apr 1-May 31. The
   780 m above the dam is part of the lake on the map, so the river's closure stopped at the dam.
 - `morice_river.r8` on Morice Lake: "from fishing boundary signs near outlet of Morice Lake", closed all year. The sign's printed point is
   in the lake, 121 m from the river.
-- Neither row states a stretch of its own any more (it said `whole`, which would cut the note away), as the Kootenay River's row. The rest of both lakes stays as it is. The closed part in colour on the map is a second step: it changes the look, so pictures first.
+- Neither row states a stretch of its own any more (it said `whole`, which would cut the note away), as the Kootenay River's row. The rest of both lakes stays as it is. The closed part in colour on the map is T1801.
 
 ## New words (proposals until the owner agrees)
 "Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river", "Zymoetz

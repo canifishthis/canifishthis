@@ -28,6 +28,7 @@ DAM, BELOW_DAM = "campbell_river__strathcona_dam", "campbell_river__strathcona_d
 STOTAN = "puntledge_river__base_of_stotan_falls"
 BIGHORN, WIGWAM = "r4:bighorn_ram_creek@4-2", "r4:wigwam_river_upstream_of_the_forest_service_recreation_site@4-2"
 KM42 = "wigwam_river__wigwam_km42_ram_fsr"
+TIDAL_END = "somass_river__tidal_boundary_at_papermill_dam"
 BLUEY = "r8:bluey_lake_potholes@8-6"
 ADDED = ["329520687", "329522178"]          # 1,763 m and 1,865 m from Bluey Lake, shore to shore
 
@@ -76,7 +77,7 @@ def test_the_new_cuts_say_what_they_are_and_the_guess_says_so():
     assert cuts[GORGE_TOP]["confidence"] == "low" and "A GUESS, not a sign" in cuts[GORGE_TOP]["_note"]
 
 
-@pytest.mark.parametrize("cut", [CROSSING, GORGE_TOP, NORTHROP_JOIN, KM38, HALFWAY, ALBERT, DAM, BELOW_DAM, STOTAN])
+@pytest.mark.parametrize("cut", [CROSSING, GORGE_TOP, NORTHROP_JOIN, KM38, HALFWAY, ALBERT, DAM, BELOW_DAM, STOTAN, KM42, TIDAL_END])
 def test_each_cut_carries_its_own_evidence(cut):
     """Owner 2026-12-22: "make sure for all changes we add the evidence to the splits. themselves as they are
     consumed."; "make sure it is compiled as why it was the selected point and alternatives to the location if any exist" """
@@ -213,36 +214,47 @@ def test_the_note_binds_the_lake_and_the_other_rules_of_the_row_stay(entry_id, n
     assert _build(entry, _rule(entry, note_id), graph, registry, [river]) == []
 
 
-def _wigwam():
-    """The Wigwam cut at km 42, Bighorn Creek joining just below the cut, a creek on each."""
+def _wigwam(cut_at=22684):
+    """The Wigwam cut at km 42, Bighorn Creek joining 3.7 km above it, a creek on each."""
     w = River()
-    w.piece("wigwam below", "wigwam", 0, 30000, None, "split:" + KM42)
-    w.piece("wigwam above", "wigwam", 30000, 60000, "split:" + KM42)
-    w.joins("wigwam above", "wigwam below", 30000, "continuation")
+    w.piece("wigwam below", "wigwam", 0, cut_at, None, "split:" + KM42)
+    w.piece("wigwam above", "wigwam", cut_at, 60000, "split:" + KM42)
+    w.joins("wigwam above", "wigwam below", cut_at, "continuation")
     w.piece("bighorn", "bighorn", 0, 20000)
-    w.joins("bighorn", "wigwam below", 29900)
+    w.joins("bighorn", "wigwam above" if cut_at < 26346 else "wigwam below", 26346)
     for on, at in (("wigwam below", 9000), ("wigwam above", 40000), ("bighorn", 5000)):
         w.piece("creek on " + on, "creek on " + on, 0, 900)
         w.joins("creek on " + on, on, at)
-    return w.graph(), {"gnis:27703": _item("gnis:27703", ("wigwam below", "wigwam above"), (KM42, "split:" + KM42)),
-                       "gnis:12449": _item("gnis:12449", ("bighorn",))}
+    return w.graph(), {"gnis:27703": _item("gnis:27703", ("wigwam below", "wigwam above"), (KM42, "split:" + KM42))}
 
 
 @pytest.mark.parametrize("rule_id,take,may_target,months", [
     ("wigwam_river_upstream_km42.r1", 0, False, (9, 10)), ("wigwam_river_upstream_km42.r2", 0, True, None),
     ("wigwam_river_upstream_km42.r3", None, None, None)])
-def test_bighorn_creek_and_its_side_creeks_take_the_wigwam_row_that_includes_tributaries(rule_id, take, may_target, months):
+def test_bighorn_creek_and_its_side_creeks_take_the_upper_wigwam_rows_rules(rule_id, take, may_target, months):
     entry = _raw(WIGWAM)
     rule = _rule(entry, rule_id)
     dates = (rule.get("when") or {}).get("dates")
     assert (rule.get("take"), rule.get("may_target"), dates and (dates[0]["from_month"], dates[0]["to_month"])) == (
         take, may_target, months)
-    graph, registry = _wigwam()
-    assert _build(entry, rule, graph, registry, ["gnis:27703"]) == ["bighorn", "creek on bighorn", "creek on wigwam above", "wigwam above"]
-    rule["extents"] = rule["extents"][:1]            # mutation: as before, nothing reaches the creek
-    assert _build(entry, rule, graph, registry, ["gnis:27703"]) == ["creek on wigwam above", "wigwam above"]
+    assert _build(entry, rule, *_wigwam()) == ["bighorn", "creek on bighorn", "creek on wigwam above", "wigwam above"]
+    # mutation: with the line where it was, at the creek's mouth, nothing reaches the creek
+    assert _build(entry, rule, *_wigwam(26352)) == ["creek on wigwam above", "wigwam above"]
 
 
-def test_bighorn_creeks_own_row_points_at_the_wigwam_and_its_water_is_the_one_bound():
+def test_the_wigwams_line_is_at_km_42_and_both_rows_use_it():
+    assert _cuts()[KM42]["anchor"]["coord"] == [-114.97682, 49.20287]             # 22,684 m; was 26,352 m, at Bighorn Creek
+    lower = _raw("r4:wigwam_river_downstream_of_the_access_road_adjacent_to_km_42@4-2")
+    assert {r["rule_id"]: r["extents"] for e in (lower, _raw(WIGWAM)) for r in e["rules"]} == {
+        **{f"wigwam_river_downstream_km42.r{n}": [{"op": "downstream_of", "splits": [KM42]}] for n in (1, 2)},
+        **{f"wigwam_river_upstream_km42.r{n}": [{"op": "upstream_of", "splits": [KM42]}] for n in (1, 2, 3)}}
+
+
+def test_bighorn_creeks_own_row_only_points_at_the_wigwam():
     row = _raw(BIGHORN)
     assert (row["matched"], WIGWAM in row["see"][0]["entry_ids"], "rules" in row) == (["gnis:12449"], True, False)
+
+
+def test_the_somass_turns_tidal_at_the_top_of_the_rapids():
+    assert _cuts()[TIDAL_END]["anchor"]["coord"] == [-124.85653, 49.27602]        # 5,712 m; was 5,521 m, below the rapids
+    assert TIDAL_END in _rule(_raw("r1:somass_river@1-7"), "somass_river.r1")["extents"][0]["splits"]
