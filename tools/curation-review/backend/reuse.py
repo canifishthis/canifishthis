@@ -24,7 +24,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from pipeline.regs.parsing import io
-from pipeline.regs.parsing.catalogue_parts.walk import iter_extents
+from pipeline.regs.parsing.catalogue_parts.walk import RULE, SCOPE, iter_extent_lists, iter_extents
 from pipeline.atlas.reach.covered import covered_ids as _pipeline_covered_ids
 import answer
 import model_api
@@ -223,6 +223,10 @@ def invalidate_caches() -> None:
     build drew its splits from the old geometry."""
     for fn in _BUILD_CACHES:
         fn.cache_clear()
+    import reports                  # these two import this module: their own build-derived caches (reader reports'
+    import split_preview            # vintage, the cut preview's blue lines) are dropped here
+    reports._vintage.cache_clear()
+    split_preview._live_blks.cache_clear()
     answer.bundle_meta.cache_clear()
     import gc
     gc.unfreeze()           # (T755 follow-up) the old build's objects may be collected again; re-frozen once reloaded
@@ -1247,7 +1251,7 @@ def marks_delta(old: tuple, new: tuple) -> dict | None:
         return None
     _marks_record(new)
     keys, splits, cleared = set(), False, False
-    for line in data[n:].decode("utf-8").splitlines():
+    for line in data[n:].decode("utf-8").split("\n"):
         if not line.strip():
             continue
         try:
@@ -1750,13 +1754,24 @@ def post_mark(body: dict) -> dict:
             if found is None:
                 raise KeyError(target)
             e = found[1]
+            # the entry the reviewer READ: one edited (or rebuilt) since it was opened is refused, never marked unread
+            seen = body.get("entry_before")
+            if seen is None and body.get("checklist") is None:         # a checklist's digest says the same, checked above
+                raise ValueError("a mark on an entry names the entry it was made on (entry_before): reload the entry")
+            if seen is not None and seen != io.entry_digest(e):
+                raise ValueError(f"{target}: this entry changed since you opened it: reload the page and look again — "
+                                 "nothing was saved")
+            no = fix_refusals(e)
+            for f in body.get("extent_fix") or []:
+                if no.get(f.get("scope")):
+                    raise ValueError(f"{f['scope']}: this extent cannot be fixed here: {'; '.join(no[f['scope']])}")
             M.refuse_on_gate(target, check_entry(e)["errors"])
             V.refuse_unbuilt(scope, body.get("answers") or {}, entry_vintage(e))
             prints = F.entry_fingerprints(e, ctx, rule_id=body.get("rule_id")
                                           if scope == "rule" else None)
             pages = body.get("pages") or [p for p in e.get("source_pages") or []
                                           if isinstance(p, int)]
-            mark = M.Mark.model_validate({**body, "date": _dt.date.today().isoformat(),
+            mark = M.Mark.model_validate({**{k: v for k, v in body.items() if k != "entry_before"}, "date": _dt.date.today().isoformat(),
                                           "pdf_sha256": _pdf_sha256(), "pages": pages,
                                           "prints": prints})
             now = None
@@ -1849,6 +1864,14 @@ def entry_answer_context(entry_id: str) -> dict | None:
             "awaiting": False}
 
 
+def fix_refusals(e: dict) -> dict[str, list[str]]:
+    """{"entry" or a rule id: why an extent fix would lose something there} (`proposals.fix_refusals`)"""
+    from pipeline.regs.review.proposals import fix_refusals as refusals
+    got = {"entry" if role == SCOPE else e["rules"][path[1]]["rule_id"]: refusals(exts)
+           for path, exts, role in iter_extent_lists(e) if role in (SCOPE, RULE)}
+    return {k: v for k, v in got.items() if v}
+
+
 def entry_detail(entry_id: str) -> dict | None:
     """Full entry + its item's boundaries/variants + unused curated splits.
 
@@ -1860,6 +1883,7 @@ def entry_detail(entry_id: str) -> dict | None:
             continue
         item = _item_for_entry(e)
         vintage = entry_vintage(e)          # of the entry AS READ, before labels are stamped on
+        digest, refused = io.entry_digest(e), fix_refusals(e)
         reviewed = _entry_mark_state(e, _mark_states())["reviewed"]       # likewise
         lab = model_api.labels(e, entries_dir(), _place_namer())
         e = dict(e,
@@ -1891,6 +1915,10 @@ def entry_detail(entry_id: str) -> dict | None:
             # ONE VINTAGE ON SCREEN (T133): "current", or "awaiting build" with why and what to
             # run — the binding and the answer are this entry's only when current
             "vintage": vintage,
+            # what a mark on it sends back (`entry_before`): a mark is made on the entry the reviewer read
+            "digest": digest,
+            # why an extent fix cannot be made here, by scope ("entry" or a rule id); a scope it can has no line
+            "fix_refused": refused,
         }
     return None
 

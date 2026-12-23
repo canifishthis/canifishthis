@@ -64,7 +64,7 @@ describe("(T1191 P3, T1425 B) the place words as drawn", () => {
     const pick = { selected: null, town: null } as never;
     expect(sheetRows(pick, session).flatMap((r) => (r.t === "water" ? [r.same] : []))).toEqual(["Cariboo · near 100 Mile House", null]);
     render(<SearchSheet open top={0} palette={LIGHT} session={session} pick={pick} onAct={() => {}}
-                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} />);
+                        onOpenWater={() => {}} onClose={() => {}} statusIndex={null} source={{} as never} />);
     expect(screen.getByText("Lake · Cariboo · near 100 Mile House · MU 5-2")).toBeTruthy();
     expect(screen.getByText("Lake · Region 4 · MU 4-20 · near Kimberley · 8 km")).toBeTruthy();
   });
