@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { PixelRatio } from "react-native";
+import { Dimensions, PixelRatio } from "react-native";
 import { DaySheet } from "./DaySheet";
 import { dayRange } from "@app/core";
 import { LIGHT } from "../theme";
@@ -13,6 +13,8 @@ const NOW = new Date(2026, 10, 19, 9, 30);
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const draw = (scale: number) => {
+  // a phone's window: jsdom's own is 0 high, and a window too low for the sheet scrolls it at any size (T1707)
+  vi.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 1, fontScale: 1 });
   vi.spyOn(PixelRatio, "getFontScale").mockReturnValue(scale);
   render(<DaySheet open onClose={() => {}} palette={LIGHT} day={null} onDay={() => {}} range={dayRange(NOW, null)} now={NOW} anchor="regs-date" />);
 };
