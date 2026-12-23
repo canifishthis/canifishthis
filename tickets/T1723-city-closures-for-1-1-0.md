@@ -1,10 +1,10 @@
 # T1723 — City closures the owner says yes to, for 1.1.0
 
-Status: OPEN — the owner said yes to cards 11 to 18; those 12 closures are in the data source. Stocking Lake waits for his answer.
+Status: OPEN — the owner said yes to cards 11 to 19; those 13 closures are in the data source. 21 Mile Creek and Chilliwack's nature areas are next.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | his answer to q-city-19 (Stocking Lake), then the Mac's atlas build and binding diff before merge |
+| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | the outlines for q-city-20 and 21, then the Mac's atlas build and binding diff before merge |
 
 Release: next release
 Affects: data
@@ -68,4 +68,7 @@ Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape 
 - [x] 2026-12-22 — Which of these waters should the app show as closed? On the findings page he picked "Yes, close it" on q-city-11, 12, 13,
   14, 15 (after the card showed both shapes of Sunstone Park), 16 and 18, and
   "Yes, close all five" on 17, with no note on any.
-- [ ] 2026-12-22 — q-city-19: close Stocking Lake, and keep the book's boat rule beside it?
+- [x] 2026-12-22 — q-city-19: close Stocking Lake, and keep the book's boat rule beside it? "Yes, close it", no note.
+- [ ] 2026-12-22 — q-city-20, 21 Mile Creek: he picked yes and wrote: "just close it below rainbow lake? no town outline should be needed"
+- [x] 2026-12-22 — q-city-21, Chilliwack's nature areas: "Yes, once we have the outlines", no note.
+- [x] 2026-12-22 — q-city-22, a note for Nelson: yes, no note.

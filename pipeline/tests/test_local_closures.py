@@ -37,6 +37,10 @@ CITY = {
         "Trail-based events page", None,
         "https://cumberland.ca/trail-based-events/",
         "Swimming, boating and fishing are prohibited in Village reservoirs. ... (Allen, Hamilton, Stevens, Henderson Lakes or No. 2 Reservoir)."),
+    "r1:stocking_lake_local@1-5": ("wbk:329101323", "Town of Ladysmith", "water_supply",
+        "Parks and trails brochure, January 4, 2023, Stocking Lake Trail", None,
+        "https://www.ladysmith.ca/docs/default-source/2018-parks-rec/2023-01-04-park-trail-brochure.pdf?sfvrsn=3ff4f6db_0",
+        "This is the community water supply; no camping, swimming, fishing or boating permitted."),
     "r1:swan_lake_local@1-1": ("wbk:329676327", "Swan Lake Christmas Hill Nature Sanctuary", "nature_sanctuary",
         "Visitors' guide", None,
         "https://www.swanlake.bc.ca/visitors-guide/",
@@ -210,6 +214,21 @@ def test_the_guard_refuses_a_water_the_book_has_a_row_for():
     # a zone table naming the water is no row of its own: no clash
     del merged[book_row["entry_id"]]
     LC.check_against_book(merged, origin)
+
+
+def test_stocking_lake_alone_may_stand_beside_its_book_row():
+    """(T1723, owner 2026-12-22) The closure and the book's "No powered boats" both hold on Stocking Lake; the pair is named,
+    and only while the book's row rules boats alone. MUTATION: drop `BESIDE` and the live corpus no longer reads."""
+    lake, row = "r1:stocking_lake_local@1-5", "r1:stocking_lake@1-5"
+    assert LC.BESIDE == {lake: row}
+    boats = {"entry_id": row, "matched": ["wbk:1"], "rules": [{"type": "vessel_rule"}]}
+    merged = {lake: {"entry_id": lake, "matched": ["wbk:1"]}, row: boats}
+    origin = {lake: LC.SOURCE, row: "synopsis", "r1:other@1-5": "synopsis"}
+    LC.check_against_book(merged, origin)
+    with pytest.raises(SystemExit, match="which the book's r1:stocking_lake@1-5, r1:other@1-5 already rules"):
+        LC.check_against_book({**merged, "r1:other@1-5": {**boats, "entry_id": "r1:other@1-5"}}, origin)
+    with pytest.raises(SystemExit, match=r"that row now holds \['retention_limit', 'vessel_rule'\]"):
+        LC.check_against_book({**merged, row: {**boats, "rules": [{"type": "vessel_rule"}, {"type": "retention_limit"}]}}, origin)
 
 
 def test_the_accepted_rows_are_the_ones_the_owner_said_yes_to():

@@ -33,7 +33,8 @@ same water (`r2:lost_lagoon@2-8`), which `check_against_book` then refuses.
 NEVER BESIDE A BOOK ROW (`check_against_book`): a ONE-WATER closure on a water the synopsis has a water row for is
 refused. The two would answer the angler from two documents with no ruling on which; such a water is an owner call, kept
 in the ticket. An AREA closure is not asked: it closes only the length inside the area, as a park's closure does, and the
-book's row keeps the rest of the river (the Seymour River's row above and below its watershed line).
+book's row keeps the rest of the river (the Seymour River's row above and below its watershed line). The owner's calls so
+far are `BESIDE`, one named pair each; every other pair is refused.
 """
 from __future__ import annotations
 
@@ -56,6 +57,10 @@ WHOLE = [{"op": "whole"}]
 AREA_KEYS = {"op", "area_id", "outside_items"}
 #: (T1722) what a rule of an area's own rules may be: an hours closure, where an angler may stand, or a sentence as printed
 AREA_RULES = ("retention_limit", "method_rule", "advisory")
+
+#: (T1723, owner 2026-12-22, card q-city-19: "Yes, close it", with the book's "No powered boats" kept under it) the pairs that
+#: may stand on one water: {the closure: the one book row beside it}. The row rules only boats, so the two never disagree.
+BESIDE = {"r1:stocking_lake_local@1-5": "r1:stocking_lake@1-5"}
 
 
 class LocalClosureError(ValueError):
@@ -212,7 +217,12 @@ def check_against_book(merged: dict[str, dict], origin: dict[str, str]) -> None:
         for item in e.get("matched") or []:
             rows.setdefault(item, []).append(eid)
     clash = [f"{eid} closes {item}, which the book's {', '.join(rows[item])} already rules"
-             for eid, e in sorted(local.items()) for item in e.get("matched") or [] if item in rows]
+             for eid, e in sorted(local.items()) for item in e.get("matched") or []
+             if item in rows and rows[item] != [BESIDE.get(eid)]]
+    # the pair was ruled on a row that holds no word on fishing itself: a later book that adds one asks the owner again
+    clash += [f"{eid} stands beside {row} by the owner's call on its boat rule, and that row now holds {sorted(kinds)}"
+              for eid, row in BESIDE.items() if eid in local and row in merged
+              for kinds in [{r.get("type") for r in merged[row].get("rules") or []}] if kinds != {"vessel_rule"}]
     if clash:
         raise SystemExit("local closures beside a synopsis row (T981: an owner call, never both):\n  "
                          + "\n  ".join(clash))

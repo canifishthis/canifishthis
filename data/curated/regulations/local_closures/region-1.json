@@ -1,5 +1,5 @@
 {
- "_about": "T1720: waters a local authority closes to fishing, Region 1. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). One area's whole closure, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Allen Lake, Hamilton Lake, Stevens Lake, Henderson Lake, No. 2 Reservoir, Swan Lake.",
+ "_about": "T1720: waters a local authority closes to fishing, Region 1. AUTHORED, ACCEPTED ROWS ONLY (owner 2026-12-22, \"yes\", \"Make sure proper source is there\"). One area's whole closure, its authority cited. Written by pipeline.regs.local_closures.write_region. T1722 (owner 2026-12-22, \"we want them in this release\"): the National Wildlife Areas here. T1723 (owner 2026-12-22, \"yes\" to each card on the findings page): the city closures of Allen Lake, Hamilton Lake, Stevens Lake, Henderson Lake, No. 2 Reservoir, Swan Lake, Stocking Lake.",
  "region": "1",
  "entries": [
   {
@@ -437,6 +437,47 @@
     "url": "https://www.swanlake.bc.ca/visitors-guide/",
     "quote": "NO HUNTING / FISHING / BOATING",
     "place": "nature_sanctuary"
+   }
+  },
+  {
+   "entry_id": "r1:stocking_lake_local@1-5",
+   "name": "STOCKING LAKE",
+   "display_name": "Stocking Lake",
+   "region": "1",
+   "regs_verbatim": "No Fishing",
+   "matched": [
+    "wbk:329101323"
+   ],
+   "extents": [
+    {
+     "op": "whole"
+    }
+   ],
+   "rules": [
+    {
+     "rule_id": "stocking_lake_local.r1",
+     "type": "retention_limit",
+     "verbatim": "No Fishing",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole"
+      }
+     ],
+     "authority": "superior"
+    }
+   ],
+   "authority": {
+    "body": "Town of Ladysmith",
+    "short": "Town of Ladysmith",
+    "instrument": "Parks and trails brochure, January 4, 2023, Stocking Lake Trail",
+    "url": "https://www.ladysmith.ca/docs/default-source/2018-parks-rec/2023-01-04-park-trail-brochure.pdf?sfvrsn=3ff4f6db_0",
+    "quote": "This is the community water supply; no camping, swimming, fishing or boating permitted.",
+    "place": "water_supply"
    }
   }
  ]
