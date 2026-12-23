@@ -1,11 +1,11 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 04:45Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 05:10Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## Today
 Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which holds #1220's commit.
 
-## 1. PRs that wait for this build (do not arm them before it)
+## 1. PRs that wait for this build (never arm them one by one: they land together, by the steps page)
 - #1135 December book, #1141 three late rulings (both T1179).
 - #1224 (T1653, T1660 to T1664; new atlas) six fixes Dawson already ruled on. A reach run on the old atlas stops: wbk:328991062
   is only in the new one. Check that the new registry also holds seeley_creek__seeley_lake and south_atnarko_river__tenas_lake.
@@ -48,13 +48,5 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
 
 ## Steps
-1. One local branch, never pushed: origin/main plus all of 1 and 2. (#1135 and #1141 merged together clean on 12-22.)
-2. `scripts/fast-fail.sh`, then `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
-3. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full <the run in data/generated/side/next/reaches/>`.
-   Only the waters in the PRs' Lines may move. T1656: only waters that touch the Creston area. #1141: the log says "marshes read as
-   lakes (P9): N", 45 plus the Okanagan oxbows. T1645: both new cuts on the Silver Salmon River are placed. Anything else moves:
-   arm nothing, ask Dawson.
-4. On that build: `--with-data` and `-m slow` tests; the answers diff (Robb Lake releases bull trout Aug 15 to Oct 15); one marsh's
-   card and map. #1135: `extract_synopsis --check-against pipeline/regs/extraction/baseline/2025-27.json`. #1181:
-   `.venv/bin/python -m pipeline.regs.local_closures --outside <bundle.sqlite>`, and the salmon size gate passes.
-5. Clean: arm them. T1656 only after Dawson has seen before and after pictures of Goat River and Corn Creek. Once merged: build the new atlas on main and promote it (plan part 3), before main goes into release/1.1.0.
+On their own page: `git show origin/notes:mac-build-steps.md`. Build first, then merge: one branch data/1-1-0, one build, one pull request.
+T1656 only after Dawson has seen before and after pictures of Goat River and Corn Creek; in the diff only waters that touch the Creston area move.
