@@ -134,18 +134,18 @@ def test_a_group_name_leads_to_the_waters_it_names(corpus):
 def test_a_pointer_opens_the_water_it_names_in_a_row_of_several(corpus, monkeypatch):
     """T687 (emulator, build 29): search "Vedder River" listed "Vedder River: see Chilliwack / Vedder Rivers", and opening
     it landed on the Chilliwack River above Vedder Crossing: the pointer opened the target row's FIRST water. It opens
-    the water the pointer row itself names, where the target row matches it (5 pointers move, every other one stays)."""
+    the water the pointer row itself names, where the target row matches it (6 pointers move, every other one stays)."""
     got = {r[1]: r[5] for r in RULES.see_pointer_rows(corpus)
            if r[1] in ("Vedder River", "Bear Lake", "Cedar Lake", "Mara Lake", "Waneta Reservoir", "Garbutt Lake")}
     assert got == {"Vedder River": "gnis:3062", "Bear Lake": "wbk:329101330", "Cedar Lake": "wbk:329522925",
                    "Mara Lake": "wbk:329518146", "Waneta Reservoir": "wbk:329262640",
                    "Garbutt Lake": "wbk:329524023"}          # names both of Norbury's waters: the first, as before
     before = RULES.see_pointer_rows(corpus)
-    # mutation: the first matched water again, and exactly those five move back
+    # mutation: the first matched water again, and exactly those six move back
     monkeypatch.setattr(RULES.see, "opens", lambda ce, te: te.matched[0] if te.matched else None)
     old = RULES.see_pointer_rows(corpus)
     moved = sorted(a[1] for a, b in zip(before, old) if a != b)
-    assert len(before) == len(old) and moved == ["Bear Lake", "Cedar Lake", "Mara Lake", "Vedder River", "Waneta Reservoir"]
+    assert len(before) == len(old) and moved == ["Bear Lake", "Cedar Lake", "Mara Lake", "Seven Mile Reservoir", "Vedder River", "Waneta Reservoir"]
 
 
 def test_only_a_row_that_only_points_is_a_group_and_a_twin_is_none(corpus):

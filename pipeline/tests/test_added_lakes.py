@@ -222,7 +222,7 @@ def test_no_added_lake_is_named_like_a_flowing_water():
     assert flows("lake", "Babine Lake — East of Gullwing Creek")      # the name that was folded as a stream
 
 
-def test_seven_mile_reservoir_is_the_river_behind_its_dam_up_to_the_border():
+def test_seven_mile_reservoir_is_the_river_from_its_dam_to_the_salmo():
     """(T1754, owner 2026-12-23, RULINGS K13) The atlas draws the reservoir as the Pend-d'Oreille River's polygon. Two pieces
     of the river's line: 200 m above Seven Mile Dam is the lake's, 200 m below it stays the river's; and every row of the
     book that names the reservoir names this lake."""
@@ -236,7 +236,7 @@ def test_seven_mile_reservoir_is_the_river_behind_its_dam_up_to_the_border():
     assert ingest.apply_to_fids([above, below], [lake]) == {lake["wbk"]: ["above"]}
     assert below.wbk == "riverpoly"
     west, _, east, _ = shape(lake["geometry"]).bounds
-    assert (round(west, 2), round(east, 2)) == (-117.50, -117.35)
+    assert (round(west, 2), round(east, 2)) == (-117.50, -117.38)
 
     rows = {e["entry_id"]: e.get("matched") or [] for e in json.loads(
         (under_test.curated().regulations.synopsis / "region-4.json").read_text(encoding="utf-8"))["entries"]}
