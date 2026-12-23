@@ -53,6 +53,7 @@ describe("(T1705) salmonOn: a DFO salmon place on this water", () => {
 
 describe("(T1705, Dawson 2026-12-22: \"Use them all\") a topic page in a search result", () => {
   it("credits DFO for salmon and the synopsis for the rest, whole in the space a result has", () => {
+    // the counts are made up for this test and handed in: no release moves them
     expect([topicDescription("salmon", "Salmon fishing regulations", 1188), topicDescription("trout", "Trout and char regulations", 18811)]).toEqual([
       "Salmon fishing regulations for 1188 B.C. freshwater waters, by region, each linking to the rule in plain words from Fisheries and Oceans Canada (DFO).",
       "Trout and char regulations for 18811 B.C. freshwater waters, by region, each linking to the rule in plain words from the provincial synopsis."]);
