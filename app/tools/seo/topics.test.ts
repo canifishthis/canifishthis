@@ -8,6 +8,7 @@ import { openRegsStore } from "@app/data/regs";
 import { openRegsFixture } from "@app/data/release/node";
 import { buildAll } from "./build";
 import { buildDayOf, type Section } from "./model";
+import { topicDescription } from "./site";
 import { isOwnClosure, salmonOn, sentenceTopics, YEAR_TOPICS } from "./topics";
 
 const section = (title: string, ...texts: string[]): Section => ({ title, items: texts.map((text) => ({ text, book: [] })) });
@@ -48,6 +49,14 @@ describe("(T1705) salmonOn: a DFO salmon place on this water", () => {
     expect([0, 1, 2, 3].map((sid) => salmonOn(facts, sid))).toEqual([false, true, false, false]);
   });
   it("a section with no salmon chain stops the build", () => expect(() => salmonOn(facts, 9)).toThrow("seo: section 9 has no salmon chain"));
+});
+
+describe("(T1705, Dawson 2026-12-22: \"Use them all\") a topic page in a search result", () => {
+  it("credits DFO for salmon and the synopsis for the rest, whole in the space a result has", () => {
+    expect([topicDescription("salmon", "Salmon fishing regulations", 1188), topicDescription("trout", "Trout and char regulations", 18811)]).toEqual([
+      "Salmon fishing regulations for 1188 B.C. freshwater waters, by region, each linking to the rule in plain words from Fisheries and Oceans Canada (DFO).",
+      "Trout and char regulations for 18811 B.C. freshwater waters, by region, each linking to the rule in plain words from the provincial synopsis."]);
+  });
 });
 
 describe("on the regs fixture release", () => {

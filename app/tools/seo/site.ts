@@ -109,6 +109,9 @@ export interface SiteBuild {
 const sha = (s: string, n = 16) => createHash("sha256").update(s).digest("hex").slice(0, n);
 /** (T529) a water's rules key as the snapshot keeps it */
 export const rulesSha = (key: string): string => sha(key);
+/** A topic page's description in a search result: whose rules it links to (the salmon list's are DFO's). */
+export const topicDescription = (key: string, hub: string, total: number): string =>
+  clip(`${hub} for ${total} B.C. freshwater waters, by region, each linking to the rule in plain words from ${key === "salmon" ? "Fisheries and Oceans Canada (DFO)" : "the provincial synopsis"}.`);
 const outFile = (path: string) => `${path.slice(1)}/index.html`;
 /**
  * (T605, owner 2026-11-10) THE LIST PAGES CARRY NAMES AND LINKS, never an open / closed word: the site is built once a
@@ -323,7 +326,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     if (!rows.length) continue;
     const ipath = `/topic/${t.key}`, ititle = branded(`${t.hub} in B.C.`, site);
     const total = new Set(rows.flatMap(([, w]) => w.map((m) => m.id))).size;   // (T1705) a water in two regions is one water
-    const idesc = clip(`${t.hub} for ${total} B.C. freshwater waters, by region, each linking to the rule in plain words from ${t.key === "salmon" ? "Fisheries and Oceans Canada (DFO)" : "the provincial synopsis"}.`);
+    const idesc = topicDescription(t.key, t.hub, total);
     const ibody = `<nav class="crumbs"><a href="/">Home</a> › ${esc(t.hub)}</nav><h1>${esc(t.hub)} in B.C.</h1>` +
       `<p>${total} waters have a rule on this, listed by region. Each water page has the full rule.</p>` +
       `<ul>${rows.map(([r, w]) => `<li><a href="${regionPath(r)}/${t.key}">${esc(regionLabel(r))}</a> (${w.length})</li>`).join("")}</ul>` +

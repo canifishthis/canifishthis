@@ -1,12 +1,12 @@
 # T1705 — The website's topic lists name the right waters
 
-Status: IN PROGRESS — built, in its pull request (on top of PR 1151)
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
 | T1705 | The website's topic lists name the right waters | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: web app
 
 Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All findings page (2026-12-22, "yes" to every row; no notes on them).
