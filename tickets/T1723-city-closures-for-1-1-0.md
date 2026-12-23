@@ -27,7 +27,7 @@ All of them, ready in the data's own shape: [T1723-files/city-closures.json](T17
 | q-city-12 | Surrey Lake, Surrey | wbk -26 | city page; By-law 13480 s.34(a) | an outline (OpenStreetMap) |
 | q-city-13 | Salish Pond, Chilliwack | wbk -27 | Bylaw 3290 s.24(1)(a) | an outline (OpenStreetMap) |
 | q-city-14 | Diefenbaker Park Pond, Delta | wbk 329292313 | Bylaw 8544 s.4.4(10) | its name |
-| q-city-15 | Sunstone Park Pond, Delta | wbk 329292142 | Bylaw 8544 s.4.4(10) | its name; the Atlas shape is larger than the pond |
+| q-city-15 | Sunstone Park Pond, Delta | wbk 329292142 | Bylaw 8544 s.4.4(10) | its name; the Atlas shape (2.06 ha) is from before the park, only 25% inside it, and the pond is 0.26 ha: his card shows both |
 | q-city-16 | Rainbow Lake, Whistler | wbk 329303505 | town page | — |
 | q-city-17 | Allen, Hamilton, Stevens, Henderson Lakes, No. 2 Reservoir | five wbks | village page | the names of the last three |
 | q-city-18 | Swan Lake, Saanich | wbk 329676327 | sanctuary page | the place word `nature_sanctuary` |
@@ -45,6 +45,7 @@ Lund) and Peach Creek (`blk:360830493`, near Malibu) are other creeks: never use
 1. Write his answer below, word for word.
 2. Move only the accepted rows: `entries` to `region-<n>.json`, `lakes` to `added_lakes.geojson` (and its licence line), `names` to
    `name_variants.json`, all through `curated_write`. Name them in the file's `_about` and in the accepted-rows test. A no stays out.
+   An added outline (26, 27) also goes in the lake list of `pipeline/common/sources.py` and `data/LICENSE-ODbL.md`.
 3. Stocking Lake only: `check_against_book` refuses a closure beside a book row, and stays so. A yes names this one pair in the code
    with his words, and a test shows that every other pair is still refused.
 4. A second agent reviews the rows against their sources (W69).
