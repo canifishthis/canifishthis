@@ -37,7 +37,7 @@
  * the style differs: a paint call on the web, a style swap on the phone (`nativeStyle`'s `values`).
  */
 import { readingDayOf, dayProfiles, finfishDayLabels, isolateDay, methodDayProfiles, methodLabel, profileLabel, salmonBankLabels, salmonDayIndex,
-         salmonDayProfiles, salmonLabel, stockRecency, type LakeFacts, type SalmonMapStatus, type WaterStatus, type MethodFacts, type RunTimingFacts, type SalmonFacts,
+         salmonDayProfiles, salmonLabel, statuslessProfiles, stockRecency, type LakeFacts, type SalmonMapStatus, type WaterStatus, type MethodFacts, type RunTimingFacts, type SalmonFacts,
          type StatusIndex } from "@app/core";
 import type { ChannelValues, MapAdapter, MapHandle } from "./contract";
 import { SALMON_LABEL_KEY, type StandingValues, type StatusDay, type Tokens } from "./style";
@@ -86,11 +86,29 @@ export interface SalmonFeed {
   readonly only?: SalmonMapStatus | null;
 }
 
-/** The salmon channel: chain labels in feature-state `sp`, the day in the style (`salmonDayProfiles`) — status's shape. */
-export function salmonInput(s: SalmonFeed): ChannelInput {
+/** (T1671) The label of a section the salmon file has no answer for: in no day's set, so it is painted as "not asked". */
+const NO_SALMON = "x";
+/** One identity per pair of facts and index: another object is another labelling (`Labelling.of`). */
+const SALMON_OF = new WeakMap<SalmonFacts, WeakMap<StatusIndex, object>>();
+function salmonLabelling(f: SalmonFacts, index: StatusIndex | null): Labelling {
+  if (!index) return { key: SALMON_LABEL_KEY, of: f, label: (id) => salmonLabel(f, id) };
+  let by = SALMON_OF.get(f);
+  if (!by) SALMON_OF.set(f, by = new WeakMap());
+  let of = by.get(index);
+  if (!of) by.set(index, of = {});
+  const away = statuslessProfiles(index);
+  return { key: SALMON_LABEL_KEY, of, label: (id) => (away.has(index.profileOf(id) ?? -1) ? NO_SALMON : salmonLabel(f, id)) };
+}
+
+/**
+ * The salmon channel: chain labels in feature-state `sp`, the day in the style (`salmonDayProfiles`) — status's shape.
+ * (T1671) `status`: the Map tab's status index. Tidal water and water outside B.C. have no colour on the Rules map, and none
+ * here: "every water DFO does not list is closed" is about fresh water in B.C., and Nitinat Lake read "Closed" all year.
+ */
+export function salmonInput(s: SalmonFeed, status?: Pick<ProfileStatus, "index"> | null): ChannelInput {
   const f = s.facts;
   return {
-    labels: { key: SALMON_LABEL_KEY, of: f, label: (id) => salmonLabel(f, id) },
+    labels: salmonLabelling(f, status?.index ?? null),
     valuesKey: `${salmonDayIndex(s.day)}:${s.only ?? ""}`,
     values: () => isolateDay(salmonDayProfiles(f, s.day), s.only ?? null),
   };

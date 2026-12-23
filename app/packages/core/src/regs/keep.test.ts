@@ -89,7 +89,7 @@ describe("(T796) sectionNotesOf: the section's notes as caveats, Python's words 
     const keep = { order: [{ caveat: 0 }, "strip", { caveat: 1 }], strip: { status: "open", line: [], runs: [], todayAt: 0, months: [], legend: [] },
       inherited: null, banner: null, groups: [], plainRows: [], otherFish: null, otherFishKey: [], caveats: [note, side],
       possession: null, whereNot: null, outside: null } as unknown as KeepVM;
-    const page = { status: "open", header: { dot: "open", tabs: [] }, keep, licence: {} } as unknown as RegsPage;
+    const page = { status: "open", today: true, day: { month: 9, day: 15 }, header: { dot: "open", tabs: [] }, keep, licence: {} } as unknown as RegsPage;
     const shut = closeForFinfish(page, ["Finfish closure"]);
     expect(shut.keep.caveats).toEqual([note]);
     expect(shut.keep.order).toEqual([{ caveat: 0 }, "strip", "banner"]);

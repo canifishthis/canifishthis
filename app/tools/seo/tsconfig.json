@@ -16,6 +16,7 @@
       "@app/data/release/node": ["packages/data/src/sql/drivers/releaseDir.ts"],
       "@app/data/spots": ["packages/data/src/spots/index.ts"],
       "@app/ui": ["packages/ui/src/index.ts"],
+      "@app/ui/searchPart": ["packages/ui/src/searchPart.ts"],
       "@app/ui/place": ["packages/ui/src/place.ts"],
       "@app/ui-native": ["packages/ui-native/src/index.ts"],
       "@app/map": ["packages/map/src/index.ts"]

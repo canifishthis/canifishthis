@@ -210,9 +210,9 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
                    litLine={reachLine?.lines}
                    inSeason={d.inSeason}
                    water={dv?.water ?? []}
-                   // (T175) the whole water's line at every zoom, and it opens no further out than its first zoom
+                   // (T175) the whole water's line at every zoom, (T1742) read from the atlas file by the water's own box
                    // (T1545) an unnamed reach has no kept line at any zoom yet: the map steps in about the tap, a point on it, until its tiles carry it
-                   waterLine={dv ? { sections: [...dv.selected, ...dv.water], ...(item === null ? { at } : {}) } : undefined}
+                   waterLine={dv ? { sections: [...dv.selected, ...dv.water], ...(item === null ? { at } : { box: dv.wholeBounds }) } : undefined}
                    selection="dim"
                    // (T459) step mode: every other water grey, the receiving water kept
                    focus near={d.near ?? NO_NEAR}

@@ -12,7 +12,8 @@ import { answered, enterSaves } from "../keys";
 import { MapPanel, type EditPoint } from "./MapPanel";
 import { ExtentFixEditor, loadOps } from "./ExtentFixEditor";
 import { effectHead, extentParts, fixParts, partsText, piecesParts, type Part } from "../extentWords";
-import { failed } from "../failures";
+import { errorText, failed } from "../failures";
+import { landChanges, latest } from "../latest";
 import { current as writeThrough, keyOf as wtKey, subscribe as onWriteThrough } from "../curatedSave";
 import {
   CONFIRMED_AS_IS, addPiece, betweenCuts, cannotEditOf, dropPiece, effectOf, heldBy, incompletePieces, inlineAction, markBody, newCutsOf, offerProposal, oneProposal, previewOf,
@@ -349,24 +350,68 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
   // and each REFERENCE an offset cut is measured from (hollow, not a cut); all draggable on the map
   const editPoints = useMemo(() => editPointsOf(splits, checks), [splits, checks]);
   const [moveErr, setMoveErr] = useState("");
-  async function movePoint(pid: string, ll: [number, number]) {
-    setMoveErr("");
-    try {
-      const got = await movedSplits(id, pid, ll, splits, checks);
-      setSplits(got.splits);
-      setChecks((m) => ({ ...m, ...got.checks }));
-    } catch (e) { setMoveErr(String(e instanceof Error ? e.message : e)); }
+  // T1719: each change of a cut is checked by the server, ONE AFTER THE OTHER, on the cuts as the change before it left
+  // them (two quick moves: the second answer put the first cut back). A save pressed meanwhile waits for the last check.
+  // The cuts and checks as they are NOW, not as of the last render: every change goes through changeCuts / changeChecks,
+  // so the next one in the line, and the save after it, see it.
+  const splitsNow = useRef(splits);
+  const checksNow = useRef(checks);
+  const changeCuts = (change: (cur: NewSplit[]) => NewSplit[]) => {
+    splitsNow.current = change(splitsNow.current);
+    setSplits(splitsNow.current);
+  };
+  const changeChecks = (change: (cur: Record<string, AnchorCheck>) => Record<string, AnchorCheck>) => {
+    checksNow.current = change(checksNow.current);
+    setChecks(checksNow.current);
+  };
+  const line = useRef<Promise<void>>(Promise.resolve());
+  const inLine = useRef(0);
+  const refused = useRef(false);
+  const [checking, setChecking] = useState(0);
+  const [saveNext, setSaveNext] = useState<{ defer: boolean } | null>(null);
+  /** put a change in the line; it says whether it was taken */
+  function inTurn(change: () => Promise<boolean>): Promise<boolean> {
+    if (!inLine.current) refused.current = false;
+    inLine.current += 1;
+    setChecking(inLine.current);
+    const before = line.current;
+    const done = (async () => {
+      await before;
+      try { return await change(); } catch (e) { setMoveErr(errorText(e)); return false; }
+    })();
+    line.current = done.then((ok) => {
+      if (!ok) refused.current = true;
+      inLine.current -= 1;
+      setChecking(inLine.current);
+    });
+    return done;
   }
-  async function setOffset(ref: string, off: number | null) {
-    const n = splits.find((x) => x.ref === ref);
-    if (!n) return;
+  function landCuts(was: NewSplit[], next: NewSplit[], got: Record<string, AnchorCheck>) {
+    const still = new Set(splitsNow.current.filter((x) => was.includes(x)).map((x) => x.ref));
+    const other = splitsNow.current.find((x) => x.ref in got && !still.has(x.ref));
+    changeCuts((cur) => landChanges(cur, was, next));
+    changeChecks((m) => ({ ...m, ...Object.fromEntries(Object.entries(got).filter(([ref]) => still.has(ref))) }));
+    if (other) throw new Error(`${other.ref}: it was changed while this change was checked: do it again`);
+  }
+  const movePoint = (pid: string, ll: [number, number]) => inTurn(async () => {
+    setMoveErr("");
+    const was = splitsNow.current;
+    const got = await movedSplits(id, pid, ll, was, checksNow.current);
+    if (!Object.keys(got.checks).length) throw new Error("the point had already moved: drag it again");
+    landCuts(was, got.splits, got.checks);
+    return true;
+  });
+  const setOffset = (ref: string, off: number | null) => inTurn(async () => {
+    const was = splitsNow.current;
+    const n = was.find((x) => x.ref === ref);
+    if (!n) return true;
     const ns = { ...n, offset_m: off || null };
     const got = await api.dfoAnchor(id, ns);
-    if (!got.ok) { setMoveErr(`${ref}: ${got.why}`); return; }
+    if (!got.ok) throw new Error(`${ref}: ${got.why}`);
     setMoveErr("");
-    setSplits(splits.map((x) => (x.ref === ref ? ns : x)));
-    setChecks((m) => ({ ...m, [ref]: got }));
-  }
+    landCuts(was, was.map((x) => (x.ref === ref ? ns : x)), { [ref]: got });
+    return true;
+  });
 
   // T525 r3: ONE PROPOSAL per place — Claude's fix proposal when there is one, else the suggested extent (never
   // applied): its points violet on the map, and its reach when every point already exists; "use this" fills the draft
@@ -400,7 +445,7 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
     setCall("change");
     setFixes(got.fixes);
     setFixPreview(null);
-    if (got.newSplits.length) setSplits((cur) => [...cur.filter((n) => !got.newSplits.some((x) => x.ref === n.ref)),
+    if (got.newSplits.length) changeCuts((cur) => [...cur.filter((n) => !got.newSplits.some((x) => x.ref === n.ref)),
                                                   ...got.newSplits]);
     setAccepted(`${what} is in your change below. Nothing is saved yet.`);
   }
@@ -495,16 +540,16 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
     const need = splits.filter((n) => !checks[n.ref]);
     if (!need.length) return;
     let live = true;
-    void newCutChecks(id, need, splitAt).then((got) => { if (live && Object.keys(got).length) setChecks((m) => ({ ...got, ...m })); });
+    void newCutChecks(id, need, splitAt).then((got) => { if (live && Object.keys(got).length) changeChecks((m) => ({ ...got, ...m })); });
     return () => { live = false; };
   }, [isEmbedded, splits]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!embedded) return;
     embedded.onMap({ draft: call === "change" ? fixPreview : null, cutPreview: cutPv, named, editPoints, onPick: pick.cb,
-                     onMovePoint: (pid, ll) => void movePoint(pid, ll), dirty: changes,
+                     onMovePoint: (pid, ll) => void movePoint(pid, ll), dirty: changes || !!saveNext,
                      ring: call === "change" ? fixes.flatMap((f) => f.points.filter((p) => p.kind === "split" && p.split_id).map((p) => p.split_id as string)) : [],
                      approx: call === "change" ? approx : null, onApprox: setApproxGot });
-  }, [fixPreview, cutPv, named, editPoints, pick, call, changes, approx, fixes]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fixPreview, cutPv, named, editPoints, pick, call, changes, approx, fixes, saveNext]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => embedded?.onMap(null), []);  // eslint-disable-line react-hooks/exhaustive-deps
   // r3 (owner 2026-11-09: "if you save extent you assume it is correct?"): the inline editor asks no T / R — a mark
   // needs both answered, so they go as y and the note says where the y came from
@@ -521,6 +566,7 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
   // wording only — there is no save for a group or for every wording any more
   async function submit(defer = false) {
     setErrors([]);
+    if (inLine.current) { setSaveNext({ defer }); return; }   // T1719: saved below, once every cut is checked
     if (!defer && held) { setErrors([`Not saved yet — ${held}.`]); return; }
     if (defer && !note.trim()) { setShowNote(true); setErrors(["A defer needs a note: say what is unclear."]); return; }
     if (!reviewer.trim()) { setErrors(["Type your name first: every mark names its reviewer."]); return; }
@@ -550,6 +596,12 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (checking || !saveNext) return;
+    setSaveNext(null);
+    if (refused.current) { setErrors(["Not saved: a change to a cut was refused. Look at that cut, then save again."]); return; }
+    void submit(saveNext.defer);
+  }, [checking, saveNext]);  // eslint-disable-line react-hooks/exhaustive-deps
   // T449: the tidal-water proposal (`dfo.tidal_of`) — the owner's call is a mark like any other: accept is every
   // check y with call "tidal water" (verified); reject is deferred with call "not tidal" (still to curate)
   const tidal = detail.row.tidal ?? null;
@@ -828,15 +880,16 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
                   {now.pieces.length ? "Starts from the extent now. Change only what is wrong." : "There is no extent yet. Set it."}</div>
                 <Fold on={!!embedded} testid="ck-new-cuts" summary={`new cuts${splits.length ? ` (${splits.length} in this change)` : ": only for a cut DFO names that the map does not have"}`}>
                 <NewSplits id={id} items={detail.items} hints={detail.hints} quote={detail.verbatim.specific_area}
-                  op={detail.need.op} shared={shared} value={splits} onChange={setSplits} checks={checks}
-                  onChecked={(ref, c) => setChecks((m) => ({ ...m, [ref]: c }))}
-                  onPick={(cb) => setPick({ cb })} picking={!!pick.cb} onOffset={setOffset} onPreview={setCutPv}
+                  op={detail.need.op} shared={shared} value={splits} onChange={changeCuts} checks={checks}
+                  current={() => ({ value: splitsNow.current, checks: checksNow.current })}
+                  onChecked={(ref, c) => changeChecks((m) => ({ ...m, [ref]: c }))}
+                  onPick={(cb) => setPick({ cb })} picking={!!pick.cb} onOffset={setOffset} inTurn={inTurn} onPreview={setCutPv}
                   onUseExisting={(ref, splitId) => {
                     // T590: a new cut within 200 m of an existing one IS the existing one — every point that named the
                     // new cut names the existing cut instead, and the new cut is dropped (never left half-used)
                     setFixes((cur) => useExistingCut(cur, ref, splitId));
-                    setSplits((cur) => cur.filter((x) => x.ref !== ref));
-                    setChecks((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== ref)));
+                    changeCuts((cur) => cur.filter((x) => x.ref !== ref));
+                    changeChecks((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== ref)));
                     setFixPreview(null);
                   }}
                   onCuts={(refs) => {
@@ -947,11 +1000,11 @@ export function DfoLocation({ detail, mode, nav, saving, onMarked, initialCall =
             <div className="verdict-bar" style={{ position: "static", margin: 0 }}>
               <input placeholder="your name" value={reviewer} onChange={(e) => setName(e.target.value)} aria-label="reviewer" />
               <button className={`btn primary${call === "change" && effect !== "keep" ? " dfo-replace" : ""}`}
-                disabled={busy || !!held || inline?.kind === "none"} data-testid="dfo-save" onClick={() => void submit()}>
+                disabled={busy || !!saveNext || !!held || inline?.kind === "none"} data-testid="dfo-save" onClick={() => void submit()}>
                 {inline && !busy ? inline.label
                   : saveText}</button>
               {embedded && <button className="btn small" disabled={busy} onClick={onBack}>Discard my changes</button>}
-              <button className="btn small" disabled={busy} data-testid="dfo-defer"
+              <button className="btn small" disabled={busy || !!saveNext} data-testid="dfo-defer"
                 title="decides nothing, changes nothing; needs a note"
                 onClick={() => void submit(true)}>defer</button>
             </div>
@@ -1121,14 +1174,18 @@ export function tribChoices(tribs: Tributary[], q: string): Choice[] {
     .slice(0, 15).map((t) => ({ key: t.id, label: t.name, sub: t.id }));
 }
 
-function NewSplits({ id, items, hints, quote, op, shared, value, onChange, checks, onChecked, onPick,
-                     picking, onOffset, onCuts, onPreview, onUseExisting }: {
+function NewSplits({ id, items, hints, quote, op, shared, value, onChange, checks, onChecked, current, onPick,
+                     picking, onOffset, inTurn, onCuts, onPreview, onUseExisting }: {
   id: string; items: DfoDetail["items"]; hints: DfoDetail["hints"]; quote: string; op: string | null;
   shared: ProposedSplit[];
-  value: NewSplit[]; onChange: (v: NewSplit[]) => void;
+  value: NewSplit[]; onChange: (change: (cur: NewSplit[]) => NewSplit[]) => void;
   checks: Record<string, AnchorCheck>; onChecked: (ref: string, c: AnchorCheck) => void;
   onPick: (cb: ((ll: [number, number]) => void) | null) => void; picking: boolean;
-  onOffset: (ref: string, off: number | null) => Promise<void>;
+  onOffset: (ref: string, off: number | null) => Promise<boolean>;
+  /** T1719: the cuts and checks as they are now: a change that waited in the line was made on an older render */
+  current: () => { value: NewSplit[]; checks: Record<string, AnchorCheck> };
+  /** T1719: a cut's check waits for the one before it, and a save waits for both */
+  inTurn: (change: () => Promise<boolean>) => Promise<boolean>;
   onCuts: (refs: string[]) => void;
   /** T355: the live preview on the map (null clears it) */
   onPreview: (fc: GeoJSON.FeatureCollection | null) => void;
@@ -1161,8 +1218,18 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
   const type = draft ? typeOf(draft.anchor) : null;
   const canOffset = !!draft && offsettable.includes(draft.anchor);
 
-  const set = (patch: Partial<NewSplit>) => { setSaid(null); setDraft((d) => (d ? { ...d, ...patch } : d)); };
+  // T1719: a map click still being looked up belongs to the draft it was made on: another draft, type or thing chosen
+  // since then wins, and a click not made yet is called off with the draft
+  const [looks] = useState(latest);
+  useEffect(() => () => looks.drop(), [looks]);
+  const otherDraft = () => { looks.drop(); onPick(null); };
+  const set = (patch: Partial<NewSplit>) => {
+    if ("on_item" in patch) otherDraft();
+    else if ("item_id" in patch || "area" in patch || "coord" in patch) looks.drop();
+    setSaid(null); setDraft((d) => (d ? { ...d, ...patch } : d));
+  };
   const start = (t: SplitType) => {
+    otherDraft();
     setReusedWords(""); setSaid(null); setMsg(""); setEditing(null); setAreaHits([]);
     const h = hintFor(t);
     const base: NewSplit = { ref: "", anchor: "coord", on_item: items[0]?.id ?? null, quote, side: sideOf() };
@@ -1172,12 +1239,13 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
   };
   /** edit a cut in place: one of this mark's (by its ref), or a proposal (`amends`: that cut, by its anchor) */
   const edit = (n: NewSplit, amends: NewSplit | null) => {
+    otherDraft();
     setReusedWords(""); setSaid(null); setMsg(""); setAsRef(false); setAreaHits([]);
     setEditing(n.ref);
     setDraft({ ...n, ...(amends ? { amends: { ...amends, amends: null } } : {}) });
   };
   const reset = () => {
-    setDraft(null); setEditing(null); setSaid(null); setPv(null); setAreaHits([]); setMsg("");
+    looks.drop(); setDraft(null); setEditing(null); setSaid(null); setPv(null); setAreaHits([]); setMsg("");
     onPick(null); onPreview(null);
   };
 
@@ -1214,8 +1282,10 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
       if (!draft) return;
       if (type === "point" || type === "border") { set({ coord: ll }); return; }
       const kind = type === "confluence" ? "tributary" : type === "lake" ? "lake" : "area";
+      const stillThis = looks.ask();
       try {
         const r = await api.dfoSplitPick(id, kind, ll, draft.on_item);
+        if (!stillThis()) return;
         if (!r.ok) { setMsg(r.why ?? "nothing there"); return; }
         if (kind === "area") {
           if (r.hits.length === 1) pickArea(r.hits[0]); else setAreaHits(r.hits);
@@ -1223,7 +1293,7 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
         }
         const h = r.hits[0];
         set({ item_id: h.id, name: h.name });
-      } catch (e) { setMsg(String(e)); }
+      } catch (e) { if (stillThis()) setMsg(String(e)); }
     });
   }
   function pickArea(h: SplitPick["hits"][number]) {
@@ -1232,9 +1302,10 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
           name: draft?.name || `${h.name} boundary` });
   }
 
-  async function addOffsets(base: NewSplit) {
+  async function addOffsets(base: NewSplit): Promise<boolean> {
     const offs = [Number(up) > 0 ? Number(up) : 0, Number(down) > 0 ? -Number(down) : 0].filter((x) => x);
-    if (!offs.length) { setSaid({ ok: false, why: "give the metres upstream and / or downstream of the reference" }); return; }
+    if (!offs.length) { setSaid({ ok: false, why: "give the metres upstream and / or downstream of the reference" }); return false; }
+    const { value } = current();
     const taken = [...value.map((v) => v.ref), ...shared.map((p) => p.id)];
     const add: NewSplit[] = [];
     for (const off of offs) {
@@ -1246,22 +1317,25 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
       const ref = real || newRef([...taken, ...add.map((a) => a.ref)]);
       const ns: NewSplit = { ...cut, ref };
       const got = await api.dfoAnchor(id, ns);
-      if (!got.ok) { setSaid(got); return; }
+      if (!got.ok) { setSaid(got); return false; }
       onChecked(ref, got);
       add.push(ns);
     }
-    onChange([...value, ...add]);
+    onChange((cur) => [...cur, ...add]);
     onCuts(add.map((a) => a.ref));
     setAsRef(false); setUp(""); setDown("");
     reset();
+    return true;
   }
 
-  async function commit() {
-    if (!draft) return;
+  /** -> true when the cut is in the mark (or was already), false when it was refused */
+  async function commit(): Promise<boolean> {
+    if (!draft) return true;
     setBusy(true);
+    const { value, checks } = current();
     try {
       const base: NewSplit = { ...draft, name: (draft.name || "").trim() || null };
-      if (asRef && canOffset && !editing) { await addOffsets(base); return; }
+      if (asRef && canOffset && !editing) return await addOffsets(base);
       const inMark = editing ? value.find((n) => n.ref === editing) : undefined;
       // T355: the REAL id (the preview's, from the server) — a local key only if the server gave none
       const real = editing ? null : (pv?.split_id ?? (await api.dfoSplitPreview(id, { ...base, ref: "draft" }, value)).split_id);
@@ -1270,33 +1344,35 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
       // the check the save runs (`dfo.check_anchor`): the mark's stamp
       const got = await api.dfoAnchor(id, ns);
       setSaid(got);
-      if (!got.ok) return;
+      if (!got.ok) return false;
       if (editing) {
         onChecked(ref, got);
-        onChange(inMark ? value.map((n) => (n.ref === ref ? ns : n)) : [...value, ns]);
+        onChange((cur) => (cur.some((n) => n.ref === ref) ? cur.map((n) => (n.ref === ref ? ns : n)) : [...cur, ns]));
         setReusedWords(inMark ? `${ref} changed` : `${ref} edited — the edit rides in this mark and replaces the proposal (Save extent / Record mark)`);
         reset();
-        return;
+        return true;
       }
       // the same cut as one already in this mark (same blk within 10 m)
       const mine = value.find((n) => checks[n.ref]?.blk === got.blk && checks[n.ref]?.measure != null
         && got.measure != null && typeOf(n.anchor) === typeOf(ns.anchor)
         && Math.abs((checks[n.ref].measure as number) - got.measure) <= SAME_CUT_M);
-      if (mine) { setReusedWords(`already proposed — reused (${mine.ref})`); reset(); return; }
+      if (mine) { setReusedWords(`already proposed — reused (${mine.ref})`); reset(); return true; }
       // ... or one another mark proposed
       const dup = typeOf(ns.anchor) === "point" ? sameCut(shared, got) : undefined;
       if (dup) {
-        onChange([...value, asNewSplit(dup, quote)]);
+        onChange((cur) => [...cur, asNewSplit(dup, quote)]);
         setReusedWords(`already proposed — reused (${dup.id}: ${proposedWords(dup)})`);
         reset();
-        return;
+        return true;
       }
       onChecked(ref, got);
-      onChange([...value, ns]);
+      onChange((cur) => [...cur, ns]);
       setReusedWords("");
       reset();
+      return true;
     } catch (e) {
       setSaid({ ok: false, why: String(e) });
+      return false;
     } finally {
       setBusy(false);
     }
@@ -1323,10 +1399,10 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
               title="replace this new cut by the existing one in the extent below"
               onClick={() => onUseExisting(n.ref, checks[n.ref].nearest!.split_id)}>use it</button>)}
           {offsettable.includes(n.anchor)
-            ? <OffsetInput value={n.offset_m ?? null} onSet={(v) => void onOffset(n.ref, v)} />
+            ? <OffsetInput value={n.offset_m ?? null} onSet={(v) => onOffset(n.ref, v)} />
             : <span className="dim" title="the build cuts it where it is">no offset</span>}
           <button type="button" className="btn small" data-testid={`dfo-edit-${n.ref}`} onClick={() => edit(n, null)}>edit</button>
-          <button type="button" className="btn small" onClick={() => onChange(value.filter((x) => x.ref !== n.ref))}>remove</button>
+          <button type="button" className="btn small" onClick={() => onChange((cur) => cur.filter((x) => x.ref !== n.ref))}>remove</button>
         </div>
       ))}
       {shared.length > 0 && (
@@ -1339,7 +1415,7 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
               <span>{proposedWords(p)}</span>
               <span className="dim" title={p.marks.map((m) => `${m.target} (${m.reviewer})`).join("\n")}>
                 {p.marks[0]?.target.split(":").slice(1).join(":")}{p.n_marks > 1 ? ` +${p.n_marks - 1}` : ""}</span>
-              <button type="button" className="btn small" onClick={() => onChange([...value, asNewSplit(p, quote)])}>
+              <button type="button" className="btn small" onClick={() => onChange((cur) => [...cur, asNewSplit(p, quote)])}>
                 this location needs it too</button>
               <button type="button" className="btn small" data-testid={`dfo-proposed-edit-${p.id}`}
                 title="change its type, anchor or offset — recorded in this mark, it replaces the proposal (same id)"
@@ -1355,7 +1431,7 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
         {TYPES.map((t) => (
           <button key={t.v} type="button" className={`ans trib-call${type === t.v ? " on" : ""}`} title={t.hint}
             aria-pressed={type === t.v} data-testid={`dfo-type-${t.v}`} disabled={!items.length}
-            onClick={() => (draft ? setDraft(retype(draft, t.v, offsettable)) : start(t.v))}>{t.words}</button>
+            onClick={() => { if (!draft) { start(t.v); return; } otherDraft(); setDraft(retype(draft, t.v, offsettable)); }}>{t.words}</button>
         ))}
         {draft && <button type="button" className="btn small" onClick={reset}>cancel</button>}
       </div>
@@ -1520,7 +1596,7 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
           </div>
           <div className="fix-row">
             <button type="button" className="btn small primary" disabled={busy || !draftReady(draft)}
-              data-testid="dfo-add-split" onClick={() => void commit()}>
+              data-testid="dfo-add-split" onClick={() => { setBusy(true); void inTurn(commit); }}>
               {busy ? "checking…" : editing ? "save the edit" : asRef ? "add the offset cuts" : "add"}</button>
             {msg && <span className="warn-text">{msg}</span>}
           </div>
@@ -1532,13 +1608,15 @@ function NewSplits({ id, items, hints, quote, op, shared, value, onChange, check
 }
 
 /** a new cut's offset along the river, edited in place: + metres upstream, - downstream of its reference */
-function OffsetInput({ value, onSet }: { value: number | null; onSet: (v: number | null) => void }) {
+function OffsetInput({ value, onSet }: { value: number | null; onSet: (v: number | null) => Promise<boolean> }) {
   const [v, setV] = useState(value == null ? "" : String(value));
   useEffect(() => { setV(value == null ? "" : String(value)); }, [value]);
   const commit = () => {
     const n = v.trim() === "" ? null : Number(v);
     if (n !== null && !Number.isFinite(n)) return;
-    if ((n || null) !== (value || null)) onSet(n || null);
+    if ((n || null) === (value || null)) return;
+    // T1719: refused, the box goes back to what the cut has (unless he typed on): the save and the box agree
+    void onSet(n || null).then((ok) => { if (!ok) setV((now) => (now === v ? value == null ? "" : String(value) : now)); });
   };
   return (
     <label className="dim" title="offset along the river from the reference: + upstream, - downstream (m)">

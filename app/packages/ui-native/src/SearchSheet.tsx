@@ -47,6 +47,7 @@ import { SEARCH_BAR, type LatLon, type MapCover, type SalmonFacts, type StatusIn
 import type { ItemId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useBackLayer, useSheetDrag, type SearchAction, type SearchPick, type SearchSession } from "@app/ui";
+import type { FromTown } from "@app/ui/searchPart";
 import { LoadingState } from "./LoadingState";
 import { Icon } from "./icons";
 import { NATIVE_DRIVER, useReducedMotion } from "./motion";
@@ -89,8 +90,8 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   pick: SearchPick;
   /** One step of `searchStep` (a row tapped, a town's ← All results). */
   onAct: (a: SearchAction) => void;
-  /** The selected water row's open action: the water screen, through `openWater`. */
-  onOpenWater: (item: ItemId) => void;
+  /** The selected water row's open action: the water screen, through `openWater`; `from` (T1810): the town whose list it is in. */
+  onOpenWater: (item: ItemId, from?: FromTown) => void;
   /** (T927) a boundary place's open action: its water, at the part holding the place */
   onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
   /** (T1482) "Add a spot here" on a typed point: the add flow, at that point (a phone's only; absent: no button) */
@@ -227,6 +228,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   const listData = useMemo(() => ({ pick, active }), [pick, active]);
   if (!shown) return null;
   const drop = Math.round(height * HALF_DROP);
+  const short = half && panel !== null ? drop : 0;
   const today = day ?? bcNow();
   const act = (a: SearchAction) => onAct(a);
   return (
@@ -284,7 +286,10 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
           <GestureDetector gesture={listPull}>
             {/* (T440's lesson) a real view between the pan's detector and the list's own: drawn as its direct child, Android
                 left the list out of the accessibility tree */}
-            <View testID="search-list-frame" collapsable={false} style={{ flex: 1 }}>
+            <View testID="search-list-frame" collapsable={false} 
+                  // (T1703) a wide screen's list ENDS where the window does: with its lower part below the edge, Tab onto a row there made
+                  // the browser scroll the whole app up. A phone's keeps its room below: its sheet is dragged up by the finger
+                  style={{ flex: 1, marginBottom: short }}>
               <CoachScrollContext.Provider value={coach.scroller}>
               <FlatList
                 ref={listRef}
@@ -297,7 +302,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 simultaneousWith={listPull} bounces={false} scrollEventThrottle={16}
                 onScroll={(e) => { listTop.current = e.nativeEvent.contentOffset.y; coach.track(listTop.current); }}
                 // at half the sheet's lower part is below the screen's edge: the list ends where the screen does
-                contentContainerStyle={{ paddingBottom: half ? drop : keyboardRoom }}
+                contentContainerStyle={{ paddingBottom: half ? drop - short : keyboardRoom }}
                 extraData={listData}
                 // (T858) a highlighted row past what is drawn: near it by the rows' average height, then drawn and revealed
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}

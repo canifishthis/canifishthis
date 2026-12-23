@@ -193,7 +193,9 @@ export function mapModes(i: MapModeInput): MapModesVM {
     basin: !i.paired ? "plain" : onConditions && !temperature ? "standing"
       : runsOn && i.runsField ? "runs" : "plain",
   };
-  const activeGroups = infoDepth ? { ...i.groups, depth: true } : { ...i.groups };
+  // (T1743) the depth group is named on EVERY tab, off as well as on: no layer entry names it, and the map changes only the groups it is
+  // handed (`applyLook`), so left out after Depth it stayed drawn over the closed red of the lakes
+  const activeGroups = { ...i.groups, depth: infoDepth };
   // THE GROUND DRAWN, of the provider in use (`IMAGERY`): satellite while it is reached, or (T1411) while a saved corridor's
   // pictures are drawn on screen with no connection (`heldHere`)
   const basemap = basemapInUse(i.basemap, i.imageryUp, IMAGERY, i.heldHere === true);

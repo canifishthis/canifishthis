@@ -47,6 +47,7 @@ describe("(T1545) the Map of an unnamed reach", () => {
     expect((seen.props?.fit as { maxZoom?: number }).maxZoom).toBeGreaterThan(12);
     // the map steps in about the tap until its tiles carry the reach's line (`waterLine.at`)
     expect(seen.props?.waterLine?.at).toEqual(AT);
+    expect(seen.props?.waterLine?.box).toBeUndefined();   // (T1742) the release has no box for a water with no name
     // no parts to step to: a reach is one part
     expect(screen.queryByTestId("water-map-parts-toggle")).toBeNull();
     fireEvent.click(screen.getByTestId("water-map-regs"));

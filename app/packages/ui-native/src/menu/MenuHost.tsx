@@ -18,7 +18,7 @@ import { getSynopsisSource } from "../regs/synopsisSource";
 import { aboutVM, dayLabel, MENU_WORDS, MORE_WHERE, showsOn, SYNOPSIS_PDF, sourcesVM, type AboutEnvInput, type AppEnv, type AppVersion, type ReportMap } from "@app/core";
 import type { RegsLoader } from "@app/data/regs";
 import type { WaterSource } from "@app/data";
-import { ERROR_LOG, routeWhere, useGlossary, useNotifications, type MenuControls, type OfflineControls, type ReportSender, type Route } from "@app/ui";
+import { ERROR_LOG, routeWhere, useGlossary, useNotifications, useReportDrafts, type MenuControls, type OfflineControls, type ReportSender, type Route } from "@app/ui";
 import type { Palette } from "../theme";
 import { HelpPage } from "./HelpPage";
 import { GlossaryPage } from "./GlossaryPage";
@@ -89,6 +89,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
   // (T232) About's badge only (T476: the data-source switch and its pending note are the Developer card's)
   const dataEnv = info.env ? { ...info.env.about, pending: info.env.pending, failed: null } : null;
   const where = routeWhere(route, day ? dayLabel(day) : null);
+  const drafts = useReportDrafts();   // (T1707) an unfinished report outlives its page
   const glossary = useGlossary(loader, s.page === "glossary");
   const notifications = useNotifications();
   const m = loader?.manifest ?? null;
@@ -159,7 +160,7 @@ export function MenuHost({ menu, palette, theme = "light", onWalkthrough, loader
                                    onClose={() => setDevOpen(false)} />}
       </>)}
       {page("report", <ReportPage palette={palette} contact={info.contact} diagnostics={diagnostics}
-                                  sender={info.report ?? null} />)}
+                                  sender={info.report ?? null} drafts={drafts} />)}
       {page("changelog", <ChangelogPage palette={palette} installed={info.appVersion ?? null} />)}
     </>
   );
