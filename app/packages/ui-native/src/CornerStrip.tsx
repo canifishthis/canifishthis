@@ -16,6 +16,7 @@ import { Icon, type IconName } from "./icons";
 import { SwitchFish, type SwitchFishKind } from "./SwitchFish";
 import { LABEL_SCALE, TYPE } from "./type";
 import type { Palette } from "./theme";
+import { radioKeyProps } from "./radioKeys";
 
 /** a segment: at least 46 wide and 33 tall by its style (8 + 17 + 8), grown to 44 × 44 to the touch */
 /** (T1212, owner 2026-11-26 option A "Tidy") the map's top-row cell: 42 inside the 1 px edge, a 44 px control like the rail's */
@@ -71,7 +72,7 @@ export function CornerStrip({ palette, segments, testID, label, radio = false, c
 }) {
   const target = useCoachTarget(coach);
   return (
-    <View ref={target} collapsable={false} testID={testID} accessibilityLabel={label} accessibilityRole={radio ? "radiogroup" : undefined}
+    <View ref={target} collapsable={false} testID={testID} accessibilityLabel={label} accessibilityRole={radio ? "radiogroup" : undefined} {...(radio ? radioKeyProps() : {})}
           style={{ flexDirection: "row", backgroundColor: palette.card, borderWidth: 1, borderColor: palette.line2,
                    borderRadius: palette.r.pill, overflow: "hidden", ...palette.lift }}>
       {segments.map((h, i) => {

@@ -65,4 +65,16 @@ describe("the synopsis load (owner 2026-10-28)", () => {
     expect([...out]).toEqual([1, 2, 3]);
     expect(seen).toEqual([[2, 3], [3, 3]]);
   });
+  it("(T1673) no new window (a browser inside another app), or this page's own: thrown before anything is fetched, the page untouched", async () => {
+    const { openHighlighted } = await import("./synopsisPdf.web");
+    const fetched = vi.fn(), page = { location: { href: "https://x/" }, close: vi.fn(), open: vi.fn() };
+    vi.stubGlobal("fetch", fetched); vi.stubGlobal("window", page);
+    try {
+      for (const got of [null, page]) {
+        page.open.mockReturnValue(got);
+        await expect(openHighlighted({ url: "u", sha256: "a", bytes: 3 } as never, 23, [])).rejects.toThrow("synopsis: this browser opened no new window for the book");
+      }
+      expect([fetched.mock.calls.length, page.close.mock.calls.length, page.location.href]).toEqual([0, 0, "https://x/"]);
+    } finally { vi.unstubAllGlobals(); }
+  });
 });

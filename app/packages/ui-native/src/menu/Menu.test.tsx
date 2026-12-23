@@ -697,6 +697,25 @@ describe("the glossary page", () => {
     expect(log).toEqual(["register", "unregister"]);
   });
 
+  it("(T1673) Back from a term lands where the list was scrolled", () => {
+    const page = (term: string | null) => <GlossaryPage glossary={ready} term={term} onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />;
+    const { rerender } = render(page(null));
+    const list = screen.getByTestId("glossary-list");
+    list.scrollTop = 640;
+    act(() => { fireEvent.scroll(list); });
+    rerender(page("bait"));
+    expect(screen.queryByTestId("glossary-list")).toBeNull();
+    rerender(page(null));
+    const again = screen.getByTestId("glossary-list");
+    expect(again.scrollTop).toBe(0);
+    // jsdom lays nothing out: the scroll view's own "the rows are laid out" call, as RegsScreen.test.tsx makes it
+    type Fiber = { return: Fiber | null; memoizedProps?: Record<string, unknown> };
+    let f = (again as unknown as Record<string, Fiber | null>)[Object.keys(again).find((k) => k.startsWith("__reactFiber"))!]!;
+    while (typeof f.memoizedProps?.onContentSizeChange !== "function") f = f.return!;
+    act(() => { (f.memoizedProps!.onContentSizeChange as (w: number, h: number) => void)(390, 3000); });
+    expect(again.scrollTop).toBe(640);
+  });
+
   it("(T1380) a term's Synopsis page line is one text step bigger than the sheets' (owner 2026-12-07), still the inline link", () => {
     render(<GlossaryPage glossary={ready} term="bait" onTerm={() => {}} onCloseTerm={() => {}} palette={LIGHT} />);
     const link = screen.getByRole("link", { name: /Synopsis|page|p\./i });

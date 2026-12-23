@@ -61,6 +61,7 @@ import { creditsBottom, creditsCeiling, keyCardMax, KeyRoomContext, mapBottomIns
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
+import { reportCamera } from "./shell/reportCamera";
 import { useSpotEdit } from "./shell/useSpotEdit";
 import { WaterModeHost } from "./shell/WaterModeHost";
 import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/MapGround";
@@ -77,6 +78,7 @@ import { HOME, useMapColouring } from "./shell/useMapColouring";
 import { useShellNav } from "./shell/useShellNav";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
+import { useInert } from "./inert";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
@@ -130,6 +132,9 @@ export function Shell(p: ShellProps) {
   /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
    *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
   const [settled, setSettled] = useState(!(p.prefetch && loader));
+  /** (T1746) A water's own map has drawn. On a link straight to a water no browse map reports its region, so nothing settled while the reader
+   *  looked at it, and the map had no DFO closures to paint. It frees the closures' files only (`settled`), not the bait & fly marks this map does not draw. */
+  const [ownMapDrawn, setOwnMapDrawn] = useState(false);
   // (T253) and the background tier after it: every file an unnamed-stream tap reads, the region in view first
   // (T254) LOW-BANDWIDTH MODE: the background tier holds, the idle tier fetches only the region's file (no core), and the
   // map's bait & fly marks wait for a quiet line (15 s with nothing downloading). (T737) While the reader downloads (a
@@ -217,6 +222,9 @@ export function Shell(p: ShellProps) {
   // (T369 D12) held by the app when it asks (`cameraHold`): the refs outlive a recreated activity's remount
   const camera = p.cameraHold ? (p.cameraHold.browse ??= ownCamera) : ownCamera;
   const waterCamera = p.cameraHold ? (p.cameraHold.water ??= ownWaterCamera) : ownWaterCamera;
+  /** (T1707) the browse map has been on screen this run: until then its camera is only the start value (`reportCamera`) */
+  const browsed = useRef(false);
+  if (route.mode === "browse") browsed.current = true;
   const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null });
   const { searching, session, searchMemory, field } = search;
   /** (owner 2026-10-29) the page started ON a water (a landing): the map is readied behind it once idle (below) */
@@ -267,7 +275,7 @@ export function Shell(p: ShellProps) {
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
-                                searching, epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
+                                searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,
@@ -463,7 +471,7 @@ export function Shell(p: ShellProps) {
     // a remount (an applied update, a recreated activity) does not open the same tap again
     if (!openReq || openReq.n <= openedTap.n) return;
     openedTap.n = openReq.n;
-    // (T1709) a spot's unsaved edit is asked about before what was tapped opens over it (a shared spot is itself a question over the page)
+    // (T1709, T1731) a spot's unsaved edit, or a new spot half filled in, is asked about before what was tapped opens over it (a shared spot is itself a question over the page)
     if (openReq.spot === undefined && spotEdit.leaveGate.current?.(() => openTapped.current(openReq))) return;
     openTapped.current(openReq);
   }, [openReq?.n]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per tap
@@ -583,10 +591,12 @@ export function Shell(p: ShellProps) {
   // `scaleFoot`; the rail) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
   const [areaH, setAreaH] = useState(0);
   const [cornerH, setCornerH] = useState<number | undefined>(undefined);
-  const [overH, setOverH] = useState(0);
+  const [overH, setOverH] = useState<number | null>(null);
+  const [noticesH, setNoticesH] = useState(0);
   const { fontScale } = useWindowDimensions();
   const [railFoot, setRailFoot] = useState(0);
-  const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot));
+  const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot,
+                                                          noticesH > 0 ? barBottom + NOTICES_BELOW_BAR + noticesH : 0));
   const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH }), [ceiling, footH, overH]);
   const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
   if (!pageOpen) {
@@ -607,6 +617,9 @@ export function Shell(p: ShellProps) {
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  // (T1687, web) the controls of the map kept under an open page are out of the keyboard's and a screen reader's way too: Tab
+  // went through seven unseen map buttons before "Back". Never while a tap or the Facts window still needs the map
+  useInert(browseRef, pageOpen && !pane.holding && !winOpen && !tapAwaiting);
   // (T1556) a gauge tap rings its dot; the ring goes out when the gauge page is not on top (Back / close)
   const gaugeLit = useMemo(() => gaugeLitStore(), []);
   useEffect(() => { if (route.mode !== "gauge") gaugeLit.drop(); }, [route.mode === "gauge", gaugeLit]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -650,7 +663,7 @@ export function Shell(p: ShellProps) {
   const layersSheet = () => screen("sheet", "layers", (
     // G1: an open sheet is a back layer — every platform's back closes it before it pops the route
       <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} palette={palette}
-                   vm={sheetKind === "picker" ? col.groundLayers : sheetKind === "water" ? col.infoLayers : col.sheetLayers}
+                   vm={sheetKind === "picker" ? col.groundLayers : sheetKind === "water" ? col.waterLayers : col.sheetLayers}
                    // (T1501, owner 2026-12-11) every tile is chosen, Corridors too: it never jumps to Offline maps
                    onChoose={col.onChooseLayer}
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
@@ -682,7 +695,7 @@ export function Shell(p: ShellProps) {
                    history={{ ...(hydat ? { hydat } : {}),
                               ...(connectivity.watches ? { online: connectivity.online } : {}) }}
                    theme={theme} camera={camera.current}
-                   onCancel={back}
+                   onCancel={back} leaveGate={spotEdit.leaveGate}
                    onAllSpots={() => go({ type: "tab", tab: "spots" })}
                    // awaited: a rejection reaches the page, which shows it and stays open (P01)
                    // saved: the spot itself, on the Spots tab (T819 item 12: back is the list it is in, not the map)
@@ -710,8 +723,10 @@ export function Shell(p: ShellProps) {
                      mapDay={mapDay} onDay={setMapDay}
                      // (T1297) the Info tab's "Show on map": the browse map framed on a box, as a region page's "Open the map" does (line ~419)
                      onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); nav.afterClose(() => search.landOnBox(box)); }}
-                     // (T1378) the water map's Layers button: the water's own sheet (the ground rows, Map / Satellite / Corridors, and the water's switches: Spots, Private, Obstacles)
+                     // (T1378) the water map's Layers button: the water's own sheet (the ground rows alone: Map / Satellite / Corridors, T1825)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
+                     // (T1266) a tap before the map is painted is not its first report
+                     onMapDrawn={settled ? undefined : (from) => { if (from !== "tap") setOwnMapDrawn(true); }}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;
   /*
@@ -779,7 +794,7 @@ export function Shell(p: ShellProps) {
                        // it consumes the search, so back lands on the map at the water (owner 2026-10-22 late)
                        onOpenWater={search.openSearched}
                        // (T927) a boundary place: its water, opened at the part holding the place
-                       onOpenPlace={search.openSearched}
+                       onOpenPlace={search.openAtPlace}
                        onClose={search.closeToField}
                        statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
@@ -861,7 +876,7 @@ export function Shell(p: ShellProps) {
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as `footH` is */}
       <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) setAreaH(Math.round(e.nativeEvent.layout.height)); }}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
-                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onNet={() => nav.toTab("more")} />}
+                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onHeight={setNoticesH} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),
@@ -922,7 +937,7 @@ export function Shell(p: ShellProps) {
                    dropOverlay={dropUp && guide.open ? guideCard : undefined}
                    // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
                    // own map while it is in front, else the browse map's
-                   camera={frame?.view === "map" ? waterCamera.current ?? camera.current : camera.current} />
+                   camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}

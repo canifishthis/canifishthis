@@ -25,6 +25,7 @@ import { FOOT_ROW_GAP, FootLine, KeyOver } from "./FootLine";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { infoLead } from "./keyLead";
+import { LandKeyGroup } from "./LandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 import { useHeldStep } from "../heldMap";
@@ -115,7 +116,8 @@ export function InfoFoot({ col, palette, theme, fishImages, onLine }: {
                                                                      : <RunsKeyGroups theme={theme} palette={palette} />}
                                                  {/* (T1302) the Layers sheet's switch has no key of its own now */}
                                                  {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
-                                                 {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+                                                 <LandKeyGroup palette={palette} theme={theme} />
+                                                 {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                                                  <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                                                </>} /> : undefined;
   // (T1534 A) the Runs card and a fault line stand over the docked bar, and the open key over them: the bar never moves on a switch to
