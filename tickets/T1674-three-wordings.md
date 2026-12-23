@@ -6,7 +6,7 @@ Status: IN PROGRESS — built; the words wait for Dawson's pick
 |---|---|---|---|---|
 | T1674 | Six things said wrong or not at all | IN PROGRESS | — | the word pick, review, merge |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes to each ref below. The words are proposals.
