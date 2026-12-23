@@ -6,6 +6,9 @@ the December book and the Mac data build. Stocking follows as 1.2.0.").
 
 **1.1.0-rc.1 does not become the final 1.1.0.** The dates and the two "leave out" lists below are Claude's proposals.
 
+Owner on the dates, December 22: "dont worry about dates it will work out." So the dates are a working plan, not deadlines (Claude's
+reading). Two things keep their day: the feeds worker by December 31, and January 1 on the website (part 4).
+
 ## Until the recut
 - No `release --final 1.1.0`, no new rc, no production step and no store submission from release/1.1.0 as it is.
 - `release/1.1.0`, `v1.1.0-rc.1` and `data/r-82fc4a03690c` stay on GitHub. Nothing is deleted or moved.
@@ -25,11 +28,11 @@ Seen on GitHub December 22, 6 PM. Look again before each step. The order to merg
 | The one-part river link | #1147 | main merged in; its old question, "into 1.1.0 or not", is answered by his pick |
 | A Mac test first | #1132 (first, others wait on it) #1167 #1168 | the Mac, part B of `mac-ready.md` |
 | The one data build | #1135 #1141 #1207, T1645 step 2, T1675, T1676, T1686 | the Mac, `mac-data-build.md` |
-| Ruled, no code yet | T1653 T1657 T1660 T1661 T1662 T1663 T1664 | code in the cloud, then the same build. T1660 first needs its cause read on the Mac |
+| Ruled, built, in the same build | #1224 (T1653, T1660 to T1664); T1657 comes with T1675 (no PR seen yet) | the same data build. T1662 needs the new atlas first |
 
-**Left out if late** (each moves to the next release; none holds 1.1.0): T1665 (its list must be settled first), T1656 (he must see
-pictures first), #1181, the regions tile rebuild of T1688, any "no code yet" line without a PR at the cutoff, any word pick not
-answered by the cutoff. A fix that waits for words may not go in with words he has not agreed to.
+**Left out if late** (none holds 1.1.0; a finished fix that lands a little after the cutoff is weighed, not dropped by rule):
+T1665 (its list must be settled first), T1656 (he must see pictures first), #1181, the regions tile rebuild of T1688, any word
+pick not answered by then. A fix that waits for words may not go in with words he has not agreed to.
 
 **Kept out on purpose:**
 - #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`. Without it, two checks are
@@ -70,9 +73,9 @@ Then, before the push:
 | When (Vancouver) | What | Who |
 |---|---|---|
 | now to Sat Dec 26 | word picks on the findings page | owner |
-| the same days | merge the fixes; write the ruled fixes that have no code | cloud |
-| the same days | stop the small 1.1.0; read T1660's cause; test and arm #1132, #1167, #1168 | Mac |
-| **Sat Dec 26, 6 PM** | **THE CUTOFF. After it nothing new goes in, only repairs of what is in** | everyone |
+| the same days | merge the fixes | cloud |
+| the same days | stop the small 1.1.0; test and arm #1132, #1167, #1168 | Mac |
+| **Sat Dec 26, 6 PM** | **The planned cutoff. After it, only repairs, and a finished fix that is worth it** | everyone |
 | Sun Dec 27 | the one data build, beside the live one (`mac-data-build.md`); read the binding diff | Mac |
 | Mon Dec 28 | arm the data PRs; build and promote the new atlas; merge main into release/1.1.0 (part 2) | Mac |
 | Mon Dec 28 night | rehearse, then `release --staging --push`: this makes rc.2, and GitHub deploys the staging site and feeds worker | Mac |
@@ -91,7 +94,7 @@ Play AND the App Store. So the December book and every rule fixed in the data re
 About 1,700 waters close that day, and a page opened from Google first shows the answer of the day it was built.
 
 **Can 1.1.0 be live by then?** The website: possible, only if every date above holds. The phones: do not count on it. Review takes days
-that are not ours, over a holiday, and on December 22 there was no answer yet for the iPhone's 1.0.0 (submitted December 16). The
+that are not ours, over a holiday, and the iPhone's 1.0.0, submitted December 16, was still in review on December 22 (owner). The
 new data: no, it waits for both stores.
 
 **The date switches** (T1739, #1216). Owner, December 22: "maybe all the date switches should be built in logic to the pages?" and "This will be
