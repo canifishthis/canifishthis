@@ -50,14 +50,14 @@ const WaterScreen = part<React.ComponentProps<typeof WaterScreenType>>(() => imp
  * (T1211 review) A WATER'S OWN MAP VIEW DRAWS EVERY CLASS. A class shown alone on the main map (the key's isolate, T377)
  * is a way of looking at the browse map, with the chip that says so; a water's Map view has no chip, and greying the
  * water you opened (a closed water drawn grey because "Its own rules" was isolated) would misstate its rules. So the
- * day's status goes in whole: `only` is never passed.
+ * day's status goes in whole, and (T1746) so does the salmon: `only` is never passed.
  */
 export function waterMapStatus<S extends { only?: unknown }>(s: S | null): S | null {
   return s && { ...s, only: null };
 }
 
 function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, feed, rail, spotLayer, camera,
-                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, bare = false }: {
+                                waterCamera, fishImages, mapDay, onDay, onShowBox, start, onStarted, onLayers, onMapDrawn, bare = false }: {
   frame: NonNullable<ReturnType<typeof waterFrame>>; nav: ShellNav; col: MapColouring; source: WaterSource;
   palette: Palette; loader: ReleaseLoader | null; tiles: TileEndpoints; theme: string;
   feed?: import("@app/data").GaugeFeed; rail: MapRail; spotLayer: MapSpots | undefined;
@@ -73,13 +73,15 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   onShowBox: (box: readonly [number, number, number, number]) => void;
   /** (T1378) the water map's Layers button: the Shell's sheet, the water's kind (the ground rows and the water's switches; the water map draws the app's one ground) */
   onLayers: () => void;
+  /** (T1746) the web: this map's first report (it is painted), so the closures' files may be read (`settled`); absent once settled, and on a phone */
+  onMapDrawn?: (from?: "tap") => void;
   start: RegsStart | null; onStarted: (spent: RegsStart) => void;
   /** (T1630) the Map view without its frame (no header, no name row): the map pane beside the card */
   bare?: boolean;
 }) {
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
-  const { credits, horizon, pickDay, mm, mapStatus } = col;
+  const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed } = col;
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
@@ -126,8 +128,11 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                         listOpen={frame.parts === true}
                         map={{ at: tiles, theme, camera: waterCamera.current ?? camera.current,
                                basemap: mm.basemap, status: waterMapStatus(mapStatus),
+                               // (T1746) what closes a line on the Rules map over the book's day closes it here too: DFO's finfish closures
+                               // (read from the salmon, T796) and the book's one-bank closures (T1029)
+                               salmon: waterMapStatus(salmonFeed), halves: halvesFeed,
                                // (T1378) the same switch the browse maps have: the rail's Layers button, and a failed imagery tile falls back
-                               onLayers, onImageryError: col.imagery.tileFailed,
+                               onRegion: onMapDrawn && ((_region, from) => onMapDrawn(from)), onLayers, onImageryError: col.imagery.tileFailed,
                                // (T1424) a water's own map shows its spots at any zoom (the browse maps: from zoom 9)
                                spots: spotLayer && { ...spotLayer, ownMap: true },
                                // (T1411) a phone's saved satellite corridors (none on the web)

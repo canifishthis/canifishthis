@@ -102,7 +102,7 @@ export interface MapModesVM {
   modes: MapModes;
   /**
    * (T1745) `modes` for a WATER'S OWN MAP: always the Game fish colours. Salmon is a way to look at the browse map; the water's map has
-   * no Salmon switch, no key and is handed no salmon, so in the salmon mode every water (a closed one too) wears the "no answer" blue.
+   * no Salmon switch and no key, and it must read as the water's page does (it wore the "no answer" blue in the salmon mode).
    */
   waterModes: MapModes;
   activeGroups: Record<string, boolean>;

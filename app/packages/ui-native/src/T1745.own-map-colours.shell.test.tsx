@@ -1,5 +1,5 @@
 /**
- * (T1745) A WATER'S OWN MAP IS IN THE GAME FISH COLOURS after Salmon is chosen on the Rules map. It has no Salmon switch and is handed no
+ * (T1745) A WATER'S OWN MAP IS IN THE GAME FISH COLOURS after Salmon is chosen on the Rules map. It has no Salmon switch and was handed no
  * salmon, so the salmon mode drew every water, a closed one too, in the "no answer" blue. Through the real Shell on the fixture; the map
  * renderer is a stub that says the look it was handed, with a press that opens a water.
  */
@@ -53,7 +53,7 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 26
 /** a water opens with several reads: longer than the default wait on a busy machine */
 const SLOW = { timeout: 8000 };
 const looks = () => screen.getAllByTestId("map-look").map((e) => e.textContent);
-const GAME_FISH = "stream profile · lake profile · rules in · salmon none";
+const GAME_FISH = "stream profile · lake profile · rules in · salmon in";   // (T1746) the salmon carries DFO's closures
 const SALMON = "stream salmon · lake salmon · rules in · salmon in";
 
 describe("(T1745) a water opened after Salmon was chosen on the Rules map", () => {

@@ -129,6 +129,9 @@ export function Shell(p: ShellProps) {
   /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
    *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
   const [settled, setSettled] = useState(!(p.prefetch && loader));
+  /** (T1746) A water's own map has drawn. On a link straight to a water no browse map reports its region, so nothing settled while the reader
+   *  looked at it, and the map had no DFO closures to paint. It frees the closures' files only (`settled`), not the bait & fly marks this map does not draw. */
+  const [ownMapDrawn, setOwnMapDrawn] = useState(false);
   // (T253) and the background tier after it: every file an unnamed-stream tap reads, the region in view first
   // (T254) LOW-BANDWIDTH MODE: the background tier holds, the idle tier fetches only the region's file (no core), and the
   // map's bait & fly marks wait for a quiet line (15 s with nothing downloading). (T737) While the reader downloads (a
@@ -266,7 +269,7 @@ export function Shell(p: ShellProps) {
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
-                                searching, epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
+                                searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,
@@ -697,6 +700,8 @@ export function Shell(p: ShellProps) {
                      onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); search.landOnBox(box); }}
                      // (T1378) the water map's Layers button: the water's own sheet (the ground rows, Map / Satellite / Corridors, and the water's switches: Spots, Private, Obstacles)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
+                     // (T1266) a tap before the map is painted is not its first report
+                     onMapDrawn={settled ? undefined : (from) => { if (from !== "tap") setOwnMapDrawn(true); }}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;
   /*
