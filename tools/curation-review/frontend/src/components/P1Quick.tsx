@@ -23,7 +23,7 @@ interface Row {
   entry_id: string; name: string; region: string; page: number | null; risks: string[]; severity: string;
   pv: Pv | null; matched_item_id: string | null; matched_item_name: string | null; also_item_ids: string[];
 }
-interface Quick extends Row { regs_verbatim?: string; rules: Rule[]; proposals: Proposal[]; notes: string[] }
+interface Quick extends Row { digest: string; regs_verbatim?: string; rules: Rule[]; proposals: Proposal[]; notes: string[] }
 interface Rest extends Row { why_not_quick: string[] }
 interface View {
   counts: { total: number; todo: number; quick: number; by_first_risk: Record<string, number>;
@@ -56,8 +56,10 @@ export function P1Quick({ mode }: { mode: Mode }) {
     setReaches(null); setNamed(null);
     if (!card) return;
     // (T434) a failed read stays unknown (null) and is shown — never an invented empty verdict ("nothing bound")
-    api.reaches(card.entry_id).then(setReaches).catch(failed("the entry's reaches"));
-    api.splits(card.entry_id).then(setNamed).catch(failed("the entry's splits"));
+    let live = true;                        // an answer that comes after the next card opened is dropped
+    api.reaches(card.entry_id).then((r) => { if (live) setReaches(r); }).catch(failed("the entry's reaches"));
+    api.splits(card.entry_id).then((s) => { if (live) setNamed(s); }).catch(failed("the entry's splits"));
+    return () => { live = false; };
   }, [card?.entry_id]);
 
   // THE BINDING CHECK: every closure rule bound to at least one section by the reach builder
@@ -76,7 +78,8 @@ export function P1Quick({ mode }: { mode: Mode }) {
     const why = card.proposals.map((p) => p.why).filter(Boolean).join("; ");
     try {
       const got = await api.postMark({
-        scope: "entry", target: card.entry_id, rule_id: null, answers, problem: null, reviewer: reviewer.trim(),
+        scope: "entry", target: card.entry_id, rule_id: null, entry_before: card.digest, answers, problem: null,
+        reviewer: reviewer.trim(),
         note: `P1 quick confirm — second check agrees${why ? `: ${why}` : ""}`,
       });
       setDone((d) => ({ ...d, [card.entry_id]: got.status }));

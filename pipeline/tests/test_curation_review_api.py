@@ -24,7 +24,7 @@ import pytest
 
 from pipeline.regs.parsing import catalogue as C
 from pipeline.tests import under_test
-from pipeline.tests.conftest import ATLAS_HINT, BUNDLE_HINT, curated_root, need
+from pipeline.tests.conftest import ATLAS_HINT, BUNDLE_HINT, curated_root, entry_seen, need
 
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "tools" / "curation-review" / "backend"
@@ -178,7 +178,7 @@ ALL_Y = {"T": "y", "R": "y", "P": "y", "A": "y"}
 
 def _mark(env, eid, **over):
     body = {"scope": "entry", "target": eid, "verdict": "verified", "answers": ALL_Y,
-            "reviewer": "tester", **over}
+            "entry_before": entry_seen(env["client"], eid), "reviewer": "tester", **over}
     return env["client"].post("/api/marks", json=body)
 
 

@@ -20,10 +20,11 @@ import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishI
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
 import { HOME, LayoutWidthContext, loadRegsStore, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
 import { plainLandsOnMap } from "@app/ui/place";
+import { setFailureSink } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
-import { LAYOUTS, linkHeader, mergeThemes, PRERENDER_CSS, ThemeVars } from "./prerender";
+import { hasMap, hasRules, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
 export const CLASS_WIDTH: Readonly<Record<LayoutClass, number>> = { phone: 390, tablet: 1024, desktop: 1440 };
@@ -37,6 +38,8 @@ export interface PaneInputs {
   readonly source: WaterSource; readonly loader: ReleaseLoader;
   /** the app's fish pictures (`apps/mobile` fishImages.generated.ts), as the web export serves them */
   readonly fishImages?: FishImages;
+  /** (T1643) tests: a release that lacks files a pane asks for (the fixture's). A failed answer or part is drawn as the app draws it, not refused */
+  readonly gaps?: boolean;
 }
 
 /** react-native-web's server render goes through its app registry: one key, drawing whichever tree is being rendered */
@@ -48,7 +51,10 @@ const registry = AppRegistry as unknown as typeof AppRegistry & {
 let drawn: ReactElement | null = null;
 AppRegistry.registerComponent(APP_KEY, () => () => drawn);
 
-const LOADING: Async<unknown> = { state: "loading", value: null, error: null };
+/** no answer in time (`answer`) */
+const LATE = Symbol("late");
+/** the one report that is no failure here: a render thread has no browser Worker, so the app inflates the rules itself (rulesDecode.web.ts) */
+export const expectedReport = (e: unknown): boolean => e instanceof Error && e.message.startsWith("regs rules: this browser has no Web Worker;");
 const NOOP = () => {};
 const NO_TILES = { pmtiles: "", basemap: "", glyphs: "", sprite: "" } as never;
 
@@ -75,7 +81,7 @@ export class PaneRenderer {
   readonly unmerged: string[] = [];
   /** the answers every water shares (the store, the release's files): kept; a water's own are dropped after it (memory) */
   private shared: Set<string> | null = null;
-  constructor(private readonly p: PaneInputs, private readonly waitMs = 4000) {
+  constructor(private readonly p: PaneInputs, private readonly waitMs = 60_000) {
     // the pictures are the web export's files, which the page loads like any other: drawn as loaded, as the app draws them
     // (T405) a row draws a picture's thumbnail; the full picture is the fish sheet's, never in a prerendered pane
     const uris = Object.values(p.fishImages ?? {}).flat().map((f) => f.thumb)
@@ -84,46 +90,68 @@ export class PaneRenderer {
   }
 
   /**
-   * Render until the page asks nothing new: each pass answers what the last asked (the hooks' own `run`s). A question
-   * not settled in `waitMs` stays loading — the app's own waiting state for it, as on a slow line.
+   * One version of the page (a layout in light or dark), as react-native-web's own server render makes it (its app container,
+   * its class names): drawn until it asks nothing new, each pass answering what the last asked (the hooks' own `run`s), and
+   * the first drawing with no open question is the page. (T1643) That drawing was thrown away and made again: a third of the time.
    */
-  private async settle(el: ReactElement, place: { value: string | null }): Promise<void> {
-    for (let i = 0; i < 12; i++) {
-      const asked = new Map<string, () => Promise<unknown>>();
-      setPrerenderAnswers({ answers: this.answers, asked, place });
-      try { renderToStaticMarkup(el); } finally { setPrerenderAnswers(null); }
-      if (!asked.size) return;
-      await Promise.all([...asked].map(async ([k, run]) => {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const late = new Promise<typeof LOADING>((r) => { timer = setTimeout(() => r(LOADING), this.waitMs); });
-        try {
-          const v = await Promise.race([run(), late]);
-          this.answers.set(k, v === LOADING ? LOADING : { state: "ready", value: v, error: null });
-        } catch (e) {
-          this.answers.set(k, { state: "failed", value: null, error: e instanceof Error ? e : new Error(String(e)) });
-        } finally { clearTimeout(timer); }
-      }));
-    }
-    throw new Error("seo: the pane kept asking new questions after 12 renders");
-  }
-
-  /** One render, as react-native-web's own server render makes it (its app container, its class names). */
   private async render(item: ItemId, layout: LayoutClass, theme: "light" | "dark", onMap: boolean): Promise<string> {
-    const el = tree(this.p, item, layout, theme, onMap);
+    const at = `${item} (${layout}, ${theme})`;
     // (T910) the water's Regulations page is a lazy part on the web (ui-native `part`, later.ts): the server render asks
     // for it first, so the pane is the page, never its loading face
     await preloadParts();
-    // (T1140) the Map's part, said by the view and drawn by the bar above it: this render's own
+    drawn = tree(this.p, item, layout, theme, onMap);
+    // (T1140) the Map's part, said by the view and drawn by the bar above it on the next pass: this version's own
     const place: { value: string | null } = { value: null };
-    await this.settle(el, place);
-    drawn = el;
-    const app = registry.getApplication(APP_KEY, {});
-    setPrerenderAnswers({ answers: this.answers, asked: new Map(), place });
-    try { return renderToString(app.element); } finally { setPrerenderAnswers(null); }
+    for (let i = 0; i < 12; i++) {
+      const asked = new Map<string, () => Promise<unknown>>();
+      const app = registry.getApplication(APP_KEY, {});
+      const barSays = place.value;
+      let html: string;
+      setPrerenderAnswers({ answers: this.answers, asked, place });
+      try { html = renderToString(app.element); } finally { setPrerenderAnswers(null); }
+      if (!asked.size) {
+        if (place.value !== barSays) continue;   // the bar was drawn before the view said its part: once more, with it
+        if (onMap ? !hasMap(html) : !hasRules(html)) throw new Error(`seo: ${at} was drawn without its ${onMap ? "Map's part" : "rules"}; the build stops`);
+        const failed = partsFailed(html);
+        if (failed.length && !this.p.gaps) throw new Error(`seo: ${at} was drawn with a part that did not load (${failed.join(", ")}); the build stops`);
+        return html;
+      }
+      await Promise.all([...asked].map(([k, run]) => this.answer(at, k, run)));
+    }
+    throw new Error(`seo: ${at} kept asking new questions after 12 renders`);
+  }
+
+  /**
+   * A question the page asked, answered. (T1643) One with no answer in `waitMs` stops the build: until 2026-12-22 it was kept
+   * as "still loading" after 4 s, so on a slow start the first pages went out with the water's name and no rules. One that failed
+   * stops it too: the page would say "could not load" to everyone who opens it.
+   */
+  private async answer(at: string, key: string, run: () => Promise<unknown>): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<typeof LATE>((r) => { timer = setTimeout(() => r(LATE), this.waitMs); });
+    let v: unknown;
+    try { v = await Promise.race([run(), late]); }
+    catch (e) {
+      const error = e instanceof Error ? e : new Error(String(e));
+      if (!this.p.gaps) throw new Error(`seo: ${at} asked "${key}" and it failed: ${error.message}; the build stops`, { cause: e });
+      this.answers.set(key, { state: "failed", value: null, error });
+      return;
+    }
+    finally { clearTimeout(timer); }
+    if (v === LATE) throw new Error(`seo: ${at} asked "${key}" and had no answer in ${this.waitMs / 1000} s; the build stops`);
+    this.answers.set(key, { state: "ready", value: v, error: null });
   }
 
   /** The water's pane: every layout as one tree (layouts.ts), themes merged, the header's ‹ and × linked to the map at this water. */
   async water(item: ItemId): Promise<string> {
+    // (T1643) a failure the app catches, shows and reports (core `reportFailure`) has nobody to report to here: it stops the build
+    const failures: unknown[] = [], undo = setFailureSink((e) => { if (!expectedReport(e)) failures.push(e); });
+    let html: string;
+    try { html = await this.pane(item); } finally { undo(); }
+    if (failures.length && !this.p.gaps) throw new Error(`seo: ${item}: the app reported a failure while its page was drawn: ${String(failures[0])}; the build stops`, { cause: failures[0] });
+    return html;
+  }
+  private async pane(item: ItemId): Promise<string> {
     const byLayout = new Map<LayoutClass, string>();
     // (T1140) the app lands a water of several parts on its Map, and a phone or tablet has the Map as a view of its own
     const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);

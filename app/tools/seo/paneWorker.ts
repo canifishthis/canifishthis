@@ -20,9 +20,13 @@ export interface ThreadData {
   readonly releaseDir: string; readonly appDir: string; readonly out: string; readonly origin: string;
   /** (T1643) the build's moment (epoch ms): what the app's clock reads on every page, however long the build takes */
   readonly at: number;
+  /** the test fixture's release (pane.tsx `PaneInputs.gaps`) */
+  readonly gaps: boolean;
   readonly doc: Pick<AppDocument, "critical" | "cssHref" | "preload">;
 }
-export type ToThread = { t: "page"; n: number; id: string; region: string | null; head: string; file: string } | { t: "css" } | { t: "stop" };
+/** `pane`: the water's pane alone, asked before its page's head is known; `page`: the whole page, around `pane` when that was drawn already */
+export type ToThread = { t: "pane"; id: string } | { t: "page"; id: string; region: string | null; head: string; file: string; pane?: string }
+  | { t: "css" } | { t: "stop" };
 
 /** @public — loaded by tools/seo/pane-worker.mjs through the module runner (a dynamic load knip cannot follow). */
 export async function serve(port: MessagePort, d: ThreadData): Promise<void> {
@@ -36,17 +40,18 @@ export async function serve(port: MessagePort, d: ThreadData): Promise<void> {
   };
   const images = await import("../../apps/mobile/src/fishImages.generated");
   const panes = new PaneRenderer({ source: makeReleaseSource(loader), loader,
-                                   fishImages: images.FISH_IMAGES as FishImages });
+                                   fishImages: images.FISH_IMAGES as FishImages, gaps: d.gaps });
   let chain = Promise.resolve();
   port.on("message", (m: ToThread) => {
     chain = chain.then(async () => {
       if (m.t === "stop") { port.close(); return; }
       if (m.t === "css") { port.postMessage({ t: "css", parts: panes.parts() }); return; }
       try {
-        const html = appDocument(app.template, { ...d.doc, head: m.head, item: m.id, region: m.region, pane: await panes.water(m.id as ItemId) });
-        port.postMessage({ t: "done", n: m.n, html, facts: pageFacts(m.file, html), problems: checkWaterPage(html, d.origin) });
+        if (m.t === "pane") { port.postMessage({ t: "done", pane: await panes.water(m.id as ItemId) }); return; }
+        const html = appDocument(app.template, { ...d.doc, head: m.head, item: m.id, region: m.region, pane: m.pane ?? await panes.water(m.id as ItemId) });
+        port.postMessage({ t: "done", html, facts: pageFacts(m.file, html), problems: checkWaterPage(html, d.origin) });
       } catch (e) {
-        port.postMessage({ t: "done", n: m.n, error: e instanceof Error ? e.stack ?? e.message : String(e) });
+        port.postMessage({ t: "done", error: e instanceof Error ? e.stack ?? e.message : String(e) });
       }
     });
   });

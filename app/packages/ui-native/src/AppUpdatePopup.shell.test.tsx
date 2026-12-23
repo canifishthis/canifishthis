@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource } from "@app/data/fixture";
+import { createFeedGate, resolveAppVersion } from "@app/core";
+import { createUpdateService } from "@app/data";
 import { HOME, LayoutWidthContext, type AppUpdatePort } from "@app/ui";
 import { LIGHT } from "./theme";
 
@@ -86,6 +88,21 @@ describe("(T888) the popup on opening", () => {
     mount({ appUpdater: port(), appUpdateStore: store });
     await settle();
     expect(popup()).toBeNull();
+  });
+
+  it("(T1175) a live feed that asks for 0.8.3: Update only once the store offers a build that reads it", async () => {
+    const appVersion = resolveAppVersion({ version: "0.8.1" }), feedGate = createFeedGate(appVersion);
+    feedGate.note("dfo", "0.8.3");
+    const updates = createUpdateService({ feeds: [], fetch, appVersion, feedGate });
+    mount({ appUpdater: port("0.8.2"), appUpdateStore: memory(), updates });
+    await settle();
+    expect(screen.getByText("New data needs a newer app")).toBeTruthy();
+    expect(screen.queryByTestId("app-update-popup-update")).toBeNull();
+    cleanup();
+    mount({ appUpdater: port("0.8.3"), appUpdateStore: memory(), updates });
+    await settle();
+    expect(screen.getByText("New data needs the latest app")).toBeTruthy();
+    expect(screen.getByTestId("app-update-popup-update").textContent).toBe("Update");
   });
 
   it("none when the app is current, nor without a platform way (the web)", async () => {

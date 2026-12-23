@@ -1213,7 +1213,13 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       if (keep.length) obs[st] = keep;
     }
   }
-  if (!indexKept) await feed.put(OBS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, windowHours: OBS_WINDOW_MS / 3_600_000, stations: obs }), JSON_CT);
+  // (T1694) the background alert check reads this file alone: whose level is on another zero than its record (`offDatum`),
+  // so an alert against past years is not worked out from it. As the index's `reports` say, of rewritten and kept stations
+  const offRecord = Object.keys(obs).filter((st) => {
+    const reports = index[st]?.reports as string[] | undefined;
+    return !!reports && !reports.includes("level") && (obs[st]!.at(-1) as Num[] | undefined)?.[1] != null;
+  }).sort();
+  if (!indexKept) await feed.put(OBS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, windowHours: OBS_WINDOW_MS / 3_600_000, stations: obs, offRecord }), JSON_CT);
 
   return {
     asked: a.ids.length, answered: got.length, release, stale: staleRelease, latest: a.latest, latestError: a.latestError ?? null, maintenance,

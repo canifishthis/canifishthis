@@ -317,7 +317,7 @@ def resolve_all(by: str = "") -> dict:
 
 def save_match(rid: str, extents, effective: dict | None, note: str, by: str = "", source: str = "owner") -> dict:
     """SET (extents given) or CLEAR (None / []) one row's match, with a history row carrying `note`. Refused:
-    no note, an id the feed does not hold (rows or removed), a malformed extent, an unknown water or split, an
+    no note, a match set on an id the feed does not hold (rows or removed), a malformed extent, an unknown water or split, an
     extent that binds nothing. Written by `writes.commit` (backup + atomic) under `writes.LOCK`."""
     note = (note or "").strip()
     if not note:
@@ -326,7 +326,7 @@ def save_match(rid: str, extents, effective: dict | None, note: str, by: str = "
     if feed is None:
         raise Refused(f"no in-season feed at {feed_path()}: nothing to match")
     rows = _feed_rows(feed)
-    if rid not in rows:
+    if rid not in rows and extents:              # a match whose notice has left the feed can still be CLEARED
         raise Refused(f"{rid}: no such in-season row in the feed")
     at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     path = matches_path()
