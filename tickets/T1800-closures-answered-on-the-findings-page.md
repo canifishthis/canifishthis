@@ -1,0 +1,53 @@
+# T1800 — Closures answered on the findings page: Zymoetz, Stave, Bluey Lake
+
+Status: IN PROGRESS — built 2026-12-23, waits for the atlas and data build.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1800 | Closures answered on the findings page: Zymoetz, Stave, Bluey Lake | IN PROGRESS | fix(T1800) | waits for the data build, the diffs and the Mac test; it needs the new atlas |
+
+Release: this release
+Affects: data
+
+## The owner's answers (2026-12-23, taps on his findings page, notes in his words)
+| card | answer | what the option says |
+|---|---|---|
+| q-closures-zymoetz | **yes** | move the Jan 1-June 15 line to the first power line crossing. Note: "this is tricky could we add this with the evidence to the gotchas both sides should be represented." |
+| q-closures-14 | **gorge** | the canyon signs are in the gorge above the 6 km power line. Note: "add to gotchas like last one but this is hard." |
+| q-closures-15 | **yes** | "Yes, draw it and close it": "The real channel is drawn and closed. Your four lines stay." |
+| q-closures-northrop-creek | **yes** | "Yes, the whole creek": "The whole creek reads closed. We also ask the Province how far the closure goes." |
+| q-closures-bluey | **yes** | "Yes, close them": "Both lakes read closed all year." |
+| q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
+
+## Built
+**Zymoetz (Copper) River** (Region 6, p.54; RULINGS E48; the evidence is in GOTCHAS, PR 1235)
+- New cut where BC Hydro's 500 kV line first crosses, 6,088 m up. The Jan 1-June 15 closure starts there: 12.2 km more of the river,
+  and the creeks into it (the row includes tributaries).
+- New cut at 8.4 km, the top of the gorge. **It is a guess**, and says so. On the photo and the federal map the river is narrow, with
+  rapids, up to about 8.2 km. The gorge closes all year; the 18.3-19.4 km stretch stays closed all year too.
+- The old cut at 18.3 km is no longer the power line's sign: its label is now "Zymoetz Canyon lower entrance". Same id, same point.
+
+**Stave River** (Region 2, p.26; RULINGS E49)
+- The creek with the fishway (FWA line 356193720, no name on the map) is closed from the Northrop channel up, with its one side branch
+  (684 m), because the book says "including its tributaries". Its last 84 m is left out: on the photo that is the open Stave River.
+- It is named Thompson Creek, from a [2020 report](https://a100.gov.bc.ca/pub/acat/documents/r58991/COA_F20_F_3110_1606250216129_6248649102.pdf)
+  on its fish ladder. Without a name it has no entry in the atlas's list of waters and no rule can sit on it.
+- DFO's place for the two channels takes the creek too ("including its tributary containing the fishway").
+- The real Ruskin channel is OpenStreetMap way 1485091713, 340 m. The tool that adds streams makes it the top of line 355993381, one of
+  the four lines the closure already sits on, and the Stave feeds its head. So the closure, the name and DFO's place cover it with no
+  other edit. A 78 m connector crosses the gravel bar between the two.
+- The question to the Province is in `pipeline/docs/BOOK-QUESTIONS.md`.
+
+**Bluey Lake Potholes** (Region 8; RULINGS E50)
+- `329520687` (1.5 ha, 1,763 m from Bluey Lake) and `329522178` (0.2 ha, 1,865 m): twelve lakes now. The next unnamed lake is 2,236 m away.
+- Ten marshes also lie within 2 km. They are not lakes in the Province's map, the card did not ask about them, and they stay as they are.
+
+## New words (proposals until the owner agrees)
+"Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, 8.4 km up the river", "Zymoetz
+Canyon lower entrance" and "Northrop Spawning Channel"; the credit line "Two side channels (Northrop Channel, Ruskin Channel)".
+
+## Done when
+- `test_t1800_answered_closures.py` passes, and `test_northrop_side_channel.py` on the Mac (it reads the freshwater atlas).
+- The atlas has `wsc:100-046202-028692`, `wbk:329520687`, `wbk:329522178`, the three new cuts, and the longer line 355993381.
+- The binding diff shows only: the Zymoetz and its creeks between 6.1 and 18.3 km, Thompson Creek and its branch, the added part of the
+  Ruskin channel, and the two lakes.

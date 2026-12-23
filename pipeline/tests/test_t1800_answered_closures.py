@@ -1,0 +1,122 @@
+"""T1800: four closures the owner answered on 2026-12-23, read from the curated files, and by the real reach builder on small
+made-up rivers with the shapes of the real ones (no atlas).
+
+The Zymoetz: its Jan 1-June 15 line is at the first power line crossing, and the gorge above it closes all year as well as the
+stretch closed before. The Stave: the whole creek with the fishway beside the Northrop channel closes with it, and the real
+Ruskin channel is drawn. Bluey Lake Potholes: all twelve lakes.
+"""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from pipeline.tests import curated_reader as CR
+from pipeline.tests import under_test
+from pipeline.tests.test_t1660_t1664_stop_at_the_lake import River, _build, _item, _raw, _rule
+
+ZYMOETZ = "r6:zymoetz_copper_river@6-9"
+CROSSING, GORGE_TOP = "zymoetz__transmission_line_crossing_6_km", "zymoetz__top_of_lower_gorge"
+LOWER, UPPER = "zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign", "zymoetz__zymoetz_canyon_upper_entrance"
+STAVE = "r2:stave_river@2-8"
+FISHWAY_CREEK, NORTHROP, RUSKIN = "wsc:100-046202-028692", "wsc:100-046202-028692-080600", "blk:355993381"
+NORTHROP_JOIN = "thompson_creek__northrop_spawning_channel"
+BLUEY = "r8:bluey_lake_potholes@8-6"
+ADDED = ["329520687", "329522178"]          # 1,763 m and 1,865 m from Bluey Lake, shore to shore
+
+
+def _zymoetz():
+    """The river cut at the four places its canyon rules use, a creek on each piece."""
+    at = [0, 6088, 8400, 18295, 19400, 60000]
+    refs = [None, *("split:" + c for c in (CROSSING, GORGE_TOP, LOWER, UPPER)), None]
+    names = ["below the crossing", "gorge", "between the two", "upper stretch", "above"]
+    w = River()
+    for i, n in enumerate(names):
+        w.piece(n, "zymoetz", at[i], at[i + 1], refs[i], refs[i + 1], order=6)
+        w.piece("creek " + n, "creek " + n, 0, 900)
+        w.joins("creek " + n, n, at[i] + 500)
+        if i:
+            w.joins(n, names[i - 1], at[i], "continuation")
+    return w.graph(), {"gnis:3137": _item("gnis:3137", names, *((c, "split:" + c) for c in (CROSSING, GORGE_TOP, LOWER, UPPER)))}
+
+
+def test_the_zymoetz_closes_from_the_first_power_line_in_winter():
+    entry = _raw(ZYMOETZ)
+    rule = _rule(entry, "zymoetz_river.r3")
+    assert (rule["take"], rule["may_target"], rule["when"]) == (
+        0, False, {"dates": [{"from_month": 1, "from_day": 1, "to_month": 6, "to_day": 15}]})
+    assert _build(entry, rule, *_zymoetz()) == ["above", "between the two", "creek above", "creek between the two", "creek gorge",
+                                                "creek upper stretch", "gorge", "upper stretch"]
+
+
+def test_the_zymoetz_closes_all_year_in_the_gorge_and_in_the_stretch_closed_before():
+    entry = _raw(ZYMOETZ)
+    rule = _rule(entry, "zymoetz_river.r2")
+    assert (rule["take"], rule["may_target"], rule.get("when")) == (0, False, None)
+    assert _build(entry, rule, *_zymoetz()) == ["creek gorge", "creek upper stretch", "gorge", "upper stretch"]
+
+
+def _cuts() -> dict:
+    doc = json.loads(under_test.curated().waters.cuts.read_text(encoding="utf-8"))
+    return {s["id"]: s for w in doc["waterbodies"] for s in w["splits"]}
+
+
+def test_the_new_cuts_say_what_they_are_and_the_guess_says_so():
+    cuts = _cuts()
+    assert [cuts[c]["label"] for c in (CROSSING, GORGE_TOP, LOWER, NORTHROP_JOIN)] == [
+        "transmission line crossing, 6 km up the river", "top of the lower gorge, 8.4 km up the river",
+        "Zymoetz Canyon lower entrance", "Northrop Spawning Channel"]
+    assert cuts[GORGE_TOP]["confidence"] == "low" and "A GUESS, not a sign" in cuts[GORGE_TOP]["_note"]
+
+
+def _stave():
+    w = River()
+    w.piece("stave", "stave", 0, 3500, order=7)
+    w.piece("creek mouth", "creek", 0, 84, None, "split:" + NORTHROP_JOIN)      # the open Stave, on the photo
+    w.piece("creek", "creek", 84, 1046, "split:" + NORTHROP_JOIN, None)
+    w.piece("side branch", "side branch", 0, 684)
+    w.piece("northrop", "northrop", 0, 500)
+    w.piece("ruskin", "ruskin", 0, 1884)
+    w.joins("creek mouth", "stave", 2000)
+    w.joins("creek", "creek mouth", 84, "continuation")
+    w.joins("side branch", "creek", 361)
+    w.joins("northrop", "creek mouth", 84)
+    w.joins("ruskin", "stave", 1500)
+    w.joins("stave", "northrop", 500, "intake")
+    w.joins("stave", "ruskin", 1884, "intake")
+    return w.graph(), {"gnis:14589": _item("gnis:14589", ("stave",)), RUSKIN: _item(RUSKIN, ("ruskin",)),
+                       NORTHROP: _item(NORTHROP, ("northrop",)),
+                       FISHWAY_CREEK: _item(FISHWAY_CREEK, ("creek mouth", "creek"), (NORTHROP_JOIN, "split:" + NORTHROP_JOIN))}
+
+
+def test_the_whole_fishway_creek_closes_with_the_northrop_channel_and_the_stave_stays_open():
+    entry = _raw(STAVE)
+    rule = _rule(entry, "stave_river.r2")
+    assert (rule["take"], rule["may_target"], rule.get("when")) == (0, False, None)
+    assert _build(entry, rule, *_stave()) == ["creek", "northrop", "side branch"]
+    assert _build(entry, _rule(entry, "stave_river.r1"), *_stave()) == ["ruskin"]
+
+
+def test_dfos_place_for_the_two_channels_takes_the_creek_too():
+    doc = json.loads((under_test.curated().dfo_salmon.places / "region-2.json").read_text(encoding="utf-8"))
+    (place,) = [x for x in doc["locations"] if x["location_id"] == "2:stave-river:in-that-portion-of-the-stave-river"]
+    assert place["binding"]["extents"] == [
+        {"op": "whole", "item_ids": [RUSKIN, NORTHROP]},
+        {"op": "upstream_of", "splits": [NORTHROP_JOIN], "item_id": FISHWAY_CREEK}]
+
+
+def test_the_real_ruskin_channel_is_drawn_onto_the_line_the_closure_is_on():
+    doc = json.loads(under_test.curated().waters.added_streams.read_text(encoding="utf-8"))
+    (rec,) = [s for s in doc["streams"] if s["name"] == "Ruskin Channel"]
+    # an extension of the bound line, fed by the Stave: a side channel, so a walk up it never climbs into the river
+    assert (f"blk:{rec['blk']}", rec["klass"], rec["edge_type"], rec["intake"]["from_blk"]) == (RUSKIN, "extension", "1350", "356362384")
+    assert _rule(_raw(STAVE), "stave_river.r1")["extents"] == [{"op": "whole", "item_id": RUSKIN}]
+
+
+@pytest.mark.parametrize("wbk", ADDED)
+def test_both_bluey_lakes_are_in_the_row_and_in_its_link(wbk):
+    links = json.loads(under_test.curated().regulations.book_name_links.read_text(encoding="utf-8"))
+    (link,) = [x for x in links if (x.get("criteria") or {}).get("name_verbatim") == '"BLUEY LAKE POTHOLES"']
+    matched = CR.corpus()[BLUEY][0]["matched"]
+    assert f"wbk:{wbk}" in matched and wbk in link["waterbody_keys"]
+    assert sorted(matched) == sorted(f"wbk:{k}" for k in link["waterbody_keys"]) and len(matched) == 12

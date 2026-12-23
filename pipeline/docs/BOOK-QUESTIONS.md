@@ -53,6 +53,8 @@ water's number at or below it sits inside it; one above it raises that cap for t
 - Region 1: is bait allowed outside the printed dates or places on the Quatse ("May 1-Nov 30"), Somass ("June 1-Aug
   24"), Sproat ("May 1-Oct 31") and Stamp ("upstream of signs at 'Girl Guide Falls'"), p.18, under "Bait ban: applies
   to all streams of Region 1, all year" (p.13)? Built: yes (GOTCHAS, the dated bait ban).
+- Region 2, Stave River, p.26: how far up the creek with the fishway does "including its tributaries containg the fishway"
+  go, and is that creek Thompson Creek? Built: the whole creek and its side branch (owner 2026-12-23, T1800, E49).
 - Region 4: do the Duncan's exemptions (p.36) reach Glenn, Wilkie and Asher creeks above Trout Lake, whose rows print
   none? Is Mackenzie Creek's MU 4-21 (p.38) a typo for 4-31 (built: yes, GOTCHAS errata)?
 - Region 5: which lake is Frog Lake, MU 5-6 (p.45; no FWA lake of that name in the MU; its words match Hidden and

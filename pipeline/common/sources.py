@@ -192,11 +192,12 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "repo's own ordering.", "Overpass, `data/fetch_data.py` `fetch_osm_places`", "osm"),
     OdbFile("osm_streams",
             "data/source/osm/streams.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
-            "every feature (Northrop Channel)", "Overpass, by hand (T222)", "osm"),
+            "every feature (Northrop Channel, Ruskin Channel)", "Overpass, by hand (T222); the OpenStreetMap API, by hand (T1800)",
+            "osm"),
     OdbFile("added_streams",
             "data/curated/waters/added_streams.json",  # path-label: a repo path printed in LICENSE-ODbL.md
-            "entries in `streams[]` and `name_variants[]` with `source: \"osm\"` (Northrop Channel, blk -2300000000). "
-            "The other entries come from city layers.", "built from `streams.geojson`", "osm"),
+            "entries in `streams[]` and `name_variants[]` with `source: \"osm\"` (Northrop Channel, blk "
+            "-2300000000; Ruskin Channel, blk 355993381). The other entries come from city layers.", "built from `streams.geojson`", "osm"),
     OdbFile("added_lakes",
             "data/curated/waters/added_lakes.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "features with `properties.source: \"osm\"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, "
@@ -208,7 +209,7 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
             "are not OSM data.", "mined from the Protomaps basemap, which is OSM (T224)", "osm", "some local water names"),
     OdbFile("cuts",
             "data/curated/waters/cuts.json",  # path-label: a repo path printed in LICENSE-ODbL.md, never opened
-            "the anchor `coord` of the 52 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
+            "the anchor `coord` of the 57 splits listed in `_licence.ids`. Each was placed on an OSM bridge, dam, weir, "
             "falls, rail line or road crossing.", "OSM way/node named in the split's `_note`, or an `[osm-candidate]` "
             "road × river intersection", "osm",
             "some bridges, dams and falls where a rule starts or ends"),
@@ -659,7 +660,7 @@ _D = (
     _osm("osm_places", _at("osm_places"), "osm", "every entry in `places` (name, alt names, place kind, population, "
          "position); `rank` is this repo's own ordering", "town names in search"),
     _osm("osm_streams", _at("osm_streams"), "osm", "every feature (geometry and name): stream lines taken from "
-         "OpenStreetMap", "one side channel (Northrop Channel)"),
+         "OpenStreetMap", "two side channels (Northrop Channel, Ruskin Channel)"),
     _osm("restricted_access_areas", _at("restricted_access_areas"), "osmland", "the `restricted_access_areas` layer",
          "land you may not enter, or may enter only with a permit (such as city watersheds and military land)"),
     _osm("aboriginal_lands", _at("aboriginal_lands"), "osmland", "the `aboriginal_lands` layer",

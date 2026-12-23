@@ -10261,6 +10261,13 @@
       {
        "op": "between",
        "splits": [
+        "zymoetz__transmission_line_crossing_6_km",
+        "zymoetz__top_of_lower_gorge"
+       ]
+      },
+      {
+       "op": "between",
+       "splits": [
         "zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign",
         "zymoetz__zymoetz_canyon_upper_entrance"
        ]
@@ -10291,7 +10298,7 @@
       {
        "op": "upstream_of",
        "splits": [
-        "zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign"
+        "zymoetz__transmission_line_crossing_6_km"
        ]
       }
      ],

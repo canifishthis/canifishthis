@@ -899,7 +899,7 @@ class Source(BaseModel):
     basemap: Annotated[Path, At("protomaps/basemap.pmtiles")]
     #: OpenStreetMap places (the gazetteer search and the place tile layer read).
     osm_places: Annotated[Path, At("osm/places.json")]
-    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel).
+    #: Hand-picked OpenStreetMap stream lines (the added-streams generator reads: Northrop Channel, Ruskin Channel).
     osm_streams: Annotated[Path, At("osm/streams.geojson")]
     #: The four cities' stream exports (the added-streams generator reads; one folder per city and licence).
     abbotsford_streams: Annotated[Path, At("abbotsford/streams.geojson")]

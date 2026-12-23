@@ -63,7 +63,8 @@
    "toquart_river__toquart_mainline",
    "trepanier_river__hwy_97c_bridge",
    "trout_creek__rail_trestle_trout_creek_canyon",
-   "yakoun_river__6_mile_bridge"
+   "yakoun_river__6_mile_bridge",
+   "zymoetz__transmission_line_crossing_6_km"
   ]
  },
  "waterbodies": [
@@ -8998,8 +8999,48 @@
      "_offset_m": 3000
     },
     {
+     "id": "zymoetz__transmission_line_crossing_6_km",
+     "label": "transmission line crossing, 6 km up the river",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -128.40928,
+       54.524
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "confidence": "medium",
+     "_note": "T1800 (owner 2026-12-23, q-closures-zymoetz: \"yes\", move the line to the first crossing). OpenStreetMap way 293843041 (Telkwa - Skeena 500 kV) crosses the river here, 6,088 m up FWA line 360881231, the first of four crossings (18.3, 21.3 and 46.9 km). The Province's 1997 steelhead report puts this rule's sign at \"the transmission line crossing at 6 km\". Nobody has seen the sign. Both sides of the evidence: pipeline/docs/GOTCHAS.md, the Zymoetz.",
+     "_coord": [
+      -128.40928,
+      54.524
+     ]
+    },
+    {
+     "id": "zymoetz__top_of_lower_gorge",
+     "label": "top of the lower gorge, 8.4 km up the river",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -128.38589,
+       54.51197
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "confidence": "low",
+     "_note": "T1800 (owner 2026-12-23, q-closures-14: \"gorge\", the canyon signs are in the gorge above the 6 km power line, about 2.3 km). A GUESS, not a sign: on the photo and the federal map the river is narrow with rapids from the crossing up to about 8.2 km and then opens out; 8,400 m on FWA line 360881231 takes in all of it. Move it when the Skeena office says where the signs are.",
+     "_coord": [
+      -128.38589,
+      54.51197
+     ]
+    },
+    {
      "id": "zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign",
-     "label": "Zymoetz Canyon lower entrance = transmission-line sign",
+     "label": "Zymoetz Canyon lower entrance",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -9010,7 +9051,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[curated 2026-08-09 canyon split; user pins] Zymoetz Canyon a-end sign; pair = zymoetz-copper-river-a60c30-b. Canyon info ACAT https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf [FIX 2026-08-09: lower canyon entrance == transmission-line sign (same signs, user); paired w/ the other]",
+     "_note": "[curated 2026-08-09 canyon split; user pins] Zymoetz Canyon a-end sign; pair = zymoetz-copper-river-a60c30-b. Canyon info ACAT https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf [FIX 2026-08-09: lower canyon entrance == transmission-line sign (same signs, user); paired w/ the other] [T1800, owner 2026-12-23: this is no longer the transmission-line sign, which is at the first crossing, 6.1 km up (`zymoetz__transmission_line_crossing_6_km`). Label shortened, id and point unchanged. The canyon closure keeps this stretch until the Skeena office says where the signs are.]",
      "_coord": [
       -128.26032,
       54.47744
@@ -11085,6 +11126,34 @@
      "_coord": [
       -122.423613,
       49.17198
+     ]
+    }
+   ]
+  },
+  {
+   "name": "THOMPSON CREEK (Stave River's west bank, below Ruskin Dam)",
+   "applies_to": {
+    "blk": "356193720"
+   },
+   "splits": [
+    {
+     "id": "thompson_creek__northrop_spawning_channel",
+     "label": "Northrop Spawning Channel",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -122.41214,
+       49.190839
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "confidence": "medium",
+     "_note": "T1800 (owner 2026-12-23, q-closures-northrop-creek: \"yes\", the whole creek). Where the Northrop channel meets the creek, 84 m up FWA line 356193720 (the added channel's own connector). Below it, on the photo, the line crosses the open Stave River. The creek is Thompson Creek: https://a100.gov.bc.ca/pub/acat/documents/r58991/COA_F20_F_3110_1606250216129_6248649102.pdf",
+     "_coord": [
+      -122.41214,
+      49.190839
      ]
     }
    ]

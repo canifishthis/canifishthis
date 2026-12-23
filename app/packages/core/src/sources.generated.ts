@@ -442,7 +442,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "OpenStreetMap",
-    "shows": "Roads, towns and land on the basemap. Town names in search. One side channel (Northrop Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.",
+    "shows": "Roads, towns and land on the basemap. Town names in search. Two side channels (Northrop Channel, Ruskin Channel). Boat launches, marinas and docks. Five lake and pond outlines. Some local water names. Some bridges, dams and falls where a rule starts or ends. Offered under the ODbL in the app's public repository.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },

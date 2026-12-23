@@ -4459,16 +4459,18 @@
     "8-6"
    ]
   },
-  "note": "Bluey Lake Potholes in Region 8 MU 8-6. 10 specific waterbody polygons. [poly_ids re-resolved to WATERBODY_KEYs and dropped, 2026-08-17]",
+  "note": "Bluey Lake Potholes in Region 8 MU 8-6: every unnamed FWA lake within 2 km of Bluey Lake (wbk 329520009), shore to shore, 12 in all (measured on FWA_LAKES_POLY 2026-12-23: the farthest is 1,906 m, the next unnamed lake 2,236 m). 329520687 (1,763 m) and 329522178 (1,865 m) added on the owner's \"yes\" of 2026-12-23 (T1800). FWA wetlands are not counted.",
   "waterbody_keys": [
    "328985532",
    "329520282",
    "329520563",
    "329520659",
    "329520676",
+   "329520687",
    "329520774",
    "329521064",
    "329521324",
+   "329522178",
    "329522486",
    "329522575"
   ]

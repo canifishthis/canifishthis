@@ -9840,7 +9840,8 @@
    "matched": [
     "gnis:14589",
     "blk:355993381",
-    "wsc:100-046202-028692-080600"
+    "wsc:100-046202-028692-080600",
+    "wsc:100-046202-028692"
    ],
    "extents": [
     {
@@ -9878,9 +9879,17 @@
       {
        "op": "whole",
        "item_id": "wsc:100-046202-028692-080600"
+      },
+      {
+       "op": "upstream_of",
+       "splits": [
+        "thompson_creek__northrop_spawning_channel"
+       ],
+       "item_id": "wsc:100-046202-028692"
       }
      ],
-     "extent_text": "in the Northrop Spawning Channel, from the intake downstream to where the channel joins the Stave River main"
+     "extent_text": "in the Northrop Spawning Channel, from the intake downstream to where the channel joins the Stave River main",
+     "includes_tributaries": true
     }
    ]
   },

@@ -86,7 +86,7 @@
    {
     "name": "Ruskin Spawning Channel",
     "source": "regulation",
-    "note": "T222: unnamed FWA side channels on the east bank of Stave River below Ruskin Dam (OSM 'Ruskin Channel' at the head; the east-side channel built 1978). Region 2 Stave River r1.",
+    "note": "T222: unnamed FWA side channels on the east bank of Stave River below Ruskin Dam (OSM 'Ruskin Channel' at the head; the east-side channel built 1978). Region 2 Stave River r1. T1800 (owner 2026-12-23): the real channel is now drawn on from the top of blk 355993381 (added stream osm-3, OSM way 1485091713), so this name covers it and the four lines beside it.",
     "display": true
    }
   ]
@@ -103,6 +103,21 @@
     "source": "regulation",
     "note": "T222: the synopsis' name (Region 2 Stave River r2) for the added stream OpenStreetMap calls Northrop Channel (osm_streams.geojson).",
     "display": false
+   }
+  ]
+ },
+ {
+  "target": {
+   "blks": [
+    "356193720"
+   ]
+  },
+  "names": [
+   {
+    "name": "Thompson Creek",
+    "source": "regulation",
+    "note": "T1800 (owner 2026-12-23): unnamed in FWA; the creek with the fishway beside the Northrop Spawning Channel (Region 2 Stave River r2, \"including its tributaries containg the fishway\"). Name and fish ladder: Fraser Valley Watersheds Coalition's 2020 report, https://a100.gov.bc.ca/pub/acat/documents/r58991/COA_F20_F_3110_1606250216129_6248649102.pdf",
+    "display": true
    }
   ]
  },
