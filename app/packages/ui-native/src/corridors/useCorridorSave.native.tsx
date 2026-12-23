@@ -161,7 +161,7 @@ export function useCorridorSave(w: CorridorWater | null, palette: Palette): Corr
   const sizeNow = (): Sized | null => {
     if (!got || !sizeKey) return null;
     let piece: CorridorPiece | null = null;
-    try { piece = corridorPiece(river && at ? stretchLines(river, at) : got.lines); } catch (e) { reportFailure(e); }
+    try { piece = corridorPiece(river && at ? stretchLines(river, at) : got.lines, { lake: w?.kind !== "stream" }); } catch (e) { reportFailure(e); }
     // (T1505) the pictures look at the river itself where it is wide: LOOK_KM up from the stretch's lower end, not its middle
     // (a lake: a point of its shore)
     return { key: sizeKey, piece, spot: river && at ? pointAtKm(river, Math.min(at[1], at[0] + LOOK_KM)) : got.at };

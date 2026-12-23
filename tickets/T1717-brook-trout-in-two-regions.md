@@ -6,7 +6,7 @@ Status: OPEN — built, waits to merge with T1710 and T1716.
 |---|---|---|---|---|
 | T1717 | Brook trout have no size limit on the stream in Regions 4 and 8 | OPEN | — | the pull request; the next data build carries it to the app |
 
-Release: next release
+Release: this release
 Affects: data
 
 Bug fix-tools-1 on the All findings page. The owner answered "Yes, a bug" on 2026-12-22. T1716's wider check found it.

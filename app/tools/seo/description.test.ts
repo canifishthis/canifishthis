@@ -11,7 +11,7 @@ const it_ = (text: string, o: Partial<Item> = {}): Item => ({ text, book: [], ..
 type Run = { bits: number | null; days: number };
 /** a part with a year strip: runs of (bits, days); closed = bit 1 */
 const part = (sections: Section[], runs: Run[] | null = [{ bits: 0, days: 365 }], marks: PartModel["marks"] = []): PartModel => ({
-  partIx: 0, label: "x", status: "open", today: "", sections, marks, yearBits: runs,
+  partIx: 0, akey: 0, regions: [], label: "x", status: "open", today: "", sections, marks, yearBits: runs,
   year: runs ? runs.map((r) => ({ closed: r.bits === null ? null : (r.bits & 1) === 1, days: r.days })) : null });
 const boats = (t: string): Section => ({ title: "Boats", items: [it_(t)] });
 const licence: Section = { title: "Licence", items: [it_("If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.")] };
@@ -41,6 +41,16 @@ describe("openWindows (T1042)", () => {
   it("a run the strip does not know, or no strip, gives no windows", () => {
     expect(w([0, 100], [null, 265])).toBeNull();
     expect(openWindows(null)).toBeNull();
+  });
+});
+
+describe("(T1704) a water whose every part is tidal", () => {
+  const tidal = { ...part([boats("No powered boats")], null), status: "tidal" as const };
+  it("says the federal tidal rules apply, never the B.C. synopsis; a river tidal only at its mouth keeps its own facts", () => {
+    expect(descriptionOf(m([1], "1", [tidal, tidal]), "Nitinat Lake", "Malachan"))
+      .toBe("Nitinat Lake fishing regulations, B.C. (near Malachan, Region 1): Tidal water: the federal (DFO) tidal fishing rules apply.");
+    expect(descriptionHasFacts(m([1], "1", [tidal]))).toBe(true);
+    expect(factsOf(m([1], "1", [tidal, part([boats("No powered boats")])]))).toEqual(["No powered boats"]);
   });
 });
 

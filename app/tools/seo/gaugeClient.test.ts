@@ -5,7 +5,7 @@
  * (gaugeChart.tsx), proved in gaugePage.parity.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { bcDayWords, bcFields, sunLine, bcIsoDayWords, bcStampWords, CONDITIONS_WORDS } from "@app/core";
+import { bcDayWords, bcFields, sunLine, bcIsoDayWords, bcStampWords, CONDITIONS_WORDS, weatherFigure } from "@app/core";
 import { validateCrash } from "../../workers/feeds/src/crashes";
 import { CHART_FAILED, CHART_STILL, CHART_WAIT_MS, crashReport, creditHtml, gaugePage, sunHtml, isEnvironment, weatherHtml, type Facts } from "./gaugeClient";
 
@@ -37,6 +37,15 @@ describe("T487 the gauge page's live half", () => {
                                           cloud_cover: 87.4, pressure_msl: 1012.6, relative_humidity_2m: 91.2 } }, { "61": "Rain" }, "W", NOW);
     expect(text(html)).toContain("Wind 12 km/h · precipitation 0.4 mm · cloud 87% · pressure 1013 hPa · humidity 91% · as of 2026-11-08 04:00 PT");
     expect(text(weatherHtml({ current: { temperature_2m: 6, time: "2026-11-08T04:00" } }, {}, "W", NOW))).toContain("cloud — · pressure — · humidity —");
+  });
+
+  it("(T1704) every figure is rounded as the app rounds it, and a degree just under zero is 0", () => {
+    const at = (t: number) => text(weatherHtml({ current: { temperature_2m: t, wind_speed_10m: 0, precipitation: 0, time: "2026-11-08T04:00" },
+      daily: { time: ["2026-11-08"], temperature_2m_max: [t], temperature_2m_min: [t], precipitation_sum: [0.04], wind_speed_10m_max: [12.5] } }, {}, "W", NOW));
+    expect(at(-0.4)).toContain("Weather at the gauge: 0°C —");
+    expect(at(-0.4)).toContain("0° / 0° 0 mm 13 km/h");
+    expect(at(-2.5)).toContain(`Weather at the gauge: ${weatherFigure("temp", -2.5)} —`);
+    expect(at(-2.5)).toContain("-2° / -2°");
   });
 
   it("(T1039) the day's sunrise and sunset at the gauge: the water page's sun line, in its spoken words, for the reader's B.C. day", () => {

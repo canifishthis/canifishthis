@@ -39,6 +39,7 @@ import { cmpStr, cmpTuple, formatFixed, pyRe, pyStrOf, pyTypeName, repr, search 
 import { dumps, feedText, loads, PyFloat } from "./pyjson";
 import { headerAnswers, headerClosure, markShared, poolOf } from "./quota";
 import { inForce, Interner, locationCalendar, NOT_LISTED, SPECIES } from "./salmon";
+import { inForceOn, noticeIssues, noticesKept, noticeTold, readNotices } from "./notices";
 import { untangle, verify } from "./untangle";
 import { readRegistry, REGISTRY_PATH, template, type Registry } from "./wording";
 import { feedMap, readBaseline, rowChanges, rowsNotice, ROWS_KEY, type RowChange, type RowsBaseline } from "./rows";
@@ -667,6 +668,10 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   // as is (`pairs`) for the app to look up. Robust mode only (the Python's live run publishes none). Missing: logged, the
   // feed carries none and the app keeps both regions' words (a pair not held); invalid THROWS, as the wording registry.
   const pairs = robust ? readPairs(await deps.priv.get("pairs.json"), log) : null;
+  // (T1645) THE APPROVED FISHERY NOTICES (priv `notices.json`): rules DFO prints in a notice and not on its region pages.
+  // Robust mode only, as the pairs (the Python's live run has no notice reader). Missing: the last
+  // feed's stay up and the owner is told; invalid THROWS.
+  const fishery = robust ? readNotices(await deps.priv.get("notices.json"), log) : [];
   let inputs: { rev?: string; wording?: string; regions?: Record<string, { page: string; entries: string }> } = {};
   const inputsRead = aware ? await deps.priv.get("inputs.json") : null;
   if (aware)
@@ -933,6 +938,10 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   }
 
   notices.push(...siteLine(Object.fromEntries(Object.entries(regionOut).map(([s, r]) => [s, (r.site || []) as string[]]))));
+  // (T1645) after every region, from the file alone: a region carried, held or unread never keeps or drops a notice
+  const [shown, told] = fishery ? [noticeIssues(inForceOn(fishery, at)), noticeTold(fishery, at)] : noticesKept(prev.issues?.waters || {}, at);
+  for (const [wid, w] of shown) issues.set(wid, w);
+  notices.push(...told);
   const sortedLocs: Record<string, Json> = {};
   for (const k of Object.keys(locs).sort(cmpStr)) sortedLocs[k] = locs[k];
   // (T905) each region split: the index publishes what an app reads, priv state.json keeps the run's own bookkeeping
