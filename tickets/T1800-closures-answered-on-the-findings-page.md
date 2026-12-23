@@ -21,14 +21,20 @@ Affects: data
 | q-closures-7 | **yes** | Morice Lake gets a note about the closed corner. Note: "can we do something like babine where we add note and in the map add color?" |
 | q-closures-6 | **no** | the 200 m at the Bush River bridge does not include the river: nothing to build. Note: "maybe add to gotcha tho." |
 | q-closures-skookumchuck | **yes** | move the km 38 point down about 1.1 km. Note: "m" |
+| q-closures-halfway | **yes** | use the upper falls |
+| q-closures-illecillewaet | **yes** | move it up to the barrier on record in the gorge |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
-Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed." So
-each entry below holds its own evidence (his answer, the source's words and link, how it was measured, what speaks against it, the old
-place): the cuts in `_note`, the Bluey lakes in their link's note, the Ruskin channel in its name's note.
+Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
+Owner 2026-12-22 9:58 PM Vancouver: "make sure it is compiled as why it was the selected point and alternatives to the location if any
+exist". So each entry below holds its own evidence (his answer, the source's words and link, how it was measured, what speaks against it, why this
+point, the alternatives, the old place): the cuts in `_note`, the Bluey lakes in their link's note, the Ruskin channel in its name's note.
 
 ## Built
 **Skookumchuck Creek** (Region 4): the Sept 1-Oct 31 closure starts 1,152 m farther down, at 28,427 m on FWA line 356570511.
+**Halfway River** (Region 4, p.37): the falls is the upper one, so the all-year closure below it goes 917 m farther up, to 13,338 m.
+**Illecillewaet River** (Region 4, p.37): Albert Canyon is the barrier in the gorge, not the Tangier River mouth: 1,193 m more is closed
+all year, up to 39,674 m.
 
 **Zymoetz (Copper) River** (Region 6, p.54; RULINGS E48; the evidence is in GOTCHAS, PR 1235)
 - New cut where BC Hydro's 500 kV line first crosses, 6,088 m up. The Jan 1-June 15 closure starts there: 12.2 km more of the river,
@@ -59,7 +65,7 @@ place): the cuts in `_note`, the Bluey lakes in their link's note, the Ruskin ch
   780 m above the dam is part of the lake on the map, so the river's closure stopped at the dam.
 - `morice_river.r8` on Morice Lake: "from fishing boundary signs near outlet of Morice Lake", closed all year. The sign's printed point is
   in the lake, 121 m from the river.
-- The rest of both lakes stays as it is. The closed part in colour on the map is a second step: it changes the look, so pictures first.
+- Each row's own stretch names its lake too, or the reach run would cut the note away. The rest of both lakes stays as it is. The closed part in colour on the map is a second step: it changes the look, so pictures first.
 
 ## New words (proposals until the owner agrees)
 "Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river", "Zymoetz

@@ -36,7 +36,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    line 355993381 runs to about 1,884 m. Binding diff, only these: the Zymoetz and its creeks gain `zymoetz_river.r3` from 6.1 to 18.3 km and
    `.r2` from 6.1 to 8.4 km; Thompson Creek above 84 m and its branch 356315359 gain `stave_river.r2`; the two lakes gain the Bluey row; Seton Lake and
    Morice Lake gain one note each, no creek does; Skookumchuck Creek
-   gains `skookumchuck_creek.r1` from 28,427 to 29,579 m, the mainstem only.
+   gains `skookumchuck_creek.r1` from 28,427 to 29,579 m, the mainstem only; the Halfway River
+   `halfway_river.r1` from 12,421 to 13,338 m; the Illecillewaet River `illecillewaet_river.r1` from 38,481 to 39,674 m.
    Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
    `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
 

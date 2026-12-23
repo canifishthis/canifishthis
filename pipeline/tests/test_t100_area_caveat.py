@@ -70,6 +70,7 @@ WIDENED = {
     "r2:weaver_lake_and_weaver_creek@2-19": 1, "r3:adams_lake@3-37": 1, "r3:leighton_lake@3-18": 2,
     "r3:loon_lake@3-30": 2, "r3:mahood_lake_see_map_on_page_28_for_area_closure@3-46": 8,
     "r3:mcarthur_island_slough@3-28": 1,  # "from westerly entrance to 12th Street entrance to Park" (T708 (a))
+    "r3:seton_river_includes_bc_hydro_power_canal_upstream_of_the_da@3-16": 1, "r6:morice_river@6-9": 1,   # T1800
     "r3:roche_lake@3-20": 1, "r3:shumway_lake@3-20": 1,
     "r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak@3-26": 7, "r3:white_lake@3-26": 1,
     "r4:columbia_lake@4-25": 1, "r4:columbia_river@4-15+4-26+4-34+4-38+4-8": 1,
@@ -132,7 +133,8 @@ def test_the_widened_rules_are_counted():
     # T812 (owner 2026-11-16): Babine Lake r1 ("east of a line from Gullwing Creek") binds the lake's east part
     # wbk:-25, drawn now (93, 58 -> 92, 58)
     # T1661 (2026-12-23): Weaver Lake and Kootenay Lake carry their river rows' closed end as a note (92, 58 -> 94, 60)
-    assert (sum(per.values()), len(per)) == (94, 60)
+    # T1800 (owner 2026-12-23): Seton Lake and Morice Lake carry their river rows' closed end as a note (94, 60 -> 96, 62)
+    assert (sum(per.values()), len(per)) == (96, 62)
     lic = sorted(e["entry_id"] for f in sorted(under_test.curated().regulations.synopsis.glob("region-*.json"))
                  for e in json.loads(f.read_text(encoding="utf-8"))["entries"]
                  for x in e.get("licensing") or [] if str(x.get("undrawn_part") or "").strip())

@@ -115,10 +115,11 @@ def _atnarko_with_a_side_channel():
     return w.graph(), registry
 
 
-def _build(entry: dict, rule: dict, graph, registry) -> list:
-    scope, failed = B.entry_scope(entry, sorted(registry), registry, graph)      # the row's own stretch, which `whole` means
+def _build(entry: dict, rule: dict, graph, registry, covered=None) -> list:
+    covered = covered or sorted(registry)                                        # the waters the row matches
+    scope, failed = B.entry_scope(entry, covered, registry, graph)               # the row's own stretch, which `whole` means
     assert not failed
-    binding, _ = B.build_reach(entry, rule, registry, graph, clip=scope, outside=frozenset(), regional=False)
+    binding, _ = B.build_reach(entry, rule, registry, graph, covered=covered, clip=scope, outside=frozenset(), regional=False)
     return sorted(binding.sections)
 
 

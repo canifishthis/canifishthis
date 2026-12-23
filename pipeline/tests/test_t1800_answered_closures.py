@@ -23,6 +23,7 @@ STAVE = "r2:stave_river@2-8"
 FISHWAY_CREEK, NORTHROP, RUSKIN = "wsc:100-046202-028692", "wsc:100-046202-028692-080600", "blk:355993381"
 NORTHROP_JOIN = "thompson_creek__northrop_spawning_channel"
 KM38 = "skookumchuck_creek__point_on_skookumchuck_ck_closest_to_km38_fsr"
+HALFWAY, ALBERT = "halfway_river__falls", "illecillewaet_river__albert_canyon"
 BLUEY = "r8:bluey_lake_potholes@8-6"
 ADDED = ["329520687", "329522178"]          # 1,763 m and 1,865 m from Bluey Lake, shore to shore
 
@@ -71,16 +72,27 @@ def test_the_new_cuts_say_what_they_are_and_the_guess_says_so():
     assert cuts[GORGE_TOP]["confidence"] == "low" and "A GUESS, not a sign" in cuts[GORGE_TOP]["_note"]
 
 
-@pytest.mark.parametrize("cut", [CROSSING, GORGE_TOP, NORTHROP_JOIN, KM38])
+@pytest.mark.parametrize("cut", [CROSSING, GORGE_TOP, NORTHROP_JOIN, KM38, HALFWAY, ALBERT])
 def test_each_cut_carries_its_own_evidence(cut):
-    """Owner 2026-12-22: "make sure for all changes we add the evidence to the splits. themselves as they are consumed." """
+    """Owner 2026-12-22: "make sure for all changes we add the evidence to the splits. themselves as they are
+    consumed."; "make sure it is compiled as why it was the selected point and alternatives to the location if any exist" """
     note = _cuts()[cut]["_note"]
-    assert [w for w in ("OWNER", "BOOK", "FOR", "https://", "AGAINST", "HOW SURE", "OLD PLACE") if w not in note] == []
+    assert [w for w in ("OWNER", "BOOK", "FOR", "https://", "AGAINST", "WHY THIS POINT", "ALTERNATIVES", "HOW SURE", "OLD PLACE") if w not in note] == []
 
 
 def test_skookumchuck_creeks_closure_starts_at_the_moved_point():
     assert _cuts()[KM38]["anchor"]["coord"] == [-115.94328, 49.97447]            # 28,427 m up; was 29,579 m
     assert _rule(_raw("r4:skookumchuck_creek@4-20"), "skookumchuck_creek.r1")["extents"][0]["splits"][0] == KM38
+
+
+@pytest.mark.parametrize("cut,at,entry_id,rule_id", [
+    (HALFWAY, [-117.79125, 50.50367], "r4:halfway_river@4-31", "halfway_river.r1"),                     # 13,338 m; was 12,421 m
+    (ALBERT, [-117.83527, 51.14481], "r4:illecillewaet_river@4-33", "illecillewaet_river.r1")])         # 39,674 m; was 38,481 m
+def test_the_two_region_4_closures_reach_up_to_the_moved_points(cut, at, entry_id, rule_id):
+    assert _cuts()[cut]["anchor"]["coord"] == at
+    rule = _rule(_raw(entry_id), rule_id)
+    assert (rule["take"], rule["may_target"], rule.get("when")) == (0, False, None)
+    assert rule["extents"] == [{"op": "downstream_of", "splits": [cut]}]
 
 
 def _stave():
@@ -161,3 +173,23 @@ def test_the_closed_end_of_the_lake_is_a_note_and_the_lake_stays_open(tmp_path, 
     row = got.get(f"{entry_id}::{note_id}") or {}
     assert ((row.get("state"), closure_grade(row)) == ("not_yet_mapped", "partial")) is closed
     assert got[f"{quotas}::{quota}"]["state"] == "speaks"
+
+
+@pytest.mark.parametrize("entry_id,note_id,river,lake,cut", [
+    (SETON, "seton_river.r4", "gnis:6291", "wbk:329505191", "seton_river__seton_lake"),
+    (MORICE, "morice_river.r8", "gnis:14918", "wbk:329385412", "morice_river__morice_lake")])
+def test_the_note_binds_the_lake_and_the_other_rules_of_the_row_stay(entry_id, note_id, river, lake, cut):
+    w = River()
+    w.piece("river", "river", 0, 9000, None, "lake:the lake")
+    w.lake("lake:the lake")
+    w.piece("creek into the lake", "creek", 0, 900)
+    w.joins("lake:the lake", "river", 9000, "lake_out")
+    w.joins("creek into the lake", "lake:the lake", 400, "lake_in")
+    graph, registry = w.graph(), {river: _item(river, ("river",), (cut, "lake:the lake")), lake: _item(lake, ("lake:the lake",))}
+    entry = _raw(entry_id)
+    whole = [r["rule_id"] for r in entry["rules"] if r["extents"] == [{"op": "whole"}]]
+    with_the_lake = [_build(entry, _rule(entry, r), graph, registry, [river]) for r in whole]
+    assert _build(entry, _rule(entry, note_id), graph, registry, [river]) == ["lake:the lake"]
+    del entry["extents"][1]                          # mutation: with the river alone as the row's stretch, the note is cut away
+    assert whole and [_build(entry, _rule(entry, r), graph, registry, [river]) for r in whole] == with_the_lake
+    assert _build(entry, _rule(entry, note_id), graph, registry, [river]) == []
