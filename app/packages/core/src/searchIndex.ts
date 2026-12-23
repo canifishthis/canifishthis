@@ -595,14 +595,17 @@ function nameAndTown(ix: SearchIndex<IndexWater, IndexPlace>, q: string, whole: 
       if (own === null && !at.some((p) => metresApart(p, near) <= NEAR_KM * 1000)) continue;
       out.push({ e, tier: TOWN_TIER + (own === null ? 4 : 0) + (e.key === name ? 0 : 2) + (e.alias !== null ? 1 : 0) });
     }
-    if (at.length && !out.some((r) => r.e.key === name)) {
+    // (T1834) the biggest lakes are listed by their parts alone ("babine lake — main body"): a part answers for its lake
+    const named = (e: Entry) => e.key === name || e.key.startsWith(`${name} — `);
+    if (at.length && !out.some((r) => named(r.e))) {
       const far = (e: Entry) => { const near = ix.waters[e.water]!.near; return near ? Math.min(...at.map((p) => metresApart(p, near))) : Infinity; };
       // a smaller stream of the name with no town known may be the one meant: then none is offered from farther off
       const unplaced = ix._e.some((e) => e.key === name && !ix.waters[e.water]!.near && !isLong(ix.waters[e.water]!));
       const reaches = (w: IndexWater, m: number) => m <= LONG_REACH_KM * 1000 || (w.kind !== "lake" && !unplaced);
-      const big = ix._e.filter((e) => e.key === name && isLong(ix.waters[e.water]!)).map((e) => ({ e, m: far(e) }))
-        .filter(({ e, m }) => reaches(ix.waters[e.water]!, m)).sort((a, b) => a.m - b.m)[0];
-      if (big) out.push({ e: big.e, tier: TOWN_TIER + 10 });
+      const big = ix._e.filter((e) => named(e) && isLong(ix.waters[e.water]!)).map((e) => ({ e, m: far(e) }))
+        .filter(({ e, m }) => reaches(ix.waters[e.water]!, m)).sort((a, b) => a.m - b.m);
+      // the nearest water of the name; of a lake in parts, each big part in reach (their order is `offer`'s: the biggest first)
+      for (const { e } of big[0]?.e.key === name ? big.slice(0, 1) : big.filter((b) => b.e.key !== name)) out.push({ e, tier: TOWN_TIER + 10 });
     }
     if (out.length) return out;
   }
