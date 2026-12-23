@@ -67,6 +67,12 @@ The worker reads DFO's notice lists, a free model proposes water, fish, dates an
 quote against the notice, and the owner accepts or rejects on one page. Nothing reaches the app before he accepts. A notice that
 needs a new place cannot be accepted there. First test: this year's 36 notices, against the reading made by hand.
 
+**Owed, a notice that says catch and release.** FN1167, chum on the Squamish, Ashlu, Cheakamus and Mamquam, October 30 to December
+31, 2026: the notice says catch and release, DFO's page says non-retention, and the app reads closed. Asked "When the notice says
+“catch and release only”, what should the app say?" the owner picked, on the findings page (q-salmon-1, 2026-12-23): "Catch and
+release :: Once the app can read the notices. Until then it stays closed, the safe side." Step 3 as built does not do it: an
+accepted notice is a banner and opens no water, and a notice DFO's page links is not asked about.
+
 ## Not found by this
 Until step 3, a notice sent after 2026-12-22, or one DFO changes or cancels, is not noticed by anything.
 
