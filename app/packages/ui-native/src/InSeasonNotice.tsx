@@ -18,7 +18,7 @@ import { InSeasonInbox, InSeasonInboxDetail, type InboxProps } from "./InSeasonI
 import { Sheet } from "./Sheet";
 import { TYPE } from "./type";
 import type { StandingNotice } from "@app/ui";
-import type { Palette } from "./theme";
+import { SPACE, type Palette } from "./theme";
 import { errorTone } from "@app/core";
 import type { DownloadsVM } from "@app/core/corridor-download";
 import { toneColour } from "./tone";
@@ -135,10 +135,10 @@ export function InSeasonNotice({ open, inbox = null, downloads = null, palette, 
         )}
         {rel && others && <Divider palette={palette} />}
         {mapOn && (
-          <View testID="notice-map" style={{ gap: 8 }}>
+          <View testID="notice-map" style={{ gap: SPACE.s2 }}>
             <Text accessibilityRole="header" style={{ ...TYPE.section, color: palette.sub }}>{UPDATE_WORDS.bell.map}</Text>
             {standing.map((n) => (
-              <View key={n.id} testID={`notice-map-${n.id}`} style={{ borderLeftWidth: 4, borderLeftColor: palette.warning, paddingLeft: 10 }}>
+              <View key={n.id} testID={`notice-map-${n.id}`} style={{ borderLeftWidth: 4, borderLeftColor: palette.warning, paddingLeft: SPACE.s2 }}>
                 <Text style={{ ...TYPE.body, color: palette.ink }}>{n.text}</Text>
               </View>
             ))}

@@ -42,7 +42,7 @@ export function ClosedBanner({ banner, palette, actions }: { banner: BannerVM; p
       {banner.paras.map((p, i) => <Text key={i} style={[TYPE.regsBody, { color: palette.ink, marginVertical: 4 }]}>{p}</Text>)}
       {banner.dfo && (
         <>
-          {banner.dfo.checked && <Text testID="closed-dfo-checked" style={[TYPE.meta, { color: palette.sub, marginTop: 2 }]}>{banner.dfo.checked}</Text>}
+          {banner.dfo.checked && <Text testID="closed-dfo-checked" style={[TYPE.meta, { color: palette.sub, marginTop: SPACE.s1 }]}>{banner.dfo.checked}</Text>}
           <SourceRow vm={sourceLineOf({ web: [authorityWeb("dfo")] })} palette={palette} testID="closed-source" />
         </>
       )}
