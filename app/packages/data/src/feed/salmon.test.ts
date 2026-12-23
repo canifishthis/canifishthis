@@ -89,11 +89,13 @@ describe("withLiveSalmon", () => {
       salmonFeedOf(await withLiveSalmon({ salmon: async () => rel() }, httpSalmonFeed("http://x", store, never)).salmonOnDevice!())?.at ?? null;
     expect([await at(mem(JSON.stringify(FEED))), await at(mem())]).toEqual([FEED.at, null]);
   });
+
   it("(T1651) the loader's `shippedSalmon` stays the release's own: a feed that never answers does not hold it", async () => {
     const live = withLiveSalmon(openMiniRelease(), { latest: () => new Promise(() => undefined) });
     const f = await live.shippedSalmon(["2"]);
     expect([f?.loaded, salmonFeedOf(f)]).toEqual([["2"], null]);
   });
+
   it("(T1706) a new DFO update drops the answers kept for the older one, for every set of regions", async () => {
     let asked = 0, version = 1;
     const loader = { salmon: async (_r?: readonly string[]) => { asked++; return rel(); } };
