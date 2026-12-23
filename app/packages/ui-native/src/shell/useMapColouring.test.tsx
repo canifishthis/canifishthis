@@ -131,11 +131,11 @@ describe("(T1091) a cold Standard map: what it draws from the salmon, and the sa
                                                         { s: "closed", t: "Finfish closure", f: 1 }],
                              chains: [{ sp: [[0, 0]] }, { sp: [[0, 0, d, 1, d + 1, 0]] }] } } as unknown as SalmonFacts;
   /** the web: slices on demand; the source's salmon is the loader's composed answer (here the release's own: no capture) */
-  const mountCold = (asked: string[]) => {
+  const mountCold = (asked: string[], mapTab: "map" | "conditions" = "map", searching = false) => {
     const src = { ...makeFixtureSource(),
                   salmonHead: async () => { asked.push("salmonHead"); return facts; },
                   salmonFacts: async () => { asked.push("salmonFacts"); return facts; } };
-    return renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab: "map",
+    return renderHook(() => useMapColouring({ source: src, status: STATUS, pairing: PAIRING, tiles: TILES, mapTab, searching,
                                               mapDay: DAY, epoch: 0, salmonOnDemand: true }));
   };
   /** what the Standard map is drawn from: the status day, the finfish labels over it (`statusInput`), the halves */
@@ -151,6 +151,15 @@ describe("(T1091) a cold Standard map: what it draws from the salmon, and the sa
     await waitFor(() => expect(result.current.salmonFeed).not.toBeNull());
     expect(standard(result.current)).toEqual({ layer: "standard", day: "2026-07-20", finfish: ["s1"], halves: [[7, "R"]] });
     expect(asked.filter((a) => a === "salmonFacts")).toEqual(["salmonFacts"]);
+  });
+
+  // MUTATION: ask on the Map tab alone -> a search from Conditions has no closures, and its rows say the book's answer
+  it("(T1733) search opened on the Conditions tab reads the closures its rows count; with search shut nothing is read there", async () => {
+    const shut: string[] = [], asked: string[] = [];
+    mountCold(shut, "conditions");
+    const { result } = mountCold(asked, "conditions", true);
+    await waitFor(() => expect(result.current.salmonFacts).not.toBeNull());
+    expect([shut, asked]).toEqual([[], ["salmonHead", "salmonFacts"]]);
   });
 
   it("is the same map before and after a visit to the Salmon map", async () => {

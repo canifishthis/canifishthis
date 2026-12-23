@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1681 | Map colours, camera and taps that went wrong on one path | IN PROGRESS | — | the pull request; the first draw over slow satellite pictures needs a phone timing (Mac list) |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (proof of each: its page of findings). Dawson confirmed each one there on 2026-12-22 ("yes" to every row
