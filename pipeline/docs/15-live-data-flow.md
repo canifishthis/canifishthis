@@ -107,7 +107,7 @@ each an ArcGIS layer read in one request: CLEVER (freshet, hourly, 10 days), COF
 - It never fetches the per-station CSVs (three requests, not ~450 every half hour).
 - It never lands on a level chart (the models output discharge; `gaugeSeries` attaches it only to an m³/s chart) and
   is never drawn as an observation.
-- The Province's attribution is required verbatim wherever a forecast appears: `forecast.py` `ATTRIBUTION` (the feed
+- The Province's attribution is required verbatim wherever a forecast appears: `pipeline/gauges/feed/policy.py` (the feed
   carries it) and the app's attribution list, identical.
 
 ## Stocking and bathymetry

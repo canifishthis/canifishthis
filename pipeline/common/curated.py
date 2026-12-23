@@ -626,8 +626,7 @@ class GeneratedRegs(_Tree):
 class GeneratedGauges(_Tree):
     model_config = _STRICT
 
-    #: The published feed: per-station JSON (`<station>.json`) plus `index.json`, `clim.json`, `stats.json`,
-    #: `temp_history.json`.
+    #: The local dev feed: per-station JSON (`<station>.json`) plus `index.json`, `obs.json`, `clim.json`.
     feeds: Annotated[Path, At("gauges/feeds")]
     #: The matcher's RAW output (`pipeline.gauges.generate.match`), never the curated file: only
     #: `promote` writes `CURATED.gauges.matches`, and only after it has shown what would be demoted.

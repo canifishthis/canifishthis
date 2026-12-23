@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { withSeries, type Runs, type Summary } from "../src/gauges/forecast";
 import { accumulateTemperatures, fetchTemperatures, runGauges, TEMP_SAMPLES_PER_PENTAD } from "../src/gauges/publish";
 import type { Fetch } from "../src/io";
+import { appendRuns } from "../src/gauges/skill";
 import { memStore, readStation } from "../parity/gauges/node";
 
 const NOW = Date.parse("2026-10-21T21:00:00Z");
@@ -111,7 +112,8 @@ describe("a station's daily record and the archive", () => {
     const s = await runGauges({ fetch, feed, priv: memStore(), now: new Date(NOW + 6 * 3_600_000), roster: [{ station: ST, realtime: true, active: true }],
                                 sleep: async () => {}, noForecast: true, noReleaseCheck: true, changeAware: false });
     const daily = JSON.parse((await readStation(feed, ST))!).daily as Array<[string, number, number]>;
-    return { daily, s, archive: asked.filter((u) => /_daily_hydrometric/.test(u)).length };
+    const index = JSON.parse((await feed.get("index.json"))!) as Record<string, unknown>;
+    return { daily, s, index, archive: asked.filter((u) => /_daily_hydrometric/.test(u)).length };
   };
   it("a gap inside the window is filled from the archive, which rewrites its window and nothing older", async () => {
     const r = await run(days("2026-01-01", "2026-10-19").filter((d) => !["2026-10-05", "2026-10-06"].includes(d)));
@@ -133,5 +135,19 @@ describe("a station's daily record and the archive", () => {
     const r = await run(null);
     expect([r.archive, r.daily[0]![0], r.daily.at(-1)![0]]).toEqual([1, "2026-09-22", "2026-10-21"]);
     expect(r.s.gapsBeyondWindow).toEqual({ [ST]: [["2026-01-01", "2026-09-21"]] });
+  });
+  it("a run that holds no forecast names no forecast source and draws no change", async () => {
+    const { index } = await run(days("2026-01-01", "2026-10-20"));
+    const entry = (index.stations as Record<string, object>)[ST]!;
+    expect([Object.keys(index).includes("forecastAttribution"), Object.keys(entry).includes("change")]).toEqual([false, false]);
+  });
+});
+
+describe("the archive of forecast runs", () => {
+  it("keeps fourteen months: the month that just fell out is deleted, the ones inside stay", async () => {
+    const kept = ["2025-09", "2026-09", "2026-10"].map((m) => `runs/${m}.jsonl`);
+    const priv = memStore(new Map([...kept, "runs/2025-08.jsonl"].map((k) => [k, ""] as [string, string])));
+    await appendRuns(priv, null, NOW, new Map());
+    expect(await Promise.all(["runs/2025-08.jsonl", ...kept].map((k) => priv.get(k)))).toEqual([null, "", "", ""]);
   });
 });

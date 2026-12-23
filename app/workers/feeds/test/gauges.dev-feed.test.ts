@@ -23,8 +23,15 @@ describe("the local dev feed", () => {
     for (const st of Object.keys(index.stations)) expect(JSON.parse(readFileSync(join(out, `${st}.json`), "utf-8")).station).toBe(st);
     expect(files.filter((f) => !/^\d{2}[A-Z]{2}\d{3}\.json$/.test(f))).toEqual(["clim.json", "index.json", "obs.json"]);
     expect(readdirSync(`${out}.private`)).toEqual(expect.arrayContaining(["runs", "shards", "temp_history.json"]));
-    // a second run reads its own shards back
-    expect((await devFeed(deps(out))).answered).toBe(21);
+    // a second run reads its own shards back, and works the forecasts out again (an edit to the code must show)
+    const again = await devFeed(deps(out));
+    expect([again.answered, again.forecastReused ?? false]).toEqual([21, false]);
+  });
+  it("a run no gauge answered fails, and says so", async () => {
+    const out = join(work, "offline");
+    cpSync(join(FIX, "seed/feed"), out, { recursive: true });
+    await expect(devFeed({ ...deps(out), fetch: async () => { throw new Error("offline"); } }))
+      .rejects.toThrow(/^no gauge answered \(\d+ asked\): the feed in .* is not new\. Is this machine online\?$/);
   });
   it("without the envelope it stops and says what makes it", async () => {
     const out = join(work, "empty");

@@ -193,7 +193,7 @@ export const MOVE_A_LOT = 1.5;
 /** (T1299) a day's flow move from the day before, as the tile draws it. */
 export type Move = "upLot" | "up" | "same" | "down" | "downLot";
 
-/** the feed writes a move to 4 decimals (publish.py `round(move, 4)`): the down bounds are read at that spelling, so a fall of
+/** the feed writes a move to 4 decimals (the worker's `pyRound(move, 4)`): the down bounds are read at that spelling, so a fall of
  *  exactly a third (written 0.6667, above 1/1.5) is still "a lot" (T1299 review) */
 const asWritten = (x: number): number => Math.round(x * 1e4) / 1e4;
 

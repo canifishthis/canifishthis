@@ -42,7 +42,7 @@ import { now as clockNow } from "./clock";
  * the days — a forecast, refused as `no-forecast` — but it has no date, so ask `isAhead` / `aheadDays`, never `> 0`.
  */
 export type Horizon = 0 | (typeof FORECAST_DAYS)[number] | "change";
-/** Now, the publisher's forecast days (`FORECAST_DAYS`, generated from publish.py HORIZONS, T125 item 6), Change. */
+/** Now, the publisher's forecast days (`FORECAST_DAYS`, generated from policy.py HORIZONS, T125 item 6), Change. */
 export const HORIZONS: readonly Horizon[] = [0, ...FORECAST_DAYS, "change"];
 
 /** The horizons that are a DAY (Now and +1/+3/+5/+10): everything but Change. The one list for code that needs a date

@@ -53,7 +53,7 @@ interface IndexFile {
   /** Which HYDAT release every percentile in this file was measured against. */
   hydat?: { release: string | null; latest: string | null; stale: boolean };
   /**
-   * The OWNER's due upstream tasks (publish.py `maintenance_notices`, owner 2026-10-22 late): `hydat` when a newer HYDAT
+   * The OWNER's due upstream tasks (publish.ts `maintenanceNotices`, owner 2026-10-22 late): `hydat` when a newer HYDAT
    * is listed, `roster` when ECCC's real-time list drifts from the roster. `since` is the first run that saw it;
    * `action` the owner's command. Empty: nothing due. Absent: an index from before notices. The app reads the hydat
    * notice for the Data sources page (`hydatNotice`, core staleness.ts) and nothing else.
@@ -61,12 +61,12 @@ interface IndexFile {
   maintenance?: { kind: string; since: string; current: string; latest: string; action: string }[];
   /**
    * (T68) The newest BC River Forecast Centre run's `issuedAt` across every station, as the station files carry it
-   * (publish.py `newest_forecast_issue`): the More tab's Forecasts line. null: the run held no forecast (out of
+   * (publish.ts `newestForecastIssue`): the More tab's Forecasts line. null: the run held no forecast (out of
    * season); absent: an index from before the field.
    */
   forecastIssuedAt?: string | null;
   /**
-   * The station ids ECCC listed as real-time on the publishing run (`publish.py`). A panel member absent from it is
+   * The station ids ECCC listed as real-time on the publishing run (`publish.ts`). A panel member absent from it is
    * "not a real-time gauge" rather than "not reporting". Absent on an older feed: every station reads as listed.
    */
   listed?: string[];
@@ -81,7 +81,7 @@ interface IndexFile {
     stale?: boolean;
     staleSince?: string;
     /**
-     * WHETHER any forecast run is held for the station (publish.py: `any(run.get("series") …)`), the series itself
+     * WHETHER any forecast run is held for the station (publish.ts), the series itself
      * being in the station's own file. A boolean — this was typed as an array the publisher has never written; nothing
      * read it until T157 (`aheadWhy` in ../panel: a fresh run with no day ranked is a station with no record).
      */
@@ -99,7 +99,7 @@ interface IndexFile {
     /** Which quantity `percentile` above is about — the station's own default. */
     parameter?: Parameter;
     /**
-     * (T830) WHAT THE READING CARRIES, ranked or not (publish.py `live_quantities`): a level with no band (Capilano at
+     * (T830) WHAT THE READING CARRIES, ranked or not (publish.ts `liveQuantities`): a level with no band (Capilano at
      * Canyon) is listed, a level on another datum (T550) is not. Absent on a feed from before it: nothing is known.
      */
     reports?: Parameter[];

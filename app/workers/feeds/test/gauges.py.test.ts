@@ -16,7 +16,7 @@ describe("(T556) a parity suite without the repo's Python fails, it never skips"
   it("the Python-backed suite asks for it before it runs, and carries no skip", () => {
     const src = readFileSync(new URL("./dfo.wording.test.ts", import.meta.url), "utf-8");
     expect(src).toMatch(/beforeAll\(\(\) => void needPython\(\)\)/);
-    expect(src).not.toMatch(/skipIf|\.skip|runIf/);
+    expect(src).not.toMatch(/skipIf|\.skip\b|runIf/);
   });
 });
 

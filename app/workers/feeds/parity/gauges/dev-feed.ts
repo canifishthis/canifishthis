@@ -22,10 +22,12 @@ export async function devFeed(d: DevFeed): Promise<GaugeSummary> {
   const priv = dirStore(`${d.out}.private`);
   const at = (key: string) => (key.startsWith("shards/") ? priv : open);
   const summary = await runGauges({
-    fetch: d.fetch, now: d.now, log: d.log, sleep: d.sleep, priv,
+    // every part worked out again each run: a reused forecast would show the answer of the code before the last edit
+    fetch: d.fetch, now: d.now, log: d.log, sleep: d.sleep, priv, changeAware: false,
     feed: { get: (k) => at(k).get(k), put: (k, b) => at(k).put(k, b), delete: (k: string) => at(k).delete(k) } as typeof open,
     roster: JSON.parse(readFileSync(d.roster, "utf-8")),
   });
+  if (!summary.answered) throw new Error(`no gauge answered (${summary.asked} asked): the feed in ${d.out} is not new. Is this machine online?`);
   for (let n = 0; n < GAUGE_SHARDS; n++) {
     const text = await priv.get(shardKey(n));
     if (text !== null) for (const [st, file] of Object.entries(parseShard(shardKey(n), text))) await open.put(`${st}.json`, file);
