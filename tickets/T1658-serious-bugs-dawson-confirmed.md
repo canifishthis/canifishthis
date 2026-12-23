@@ -57,5 +57,7 @@ the adult's permit in 1178, a missing test in 1176, and the honesty of RULINGS P
   about it" (2026-12-22, RULINGS T15)
 - [x] 2026-12-22 — A visiting child near Creston: "What should the second line say?" (1178, q-words-7) → "A: “Nothing else, if you fish
   with a licensed adult (16 or older)”" (2026-12-22)
-- [ ] 2026-12-22 — Three questions with pictures still open on his findings page: the salmon headline (1164, q-words-2), the in-season box
-  (1163, q-words-4) and the child near Creston (1178, q-words-7). None of these three merges before his answer.
+- [x] 2026-12-22 — The box for in-season changes that did not load (1163, q-words-4)? → A, “In-season changes did not load. This page may miss
+  a change or a closure. The app will try again soon.”, with the note "when is the threshold for this showing up? like if they were just in
+  service then left that seems unreasonable but if they havent got a check in how long when will it show up ?" (2026-12-22). It shows only
+  where no copy was ever saved. A time limit for old copies is r2-net-2's.
