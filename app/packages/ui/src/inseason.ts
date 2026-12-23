@@ -11,11 +11,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
          inboxDetail, inboxEventKind, inboxMark, inboxMerge, inboxObserve, inboxPrompted, inboxRead, inboxReadAll, inboxTarget, inboxText, inboxUnread, inboxUnreadIds,
-         inboxVM, inboxWantsOpen, parseInbox,
+         inboxVM, inboxWantsOpen, inSeasonUnplaced, parseInbox,
          type InboxArrival, type InboxDetailVM, type InboxState, type InboxVM,
          type InSeasonBannerVM, type InSeasonChange, type InSeasonCover, type InSeasonSection,
          bcNow } from "@app/core";
-import { downstreamWater, type InSeasonData, type InSeasonSource, type SectionId, type WaterSource } from "@app/data";
+import { INSEASON_RETRY_MS, downstreamWater, type InSeasonData, type InSeasonSource, type SectionId, type WaterSource } from "@app/data";
 import type { RegsStore } from "@app/data/regs";
 import { openLineReads, type LineReads } from "@app/data/regs/place";
 import type { ReleaseLoader } from "@app/data/release";
@@ -64,6 +64,8 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
                             release: string | null = null, holds: HoldsWater | null = null): InSeasonNow {
   const tick = usePoll(INSEASON_POLL_MS, !!source);
   const [data, setData] = useState<InSeasonData | null>(null);
+  // (T1658) changes with no links: asked again soon (the source's own wait decides whether it fetches), not in an hour
+  const soon = usePoll(INSEASON_RETRY_MS, !!source && inSeasonUnplaced(data));
   const [failure, setFailure] = useState<string | null>(null);
   const [failureRows, setFailureRows] = useState<InSeasonNow["failureRows"]>(null);
   // (T1049 review) the first answer of this source is in (a later re-ask never makes the page "coming" again)
@@ -85,7 +87,7 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
     }, (e: unknown) => { if (live) setAnswered(true); reportFailure(e); });
     return () => { live = false; };
     // (T231) `epoch`: bumped when the update service sees the feed move (the source was told to forget it)
-  }, [source, tick, epoch, release]);
+  }, [source, tick, soon, epoch, release]);
   const today = isoDayOf(bcNow());
   const base = useMemo(() => (data ? joinInSeason(data.feed, data.links, today) : null), [data, today]);
   const waters = useMemo(() => [...new Set((base?.matched ?? []).flatMap((c) => Object.keys(c.waters ?? {})))].sort(), [base]);
