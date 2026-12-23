@@ -1,4 +1,5 @@
 /** P12 (c): which layer is coloured by what, decided once here and drawn by the Shell. */
+import { LAYER_DEFAULTS, layersVM } from "@app/core";
 import { describe, expect, it } from "vitest";
 import { mapModes, statusFeed, tapOpensWater, type MapModeInput } from "./mapModes";
 
@@ -124,6 +125,17 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect([rules.modes, rules.activeGroups, cond.modes, cond.activeGroups])
       .toEqual([plain.modes, plain.activeGroups, condPlain.modes, condPlain.activeGroups]);
     expect([Object.values(rules.modes).includes("surveyed"), rules.activeGroups.depth, cond.activeGroups.depth]).toEqual([false, false, false]);
+  });
+
+  it("(T1743) leaving Depth takes its lines off again: the map changes only the groups it is handed, so every tab names the depth group", () => {
+    // the groups the app really hands over, which name no depth group: the switch for it was retired (T1288)
+    const { groups } = layersVM("map", LAYER_DEFAULTS, { online: true }).effective;
+    expect(groups).toEqual({ ownership: false, obstacles: false });
+    const depth = (over: Partial<MapModeInput>) => at({ groups, runs: true, infoDepth: true, ...over }).activeGroups;
+    expect(depth({ tab: "runs" })).toEqual({ ownership: false, obstacles: false, depth: true });
+    const off = { ownership: false, obstacles: false, depth: false };
+    expect([depth({ tab: "map" }), depth({ tab: "conditions" }), depth({ tab: "runs", infoDepth: false }), depth({ tab: "runs", infoDepth: undefined })])
+      .toEqual([off, off, off, off]);
   });
 
   it("(T261) Runs: every water by the runs, whatever the Map tab's colouring; the watershed groups zoomed out", () => {
