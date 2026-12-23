@@ -1,10 +1,10 @@
 # T1791 — GitHub checks the code that only phones use
 
-Status: OPEN — nothing built yet
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1791 | GitHub checks the code that only phones use | OPEN | — | all of it |
+| T1791 | GitHub checks the code that only phones use | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: repo only
@@ -15,9 +15,13 @@ Source: the app structure review of 2026-12-22 (https://claude.ai/artifact/GmE3P
 
 - [x] 2026-12-22 — Dawson, on the six fixes: "Do all 1-6 and for the gauge program retire it now"
 
-## Work
+## What changed
 
-1. Every pair of files that differs between web and phone is type checked against one shared declaration, not only by name.
-   The review checked all 84 pairs by hand and every one fits.
-2. The Kotlin and Swift files (about 3,000 lines) are compiled on GitHub when they change.
-3. Phone-only app files that no test names get one, `notify.native.ts` first (it sends the notifications).
+| before | now |
+|---|---|
+| a web file and a phone file were compared by the names they export | `app/tools/check-pair-types.mjs` (in `check:fast`) holds each side to the types of the pair's `.d.ts`: 85 pairs, all fit; an import that is not found fails too |
+| our Kotlin, Swift and C were compiled only by a phone build on the Mac | `app/tools/phone-code.sh` compiles the modules in `apps/mobile/modules`; app-ci.yml runs it on a Linux and a Mac runner when they change (`PHONE_CODE` in `scripts/ci_paths.py`) and runs the modules' own JVM tests |
+| six phone-only files with logic were named by no test | `notify`, `appUpdater`, `appLink`, `share`, `resumeNote` (`.native.test.ts`) and the release's SQLite opener |
+
+Not covered: the app's link step, signing, R8 and anything on a real phone. The phone files still named by no test are
+short ones (a constant, or a stand-in for a web feature).
