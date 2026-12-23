@@ -22,7 +22,7 @@ no other water.
    tributaries row gains the 451 sections of T1279 (Sage, Kishinena, Starvation, Elder, Calder) and a few more (North Kintla, 14 km before short lines are dropped); the
    Similkameen gains up to nine creeks (47 km before that, maybe two after), and no other river gains any (list `border_mouths`: each line must end at the 49th parallel); Hays Creek is
    tidal up to 135 m; the Nass gains `nass_river.r2b` between two cuts, no creek does; the Ash cut is at 5,384 m; the Kitimat hatchery cut at 6,265 m, for our row and DFO's;
-   the Sooke is closed at 7,285-7,385 m only, with creek 354135835; the Serpentine cut is at 24,270 m;
+   the Sooke is closed at 7,285-7,385 m only, with creek 354135835; the Serpentine cut is at 24,270 m, the Kokish one at 2,980 m, the Mission one at 21,184 m;
    Prudhomme Lake's four rules are notes; the Anzac creek 359459130 is closed Aug 15-Mar 31; Tenas Lake releases steelhead and asks for the stamp.
    Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
    `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.

@@ -46,6 +46,8 @@ Affects: data
 | q-closures-serpentine | **yes** | "Yes, use the upper crossing" |
 | q-closures-prudhomme | **yes** | the south arm only. Note: "also we want to colour that section like babine lake" |
 | q-closures-coquihalla | **no** | "No, keep our point" |
+| q-closures-kokish | **yes** | "i like the new point we should choose green dont actually wanna ask province here. the 2 old docs seems clear cut. " |
+| q-closures-mission | **yes** | "you just said that 3 sources had it at other place so we should move it. dont need to ask province" |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
@@ -121,7 +123,7 @@ Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO 
 - **Nass River** (Region 6, p.53): `nass_river.r2b`, a note from the Meziadin down to the Kitsault Bridge.
 - **Ash River** (Region 1, p.14): the line is at 5,384 m, 173 m farther down.
 
-**Answers of 11:21 PM to 12:11 AM Vancouver, 2026-12-22 to 23** (RULINGS E57 to E63, S16)
+**Answers of 11:21 PM to 12:20 AM Vancouver, 2026-12-22 to 23** (RULINGS E57 to E65, S16)
 - **Kitimat River** (Region 6, p.51): the upper sign is at the hatchery, 6,265 m; the west half closed all year is 1,971 m long, was 752 m.
   DFO's salmon closure on the west bank uses the same two points and grows with it.
 - **Anzac River** (Zone 7A, p.59): both cuts are where the 500 m circle meets the river, 31 m farther down (the missed creek
@@ -129,6 +131,7 @@ Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO 
 - **Sooke River** (Region 1, p.18): closed all year from 7,285 to 7,385 m, not 6,944 to 7,146 m, which opens under the river's own rules. The
   unnamed creek at 7,310 m (1.1 km) closes with it.
 - **Serpentine River** (Region 2, p.25): the crossing is at 24,270 m, not 17,096 m: 7.2 km and its creeks open on the downstream dates, DFO's row too.
+- **Kokish River** (Region 1, p.16): the winter closure starts at 2,980 m, not 2,078 m. **Mission Creek** (Region 8, p.70): closed up to 21,184 m, not 23,483 m.
 - **Prudhomme Lake** (Region 6, p.53): all four rules are a note for the 1.5 ha south of the bridge; the closure is drawn (T1801).
 - **Tenas Lake** (Region 5, p.47): its row is flagged as steelhead water: release and stamp. It is a lake, so the river's "No Fishing for steelhead" is not on it.
 - **Clearwater River** (Region 3, p.29): only the cut's label changed; its id keeps the old words.
