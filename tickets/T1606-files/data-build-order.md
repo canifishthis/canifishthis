@@ -8,7 +8,7 @@ READY means: the code is written, its second review is done, `ci ok` is green on
 it waits for no answer from the owner.
 
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), T1686, #1256 (T1675, T1657, T1751), #1255
-   (T1676, T1752), #1264 (T1832, Frog Lake and Katherine Lake), #1181 (T1720 and T1722), and #1233 (the city rows he accepted). What must be
+   (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he accepted), and #1264 (T1832, Frog Lake and Katherine Lake). What must be
    in: #1135, #1181 and #1233. The others go without if they are late. Seen December 23, 1:30 AM: T1686 has no pull request
    yet; #1224 still grows (T1800 to T1803: the Rubble Creek area, two warnings, twelve rule cards); #1181 has main merged in, its checks run.
    Rides only if ready: T1647, all 1,602 reserves from the federal map (his pick "federal", December 23), after #1255: #1260,
