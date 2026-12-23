@@ -42,7 +42,7 @@ export function useSpotsApp({ dataSource, weather, feed, hydat, online }: SpotsA
   useEffect(() => {
     if (!BACKUP_SET || !spotsReady) return;
     let live = true;
-    syncBackupSet(spots).then((r) => {
+    syncBackupSet(spots, () => spotStore.list()).then((r) => {
       if (!live || !r) return;
       setBackupLine(r.line);
       if (r.restored.length) setPhotoEpoch((n) => n + 1);

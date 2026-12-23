@@ -90,6 +90,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    phone yet" with no Update. When Play offers the newest, Update is there and installs. Close the app during that
    update and open it again: Update is still there and resumes it.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
+    Also (T1651, link to a one-part river): open `https://canifishthis.ca/?regs=gnis:3062` from another app. The app opens the
+    Vedder's Regulations, not its Map; `?regs=gnis:8634` (Chilliwack) still opens its Map with the list of parts.
 
 16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
     on the map…" and ends "goes to a weather service."

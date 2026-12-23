@@ -12,7 +12,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { BACKUP_PHOTO_EDGE, BACKUP_PHOTO_FORMAT, BACKUP_PHOTO_QUALITY } from "@app/core";
 import type { Spot } from "./model";
-import { syncBackupSetWith, type BackupFiles, type BackupSync } from "./backupSync";
+import { spotPhotos, syncBackupSetWith, type BackupFiles, type BackupSync } from "./backupSync";
 import { RECORDS } from "./backupRecords";
 
 /** The files besides photos the cloud set holds: `./backupRecords` `RECORDS`. */
@@ -68,9 +68,9 @@ function backupFiles(): BackupFiles {
 /** The sync in hand: a later one waits for it to settle (its outcome is its own caller's). */
 let busy: Promise<void> | null = null;
 
-export async function syncBackupSet(spots: readonly Spot[]): Promise<BackupSync | null> {
+export async function syncBackupSet(spots: readonly Spot[], saved: () => Promise<readonly Spot[]>): Promise<BackupSync | null> {
   while (busy) await busy;
   let settled!: () => void;
   busy = new Promise<void>((r) => { settled = r; });
-  try { return await syncBackupSetWith(backupFiles(), spots); } finally { busy = null; settled(); }
+  try { return await syncBackupSetWith(backupFiles(), spots, async (ref) => spotPhotos(await saved()).some((p) => p.ref === ref)); } finally { busy = null; settled(); }
 }
