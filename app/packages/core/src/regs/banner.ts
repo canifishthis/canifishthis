@@ -179,7 +179,9 @@ export function rawBanner(inp: RegsInputs, settled: Settled): RawBanner | null {
       // only an outright closure's areas ("in" form): a park's "after" line keeps its own words (T1199)
       const hit = pp ? closingAreas(r.export.parts?.where, pp.fact, pp.areas) : null;
       const names = hit?.form === "in" ? hit.names : undefined;
-      return { text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r), ...(names ? { areas: names } : {}) };
+      const by = r.facts?.cited?.body;
+      return { text: localClosureLine(r) ?? chainText(closeTxt(r)), scope: levelOf(r), rule: r.key, book: ruleBookLine(r), ...(names ? { areas: names } : {}),
+               ...(by ? { by } : {}) };
     }),
     reopen, merged,
   };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   INSEASON_FAILURES, INSEASON_LINKS_FORMAT, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
-  inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
+  inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonUnplaced, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
   type InSeasonRun, type InSeasonSection,
 } from "./inseason";
 // imported, never read from disk: core has no platform (AGENTS rule 22, the boundaries gate)
@@ -252,6 +252,8 @@ describe("in-season: the words, whole", () => {
     expect(inSeasonDates("2026-10-15", "2026-11-30")).toBe("Oct 15–Nov 30");
     expect(inSeasonDates("2025-09-16", "2026-01-31")).toBe("Sep 16, 2025–Jan 31, 2026");
     expect(inSeasonDates("2026-04-01", null)).toBe("since Apr 1, 2026");
+    // (T1673) a change of one day names the day once
+    expect(inSeasonDates("2026-10-15", "2026-10-15")).toBe("Oct 15");
     expect(inSeasonDates(null, null)).toBeNull();
   });
   it("the banner line, as the owner wrote it", () => {
@@ -334,3 +336,12 @@ describe("in-season: waters this release does not hold (T693)", () => {
   });
 });
 
+
+describe("inSeasonUnplaced (T1658)", () => {
+  const feed = (rows: number) => ({ format: "inseason-feed/1" as const, fetchedAt: "x", source: "s", removed: [],
+                                    rows: Array.from({ length: rows }, (_, i) => ({ id: `is-${i}` })) as never });
+  it("changes with no links; not when the links came, when there is no change, or before the first answer", () => {
+    expect([inSeasonUnplaced({ feed: feed(1), links: null }), inSeasonUnplaced({ feed: feed(1), links: { format: INSEASON_LINKS_FORMAT, notices: {} } }),
+            inSeasonUnplaced({ feed: feed(0), links: null }), inSeasonUnplaced(null)]).toEqual([true, false, false, false]);
+  });
+});

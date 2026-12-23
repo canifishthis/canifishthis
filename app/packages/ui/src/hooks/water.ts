@@ -48,14 +48,7 @@ export function useWaterLine(source: WaterSource, item: ItemId | null, tapSid: S
   return useMemo(() => waterLineSections(water, item, tapSid), [water, item, tapSid]);
 }
 
-/** (T175) A water's box from the release (`WaterSource.waterBox`): where its Conditions map frames it without a tap. */
-export function useWaterBox(source: WaterSource, item: ItemId | null):
-    readonly [number, number, number, number] | null {
-  const b = useWaterBoxRead(source, item);
-  return b.state === "ready" ? b.value ?? null : null;
-}
-
-/** (T1535) `useWaterBox` with its state: a page that holds its map's place waits on `loading`. */
+/** (T175) A water's box from the release (`WaterSource.waterBox`): where its map frames it and (T1742) reads its line. With its state (T1535): a page that holds its map's place waits on `loading`. */
 export function useWaterBoxRead(source: WaterSource, item: ItemId | null) {
   return useAsync(() => (item ? source.waterBox(item) : Promise.resolve(null)), `water-box:${item}`, item !== null);
 }

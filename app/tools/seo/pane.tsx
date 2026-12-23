@@ -26,6 +26,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { bcNoon, pinClock } from "./buildClock";
 import { asOf, asOn, dateOf, daysBlock, editsOf, isoOf, turnsOf, type Version } from "./days";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
+import { signCss } from "./stillSign";
 import { hasMap, hasRules, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
@@ -273,7 +274,9 @@ export function paneCss(fontFaces: string, parts: readonly PaneCssParts[]): stri
   const vars = new ThemeVars(), styles = new LayoutStyles();
   for (const p of parts) { vars.add(p.vars); styles.add(p.styles); }
   const bg = vars.name(THEMES.light.card, THEMES.dark.card), ink = vars.name(THEMES.light.ink, THEMES.dark.ink);
+  const [live, line, lift] = [[THEMES.light.live, THEMES.dark.live], [THEMES.light.line, THEMES.dark.line], [THEMES.light.lift.boxShadow, THEMES.dark.lift.boxShadow]].map(([l, d]) => `var(${vars.name(l!, d!)})`) as [string, string, string];
   return `${fontFaces}${vars.css()}:root{--cift-bg:var(${bg});--cift-ink:var(${ink})}html,body{background:var(--cift-bg)}` +
     `.th{display:flex;flex:1;min-width:0}.th-dark{display:none}@media (prefers-color-scheme:dark){.th-light{display:none}.th-dark{display:flex}}\n` +
-    `${mergeRnwSheets(parts.map((p) => p.rnw))}\n${layoutCss()}${styles.css()}`;
+    `${mergeRnwSheets(parts.map((p) => p.rnw))}\n${layoutCss()}${styles.css()}` +
+    signCss({ card: `var(${bg})`, ink: `var(${ink})`, live, line, lift });
 }
