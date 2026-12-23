@@ -6,7 +6,7 @@ Status: IN PROGRESS — the map's bar is merged (#1153); the three related items
 |---|---|---|---|---|
 | T1652 | The map says when its rules have ended | IN PROGRESS — the bar merged | 3deb61df0 | merge the three related items; the phone look in the release pass |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the plan for the 2027-2029 book (project thread, 2026-12-22). It recommended that the map warns after March 31, 2027, in the

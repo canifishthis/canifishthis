@@ -6,7 +6,7 @@ Status: IN PROGRESS — one small pull request per fix
 |---|---|---|---|---|
 | T1658 | The serious bugs Dawson confirmed (bug hunt of 2026-12-22) | IN PROGRESS | — | merge the seven open pull requests below (six wait for the owner's words, 1167 for a Mac test); the data build for items 5-8, 14 and 16 |
 
-Release: next release
+Release: this release
 Affects: both apps, data
 
 Source: the bug hunt's page of findings. Owner 2026-12-22, verbatim: "Can we confirm they are bugs like ask me with questions split into
@@ -40,6 +40,8 @@ Two reviewers read all the pull requests. Found and fixed: the retry of 1163 whe
 the adult's permit in 1178, a missing test in 1176, and the honesty of RULINGS P12, T15 and P58 (1175, 1187).
 
 ## Owner
+- [x] 2026-12-22 — The headline where salmon stays closed (1164, q-words-2)? → A, “Closed to all fishing until May 1. Salmon stays closed.”
+  (2026-12-22). The DFO line on the Tahltan River (q-words-3) is answered A too, so 1164 waits for no words.
 - [x] 2026-12-22 — Is the bait on fly-fishing-only water a bug (item 6)? → "Flyfishing implies artificial lure" (2026-12-22)
 - [x] 2026-12-22 — Are the open dates on a closed creek a bug (item 5)? → "Need to figure out is those dates or the bar calendar is
   correct." (2026-12-22). The book and the stored closures say the bar is.

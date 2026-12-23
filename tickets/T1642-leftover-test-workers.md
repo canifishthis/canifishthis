@@ -6,7 +6,7 @@ Status: OPEN — the fix is in its PR; DONE once it is merged
 |---|---|---|---|---|
 | T1642 | `make clean` stops leftover test workers and never removes a worktree something runs in | OPEN | — | merge |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Source: the Mac chat, 1.1.0 rc1, 2026-12-21. The owner, asked whether to stop process 53436, verbatim: "yes stop it we should
