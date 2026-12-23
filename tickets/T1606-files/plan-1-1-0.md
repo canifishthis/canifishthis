@@ -18,7 +18,7 @@ Seen on GitHub December 22, 6 PM. Look again before each step. The order to merg
 |---|---|---|
 | On main | every fix merged since rc.1 was cut, with #1146, #1148, #1150, #1151 | nothing |
 | Fixes with no question open | #1186 #1194 #1195 #1199 #1202 #1206 #1208 #1210 #1211 #1212 #1213 #1214 #1217 (T1718, before rc.2: it saves 191 live water addresses the new data could move), and T1671, T1684, T1685, T1687, T1689, T1707, T1730, T1731, T1738, T1740 (no PR seen yet) | green checks and the queue |
-| The website's date switches (T1705) | their own pull request, not open yet | being made smaller after its review; no answer from him (part 4) |
+| The website's date switches (T1739) | #1216 | green checks and the queue; no answer from him (part 4) |
 | Words he picked December 22 | #1189 #1193 #1198, and T1708, T1732, T1737 | the words put in, green checks and the queue. He may still change some |
 | The owner's words | #1163 #1164 #1175 #1177 #1178 #1185 #1197, and T1672, T1674, T1679, T1688, T1734 | his picks on the findings page |
 | Behind one of those | #1204, then #1203 (both hold #1164) | #1164 |
@@ -94,14 +94,19 @@ About 1,700 waters close that day, and a page opened from Google first shows the
 that are not ours, over a holiday, and on December 22 there was no answer yet for the iPhone's 1.0.0 (submitted December 16). The
 new data: no, it waits for both stores.
 
-**The date switches** (T1705). Owner, December 22: "maybe all the date switches should be built in logic to the pages?" and "This will be
+**The date switches** (T1739, #1216). Owner, December 22: "maybe all the date switches should be built in logic to the pages?" and "This will be
 ready for Jan 1". Each page carries its own dated answers, shows the one for today and keeps saying "Today". "Checking today’s
-rules" is left only for after the book ends. Built and reviewed. They wait for no word pick and not for #1198: only for their own pull
-request to be opened, green and merged by the cutoff. His "checking for updates" sign is a separate, later pick and holds nothing.
-They reach the public in one of two ways:
+rules" is left for after the book ends, and for 498 waters with rules by weekday or hour from the day after the build. It waits for no word
+pick and no other pull request. A site built by December 31 with it needs no rebuild on January 1: it covers 120 days, never past March 31.
+Tested by its own thread on production's data: 38 waters, 108 comparisons with freshly drawn pages, no difference. No whole site build yet.
+His "checking for updates" sign is a separate, later pick and holds nothing. The switches reach the public in one of two ways:
 1. With 1.1.0's website on December 31. This is the plan.
-2. If 1.1.0 is late: that one change copied onto `v1.0.0` in its own worktree, built and deployed as the website alone. Not tried. No tool
-   does this yet (`T1493-files/spec-web-release.md`), so it is by hand, and only on his word. Decide it on December 30.
+2. If 1.1.0 is late: branch `fix/T1739-on-v1.0.0`, that one change on `v1.0.0`, built and deployed as the website alone, by hand and only on
+   his word. Its website tests pass; the rest of the suite was not run. Do not build it across midnight, and run the
+   empty-page check below on it. Decide it on December 30.
+
+Drawing a page takes up to twice as long with it. On the first staging build look at the job's time (it stops at 180 minutes; 37 to 45
+before) and at `budget.json` (the 95th-percentile page must stay under 16 KB gzip; the estimate is 14).
 
 **The website of 1.1.0, December 31.** Production still serves the old data then, so build its pages on production's release
 (`r-b533cb47afd5` on December 22; read it again), not on rc.2's. Staging ran 1.1.0's site on that data once, before rc.1. Rehearse it:
