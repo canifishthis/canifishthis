@@ -170,7 +170,7 @@
     "width.park.edge": 1.0,
     "width.basin.seam": 1.0,
     "opacity.admin.edge": 0.45,
-    "opacity.basin": 0.55,
+    "opacity.basin": 1,
     "color.stock.season": "#2ED573",
     "color.stock.year": "#94D82D",
     "color.stock.recent": "#FFC93C",
