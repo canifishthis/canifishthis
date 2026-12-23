@@ -47,7 +47,11 @@ export function useFishSheets({ on, source, item, section, part, loader }: {
   const salmon = useSalmonCard(on ? loader : null, store.value ?? null, salmonPage, null, tries);
   const { offline } = useNet().mode, wasOffline = useRef(offline), failed = useRef(false);
   const expected = !!loader?.manifest?.files?.salmon && !tidal;
-  const unchecked = on && expected && !!regs && !!inputs.value && salmon.state !== "loading" && !salmon.value;
+  // the page whose card last failed: while it is asked again the line and the looks stay, never blinking away and back
+  const missed = useRef<typeof salmonPage>(null);
+  if (salmon.state !== "loading") missed.current = salmon.value ? null : salmonPage;
+  const again = salmon.state === "loading" && salmonPage !== null && missed.current === salmonPage;
+  const unchecked = on && expected && !!regs && !!inputs.value && (again || (salmon.state !== "loading" && !salmon.value));
   failed.current = unchecked;
   useEffect(() => {
     if (wasOffline.current && !offline && failed.current) setTries((n) => n + 1);
@@ -56,10 +60,10 @@ export function useFishSheets({ on, source, item, section, part, loader }: {
   const shown = useMemo(() => (salmon.value && inputs.value ? salmonWithPdf(salmon.value, inputs.value.statics.pdfPages) : null),
     [salmon.value, inputs.value]);
   const page = useMemo(() => {
-    if (!on || !regs || !inputs.value || (expected && salmon.state === "loading")) return null;
+    if (!on || !regs || !inputs.value || (expected && salmon.state === "loading" && !again)) return null;
     const read = salmon.value ? closeForFinfish(regs, salmon.value.finfish, salmon.value.finfishYear) : unchecked ? dfoUnchecked(regs) : regs;
     const page = closedWithSalmon(read, shown, inputs.value.rules);
     return { ...page, sheet: withSalmonSheets(page.sheet, shown) };
-  }, [on, regs, inputs.value, salmon.value, salmon.state, shown, expected, unchecked]);
+  }, [on, regs, inputs.value, salmon.value, salmon.state, shown, expected, again, unchecked]);
   return { page, unchecked, retry: () => setTries((n) => n + 1) };
 }

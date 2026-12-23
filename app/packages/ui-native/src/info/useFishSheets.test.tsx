@@ -15,10 +15,11 @@ const ready = (value: unknown) => ({ state: "ready", value, error: null });
 vi.mock("@app/ui", async (real) => ({
   ...(await real<object>()),
   useRegsStore: () => ready(null), useRegsTarget: () => ready(null), useRegulations: () => ready(INPUTS), useAnglerProfile: () => [null],
-  useDownstreamWater: () => ready(null), useMapEntries: () => ({ entries: null }), useRegsPage: () => regs, usePageSubject: () => null,
+  useDownstreamWater: () => ready(null), useMapEntries: () => ({ entries: null }), useRegsPage: () => regs, usePageSubject: () => SUBJECT,
   useNet: () => ({ mode: { offline, low: false } }),
   useSalmonCard: (_l: unknown, _s: unknown, _p: unknown, _d: unknown, n: number) => { asks.push(n); return salmon; },
 }));
+const SUBJECT = { kind: "part", item: "w", partIx: 0 };
 const INPUTS = { rules: [], statics: { pdfPages: {} }, key: { akey: null } };
 const { useFishSheets } = await import("./useFishSheets");
 
@@ -52,6 +53,32 @@ describe("the Facts fish rows without DFO's salmon file", () => {
       expect([unchecked, page!.sheet("sp:RB")!.tabs]).toEqual([false, tabs]);
       cleanup();
     }
+  });
+  it("a saved copy answers, online or not: the page's own answers, and nothing is said", () => {
+    salmon = ready({ finfish: [], finfishYear: undefined, actions: [], species: [], rows: [], closures: [], book: [] });
+    for (const off of [false, true]) {
+      offline = off;
+      const { page, unchecked } = run().result.current;
+      expect([unchecked, page!.sheet("sp:RB")!.tabs]).toEqual([false, tabs]);
+      cleanup();
+    }
+  });
+  it("while it is asked again the line and the looks stay; the card in, they go", () => {
+    const h = run();
+    salmon = { state: "loading", value: null, error: null };
+    h.rerender();
+    expect([h.result.current.unchecked, h.result.current.page!.sheet("sp:RB")!.tabs]).toEqual([true, undefined]);
+    salmon = ready({ finfish: [], finfishYear: undefined, actions: [], species: [], rows: [], closures: [], book: [] });
+    h.rerender();
+    expect([h.result.current.unchecked, h.result.current.page!.sheet("sp:RB")!.tabs]).toEqual([false, tabs]);
+  });
+  it("the line coming back asks nothing again where the file is there", () => {
+    salmon = ready({ finfish: [], finfishYear: undefined, actions: [], species: [], rows: [], closures: [], book: [] });
+    offline = true;
+    const h = run();
+    offline = false;
+    h.rerender();
+    expect(new Set(asks)).toEqual(new Set([0]));
   });
   it("it is asked again on Try again, and when the line comes back", () => {
     offline = true;
