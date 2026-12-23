@@ -17,10 +17,11 @@ day's answer. So Facts needed DFO's salmon file, and said "Keep" on a river that
 
 ## What changes
 - On Facts a fish opens its pictures and "What to look for", on every day and every water. No Sources tab and no label from the rules
-  (core `factsPage`). A salmon too.
+  (core `factsPage`), and no link to "How to tell a hatchery fish": that page says what must go back. A salmon too.
+- On a desktop a fish sheet with no tabs is the centred dialog of the others (T1613), on Facts and on a day DFO closes.
 - Facts does not read the salmon file any more, so nothing there can be out of date or missing.
 - The Rules tab's own fish sheet is as it was.
-- It also ends isbug-fix-serious-3: a tidal part could keep the salmon answer of the part opened before it.
+- It also ends isbug-fix-serious-3 on Facts: a tidal part could keep the salmon answer of the part opened before it.
 
 ## Checked
 In the web app on staging data, Chilliwack River, 390 px wide: rainbow, steelhead, bull trout, chinook and coho.

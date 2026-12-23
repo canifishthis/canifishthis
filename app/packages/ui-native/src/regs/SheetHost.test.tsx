@@ -120,6 +120,15 @@ describe("<SheetHost> over the frozen vedder_1010 page", () => {
     expect([log, screen.queryByLabelText("Done"), !!screen.getByTestId("regs-view")]).toEqual([["register", "unregister"], null, true]);
   });
 
+  it("(T1613, T1784) on a desktop a fish sheet is the centred dialog, with its tabs or with its looks alone; a rule's sheet is the panel", () => {
+    const place = (key: string, tabs: boolean) => {
+      const page = { sheet: () => ({ key, title: "t", sub: null, blocks: [], ...(tabs ? { tabs: speciesTabs({ id: "sp:RB", src: "tf:RB" }, "id") } : {}) }) } as never;
+      render(<SheetHost page={page} open={key as SheetKey} onOpen={() => {}} onClose={() => {}} palette={LIGHT} layout="desktop" />);
+      const at = getComputedStyle(screen.getByTestId("sheet-dialog").parentElement!).alignItems; cleanup(); return at;
+    };
+    expect([place("sp:RB", true), place("sp:RB", false), place("rule:r1", false)]).toEqual(["center", "center", "flex-end"]);
+  });
+
   it("5. a stale key (the page has no such sheet) draws nothing and does not throw", () => {
     host("other:o99");
     expect(screen.queryByLabelText("Done")).toBeNull();

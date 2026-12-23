@@ -19,4 +19,4 @@ Rainbow trout, then Sources, said "Keep · counts toward the 2", "Here, today". 
 
 ## What changes
 On such a day a fish opened from Facts shows what it looks like, with no Sources tab. A salmon keeps its Sources tab, which is DFO's own
-answer. A DFO closure for salmon alone changes nothing: trout keep their answer.
+answer. A DFO closure for salmon alone changes nothing: trout keep their answer. (T1784, after this: on Facts no fish shows an answer.)

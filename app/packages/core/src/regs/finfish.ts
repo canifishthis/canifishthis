@@ -46,8 +46,16 @@ export function closeForFinfish(regs: RegsPage, finfish: readonly string[], year
 }
 
 /** (T1784, owner 2026-12-22: "facts tab shouldnt need dfo closures??? … it shouldnt need rules... just does facts???") The page as
- *  the Facts tab opens a fish from it: what the fish looks like, on every day, and never an answer. */
-export const factsPage = (regs: RegsPage): RegsPage => ({ ...regs, sheet: looksAlone(regs.sheet) });
+ *  the Facts tab opens a fish from it: what the fish looks like, on every day, and never an answer. A fish's picture key is the only
+ *  one that opens, and its sheet leads nowhere else: "How to tell a hatchery fish" stood there only on a day the row had a hatchery
+ *  rule, and its page says what must go back. */
+export const factsPage = (regs: RegsPage): RegsPage => {
+  const looks = looksAlone(regs.sheet);
+  return { ...regs, sheet: (key) => {
+    const vm = key.startsWith("sp:") ? looks(key) : null;
+    return vm && { ...vm, blocks: vm.blocks.filter((b) => b.k !== "link") };
+  } };
+};
 
 /** (T1781) The page's sheets on a day DFO closes it: a fish's picture key opens what the fish looks like, with no Sources tab, and
  *  the keys of the open day's answers (a trout row, an Other fish row, a fish's own Sources) open nothing. Any other sheet
