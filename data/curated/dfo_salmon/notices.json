@@ -1,6 +1,6 @@
 {
- "_about": "DFO's fishery notices whose rules its region pages leave out (T1645), each approved by the owner. AUTHORED by hand; shape and use: pipeline/regs/dfo_salmon/notices.py. The feeds worker shows each one, while in force, as a banner on its `items`; no water opens or closes by it.",
- "format": "dfo-notices/1",
+ "_about": "DFO's fishery notices whose rules its region pages leave out (T1645), each approved by the owner. AUTHORED by hand; shape and use: pipeline/regs/dfo_salmon/notices.py. The feeds worker shows each one, while in force, as a banner on its `items`; no water opens or closes by the banner; one with `closes` is the answer on its place (notice_places.json).",
+ "format": "dfo-notices/2",
  "notices": [
   {
    "fn": "FN0495",
@@ -305,7 +305,18 @@
     "wbk:329629334"
    ],
    "items_from": "2026-12-22: every item of release r-82fc4a03690c on a B.C. Freshwater Atlas feature of watershed code 800 (the Yukon River), WFS openmaps.gov.bc.ca lakes, wetlands and named streams: 305; less the 17 whose chinook the app already closes all year.",
-   "approved": "Owner 2026-12-22, on the card \"Start building the salmon fixes, one pull request per step?\": \"Yes, all three steps in order\"."
+   "approved": "Owner 2026-12-22, on the card \"Start building the salmon fixes, one pull request per step?\": \"Yes, all three steps in order\".",
+   "closes": {
+    "place": "6:yukon-river-drainage:notice",
+    "species": [
+     "CH"
+    ],
+    "rows": [
+     "Chinook Salmon 65 cm or less: 0 (zero)",
+     "Chinook Salmon over 65 cm: 0 (zero)"
+    ],
+    "live": null
+   }
   },
   {
    "fn": "FN0780",
@@ -322,7 +333,17 @@
     "wbk:329409949"
    ],
    "items_from": "By name: the two waters the notice names.",
-   "approved": "Owner 2026-12-22, on the card \"Start building the salmon fixes, one pull request per step?\": \"Yes, all three steps in order\"."
+   "approved": "Owner 2026-12-22, on the card \"Start building the salmon fixes, one pull request per step?\": \"Yes, all three steps in order\".",
+   "closes": {
+    "place": "6:silver-salmon-river:notice",
+    "species": [
+     "SA"
+    ],
+    "rows": [
+     "Please note that salmon angling is prohibited in the Silver Salmon River (tributary to the Taku River)from a boundary sign located at the confluence of the Silver Salmon and Nakina rivers, to and including Kuthai lake (the head waters of the Silver Salmon River) effective May 15, 2026 to March 31, 2027."
+    ],
+    "live": null
+   }
   }
  ]
 }

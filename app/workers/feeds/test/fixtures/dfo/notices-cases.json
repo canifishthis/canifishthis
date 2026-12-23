@@ -151,6 +151,191 @@
     "extra": 1
    },
    "ok": false
+  },
+  {
+   "name": "it closes a place",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "CH"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10"
+    }
+   },
+   "ok": true
+  },
+  {
+   "name": "all salmon, live",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "SA"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2026-12-30"
+    }
+   },
+   "ok": true
+  },
+  {
+   "name": "a fish DFO has no code for",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "TROUT"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10"
+    }
+   },
+   "ok": false
+  },
+  {
+   "name": "a fish twice",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "CH",
+      "CH"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10"
+    }
+   },
+   "ok": false
+  },
+  {
+   "name": "no fish",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10"
+    }
+   },
+   "ok": false
+  },
+  {
+   "name": "words the notice does not print",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "CH"
+     ],
+     "rows": [
+      "Closed"
+     ],
+     "live": "2027-01-10"
+    }
+   },
+   "ok": false
+  },
+  {
+   "name": "a page's place id",
+   "change": {
+    "closes": {
+     "place": "6:taku-river:whole",
+     "species": [
+      "CH"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10"
+    }
+   },
+   "ok": false
+  },
+  {
+   "name": "live is not a day",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "CH"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "yes"
+    }
+   },
+   "ok": false
+  },
+  {
+   "name": "an extra field in closes",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "CH"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10",
+     "extra": 1
+    }
+   },
+   "ok": false
+  },
+  {
+   "name": "closes nothing named",
+   "change": {
+    "closes": {}
+   },
+   "ok": false
+  },
+  {
+   "name": "its first day comes round again",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "CH"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10"
+    },
+    "to": "2027-04-01"
+   },
+   "ok": false
+  },
+  {
+   "name": "it closes for one whole year",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "CH"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10"
+    },
+    "to": "2027-03-31"
+   },
+   "ok": true
   }
  ]
 }

@@ -48,10 +48,17 @@ def test_a_notice_reads_as_the_worker_reads_it(tmp_path, case):
 
 
 def test_another_format_or_a_notice_twice_is_refused(tmp_path):
-    with pytest.raises(N.NoticeError, match="not a dfo-notices/1 file"):
+    with pytest.raises(N.NoticeError, match="not a dfo-notices/2 file"):
         N.load(_file(tmp_path, GOOD, fmt="dfo-notices/0"))
     with pytest.raises(N.NoticeError, match="listed twice"):
         N.load(_file(tmp_path, GOOD, GOOD))
+
+
+def test_the_notices_of_one_place_close_the_same_fish(tmp_path):
+    c = {"place": "6:x:notice", "species": ["CH"], "rows": GOOD["rows"], "live": None}
+    one, two = {**GOOD, "closes": c}, {**GOOD, "fn": "FN0002", "closes": {**c, "species": ["CM"]}}
+    with pytest.raises(N.NoticeError, match="the notices of 6:x:notice close different fish"):
+        N.load(_file(tmp_path, one, two))
 
 
 def test_the_curated_file_is_staged_as_it_is(tmp_path):

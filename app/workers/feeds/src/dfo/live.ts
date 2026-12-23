@@ -39,7 +39,7 @@ import { cmpStr, cmpTuple, formatFixed, pyRe, pyStrOf, pyTypeName, repr, search 
 import { dumps, feedText, loads, PyFloat } from "./pyjson";
 import { headerAnswers, headerClosure, markShared, poolOf } from "./quota";
 import { inForce, Interner, locationCalendar, NOT_LISTED, SPECIES } from "./salmon";
-import { inForceOn, noticeIssues, noticesKept, noticeTold, readNotices } from "./notices";
+import { closingRule, inForceOn, isNoticePlace, noticeIssues, noticePlaces, noticeRows, noticesKept, noticeTold, readNotices } from "./notices";
 import { untangle, verify } from "./untangle";
 import { readRegistry, REGISTRY_PATH, template, type Registry } from "./wording";
 import { feedMap, readBaseline, rowChanges, rowsNotice, ROWS_KEY, type RowChange, type RowsBaseline } from "./rows";
@@ -939,9 +939,23 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
 
   notices.push(...siteLine(Object.fromEntries(Object.entries(regionOut).map(([s, r]) => [s, (r.site || []) as string[]]))));
   // (T1645) after every region, from the file alone: a region carried, held or unread never keeps or drops a notice
-  const [shown, told] = fishery ? [noticeIssues(inForceOn(fishery, at)), noticeTold(fishery, at)] : noticesKept(prev.issues?.waters || {}, at);
+  const [shown, told] = fishery ? [noticeIssues(inForceOn(fishery, at), at), noticeTold(fishery, at)] : noticesKept(prev.issues?.waters || {}, Object.keys(prev.locs || {}).filter(isNoticePlace), at);
   for (const [wid, w] of shown) issues.set(wid, w);
   notices.push(...told);
+  // (T1645 step 2) the notices that ARE the answer on a place of the live release (`closes`), from the file on every run:
+  // never a carried one, but when the file itself is missing (`noticesKept`)
+  if (robust) {
+    const was = Object.keys(prev.locs || {}).filter(isNoticePlace);
+    for (const lid of Object.keys(locs)) if (isNoticePlace(lid)) delete locs[lid];
+    if (fishery === null) for (const slug of Object.keys(regionOut)) Object.assign(locs, carry(prev, slug, verdicts, gears, new Set(was)));
+    for (const [lid, n] of noticePlaces(inForceOn(fishery ?? [], at), at)) {
+      const slug = lid.split(":")[0]!;
+      if (!(slug in regionOut)) { log(`dfo: ${n.fn} closes ${lid}, but the feed has no region ${slug} yet`); continue; }
+      // the region header's closure of all salmon is said for this place too, as the bundle says it (`salmon.build`)
+      const shut = headerClosure((regionOut[slug]!.notes || []) as Parameters<typeof headerClosure>[0], slug);
+      locs[lid] = { r: slug, ...locationCalendar(shut ?? [{ ...closingRule(n, at) }], verdicts, gears), ...(shut ? {} : { pr: noticeRows(n) }) };
+    }
+  }
   const sortedLocs: Record<string, Json> = {};
   for (const k of Object.keys(locs).sort(cmpStr)) sortedLocs[k] = locs[k];
   // (T905) each region split: the index publishes what an app reads, priv state.json keeps the run's own bookkeeping

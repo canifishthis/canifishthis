@@ -1,0 +1,48 @@
+{
+ "_about": "THE PLACES OF THE FISHERY NOTICES (T1645): where a DFO fishery notice holds that no region page places. AUTHORED by hand, each approved by the owner; shape: pipeline/regs/dfo_salmon/notice_places.py. The reach run binds each one, the bundle puts it before every other DFO place of its waters, and the notice in notices.json whose `closes.place` names it says what is closed and when.",
+ "format": "dfo-notice-places/1",
+ "places": [
+  {
+   "location_id": "6:yukon-river-drainage:notice",
+   "region": "6",
+   "name": "B.C. part of the Yukon River drainage",
+   "where": "British Columbia portions of the Yukon River drainage",
+   "extents": [
+    {
+     "op": "within",
+     "area_id": "area:basin:800-"
+    }
+   ],
+   "note": "A watershed is its basin, not a walk: every B.C. lake and stream whose Freshwater Atlas code starts with 800, and the lakes and wetlands with no code inside that basin (Atlin, Teslin, Tagish and Bennett waters).",
+   "approved": "PROPOSAL (T1645 step 2)"
+  },
+  {
+   "location_id": "6:silver-salmon-river:notice",
+   "region": "6",
+   "name": "Silver Salmon River and Kuthai Lake",
+   "where": "the Silver Salmon River (tributary to the Taku River)from a boundary sign located at the confluence of the Silver Salmon and Nakina rivers, to and including Kuthai lake (the head waters of the Silver Salmon River)",
+   "extents": [
+    {
+     "op": "downstream_of",
+     "splits": [
+      "silver_salmon_river__kuthai_lake_outlet_creek_into_silver_salmon_river"
+     ],
+     "item_id": "gnis:26305"
+    },
+    {
+     "op": "downstream_of",
+     "splits": [
+      "kuthai_lake_outlet_creek__kuthai_lake_outlet"
+     ],
+     "item_id": "wsc:700-999247-253248-448988"
+    },
+    {
+     "op": "whole",
+     "item_id": "wbk:329409949"
+    }
+   ],
+   "note": "The river from its mouth in the Nakina (the notice's boundary sign) up to the creek that drains Kuthai Lake (25.1 km of 44.0 km, Freshwater Atlas), that creek (382 m), and the lake. Not the 18.9 km of river above the creek, and not the creeks that run into the lake: the notice names neither.",
+   "approved": "Owner 2026-12-22, on the card \"Close all of Silver Salmon River to salmon, or only below Kuthai Lake?\": \"Close only up to Kuthai Lake\"; and: \"No use the actual location dfo said\"."
+  }
+ ]
+}

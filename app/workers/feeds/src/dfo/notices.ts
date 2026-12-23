@@ -11,6 +11,8 @@
 import { bcFields } from "../../../../packages/core/src/day";
 import { FEED_FORMATS } from "../../../../packages/core/src/feedFormats.generated";
 import type { IssueWater, Notice } from "./live";
+import { SPECIES } from "./salmon";
+import type { TypedRule } from "./typed";
 
 /** the issues' region of a notice: no page's slug, so a region page held, stale or not asked never hides the banner */
 export const NOTICE_REGION = "notice";
@@ -32,7 +34,12 @@ export interface FisheryNotice {
   items: string[];
   /** how the ids were found; the owner's words and the day */
   items_from: string; approved: string;
+  /** (T1645 step 2) the notice is the ANSWER on a place of the release (`notice_places.json`): the fish it closes and the
+   *  rows that say so. `live`: null until the data release that holds the place is live, then the day it went live */
+  closes?: { place: string; species: string[]; rows: string[]; live: string | null };
 }
+/** the file's formats this worker reads: /1 had no `closes` (the file R2 holds between a worker's deploy and the next sync) */
+export const NOTICES_FORMATS: readonly string[] = [FEED_FORMATS.dfoNotices, "dfo-notices/1"];
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
@@ -46,10 +53,23 @@ function day(v: unknown): v is string {
 }
 /** registry ids, sorted, each once */
 const ids = (v: unknown): v is string[] => strs(v) && v.every((x, i) => ITEM_RE.test(x) && (i === 0 || v[i - 1]! < x));
+const PLACE_RE = /^[0-9][ab]?:[a-z0-9-]+:notice$/;
+/** the fish a notice may close: DFO's codes, or SA, all salmon */
+const FISH: readonly string[] = [...SPECIES, "SA"];
+/** some of `of`, each once */
+const someOf = (v: unknown, of: readonly string[]): v is string[] => strs(v) && v.every((x, i) => of.includes(x) && v.indexOf(x) === i);
+function isCloses(c: unknown, n: Partial<FisheryNotice>): boolean {
+  if (!c || typeof c !== "object" || Array.isArray(c)) return false;
+  const x = c as Record<string, unknown>;
+  return Object.keys(x).sort().join() === "live,place,rows,species" && (x.live === null || day(x.live)) && str(x.place) && PLACE_RE.test(x.place)
+    && someOf(x.species, FISH) && someOf(x.rows, n.rows!)
+    && n.to! < `${Number(n.from!.slice(0, 4)) + 1}${n.from!.slice(4)}`; // its rule is read by day of the year
+}
 /** exactly what `pipeline.regs.dfo_salmon.notices.check_notice` accepts (one list of cases runs on both: notices-cases.json) */
 const isNotice = (n: Partial<FisheryNotice> | null): n is FisheryNotice =>
-  !!n && typeof n === "object" && Object.keys(n).sort().join() === FIELDS.join() && /^FN\d{4}$/.test(String(n.fn)) && /^\d+$/.test(String(n.doc_id)) && str(n.name) && day(n.from) && day(n.to)
-  && n.from <= n.to && str(n.area) && strs(n.rows) && ids(n.items) && str(n.items_from) && str(n.approved);
+  !!n && typeof n === "object" && Object.keys(n).filter((k) => k !== "closes").sort().join() === FIELDS.join() && /^FN\d{4}$/.test(String(n.fn)) && /^\d+$/.test(String(n.doc_id)) && str(n.name) && day(n.from) && day(n.to)
+  && n.from <= n.to && str(n.area) && strs(n.rows) && ids(n.items) && str(n.items_from) && str(n.approved)
+  && (!("closes" in n) || isCloses(n.closes, n));
 
 /** priv `notices.json` read whole: null (logged) when it is not there; anything but a `dfo-notices` file THROWS (the job
  *  fails and is reported, the last good feed stands), as the pair table. */
@@ -59,7 +79,7 @@ export function readNotices(text: string | null, log: (s: string) => void): Fish
     return null;
   }
   const t = JSON.parse(text) as { format?: unknown; notices?: unknown } | null;
-  if (!t || t.format !== FEED_FORMATS.dfoNotices || !Array.isArray(t.notices))
+  if (!t || !NOTICES_FORMATS.includes(t.format as string) || !Array.isArray(t.notices))
     throw new Error(`dfo: notices.json is not a ${FEED_FORMATS.dfoNotices} file`);
   const bad = t.notices.find((n) => !isNotice(n)) as Partial<FisheryNotice> | undefined;
   if (bad !== undefined) throw new Error(`dfo: notices.json holds a notice out of shape (${bad?.fn ?? "no number"})`);
@@ -67,6 +87,13 @@ export function readNotices(text: string | null, log: (s: string) => void): Fish
   const keys = list.map(keyOf);
   const twice = keys.find((k, i) => keys.indexOf(k) !== i);
   if (twice) throw new Error(`dfo: notices.json holds ${twice} twice`);
+  const fish = new Map<string, string>();
+  for (const { closes: c } of list) {
+    if (!c) continue;
+    const mine = [...c.species].sort().join();
+    if ((fish.get(c.place) ?? mine) !== mine) throw new Error(`dfo: notices.json: the notices of ${c.place} close different fish: give each its own place`);
+    fish.set(c.place, mine);
+  }
   return list;
 }
 
@@ -78,13 +105,41 @@ function bcDay(at: string, days = 0): string {
   return new Date(Date.UTC(f.year, f.month - 1, f.day + days)).toISOString().slice(0, 10);
 }
 
-/** the notices whose banner shows at `at`: from their first day to KEEP_AFTER_END_DAYS after their last */
-export const inForceOn = (all: readonly FisheryNotice[], at: string): FisheryNotice[] =>
-  all.filter((n) => n.from <= bcDay(at) && bcDay(at, -KEEP_AFTER_END_DAYS) <= n.to);
+/** the notices that still say something at `at`: from their first day to KEEP_AFTER_END_DAYS after their last, one a
+ *  place (the latest: a renewal replaces the notice it renews) */
+export function inForceOn(all: readonly FisheryNotice[], at: string): FisheryNotice[] {
+  const on = all.filter((n) => n.from <= bcDay(at) && bcDay(at, -KEEP_AFTER_END_DAYS) <= n.to);
+  return on.filter((n) => !n.closes || !on.some((m) => m.closes?.place === n.closes!.place && (m.to > n.to || (m.to === n.to && m.fn > n.fn))));
+}
 
-/** the notices as the feed's issues, one water each (its key is no water id of a page, so it replaces none) */
-export const noticeIssues = (list: readonly FisheryNotice[]): [string, IssueWater][] =>
-  list.map((n) => [`notice:${keyOf(n)}`, {
+const label = (n: FisheryNotice) => `DFO fishery notice ${n.fn}, ${n.from.slice(0, 4)}`;
+const ENDED = "this DFO fishery notice has ended and the app has no new one yet";
+/** `notices.closing_rule`: the closure in the shape DFO's typed rows have; once the notice is over, "check DFO" for the
+ *  fish it closed (`check`: the verdict every day), never the page's opening */
+export function closingRule(n: FisheryNotice, at: string): TypedRule {
+  const c = n.closes!, part = (d: string, i: number) => Number(d.split("-")[i]);
+  return { rule_id: `${c.place}#${n.fn}`, type: "retention_limit", take: 0, may_target: false, species: [...c.species],
+           verbatim: `${c.rows.join("; ")} (${label(n)})`, when: { dates: [{ from_month: part(n.from, 1), from_day: part(n.from, 2), to_month: part(n.to, 1), to_day: part(n.to, 2) }] },
+           ...(n.to < bcDay(at) ? { check: `${ENDED} (it ended ${n.to})` } : {}) };
+}
+/** `notices.notice_rows`: the notice's lines behind the answer */
+export const noticeRows = (n: FisheryNotice): string[] => n.rows.map((r) => `${label(n)}: ${r}`);
+/** the place's second id (`notice_places.ENDED`), after the pages' named waters in every chain: an ended notice's "check
+ *  DFO" speaks there, so it never hides what a page says of a named water */
+export const ENDED_ID = "-ended";
+/** a place id of a notice, in a feed's `locs` */
+export const isNoticePlace = (lid: string): boolean => PLACE_RE.test(lid.endsWith(ENDED_ID) ? lid.slice(0, -ENDED_ID.length) : lid);
+/** the ids the live feed speaks through: the notices whose place is in the live release, each in force or ended */
+export const noticePlaces = (list: readonly FisheryNotice[], at: string): [string, FisheryNotice][] =>
+  list.filter((n) => n.closes?.live && n.closes.live <= bcDay(at)).map((n) => [n.closes!.place + (n.to < bcDay(at) ? ENDED_ID : ""), n]);
+/** the banner of a notice that is its page's answer stays this long after the release (a phone may still hold the last
+ *  one), and comes back once the notice is over: "check DFO" then stands behind a page's named waters */
+export const BANNER_AFTER_LIVE_DAYS = 30;
+const bannerDone = (n: FisheryNotice, at: string) => n.to >= bcDay(at) && !!n.closes?.live && n.closes.live <= bcDay(at, -BANNER_AFTER_LIVE_DAYS);
+
+/** the notices as the feed's issues (but one whose closure the pages have said for BANNER_AFTER_LIVE_DAYS), one water each (its key is no water id of a page, so it replaces none) */
+export const noticeIssues = (list: readonly FisheryNotice[], at: string): [string, IssueWater][] =>
+  list.filter((n) => !bannerDone(n, at)).map((n) => [`notice:${keyOf(n)}`, {
     r: NOTICE_REGION, name: n.name, items: n.items,
     list: [{ kind: "unmatched", key: `notice:${keyOf(n)}`, fingerprint: `notice:${keyOf(n)}`, water: n.name, area: n.area,
              rows: [...n.rows, `DFO fishery notice ${n.fn} (${n.from.slice(0, 4)})`] }],
@@ -92,17 +147,18 @@ export const noticeIssues = (list: readonly FisheryNotice[]): [string, IssueWate
 
 /** THE FILE WENT MISSING after it had been published: the last feed's notices stay up and the owner is told (again each
  *  month it stays missing). Never published (a worker deployed before its first sync): nothing to keep, nothing to tell. */
-export function noticesKept(last: Readonly<Record<string, IssueWater>>, at: string): [[string, IssueWater][], Notice[]] {
+export function noticesKept(last: Readonly<Record<string, IssueWater>>, places: readonly string[], at: string): [[string, IssueWater][], Notice[]] {
   const kept = Object.entries(last).filter(([, w]) => w.r === NOTICE_REGION);
-  if (!kept.length) return [[], []];
-  const text = `The feeds worker cannot find the approved fishery notices (private/feeds/dfo/notices.json). The last ones stay in the app: ${kept.map(([, w]) => w.name).join("; ")}. `
+  if (!kept.length && !places.length) return [[], []];
+  const text = `The feeds worker cannot find the approved fishery notices (private/feeds/dfo/notices.json). The last ones stay in the app: ${[...kept.map(([, w]) => w.name), ...places].join("; ")}. `
     + "Put the file back with sync-inputs.sh.";
   return [kept, [{ key: `dfo-notice-file:missing:${bcDay(at).slice(0, 7)}`, text, data: { region: NOTICE_REGION, kind: "notice", affects: text } }]];
 }
 
-/** what the owner is told: a notice near its last day, and one that is over */
+/** what the owner is told: a notice near its last day, and one that is over, unless a later one of its place is approved */
 export function noticeTold(all: readonly FisheryNotice[], at: string): Notice[] {
-  return all.filter((n) => n.to <= bcDay(at, TELL_BEFORE_END_DAYS)).map((n) => {
+  const renewed = (n: FisheryNotice) => !!n.closes && all.some((m) => m.closes?.place === n.closes!.place && m.to > n.to);
+  return all.filter((n) => n.to <= bcDay(at, TELL_BEFORE_END_DAYS) && !renewed(n)).map((n) => {
     const over = n.to < bcDay(at);
     const until = new Date(Date.parse(`${n.to}T00:00:00Z`) + KEEP_AFTER_END_DAYS * 86_400_000).toISOString().slice(0, 10);
     const text = `DFO fishery notice ${n.fn} (${n.name}) ${over ? "ended" : "ends"} on ${n.to}. Its banner stays in the app until ${until}. `
