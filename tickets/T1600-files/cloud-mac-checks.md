@@ -117,6 +117,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     title: Done stays on screen and the text scrolls. Tap a boundary mark on the Stamp River's map: its title and × stay. Turn the
     phone sideways in its browser: the search field and the map buttons stand side by side and clear of the notch, and typing in the
     search does not change the field's width. Open a saved spot from the Spots tab and go back.
+    T1827, at the next data build: rebuild `clim.json` (`pipeline.gauges.feed.climatology`). It must hold `tidal` (Steveston in it),
+    `unsettledLevels` with 07FD001 and 08KH019, and `levelShifts` with 08HB017 cut at 2024. Compare it with the one before: no flow band may change, and
+    only 08HB017's level bands. After the feeds worker runs with it, Steveston's level rank barely moves between low and high tide.
 
 19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
 20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.

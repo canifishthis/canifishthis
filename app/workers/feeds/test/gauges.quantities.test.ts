@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { percentileInBand, type Band } from "../../../packages/core/src/flow";
-import { ageGate, fetchTemperatures, FORECAST_STATE, levelOnRating, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
+import { ageGate, fetchTemperatures, FORECAST_STATE, levelOnRating, levelUnsettled, parseHourly, percentileOf, runGauges, temperatureEnvelope, tidalMean, waterTemperature } from "../src/gauges/publish";
 import type { Fetch } from "../src/io";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 import CASES from "./fixtures/gauge-quantity-cases.json";
@@ -35,6 +35,21 @@ describe("the cases of each quantity's rules", () => {
     const fetch: Fetch = async () => new Response(rows.map(([s, t, v]) => `${s},${t},5,${v},,,Provisional,,\n`).join(""));
     expect([...await fetchTemperatures(fetch, [...new Set(rows.map((r) => r[0]))], now, async () => {})])
       .toEqual([["08AA002", [at(1), 3.4]], ["08AA004", [at(2), 6]]]);
+  });
+  it.each(CASES.tidal)("where the tide moves the level, the tidal day's average is ranked: $name", (c) => {
+    const end = Date.parse("2026-12-20T20:00:00Z"), n = (c.hours * 60) / c.stepMin;
+    const recent = Array.from({ length: n + 1 }, (_, i) => {
+      const back = ((n - i) * c.stepMin) / 60;
+      return [new Date(end - back * 3_600_000).toISOString(), c.mean + c.amp * Math.sin((2 * Math.PI * (c.phase - back)) / 12.42), null] as const;
+    }).filter((_, i) => { const back = ((n - i) * c.stepMin) / 60; return !c.hole || back < c.hole[0]! || back > c.hole[1]!; });
+    const got = tidalMean(recent);
+    if (c.want === null) expect(got).toBeNull();
+    else expect(Math.abs(got! - c.want)).toBeLessThan(0.1);
+  });
+  it("a gauge whose zero moved on a day nobody has settled is not ranked from that day on", () => {
+    const clim = { unsettledLevels: { "08KH019": "2026-07-07" } };
+    expect(["2026-07-06", "2026-07-07", "2026-12-22"].map((d) => levelUnsettled(clim, "08KH019", d))).toEqual([false, true, true]);
+    expect([levelUnsettled(clim, "08GA022", "2026-12-22"), levelUnsettled({}, "08KH019", "2026-12-22")]).toEqual([false, false]);
   });
   it("impossible temperatures kept from before count for nothing", () => {
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(9).fill(4)] } })).toEqual({});
@@ -143,13 +158,15 @@ describe("a forecast series that was not read", () => {
 describe("a gauge whose flow stopped while its level goes on", () => {
   const FIX = join(__dirname, "fixtures/gauges");
   /** the recording with one station's CSV rewritten, run once */
-  async function runWith(st: string, edit: (rows: string[][], now: number) => void, rating?: number[][]) {
+  async function runWith(st: string, edit: (rows: string[][], now: number) => void, rating?: number[][], years = 30, extra?: Record<string, unknown>) {
     const rec = loadRecording(FIX), dir = mkdtempSync(join(tmpdir(), "gauges-t1685-"));
     cpSync(join(FIX, "seed"), dir, { recursive: true });
     const feed = dirStore(join(dir, "feed")), base = fixtureFetch(rec).fetch;
+    if (extra) await feed.put("clim.json", JSON.stringify({ ...JSON.parse((await feed.get("clim.json"))!) as Record<string, unknown>, ...extra }));
     if (rating) {
       const clim = JSON.parse((await feed.get("clim.json"))!) as Record<string, unknown>;
-      await feed.put("clim.json", JSON.stringify({ ...clim, ratings: { [st]: rating }, ratingPadM: 0.5 }));
+      await feed.put("clim.json", JSON.stringify({ ...clim, ratings: { [st]: rating }, ratingPadM: 0.5,
+        stats: { [st]: { level: { years } } } }));
     }
     const fetch: Fetch = async (url, init) => {
       const r = await base(url, init);
@@ -188,5 +205,36 @@ describe("a gauge whose flow stopped while its level goes on", () => {
     }, rating);
     expect(entry.reports).toEqual(["discharge", "level"]);
     expect(entry.level).toBe(0.95);
+  });
+
+  it("ranks nothing by level from the day its zero moved by an unsettled amount", async () => {
+    const ranked = async (day: string) => (await runWith("07EA004", () => {}, undefined, 30, { unsettledLevels: { "07EA004": day } })).entry;
+    expect((await ranked("2999-01-01")).reports).toEqual(["discharge", "level"]);
+    const moved = await ranked("2000-01-01");
+    expect(moved.reports).toEqual(["discharge"]);
+    expect(moved).not.toHaveProperty("level");
+  });
+
+  it("ranks a tidal gauge by its last tidal day, and not at all once its level has stopped", async () => {
+    const tidal = { tidal: ["07EA004"] };
+    const high = (rows: string[][], t: number) => { for (const r of rows) if (age(r, t) < 4) r[LEVEL] = String(Number(r[LEVEL]) + 1.5); };
+    const plain = (await runWith("07EA004", () => {})).entry.level as number, still = (await runWith("07EA004", high)).entry.level as number;
+    const got = (await runWith("07EA004", high, undefined, 30, tidal)).entry;
+    expect(still).toBeGreaterThan(plain);
+    expect(Math.abs((got.level as number) - plain)).toBeLessThan(still - plain);
+    const dead = (await runWith("07EA004", (rows, t) => { for (const r of rows) if (age(r, t) < 10) r[LEVEL] = ""; }, undefined, 30, tidal)).entry;
+    expect(dead.reports).toEqual(["discharge"]);
+    expect(dead).not.toHaveProperty("level");
+  });
+
+  it("ranks a flood's level only where the record has years enough to have shown a moved zero", async () => {
+    const plain = (await runWith("07EA004", () => {})).now as { discharge: number; level: number };
+    const { discharge: q, level: l } = plain;
+    const rating = [[q * 0.1, l - 2, l], [q * 0.9, l - 0.2, l + 0.2], [q * 3, l - 0.2, l + 0.2]];
+    const flood = (rows: string[][], t: number) => {
+      for (const r of rows) { const up = age(r, t) < 6; r[FLOW] = String(up ? q * 2.7 : q); r[LEVEL] = String(up ? l + 1.2 : l); }
+    };
+    expect((await runWith("07EA004", flood, rating, 5)).entry.reports).toEqual(["discharge", "level"]);
+    expect((await runWith("07EA004", flood, rating, 4)).entry.reports).toEqual(["discharge"]);
   });
 });
