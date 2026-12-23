@@ -26,5 +26,5 @@ Mac, release pass: `push-absent` (Android) and `push` (iPhone) of the test bed p
 - [x] 2026-12-22 — "Where should the line be?" (All findings page, q-words-26). He picked "No line", with the note: "just make it so when
   you turn notifications off it prompts user that it will turn off all notifications then it will switch them all off and if you
   try turning it back on it will give you the turn notifications on prompt".
-- [x] 2026-12-23 — With the pictures of the two questions: "do the old alerts come back when notifications are turned on again?" (All
-  findings page, q-words-51). He picked A: no, turn on each one. That is what was built.
+- [x] 2026-12-23 — "When you turn notifications on again, do your old alerts come back?" (All findings page, q-words-51, shown with
+  pictures of the two questions). He picked A: "No, turn on each one". That is what was built.
