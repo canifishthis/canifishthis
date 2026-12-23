@@ -122,6 +122,28 @@ def test_the_registry_before_the_cuts_asks_for_no_area_item(tmp_path, monkeypatc
         B.water_registry(b, b.graph)                              # the full pass, as `build_registry` runs it
 
 
+def test_a_pond_on_a_creek_known_by_a_found_name_joins_it_once_the_creek_is_an_item(tmp_path, monkeypatch):
+    """(T1659) A found name makes its creek an item after every other fold, so its ponds are joined there; the rest before the lake
+    loops. Mutation: one call for all -> the found creek is not an item yet, and a real build stops."""
+    from pipeline.atlas import build as B
+    from pipeline.atlas.registry import flowing as F
+    b = _stage(tmp_path, monkeypatch, (), [Limit(blk="X", limit="split", split="x_tidal")])
+    blk = next(n.blk for n in b.graph.nodes.values() if not n.gnis_id and not n.display_name)
+    b._mined = [{"target": {"blks": [blk]}, "names": [{"name": "Found Creek", "source": "osm"}]}]
+    seen = []
+
+    def fold(registry, graph, calls, rep, *, subset=False):
+        seen.append((dict(calls), f"blk:{blk}" in registry))
+        rep.update(folded=[{"id": i} for i in calls.values()], already=[], held=[], outside=[], counts={"ponds": len(calls)})
+        return registry
+    monkeypatch.setattr(F, "load_river_calls", lambda: {"lake:1": "gnis:8", "lake:2": f"blk:{blk}"})
+    monkeypatch.setattr(F, "fold_river_calls", fold)
+    _, info = B.water_registry(b, b.graph, areas=False)
+    assert seen == [({"lake:1": "gnis:8"}, False), ({"lake:2": f"blk:{blk}"}, True)]
+    assert info["river_call_report"] == {"folded": [{"id": "gnis:8"}, {"id": f"blk:{blk}"}], "already": [], "held": [],
+                                         "outside": [], "counts": {"ponds": 2}}
+
+
 def test_a_side_channel_of_a_whole_tidal_river_is_tidal_water_not_a_creek_to_cut(tmp_path, monkeypatch):
     """The dry run's gap in one case (its "3 cuts only with the atlas set", Williamson Slough): X River is tidal whole;
     its unnamed side channel S is X River in the registry, so the reach takes S as tidal and the build leaves it

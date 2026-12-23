@@ -396,6 +396,186 @@
    "owner": "\"stream\" (his mark, 2026-10-23); \"Yes, build them\" (2026-12-22, q-answers-17)",
    "date": "2026-12-22",
    "ticket": "T1659"
+  },
+  {
+   "wbk": "329501431",
+   "call": "river",
+   "item": "gnis:5316",
+   "water": "Mohun Creek, 0.21 ha pond at 50.1218, -125.4689",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329293625",
+   "call": "river",
+   "item": "gnis:19019",
+   "water": "Fergus Creek, 0.04 ha pond at 49.0148, -122.7552",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329293226",
+   "call": "river",
+   "item": "gnis:19019",
+   "water": "Fergus Creek, 0.10 ha pond at 49.0158, -122.7531",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329176269",
+   "call": "river",
+   "item": "gnis:35507",
+   "water": "Watch Creek, 0.04 ha pond at 51.4779, -121.0141",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329175601",
+   "call": "river",
+   "item": "gnis:35507",
+   "water": "Watch Creek, 0.13 ha pond at 51.4780, -121.0135",
+   "owner": "\"Yes, they follow the river\" (2026-12-22, q-closures-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329067990",
+   "call": "river",
+   "item": "gnis:30360",
+   "water": "Bessemer Creek, 0.28 ha pond at 54.1900, -126.2791",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329096883",
+   "call": "river",
+   "item": "blk:354149669",
+   "water": "Bevan Creek, 0.12 ha pond at 49.6742, -125.0593",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329097249",
+   "call": "river",
+   "item": "blk:354149669",
+   "water": "Bevan Creek, 0.06 ha pond at 49.6766, -125.0577",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329097412",
+   "call": "river",
+   "item": "blk:354149669",
+   "water": "Bevan Creek, 0.04 ha pond at 49.6744, -125.0587",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329218322",
+   "call": "river",
+   "item": "gnis:13084",
+   "water": "Birched Creek, 0.50 ha pond at 49.4992, -118.8230",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "328967846",
+   "call": "river",
+   "item": "gnis:39245",
+   "water": "Brownie Creek, 0.10 ha pond at 50.1759, -114.8447",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329533811",
+   "call": "river",
+   "item": "blk:360838112",
+   "water": "Outrigger Creek, 0.10 ha pond at 50.2137, -123.6972",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329533268",
+   "call": "river",
+   "item": "blk:360798415",
+   "water": "Round Creek, 0.31 ha pond at 50.1876, -123.4853",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329533794",
+   "call": "river",
+   "item": "blk:360768090",
+   "water": "Skullhead Creek, 0.10 ha pond at 49.7580, -122.9333",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329533996",
+   "call": "river",
+   "item": "blk:360768090",
+   "water": "Skullhead Creek, 0.06 ha pond at 49.7582, -122.9307",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329123898",
+   "call": "river",
+   "item": "gnis:8308",
+   "water": "Smith Creek, 0.80 ha pond at 50.1673, -114.8872",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329246815",
+   "call": "river",
+   "item": "gnis:25643",
+   "water": "Sproule Creek, 0.89 ha pond at 49.4921, -117.3877",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329097130",
+   "call": "river",
+   "item": "blk:354142015",
+   "water": "Teacher's Creek, 0.07 ha pond at 49.7539, -125.0911",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329264319",
+   "call": "river",
+   "item": "gnis:32132",
+   "water": "Todd Creek, 0.31 ha pond at 56.2156, -129.7661",
+   "owner": "\"Small ones as river, show me the big ones\" (2026-12-22, q-bugs-5)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
+  },
+  {
+   "wbk": "329291987",
+   "call": "river",
+   "item": "gnis:18526",
+   "water": "Ewen Slough, 5.18 ha pond at 49.0999, -123.1773",
+   "owner": "\"stream\" (his mark, 2026-10-23, noting \"this polygon is fuller slough\"); \"Yes, both are streams\" (2026-12-22, q-answers-18)",
+   "date": "2026-12-22",
+   "ticket": "T1659"
   }
  ]
 }

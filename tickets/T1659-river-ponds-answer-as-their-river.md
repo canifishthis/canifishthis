@@ -1,10 +1,10 @@
 # T1659 — River ponds answer as their river: six on closed rivers, and the 42 he marked
 
-Status: IN PROGRESS — the Terzaghi pool and the 42 are written, in a pull request that waits for the data build
+Status: IN PROGRESS — 63 ponds are written, in a pull request that waits for the data build
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | IN PROGRESS | — | the full atlas and release build on the Mac, the binding diff (43 ponds), the merge; his answer on the other five |
+| T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | IN PROGRESS | — | the full atlas and release build on the Mac, the binding diff (63 ponds), the merge; his answers on the 75 side channel ponds and 17 big ones; the Seton Canal piece |
 
 Release: this release
 Affects: data
@@ -42,18 +42,28 @@ None of the six is on a river in the 42, so neither list covers the other.
 
 ## The change
 `waters/pond_calls.json` takes a `river` call that names the river (`item`). `registry.flowing.fold_river_calls` joins each such pond to its
-river after the widening fold, whose own test is unchanged. 43 rows, each with his words: the Terzaghi pool (`329506314`) and the 42.
-- The 42 came by rule: of his 135 "stream" marks, 47 still read as lakes on the staging release. Left out: Ewen `329291987` and Seton Canal
-  `329506580` (q-answers-18, not answered), `329292125` (part of Hatzic Lake), and Cheewhat `329504783` and Nicola `329316355` (not in the 42 he was asked about).
-- All 43 touch the river named. 35 flow straight into it by the release's flow pointers; the other 8 have no pointers there.
+river after the widening fold, whose own test is unchanged. 63 rows, each with his words: the Terzaghi pool (`329506314`), the 42,
+and from the night of 2026-12-22 the other five of the six, the 14 small ponds of q-bugs-5 and "Ewen" (`329291987`, on the line of Ewen Slough).
+- 8 of the 14 are on creeks known only by a found name (Bevan, Outrigger, Round, Skullhead, Teacher's). Such a creek is an item only after
+  `add_mined_names`, so its ponds (`item` `blk:…`) join there, in a second call.
+- The 20 new ones were found on the government map (FWA) from their coordinates. Each touches one named stream item only.
+- The 42 came by rule: of his 135 "stream" marks, 47 still read as lakes on the staging release. Left out then: Ewen (joined
+  now) and Seton Canal `329506580`: a stream by q-answers-18, but it touches no stream line, so a `river` call cannot join it. Also `329292125` (part of Hatzic Lake), and Cheewhat `329504783` and Nicola `329316355` (not in the 42 he was asked about).
+- All of the first 43 touch the river named. 35 flow straight into it by the release's flow pointers; the other 8 have no pointers there.
 - A call that cannot be done stops the build and names every such pond; a small build (`--bbox`, `--gnis`) lists the ones outside its box.
   A pond with a cut on its edge is left and printed. A pond that spans a cut would stop the build later (`straddle_gate`); on the
-  staging release each of the 43 touches one part of its river only, so none should.
+  staging release each of the first 43 touches one part of its river only, so none should.
 
 ## Owner
-- [ ] 2026-12-22 — The other five of the six (Mohun Creek, two on Fergus Creek, two on Watch Creek): the river too? T679 D1 says "yes, river for
-  both" for ponds the main flow runs through; a side channel enters these. Goes to the findings page. Default: leave them as they are.
+- [x] 2026-12-22 — "Do the other five ponds follow the river, as the pool below Terzaghi Dam does?" → "Yes, they follow the river" (2026-12-22)
+- [x] 2026-12-22 — "Are these two streams?" (Ewen, the Seton Canal piece) → "Yes, both are streams" (2026-12-22)
+- [x] 2026-12-22 — 31 ponds on rivers, "How should these ponds count?" → "Small ones as river, show me the big ones" (2026-12-22)
+- [x] 2026-12-22 — ponds on side channels, "Should these small ponds be closed with the river?" → "Yes, if it is only a wide spot" (2026-12-22)
+- [x] 2026-12-22 — "Does a river closure from A to B also close the named lakes the river runs through?" → "No, a named lake keeps its own
+  rules", his note: "unnamed lakes should keep own rules too" (2026-12-22). Read as: a real lake keeps its own rules, a wide spot is the river.
+- [ ] 2026-12-22 — the 75 side channel ponds: he sees the list first. Proposed: 72 wide spots, 3 real lakes. Default: leave them as they are.
+- [ ] 2026-12-22 — the 17 big ponds of q-bugs-5: he gets a map of each. Default: leave them as they are.
 
 ## Mac
-- [ ] In the next data build: `river_call_report.json` says 43 ponds, 0 held. The binding diff lists those 43 and no other pond.
+- [ ] In the next data build: `river_call_report.json` says 63 ponds, 0 held. The binding diff lists those 63 and no other pond.
 - [ ] The pool below Terzaghi Dam (50.7875, -122.2191) says closed all year, and Carpenter Lake above it does not change.
