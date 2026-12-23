@@ -1161,7 +1161,17 @@
         }
       },
       "opacity": {
-        "token": "opacity.sign_zone"
+        "token": "opacity.closure",
+        "ramp": [[6, 0.45], [9, 0.7], [12, 1.0], [16, 0.8]]
+      },
+      "pattern": {
+        "token": "color.ui.warning",
+        "ground": 0,
+        "stripe": 0.6,
+        "darken": 0,
+        "spacing": 8,
+        "weight": 1.2,
+        "cross": false
       },
       "outline": {
         "color": {
@@ -1184,9 +1194,6 @@
               2.4
             ]
           ]
-        },
-        "dash": {
-          "token": "dash.sign_zone"
         },
         "opacity": {
           "token": "opacity.closure.edge"
@@ -1227,7 +1234,7 @@
         "anchors": ["center", "bottom", "top", "right", "left"],
         "away": 3
       },
-      "$comment": "AN AREA THE BOOK WARNS ABOUT (T1802, owner 2026-12-23: \"i just want the poolygon on th emap with a label\"): the Rubble Creek Landslide Hazard Area. The page's warning amber, a light tint and a dashed edge, never the closure's crimson: fishing there is allowed. Under the water, so no river or lake changes colour. Not tapped, like every other area."
+      "$comment": "AN AREA THE BOOK WARNS ABOUT (T1802, owner 2026-12-23: \"i just want the poolygon on th emap with a label\"): the Rubble Creek Landslide Hazard Area. The page's warning amber, slanted stripes and a solid edge (his pick: B), never the closure's crimson: fishing there is allowed. Under the water, so no river or lake changes colour. Not tapped, like every other area."
     },
     {
       "id": "wetland",

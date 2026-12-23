@@ -23,6 +23,13 @@ A NAMED WATER SAYS IT ON EVERY SECTION, not only those inside: the note is the p
 refuses a side channel whose note differs from its river's. One with a section outside the area adds `NOTE_PART`, so a
 reader 40 km down the Cheakamus knows the area is not all of it. It opens with `WARNING`, by which the app draws it as a
 warning.
+
+A WARNING IN A WATER'S OWN ROW (T1802, owner 2026-12-23: "Yes, show both") is the third note, with no word of ours but the
+page: thin ice at 20 lakes, and Pinchi Lake's pointer to the book's mercury warning.
+
+    "⚠ WARNING! Dangerous thin ice due to aeration! (B.C. Synopsis p.20)"
+
+A warning in a zone's or the province's TABLE is not said here: it speaks of a stretch or of a region, not of one water.
 """
 from __future__ import annotations
 
@@ -45,6 +52,8 @@ WARNING = "⚠ "
 NOTE_HAZARD = (WARNING + "Notice to anglers: {says} ({pages}) {part}The map shows the area.")
 #: Said before "The map shows the area." where the water has a section outside it.
 NOTE_PART = "Only part of this water is in the area. "
+#: A warning the book prints in the water's own row.
+NOTE_ROW = WARNING + "{says} ({pages})"
 #: The heading the book prints over such a notice; the note says it in the app's own case.
 NOTICE_HEAD = "NOTICE TO ANGLERS "
 
@@ -86,6 +95,31 @@ def hazard_notes(db: sqlite3.Connection, hazards: Iterable[Tuple[str, dict, Sequ
         cut = {s for o, s in held if o in partly}
         for sid in inside | {s for o, s in held if o in waters}:
             out.setdefault(sid, []).append(part if sid in cut else whole)
+    return {sid: " ".join(v) for sid, v in out.items()}
+
+
+def row_hazard_notes(db: sqlite3.Connection) -> Dict[int, str]:
+    """{sid: note} for every `hazard` rule of a water's own row (`entry_id.is_water_row`, never a table), on the sections
+    the rule binds itself (`ruleset.via` reach). A warning that binds no section STOPS the build: no page would say it."""
+    from pipeline.common.entry_id import is_water_row
+    out: Dict[int, List[str]] = {}
+    unsaid = []
+    for e_id, r_id, says, pages in db.execute(
+            "SELECT entry_id, rule_id, r.verbatim, e.pages FROM rule r JOIN entry e USING (entry_id) "
+            "WHERE r.type = 'hazard' ORDER BY entry_id, rule_id").fetchall():
+        if not is_water_row(e_id):
+            continue
+        note = NOTE_ROW.format(says=says, pages=f"{SYNOPSIS} p." + ", ".join(str(n) for n in json.loads(pages)))
+        sids = [s for (s,) in db.execute(
+            "SELECT s.sid FROM section_ruleset s JOIN ruleset x USING (set_id) "
+            "WHERE x.entry_id = ? AND x.rule_id = ? AND x.via = 'reach'", (e_id, r_id))]
+        if not sids:
+            unsaid.append(f"{e_id}::{r_id}")
+        for sid in sids:
+            if note not in out.setdefault(sid, []):
+                out[sid].append(note)
+    if unsaid:
+        raise SystemExit(f"outside_note: warnings of water rows that bind no section: {unsaid}")
     return {sid: " ".join(v) for sid, v in out.items()}
 
 
@@ -171,8 +205,8 @@ def notes(listed: Sequence[tuple], names: Mapping[str, str], pages: Mapping[str,
 def write(db: sqlite3.Connection, area_defs: Sequence[dict], layers: Path, handle_by_id: Mapping[str, int],
           cov=None, grades: Optional[Mapping[Tuple[str, str], Optional[str]]] = None,
           hazards: Sequence[Tuple[str, dict, Sequence[int]]] = ()) -> Dict[int, str]:
-    """Writes `section_note` from the area defs' `outside_items` and `notice` (see the module doc; a section with both
-    says the warning first). `handle_by_id`: the build's
+    """Writes `section_note` from the area defs' `outside_items` and `notice` and the water rows' own warnings (see the
+    module doc; a section with more than one says the warnings first). `handle_by_id`: the build's
     section handles (a `lake:` id's section; one a stream's item holds is a pond on it: `NOTE_POND`). `grades`: the
     closure grades when the bundle has not stored them yet (written before the derived step)."""
     listed = outside_listed(area_defs)
@@ -194,8 +228,9 @@ def write(db: sqlite3.Connection, area_defs: Sequence[dict], layers: Path, handl
     names = tile_names(area_defs, layers, [k for _d, k, *_r in listed])
     pages = {k: closing_pages(db, d, k, grades) for d, k, *_r in listed}
     got = notes(listed, names, pages, sids_of, ponds)
-    for sid, says in hazard_notes(db, hazards).items():
-        got[sid] = f"{says} {got[sid]}" if sid in got else says
+    for warned in (hazard_notes(db, hazards), row_hazard_notes(db)):
+        for sid, says in warned.items():
+            got[sid] = f"{says} {got[sid]}" if sid in got else says
     db.executemany("INSERT INTO section_note VALUES (?, ?)", sorted(got.items()))
     if cov is not None:
         cov.filled("section_note", len(got))

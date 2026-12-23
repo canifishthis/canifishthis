@@ -33,8 +33,10 @@ no other water.
    bridge on Aug 1 and Oct 31, not on Jul 31. None shows on the
    Salmon map. Look on web, iPhone and Android, light and dark. A tap on the red opens the lake.
 - T1802: the registry holds `area:hazard_area:rubble_creek_landslide_hazard_area`; the binding diff shows nothing for it. The tiles hold the layer
-   `hazard_area`. `section_note` gains one text, on every section of the Cheakamus River, Daisy, Shadow, Lucille and Deadmans lakes and the creeks
+   `hazard_area`. `section_note` gains the slide warning on every section of the Cheakamus River, Daisy, Shadow, Lucille and Deadmans lakes and the creeks
    there. Look on web, iPhone and Android: the shape with its name on the map, the warning at the top of the Cheakamus River and Daisy Lake pages,
    the river with "Only part of this water is in the area." The name stands once on the map at z11 to z13. The website's page of Daisy Lake says it too.
+   The shape has amber stripes and a solid edge. Bleeker Lake's page opens with "⚠ WARNING! Dangerous thin ice due to aeration! (B.C. Synopsis p.29)",
+   Pinchi Lake's with "⚠ NOTE: see mercury warning on page 75 (B.C. Synopsis p.60)"; 21 waters have such a note. The creeks into them do not.
 - `answers_diff` does not compare `lp`: read the three shapes and their days in the salmon file.
 - The guide's cases: `lake_bound_by_a_steelhead_rows_other_line` names Morice Lake, because of `morice_river.r8`.

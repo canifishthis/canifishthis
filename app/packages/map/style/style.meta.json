@@ -3402,6 +3402,24 @@
         16,
         0.8
       ]
+    ],
+    "hazard_area": [
+      [
+        6,
+        0.45
+      ],
+      [
+        9,
+        0.7
+      ],
+      [
+        12,
+        1
+      ],
+      [
+        16,
+        0.8
+      ]
     ]
   },
   "opacities": {
@@ -3415,7 +3433,7 @@
     "park_closed": "opacity.closure",
     "tidal_water": "opacity.tidal",
     "basin": "opacity.basin",
-    "hazard_area": "opacity.sign_zone",
+    "hazard_area": "opacity.closure",
     "wetland": "opacity.wetland",
     "wetland_flowing": "opacity.wetland",
     "lake": "opacity.lake",
@@ -3431,7 +3449,6 @@
   },
   "dashes": {
     "under_lake": "dash.route",
-    "hazard_area__edge": "dash.sign_zone",
     "not_fishing_water__edge": "dash.notfishing",
     "lake_uncharted__edge": "dash.chartshore",
     "region__edge": "dash.region",
@@ -3699,6 +3716,15 @@
       "darken": 0,
       "spacing": 8,
       "weight": 1,
+      "cross": false
+    },
+    "hazard_area": {
+      "token": "color.ui.warning",
+      "ground": 0,
+      "stripe": 0.6,
+      "darken": 0,
+      "spacing": 8,
+      "weight": 1.2,
       "cross": false
     },
     "wetland": {

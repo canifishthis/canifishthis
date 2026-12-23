@@ -1,10 +1,10 @@
 # T1802 — The Rubble Creek Landslide Hazard Area is on the map and on its waters' pages
 
-Status: IN PROGRESS — built 2026-12-23, waits for his pick of the look, the data build and the phone look.
+Status: IN PROGRESS — built 2026-12-23, waits for the data build and the phone look.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1802 | The Rubble Creek Landslide Hazard Area is on the map and on its waters' pages | IN PROGRESS | feat(T1802) | his pick of the look, the data build and the Mac test |
+| T1802 | The Rubble Creek Landslide Hazard Area is on the map and on its waters' pages | IN PROGRESS | feat(T1802) | the data build and the Mac test |
 
 Release: this release
 Affects: data, both apps
@@ -13,7 +13,9 @@ Affects: data, both apps
 - [x] 2026-12-23 — "can you add the warning the book says to streams in here?" and "we also want to find ruble creek rock fal hazard area
   polygon for the section on it in book".
 - [x] 2026-12-23 — findings page q-closures-rubble: "both", "i just want the poolygon on th emap with a label then the note in each waters page".
-- [ ] 2026-12-23 — which look: A (amber tint, dashed edge, amber warning on the page), B or C; and the words of the note.
+- [x] 2026-12-23 — which look: he picked "b" on the findings page (q-words-55): amber stripes and a solid edge, with the amber note and the
+  words as sent.
+- [x] 2026-12-23 — thin ice at 20 lakes and the mercury warning at Pinchi Lake: "yes" to "Yes, show both" (q-words-56).
 
 ## Built
 - The book, printed p.21: "NOTICE TO ANGLERS The area known as the Rubble Creek Landslide Hazard Area is a high risk slide area. People who fish
@@ -24,12 +26,14 @@ Affects: data, both apps
 - The tiles draw it as their own layer `hazard_area`, with its name. It is never the red of a closure.
 - `bundle/outside_note.py` writes the note on every section of every water in the area (`section_note`, T796), in the book's words. A named
   water says it on its whole page, and says "Only part of this water is in the area." where that is so (82 km of the Cheakamus, 12 km inside).
+- A warning in a water's own row is a note too, in the book's words and with its page: "⚠ WARNING! Dangerous thin ice due to aeration! (B.C.
+  Synopsis p.29)" on 20 lakes, and Pinchi Lake's "NOTE: see mercury warning on page 75". A row warning that reaches no water stops the build.
 - The website's water pages print the note too; they left every such note out before.
 - The app draws a note that opens with "⚠ " in the warning amber. An older app shows the same words as a plain note.
 
 ## Not covered
-The other warnings the book prints are still on no page: thin ice on 20 lakes, and the mercury note on Pinchi Lake
-(`docs/research/answers-recheck/new-problems.md`, point 5). The same note can carry them; he has not been asked.
+The book's advice rows (`advisory`: the mercury words of Jack of Clubs Lake, p.45, and of Williston Lake, p.61 and p.66) and the warnings in its
+zone tables (boats on the Peace River, the fenced area round an aerator, crayfish traps). He has not been asked about them.
 
 ## Done when
 - `test_t1802_hazard_area.py`, `keep.test.ts` and `SectionNote.test.tsx` pass.

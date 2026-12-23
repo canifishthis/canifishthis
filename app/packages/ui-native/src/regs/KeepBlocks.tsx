@@ -135,7 +135,7 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
   if (caveat.kind === "note") return (
     <View testID="keep-caveat" style={[{ marginTop: 8, marginHorizontal: gutter, paddingTop: 6, paddingBottom: 6, paddingLeft: 10,
                                          borderLeftWidth: 3, borderLeftColor: palette.line2 },
-                                       caveat.hot && { borderLeftWidth: 4, borderLeftColor: palette.warning, backgroundColor: palette.noAccessBand, paddingRight: 10 }]}>
+                                       caveat.hot && { borderLeftWidth: 4, borderLeftColor: palette.warning, backgroundColor: palette.noAccessBand, paddingRight: 12 }]}>
       <Text selectable testID="kicker:note" style={[caveat.hot ? TYPE.regsBody : TYPE.meta, { color: palette.ink }]}>{caveat.title}</Text>
     </View>
   );
