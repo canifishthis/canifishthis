@@ -111,6 +111,10 @@ _L = (
     Licence("OGL-Squamish", "Open Government Licence – Squamish",
             "https://squamish.ca/government-and-administration/maps-and-data/open-data/",
             "Contains information licensed under the Open Government Licence – Squamish.", app="oglSquamish"),
+    # (T1723) the words are the Province's own record of these outlines; the City's licence page did not open from the cloud
+    Licence("OGL-Chilliwack", "Open Government Licence – City of Chilliwack",
+            "https://opendata.chilliwack.com/Chilliwack_Open_Data_License/Open_Data_License-City_of_Chilliwack.pdf",
+            "Contains information licensed under the Open Government Licence – City of Chilliwack.", app="oglChilliwack"),
     # (owner 2026-11-30) the AWS Terrain Tiles: each source the tiles are made from asks for its own credit; the lines
     # below are those of the sources that cover British Columbia and its border, from the tiles' attribution page
     Licence("Terrain-Tiles", "Terrain Tiles attribution terms (Mapzen, AWS Open Data)",
@@ -156,6 +160,7 @@ _P = (
     Publisher("burnaby", "City of Burnaby"),
     Publisher("port_moody", "City of Port Moody"),
     Publisher("squamish", "District of Squamish"),
+    Publisher("chilliwack", "City of Chilliwack"),
     Publisher("psf", "Pacific Salmon Foundation"),
     Publisher("weller", "Weller, J.D. et al. (2023)", group="J.D. Weller and others"),
     Publisher("cwf", "Canadian Wildlife Federation"),
@@ -200,8 +205,9 @@ ODBL_COMMITTED: Tuple[OdbFile, ...] = (
     OdbFile("added_lakes",
             "data/curated/waters/added_lakes.geojson",  # path-label: a repo path printed in LICENSE-ODbL.md
             "features with `properties.source: \"osm\"`: ids 2 Marsh Pond, 3 Children's Fishing Pond, 4 Cheam Lake, "
-            "5 Minnekhada Marsh, 6 Cahilty Lake (their polygons)", "Overpass, reviewed by hand 2026-09-03", "osm",
-            "five lake and pond outlines"),
+            "5 Minnekhada Marsh, 6 Cahilty Lake, 26 Surrey Lake, 27 Salish Pond (their polygons)",
+            "Overpass, reviewed by hand 2026-09-03 (26 and 27: 2026-12-22)", "osm",
+            "seven lake and pond outlines"),
     OdbFile("found_names",
             "data/curated/waters/found_names.json",  # path-label: a repo path printed in LICENSE-ODbL.md
             "each `entries[].names[]` record with `source: \"osm\"` (182 names). The `municipal` and `gauge` records "
@@ -298,10 +304,16 @@ _C = (
            LICENCES["OGL-PortMoody"].attribution, "https://www.portmoody.ca/city-government/open-data-portal/"),
     Credit("squamish", "District of Squamish watercourse layer", (("squamish", None),), "OGL-Squamish",
            LICENCES["OGL-Squamish"].attribution, "https://data.squamish.ca"),
+    # (T1723) four nature areas' outlines, in `data/curated/waters/added_areas.geojson`
+    Credit("chilliwack", "City of Chilliwack nature areas", (("chilliwack", None),), "OGL-Chilliwack",
+           LICENCES["OGL-Chilliwack"].attribution, "https://www.chilliwack.com/opendata"),
     # (owner 2026-11-30) NEW: the elevation the city layers' streams are oriented by (added_streams/dem.py)
     Credit("terrain", "Terrain Tiles (elevation)", (("mapzen", None),), "Terrain-Tiles",
            LICENCES["Terrain-Tiles"].attribution, "https://registry.opendata.aws/terrain-tiles/"),
     Credit("access", "Parks, ecological reserves and land title", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
+    # (T1722) the outlines of the National Wildlife Areas, in `data/curated/waters/wildlife_areas.geojson`
+    Credit("wildlife_areas", "National Wildlife Areas", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
+           "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0"),
     Credit("obstacles", "Fish obstacles: FISS, WRIS dams, PSCIS crossings", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
     Credit("fishobs", "Known BC Fish Observations and BC Fish Distributions", _P1, "OGL-BC",
            f"{_OGL_BC_CREDIT}: Known BC Fish Observations and BC Fish Distributions", _CATALOGUE),
@@ -416,7 +428,8 @@ Note: the national-park, historic-site, PFMA and survey-sheet layers say "Access
     NoticeSection("canada", f"Government of Canada -- {LICENCES['OGL-Canada-2.0'].name}", f"""\
 What: ECCC hydrometric stations and HYDAT (data/source/eccc/hydrometric_stations.json, hydat.release; the sqlite
       file is gitignored), DFO tidal-area pages (data/source/dfo/tidal_area_pages/, saved web pages dated 2026-10-28)
-      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts.
+      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts, and ECCC's National
+      Wildlife Area outlines (Canadian Protected and Conserved Areas Database, in data/curated/waters/).
 {_lic("OGL-Canada-2.0")}
 {_words("OGL-Canada-2.0")}
 Note: DFO's salmon regulation pages are not under this licence: see "Fisheries and Oceans Canada -- salmon
@@ -434,7 +447,10 @@ Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojso
   {_words("OGL-PortMoody")}
 - District of Squamish: {LICENCES["OGL-Squamish"].name},
   {LICENCES["OGL-Squamish"].url}
-  {_words("OGL-Squamish")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish")),
+  {_words("OGL-Squamish")}
+- City of Chilliwack (four nature areas' outlines, in data/curated/waters/added_areas.geojson): {LICENCES["OGL-Chilliwack"].name},
+  {LICENCES["OGL-Chilliwack"].url}
+  {_words("OGL-Chilliwack")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish", "OGL-Chilliwack")),
     NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (permission, no open licence)", """\
 What: Salmon Explorer run-timing pages and the curves derived from them.
 Where: data/source/psf/run_timing/ (three saved pages and fetched.json), data/curated/runtiming/.
@@ -743,6 +759,13 @@ _D = (
     # (T218, in T1296) the digitised depth slices, banded on the lakes no vector chart covers
     _bc("lake_depth_slices", "493fb840-1909-489e-91c8-1c9ce9ccee9c", "depth",
         "depths read from a lake's chart"),
+    # ---- areas ----
+    # (T1722) copied by hand into `data/curated/waters/wildlife_areas.geojson` (11 units), so no file of the source root
+    Dataset("wildlife_areas", BUILD, "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0",
+            "OGL-Canada-2.0", "eccc", ("wildlife_areas",), "canada", shows=("the outlines of National Wildlife Areas",)),
+    # (T1723) copied by hand into `data/curated/waters/added_areas.geojson` (4 areas) from the Province's copy of the City's data
+    Dataset("chilliwack_nature_areas", BUILD, _CAT + "local-and-regional-greenspaces", "OGL-Chilliwack", "chilliwack", ("chilliwack",),
+            "cities", shows=("the outlines of four nature areas (Chilliwack)",)),
     # ---- conditions ----
     Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
             ("hydat",), "canada", shows=("gauge readings",)),

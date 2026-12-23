@@ -5,7 +5,7 @@ there."""
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .vocab import RuleType, says_no_fishing
@@ -26,6 +26,10 @@ from pipeline.common import entry_id as EID
 # Entries
 # --------------------------------------------------------------------------------------- #
 
+#: (T1720) the kinds of place a local authority closes; the app holds each one's words (core `LOCAL_WORDS.PLACE`)
+ClosedPlace = Literal["city_park", "water_supply", "wildlife_area", "nature_sanctuary", "shore_place"]
+
+
 class LocalAuthority(BaseModel):
     """(T981) WHO CLOSED THIS WATER, WHEN IT IS NOT THE SYNOPSIS: a city, park board or other local authority, and
     where it says so. Only an entry of the local-closures source carries one (`pipeline.regs.local_closures`); it
@@ -45,6 +49,8 @@ class LocalAuthority(BaseModel):
     url: str = Field(..., pattern=r"^https://\S+$")
     #: what that page says, copied as written
     quote: str = Field(..., min_length=1)
+    #: (T1720) what kind of place it closes: the app words a city park and a drinking-water supply area differently
+    place: ClosedPlace
 
 
 #: The book's "includes tributaries" glyph, as the extractor writes it into `symbols`

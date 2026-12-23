@@ -33,3 +33,13 @@ targetRules = ["gcp-api-key"]
 description = "vendored zstd xxhash.h variable names, T1445"
 paths = ['''app/apps/mobile/modules/tile-server/ios/zstd/common/xxhash\.h''']
 targetRules = ["generic-api-key"]
+
+# (T1720) two of our own map area ids, which the generic-api-key rule reads as keys because the name holds "access" before a
+# long id (2 hits, no secret: public OpenStreetMap numbers). Only these exact ids, in that one file, for that one rule.
+[[allowlists]]
+description = "map area ids of the drinking water areas, T1720"
+condition = "AND"
+paths = ['''^data/curated/regulations/local_closures/region-2\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"area_id": "area:restricted_land_access:(capilano_watershed_13691312|coquitlam_watershed_13480215|seymour_watershed_678689186)",?\s*$''']
+targetRules = ["generic-api-key"]

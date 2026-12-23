@@ -242,6 +242,10 @@ def test_stripping_any_real_rules_dates_is_nearly_always_caught(raw):
         # (coquihalla_river.r2 was here: its season was the bait ban's across a `;`, and it
         # carries none now — the 2026-09-25 ruling)
         ("r2:coquihalla_river", "coquihalla_river.r6"),
+        # (T1723) a town's beaches, "between May 1st and October 1st": the city source's own check refuses these
+        # (`local_closures._check_places`, `test_a_row_of_places_in_any_other_shape_is_refused`)
+        *[(e, f"{e[3:]}.r1") for e in ("r3:mara_lake_beaches_local", "r3:shuswap_lake_beaches_local",
+                                       "r4:windermere_lake_beaches_local", "r8:osoyoos_lake_beaches_local")],
         *[("r3:mahood_lake_see_map_on_page_28_for_area_closure", f"mahood_lake.r{k}")
           for k in (2, 3, 4, 6, 7, 8)],
         ("r6:tchesinkut_lake", "tchesinkut_lake.r1"),
