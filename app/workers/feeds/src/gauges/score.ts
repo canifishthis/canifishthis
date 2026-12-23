@@ -235,24 +235,27 @@ export const monthKey = (month: string) => `skill/${month}.json`;
 const mean = (xs: number[]) => pySum(xs) / xs.length;
 const caseKey = (st: string, d0: string) => `${st}\u0000${d0}`;
 
-/** `{station + issue day: flow}`: the gauge's reading beside the day's last archived run. A run first seen on a LATER day
- * is left out: its reading knows more than the forecast did. */
-export function readings(records: Rec[]): Map<string, number> {
-  const got = new Map<string, { at: number; v: number }>();
+/** `read`: `{station + issue day: flow}`, the gauge's reading beside the day's last archived run. `late`: the runs
+ * (station + issue day + model) first seen on a LATER day. Their reading, and COFFEE's scale off it, know more than the
+ * forecast did, so they are in neither comparison. */
+export function readings(records: Rec[]): { read: Map<string, number>; late: Set<string> } {
+  const got = new Map<string, { at: number; v: number }>(), late = new Set<string>();
   for (const r of records) {
     const d0 = issueDay(r), t = instant(r.at);
-    if (d0 === null || t === null || dayOf(centreWall(t.ms)) !== d0 || !(r.observed > 0)) continue;
+    if (d0 === null || t === null) continue;
     const k = caseKey(String(r.station), d0), had = got.get(k);
-    if (!had || t.ms > had.at) got.set(k, { at: t.ms, v: r.observed });
+    if (dayOf(centreWall(t.ms)) !== d0) late.add(`${k}\u0000${r.model}`);
+    else if (r.observed > 0 && (!had || t.ms > had.at)) got.set(k, { at: t.ms, v: r.observed });
   }
-  return new Map([...got].map(([k, e]) => [k, e.v]));
+  return { read: new Map([...got].map(([k, e]) => [k, e.v])), late };
 }
 
 /** What each issue day came to, per lead. */
-export function dayScores(found: Case[], read: Map<string, number>, rankFor: (st: string) => Rank | null, leads: readonly number[] = LEADS): DayScores {
+export function dayScores(all: Case[], { read, late }: ReturnType<typeof readings>, rankFor: (st: string) => Rank | null, leads: readonly number[] = LEADS): DayScores {
   const [c0, c1] = FLOOD_MODELS;
   const err = (f: number, c: Case) => Math.abs(Math.log2(f / c.obs));
-  const flooded = new Set(found.filter((c) => c0 in c.by || c1 in c.by).map((c) => `${c.station} ${c.lead}`));
+  const found = all.map((c) => ({ ...c, by: Object.fromEntries(Object.entries(c.by).filter(([m]) => !late.has(`${caseKey(c.station, c.issued)}\u0000${m}`))) })).filter((c) => Object.keys(c.by).length);
+  const flooded = new Set(all.filter((c) => c0 in c.by || c1 in c.by).map((c) => `${c.station} ${c.lead}`));
   const out: DayScores = {};
   for (const lead of leads) {
     const byDay = new Map<string, Case[]>();
@@ -300,11 +303,31 @@ export interface LeadScore {
   same?: { issueDays: number; n: number; forecast: number; noChange: number; forecastHit: number | null; noChangeHit: number | null; difference: { mean: number; se: number } | null; why: string };
 }
 
+/** `a` and `b`, two parts of one issue day, as one: each figure weighed by its gauges. */
+function joined<T extends { n: number }>(a: T, b: T): T {
+  const w = (x: any, y: any): any => (x === null ? y : y === null ? x : typeof x === "number" ? (x * a.n + y * b.n) / (a.n + b.n) : Object.fromEntries(Object.keys(x).map((k) => [k, w(x[k], y[k])])));
+  return { ...w(a, b), n: a.n + b.n };
+}
+
+/** One lead's issue days over every month, oldest first. A run issued on the 31st and first seen on the 1st is archived in
+ * the next month, so one day can be in two: it is joined, never counted twice. */
+function daysOf(months: readonly DayScores[], lead: number): DayScore[] {
+  const out = new Map<string, DayScore>();
+  for (const m of months)
+    for (const [d0, d] of Object.entries(m[String(lead)] ?? {})) {
+      const had = out.get(d0);
+      const models = had?.models && d.models ? joined(had.models, d.models) : had?.models ?? d.models;
+      const same = had?.same && d.same ? joined(had.same, d.same) : had?.same ?? d.same;
+      out.set(d0, { ...(models ? { models } : {}), ...(same ? { same } : {}) });
+    }
+  return [...out.values()];
+}
+
 /** Every kept day of every month, added together, per lead. */
 export function pool(months: readonly DayScores[], leads: readonly number[] = LEADS): Record<string, LeadScore> {
   const out: Record<string, LeadScore> = {};
   for (const lead of leads) {
-    const days = months.flatMap((m) => Object.values(m[String(lead)] ?? {}));
+    const days = daysOf(months, lead);
     const row: LeadScore = {};
     const models = days.flatMap((d) => (d.models ? [d.models] : []));
     if (models.length) {
@@ -322,7 +345,8 @@ export function pool(months: readonly DayScores[], leads: readonly number[] = LE
         issueDays: same.length, n, forecast: pyRound(mean(same.map((d) => d.forecast)), 3), noChange: pyRound(mean(same.map((d) => d.noChange)), 3),
         forecastHit: hits.length ? pyRound(mean(hits.map((d) => d.forecastHit!)), 3) : null, noChangeHit: hits.length ? pyRound(mean(hits.map((d) => d.noChangeHit!)), 3) : null,
         difference,
-        why: n < MIN_PAIRS || same.length < MIN_ISSUE_DAYS || !difference ? `too few days to say (${same.length}, needs ${MIN_ISSUE_DAYS})`
+        why: same.length < MIN_ISSUE_DAYS || !difference ? `too few days to say (${same.length}, needs ${MIN_ISSUE_DAYS})`
+          : n < MIN_PAIRS ? `too few forecasts to say (${n}, needs ${MIN_PAIRS})`
           : Math.abs(difference.mean) <= 2 * difference.se ? "no clear difference" : difference.mean < 0 ? "the forecast is better" : "no change is better",
       };
     }
@@ -369,15 +393,12 @@ export async function runSkill(a: { feed: Store; priv: Store; now: Date; month?:
   const observed = await feedObserved(a.feed, scored);
   // (T1699) nothing to compare with is a failed job, never "every verdict matches"
   if (scored.size && !Object.keys(observed).length) throw new Error(`the ${month} score has ${records.length} archived runs at ${scored.size} stations and not one observed day to compare them with`);
-  let clim: Record<string, any> | null = null;
-  try {
-    const c = JSON.parse((await a.feed.get("clim.json")) ?? "null");
-    // keep only the scored stations' envelopes (the parse is the cost; the rest is dropped at once)
-    if (c && typeof c === "object") clim = { stations: Object.fromEntries([...scored].filter((s) => c.stations?.[s]).map((s) => [s, { discharge: c.stations[s].discharge }])) };
-  } catch {
-    clim = null;
-  }
+  const c = JSON.parse((await a.feed.get("clim.json")) ?? "null");
+  if (!c?.stations) throw new Error(`the ${month} score has no clim.json to rank flows against`); // kept, a month without hits would stay so
+  // keep only the scored stations' envelopes (the parse is the cost; the rest is dropped at once)
+  const clim = { stations: Object.fromEntries([...scored].filter((s) => c.stations[s]).map((s) => [s, { discharge: c.stations[s].discharge }])) };
   const found = cases(records, observed, today);
+  if (!found.length) throw new Error(`the ${month} score has ${records.length} archived runs and not one forecast day to compare with the river`);
   const rankFor = climRanks(clim);
   const at = a.now.toISOString();
   const kept: MonthScores = { v: 1, month, at, before: today, runs: records.length, cases: found.length, stations: scored.size, days: dayScores(found, readings(records), rankFor) };
@@ -386,10 +407,8 @@ export async function runSkill(a: { feed: Store; priv: Store; now: Date; month?:
     const text = await a.priv.get(monthKey(shiftMonth(month, -n)));
     if (text !== null) all.push(JSON.parse(text)); // a kept month that does not parse fails the job
   }
-  if (found.length) {
-    await a.priv.put(monthKey(month), JSON.stringify(kept), { contentType: "application/json" });
-    all.push(kept);
-  }
+  await a.priv.put(monthKey(month), JSON.stringify(kept), { contentType: "application/json" });
+  all.push(kept);
   const pooled = pool(all.map((m) => m.days));
   const v: SkillReport["verdict"] = {};
   for (const [lead, row] of Object.entries(pooled)) if (row.models) v[lead] = verdict(row.models);
@@ -402,8 +421,8 @@ const ahead = (lead: string) => `${lead} day${lead === "1" ? "" : "s"} ahead`;
 
 /** The report in plain words (the email / webhook text). */
 export function skillText(s: SkillReport): string {
-  const lines = [`Forecast scores for ${s.month}: ${s.cases} forecast days compared with the river, at ${s.stations} gauges.`,
-    `Below, every month kept so far counts (${s.months.join(", ") || "none"}), and each forecast day counts once.`, ""];
+  const lines = [`Forecast scores for ${s.month}: ${s.cases} forecasts compared with the river, at ${s.stations} gauges.`,
+    `Below, every month kept so far counts (${s.months.join(", ")}), and each day a forecast was issued counts once.`, ""];
   lines.push("Is the forecast better than saying the river stays as it is? (right = the right one of low, normal and high)");
   for (const [lead, { same: d }] of Object.entries(s.pooled))
     if (d) lines.push(`${ahead(lead)}: ${d.why}. Forecast right ${pct(d.forecastHit)}, no change right ${pct(d.noChangeHit)}, over ${d.issueDays} days.`);

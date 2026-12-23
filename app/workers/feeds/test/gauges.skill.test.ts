@@ -185,7 +185,7 @@ describe("each issue day counts once (T178, owner 2026-12-23)", () => {
   it("a storm over 100 gauges weighs what a day with one gauge weighs", () => {
     const at = (station: string, issued: string, clever: number, coffee: number): Case => ({ station, issued, lead: 1, day: addD(issued, 1), obs: 10, by: { CLEVER: clever, COFFEE: coffee } });
     const found = [...Array.from({ length: 100 }, (_, i) => at(`08X${i}`, "2026-11-02", 20, 10)), at("08X0", "2026-11-03", 10, 40)];
-    const row = pool([dayScores(found, new Map(), NO_RANK)])["1"]!;
+    const row = pool([dayScores(found, readings([]), NO_RANK)])["1"]!;
     // day 1: CLEVER off by 1, COFFEE by 0; day 2: CLEVER 0, COFFEE 2. Over cases CLEVER would lose by 0.97.
     expect(row.models).toEqual({ issueDays: 2, paired: { CLEVER: { mae: 0.5 }, COFFEE: { mae: 1 }, combined: { mae: 0.75 }, difference: { n: 101, mean: -0.5, se: 1.5 } } });
     expect(row.same).toBeUndefined();
@@ -202,7 +202,8 @@ describe("no change, the forecast to beat", () => {
   it("is the reading beside the day's last run, never one from a later day", () => {
     const d = "2026-11-02";
     const got = readings([run("A", "ELF", d, 10, 7), run("A", "CLEVER", d, 10, 8, { at: `${d}T21:00:00Z` }), run("B", "CLEVER", d, 10, 9, { at: "2026-11-03T20:00:00Z" }), run("C", "CLEVER", d, 10, null)]);
-    expect([...got]).toEqual([[`A\u0000${d}`, 8]]);
+    expect([...got.read]).toEqual([[`A\u0000${d}`, 8]]);
+    expect([...got.late]).toEqual([`B\u0000${d}\u0000CLEVER`]);
   });
 
   it("is measured on the same cases as the forecast the feed joins", () => {
@@ -211,6 +212,17 @@ describe("no change, the forecast to beat", () => {
     const got = dayScores(cases(recs, observed, "2026-12-01"), readings(recs), ALWAYS);
     // A: both models joined give 10, right; no change right. B: ELF right, no change off by 2 and in the wrong band.
     expect(got["1"]![d]!.same).toEqual({ n: 2, forecast: 0, noChange: 1, diff: -1, forecastHit: 1, noChangeHit: 0.5 });
+  });
+
+  it("a run first seen on a later day is in neither comparison", () => {
+    const d = "2026-11-02", recs = [run("A", "CLEVER", d, 20, 10), run("A", "COFFEE", d, 40, 40, { at: "2026-11-03T20:00:00Z" })];
+    const got = dayScores(cases(recs, { A: { "2026-11-03": 40 } }, "2026-12-01"), readings(recs), NO_RANK);
+    expect(got["1"]![d]).toEqual({ same: { n: 1, forecast: 1, noChange: 2, diff: -1, forecastHit: null, noChangeHit: null } });
+  });
+
+  it("many days at too few gauges is said as that", () => {
+    const days: DayScores = { "1": Object.fromEntries(Array.from({ length: 30 }, (_, i) => [day(2026, 11, i + 1), { same: { n: 2, forecast: 0.5, noChange: 0.5, diff: 0, forecastHit: null, noChangeHit: null } }])) };
+    expect(pool([days])["1"]!.same!.why).toBe("too few forecasts to say (60, needs 200)");
   });
 
   it("leaves out ELF alone where the flood models' last run still stood", () => {
@@ -239,7 +251,9 @@ describe("the months are added together", () => {
     expect(one.months).toEqual(["2026-10"]);
     expect(one.pooled["1"]!.same!.issueDays).toBe(12);
     const oct = kept(dir, "2026-10");
-    writeFileSync(join(dir, "priv", monthKey("2026-09")), JSON.stringify({ ...oct, month: "2026-09" }));
+    // September: October's days, a month back
+    const back = Object.fromEntries(Object.entries<any>(oct.days).map(([lead, ds]) => [lead, Object.fromEntries(Object.entries(ds).map(([d, x]) => [addD(d, -30), x]))]));
+    writeFileSync(join(dir, "priv", monthKey("2026-09")), JSON.stringify({ ...oct, month: "2026-09", days: back }));
     await runSkill({ ...stores(dir), now });
     const two = await runSkill({ ...stores(dir), now });
     expect(two.months).toEqual(["2026-09", "2026-10"]);
@@ -247,6 +261,21 @@ describe("the months are added together", () => {
     expect(two.pooled["1"]!.models!.paired.difference.n).toBe(2 * one.pooled["1"]!.models!.paired.difference.n);
     expect(two.table).toEqual(one.table);
     expect(kept(dir, "2026-10")).toEqual(oct);
+  });
+
+  it("an issue day split over two months' archives is one day, weighed by its gauges", () => {
+    const part = (n: number, e: number, hit: number | null): DayScores => ({ "1": { "2026-10-31": { models: { n, err: { CLEVER: e, COFFEE: e, combined: e }, diff: e }, same: { n, forecast: e, noChange: 0, diff: e, forecastHit: hit, noChangeHit: hit } } } });
+    const row = pool([part(3, 1, 0.5), part(1, 5, null)])["1"]!;
+    expect(row.models).toEqual({ issueDays: 1, paired: { CLEVER: { mae: 2 }, COFFEE: { mae: 2 }, combined: { mae: 2 } } });
+    expect(row.same).toEqual({ issueDays: 1, n: 4, forecast: 2, noChange: 0, forecastHit: 0.5, noChangeHit: 0.5, difference: null, why: "too few days to say (1, needs 20)" });
+  });
+
+  it("a month with nothing archived, or no record to rank against, is a failed job", async () => {
+    const dir = made(), now = new Date("2026-11-12T10:55:00Z");
+    await expect(runSkill({ ...stores(dir), now, month: "2026-08" })).rejects.toThrow(/^the 2026-08 score has 0 archived runs and not one forecast day to compare with the river$/);
+    rmSync(join(dir, "feed/clim.json"));
+    await expect(runSkill({ ...stores(dir), now })).rejects.toThrow(/^the 2026-10 score has no clim.json to rank flows against$/);
+    expect(() => kept(dir, "2026-10")).toThrow(/ENOENT/);
   });
 
   it("on the 12th the last run's tenth day is over, on the 1st it is not", async () => {
@@ -282,8 +311,8 @@ describe("the report", () => {
   };
 
   it("says both answers in plain words", () => {
-    expect(skillText(s)).toBe(`Forecast scores for 2026-11: 69460 forecast days compared with the river, at 383 gauges.
-Below, every month kept so far counts (2026-10, 2026-11), and each forecast day counts once.
+    expect(skillText(s)).toBe(`Forecast scores for 2026-11: 69460 forecasts compared with the river, at 383 gauges.
+Below, every month kept so far counts (2026-10, 2026-11), and each day a forecast was issued counts once.
 
 Is the forecast better than saying the river stays as it is? (right = the right one of low, normal and high)
 1 day ahead: the forecast is better. Forecast right 80 %, no change right 76 %, over 24 days.
@@ -303,6 +332,14 @@ The full table: GET /status.json (skill).`);
     expect(html).toContain("<h2>Forecast model scores (2026-10, 2026-11)</h2>");
     expect(html).toContain("<tr><td>1</td><td>0.49 / 0.6 · <small>the forecast is better, 24 days</small></td><td>1 / 0.5</td><td>2700 · -0.5 ± 0.1</td><td><small>CLEVER better: difference -0.5, se 0.1</small></td></tr>");
     expect(html).toContain("<tr><td>10</td><td>0.49 / 0.6 · <small>no clear difference, 24 days</small></td><td>–</td><td>–</td><td><small>no day both forecast</small></td></tr>");
+  });
+});
+
+describe("a score made before the months were added", () => {
+  it("is named as that on the status page, never shown as an empty table", () => {
+    const html = statusHtml({ format: "feeds-status/1", updated: "", feeds: {} }, new Date("2026-12-23T12:00:00Z"), { ok: true, at: "2026-12-23T07:58:00Z", month: "2026-11", cases: 69460, table: {}, verdict: {}, differs: true });
+    expect(html).toContain("the old way, one month alone: the next one, on the 12th, is shown here</small></p>");
+    expect(html).not.toContain("no scored cases");
   });
 });
 
