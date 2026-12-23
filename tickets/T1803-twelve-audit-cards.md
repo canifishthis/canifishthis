@@ -14,6 +14,7 @@ Affects: data
   r4-whiteswan-names, r4-wigwam-words, r5-chuckwalla, r5-wentworth, r7a-chichouyenily and r7a-weston.
 - [x] 2026-12-23 — r4-columbia-mud-lake: "yes" to "Move the speed limit to the channel at the north end of Columbia Lake?". NOT built as
   the card said: the card called Mud Lake "very likely the small basin at the north end of Columbia Lake", and that is wrong (below).
+- [x] 2026-12-23 — "Jesperson's" spelled as in the book: "yes" (q-words-60).
 - [x] 2026-12-23 — "Start the Columbia's 10 km/h limit at the real Mud Lake?": he chose "Yes, start it at Mud Lake", not "Yes, and move the
   other two rules too" (no towing and 15 kW).
 
@@ -29,6 +30,7 @@ Affects: data
 - **Columbia (p.35):** "in wetlands" is a note from Columbia Lake to Donald only, not at Trail or Revelstoke. The 10 km/h limit starts at Mud
   Lake: B.C.'s official Mud Lake (Geographical Names record 8235) lies on the river, 7 km below Fairmont, and the federal rule prints a point
   there. The card's own move would have taken the limit off 9.6 km of river where it is in force. RULINGS E69, E70.
+- **"Jesperson's Side Channel"** (p.23) has the book's spelling; our name list had "Jeperson".
 - **The star:** Wentworth Lake loses it, and so do the 30 other names from the same depth maps (11 of them are the name an angler reads).
 
 ## Not covered

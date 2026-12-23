@@ -16,6 +16,7 @@ Affects: data, both apps
 - [x] 2026-12-23 — which look: he picked "b" on the findings page (q-words-55): amber stripes and a solid edge, with the amber note and the
   words as sent.
 - [x] 2026-12-23 — thin ice at 20 lakes and the mercury warning at Pinchi Lake: "yes" to "Yes, show both" (q-words-56).
+- [x] 2026-12-23 — the mercury advice at Jack of Clubs and Williston lakes too: "yes" (q-words-58). The website's heading "Note": "yes" (q-words-60).
 - [x] 2026-12-23 — "the rubble creek looks good", 12:32 AM Vancouver, to the post that showed look B and quoted the note's new sentence
   "Only part of this water is in the area."
 
@@ -30,12 +31,13 @@ Affects: data, both apps
   water says it on its whole page, and says "Only part of this water is in the area." where that is so (82 km of the Cheakamus, 12 km inside).
 - A warning in a water's own row is a note too, in the book's words and with its page: "⚠ WARNING! Dangerous thin ice due to aeration! (B.C.
   Synopsis p.29)" on 20 lakes, and Pinchi Lake's "NOTE: see mercury warning on page 75". A row warning that reaches no water stops the build.
+- The mercury advice of Jack of Clubs Lake (p.45) and Williston Lake (p.61 and p.66) is said the same way.
 - The website's water pages print the note too; they left every such note out before.
 - The app draws a note that opens with "⚠ " in the warning amber. An older app shows the same words as a plain note.
 
 ## Not covered
-The book's advice rows (`advisory`: the mercury words of Jack of Clubs Lake, p.45, and of Williston Lake, p.61 and p.66) and the warnings in its
-zone tables (boats on the Peace River, the fenced area round an aerator, crayfish traps). He has not been asked about them.
+The book's other advice rows (`advisory`) and the warnings in its zone tables (boats on the Peace River, the fenced area round an aerator,
+crayfish traps). He has not been asked about them.
 
 ## Done when
 - `test_t1802_hazard_area.py`, `keep.test.ts` and `SectionNote.test.tsx` pass.

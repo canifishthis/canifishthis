@@ -14,6 +14,8 @@ Affects: data, both apps
   something like babine where we add note and in the map add color?"
 - [x] 2026-12-22 — findings page q-words-40, 10:05 PM Vancouver, three pictures from the app: "a", which is "A, solid red, only on
   closed days".
+- [x] 2026-12-23 — findings page q-words-59: "a", which is "The red part of the map is closed at those times. This page shows the rest of the
+  lake.", for "The map cannot show that part yet." NOT built yet: it goes in with the red on the lake's own map, after PR 1241.
 
 ## Built
 - `data/curated/regulations/closed_lake_parts.geojson`: three shapes, Prudhomme Lake south of the bridge (1.5 ha, owner 2026-12-23: "also we want to colour that section like babine lake"), Seton Lake's arm above the dam (4.7 ha) and the outlet of Morice Lake

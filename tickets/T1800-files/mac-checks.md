@@ -37,10 +37,10 @@ no other water.
    there. Look on web, iPhone and Android: the shape with its name on the map, the warning at the top of the Cheakamus River and Daisy Lake pages,
    the river with "Only part of this water is in the area." The name stands once on the map at z11 to z13. The website's page of Daisy Lake says it too.
    The shape has amber stripes and a solid edge. Bleeker Lake's page opens with "⚠ WARNING! Dangerous thin ice due to aeration! (B.C. Synopsis p.29)",
-   Pinchi Lake's with "⚠ NOTE: see mercury warning on page 75 (B.C. Synopsis p.60)"; 21 waters have such a note. The creeks into them do not.
+   Pinchi Lake's with "⚠ NOTE: see mercury warning on page 75 (B.C. Synopsis p.60)"; the mercury advice opens the pages of Jack of Clubs and Williston lakes too; 23 waters have such a note. The creeks into them do not.
 - `answers_diff` does not compare `lp`: read the three shapes and their days in the salmon file.
 - The guide's cases: `lake_bound_by_a_steelhead_rows_other_line` names Morice Lake, because of `morice_river.r8`.
 - T1803: the registry holds `columbia_river__mud_lake` at 1,926,922 m. Binding diff, only these: `columbia_river.r11` starts there (was the Fairmont cut,
    1,933,351 m) and ends at Columbia Lake as before; `columbia_river.r12` is on Columbia Lake to the Donald gauge only; the three side channels 355994562,
-   355992187 and 355991777 gain `fraser_river_upstream_of_mission.r1` and `.r6`. No fish answer changes but bait for sturgeon in those channels. Twelve lakes
+   355992187 and 355991777 gain `fraser_river_upstream_of_mission.r1` and `.r6`. No fish answer changes but bait for sturgeon in those channels. The two "Jeperson" channels read "Jesperson's". Twelve lakes
    lose the star in their name; eight cuts have new words, and no saved cut moves. The search for "Ten Mile Pool" still finds the Chuckwalla.

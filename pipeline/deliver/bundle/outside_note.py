@@ -29,6 +29,9 @@ page: thin ice at 20 lakes, and Pinchi Lake's pointer to the book's mercury warn
 
     "⚠ WARNING! Dangerous thin ice due to aeration! (B.C. Synopsis p.20)"
 
+The mercury advice of Jack of Clubs and Williston lakes is an `advisory` rule, and is said the same way (owner 2026-12-23,
+q-words-58: "yes"). No other advice is: most of it explains a row ("Does not include ...") and warns of nothing.
+
 A warning in a zone's or the province's TABLE is not said here: it speaks of a stretch or of a region, not of one water.
 """
 from __future__ import annotations
@@ -99,14 +102,14 @@ def hazard_notes(db: sqlite3.Connection, hazards: Iterable[Tuple[str, dict, Sequ
 
 
 def row_hazard_notes(db: sqlite3.Connection) -> Dict[int, str]:
-    """{sid: note} for every `hazard` rule of a water's own row (`entry_id.is_water_row`, never a table), on the sections
+    """{sid: note} for every `hazard` rule, and every mercury advice, of a water's own row (`entry_id.is_water_row`, never a table), on the sections
     the rule binds itself (`ruleset.via` reach). A warning that binds no section STOPS the build: no page would say it."""
     from pipeline.common.entry_id import is_water_row
     out: Dict[int, List[str]] = {}
     unsaid = []
     for e_id, r_id, says, pages in db.execute(
             "SELECT entry_id, rule_id, r.verbatim, e.pages FROM rule r JOIN entry e USING (entry_id) "
-            "WHERE r.type = 'hazard' ORDER BY entry_id, rule_id").fetchall():
+            "WHERE r.type = 'hazard' OR (r.type = 'advisory' AND r.verbatim LIKE '%mercury%') ORDER BY entry_id, rule_id").fetchall():
         if not is_water_row(e_id):
             continue
         note = NOTE_ROW.format(says=says, pages=f"{SYNOPSIS} p." + ", ".join(str(n) for n in json.loads(pages)))

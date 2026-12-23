@@ -725,7 +725,7 @@ def test_e13_the_fraser_night_closure_covers_its_side_channels_not_its_sloughs(d
     the river does not; each side channel is covered whole. MUTATIONS: a joining slough bound — named; a
     side channel left part-covered — named."""
     got = _night(db)
-    assert got["bound"] == ["Fraser River", "Herrling Island Side Channel", "Jeperson Side Channel",
+    assert got["bound"] == ["Fraser River", "Herrling Island Side Channel", "Jesperson's Side Channel",
                             "Seabird Island North Side Channel"]
     assert got["sloughs_bound"] == [] and got["sloughs_joining"] != [] and got["side_channels_in_part"] == []
     herrling = min(_sections(db, "blk:355992187"))

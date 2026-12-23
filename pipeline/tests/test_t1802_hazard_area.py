@@ -96,28 +96,34 @@ def test_the_books_words_are_the_curated_rules():
 
 
 THIN_ICE = "WARNING! Dangerous thin ice due to aeration!"
+MERCURY = "WARNING: lake trout over 45 cm may contain elevated mercury levels. Limit your consumption."
 
 
 def _with_a_lakes_own_warning(db, bound=True):
     """Bleeker Lake (sections 50 and 51) and the creek its rules reach as a tributary (60)."""
-    db.executemany("INSERT INTO entry VALUES (?, '[]', ?)", [("r3:bleeker_lake@3-20", "[29]"), ("z7b:thin_ice", "[64]")])
+    db.executemany("INSERT INTO entry VALUES (?, '[]', ?)", [
+        ("r3:bleeker_lake@3-20", "[29]"), ("z7b:thin_ice", "[64]"), ("r5:jack_of_clubs_lake@5-2", "[45]"), ("r5:owen_lake@5-14", "[46]")])
     db.executemany("INSERT INTO rule VALUES (?, ?, ?, ?, NULL, NULL)", [
         ("r3:bleeker_lake@3-20", "bleeker_lake.r1", "hazard", THIN_ICE),
         ("r3:bleeker_lake@3-20", "bleeker_lake.r2", "bait_restriction", "Bait ban"),
+        ("r5:jack_of_clubs_lake@5-2", "jack_of_clubs_lake.r1", "advisory", MERCURY),
+        ("r5:owen_lake@5-14", "owen_lake.r1", "advisory", "Do NOT approach or disturb White Pelicans"),
         ("z7b:thin_ice", "thin_ice.r1", "hazard", "Due to aeration projects, dangerous thin ice may exist.")])
-    db.executemany("INSERT INTO section_ruleset VALUES (?, ?)", [(50, 1), (51, 1), (60, 2), (70, 3)])
+    db.executemany("INSERT INTO section_ruleset VALUES (?, ?)", [(50, 1), (51, 1), (60, 2), (70, 3), (80, 4), (90, 5)])
     db.executemany("INSERT INTO ruleset VALUES (?, ?, ?, ?)", [
         (1 if bound else 2, "r3:bleeker_lake@3-20", "bleeker_lake.r1", "reach" if bound else "trib"),
         (2, "r3:bleeker_lake@3-20", "bleeker_lake.r1", "trib"), (1, "r3:bleeker_lake@3-20", "bleeker_lake.r2", "reach"),
+        (4, "r5:jack_of_clubs_lake@5-2", "jack_of_clubs_lake.r1", "reach"), (5, "r5:owen_lake@5-14", "owen_lake.r1", "reach"),
         (3, "z7b:thin_ice", "thin_ice.r1", "reach")][0 if bound else 1:])
     return db
 
 
 def test_a_warning_in_a_waters_own_row_is_said_on_that_water_alone(tmp_path):
-    """The lake's two sections, not the creek above it, and never a table's warning. MUTATIONS: read `via` trib too; say
+    """The lake's two sections, not the creek above it, and never a table's warning; of the advice rows, mercury only. MUTATIONS: read `via` trib too; say
     a table's rows."""
     said = "⚠ WARNING! Dangerous thin ice due to aeration! (B.C. Synopsis p.29)"
-    assert N.row_hazard_notes(_with_a_lakes_own_warning(_bundle())) == {50: said, 51: said}
+    assert N.row_hazard_notes(_with_a_lakes_own_warning(_bundle())) == {
+        50: said, 51: said, 80: f"⚠ {MERCURY} (B.C. Synopsis p.45)"}
     db = _with_a_lakes_own_warning(_bundle())
     assert N.write(db, [_def()], tmp_path, {}, hazards=[(KEY, RULE, [30, 50])])[50] == f"{said} {NOTE}"
     with pytest.raises(SystemExit) as stop:
@@ -127,15 +133,18 @@ def test_a_warning_in_a_waters_own_row_is_said_on_that_water_alone(tmp_path):
 
 
 def test_the_warnings_of_the_books_own_rows():
-    """20 lakes with thin ice and Pinchi Lake's pointer to the mercury warning, each for its whole water: the words the
+    """20 lakes with thin ice, and the mercury advice at Pinchi, Jack of Clubs and Williston lakes, each for its whole water: the words the
     pages will say. A new kind of warning in a row is read here before an angler reads it."""
     from pipeline.common.entry_id import is_water_row
     got: dict = {}
     for f in sorted(under_test.curated().regulations.synopsis.glob("region-*.json")):
         for e in json.loads(f.read_text())["entries"]:
             for r in e.get("rules") or []:
-                if r["type"] == "hazard" and is_water_row(e["entry_id"]):
+                if is_water_row(e["entry_id"]) and (
+                        r["type"] == "hazard" or (r["type"] == "advisory" and "mercury" in r["verbatim"])):
                     assert (r["rule_id"], [x["op"] for x in r["extents"]]) == (r["rule_id"], ["whole"])
                     got.setdefault(r["verbatim"].rstrip("!"), []).append(e["name"])
     assert {k: len(v) for k, v in got.items()} == {
-        "WARNING! Dangerous thin ice due to aeration": 20, "NOTE: see mercury warning on page 75": 1}
+        "WARNING! Dangerous thin ice due to aeration": 20, "NOTE: see mercury warning on page 75": 1, MERCURY: 1,
+        'See mercury warning on page 75 and definition of "stream mouth" on page 80 in the Provincial Regulations': 1,
+        'See mercury warning page 57 in Region 7A, and definition of "stream mouth" on page 80': 1}
