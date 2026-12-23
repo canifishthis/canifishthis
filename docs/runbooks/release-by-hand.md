@@ -387,9 +387,8 @@ that time").
      `data/sourcemaps/<key>/web/` for `sourcemaps.mjs symbolicate`, and leaves them in the export, so the site carries
      them under `/_expo/static/` with the bundle's cache rule.
 
-   - **[you]** deploy it: `CONFIRM_PROD=canifishthis.ca deploy/prod/site.sh`. It refuses uncommitted changes under
-     `app/`, and pages built on another release than production's data. When the website goes first (item 3), add
-     `SITE_BEFORE_DATA=<r-id>`.
+   - **[you]** deploy it: `CONFIRM_PROD=canifishthis.ca deploy/prod/site.sh`. It refuses uncommitted `app/` changes
+     and pages of another release than production's data (website first, item 3: add `SITE_BEFORE_DATA=<r-id>`).
 7. **The feeds worker** **[you]**, after the data and the matching website, when its code changed (skip if item 3 did
    it): `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`.
 8. **The data worker** **[you]**, only when `deploy/staging/data-worker.js` changed:
