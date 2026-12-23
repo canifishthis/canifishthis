@@ -393,13 +393,22 @@ function extreme(c: Record<string, any>): Record<string, any> {
   return c.trough;
 }
 
-/** (T1841) Does a model the change is made of, one that is not put on the gauge's reading (`PEAK_MODELS`), stand far from that reading now? */
-export function startsFar(models: readonly string[], runs: ReadonlyMap<string, [number, Day[]]>, observed: number | null): boolean {
+/** (T1841) The flow, now, of each model a station's change is made of that is NOT put on the gauge's reading (`PEAK_MODELS` are). */
+export function forecastStarts(per: Record<string, any>, source: Record<string, any> | null | undefined): number[] {
+  return ((source?.models ?? []) as string[]).filter((m) => !PEAK_MODELS.includes(m)).map((m) => per[m].base as number);
+}
+
+/** (T1841) Does one of those start far from the gauge's reading (`FAR_START_RATIO`, either way)? Asked again at every new reading, with no new forecast too. */
+export function startsFar(starts: readonly number[] | undefined, observed: number | null): boolean {
   if (!observed || observed <= 0) return false;
-  return models.some((m) => {
-    const off = runs.get(m)![0] / observed;
-    return !PEAK_MODELS.includes(m) && (off >= FAR_START_RATIO || off <= 1 / FAR_START_RATIO);
-  });
+  return (starts ?? []).some((v) => v / observed >= FAR_START_RATIO || v / observed <= 1 / FAR_START_RATIO);
+}
+
+/** (T1841) A station's change with the mark `far` on it, or off it. */
+export function markFar<T extends Record<string, any>>(change: T | null | undefined, far: boolean): T | null {
+  if (!change) return null;
+  const { far: _was, ...rest } = change;
+  return { ...rest, ...(far ? { far: true } : {}) } as unknown as T;
 }
 
 /** change.station_change: `[per model, source, summary]`. */
@@ -419,11 +428,9 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
   if (chosen === null) return [per, null, null];
   const lastDay = chosen.days[chosen.days.length - 1]![0];
   const stops = [...new Set(Object.values(chosen.reach).filter((d) => d < lastDay))].sort();
-  const far = startsFar(chosen.models, raw, observed);
   const src: Record<string, any> = {
     models: chosen.models, lowWater: chosen.lowWater, reach: chosen.reach,
     ...measure(chosen.days, 1.0, observed && observed > 0 ? observed : null, rank, p0, stops),
-    ...(far ? { far: true } : {}),
   };
   const e = extreme(src);
   const srcDays = src.days as Array<[string, number, number]>;
@@ -434,7 +441,6 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     shape: e.back ? "spike" : e.until || e.day === srcDays[srcDays.length - 1]![0] ? "open" : "step",
     ...(e.back ? { back: e.back } : {}),
     ...(src.lowWater ? { lowWater: true } : {}),
-    ...(far ? { far: true } : {}),
   };
   return [per, src, summary];
 }

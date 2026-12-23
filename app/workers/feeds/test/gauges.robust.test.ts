@@ -249,6 +249,17 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
       return base(url, init);
     };
   }
+  /** the river rose to so many times its flow since: every flow of the newest CSVs, times that */
+  const risenBy = (layers: Fetch, times: number): Fetch => async (url, init) => {
+    const r = await layers(url, init);
+    if (!/_hourly_hydrometric\.csv$/.test(url) || r.status !== 200) return r;
+    const text = (await r.text()).split("\n").map((l, i) => {
+      const c = l.split(",");
+      if (i && c[6]) c[6] = String(Number(c[6]) * times);
+      return c.join(",");
+    }).join("\n");
+    return new Response(text);
+  };
   const later = (h: number) => new Date(Date.parse(loadRecording(FIX).now) + h * 3600_000);
 
   it("same layer edit dates, same day: forecast output reused verbatim, observations still published", async () => {
@@ -280,19 +291,7 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     const edit = { v: 1 };
     const first = await runOn(dir, withLayers(edit));
     const idx1 = JSON.parse((await first.feed.get("index.json"))!);
-    const layers = withLayers(edit);
-    // the river rose to four times its flow since: every flow of the newest CSVs, times four
-    const risen: Fetch = async (url, init) => {
-      const r = await layers(url, init);
-      if (!/_hourly_hydrometric\.csv$/.test(url) || r.status !== 200) return r;
-      const text = (await r.text()).split("\n").map((l, i) => {
-        const c = l.split(",");
-        if (i && c[6]) c[6] = String(Number(c[6]) * 4);
-        return c.join(",");
-      }).join("\n");
-      return new Response(text);
-    };
-    const second = await runOn(dir, risen, { now: later(1) });
+    const second = await runOn(dir, risenBy(withLayers(edit), 4), { now: later(1) });
     expect(second.s.forecastReused).toBe(true);
     const idx2 = JSON.parse((await second.feed.get("index.json"))!);
     const said = (idx: any) => Object.entries<any>(idx.stations).flatMap(([st, s]) =>
@@ -300,6 +299,23 @@ describe("forecast reuse: only a new issuance recomputes forecasts", () => {
     const before = said(idx1);
     expect(before.length).toBeGreaterThan(0);
     for (const [st, n, p] of before) expect(idx2.stations[st].ahead[n].discharge, `${st} day ${n}`).toBeGreaterThan(p);
+  });
+
+  it("(T1841) a river that moved away from its forecast is marked on a reuse run too, in the index and in its file", async () => {
+    const dir = seeded();
+    const edit = { v: 1 };
+    const first = await runOn(dir, withLayers(edit));
+    const idx1 = JSON.parse((await first.feed.get("index.json"))!);
+    const alone = Object.keys(idx1.stations).filter((st) => { const c = idx1.stations[st].change; return c && !c.models.includes("COFFEE") && !c.far && idx1.stations[st].reports.includes("discharge"); });
+    expect(alone.length).toBeGreaterThan(0);
+    const run = async (h: number, times: number) => {
+      const out = await runOn(dir, risenBy(withLayers(edit), times), { now: later(h) });
+      expect(out.s.forecastReused).toBe(true);
+      const idx = JSON.parse((await out.feed.get("index.json"))!);
+      return Promise.all(alone.map(async (st) => [idx.stations[st].change.far ?? null, JSON.parse((await readStation(out.feed, st))!).change.far ?? null]));
+    };
+    expect(await run(1, 4)).toEqual(alone.map(() => [true, true]));
+    expect(await run(2, 1)).toEqual(alone.map(() => [null, null]));   // and back
   });
 
   it("a moved layer edit date recomputes", async () => {

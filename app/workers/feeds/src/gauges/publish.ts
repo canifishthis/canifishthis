@@ -7,7 +7,7 @@
 //           roster.json (the realtime roster, when `deps.roster` is not passed)
 import { contentHash, readStored, rev, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { dayMoves, dayPicks, forecastDays, modelName, stationChange, type Rank } from "./change";
+import { dayMoves, dayPicks, forecastDays, forecastStarts, markFar, modelName, startsFar, stationChange, type Rank } from "./change";
 import { ATTRIBUTION, fetchSummary, timeout, withSeries, type Runs, type Summary } from "./forecast";
 import { listedStations, rosterDrift, STATION_LIST, stationsToAsk, type RosterDrift, type RosterRow } from "./liveness";
 import { dictRows, pool, pyFloat, pyRound, pyRoundInt, pySum, csvRows, truthy, urlencode } from "./py";
@@ -958,6 +958,8 @@ interface Cached {
   lm: string | null;
   reading: { at: string; level: Num; discharge: Num; dischargeAt?: string; levelAt?: string };
   base: Base;
+  /** (T1841) the flow now of each forecast that is not put on the reading (`forecastStarts`), for the next run's own reading */
+  starts?: number[];
   newest: string | null;
   beyond?: string[][];
 }
@@ -1226,7 +1228,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     }
     const ahead = reuseF ? ((cprev!.base.ahead as Record<string, unknown>) ?? {}) : forecastPercentiles(runsNow, have, now, { discharge: r.discharge, level: r.level });
     const days = reuseF ? (cprev!.base.aheadDays ?? null) : forecastDays(runsNow, now, r.discharge, rankDay);
-    const idxChange = reuseF ? (cprev!.base.change ?? null) : changed[2];
+    const starts = reuseF ? cprev!.starts : forecastStarts(changed[0], changed[1]);
+    const far = startsFar(starts, r.discharge);
+    const idxChange = markFar(reuseF ? (cprev!.base.change as Record<string, any> | undefined) : changed[2], far);
     index[st] = {
       percentile: percentileOf(observed, band),
       parameter: param,
@@ -1255,7 +1259,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       const run = runsNow![mdl]!;
       forecasts[mdl] = mdl in changed[0] ? { ...run, change: changed[0][mdl] } : run;
     }
-    const stChange = reuseF ? prevFile!.change : changed[1];
+    const stChange = markFar(reuseF ? (prevFile!.change as Record<string, any> | undefined) : changed[1], far);
     const FC = "\u0000forecasts\u0000";
     let text = JSON.stringify({
       format: GAUGE_FEED_FORMAT,
@@ -1289,7 +1293,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       if (ch !== undefined) base.change = ch;
       const v = validators.get(st) ?? { etag: null, lm: null };
       nextCache.st[st] = {
-        ctx: ctxOf(st), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base,
+        ctx: ctxOf(st), fsig: fsigOf(runs, now), etag: v.etag, lm: v.lm, reading: { at: r.at, level: r.level, discharge: r.discharge, ...stampsOf(r) }, base, starts,
         newest: own.length ? own[own.length - 1]! : null, ...(beyondWindow[st] ? { beyond: beyondWindow[st] } : {}),
       };
     }
