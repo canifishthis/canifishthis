@@ -146,6 +146,20 @@ def test_an_issue_naming_a_row_not_in_its_batch_is_an_error(tmp_path):
         io.read_review_findings(work)
 
 
+def test_an_export_that_meets_such_a_review_stops_with_one_line_naming_it(tmp_path):
+    """(bug hunt, round 10) it stopped every later export with a traceback and no way out."""
+    from pipeline.regs.parsing import batch_exporter as B
+    work = _work(tmp_path)
+    review = _review(work, {"verdict": "changes_requested",
+                            "issues": [{"index": 99, "severity": "high", "problem": "x"}]})
+    with pytest.raises(SystemExit) as e:
+        B.findings_or_stop(work)
+    assert str(e.value) == (
+        f"export: a review names a row its batch does not have: {review.name}: issue index 99 is not a row of "
+        f"batch_000.json. Nothing was exported. Delete that file in {work / 'reviews'} (its findings are lost; "
+        "`run_parse.sh review` makes it again), then export again.")
+
+
 # --- batch_exporter --flagged -----------------------------------------------------------------
 
 def _run_exporter(monkeypatch, work: Path) -> dict:
