@@ -55,5 +55,7 @@ the adult's permit in 1178, a missing test in 1176, and the honesty of RULINGS P
   "yes but add disclaimer to bottom" (2026-12-22): the line above, and the same words in the small print under the facts.
 - [x] 2026-12-22 — Wilkie Creek, closed all year: "Should the page still explain the exemption?" (1175, q-words-8) → "A: No, say nothing
   about it" (2026-12-22, RULINGS T15)
+- [x] 2026-12-22 — A visiting child near Creston: "What should the second line say?" (1178, q-words-7) → "A: “Nothing else, if you fish
+  with a licensed adult (16 or older)”" (2026-12-22)
 - [ ] 2026-12-22 — Three questions with pictures still open on his findings page: the salmon headline (1164, q-words-2), the in-season box
   (1163, q-words-4) and the child near Creston (1178, q-words-7). None of these three merges before his answer.
