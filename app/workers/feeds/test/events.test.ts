@@ -8,6 +8,7 @@ import { dfoEvents, gaugeEvents, healthEvents } from "../src/index";
 import { rosterDrift, type RosterRow } from "../src/gauges/liveness";
 import { maintenanceNotices } from "../src/gauges/publish";
 import { needOf } from "../src/need";
+import { inSeasonSpan } from "../../../packages/core/src/inseasonWindow";
 import { curatedDated, rowIdsOf, buildFeed, diff, effectiveDates, undatedEvent, undatableEvent, NOT_ONE_RANGE, matchedWaters, parseChange, parseInSeason, readInSeason, regionOf, rowId, runInSeason, type InSeasonFeed, outsideEvent } from "../src/inseason";
 import { repoData } from "../../../conformance/src/repoData";
 import { MemStore } from "./dfo.scenario";
@@ -568,6 +569,20 @@ describe("the published in-season feed (feeds/inseason/index.json, inseason-feed
     // read Jul 30–Jul 11, dated a year on, and Jul 30–31 for a closure to Aug 31)
     for (const t of ["No fishing July 30 to 11:59 pm September 15", "No fishing July 30 - 31 August", "No fishing July 30 to 11 p.m."])
       expect([t, parseChange(t)?.window]).toEqual([t, undefined]);
+    // (T1690) the range of a closure the notice lifts, or only names, is not its own; a range of its own still is
+    const LIFTS = "Exempt from spring closure (April 1 to June 14). Rainbow trout daily quota = 5 (any size)";
+    for (const t of [LIFTS, "Exempt from the spring closure, April 1 to June 14; bait ban", "Bait ban during the spring closure (April 1 to June 14)",
+                     "Exemption from the spring closure, April 1 to June 14. Daily quota = 5", "Exemption from spring closure (April 1 to June 14). No fishing on tributaries",
+                     // two ranges are never made one: the second would then date a notice that has no end
+                     "Exempt from spring closure (April 1 to June 14) and trout/char release (November 1 to March 31). Daily quota = 5"])
+      expect([t, parseChange(t)?.window]).toEqual([t, undefined]);
+    for (const t of ["Exempt from spring closure, no fishing July 30 to September 15", "Bait ban, exempt from July 30 to September 15",
+                     "No fishing: summer closure (July 30 to September 15)"])
+      expect([t, parseChange(t)?.window]).toEqual([t, SUMMER]);
+    // it states no range of its own: it stays until the Province removes it, and the owner is told once, to look at it
+    const lasting = { section: "Region 4", water: "LARDEAU RIVER", effective: "April 1, 2025", change: LIFTS };
+    expect((undatableEvent([lasting], "2026-04-02T00:00:00Z")[0]!.data as { undatable: { why: string }[] }).undatable.map((b) => b.why)).toEqual([NOT_ONE_RANGE]);
+    expect(inSeasonSpan({ ...effectiveDates(lasting.effective), parsed: parseChange(LIFTS) })).toEqual({ from: "2025-04-01", to: null, dated: false });
     expect(parseChange("No fishing July 1-15 fly fishing only")?.window).toEqual({ from_month: 7, from_day: 1, to_month: 7, to_day: 15 });
     // two ranges in one text: no window (the app reads it as undated, never one of the two)
     expect(parseChange("No Fishing September 1 to October 31 Trout/char daily quota = 1 and bait ban, June 15 to August 31")?.window).toBeUndefined();

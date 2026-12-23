@@ -482,6 +482,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       counts = {
         rows: s.rows, sections: s.sections, pageChanged: s.changed ? 1 : 0,
         unmatched: s.feed?.unmatched ?? 0, new: s.feed?.new ?? 0, changed: s.feed?.changed ?? 0, removed: s.feed?.removed ?? 0,
+        moved: s.feed?.moved ? 1 : 0, linked: s.feed?.linked ? 1 : 0,
       };
       summary = { ...counts, first: s.first, diff: s.diff };
       events.push(...s.events);
