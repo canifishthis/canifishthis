@@ -22,6 +22,8 @@ day's answer. So Facts needed DFO's salmon file, and said "Keep" on a river that
 - Facts does not read the salmon file any more, so nothing there can be out of date or missing.
 - The Rules tab's own fish sheet is as it was.
 - It also ends isbug-fix-serious-3 on Facts: a tidal part could keep the salmon answer of the part opened before it.
+- isbug-fix-serious-4, the same on the Rules tab: T1682 (main, 2026-12-22) had already ended it. `WaterScreen.tidal.test.tsx` now steps from
+  a part with a salmon answer to a tidal one, and fails without that fix.
 
 ## Checked
 In the web app on staging data, Chilliwack River, 390 px wide: rainbow, steelhead, bull trout, chinook and coho.
@@ -33,3 +35,5 @@ In the web app on staging data, Chilliwack River, 390 px wide: rainbow, steelhea
   "facts tab shouldnt need dfo closures??? this is really silly it shouldnt need rules... just does facts???" (2026-12-22)
 - [x] 2026-12-22 — A tidal part can keep the salmon rules of another part on Facts: a bug? → "yes", with "we dont do tidal tidal should go?
   how is it possible to get to tidal rules...." (2026-12-22)
+- [x] 2026-12-22 — A tidal part can keep the salmon answer of the part opened before it on the Rules tab: a bug? → "yes", for “Yes, fix it: a
+  tidal part shows no salmon answer.” (2026-12-22)
