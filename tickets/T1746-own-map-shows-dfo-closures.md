@@ -1,10 +1,10 @@
 # T1746 — A stretch DFO closes to all fishing is not red on the water's own Map
 
-Status: IN PROGRESS — built on its branch, waits for the owner's answer
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1746 | A stretch DFO closes to all fishing is not red on the water's own Map | IN PROGRESS | — | the owner's answer, then the pull request |
+| T1746 | A stretch DFO closes to all fishing is not red on the water's own Map | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -27,5 +27,6 @@ On a link straight to a water the website did not read them either (45 seconds w
 files are read after it is painted. The large ones (about 1 MB in all) only on a day when DFO closes some stretch, as on the Rules map.
 
 ## Owner
-- [ ] 2026-12-23 — Fix river stretches DFO closed to all fish, not shown red on their own Map? (asked on a card, with a picture).
-  2026-12-22 (Vancouver): "Later, with the others". So it waits on the findings page; nothing is merged before a yes there
+- [x] 2026-12-23 — Fix river stretches DFO closed to all fish, not shown red on their own Map? (asked on a card, with a picture).
+  2026-12-22 (Vancouver): "Later, with the others". Then on the findings page, 10:29 PM: "yes", on
+  "Yes, fix it :: The river's own map is red too. The fix is built."
