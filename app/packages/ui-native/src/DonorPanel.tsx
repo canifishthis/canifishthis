@@ -39,7 +39,8 @@
  */
 import type { SectionKey } from "@app/core";
 import { Divider } from "./Divider";
-import { CONDITIONS_WORDS, now } from "@app/core";
+import { CHANGE_WORDS, CONDITIONS_WORDS, now } from "@app/core";
+import { About } from "./StationChart";
 import { useState, type ReactNode } from "react";
 import { LayoutChangeEvent, View } from "react-native";
 import { Text } from "./Text";
@@ -306,11 +307,15 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           </Text>
         </View>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
-        {(globalThis as { __opt?: string }).__opt === "B" && horizon === "change" && vm.rank ? <>
-          <Text style={{ ...TYPE.meta, color: palette.ink }}>{`${vm.rank[0]!.value} at its ${vm.rank[0]!.label.toLowerCase()}.`}</Text>
-          <Fold palette={palette} label="More about this change">
-            <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text><Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
-          </Fold></> :
+        {vm.change && (globalThis as { __opt?: string }).__opt !== "C" ? <>
+          {(globalThis as { __opt?: string }).__opt === "A" ? vm.change.rows.map((row) => (
+            <View key={row.label} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2, paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
+              <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
+              <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{row.value}</Text>
+            </View>)) : <Text testID="change-line" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.change.line}</Text>}
+          <About palette={palette} label={CHANGE_WORDS.more} testID="spot-change-more">
+            {vm.change.more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
+          </About></> :
         vm.rank ? vm.rank.map((row) => (
           <View key={row.label} testID="estimate-rank-row" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2,
                                                                     paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>

@@ -60,6 +60,7 @@ export * from "./dayLink";
 export * from "./basinDays";
 export * from "./gaugeSide";
 export * from "./change";
+export * from "./changeWords";
 export * from "./chartZoom";
 export * from "./photoZoom";
 export * from "./photoViewer";

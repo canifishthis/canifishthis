@@ -3,7 +3,7 @@ import { type DonorRow, type Horizon, type PanelAnswer, type Quantity, type Wate
          type StationId } from "@app/data";
 import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBecause, donorCounted, donorDetailLine, donorFacts, donorRelation, donorLastReport,
          donorPinTitle, donorReads, donorReason, donorRowLabel, donorSilent, donorVotes, donorWeightLine,
-         estimateHeadline, estimateRange, changeRank, estimateRank, type EstimateRankRow, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords,
+         estimateHeadline, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
          backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
@@ -143,6 +143,8 @@ export type DonorVM =
       range: string;
       /** (T1517) the rank said once, as three short rows (Rank, Sure, From); null under Change, which says `sentence` and `range` */
       rank: readonly EstimateRankRow[] | null;
+      /** (T1824) under Change: the answer in one short line, and the short sentences in the fold under it; null on every other view */
+      change: ReturnType<typeof spotChange> | null;
       /**
        * (T367) WHERE THE ESTIMATE SITS, 0–1: the estimate and its interval, for the tile's scale bar on the map's own
        * ramp — the flow ramp (a percentile), or under Change the change ramp (the change's coded ratio, falling ←
@@ -411,7 +413,8 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     headlineSuffix: isAhead(o.horizon) && o.horizon !== "change" ? CONDITIONS_WORDS.byThen : null,
     sentence: estimateSentence(e, o.horizon, value.changeEnds),
     range: estimateRange(e, o.day, o.horizon, value.areaKm2),
-    rank: o.horizon === "change" ? ((globalThis as { __opt?: string }).__opt === "C" ? null : changeRank(e)) : estimateRank(e),
+    rank: o.horizon === "change" ? null : estimateRank(e),
+    change: o.horizon === "change" ? spotChange(e, value.changeEnds, value.areaKm2) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },
     horizons: horizonChips(o.horizon, o.rankedIn ?? o.quantity),
