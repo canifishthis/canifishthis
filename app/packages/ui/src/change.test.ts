@@ -326,6 +326,15 @@ describe("the chart's run under Change (T144 review: owner \"no elf\")", () => {
   });
 });
 
+describe("(T1824) the chart goes the way the words go", () => {
+  it("a run the feed calls steady that falls by 30 % draws each day's lowest flow and marks the low day", () => {
+    const flat = { day: "2026-12-23", ratio: 1 }, days = [["2026-12-23", 10, 10], ["2026-12-24", 8, 9.5], ["2026-12-25", 7, 9]] as const;
+    const c = { dir: "steady", base: 10, peak: flat, trough: { day: "2026-12-25", ratio: 0.7 }, days, models: ["CLEVER"], reach: {} } as unknown as SourceChange;
+    const chart = changeView([], new Date(2026, 11, 23), null, { width: 200, height: 40 }, c).chart!;
+    expect([chart.mark?.x, chart.label]).toEqual([200, ""]);
+  });
+});
+
 describe("(T398) forecastDrawn — ELF is opt-in, a forecast can always be switched off", () => {
   const elf = [{ model: "ELF" }], both = [{ model: "CLEVER" }, { model: "ELF" }];
   it("untouched: drawn unless ELF is the only model, none while the runs are unknown", () => {

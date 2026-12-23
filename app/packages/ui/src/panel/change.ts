@@ -1,5 +1,5 @@
 import { CHANGE_LOW_WATER, CHANGE_POLICY, changeBrief, changeMore, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
-         changeSourceName, changeSparkWords, CONDITIONS_WORDS, ratioShort, type RunChange, type SourceChange } from "@app/core";
+         changeSourceName, changeSparkWords, CONDITIONS_WORDS, ratioShort, saidDir, type RunChange, type SourceChange } from "@app/core";
 import type { Horizon } from "@app/data";
 
 /* ------------------------------------------------------------------ expected change (T52) ---- */
@@ -58,7 +58,7 @@ export interface ChangeChartVM {
 export function changeChart(lead: { model: string; change: RunChange }, parts: readonly { model: string; change: RunChange }[],
                             today: string, w: number, h: number): ChangeChartVM | null {
   const c = lead.change;
-  const fall = c.dir === "fall";
+  const dir = saidDir(c), fall = dir === "fall";      // (T1824) the way the words say it goes
   const days = c.days.map(([d]) => d);
   if (days.length < 2 || !(c.base > 0)) return null;
   const ratiosOf = (r: RunChange) => new Map(r.days.map(([d, lo, hi]) => [d, Math.max(1e-3, (fall ? lo : hi) / r.base)]));
@@ -90,7 +90,7 @@ export function changeChart(lead: { model: string; change: RunChange }, parts: r
   return {
     series, grid,
     days: [0, mid, days.length - 1].map((i) => ({ x: x(i), label: changeDay(days[i]!, today) })),
-    mark: c.dir !== "steady" && mi >= 0 && lr !== undefined ? { x: x(mi), y: y(Math.log(lr)), label: words.mark } : null,
+    mark: dir !== "steady" && mi >= 0 && lr !== undefined ? { x: x(mi), y: y(Math.log(lr)), label: words.mark } : null,
     handovers: stops.map((s) => ({ x: Math.round(((x(s.at) + x(s.at + 1)) / 2) * 10) / 10, model: s.model })),
     label: words.label + stops.map((s) => `; ${s.model}'s forecast ends ${changeDay(s.day, today)}`).join(""),
   };

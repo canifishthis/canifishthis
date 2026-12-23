@@ -46,12 +46,26 @@ describe("what the fold says", () => {
     ]);
   });
   it.each<[string, SourceChange, string]>([
-    ["still high where a forecast ends", { ...rise("2026-12-25", 1.6, { until: "2026-12-27" }), models: ["CLEVER", "COFFEE"], reach: { COFFEE: "2026-12-27" } },
-      "The water is still high when the COFFEE forecast ends."],
+    ["still more water where a forecast ends", { ...rise("2026-12-25", 1.6, { until: "2026-12-27" }), models: ["CLEVER", "COFFEE"], reach: { COFFEE: "2026-12-27" } },
+      "The river still has more water than today when the COFFEE forecast ends."],
     ["still rising on the last day", rise("2027-01-01", 1.6), "The water is still rising on the last day shown."],
     ["still falling on the last day", fall("2027-01-01", 0.6), "The water is still falling on the last day shown."],
-    ["a rise that stays", rise("2026-12-25", 1.6), "The water stays high after that."],
+    ["one model, no more to say: whose forecast it is", { ...rise("2026-12-25", 1.05), dir: "steady" }, "This is the CLEVER forecast."],
+    ["a rise that stays", rise("2026-12-25", 1.6), "The river still has more water than today after that."],
   ])("%s", (_n, c, want) => expect(changeMore(c, [], TODAY)[0]).toBe(want));
+});
+
+it("a very low river that doubles is never called high", () => {
+  expect(changeMore(rise("2026-12-25", 2, { percentile: 0.12 }), [], TODAY)).toEqual([
+    "Lower than normal for the time of year.", "The river still has more water than today after that.", "This is the CLEVER forecast."]);
+});
+
+describe("a change the feed calls one for its rank alone", () => {
+  it("is as much water as today: no day of most water, and the fold gives the rank", () => {
+    const c = rise("2026-12-25", 1.15, { percentile: 0.8 });
+    expect([changeBrief(c, TODAY), ...changeMore(c, [], TODAY)]).toEqual([
+      "The river stays about the same.", "Higher than normal for the time of year.", "This is the CLEVER forecast."]);
+  });
 });
 
 describe("this spot's change, from nearby gauges", () => {
