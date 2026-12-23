@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 01:45Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 01:55Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -6,8 +6,9 @@ Arm a PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N or
 pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600-files/cloud-mac-checks.md, on main or the PR's branch.
 ## A. The bigger 1.1.0 (Dawson picked "All fixes, stocking next"; plan: tickets/T1606-files/plan-1-1-0.md, #1215; its dates are proposals)
 1. The small 1.1.0 is STOPPED: no `release --final 1.1.0`, no new rc from release/1.1.0 as it is, nothing pushed onto that branch, build 63 to
-   no store. Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag. Start the plan's steps only on Dawson's word.
-2. Before the cutoff (proposed Sat Dec 26, 6 PM Vancouver): B1 to B3. Then the data build (C, proposed Sun Dec 27). 3. After it and the data PRs: merge main into release/1.1.0 as in part 2 of the plan, new What's new bullets, then rc.2.
+   no store. Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag. Ask Dawson before you start the part after the cutoff.
+2. Before the cutoff (proposed Sat Dec 26, 6 PM Vancouver): B1 to B3. Then the data build (C, proposed Sun Dec 27).
+3. After it and the data PRs: merge main into release/1.1.0 as in part 2 of the plan, new What's new bullets, then rc.2.
 4. Only if v1.0.0's website is rebuilt on January 1: check the finished build for pages without rules. This must print nothing:
    `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
 5. On rc.2, still owed: T733 two quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone shots (T1206, T1611,
@@ -30,7 +31,6 @@ Not needed for 1.1.0, only if there is time:
 
 ## C. The one data build (for 1.1.0)
 All of it is on its own page: `git show origin/notes:mac-data-build.md`. One small step there can be done now (T1660's cause).
-
 ## D. Release pass on a phone (blocks no merge)
 Its own page: `git show origin/notes:mac-phone-pass.md`.
 
