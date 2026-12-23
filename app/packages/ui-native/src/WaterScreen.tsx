@@ -25,7 +25,7 @@
 import { ErrorState } from "./ErrorState";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView } from "react-native";
-import { NET_WORDS, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
+import { NET_WORDS, inSeasonUnplaced, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearIfFished, gearTabsFor, licenceIfFished, licenceTabFor, regsLapsedNote, drawnRegsOf, regsSourcesOf, withDrawnSources, salmonBookSourcesOf, salmonShowsDfo, salmonWithPdf, troutSourcesOf, waterPagesOf, salmonGlance, salmonStampsFor, salmonStripOf, WATER_BACK, WATER_SCREEN_WORDS, WORDS, type RegsTarget, bcNow, now as clockNow, NO_ACCESS_DRAW } from "@app/core";
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
@@ -176,13 +176,13 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const inSeasonLines = useReleaseLines(loader ?? null);
   const { banners: inSeason, pending: inSeasonComing } = useInSeasonBanners(store.value ?? null, inSeasonLines, inSeasonPage, day);
   // (T236) the page's foot: how current the regulations, the salmon feed and the in-season changes are
-  const inSeasonAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
+  const inSeasonData = useContext(InSeasonContext).data, inSeasonAt = inSeasonData?.feed.fetchedAt ?? null;
   // (T227) the day's book gear as if open, for a day only salmon may be fished (core `gearIfFished`)
   const gearAnyway = useMemo(() => (inputs.value ? gearIfFished(inputs.value, d.today) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs and the day
     [inputs.value, d.today.month, d.today.day]);
   // (T670 G5) the open day's Licence tab, for a day game fish are closed and salmon is not (core `licenceTabFor`)
-  const licenceAnyway = useMemo(() => (inputs.value ? licenceIfFished(inputs.value, who) : null),
+  const licenceAnyway = useMemo(() => (inputs.value ? licenceIfFished(inputs.value, who, d.today) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs, the day and the angler
     [inputs.value, d.today.month, d.today.day, who]);
   // THE SHOWN PAGE: (T796 A6) a DFO "Finfish closure" on the page's stretch that day closes the whole page, trout included
@@ -298,7 +298,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
                   // (T54, T367) the access notices: pinned strips under the header
                   access={access.value ?? NO_ACCESS_DRAW}
                   placeChips={placeChips.value ?? undefined}
-                  inSeason={inSeason}
+                  inSeason={inSeason} inSeasonMissing={inSeasonData && inSeasonUnplaced(inSeasonData) ? inSeasonData.feed.source : null}
                   asOf={asOfLine({ release: loader.manifest ?? null, inSeasonAt, now: clockNow(),
                                    salmonAt: salmon.value ? salmon.value.feedAt ?? null : undefined })}
                   salmon={salmonShown ? ({ actions, images }) => <SalmonCard card={salmonShown} palette={palette} actions={actions} images={images} stamps={salmonStampsFor(salmonShown, page.keep.salmonStamps)} />

@@ -186,10 +186,15 @@ export function sideOf(s: Settled, fams: readonly string[]): CaveatVM | null {
       cap(parts(r).side || WORDS.HALF_ONLY(String(r.f.side))) + (parts(r).where ? " · " + parts(r).where : ""), r)) };
 }
 
-/** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). */
+/** (T1750) A closure to an age: the book's Youth/Disabled Accompanied Waters (p.4), closed to every adult who is not a disabled
+ *  resident or a companion. Read from the rule's stored `closed_to`, never its words. */
+const closedToAge = (r: RuleView): boolean => !!(r.f.closed_to as { age?: readonly string[] | null } | null | undefined)?.age?.length;
+
+/** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). (T1750) `hot`: one of
+ *  them closes the water to an age, so the note is drawn as a red warning. */
 export function anglerOf(s: Settled): CaveatVM | null {
   if (!s.anglerclosed.length) return null;
-  return { kind: "angler", hot: false, title: WORDS.ANGLER_TITLE, calm: null, later: null,
+  return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
     items: s.anglerclosed.map((r) => item([text(r.export.label)], null, r)) };
 }
 
