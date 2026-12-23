@@ -175,6 +175,8 @@ describe("what a reader sees", () => {
     expect(spotLinkDay("2026-12-14")).toBe("14 Dec 2026");
     expect(spotLinkDay("")).toBe("");
     expect(spotLinkVisitDay(Date.UTC(2026, 11, 15, 5, 0))).toBe("14 Dec 2026");
+    // (T1701) a winter before March 2026 was UTC-8: 23:47 on the 9th
+    expect(spotLinkVisitDay(Date.parse("2023-01-10T07:47:00Z"))).toBe("9 Jan 2023");
   });
   it("the words, whole", () => {
     expect(SPOT_LINK_WORDS.ask).toBe("Add this spot to your spots?");

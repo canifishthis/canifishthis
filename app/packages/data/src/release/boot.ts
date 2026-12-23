@@ -30,7 +30,7 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, sweepStore,
+import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, sweepMaps, sweepStore,
          synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
@@ -45,7 +45,8 @@ import type { Region } from "../pack.generated";
 export interface ReleasePlatform {
   releaseOpener(at: { wasmBase: string; installed: (name: DbName) => { dir: string; file: string } | null; net?: Net | null }): Opener;
   releaseCache(name?: string): Promise<{ readonly kind: string; get(url: string): Promise<Uint8Array | null>;
-                                         put(url: string, bytes: Uint8Array): Promise<void> }>;
+                                         put(url: string, bytes: Uint8Array): Promise<void>;
+                                         keepOnly?(urls: readonly string[]): Promise<void> }>;
   releaseSource(m: Manifest, at: { base: string; cache: Awaited<ReturnType<ReleasePlatform["releaseCache"]>>;
                                    held: Held | null; fetch?: typeof fetch; net?: Net | null }): ReleaseSource;
   device(fetchImpl?: typeof fetch, bg?: BackgroundNative | null): {
@@ -210,7 +211,8 @@ export function queueItems(m: Manifest, held: Held | null, base: string): BgItem
   return [
     ...dataFiles(m, held).map((f) => ({ url: `${base}${f.url}`, file: "data", bytes: f.e.bytes, path: f.path, whole: true })),
     // (T1447) the tiles' patch in place of the archive when one rebuilds it from the held tiles
-    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path }; }),
+    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path,
+      ...(b.patch ? { instead: `${base}${b.url}` } : {}) }; }),
   ];
 }
 
@@ -368,6 +370,9 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       paint = await loader.paint();
     }
     const tileKeys = await keys;
+    // (T1706) the release opened: the files of the ones before it go (each release is its own urls, up to 65 MB, and none was
+    // ever deleted). Not waited for. A tab still open on an older release downloads again what it needs
+    void cache.keepOnly?.(Object.values(m.files).flatMap((x) => (x ? [`${o.releaseBase}${x.url}`] : []))).catch(reportFailure);
     // (T1692) the whole set, as the install names one: with its files left out, the release in use read as a new one
     const held = pointerFor(m);
     const stage = async (next: Manifest, onProgress?: (p: Progress) => void): Promise<StageOutcome> => {
@@ -562,6 +567,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   // (T1590) what a stage stopped part way left in the store, that no record names: deleted before any stage starts (a
   // record that cannot be read deletes nothing, said); a failure is reported and the boot goes on
   await sweepStore(dev.fs).catch((e: unknown) => { reportFailure(e); });
+  // (T1697) and the map files of an update a newer release overtook
+  await sweepMaps(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
 
   const now = held;
   // (T919 c) a pack an install killed after its swap left behind: spent, removed (a failure is reported, the boot goes on)

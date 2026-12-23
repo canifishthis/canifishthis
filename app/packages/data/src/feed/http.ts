@@ -24,6 +24,7 @@ import { FeedNeedsNewerApp, readingCurrentNow, readingCurrentUntil, gaugeFeedRef
 import type { Aged, Forecast, Parameter, Reading, StationId } from "../index";
 import type { AheadDays, StationChange } from "../panel";
 import { fetchJsonResilient } from "../net/fetch";
+import { keepCopy } from "../notify/conditional";
 import type { GaugeHistory, ObsFile } from "./history";
 
 /** The forecast exactly as the publisher writes it — both quantities, unpicked. */
@@ -339,8 +340,8 @@ export async function fetchObs(base: string, fetchImpl: typeof fetch = fetch,
   } catch (e) {
     if (isFeedTooNew(e) && held) {
       // (T676 L2) remembered beside the kept copy, by its validator; with none there is nothing to ask with (said)
-      if (got.etag) held.write(JSON.stringify({ url, ...(kept ? { etag: kept.etag, value: kept.value } : {}),
-                                                refused: { etag: got.etag, need: e.need } }));
+      if (got.etag) keepCopy(held, url, JSON.stringify({ url, ...(kept ? { etag: kept.etag, value: kept.value } : {}),
+                                                         refused: { etag: got.etag, need: e.need } }));
       else console.info(`[obs] ${url}: refused as newer than this app, with no ETag; the next check reads it whole again`);
     }
     throw e;
@@ -348,10 +349,10 @@ export async function fetchObs(base: string, fetchImpl: typeof fetch = fetch,
   const why = gaugeFeedRefusal(got.value, "obs");    // (T557)
   if (why) throw new Error(`${url}: ${why}`);
   if (held) {
-    if (got.etag) held.write(JSON.stringify({ url, etag: got.etag, value: got.value }));
+    if (got.etag) keepCopy(held, url, JSON.stringify({ url, etag: got.etag, value: got.value }));
     else {
       // no validator from the origin: nothing to ask with next time, so every run is a whole read (said, not hidden)
-      held.write("");
+      keepCopy(held, url, "");
       console.info(`[obs] ${url}: no ETag in the answer; the next check reads the whole file again`);
     }
   }

@@ -81,7 +81,7 @@ export function AddSpot(props: AddSpotProps) {
   if (view.kind === "parking")
     return <ParkingPick palette={palette} tiles={tiles} theme={theme}
                         camera={{ ...(add.parking ?? add.point ?? camera), zoom: 15 }} point={add.parking}
-                        onPoint={add.setParking} onCancel={() => add.setView({ kind: "steps" })}
+                        onPoint={add.setParking} onCancel={add.cancelPick}
                         onUse={() => add.setView({ kind: "steps" })} />;
   if (add.cap.busy) return <Busy palette={palette} label={W.reading} />;
 
@@ -135,7 +135,7 @@ export function AddSpot(props: AddSpotProps) {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Button palette={palette} label={visitSave ? W.saveVisit : W.save} onPress={() => void add.save()} busy={add.cap.busy} testID="add-save" />
+            <Button palette={palette} label={visitSave ? W.saveVisit : W.save} onPress={() => void add.save()} busy={add.cap.busy || add.cap.photos.busy} testID="add-save" />
           </View>
         </View>
       )}
