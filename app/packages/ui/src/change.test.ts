@@ -171,7 +171,13 @@ describe("the Change block for the charted gauge", () => {
                            { model: "CLEVER", change: SPIKE }], TODAY, ATTRIBUTION, { width: 40, height: 40 }, JOINED);
     expect([vm.runs, vm.models, vm.caveat, vm.note, vm.none, vm.attribution]).toEqual([
       [{ model: "CLEVER and COFFEE together", part: false,
-         line: "Rises to about 30× today's flow on Sun (higher than 8 days in 10, higher than normal for the time of year), back down by Tue." }],
+         line: "Rises to about 30× today's flow on Sun (higher than 8 days in 10, higher than normal for the time of year), back down by Tue.",
+         // (T1824) what the page shows: the short sentence, and its fold
+         brief: "On Sunday the river has the most water: about 30 times as much as today.",
+         more: ["Higher than normal for the time of year.", "The water is back down by Tuesday.",
+                "CLEVER forecast: on Monday the river has the most water, about 25 times as much as today.",
+                "COFFEE forecast: on Sunday the river has the most water, about 45 times as much as today.",
+                "The COFFEE forecast ends on Monday. After that, the line is CLEVER alone."] }],
       "Models: CLEVER rises to 23× (Mon) · COFFEE rises to 44× (Sun)",
       null, "COFFEE runs to Mon; after that, CLEVER alone.", null, ATTRIBUTION]);
     // one chart: the station's line bold first, each model thin; 1× always a gridline; the peak marked
