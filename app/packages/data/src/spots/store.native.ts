@@ -130,6 +130,11 @@ export function openZoomButtonsStore(): { read(): string | null; write(text: str
   return fileStore("zoom-buttons.txt");
 }
 
+/** (T1695) The Settings "Colours" choice (a theme's name; nothing stored = the phone's own light or dark), a small file of its own. */
+export function openThemeStore(): { read(): string | null; write(text: string): void } {
+  return fileStore("theme.txt");
+}
+
 /** (T1458) The "Units" choice ("metric" | "imperial"; nothing stored = metric), a small file of its own: T1397's Depth units file, so an older "feet" reads as imperial. */
 export function openUnitsStore(): { read(): string | null; write(text: string): void } {
   return fileStore("depth-unit.txt");

@@ -720,7 +720,10 @@ class Body:
             raise TableError(f"trout table: the group on row {home} mixes trout or char with {sorted(set(species) - TC)}")
         box_n = root["n"]
         if box_n is None:
-            raise TableError(f"trout table: the trout group on row {home} has no daily number")
+            # (T1716) named by its fish and its rule: a book row "daily quota = unlimited" for a trout or char lands here
+            raise TableError(f"trout table: rule {self.rules(row['pool']).key} gives no daily number for "
+                             f"{', '.join(common.sp_name(S) for S in species)} (row {home}; a quota printed as "
+                             f"\"unlimited\"?), and the table has no words for that")
         if A_RAISED_SHARE_IS_A_BAND:
             # T834: a stream share a water's own quota RAISED below the total, holding every kind of the group (the
             # group's count clause as that quota's: the Peace River's lake trout 3 over Zone 7's 2 from streams), IS

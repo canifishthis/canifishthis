@@ -28,8 +28,15 @@ vi.mock("react-native", async (importOriginal) => {
   });
   return { ...rn, TextInput: Field };
 });
-vi.mock("../MiniMap", () => ({ MiniMap: (p: { marker?: { lat: number; lon: number } | null }) =>
-  <Text testID="mini-map">{p.marker ? `pin ${p.marker.lat},${p.marker.lon}` : "no pin"}</Text> }));
+/** each time a small map OPENED, and where (the real one's camera is where it opens) */
+const opened: string[] = [];
+vi.mock("../MiniMap", async () => {
+  const { useState } = await import("react");
+  return { MiniMap: (p: { camera: { lat: number; lon: number }; marker?: { lat: number; lon: number } | null }) => {
+    useState(() => { opened.push(`${p.camera.lat},${p.camera.lon}`); return null; });
+    return <Text testID="mini-map">{p.marker ? `pin ${p.marker.lat},${p.marker.lon}` : "no pin"}</Text>;
+  } };
+});
 vi.mock("../MapScreen", () => ({
   MapScreen: (p: { highlight?: readonly (string | number)[]; marker?: { lat: number; lon: number } | null;
                    onPressFeature?: (l: string, id: number, lat?: number, lon?: number) => void;
@@ -143,13 +150,41 @@ describe("step 1, Where", () => {
   });
 });
 
+describe("(T1700) Cancel on a map puts back what was there before it opened", () => {
+  // MUTATION: `cancelPick` without the restore -> 49.3000, -122.3000 stays
+  it("Move the pin: a place tapped and cancelled is not kept", async () => {
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    const was = id("add-where").textContent;
+    press("Move the pin");
+    press("tap a point");
+    expect(id("map-pin").textContent).toBe("49.3,-122.3");
+    press("Cancel");
+    expect([step(), id("add-where").textContent, was]).toEqual([2, was, "Chilliwack River · 49.1000, -121.9000Move the pinChange the water"]);
+    // Use this point keeps it
+    press("Move the pin");
+    press("tap a point");
+    press("Use this point");
+    expect(id("add-where").textContent).toBe("Chilliwack River · 49.3000, -122.3000Move the pinChange the water");
+  });
+
+  it("the parking's map: a place tapped and cancelled is not saved as the parking", async () => {
+    await mountAt({ at: { lat: 49.1, lon: -121.9 } });
+    const none = id("add-parking").textContent;
+    press("Pick on the map");
+    press("tap a point");
+    press("Cancel");
+    expect(id("add-parking").textContent).toBe(none);
+  });
+});
+
 describe("Enter coordinates", () => {
   it("decimal degrees or degrees and minutes: the point is shown on the map before step 2; bad input and out-of-B.C. are refused in words", async () => {
     mount();
     await settle();
     press("Enter coordinates");
-    const shown = (text: string) => { type("add-coords-field", text); return [screen.queryByRole("alert")?.textContent ?? null, screen.queryByTestId("add-coords-found")?.textContent ?? null, screen.queryByTestId("mini-map")?.textContent ?? null]; };
-    expect([shown("49.0975, -121.9671"), shown(`49°5.85'N 121°58.03'W`), shown("49.0975, 121.9671"), shown("40.7128, -74.0060"), shown("Vedder")]).toEqual([
+    // the small map moves once the typing rests (T1700)
+    const shown = async (text: string) => { type("add-coords-field", text); await act(async () => { await new Promise((done) => setTimeout(done, 450)); }); return [screen.queryByRole("alert")?.textContent ?? null, screen.queryByTestId("add-coords-found")?.textContent ?? null, screen.queryByTestId("mini-map")?.textContent ?? null]; };
+    expect([await shown("49.0975, -121.9671"), await shown(`49°5.85'N 121°58.03'W`), await shown("49.0975, 121.9671"), await shown("40.7128, -74.0060"), await shown("Vedder")]).toEqual([
       [null, "Found 49.0975, -121.9671", "pin 49.0975,-121.9671"],
       [null, "Found 49.0975, -121.9672", "pin 49.0975,-121.967167"],
       ["Longitude in British Columbia is west. Write it with a minus (-121.9671) or with W (121.9671 W).", null, null],
@@ -165,6 +200,20 @@ describe("Enter coordinates", () => {
     press("Next");
     expect(waiting).toEqual(["map", "Pick the water for this spot. The gauge and readings come from that water.", "true"]);
     expect([step(), id("add-where").textContent]).toEqual([2, "Chilliwack River · 49.0975, -121.9671Move the pinChange the water"]);
+  });
+
+  // MUTATION: drop the map's `key` -> it stays opened on the first digits' point
+  it("(T1700) typed digit by digit, the small map opens on the finished point, not on the first digits'", async () => {
+    mount();
+    await settle();
+    press("Enter coordinates");
+    opened.length = 0;
+    const rest = () => act(async () => { await new Promise((done) => setTimeout(done, 450)); });
+    type("add-coords-field", "49.0975, -121.9");
+    await rest();
+    for (const t of ["49.0975, -121.96", "49.0975, -121.967", "49.0975, -121.9671"]) type("add-coords-field", t);
+    await rest();
+    expect([opened, id("mini-map").textContent]).toEqual([["49.0975,-121.9", "49.0975,-121.9671"], "pin 49.0975,-121.9671"]);
   });
 
   it("back from the coordinates is step 1 again, the text kept for the next time", async () => {
