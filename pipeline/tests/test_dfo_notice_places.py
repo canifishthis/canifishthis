@@ -155,7 +155,7 @@ def _silver_salmon():
     from pipeline.atlas.splits.anchors import resolve_split_defs
     from pipeline.atlas.splits.sectionizer import split_graph_at
     from pipeline.atlas.splits.splits import load_split_defs
-    from pipeline.common.curated import CURATED
+    from pipeline.tests import under_test
     doc = json.loads((Path(__file__).parent / "fixtures" / "silver_salmon_river.json").read_text(encoding="utf-8"))
     rows = []
     for r in (dict(zip(doc["fields"], x)) for x in doc["rows"]):
@@ -169,7 +169,7 @@ def _silver_salmon():
     chains = build_blk_chains(rows, {kuthai: "lake"})
     g = build_stream_graph(chains, rows, {kuthai: "lake"}, {kuthai: "Kuthai Lake"})
     unplaced: list = []
-    defs = [d for d in load_split_defs(str(CURATED.waters.cuts)) if "kuthai_lake" in d.id]
+    defs = [d for d in load_split_defs(str(under_test.curated().waters.cuts)) if "kuthai_lake" in d.id]
     split_graph_at(g, build_section_geometries(chains, rows, {kuthai: "lake"}), resolve_split_defs(defs, chains, unplaced=unplaced))
     assert (len(defs), unplaced, len(blks)) == (2, [], 2)
     return g, build_registry(g, pinned={}, source=None)
