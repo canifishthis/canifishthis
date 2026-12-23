@@ -273,7 +273,7 @@ export function Shell(p: ShellProps) {
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
-                                epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
+                                searching, epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,
@@ -773,7 +773,7 @@ export function Shell(p: ShellProps) {
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openSearched}
                        onClose={search.closeToField}
-                       statusIndex={col.statusIndex} day={mapDay} total={counts?.waters}
+                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
                        active={search.keys.active}
                        // (T1482) a typed point's "Add a spot here": the add flow at that point
@@ -829,13 +829,10 @@ export function Shell(p: ShellProps) {
   // (T1194) a gauge's own page, over the kept Conditions map (`GaugeScreen`); Back returns to the map as it was
   const gaugeView = route.mode === "gauge" && (
     <View key="gauge" collapsable={false} style={{ flex: 1 }}>
-      {screen("gauge", route.station, <GaugeScreen station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
-                onBack={back} onOpenWater={(item) => void nav.opener.item(item as ItemId, "conditions")}
-                // (T1560) the water's card opened on THIS gauge (`gauge=`), the gauge page left first, so Back is the map
-                onOpenWaterOnGauge={(item) => {
-                  go({ type: "close" });
-                  void nav.opener.item(item as ItemId, "conditions", null, false, route.station);
-                }} />, back)}
+      {screen("gauge", route.station, <GaugeScreen key={route.station} station={route.station} source={source} loader={loader} palette={palette} theme={theme} feed={feed}
+                onBack={back} onOpenWater={(item) => void nav.opener.served(route.station, item as ItemId)}
+                // (T1560, T1683) its water's card, at the stretch it stands on, this gauge chosen; the gauge page left first, so Back is the map
+                onOpenHome={() => nav.opener.gauge(route.station)} />, back)}
     </View>
   );
   const body = <View style={{ flex: 1 }}>{browseView}{waterView}{gaugeView}</View>;
