@@ -35,3 +35,8 @@ says. The code refuses it this year: the line of this year would mix two zeros (
 ## Owner
 - [x] 2026-12-23 — the Somass, the tide (r18-gauge-1, 3): "yes" to both.
 - [x] 2026-12-23 — Moffat Creek (r18-gauge-4): yes, "unless it is a constant offset idk".
+
+## Found by the second reading, not here
+- A level alert "above the 90th percentile" at a tidal gauge still compares one moment of the tide (`app/packages/core/src/alerts.ts`).
+- The week before a saved spot places Moffat Creek's daily levels in the old record (`app/packages/data/src/spots/leadup.ts` `weekGauge`).
+Both were so before this ticket. They go to the owner's findings page first.

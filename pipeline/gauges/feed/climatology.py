@@ -166,7 +166,10 @@ SHIFT_SIDE_YEARS = 2
 # (T1827) ONE ODD FIRST YEAR. A split needs two years a side, so a record of few years with ONE year on another zero in front was never
 # cut: 08HB017 (Somass) read 3 to 4 m higher in 2003 than in 2024-2026, and every flood of 2026 then ranked "Normal". A first year this far
 # off, where the years after it agree with each other to within half of the jump, is a shift too (`odd_first_year`).
+# With no flows to match, a season would read as a jump (a gauge put in for the freshet), so the first year must then be a whole one and the
+# others most of one.
 ODD_YEAR_MIN_M = 1.0
+ODD_YEAR_FIRST_DAYS, ODD_YEAR_REST_DAYS = 300, 180
 # a year needs this many mid-flow days (or level days, with no flow) to be a point of the test
 SHIFT_YEAR_DAYS = 20
 #
@@ -284,13 +287,17 @@ def level_record(db, station: str, moves: list[tuple[date, float]] | None = None
             q = fl.get(d)
             if q is not None and lo <= q <= hi:
                 by_year[d.year].append(h)
-    if not fl or sum(1 for v in by_year.values() if len(v) >= SHIFT_YEAR_DAYS) < 2 * SHIFT_SIDE_YEARS:
+    same_flow = bool(fl) and sum(1 for v in by_year.values() if len(v) >= SHIFT_YEAR_DAYS) >= 2 * SHIFT_SIDE_YEARS
+    if not same_flow:
         by_year = defaultdict(list)
         for d, h in lv.items():
             by_year[d.year].append(h)
     points = [(y, _median(v)) for y, v in by_year.items() if len(v) >= SHIFT_YEAR_DAYS]
     shifts = level_shifts(points)
-    if not shifts and (odd := odd_first_year(points)) is not None:
+    days = {y: len(v) for y, v in by_year.items()}
+    whole = same_flow or bool(points) and days[min(points)[0]] >= ODD_YEAR_FIRST_DAYS
+    tested = points if same_flow else [p for p in points if days[p[0]] >= ODD_YEAR_REST_DAYS]
+    if not shifts and whole and (odd := odd_first_year(tested)) is not None:
         shifts = [odd]
     since = shifts[-1] if shifts else None
     pairs = [(fl[d], h) for d, h in lv.items() if d in fl and (since is None or d.year >= since)]

@@ -491,6 +491,7 @@ def _flood_since(rating: list, discharge: float, level: float, pad: float, day: 
 TIDAL_DAY_H = 24.84
 TIDAL_MIN_SPAN_H = 23.0
 TIDAL_MIN_ROWS = 20
+TIDAL_MAX_GAP_H = 3.0        # a longer hole hides a quarter of a wave and pulls the mean to one side
 
 
 def tidal_mean(recent: list) -> float | None:
@@ -505,6 +506,8 @@ def tidal_mean(recent: list) -> float | None:
     end = rows[-1][0]
     day = [(t, lv) for t, lv in rows if (end - t).total_seconds() <= TIDAL_DAY_H * 3600]
     if len(day) < TIDAL_MIN_ROWS or (end - day[0][0]).total_seconds() < TIDAL_MIN_SPAN_H * 3600:
+        return None
+    if any((b - a).total_seconds() > TIDAL_MAX_GAP_H * 3600 for (a, _), (b, _) in zip(day, day[1:])):
         return None
     return sum(lv for _, lv in day) / len(day)
 
@@ -1056,7 +1059,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         if off_datum:
             have = {k: v for k, v in have.items() if k != "level"}
         # (T1827) where the tide moves the level, a whole tidal day's average is ranked, never one moment of it
-        ranked_level = tidal_mean(r["recent"]) if r["station"] in (clim or {}).get("tidal", []) else r["level"]
+        ranked_level = tidal_mean(r["recent"]) if r["level"] is not None and r["station"] in (clim or {}).get("tidal", []) else r["level"]
         param = shown_parameter(have, r["discharge"], r["level"])
         ranked_at = rank_when(today_of[r["station"]])
         band = band_for(have.get(param), ranked_at)

@@ -32,7 +32,7 @@ def test_the_tide_is_averaged_out(case):
     end, n = datetime(2026, 12, 20, 20, tzinfo=timezone.utc), case["hours"] * 60 // case["stepMin"]
     back = [(n - i) * case["stepMin"] / 60 for i in range(n + 1)]
     recent = [[(end - timedelta(hours=b)).isoformat(), case["mean"] + case["amp"] * math.sin(2 * math.pi * (case["phase"] - b) / 12.42), None]
-              for b in back]
+              for b in back if "hole" not in case or not case["hole"][0] <= b <= case["hole"][1]]
     got = pub.tidal_mean(recent)
     assert got is None if case["want"] is None else abs(got - case["want"]) < 0.1
 

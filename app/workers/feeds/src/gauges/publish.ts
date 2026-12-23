@@ -107,6 +107,8 @@ function floodSince(rating: number[][], discharge: number, level: number, pad: n
 const TIDAL_DAY_H = 24.84;
 const TIDAL_MIN_SPAN_H = 23;
 const TIDAL_MIN_ROWS = 20;
+/** publish.TIDAL_MAX_GAP_H: a longer hole hides a quarter of a wave and pulls the mean to one side */
+const TIDAL_MAX_GAP_H = 3;
 
 /** publish.tidal_mean (T1827): the level averaged over the last tidal day of a gauge the tide moves (`recent`: `[time, level, flow]`,
  *  oldest first); null where the readings do not cover one. The record it is ranked against is of whole-day averages. */
@@ -116,6 +118,7 @@ export function tidalMean(recent: readonly (readonly [string, Num, Num])[]): Num
   const end = rows[rows.length - 1]![0];
   const day = rows.filter(([t]) => end - t <= TIDAL_DAY_H * HOUR);
   if (day.length < TIDAL_MIN_ROWS || end - day[0]![0] < TIDAL_MIN_SPAN_H * HOUR) return null;
+  if (day.some(([t], i) => i > 0 && t - day[i - 1]![0] > TIDAL_MAX_GAP_H * HOUR)) return null;
   return day.reduce((s, [, lv]) => s + lv, 0) / day.length;
 }
 
@@ -1080,7 +1083,8 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     let h = climSigs.get(st);
     if (h === undefined) {
       const c = clim || {};
-      h = contentHash(JSON.stringify([envelope[st] ?? null, c.ratings?.[st] ?? null, c.ratingPadM ?? null, c.recentYears?.[st] ?? null]));
+      h = contentHash(JSON.stringify([envelope[st] ?? null, c.ratings?.[st] ?? null, c.ratingPadM ?? null, c.recentYears?.[st] ?? null,
+        c.levelYears?.[st] ?? null, !!c.tidal?.includes(st), c.unsettledLevels?.[st] ?? null]));
       climSigs.set(st, h);
     }
     return h;
@@ -1198,7 +1202,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       have = rest;
     }
     // (T1827) where the tide moves the level, a whole tidal day's average is ranked, never one moment of it
-    const rankedLevel = clim?.tidal?.includes(st) ? tidalMean(r.recent) : r.level;
+    const rankedLevel = r.level !== null && clim?.tidal?.includes(st) ? tidalMean(r.recent) : r.level;
     const param = shownParameter(have, r.discharge, r.level);
     // (T550 item 5) publish.rank_when: ranked on the reading's OWN local date (noon UTC of it), never now's UTC day
     const rankedAt = dayMs(todayOf.get(st)!)! + 12 * HOUR;
