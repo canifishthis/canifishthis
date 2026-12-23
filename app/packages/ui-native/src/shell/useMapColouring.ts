@@ -262,7 +262,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    *  lake mode on Depth), so the answer is held exactly while it is asked */
   const depthAsked = mapTab === "runs" && mm.modes.lake === "surveyed";
   /** (T1296) `fine`: the Depth key adds the shallow lakes' line and steps (only on the Depth map, only while the map draws them) */
-  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
+  const depthSegment = { has: hasDepth, file: lakeColour.file, again: lakeColour.again, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
   // (T1296) every start or stop of the asking drops the answer (Depth picked or left, the tab changed, the pairing lost): the
   // next ask starts afresh, and a late answer that landed while not asked never lights the line on the way back
   useEffect(() => { noteDepthFine(false); }, [depthAsked]);

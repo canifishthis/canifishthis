@@ -6,7 +6,7 @@ Status: OPEN — NEXT AFTER CLOSED TESTING (first); in the next version, after a
 |---|---|---|---|---|
 | T200 | stocked lakes: feed the prepared Stocked mode; NEXT AFTER CLOSED TESTING, first (plan: docs/research/stocking.md; matcher = lake code picks, FISS point + name confirm, frozen reviewed file) | OPEN | — | next version (owner 2026-11-27): the stocking matching reviewed with him first; pick 1 (card look) after the T1189 prototype; Credits and NOTICE name GoFishBC (his permission, 2026-11-26) |
 
-Release: future
+Release: next release
 Affects: data, both apps
 
 Source: owner 2026-10-25 ("at the end, alongside the stocked and bathy maps"); decisions.md "OWNER 2026-10-21 — lake
@@ -63,6 +63,8 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-22 — stocking in 1.1.0 too? owner: "add everything into it even stocking?" → "All fixes, stocking next": "Stocking
+  follows as 1.2.0" (card, 2026-12-22). So this ticket leads the next release.
 - [x] 2026-12-21 — which release? → "This will also come with adopting the August book." and "All the Austin stuff and
   August book can go into 1.2.0 with stocked lakes." (2026-12-21; "Austin" read as "audit", dictated)
 - [x] 2026-11-25 — Picks (defaults first): stocking v1 from open FISS records only / wait for the licence / ask the Society; the look: a card plus the map colour; alerts: later with T234 / now / never; a source lag is fine if the card says "records to <date>": yes / no. → "i got permission to use go fish bc data we are ok" (2026-11-26 00:50: GoFishBC data may be used, so the richer GoFishBC report, not only FISS); the first slice → "Full report on the lake page (Recommended)" (2026-11-26 00:54)
