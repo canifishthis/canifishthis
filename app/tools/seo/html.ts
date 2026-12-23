@@ -98,6 +98,13 @@ export function titleOf(name: string, site: Site, qualifier = ""): string {
   return `${name}${q} regulations`;
 }
 
+/** (T1705) A list page's title with the app's name after it, where both fit 60 characters; else the title alone. The app's name
+ *  is said whole or not at all (it was cut: "… — Can I Fish…"). */
+export function branded(title: string, site: Site): string {
+  const whole = `${title} — ${site.name}`;
+  return whole.length <= 60 ? whole : clip(title, 60);
+}
+
 /** At most 155 characters, cut at a word. */
 export function clip(s: string, max = 155): string {
   const t = s.replace(/\s+/g, " ").trim();

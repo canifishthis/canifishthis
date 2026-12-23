@@ -171,7 +171,7 @@ export function pageReporter(cfg: Pick<GaugeConfig, "crash" | "env" | "release">
 
 async function readJson(fetchImpl: typeof fetch, url: string): Promise<unknown> {
   const r = await fetchImpl(url, { cache: "no-cache" });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${url}`);   // (T1699) the status first: a report keeps 200 characters, and a 5xx is not the app's fault
   return await r.json();
 }
 

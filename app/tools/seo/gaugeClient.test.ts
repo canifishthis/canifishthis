@@ -70,7 +70,7 @@ describe("T487 the gauge page's live half", () => {
   });
 
   it("a failure report is a crash/2 the feeds worker accepts (wire parity); the reader's own line is never reported", () => {
-    const r = crashReport(new Error("https://x/feeds/cards/08MH001.json: HTTP 404"), { env: "staging", release: "r-25a89ce9f8e6" }, new Date(NOW), "0123456789abcdef");
+    const r = crashReport(new Error("HTTP 404: https://x/feeds/cards/08MH001.json"), { env: "staging", release: "r-25a89ce9f8e6" }, new Date(NOW), "0123456789abcdef");
     expect(validateCrash(r)).toMatchObject({ ok: true });
     expect(isEnvironment(new TypeError("Failed to fetch"))).toBe(true);
     expect(isEnvironment(new Error("HTTP 404"))).toBe(false);
@@ -161,7 +161,7 @@ describe("T487 the gauge page's live half", () => {
     expect(text(gone.dom.window.document.getElementById("gauge-credit")!.innerHTML)).toMatch(/The data credit could not be read/);
     await new Promise((r) => setTimeout(r, 0));
     expect(gone.sent.length).toBe(1);
-    expect(JSON.parse(gone.sent[0]!)).toMatchObject({ format: "crash/2", route: "conditions", message: "https://d/f.json: HTTP 404" });
+    expect(JSON.parse(gone.sent[0]!)).toMatchObject({ format: "crash/2", route: "conditions", message: "HTTP 404: https://d/f.json" });
     const off = page("offline");
     await off.run();
     expect(text(off.dom.window.document.getElementById("gauge-credit")!.innerHTML)).toMatch(/could not be read \(no connection\)/);

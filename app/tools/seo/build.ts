@@ -12,6 +12,8 @@
  *   node app/tools/build-seo.mjs --release-dir <folder> --snapshot-only   (no pages: only what the NEXT release is diffed against)
  *   node app/tools/build-seo.mjs --release-dir <folder> --snapshot-only --keep-pages   (T490: upgrade a kept snapshot in place)
  *
+ *   node app/tools/build-seo.mjs --print-day   (T1643: the B.C. day a build started now is for)
+ *
  * The snapshot (each water's rules hash + each page's lastmod) is kept between releases in app/dist/seo-snapshots/
  * <release>.json; a build without `--previous` diffs against the newest kept snapshot of ANOTHER release (the /changes page
  * and sitemap lastmod need it). (T1695) `--production` diffs against the release the PUBLIC site is on instead (`publicPrevious`):
@@ -227,7 +229,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
     try {
       build = await buildSite({
         store, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
-        on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
+        on: a.on, salmon: await a.loader.salmon(), slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
         waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
       parts = await cssParts();
@@ -343,6 +345,8 @@ export function readIosTeamId(env: NodeJS.ProcessEnv = process.env, file = `${ho
  */
 export async function main(args: readonly string[]): Promise<void> {
   const dir = opt(args, "--release-dir"), fixture = args.includes("--fixture"), appDir = opt(args, "--app");
+  // (T1643) the day a build started now is for: what the staging deploy keys a finished build by, then passes as `--date`
+  if (args.includes("--print-day")) return console.log(buildDayOf(bcNow()).iso);
   if (dir && args.includes("--snapshot-only")) return snapshotOnly(dir, args);
   if (dir && args.includes("--check-changes")) return void (await checkChanges(dir, opt(args, "--previous")));
   if ((!dir && !fixture) || (dir && !appDir)) throw new Error("usage: build-seo.mjs --release-dir <folder> --app <web export> | --fixture [--app <web export>]  [--out DIR] [--slug-map FILE --update-slugs] [--production | --previous snapshot.json] [--date YYYY-MM-DD]");
