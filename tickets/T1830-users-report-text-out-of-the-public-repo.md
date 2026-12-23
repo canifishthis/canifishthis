@@ -14,8 +14,8 @@ Play form, the Salmon Foundation pages, the report text), the owner answered "Ye
 pages are T1831.
 
 ## What is wrong
-The privacy page says reports are not published, and this repo is public. Some tickets, most of them closed and in the
-archive, quote what a user wrote in a report. The review's private notes say which ones. This ticket does not, on purpose.
+The privacy page says reports are not published, and this repo is public. Some of its text quotes what a user
+wrote in a report. The review's private notes say where. This ticket does not, on purpose.
 
 ## Work
 1. List every place: the open tickets, `tickets/closed.tsv`, the archive tars, `docs/`, code comments, test data, the `notes`

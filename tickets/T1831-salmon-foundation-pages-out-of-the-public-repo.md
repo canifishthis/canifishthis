@@ -17,7 +17,8 @@ the history".
 `data/source/psf/run_timing/` held three saved pages of the Pacific Salmon Explorer: `run-timing.html`,
 `catch-and-run-size.html` and `biological-status.html`. The permission on file covers "derived run-timing curves and CU-based
 reach assignments, shipped in the free app" (T162), not the pages. They were committed on 2026-09-09 (ac6de14b3), before the
-permission. On 2026-11-05 (772fbf4f0) `.gitignore` got a line for them, but git keeps a file that it already tracks.
+permission. `data/.gitignore` (2026-10-24, f1fe591eb) and `.gitignore` (2026-11-05, 772fbf4f0) each got a line for them, but
+git keeps a file that it already tracks.
 
 ## Work
 1. Take the three pages out of git. `timing.json` (the parsed data) and `fetched.json` (the fetch and permission record) stay.
@@ -26,8 +27,9 @@ permission. On 2026-11-05 (772fbf4f0) `.gitignore` got a line for them, but git 
 
 ## On the Mac
 Pulling the merge deletes the three pages from the checkout. Copy them out first and put them back after: git ignores them
-there. Only `python -m pipeline.runtiming.parse` reads one of them (`run-timing.html`). If the copies are lost,
-`python -m pipeline.runtiming.fetch.explorer` fetches today's pages, which may differ from those of 2026-09-08.
+there. Only `pipeline.runtiming.parse` and `pipeline.runtiming.generate.extract`, both run by hand, read one of them
+(`run-timing.html`). If the copies are lost, `python -m pipeline.runtiming.fetch.explorer` fetches today's pages, which may
+differ from those of 2026-09-08, and writes over the tracked `fetched.json`.
 
 ## Acceptance
 - `git ls-files data/source/psf/run_timing` lists `fetched.json` and `timing.json` only, and `timing.json` has not changed.

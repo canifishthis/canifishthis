@@ -767,8 +767,8 @@ _D = (
             "BC-Copyright", "rfc", ("forecast",), "bc_copyright", shows=("when each forecast was made",)),
     # ---- run timing ----
     Dataset("runtiming", FILE, _at("run_timing"), "Permission", "psf", ("runs",), "psf",
-            page="https://www.salmonexplorer.ca", covers="the saved Salmon Explorer pages and the curves parsed from "
-            "them", shows=("the Run timing map and lines",)),
+            page="https://www.salmonexplorer.ca", covers="the run-timing curves parsed from the Salmon Explorer "
+            "(its saved pages are not in git)", shows=("the Run timing map and lines",)),
     Dataset("nuseds", LIVE, "https://open.canada.ca/data/api/action/package_show?id=c48669a3-045b-400d-b730-"
             "48aafe8c5ee6", "OGL-Canada-2.0", "dfo", ("runs",), "canada",
             shows=("DFO stream counts, to check the lines",)),
