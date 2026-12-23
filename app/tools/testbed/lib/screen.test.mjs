@@ -1,7 +1,7 @@
 // (T603) node --test app/tools/testbed/lib/screen.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, parse, shown, squeezed, cutShort, wayTo, within } from './screen.mjs';
+import { all, bcDay, blankShare, BLANK_AT, chipProblem, find, idOf, inside, labelProblem, pageShift, parse, shown, squeezed, cutShort, wayTo, within } from './screen.mjs';
 
 const node = (id, cls, text, desc, b) => `<node index="0" text="${text}" resource-id="${id}" class="android.widget.${cls}" content-desc="${desc}" bounds="[${b[0]},${b[1]}][${b[2]},${b[3]}]" />`;
 const XML = `<hierarchy>${[
@@ -127,4 +127,16 @@ test('(T1418) cutShort: a text narrower than its characters need at its known si
   const bad = ns.filter((x) => cutShort(x, { fontPx })).map((x) => `${x.text}@${x.box.x1 - x.box.x0}`);
   assert.deepEqual(bad, ['5 km@80']);
   assert.equal(squeezed(ns[0]), false, 'the old 8 px a character check passes the very box this one fails');
+});
+
+test('(T1637) pageShift: the page under a pinned map, from its own texts', () => {
+  const at = (rows) => rows.map(([text, y]) => ({ id: '', text, desc: '', box: { x0: 40, y0: y, x1: 900, y1: y + 40 } }));
+  const page = [['Coquitlam River', 430], ['Pink salmon', 1300], ['Chum salmon', 1500], ['winter', 1700], ['winter', 1760]];
+  assert.equal(pageShift(at(page), at(page), 1225), 0);
+  // the page scrolled up 300: the name on the pinned map stays, and is not counted (it lies above `below`)
+  const up = [['Coquitlam River', 430], ['Chum salmon', 1200 + 30], ['More about this river', 1900]];
+  assert.equal(pageShift(at(page), at(up), 1225), 270);
+  // a text seen twice says nothing; no text in common: null, never 0
+  assert.equal(pageShift(at([['winter', 1700], ['winter', 1760]]), at([['winter', 1700]]), 1225), null);
+  assert.equal(pageShift(at(page), at([['Report a problem with this water', 2100]]), 1225), null);
 });
