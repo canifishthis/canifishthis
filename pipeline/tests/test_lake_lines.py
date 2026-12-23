@@ -1,5 +1,5 @@
 """T1848: a construction line drawn through a lake is the lake's, whatever waterbody key it carries (`atlas/graph/lake_lines.py`)."""
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Polygon, box
 
 from pipeline.atlas.graph.blk_chains import FidRow
 from pipeline.atlas.graph.graph import _assign_owners
@@ -40,3 +40,12 @@ def test_no_such_line_reads_no_polygon():
     def polys(_w):
         raise AssertionError("the polygons are read only when a line needs them")
     assert not give_to_their_lake([_fid("x", "A", 0, 1, [(0, 0), (1, 0)], "1000")], {"lake": "lake"}, polys)
+
+
+def test_an_outline_that_crosses_itself_and_a_line_of_no_length_do_not_stop_the_build(capsys):
+    bow = Polygon([(0, 0), (1000, 1000), (1000, 0), (0, 1000)])
+    fids = [_fid("in", "A", 0, 100, [(900, 400), (900, 600)], "1450", "river"), _fid("out", "A", 0, 100, [(500, 800), (500, 900)], "1450"),
+            _fid("dot", "B", 0, 0, [(900, 500), (900, 500)], "1450")]
+    assert dict(give_to_their_lake(fids, {"lake": "lake"}, lambda _w: {"lake": bow})) == {"lake": 1}
+    assert [f.wbk for f in fids] == ["lake", "", ""]
+    assert capsys.readouterr().out == "  (T1848) 1 lake outline(s) cross themselves, mended for this check: lake\n"

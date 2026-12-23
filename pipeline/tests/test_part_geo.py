@@ -357,6 +357,11 @@ def test_a_lake_flows_out_at_its_outlet_never_into_the_river_that_comes_in():
     assert out("x", f"lake_inlet:{lake}", {7: [1, 2, 3]}, **{}) == 2
     span = {1: (0.0, 400.0, "mouth", "x", 0, 0), 2: (400.0, 900.0, "x", "x", 0, 0), 3: (1900.0, 2400.0, f"lake_inlet:{lake}", "source", 0, 0)}
     assert T.lake_way_out(lake, here, {7: [1, 2, 3]}, span, {**geo, 2: short}) == 2
+    # the river curls back to within 60 m of another shore below its way out: the stretch that begins at the outlet, not the lowest
+    curl = LineString([(-40, 500), (-400, 500)])
+    assert out(f"lake_outlet:{lake}", f"lake_inlet:{lake}", {7: [1, 2, 3]}, **{}) == 2
+    span = {1: (0.0, 400.0, "mouth", "x", 0, 0), 2: (400.0, 900.0, "x", f"lake_outlet:{lake}", 0, 0)}
+    assert T.lake_way_out(lake, here, {7: [1, 2]}, span, {**geo, 1: curl}) == 2
     # one stretch alone, whichever end it touches by, is the only way out there is; side channels carry no measure
     assert out("x", f"lake_inlet:{lake}", {7: [3]}) == 3
     assert out("x", "x", {7: [4]}) is None
@@ -565,10 +570,15 @@ def test_keep_named_reads_the_1_based_handle_and_the_lake_polygons(tmp_path):
              "lake:8": LineString([(0, 0), (3, 0)]), "lake:9": LineString([(0, 0), (4, 0)])}
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE item_section (ord INTEGER, sid INTEGER)")
-    db.executemany("INSERT INTO item_section VALUES (1, ?)", [(1,), (2,), (3,), (4,), (5,)])
+    db.execute("CREATE TABLE item (ord INTEGER, kind TEXT)")
+    db.executemany("INSERT INTO item VALUES (?, ?)", [(1, "stream"), (2, "lake"), (3, None)])
+    db.executemany("INSERT INTO item_section VALUES (?, ?)", [(1, 1), (1, 2), (2, 3), (2, 4), (3, 5)])
     got = T.keep_named(db, build, geoms)
     assert (got[1].length, got[2].length, got[3].geom_type) == (1.0, 9.0, "Polygon")
     assert (round(got[4].bounds[2]), got[5].length) == (50, 4.0)       # T1848: the lake's own box, never its route's
+    db.execute("UPDATE item SET kind = 'stream' WHERE ord = 2")        # a river's own wide water is measured along its line
+    got = T.keep_named(db, build, geoms)
+    assert (got[3].geom_type, got[4].length) == ("Polygon", 3.0)
 
 
 #: (T517 review finding 10) marks with no words: every one is where a SIDE CHANNEL part meets another part — a channel

@@ -29,6 +29,18 @@ Source: the bug hunt (r14-paint-3, r11-land-1, r12-picks-1), confirmed by the ow
 - New parts: only the Ash, the Salmon River (Vancouver Island) and the Fraser. The Ash's channel has no falls sign.
 - On the phone or the web: Kidney Lake and Oyama Lake, Facts: the whole lake is in the picture. Lake Revelstoke on May 20: no red line in the lake.
 
+- BEFORE the build, on the bundle there is now: `SELECT a.ord, a.down_ord FROM water_exit a JOIN water_exit b ON b.ord = a.down_ord AND b.down_ord = a.ord`.
+  The build now stops, late, on any two waters that flow into each other. Expect none but Meadow Creek and its Diversion, which T1686 mends.
+  Another pair: tell the cloud before the build.
+- Creeks that end at the shore of Lake Revelstoke start above the old 1 m, so Facts leave out their drainage, as for every creek that ends in a lake.
+- A new side channel part can stop the answers step for want of a reviewed name (`answers/display/builders.py`): try the Ash, the Salmon and the Fraser first.
+
+## Second review (2026-12-23, an independent agent)
+No change that surely gives wrong rules. Mended after it: three stocked lakes kept their marks ("RICHARD;LAKE #898"); a river's own wide water is
+measured along its line again; an outline that crosses itself no longer stops the build, and the check asks lake by lake (it was slow line by line);
+a lake's way out is the stretch that begins there; a creek that joins a river and its named slough keeps both (`prune._two_names`); the two split tools
+draw as the build does. Not provable here: the counts above, the build's time.
+
 ## Not here
 - The Kitsumkalum River's 235 m in Redsand Lake: both are open on every day tried.
 - r11-land-3 (a river's public dock) waits until the fishing spots that are tagged as docks are taken out.

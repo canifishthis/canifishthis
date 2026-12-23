@@ -187,6 +187,15 @@ def test_mint_waterbody_nodes_gives_an_unnoded_water_a_section():
     assert not g.up_adj.get("lake:111") and not g.down_adj.get("lake:111")   # edgeless by design
 
 
+def test_mint_waterbody_nodes_cleans_a_curated_name_that_is_a_sources_own_spelling():
+    """T1848: a lake with no stream and no gazetted name is named by its curated entry alone, and that can be the stocking list's spelling."""
+    from pipeline.atlas.graph.names import mint_waterbody_nodes
+    from pipeline.common.models import StreamGraph
+    g = StreamGraph(nodes={})
+    mint_waterbody_nodes(g, {"5": (("RICHARD;LAKE #898", ""),), "6": (("MUD   #2", ""),)}, NameSource.override)
+    assert [(n.display_name, n.name_tuples[0].name) for n in g.nodes.values()] == [("RICHARD LAKE #898",) * 2, ("MUD #2",) * 2]
+
+
 def test_mint_waterbody_nodes_never_overwrites_a_real_node():
     from pipeline.atlas.graph.names import mint_waterbody_nodes
     from pipeline.common.models import NameSource, NodeKind, StreamGraph, StreamNode

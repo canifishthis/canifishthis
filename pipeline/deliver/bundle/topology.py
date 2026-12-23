@@ -62,7 +62,9 @@ def keep_named(db: sqlite3.Connection, build_dir, geoms: dict) -> Dict[int, Geom
     # in waterbody_polys.pkl, keyed "lake:<wbk>" like the section handle.
     # (T1848) THE OUTLINE FIRST, the route only where a lake has none: taken from the route, the box of 1,448 lakes held under half of the
     # lake, and Kidney and Oyama lakes opened zoomed in on one end.
-    lakes = [sid for sid in want if handle[sid].startswith("lake:") or handle[sid] not in geoms]
+    # A RIVER may own an outline too (the Stellako's wide water): along it things are measured, so there its line comes first, as before.
+    still = {s for (s,) in db.execute("SELECT s.sid FROM item_section s JOIN item i USING (ord) WHERE i.kind IS NOT 'stream'")}
+    lakes = [sid for sid in want if (sid in still and handle[sid].startswith("lake:")) or handle[sid] not in geoms]
     polys: dict = {}
     polys_p = Path(build_dir) / "waterbody_polys.pkl"
     if lakes and polys_p.exists():
@@ -382,7 +384,9 @@ def lake_way_out(lake: str, here: Geometry, rivers: Dict[int, Sequence[int]], sp
     for d, ss in sorted(rivers.items()):
         stem = sorted((s for s in ss if s in geo and s in span and not span[s][4] and span[s][0] is not None),
                       key=lambda s: (span[s][0], s))
-        at = next((k for k, s in enumerate(stem) if here.distance(geo[s]) <= TOUCH_M), None)
+        near = [k for k, s in enumerate(stem) if here.distance(geo[s]) <= TOUCH_M]
+        # the stretch whose TOP is known to stand in this lake is the way out, though the river curls back to another shore lower down
+        at = next((k for k in near if span[stem[k]][3] == f"lake_outlet:{lake}"), near[0] if near else None)
         if at is None:
             continue
         if at and span[stem[at]][2] == f"lake_inlet:{lake}":

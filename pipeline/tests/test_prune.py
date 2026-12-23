@@ -401,6 +401,24 @@ def test_a_rivers_side_channel_is_the_river_to_a_tributary_but_not_to_the_river_
     assert _same_river(g, "5:0", "1:0", "4:0") and _same_river(g, "5:0", "1:0", "1:9")
     assert not _same_river(g, "5:0", "1:0", "6:0")
     assert not _same_river(g, "1:9", "1:0", "4:0") and _same_river(g, "4:0", "1:0", "1:9")
+    # T1848: a side channel with a name of its own is another water, and a creek that joins both keeps both junctions
+    g.nodes["1:0"], g.nodes["4:0"] = replace(g.nodes["1:0"], display_name="Fraser River"), replace(g.nodes["4:0"], display_name="Nicomen Slough")
+    assert not _same_river(g, "5:0", "1:0", "4:0")
+    g.nodes["4:0"] = replace(g.nodes["4:0"], display_name="FRASER RIVER")
+    assert _same_river(g, "5:0", "1:0", "4:0")
+
+
+def test_a_creek_whose_channels_lead_to_two_named_waters_of_one_code_keeps_a_junction_on_each():
+    """T1848: the Fraser and Nicomen Slough carry one watershed code. A creek that reached each by a removed braid is moved onto both."""
+    def left(slough: str) -> list[str]:
+        own = (NameTuple(slough, NameSource.gazette, gnis_id="21105"),)
+        g = _river([("M:hi", "S:hi"), ("S:hi", "S:lo"), ("S:lo", "M:lo"), ("C:0", "S:lo"), ("B:0", "S:lo"), ("T:0", "B:0"), ("T:0", "C:0")],
+                   [_n("S:hi", "S", name=slough, tuples=own, length=3000.0), _n("S:lo", "S", name=slough, tuples=own, length=3000.0),
+                    _n("C:0", "C"), _n("T:0", "T", wsc=TRIB, name="Small Creek")])
+        g, _n_out, _fids = prune_mainstem_loops(g, reconnect_tributaries=True)
+        return sorted(e.to_node for e in g.edges if e.from_node == "T:0")
+    assert left("Nicomen Slough") == ["M:lo", "S:lo"]
+    assert len(left("Big River")) == 1
 
 
 def test_the_measure_falls_back_to_projection_when_the_braid_left_none():

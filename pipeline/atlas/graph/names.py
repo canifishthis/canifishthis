@@ -725,6 +725,7 @@ def mint_waterbody_nodes(graph: StreamGraph, names: dict[str, tuple], source: Na
         nid = f"lake:{wbk}"
         if nid in graph.nodes:
             continue
+        pairs = [(plain_name(nm), gid) for nm, gid in pairs if nm]     # (T1686) a curated name can be a source's own spelling
         nms = [nm for nm, _ in pairs if nm]
         if not nms and not allow_unnamed:
             continue

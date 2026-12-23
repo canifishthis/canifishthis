@@ -25,19 +25,31 @@ def give_to_their_lake(fids: list, lake_kind: Mapping[str, str], polys: Callable
     import shapely
 
     rows = [r for r in fids if r.edge_type in THROUGH_WATER and str(r.wbk or "") not in lake_kind
-            and r.geometry is not None and not r.geometry.is_empty]
+            and r.geometry is not None and r.geometry.length > 0]       # (a line of no length lies nowhere)
     given: Counter = Counter()
     if not rows:
         return given
-    shapes = sorted(polys(set(lake_kind)).items())
     lines = np.array([r.geometry for r in rows], dtype=object)
-    li, pi = shapely.STRtree([g for _w, g in shapes]).query(lines, predicate="intersects")
+    # The tree holds the LINES and each lake asks it once, prepared: a big lake's outline is then read once, not once per line.
+    tree = shapely.STRtree(lines)
     best: dict[int, tuple[float, str]] = {}
-    for i, j in zip(li.tolist(), pi.tolist()):
-        wbk, poly = shapes[j]
-        share = lines[i].intersection(poly).length / lines[i].length
-        if share >= INSIDE_SHARE and share > best.get(i, (0.0, ""))[0]:
-            best[i] = (share, wbk)
+    mended = []
+    for wbk, poly in sorted(polys(set(lake_kind)).items()):
+        near = tree.query(poly)                     # by box: nearly every lake answers none, and is not looked at further
+        if not len(near):
+            continue
+        if not poly.is_valid:                       # an outline that crosses itself stops every overlay
+            poly = shapely.make_valid(poly)
+            mended.append(wbk)
+        shapely.prepare(poly)
+        whole = shapely.covers(poly, lines[near])
+        meets = whole | shapely.intersects(poly, lines[near])
+        for i, all_in in zip(near[meets].tolist(), whole[meets].tolist()):
+            share = 1.0 if all_in else lines[i].intersection(poly).length / lines[i].length
+            if share >= INSIDE_SHARE and share > best.get(i, (0.0, ""))[0]:     # as deep in two lakes: the lower key keeps it
+                best[i] = (share, wbk)
+    if mended:
+        print(f"  (T1848) {len(mended)} lake outline(s) cross themselves, mended for this check: {', '.join(mended[:20])}")
     for i, (_share, wbk) in sorted(best.items()):
         rows[i].wbk = wbk
         given[wbk] += 1
