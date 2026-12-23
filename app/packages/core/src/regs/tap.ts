@@ -14,7 +14,7 @@
  * Friday. `readingDay`/`weekdayOf`/`monthLastDay` (its leap-year rule) are that module's; this file only refuses a date
  * that does not exist.
  */
-import { CALENDAR_DAYS, DAYS_BEFORE_MONTH, LEAP_DAY, monthLastDay, readingDay, weekdayOf, type Weekday } from "../calendar.generated";
+import { CALENDAR_DAYS, DAYS_BEFORE_MONTH, LEAP_DAY, monthLastDay, readingDay, WEEKDAYS, weekdayOf, type Weekday } from "../calendar.generated";
 import type { Moment } from "../answers.generated";
 import type { Day, Who } from "./model";
 
@@ -72,6 +72,22 @@ export function daySegments(starts: readonly number[], day: number): readonly nu
   const out: number[] = [];
   for (let j = starts.indexOf(starts[s]!); j <= s; j++) out.push(j);
   return out;
+}
+
+/**
+ * (T1705) The next date, after `d` in `year`, on which this key's rules may read differently ("2027-01-01"); null: one reading all year.
+ * A day that reads by weekday reads differently tomorrow, and so does a key with hours (the page says the day's own sunset). The year's turn counts as a change wherever the year has more than one reading.
+ */
+export function nextReadingDate(starts: readonly number[], moments: readonly Moment[] | null, d: Day, year: number): string | null {
+  const iso = (y: number, m: number, dd: number) => new Date(Date.UTC(y, m - 1, dd)).toISOString().slice(0, 10);
+  const { day } = tapDay(d, year);
+  if (moments?.some((x) => x.hours !== null) || (moments && daySegments(starts, day).some((s) => (moments[s]?.weekdays.length ?? 0) < WEEKDAYS.length))) return iso(year, d.month, d.day + 1);
+  if (new Set(starts).size === 1) return null;
+  const next = starts.find((s) => s > day);
+  if (next === undefined) return iso(year + 1, 1, 1);
+  let m = 11;
+  while (DAYS_BEFORE_MONTH[m]! >= next) m--;
+  return iso(year, m + 1, next - DAYS_BEFORE_MONTH[m]!);
 }
 
 /**

@@ -83,6 +83,8 @@ export interface InSeasonLinks {
   // (T673, inseason-links/4) no release: the ranges are read on whatever release this device holds (`inSeasonCover`).
   // (T517) no words ride in the links: every end token is said through the release's `display.ends` (`ends.ts`)
   readonly notices: Readonly<Record<string, { readonly from?: string; readonly to?: string;
+                                              /** (T1690) the date the page printed when from / to were set by hand */
+                                              readonly printed?: string;
                                               readonly waters: Readonly<Record<string, InSeasonWater>> }>>;
 }
 
@@ -167,7 +169,8 @@ export function parseInSeasonLinks(x: unknown): InSeasonLinks | null {
     if (!n || typeof n !== "object" || !n.waters || typeof n.waters !== "object") return null;
     const ws = Object.values(n.waters);
     if (!ws.length || !ws.every(isWater)) return null;
-    if ((n.from !== undefined && typeof n.from !== "string") || (n.to !== undefined && typeof n.to !== "string")) return null;
+    if ((n.from !== undefined && typeof n.from !== "string") || (n.to !== undefined && typeof n.to !== "string")
+        || (n.printed !== undefined && typeof n.printed !== "string")) return null;
   }
   return { format: INSEASON_LINKS_FORMAT, notices: l.notices };
 }
@@ -231,6 +234,15 @@ export function joinInSeason(feed: InSeasonFeed | null, links: InSeasonLinks | n
 /** (T693) The water ids a matched change names that this release does not hold (`absent`): what the report names. */
 export function inSeasonAbsentWaters(c: { readonly waters: InSeasonChange["waters"] }, absent: ReadonlySet<string>): string[] {
   return Object.keys(c.waters ?? {}).filter((i) => absent.has(i)).sort();
+}
+
+/**
+ * (T1782, owner 2026-12-22: marked a bug) Whether a notice is on the waters' TRIBUTARIES too, in the Province's own words: "No fishing
+ * July 30 to September 15, including tributaries.", or a row titled "Granby River’s Tributaries". Only these: "excluding
+ * tributaries", or a rescind that quotes an old rule on tributaries, is not one.
+ */
+export function inSeasonOnTributaries(c: Pick<InSeasonChange, "text" | "water">): boolean {
+  return /\bincluding tributaries\b/i.test(c.text) || /[’']s tributaries$/i.test(c.water.trim());
 }
 
 const MOUTH = "mouth", SOURCE = "source";
@@ -357,7 +369,14 @@ export function inSeasonDates(from: string | null, to: string | null): string | 
   return null;
 }
 
+/** (T1658) The feed holds changes and the file that says which waters they are on did not come: no page can show its own. */
+export const inSeasonUnplaced = (d: { readonly feed: InSeasonFeed; readonly links: InSeasonLinks | null } | null): boolean =>
+  !!d && !d.links && d.feed.rows.length > 0;
+
 export const INSEASON_WORDS = {
+  /** (T1658, owner 2026-12-22, q-words-4 A) a water page's box while `inSeasonUnplaced`: its head and its line */
+  missing: "In-season changes did not load",
+  missingNote: "This page may miss a change or a closure. The app will try again soon.",
   /** (T1031 item 3) the notice's page, as its Source line names it (`tabSources.inSeasonSourcesOf`) */
   source: `${SOURCE_AUTHORITIES.inseason.name} ↗`,
   /** (T1513, owner 2026-12-10 "A: Hide/Show at right") the one notice box's open / close words, at its header's right */

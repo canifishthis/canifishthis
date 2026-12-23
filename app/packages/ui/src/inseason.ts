@@ -9,13 +9,13 @@
  * Informational only: nothing here touches an answer, a status or the map's colours.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, reportFailure, isoDayOf, joinInSeason,
+import { INBOX_WORDS, INSEASON_FAILURES, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonOnTributaries, reportFailure, isoDayOf, joinInSeason,
          inboxDetail, inboxEventKind, inboxMark, inboxMerge, inboxObserve, inboxPrompted, inboxRead, inboxReadAll, inboxTarget, inboxText, inboxUnread, inboxUnreadIds,
-         inboxVM, inboxWantsOpen, parseInbox,
+         inboxVM, inboxWantsOpen, inSeasonUnplaced, parseInbox,
          type InboxArrival, type InboxDetailVM, type InboxState, type InboxVM,
          type InSeasonBannerVM, type InSeasonChange, type InSeasonCover, type InSeasonSection,
          bcNow } from "@app/core";
-import type { InSeasonData, InSeasonSource } from "@app/data";
+import { INSEASON_RETRY_MS, downstreamWater, type InSeasonData, type InSeasonSource, type SectionId, type WaterSource } from "@app/data";
 import type { RegsStore } from "@app/data/regs";
 import { openLineReads, type LineReads } from "@app/data/regs/place";
 import type { ReleaseLoader } from "@app/data/release";
@@ -64,6 +64,8 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
                             release: string | null = null, holds: HoldsWater | null = null): InSeasonNow {
   const tick = usePoll(INSEASON_POLL_MS, !!source);
   const [data, setData] = useState<InSeasonData | null>(null);
+  // (T1658) changes with no links: asked again soon (the source's own wait decides whether it fetches), not in an hour
+  const soon = usePoll(INSEASON_RETRY_MS, !!source && inSeasonUnplaced(data));
   const [failure, setFailure] = useState<string | null>(null);
   const [failureRows, setFailureRows] = useState<InSeasonNow["failureRows"]>(null);
   // (T1049 review) the first answer of this source is in (a later re-ask never makes the page "coming" again)
@@ -85,7 +87,7 @@ export function useInSeason(source: InSeasonSource | null | undefined, epoch = 0
     }, (e: unknown) => { if (live) setAnswered(true); reportFailure(e); });
     return () => { live = false; };
     // (T231) `epoch`: bumped when the update service sees the feed move (the source was told to forget it)
-  }, [source, tick, epoch, release]);
+  }, [source, tick, soon, epoch, release]);
   const today = isoDayOf(bcNow());
   const base = useMemo(() => (data ? joinInSeason(data.feed, data.links, today) : null), [data, today]);
   const waters = useMemo(() => [...new Set((base?.matched ?? []).flatMap((c) => Object.keys(c.waters ?? {})))].sort(), [base]);
@@ -122,6 +124,9 @@ export interface InSeasonPage {
   /** (T517) the page's parts: every piece of the map entry holding the page's part (a live-joined entry is several),
    *  so its coverage is the entry's; null: the whole water's page */
   readonly pieces: readonly number[] | null;
+  /** (T1782) the page is an unnamed creek's, and `item` the named water it runs into: that water's section it meets, and
+   *  the creek's own regions (`useCreekInSeasonPage`) */
+  readonly creek?: { readonly into: number; readonly regions: readonly string[] };
 }
 
 /**
@@ -138,6 +143,27 @@ export function useInSeasonPage(item: { readonly id: string; readonly ord: numbe
   return useMemo(() => (item && pieces ? { item: item.id, ord: item.ord, pieces } : null), [item?.id, item?.ord, key]);
 }
 
+/**
+ * (T1782, owner 2026-12-22: marked a bug) THE IN-SEASON PAGE OF AN UNNAMED CREEK: the links name waters by id and a creek with no
+ * name has none, so "No fishing …, including tributaries" was missing on the creeks it closes. Its page is read as the
+ * named water it runs into (the header's "Tributary of …", `downstreamWater`), at the section where it meets it. Null: a
+ * named water's page, a lake or wetland (RULINGS T1: tributaries are streams), outside B.C., or no named water below it.
+ */
+export function useCreekInSeasonPage(store: Pick<RegsStore, "itemOrd" | "sectionPlace" | "place"> | null,
+                                     source: Pick<WaterSource, "traceToGauge" | "waterFor">,
+                                     section: number | null, kind: string | null): InSeasonPage | null {
+  const asks = !!store && section !== null && kind === "stream";
+  const read = useAsync<{ readonly section: number; readonly page: InSeasonPage | null }>(async () => {
+    const [down, at] = await Promise.all([downstreamWater(source, section as SectionId), store!.sectionPlace(section!)]);
+    if (!down || at === null) return { section: section!, page: null };
+    const [ord, place] = await Promise.all([store!.itemOrd(down.item), store!.place(at)]);
+    if (ord === null) return { section: section!, page: null };
+    return { section: section!, page: { item: down.item, ord, pieces: null, creek: { into: down.section, regions: place.regions.map(String) } } };
+  }, `inseason-creek:${store ? idOf(store) : ""}:${asks ? section : ""}`, asks);
+  // `useAsync` keeps the last key's answer while the next loads: another creek's river is never this one's
+  return asks && read.state === "ready" && read.value.section === section ? read.value.page : null;
+}
+
 /** One change on one page, and where on it (`inSeasonCover`). */
 export interface InSeasonOnPage { readonly change: InSeasonChange; readonly cover: InSeasonCover }
 
@@ -145,6 +171,34 @@ export interface InSeasonOnPage { readonly change: InSeasonChange; readonly cove
  *  the next loads, so an answer for another water is never placed (Fraser's lines read as Pitt's) */
 type WaterLines = { readonly ord: number; readonly water: readonly InSeasonSection[];
                     readonly partOf: ReadonlyMap<number, number> };
+
+async function waterLines(store: Pick<RegsStore, "navRows">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
+                          ord: number): Promise<WaterLines> {
+  if (!(await lines.hasLines())) throw new Error("in-season: this release has no lines file");
+  const nav = await store.navRows(ord);
+  const water = await Promise.all(nav.sections.map(async (s) => {
+    const l = await lines.sectionLine(s.sid);
+    return { sid: s.sid, line: l ? { blk: l.blk, from: l.from, to: l.to } : null };
+  }));
+  return { ord, water, partOf: new Map(nav.sections.map((s) => [s.sid, s.partIx] as const)) };
+}
+
+/**
+ * (T1698) THE PARTS OF `item` THAT NOTICE `c` COVERS, so a notice pressed in the bell opens a page that has it (`openWater.ts`
+ * `covered`). Placed by the pages' own rule (`inSeasonCover`). Null: all of them, or it could not be placed (each page then
+ * shows it, and reports why).
+ */
+export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
+                                  c: InSeasonChange | undefined, item: string): Promise<readonly number[] | null> {
+  if (!c?.waters?.[item] || c.waters[item]!.all) return null;
+  const ord = await store.itemOrd(item);
+  if (ord === null) return null;
+  const w = await waterLines(store, lines, ord);
+  const on = inSeasonCover(c, item, w.water, null, null)?.sections ?? null;
+  if (on === null) return null;
+  const parts = [...new Set(on.map((sid) => w.partOf.get(sid)!))].sort((a, b) => a - b);
+  return parts.length === new Set(w.partOf.values()).size ? null : parts;
+}
 
 /** (no silent fallbacks) what was reported, once per app run: a change shown whole because it could not be placed. */
 const TOLD = new Set<string>();
@@ -170,17 +224,15 @@ function useCoversState(store: Pick<RegsStore, "navRows" | "statics"> | null,
   const { data, pending: feedPending } = useContext(InSeasonContext);
   const iso = isoDayOf(day ?? bcNow());
   const matched = useMemo(() => (data ? joinInSeason(data.feed, data.links, iso).matched : []), [data, iso]);
-  const here = useMemo(() => (page ? matched.filter((c) => c.waters?.[page.item]) : []), [matched, page?.item]);
+  // (T1782) an unnamed creek has the notices of its river that are on tributaries too, in the notice's own region (T623)
+  const creek = page?.creek;
+  const here = useMemo(() => (page ? matched.filter((c) => c.waters?.[page.item]
+      && (!creek || (inSeasonOnTributaries(c) && creek.regions.some((r) => r.toLowerCase() === c.region.toLowerCase())))) : []),
+    [matched, page?.item, creek]);
   const needs = !!page && here.some((c) => !c.waters![page.item]!.all);
   const read = useAsync<WaterLines>(
     async () => {
-      if (!(await lines!.hasLines())) throw new Error("in-season: this release has no lines file");
-      const nav = await store!.navRows(page!.ord);
-      const water = await Promise.all(nav.sections.map(async (s) => {
-        const l = await lines!.sectionLine(s.sid);
-        return { sid: s.sid, line: l ? { blk: l.blk, from: l.from, to: l.to } : null };
-      }));
-      return { ord: page!.ord, water, partOf: new Map(nav.sections.map((s) => [s.sid, s.partIx] as const)) };
+      return waterLines(store!, lines!, page!.ord);
     },
     `inseason-lines:${page?.ord ?? ""}`, needs && !!store && !!lines);
   // (T517) the release's `display.ends`: the words "Where" says (the statics are read once per store, prewarmed). One
@@ -194,14 +246,14 @@ function useCoversState(store: Pick<RegsStore, "navRows" | "statics"> | null,
     const got = read.state === "ready" && read.value.ord === page?.ord ? read.value : null;
     if (!page || tableWait || (needs && (read.state === "loading" || (read.state === "ready" && !got)))) return [];
     const mine = page.pieces ? new Set(page.pieces) : null;
-    const onPage = got && mine ? new Set([...got.partOf].filter(([, ix]) => mine.has(ix)).map(([sid]) => sid)) : null;
+    const onPage = creek ? new Set([creek.into]) : got && mine ? new Set([...got.partOf].filter(([, ix]) => mine.has(ix)).map(([sid]) => sid)) : null;
     const res: InSeasonOnPage[] = [];
     for (const c of here) {
       const cover = inSeasonCover(c, page.item, got?.water ?? null, onPage, table);
       if (cover) res.push({ change: c, cover });
     }
     return res;
-  }, [page?.item, pieces, here, needs, read.state, read.state === "ready" ? read.value : null, table, tableWait]);
+  }, [page?.item, pieces, creek, here, needs, read.state, read.state === "ready" ? read.value : null, table, tableWait]);
   // (no silent fallbacks) a change shown on the whole water because it could not be placed is also reported
   useEffect(() => {
     for (const p of out) {
@@ -403,13 +455,16 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
     setFresh(new Set(inboxUnreadIds(stateRef.current)));
     update(inboxReadAll);
   }, [update]);
+  const matchedNow = useRef<ReadonlySet<string>>(new Set());
+  matchedNow.current = new Set(now.matched.map((c) => c.id));
   const pick = useCallback((id: string) => {
     const s = stateRef.current;
     update((x) => inboxRead(x, [id]));
     const kind = inboxEventKind(s, id);
     if (kind) { close(); onOpenUpdate(kind); return; }
     const to = inboxTarget(s, id);
-    if (!to) { setDetail(id); return; }
+    // (T1698) the notices are not read (yet): no page can show it, nor its part be found, so the bell shows its text
+    if (!to || !matchedNow.current.has(id)) { setDetail(id); return; }
     focus.current = { id, mark: inboxMark(s, id) };
     close();
     onOpenWater(to.item, id);

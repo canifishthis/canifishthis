@@ -2,7 +2,7 @@
  * THE BROWSE TABS' BODIES: the Map and Conditions tabs' ONE map, the Spots tab and the More tab (T62 3.4: out of the
  * Shell, unchanged). The top bar, the search sheet, the legend and the tab bar are the Shell's, drawn over these.
  */
-import { dayLabel, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
+import { dayLabel, PRIVATE_LAND_Z, type NotFishingKind, type SectionKey, type SyncVM, now as clockNow } from "@app/core";
 import { useCallback, useContext, useMemo, useRef, type MutableRefObject } from "react";
 import { Platform, View } from "react-native";
 import { openProbe, type StationId } from "@app/data";
@@ -10,6 +10,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
+import { searchCover } from "../SearchSheet";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
 import { MapDayStrip } from "../DayCalendar";
@@ -40,7 +41,7 @@ const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
-                             photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
+                             photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, appLine = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
@@ -59,6 +60,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   dfoCheckedAt?: string | null;
   /** (T300) the top bar's sync icon state and tap, for the More tab's button */
   sync?: SyncVM | null; onSync?: () => void;
+  /** (T1698) the bell's sentence while this app is too old for new data: More says the same */
+  appLine?: string | null;
   menu: MenuControls; menuInfo?: MenuInfo; mapDay: Date | null;
   onSaveSpot?: (spot: Spot) => void | Promise<void>;
   /** Open the Layers sheet (the Shell's). */
@@ -95,7 +98,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   onRestoreDrawn?: () => void;
 }) {
   const { route, go, tab, back } = nav;
-  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut,
+  const { flowParam, mm, layers, imagery, cond, gauges, lakeFeed, salmonFeed, methodFeed, issueFeed, halvesFeed, mapStatus, noteVisible, noteDepthFine, setZoomedOut, setLandFar,
           vintage } = col;
   const { searching, session, arrive, wideSearch, closeSearch } = search;
   /**
@@ -126,7 +129,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // shell's `rail.fly` / `arrive` (its key unchanged since before the card) would send the map back to the old box, and so would the restore
   // going out after its 3 s (T1506)
   const shellFit = rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
-    : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
+    : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine,
+                                      // (T1735) a phone's results list stands over the map's lower half: the pick is framed above it
+                                      cover: wideSearch ? null : searchCover(insetTop) }
     : arrive;
   const shellKey = shellFit?.key ?? null;
   const restored = useRef<RestoreHold | null>(null);
@@ -229,7 +234,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                             // (T231) the update service's sources and download, for the Updates row
                             updates: syncState.updates
                               ? { sources: syncState.sources, release: syncState.updates.release,
-                                  needsApp: syncState.updates.needsApp ?? null } : null,
+                                  needsApp: syncState.updates.needsApp ?? null, appLine } : null,
                           }}
                     // (T231, T298) a phone downloads whole sets: the mobile-data setting (Always / Ask / Wi-Fi only)
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"
@@ -306,6 +311,7 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                        // it changes, so panning still costs no renders.
                        setZoomedOut((was) => (at.zoom < HANDOVER_Z) === was
                          ? was : at.zoom < HANDOVER_Z);
+                       setLandFar(at.zoom < PRIVATE_LAND_Z);
                      }}
                      view="plain" modes={winOpen && factsWin?.look ? factsWin.look.modes : modes}
                      /*

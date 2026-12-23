@@ -6,7 +6,7 @@ Status: OPEN — found by the staging smoke on v1.1.0-rc.1
 |---|---|---|---|---|
 | T1651 | A plain link opens the Map of a river the Map calls "one part" | OPEN | — | fix, test |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the Mac chat, 2026-12-22: `/?regs=gnis:3062` (Vedder River) on staging.

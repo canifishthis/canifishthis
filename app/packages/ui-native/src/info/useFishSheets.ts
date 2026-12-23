@@ -10,7 +10,7 @@ import { closeForFinfish, closedWithSalmon, salmonWithPdf, withSalmonSheets, typ
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { useAnglerProfile, useDownstreamWater, useMapEntries, usePageSubject, useRegsStore, useRegsTarget, useRegsPage, useRegulations,
-         useSalmonCard, regsDay } from "@app/ui";
+         useFinfishClosure, useSalmonCard, regsDay } from "@app/ui";
 
 export function useFishSheets({ on, source, item, section, part, loader }: {
   on: boolean; source: WaterSource; item: ItemId | null; section: SectionId | null; part: number | null; loader: ReleaseLoader | null;
@@ -33,11 +33,13 @@ export function useFishSheets({ on, source, item, section, part, loader }: {
     [subject, inputs.value?.key?.akey, tidal]);
   const salmon = useSalmonCard(on ? loader : null, store.value ?? null, salmonPage, null);
   const expected = !!loader?.manifest?.files?.salmon && !tidal;
+  // (T1747) the closure on its own: a card that failed on its gear file does not lose it
+  const closure = useFinfishClosure(on && expected ? loader : null, store.value ?? null, salmonPage, null);
   const shown = useMemo(() => (salmon.value && inputs.value ? salmonWithPdf(salmon.value, inputs.value.statics.pdfPages) : null),
     [salmon.value, inputs.value]);
   return useMemo(() => {
     if (!on || !regs || !inputs.value || (expected && salmon.state === "loading")) return null;
-    const page = closedWithSalmon(salmon.value ? closeForFinfish(regs, salmon.value.finfish) : regs, shown, inputs.value.rules);
+    const page = closedWithSalmon(closeForFinfish(regs, closure.words ?? salmon.value?.finfish ?? []), shown, inputs.value.rules);
     return { ...page, sheet: withSalmonSheets(page.sheet, shown) };
-  }, [on, regs, inputs.value, salmon.value, salmon.state, shown, expected]);
+  }, [on, regs, inputs.value, salmon.value, salmon.state, closure.words, shown, expected]);
 }

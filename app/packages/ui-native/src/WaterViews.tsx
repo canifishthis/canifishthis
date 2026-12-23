@@ -21,7 +21,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
-import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
+import { boxWithMarks, infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { LayoutWidthContext, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
@@ -269,7 +269,8 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const access = infoMapAccess(waterKind, facts?.access_points ?? null);
   const lakeMap = waterKind === "lake" && lakeGetsPinnedMap({ charted: chart !== null, access });
   const boxRead = useWaterBoxRead(source, lakeMap ? item : null);
-  const box = boxRead.state === "ready" ? boxRead.value ?? null : null;
+  const lakeBox = boxRead.state === "ready" ? boxRead.value ?? null : null;
+  const box = useMemo(() => (lakeBox ? boxWithMarks(lakeBox, access) : null), [lakeBox, access]);   // (T1829) the marks the key names are on the opened map
   // (T1362, owner 2026-12-04 "A: all four ideas") THE MAP FITS THE LAKE: on a phone its height comes from the lake's shape (core
   // `factsMapFrame`: 160-320 px, with the name chip's and the expand button's room kept clear); in the wide split it is the pane
   const win = useWindowDimensions();

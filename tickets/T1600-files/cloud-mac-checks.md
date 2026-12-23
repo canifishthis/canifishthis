@@ -17,10 +17,24 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 3. #1086 (T1455): the data tier of the curation review tests (`test_curation_review_*`, `--with-data`). Open the
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
 
+3a. #1132 (T1645, salmon notices): on staging run `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`, and
+   wait for (or start) one DFO run. In the Salmon view, Kuthai Lake and Atlin Lake show the card "A DFO
+   rule to check on this water" with the notice's number and dates. Their answers and the feed's `locations` are unchanged.
+
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
+- T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
+   1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
+   2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`
+   3. `scripts/heavy.sh t1455-reach 50 -- .venv/bin/python -m pipeline.atlas.reach.cli --build data/generated/side/t1455/atlas/full_next --out data/generated/side/t1455/reaches/full_next`
+   4. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full data/generated/side/t1455/reaches/full_next`
+   Line 4 ends with exit 0 when the live run was made from the same curated data and the same `main` code. If either
+   moved since, run lines 2 and 3 on this branch's merge base into `side/t1455-base` and compare with that instead.
+
+- T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
+   `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
@@ -56,7 +70,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
     these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
 
+### Both apps, T1670
+19. T1670, the picked day: on a phone, pick August 1 on Anderson River and open Lake trout, Sources. It says "Here, on Aug 1". Go back to
+    today: it says "Here, today".
+
 ### Mobile app
+- T1822 (land in the key), any phone, once: the Rules, Conditions and Facts maps, Key open: the "Land" group's four squares look like the land
+    on the map (red hatching crossed, purple hatching one way), at the largest text and in dark mode.
+- T1825, T1826, any phone, once: a water's own Map offers only Map, Satellite and Corridors. Private land on and zoomed out: the key says to zoom
+  in. A gauged river with no usual range is dashed. Conditions, zoomed far out: the areas have the same colours as the key.
+- T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
+   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
 - T1688 (colours and words), any phone, once: Facts, Runs, Steelhead: Harrison Lake wears "Passing through", and the key's square for it. A
@@ -80,6 +104,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
     T1683, any phone, once: on Conditions tap the dot "Chilliwack River Above Slesse Creek": the page is the stretch above Slesse Creek with
     that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
+    T1745, any phone, once: on Rules pick Salmon, open Lost Lagoon (Vancouver), Map tab: the lake is red, not blue.
+    T1746, any phone, once: Nitinat River, Map tab, the part "Little Nitinat River confluence to Powerline crossing": red, not orange.
+    T1747, any phone, once, app just started on a weak line: open Nitinat River at the same part: the page says Closed from the start, never Open.
     T1682, any phone, once: open a lake with a depth chart from Rules, Facts, "Show on map": the Runs tab opens on that lake. With the same
     lake's Facts open, tap a link to a gauge's page: the gauge's page opens.
     T1685, T1689, T1684, any phone, once: a river's Conditions, 72 h, 1 week and Year: the line, its numbers and the date bar draw (a
@@ -91,6 +118,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
 20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
+20b. T1744, on a phone at the release pass: Kootenay Lake, Facts: the boat, anchor and tent marks are small on the whole lake and grow when
+    you zoom in.
 21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
     between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
     bull trout "in your possession: no more than 1". Compare the exemption lines before and after: one closed fish drops the group's line.
@@ -99,6 +128,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
 23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
     Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
+24. T1821, on a phone at the release pass: zoomed out over Whistler, tap the middle of Green Lake: Green Lake opens, not
+    Fitzsimmons Creek. Zoomed in, a tap right on a creek's line still opens the creek.
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on

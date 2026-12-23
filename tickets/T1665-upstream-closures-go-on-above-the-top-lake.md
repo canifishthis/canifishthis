@@ -6,7 +6,7 @@ Status: OPEN — the owner said yes on 2026-12-22, not built.
 |---|---|---|---|---|
 | T1665 | A closure of a river's upper creeks goes on above the lake at its top | OPEN | — | count the rows it moves, the walk change, the owner's look at the list, the release build, the binding diff, a PR (W69 second review: it changes angler answers) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-12-22, a tap on his findings page, q-answers-8, "Does such a closure go on above the lake?": **"Yes, closed too"**. The card
