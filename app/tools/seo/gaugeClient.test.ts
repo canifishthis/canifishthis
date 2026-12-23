@@ -5,7 +5,7 @@
  * (gaugeChart.tsx), proved in gaugePage.parity.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { bcDayWords, bcFields, sunLine, bcIsoDayWords, bcStampWords, CONDITIONS_WORDS } from "@app/core";
+import { bcDayWords, bcFields, sunLine, bcIsoDayWords, bcStampWords, CONDITIONS_WORDS, weatherFigure } from "@app/core";
 import { validateCrash } from "../../workers/feeds/src/crashes";
 import { CHART_FAILED, CHART_STILL, CHART_WAIT_MS, crashReport, creditHtml, gaugePage, sunHtml, isEnvironment, weatherHtml, type Facts } from "./gaugeClient";
 
@@ -39,6 +39,15 @@ describe("T487 the gauge page's live half", () => {
     expect(text(weatherHtml({ current: { temperature_2m: 6, time: "2026-11-08T04:00" } }, {}, "W", NOW))).toContain("cloud — · pressure — · humidity —");
   });
 
+  it("(T1704) every figure is rounded as the app rounds it, and a degree just under zero is 0", () => {
+    const at = (t: number) => text(weatherHtml({ current: { temperature_2m: t, wind_speed_10m: 0, precipitation: 0, time: "2026-11-08T04:00" },
+      daily: { time: ["2026-11-08"], temperature_2m_max: [t], temperature_2m_min: [t], precipitation_sum: [0.04], wind_speed_10m_max: [12.5] } }, {}, "W", NOW));
+    expect(at(-0.4)).toContain("Weather at the gauge: 0°C —");
+    expect(at(-0.4)).toContain("0° / 0° 0 mm 13 km/h");
+    expect(at(-2.5)).toContain(`Weather at the gauge: ${weatherFigure("temp", -2.5)} —`);
+    expect(at(-2.5)).toContain("-2° / -2°");
+  });
+
   it("(T1039) the day's sunrise and sunset at the gauge: the water page's sun line, in its spoken words, for the reader's B.C. day", () => {
     const at = { lat: 49.0973, lon: -121.9638 };
     const f = bcFields(NOW), sun = sunLine(at.lat, at.lon, { y: f.year, m: f.month, d: f.day })!;
@@ -61,7 +70,7 @@ describe("T487 the gauge page's live half", () => {
   });
 
   it("a failure report is a crash/2 the feeds worker accepts (wire parity); the reader's own line is never reported", () => {
-    const r = crashReport(new Error("https://x/feeds/cards/08MH001.json: HTTP 404"), { env: "staging", release: "r-25a89ce9f8e6" }, new Date(NOW), "0123456789abcdef");
+    const r = crashReport(new Error("HTTP 404: https://x/feeds/cards/08MH001.json"), { env: "staging", release: "r-25a89ce9f8e6" }, new Date(NOW), "0123456789abcdef");
     expect(validateCrash(r)).toMatchObject({ ok: true });
     expect(isEnvironment(new TypeError("Failed to fetch"))).toBe(true);
     expect(isEnvironment(new Error("HTTP 404"))).toBe(false);
@@ -152,7 +161,7 @@ describe("T487 the gauge page's live half", () => {
     expect(text(gone.dom.window.document.getElementById("gauge-credit")!.innerHTML)).toMatch(/The data credit could not be read/);
     await new Promise((r) => setTimeout(r, 0));
     expect(gone.sent.length).toBe(1);
-    expect(JSON.parse(gone.sent[0]!)).toMatchObject({ format: "crash/2", route: "conditions", message: "https://d/f.json: HTTP 404" });
+    expect(JSON.parse(gone.sent[0]!)).toMatchObject({ format: "crash/2", route: "conditions", message: "HTTP 404: https://d/f.json" });
     const off = page("offline");
     await off.run();
     expect(text(off.dom.window.document.getElementById("gauge-credit")!.innerHTML)).toMatch(/could not be read \(no connection\)/);

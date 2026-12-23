@@ -4,7 +4,7 @@
  */
 // A feature id on our own layers IS a section handle — an integer. `SectionKey` keeps
 // this honest without `map` having to know which artifact minted it.
-import type { NotFishingKind, SectionKey, SpotPoint } from "@app/core";
+import type { MapCover, NotFishingKind, SectionKey, SpotPoint } from "@app/core";
 import type { ComponentType, ReactNode } from "react";
 import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
@@ -72,6 +72,10 @@ export interface MapChrome {
   card: string;
   /** Pressed state. */
   tint: string;
+  /** (zoom stack) the hairline between two buttons: the map rail's (`palette.line`) */
+  line: string;
+  /** (zoom stack) the stack's frame: the map rail's (`palette.line2`), so the + / − and the rail are one set */
+  line2: string;
   /** The scale bar's bracket and label. */
   sub: string;
   /**
@@ -440,6 +444,8 @@ export interface MapProps {
     instant?: boolean;
     /** (T443) Framed no closer than this zoom (below `FIT_MAX_ZOOM`): a water's part (`PART_FIT_MAX_ZOOM`). */
     maxZoom?: number;
+    /** (T1735) What stands over the map while this subject is shown (search's field and list): framed in the part left clear. */
+    cover?: MapCover | null;
   } | null;
   /**
    * (T48) How much of the map's top is covered by the app's own bar (the search field over the browse maps), in px: the
@@ -541,6 +547,8 @@ export interface MapProps {
   me?: { on: boolean; fix: { lat: number; lon: number; accuracy?: number } | null; following: boolean; centre: number;
          /** (T384) the zoom a centre goes to (the app's open, a town's scale); absent or null: street scale, or nearer */
          zoom?: number | null;
+         /** (T1681) the last `centre` carried out, held by the caller so it outlives this map; absent: this map's own */
+         centred?: { current: number };
          onRelease?: () => void } | null;
   /**
    * Several marked points at once, each with its own colour and label.

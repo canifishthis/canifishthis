@@ -1,4 +1,4 @@
-# Roadmap: this release, the next release, 1.2.0, and future work (T1599, T1606, T1614)
+# Roadmap: this release, the next release, and future work (T1599, T1606, T1614)
 
 Owner 2026-12-15: "we want only the things we wll actually do ticketed ... we want to basically amke sure our roadmap
 is clean". Owner 2026-12-17: "We only want the current version being worked on and the version after that defined in
@@ -13,7 +13,9 @@ app/tools/ledger.mjs` lists them all in `docs/views/LEDGER.md`. Ideas: `IDEAS.md
 - **2027-02-15** — T1479 Google Play memory and DEX requirements are enforced.
 - **2027-11-25** — the feeds worker's GitHub token expires (OWNER-UNFILED.md).
 
-## This release (T1606; cut as 1.1.0 by its feat commits, owner 2026-12-17: "No we can make next release 1.1.0")
+## This release (T1606; 1.1.0 by its feat commits, owner 2026-12-17: "No we can make next release 1.1.0")
+Bigger since 2026-12-22. Owner: "I think we might make 1.1.0 a much bigger release and add everything into it even stocking?", then
+his pick: "All fixes, stocking next". rc.1 does not become the final. What goes in, the cutoff and the steps: `T1606-files/plan-1-1-0.md`.
 ### Scope (frozen by the owner 2026-12-16: "Fixes + your app items")
 - Fixes: T1594 offline satellite pictures, T1525 + T1527 security alerts, T1261 Play's Android 15 warning, T1014 Play
   update file (owner), T1196 the data line.
@@ -27,6 +29,22 @@ app/tools/ledger.mjs` lists them all in `docs/views/LEDGER.md`. Ideas: `IDEAS.md
 - Beside it, its own lane: T1493 the fast dev and release path (CI/CD).
 - Also: T1611 (T1140's carried items), T1614 cloud sessions, T1628 the Shannon Lake link.
 
+### Joined on 2026-12-22 (were the next release)
+- The fixes of the bugs he confirmed: T1658 (the serious ones) and T1670 to T1717, T1730 to T1740, T1780 to T1782, as each merges.
+- Data, in the one build:
+  - T1179 the December 2026 book (PR 1135), and three late rulings: marshes are lakes, Robb Lake, Campbell River (PR 1141).
+  - T1645 salmon closures printed only in DFO notices: the Yukon drainage and Silver Salmon River (PR 1132 first).
+  - T1653 no set lines on six lakes in two regions (owner 2026-12-22: "Add as ticket for next release").
+  - T1656 the Creston wildlife area's bass and perch rule stops at its edge, T1657 set lines on Nilkitkwa Lake (both ruled on before;
+    added by the coordinating chat 2026-12-22, he can take them out).
+  - T1659 48 river ponds answer as their river, T1660 the South Atnarko closed below Tenas Lake, T1661 closed-end warnings on
+    Weaver Lake and Kootenay Lake (he answered all three; added by the coordinating chat 2026-12-22, he can take them out).
+  - From his answers of 2026-12-22 on the findings page: T1662 "Morgan" and "Little Mitten" rules on the right lakes, T1663 one lake
+    trout over 50 cm in Gwillim and Muncho, T1664 Seeley Creek stops at the lake, T1665 closures go on above the top lake (T1665
+    waits if its list is not settled in time).
+- Also: T1073 update notice, T1413 small leftovers, T1642, T1643, T1651, T1652 the map says when its rules
+  have ended (owner 2026-12-22: "All 3 items sounds good").
+
 ### What is left of 1.0.0 in production (T1603)
 T1603 the owner's last production steps (Play Production after T1046, the App Store submission, store shot 12),
 T1600 the one phone pass (every look left on the rc tickets), T1474 check the 17 waters, T1443 forest green look,
@@ -37,25 +55,18 @@ T1046 Play production access (applied 12-08) → T514, T1082. App Store (1.0.0 s
 T1122 and T1132 (privacy words), T739 (push proof, holds T996).
 Deadlines: T1467, T1479 (above).
 
-## Next release (small items, a patch after 1.1.0; owner 2026-12-21: "Could we add smaller items to next release after 1.1.0.")
-Only small items that need no data build. One `feat` commit makes it a minor, so a new feature waits for 1.2.0.
-- Web: T1152 the site says what the app is today (the owner reads the words first).
-- Phone: T1073 update notice on TestFlight, T1543 small gaps in saved satellite areas (pulled in 2026-12-21, a proposal).
-- Both: T1413 small leftovers.
-- Tooling: T1327 the credit-saving picks (A to F), T558 (the rest), T560, T603, T667, T1089, T1141, T1455, T1539, T1158,
-  T178, T240 (with T404).
-
-## After that: 1.2.0 (owner 2026-12-21; its tickets say `Release: future` until the next release ships)
-Owner, verbatim: "The regulation fixes need me to go through them because a lot of them might not be real errors I need to
-look to see. That is a later task. This will also come with adopting the August book." and "All the Austin stuff and August
-book can go into 1.2.0 with stocked lakes." ("Austin" read as "audit", dictated.) One data build carries it all.
+## Next release (1.2.0: stocked lakes and the audits; owner 2026-12-22: "All fixes, stocking next")
+Owner 2026-12-21, on the audits: "The regulation fixes need me to go through them because a lot of them might not be real errors I
+need to look to see." So no audit finding is built before he has gone through it. A second data build carries this release.
 - T200 stocked lakes (the matching reviewed with him first).
-- T1179 the August 2026 book (holds T1168, T1177's leftovers).
 - The nine audits, after he has gone through the findings (docs/research/regs-audit/SUMMARY.md): T1618, T1619, T1621,
   T1622, T1623, T1616, T1620, T1624, T1617.
 - Riding the same data build (Claude's proposal): T1406 every Classified Water part drawn, T795 the reserve check, T1248
   Kinbasket tributaries, T1191 naming model; and one basemap change, not two: T1119 boat launches, T1615 zstd basemap.
 - T1153 the web offers the store app (a new feature; needs both store apps public).
+- Web: T1152 the site says what the app is today (the owner reads the words first). Phone: T1543 small gaps in saved satellite
+  areas (a proposal).
+- Tooling: T1327 the credit-saving picks (A to F), T560, T603, T667, T1089, T1141, T1455, T1539, T1158, T178, T240 (with T404).
 
 ## Future work (no release; pulled in by the owner's word)
 - Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T981, T1178, T1257, T1259, T1279, T1359,
@@ -65,7 +76,8 @@ book can go into 1.2.0 with stocked lakes." ("Austin" read as "audit", dictated.
 - Sources and checks: T1610 441 streams missing from the atlas, T593, T631, T633, T782, T827, T974, T1065, T1105,
   T1329, T1472, T1352 depth wedge, T1583 smaller rule data, T1442 obstacle details into the data.
 - Places audit, check again before any fix (owner 2026-12-22): T1646 closed rec sites, T1647 missing reserves, T1648 depth
-  chart numbers, T1649 side-creek falls on main rivers.
+  chart numbers, T1649 side-creek falls on main rivers. T1654 falls,
+  dams and fish fences our map is missing.
 - Features: T714 share spots, T234 notifications (holds T1110, T1124), T528 flood advisories, T1095 fish measurements,
   T1318 best-day prediction, T930 First Nations names, T1287 five-band Conditions colours, T890 word density, T1522
   sharper offline satellite, T1180 lake zones, T1256 name candidates, T1169 signed data

@@ -6,7 +6,7 @@ Status: OPEN — the audit page is merged with PR #1068 (all nine regions; summa
 |---|---|---|---|---|
 | T1619 | Regs audit Region 2: the findings are read and fixed for the regulation correctness release | OPEN | — | go through the findings page and fix or rule each one (after the owner has gone through it; with T1179) |
 
-Release: future
+Release: next release
 Affects: data
 
 Filed 2026-12-17 for PR #1053 (now in #1068) (a cloud session could not claim a number). A read-only audit of the app's rules against the

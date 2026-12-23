@@ -10,6 +10,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { folderPage, mapPointTap, routeWhere, spotsMenu, type FolderBook, tapOpensWater, useCueLit, type PressCueStore, type TapAhead, type MyLocation, type MapRail, type MenuControls, type RegsPrefetch,
          mapError, openGauge, gaugeTapOn, LatestTap, GAUGE_LIT_MS, useGaugeLit, litGaugeJSON, type GaugeLitStore, InSeasonContext, type HeldLookStore, type SpotPhotos, type SyncState } from "@app/ui";
 import type { Spot } from "@app/data/spots";
+import { searchCover } from "../SearchSheet";
 import type { Camera, MapSpots, TileEndpoints } from "@app/map";
 import { hiddenLayers, shownLayers } from "@app/map/colours";
 import { MapDayStrip } from "../DayCalendar";
@@ -40,7 +41,7 @@ const NONE_PINS: readonly never[] = [];
 
 export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, onTheme, tiles, camera, onCamera, insetTop, insetBottom, creditsBottom,
                              spots, spotsShown, spotLayer, spotsError, onRefreshSpots, refreshing, me = null,
-                             photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
+                             photos, folderBook = null, loader, syncState, dfoCheckedAt = null, sync = null, appLine = null, onSync, menu, menuInfo, mapDay, onSaveSpot, onLayers, onRegion,
                              onDay, onOpenDay, onObstacle, onNotFishing, regsPrefetch = null,
                              lookKey, look, railOver = false, cue, gaugeLit, tap, factsWin = null, onRestoreDrawn }: {
   nav: ShellNav; col: MapColouring; search: ShellSearch; rail: MapRail; palette: Palette; theme: string;
@@ -59,6 +60,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   dfoCheckedAt?: string | null;
   /** (T300) the top bar's sync icon state and tap, for the More tab's button */
   sync?: SyncVM | null; onSync?: () => void;
+  /** (T1698) the bell's sentence while this app is too old for new data: More says the same */
+  appLine?: string | null;
   menu: MenuControls; menuInfo?: MenuInfo; mapDay: Date | null;
   onSaveSpot?: (spot: Spot) => void | Promise<void>;
   /** Open the Layers sheet (the Shell's). */
@@ -126,7 +129,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
   // shell's `rail.fly` / `arrive` (its key unchanged since before the card) would send the map back to the old box, and so would the restore
   // going out after its 3 s (T1506)
   const shellFit = rail.fly ? { key: rail.fly.key, bbox: rail.fly.bbox }
-    : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine }
+    : searching && session.focus ? { key: session.focus.key, bbox: session.focus.bbox, refine: session.focus.refine,
+                                      // (T1735) a phone's results list stands over the map's lower half: the pick is framed above it
+                                      cover: wideSearch ? null : searchCover(insetTop) }
     : arrive;
   const shellKey = shellFit?.key ?? null;
   const restored = useRef<RestoreHold | null>(null);
@@ -176,7 +181,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T716) the lift's open shown, or (no lift) opened now — through the one opener either way; nothing
     // opened (overtaken, stale) puts the cue out (`tapAhead`)
     await tap.click(featureId, where(lat, lon), tapView);
-  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap, winOpen]);
+  },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
+    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
   /** What More's Data block reads (T167: the only place a source's date and freshness are drawn): the release's dates, the pair, the feed's age. */
   const inseasonFetchedAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
   const dataFacts = {
@@ -226,7 +233,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                     data={{ ...dataFacts, newRelease: syncState.newRelease,
                             // (T231) the update service's sources and download, for the Updates row
                             updates: syncState.updates
-                              ? { sources: syncState.sources, release: syncState.updates.release } : null,
+                              ? { sources: syncState.sources, release: syncState.updates.release,
+                                  needsApp: syncState.updates.needsApp ?? null, appLine } : null,
                           }}
                     // (T231, T298) a phone downloads whole sets: the mobile-data setting (Always / Ask / Wi-Fi only)
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"
@@ -332,9 +340,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // and does nothing else (owner 2026-10-22 late): no water opens under it, no pin drops
                      onPressFeature={wideSearch ? undefined : onPressFeature}
                      onPressStart={wideSearch ? undefined : onPressStart}
-                     // (T173) a fish obstacle mark (drawn only while its Layers switch is on, Map tab only): its sheet,
-                     // and no water opens under it
-                     onPressObstacle={wideSearch || winOpen || tab !== "map" ? undefined : onObstacle}
+                     // (T173) a fish obstacle mark (drawn only while its Layers switch is on): its sheet, and no water opens
+                     // under it. (T1681) On every map tab, since the switch is offered on each
+                     onPressObstacle={wideSearch || winOpen ? undefined : onObstacle}
                      // (T1194) a gauge dot (Conditions tab only; the dots on the Map tab's Temperature choice stay as they were):
                      // that gauge's own screen, asked before the water
                      onPressGauge={gaugeTapOn({ tab, wideSearch }) && !winOpen ? onPressGauge : undefined}

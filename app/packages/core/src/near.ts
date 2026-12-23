@@ -126,6 +126,9 @@ export function importance(kind: string, s: WaterSignals): number {
     + (s.listed ? W.listed : 0);
 }
 
+/** How far "water near a town" reaches: the bundle's precomputed `place_water` ring. */
+export const NEAR_KM = 25;
+
 /** THE OBJECTIVE: importance, discounted by distance. */
 export function nearScore(h: { kind: string; km: number; signals: WaterSignals }): number {
   return importance(h.kind, h.signals) / (1 + Math.max(0, h.km) / NEAR_RANK.D0);

@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.common.curated import CURATED
-from pipeline.tests.conftest import curated_root
+from pipeline.tests.conftest import curated_root, entry_seen
 
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "tools" / "curation-review" / "backend"
@@ -171,7 +171,7 @@ def test_a_refused_save_is_logged_to_a_file(env, tmp_path):
     import app as app_mod
     log = tmp_path / "refused.jsonl"
     env["mp"].setattr(app_mod, "REFUSED_LOG", log)
-    r = _post_mark(env["client"], "r9:no_such_entry@9-9")
+    r = _post_mark(env["client"], "r9:no_such_entry@9-9", entry_before="0" * 16)
     assert r.status_code in (404, 422)
     row = json.loads(log.read_text().splitlines()[-1])
     assert row["target"] == "r9:no_such_entry@9-9" and row["status"] == r.status_code
@@ -183,6 +183,8 @@ def test_a_refused_save_is_logged_to_a_file(env, tmp_path):
 # --------------------------------------------------------------------------- #
 
 def _post_mark(c, eid: str, **over):
+    if "entry_before" not in over:   # an entry that does not exist has no digest to read: its test names one
+        over["entry_before"] = entry_seen(c, eid)
     body = {"scope": "entry", "target": eid, "verdict": "verified",
             "answers": {"T": "y", "R": "y", "P": "y", "A": "y"}, "reviewer": "tester", **over}
     return c.post("/api/marks", json=body)

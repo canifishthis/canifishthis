@@ -62,6 +62,33 @@ describe("a failed fetch in runDfo", () => {
     expect(got.notices.filter((n) => n.key.startsWith("dfo-fetch:"))).toEqual([]);
   });
 
+  it("(T1658) one failed page, its retry, then a full run over unchanged pages: every region's issues are there at the end", async () => {
+    const feed = new MemStore(), priv = privStore();
+    const run = async (now: string, regions?: string[], down?: string) => {
+      await runDfo({ fetch: async () => new Response(""), feed, priv, entries: async (s) => entries(s), now, regions,
+                     fetcher: async (s) => { if (s === down) throw new Error("HTTP 503"); return [page(s), null]; } });
+      const { waters, unread } = JSON.parse(feed.m.get("index.json")!).issues as { waters: Record<string, { r: string }>; unread: Record<string, string> };
+      return { regions: [...new Set(Object.values(waters).map((w) => w.r))].sort(), unread };
+    };
+    expect(await run("2026-10-28T14:15:00Z", undefined, "6")).toEqual({ regions: ["3", "5a", "8"], unread: { "6": "stale" } });
+    expect(await run("2026-10-28T14:50:00Z", ["6"])).toEqual({ regions: ["3", "5a", "6", "8"], unread: {} });
+    expect(await run("2026-10-29T14:15:00Z")).toEqual({ regions: ["3", "5a", "6", "8"], unread: {} });
+  });
+
+  it("(T1677) a page that could not be read, then a failed fetch: the region still says it is held", async () => {
+    const feed = new MemStore(), priv = privStore();
+    const run = async (now: string, html: string | null) => {
+      const got = await runDfo({ fetch: async () => new Response(""), feed, priv, entries: async (s) => entries(s), now, regions: ["8"],
+                                 fetcher: async () => { if (html === null) throw new Error("HTTP 503"); return [html, null]; } });
+      return (got.index.regions as Record<string, { held: string | null }>)["8"]!.held;
+    };
+    expect(await run("2026-10-28T14:15:00Z", page("8"))).toBe(null);
+    const held = await run("2026-10-28T15:15:00Z", "<html>nothing</html>");
+    expect(held).toContain("location count moved 3 -> 0");
+    expect(await run("2026-10-28T16:15:00Z", null)).toBe(held);
+    expect(await run("2026-10-28T17:15:00Z", page("8"))).toBe(null);
+  });
+
   it("a failure whose last good read is past the line IS stale, and the owner is told once for the outage", async () => {
     const { r4, got } = await failRun(ago(31), 3);
     expect(r4).toMatchObject({ stale: true, failures: 4 });

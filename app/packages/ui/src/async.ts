@@ -30,10 +30,14 @@ const LOADING = { state: "loading", value: null, error: null } as const;
 export interface PrerenderAnswers {
   readonly answers: Map<string, Async<unknown>>;
   readonly asked: Map<string, () => Promise<unknown>>;
+  /** (T1140) one render's Map place line (`waterPlace.ts`): said by the view, drawn by the bar above it on the next pass */
+  readonly place?: { value: string | null };
 }
 let prerender: PrerenderAnswers | null = null;
 /** (T1342) True while the SEO build renders: a fact the page has not asked yet is "unknown" there, as in the app's first frame. */
 export function isPrerendering(): boolean { return prerender !== null; }
+/** (T1140) The place line of the render under way (`PrerenderAnswers.place`); null: the app is running, or none is kept. */
+export function prerenderPlace(): { value: string | null } | null { return prerender?.place ?? null; }
 /** @public — the SEO build's switch (tools/seo/pane.tsx); null puts every hook back to the app's behaviour. */
 export function setPrerenderAnswers(p: PrerenderAnswers | null): void { prerender = p; }
 
@@ -123,6 +127,9 @@ export function useAsync<T>(
       peeked.current = { key, v: { state: "ready", value: hit.value, error: null } };
     return peeked.current.v;
   }
+  // (T1682) NOTHING IS ASKED for this key (an unnamed creek has no named water to ask about): what a fresh mount holds, never the
+  // last key's answer, which no effect would ever replace. A refresh of the same question (`sameAs`) keeps its answer as above.
+  if (!enabled && !(sameAs !== undefined && out.sameAs === sameAs)) return LOADING as Async<T>;
   // Otherwise the last answer until the effect has run, as it always was: a caller whose key changes every render (a
   // loader built inline, regs.render.test 6) only ever sees an answer this way. A chart keeps its last one on purpose
   // (`useChartView`'s `pending`).

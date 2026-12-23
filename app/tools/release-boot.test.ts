@@ -29,12 +29,13 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { unzlibSync, zlibSync } from "fflate";
 import { fetchVerified, sha256Hex, type ItemId, type Manifest } from "@app/data";
-import { assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type ReleaseFs, type ReleasePlatform }
+import { AppTooOldError, assetsDigest, bootRelease, bootSaid, heldPath, POINTER, releaseTiles, SpaceError, UnreadableError, type Booted, type ReleaseFs, type ReleasePlatform }
   from "@app/data/release";
 import { readsRelease } from "../packages/data/src/manifest";
 import { background, type BackgroundNative, type BgJob } from "../packages/data/src/release/bgDownload";
 import { partDownload, type PartFs } from "../packages/data/src/release/install";
 import { PACK_FILES } from "../packages/data/src/pack.generated";
+import { releaseMoved } from "../packages/data/src/update/service";
 import { releaseCache } from "../packages/data/src/release/drivers/cache.web";
 import { releaseSource } from "../packages/data/src/release/drivers/source.web";
 import { releaseStatus, statusOf } from "../packages/ui/src/release";
@@ -76,6 +77,19 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     expect(releaseTiles(b, DEV_TILES)).toEqual({ ...DEV_TILES, keys: null });     // (T1446) an unkeyed release: ids are handles
   });
 
+  it("(T1706) a release that opened drops the files kept for older ones, and keeps its own", async () => {
+    const fx = fixtureRelease("plain"), kept = new Map<string, Response>();
+    const m = JSON.parse(await (await releaseFetch(BASE, fx.dir, [])(`${BASE}manifest.json`)).text()) as Manifest;
+    kept.set(`${BASE}r-older/paint-1.bin.gz`, new Response("old"));
+    vi.stubGlobal("caches", { open: async () => ({
+      match: async (u: string) => kept.get(u)?.clone(), put: async (u: string, r: Response) => { kept.set(u, r); },
+      keys: async () => [...kept.keys()].map((u) => new Request(u)), delete: async (r: Request) => kept.delete(r.url) }) });
+    try {
+      await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: web, fetch: releaseFetch(BASE, fx.dir, []) });
+      await vi.waitFor(() => expect([...kept.keys()]).toEqual([`${BASE}${m.files.paint!.url}`]));
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("(T1465) the web's boot is gated: a release asking for a newer app than this page is refused with the app-too-old words, and nothing is fetched past the manifest", async () => {
     const fx = fixtureRelease("plain"), log: string[] = [];
     const inner = releaseFetch(BASE, fx.dir, log);
@@ -88,12 +102,27 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     const o = { manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: web };
     const page = (version: string) => ({ version, build: null, sha: null, date: null });
     await expect(bootRelease({ ...o, fetch: asking("1.0.1"), appVersion: page("1.0.0") }))
-      .rejects.toMatchObject({ message: UPDATE_WORDS.row.appTooOld });
+      .rejects.toMatchObject({ message: UPDATE_WORDS.row.appTooOld, needsApp: "1.0.1" });
     expect(log).toEqual([`${BASE}manifest.json`]);
     // a release the page is new enough for, or equal to, opens; a malformed ask is refused (the page cannot check it)
     expect((await bootRelease({ ...o, fetch: asking("1.0.0"), appVersion: page("1.0.0") })).manifest.minAppVersion).toBe("1.0.0");
     await expect(bootRelease({ ...o, fetch: asking("soon"), appVersion: page("9.9.9") }))
       .rejects.toMatchObject({ message: UPDATE_WORDS.row.appTooOld });
+  });
+
+  it("(T1175) a phone's first start on a release asking for a newer app says which version it asks for", async () => {
+    const fx = fixtureRelease("plain");
+    const inner = releaseFetch(BASE, fx.dir, []);
+    const asking = (async (u: RequestInfo | URL, i?: RequestInit) => {
+      const r = await inner(u, i);
+      if (!String(u).endsWith("manifest.json")) return r;
+      return new Response(JSON.stringify({ ...JSON.parse(await r.text()) as Manifest, minAppVersion: "1.0.1" }), { status: 200 });
+    }) as typeof fetch;
+    const e = await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: phone(memFs()),
+                                  fetch: asking, appVersion: { version: "1.0.0", build: null, sha: null, date: null } })
+      .then(() => null, (x: unknown) => x);
+    expect(e).toBeInstanceOf(AppTooOldError);
+    expect(e).toMatchObject({ message: UPDATE_WORDS.row.appTooOld, needsApp: "1.0.1" });
   });
 
   it("(T256) a Regulations-first start (paintFirst false) draws before paint: the manifest alone; paint on the map's ask", async () => {
@@ -602,6 +631,8 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
                                         platform: web, fetch: releaseFetch(BASE, r2.dir, []) });
       expect([onWeb.manifest.data_release, cold.manifest.data_release]).toEqual([id2, id2]);
       expect(onWeb.applied).toBeNull();
+      // (T1692) the web's set in use is named whole, so the same release is not read as a newer one waiting for Wi-Fi
+      expect(releaseMoved(onWeb.held, onWeb.latest!)).toBe(false);
       // (T1330) the web's restart for an update is known by the set its resume note kept (it keeps none between visits)
       const before = { ...onWeb.held, release: id1 };
       expect(bootSaid({ booted: onWeb, before })).toEqual({ kind: "applied", release: id2, from: id1 });
@@ -953,6 +984,98 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
       expect(fs.files.has("release/refused")).toBe(true);
       expect(holds(fs, m2.data_release)).toBe(false);
     });
+
+  /** (T1658) r1 installed and opened, nothing to roll back to: what a phone holds on an ordinary day. */
+  async function settled() {
+    const r1 = fixtureRelease("plain"), fs = memFs();
+    const boot = (f: typeof fetch) => bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "",
+                                                    platform: phone(fs), fetch: f, manifestTimeoutMs: 1000 });
+    const first = await boot(releaseFetch(BASE, r1.dir, []));
+    await first.update;
+    return { r1, fs, boot, first };
+  }
+  const reported = async <T,>(run: () => Promise<T>): Promise<{ got: T; said: string[] }> => {
+    const said: string[] = [], undo = setFailureSink((e) => said.push(String(e)));
+    try { return { got: await run(), said }; } finally { undo(); }
+  };
+
+  it("(T1658) a DAMAGED POINTER: the set opened last is used, offline too, the pointer written again and the damage reported", async () => {
+    for (const cut of ["", '{"release":"r-', "{}"]) {
+      const { fs, boot, first } = await settled();
+      const whole = fs.files.get(POINTER)!;
+      fs.files.set(POINTER, new TextEncoder().encode(cut));
+      const { got, said } = await reported(() => boot(offline));
+      expect(got.held).toEqual(first.held);
+      expect(got.rolledBack).toBeNull();
+      expect(said).toHaveLength(1);
+      expect(fs.files.get(POINTER)).toEqual(whole);
+    }
+  });
+
+  it("(T1658) a damaged pointer with no other record: a first install that downloads nothing already in place", async () => {
+    const { r1, fs, boot, first } = await settled();
+    fs.files.set(POINTER, new Uint8Array(0));
+    fs.files.delete("release/opened");
+    const log: string[] = [];
+    const { got } = await reported(() => boot(releaseFetch(BASE, r1.dir, log)));
+    expect(got.held).toEqual(first.held);
+    expect(log).toEqual([`${BASE}manifest.json`]);
+  });
+
+  it("(T1658) a DAMAGED SET with nothing to roll back to is repaired from the network: only the damaged file downloads; offline it says why and stays", async () => {
+    const { r1, fs, boot, first } = await settled();
+    const core = first.manifest.files.core!, at = heldPath(first.held, core);
+    for (const damage of [() => fs.files.set(at, new Uint8Array(0)), () => { fs.files.delete(at); }]) {
+      damage();
+      await expect(boot(offline)).rejects.toThrow();
+      const log: string[] = [];
+      const { got, said } = await reported(() => boot(releaseFetch(BASE, r1.dir, log)));
+      expect(got.held).toEqual(first.held);
+      expect([got.rolledBack, got.applied]).toEqual([null, null]);
+      expect(said).toHaveLength(1);
+      expect(log).toEqual([`${BASE}manifest.json`, `${BASE}${core.url}`]);
+      expect(sha256Hex(fs.files.get(at)!)).toBe(core.sha256);
+      // the next launch is an ordinary one, offline
+      expect((await reported(() => boot(offline))).said).toEqual([]);
+    }
+  });
+
+  it("(T1658) a damaged or missing kept MANIFEST is repaired with no data file downloaded", async () => {
+    for (const damage of ["empty", "gone"]) {
+      const { r1, fs, boot, first } = await settled();
+      if (damage === "empty") fs.files.set(first.held.manifest!, new Uint8Array(0)); else fs.files.delete(first.held.manifest!);
+      const log: string[] = [];
+      const { got } = await reported(() => boot(releaseFetch(BASE, r1.dir, log)));
+      expect(got.held).toEqual(first.held);
+      expect(log).toEqual([`${BASE}manifest.json`]);
+    }
+  });
+
+  it("(T1658) damaged while a NEWER release is out: that one is installed beside the sound files, and the damaged set pruned", async () => {
+    const { fs, boot, first } = await settled();
+    const r2 = fixtureRelease("lakeGauged");
+    const m2 = JSON.parse(readFileSync(join(r2.dir, "manifest.json"), "utf8")) as Manifest;
+    fs.files.set(heldPath(first.held, first.manifest.files.core!), new Uint8Array(0));
+    const log: string[] = [];
+    const { got } = await reported(() => boot(releaseFetch(BASE, r2.dir, log)));
+    expect(got.held.release).toBe(m2.data_release);
+    expect(got.rolledBack).toBeNull();
+    const kept = Object.entries(m2.files).filter(([k, v]) => k !== "core" && first.manifest.files[k as "core"]?.sha256 === v.sha256);
+    expect(kept.length).toBeGreaterThan(0);
+    for (const [, v] of kept) expect(log).not.toContain(`${BASE}${v.url}`);
+    expect(holds(fs, first.held.release!)).toBe(false);
+    expect(fs.files.has("release/previous")).toBe(false);
+  });
+
+  it("(T1658) an open failure that proves no damage installs nothing: it is thrown, and the next launch tries the set again", async () => {
+    const { r1, fs, first } = await settled();
+    const log: string[] = [];
+    await expect(bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", manifestTimeoutMs: 1000,
+                               platform: phone(fs, fs, { error: new Error("database is locked"), times: 1 }),
+                               fetch: releaseFetch(BASE, r1.dir, log) })).rejects.toThrow("database is locked");
+    expect(log).toEqual([`${BASE}manifest.json`]);
+    expect(pointerOf(fs).release).toBe(first.held.release);
+  });
 
   it("a launch killed right after the swap still prunes the set it replaced (PREVIOUS is written before the swap)",
     async () => {

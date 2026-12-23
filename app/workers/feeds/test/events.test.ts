@@ -7,7 +7,9 @@ import { compose, deliver, mime, NOTIFY_STATE, readState, type FeedEvent, type N
 import { dfoEvents, gaugeEvents, healthEvents } from "../src/index";
 import { rosterDrift, type RosterRow } from "../src/gauges/liveness";
 import { maintenanceNotices } from "../src/gauges/publish";
-import { curatedDated, rowIdsOf, buildFeed, diff, effectiveDates, undatedEvent, undatableEvent, NOT_ONE_RANGE, matchedWaters, parseChange, parseInSeason, regionOf, rowId, runInSeason, type InSeasonFeed } from "../src/inseason";
+import { needOf } from "../src/need";
+import { inSeasonSpan } from "../../../packages/core/src/inseasonWindow";
+import { curatedDated, rowIdsOf, buildFeed, diff, effectiveDates, undatedEvent, undatableEvent, NOT_ONE_RANGE, matchedWaters, parseChange, parseInSeason, readInSeason, regionOf, rowId, runInSeason, type InSeasonFeed, outsideEvent } from "../src/inseason";
 import { repoData } from "../../../conformance/src/repoData";
 import { MemStore } from "./dfo.scenario";
 import { FEED_MIN_APP } from "../../../packages/core/src/feedFormats.generated";
@@ -74,6 +76,34 @@ describe("the outbox", () => {
     expect(r2.sentVia).toEqual(["webhook"]);
     expect(posts.at(-1)).toMatch(/New HYDAT 2 /);
     expect((await readState(store)).pending).toEqual([]);
+  });
+
+  it("(T1699) with the daily email on, an urgent email that failed goes again on the next run, not with the next day's email", async () => {
+    const store = new MemStore(), { sent, cfg } = mailbox();
+    let up = true;
+    const c: NotifyConfig = { ...cfg, digest: true, digestHourUtc: 15, sendEmail: async (...a) => { if (!up) throw new Error("mail down"); return cfg.sendEmail!(...a); } };
+    const go = (evs: FeedEvent[], t: string) => deliver(evs, { store, config: c, fetch: okFetch, now: T(t), log: () => {} });
+    await go([ev("hydat:1", "hydat")], "2026-10-28T15:05:00Z");               // the day's email is out
+    up = false;
+    expect((await go([ev("dfo-a")], "2026-10-28T18:45:00Z")).failed).toBe(1);
+    expect((await go([ev("hydat:2", "hydat")], "2026-10-28T18:55:00Z")).failed).toBe(1);
+    expect((await readState(store)).pending.map((e) => e.key)).toEqual(["hydat:2", "dfo-a"]);
+    up = true;
+    const n = sent.length, r = await go([], "2026-10-28T19:05:00Z");
+    expect([r.messages.map((m) => m.keys), sent.length - n]).toEqual([[["dfo-a"]], 1]);
+    expect((await readState(store)).pending.map((e) => e.key)).toEqual(["hydat:2"]);   // not urgent: the next daily email
+    expect((await go([], "2026-10-28T19:35:00Z")).messages).toEqual([]);
+  });
+
+  it("(T1699) an urgent email that failed is not sent again as something to do once its trouble is over", async () => {
+    const store = new MemStore(), { cfg } = mailbox();
+    let up = false;
+    const c: NotifyConfig = { ...cfg, digest: true, digestHourUtc: 15, sendEmail: async (...a) => { if (!up) throw new Error("mail down"); return cfg.sendEmail!(...a); } };
+    const go = (evs: FeedEvent[], t: string) => deliver(evs, { store, config: c, fetch: okFetch, now: T(t), log: () => {} });
+    const dfo = (key: string, at: string): FeedEvent => ({ ...ev(key, "health", key), at, urgent: true, data: { job: "dfo" } });
+    expect((await go([dfo("health:dfo:ok>failing:t", "2026-10-28T18:00:00Z")], "2026-10-28T18:00:00Z")).failed).toBe(1);
+    up = true;
+    expect((await go([{ ...dfo("health:dfo:failing>ok:t", "2026-10-28T18:30:00Z"), fine: true }], "2026-10-28T18:30:00Z")).messages).toEqual([]);
   });
 
   it("no channel: logged and recorded (adding a channel later replays nothing)", async () => {
@@ -280,6 +310,86 @@ describe("in-season changes (main's update-in-season.yml, ported)", () => {
   });
 });
 
+/** (T1658) The Province's page as an editor could type into it: nothing printed in a panel is skipped in silence. */
+describe("an in-season row or line the feed cannot read whole (T1658)", () => {
+  const page = readFileSync(join(__dirname, "fixtures/inseason/page-2026-10-28.html"), "utf-8");
+  const base = parseInSeason(page);
+  const SKEENA = "Region 6 - Skeena";
+  /** the page with `rows` put in place of the empty two-cell row Region 6's table keeps, and `after` put under the table */
+  const skeena = (rows: string, after = "") => {
+    const at = page.indexOf(SKEENA), row = page.indexOf("<tr", page.indexOf("</tr>", page.indexOf("<table", at)));
+    const end = page.indexOf("</tr>", row) + 5, over = page.indexOf("</table>", end) + 8;
+    return page.slice(0, row) + rows + page.slice(end, over) + after + page.slice(over);
+  };
+  const td = (...cells: string[]) => `<tr>${cells.map((c) => (c.startsWith("<") ? c : `<td>${c}</td>`)).join("")}</tr>`;
+  const read = (html: string) => {
+    const { rows, unread } = readInSeason(html);
+    return { added: rows.filter((r) => r.section === SKEENA).map((r) => [r.water, r.change, r.effective]), unread: unread.map((u) => [u.text, u.why, u.shown]) };
+  };
+  it("the page as it is: its two empty two-cell rows are quiet", () => {
+    expect(readInSeason(page).unread).toEqual([]);
+    expect(parseInSeason(skeena(td("", ""))).length).toBe(base.length);
+  });
+  it("a notice typed into the two-cell row is read, and told", () => {
+    expect(read(skeena(td("Kispiox River", "No fishing. Effective January 5, 2027")))).toEqual({
+      added: [["Kispiox River", "No fishing. Effective January 5, 2027", ""]],
+      unread: [["Kispiox River | No fishing. Effective January 5, 2027", "it has fewer cells than the table has headings", true]] });
+  });
+  it("a cell merged down reads in each row, a water marked as a heading reads: whole rows, nothing to tell", () => {
+    expect(read(skeena(td('<td rowspan="2">Kispiox River</td>', "No fishing", "May 1, 2027") + td("Bait ban", "June 1, 2027")))).toEqual({
+      added: [["Kispiox River", "No fishing", "May 1, 2027"], ["Kispiox River", "Bait ban", "June 1, 2027"]], unread: [] });
+    expect(read(skeena(td("Kispiox River", "No fishing", '<td rowspan="2">May 1, 2027</td>') + td("Morice River", "No fishing")))).toEqual({
+      added: [["Kispiox River", "No fishing", "May 1, 2027"], ["Morice River", "No fishing", "May 1, 2027"]], unread: [] });
+    expect(read(skeena(td("<th>Kispiox River</th>", "No fishing", "May 1, 2027")))).toEqual({
+      added: [["Kispiox River", "No fishing", "May 1, 2027"]], unread: [] });
+  });
+  it("a row with no water or no change of its own is not shown as one: told", () => {
+    expect(read(skeena(td('<td colspan="3">All rivers closed until further notice</td>')))).toEqual({
+      added: [], unread: [["All rivers closed until further notice", "it has a merged cell", false]] });
+    expect(read(skeena(td("Kispiox River")))).toEqual({
+      added: [], unread: [["Kispiox River", "it has fewer cells than the table has headings", false]] });
+  });
+  it("a second table: read when it has the headings, told when it has not", () => {
+    const head = td("<th>Water</th>", "<th>In-season correction/change</th>", "<th>Effective date</th>");
+    expect(read(skeena("", `<table>${head}${td("Kispiox River", "No fishing", "May 1, 2027")}</table>`))).toEqual({
+      added: [["Kispiox River", "No fishing", "May 1, 2027"]], unread: [] });
+    expect(read(skeena("", `<table>${td("Kispiox River", "No fishing")}</table>`))).toEqual({
+      added: [], unread: [["Kispiox River No fishing", "a second table without the water, change and effective headings", false]] });
+  });
+  it("the owner is told, as something to act on, and the row is in the feed", async () => {
+    const feed = new MemStore();
+    feed.m.set("matches.json", JSON.stringify({ format: INSEASON_LINKS_FORMAT, notices: {} }));
+    const r = await runInSeason({ fetch: okFetch, priv: new MemStore(), feed, html: skeena(td("Kispiox River", "No fishing")), now: T("2026-12-22T12:00:00Z") });
+    const told = r.events.filter((e) => e.key.startsWith("inseason-unread:"));
+    expect(told.map((e) => [e.title, needOf(e)])).toEqual([["1 thing on the provincial in-season page the feed could not read whole", "act"]]);
+    expect(told[0]!.text).toBe('Region 6 - Skeena · "Kispiox River | No fishing": it has fewer cells than the table has headings. The app shows what was read; check it.'
+      + "\n\nRead the page and check what anglers see.\n\nSource: https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations");
+    expect((JSON.parse(feed.m.get("index.json")!) as InSeasonFeed).rows.find((x) => x.water === "Kispiox River")).toMatchObject({ region: "6", change: "No fishing", matched: false });
+  });
+  it("words beside the table: the first read is the baseline, a new line is told once, held until the outbox has it", async () => {
+    const priv = new MemStore();
+    const run = (html: string, hold = false) => runInSeason({ fetch: okFetch, priv, html, now: T("2026-12-22T12:00:00Z"), holdSnapshot: hold });
+    const outside = (r: Awaited<ReturnType<typeof run>>) => r.events.filter((e) => e.key.startsWith("inseason-outside:"));
+    expect(outside(await run(page))).toEqual([]);
+    expect(outside(await run(page))).toEqual([]);
+    const said = skeena(td("", ""), "<p>The <b>Kispiox River</b> is closed to all fishing.</p>");
+    const first = await run(said, true);
+    expect(outside(first).map((e) => [e.title, needOf(e)])).toEqual([["New words on the provincial in-season page, outside its tables (1)", "act"]]);
+    expect(outside(first)[0]!.text).toBe('Region 6 - Skeena · "The Kispiox River is closed to all fishing."'
+      + "\n\nThe app shows only the tables. If one of these changes a rule, it is not in the app.\n\nSource: https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations");
+    expect(outside(await run(said, true))).toEqual(outside(first));     // not saved yet: the same event, one key
+    await first.save!();
+    expect(outside(await run(said))).toEqual([]);
+  });
+  // MUTATION: compare with every panel's old words together -> Region 6's new closure is never told
+  it("(T1658) words another region has said for weeks are news under a region that says them now", () => {
+    const line = "All streams are closed.";
+    const got = outsideEvent({ "Region 1": [line], "Region 6": [] }, { "Region 1": [line], "Region 6": [line] }, "2026-12-22T12:00:00Z");
+    expect(got.map((e) => e.data)).toEqual([expect.objectContaining({ outside: [{ text: line, sections: ["Region 6"] }] })]);
+    expect(outsideEvent({ "Region 6": [line] }, { "Region 6": [line] }, "2026-12-22T12:00:00Z")).toEqual([]);
+  });
+});
+
 describe("the published in-season feed (feeds/inseason/index.json, inseason-feed/1)", () => {
   const page = readFileSync(join(__dirname, "fixtures/inseason/page-2026-10-28.html"), "utf-8");
   it("every row publishes, unmatched rows flagged; ids stable; dates and confident fields parsed", async () => {
@@ -459,6 +569,20 @@ describe("the published in-season feed (feeds/inseason/index.json, inseason-feed
     // read Jul 30–Jul 11, dated a year on, and Jul 30–31 for a closure to Aug 31)
     for (const t of ["No fishing July 30 to 11:59 pm September 15", "No fishing July 30 - 31 August", "No fishing July 30 to 11 p.m."])
       expect([t, parseChange(t)?.window]).toEqual([t, undefined]);
+    // (T1690) the range of a closure the notice lifts, or only names, is not its own; a range of its own still is
+    const LIFTS = "Exempt from spring closure (April 1 to June 14). Rainbow trout daily quota = 5 (any size)";
+    for (const t of [LIFTS, "Exempt from the spring closure, April 1 to June 14; bait ban", "Bait ban during the spring closure (April 1 to June 14)",
+                     "Exemption from the spring closure, April 1 to June 14. Daily quota = 5", "Exemption from spring closure (April 1 to June 14). No fishing on tributaries",
+                     // two ranges are never made one: the second would then date a notice that has no end
+                     "Exempt from spring closure (April 1 to June 14) and trout/char release (November 1 to March 31). Daily quota = 5"])
+      expect([t, parseChange(t)?.window]).toEqual([t, undefined]);
+    for (const t of ["Exempt from spring closure, no fishing July 30 to September 15", "Bait ban, exempt from July 30 to September 15",
+                     "No fishing: summer closure (July 30 to September 15)"])
+      expect([t, parseChange(t)?.window]).toEqual([t, SUMMER]);
+    // it states no range of its own: it stays until the Province removes it, and the owner is told once, to look at it
+    const lasting = { section: "Region 4", water: "LARDEAU RIVER", effective: "April 1, 2025", change: LIFTS };
+    expect((undatableEvent([lasting], "2026-04-02T00:00:00Z")[0]!.data as { undatable: { why: string }[] }).undatable.map((b) => b.why)).toEqual([NOT_ONE_RANGE]);
+    expect(inSeasonSpan({ ...effectiveDates(lasting.effective), parsed: parseChange(LIFTS) })).toEqual({ from: "2025-04-01", to: null, dated: false });
     expect(parseChange("No fishing July 1-15 fly fishing only")?.window).toEqual({ from_month: 7, from_day: 1, to_month: 7, to_day: 15 });
     // two ranges in one text: no window (the app reads it as undated, never one of the two)
     expect(parseChange("No Fishing September 1 to October 31 Trout/char daily quota = 1 and bait ban, June 15 to August 31")?.window).toBeUndefined();

@@ -103,6 +103,16 @@ describe("the sources' words", () => {
     expect(updateSourcesVM({ sources: [src("dfo", { needsApp: "0.9.0" })], release: { phase: "app-too-old", progress: null }, now: NOW }).notice)
       .toBe(UPDATE_WORDS.row.appTooOld);
   });
+
+  it("(T1698) the bell's sentence is More's too: a release, a feed, and a feed with no row here (run timing)", () => {
+    const appLine = "New data needs a newer app. It is not available for your phone yet.";
+    const at = (o: Partial<Parameters<typeof updateSourcesVM>[0]>) => {
+      const vm = updateSourcesVM({ sources: [src("gauges")], release: null, now: NOW, appLine, ...o });
+      return [vm.line, vm.notice, vm.sources.at(-1)!.problem];
+    };
+    expect([at({ release: { phase: "app-too-old", progress: null } }), at({ sources: [src("dfo", { needsApp: "0.9.0" })] }), at({ needsApp: "0.9.0" })])
+      .toEqual([[appLine, appLine, null], [appLine, appLine, appLine], [appLine, appLine, null]]);
+  });
 });
 
 describe("(T253) the background prefetch in words", () => {

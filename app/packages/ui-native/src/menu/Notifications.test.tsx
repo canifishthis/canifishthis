@@ -53,7 +53,7 @@ const ENVELOPE: Band = [10, 20, 40, 60, 80];
  * A fake source for the editor: the 72 h series (the reading now and today's band), the year series (the record, per
  * day) — `record: false` has none, as a gauge with no climatology — the gauge's quantities and the release's gauges.
  */
-function fakeSource(o: { record?: boolean; params?: readonly string[] } = {}) {
+function fakeSource(o: { record?: boolean; off?: boolean; params?: readonly string[] } = {}) {
   const record = o.record ?? true;
   const series = vi.fn(async (_st: string, span: "72h" | "year", parameter = "discharge") => {
     if (span === "year") return record ? { fetchedAt: null, value: { parameter, yearBand: Array.from({ length: 366 }, () => ENVELOPE),
@@ -65,6 +65,9 @@ function fakeSource(o: { record?: boolean; params?: readonly string[] } = {}) {
   return {
     source: {
       gaugeSeries: series,
+      // (T1694) `off`: its level is on another zero than its record (the feed leaves it out of `reports`)
+      gaugeNow: vi.fn(async () => ({ fetchedAt: NOW, value: { discharge: 42.5, level: 1.2, parameter: "discharge", percentile: 0.5, standing: null, at: AT,
+                                                            reports: o.off ? ["discharge"] : ["discharge", "level"] } })),
       gaugeParameters: vi.fn(async () => o.params ?? ["discharge", "level"]),
       gaugePoints: vi.fn(async () => [{ station: "08HA002", name: "COWICHAN RIVER AT LAKE COWICHAN", lon: 0, lat: 0, mag: 1 },
                                       { station: "08HA011", name: "COWICHAN RIVER NEAR DUNCAN", lon: 0, lat: 0, mag: 1 },
@@ -224,6 +227,61 @@ describe("More → Notifications (T234, T527)", () => {
     expect(screen.queryByTestId("alert-form")).toBeNull();
   });
 
+  it("(T1698) one alert switched on while all notifications are off: the phone is not asked until the top switch is on", async () => {
+    const { c, platform, settings } = controls({ on: false, rules: [{ ...RULE, on: false }] });
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-alert-on-r1"));
+    await flush();
+    expect([settings.read().rules[0]!.on, settings.read().on, platform.ask.mock.calls.length]).toEqual([true, false, 0]);
+    fireEvent.click(screen.getByTestId("notify-master"));
+    await flush();
+    expect([settings.read().on, platform.ask.mock.calls.length]).toEqual([true, 1]);
+  });
+
+  it("(T1698) a gauge that cannot be read: a plain sentence, Try again and Cancel, never the error's own words; Cancel while it loads", async () => {
+    const { c } = controls();
+    const { source } = fakeSource();
+    let answer: (v: readonly string[]) => void = () => {};
+    const read = vi.fn<() => Promise<readonly string[]>>().mockRejectedValueOnce(new Error("no such table: series_index"))
+      .mockImplementationOnce(() => new Promise((ok) => { answer = ok; }));
+    (source as unknown as { gaugeParameters: typeof read }).gaugeParameters = read;
+    setFailureSink(() => {});
+    render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: "08MH" } });
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "CHILLIWACK RIVER AT VEDDER CROSSING (08MH001)" }));
+    await flush();
+    expect([screen.getByTestId("notify-add-failed").textContent, screen.getByTestId("notify-add-retry").textContent,
+            screen.getByTestId("notify-add-cancel").textContent]).toEqual(["The app could not load this gauge", "Try again", "Cancel"]);
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect([screen.queryByTestId("notify-add-failed"), screen.getByTestId("notify-add-cancel").textContent]).toEqual([null, "Cancel"]);
+    await act(async () => { answer(["discharge"]); });
+    await flush();
+    expect(screen.getByTestId("alert-form")).toBeTruthy();
+    setFailureSink(null);
+  });
+
+  it("(T1698) the list of gauges that cannot be read: the same plain sentence, and Try again reads it", async () => {
+    const { c } = controls();
+    const { source } = fakeSource();
+    (source.gaugePoints as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("no such table: gauges"));
+    setFailureSink(() => {});
+    render(<NotifyRoot controls={c}><Page source={source} /></NotifyRoot>);
+    await flush();
+    fireEvent.click(screen.getByTestId("notify-add-open"));
+    fireEvent.change(screen.getByTestId("notify-add-search"), { target: { value: "08MH" } });
+    await flush();
+    expect(screen.getByTestId("notify-add-failed").textContent).toBe("The app could not load the gauges");
+    fireEvent.click(screen.getByTestId("notify-add-retry"));
+    await flush();
+    expect([screen.queryByTestId("notify-add-failed"), !!screen.getByTestId("notify-add-hit-08MH001")]).toEqual([null, true]);
+    setFailureSink(null);
+  });
+
   it("saved alerts that could not be kept are said, with their words, until dismissed", async () => {
     const text = JSON.stringify({ v: 2, on: true, rules: [
       { id: "a", station: "08MH001", stationName: "Vedder Crossing", quantity: "discharge", kind: "above", value: 50, gapH: null,
@@ -339,6 +397,20 @@ describe("Alert me on a gauge's card, and the editor (T527)", () => {
     fireEvent.click(chip);
     expect(screen.getByRole("radio", { name: NOTIFY_WORDS.editor.lineKinds.value }).getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByTestId("alert-form-p75")).toBeNull();
+  });
+
+  it("(T1694) a level on another zero than the gauge's record: no level for the day and no normal range; its flow has both", async () => {
+    const { c } = controls();
+    const { source } = fakeSource({ off: true });
+    render(<NotifyRoot controls={c}><AlertMe palette={LIGHT} target={{ ...target, quantities: ["discharge", "level"] }} source={source} /></NotifyRoot>);
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await flush();
+    const chip = () => screen.getByTestId("alert-form-line-percentile").getAttribute("aria-disabled") ?? "false";
+    expect(chip()).toBe("false");
+    fireEvent.click(screen.getByTestId("alert-form-q-level"));
+    await flush();
+    expect([chip(), screen.getByTestId("alert-form-no-percentile").textContent, screen.getByTestId("alert-form-context").textContent]).toEqual(["true",
+      "You cannot set a level-for-the-day alert here. This gauge has no past data on its level.", "Now 42.50 m · no range of past years for today"]);
   });
 
   it("saves a value alert in the new shape, turns notifications on and asks the permission then", async () => {

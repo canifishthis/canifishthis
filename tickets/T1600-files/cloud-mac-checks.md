@@ -17,6 +17,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 3. #1086 (T1455): the data tier of the curation review tests (`test_curation_review_*`, `--with-data`). Open the
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
 
+3a. #1132 (T1645, salmon notices): on staging run `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`, and
+   wait for (or start) one DFO run. In the Salmon view, Kuthai Lake and Atlin Lake show the card "A DFO
+   rule to check on this water" with the notice's number and dates. Their answers and the feed's `locations` are unchanged.
+
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
@@ -31,6 +35,16 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    (`water_facts/lakes.py` refuses two lakes on one waterbody key). Expected with it: the 45 get an area, lake facts and an
    info card, the word "lake" for "wetland", and `water: "lake"` in the tiles' wetland layer. Open one marsh's card, and look
    at it on the map: drawn as before.
+- T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
+   1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
+   2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`
+   3. `scripts/heavy.sh t1455-reach 50 -- .venv/bin/python -m pipeline.atlas.reach.cli --build data/generated/side/t1455/atlas/full_next --out data/generated/side/t1455/reaches/full_next`
+   4. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full data/generated/side/t1455/reaches/full_next`
+   Line 4 ends with exit 0 when the live run was made from the same curated data and the same `main` code. If either
+   moved since, run lines 2 and 3 on this branch's merge base into `side/t1455-base` and compare with that instead.
+
+- T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
+   `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
@@ -40,6 +54,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 6. #1063 (T1469): the rebuilt tiles carry the big-lake name points from z13. Measure the z12 tile size (AGENTS 42:
    T1438 says z12 is already the heaviest).
 7. #1085 (T797): read E6 on the live data. The sweep set its status without checking it.
+- T1710: the first atlas promote may refuse a cut the build used to call made: read each one listed. The first release says
+  "NOT COMPARED" for three lists, once. Neither is a fault of the build.
 
 ## 3. Release pass (phone and web; these do not block a merge)
 
@@ -53,18 +69,60 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    footer links it.
 11. #1087 (T1164): use the keyboard on a water page and force a screen fault. The focus lands on "Try again". Focus
     held elsewhere before the fault stays where it was.
+- T1643 (faster page build): the release's own page build (`site-all.sh --build-only`) ends as before. Note its thread
+    counts and seconds from the last `seo:` line (881 s before), and that memory stays clear of heavy.sh's limit.
+
+17. T1140, frozen river pages: on a real phone's browser, after the next staging site deploy, open `/water/chilliwack-river`. The
+    page opens on the Map view with its list of parts, only the map itself fills in, and the page answers taps.
+    Dawson, 2026-12-22: "We want multi part waters to always open to map from Google but frozen sounds like it would be jumpy?"
+
+### Both apps, T1652
+18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
+    these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
 
 ### Mobile app
+- T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
+   the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
     once back online. The What happened box stops at 4000 characters.
 13. #1087 (T1164): a screen fault with TalkBack and with VoiceOver on. The focus does not jump (the phone is unchanged).
 14. #1065 (T1338): an Android backup and restore keeps the spots, and the old `spots.spots` file is not in the backup.
+- T1073 (Update only when the store's build reads the new data): Play Internal, a phone two builds behind, a staging
+   manifest that asks for the newest app. While Play offers the middle build, the bell says "not available for your
+   phone yet" with no Update. When Play offers the newest, Update is there and installs. Close the app during that
+   update and open it again: Update is still there and resumes it.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
 
+16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
+    on the map…" and ends "goes to a weather service."
+17. T1603 (first download page), iPhone and Android, fresh install: the page shows on Wi-Fi with one button and on mobile data with two;
+    nothing downloads before a press; closed without an answer, it shows again; after a press and a kill mid-download, it does not.
+    Started in airplane mode, then back online with no tap: the page comes up within about a minute. An update over 1.0.0 never
+    shows it. Android: `install` and `bg-install`; iPhone: `first-relaunch`. A network capture shows no request to our map count or crash
+    address before the press; note whether Mapbox sends one (its set-up runs at app start).
+    T1681, Android and iPhone, Satellite on a slow line, "Zoom buttons" on: pan, press + before the pictures are in; the map must
+    not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
+    T1683, any phone, once: on Conditions tap the dot "Chilliwack River Above Slesse Creek": the page is the stretch above Slesse Creek with
+    that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
+    T1682, any phone, once: open a lake with a depth chart from Rules, Facts, "Show on map": the Runs tab opens on that lake. With the same
+    lake's Facts open, tap a link to a gauge's page: the gauge's page opens.
+
+19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
+20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
+21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
+    between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
+    bull trout "in your possession: no more than 1". Compare the exemption lines before and after: one closed fish drops the group's line.
+22. T1658, next atlas and bundle build (#1179, #1177): Kitsumkalum River's length and fish; read report.json's list of rivers whose main
+    line changed, and the falls and dam distances on them. The bundle must be built again (`cut_place` has a new column); the release
+    step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
+23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
+    Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
+
 ## 4. Full test tier (every cloud PR)
-16. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
+18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
     main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
     finish in #1061, #1063, #1082 or #1087.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).
+The tests for deliberate breaks (T1041, new test files only): their logic ran in the cloud.

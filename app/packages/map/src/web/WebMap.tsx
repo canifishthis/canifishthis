@@ -178,6 +178,8 @@ function SeenMap({ at, theme, view, modes, groups, hide, show, initial, data, on
     "--map-ink": furniture.ink,
     "--map-card": furniture.card,
     "--map-tint": furniture.tint,
+    "--map-line": furniture.line,
+    "--map-line2": furniture.line2,
     "--map-sub": furniture.sub,
     "--map-shadow": furniture.shadow,
     "--map-icon-filter": furniture.iconFilter,

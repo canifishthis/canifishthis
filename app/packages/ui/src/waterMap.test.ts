@@ -1,12 +1,18 @@
 /**
- * P15: the water map's state and view model over THE RELEASE'S OWN TABLES — the committed regs fixture release (T10),
- * whose water file holds the Chilliwack, Vedder, Cowichan, Kootenay Lake's closure areas and the Zymoetz exactly as
- * release r-1bb06fa28daf wrote them (`part_geo`, `part_mark`, `part_section`, `water_exit`).
+ * P15: the water map's state and view model over A RELEASE'S OWN TABLES (`part_geo`, `part_mark`, `part_section`,
+ * `water_exit`), on two releases (T667 slice 8):
+ *   the mini release      what the map does with ANY water: the steps, the marks, the list, the frame, the mouth. Invented
+ *                         waters the real pipeline cut (Fixture River, Mock Creek, Stub Creek), so every sentence is typed
+ *                         whole and no re-cut moves one
+ *   the regs fixture      the real-water walks, for what the mini world does not hold: a river that goes on as another
+ *                         (Chilliwack / Vedder), a split lake (Kootenay Lake), a mouth on tidal water (the Coquitlam), a
+ *                         tidal piece on a river with boundary marks, side channels and forks (the Skeena), a zone inside a
+ *                         stretch (the Fraser)
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { markLabel, partBounds, partName, partRowAria, partWhere, type WaterGroup } from "@app/core";
+import { markLabel, partBounds, partName, partWhere, type WaterGroup } from "@app/core";
 import { loadWaterGroup, openRegsStore, type RegsStore } from "@app/data/regs";
-import { openRegsFixtureWithLines, sectionNames, type SectionNames } from "@app/data/release/node";
+import { openMiniRelease, openRegsFixtureWithLines, sectionNames, type SectionNames } from "@app/data/release/node";
 import type { ItemId } from "@app/data";
 import { HOME, reduce, type Route } from "./route";
 import {
@@ -17,17 +23,17 @@ import {
 
 let st: RegsStore;
 let sec: SectionNames;
+/** the mini release's store and names: Fixture River gnis:990001 (stream key 900000001), Mock Creek gnis:990002
+ *  (900000002), Stub Creek gnis:990004 (900000004) */
+let mini: RegsStore, miniSec: SectionNames;
 // (T667) parts are named by their ENDS or by a place on them, never typed as numbers (`part_ix` is river order: one more
 // cut renumbers the ones above it). (T768) Nor is a water's whole list of parts typed here: that is the content pin's
 // (conformance/src/regs/waterGroup.fixture.test.ts); `tools/part-end-proof.mjs` proves a new end fails only there.
-/** the Chilliwack's main stem (its FWA stream key) and a place on it 1.7 km above the Slesse Creek signs */
-const CH_STEM = 380887781, CH_ABOVE_SLESSE = 25_000;
 const SKEENA_HOST_CHANNEL = 360216952;   // the Exchamsiks host channel's FWA stream key (a key is a name; its part number is not)
-let CH_SLESSE: number;
 let SK_RESERVE: number, SK_RESERVE_UP: number, SK_EXCHAMSIKS_UP: number, SK_SIDE: number;
 beforeAll(async () => {
   const loader = openRegsFixtureWithLines(); st = await openRegsStore(loader); sec = sectionNames(loader);
-  CH_SLESSE = await sec.partAt("gnis:8634", CH_STEM, CH_ABOVE_SLESSE);   // the part above the Slesse Creek signs
+  const invented = openMiniRelease(); mini = await openRegsStore(invented); miniSec = sectionNames(invented);
   // (T678 junctions, r-adc4e248a163) the main stem just above the Reserve is a part of its own: the false junction that
   // joined it to the stretch below the Reserve is gone (same rule key as that stretch)
   SK_RESERVE = await sec.part("gnis:2936", "area:SKEENA RIVER ECOLOGICAL RESERVE@km63.5",
@@ -42,8 +48,6 @@ beforeAll(async () => {
 
 const run = (g: WaterGroup, s: WaterMapState, ...as: WaterMapAction[]) => as.reduce((x, a) => waterMapStep(g, x, a), s);
 const view = (g: WaterGroup, s: WaterMapState) => waterMapView(g, s)!;
-/** (T780) an end's words without the review note a fixture cut before T780 still carries (the release since says none). */
-const plainEnd = (s: string) => s.replace(/, approximate location \([a-z]+ confidence\)$/, "");
 /** What the bar says, whole. */
 const bar = (g: WaterGroup, s: WaterMapState) => {
   const v = view(g, s);
@@ -53,10 +57,6 @@ const bar = (g: WaterGroup, s: WaterMapState) => {
 /** (T768) A bar's lead as the group says it ("Part k of N · Water | name"): counts and names come from the water's group
  *  (the one content pin is conformance waterGroup.fixture.test.ts), never typed here. */
 const lead = (g: WaterGroup, i: number) => `${partWhere(g, i)} | ${partName(g, i)}`;
-const sids = async (ord: number, partIx: number) =>
-  (await (await st.water()).all("SELECT sid FROM part_section WHERE ord = ? AND part_ix = ? ORDER BY sid", ord, partIx))
-    .map((r) => Number(r.sid));
-
 // (T517) the Chilliwack's lowest rule set is cut in two by the DFO salmon chain 200 m above the Vedder Crossing bridge:
 // five parts in river order (part_ix = the order), the lowest two one run of one rule set
 describe("the Chilliwack: ▼ / ▲ through its five parts, the ends disabled, the mouth's exit", () => {
@@ -81,111 +81,14 @@ describe("the Chilliwack: ▼ / ▲ through its five parts, the ends disabled, t
     s = run(g, s, ...Array.from({ length: top }, () => ({ type: "down" }) as const));
     expect(s).toEqual(waterMapStart(0));
   });
-
-  it("selected is exactly the part's part_section rows; the rest of the water is `water`", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    const ord = (await st.itemOrd("gnis:8634"))!;
-    for (const [at, partIx] of g.parts.map((p, i) => [i, p.partIx] as const)) {
-      const v = view(g, waterMapStart(at));
-      expect([at, v.selected]).toEqual([at, await sids(ord, partIx)]);
-      expect([...v.selected, ...v.water].sort((a, b) => a - b)).toEqual(
-        (await (await st.water()).all("SELECT sid FROM part_section WHERE ord = ? ORDER BY sid", ord)).map((r) => Number(r.sid)));
-    }
-  });
-
-  it("the marks: a ring at each placed boundary, the current part's two ends labelled", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    // (T985 #2) the boundaries only: a release with the mouth's place adds the mouth mark last (its own tests below)
-    const marks = (s: WaterMapState) => view(g, s).marks.filter((m) => !m.mouth).map((m) => `${m.ix} ${m.label ?? "(ring)"}${m.on ? " (open)" : ""}`);
-    // a ring at every placed boundary; a part's two ends carry the words the group says (markLabel), never typed here
-    const said = (at: number) => g.marks.map((m, ix) =>
-      `${ix} ${m.down === at || m.up.includes(at) ? markLabel(g, m) ?? "(ring)" : "(ring)"}`);
-    expect(marks(waterMapStart(2))).toEqual(said(2));
-    expect(marks(waterMapStart(1))).toEqual(said(1));
-    expect(said(1).filter((x) => !x.endsWith("(ring)")).length).toBeGreaterThan(0);   // the check is not vacuous
-    const m1 = g.marks[1]!;
-    expect(view(g, waterMapStart(1)).marks[1]).toEqual({ ix: 1, lon: m1.lon, lat: m1.lat,
-      label: markLabel(g, m1), a11y: `Boundary: ${markLabel(g, m1)}`, on: false });
-  });
-
-  it("tapping a mark opens its words with the parts above and below it; a second tap closes it", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    const m = 2, mk = g.marks[m]!;
-    const s = run(g, waterMapStart(0), { type: "mark", ix: m });
-    // (T517) a mark says the same words as the ends of the parts it joins
-    expect(mk.up).toEqual([m + 1]);
-    expect(view(g, s).pop).toEqual({
-      title: markLabel(g, mk), close: "Close",
-      upLabel: "Upstream", up: [{ ix: m + 1, item: "gnis:8634", partIx: g.parts[m + 1]!.partIx, note: "Chilliwack River",
-        name: partName(g, m + 1) }],
-      downLabel: "Downstream", down: { ix: m, item: "gnis:8634", partIx: g.parts[m]!.partIx, note: "Chilliwack River",
-        name: partName(g, m) } });
-    // (T768) every boundary of the group, never a typed list: (T997 round 2) only the ends of the part shown carry words
-    // — the open one is a filled ring, its words the pop's title
-    expect(view(g, s).marks.filter((m) => !m.mouth).map((m) => [m.ix, m.on, m.label !== null]))
-      .toEqual(g.marks.map((k, ix) => [ix, ix === m, k.down === 0 || k.up.includes(0)]));
-    expect(run(g, s, { type: "mark", ix: 2 }).mark).toBeNull();
-    expect(run(g, s, { type: "mark", ix: null }).mark).toBeNull();
-    expect(run(g, s, { type: "mark", ix: 9 })).toBe(s);
-    // a step closes it
-    expect(run(g, s, { type: "up" })).toEqual(waterMapStart(1));
-  });
-
-  it("a tap on a part's section selects it; a section of another water changes nothing", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    const s = waterMapStart(0);
-    // a section of the Chilliwack's top part, and one of the Vedder's, read from the fixture (handles move with each re-cut)
-    const top = g.parts.length - 1;
-    expect(run(g, s, { type: "section", sid: g.parts[top]!.sids[0]! })).toEqual(waterMapStart(top));
-    const vedder = await loadWaterGroup(st, "gnis:3062");
-    expect(run(g, s, { type: "section", sid: vedder.parts[0]!.sids[0]! })).toBe(s);
-    expect(run(g, s, { type: "part", ix: 2 })).toEqual(waterMapStart(2));
-    expect(run(g, s, { type: "part", ix: g.parts.length })).toBe(s);
-  });
-
-  it("⤢ frames the whole river, and back to the part", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    const part = view(g, waterMapStart(2));
-    expect([part.whole, part.bounds, part.fitKey]).toEqual([
-      { label: "⤢ Whole river", aria: "Whole river", on: false }, part.bounds, "gnis:8634:2"]);
-    // the part's frame holds the part's own box (the frame may be padded; never smaller)
-    const [w, so, e, n] = g.parts[2]!.box!, [fw, fs, fe, fn] = part.bounds!;
-    expect([fw <= w, fs <= so, fe >= e, fn >= n]).toEqual([true, true, true, true]);
-    const whole = view(g, run(g, waterMapStart(2), { type: "whole" }));
-    expect([whole.whole, whole.bounds, whole.fitKey]).toEqual([
-      { label: "This part", aria: "This part", on: true }, whole.bounds, "gnis:8634:whole"]);
-    // the whole river's frame holds every part's box
-    const [ww, ws, we, wn] = whole.bounds!;
-    expect(g.parts.every((p) => p.box === null || (ww <= p.box[0] && ws <= p.box[1] && we >= p.box[2] && wn >= p.box[3]))).toBe(true);
-    expect(run(g, run(g, waterMapStart(2), { type: "whole" }), { type: "whole" })).toEqual(waterMapStart(2));
-  });
-
-  it("Show regulations for this part names the part's item and part_ix", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    const slesse = g.parts.findIndex((p) => p.partIx === CH_SLESSE);
-    expect(view(g, waterMapStart(slesse)).regs).toEqual({ label: "Show regulations for this part", item: "gnis:8634", partIx: CH_SLESSE });
-    // where the map's index is not the part's (the Skeena: its tidal part 0 is no entry), the part's own part_ix
+  // where the map's index is not the part's (the Skeena: its tidal part 0 is no entry), the part's own part_ix
+  it("Show regulations for this part, on a water whose tidal piece is no entry: the part's own part_ix", async () => {
     const sk = await loadWaterGroup(st, "gnis:2936");
     expect(view(sk, waterMapStart(SK_EXCHAMSIKS_UP - 1)).regs).toEqual({ label: "Show regulations for this part", item: "gnis:2936", partIx: SK_EXCHAMSIKS_UP });
   });
 });
 
-describe("(T150) the parts of this water, listed under the map — the header's Parts sheet moved here", () => {
-  it("the Chilliwack: closed, the toggle says how many; open, every part by name and place, the part shown marked", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    expect(view(g, waterMapStart(1)).list).toEqual({ title: "Parts of this water", toggle: `Show all ${g.parts.length} parts`, open: false,
-      rows: g.parts.map((p, ix) => ({ ix, item: "gnis:8634", partIx: p.partIx, note: "", here: ix === 1,
-        name: partName(g, ix), aria: partRowAria(g, ix) })) });
-    const open = run(g, waterMapStart(1), { type: "list" });
-    expect([open, view(g, open).list!.toggle, view(g, open).list!.open]).toEqual([
-      { ...waterMapStart(1), list: true }, "Hide the list of parts", true]);
-    // a pick is the part step: the map moves there and the list closes; toggling again closes it
-    expect(run(g, open, { type: "part", ix: g.parts.length - 1 })).toEqual(waterMapStart(g.parts.length - 1));
-    expect(run(g, open, { type: "list" })).toEqual(waterMapStart(1));
-    // opening the list closes an open mark or chooser (one card over the map at a time)
-    expect(run(g, waterMapStart(1), { type: "mark", ix: 1 }, { type: "list" })).toEqual({ ...waterMapStart(1), list: true });
-  });
-
+describe("(T150) the parts of a split lake, listed under the map", () => {
   it("a split lake: its closure areas are the list (each its own water, named beside), the area shown marked", async () => {
     const g = await loadWaterGroup(st, "wbk:-20");
     const at = waterMapStartIx(g, "wbk:-20", 0);
@@ -206,32 +109,6 @@ describe("(T150) the parts of this water, listed under the map — the header's 
     expect(view(lake, waterMapStart(waterMapStartIx(lake, "wbk:-20", 0))).steps).toBe(true);   // areas of one lake: ▲ ▼ go between them
   });
 
-  it("(T1305) the opening fit holds the end labels: the box is widened by label room when its ends are named, else as it was", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    const at = waterMapStartIx(g, "gnis:8634", 0);
-    const v = view(g, waterMapStart(at));
-    const raw = partBounds(g, at)!;
-    expect(v.marks.some((m) => m.label !== null)).toBe(true);
-    const b = v.bounds!;
-    const h = raw[3] - raw[1];
-    expect([b[1] <= raw[1] - h * 0.25 + 1e-9, b[3] >= raw[3] + h * 0.25 - 1e-9, b[0] < raw[0], b[2] > raw[2]]).toEqual([true, true, true, true]);
-    expect(withLabelRoom(raw, false)).toBe(raw);
-    expect(withLabelRoom(null, true)).toBeNull();
-    // an east-west part (almost no height) still gets room above and below its labels
-    const ew = withLabelRoom([-123, 49.5, -122, 49.5001], true)!;
-    expect(ew[3] - ew[1]).toBeGreaterThan(0.2);
-  });
-
-  it("a water of one part has no list, and the toggle action is a no-op there", async () => {
-    const g = await loadWaterGroup(st, "gnis:8634");
-    const one = { ...g, parts: g.parts.slice(0, 1) } as WaterGroup;
-    expect([view(one, waterMapStart(0)).list, run(one, waterMapStart(0), { type: "list" })]).toEqual([null, waterMapStart(0)]);
-    // (T875) the list's place is held by a quiet line, so the bar is as tall as a water of many parts; never on one of many
-    expect([view(one, waterMapStart(0)).onePart, view(g, waterMapStart(0)).onePart]).toEqual(["This river is one part", null]);
-    // (T1411 PR 2) the save window names the water itself, never the bar's "Whole water" line
-    expect([view(one, waterMapStart(0)).where, view(one, waterMapStart(0)).waterName])
-      .toEqual(["Whole water", g.parts[0]!.itemName]);
-  });
 });
 
 // (T750, owner 2026-11-14 on staging, the Skeena's part 2 of 18: "navigating up the skeena it gives a branching option. we
@@ -334,16 +211,6 @@ describe("every part is reached by ▼ / ▲ (P15 review: the Zymoetz's lake par
     expect(missed).toEqual([]);
   });
 
-  it("(T517) the Zymoetz's runs either side of the lake part are parts of their own, in river order: ▼ walks them in stem order", async () => {
-    const g = await loadWaterGroup(st, "gnis:3137");
-    // 3: "Limonite Creek confluence → McDonell Lake (3000 m downstream)", 4: "McDonell Lake (3000 m downstream) → McDonell
-    // Lake outlet", 5: "McDonell Lake → Source" — each one part, part_ix the river order
-    expect([3, 4, 5].map((i) => [g.parts[i]!.partIx, g.parts[i]!.pieces])).toEqual([[3, [3]], [4, [4]], [5, [5]]]);
-    const top = waterMapStart(5);
-    expect(view(g, top).down).toEqual({ label: "Downstream", aria: "Downstream", disabled: false, cross: null });
-    expect(run(g, top, { type: "down" })).toEqual(waterMapStart(4));
-    expect(run(g, waterMapStart(4), { type: "down" })).toEqual(waterMapStart(3));
-  });
 });
 
 describe("across waters: the Vedder goes on from the Chilliwack (`water_continue`)", () => {
@@ -381,25 +248,7 @@ describe("across waters: the Vedder goes on from the Chilliwack (`water_continue
   });
 });
 
-describe("Cowichan, Vedder and the Kootenay Lake West Arm", () => {
-  // (T768) HOW MANY parts and what each is called is pinned in ONE place (`conformance/src/regs/waterGroup.fixture.test.ts`,
-  // where a new part end is seen and attributed once: r-46e4355a7277 added Skutz Falls). Here: what the bar SAYS for
-  // every part, composed from the group, and that the parts are one line from the mouth to the lake outlet
-  it("Cowichan: its parts in one line from the mouth to the lake outlet (T517: cut by the salmon chain); at the mouth no exit (the sea)", async () => {
-    const g = await loadWaterGroup(st, "gnis:12227"), n = g.parts.length;
-    expect(n).toBeGreaterThanOrEqual(5);
-    expect(g.parts.map((_, i) => bar(g, waterMapStart(i)))).toEqual(g.parts.map((_, i) =>
-      `Cowichan River | ${partName(g, i)} | ${i === 0 ? "Lowest part (off)" : "Downstream"} | `
-      + (i === n - 1 ? "Highest part (off)" : "Upstream")));
-    expect([g.parts[0]!.lo, g.parts[n - 1]!.hi, g.parts.slice(1).map((p, i) => p.lo === g.parts[i]!.hi)])
-      .toEqual(["mouth", "lake_outlet:wbk:329101302", g.parts.slice(1).map(() => true)]);
-    expect(new Set(g.parts.map((_, i) => partName(g, i))).size).toBe(n);   // every part by its own name
-    // (T780, owner 2026-11-20) the mark says the place's name alone: a release since T780 ships no ", approximate
-    // location (… confidence)" in its end words; the committed fixture (cut before it) still does, read here without it
-    // until the release re-cuts the fixture (`plainEnd`)
-    expect(plainEnd(view(g, waterMapStart(0)).marks[0]!.label!)).toBe("White triangle boundary sign located in Sandy Pool Regional Park");
-  });
-
+describe("the Vedder and the Kootenay Lake West Arm", () => {
   it("Vedder: two parts of one run (T517); its mouth flows into the Sumas (its top part's ▲ goes on into the Chilliwack, above)", async () => {
     const g = await loadWaterGroup(st, "gnis:3062");
     // (T517) the fixture's core names every water a kept water flows into, so the Vedder's mouth links the Sumas
@@ -453,7 +302,7 @@ describe("leaving the map, through the route (P13)", () => {
       { item: CHW, part: 2, tapSid: null, at: null, view: "regs" });
     // (T369 D1/D2) a tap lies in ONE part: a step to another part (or a split lake's other area) leaves it behind, so
     // the stepped frame is exactly the part's — what a reload of its address draws; the same part again keeps it
-    const TAPPED = await sec.stream(355999283, 0);   // a Chilliwack section (355999283:0)
+    const TAPPED = await miniSec.stream(900000004, 0);   // any section: the route only carries it
     const tapped: Route = { ...onMap, stack: [{ item: CHW, part: 1, tapSid: TAPPED as never, at: { lat: 49, lon: -121 }, view: "map" }] };
     expect([top(reduce(tapped, partAction(CHW, CHW, 2))), top(reduce(tapped, partAction(CHW, "wbk:-21" as ItemId, 0))),
             top(reduce(tapped, partAction(CHW, CHW, 1)))])
@@ -493,38 +342,13 @@ describe("leaving the map, through the route (P13)", () => {
   });
 });
 
-// (T345) the Coquitlam on the fixture (its rows exactly as release r-4df5bccc9360 wrote them): the two parts either side
-// of the Lougheed Highway Bridge cut (blk 356364584 at 7028.62) light DISJOINT sections that meet at the bridge mark —
-// Mary Hill → Lougheed is sections 316504 (312 → 6590, the gauge 08MH002 cut) and 316505 (6590 → 7028); Lougheed → the
-// watershed boundary is 316506 (7028 → 16309) alone. And its mouth meets the Fraser's TIDAL part (0 in river order), so "Flows into"
-// is said, never a way into a part no Fraser map lists (which opened the Fraser on "2 stretches · stretch 1 of 2").
-// (T441) the Coquitlam's sections as [stream key, start metre] (the fixture's `lines`), never as ids: Mary Hill → Lougheed
-// is two sections (312 → 6590, the gauge 08MH002 cut, and 6590 → 7028), Lougheed → the watershed boundary one (7028 →
-// 16309), and the rest the lake-outlet part's — (T678 D1, r-0a9930fb8826) with the Coquitlam's one folded pond
-// (lake:329292598), a section of that part with no line, named by the part (`sec.lake`)
-const COQ_MARY_HILL = [[356364584, 312], [356364584, 6590]] as const;
-const COQ_LOUGHEED = [[356364584, 7028]] as const;
-const COQ_UPPER = [[355994322, 0], [355999215, 0], [356000341, 0], [356001729, 0], [356001891, 0], [356364584, 16309],
-                   [356364584, 32218], [356364584, 36910], [356364584, 46864]] as const;
-describe("(T345) the Coquitlam: parts meet at the Lougheed bridge; the tidal Fraser is said, not opened", () => {
-  it("each part lights its own sections only, and the Lougheed mark sits between the two parts that meet there", async () => {
+// (T345) the Coquitlam's mouth meets the Fraser's TIDAL part (0 in river order), so "Flows into" is said, never a way into a
+// part no Fraser map lists (which opened the Fraser on "2 stretches · stretch 1 of 2")
+describe("(T345) the Coquitlam: the tidal Fraser is said, not opened", () => {
+  // (T697 / P55) an area's end reads its real boundary, by the area's own name
+  it("its top part is named from the watershed's boundary up to the source", async () => {
     const g = await loadWaterGroup(st, "gnis:19986");
-    const parts = g.parts.map((_, i) => { const v = view(g, waterMapStart(i)); return [v.current.name, v.selected]; });
-    expect(parts).toEqual([
-      ["Mary Hill Bypass Bridge → Lougheed Highway Bridge", await sec.streams(COQ_MARY_HILL)],
-      ["Lougheed Highway Bridge → Coquitlam Watershed boundary", await sec.streams(COQ_LOUGHEED)],
-      ["Coquitlam Watershed boundary → Source",   // (T697 / P55) the top end reads its real boundary
-       [...await sec.streams(COQ_UPPER), await sec.lake("gnis:19986", await sec.partAt("gnis:19986", 356364584, 16309))]],
-    ]);
-    // never one section in two parts, and every part's `water` is exactly the others' sections
-    const all = g.parts.flatMap((p) => p.sids);
-    expect(new Set(all).size).toBe(all.length);
-    g.parts.forEach((_, i) => expect([...view(g, waterMapStart(i)).water].sort((a, b) => a - b))
-      .toEqual(g.parts.flatMap((p, j) => (j === i ? [] : p.sids)).sort((a, b) => a - b)));
-    const lougheed = g.marks.find((m) => markLabel(g, m) === "Lougheed Highway Bridge")!;
-    expect([lougheed.down, lougheed.up]).toEqual([0, [1]]);
-    // the list's pick lights the same part a step does
-    expect(view(g, run(g, { ...waterMapStart(1), list: true }, { type: "part", ix: 0 })).selected).toEqual(await sec.streams(COQ_MARY_HILL));
+    expect(view(g, waterMapStart(g.parts.length - 1)).current.name).toBe("Coquitlam Watershed boundary → Source");
   });
 
   it("the mouth part says 'Flows into the tidal Fraser River' and offers nothing to open", async () => {
@@ -537,32 +361,10 @@ describe("(T345) the Coquitlam: parts meet at the Lougheed bridge; the tidal Fra
   });
 });
 
-// (T985 #2, owner 2026-11-21: "Label the mouth end") the in-app report: the Chilliwack's mouth part labelled only its upper
-// end (Tamihi Rapids Bridge). The fixture release was cut before the mouth's place (`water_exit.lon` / `lat`), so the
-// group is given one here: a release that carries it is a group whose exit has `at`
-describe("(T985) the mouth: 'Flows into <water>' at the downstream end of every water with an exit", () => {
-  const AT = [-121.96, 49.1] as const;
-  const withMouth = (g: WaterGroup): WaterGroup => ({ ...g, exit: { ...g.exit!, at: AT } });
-
-  it("the Chilliwack's mouth part: its upper end and its mouth both labelled; a ring alone at the mouth one part up", async () => {
-    const g = withMouth(await loadWaterGroup(st, "gnis:8634"));
-    const labels = (at: number) => view(g, waterMapStart(at)).marks.filter((m) => m.label !== null).map((m) => m.label);
-    const top = markLabel(g, g.marks.find((m) => m.down === 0)!);
-    expect(labels(0)).toEqual([top, "Flows into Vedder River"]);
-    expect(view(g, waterMapStart(0)).marks.at(-1)).toEqual({ ix: -1, lon: -121.96, lat: 49.1, label: "Flows into Vedder River",
-      a11y: "Mouth: Flows into Vedder River", on: false, mouth: { into: { item: "gnis:3062", part: 1 } } });
-    expect(view(g, waterMapStart(1)).marks.at(-1)).toMatchObject({ ix: -1, label: null, a11y: "Mouth: Flows into Vedder River" });
-    expect(labels(1)).not.toContain("Flows into Vedder River");
-  });
-
-  it("a tap on the mouth opens the receiving water at the part it meets (the bar's link); a boundary's tap opens its words", async () => {
-    const g = withMouth(await loadWaterGroup(st, "gnis:8634"));
-    const v = view(g, waterMapStart(0));
-    expect([markTap(v.marks.at(-1)!), markTap(v.marks[0]!)]).toEqual([
-      { open: { item: "gnis:3062", part: 1 } }, { act: { type: "mark", ix: 0 } }]);
-    // the mouth is no boundary: a "mark" action naming it changes nothing
-    expect(run(g, waterMapStart(0), { type: "mark", ix: -1 })).toEqual(waterMapStart(0));
-  });
+// (T985 #2, owner 2026-11-21: "Label the mouth end") the fixture release was cut before the mouth's place
+// (`water_exit.lon` / `lat`), so the group is given one here; the mini release carries it (below)
+describe("(T985) the mouth on tidal water", () => {
+  const withMouth = (g: WaterGroup): WaterGroup => ({ ...g, exit: { ...g.exit!, at: [-121.96, 49.1] } });
 
   it("on tidal water: 'Flows into the tidal Fraser River', and a tap opens nothing", async () => {
     const g = withMouth(await loadWaterGroup(st, "gnis:19986"));
@@ -571,14 +373,6 @@ describe("(T985) the mouth: 'Flows into <water>' at the downstream end of every 
       "Mouth: Flows into the tidal Fraser River", { into: null }, null]);
   });
 
-  it("a release cut before the mouth's place draws no mouth; a water with no exit has none", async () => {
-    const got = await loadWaterGroup(st, "gnis:8634");
-    const { at: _at, ...exit } = got.exit!;
-    const g: WaterGroup = { ...got, exit };   // as a release cut before the place reads (whichever release this runs on)
-    expect(view(g, waterMapStart(0)).marks.some((m) => m.mouth)).toBe(false);
-    const none = { ...g, exit: null };
-    expect(view(none, waterMapStart(0)).marks.some((m) => m.mouth)).toBe(false);
-  });
 });
 
 describe("(T997 round 2, owner 2026-11-22: \"Only need boundaries for highlighted section\") the lit part's two ends, nothing else", () => {
@@ -658,5 +452,218 @@ describe("(T997 round 2, owner 2026-11-22: \"Only need boundaries for highlighte
     const v = view(g, waterMapStart(0));
     expect(v.marks.filter((m) => twins.includes(m.ix)).map((m) => [g.marks[m.ix]!.up.includes(1), m.label !== null]))
       .toEqual([[true, true], [false, false]]);
+  });
+});
+
+// ── ANY WATER: the mini release (T667 slice 8) ───────────────────────────────────────────────────────────────────────────
+// Stub Creek runs 6 km from Fixture River; Mock Range (an area with a rule) lies over its km 3-5, so it is three parts and
+// two boundaries. Parts 0 and 2 are two runs of one rule set. Mock Creek is two parts that meet at its falls. Fixture River
+// is a tidal piece (no part of the map), then two parts either side of Twofold Lake.
+const STUB = "gnis:990004", MOCK = "gnis:990002", FIXTURE = "gnis:990001";
+const RANGE = "Mock Range [way/970000001]", KM3 = `${RANGE} boundary (km 3)`, KM5 = `${RANGE} boundary (km 5)`;
+const STUB_PARTS = [`Mouth → ${KM3}`, `Inside ${RANGE}`, `${KM5} → Source`];
+const INTO_FIXTURE = "Flows into Fixture River";
+
+describe("(mini) ▼ / ▲ through a water's parts, the ends disabled, the mouth's exit", () => {
+  it("Stub Creek: from the mouth part to the top and back; every word of the bar", async () => {
+    const g = await loadWaterGroup(mini, STUB);
+    const bars = [
+      `Stub Creek | ${STUB_PARTS[0]} | Lowest part (off) | Upstream | ${INTO_FIXTURE}`,
+      `Stub Creek | ${STUB_PARTS[1]} | Downstream | Upstream`,
+      `Stub Creek | ${STUB_PARTS[2]} | Downstream | Highest part (off)`];
+    let s = waterMapStart(waterMapStartIx(g, STUB, 0));
+    const up = [bar(g, s)];
+    for (let k = 0; k < 3; k += 1) { s = run(g, s, { type: "up" }); up.push(bar(g, s)); }
+    expect(up).toEqual([...bars, bars[2]]);                          // ▲ at the top changes nothing
+    const down: string[] = [];
+    for (let k = 0; k < 3; k += 1) { s = run(g, s, { type: "down" }); down.push(bar(g, s)); }
+    expect(down).toEqual([bars[1], bars[0], bars[0]]);               // nor ▼ at the mouth part
+    expect(s).toEqual(waterMapStart(0));
+    // each part begins where the one below it ends
+    expect(g.parts.map((p) => [p.lo, p.hi])).toEqual([
+      ["mouth", `area:${RANGE}@km3`], [`area:${RANGE}@km3`, `area:${RANGE}@km5`], [`area:${RANGE}@km5`, "source"]]);
+    // the exit is the part of Fixture River above Twofold Lake
+    expect(view(g, waterMapStart(0)).exit).toEqual({ label: INTO_FIXTURE, name: "Fixture River", item: FIXTURE,
+      part: await miniSec.part(FIXTURE, "lake_inlet:wbk:800000006", "source") });
+  });
+
+  it("(T517) the runs either side of the range are parts of their own, each one piece, in stem order", async () => {
+    const g = await loadWaterGroup(mini, STUB);
+    expect(g.parts.map((p, i) => [p.partIx === i, p.pieces.length, p.pieces[0] === p.partIx, p.grp === g.parts[0]!.grp, p.run])).toEqual([
+      [true, 1, true, true, 0], [true, 1, true, false, 0], [true, 1, true, true, 1]]);
+    const top = waterMapStart(2);
+    expect(view(g, top).down).toEqual({ label: "Downstream", aria: "Downstream", disabled: false, cross: null });
+    expect(run(g, top, { type: "down" })).toEqual(waterMapStart(1));
+    expect(run(g, waterMapStart(1), { type: "down" })).toEqual(waterMapStart(0));
+  });
+
+  it("Fixture River: its mouth is the sea, so no exit and no mouth mark; its tidal piece is no part of the map", async () => {
+    const g = await loadWaterGroup(mini, FIXTURE);
+    expect(g.parts.map((_, i) => bar(g, waterMapStart(i)))).toEqual([
+      "Fixture River | Shore → Twofold Lake outlet | Lowest part (off) | Upstream",
+      "Fixture River | Twofold Lake → Source | Downstream | Highest part (off)"]);
+    expect(g.parts.map((_, i) => view(g, waterMapStart(i)).marks)).toEqual([[], []]);
+    const tidal = (await mini.parts((await mini.itemOrd(FIXTURE))!)).filter((p) => p.tidal);
+    expect(tidal.map((p) => [p.partIx, p.akey])).toEqual([[0, null]]);
+    expect(g.parts.some((p) => p.partIx === 0)).toBe(false);
+  });
+});
+
+describe("(mini) what each part lights", () => {
+  it("its own sections, by name: Fixture River's lower part runs on through Fixture Lake; its upper holds the braid", async () => {
+    const g = await loadWaterGroup(mini, FIXTURE);
+    const lower = await miniSec.streams([[900000001, 1000], [900000001, 19_000]]);
+    const upper = await miniSec.streams([[900000001, 27_000], [900000005, 0]]);
+    const lit = (i: number) => { const v = view(g, waterMapStart(i)); return [v.selected, v.water]; };
+    expect([lit(0), lit(1)]).toEqual([[lower, upper], [upper, lower]]);
+  });
+
+  it("parts that meet at a boundary share no section, and the boundary sits between them", async () => {
+    const g = await loadWaterGroup(mini, MOCK);
+    const [below, above] = await miniSec.streams([[900000002, 0], [900000002, 5999]]);
+    expect(g.parts.map((_, i) => { const v = view(g, waterMapStart(i)); return [v.current.name, v.selected, v.water]; })).toEqual([
+      ["Mouth → Mock Creek Falls", [below], [above]], ["Mock Creek Falls → Source", [above], [below]]]);
+    expect(g.marks.map((m) => [markLabel(g, m), m.down, m.up])).toEqual([["Mock Creek Falls", 0, [1]]]);
+    // the list's pick lights the same part a step does
+    expect(view(g, run(g, { ...waterMapStart(1), list: true }, { type: "part", ix: 0 })).selected).toEqual([below]);
+  });
+
+  it("selected is exactly the part's part_section rows; the rest of the water is `water`", async () => {
+    const g = await loadWaterGroup(mini, STUB), ord = (await mini.itemOrd(STUB))!, w = await mini.water();
+    const rows = async (sql: string, ...a: number[]) => (await w.all(sql, ...a)).map((r) => Number(r.sid));
+    const all = await rows("SELECT sid FROM part_section WHERE ord = ? ORDER BY sid", ord);
+    expect(all).toHaveLength(3);
+    for (const [at, p] of g.parts.entries()) {
+      const v = view(g, waterMapStart(at));
+      const own = await rows("SELECT sid FROM part_section WHERE ord = ? AND part_ix = ? ORDER BY sid", ord, p.partIx);
+      expect([at, v.selected, v.water]).toEqual([at, own, all.filter((x) => !own.includes(x))]);
+    }
+  });
+
+  it("a tap on a part's section selects it; a section of another water changes nothing", async () => {
+    const g = await loadWaterGroup(mini, STUB), s = waterMapStart(0);
+    expect(run(g, s, { type: "section", sid: await miniSec.stream(900000004, 5000) })).toEqual(waterMapStart(2));
+    expect(run(g, s, { type: "section", sid: await miniSec.stream(900000002, 0) })).toBe(s);
+    expect(run(g, s, { type: "part", ix: 2 })).toEqual(waterMapStart(2));
+    expect(run(g, s, { type: "part", ix: 3 })).toBe(s);
+  });
+});
+
+describe("(mini) the boundary marks", () => {
+  it("a ring at each boundary; only the ends of the part shown carry words", async () => {
+    const g = await loadWaterGroup(mini, STUB);
+    // (T985 #2) the boundaries only: the mouth's mark has its own tests below
+    const marks = (at: number) => view(g, waterMapStart(at)).marks.filter((m) => !m.mouth).map((m) => m.label ?? "(ring)");
+    expect([marks(0), marks(1), marks(2)]).toEqual([[KM3, "(ring)"], [KM3, KM5], ["(ring)", KM5]]);
+    const [m0, m1] = g.marks;
+    expect(view(g, waterMapStart(0)).marks.slice(0, 2)).toEqual([
+      { ix: 0, lon: m0!.lon, lat: m0!.lat, label: KM3, a11y: `Boundary: ${KM3}`, on: false },
+      { ix: 1, lon: m1!.lon, lat: m1!.lat, label: null, a11y: `Boundary: ${KM5}`, on: false }]);
+  });
+
+  it("tapping a mark opens its words with the parts above and below it; a second tap closes it", async () => {
+    const g = await loadWaterGroup(mini, STUB);
+    const s = run(g, waterMapStart(0), { type: "mark", ix: 1 });
+    const part = (ix: number) => ({ ix, item: STUB, partIx: g.parts[ix]!.partIx, name: STUB_PARTS[ix], note: "Stub Creek" });
+    expect(view(g, s).pop).toEqual({ title: KM5, close: "Close", upLabel: "Upstream", up: [part(2)],
+      downLabel: "Downstream", down: part(1) });
+    // (T997 round 2) the open mark is a filled ring, its words the pop's title: only the shown part's ends are labelled
+    expect(view(g, s).marks.filter((m) => !m.mouth).map((m) => [m.ix, m.on, m.label])).toEqual([[0, false, KM3], [1, true, null]]);
+    expect(run(g, s, { type: "mark", ix: 1 }).mark).toBeNull();
+    expect(run(g, s, { type: "mark", ix: null }).mark).toBeNull();
+    expect(run(g, s, { type: "mark", ix: 9 })).toBe(s);
+    expect(run(g, s, { type: "up" })).toEqual(waterMapStart(1));     // a step closes it
+  });
+});
+
+describe("(mini) the frame", () => {
+  it("⤢ frames the whole river, and back to the part", async () => {
+    const g = await loadWaterGroup(mini, STUB);
+    const part = view(g, waterMapStart(1)), whole = view(g, run(g, waterMapStart(1), { type: "whole" }));
+    expect([part.whole, part.fitKey, whole.whole, whole.fitKey]).toEqual([
+      { label: "⤢ Whole river", aria: "Whole river", on: false }, "gnis:990004:1",
+      { label: "This part", aria: "This part", on: true }, "gnis:990004:whole"]);
+    // the part's frame holds the part's box; the whole river's holds every part's
+    const holds = (o: readonly number[], i: readonly number[]) => o[0]! <= i[0]! && o[1]! <= i[1]! && o[2]! >= i[2]! && o[3]! >= i[3]!;
+    expect([holds(part.bounds!, g.parts[1]!.box!), holds(part.bounds!, g.parts[0]!.box!)]).toEqual([true, false]);
+    expect(g.parts.map((p) => holds(whole.bounds!, p.box!))).toEqual([true, true, true]);
+    expect(run(g, run(g, waterMapStart(1), { type: "whole" }), { type: "whole" })).toEqual(waterMapStart(1));
+  });
+
+  it("(T1305) the opening fit holds the end labels: the box is widened by label room when its ends are named, else as it was", async () => {
+    const g = await loadWaterGroup(mini, STUB);
+    const v = view(g, waterMapStart(0)), raw = partBounds(g, 0)!, b = v.bounds!, h = raw[3] - raw[1];
+    expect(v.marks.some((m) => m.label !== null)).toBe(true);
+    expect([b[1] <= raw[1] - h * 0.25 + 1e-9, b[3] >= raw[3] + h * 0.25 - 1e-9, b[0] < raw[0], b[2] > raw[2]]).toEqual([true, true, true, true]);
+    // Fixture River's parts have no placed end to label: framed as they are
+    const plain = await loadWaterGroup(mini, FIXTURE);
+    expect(view(plain, waterMapStart(0)).bounds).toEqual(partBounds(plain, 0));
+    expect(withLabelRoom(raw, false)).toBe(raw);
+    expect(withLabelRoom(null, true)).toBeNull();
+    // an east-west part (almost no height) still gets room above and below its labels
+    const ew = withLabelRoom([-123, 49.5, -122, 49.5001], true)!;
+    expect(ew[3] - ew[1]).toBeGreaterThan(0.2);
+  });
+});
+
+describe("(mini, T150) the parts of this water, listed under the map — the header's Parts sheet moved here", () => {
+  it("closed, the toggle says how many; open, every part by name and place, the part shown marked", async () => {
+    const g = await loadWaterGroup(mini, STUB);
+    expect(view(g, waterMapStart(1)).list).toEqual({ title: "Parts of this water", toggle: "Show all 3 parts", open: false,
+      rows: STUB_PARTS.map((name, ix) => ({ ix, item: STUB, partIx: g.parts[ix]!.partIx, note: "", here: ix === 1, name, aria: name })) });
+    const open = run(g, waterMapStart(1), { type: "list" });
+    expect([open, view(g, open).list!.toggle, view(g, open).list!.open]).toEqual([
+      { ...waterMapStart(1), list: true }, "Hide the list of parts", true]);
+    // a pick is the part step: the map moves there and the list closes; toggling again closes it
+    expect(run(g, open, { type: "part", ix: 2 })).toEqual(waterMapStart(2));
+    expect(run(g, open, { type: "list" })).toEqual(waterMapStart(1));
+    // opening the list closes an open mark (one card over the map at a time)
+    expect(run(g, waterMapStart(1), { type: "mark", ix: 1 }, { type: "list" })).toEqual({ ...waterMapStart(1), list: true });
+  });
+
+  it("Show regulations for this part names the part's item and part_ix, not its place in the list", async () => {
+    const g = await loadWaterGroup(mini, FIXTURE);
+    const upper = await miniSec.part(FIXTURE, "lake_inlet:wbk:800000006", "source");
+    expect(upper).not.toBe(1);                                       // the tidal piece is part 0 and is not listed
+    expect(view(g, waterMapStart(1)).regs).toEqual({ label: "Show regulations for this part", item: FIXTURE, partIx: upper });
+  });
+
+  it("a water of one part has no list, and the toggle action is a no-op there", async () => {
+    const g = await loadWaterGroup(mini, STUB), one = await loadWaterGroup(mini, "gnis:990006");   // Northward Creek
+    expect([view(one, waterMapStart(0)).list, run(one, waterMapStart(0), { type: "list" })]).toEqual([null, waterMapStart(0)]);
+    // (T875) the list's place is held by a quiet line, so the bar is as tall as a water of many parts; never on one of many
+    expect([view(one, waterMapStart(0)).onePart, view(g, waterMapStart(0)).onePart]).toEqual(["This river is one part", null]);
+    // (T1411 PR 2) the save window names the water itself, never the bar's "Whole water" line
+    expect([view(one, waterMapStart(0)).where, view(one, waterMapStart(0)).waterName]).toEqual(["Whole water", "Northward Creek"]);
+  });
+});
+
+// (T985 #2, owner 2026-11-21: "Label the mouth end") the in-app report: a mouth part labelled only its upper end
+describe("(mini, T985) the mouth: 'Flows into <water>' at the downstream end of a water with an exit", () => {
+  it("the mouth part: its upper end and its mouth both labelled; a ring alone at the mouth one part up", async () => {
+    const g = await loadWaterGroup(mini, STUB), [lon, lat] = g.exit!.at!;
+    const into = { item: FIXTURE, part: await miniSec.part(FIXTURE, "lake_inlet:wbk:800000006", "source") };
+    const labels = (at: number) => view(g, waterMapStart(at)).marks.filter((m) => m.label !== null).map((m) => m.label);
+    expect([labels(0), labels(1), labels(2)]).toEqual([[KM3, INTO_FIXTURE], [KM3, KM5], [KM5]]);
+    const mouth = { ix: -1, lon, lat, a11y: `Mouth: ${INTO_FIXTURE}`, on: false, mouth: { into } };
+    expect([0, 1].map((at) => view(g, waterMapStart(at)).marks.at(-1))).toEqual([
+      { ...mouth, label: INTO_FIXTURE }, { ...mouth, label: null }]);
+    // the place is the bottom of the mouth part (Stub Creek runs south from Fixture River: its box's north-east corner)
+    expect([lon, lat]).toEqual([g.parts[0]!.box![2], g.parts[0]!.box![3]]);
+  });
+
+  it("a tap on the mouth opens the receiving water at the part it meets (the bar's link); a boundary's tap opens its words", async () => {
+    const g = await loadWaterGroup(mini, STUB), v = view(g, waterMapStart(0));
+    expect([markTap(v.marks.at(-1)!), markTap(v.marks[0]!)]).toEqual([
+      { open: { item: FIXTURE, part: v.exit!.part } }, { act: { type: "mark", ix: 0 } }]);
+    // the mouth is no boundary: a "mark" action naming it changes nothing
+    expect(run(g, waterMapStart(0), { type: "mark", ix: -1 })).toEqual(waterMapStart(0));
+  });
+
+  it("a release cut before the mouth's place draws no mouth; a water with no exit has none", async () => {
+    const got = await loadWaterGroup(mini, STUB);
+    const { at: _at, ...exit } = got.exit!;
+    const mouths = (g: WaterGroup) => view(g, waterMapStart(0)).marks.filter((m) => m.mouth).length;
+    expect([mouths(got), mouths({ ...got, exit }), mouths({ ...got, exit: null })]).toEqual([1, 0, 0]);
   });
 });

@@ -1,13 +1,14 @@
 /**
  * (T667) `sectionNames` by mutation: a RENUMBERED release changes no named answer (the test types no number, so it has
- * nothing to edit); a section or part that MOVED fails, naming what was asked for. The names come from the fixture's own
- * list (`dev/section-lines.json`) and from end tokens, never from a handle or a part number.
+ * nothing to edit); a section or part that MOVED fails, naming what was asked for. The sections' names come from the
+ * fixture's own list (`dev/section-lines.json`), never from a handle; the parts are the mini release's (T667), named by
+ * their end tokens or a place, never by a number.
  */
 import { describe, expect, it } from "vitest";
 import type { Db, Row } from "../db";
 import { LINE_OPEN } from "../../regs/line";
 import { openLineReads } from "../../regs/place";
-import { openRegsFixtureWithLines, regsFixtureLines, regsFixtureUnnamedTaps, sectionNames, type LineRow } from "./releaseDir";
+import { openMiniRelease, openRegsFixtureWithLines, regsFixtureLines, regsFixtureUnnamedTaps, sectionNames, type LineRow } from "./releaseDir";
 
 const ROWS = regsFixtureLines().lines;
 /** three closed stream sections of the fixture that begin where another ends (a cut), as names: [stream key, start metre] */
@@ -15,9 +16,9 @@ const PICKED = ROWS.filter(([, blk, from, to]) => to !== LINE_OPEN && to - from 
   ROWS.some((r) => r[1] === blk && r[3] === from)).slice(0, 3);
 const NAMES = PICKED.map(([, blk, from]) => [blk, from] as const);
 
-const VEDDER = "gnis:3062";
-const VEDDER_LOW = ["mouth", "chilliwack_vedder_rivers__vedder_crossing_bridge_200_m_downstream"] as const;
-const VEDDER_KEY = 356363467;                                        // the Vedder's own stream key (FWA, durable)
+/** the mini world's Fixture River, its stream key, and its part from the shore up to Twofold Lake (above a tidal piece) */
+const RIVER = "gnis:990001", RIVER_KEY = 900000001;
+const RIVER_LOW = ["shore:900000001:1000", "lake_outlet:wbk:800000006"] as const;
 
 /** the water file with every part one higher: what a new cut below every part does to `part_ix` */
 const partsShifted = (d: Db): Db => ({
@@ -57,12 +58,14 @@ describe("T667 section names: a renumbering is absorbed, a move fails by name", 
   });
 
   it("renumbered parts: a part named by its ends, or by a place on it, follows its new number", async () => {
-    const names = sectionNames(openRegsFixtureWithLines());
-    const low = await names.part(VEDDER, ...VEDDER_LOW);
-    expect(await names.partAt(VEDDER, VEDDER_KEY, 5000)).toBe(low);  // the same part, by a place on it
-    const cut = sectionNames(openRegsFixtureWithLines(ROWS, { db: (name, d) => name === "water" ? partsShifted(d) : d }));
-    expect(await cut.part(VEDDER, ...VEDDER_LOW)).toBe(low + 1);
-    expect(await cut.partAt(VEDDER, VEDDER_KEY, 5000)).toBe(low + 1);
+    const names = sectionNames(openMiniRelease());
+    const low = await names.part(RIVER, ...RIVER_LOW), top = await names.part(RIVER, "lake_inlet:wbk:800000006", "source");
+    expect([low > 0, top]).toEqual([true, low + 1]);                 // not the first part, nor the only one with named ends
+    // the same parts, by a place on each: a part starts at its first metre and ends before its last
+    expect(await Promise.all([1000, 5000, 24_999, 27_000].map((m) => names.partAt(RIVER, RIVER_KEY, m)))).toEqual([low, low, low, top]);
+    const cut = sectionNames(openMiniRelease({ db: (name, d) => /^water(-|$)/.test(name) ? partsShifted(d) : d }));
+    expect(await cut.part(RIVER, ...RIVER_LOW)).toBe(low + 1);
+    expect(await cut.partAt(RIVER, RIVER_KEY, 5000)).toBe(low + 1);
   });
 
   // (T768) the WHOLE list, against an answer this code did not compute: the fixture keeps the golden taps' unnamed
@@ -83,10 +86,12 @@ describe("T667 section names: a renumbering is absorbed, a move fails by name", 
   });
 
   it("a part whose end moved to another boundary, or a place off the water, is refused by name", async () => {
-    const loader = openRegsFixtureWithLines(), names = sectionNames(loader);
-    await expect(names.part(VEDDER, "mouth", "chilliwack_vedder_rivers__vedder_crossing_bridge")).rejects.toThrow(
-      `section names: ${VEDDER} has 0 parts from mouth to chilliwack_vedder_rivers__vedder_crossing_bridge, not 1, in release ${loader.manifest.data_release}`);
-    await expect(names.partAt(VEDDER, VEDDER_KEY, 99_000_000)).rejects.toThrow(
-      `section names: ${VEDDER} has 0 parts at ${VEDDER_KEY}:99000000, not 1`);
+    const loader = openMiniRelease(), names = sectionNames(loader);
+    // an end that is only the beginning of the real one names nothing
+    const cutShort = RIVER_LOW[1].slice(0, -1);
+    await expect(names.part(RIVER, RIVER_LOW[0], cutShort)).rejects.toThrow(
+      `section names: ${RIVER} has 0 parts from ${RIVER_LOW[0]} to ${cutShort}, not 1, in release ${loader.manifest.data_release}`);
+    await expect(names.partAt(RIVER, RIVER_KEY, 99_000_000)).rejects.toThrow(
+      `section names: ${RIVER} has 0 parts at ${RIVER_KEY}:99000000, not 1`);
   });
 });

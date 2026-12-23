@@ -50,6 +50,26 @@ describe("what More lists on the website and in the app", () => {
     expect([web.updates === null, app.updates === null]).toEqual([true, false]);
     expect("offline" in web || "offline" in app).toBe(false);
   });
+  it("(T1465, T1413) a page too old for the data: the website says reload, the phone says update the app; nothing when it is not", () => {
+    const feed = { k: "gauges" as const, checkedAt: NOW, updatedAt: NOW, error: null, failedAt: null, offline: false };
+    const release = { phase: "app-too-old" as const, progress: null };
+    const said = (surface: Surface, updates: DataInput["updates"], siteNewer = true) => {
+      const vm = dataVM({ ...DATA, updates, surface, siteNewer });
+      return [vm.reload, vm.updates?.notice ?? null];
+    };
+    const RELOAD = { line: "New data needs a new page. Reload this page.", button: "Reload" };
+    // the release needs newer code, then a live feed alone does
+    expect(said("web", { sources: [feed], release })).toEqual([RELOAD, null]);
+    expect(said("web", { sources: [feed, { ...feed, k: "dfo", needsApp: "9.9.9" }], release: null })).toEqual([RELOAD, null]);
+    // a feed with no row of its own (run timing) asks for it
+    expect(said("web", { sources: [feed], release: null, needsApp: "9.9.9" })).toEqual([RELOAD, null]);
+    // (T1698) the site still serves this page's code, or that is not known: a reload would only lose the map, so none is offered
+    expect([said("web", { sources: [feed], release }, false), dataVM({ ...DATA, updates: { sources: [feed], release }, surface: "web" }).reload]).toEqual([[null, null], null]);
+    expect(said("app", { sources: [feed], release })).toEqual([null, "Update the app to get new regulations"]);
+    expect(said("web", { sources: [feed], release: { phase: "current", progress: null } })).toEqual([null, null]);
+    expect(said("web", { sources: [{ ...feed, error: "HTTP 500" }], release: { phase: "ready", progress: null } })).toEqual([null, null]);
+    expect(said("web", null)).toEqual([null, null]);
+  });
   it("the Data block's source rows follow the table on each surface", () => {
     for (const s of SURFACES) expect(dataVM({ ...DATA, surface: s }).rows.map((r) => r.k)).toEqual([...dataRowsOn(s)]);
   });

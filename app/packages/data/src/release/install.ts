@@ -263,8 +263,25 @@ function lookAt(look: LookBytes | undefined, files: { url: string; path: string;
   };
 }
 
+/**
+ * The set in force. (T1697) The swap's rename deletes `release/current` and then moves `release/current.part` onto it (a
+ * phone's file system has no replace): killed between the two, the phone holds a whole set and no record of it, and with no
+ * signal the app asked for a first download. So with no `current` the swap is FINISHED: the new record (`current.part`,
+ * whole before `current` is ever deleted) is moved into place, or else the set before it (`release/previous`). A
+ * `current.part` that does not read is a first install stopped while writing it: not a set.
+ */
 export async function heldFrom(fs: ReleaseFs): Promise<Held | null> {
-  return readHeld(fs, POINTER);
+  const held = await readHeld(fs, POINTER);
+  if (held) return held;
+  for (const path of [`${POINTER}.part`, PREVIOUS]) {
+    let h: Held | null;
+    try { h = await readHeld(fs, path); } catch (e) { reportFailure(e); continue; }
+    if (!h) continue;
+    console.warn(`[boot] no ${POINTER}: a swap was stopped; ${path} takes its place`);
+    await fs.rename(path, POINTER);
+    return h;
+  }
+  return null;
 }
 
 const dirOf = (release: string) => `release/${release}`;
@@ -795,9 +812,86 @@ export function sweepStore(fs: ReleaseFs): Promise<void> {
   });
 }
 
+/**
+ * (T1697) THE MAP FILES' SWEEP, beside the store's and at the same moment: what an update stopped before its swap left
+ * under `release/tiles/`, `release/basemap/` and in its own release folder, once a newer release has overtaken it (some
+ * 120 to 240 MB that nothing named and nothing removed). Kept: what the sets on record name, and what `latest` names —
+ * an update stopped part way that is still the newest goes on from its files, so without `latest` (no signal) nothing is
+ * swept. Kept too: a file a native claim is moving (`*.claim`, `*.claim.src`) and the folder it is in. A record or a
+ * manifest that cannot be read: reported, and nothing is deleted.
+ */
+export function sweepMaps(fs: ReleaseFs, latest: Manifest | null): Promise<void> {
+  return exclusively(async () => {
+    const list = fs.list?.bind(fs);
+    if (!list || !latest) return;
+    const releases = new Set<string>([latest.data_release]);
+    const keep = new Set<string>();
+    const keepSet = (m: Manifest, tiles: string | null | undefined) => {
+      for (const p of bigPaths(m)) { const r = resolved(p); if (r) keep.add(r); }
+      if (tiles) keep.add(`release/tiles/${tiles}`);
+    };
+    keepSet(latest, latest.tiles.current?.id);
+    let held: Held | null = null;
+    for (const path of [POINTER, PREVIOUS]) {
+      try {
+        const h = await readHeld(fs, path);
+        if (!h) continue;
+        held ??= h;
+        if (h.release) releases.add(h.release);
+        keepSet(await heldManifest(fs, h), h.tiles);
+      } catch (e) {
+        reportFailure(new Error(`[sweep] ${path} or its manifest could not be read (${e instanceof Error ? e.message : String(e)}): no map file is deleted`));
+        return;
+      }
+    }
+    // what `latest` downloads beside its own files: the assets' pack, a patch in place of the tiles
+    for (const b of bigFiles(latest, held)) for (const p of [b.path, b.patch?.path]) { const r = p ? resolved(p) : null; if (r) keep.add(r); }
+    const kept = [...keep];
+    const claimed = (names: string[]) => names.some((n) => /\.claim(\.src)?$/.test(n));
+    const gone: string[] = [];
+    const walk = async (dir: string): Promise<void> => {
+      for (const name of await list(dir)) {
+        const path = `${dir}/${name}`;
+        if (!segment(name)) { reportFailure(new Error(`[sweep] refused ${JSON.stringify(path)}: not one name`)); continue; }
+        // named, inside what is named, or a named file on its way in (its `.part`)
+        if (kept.some((k) => path === k || path.startsWith(`${k}/`) || path.startsWith(`${k}.part`))) continue;
+        if (kept.some((k) => k.startsWith(`${path}/`))) { await walk(path); continue; }
+        if (claimed([name]) || claimed(await list(path))) continue;
+        await removeChecked(fs, path, "a map file no set names");
+        gone.push(path);
+      }
+    };
+    await walk("release/tiles");
+    await walk("release/basemap");
+    for (const name of await list("release")) {
+      if (!/^r-/.test(name) || !segment(name) || releases.has(name)) continue;
+      await removeChecked(fs, `release/${name}`, "a release folder no set names");
+      gone.push(`release/${name}`);
+    }
+    if (gone.length) console.info(`[sweep] ${gone.length} map files and folders no set names deleted: ${gone.join(", ")}`);
+  });
+}
+
 /** The manifest the held set was installed from (written by `install`), so a launch with no network can open it. */
 export async function heldManifest(fs: ReleaseFs, h: Held): Promise<Manifest> {
-  return parseManifestText(utf8(await fs.read(h.manifest ?? `${dirOf(h.release!)}/manifest.json`)));
+  return parseManifestText(utf8(await fs.read(heldManifestPath(h))));
+}
+export const heldManifestPath = (h: Held): string => h.manifest ?? `${dirOf(h.release!)}/manifest.json`;
+
+/**
+ * (T1658) `h` as the disk really holds it: its record without the data files that are gone or no longer their sha, so an
+ * install beside it downloads (and counts) those and keeps the rest. `m`: its manifest, null when that will not read — an
+ * older app's set (no `shared`) then keeps no file, since only its manifest says where they are.
+ */
+export async function soundPart(fs: ReleaseFs, h: Held, m: Manifest | null): Promise<Held> {
+  const files: Record<string, string> = {};
+  for (const [name, sha] of Object.entries(h.files)) {
+    const spec = h.shared ? { url: "", sha256: sha } : m?.files[name];
+    if (!spec) continue;
+    const path = heldPath(h, spec);
+    if (await fs.exists(path) && await sha256HexAsync(await fs.read(path)) === sha) files[name] = sha;
+  }
+  return { ...h, files };
 }
 
 /** The on-disk path of a held file (`spec`: its entry in the held set's manifest): (T1590) the store for a `shared` set,

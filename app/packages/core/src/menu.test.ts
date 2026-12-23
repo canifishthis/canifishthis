@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  aboutEnvVM, aboutVM, contactVM, diagnosticRows, regsLapsed, regsLapsedNote, sourceFreshness, glossaryRows, glossarySections, markedRuns, editDistance, isoDayWords,
+  aboutEnvVM, aboutVM, contactVM, diagnosticRows, regsLapsed, regsLapsedMap, regsLapsedNote, sourceFreshness, glossaryRows, glossarySections, markedRuns, editDistance, isoDayWords,
   mailtoUrl, regsReportWhere, waterReportWhere, reportMessage, reportPayload, emailProblem, REPORT_REASONS, sourcesVM, whereLines, type Diagnostics, type SourceDateKey, type SourcesInput,
 } from "./menu";
 import { FISH_CREDITS } from "./regs/fish.generated";
@@ -414,6 +414,18 @@ describe("freshness: each source against its own cadence (owner 2026-10-22)", ()
       "Out of date: these regulations were valid to Mar 31, 2027. Check the current Synopsis and the Province's " +
         "notices before you fish.",
       null]);
+  });
+
+  it("(T1652) the map's warning follows the same lapse rule, and links the Province's page", () => {
+    const last = "2027-03-31";
+    const eve = new Date(2027, 2, 31, 23, 59).getTime(), next = new Date(2027, 3, 1, 0, 0).getTime();
+    expect([regsLapsedMap(last, eve), regsLapsedMap(null, next), regsLapsedMap(undefined, next)]).toEqual([null, null, null]);
+    expect(regsLapsedMap(last, next)).toEqual({
+      line: "Out of date: these rules were valid to Mar 31, 2027.",
+      link: "Check the Province's rules",
+      aloud: "Out of date: these rules were valid to Mar 31, 2027. Check the Province's rules.",
+      url: "https://www2.gov.bc.ca/gov/content/sports-culture/recreation/fishing-hunting/fishing/fishing-regulations",
+    });
   });
 
   it("the map tiles by the proven pair and the release; the in-season feed by its fetchedAt (T548); weather and " +

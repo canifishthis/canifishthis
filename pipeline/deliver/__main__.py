@@ -272,8 +272,9 @@ def _all(a) -> int:
         _step(["status_index", "--bundle", str(bundle), "--out", str(d / "status_index.bin")], steps)
         _step(["export", "--bundle", str(bundle), "--out", str(d / "ui-rules-export.json")], steps)
         _step(["answers", "--bundle", str(bundle), "--export-dir", str(d)], steps)
-        # THE CARD GATE (P05): every number on every card of the answers just written, proved
-        # against the bundle's rules; a problem stops the chain here, before anything is packaged
+        # THE CARD GATE (P05): the daily numbers on every card of the answers just written (the
+        # trout tables, the grouped rows and, since T1716, the rows that stand alone), proved against the bundle's
+        # rules; not each fish's own `decided` number. A problem stops the chain here, before anything is packaged
         _step(["card_check", "--bundle", str(bundle), "--export-dir", str(d)], steps)
         _step(["store", "--bundle", str(bundle), "--export-dir", str(d), "--out", str(d / "regs.sqlite")], steps)
         # (T1269) THE LAKE FACTS (`lake_facts.make`, the one writer): the Depth colouring's survey values, read off the
@@ -403,7 +404,7 @@ def main(argv=None) -> int:
                    help="the fetched source tree (stations, places, boundary, synopsis, HYDAT, FWA gpkg; default: "
                         "roots.source)")
     b.add_argument("--clim", type=Path, default=None,
-                   help="the gauge envelope clim.json (default: the live feed's, gauges.consume.bundle_tables.CLIM_PATH)")
+                   help="the gauge envelope clim.json (default: the live feed's, gauges.consume.bundle_tables.clim_file)")
     b.add_argument("--dfo-typed", type=Path, default=None,
                    help="the typed DFO salmon feed directory (default: the live one under regs/dfo_salmon/typed)")
     b.add_argument("--dfo-cache", type=Path, default=None,

@@ -58,8 +58,8 @@ bash scripts/heavy.sh synopsis-export 50 -- .venv/bin/python -m pipeline.regs.pa
 .venv/bin/python -m pipeline.tools.synopsis_book carry --batches $W/all/batches --catalogue $OLD --out $W/book
 ```
 
-Writes `$W/book`: every entry the new book prints with the SAME id and words (other line breaks or spacing count as
-the same and are listed as reflowed), plus every province/zone table. It prints **changed** and **new** (parsed in steps
+Writes `$W/book`: every entry the new book prints with the SAME id, words and marks ("Incl. Tribs", "Classified", "Stocked"; other
+line breaks or spacing count as the same and are listed as reflowed), plus every province/zone table. It prints **changed** and **new** (parsed in steps
 5 and 6) and **gone** (the owner confirms each in step 8; a renamed row shows under gone AND new).
 
 ## 5. Export only the changed and new rows (Claude)
@@ -69,13 +69,13 @@ bash scripts/heavy.sh synopsis-export 50 -- .venv/bin/python -m pipeline.regs.pa
   --rows $W/extraction/synopsis_raw_data.json --out-dir $W/parse --only-changed
 ```
 
-The count must equal changed plus new from step 3-4. Do not use `run_parse.sh parse` here: its export is
+The count must equal changed plus new from step 3-4 (a row the book prints twice is exported once, and named). Do not use `run_parse.sh parse` here: its export is
 `--skip-existing`, which skips a CHANGED row whose id survived.
 
 ## 6. PARSE (Owner only, spends credits)
 
 Claude never runs it (AGENTS.md A1): hand the owner the line
-`.venv/bin/python -m pipeline.regs.parsing.dispatch --work-dir $W/parse --model sonnet --concurrency 3`.
+`.venv/bin/python -m pipeline.regs.parsing.dispatch --work-dir $W/parse --entries-dir $W/book --model sonnet --concurrency 3`.
 
 ## 7. Ingest into the new book, dry run first (Claude)
 

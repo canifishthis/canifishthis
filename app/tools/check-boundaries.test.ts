@@ -16,7 +16,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -252,6 +252,78 @@ describe("comments are not code", () => {
   it("does not mistake a string containing // for a comment", () => {
     expect(check("packages/core/src/_bnd.ts",
       'export const u = "https://example.com";\nimport "react-native";\n')).not.toBe(0);
+  });
+});
+
+describe("(T1138) imports are parsed, never matched in the text", () => {
+  // the ticket's case: a What's-new bullet that ends in "from", so the word stands before a quote. (The bullet that failed
+  // the 0.10.0 chat was reworded before it was committed; these are changelog.ts's shape and the same words.)
+  const CHANGELOG = "export const CHANGELOG = [\n  { version: \"0.10.0\", notes: [\n" +
+    "    \"Shared links open the same part, tab and day they were sent from\",\n    \"The bell shows only news\",\n  ] },\n];\n";
+
+  type Case = readonly [name: string, file: string, src: string];
+  const ALLOWED: Case[] = [
+    ["a changelog bullet that ends in \"from\"", "packages/core/src/_bnd.ts", CHANGELOG],
+    ["a quoted word after \"from\" in a string", "packages/core/src/_bnd.ts",
+      "export const NOTE = 'It differs from \"react-native\" entirely';\n"],
+    ["import statements inside a template's text", "packages/core/src/_bnd.ts",
+      'export const HELP = `\nimport "react-native";\nimport { a } from "react-dom";\nrequire("expo");\n`;\n'],
+    ["import statements inside a string", "packages/core/src/_bnd.ts", "export const HELP = 'require(\"expo\") or import(\"expo\")';\n"],
+    ["\"from\" before a quoted word in JSX text", "packages/ui-native/src/_bnd.tsx",
+      'export const c = <Text>\n  import it from "somewhere"\n</Text>;\n'],
+    ["another function's string argument", "packages/core/src/_bnd.ts", 'export const x = required("react-native");\n'],
+  ];
+  const REFUSED: Case[] = [
+    ["after a changelog bullet that ends in \"from\"", "packages/core/src/_bnd.ts", `${CHANGELOG}export { View } from "react-native";\n`],
+    ["a type-only import", "packages/core/src/_bnd.ts", 'import type { View } from "react-native";\nexport type V = View;\n'],
+    ["a type's import()", "packages/core/src/_bnd.ts", 'export type V = import("react-native").View;\n'],
+    ["import = require", "packages/core/src/_bnd.ts", 'import rn = require("react-native");\nexport const v = rn;\n'],
+    ["export *", "packages/core/src/_bnd.ts", 'export * from "react-native";\n'],
+    ["export * as", "packages/core/src/_bnd.ts", 'export * as rn from "react-native";\n'],
+    ["module.require", "packages/core/src/_bnd.ts", 'export const v = module.require("react-native");\n'],
+    ["two imports on one line", "packages/core/src/_bnd.ts", 'import "./a"; import "react-native";\n'],
+    ["a comment inside the import", "packages/core/src/_bnd.ts", 'import { View /* ; ( ) */ } from /* the */ "react-native";\nexport const v = View;\n'],
+    ["a specifier in backticks", "packages/core/src/_bnd.ts", "export const v = () => import(`react-native`);\n"],
+    ["code inside a template's ${}", "packages/core/src/_bnd.ts", 'export const v = `a ${require("react-native").x} b`;\n'],
+    ["after an apostrophe in JSX text", "packages/ui-native/src/_bnd.tsx",
+      'export const c = <Text>don\'t</Text>;\nexport const v = require("maplibre-gl");\n'],
+    ["after a pattern that holds a quote", "packages/core/src/_bnd.ts", 'export const q = /["\'`]/;\nexport const v = require("react-native");\n'],
+    // (review) a module that is not one plain string: the gate reads the string it begins with
+    ["a path built from a string", "packages/core/src/_bnd.ts", 'export const v = (p: string) => require("react-native/" + p);\n'],
+    ["a built path in import()", "packages/core/src/_bnd.ts", 'export const v = (p: string) => import("react-native/" + p);\n'],
+    ["a cast specifier", "packages/core/src/_bnd.ts", 'export const v = () => import("react-native" as string);\n'],
+    ["a satisfies, a !, brackets", "packages/core/src/_bnd.ts", 'export const v = require((("react-native"!) satisfies string));\n'],
+    ["a fallback", "packages/core/src/_bnd.ts", 'export const v = require("react-native" || "x");\n'],
+    ["a method on the string", "packages/core/src/_bnd.ts", 'export const v = require("react-native".trim());\n'],
+    ["new require", "packages/core/src/_bnd.ts", 'export const v = new require("react-native");\n'],
+    ["a union in a type's import()", "packages/core/src/_bnd.ts", 'export type V = import("react-native" | "x").V;\n'],
+    ["a wrapper named $require", "packages/core/src/_bnd.ts", 'export const v = $require("react-native");\n'],
+    ["the engine folder by a built path", "packages/map/src/_bnd.ts", 'export const v = (p: string) => require("./native/mapbox/" + p);\n'],
+    ["in a .js file", "packages/core/src/_bnd.js", 'export const v = require("react-native");\n'],
+  ];
+
+  // every case is its own file of ONE tree, read by one run of the gate (a run per case costs the parser's start each time)
+  const at = (kind: string, i: number, file: string) => file.replace("_bnd", `_bnd_${kind}${i}`);
+  let refused: string[];
+  beforeAll(() => {
+    const files = Object.fromEntries([...ALLOWED.map(([, f, src], i) => [at("ok", i, f), src]),
+                                      ...REFUSED.map(([, f, src], i) => [at("bad", i, f), src])]);
+    refused = inScratch(files, (root) => runGate("check-boundaries.mjs", root)).stderr.split("\n")
+      .filter((l) => l.startsWith("✗ ")).map((l) => l.slice(2));
+  });
+
+  it.each(ALLOWED.map((c, i) => [c[0], at("ok", i, c[1])]))("allows: %s", (_name, file) => {
+    expect(refused).not.toContain(file);
+  });
+  it.each(REFUSED.map((c, i) => [c[0], at("bad", i, c[1])]))("rejects, once: %s", (_name, file) => {
+    expect(refused.filter((f) => f === file)).toEqual([file]);
+  });
+
+  it("fails, by name and line, a file it cannot parse (never a guess at its imports)", () => {
+    const run = inScratch({ "packages/core/src/_bnd.ts": 'export const a = 1;\nimport { from "react-native";\n' },
+      (root) => runGate("check-boundaries.mjs", root));
+    expect([run.status, run.stderr.includes("packages/core/src/_bnd.ts:2 does not parse, so its imports cannot be read: ")])
+      .toEqual([1, true]);
   });
 });
 

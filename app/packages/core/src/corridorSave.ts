@@ -180,7 +180,8 @@ export const scopeStart = (scope: Pick<CorridorScope, "key">, saved: CorridorStr
   saved && (saved.of ?? "whole") === scope.key ? saved : null;
 
 /** A corridor's outline and length, from its lines (`@app/map/corridors` `corridorLines`); null: no line to widen.
- *  The outline does not depend on the detail: one piece serves both of the window's estimates. */
+ *  The outline does not depend on the detail: one piece serves both of the window's estimates. (T1749) `lake`: the lines
+ *  are a shore, and the water inside it is saved too. */
 export interface CorridorPiece {
   readonly shape: MultiPolygonCoords;
   readonly box: Bbox;
@@ -199,8 +200,8 @@ export function riverPoint(lines: readonly (readonly LonLat[])[]): LonLat | null
   return best && best[Math.floor(best.length / 2)]!;
 }
 
-export function corridorPiece(lines: readonly (readonly LonLat[])[]): CorridorPiece | null {
-  const got = corridorShape(lines), at = riverPoint(lines);
+export function corridorPiece(lines: readonly (readonly LonLat[])[], { lake = false } = {}): CorridorPiece | null {
+  const got = corridorShape(lines, { filled: lake }), at = riverPoint(lines);
   return got && at && { ...got, km: linesKm(lines), at };
 }
 
@@ -470,6 +471,22 @@ export function corridorHeldBytes(corridors: readonly Corridor[]): number {
   return n;
 }
 
+/** (T1696) The bytes the areas downloading or waiting for Wi-Fi will still take: space that is spoken for, though the phone
+ *  counts it as free. A pack a saved area (or an earlier one still coming) holds is counted once. */
+export function corridorComingBytes(corridors: readonly Corridor[]): number {
+  const going = (c: Corridor) => c.state === "downloading" || c.state === "waiting-wifi";
+  const seen = new Set<PackId>();
+  for (const c of corridors) if (c.state === "kept") for (const p of corridorPacks(c)) seen.add(p);
+  let n = 0;
+  for (const c of corridors) {
+    if (!going(c)) continue;
+    const fresh = [...corridorPacks(c)].filter((p) => !seen.has(p));
+    for (const p of fresh) seen.add(p);
+    n += fresh.reduce((m, p) => m + packBytes(p), 0) * (1 - Math.max(0, Math.min(1, c.progress ?? 0)));
+  }
+  return Math.round(n);
+}
+
 // ---- the Offline maps rows -------------------------------------------------------------------------------------------
 
 /** Each saved corridor as an area of satellite on More > Offline maps: "Cowichan River · whole river", "Standard detail
@@ -650,7 +667,7 @@ export interface CorridorFit {
   readonly room: ReturnType<typeof corridorRoomWords> & { readonly share: number };
 }
 
-/** Whether a save fits: on the phone (bytes free) and in the engine's limit (`PACK_LIMIT`). */
+/** Whether a save fits: on the phone (bytes free, less what the areas still downloading will take: T1696) and in the engine's limit (`PACK_LIMIT`). */
 export function corridorFit(o: { held: readonly Corridor[]; adding: CorridorEstimate | null; bytes: number | null;
                                  free: number | null }): CorridorFit {
   const W = CORRIDOR_FIT_WORDS;
@@ -659,9 +676,10 @@ export function corridorFit(o: { held: readonly Corridor[]; adding: CorridorEsti
   const phone = o.free === null ? null : W.phone(sizeWords(o.free));
   const thisSave = o.bytes === null ? null : W.thisSave(sizeWords(o.bytes));
   if (o.bytes === null) return { thisSave, fits: null, line: null, phone, phoneShare: null, phoneKey: null, room };
-  const noPhone = o.free !== null && o.bytes > o.free;
+  const left = o.free === null ? null : Math.max(0, o.free - corridorComingBytes(o.held));
+  const noPhone = left !== null && o.bytes > left;
   const noRoom = !!o.adding?.full;
-  const phoneShare = o.free ? Math.min(1, o.bytes / o.free) : null;
+  const phoneShare = left === null || !o.free ? null : left === 0 ? 1 : Math.min(1, o.bytes / left);
   return { thisSave, fits: !noPhone && !noRoom, line: noPhone ? W.noPhone : noRoom ? W.noRoom : W.fits, phone, phoneShare,
            phoneKey: phoneShare === null ? null : W.phoneShare(Math.max(1, Math.round(phoneShare * 100))), room };
 }

@@ -132,6 +132,16 @@ def test_a_two_lake_sheet_gives_each_part_to_the_lake_holding_most_of_it():
                    ("wbk:2", 0, 400**2 - 200**2 + 1604), ("wbk:2", 1, 200**2)]
 
 
+def test_a_lake_a_newer_sheet_draws_gets_no_band_and_gives_none_away():
+    """T1713 (r2-curate-6): the sheet's bands on a lake a newer sheet draws are left out, never given to its other lake."""
+    two = [(0, SHORE, ring(0, 0, 400, 400)), (0, SHORE, ring(600, 0, 1000, 400)),
+           (-5.0, "HA", ring(100, 100, 300, 300)), (-5.0, "HA", ring(700, 100, 900, 300))]
+    row = dict(_row(lakes=(("wbk:2", 2),)), lakes_superseded=[{"item": "wbk:1", "wbk": "wbk:1", "kept": "00000002"}],
+               pose={"origin": [0.0, 0.0], "mirror": False, "scale": 1.0, "angle_deg": 0.0, "dx": 0.0, "dy": 0.0})
+    feats, _ = DB.place_bands(row, two, (), {1: box(0, 0, 420, 420), 2: box(580, 0, 1000, 420)}, PC.depth_m)
+    assert sorted((f["item"], f["band"]) for f in feats) == [("wbk:2", 0), ("wbk:2", 1)]
+
+
 def test_a_sheet_that_cannot_be_banded_is_refused_by_reason():
     with pytest.raises(DB.Refused) as e:
         DB.sheet_bands([(-5.0, "HA", ring(100, 100, 900, 900))])            # no shore at all

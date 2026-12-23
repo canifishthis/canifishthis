@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { buildStandingClasses, type PanelMember, type StationId, type WaterSource } from "@app/data";
 import { useConditionsColour, type ConditionsColourVM } from "./conditionsColour";
+import { NetContext, NO_NET } from "./net";
 import type { PanelFeed } from "./panel";
 
 afterEach(cleanup);
@@ -25,6 +26,22 @@ function Probe({ feed, epoch, horizon, seen }: { feed: PanelFeed; epoch: number;
                              visible: [], epoch }));
   return null;
 }
+
+describe("(T1682) the classes that could not be read", () => {
+  it("are asked for again when the line comes back", async () => {
+    let offline = true, last: ConditionsColourVM | null = null;
+    const src = { standingClasses: async () => { if (offline) throw new Error("cut"); return CLASSES; } } as unknown as WaterSource;
+    const feed = { index: async () => ({ stations: { A: { percentile: 0.3, discharge: 0.3, parameter: "discharge" } } }) } as unknown as PanelFeed;
+    const Ask = () => { last = useConditionsColour({ source: src, feed, paired: true, onConditions: true, quantity: "discharge", horizon: 0, visible: [] }); return null; };
+    const tree = () => <NetContext.Provider value={{ ...NO_NET, mode: { low: false, why: null, offline } }}><Ask /></NetContext.Provider>;
+    const r = render(tree());
+    await act(async () => {});
+    expect((last as ConditionsColourVM | null)?.standing?.values ?? null).toBeNull();
+    offline = false;
+    r.rerender(tree());
+    await waitFor(() => expect((last as ConditionsColourVM | null)?.standing?.values?.section(0)).toBeGreaterThanOrEqual(0));
+  });
+});
 
 describe("T348: a new feed reaches the map without a restart", () => {
   it("the forecast arrives (a new index, the epoch bumped): the forecast day's sections go from blank to coloured", async () => {

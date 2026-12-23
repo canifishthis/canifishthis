@@ -127,7 +127,16 @@ export function legendText(l: StripVM["legend"][number]): string {
   return (l.mark ? `${l.mark} ` : "") + l.label.charAt(0).toUpperCase() + l.label.slice(1);
 }
 
-const SOON_WINDOW = 21;
+/** how many days before a closure the strip says it ("Closed from Jan 1") */
+export const SOON_WINDOW = 21;
+
+/** (T1658) The last book day of the closure that starts on book day `at`: its closed days in a row, on into January when they
+ *  reach Dec 31 ("Closed Nov 1–Apr 30", never "–Dec 31" on a water that stays closed after New Year). */
+function closureEnd(inp: RegsInputs, at: number): number {
+  let n = 1;
+  while (n < BOOK_YEAR && closedOnBookDay(inp, at + n)) n++;
+  return (at + n - 1) % BOOK_YEAR;
+}
 
 /**
  * The year strip of the selected day `inp.day` (`today` only picks "today" over "on <day>"). Null where page v36 draws
@@ -157,10 +166,10 @@ export function stripOf(inp: RegsInputs, settled: Settled, today: Day): StripVM 
     }
     if (soon !== null) {
       // prototype round 20i: "Closed from Jun 1" gives the whole span from the strip's own runs — the first closed run
-      // starting after the selected day; none found keeps "Closed from …"
+      // starting after the selected day, to the closure's last day (`closureEnd`); none found keeps "Closed from …"
       let at = 0;
       for (const r of runs) {
-        if (at > i && r.bits != null && (r.bits & 1)) { soon = WORDS.CLOSED_SPAN(spanWords(at, at + r.days - 1)); break; }
+        if (at > i && r.bits != null && (r.bits & 1)) { soon = WORDS.CLOSED_SPAN(spanWords(at, closureEnd(inp, at))); break; }
         at += r.days;
       }
     }
