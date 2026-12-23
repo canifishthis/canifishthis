@@ -227,10 +227,12 @@ def closure_entry(loc: Mapping, because: Optional[str] = None) -> dict:
             **({"said_by": because} if because else {})}
 
 
-def derive(locations: Iterable[Mapping]) -> dict[str, dict]:
-    """every closure entry the stored rows give: location id + "#closed" -> entry B. Pure."""
+def derive(locations: Iterable[Mapping], wordings: Iterable[Mapping] = ()) -> dict[str, dict]:
+    """every closure entry the stored rows give: location id + "#closed" -> entry B. Pure. `wordings`: more rows that
+    only say what a list is (`live_pieces`: the curated ones, beside the page's own); they give no entry themselves."""
     locs = [l for l in locations if _excludes(l) or inline_items(l)]
-    said = {(l.get("water_id"), _excludes(l)): str(l["location_id"]) for l in locs if says_closed(l)}
+    said = {(l.get("water_id"), _excludes(l)): str(l["location_id"])
+            for l in (*(w for w in wordings if _excludes(w)), *locs) if says_closed(l)}
     out: dict[str, dict] = {}
     for l in locs:
         if says_closed(l):
@@ -483,10 +485,10 @@ def piece_rule(entry: Mapping, area: Mapping, lid: str) -> dict:
     return {**rule, "rule_id": f"{lid}#0", "verbatim": f"{rule['verbatim']} — {words}"}
 
 
-def _active_entries(locations: Iterable[Mapping]) -> list[dict]:
+def _active_entries(locations: Iterable[Mapping], wordings: Iterable[Mapping] = ()) -> list[dict]:
     """entry B of every ACTIVE row (a dormant wording builds nothing of its own), in id order — the order that decides
-    which row a piece of two live wordings takes its place's tier from"""
-    got = derive(locations)
+    which row a piece of two live wordings takes its place's tier from. `wordings`: `derive`'s."""
+    got = derive(locations, wordings)
     return [got[k] for k in sorted(got) if (got[k].get("status") or "active") == "active"]
 
 
@@ -585,7 +587,8 @@ def live_pieces(ef, found: Iterable, close: Optional[Mapping] = None) -> dict[st
                      "region": hit.region, "status": "active",
                      "source_text": {"specific_area": f.specific_area, "excludes": list(f.excludes or [])}})
     out: dict[str, tuple] = {}
-    for e in _active_entries(rows):
+    # (T1677) "…, except:" says what the list is only in another wording of the water: the curated ones are read too
+    for e in _active_entries(rows, wordings=[l.to_dict() for l in ef.locations]):
         for a in e["areas"]:
             lid = piece_id(e["water_id"], a["key"])
             out.setdefault(lid, (piece_rule(e, a, lid), src.get(e["derived_from"]), a))

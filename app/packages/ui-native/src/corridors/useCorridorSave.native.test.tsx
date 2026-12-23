@@ -13,12 +13,13 @@ import { LIGHT } from "../theme";
 const KM = 0.01 / 0.7303;
 const at = (km: number): [number, number] => [-123 + km * KM, 49];
 // (T1531) what each read asked for, and a read that fails
-const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false }));
+const reads = vi.hoisted(() => ({ asked: [] as { sections: readonly number[]; box: readonly number[] }[], fail: false,
+                                  lines: null as [number, number][][] | null }));
 vi.mock("@app/map/corridors", () => ({
   corridorLines: async (_at: unknown, sections: readonly number[], box: readonly number[]) => {
     reads.asked.push({ sections, box });
     if (reads.fail) throw new Error("corridor: test read refused");
-    return [Array.from({ length: 21 }, (_, k) => at(k))];
+    return reads.lines ?? [Array.from({ length: 21 }, (_, k) => at(k))];
   },
 }));
 const reported = vi.hoisted(() => ({ list: [] as unknown[] }));
@@ -62,12 +63,26 @@ const openWindow = () => {
 };
 const text = (id: string) => screen.getByTestId(id).textContent;
 
-afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; retried.list = []; reported.list = []; });
+afterEach(() => { cleanup(); map = null; frame = null; saved.list = []; CORRIDORS.set([]); reads.asked = []; reads.fail = false; reads.lines = null; retried.list = []; reported.list = []; });
 const open = async () => {
   openWindow();
   await waitFor(() => expect(map).not.toBeNull());
 };
 const enabled = () => screen.getByTestId("corridor-save-download").getAttribute("aria-disabled") !== "true";
+
+describe("(T1749) a lake", () => {
+  it("Download saves the whole of it: the outline has no hole where the lake is wider than its shore's band", async () => {
+    // a square lake about 7 km across
+    reads.lines = [[[-123, 49], [-122.9, 49], [-122.9, 49.065], [-123, 49.065], [-123, 49]]];
+    render(<Harness w={{ ...water, name: "Lake A", kind: "lake" }} />);
+    openWindow();
+    await waitFor(() => expect(text("corridor-stretch-range")).toBe("Whole lake"));
+    await waitFor(() => expect(enabled()).toBe(true));
+    fireEvent.click(screen.getByTestId("corridor-save-download"));
+    const c = saved.list[0] as Corridor;
+    expect([c.noun, c.part, c.shape.length, c.shape[0]!.length]).toEqual(["lake", "whole", 1, 1]);
+  });
+});
 
 describe("(T1411, pick A) the save window under the map", () => {
   it("opens on the whole river, its rings at the two ends, named for a screen reader", async () => {

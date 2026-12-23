@@ -11,6 +11,7 @@
 import { useMemo, useRef } from "react";
 import { basinStandings, classStanding, type Horizon, type Parameter, type WaterSource, type SectionId, FEED_TTL_MS,
          type StandingClasses } from "@app/data";
+import { useAskAgain } from "./askAgain";
 import { useAsync, usePoll } from "./async";
 import type { PanelFeed } from "./panel";
 import { rampPosition, toRamp } from "./routeColour";
@@ -99,8 +100,10 @@ export function useConditionsColour(i: {
 }): ConditionsColourVM {
   const { source, feed, paired, onConditions, quantity, horizon } = i;
   // the release's classes, once — kept across tabs, so leaving Conditions withdraws nothing
-  const classes = useAsync(() => source.standingClasses(), `standingclasses:${sourceKey(source)}`,
-                           paired && onConditions);
+  const ask = useAskAgain();   // (T1682) not read (no signal): asked again when the line comes back
+  const classes = useAsync(() => source.standingClasses(), `standingclasses:${sourceKey(source)}${ask.n ? `#${ask.n}` : ""}`,
+                           paired && onConditions, `standingclasses:${sourceKey(source)}`);
+  ask.watch(classes.state === "failed");
   const labels = paired && classes.state === "ready" ? classes.value : null;
   // the feed, re-asked on its own schedule: a refresh that brings a new index is new values, and nothing else
   const tick = usePoll(FEED_POLL_MS, labels !== null && onConditions && feed !== undefined);

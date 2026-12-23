@@ -6,7 +6,7 @@ Status: OPEN — probably not a real gap; trace Sun and Warspite creeks
 |---|---|---|---|---|
 | T1248 | Kinbasket Lake's tributaries row misses 235 km (Marion, Sun, Warspite, Lansdowne creeks) | OPEN — probably not a real gap; trace Sun and Warspite creeks | — | trace Sun and Warspite; if all four lie above Kinbasket's exception, close as no gap |
 
-Release: future
+Release: next release
 Affects: data
 
 Source: T1177 lane A's sweep (2026-11-27), every stream flowing into a lake tributaries row's lakes, through every lake

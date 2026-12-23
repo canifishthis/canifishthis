@@ -1,10 +1,10 @@
 # T1606 — Release 1.0.1: the fixes and the app items picked after 1.0.0
 
-Status: IN PROGRESS — scope open to patch-worthy items (owner 2026-12-16); lanes A-D + T1493 run from the 1.0.1 orchestrator chat
+Status: IN PROGRESS — 1.1.0 is now a bigger release (owner 2026-12-22); rc.1 does not become the final. Plan: `T1606-files/plan-1-1-0.md`
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1606 | Release 1.0.1: the fixes and the app items picked after 1.0.0 | IN PROGRESS | — | 3-4 lanes on disjoint files; T1493 in its own lane beside; T1140 + data line reviewed; web release first, stores later |
+| T1606 | Release 1.0.1: the fixes and the app items picked after 1.0.0 | IN PROGRESS | — | the plan in T1606-files/plan-1-1-0.md: word picks and merges to the cutoff, one data build, main merged into release/1.1.0, rc.2, final |
 
 Release: this release
 Affects: data, both apps
@@ -32,6 +32,9 @@ into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the clos
 - [x] 2026-12-17 — bring the 1.1.0 items in too? owner: "Maybe this means we should bring in the other 1.1.0 items as well,
   question mark." and "items not brought in should then be moved to next release." → "Those three plus T1109"
   (2026-12-17): T1206, T1559, T1169 item 3, T1109 come in; the other stage-6 items move to the next release.
+- [x] 2026-12-22 — how big is 1.1.0? owner: "I think we might make 1.1.0 a much bigger release and add everything into it even
+  stocking?" → card "How big should 1.1.0 be?": "All fixes, stocking next" (2026-12-22, evening), which read "1.1.0 gets every
+  finished fix, the December book and the Mac data build. Stocking follows as 1.2.0." The plan: `T1606-files/plan-1-1-0.md`.
 
 ## Scope (owner 2026-12-16: open to any patch-worthy item; additions are listed here as they start)
 Fixes: T1605 full test tier red, T1604 upload skips tile patches, **T1140 (HIGH)** Squamish link, T1595 Android Remove,
