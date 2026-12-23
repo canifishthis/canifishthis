@@ -7,10 +7,11 @@ the Mac's page, `mac-data-build.md` on the `notes` branch. This page is the orde
 READY means: the code is written, its second review is done, `ci ok` is green on its last commit, main is merged in by its own thread, and
 it waits for no answer from the owner.
 
-1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), T1686, #1256 (T1675, T1657, T1751), #1255
-   (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he accepted), #1264 (T1832, Frog, Katherine, Redfern and two Squirrel Lakes), and #1268 (T1753, T1754, T1755). What must be
-   in: #1135, #1181 and #1233. The others go without if they are late. Seen December 23, 1:30 AM: T1686 has no pull request
-   yet; #1224 still grows (T1800 to T1803: the Rubble Creek area, two warnings, twelve rule cards); #1181 has main merged in, its checks run.
+1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), branch `fix/T1848-next-data-build-two`
+   (T1686 and three more fixes), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he
+   accepted), #1264 (T1832, Frog, Katherine, Redfern and two Squirrel Lakes), and #1268 (T1753, T1754, T1755). What must be in: #1135,
+   #1181 and #1233. The others go without if they are late. Seen December 23, 3:35 AM: the T1848 branch has no pull request yet (it joins
+   each of the others cleanly but for `cloud-mac-checks.md`); #1224 still grows (T1800 to T1803).
    Rides only if ready: T1647, all 1,602 reserves from the federal map (his pick "federal", December 23), after #1255: #1260,
    reviewed. First, as a job of its own, the Mac fetches and pins its source file and commits the pin on that branch; `ci ok` is red until
    then. It needs a new atlas and tiles. The access tag check expects about 1,200 parts (an estimate); write the measured count into SHEET.
@@ -25,6 +26,8 @@ it waits for no answer from the owner.
    the new entry of #1141 and #1224; `RULINGS.md`, both rows; `place/facts.py` with #1181, take #1268's code and keep both tests
    (#1181's tests pass on it); `name_variants.json`, keep all entries.
    A clash in any other file: stop and tell the cloud. After the last merge run the generators again, and read their diff:
+   `python -m pipeline.runtiming.parse` if #1271 is on main (not the LLM parser; it needs `run-timing.html`, which #1254 takes out of git:
+   put it back in its place on the Mac first) and commit `timing.json`;
    `python -m pipeline.tools.mini_release --write` then `--check`; `python -m pipeline.deliver.answers.model`;
    `python -m pipeline.tools.emit.pack`, `emit.notice` and `emit.sources`; in `app/`: `pnpm style:build`, then
    `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts`. Then the full suites: each was only tested alone.
