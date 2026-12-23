@@ -7,7 +7,8 @@ no hashing, so it runs in CI's no-data tier).
        and nothing we make is pinned (T1383: our small files are in git, our build outputs are rebuilt);
     3. a pin's `layer_dates` are its sidecar's `layers` (what `source_pins pin` copies), and a pin has them exactly
        when its file has a sidecar of its own;
-    4. a pin's url is the hash-keyed object `source_pins pin` uploads (`<BASE_URL>/source/<sha256[:16]>/<name>`).
+    4. a pin's url is the hash-keyed object `source_pins pin` uploads (`<BASE_URL>/source/<sha256[:16]>/<name>`, and
+       `.zst` after it exactly when the pin says it is `stored` compressed, T1089).
 
 Not checked: a file INSIDE a folder dataset (the 510 zips of `bc/bathymetry_vectors`, a page of `psf/run_timing`): a dropped
 or orphan pin there passes checks 1 and 2. The depth zips' pins are tied to their committed hash list by
@@ -103,6 +104,11 @@ def problems(pins: dict, tracked: set[str], layers=_layers) -> list[str]:
     # 4. the url is the hash-keyed upload
     for k, pin in sorted(pins.items()):
         want = f"{P.BASE_URL}/source/{pin['sha256'][:16]}/{UPLOADED_AS.get(k, Path(k).name)}"
+        if "stored" in pin:
+            want += ".zst"
+            s = pin["stored"]
+            if s.get("codec") != P.ZSTD or not 0 < s.get("bytes", 0) < pin["bytes"]:
+                out.append(f"pin {k}: stored {s!r} is not a zstd copy smaller than its {pin['bytes']} bytes")
         if k in URL_NOT_BY_SHA:
             if pin["url"] == want:
                 out.append(f"pin {k}: listed in URL_NOT_BY_SHA but its url is hash-keyed now: remove the exception")
@@ -143,6 +149,20 @@ def _url_sha(pins, tracked):
     pins["eccc/hydat.sqlite3"]["url"] = f"{P.BASE_URL}/source/{'0' * 16}/hydat.sqlite3"
 
 
+def _stored_but_raw_url(pins, tracked):
+    pins["eccc/hydat.sqlite3"]["url"] = pins["eccc/hydat.sqlite3"]["url"].removesuffix(".zst")
+    pins["eccc/hydat.sqlite3"]["stored"] = {"codec": "zstd", "bytes": 1}
+
+
+def _packed_url_not_stored(pins, tracked):
+    pins["eccc/hydat.sqlite3"]["url"] = pins["eccc/hydat.sqlite3"]["url"].removesuffix(".zst") + ".zst"
+    pins["eccc/hydat.sqlite3"].pop("stored", None)
+
+
+def _stored_no_smaller(pins, tracked):
+    pins["eccc/hydat.sqlite3"]["stored"] = {"codec": "zstd", "bytes": pins["eccc/hydat.sqlite3"]["bytes"]}
+
+
 def _drop_sidecar(pins, tracked):
     tracked.discard("bc/dams.source.json")
 
@@ -156,6 +176,10 @@ MUTATIONS = {
     "pin our build output": (_pin_our_build_output, "pin basemap.pmtiles: names no dataset"),
     "change a layer date": (_layer_date, "pin fwa/fwa.gpkg: layer_dates"),
     "change a url's sha": (_url_sha, "pin eccc/hydat.sqlite3: url"),
+    # (T1089) `stored` and the url's .zst say the same thing, or a fetch hashes compressed bytes (or unpacks plain ones)
+    "say compressed, name the plain file": (_stored_but_raw_url, "pin eccc/hydat.sqlite3: url"),
+    "name the compressed file, do not say so": (_packed_url_not_stored, "pin eccc/hydat.sqlite3: url"),
+    "a compressed copy no smaller": (_stored_no_smaller, "pin eccc/hydat.sqlite3: stored"),
     "drop a sidecar": (_drop_sidecar, "dams (bc/dams.gpkg): its sidecar bc/dams.source.json is not in git"),
 }
 
@@ -183,6 +207,7 @@ def test_a_stale_exception_is_refused(monkeypatch):
     pins, tracked = _repo()
     pins = json.loads(json.dumps(pins))
     pins["eccc/hydat.sqlite3"]["url"] = f"{P.BASE_URL}/source/{pins['eccc/hydat.sqlite3']['sha256'][:16]}/hydat.sqlite3"
+    pins["eccc/hydat.sqlite3"].pop("stored", None)
     monkeypatch.setattr(sys.modules[__name__], "URL_NOT_BY_SHA",
                         {"eccc/hydat.sqlite3": "no bucket copy", "gone.gpkg": "an exception for a pin since removed"})
     assert problems(pins, tracked) == [
