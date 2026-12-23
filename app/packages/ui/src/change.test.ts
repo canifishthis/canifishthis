@@ -331,7 +331,7 @@ describe("(T1824) the chart goes the way the words go", () => {
     const flat = { day: "2026-12-23", ratio: 1 }, days = [["2026-12-23", 10, 10], ["2026-12-24", 8, 9.5], ["2026-12-25", 7, 9]] as const;
     const c = { dir: "steady", base: 10, peak: flat, trough: { day: "2026-12-25", ratio: 0.7 }, days, models: ["CLEVER"], reach: {} } as unknown as SourceChange;
     const chart = changeView([], new Date(2026, 11, 23), null, { width: 200, height: 40 }, c).chart!;
-    expect([chart.mark?.x, chart.label]).toEqual([200, ""]);
+    expect([chart.mark?.x, chart.label]).toEqual([200, "Each day's lowest forecast flow compared with today's, from today to Fri"]);
   });
 });
 
