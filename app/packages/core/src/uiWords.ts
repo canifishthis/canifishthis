@@ -64,3 +64,11 @@ export function mapCreditLine(satellite: boolean): string {
  * "Powered by Esri" badge stays beside them on satellite. A tap on them opens the credits card.
  */
 export const WEB_CREDIT_LINE_WORDS = `${LICENCES.odbl.attribution} · Province of BC`;
+
+/** (T1811, owner 2026-12-22) A water page's text in a search engine's results: who closed the water, and what a tap shows. */
+export const SEARCH_RESULT_WORDS = {
+  /** `by`: the local authority whose closure it is ("Vancouver Park Board"); null: the synopsis closes it */
+  closed: (by: string | null): string => (by === null ? "Closed all year" : `Closed all year by the ${by}`),
+  /** after the book's days: a notice can move them between two releases of the page */
+  inSeason: "See in-season changes in the app.",
+} as const;
