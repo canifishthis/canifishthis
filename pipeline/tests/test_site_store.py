@@ -111,7 +111,9 @@ def _damage(m, how):
     if how == "missing": page.unlink()
     if how == "extra": (x / "seo/water/b.gz").write_text("b")
     if how == "link": page.unlink(); page.symlink_to("../../snapshot.json")
-    subprocess.run(["tar", "-cf", str(m.STORE / "site.tar"), "-C", str(x), "seo", "web-staging"], check=True)
+    # COPYFILE_DISABLE: macOS tar otherwise adds a "._" file per path, which the store rightly counts as damage
+    subprocess.run(["tar", "-cf", str(m.STORE / "site.tar"), "-C", str(x), "seo", "web-staging"], check=True,
+                   env={**os.environ, "COPYFILE_DISABLE": "1"})
     shutil.rmtree(x)
 
 
