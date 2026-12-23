@@ -29,9 +29,10 @@ import { openProbe, type ItemId, type SectionId, type StationId } from "@app/dat
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
-         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
+         BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, placeMissLine, noticeParts, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
 import { MapLayerContext, scaleFoot, type Camera, type MapSpots } from "@app/map";
 import { hasSameSpot, openFolders, spotFromSharedLink, visitSpot } from "@app/data/spots";
+import { openLineReads } from "@app/data/regs/place";
 import { SPOTS_HERE } from "./spotParts";
 import { connectivity } from "./connectivity";
 import { SearchSheet } from "./SearchSheet";
@@ -320,7 +321,7 @@ export function Shell(p: ShellProps) {
   /** The SYNC ICON's state (`syncVM`): fresh, needs a refresh, checking — none when there is nothing to sync. */
   const sync = feed || checkRelease || updates
     ? syncVM({ feed: !!feed, feedFetchedAt: syncState.feedFetchedAt, checkedAt: syncState.checkedAt,
-               checking: syncState.checking, newRelease: syncState.newRelease, now: clockNow(),
+               checking: syncState.checking, newRelease: syncState.newRelease, tooOld: appTooOld(syncState.updates), now: clockNow(),
                ...(syncState.update ? { update: syncState.update } : {}) })
     : null;
   /** (T231) the red badge's tap: what could not be updated, and Retry; any other state's tap checks now */
@@ -363,11 +364,13 @@ export function Shell(p: ShellProps) {
   // (T693) a notice matched to a water this release does not hold goes to the bell, reported (the store is the page's, shared)
   const holdsWater = useMemo(() => (loader ? async (item: string) => (await (await loadRegsStore(loader)).itemOrd(item)) !== null : null), [loader]);
   const inSeason = useInSeason(p.inSeason ?? null, syncState.inSeasonEpoch, loader?.manifest?.data_release ?? null, holdsWater);
-  const inboxOpensWater = useCallback((item: string) => {
+  // (T1698) ...at the part the notice covers: the water's first part said "open" and did not show the notice
+  const inboxOpensWater = useCallback((item: string, id: string) => {
     setBellOpen(false);
     if (searching) go({ type: "search", open: false });
-    void nav.opener.item(item as ItemId, "regs");
-  }, [searching, go, nav.opener]);
+    void nav.opener.covered(item as ItemId, async () => (loader
+      ? noticeParts(await loadRegsStore(loader), openLineReads(loader), inSeason.matched.find((c) => c.id === id), item) : null));
+  }, [searching, go, nav.opener, loader, inSeason.matched]);
   // (T867) the release in use and the app's version, for the inbox's data / app update rows; a row opens the More tab
   // (its Data block) or What's new. (T1030) `changed`: how many waters the release says it changed, and `changedFrom`
   // the release it counted against — absent: null, and the row says nothing of it (rule 32; core says it only when this
@@ -423,7 +426,19 @@ export function Shell(p: ShellProps) {
     if (openReq.day !== undefined) setMapDay(openReq.day);
     if (openReq.horizon !== undefined) col.setHorizon(openReq.horizon);
     // (T989) a water a link or tap opened is a LANDING like a start link's: leaving it frames the map on that water
-    if (openReq.item) {
+    // (T1698) ...and a link that names a place on it: its part is found in the open release first
+    if (openReq.place) {
+      const item = openReq.item as ItemId | null, regs = openReq.regs, resumed = openReq.resumed;
+      if (item) search.landOn(item);
+      void nav.opener.place(item, openReq.place, openReq.view ?? "regs", openReq.whole ?? false, resumed ? "map" : undefined).then((opened) => {
+        if (!opened) return;
+        if (regs && item) { setStart(regs); setStartFor(item); }
+        if (opened !== true && !resumed) p.onLinkNotice?.(placeMissLine(opened, item !== null));
+      }, reportFailure);
+    } else if (openReq.item && openReq.rang) {
+      search.landOn(openReq.item as ItemId);
+      void nav.opener.rang(openReq.rang as StationId, openReq.item as ItemId).catch(reportFailure);
+    } else if (openReq.item) {
       const item = openReq.item as ItemId, regs = openReq.regs;
       search.landOn(item);
       // (T1038) ...and its page start, handed to THAT water's page (`startFor`) as `regsStart` is, once the open has
@@ -720,7 +735,7 @@ export function Shell(p: ShellProps) {
                   themeName={p.themeName} onTheme={p.onTheme} tiles={tiles} camera={camera} onCamera={p.onCamera} insetTop={barBottom} insetBottom={mapBottomInset(tabsRail, footInset, lineH)} creditsBottom={creditsHeld.current}
                   spots={spots} spotsShown={spotsShown} spotLayer={spotLayer} spotsError={p.spotsError} folderBook={folderBook}
                   onRefreshSpots={p.onRefreshSpots} refreshing={p.refreshing} me={me} photos={photos}
-                  loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
+                  loader={loader} syncState={syncState} dfoCheckedAt={dfoCheckedAt} sync={sync} appLine={appVM?.strength === "strong" ? appVM.text : null} onSync={onSync} menu={menu} menuInfo={menuInfo} mapDay={mapDay} regsPrefetch={regsPrefetch}
                   onDay={setMapDay} onOpenDay={() => setDayOpen(true)}
                   onSaveSpot={onSaveSpot} onLayers={() => { setSheetKind("browse"); setLayersOpen(true); }} onRegion={onRegion}
                   onObstacle={setObstacle} onNotFishing={setNotFishing}

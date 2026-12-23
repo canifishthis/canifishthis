@@ -1,7 +1,7 @@
 /**
  * THE CAMERA SENT TO A SUBJECT (`fit`) on the web map, refined to the water's own shape as its tiles arrive.
  */
-import { fitAtMost, fitZoomLimit, fitZoomOf, padBbox, refineFit, unionBbox, type Bbox } from "@app/core";
+import { coverRoom, fitAtMost, fitCameraIn, fitZoomLimit, fitZoomOf, padBbox, refineFit, uncovered, unionBbox, type Bbox } from "@app/core";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import type { MapProps } from "../map-props";
 import { syncSize } from "./size";
@@ -26,11 +26,15 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
                        highlight: MapProps["highlight"]): MutableRefObject<Bbox | null> {
   const lit = useRef(highlight);
   lit.current = highlight;
+  // the newest cover: a window made narrow puts the list under the same subject, and the resize frames it again
+  const cover = useRef(fit?.cover);
+  if (fit?.cover) cover.current = fit.cover;
   /** The drawn route overlay's extent, once its tiles are in — see `useTrace`. */
   const traceBox = useRef<Bbox | null>(null);
   useEffect(() => {
     const m = map.current, r = renderer.current;
     if (!m || !r || !fit) return;
+    cover.current = fit.cover;
     let rounds = 0;
     let alive = true;
     let last: Bbox | null = null;
@@ -46,6 +50,12 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
       const el = m.getContainer();
       const pad = Math.round(Math.min(56, el.clientWidth * 0.12, el.clientHeight * 0.12));
       const padding = Math.max(pad, 8);
+      if (cover.current) {
+        const w = el.clientWidth, h = el.clientHeight, room = coverRoom(cover.current, h, padding);
+        const free = fitZoomOf(b, w - room.left - room.right, h - room.top - room.bottom, 0);
+        r.easeTo(fitCameraIn(b, fitZoomLimit(fit, free), w, h, room), { duration: cameraMs(450) });
+        return;
+      }
       const limit = fitZoomLimit(fit, fitZoomOf(b, el.clientWidth, el.clientHeight, padding));
       r.fitBounds(fitAtMost(b, limit, el.clientWidth, el.clientHeight, padding), { padding, duration: cameraMs(450) });
     };
@@ -66,7 +76,7 @@ export function useFit({ map, renderer, refit }: WebMapRefs, fit: MapProps["fit"
       const ids = (lit.current ?? []).map(Number).filter(Number.isFinite);
       if (!alive || !ids.length) return;
       const found = await r.waterBox(ids);
-      const next = refineFit(await r.bounds(), found, rounds);
+      const next = refineFit(uncovered(await r.bounds() as Bbox, cover.current, m.getContainer().clientHeight), found, rounds);
       if (!alive) return;
       if (next) { rounds += 1; go(padBbox(next, 0.4)); }
       else m.off("idle", measure);

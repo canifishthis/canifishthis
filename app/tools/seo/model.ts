@@ -30,6 +30,8 @@ export interface PartModel {
   /** (T1042) the strip's runs with their bits (bit 1 closed, 4/8 fly, 16 bait): what a mark "holds on every open day" is read from; null: no strip */
   readonly yearBits: readonly { readonly bits: number | null; readonly days: number }[] | null;
   readonly partIx: number; readonly label: string;
+  /** (T1811) the one local authority whose closure the page names on the build day; null: the synopsis's, several, or no closure */
+  readonly closedBy: string | null;
   readonly status: Status;
   /** the presenter's strip words ("Open today", "Closed", ...) or its banner's headline */
   readonly today: string;
@@ -223,7 +225,9 @@ export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions"> {
   const { sheet: _sheet, ...bare } = page;
   const strip = page.keep.strip?.line.map((l) => l.text).join(" ") ?? "";
   const banner = page.keep.banner;
+  const by = new Set((banner?.chain ?? []).map((c) => c.by ?? null));
   return {
+    closedBy: by.size === 1 ? [...by][0]! : null,
     partIx: page.target.kind === "part" ? page.target.partIx : 0, label: page.header.place?.aria ?? page.header.place?.full ?? page.header.name,
     status: page.status, today: banner?.big[0] ?? banner?.paras[0] ?? (strip || TODAY_WORDS[page.status]),
     sections: sectionsOf(bare), year: yearOf(page), yearBits: page.keep.strip?.runs.map((r) => ({ bits: r.bits, days: r.days })) ?? null,

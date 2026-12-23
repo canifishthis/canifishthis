@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { appUpdateVM, bellLabel, inSeasonBanner, inboxDetail, inboxMerge, inboxObserve, inboxRead, inboxVM, joinInSeason, releaseNoticeVM,
          type InSeasonFeed, type InSeasonRow } from "@app/core";
 import { InSeasonInboxContext } from "@app/ui";
-import { InSeasonBanners } from "./regs/InSeasonBanner";
+import { InSeasonBanners, InSeasonMissing } from "./regs/InSeasonBanner";
 import { InSeasonNotice } from "./InSeasonNotice";
 import { TopBar } from "./TopBar";
 import { DARK, LIGHT } from "./theme";
@@ -73,6 +73,13 @@ describe("in-season", () => {
     expect(screen.getByTestId("inseason-banner").textContent).toBe(
       "No fishing July 30 to September 15."
       + "Shown as posted; the answers on this page do not include it yet.SourceB.C. in-season changes ↗");
+  });
+  it("(T1658) <InSeasonMissing>: the changes came without their waters: the page says it may miss one, with the province's page", () => {
+    render(<InSeasonMissing url={SRC} palette={LIGHT} />);
+    expect(screen.getByTestId("inseason-missing").textContent).toBe(
+      "⚠In-season changes did not load"
+      + "This page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗");
+    expect(screen.getByRole("alert").textContent).toBe("In-season changes did not load");
   });
   it("(T518) <InSeasonBanners>: a change on part of the water says where, in its own ends", () => {
     render(<InSeasonBanners banners={[inSeasonBanner(change, { where: "From Hell's Gate to Spuzzum Creek confluence" })]} palette={LIGHT} />);
@@ -160,6 +167,19 @@ describe("T263: the bell's Data update row", () => {
     fireEvent.click(screen.getByLabelText("Download now"));
     fireEvent.click(screen.getByLabelText("Download"));
     expect(seen).toEqual(["download"]);
+  });
+  it("(T1698) closed with the question unanswered, or the state moved on: the question is gone and the next state has its button", () => {
+    const at = (v: ReturnType<typeof vm>, open: boolean) =>
+      <InSeasonNotice open={open} palette={LIGHT} onClose={() => {}} release={{ vm: v, onAction: () => {} }} />;
+    const waiting = vm("waiting-wifi", { bytes: 0, of: 120 * MB });
+    const { rerender } = render(at(waiting, true));
+    fireEvent.click(screen.getByLabelText("Download now"));
+    rerender(at(waiting, false));
+    rerender(at(waiting, true));
+    expect(screen.getByTestId("notice-release-action").textContent).toBe("Download now");
+    fireEvent.click(screen.getByLabelText("Download now"));
+    rerender(at(vm("ready"), true));
+    expect(screen.getByTestId("notice-release-action").textContent).toBe("Apply now");
   });
   it("downloading: progress, no button; ready: Apply now", () => {
     const { unmount } = draw(vm("downloading", { bytes: 1, of: 4 }));

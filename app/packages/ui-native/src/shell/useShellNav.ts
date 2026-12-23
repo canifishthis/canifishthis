@@ -11,7 +11,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseTab, type Route } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
-import { placePartOf, placeReads, plainLandsOnMap } from "@app/ui/place";
+import { placeIn, placePartOf, placeReads, plainLandsOnMap, type StreamPlace } from "@app/ui/place";
 import { TABS, type TabKey } from "../TabBar";
 import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
@@ -92,6 +92,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   // (T927) a boundary place picked in search opens its water on the part holding it (the named link's own lookup)
   const placePart = useMemo(() => (loader ? placePartOf(async () => placeReads(await loadRegsStore(loader), loader)) : undefined),
                             [loader]);
+  // (T1698) a link's place (`blk`, `m`): the part of its water that holds it, or an unnamed reach
+  const placeAt = useMemo(() => (loader ? async (item: ItemId | null, at: StreamPlace) =>
+    placeIn(placeReads(await loadRegsStore(loader), loader), source, item, at) : undefined), [loader, source]);
   // (T1034) a link's part is checked against the water's parts in the open release
   const partCount = useMemo(() => (loader ? async (item: ItemId) => {
     const store = await loadRegsStore(loader);
@@ -103,7 +106,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
                            [loader]);
   // (T1683) a gauge opens its water at the section it stands on
   const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, partCount, plainMap, gaugeHome });
+  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeAt, partCount, plainMap, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water

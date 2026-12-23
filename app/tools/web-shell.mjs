@@ -122,10 +122,11 @@ export function frame0Uri(t) {
 /**
  * (T910) The app's script after the first frame: a module script that adds it once a frame is up (at once in a hidden
  * tab). The SAME text as the water pages' (tools/seo/prerender.ts `afterPaint`; web-shell.test holds the two equal), so
- * a water page made from this index.html is the page it was.
+ * a water page made from this index.html is the page it was. (T1739) The two events are the water pages' checking sign's
+ * (tools/seo/stillSign.ts): on the home page nobody hears the first or sends the second.
  */
 export const afterPaint = (src) => `<script type="module">` +
-  `const g=()=>{if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";document.body.append(s)};` +
+  `const g=()=>{if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";s.onerror=()=>{s.remove();dispatchEvent(new Event("cift:no-app"))};document.body.append(s)};addEventListener("cift:ask-app",g);` +
   `document.visibilityState==="hidden"?g():requestAnimationFrame(()=>setTimeout(g))` +
   `</script>`;
 

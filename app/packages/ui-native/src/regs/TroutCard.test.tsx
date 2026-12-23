@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { PixelRatio } from "react-native";
-import { SOURCE_LINE, TROUT_NAV, sourceLineOf, troutOf, type RegsInputs, type SheetKey, type TroutValue, type TroutVM } from "@app/core";
+import { SOURCE_LINE, TROUT_NAV, sayPageDay, sourceLineOf, troutOf, type RegsInputs, type SheetKey, type TroutValue, type TroutVM } from "@app/core";
 import vectors from "../../../../fixtures/trout/trout-vectors.generated.json";
 import golden from "../../../../fixtures/golden/trout-a11y.json";
 import { CVD, DARK, LIGHT } from "../theme";
@@ -31,7 +31,7 @@ function vmOf(c: Vector): TroutVM {
   const inp = { trout: c.frame, rules: { has: () => true }, frames: { rows: { rows: { length: 1e6 } } } } as unknown as RegsInputs;
   const vm = troutOf(inp, { month, day }, { month, day });
   if (vm?.kind !== "table") throw new Error(`${c.name}: no table`);
-  return vm;
+  return sayPageDay(vm, "today");
 }
 const byName = (n: string) => vmOf(CASES.find((c) => c.name === n)!);
 
@@ -147,7 +147,7 @@ describe("(T810 O) the links and the presses", { timeout: 30_000 }, () => {
     const { sheets } = mount(t);
     const away = screen.getByTestId("trout-elsewhere");
     expect([away.textContent, away.getAttribute("aria-expanded"), screen.queryByTestId("trout-elsewhere-lines")])
-      .toEqual([TROUT_NAV.ELSEWHERE, "false", null]);
+      .toEqual(["Fished elsewhere today? ›", "false", null]);
     fireEvent.click(away);
     expect(screen.getAllByTestId("trout-elsewhere-line").map((e) => e.textContent)).toEqual(t.elsewhere);
     expect(screen.getByTestId("trout-elsewhere").getAttribute("aria-expanded")).toBe("true");
@@ -175,7 +175,7 @@ describe("(T810 O) the links and the presses", { timeout: 30_000 }, () => {
       "Kept 2 elsewhere? Keep 3 more here.",
       "Kept trout or char over 50 cm (20 in) elsewhere? It counts here too: at most 1 over 50 cm (20 in) a day in all.",
     ];
-    const t: TroutVM = { ...byName("fraser-r2-mission-jul15"), elsewhere: MIXED, elsewhereLink: TROUT_NAV.ELSEWHERE };
+    const t: TroutVM = { ...byName("fraser-r2-mission-jul15"), elsewhere: MIXED, elsewhereLink: sayPageDay(TROUT_NAV.ELSEWHERE, "today") };
     mount(t);
     fireEvent.click(screen.getByTestId("trout-elsewhere"));
     const lines = screen.getAllByTestId("trout-elsewhere-line");
