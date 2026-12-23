@@ -10,7 +10,7 @@ it waits for no answer from the owner.
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), T1686, #1256 (T1675, T1657, T1751), #1255
    (T1676, T1752), T1832 (Frog Lake and Katherine Lake), #1181 (T1720 and T1722), and #1233 (the city rows he accepted). What must be
    in: #1135, #1181 and #1233. The others go without if they are late. Seen December 23, 1:30 AM: T1686 and T1832 have no pull request
-   yet; #1224 still grows (T1800: the Rubble Creek area, two warnings, twelve rule cards); #1181 and #1224 need main merged in.
+   yet; #1224 still grows (T1800 to T1803: the Rubble Creek area, two warnings, twelve rule cards); #1181 needs main merged in (#1224 has it, its push waits for GitHub).
    Rides only if ready: T1647, all 1,602 reserves from the federal map (his pick "federal", December 23), after #1255: #1260,
    reviewed. First, as a job of its own, the Mac fetches and pins its source file and commits the pin on that branch; `ci ok` is red until
    then. It needs a new atlas and tiles. The access tag check expects about 1,200 parts (an estimate); write the measured count into SHEET.
