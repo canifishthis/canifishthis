@@ -585,15 +585,20 @@ export interface RunSheetVM {
   readonly credit: string;
 }
 
-/** The sheet for a tapped section: the chosen species' runs first, then the others; on the pentad shown. */
-export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpecies[], pentad: number): RunSheetVM {
+/**
+ * The sheet for a tapped section: the chosen species' runs first, then the others; on the pentad shown, in `year`. (T1682) Pink of
+ * the other brood line are NOT in the water that year, as the map paints them (`slotFor`): the table had said "In the water" for
+ * the odd-year fish in an even year. Their dates and months are still listed.
+ */
+export function runSheet(f: RunTimingFacts, sid: number, chosen: readonly RunSpecies[], pentad: number, year: number): RunSheetVM {
+  const thisYear = new Set(slotsFor(f, runSpecies(f), year));
   const here = f.runsAt(sid);
   const names = chosen.map((s) => s.name);
   const mine = (r: RunRecord) => names.includes(r.sp);
   const ordered = [...here.filter((h) => mine(h.run)), ...here.filter((h) => !mine(h.run))];
   const rows = ordered.map(({ run, index, relation }) => {
     const bits = f.inWater(index);
-    const now = bits[pentad] === 1;
+    const now = bits[pentad] === 1 && thisYear.has(run.slot);
     return { key: `${run.id}:${relation}`, title: runTitle(run), code: RUN_SPECIES_CODE[run.sp] ?? null,
              population: run.name, relation: f.relationWords[relation] ?? relation,
              kind: relation === "passage" ? "pass" as const : "spawn" as const, dates: runDates(run), now,

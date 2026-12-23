@@ -161,6 +161,19 @@ describe("T263: the bell's Data update row", () => {
     fireEvent.click(screen.getByLabelText("Download"));
     expect(seen).toEqual(["download"]);
   });
+  it("(T1698) closed with the question unanswered, or the state moved on: the question is gone and the next state has its button", () => {
+    const at = (v: ReturnType<typeof vm>, open: boolean) =>
+      <InSeasonNotice open={open} palette={LIGHT} onClose={() => {}} release={{ vm: v, onAction: () => {} }} />;
+    const waiting = vm("waiting-wifi", { bytes: 0, of: 120 * MB });
+    const { rerender } = render(at(waiting, true));
+    fireEvent.click(screen.getByLabelText("Download now"));
+    rerender(at(waiting, false));
+    rerender(at(waiting, true));
+    expect(screen.getByTestId("notice-release-action").textContent).toBe("Download now");
+    fireEvent.click(screen.getByLabelText("Download now"));
+    rerender(at(vm("ready"), true));
+    expect(screen.getByTestId("notice-release-action").textContent).toBe("Apply now");
+  });
   it("downloading: progress, no button; ready: Apply now", () => {
     const { unmount } = draw(vm("downloading", { bytes: 1, of: 4 }));
     expect(screen.getByTestId("notice-release-text").textContent).toBe("Downloading new regulations… 25%");

@@ -37,11 +37,13 @@ export function dotPicture(models: readonly WaterModel[], region: number, box: B
     svg: `<svg class="dots" viewBox="${-pad} ${-pad} ${cw + 2 * pad} ${ch + 2 * pad}" role="img" aria-labelledby="rm-t"><title id="rm-t">Map of B.C. fishing Region ${region}: one dot for each of its ${waters} waters</title><path d="${path}"/></svg>` };
 }
 
-/** the search's names file for a region, by name: [name, path] and, for a renamed water, [name, path, [former names]] */
-export function namesFile(ws: readonly WaterModel[], pathOf: (m: WaterModel) => string, former: ReadonlyMap<string, readonly string[]> = new Map()): string {
+/** the search's names file for a region, by name: [name, path]; for a renamed water, [name, path, [former names]]; (T1705) for
+ *  one of several waters with that name, [name, path, [former names, or none], where it is] (`where`: "near Okanagan Falls") */
+export function namesFile(ws: readonly WaterModel[], pathOf: (m: WaterModel) => string, former: ReadonlyMap<string, readonly string[]> = new Map(),
+                          where: (m: WaterModel) => string | null = () => null): string {
   return JSON.stringify([...ws].sort((a, b) => a.name.localeCompare(b.name, "en")).map((m) => {
-    const f = former.get(m.id);
-    return f && f.length ? [m.name, pathOf(m), [...f]] : [m.name, pathOf(m)];
+    const f = former.get(m.id) ?? [], w = where(m);
+    return w ? [m.name, pathOf(m), [...f], w] : f.length ? [m.name, pathOf(m), [...f]] : [m.name, pathOf(m)];
   }));
 }
 
@@ -60,7 +62,7 @@ export function regionLead(label: string, pic: { svg: string; waters: number }, 
  * The search's script BODY (gauges.ts `findScript` wraps it with the page reporter, written in from gaugeClient.ts, as it does
  * for the Join card): reveals the form, loads the region's names on first use, lists up to 8 matches as links. Ranked: names that
  * START with what was typed, then names with a WORD starting with it, then any other match; alphabetical within each (the names
- * file is in that order). A failed load is said on the page and reported once (an environment failure, no connection, only said); a 404 (a release was cut since the page loaded) says to reload and is reported as "names file out of date (HTTP 404)", a kind the worker classes as expected.
+ * file is in that order). (T1704) Apostrophes, straight or curly, and full stops count for nothing on either side. A failed load is said on the page and reported once (an environment failure, no connection, only said); a 404 (a release was cut since the page loaded) says to reload and is reported as "names file out of date (HTTP 404)", a kind the worker classes as expected.
  */
 export const FIND_BODY = `
 var f=document.querySelector("form[data-names]");if(!f)return;
@@ -69,7 +71,7 @@ var report=pageReporter(cfg,window.fetch.bind(window),Date.now);
 var q=f.querySelector("input"),ul=f.querySelector(".sugg"),said=f.querySelector(".said"),sr=f.querySelector(".sr"),names=null,tried=false;
 f.hidden=false;
 function show(t){said.textContent=t;sr.textContent=t;}
-function fold(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+function fold(s){return s.normalize("NFD").replace(/[\u0300-\u036f'\u2018\u2019\u02bc.]/g,"").toLowerCase();}
 function rank(n,v){var l=fold(n);if(l.indexOf(v)===0)return 0;if((" "+l.replace(/[^a-z0-9]+/g," ")).indexOf(" "+v)>=0)return 1;return l.indexOf(v)>=0?2:3;}
 function draw(){
   var v=fold(q.value.trim());ul.textContent="";show("");
@@ -78,7 +80,7 @@ function draw(){
   for(var i=0;i<names.length;i++){
     var e=names[i],best=rank(e[0],v),label=e[0],fm=e[2]||[];
     for(var j=0;j<fm.length;j++){var r=rank(fm[j],v);if(r<best){best=r;label=e[0]+" (formerly "+fm[j]+")";}}
-    if(best<3)g[best].push([label,e[1]]);
+    if(best<3)g[best].push([label+(e[3]?" ("+e[3]+")":""),e[1]]);
   }
   var all=g[0].concat(g[1],g[2]),hits=all.slice(0,8);
   if(!hits.length){show("No water found.");return;}
