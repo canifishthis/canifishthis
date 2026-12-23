@@ -7,7 +7,7 @@ Status: IN PROGRESS — built, in its pull request
 | T1823 | A flood was called "Normal" where the gauge's level record is short | IN PROGRESS | — | the pull request |
 
 Release: this release
-Affects: both apps, through the gauge feed
+Affects: both apps
 
 Source: the bug hunt's reading of the open pull requests, 2026-12-23. A fault of T1685's own flood rule, found before that rule reached anyone.
 
