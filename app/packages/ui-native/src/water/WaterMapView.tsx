@@ -14,8 +14,8 @@
  * (`onPart`) — so the Regulations and Conditions views agree with the map.
  */
 import { LoadingState } from "../LoadingState";
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { ScrollView, View, type ViewInstance } from "react-native";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
+import { ScrollView, View } from "react-native";
 import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { PART_FIT_MAX_ZOOM, WATER_MAP_WORDS, DAY_LABELS, bcNow, placeLine } from "@app/core";
@@ -293,7 +293,7 @@ export function WaterMapView({ loader, item, part, tapSid, at = null, palette, m
   );
   // (T1418 "C") the short card's "More about this water": a 44 px toggle; open, what the default bar has under its name
   // (the parts row, the where line, the exit, the report). A list of parts opened from a head's line (T1140) opens it too.
-  // An open list keeps More open after it closes again (a pick, its own toggle): the reader stays where they were.
+  // An open list keeps More open after it closes again (its own toggle): the reader stays where they were.
   const listShown = !!dv?.list?.open;
   useEffect(() => { if (listShown) setMore(true); }, [listShown]);
   const moreOpen = more || listShown;
@@ -427,13 +427,9 @@ function PartsList({ list, palette, act, tall, place }: {
 }) {
   // back closes the open list before it leaves the water (app/BACK.md "Back, everywhere")
   useBackLayer(list.open, () => act({ type: "list" }));
-  // a pick closes the list, so the row that had focus is gone: focus goes back to the toggle (still drawn), not to the
-  // top of the page — a keyboard or screen-reader reader stays where they were (T150 review)
-  const toggle = useRef<ViewInstance>(null);
-  const pick = (ix: number) => { act({ type: "part", ix }); (toggle.current as { focus?: () => void } | null)?.focus?.(); };
   return (
     <View style={{ ...place, flexShrink: 1, minHeight: 0 }} testID="water-map-parts">
-      <Pressable ref={toggle} onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
+      <Pressable onPress={() => act({ type: "list" })} accessibilityRole="button" accessibilityLabel={list.toggle}
                  aria-expanded={list.open} testID="water-map-parts-toggle"
                  style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
         <Icon name="parts" colour={palette.accent} size={20} />
@@ -448,7 +444,7 @@ function PartsList({ list, palette, act, tall, place }: {
                     accessibilityRole="radiogroup" accessibilityLabel={list.title} testID="water-map-parts-list"
                     {...arrowFocusProps()}>
           {list.rows.map((r) => (
-            <Pressable key={r.ix} onPress={() => pick(r.ix)} accessibilityRole="radio"
+            <Pressable key={r.ix} onPress={() => act({ type: "part", ix: r.ix })} accessibilityRole="radio"
                        aria-checked={r.here} accessibilityLabel={r.aria} testID={`water-map-part-${r.ix}`}
                        style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.s2,
                                 paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: palette.line }}>

@@ -130,7 +130,7 @@ describe("<WaterMapView> (T150 / T151)", () => {
     expect(document.activeElement).toBe(radios[1]);
   });
 
-  it("T150: the parts list — the toggle, the radio rows (normal weight), a pick handed to the frame, the list closed after it", async () => {
+  it("T150: the parts list — the toggle, the radio rows (normal weight), a pick handed to the frame, the list still open on it (T1833)", async () => {
     const calls = mount("gnis:8634", 0);
     await ready();
     const toggle = screen.getByTestId("water-map-parts-toggle");
@@ -148,9 +148,17 @@ describe("<WaterMapView> (T150 / T151)", () => {
     fireEvent.click(radios[2]!);
     const third = await lead(CHW_ITEM, 2);
     await waitFor(() => expect(place()).toBe(third));
-    expect([calls, screen.queryByTestId("water-map-parts-list")]).toEqual([[`part gnis:8634 ${gc.parts[2]!.partIx}`], null]);
-    // (T150 review) the picked row is gone with the list: focus is on the toggle, not dropped to the page
-    expect(document.activeElement?.getAttribute("data-testid")).toBe("water-map-parts-toggle");
+    const checked = () => within(screen.getByTestId("water-map-parts-list")).getAllByRole("radio").map((r) => r.getAttribute("aria-checked"));
+    expect([calls, checked()]).toEqual([[`part gnis:8634 ${gc.parts[2]!.partIx}`], gc.parts.map((_, k) => String(k === 2))]);
+    // the same row is still there, so a keyboard or screen-reader reader stays on it; one more press is the next part
+    expect(screen.getByTestId("water-map-part-2")).toBe(radios[2]);
+    fireEvent.click(radios[1]!);
+    await waitFor(() => expect(checked()).toEqual(gc.parts.map((_, k) => String(k === 1))));
+    // only the reader closes it, and closed it stays closed at the next step
+    fireEvent.click(screen.getByTestId("water-map-parts-toggle"));
+    fireEvent.click(screen.getByTestId("water-map-step-up").closest("[role=button]")!);
+    await waitFor(() => expect(place()).toBe(third));
+    expect(screen.queryByTestId("water-map-parts-list")).toBeNull();
   });
 });
 
