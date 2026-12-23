@@ -16,7 +16,7 @@ import { checkObject } from "./check";
 import type { StageOutcome } from "../manifest";
 import { createUpdateService, phoneNetwork, releaseMoved, UPDATE_POLICY, type FeedSpec, type UpdateStore } from "./service";
 import { installBytes } from "../release/install";
-import { createNet } from "../net";
+import { createNet, shareFetch, timedFetch } from "../net";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -102,6 +102,14 @@ describe("checkObject: the cheap look", () => {
     expect(await checkObject(G, null, o.fetch)).toMatchObject({ kind: "failed", offline: false });
     o.set("offline");
     expect(await checkObject(G, null, o.fetch)).toMatchObject({ kind: "failed", offline: true });
+  });
+
+  it("(T1692) a body that stops half way is cut and its connection let go, through the app's own fetch", async () => {
+    let cancelled = 0;
+    const stalls = (async () => new Response(new ReadableStream<Uint8Array>({
+      start(c) { c.enqueue(enc("half")); }, pull: () => new Promise<void>(() => {}), cancel() { cancelled++; } }))) as typeof fetch;
+    const got = await checkObject(G, null, timedFetch(shareFetch(stalls), 5), undefined, 20);   // MUTATION PIN: never answers
+    expect([got, cancelled]).toEqual([{ kind: "failed", error: `${G}: timed out after 0 s`, offline: true, status: 200 }, 1]);
   });
 });
 
@@ -446,6 +454,57 @@ describe("the release", () => {
     await s.check({ release: true }); await flush();
     expect(set.at(-1)).toBe(3 * 3_600_000);                       // MUTATION PIN: 1000 (a check every second) before
     expect(checks).toBe(1);                                       // the stage in flight read nothing again
+  });
+
+  it("(T1692) a downloaded release that waits past the interval for its restart does not check every second either", async () => {
+    const m1 = manifest("r1"), m2 = manifest("r2");
+    const c = clock();
+    const set: number[] = [];
+    const o = origin({ [M]: JSON.stringify(m2) });
+    const s = createUpdateService({ feeds: [], fetch: o.fetch, now: c.now,
+      timers: { set: (_fn, ms) => { set.push(ms); return set.length; }, clear: () => {} },
+      release: { manifestUrl: M, held: () => heldOf(m1), stage: async () => OK } });
+    s.start();
+    await flush(); await flush();
+    expect(s.snapshot().release!.phase).toBe("ready");
+    c.advance(4 * 3_600_000);
+    await s.check({ release: true }); await flush();
+    expect(set.at(-1)).toBe(3 * 3_600_000);                       // MUTATION PIN: 1000 (a check every second) before
+    expect(o.log).toHaveLength(1);
+  });
+
+  it("(T1692) the reader's check during a smaller one (the feeds alone) asks for the release too, before it says how it went", async () => {
+    const m1 = manifest("r1");
+    const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1" });         // no manifest at the origin: the release check fails
+    const s = createUpdateService({ feeds: feedsWith({}), fetch: o.fetch,
+      release: { manifestUrl: M, held: () => heldOf(m1), stage: async () => OK } });
+    const small = s.check({ release: false });
+    const mine = s.check({ manual: true }), again = s.check({ manual: true });
+    await small;
+    expect(s.snapshot().manual).toBeNull();                        // MUTATION PIN: { ok: true }, the release never asked for
+    await Promise.all([mine, again]);
+    expect(o.log.filter((r) => r.url === M)).toHaveLength(1);
+    expect(s.snapshot()).toMatchObject({ checking: false, manual: { ok: false } });
+  });
+
+  it("(T1692) the reader's check during one that already asks for everything joins it", async () => {
+    const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1" });
+    const s = createUpdateService({ feeds: feedsWith({}), fetch: o.fetch });
+    await Promise.all([s.check(), s.check({ manual: true })]);
+    expect(o.log).toHaveLength(3);
+    expect(s.snapshot().manual).toMatchObject({ ok: true });
+  });
+
+  it("(T1692) a check that never gets an answer is cut, and the next one asks again (the app's timed fetch)", async () => {
+    const o = origin({ [G]: "g1", [D]: "d1", [I]: "i1" });
+    let hang = true;
+    const f = ((u: RequestInfo | URL, i?: RequestInit) => (hang ? new Promise(() => {}) : o.fetch(u, i))) as typeof fetch;
+    const s = createUpdateService({ feeds: feedsWith({}), fetch: timedFetch(f, 5) });
+    await s.check({ manual: true });
+    expect(s.snapshot()).toMatchObject({ checking: false, manual: { ok: false } });
+    hang = false;
+    await s.check({ manual: true });
+    expect(s.snapshot().manual).toMatchObject({ ok: true });
   });
 
   it("(T1310) a failed opt-in (the system would not take the files again) is said and reported; the stage keeps waiting for Wi-Fi", async () => {
