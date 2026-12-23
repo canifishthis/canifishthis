@@ -83,6 +83,12 @@ BELLA_MAY, VEDDER_MAY, BELLA_TRIB, LWA = "bella_coola_may", "vedder_may", "bella
 BELLA_MAY_ST, SHUT = "bella_coola_may_steelhead_closed", "shut_stream"
 #: ROUND18 8: the Vedder with its own row reached BY THE TRIBUTARY WALK (a tributary of a ✱ row: Glenn Creek's shape)
 VEDDER_TRIB = "vedder_tributary"
+#: T1675: a lake with Byers Lake's shape (Zone A: its own "Trout/char daily quota = 2") and one with Kathie Lake's (its
+#: own brook trout 10, over the region's total, T17), each made up on a plain Region 2 lake
+OWN_TWO, BROOK_TEN = "own_two_lake", "brook_ten_lake"
+#: T1675: a stream on the line of two regions, Spanish Creek's shape: the first region prints the same total and no limit
+#: "from streams", the second (Region 2) prints both
+TWO_REGIONS = "two_regions_stream"
 BELLA_R5 = "r2:bella_coola_river@2-3::bella_coola_river.r5"
 BELLA_R6 = "r2:bella_coola_river@2-3::bella_coola_river.r6"
 VEDDER_R6 = "r2:chilliwack_vedder_rivers_does_not_include_sumas_river_see_ma@2-4::chilliwack_vedder_rivers.r6"
@@ -113,6 +119,9 @@ WATERS = {VEDDER: (1, "stream", True, True, "known"),
           LWA: (15, "lake", False, True, None),
           BELLA_MAY_ST: (16, "stream", True, True, "known"),
           SHUT: (17, "stream", True, True, "known"),
+          OWN_TWO: (19, "lake", False, True, None),
+          BROOK_TEN: (20, "lake", False, True, None),
+          TWO_REGIONS: (21, "stream", True, True, "known"),
           VEDDER_TRIB: (18, "stream", True, True, "known")}
 
 
@@ -267,6 +276,20 @@ _R12.update({
                            "may_target": 0,
                            "when": {"dates": [{"from_day": 1, "from_month": 6, "to_day": 31, "to_month": 7}]},
                            "verbatim": "No Fishing June 1-July 31"})]),
+})
+_R12.update({
+    19: ("r2:own_two_lake@2-3", "Own Two Lake", [
+        ("own_two_lake.r1", {"label": "Trout and char — 2 per day, all species combined", "species": ["TROUT_CHAR"],
+                             "take": 2, "verbatim": "Trout/char daily quota = 2"})]),
+    21: ("z1:daily_quotas", "Region 1", [
+        ("trout_char_quota.r1", {"label": "Trout and char — 4 per day, all species combined", "species": ["TROUT_CHAR"],
+                                 "take": 4, "scope": "area", "verbatim": "Trout/char: 4",
+                                 "extents": [{"area_id": "area:region:1", "op": "within"}]})]),
+    20: ("r2:brook_ten_lake@2-3", "Brook Ten Lake", [
+        ("brook_ten_lake.r1", {"label": "Brook trout — 10 per day", "species": ["EB"], "take": 10,
+                               "verbatim": "Brook trout daily quota = 10",
+                               "exempts": [{"entry_id": "z2:daily_quotas", "rule_id": "trout_char_quota.r1",
+                                            "species": ["EB"], "note": "the lake's own brook trout number"}]})]),
 })
 #: set id -> how its own rows reach it (ROUND15 6: Ape Creek takes the Bella Coola's rows by the walk)
 _VIA = {14: "trib"}

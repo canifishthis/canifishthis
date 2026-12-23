@@ -153,8 +153,12 @@ def siblings_of(e: str) -> List[str]:
 
 
 def says_about(c: dict, el: str) -> Optional[str]:
-    """What a set clause says about one member: 'ban', 'allow' or None (page `saysAbout`)."""
+    """What a set clause says about one member: 'ban', 'allow' or None (page `saysAbout`). A method the clause names after
+    "unless" is none of its business (RULINGS G4: Nilkitkwa Lake's "fly fishing only", `unless` set lining, neither bans
+    set lines nor allows them: the region's own rule answers)."""
     anc = ancestors(el)
+    if any(u.get("method") in anc for u in c.get("unless") or []):
+        return None
     if c.get("ban") and any(x in anc for x in c["ban"]):
         return None if any(x in anc for x in c.get("except") or []) else "ban"
     if c.get("allow") and any(x in anc for x in c["allow"]):
@@ -274,6 +278,21 @@ def allowance_says(el: str, e: dict) -> str:
     if e["note"]:
         words.append(e["note"])
     return " ".join([f"{_ALLOW_NOUN[el]} may be used", *words]) + "."
+
+
+#: (T1675, r3-gear-3) a water's own bait ban stands over a wider rule's "dead fin fish while set lining". False = the pin
+A_WATERS_OWN_BAN_COVERS_SET_LINES = True
+
+
+def own_ban_covers(ban: Optional[dict], e: dict) -> bool:
+    """Whether the ban in force on a bait element is the WATER'S OWN and `e`, a wider rule's allowance for another way to
+    fish ("while set lining"), lifts only the province's fin fish ban: then the allowance does not hold here (RULINGS G11:
+    Ogston Lake prints "bait ban" and no exception). An allowance the water's own row prints stays (Nilkitkwa Lake), and so
+    does the sturgeon one (RULINGS G1)."""
+    if not A_WATERS_OWN_BAN_COVERS_SET_LINES or ban is None or ban["s"] != "ban" or e["targeting_codes"]:
+        return False
+    mine, theirs = (str(k["r"].key).split("::", 1)[0] for k in (ban["e"], e))
+    return EID.is_water_row(mine) and mine != theirs and any(m in METHOD_TOKENS for m in e["circ"])
 
 
 def allowances(el: str, held: Sequence[dict], ref: Callable[[dict], list]) -> List[dict]:
@@ -533,6 +552,42 @@ def repeats_main_count(c: dict, main: Optional[dict], held: Sequence[dict] = ())
         bool(c.get("unlimited")) == bool(b.get("unlimited"))
 
 
+def _elements(main: Sequence[dict]) -> Dict[str, dict]:
+    """What the clauses in force say of each member of each set slot: the winning clause `e`, its word `s`, the beaten `over`."""
+    elems: Dict[str, dict] = {}
+    for slot, members in ELEMENT_SLOTS:
+        for el in members:
+            hits = [(e, says_about(e["c"], el)) for e in main if e["c"].get("slot") == slot]
+            hits = [(e, s) for e, s in hits if s]
+            hits.sort(key=lambda h: (_order(h[0]), 0 if h[1] == "ban" else 1))
+            if hits:
+                elems[f"{slot}:{el}"] = {"e": hits[0][0], "s": hits[0][1], "over": hits[1:]}
+    return elems
+
+
+def _order(e: dict):
+    return (e["r"].rank, -_spec(e["r"].x))
+
+
+def _fly_only(elems: Dict[str, dict]) -> bool:
+    """The day is fly fishing only: an `only` clause names fly fishing, and none nearer says otherwise."""
+    x = elems.get("method:fly_fishing")
+    return bool(x and x["s"] == "allow" and x["e"]["c"].get("only"))
+
+
+def _shut_by_fly_only(elems: Dict[str, dict], method: str) -> Optional[dict]:
+    """The clause that shuts `method` because the day is fly fishing only (`why` "fly_fishing_only_here"), or None."""
+    x = elems.get(f"method:{method}")
+    return x["e"] if x and _fly_only(elems) and x["s"] == "ban" and x["e"]["c"].get("only") else None
+
+
+def no_crayfish_by(active: Sequence[Rule], kind: str):
+    """RULINGS G12 (T1751): the key of the "fly fishing only" rule that shuts crayfish trapping, or None. The Methods answer
+    (`resolve`) reads the same clause, so the crayfish limit and the traps never disagree."""
+    e = _shut_by_fly_only(_elements([e for e in _entries(active, kind) if _main(e)]), "crayfish_trapping")
+    return e["r"].key if e else None
+
+
 def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
             timed: Sequence[Rule] = (), in_part: Sequence[Rule] = (),
             side: Sequence[Rule] = (), overruled: Sequence = (),
@@ -547,8 +602,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
     def ref(e):
         return [e["r"].key, e["i"]]
 
-    def order(e):
-        return (e["r"].rank, -_spec(e["r"].x))
+    order = _order
     counts: Dict[str, List[dict]] = {}
     specs: Dict[str, List[dict]] = {}
     for e in main:
@@ -560,14 +614,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
     for s in counts:
         counts[s].sort(key=lambda e: (order(e), _count_max(e["c"])))
 
-    elems: Dict[str, dict] = {}
-    for slot, members in ELEMENT_SLOTS:
-        for el in members:
-            hits = [(e, says_about(e["c"], el)) for e in main if e["c"].get("slot") == slot]
-            hits = [(e, s) for e, s in hits if s]
-            hits.sort(key=lambda h: (order(h[0]), 0 if h[1] == "ban" else 1))
-            if hits:
-                elems[f"{slot}:{el}"] = {"e": hits[0][0], "s": hits[0][1], "over": hits[1:]}
+    elems = _elements(main)
 
     def top(slot):
         return counts.get(slot, [None])[0]
@@ -628,8 +675,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
     fly = None
     if verdict("lure:artificial_lure") == "ban" and verdict("lure:artificial_fly") == "allow":
         fly = "artificial_fly_only"
-    fly_only = bool(verdict("method:fly_fishing") == "allow"
-                    and elems["method:fly_fishing"]["e"]["c"].get("only"))
+    fly_only = _fly_only(elems)
     ans["hook"] = hook
     ans["fly"] = "fly_fishing_only" if fly_only else fly
     # ROUND11 A2: the day's terminal gear in one sentence (its `changes` per year: `add_changes`)
@@ -667,7 +713,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
         held = [e for e in circ if e["c"].get("slot") == "bait"
                 and (e["c"].get("allow") or e["c"].get("only"))
                 and says_about(e["c"], probe) == "allow"
-                and all(method_ok(m) for m in e["circ"])
+                and all(method_ok(m) for m in e["circ"]) and not own_ban_covers(x, e)
                 # on fly-only water an allowance holds only for another way to fish (set lining, RULINGS G4)
                 and (not fly_only or any(m in METHOD_TOKENS and m not in ("angling", "fly_fishing") for m in e["circ"]))]
         if held:
@@ -702,7 +748,7 @@ def resolve(active: Sequence[Rule], kind: str, lawful: Sequence[str], *,
         elif x is None:
             w.update(allowed=False, by=None,
                      why="not_allowed_here" if k in lawful else "not_lawful")
-        elif fly_only and k != "angling" and x["s"] == "ban" and x["e"]["c"].get("only"):
+        elif k != "angling" and _shut_by_fly_only(elems, k):
             w.update(allowed=False, by=ref(x["e"]), why="fly_fishing_only_here")
         else:
             w.update(allowed=x["s"] == "allow", by=ref(x["e"]))

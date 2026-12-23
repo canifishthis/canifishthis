@@ -891,6 +891,9 @@ def parse_elsewhere_says(text: str) -> tuple:
     m = _SAYS_RULE.fullmatch(text)
     if m:
         n = None if m[3] is None else _num(m[3])
+        if m[6] and m[7]:
+            raise WordsError(f"trout words: a kept-elsewhere sentence says its fish do not use up a total and that they "
+                             f"count toward it: {text!r}")
         if n is not None and (_num(m[5]) if m[5] else 1) != n:
             raise WordsError(f"trout words: a kept-elsewhere sentence counts toward another number: {text!r}")
         return ("rule", m[1], n, m[4], m[6] is not None, m[7])
@@ -1529,6 +1532,8 @@ _SAY_ANSWER = (
      lambda m: ("more_but", _num(m[1]), _num(m[2]), m[3], m[4], m[5])),
     (rf"Keep {_NUM} more here\. Fish from (stream|lake)s count toward the {_NUM} a day, not toward the {_NUM} from "
      rf"(stream|lake)s\.", lambda m: ("more_tally", _num(m[1]), m[2], _num(m[3]), _num(m[4]), m[5])),
+    (rf"None more here\. Fish from (stream|lake)s count toward the {_NUM} a day, not toward the {_NUM} from "
+     rf"(stream|lake)s\.", lambda m: ("more_tally", 0, m[1], _num(m[2]), _num(m[3]), m[4])),
     (rf"It counts here too: at most {_NUM} over {_CM} a day in all(?: — only {_NUM} of them may be anything other than "
      rf"a (hatchery )?steelhead)?\.", lambda m: ("over", _num(m[1]), _cm(m[2], m[3]), _num(m[4]) if m[4] else None,
                                                  bool(m[5]))),
@@ -1591,13 +1596,13 @@ def _decap(t: str) -> str:
 
 
 def parse_licence_part(text: str) -> tuple:
-    """A part of the sheet's licence line: ("annual", n, band words | None), ("record", band words | None),
+    """A part of the sheet's licence line: ("annual", n, band words | None, the fish of a shared one | ()), ("record", band words | None),
     ("stamp", name, when) — the name the licence table gives its document (J holds it to the post-pass licence answer)."""
     if text != text.strip() or "  " in text:
         raise WordsError(f"trout words: cannot read the licence part {text!r}")
-    m = re.fullmatch(rf"{_NUM} (?:(.+) )?a year", text)
+    m = re.fullmatch(rf"{_NUM} (?:(.+) )?a year(?:, (.+) together)?", text)
     if m:
-        return ("annual", _num(m[1]), m[2])
+        return ("annual", _num(m[1]), m[2], parse_fish(m[3]) if m[3] else ())
     m = re.fullmatch(r"record each(?: one (.+))? on your licence right away", text)
     if m:
         return ("record", m[1])

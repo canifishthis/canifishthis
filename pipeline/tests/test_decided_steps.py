@@ -124,6 +124,57 @@ def test_answer_sentences():
     assert DS.answer_of([(None, dec("no_limit", 0, (0, "governs", None)))]) == "No daily limit here."
 
 
+def _limit(key, take, *species, lengths=None, group=None):
+    """A Region 7A limit with its fields, as the reader gives it (`DownRule.x`)."""
+    within = {"within": "r1"} if take is not None and key != "r1" else {}
+    x = {**within, "entry": "z7a", "rule": key, "type": "retention_limit", "species": list(group or species), "take": take,
+         "lengths": lengths}
+    return DownRule(f"z7a::{key}", 3, None, "Region 7A", ("quota", key), "7a", species, (), None, x)
+
+
+#: Williston Lake's bull trout: 5 trout and char, 1 over 50 cm, and only 1 bull trout, 30 to 50 cm
+Z7A = {0: _limit("r1", 5, "RB", "DV", "LT", group=["TROUT_CHAR"]),
+       1: _limit("r2", 1, "RB", "DV", "LT", group=["TROUT_CHAR"], lengths=[{"min_cm": 50}]),
+       2: _limit("r5", 1, "DV", lengths=[{"min_cm": 30, "max_cm": 50}, {"max_cm": 30, "take": 0}, {"min_cm": 50, "take": 0}]),
+       3: _limit("r4", 3, "LT"),
+       4: _limit("r9", None, "LT", lengths=[{"max_cm": 30, "take": 0}]),
+       5: _limit("two", 2, "RB", lengths=[{"min_cm": 40}]),
+       6: _limit("one", 1, "RB", lengths=[{"max_cm": 40}])}
+z7a = Z7A.__getitem__
+
+
+def test_a_fish_with_its_own_limit_ends_on_that_limit_not_the_total():
+    """r2-rules-1: the head said "Keep · only 1 · counts toward the 5" and the last line "Keep up to 5 a day here."."""
+    dv = dec("keep", 0, (0, "governs", None), (1, "limit", None), (2, "limit", None), daily=5)
+    f = DS.flow_of([(None, dv)], z7a, ("Williston Lake",), fish="DV")
+    DS.check(f, "DV", [(None, dv)], z7a)
+    assert f["answer"] == "Keep up to 1 a day here, part of the 5 trout and char."
+    lt = dec("keep", 0, (0, "governs", None), (1, "limit", None), (3, "limit", None), (4, "floor", None), daily=5)
+    assert DS.answer_of([(None, lt)], rule=z7a) == "Keep up to 3 a day here, part of the 5 trout and char."
+    assert DS.answer_of([("hatchery", lt), ("wild", RB_W)], rule=z7a) == \
+        "Keep up to 3 a day here, hatchery only, part of the 5 trout and char."
+    assert DS.answer_of([("hatchery", lt), ("wild", dv)], rule=z7a) == \
+        "Keep up to 3 a day here if hatchery, up to 1 if wild."
+
+
+def test_a_limit_on_some_sizes_only_leaves_the_total():
+    """"Only 1 over 50 cm" still lets 5 smaller ones be kept; a steelhead is always over 50 cm, so for it that is 1."""
+    d = dec("keep", 0, (0, "governs", None), (1, "limit", None), daily=5)
+    assert DS.answer_of([(None, d)], rule=z7a, fish="RB") == "Keep up to 5 a day here."
+    assert DS.answer_of([(None, d)], rule=z7a, fish="ST") == "Keep up to 1 a day here, part of the 5 trout and char."
+    both = dec("keep", 0, (0, "governs", None), (5, "limit", None), (6, "limit", None), daily=5)
+    assert DS.most_of(both, z7a) == 3                      # 1 up to 40 cm and 2 over it
+
+
+def test_the_check_stops_a_last_line_that_says_the_total_for_a_fish_with_its_own_limit():
+    dv = dec("keep", 0, (0, "governs", None), (2, "limit", None), daily=5)
+    f = {**DS.flow_of([(None, dv)], z7a, ("Williston Lake",), fish="DV"), "answer": "Keep up to 5 a day here."}
+    with pytest.raises(DS.DecidedStepsError, match=r"'Keep up to 5 a day here.' does not say the 1 a day"):
+        DS.check(f, "DV", [(None, dv)], z7a)
+    with pytest.raises(DS.DecidedStepsError, match="counts toward a total no answer of the fish has"):
+        DS.check({**f, "answer": "Keep up to 1 a day here, part of the 4 trout and char."}, "DV", [(None, dv)], z7a)
+
+
 # MUTATION: A_SETTER_SURVIVES_UNIQUE = False (keep the first of two deciding steps with the same words) -> the lake's own
 # "Keep up to 4" (the rule that sets it) is dropped for Region 2's, and the check stops the build: this test fails.
 def test_a_repeated_sentence_keeps_the_step_that_sets_the_answer():

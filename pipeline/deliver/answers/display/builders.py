@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 from pipeline.deliver.answers.common import AnswersError, when_words
-from pipeline.deliver.answers.display.rule import _num, cut_points, rule_facts
+from pipeline.deliver.answers.display.rule import _num, cut_points, rule_facts, size_shape
 from pipeline.deliver.answers.display.part import (
     AREA_HELD, SIDE_APART, SIDE_AREA, STEM_LICENSING, Water, own_end, part_km, part_label, part_labels, part_place, picker,
     runs_label, side_only, stem_licensing, water_ends_km
@@ -45,15 +45,27 @@ _LONGER_NONE_OVER = re.compile(r"(\d+(?:\.\d+)?) cm \(\d+ in\) or longer, none o
 _MUST_BE_RANGE = re.compile(r"must be (\d+(?:\.\d+)?)–(\d+(?:\.\d+)?) cm")
 
 
+#: every size a sentence names, the lower end of a range with it ("25–33 cm (10–13 in)")
+_SIZES_SAID = re.compile(r"(\d+(?:\.\d+)?)(?:–(\d+(?:\.\d+)?))? cm \(")
+
+
 def size_problems(rid: str, x: dict, facts: dict) -> List[str]:
     """T103 GATE: every size a rule's title and plain sentence name is one of the cut points its `bands` cut at,
-    and no "X or longer, none over Y" (nor "must be X–Y cm", Q63) has Y at or below X (a size rule nobody can meet)."""
+    and no "X or longer, none over Y" (nor "must be X–Y cm", Q63) has Y at or below X (a size rule nobody can meet).
+    And no printed size goes unsaid: the sentence names every cut point; the title too, but for a slot's own ends (it
+    says "At most 1 northern pike over 100 cm" and leaves the slot to the sentence)."""
     if not x.get("lengths"):
         return []
     cuts = {float(c) for c in cut_points(x["lengths"])}
     out = []
+    slot = size_shape(x["lengths"])["slot"] or ()
     for f in ("title", "plain"):
         text = facts.get(f) or ""
+        said = {float(g) for m in _SIZES_SAID.finditer(text) for g in m.groups() if g}
+        unsaid = sorted(c for c in cuts - {0.0} - said if f == "plain" or c not in slot)
+        if text and unsaid:
+            out.append(f"{rid}: the {f} {text!r} leaves out {', '.join(f'{_num(c)} cm' for c in unsaid)}, a size "
+                       f"the book prints for it")
         for m in _CM_SAID.finditer(text):
             if float(m.group(1)) not in cuts:
                 out.append(f"{rid}: the {f} {text!r} names {m.group(1)} cm, not one of the cut points "

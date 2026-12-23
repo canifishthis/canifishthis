@@ -495,9 +495,8 @@ def test_a_list_of_two_subjects_without_its_labels_fails():
     """The subject-label check, no data: Kathie Lake's two kept-elsewhere sentences (the zone's pool, the lake's brook
     trout) need their subjects; dropped, J fails; labelled, it passes."""
     zone = "Your own limit, counted across every water in Zone A you fish, lakes and streams alike."
-    lake = ("This lake’s rule: 10 a day here. Brook trout you kept anywhere else count toward those 10. These fish are "
-            "counted apart from the region’s total: they don’t use it up. They also count toward Zone A’s 5 trout and "
-            "char a day.")
+    lake = ("This lake’s rule: 10 a day here. Brook trout you kept anywhere else count toward those 10. They also "
+            "count toward Zone A’s 5 trout and char a day.")
     rows = [{"kind": "keep", "members": ["RB", "CT", "LT"], "daily": 5, "scope": {"of": "region"}},
             {"kind": "keep", "members": ["EB"], "daily": 10, "scope": {"of": "water"}}]
 
@@ -510,6 +509,37 @@ def test_a_list_of_two_subjects_without_its_labels_fails():
         return J.elsewhere_said_problems(c, T_)
     assert problems([f"Trout and char: {zone}", f"Brook trout: {lake}"]) == []
     assert any("a line without its subject" in p for p in problems([zone, f"Brook trout: {lake}"]))
+
+
+@pytest.mark.parametrize("on", [True, False], ids=["checked", "mutation: the check off"])
+def test_a_size_limit_the_table_states_is_in_the_kept_elsewhere_list(monkeypatch, on):
+    """Byers Lake (trout-2): the sheet says "Only 1 over 50 cm (20 in)." and the list said only that fish kept elsewhere
+    count toward the lake's 2. A line over the same or a smaller size is enough; a region's own row is not asked."""
+    import types
+    monkeypatch.setattr(J, "A_ELSEWHERE_SIZE_PROOF", on)
+    over = "Kept trout or char over 50 cm (20 in) elsewhere? It counts here too: at most 1 over 50 cm (20 in) a day in all."
+    small = over.replace("50 cm (20 in)", "40 cm (16 in)")
+    big = over.replace("50 cm (20 in)", "60 cm (24 in)")
+
+    def problems(lines, of="water"):
+        row = types.SimpleNamespace(fish="RB", r={"sheet": {"here": [{"t": "Only 1 over 50 cm (20 in)."}]}})
+        T_ = types.SimpleNamespace(elsewhere=[(t, W.parse_elsewhere(t)) for t in lines], rows=[row])
+        c = J.Cell({"covers": [0], "table": {}}, {"rows": [{"kind": "keep", "members": ["RB"], "daily": 2,
+                                                            "scope": {"of": of}}]}, {}, None, lambda *_: {})
+        return J.elsewhere_size_problems(c, T_)
+    want = ["RB: the sheet says 'Only 1 over 50 cm (20 in).' and the kept-elsewhere list says nothing of a fish that size "
+            "kept elsewhere"] if on else []
+    assert problems([]) == want and problems([big]) == want
+    assert problems([over]) == problems([small]) == problems([], of="region") == []
+
+
+def test_a_kept_elsewhere_sentence_never_says_both_apart_and_counted():
+    """trout-1 (RULINGS T17): "they don’t use it up. They also count toward …" said two opposite things."""
+    apart = "This lake’s rule: 10 a day here. Brook trout you kept anywhere else count toward those 10. These fish are " \
+            "counted apart from the region’s total: they don’t use it up."
+    assert W.parse_elsewhere_says(apart)[4:] == (True, None)
+    with pytest.raises(W.WordsError, match="do not use up a total and that they count toward it"):
+        W.parse_elsewhere_says(apart + " They also count toward Zone A’s 5 trout and char a day.")
 
 
 def test_the_size_band_is_read_as_a_limit_over_its_size(side):
