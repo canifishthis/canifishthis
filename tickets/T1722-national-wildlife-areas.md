@@ -1,10 +1,10 @@
 # T1722 — National Wildlife Areas: add the five areas and their fishing rules
 
-Status: OPEN — built in the cloud; waits for the Mac's build and the owner's pick of the words and the look.
+Status: OPEN — built in the cloud; waits for the Mac's build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1722 | National Wildlife Areas: add the five areas and their fishing rules | OPEN | — | PR 1181: the owner's pick, then the Mac's atlas build, binding diff and a look on a phone |
+| T1722 | National Wildlife Areas: add the five areas and their fishing rules | OPEN | — | PR 1181: the Mac's atlas build, binding diff and a look on a phone |
 
 Release: next release
 Affects: data
@@ -72,4 +72,7 @@ is listed it still needs "any applicable federal permit" and B.C.'s own licence 
 - [x] 2026-12-22 — "Should the app add these areas and their fishing rules?" Answer (findings page): yes. Note, verbatim: "Are these
   national parks? We have those already? If not we can add"
 - [x] 2026-12-22 — Which release. Verbatim: "we want them in this release. same with municipal ones once we go through them"
-- [ ] 2026-12-22 — "Pick how a creek in a wildlife area lists the area's rules": A list above the fish (recommended, built), B below, C one line.
+- [x] 2026-12-22 — "Pick how a creek in a wildlife area lists the area's rules": A list above the fish (recommended, built), B below, C one line.
+  Answer, tapped on the card: "A: list above the fish (Rec.)". The level word and the lake note were not on the card: still proposals.
+- [ ] 2026-12-22 — On the picture, at the area's tag, verbatim: "color should be better here." Card "Pick the colour of the wildlife area tag on a
+  creek's page": A green tag and green bar, as parks on the map (recommended, built), B green tag only, C purple tag.

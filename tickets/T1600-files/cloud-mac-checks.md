@@ -23,6 +23,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    creeks at most (T1720). The `salmon` size gate passes.
 - #1181 (T1722): the same build has the National Wildlife Areas. If the area-edge gate (G6) stops on `wildlife_areas_closed` or `wildlife_areas_open`,
    write the listed stretches into the PR: they are owner calls. The diff moves only waters inside the eleven outlines (list in the ticket).
+   If `calendar.moments` stops on two night windows on one creek (Widgeon beside the Pitt River), write that into the PR too. On a phone: Widgeon
+   Creek lists "Rules in Widgeon Valley National Wildlife Area", and Vaseux Lake says it is partly in its area.
 - T1723 (city closures, branch `claude/project-thread-i6bpxt`, after #1181): an ATLAS build first (new lake names and two outlines join only
    there), then the bundle beside live. The binding diff moves only the waters the owner accepted (table in T1723), each to closed all
    year. Surrey Lake in Region 3 and Mahood Creek do not move. Search finds each new name.

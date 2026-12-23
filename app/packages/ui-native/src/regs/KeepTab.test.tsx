@@ -23,6 +23,7 @@ import { TEST_TROUT_SOURCES } from "./testing/sources";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
 const keepOf = (f: unknown) => (f as RegsPage).keep as KeepVM;
 const TEST_ID = { strip: "keep-strip", inherited: "keep-inherited", banner: "keep-banner", otherFish: "keep-otherfish",
   possession: "keep-possession", whereNot: "keep-wherenot", outside: "keep-outside", trout: "keep-trout" } as const;
@@ -53,6 +54,12 @@ describe("<KeepTab> over the frozen pages", () => {
       items: [{ what: [{ t: "text", s: "No angling (from shore)" }], where: null, rule: null, fish: null, book: [{ t: "web", s: "gazette.gc.ca", url: "https://gazette.gc.ca/x" }] }] }] };
     expect(mount(keep).drawn).toEqual(["keep-strip", "keep-caveat", "keep-trout", "keep-otherfish", "keep-possession", "keep-wherenot"]);
     expect(screen.getByTestId("keep-caveat").textContent).toBe("Rules in Widgeon Valley National Wildlife AreaNo angling (from shore)gazette.gc.ca ↗");
+    // its bar is the green of the area's tag and of the map (owner 2026-12-22); without `land` it is the colour of any rule of one place
+    const bar = () => (screen.getByTestId("keep-caveat") as HTMLElement).style.borderLeftColor;
+    const plain = bar();
+    cleanup();
+    mount({ ...keep, caveats: keep.caveats.map((c, i) => (i === at ? { ...c, land: "park" as const } : c)) });
+    expect([plain, bar()]).toEqual([rgb(LIGHT.restricted), rgb(LIGHT.park)]);
   });
 
   it("(T1418) the possession value beside its label up to 1.3x; past it under the label, at the right (\"Possessio\" / \"n\" at 2x)", () => {
