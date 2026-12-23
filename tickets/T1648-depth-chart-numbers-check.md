@@ -77,6 +77,11 @@ that is typed wrong (Tatlatui, 82 m, shows no depth today).
 before the dam), Campbell and McIvor; Upper Frog and Rose (the lake is only "pretty sure"); Doris, Big Onion, Norbury, Meadow, Fish, McCaffrey, Leeches,
 Summit (small differences between two real surveys). Unclear still: Knot, Meziadin, Grizzly, Keane. Nehalliston and Joe's Lake are not in the app.
 
+**Second reader (2026-12-23, an independent agent, all 50 rows):** every deepest figure holds. Mended after it: the share of shallow water. In Tatlatui, Three
+Kettle, West and Emmett the survey table holds the deep part as the shallow one (81 % for a lake that is 82 m deep; now 19); Rainbow and Alava now tell none.
+Dennis takes its own survey of 1968 whole. About 47 more surveys in the table look the same way round (Buntzen, Sasamat, Nahatlatch, Polley,
+Tchesinkut): not looked at one by one, so not touched.
+
 **Not checked:** lakes with no chart, and charts whose printed numbers no machine could read. The numbers were compared with the Province's live
 table, not with a built sidecar: the cloud has none.
 

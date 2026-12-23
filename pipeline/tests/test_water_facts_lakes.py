@@ -83,6 +83,13 @@ def test_a_survey_to_take_that_the_table_does_not_hold_stops_the_build():
     ([_row("a", say={"depth": [9, 1972]}, chart="1")], "depth says"),
     ([_row("a", say={"max_depth": [9, 1972]})], "names no chart"),
     ([_row("a", drops=[1])], "a row holds"),
+    ([_row("a", drop=["1"])], "named by its number"),
+    ([_row("a", drop=[1], take=[1])], "survey 1 is both taken off and given"),
+    ([_row("a", say={"shoal": [300, 1972]}, chart="1")], "shoal says"),
+    ([_row("a", say={"secchi": [200, 1972]}, chart="1")], "secchi says"),
+    ([_row("a", say={"max_depth": [9, 72]}, chart="1")], "max_depth says"),
+    ([_row("a", say={"max_depth": [9, True]}, chart="1")], "max_depth says"),
+    ([_row("a", say={"max_depth": [5, 1972], "mean_depth": [50, 1972]}, chart="1")], "deeper than its deepest place"),
 ])
 def test_a_correction_that_is_not_whole_is_refused(rows, said):
     with pytest.raises(ValueError, match=said):
@@ -93,7 +100,7 @@ def test_the_curated_corrections_are_whole():
     rows = L.load_corrections()
     assert rows and all(r["why"].endswith(".") for r in rows)
     dropped = {s for r in rows for s in r.get("drop", ())}
-    assert not [r["name"] for r in rows if set(r.get("drop", ())) & set(r.get("take", ()))] and dropped
+    assert dropped
 
 
 def test_undated_survey_counts_only_alone():

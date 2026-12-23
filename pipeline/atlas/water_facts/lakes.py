@@ -208,7 +208,12 @@ def keep_right_sized(matched: Dict[str, List[dict]], area: Dict[str, float], sho
 
 # ---- the corrections made by hand (T1648) --------------------------------------------------------------------------
 CORRECTIONS_SCHEMA = "lake-surveys/1"
-SAYS = ("max_depth", "mean_depth", "secchi", "shoal")
+#: what a row may say, and the most each can be (metres; shoal in percent)
+SAYS = {"max_depth": MAX_DEPTH_MAX_M, "mean_depth": MAX_DEPTH_MAX_M, "secchi": SECCHI_MAX_M, "shoal": 100.0}
+
+
+def _whole(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool)
 
 
 def check_corrections(doc: dict) -> List[dict]:
@@ -225,13 +230,20 @@ def check_corrections(doc: dict) -> List[dict]:
         if r["water"] in seen:
             raise ValueError(f"{who}: named twice")
         seen.add(r["water"])
-        for sid in r.get("take", ()):
+        drop, take, said = r.get("drop", []), r.get("take", []), r.get("say", {})
+        if not all(_whole(sid) for sid in (*drop, *take)):
+            raise ValueError(f"{who}: a survey is named by its number")
+        if set(drop) & set(take):
+            raise ValueError(f"{who}: survey {min(set(drop) & set(take))} is both taken off and given")
+        for sid in take:
             if sid in taken:
                 raise ValueError(f"{who}: survey {sid} is given to {taken[sid]} too")
             taken[sid] = r["water"]
-        for k, v in r.get("say", {}).items():
-            if k not in SAYS or (v is not None and not (len(v) == 2 and 0 < v[0] <= MAX_DEPTH_MAX_M and isinstance(v[1], int))):
+        for k, v in said.items():
+            if k not in SAYS or (v is not None and not (len(v) == 2 and 0 < v[0] <= SAYS[k] and _whole(v[1]) and 1900 <= v[1] <= 2100)):
                 raise ValueError(f"{who}: {k} says {v!r}, wanted [metres or percent, year] or null")
+        if said.get("max_depth") and said.get("mean_depth") and said["mean_depth"][0] > said["max_depth"][0]:
+            raise ValueError(f"{who}: says a mean depth deeper than its deepest place")
         if any(r.get("say", {}).values()) and not r.get("chart"):
             raise ValueError(f"{who}: says a value and names no chart")
     return doc["lakes"]
