@@ -43,6 +43,20 @@ export function RegsWaiting({ palette, align = "center" }: { palette: Palette; a
 }
 
 /**
+ * (T1708, bug r2-net-4) Under a wait on the Facts or Conditions page with no connection: what it waits for was never saved on this device,
+ * and comes by itself once the device is online. Nothing while there is a line (the spinner says enough).
+ */
+export function OfflineWait({ palette }: { palette: Palette }) {
+  const { mode } = useNet();
+  if (!mode.offline) return null;
+  return (
+    <Text testID="offline-wait" accessibilityLiveRegion="polite" style={{ ...TYPE.body, color: palette.sub, textAlign: "center", padding: SPACE.s4 }}>
+      {NET_WORDS.waiting.offline}
+    </Text>
+  );
+}
+
+/**
  * A part of the page that is not there: still loading (said once the line is known slow, or after SAY_AFTER_MS), or
  * failed — "not available offline" when the device is offline, else "couldn't load" with Try again.
  */

@@ -20,17 +20,18 @@ export interface ReportDraft {
 }
 
 export function useReportSend(sender: ReportSender | null, now: () => Date = () => new Date(clockNow())):
-  { state: ReportSendState; send: ((d: ReportDraft) => void) | undefined; reset(): void } {
+  { state: ReportSendState; send: ((d: ReportDraft, taken?: () => void) => void) | undefined; reset(): void } {
   const [state, setState] = useState<ReportSendState>({ kind: "idle" });
   const busy = useRef(false);
-  const send = useCallback((d: ReportDraft) => {
+  const send = useCallback((d: ReportDraft, taken?: () => void) => {
     if (!sender || busy.current) return;
     busy.current = true;
     setState({ kind: "sending" });
     const p = reportPayload({ ...d, id: reportId(), created: now().toISOString() });
     sender.send(p).then(
-      (r) => setState(r.kind === "sent" ? { kind: "sent" } : r.kind === "queued" ? { kind: "queued", offline: r.offline }
-        : { kind: "refused", error: r.error }),
+      // `taken`: sent, or kept to be sent. Called for a page closed meanwhile too (T1707: its draft must not come back)
+      (r) => { if (r.kind !== "refused") taken?.(); setState(r.kind === "sent" ? { kind: "sent" } : r.kind === "queued" ? { kind: "queued", offline: r.offline }
+        : { kind: "refused", error: r.error }); },
       (e: unknown) => { reportFailure(e); setState({ kind: "refused", error: e instanceof Error ? e.message : String(e) }); },
     ).finally(() => { busy.current = false; });
   }, [sender, now]);

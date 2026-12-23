@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import type { RegsStore } from "@app/data/regs";
 import { fitQuery, HOME, reduce, routeSearch, slugShard, SLUG_SHARDS } from "@app/ui";
 import { spotPageHtml, spotPageScript } from "./spotPageBuild";
-import { aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, esc, headOf, NOT_LEGAL, branded, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
+import { accessOfWater, aboutBody, licencesBody, privacyBody, CSS, SHARE_FONT, SHARE_GROUND, SHARE_H, SHARE_INK, SHARE_W, clip, descriptionOf, descriptionProblem, esc, headOf, NOT_LEGAL, branded, notFoundBody, regionLabel, shell, titleOf, waterRegion, type Release, type Site } from "./html";
 import { aboutLd, checkJsonLd, gaugeLd, pageLd, waterLd } from "./jsonld";
 import { appPage, formerNames, listWaterOrds, managementUnits, nearestTowns, regionBox, rulesKey, waterModel, type Box, type BuildDay, type WaterModel } from "./model";
 import { TOPICS, topicReader, type TopicKey } from "./topics";
@@ -20,7 +20,7 @@ import { verifyAgainstApp } from "./verify";
 import { regionYear, yearCardHtml } from "./regionYear";
 import { pageSize, type PageSize } from "./budget";
 import { dotPicture, namesFile, regionLead } from "./regionMap";
-import type { IndexPlace, IndexWater, SalmonFacts, SearchIndexData } from "@app/core";
+import type { AccessTagsFile, IndexPlace, IndexWater, SalmonFacts, SearchIndexData } from "@app/core";
 import { gaugeSearchFile } from "./gaugeSearch";
 import { gaugeFindScript, gaugeWordsProblems, searchGauges, chartInputsOf, chartScript, clientScript, findScript, LIVE, gaugeBody, gaugeDescription, gaugeModels, gaugesIndexBody, gaugeTitle, siteGaugeCardSvg, stationsFile, type GaugeModel, type GaugeRows } from "./gauges";
 import type { StationClim } from "@app/data";
@@ -63,6 +63,8 @@ export function changesOf(was: Snapshot["waters"], ids: readonly string[], rules
 export interface BuildOpts {
   readonly store: RegsStore; readonly site: Site; readonly release: Release; readonly on: BuildDay;
   readonly slugMap: SlugMap; readonly previous: Snapshot | null;
+  /** (T1811) the release's access tags, for the text search engines show; null: a release (the regs fixture) that ships none */
+  readonly access: AccessTagsFile | null;
   /** a region with more waters than this lists them on A-Z pages, not on its hub (default 400) */
   readonly hubSplitAt?: number;
   /** (T1705) the release's DFO salmon, for the salmon list (topics.ts); null: the release has none */
@@ -106,12 +108,14 @@ export interface SiteBuild {
   readonly gauges: readonly GaugeModel[];
 }
 
+/** (T1673) a count of waters in words: "1 water", "12 waters" */
+export const watersOf = (n: number) => `${n} ${n === 1 ? "water" : "waters"}`;
 const sha = (s: string, n = 16) => createHash("sha256").update(s).digest("hex").slice(0, n);
 /** (T529) a water's rules key as the snapshot keeps it */
 export const rulesSha = (key: string): string => sha(key);
 /** A topic page's description in a search result: whose rules it links to (the salmon list's are DFO's). */
 export const topicDescription = (key: string, hub: string, total: number): string =>
-  clip(`${hub} for ${total} B.C. freshwater waters, by region, each linking to the rule in plain words from ${key === "salmon" ? "Fisheries and Oceans Canada (DFO)" : "the provincial synopsis"}.`);
+  clip(`${hub} for ${total} B.C. freshwater ${total === 1 ? "water" : "waters"}, by region, each linking to the rule in plain words from ${key === "salmon" ? "Fisheries and Oceans Canada (DFO)" : "the provincial synopsis"}.`);
 const outFile = (path: string) => `${path.slice(1)}/index.html`;
 /**
  * (T605, owner 2026-11-10) THE LIST PAGES CARRY NAMES AND LINKS, never an open / closed word: the site is built once a
@@ -236,7 +240,10 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       : qual0(m) && twins.length > 1 ? `${qual0(m)}, no. ${twins.indexOf(m) + 1}` : qual0(m);
     const title = titleOf(m.name, site, [wasWords, qual].filter(Boolean).join(", "));
     const label = line !== undefined ? m.name : `${m.name}${/no\. \d+$/.exec(qual)?.[0] ? ` ${/no\. \d+$/.exec(qual)![0]}` : ""}`;
-    const description = descriptionOf(m, `${label}${wasWords ? ` (${wasWords})` : ""}`, town, line ?? null);
+    const access = accessOfWater(o.access, m.ord);
+    const description = descriptionOf(m, `${label}${wasWords ? ` (${wasWords})` : ""}`, town, line ?? null, access);
+    const wrong = descriptionProblem(m, access, description);
+    if (wrong) bad.push(`${path}: the text for search engines ${wrong}`);
     unique(titles, title, path); unique(descriptions, description, path);
     const hash = sha(JSON.stringify(m.parts.map((p) => [p.label, p.sections.filter((s) => s.title !== "Why it is closed").map((s) => [s.title, s.items.filter((i) => !i.dated)])])));
     waterHash.set(m.id, hash);
@@ -299,22 +306,22 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     const body = `<nav class="crumbs"><a href="/">Home</a> › ${esc(name)}</nav><h1>${esc(name)} fishing regulations</h1>` +
       // (owner 2026-11-10, T605) the live map, opening on the current day: the app says open or closed; (T1010) framed on the region
       lead +
-      `<p>${ws.length} waters in ${esc(name)} with the full rules in plain words, from release ${esc(release.id)}.</p>` +
+      `<p>${watersOf(ws.length)} in ${esc(name)} with the full rules in plain words, from release ${esc(release.id)}.</p>` +
       `<ul>` +
       TOPICS.filter((t) => topicWaters(r, t.key).length).map((t) => `<li><a href="${path}/${t.key}">${esc(t.hub)} in ${esc(name)}</a> (${topicWaters(r, t.key).length})</li>`).join("") + `</ul>` +
       yearCardHtml(name, regionYear(ws, r)) +
       (letters ? `<h2>Waters in ${esc(name)} by first letter</h2><ul class="cols">${[...letters].map(([l, xs]) => `<li><a href="${path}/waters-${l.toLowerCase()}">${l === "0" ? "Other" : l} (${xs.length})</a></li>`).join("")}</ul>`
         : `<h2>All waters in ${esc(name)}</h2>${list(ws)}`) +
       `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official synopsis before you fish.</p></div>`;
-    const description = clip(`Full BC freshwater fishing regulations for ${ws.length} waters in ${name}: what you can keep and when each water is open, in plain words.`);
+    const description = clip(`Full BC freshwater fishing regulations for ${watersOf(ws.length)} in ${name}: what you can keep and when each water is open, in plain words.`);
     unique(titles, title, path); unique(descriptions, description, path);
     add("region", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], [name, path]])));
     for (const [l, xs] of letters ?? []) {
       const lp = `${path}/waters-${l.toLowerCase()}`, lname = l === "0" ? "other names" : `names starting with ${l}`;
       const lt = branded(`${name} waters, ${l === "0" ? "other" : l}`, site);
-      const ld = clip(`${xs.length} waters in ${name} with ${lname}: the full rules for each, in plain words.`);
+      const ld = clip(`${watersOf(xs.length)} in ${name} with ${lname}: the full rules for each, in plain words.`);
       const lb = `<nav class="crumbs"><a href="/">Home</a> › <a href="${path}">${esc(name)}</a> › ${l === "0" ? "Other" : l}</nav><h1>${esc(name)} waters: ${esc(lname)}</h1>` +
-        `<p>${xs.length} waters, from release ${esc(release.id)}.</p>${mapCard(r)}${list(xs)}` +
+        `<p>${watersOf(xs.length)}, from release ${esc(release.id)}.</p>${mapCard(r)}${list(xs)}` +
         `<div class="legal" data-nosnippet><p>${built()} This is not a legal document. Check the official synopsis before you fish.</p></div>`;
       unique(titles, lt, lp); unique(descriptions, ld, lp);
       add("letter", lp, shellOf(lp, lt, ld, lb, pageLd(site, lp, lt, asOf, [["Home", "/"], [name, path], [l === "0" ? "Other" : l, lp]])));
@@ -328,7 +335,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     const total = new Set(rows.flatMap(([, w]) => w.map((m) => m.id))).size;   // (T1705) a water in two regions is one water
     const idesc = topicDescription(t.key, t.hub, total);
     const ibody = `<nav class="crumbs"><a href="/">Home</a> › ${esc(t.hub)}</nav><h1>${esc(t.hub)} in B.C.</h1>` +
-      `<p>${total} waters have a rule on this, listed by region. Each water page has the full rule.</p>` +
+      `<p>${watersOf(total)} ${total === 1 ? "has" : "have"} a rule on this, listed by region. Each water page has the full rule.</p>` +
       `<ul>${rows.map(([r, w]) => `<li><a href="${regionPath(r)}/${t.key}">${esc(regionLabel(r))}</a> (${w.length})</li>`).join("")}</ul>` +
       `<div class="legal" data-nosnippet><p>${built()} ${esc(NOT_LEGAL)}</p></div>`;
     unique(titles, ititle, ipath); unique(descriptions, idesc, ipath);
@@ -336,10 +343,10 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
     for (const [r, ws] of rows) {
       const p = `${regionPath(r)}/${t.key}`, nm = regionLabel(r);
       const title = branded(`${t.hub} in ${nm}, B.C.`, site);
-      const desc = clip(`${t.hub} in ${nm}: ${ws.length} waters with a rule on this, each linking to the rule in plain words.`);
+      const desc = clip(`${t.hub} in ${nm}: ${watersOf(ws.length)} with a rule on this, each linking to the rule in plain words.`);
       const ls = ws.slice(0, TOPIC_CAP);
       const body = `<nav class="crumbs"><a href="/">Home</a> › <a href="${regionPath(r)}">${esc(nm)}</a> › ${esc(t.hub)}</nav><h1>${esc(t.hub)} in ${esc(nm)}, B.C.</h1>` +
-        `<p>${ws.length} waters in ${esc(nm)}${ws.length > ls.length ? `; the first ${ls.length} by name are listed, every water is on <a href="${regionPath(r)}">the ${esc(nm)} page</a>` : ""}. Each water page has the rule in full.</p>` +
+        `<p>${watersOf(ws.length)} in ${esc(nm)}${ws.length > ls.length ? `; the first ${ls.length} by name are listed, every water is on <a href="${regionPath(r)}">the ${esc(nm)} page</a>` : ""}. Each water page has the rule in full.</p>` +
         mapCard(r) + `<ul class="cols">${ls.map(listItem).join("")}</ul>` +
         `<p><a href="${ipath}">${esc(t.hub)} in all regions</a></p>` +
         `<div class="legal" data-nosnippet><p>${built()} ${esc(NOT_LEGAL)}</p></div>`;
@@ -371,7 +378,7 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
       `<h2>Waters no longer listed (${gone.length})</h2><ul class="cols">${gone.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` +
       (reworded ? `<p>Wording updated on ${reworded} ${reworded === 1 ? "water" : "waters"}: the rules there are the same.</p>` : "") +
       `<div class="legal" data-nosnippet><p>This is not a legal document. Check the official synopsis before you fish.</p></div>`;
-    const description = clip(`${changed.length} waters with changed rules, ${added.length} new and ${gone.length} removed since release ${prev.release}.`);
+    const description = clip(`${watersOf(changed.length)} with changed rules, ${added.length} new and ${gone.length} removed since release ${prev.release}.`);
     unique(titles, title, path); unique(descriptions, description, path);
     add("changes", path, shellOf(path, title, description, body, pageLd(site, path, title, asOf, [["Home", "/"], ["Changes", path]])));
     }

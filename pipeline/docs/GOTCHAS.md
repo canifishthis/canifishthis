@@ -200,8 +200,8 @@ Region 6, printed p.54 (PDF 60):
 "No Fishing between fishing boundary signs in Zymoetz Canyon", and "No Fishing upstream of fishing boundary sign at the
 transmission line crossing (located downstream of Zymoetz Canyon), Jan 1-June 15". Nobody has seen a photo of either sign.
 
-**Until the data changes:** both rules start at the owner's pin of 2026-08-09, 18.3 km up (`zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign`),
-and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line crosses the river at 6.1, 18.3, 21.3 and
+**Before the move:** both rules started at the owner's pin of 2026-08-09, 18.3 km up (`zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign`),
+and the canyon ended at 19.4 km. A release built before PR 1224 still reads that way. **Why it misleads:** BC Hydro's 500 kV line crosses the river at 6.1, 18.3, 21.3 and
 46.9 km (OpenStreetMap way 293843041), so a pin on "the crossing" can look right at the wrong one.
 
 - **For 6.1 km:** the Province's [1997 steelhead report](https://a100.gov.bc.ca/pub/acat/documents/r2599/sk102_1112142509052_3d5a88b121d64318853db6ea14720bad.pdf)
@@ -218,6 +218,39 @@ and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line cros
 **What he picked:** the Jan 1-June 15 closure starts at 6.1 km (12.2 km more is closed), and about 2.3 km of the lower gorge closes
 all year. The 18.3-19.4 km stretch stays closed all year too, until the Skeena office says where the signs are
 (`BOOK-QUESTIONS.md`). That is the stricter reading of both rows; if the 1978 map is right, the app closes too much.
+
+## Kinbasket Lake's 200 m at the Bush River bridge is the lake's, not the river's
+
+Region 4, printed p.37 (PDF 39), the row of KINBASKET (McNaughton) LAKE: "No Fishing within 200 m of Bush-Sullivan Road Bridge in Bush Arm". The
+bridge crosses the mouth of the Bush River (-117.36595, 51.80761: the "BUSH RIVER" and "SULLIVAN" sections of B.C. forest road 7521), so about 260 m
+of the river lies inside the circle. Asked if it counts for the river too, the owner said No, 2026-12-22: "maybe add to gotcha tho."
+**Built:** a note on the lake only; the Bush River says nothing. **The other reading:** a circle round a bridge does not stop at the river's
+mouth, so the stricter app would put the note on the river too. Nothing the Province prints settles it.
+
+## Tatsatua Creek is closed below Tatsamenie Lake, not above it
+
+Region 6, PDF page 60, the row of TATSATUA CREEK (formerly known as Tatsamenie Lake's outlet streams), 6-26: "No Fishing from Dec 1-June 30 and Aug
+20-Sept 15". The official name runs through the lake, so the creek above it is Tatsatua Creek too, 10.5 km of it. Asked if the closure covers that
+part, the owner said No, 2026-12-22: "add to gotchas". He had ticked the row on 2026-10-29. **Built:** only the creek below the lake is closed,
+because the row's own old name is the lake's outlet. **The other reading:** the row names the whole creek and prints no limit, so the stricter app
+would close the 10.5 km above the lake too, on the same dates. Only the Province can settle it.
+
+## City bylaws we could not read one way (Latimer Lake, and eight more places)
+
+Found by the city rules research of 2026-12-22 (T981, T1723). The plan was to ask each city. The owner, 2026-12-23: "both of these should be marked
+in gotcha and left alone for now". **Built:** the app says nothing about any of them, so each reads by the B.C. rules, and nobody is asked.
+**The other reading** is stricter: the bylaw bans fishing there.
+
+- **Latimer Lake, Surrey:** By-law 13480, s. 34(a) bans to "fish or angle in any lake or stream" without permission "except in an area designated and
+  posted". The city's fishing page does not name this lake, but people do fish there, so an area may be posted.
+- **Central Park ponds, Burnaby:** Bylaw 7331, s. 4, "or fish in any lake or stream in any park without the special permission of the Administrator".
+- **Port Hardy:** Bylaw 19-2005, s. 3(e), "or fish in any river, pond, lake or stream in any park".
+- **Port Moody:** Bylaw 3321, s. 10.1(f), "fish from, or adjacent to, any Park", June 1 to October 1. It sits under the rules for beaches and pools.
+- **Langley Township:** Bylaw 6059, s. 5.43 bans it unless a place is designated or a federal or provincial permit allows it. We do not know if a
+  fishing licence is such a permit.
+- **Courtenay** (Bylaw 3121, s. 6.5(a)(ii)) and **Victoria** (Bylaw 07-059, s. 14(1)(h)): the words are "catch", never "fish". They may only protect wildlife.
+- **Holland Lake, Ladysmith:** only a water report of 2017 says that posted signs prohibit fishing.
+- **Lower Pitt River:** the port's rules (SOR/2000-55) allow fishing only "in a designated area", and no list of those areas was found.
 
 ## The Kasiks "Upper Pool" is a place we inferred
 

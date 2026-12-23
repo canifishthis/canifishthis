@@ -117,7 +117,9 @@ function inPartItem(r: RuleView, inp: RegsInputs): CaveatItemVM {
   const where = /various|do not identify|buoys and signs/i.test(p) ? WORDS.WHERE_SIGNS : WORDS.WHERE(p);
   // (T797 item 4) the rule's stored conditions follow its words, as its label joins them: the Pitt Lake head's "Trout and
   // char — release all, wild only" (p.25, "Wild trout/char catch and release"); `what` alone dropped which fish
-  const pr = parts(r), what = pr.what ? [pr.what, pr.conditions].filter(Boolean).join(WORDS.COND_SEP) : r.export.label;
+  // (T1671) and its size, joined as the label joins it (`labels.compose`): a class attaches, a bound goes in brackets
+  const pr = parts(r), size = pr.size ? (/^(?:over|under) /.test(pr.size) ? ` ${pr.size}` : ` (${pr.size})`) : "";
+  const what = pr.what ? [pr.what + size, pr.conditions].filter(Boolean).join(WORDS.COND_SEP) : r.export.label;
   const words: Line = [text(clean(what).replace(/ — in part:.*$/, "")),
     ...(r.wins.length ? [text(" · " + winTxt(r.wins).slice(2))] : [])];
   const area = areaOf(r, inp);
@@ -186,10 +188,15 @@ export function sideOf(s: Settled, fams: readonly string[]): CaveatVM | null {
       cap(parts(r).side || WORDS.HALF_ONLY(String(r.f.side))) + (parts(r).where ? " · " + parts(r).where : ""), r)) };
 }
 
-/** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). */
+/** (T1750) A closure to an age: the book's Youth/Disabled Accompanied Waters (p.4), closed to every adult who is not a disabled
+ *  resident or a companion. Read from the rule's stored `closed_to`, never its words. */
+const closedToAge = (r: RuleView): boolean => !!(r.f.closed_to as { age?: readonly string[] | null } | null | undefined)?.age?.length;
+
+/** page v36 anglerClosures: the day's angler closures that speak (some anglers may not fish here). (T1750) `hot`: one of
+ *  them closes the water to an age, so the note is drawn as a red warning. */
 export function anglerOf(s: Settled): CaveatVM | null {
   if (!s.anglerclosed.length) return null;
-  return { kind: "angler", hot: false, title: WORDS.ANGLER_TITLE, calm: null, later: null,
+  return { kind: "angler", hot: s.anglerclosed.some(closedToAge), title: WORDS.ANGLER_TITLE, calm: null, later: null,
     items: s.anglerclosed.map((r) => item([text(r.export.label)], null, r)) };
 }
 

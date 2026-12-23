@@ -82,7 +82,7 @@ describe("T1252 the GL 6 map", () => {
   });
 
   it("GL's worker failing to load: the map says so in its own words' reason, reported through onError ONCE (a pool of 3), naming the worker's own error and module-worker support (T1375)", async () => {
-    const made = stubWorker(new ErrorEvent("error", { message: "SyntaxError: import.meta", filename: "https://x.example/maplibre-gl-6.19.0/maplibre-gl-worker.mjs", lineno: 7 }));
+    const made = stubWorker(new ErrorEvent("error", { message: "SyntaxError: import.meta", filename: "https://x.example/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs", lineno: 7 }));
     const errors: Error[] = [];
     const said: (string | null)[] = [];
     const m = mount((e) => { errors.push(e); }, said);
@@ -90,10 +90,10 @@ describe("T1252 the GL 6 map", () => {
     expect(said).toEqual([null, "worker", "worker", "worker"]);
     await vi.waitFor(() => expect(errors).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 20));
-    expect(made).toEqual(["/maplibre-gl-6.19.0/maplibre-gl-worker.mjs module"]);
+    expect(made).toEqual(["/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs module"]);
     expect(errors.map((e) => `${e.name}: ${e.message}`)).toEqual([
-      "MapWorkerMissing: GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): module workers read; " +
-      "worker error event \"SyntaxError: import.meta\" at /maplibre-gl-6.19.0/maplibre-gl-worker.mjs:7"]);
+      "MapWorkerMissing: GL's worker failed to load (/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs): module workers read; " +
+      "worker error event \"SyntaxError: import.meta\" at /maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs:7"]);
     expect(errors[0]!.cause).toBe(workerMissing.error);
   });
 
@@ -102,7 +102,7 @@ describe("T1252 the GL 6 map", () => {
     const errors: Error[] = [];
     mount((e) => { errors.push(e); }).fire("error", workerMissing);
     await vi.waitFor(() => expect(errors).toHaveLength(1));
-    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): module workers read; " +
+    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs): module workers read; " +
       "worker error event with no details: the file did not load or parse");
   });
 
@@ -110,7 +110,7 @@ describe("T1252 the GL 6 map", () => {
     const errors: Error[] = [];
     mount((e) => { errors.push(e); }).fire("error", workerMissing);   // jsdom has no Worker
     await vi.waitFor(() => expect(errors).toHaveLength(1));
-    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0/maplibre-gl-worker.mjs): this browser has no Worker");
+    expect(errors[0]!.message).toBe("GL's worker failed to load (/maplibre-gl-6.19.0-old1/maplibre-gl-worker.mjs): this browser has no Worker");
     vi.stubGlobal("Worker", class { constructor() { throw new TypeError("module workers unsupported"); } });
     vi.resetModules();
     ({ useMapInstance } = await import("./useMapInstance"));

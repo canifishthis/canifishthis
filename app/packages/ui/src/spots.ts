@@ -18,7 +18,7 @@ export interface SpotsStoreLike {
 
 /** The sentence a reader sees when a spot could not be written (the store's own words for a corrupt file). */
 export function spotSaveFailed(e: unknown): string {
-  if (e instanceof Error && e.name === "SpotsCorrupt") return e.message;
+  if (e instanceof Error && (e.name === "SpotsCorrupt" || e.name === "SpotsUnread")) return e.message;
   const why = e instanceof Error ? e.message : String(e);
   return `This spot was not saved (${why}). It is still on screen; try again.`;
 }

@@ -22,6 +22,7 @@ import { SHEET_WORDS } from "@app/core";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
 import { GUTTER, SHEET_DIALOG, SHEET_PANEL, SPACE, type Palette } from "./theme";
+import { radioKeyProps } from "./radioKeys";
 import { NATIVE_DRIVER, SHEET_MOTION, useReducedMotion } from "./motion";
 import { hitProps } from "./regs/hit";
 import { BottomInset } from "./WindowInset";
@@ -391,7 +392,7 @@ export function Choice<T extends string>({ palette, options, value, onChange, la
   const stacked = useCappedScale() > LABEL_SCALE;
   if (variant === "segmented")
     return (
-      <View accessibilityRole="radiogroup" accessibilityLabel={label}
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} {...radioKeyProps()}
             style={{ flexDirection: stacked ? "column" : "row", borderWidth: 1.5, borderColor: palette.ink, borderRadius: palette.r.box, marginBottom: 8 }}>
         {options.map((o, i) => {
           const on = o.k === value;
@@ -409,7 +410,7 @@ export function Choice<T extends string>({ palette, options, value, onChange, la
     );
   // (T1418, owner 2026-12-06 "Let them grow") the pills follow the text to the 2x cap; the row wraps them onto new rows
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label}
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} {...radioKeyProps()}
           style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: flush ? 0 : 18 }}>
       {options.map((o) => {
         const on = o.k === value;

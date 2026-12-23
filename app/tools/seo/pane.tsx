@@ -19,13 +19,14 @@ import { FACES_REQUIRED, preloadParts, Shell, StripWidthHint, THEMES, type FishI
 // react-native-web's record of pictures already loaded: a server render draws a picture only when it is in there
 import { ImageUriCache } from "react-native-web/dist/modules/ImageLoader";
 import { HOME, LayoutWidthContext, loadRegsStore, openWater, reduce, setPrerenderAnswers, type Async, type LayoutClass } from "@app/ui";
-import { plainLandsOnMap } from "@app/ui/place";
+import { placeReads, plainLandsOnMap } from "@app/ui/place";
 import { bcNow, setFailureSink } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { bcNoon, pinClock } from "./buildClock";
 import { asOf, asOn, dateOf, daysBlock, editsOf, isoOf, turnsOf, type Version } from "./days";
 import { layoutCss, LayoutStyles, mergeLayouts } from "./layouts";
+import { signCss } from "./stillSign";
 import { hasMap, hasRules, LAYOUTS, linkHeader, mergeThemes, partsFailed, PRERENDER_CSS, ThemeVars } from "./prerender";
 
 /** A width inside each layout class (`LAYOUT_BREAKPOINTS`): the width that class's render is drawn at. */
@@ -172,9 +173,13 @@ export class PaneRenderer {
     });
     return base + daysBlock(base, day, end, versions);
   }
+  /** Whether the app lands this water on its Map: the app's own rule. */
+  private async onItsMap(item: ItemId): Promise<boolean> {
+    return plainLandsOnMap(placeReads(await loadRegsStore(this.p.loader), this.p.loader), item);
+  }
   /** One light drawing of each view the page has: what it says, without the other layouts and the dark theme. */
   private async sketch(item: ItemId): Promise<string> {
-    const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);
+    const several = await this.onItsMap(item);
     return (await this.render(item, "desktop", "light", false)) + (several ? await this.render(item, "phone", "light", true) : "");
   }
   /** `draw`, with the app's clock at noon of `day` and that day's own answers. */
@@ -197,7 +202,7 @@ export class PaneRenderer {
   private async pane(item: ItemId): Promise<string> {
     const byLayout = new Map<LayoutClass, string>(), drawnLight = new Map<LayoutClass, string>();
     // (T1140) the app lands a water of several parts on its Map, and a phone or tablet has the Map as a view of its own
-    const several = await plainLandsOnMap(await loadRegsStore(this.p.loader), item);
+    const several = await this.onItsMap(item);
     for (const layout of LAYOUTS) {
       const onMap = several && layout !== "desktop";
       const [light, dark] = [await this.render(item, layout, "light", onMap), await this.render(item, layout, "dark", onMap)];
@@ -269,7 +274,9 @@ export function paneCss(fontFaces: string, parts: readonly PaneCssParts[]): stri
   const vars = new ThemeVars(), styles = new LayoutStyles();
   for (const p of parts) { vars.add(p.vars); styles.add(p.styles); }
   const bg = vars.name(THEMES.light.card, THEMES.dark.card), ink = vars.name(THEMES.light.ink, THEMES.dark.ink);
+  const [live, line, lift] = [[THEMES.light.live, THEMES.dark.live], [THEMES.light.line, THEMES.dark.line], [THEMES.light.lift.boxShadow, THEMES.dark.lift.boxShadow]].map(([l, d]) => `var(${vars.name(l!, d!)})`) as [string, string, string];
   return `${fontFaces}${vars.css()}:root{--cift-bg:var(${bg});--cift-ink:var(${ink})}html,body{background:var(--cift-bg)}` +
     `.th{display:flex;flex:1;min-width:0}.th-dark{display:none}@media (prefers-color-scheme:dark){.th-light{display:none}.th-dark{display:flex}}\n` +
-    `${mergeRnwSheets(parts.map((p) => p.rnw))}\n${layoutCss()}${styles.css()}`;
+    `${mergeRnwSheets(parts.map((p) => p.rnw))}\n${layoutCss()}${styles.css()}` +
+    signCss({ card: `var(${bg})`, ink: `var(${ink})`, live, line, lift });
 }
