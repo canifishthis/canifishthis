@@ -322,6 +322,10 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text>
           <Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
         </>}
+        {/* (T1841) a forecast that starts far from the reading: beside the answer it qualifies (never folded) */}
+        {vm.far && (
+          <Text testID="section-far" style={{ ...TYPE.meta, color: palette.ink }}>{vm.far}</Text>
+        )}
         {/* (T157) the low-water caveat for the spot's own Change, beside the answer it qualifies (never folded) */}
         {vm.lowWater && (
           <Text testID="section-low-water" style={{ ...TYPE.meta, color: palette.ink }}>{vm.lowWater}</Text>

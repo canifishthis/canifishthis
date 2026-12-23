@@ -412,7 +412,7 @@ export async function routesOf(section: SectionId,
                                places: ReadonlyMap<string, { name: string; section: SectionId | null;
                                                              lon: number | null; lat: number | null;
                                                              tidal?: boolean; backwater?: boolean;
-                                                             diversion?: boolean }>,
+                                                             diversion?: boolean; landKm2?: number | null }>,
                                down: DownOf, along: RouteFacts = {}): Promise<PanelRoute[]> {
   const walk = async (from: SectionId, stop: SectionId): Promise<SectionId[] | null> => {
     const path: SectionId[] = [from];

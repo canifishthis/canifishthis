@@ -1,6 +1,6 @@
 /** (T1824) The expected change in plain words: the owner's picks of 2026-12-23 (findings page, q-words-57 and q-words-64), whole strings. */
 import { describe, expect, it } from "vitest";
-import { codedChange, type ChangeEnd, type SourceChange } from "./change";
+import { FORECAST_FAR, codedChange, type ChangeEnd, type SourceChange } from "./change";
 import { CHANGE_WORDS, changeBrief, changeMore, spotChange, waterThanToday } from "./changeWords";
 import type { Estimate } from "./trust";
 
@@ -57,15 +57,18 @@ describe("what the fold says", () => {
 describe("this spot's change, from nearby gauges", () => {
   const est = (r: number): Estimate => ({ percentile: codedChange(r), plusMinus: 10, spread: 0, donors: 3, trust: "close" } satisfies Estimate);
   it("has no day of its own", () => {
-    expect([1.6, 0.6, 3, 1.05].map((r) => spotChange(est(r), undefined, null).line)).toEqual([
+    expect([1.6, 0.6, 3, 1.05].map((r) => spotChange(est(r), undefined).line)).toEqual([
       "In the next 10 days the river can have about 60% more water than today.",
       "In the next 10 days the river can have about 40% less water than today.",
       "In the next 10 days the river can have about 3 times as much water as today.",
       CHANGE_WORDS.little]);
   });
-  it("folds its range, how sure it is and the land behind it", () => {
-    expect(spotChange(est(1.6), { from: 0.5, to: 0.8 }, 120).more).toEqual([
-      "Higher than normal for the time of year.", "It could be from 10% more water to 2 times as much water.", "The app is fairly sure of the forecast. It comes from 3 nearby gauges.",
-      "120 km² of land drains to this spot."]);
+  it("folds its range and how sure it is", () => {
+    expect(spotChange(est(1.6), { from: 0.5, to: 0.8 }).more).toEqual([
+      "Higher than normal for the time of year.", "It could be from 10% more water to 2 times as much water.", "The app is fairly sure of the forecast. It comes from 3 nearby gauges."]);
+  });
+  it("(T1841) says no \"fairly sure\" where the page says that the app is not sure", () => {
+    expect(FORECAST_FAR).toBe("The app is not sure of this forecast. It starts far from today's reading.");
+    expect(spotChange(est(1.6), undefined, true).more).toEqual(["It could be from 10% more water to 2 times as much water.", "The forecast comes from 3 nearby gauges."]);
   });
 });

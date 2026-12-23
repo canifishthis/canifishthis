@@ -1,4 +1,4 @@
-import { CHANGE_LOW_WATER, CHANGE_POLICY, changeBrief, changeMore, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
+import { CHANGE_LOW_WATER, FORECAST_FAR, CHANGE_POLICY, changeBrief, changeMore, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
          changeSourceName, changeSparkWords, CONDITIONS_WORDS, ratioShort, type RunChange, type SourceChange } from "@app/core";
 import type { Horizon } from "@app/data";
 
@@ -24,7 +24,7 @@ export interface ChangeVM {
    * line; on a feed from before T144, every run in the publisher's order. Empty: `none` says why.
    */
   runs: readonly ChangeRunVM[];
-  /** The low-water caveat when ELF alone makes the change (`CHANGE_LOW_WATER`); null otherwise. */
+  /** What to know before trusting it: it starts far from the reading (`FORECAST_FAR`), ELF alone makes it (`CHANGE_LOW_WATER`); null otherwise. */
   caveat: string | null;
   /** Where a combined change becomes one model's alone ("COFFEE runs to Mon; after that, CLEVER alone."); or null. */
   note: string | null;
@@ -135,7 +135,7 @@ export function changeView(runs: readonly { model: string; change?: RunChange | 
   const parts = said.filter((r) => !lead || r.model !== lead.model).map((r) => ({ model: r.model, change: r.change }));
   return {
     runs: lines,
-    caveat: source?.lowWater ? CHANGE_LOW_WATER : null,
+    caveat: [source?.far ? FORECAST_FAR : null, source?.lowWater ? CHANGE_LOW_WATER : null].filter((t) => t !== null).join(" ") || null,
     note: source ? changeReachNote(source, day) : null,
     none: lines.length ? null : CONDITIONS_WORDS.changeNone,
     attribution: lines.length ? attribution : null,

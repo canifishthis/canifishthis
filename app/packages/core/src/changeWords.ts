@@ -5,7 +5,7 @@
  * A ratio to today's flow is said as water: "about 60% more water than today", never "1.6×" or "60% of today's flow".
  */
 import { CHANGE_POLICY, STEADY_RATIO, changeKind, changeRatio, isoDayNumber, round5, saidDir, type ChangeEnd, type RunChange, type SourceChange } from "./change";
-import { MONTHS, WEEKDAY_NAMES, catchmentLabel, confidenceSentence, nearbyGauges, standing } from "./flow";
+import { MONTHS, WEEKDAY_NAMES, confidenceSentence, nearbyGauges, standing } from "./flow";
 import { standingHeadline } from "./standing";
 import { interval, type Estimate } from "./trust";
 
@@ -81,9 +81,9 @@ export function changeMore(c: SourceChange, parts: readonly { model: string; cha
 
 /**
  * This spot's change, worked out from nearby gauges (so it has no day of its own): the short sentence and its fold. `ends`: the spot's rank
- * today and at the extreme, where both are known.
+ * today and at the extreme, where both are known. `far` (T1841): `FORECAST_FAR` stands on the page, so the fold does not say how sure the app is.
  */
-export function spotChange(e: Estimate, ends: { from: number; to: number } | undefined, areaKm2: number | null): { readonly line: string; readonly more: readonly string[] } {
+export function spotChange(e: Estimate, ends: { from: number; to: number } | undefined, far = false): { readonly line: string; readonly more: readonly string[] } {
   const r = changeRatio(e.percentile), [lo, hi] = interval(e).map((p) => changeRatio(p / 100)) as [number, number];
   const steady = changeKind(r) === "steady", [a, b] = [amount(lo, true), amount(hi, true)];
   return {
@@ -91,8 +91,7 @@ export function spotChange(e: Estimate, ends: { from: number; to: number } | und
     more: [
       ...(ends && !steady ? [`${standingHeadline(standing(ends.to))}.`] : []),
       `It could be ${a === b ? `about ${a}` : `from ${a} to ${b}`}.`,
-      `${confidenceSentence(e.plusMinus, "forecast")} It comes from ${nearbyGauges(e.donors)}.`,
-      ...(areaKm2 === null ? [] : [`${catchmentLabel(areaKm2)} of land drains to this spot.`]),
+      far ? `The forecast comes from ${nearbyGauges(e.donors)}.` : `${confidenceSentence(e.plusMinus, "forecast")} It comes from ${nearbyGauges(e.donors)}.`,
     ],
   };
 }

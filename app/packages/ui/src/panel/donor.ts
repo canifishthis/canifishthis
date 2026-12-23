@@ -3,7 +3,7 @@ import { type DonorRow, type Horizon, type PanelAnswer, type Quantity, type Wate
          type StationId } from "@app/data";
 import { changeLowWaterNote, donorState, CONDITIONS_WORDS, disagreeNote, donorBecause, donorCounted, donorDetailLine, donorFacts, donorRelation, donorLastReport,
          donorPinTitle, donorReads, donorReason, donorRowLabel, donorSilent, donorVotes, donorWeightLine,
-         estimateHeadline, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords,
+         estimateHeadline, FORECAST_FAR, estimateRange, estimateRank, type EstimateRankRow, spotChange, estimateSentence, gaugeChoiceLabel, HORIZON_LABELS, isAhead, metresApart, rankedOnWords,
          panelCamera, ROUTE_MARK_PX, refusalIsAboutTheDay, regulatedNote, SAME_PLACE_M, shortRecordNote, silentLine, sizeApart, tidalNote,
          throughLakeNote, interval,
          backwaterNote, diversionNote, unplacedNote, type DonorAsk, type SectionKey } from "@app/core";
@@ -185,6 +185,8 @@ export type DonorVM =
        * caveat the charted gauge's Change block says, said for the spot's own answer; null otherwise.
        */
       lowWater: string | null;
+      /** (T1841) The forecast shown starts far from today's reading (core `FORECAST_FAR`); null otherwise. */
+      far: string | null;
       explainer: string;
     };
 
@@ -404,6 +406,9 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     };
   }
 
+  // (T1841) said of the spot where gauges whose forecast starts far from their reading make half of its answer or more
+  const far = rows.reduce((a, r) => a + (r.far ? r.weight : 0), 0) >= 0.5;
+
   return {
     ok: true,
     heading: HORIZON_LABELS[o.horizon].heading,
@@ -411,10 +416,10 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     headline: estimateHeadline(e, o.horizon),
     // "by then" is about a DAY; Change spans the window and its heading says so
     headlineSuffix: isAhead(o.horizon) && o.horizon !== "change" ? CONDITIONS_WORDS.byThen : null,
-    sentence: estimateSentence(e, o.horizon, value.changeEnds),
+    sentence: estimateSentence(e, o.horizon, value.changeEnds, far),
     range: estimateRange(e, o.day, o.horizon),
-    rank: o.horizon === "change" ? null : estimateRank(e),
-    change: o.horizon === "change" ? spotChange(e, value.changeEnds, value.areaKm2) : null,
+    rank: o.horizon === "change" ? null : estimateRank(e, far),
+    change: o.horizon === "change" ? spotChange(e, value.changeEnds, far) : null,
     scale: { at: e.percentile, lo: interval(e)[0] / 100, hi: interval(e)[1] / 100,
              ramp: o.horizon === "change" ? "change" : "flow" },
     horizons: horizonChips(o.horizon, o.rankedIn ?? o.quantity),
@@ -434,6 +439,7 @@ export function donorView(value: PanelAnswer, o: DonorViewOptions): DonorVM {
     diversion: diversionNote(rows),
     throughLake: throughLakeNote(rows),
     disagree: disagreeNote(e, o.horizon),
+    far: far ? FORECAST_FAR : null,
     lowWater: o.horizon === "change" ? lowWaterNote(shown) : null,
     explainer: o.horizon === "change" ? `${CONDITIONS_WORDS.changeExplainer} ${CONDITIONS_WORDS.explainer}`
       : CONDITIONS_WORDS.explainer,

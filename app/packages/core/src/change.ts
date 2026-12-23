@@ -238,6 +238,8 @@ export interface SourceChange extends RunChange {
   models: readonly string[];
   /** Only the low-water model (ELF) spoke: the words carry `CHANGE_LOW_WATER`. */
   lowWater: boolean;
+  /** (T1841) `true` only: a model behind it stands far from the gauge's reading now, so the words say the app is not sure (`FORECAST_FAR`). */
+  far?: true;
   /** Each model's last day in the window: COFFEE runs five days, CLEVER ten. */
   reach: Readonly<Record<string, string>>;
 }
@@ -262,6 +264,12 @@ export function changeSourceLine(c: SourceChange, today: string, named = true): 
  */
 export const CHANGE_LOW_WATER = "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's "
   + "recent fall. ELF does not use rain or snow melt.";
+
+/**
+ * (T1841) A forecast that starts far from the gauge's reading (owner 2026-12-23 "mark", 2026-12-03 "Mark low-confidence (Recommended)"): said of a
+ * gauge's own change, and of a spot's forecast where such gauges make half of it or more. In place of "The app is fairly sure", never beside it.
+ */
+export const FORECAST_FAR = "The app is not sure of this forecast. It starts far from today's reading.";
 
 /**
  * THE SECTION'S LOW-WATER CAVEAT (T157; T144 said it only on the charted gauge's Change block): the gauges whose change
@@ -386,14 +394,14 @@ export function changeModelsNote(parts: readonly { model: string; change: RunCha
  * ("about"); each for its own date, so a rise can end at a lower percentile in a season that climbs faster.
  */
 export function changeSentence(ratio: number, plusMinus: number, donors: number,
-                               ends?: { from: number; to: number }): string {
+                               ends?: { from: number; to: number }, far = false): string {
   const what = changeKind(ratio) === "steady"
     ? "Staying near today's flow"
     : ends
       ? `At its ${ratio >= 1 ? "highest" : "lowest"}, from ${daysInTen(ends.from)} today to about `
         + `${daysInTen(ends.to)} (${ratioWords(ratio)})`
       : `At its ${ratio >= 1 ? "highest" : "lowest"}, ${ratioWords(ratio)}`;
-  return `${what}. ${confidenceSentence(plusMinus, "forecast")} The forecast comes from ${nearbyGauges(donors)}.`;
+  return `${what}. ${far ? "" : `${confidenceSentence(plusMinus, "forecast")} `}The forecast comes from ${nearbyGauges(donors)}.`;
 }
 
 /** What one donor expects, for its row (`donorReads` under Change). */

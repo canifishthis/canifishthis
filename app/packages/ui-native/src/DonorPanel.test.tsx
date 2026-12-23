@@ -93,6 +93,15 @@ describe("the donor panel", () => {
     expect(screen.queryByTestId("section-low-water")).toBeNull();
   });
 
+  it("(T1841) says that the app is not sure of a forecast that starts far from the reading, never folded away", () => {
+    const v: PanelAnswer = { ...answer(), rows: [row("08MH001", { far: true }), row("08MH024", { weight: 0.4 })] };
+    draw({ value: v, horizon: "change" });
+    expect(screen.getByTestId("section-far").textContent).toBe("The app is not sure of this forecast. It starts far from today's reading.");
+    cleanup();
+    draw({ value: { ...v, rows: [row("08MH001"), row("08MH024", { weight: 0.4 })] }, horizon: "change" });
+    expect(screen.queryByTestId("section-far")).toBeNull();
+  });
+
   // (T1517, owner: "C: three rows") the rank is said once, as Rank / Sure / From rows; no range line, no drainage row
   it("says the rank once, as three short rows, and never a bare percentile or a drainage row", () => {
     draw({ value: answer() });

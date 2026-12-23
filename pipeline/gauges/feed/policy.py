@@ -26,6 +26,11 @@ RISE_RATIO = 2.0
 FALL_RATIO = 0.5
 BIG_POINTS = 0.25
 
+# (T1841, owner 2026-12-03 "Mark low-confidence (Recommended)", 2026-12-23 "mark": say the app is not sure) A FORECAST THAT STARTS FAR
+# FROM THE GAUGE. Only PEAK_MODELS' runs are put on the gauge's reading; CLEVER and ELF rank as they come. Where such a run stands this
+# many times above or below the reading now, the station's change says `far` and the app says that it is not sure.
+FAR_START_RATIO = 1.5
+
 # A RISE THAT COMES BACK is a SPIKE: some later day in the window whose highest step is back under today plus half the
 # rise (a fall's mirror: back over today less half the drop). Otherwise it is a STEP — it holds to the end of the window —
 # unless the extreme IS the last day read: then the run stops while it is still moving, and whether it holds is not

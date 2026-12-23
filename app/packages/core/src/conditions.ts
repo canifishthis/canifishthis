@@ -781,13 +781,13 @@ export function estimateHeadline(e: Estimate, horizon: Horizon = 0): string {
  * "Lower than 8 days in 10 at this time of year. We are fairly sure of the estimate. The estimate comes from 2 nearby
  * gauges."
  */
-export function estimateSentence(e: Estimate, horizon: Horizon, changeEnds?: { from: number; to: number }): string {
+export function estimateSentence(e: Estimate, horizon: Horizon, changeEnds?: { from: number; to: number }, far = false): string {
   if (horizon === "change")
-    return changeSentence(changeRatio(e.percentile), e.plusMinus, e.donors, changeEnds);
+    return changeSentence(changeRatio(e.percentile), e.plusMinus, e.donors, changeEnds, far);
   const w = inTen(e.percentile);
   // Today's number is an ESTIMATE from other gauges, never a reading at this spot.
   const noun = horizon === 0 ? "estimate" : "forecast";
-  return `${w.charAt(0).toUpperCase()}${w.slice(1)}. ${confidenceSentence(e.plusMinus, noun)} `
+  return `${w.charAt(0).toUpperCase()}${w.slice(1)}. ${far ? "" : `${confidenceSentence(e.plusMinus, noun)} `}`
     + `The ${noun} comes from ${nearbyGauges(e.donors)}.`;
 }
 

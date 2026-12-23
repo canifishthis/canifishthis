@@ -65,7 +65,7 @@ describe("donorView", () => {
     expect(vm.headline).toBe(estimateHeadline(e));
     expect(vm.headlineSuffix).toBe("by then");
     expect(vm.sentence).toBe(estimateSentence(e, 3));
-    expect(vm.range).toBe(estimateRange(e, DAY, 3, 50));
+    expect(vm.range).toBe(estimateRange(e, DAY, 3));
     // The day, not the clock: the same inputs give the same range whenever this runs.
     expect(vm.range).toBe("Lower than 7 to 9 days in 10 for early September");
   });

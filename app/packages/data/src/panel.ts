@@ -71,6 +71,8 @@ export interface DonorRow {
    * `change.lowWater`, T144: ELF, no flood model reaches it), so the answer it counts in carries the caveat (T157).
    */
   lowWater?: true;
+  /** (T1841) `true` only, under a day ahead or Change: this member's forecast starts far from its reading (the feed's `change.far`). */
+  far?: true;
 }
 
 export interface PanelAnswer {
@@ -139,6 +141,8 @@ export interface StationChange {
   models: readonly string[];
   /** Only the low-water model (ELF) spoke. */
   lowWater?: true;
+  /** (T1841) A model behind it stands 1.5 times or more from the gauge's reading now (the publisher's `FAR_START_RATIO`). */
+  far?: true;
   dir: "rise" | "fall" | "both" | "steady";
   ratio: number;
   day: string;
@@ -303,7 +307,8 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(why ? { aheadWhy: why } : {}),
                ...(other ? { otherOnly: other } : {}),
                // (T157 review) only a member the answer counts: a reserve member that stood back is not part of "this change"
-               ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}) });
+               ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}),
+               ...(own !== null && !back && horizon !== 0 && row?.change?.far ? { far: true as const } : {}) });
   }
   /*
    * A DAY AHEAD THAT NO RUN REACHES is said as that. With no donor reading at the horizon

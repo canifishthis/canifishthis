@@ -12,6 +12,9 @@ describe("(T1517) the estimate's three short rows, whole strings", () => {
   it("a close estimate", () => {
     expect(estimateRank(est(0.8, 10, 3))[1]).toEqual({ label: "Sure", value: "Fairly" });
   });
+  it("(T1841) a forecast that starts far from today's reading is never sure", () => {
+    expect(estimateRank(est(0.8, 10, 3), true)[1]).toEqual({ label: "Sure", value: "Not much" });
+  });
   it("a rough, single-gauge estimate", () => {
     expect(estimateRank(est(0.2, 25, 1))).toEqual([
       { label: "Rank", value: "Lower than 8 in 10 days" }, { label: "Sure", value: "Not much" }, { label: "From", value: "1 gauge nearby" }]);

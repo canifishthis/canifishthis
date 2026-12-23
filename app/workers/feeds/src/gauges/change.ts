@@ -7,10 +7,10 @@ import type { Run, Runs } from "./forecast";
 
 // (T557 item 2) The policy constants are pipeline/gauges/feed/policy.py's, generated (pipeline.tools.emit.gauge_policy), never typed here.
 import {
-  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
+  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
 } from "./policy.generated";
 export {
-  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
+  AHEAD_DAYS, BIG_POINTS, CHANGE_DAYS, CHANGE_SCALE, CODE_FLOOR, DAY_COVER, FALL_RATIO, FAR_START_RATIO, FLOOD_MODELS, FLOOD_WEIGHTS, LOW_WATER_MODEL, PEAK_MODELS, RISE_RATIO, SPIKE_BACK, STALE_GRACE_HOURS,
 };
 
 /** `rank(flow, day)`: that day's percentile for a flow, or null. */
@@ -393,6 +393,15 @@ function extreme(c: Record<string, any>): Record<string, any> {
   return c.trough;
 }
 
+/** (T1841) Does a model the change is made of, one that is not put on the gauge's reading (`PEAK_MODELS`), stand far from that reading now? */
+export function startsFar(models: readonly string[], runs: ReadonlyMap<string, [number, Day[]]>, observed: number | null): boolean {
+  if (!observed || observed <= 0) return false;
+  return models.some((m) => {
+    const off = runs.get(m)![0] / observed;
+    return !PEAK_MODELS.includes(m) && (off >= FAR_START_RATIO || off <= 1 / FAR_START_RATIO);
+  });
+}
+
 /** change.station_change: `[per model, source, summary]`. */
 export function stationChange(runs: Runs | null | undefined, now: number, observed: number | null, rank: Rank | null): [Record<string, any>, Record<string, any> | null, Record<string, any> | null] {
   const raw = new Map<string, [number, Day[]]>();
@@ -410,9 +419,11 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
   if (chosen === null) return [per, null, null];
   const lastDay = chosen.days[chosen.days.length - 1]![0];
   const stops = [...new Set(Object.values(chosen.reach).filter((d) => d < lastDay))].sort();
+  const far = startsFar(chosen.models, raw, observed);
   const src: Record<string, any> = {
     models: chosen.models, lowWater: chosen.lowWater, reach: chosen.reach,
     ...measure(chosen.days, 1.0, observed && observed > 0 ? observed : null, rank, p0, stops),
+    ...(far ? { far: true } : {}),
   };
   const e = extreme(src);
   const srcDays = src.days as Array<[string, number, number]>;
@@ -423,6 +434,7 @@ export function stationChange(runs: Runs | null | undefined, now: number, observ
     shape: e.back ? "spike" : e.until || e.day === srcDays[srcDays.length - 1]![0] ? "open" : "step",
     ...(e.back ? { back: e.back } : {}),
     ...(src.lowWater ? { lowWater: true } : {}),
+    ...(far ? { far: true } : {}),
   };
   return [per, src, summary];
 }

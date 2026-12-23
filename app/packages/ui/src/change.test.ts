@@ -215,6 +215,13 @@ describe("the Change block for the charted gauge", () => {
       null]);
   });
 
+  it("(T1841) a change that starts far from the gauge's reading says so, before the low-water caveat", () => {
+    const s: SourceChange = { ...ELF, dir: "steady", base: 1, models: ["CLEVER"], lowWater: false, reach: { CLEVER: "2026-11-01" }, far: true };
+    const said = (c: SourceChange) => changeView([{ model: c.models[0]!, change: ELF }], TODAY, ATTRIBUTION, { width: 40, height: 40 }, c).caveat;
+    expect(said(s)).toBe("The app is not sure of this forecast. It starts far from today's reading.");
+    expect(said({ ...s, models: ["ELF"], lowWater: true, reach: { ELF: "2026-11-01" } })).toBe("The app is not sure of this forecast. It starts far from today's reading. "
+      + "ELF cannot predict a rise. ELF is a low-water model. ELF only continues the river's recent fall. ELF does not use rain or snow melt.");
+  });
 });
 
 describe("the donor panel under Change", () => {
@@ -275,6 +282,24 @@ describe("the donor panel under Change", () => {
                           { day: TODAY, horizon: 0, from: null, size: { width: 300, height: 200 }, selected: null,
                             pickable: false, quantity: "discharge" });
     expect(now.ok && now.lowWater).toBeNull();
+  });
+
+  it("(T1841) the spot is not sure of a forecast that rests, for half or more, on gauges whose forecast starts far from their reading", () => {
+    const far = (s: Record<string, true>) => ({ stations: Object.fromEntries((["A", "B"] as const).map((k) => [k, { percentile: 0.5, discharge: 0.5, parameter: "discharge",
+      ahead: { 3: { discharge: 0.5, model: "CLEVER" } }, change: { discharge: codedChange(1.05), ...(s[k] ? { far: true } : {}) } }])) }) as never;
+    const said = (idx: never, horizon: "change" | 3 | 0) => {
+      const a = answerFrom(PANEL, idx, "discharge", horizon);
+      const vm = donorView(a, { day: TODAY, horizon, from: null, size: { width: 300, height: 200 }, selected: null, pickable: false, quantity: "discharge" });
+      if (!vm.ok) throw new Error("expected an answer");
+      return [vm.far, vm.rank?.[1]?.value ?? null, /fairly sure/.test(`${vm.sentence} ${vm.change?.more.join(" ") ?? ""}`)];
+    };
+    const FAR = "The app is not sure of this forecast. It starts far from today's reading.";
+    expect(said(far({ A: true, B: true }), "change")).toEqual([FAR, null, false]);
+    expect(said(far({ A: true, B: true }), 3)).toEqual([FAR, "Not much", false]);
+    expect(said(far({ A: true, B: true }), 0)).toEqual([null, "Fairly", true]);     // today is a reading, not a forecast
+    // A carries more than half of this answer, B less
+    expect(said(far({ A: true }), "change")).toEqual([FAR, null, false]);
+    expect(said(far({ B: true }), "change")).toEqual([null, null, true]);
   });
 
   /*
