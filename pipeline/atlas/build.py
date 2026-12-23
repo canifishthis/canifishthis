@@ -625,6 +625,10 @@ def load_fwa(b: _Build) -> None:
     print("loading stream fids ...")
     fids = load_stream_fids(fwa.tree, bbox=bbox)
     print(f"  {len(fids)} fids")
+    from pipeline.atlas.graph.lake_lines import give_to_their_lake
+    given = give_to_their_lake(fids, lake_kind, lambda wbks: get_waterbody_polys(fwa, wbks, bbox))
+    print(f"  (T1848) {sum(given.values())} line(s) drawn through {len(given)} lake(s) carried another key: "
+          + ", ".join(f"{lake_names.get(w) or 'unnamed'} (wbk {w}, {n})" for w, n in given.most_common()))
 
     # Curated lake polygons the FWA waterbody layer is missing (Redsand Lake). MUST run before
     # build_blk_chains: the whole mechanism is re-stamping FidRow.wbk inside each polygon, and the

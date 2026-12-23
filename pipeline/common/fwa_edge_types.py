@@ -36,6 +36,9 @@ WATER_CROSSING = "1450"
 #: a stretch of the line that lies outside British Columbia (T1686: the Beaver River's upper 261 km), a number as FWA writes it
 OUTSIDE_BC = 6010
 
+#: the construction lines, drawn only THROUGH a water with two banks (a river, a lake): its main flow, and a creek's crossing of it
+THROUGH_WATER = frozenset({"1200", WATER_CROSSING})
+
 MAIN_FLOW = frozenset({"1000", "1050", "1200", "1250"})
 SIDE_CHANNEL = frozenset({"1100", "1350"})
 #: the secondary-flow side channel (the Ruskin channels; an owner-named added side channel carries it too)

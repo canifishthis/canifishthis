@@ -58,16 +58,19 @@ def keep_named(db: sqlite3.Connection, build_dir, geoms: dict) -> Dict[int, Geom
     ids, _ = read_handles(build_dir)
     want = sorted({s for (s,) in db.execute("SELECT sid FROM item_section")})
     handle = {sid: id_at(ids, sid) for sid in want}          # handles are 1-based: id_at, never ids[sid]
-    out = {sid: geoms[handle[sid]] for sid in want if handle[sid] in geoms}
     # A LAKE'S outline is not in geometries.pkl (its line there is the route through it): the atlas keeps the polygons
     # in waterbody_polys.pkl, keyed "lake:<wbk>" like the section handle.
-    missing = [sid for sid in want if sid not in out]
+    # (T1848) THE OUTLINE FIRST, the route only where a lake has none: taken from the route, the box of 1,448 lakes held under half of the
+    # lake, and Kidney and Oyama lakes opened zoomed in on one end.
+    lakes = [sid for sid in want if handle[sid].startswith("lake:") or handle[sid] not in geoms]
+    polys: dict = {}
     polys_p = Path(build_dir) / "waterbody_polys.pkl"
-    if missing and polys_p.exists():
+    if lakes and polys_p.exists():
         import pickle
         with polys_p.open("rb") as fh:
             polys = pickle.load(fh)
-        out.update({sid: polys[handle[sid]] for sid in missing if handle[sid] in polys})
+    out = {sid: polys[handle[sid]] for sid in lakes if handle[sid] in polys}
+    out.update({sid: geoms[handle[sid]] for sid in want if sid not in out and handle[sid] in geoms})
     return out
 
 
@@ -125,13 +128,21 @@ def order_parts(parts: Sequence[dict]) -> List[dict]:
     return [x for p in with_km for x in [p] + beside.get(id(p), [])] + last
 
 
+#: (T1848) a side channel this far, along the river, from every stretch of its rules, with another part's river between, is no part of them.
+#: The three found in the release of 2026-12 lie 19 to 27 km off (the Ash, the Salmon River on Vancouver Island, the Fraser); a channel that
+#: comes back in just past a cut stays with the river beside it.
+SIDE_FAR_M = 5_000.0
+
+
 def stretches(runs: Sequence[dict], span: Dict[int, tuple], other: Sequence[Tuple[float, float]]) -> List[dict]:
     """T204: a part's STRETCHES, mouth first: [{"lo", "hi" (stem metres, None for no main stem), "sids"}]. `runs` are
     `spans.compose_runs`'s; `span[sid]` is (lo_m, hi_m, lo, hi, off_stem, shape); `other` the (lo_m, hi_m) of every
     main-stem section of the water's OTHER parts. Two main-stem runs of the part are one stretch unless one of
     `other` lies in the gap between them (what separates Kanaka Creek's mouth run from its run above Cliff Park Falls
     is the part between them; a lake on the creek's course, or an unnamed piece, is not another part). A side-channel
-    run joins the stretch whose stem range holds the measure it re-enters at, else the nearest, else the first."""
+    run joins the stretch whose stem range holds the measure it re-enters at, else the nearest, else the first. (T1848) One that re-enters
+    over `SIDE_FAR_M` from the nearest, with another part between, is a stretch of its own ({"lo": None, "hi": None}): the Ash River's channel
+    at km 32.8 was filed under the river's first 5.6 km, and a sign there named the falls 17 km away."""
     stem = [r for r in runs if not r.get("branch")]
     side = [r for r in runs if r.get("branch")]
     if not stem:
@@ -148,13 +159,21 @@ def stretches(runs: Sequence[dict], span: Dict[int, tuple], other: Sequence[Tupl
             out[-1]["sids"] += sids
         else:
             out.append({"lo": lo, "hi": hi, "sids": list(sids)})
+    alone: List[dict] = []
     for r in side:
         m = None if r.get("km_from") is None else r["km_from"] * 1000
 
         def off(i: int) -> tuple:
             s = out[i]
             return (0.0 if s["lo"] <= m <= s["hi"] else min(abs(m - s["lo"]), abs(m - s["hi"])), i)
-        out[0 if m is None else min(range(len(out)), key=off)]["sids"] += r["sids"]
+        near = 0 if m is None else min(range(len(out)), key=off)
+        if m is not None and off(near)[0] > SIDE_FAR_M:
+            a, b = (out[near]["hi"], m) if m > out[near]["hi"] else (m, out[near]["lo"])
+            if any(lo < b and hi > a for lo, hi in other):
+                alone.append({"lo": None, "hi": None, "sids": list(r["sids"])})
+                continue
+        out[near]["sids"] += r["sids"]
+    out += alone
     for s in out:
         s["sids"] = sorted(set(s["sids"]))
     return out

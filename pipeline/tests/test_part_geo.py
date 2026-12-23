@@ -196,6 +196,23 @@ def test_a_part_is_split_into_stretches_only_where_another_part_lies_between():
         {"lo": None, "hi": None, "sids": [9]}]
 
 
+def test_a_side_channel_far_past_another_part_is_a_part_of_its_own():
+    """T1848: the Ash River's channel at km 32.8 has the rules of the river's first 5.6 km, with other rules between."""
+    span = _span([(1, 0, 5600), (9, None, None, 1)])
+
+    def said(km, other):
+        runs = [{"sids": [1]}, {"sids": [9], "branch": True, "km_from": km}]
+        return [(s["lo"], s["sids"]) for s in T.stretches(runs, span, other)]
+    own, joined = [(0, [1]), (None, [9])], [(0, [1, 9])]
+    assert said(32.8, [(5600, 46400)]) == own
+    assert said(6.1, [(5600, 46400)]) == joined          # back in just past the cut: it stays with the river beside it
+    assert said(32.8, []) == joined                      # no other part between (a lake, an unnamed piece)
+    assert said(32.8, [(40000, 46400)]) == joined        # another part, but above the channel
+    # below its own stretch, the same
+    assert [(s["lo"], s["sids"]) for s in T.stretches([{"sids": [2]}, {"sids": [9], "branch": True, "km_from": 1.0}],
+                                                      _span([(2, 20000, 30000), (9, None, None, 1)]), [(0, 20000)])] == [(20000, [2]), (None, [9])]
+
+
 def test_a_boundary_is_named_by_the_downstream_runs_start_else_the_upstream_runs_end():
     splits = {"a": {"name": "Vedder Crossing Bridge"}, "b": {"name": "Tamihi"}}
     down, up = {"km": 1.0, "runs": [{"from": "a"}]}, {"km": 5.0, "runs": [{"to": "b"}]}
@@ -540,15 +557,18 @@ def test_keep_named_reads_the_1_based_handle_and_the_lake_polygons(tmp_path):
     from shapely.geometry import LineString, Point
     build = tmp_path / "full"
     build.mkdir()
-    (build / "section_handles.txt").write_text("blk:1:0\nblk:1:100\nlake:7\n")
+    (build / "section_handles.txt").write_text("blk:1:0\nblk:1:100\nlake:7\nlake:8\nlake:9\n")
     with (build / "waterbody_polys.pkl").open("wb") as fh:
-        pickle.dump({"lake:7": Point(0, 0).buffer(5)}, fh)
-    geoms = {"blk:1:0": LineString([(0, 0), (1, 0)]), "blk:1:100": LineString([(0, 0), (9, 0)])}
+        pickle.dump({"lake:7": Point(0, 0).buffer(5), "lake:8": Point(0, 0).buffer(50)}, fh)
+    # lake 8 has a route through it, 3 m of its 100; lake 9 has a route and no outline
+    geoms = {"blk:1:0": LineString([(0, 0), (1, 0)]), "blk:1:100": LineString([(0, 0), (9, 0)]),
+             "lake:8": LineString([(0, 0), (3, 0)]), "lake:9": LineString([(0, 0), (4, 0)])}
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE item_section (ord INTEGER, sid INTEGER)")
-    db.executemany("INSERT INTO item_section VALUES (1, ?)", [(1,), (2,), (3,)])
+    db.executemany("INSERT INTO item_section VALUES (1, ?)", [(1,), (2,), (3,), (4,), (5,)])
     got = T.keep_named(db, build, geoms)
     assert (got[1].length, got[2].length, got[3].geom_type) == (1.0, 9.0, "Polygon")
+    assert (round(got[4].bounds[2]), got[5].length) == (50, 4.0)       # T1848: the lake's own box, never its route's
 
 
 #: (T517 review finding 10) marks with no words: every one is where a SIDE CHANNEL part meets another part — a channel
