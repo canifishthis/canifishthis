@@ -191,11 +191,11 @@ SHEL100-103). The owner accepted it at low confidence; no map, gazetteer or DFO 
 `found_name_calls.json` accept stays. If a source names another stream "Sheldens Creek", recheck this first; never
 treat it as confirmed in audits or matching.
 
-## Zymoetz (Copper) River: which power line crossing, and where Zymoetz Canyon is (kept at 18.3 km)
+## Zymoetz (Copper) River: which power line crossing, and where Zymoetz Canyon is (open)
 
-Owner, 2026-12-22, asked to move the Jan 1-June 15 line to the first crossing, answered no: "this is tricky could we add this
-with the evidence to the gotchas?  but i will keep as tehe doc has". So the pins stay where the 1978 report has the canyon.
-On where the all-year canyon signs are, the same evening: "add to gotchas like last one but this is hard." So that one stays too.
+Owner, 2026-12-22, on moving the Jan 1-June 15 line to the first crossing: "this is tricky could we add this with the evidence
+to the gotchas?  but i will keep as tehe doc has", then "i might have changed my mind can you undo it". On the all-year canyon
+signs: "add to gotchas like last one but this is hard." So both are open, and both pins stay until he answers.
 Region 6, printed p.54 (PDF 60):
 "No Fishing between fishing boundary signs in Zymoetz Canyon", and "No Fishing upstream of fishing boundary sign at the
 transmission line crossing (located downstream of Zymoetz Canyon), Jan 1-June 15". Nobody has seen a photo of either sign.
@@ -216,8 +216,8 @@ and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line cros
 - The river is narrow again just above the 21.3 km crossing. No source ties that place to either rule.
 
 **What is at stake:** if the sign is at 6.1 km, 12.2 km reads open Jan 1-June 15 and should not. If the canyon signs are in
-the lower gorge, about 2.3 km more reads open all year. An audit that finds the 6 km report again has found nothing new.
-Reopen it only with the Skeena office's answer (`BOOK-QUESTIONS.md`) or a photo of a sign.
+the lower gorge, about 2.3 km more reads open all year. The question is with the owner,
+and in `BOOK-QUESTIONS.md` for the Skeena office: do not move either point without his answer.
 
 ## The Kasiks "Upper Pool" is a place we inferred
 
