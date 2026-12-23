@@ -237,3 +237,44 @@ export function bboxOfGeometry(g: { type: string; coordinates?: unknown } | null
   walk(g.coordinates);
   return w === Infinity ? null : [w, s, e, n];
 }
+
+/** (T1810) One part of a water as the release draws it: its box (null: none stored) and points along it, one end to the other. */
+export interface PartShape { box: Bbox | null; line: readonly LatLon[] }
+
+/** The distance from a point to a box, km: 0 inside it, and never more than to what the box holds. */
+function boxKm(p: LatLon, b: Bbox): number {
+  return distanceKm(p, { lat: Math.min(Math.max(p.lat, b[1]), b[3]), lon: Math.min(Math.max(p.lon, b[0]), b[2]) });
+}
+
+/** The distance from a point to a line of points, km (`Infinity`: a line of none). */
+function lineKm(p: LatLon, line: readonly LatLon[]): number {
+  const kx = kmPerDegLon(p.lat);
+  const at = line.map((q) => [(q.lon - p.lon) * kx, (q.lat - p.lat) * KM_PER_DEG_LAT] as const);
+  let best = at.length ? Math.hypot(...at[0]!) : Infinity;
+  for (let i = 1; i < at.length; i++) {
+    const [ax, ay] = at[i - 1]!, [bx, by] = at[i]!;
+    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+    const t = len === 0 ? 0 : Math.min(1, Math.max(0, -(ax * dx + ay * dy) / len));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
+/** What the stored distance is rounded by, and the box's own rounding: a box this much further still may hold the point. */
+const NEAR_SLACK_KM = 0.05;
+
+/**
+ * (T1810) WHICH PART OF A WATER IS NEAREST A TOWN; its index in `parts`, null: there are none. The release stores how far the
+ * water is from the town (`km`, from the real geometry), not which part that is. A part whose box is further than that is not it;
+ * this alone settles most of them. Between the rest, the one whose ends and middle, joined by straight lines, pass nearest: an
+ * estimate where a river bends hard. All of them further (the nearest water is a part outside the book): the nearest of all.
+ */
+export function nearestPart(town: LatLon, km: number, parts: readonly PartShape[]): number | null {
+  const held = parts.map((p, i) => ({ p, i })).filter(({ p }) => p.box === null || boxKm(town, p.box) <= km + NEAR_SLACK_KM);
+  let best: { i: number; d: number } | null = null;
+  for (const { p, i } of held.length ? held : parts.map((q, j) => ({ p: q, i: j }))) {
+    const d = lineKm(town, p.line);
+    if (best === null || d < best.d) best = { i, d };
+  }
+  return best?.i ?? null;
+}

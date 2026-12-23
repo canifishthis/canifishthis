@@ -74,7 +74,7 @@ describe.skipIf(!at.dir)("(T387) every tap on a part gives the same page", () =>
       regsAccessNotices(loader, st, subject),
       // a card that fails is part of the page too (the app says so in its place, with Try again): compared as its reason
       // (the live release r-ac5a4e4f734c predates T372's in-force days `n`: every water with an undrawn DFO place fails)
-      salmonCardFor(loader, st, { subject, akey: inputs.key?.akey ?? null }, ON)
+      salmonCardFor(loader, st, { subject, akey: inputs.key?.akey ?? null }, ON, ON)
         .catch((e: unknown) => ({ failed: (e as Error).message }))]);
     return stableJson({ page: freezePage(page, sheetKeysOf(page)), access, salmon });
   }

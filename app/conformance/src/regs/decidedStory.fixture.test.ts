@@ -50,7 +50,7 @@ describe("T216 on the fixture release", () => {
     expect(steps(tc, /region: Region 5$/)[1]).toBe("Keep up to 5 trout and char a day, all kinds together. B.C. Synopsis p.42 ↗ | Replaced | "
       + "Fraser River’s own rule is a closure. A closure wins over an opening.");
     expect(byOf(tc, /^Keep up to 5 trout and char/)).toBe("The rule used instead: No fishing for trout and char, Oct 1–31. B.C. Synopsis p.30 ↗");
-    expect(tc.answer).toBe("Today’s answer: Closed here.");
+    expect(tc.answer).toBe("The answer {day}: Closed here.");
     // two regions, same rank: the stricter limit wins (Region 3's 2 burbot over Region 5's 5)
     const bb = storyOf(rows, /^Burbot/);
     expect(steps(bb, /^Base rules for the region/)).toEqual([
@@ -75,7 +75,7 @@ describe("T216 on the fixture release", () => {
     expect(steps(s, /: Bella Coola/)[0]).toBe("Keep up to 2 cutthroat trout, Dolly Varden/bull trout, brook trout, brown trout, lake trout and rainbow "
       + "trout a day, all kinds together, 25 cm (10 in) or longer, Apr 1–May 31. B.C. Synopsis p.43 ↗ | Sets the answer | "
       + "This water’s own rule wins over the region’s rule.");
-    expect(s.answer).toBe("Today’s answer: 2 a day here.");
+    expect(s.answer).toBe("The answer {day}: 2 a day here.");
   });
 
   it("a spring closure lifted by a listed water's row: Glenn Creek (Region 4), May 1", async () => {
@@ -115,7 +115,7 @@ describe.skipIf(!LIVE)(`T216 on the live release (${LIVE ?? "absent"})`, () => {
       "No fishing in streams, Apr 1-Jun 30: Fraser and Thompson watersheds in Region 5, except the Fraser mainstem", "Lifted here",
       "Williams Lake River’s own rule lifts this rule here. A water’s own rule wins over the region’s rule.", "B.C. Synopsis p.42 ↗",
       "The rule that lifts it: Spring stream closure lifted B.C. Synopsis p.47 ↗"]);
-    expect(s.answer).toBe("Today’s answer: 2 a day here, and they count toward 5 a day in Region 5.");
+    expect(s.answer).toBe("The answer {day}: 2 a day here, and they count toward 5 a day in Region 5.");
   });
 
   it("a closed water: Chimney Creek above Brunson Lake, May 15 — the spring closure decides; the region's limits lose to it", async () => {
@@ -127,6 +127,6 @@ describe.skipIf(!LIVE)(`T216 on the live release (${LIVE ?? "absent"})`, () => {
       + "except the Fraser mainstem B.C. Synopsis p.42 ↗ | Sets the answer | A closure wins over any limit that lets you keep fish."]);
     expect(steps(s, /region: Region 5$/)).toContain("Keep up to 5 burbot a day. B.C. Synopsis p.42 ↗ | Replaced | "
       + "The rule for Fraser and Thompson watersheds in Region 5 is a closure. A closure wins over an opening.");
-    expect(s.answer).toBe("Today’s answer: Closed here.");
+    expect(s.answer).toBe("The answer {day}: Closed here.");
   });
 });

@@ -103,6 +103,9 @@ export interface ReleaseLoader {
    *  `regions`: the bundle regions whose slices to read (a page's card: its own — owner 2026-10-28); none given: every
    *  slice (the Salmon map). Each file is fetched once and shared by every answer that reads it. */
   salmon(regions?: readonly Region[]): Promise<SalmonFacts | null>;
+  /** (T1651) The same read with NO live feed over it (`withLiveSalmon` lays the feed over `salmon` alone): for a start that must
+   *  not wait on the network's DFO feed (`@app/ui/place` `entriesShown`). */
+  shippedSalmon(regions?: readonly Region[]): Promise<SalmonFacts | null>;
   /** (T213) Bait ban / fly fishing only per section and day (`method`), checked against the release's handles; null when
    *  the manifest names none (a release cut before T213). What the map's "Bait & fly" colouring reads. */
   method(): Promise<MethodFacts | null>;
@@ -434,6 +437,8 @@ const WATER_SHARED: DbName = "water-shared";
       salmonMemo.set(asked.join(","), { head, read, facts });
       return facts;
     },
+    // this loader's own `salmon`: the live feed wraps a loader made from this one
+    shippedSalmon: (want) => loader.salmon(want),
     method() {
       if (!method) {
         if (!m.files.method) return Promise.resolve(null);

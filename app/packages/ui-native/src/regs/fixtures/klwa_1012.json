@@ -1190,7 +1190,7 @@
    "elsewhere": [
     "This lake’s rule: 2 a day here. Trout and char other than steelhead you kept anywhere else count toward those 2."
    ],
-   "elsewhereLink": "Fished elsewhere today? ›",
+   "elsewhereLink": "Fished elsewhere on Oct 12? ›",
    "fold": {
     "date": null,
     "name": "Trout and char",
@@ -2836,10 +2836,10 @@
         {
          "a": "Keep 13 more here",
          "at": "elsewhere",
-         "q": "Kept 2 elsewhere today?"
+         "q": "Kept 2 elsewhere on Oct 12?"
         }
        ],
-       "says": "Your own limit, counted across every water in Region 4 you fish today, lakes and streams alike."
+       "says": "Your own limit, counted across every water in Region 4 you fish on Oct 12, lakes and streams alike."
       },
       "year": null
      },
@@ -2985,7 +2985,7 @@
      "line": [
       {
        "open": "multi:r2",
-       "s": "Fishing more than one water today? ›",
+       "s": "Fishing more than one water on Oct 12? ›",
        "t": "link"
       }
      ]
@@ -4129,11 +4129,6 @@
      "text": "How this was decided"
     },
     {
-     "k": "rowTitle",
-     "scope": null,
-     "title": "For northern pike"
-    },
-    {
      "flow": {
       "other": [
        {
@@ -4253,140 +4248,6 @@
         ],
         "tag": "Says the same",
         "tone": "quiet"
-       }
-      ],
-      "quietHead": "Rules that don’t apply here (2)",
-      "result": null,
-      "steps": [
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             379.46,
-             277.74,
-             539.94,
-             324.24
-            ],
-            "pdf": 36,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 36,
-          "printed": 34,
-          "t": "book"
-         }
-        ],
-        "kicker": "Region 4 · base rule",
-        "rule": "z4:invasive_species_notice::invasive_species_notice.r1",
-        "says": [
-         {
-          "s": "No fishing for bass, yellow perch, northern pike and walleye",
-          "t": "text"
-         }
-        ],
-        "tag": null,
-        "tone": "won"
-       }
-      ]
-     },
-     "k": "flow"
-    },
-    {
-     "k": "rowTitle",
-     "scope": null,
-     "title": "For walleye"
-    },
-    {
-     "flow": {
-      "other": [
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             206.94,
-             85.28,
-             333.47,
-             109.78
-            ],
-            "pdf": 36,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 36,
-          "printed": 34,
-          "t": "book"
-         }
-        ],
-        "kicker": "Region 4 · base rule",
-        "rule": "z4:possession_quota::possession_quota.r1",
-        "says": [
-         {
-          "s": "Possession: twice the daily quota",
-          "t": "text"
-         }
-        ],
-        "tag": null,
-        "tone": "won"
-       }
-      ],
-      "otherHead": "Other rules",
-      "quiet": [
-       {
-        "book": [
-         {
-          "bare": true,
-          "box": [
-           {
-            "box": [
-             34,
-             72.53,
-             193.45,
-             97.03
-            ],
-            "pdf": 11,
-            "size": [
-             576,
-             756
-            ]
-           }
-          ],
-          "pdf": 11,
-          "printed": 9,
-          "t": "book"
-         },
-         {
-          "s": " ",
-          "t": "text"
-         },
-         {
-          "bare": true,
-          "pdf": 86,
-          "printed": 80,
-          "t": "book"
-         }
-        ],
-        "kicker": "All of B.C.",
-        "rule": "zp:quota_defaults::quota_defaults.r1",
-        "says": [
-         {
-          "s": "Possession: twice the daily quota",
-          "t": "text"
-         }
-        ],
-        "tag": "Replaced by Region 4",
-        "tone": "lost"
        },
        {
         "book": [
@@ -4424,7 +4285,7 @@
         "tone": "quiet"
        }
       ],
-      "quietHead": "Rules that don’t apply here (2)",
+      "quietHead": "Rules that don’t apply here (3)",
       "result": "So: Closed here.",
       "steps": [
        {
@@ -4848,7 +4709,7 @@
      "k": "para",
      "text": [
       {
-       "s": "Shared with all of Region 4 today.",
+       "s": "Shared with all of Region 4 on Oct 12.",
        "t": "text"
       }
      ]

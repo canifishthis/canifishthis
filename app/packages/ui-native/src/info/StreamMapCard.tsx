@@ -107,7 +107,7 @@ export function StreamMapCard({ model, tiles, theme, palette, basemap, testID = 
         <View testID={`${testID}-map`} accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)}
               style={{ height: STREAM_MAP_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.line }}>
           <MiniMap at={tiles!} palette={palette} theme={theme} camera={camera!} height={STREAM_MAP_HEIGHT} bare creditsChip zoomControls={zoomControls}
-                   view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock} />
+                   view="plain" basemap={basemap} waterLine={{ sections: sections as never, box }} info={info} onError={onError} lockTo={lock} />
           <MapLayersMini palette={palette} testID={`${testID}-layers`} />
         </View>
       )}
@@ -209,7 +209,7 @@ export function StreamPinnedMap({ model, tiles, theme, palette, basemap, width, 
             accessibilityLabel={INFO_MAP_WORDS.streamMap(view.noun)} style={fill ? { flex: 1, overflow: "hidden" } : { height: frame.height, overflow: "hidden" }}>
         {!slot.on && (
         <MiniMap at={tiles} palette={palette} theme={theme} camera={frame.camera} height={frame.height} style={fill ? { flex: 1 } : undefined} bare creditsChip
-                 zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never }} info={info} onError={onError} lockTo={lock}
+                 zoomControls={fill} view="plain" basemap={basemap} waterLine={{ sections: sections as never, box }} info={info} onError={onError} lockTo={lock}
                  modes={STREAM_CARD_MODES} groups={STREAM_CARD_GROUPS} highlight={sections as never} focus selection="dim" />
         )}
         {/* (T1629) the window covered until the browse map has drawn its fit */}

@@ -1,7 +1,8 @@
 /** (T211 part 2) The DFO feed reader: the fetched feed captured, the last capture offline, nothing without one. */
-import { describe, expect, it } from "vitest";
-import { httpSalmonFeed, withLiveSalmon } from "./salmon";
+import { describe, expect, it, vi } from "vitest";
+import { UNPLACED_RETRY_MS, httpSalmonFeed, withLiveSalmon } from "./salmon";
 import { SALMON_FEED_FORMAT, salmonFeedLine, salmonFeedOf, setFailureSink, type SalmonFacts } from "@app/core";
+import { openMiniRelease } from "../sql/drivers/releaseDir";
 
 /** A whole dfo-feed/3, one location (cut from core's salmonFeed.golden.ts). */
 const FEED = {"format": "dfo-feed/3", "at": "2026-10-27T18:00:00Z", "verdicts": [{"s": "closed", "t": "Not opened by DFO: closed to salmon fishing", "d": 1}, {"s": "open", "t": "4 per day (Apr 1\u2013Mar 31)"}, {"s": "closed", "t": "No fishing for coho (Apr 1\u2013Mar 31)"}, {"s": "open", "t": "4 per day, only 2 over 50 cm (Aug 1\u2013Sep 15)"}], "gears": [["No natural bait"]], "locs": {"6:resort": {"r": "6", "sp": [[0, -1], [0, 2], [0, -1], [0, -1], [0, -1]], "g": [0, -1]}}, "unplaced": 0, "regions": {"6": {"name": "Skeena", "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region6-eng.html", "asof": "2026-10-20", "sha256": "x", "changed": "2026-10-27T18:00:00Z", "checked": "2026-10-27T18:00:00Z", "stale": false, "held": null, "failures": 0}}};
@@ -82,6 +83,13 @@ describe("withLiveSalmon", () => {
     expect([a, asked, live.other(), salmonFeedOf(a)?.at]).toEqual([b, 1, "own", FEED.at]);
     expect(withLiveSalmon(loader)).toBe(loader);
   });
+
+  it("(T1651) the loader's `shippedSalmon` stays the release's own: a feed that never answers does not hold it", async () => {
+    const live = withLiveSalmon(openMiniRelease(), { latest: () => new Promise(() => undefined) });
+    const f = await live.shippedSalmon(["2"]);
+    expect([f?.loaded, salmonFeedOf(f)]).toEqual([["2"], null]);
+  });
+
   it("(T1706) a new DFO update drops the answers kept for the older one, for every set of regions", async () => {
     let asked = 0, version = 1;
     const loader = { salmon: async (_r?: readonly string[]) => { asked++; return rel(); } };
@@ -119,6 +127,60 @@ describe("httpSalmonFeed: the unplaced list (T521)", () => {
     const seen: string[] = [];
     const f = await httpSalmonFeed("http://x", mem(), ok(FEED, seen)).latest();
     expect([seen, f?.unplacedRows]).toEqual([["http://x/index.json"], []]);
+  });
+
+  // MUTATION: never ask again -> the page keeps "could not be read" until DFO's next run
+  it("(T1671) a failed read is asked again after two minutes: the page is told, and reads the rows", async () => {
+    vi.useFakeTimers();
+    const undo = setFailureSink(() => undefined);
+    try {
+      let down = true, told = 0;
+      const seen: string[] = [];
+      const fetchImpl = routes({ "/index.json": () => new Response(JSON.stringify({ ...FEED, unplaced: 1 })),
+                                 "/unplaced.json": () => (down ? new Response("down", { status: 503 }) : new Response(JSON.stringify([ROW]))) }, seen);
+      const feed = httpSalmonFeed("http://x", mem(), fetchImpl);
+      feed.onMore!(() => { told += 1; });
+      const live = withLiveSalmon({ salmon: async () => ({ handles: "x", chains: 1, payload: RELEASE as unknown as SalmonFacts["payload"], chainOf: () => 0, loaded: [] }) }, feed);
+      expect(salmonFeedLine(await live.salmon())).toContain("could not be read");
+      down = false;
+      await vi.advanceTimersByTimeAsync(UNPLACED_RETRY_MS);
+      expect([told, seen.filter((u) => u.endsWith("unplaced.json")).length]).toEqual([1, 2]);
+      expect(salmonFeedLine(await live.salmon())).not.toContain("could not be read");
+      await vi.advanceTimersByTimeAsync(10 * UNPLACED_RETRY_MS);
+      expect(seen.length).toBe(3);
+    } finally { undo(); vi.useRealTimers(); }
+  });
+  it("(T1671) still failing: asked at most five times for one feed", async () => {
+    vi.useFakeTimers();
+    const undo = setFailureSink(() => undefined);
+    try {
+      const seen: string[] = [];
+      await httpSalmonFeed("http://x", mem(), routes({ "/index.json": () => new Response(JSON.stringify({ ...FEED, unplaced: 1 })),
+        "/unplaced.json": () => new Response("down", { status: 503 }) }, seen)).latest();
+      await vi.advanceTimersByTimeAsync(20 * UNPLACED_RETRY_MS);
+      expect(seen.filter((u) => u.endsWith("unplaced.json")).length).toBe(5);
+    } finally { undo(); vi.useRealTimers(); }
+  });
+
+  // MUTATION: write whatever is kept -> an offline start answers from the older rules
+  it("(T1671) a retry still open when a newer feed is taken never puts the older one back in the capture", async () => {
+    vi.useFakeTimers();
+    const undo = setFailureSink(() => undefined);
+    try {
+      let asks = 0, end: (r: Response) => void = () => undefined;
+      const store = mem(), newer = { ...FEED, at: `9${FEED.at.slice(1)}`, unplaced: 0 };
+      const feed = httpSalmonFeed("http://x", store, (async (u: string) => {
+        if (u.endsWith("index.json")) return new Response(JSON.stringify({ ...FEED, unplaced: 1 }));
+        return ++asks === 1 ? new Response("down", { status: 503 }) : new Promise<Response>((r) => { end = r; });
+      }) as typeof fetch);
+      await feed.latest();
+      await vi.advanceTimersByTimeAsync(UNPLACED_RETRY_MS);
+      feed.offer!(JSON.stringify(newer));
+      await vi.advanceTimersByTimeAsync(0);
+      end(new Response(JSON.stringify([ROW])));
+      await vi.advanceTimersByTimeAsync(0);
+      expect([(await feed.latest())?.at, (JSON.parse(store.read()!) as { at: string }).at]).toEqual([newer.at, newer.at]);
+    } finally { undo(); vi.useRealTimers(); }
   });
 
   it("a failed read is reported, and the card's feed line says it", async () => {

@@ -26,6 +26,9 @@ import { hitProps } from "./hit";
  *  and the least room it keeps from the window's edges */
 const POPOVER = { width: 344, gap: 6, edge: 16, pad: 12 } as const;
 
+/** the least window height the bottom sheet stands in whole: its title row and the calendar's six weeks (524 px as drawn), a little over */
+const SHEET_ROOM = 530;
+
 type Box = { x: number; y: number; w: number; h: number };
 
 /** the opening button on the page: the one drawn (a page kept mounted off screen has a twin with no box) */
@@ -42,6 +45,8 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now, ancho
   // a resize re-reads the button and the window (the button moves with the layout); the numbers are the browser's own,
   // read together, so the card and the button are placed in one measure
   const resized = useWindowDimensions();
+  // (T1707) a phone held sideways, a zoomed window: too low for the whole sheet, so its body scrolls under the title row
+  const scrolls = larger || resized.height < SHEET_ROOM;
   const titleId = useId();
   const [view, setView] = useState({ width: 0, height: 0 });
   const [at, setAt] = useState<Box | null>(null);
@@ -89,10 +94,10 @@ export function DaySheet({ open, onClose, palette, day, onDay, range, now, ancho
   const top = cardH > 0 && below + cardH > height - POPOVER.edge && above >= POPOVER.edge ? above
     : clamp(below, POPOVER.edge, Math.max(POPOVER.edge, height - POPOVER.edge - cardH));
 
-  // a phone or a narrow window: the phone's bottom sheet, exactly as DaySheet.native.tsx draws it
+  // a phone or a narrow window: the phone's bottom sheet, as DaySheet.native.tsx draws it (a phone app is never held sideways)
   if (!desktop) return (
-    <Sheet open={open} onClose={onClose} title={WORDS.DAY_SHEET_TITLE} palette={palette} scroll={larger}>
-      <View style={{ paddingHorizontal: larger ? 0 : GUTTER, paddingTop: 8 }}>
+    <Sheet open={open} onClose={onClose} title={WORDS.DAY_SHEET_TITLE} palette={palette} scroll={scrolls}>
+      <View style={{ paddingHorizontal: scrolls ? 0 : GUTTER, paddingTop: 8 }}>
         <DayCalendar palette={palette} day={day} onDay={onDay} range={range} now={now} />
       </View>
     </Sheet>

@@ -17,7 +17,7 @@
  * by the system dialog's answer. Without a token our server cannot wake the phone: the app still finds new data itself
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
-import { createElement, useCallback, useContext, useEffect, useMemo, useState, createContext, type ReactNode } from "react";
+import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
 import { findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type AlertNow, type AlertQuantity, type Band,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
@@ -27,7 +27,19 @@ import {
 import { useSeries, useStationReading } from "./hooks/gauge";
 import { useAsync, type Async } from "./async";
 
-export type NotifyPermission = "granted" | "denied" | "undetermined";
+/** (T1764) `asks`: not allowed now, and the phone asks when something is turned on. Android 13+ answers so before it was ever
+ *  asked, after one refusal, and when notifications were turned off in its settings: it does not tell these apart. */
+export type NotifyPermission = "granted" | "denied" | "undetermined" | "asks";
+
+/** The phone's own answer (expo-notifications') as the app's. (T1764) Android says "denied" on a new install too, so a "denied"
+ *  that can still ask is `asks`; an iPhone says "undetermined" there, and never "denied" with a question left. */
+export const notifyPermissionOf = (p: { readonly status: string; readonly canAskAgain?: boolean }): NotifyPermission =>
+  (p.status === "granted" ? "granted" : p.status !== "denied" ? "undetermined" : p.canAskAgain ? "asks" : "denied");
+
+/** (T1764) What a screen says of it. Notifications on and none may come: the phone blocks them (its settings, or a refusal).
+ *  Off: nothing was turned on yet, and the phone asks when something is. */
+export const permissionShown = (p: NotifyPermission | null, on: boolean): Exclude<NotifyPermission, "asks"> | null =>
+  (p !== "asks" ? p : on ? "denied" : "undetermined");
 
 export interface NotifyPlatform {
   /** what the phone allows now (no dialog) */
@@ -134,7 +146,7 @@ export function NotifyRoot({ controls, children }: { controls: NotifyControls | 
 export interface NotificationsVM {
   readonly state: NotifyState;
   /** null while it is read */
-  readonly permission: NotifyPermission | null;
+  readonly permission: ReturnType<typeof permissionShown>;
   readonly asking: boolean;
   /** a setting that could not be saved, said */
   readonly error: string | null;
@@ -159,7 +171,14 @@ export interface NotificationsVM {
   /** (T527) the note on saved alerts this version could not keep has been read */
   dismissRefused(): void;
   openSettings(): void;
+  /** (T1761) the question to put before a switch moves (core `NOTIFY_WORDS.ask`); null: none */
+  readonly ask: NotifyAsk | null;
+  /** its answer: yes does what was pressed, no leaves every switch as it was */
+  answer(yes: boolean): Promise<void>;
 }
+
+/** (T1761, owner 2026-12-22) `off`: everything is about to be turned off. `on`: one thing is turned on while everything is off. */
+export type NotifyAsk = "off" | "on";
 
 /** The notifications' state and actions; null where the app has none (the web, a screen mounted alone). */
 export function useNotifications(): NotificationsVM | null {
@@ -169,6 +188,10 @@ export function useNotifications(): NotificationsVM | null {
   const [permission, setPermission] = useState<NotifyPermission | null>(() => ctx?.permission.get() ?? null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ask, setAsk] = useState<NotifyAsk | null>(null);
+  // what yes does, once: a sheet still sliding out after its answer has nothing left to press
+  const pending = useRef<(() => Promise<void>) | null>(null);
+  const question = (q: NotifyAsk, go: () => Promise<void>) => { pending.current = go; setAsk(q); };
   useEffect(() => {
     if (!c) return;
     setState(c.settings.read());
@@ -208,19 +231,35 @@ export function useNotifications(): NotificationsVM | null {
   }, [ctx]);
 
   if (!c || !state) return null;
+  /** One switch turned on. While all notifications are off it is asked first, but only on a phone that lets the app notify: else
+   *  the phone's own dialog is next, or the page says the phone blocks them. */
+  const turnOn = async (fn: (s: NotifyState) => NotifyState) => {
+    const go = async () => { write((s) => fn(setNotifyOn(true)(s))); await allow(); };
+    if (c.settings.read().on || (await ctx!.permission.read()) !== "granted") await go();
+    else question("on", go);
+  };
   return {
-    state, permission, asking, error, canAppVersion: c.appVersion === true, push: hasPush(c), pushStatus,
+    state, permission: permissionShown(permission, state.on), asking, error, canAppVersion: c.appVersion === true, push: hasPush(c), pushStatus,
     // (re-review) the send that is pending or failed, again: the register while a notification is on (T1116: and the
     // phone's permission granted), else the unregister
     retryPush: () => { c.platform.push?.(pushWanted(state, permission)).catch(reportFailure); },
-    setOn: async (on) => { write(setNotifyOn(on)); if (on) await allow(); },
-    setUpdateReady: async (on) => { write((s) => (on ? setNotifyOn(true)(setReady(true)(s)) : setReady(false)(s))); if (on) await allow(); },
-    setAppVersion: async (on) => { write((s) => (on ? setNotifyOn(true)(setAppVersionNotice(true)(s)) : setAppVersionNotice(false)(s))); if (on) await allow(); },
+    setOn: async (on) => {
+      if (on) { write(setNotifyOn(true)); await allow(); } else question("off", async () => write(setNotifyOn(false)));
+    },
+    setUpdateReady: async (on) => { if (on) await turnOn(setReady(true)); else write(setReady(false)); },
+    setAppVersion: async (on) => { if (on) await turnOn(setAppVersionNotice(true)); else write(setAppVersionNotice(false)); },
     putRule: async (r, seen = null) => { write(put(r, seen)); await allow(); },
-    setRuleOn: async (id, on) => { write(ruleOn(id, on)); if (on) await allow(); },
+    setRuleOn: async (id, on) => { if (on) await turnOn(ruleOn(id, true)); else write(ruleOn(id, false)); },
     removeRule: (id) => write(drop(id)),
     dismissRefused: () => write(dismissRefused),
     openSettings: () => c.platform.openSettings(),
+    ask,
+    answer: async (yes) => {
+      const go = pending.current;
+      pending.current = null;
+      setAsk(null);
+      if (yes) await go?.();
+    },
   };
 }
 
@@ -310,8 +349,8 @@ export interface AlertGauge { readonly station: string; readonly name: string }
  * (T527) "ADD AN ALERT", STEP 1: the release's gauges (`gaugePoints`, read once through the answer path `useAsync`
  * keeps) whose name or number holds every word typed (core `findGauges`); under two letters nothing is listed.
  */
-export function useAlertGauges(source: WaterSource, q: string): Async<readonly AlertGauge[]> {
-  const all = useAsync(() => source.gaugePoints(), "alert-gauge-points", true);
+export function useAlertGauges(source: WaterSource, q: string, /** "Try again" pressed this many times */ attempt = 0): Async<readonly AlertGauge[]> {
+  const all = useAsync(() => source.gaugePoints(), `alert-gauge-points#${attempt}`, true);
   const t = q.trim();
   return useMemo((): Async<readonly AlertGauge[]> => {
     if (all.state !== "ready") return all;

@@ -160,7 +160,7 @@ until the list is empty.
 
 **The minimum app is derived for you.** The release is stamped with the oldest app that can read it: the live
 release's stamp, raised to what the code's data formats need. The rehearsal says the number and which older apps a
-rise leaves behind (they keep the data they hold and say "Update the app to get new regulations"; they never break).
+rise leaves behind (they keep the data they hold and say that new data needs a newer app; they never break).
 You do not pass `--min-app-version` unless you want a higher one.
 
 **Two things on staging may have to go first.** Both are Step 4 commands, run before Step 3 when the rehearsal asks:
