@@ -201,6 +201,14 @@ describe("sideOf / anglerOf", () => {
     const a = view(5, 3351, { label: "Angling closed to guided anglers" }, {}, { book: [[50, 52]] });
     const c = anglerOf(settled({ anglerclosed: [a] }))!;
     expect([c.title, plain(c.items[0]!.what), c.items[0]!.where, c.items[0]!.rule]).toEqual(["⚠ Closed to some anglers", "Angling closed to guided anglers", null, a.key]);
+    expect(c.hot).toBe(false);
+  });
+  // MUTATION: read the words, or any angler closure, as a closure to an age -> the Skeena's weekend zones turn red
+  it("(T1750) hot only where a rule closes the water to an age, read from its stored `closed_to`", () => {
+    const youth = view(6, 3351, { label: "Angling closed to anglers 16 and over" }, { closed_to: { age: ["16_plus"] } });
+    const alien = view(7, 3351, { label: "Angling closed to non-residents" }, { closed_to: { residency: ["non_resident_alien"], guidance: ["non_guided"] } });
+    const hot = (...r: RuleView[]) => anglerOf(settled({ anglerclosed: r }))!.hot;
+    expect([hot(youth), hot(alien), hot(alien, youth)]).toEqual([true, false, true]);
   });
 });
 
