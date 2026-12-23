@@ -6,7 +6,8 @@
  *              it). (T894) The version and its "What's new" come from `app/android/play/<versionCode>.json`, the file
  *              of the very build Play offers (its `availableVersionCode`), never play.json (the last upload, any
  *              track). The button is Play's in-app update: the flexible download, or the immediate, full-screen flow
- *              when new data needs the app.
+ *              when new data needs the app. (T1765) The package is patched (`patches/expo-in-app-updates@0.13.0.patch`):
+ *              it no longer restarts the app by itself when the download ends, it says so; the hook picks the moment.
  *   app-store  iOS, once the listing exists (T88: `EXPO_PUBLIC_APP_STORE_URL`, which build-ios-testflight.sh sets from
  *              ~/.canifishthis/app-store-url): the App Store lookup names the version; (T894) our
  *              `app/ios/<that version>.json` (build-ios-testflight.sh, one per upload) gives its bullets. The button
@@ -74,7 +75,10 @@ export function makeAppUpdater(own: AppVersion): AppUpdatePort | null {
         channel, installed: own.version,
         // (T894) Play decides; app/android/play/<the versionCode Play offers>.json names that build's version and bullets
         // (core storeUpdateCheck), never play.json's last upload on another track
-        check: async () => storeUpdateCheck("play", await (await store()).checkForUpdate(), STORE_FILES),
+        check: async () => {
+          const u = await (await store()).checkForUpdate();
+          return { ...await storeUpdateCheck("play", u, STORE_FILES), ...(u.downloaded ? { downloaded: true } : {}) };
+        },
         start: async ({ immediate }) => {
           const m = await store();
           const u = await m.checkForUpdate();
@@ -83,6 +87,20 @@ export function makeAppUpdater(own: AppVersion): AppUpdatePort | null {
           // immediate only when Play allows it for this update; else the flexible download
           const started = await m.startUpdate(immediate && u.immediateAllowed === true);
           return started ? "downloading" : "none";
+        },
+        follow: (on) => {
+          let stopped = false;
+          const offs: (() => void)[] = [];
+          store().then((m) => {
+            if (stopped) return;
+            offs.push(m.addUpdateListener("updateCancelled", () => on("stopped")),
+                      m.addUpdateListener("updateDownloaded", () => on("downloaded")));
+          }).catch(reportFailure);
+          return () => { stopped = true; offs.forEach((off) => off()); };
+        },
+        // the package installs a downloaded update on its next start (its own `requestCompleteUpdate`)
+        finish: async () => {
+          if (!await (await store()).startUpdate(false)) throw new Error("Google Play had no downloaded update to install");
         },
       };
     }

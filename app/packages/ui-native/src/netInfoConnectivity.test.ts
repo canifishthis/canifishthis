@@ -101,3 +101,48 @@ describe("(T231) metered: cellular or an expensive connection holds a large down
     expect(heard).toEqual([true, false]);
   });
 });
+
+describe("(T1765) the iPhone's own word: another phone's hotspot is mobile data", () => {
+  /** iOS as a test says it: the connection's cost, changed by `set` */
+  function phone(costs: boolean) {
+    const on = new Set<(c: boolean) => void>();
+    return { set: (c: boolean) => { costs = c; on.forEach((f) => f(c)); }, listeners: () => on.size,
+             cost: { costsData: () => costs, watch: (f: (c: boolean) => void) => { on.add(f); return () => { on.delete(f); }; } } };
+  }
+  const wifi: NetInfoStateLike = { isConnected: true, type: "wifi" };
+  /** a NetInfo that says its present state to each new listener, as the real one does */
+  function netInfo(state: NetInfoStateLike) {
+    const on = new Set<(s: NetInfoStateLike) => void>();
+    const ni: NetInfoLike = { addEventListener(f) { on.add(f); f(state); return () => { on.delete(f); }; } };
+    return { ni, set: (s: NetInfoStateLike) => { state = s; on.forEach((f) => f(s)); } };
+  }
+
+  it("a hotspot, which NetInfo calls Wi-Fi, is metered; home Wi-Fi is not", async () => {
+    const both = async (costs: boolean) => {
+      const c = netInfoConnectivity(() => netInfo(wifi).ni, phone(costs).cost);
+      return [await c.meteredNow!(), c.metered!()];
+    };
+    expect([await both(true), await both(false)]).toEqual([[true, true], [false, false]]);
+  });
+
+  it("from home Wi-Fi to a hotspot and back, with no word from NetInfo: each change is told once", () => {
+    const p = phone(false), c = netInfoConnectivity(() => netInfo(wifi).ni, p.cost);
+    const heard: boolean[] = [];
+    const off = c.watchMetered!((m) => heard.push(m));
+    p.set(true); p.set(true);
+    expect(c.metered!()).toBe(true);
+    p.set(false);
+    off();
+    p.set(true);
+    expect(heard).toEqual([true, false]);
+  });
+
+  it("the phone's own mobile data, said by both in either order, is one change", () => {
+    const p = phone(false), n = netInfo(wifi), c = netInfoConnectivity(() => n.ni, p.cost);
+    const heard: boolean[] = [];
+    c.watchMetered!((m) => heard.push(m));
+    n.set({ isConnected: true, type: "cellular" }); p.set(true);
+    p.set(false); n.set(wifi);
+    expect(heard).toEqual([true, false]);
+  });
+});

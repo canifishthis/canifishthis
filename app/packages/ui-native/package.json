@@ -17,6 +17,7 @@
   },
   "peerDependencies": {
     "@react-native-community/netinfo": "12.0.1",
+    "expo": "*",
     "expo-file-system": "*",
     "react": "*",
     "react-native": "*",

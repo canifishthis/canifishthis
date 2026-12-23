@@ -1,0 +1,36 @@
+# T1765 — The app's own update: "No thanks", no restart over your typing, and an iPhone's hotspot
+
+Status: IN PROGRESS — the pull request below
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1765 | The app's own update: "No thanks", no restart over your typing, and an iPhone's hotspot | IN PROGRESS | — | the pull request; the phone checks below in the release pass |
+
+Release: this release
+Affects: both apps
+
+Source: the bug hunt of 2026-12-23, round 19 (phone tests 34 and 36).
+
+| ref | what was wrong | fix |
+|---|---|---|
+| r19-native-1 (Android) | Update, then "No thanks" on Google's screen: the bell said "Downloading the update" and had no Update button | the app hears Google Play's answer (refused, cancelled, or a failed download), and the button comes back |
+| r19-native-3 (Android) | the app restarted by itself when the download ended, over a visit being typed | the Play package no longer restarts the app. The app does, once no spot, visit, alert or report is being written and no camera, photo or permission screen is open |
+| r19-native-2 (iPhone) | another phone's hotspot counted as Wi-Fi, so "Wi-Fi only" was not kept | the app asks iOS itself whether the connection costs data, and hears each change |
+
+## Owner
+
+- [x] 2026-12-23 — Are these three bugs? Yes to each on the All findings page, with no note.
+
+## Notes
+
+- For r19-native-3 the page gave two ways: "The app waits until you are done, or shows 'Restart now'." Built: it waits. No new
+  words, so nothing to agree. The bell's "The app restarts when it is ready." stays true.
+- A downloaded update that still waits when the app is closed is installed at the next opening.
+- iOS has one answer for a hotspot and for Low Data Mode, and holds big downloads for both. So home Wi-Fi with Low Data Mode on
+  now counts as mobile data too, and the first download then says "You are on mobile data."
+- The patch of `expo-in-app-updates` is checked by `app/tools/in-app-updates-patch.test.ts` in the installed package.
+
+## Test on the Mac
+
+Before the merge: only that both apps still compile (Kotlin in the patch, Swift in `modules/bg-download`); a cloud thread cannot.
+In the release pass: phone tests 34 (hotspot) and 36 (an update from Google Play) of the bug hunt.

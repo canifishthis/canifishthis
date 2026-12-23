@@ -107,7 +107,8 @@
     },
     "patchedDependencies": {
       "react-native-pdf@7.0.5": "patches/react-native-pdf@7.0.5.patch",
-      "@rnmapbox/maps@10.3.19": "patches/@rnmapbox__maps@10.3.19.patch"
+      "@rnmapbox/maps@10.3.19": "patches/@rnmapbox__maps@10.3.19.patch",
+      "expo-in-app-updates@0.13.0": "patches/expo-in-app-updates@0.13.0.patch"
     }
   }
 }
