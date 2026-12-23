@@ -176,7 +176,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
     // (T716) the lift's open shown, or (no lift) opened now — through the one opener either way; nothing
     // opened (overtaken, stale) puts the cue out (`tapAhead`)
     await tap.click(featureId, where(lat, lon), tapView);
-  }, [tab, flowParam, col.runsFeed, regsPrefetch, tap, winOpen]);
+  },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `opensWater` reads exactly these
+    [tab, flowParam, tap, regsPrefetch, col.runsFeed, infoDepth, winOpen]);
   /** What More's Data block reads (T167: the only place a source's date and freshness are drawn): the release's dates, the pair, the feed's age. */
   const inseasonFetchedAt = useContext(InSeasonContext).data?.feed.fetchedAt ?? null;
   const dataFacts = {
@@ -226,7 +228,8 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                     data={{ ...dataFacts, newRelease: syncState.newRelease,
                             // (T231) the update service's sources and download, for the Updates row
                             updates: syncState.updates
-                              ? { sources: syncState.sources, release: syncState.updates.release } : null,
+                              ? { sources: syncState.sources, release: syncState.updates.release,
+                                  needsApp: syncState.updates.needsApp ?? null } : null,
                           }}
                     // (T231, T298) a phone downloads whole sets: the mobile-data setting (Always / Ask / Wi-Fi only)
                     metered={syncState.updates && syncState.setMobileData && Platform.OS !== "web"
@@ -332,9 +335,9 @@ export function BrowseHost({ nav, col, search, rail, palette, theme, themeName, 
                      // and does nothing else (owner 2026-10-22 late): no water opens under it, no pin drops
                      onPressFeature={wideSearch ? undefined : onPressFeature}
                      onPressStart={wideSearch ? undefined : onPressStart}
-                     // (T173) a fish obstacle mark (drawn only while its Layers switch is on, Map tab only): its sheet,
-                     // and no water opens under it
-                     onPressObstacle={wideSearch || winOpen || tab !== "map" ? undefined : onObstacle}
+                     // (T173) a fish obstacle mark (drawn only while its Layers switch is on): its sheet, and no water opens
+                     // under it. (T1681) On every map tab, since the switch is offered on each
+                     onPressObstacle={wideSearch || winOpen ? undefined : onObstacle}
                      // (T1194) a gauge dot (Conditions tab only; the dots on the Map tab's Temperature choice stay as they were):
                      // that gauge's own screen, asked before the water
                      onPressGauge={gaugeTapOn({ tab, wideSearch }) && !winOpen ? onPressGauge : undefined}

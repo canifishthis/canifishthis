@@ -5,7 +5,8 @@
  * with `f: 1` (`deliver.salmon.verdict_on`, the worker's `salmon.ts`); the Salmon card collects DFO's words of those
  * verdicts on the page's drawn chains that day (`SalmonCardVM.finfish`, core `finfishToday`). Here the provincial page
  * is closed from them, the way a closed day of the book draws it (`keepOf`): the status and the header dot closed, the
- * year strip's word closed, DFO's words as the closed banner, no rows, no Other fish, no Possession, no Licence tab.
+ * year strip's word closed, DFO's words as the closed banner, no rows, no Other fish, no Possession, no Licence tab,
+ * no gear and no methods (T1678: the Nitinat said closed to all fishing, then "Allowed: Angling (rod and line)").
  * Nothing about the provincial rules themselves changes: the next day DFO's closure does not hold, the page is its own.
  *
  * (T1658, owner 2026-12-22: marked a bug) AND THE PAGE'S YEAR HOLDS ITS DATES. The closure was laid over the shown day alone, so
@@ -40,7 +41,8 @@ export function closeForFinfish(regs: RegsPage, finfish: readonly string[], year
   const keep = { ...k, strip, banner, caveats, groups: [], plainRows: [], trout: null, otherFish: null, otherFishKey: [], possession: null,
                  order: keepOrder({ strip: !!strip, inherited: !!k.inherited, banner: true, caveats, rows: [],
                                     otherFish: false, possession: false, whereNot: !!k.whereNot }) };
-  return { ...page, status: "closed", header: { ...page.header, dot: "closed" }, keep, licence: null, sheet: looksAlone(page.sheet) };
+  const header = { ...page.header, dot: "closed" as const, tabs: page.header.tabs.filter((t) => t.tab !== "licence") };
+  return { ...page, status: "closed", header, keep, licence: null, gear: null, methods: null, sheet: looksAlone(page.sheet) };
 }
 
 /** (T1781) The page's sheets on a day DFO closes it: a fish's picture key opens what the fish looks like, with no Sources tab, and

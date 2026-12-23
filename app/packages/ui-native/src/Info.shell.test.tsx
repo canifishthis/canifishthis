@@ -13,7 +13,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { parseRunTimingIndex, RUN_WORDS, RunTimingFacts, type PaintDoc, type RunsDoc, type StatusIndex } from "@app/core";
+import { decodeLakeFacts, parseRunTimingIndex, RUN_WORDS, RunTimingFacts, type PaintDoc, type RunsDoc, type StatusIndex } from "@app/core";
 import { parseManifest, type RunTimingSource } from "@app/data";
 import { makeFixtureSource } from "@app/data/fixture";
 import { HOME, openWater, reduce, type PairingInput, type Route, type StatusSource } from "@app/ui";
@@ -25,11 +25,14 @@ vi.mock("./MapScreen", async () => {
   const Drawn = ({ k, on }: { k?: string; on?: (k: string) => void }) => { useEffect(() => { if (k !== undefined) on?.(k); }, [k, on]); return null; };
   return {
   MapScreen: (p: { lookKey?: string; onLookDrawn?: (k: string) => void; runs?: { slots: readonly number[]; pentad: number } | null; modes?: { stream: string; basin: string };
-                   onPressFeature?: (l: string, id: number) => void; corner?: ReactNode }) =>
+                   onPressFeature?: (l: string, id: number) => void; corner?: ReactNode;
+                   onPressObstacle?: unknown; onMoved?: (at: { lon: number; lat: number; zoom: number }) => void }) =>
     <View>
       <Drawn k={p.lookKey} on={p.onLookDrawn} />
       {p.corner}
       <Text testID="map-runs">{p.runs ? `${p.runs.slots.join(",")}:${p.runs.pentad}` : "no runs"}</Text>
+      <Text testID="map-obstacle">{p.onPressObstacle ? "asked" : "not asked"}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="zoom the map out" onPress={() => p.onMoved?.({ lon: -122, lat: 49, zoom: 7 })}><Text>out</Text></Pressable>
       <Text testID="map-modes">{`${p.modes?.stream} ${p.modes?.basin}`}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="tap the map"
                  onPress={() => { void p.onPressFeature?.("streams", 15); }}><Text>map</Text></Pressable>
@@ -199,5 +202,39 @@ describe("(T1189) run timing is read when asked, by the one hook, from either wa
     mount(reduce(HOME, openWater({ item: item as never, part: null, view: "info" })));
     await waitFor(() => expect(asks.n).toBe(1));
     await screen.findByTestId("water-info");
+  });
+});
+
+describe("(T1681) a tap on every map tab", () => {
+  // one surveyed lake, so the release has a Depth map to pick (the bytes `T1506.facts-window.test.tsx` reads)
+  const LAKES = decodeLakeFacts(Uint8Array.from([0x42, 0x43, 0x4c, 0x4b, 2, ...H.match(/../g)!.map((x) => parseInt(x, 16)), 0, 2, 12, 2, 0,
+                                                 0xd0, 0x2f, 0xb3, 0x0f, 2, 1, 1, 0, 0, 0, 0]), H);
+  const mount = () => render(
+    <GestureHandlerRootView>
+      <Shell source={{ ...makeFixtureSource(), lakeFacts: async () => LAKES }} palette={LIGHT} theme="light" themeName="light" onTheme={() => {}}
+             tiles={{ atlas: "a", basemap: "b" } as never} initialRoute={HOME}
+             status={STATUS} pairing={PAIRING} runTiming={FEED} runSpeciesStore={{ read: () => null, write: () => {} }} />
+    </GestureHandlerRootView>);
+
+  it("a fish obstacle mark is asked on Rules, Conditions and Facts alike", async () => {
+    mount();
+    const seen: string[] = [];
+    for (const name of ["Rules", "Conditions", "Facts"]) {
+      act(() => { fireEvent.click(screen.getByRole("tab", { name })); });
+      await waitFor(() => expect(screen.getByRole("tab", { name }).getAttribute("aria-selected")).toBe("true"));
+      seen.push(`${name} ${screen.getByTestId("map-obstacle").textContent}`);
+    }
+    expect(seen).toEqual(["Rules asked", "Conditions asked", "Facts asked"]);
+  });
+
+  it("Facts, zoomed out, from Runs to Depth: a tap opens the water (it still followed the Runs map's rule)", async () => {
+    mount();
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "Facts" })); });
+    await waitFor(() => expect(screen.getByTestId("map-runs").textContent).toBe("6:58"));
+    act(() => { fireEvent.click(screen.getByLabelText("zoom the map out")); });
+    act(() => { fireEvent.click(screen.getByRole("radio", { name: "Depth: lakes with a depth survey" })); });
+    await act(async () => { fireEvent.click(screen.getByLabelText("tap the map")); });
+    slidOut();
+    expect(await screen.findByTestId("water-info")).toBeTruthy();
   });
 });

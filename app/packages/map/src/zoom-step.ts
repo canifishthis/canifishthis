@@ -27,6 +27,8 @@ export function pendingZoom() {
       last = { target, at: now };
       return target;
     },
+    /** (T1681) a press's ease is still running: the zoom on screen is on its way to another */
+    pending: (now: number): boolean => last !== null && now - last.at < PENDING_MS,
     reset(): void { last = null; },
   };
 }

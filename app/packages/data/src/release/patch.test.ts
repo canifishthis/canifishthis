@@ -135,8 +135,8 @@ describe("install (T1447): an update downloads the patch for the tiles it holds"
     const m2 = manifest("r-2", B, NEW, PATCH);
     const h1 = { release: "r-1", tiles: A, basemap: null, files: { core: sha256Hex(CORE) } };
     expect(bigFiles(m2, h1).map((b) => b.patch?.url ?? null)).toEqual([PATCH_URL]);
-    expect(queueItems(m2, h1, "https://r2.test/").filter((q) => q.file === "tiles").map((q) => [q.url, q.bytes]))
-      .toEqual([[`https://r2.test/${PATCH_URL}`, PATCH.length]]);
+    expect(queueItems(m2, h1, "https://r2.test/").filter((q) => q.file === "tiles").map((q) => [q.url, q.bytes, q.instead]))
+      .toEqual([[`https://r2.test/${PATCH_URL}`, PATCH.length, `https://r2.test/${tileUrl(B)}`]]);
     // another tile version held (or none): the whole archive, as before
     expect(bigFiles(m2, { ...h1, tiles: `${H}.cccccccccccc` }).map((b) => b.patch ?? null)).toEqual([null]);
     expect(bigFiles(m2, null).map((b) => b.patch ?? null)).toEqual([null]);
