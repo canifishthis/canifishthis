@@ -191,16 +191,16 @@ SHEL100-103). The owner accepted it at low confidence; no map, gazetteer or DFO 
 `found_name_calls.json` accept stays. If a source names another stream "Sheldens Creek", recheck this first; never
 treat it as confirmed in audits or matching.
 
-## Zymoetz (Copper) River: which power line crossing, and where Zymoetz Canyon is (open)
+## Zymoetz (Copper) River: which power line crossing, and where Zymoetz Canyon is (6.1 km, no sign seen)
 
-Owner, 2026-12-22, on moving the Jan 1-June 15 line to the first crossing: "this is tricky could we add this with the evidence
-to the gotchas?  but i will keep as tehe doc has", then "i might have changed my mind can you undo it". On the all-year canyon
-signs: "add to gotchas like last one but this is hard." So both are open, and both pins stay until he answers.
+Owner, 2026-12-22, shown the evidence below: move the Jan 1-June 15 line to the first power line crossing ("Yes, move it"), and
+the canyon signs are "In the gorge above the 6 km power line". His note: "this is tricky could we add this with the evidence to
+the gotchas both sides should be represented." He had first kept 18.3 km, then asked to undo it.
 Region 6, printed p.54 (PDF 60):
 "No Fishing between fishing boundary signs in Zymoetz Canyon", and "No Fishing upstream of fishing boundary sign at the
 transmission line crossing (located downstream of Zymoetz Canyon), Jan 1-June 15". Nobody has seen a photo of either sign.
 
-**The app now:** both rules start at the owner's pin of 2026-08-09, 18.3 km up (`zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign`),
+**Until the data changes:** both rules start at the owner's pin of 2026-08-09, 18.3 km up (`zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign`),
 and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line crosses the river at 6.1, 18.3, 21.3 and
 46.9 km (OpenStreetMap way 293843041), so a pin on "the crossing" can look right at the wrong one.
 
@@ -215,9 +215,9 @@ and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line cros
   a hand-drawn map, hatches the signed canyon between Eight Mile and McNeil creeks. It is older than the Jan 1-June 15 rule.
 - The river is narrow again just above the 21.3 km crossing. No source ties that place to either rule.
 
-**What is at stake:** if the sign is at 6.1 km, 12.2 km reads open Jan 1-June 15 and should not. If the canyon signs are in
-the lower gorge, about 2.3 km more reads open all year. The question is with the owner,
-and in `BOOK-QUESTIONS.md` for the Skeena office: do not move either point without his answer.
+**What he picked:** the Jan 1-June 15 closure starts at 6.1 km (12.2 km more is closed), and about 2.3 km of the lower gorge closes
+all year. The 18.3-19.4 km stretch stays closed all year too, until the Skeena office says where the signs are
+(`BOOK-QUESTIONS.md`). That is the stricter reading of both rows; if the 1978 map is right, the app closes too much.
 
 ## The Kasiks "Upper Pool" is a place we inferred
 
