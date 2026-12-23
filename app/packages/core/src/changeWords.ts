@@ -1,0 +1,98 @@
+/**
+ * (T1824) THE EXPECTED CHANGE IN PLAIN WORDS, for a reader whose first language is not English (owner 2026-12-23: "the text here is very long
+ * maybe we should make it smaller and collapsed and have it open", and of the first short lines "confusing way to say it. everythign should be
+ * written as if esl is using it"). One short sentence stands on the page (his pick of 2026-12-23); what it leaves out is in the fold under it.
+ * A ratio to today's flow is said as water: "about 60% more water than today", never "1.6×" or "60% of today's flow".
+ */
+import { CHANGE_POLICY, STEADY_RATIO, changeKind, changeRatio, isoDayNumber, round5, saidDir, type ChangeEnd, type RunChange, type SourceChange } from "./change";
+import { MONTHS, WEEKDAY_NAMES, catchmentLabel, confidenceSentence, nearbyGauges, standing } from "./flow";
+import { standingHeadline } from "./standing";
+import { interval, type Estimate } from "./trust";
+
+export const CHANGE_WORDS = {
+  /** the fold under the short line */
+  more: "More details",
+  little: "The river stays about the same.",
+  /** the joined line's name in the chart's key, beside each forecast's own */
+  joined: "Both together",
+} as const;
+
+/** How much water a ratio to today is: "60% more", "3 times as much", "the same". `water`: said with its noun, "60% more water". */
+function amount(r: number, water = false): string {
+  const w = water ? " water" : "";
+  if (r >= 100) return `more than 100 times as much${w}`;
+  if (r >= CHANGE_POLICY.riseRatio) return `${r < 20 ? Math.round(r) : round5(r)} times as much${w}`;
+  if (r >= 1.025) return `${round5((r - 1) * 100)}% more${w}`;
+  if (r > 0.975) return `the same${w}`;
+  return `${Math.min(95, round5((1 - r) * 100))}% less${w}`;
+}
+
+/** "about 60% more than today", "about 3 times as much water as today", "about the same as today" */
+export function waterThanToday(r: number, water = false, when: "today" | "now" = "today"): string {
+  const said = r > 1 / STEADY_RATIO && r < STEADY_RATIO ? amount(1, water) : amount(r, water);
+  return `${r >= 100 ? "" : "about "}${said} ${/% (more|less)/.test(said) ? "than" : "as"} ${when}`;
+}
+
+/** "today", "tomorrow", "on Friday" within the week, "on Friday, January 1" further out; `by` for "by Friday" */
+function dayWords(iso: string, today: string, before: "on" | "by"): string {
+  const n = isoDayNumber(iso) - isoDayNumber(today);
+  const [, m, d] = iso.split("-").map(Number) as [number, number, number];
+  const day = n === 0 ? "today" : n === 1 ? "tomorrow" : `${WEEKDAY_NAMES[new Date(isoDayNumber(iso) * 86_400_000).getUTCDay()]}${n > 1 && n < 7 ? "" : `, ${MONTHS[m - 1]} ${d}`}`;
+  return n === 0 || n === 1 ? (before === "by" ? `by ${day}` : day) : `${before} ${day}`;
+}
+
+const cap = (t: string) => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
+
+/** The ends a run is said by, in the order they come: its highest, its lowest, or both. */
+function endsOf(c: RunChange): readonly { readonly high: boolean; readonly end: ChangeEnd }[] {
+  const dir = saidDir(c), high = { high: true, end: c.peak }, low = { high: false, end: c.trough };
+  return dir === "steady" ? [] : dir === "rise" ? [high] : dir === "fall" ? [low]
+    : isoDayNumber(c.peak.day) <= isoDayNumber(c.trough.day) ? [high, low] : [low, high];
+}
+
+/** The change in one short sentence: "On Friday the river has the most water: about 60% more than today." */
+export function changeBrief(c: RunChange, today: string): string {
+  return endsOf(c).map(({ high, end }) => {
+    const now = end.day === today;                    // an end on the day itself is still to come: compared with the water now
+    const day = now ? "Later today" : cap(dayWords(end.day, today, "on"));
+    return `${day}${day.includes(",") ? "," : ""} the river has the ${high ? "most" : "least"} water: ${waterThanToday(end.ratio, false, now ? "now" : "today")}.`;
+  }).join(" ") || CHANGE_WORDS.little;
+}
+
+/** What the short line leaves out, a sentence each: how it is for the time of year, how it ends, what each forecast says and where one stops. */
+export function changeMore(c: SourceChange, parts: readonly { model: string; change: RunChange }[], today: string): readonly string[] {
+  const out: string[] = [];
+  const said = endsOf(c), last = said[said.length - 1], lastDay = c.days[c.days.length - 1]?.[0];
+  if (last?.end.percentile !== undefined) out.push(`${standingHeadline(standing(last.end.percentile))}.`);
+  if (last) {
+    const { high, end } = last, level = high ? "high" : "low";
+    if (end.back) out.push(`The water is back ${high ? "down" : "up"} ${dayWords(end.back, today, "by")}.`);
+    else if (end.until) out.push(`The water is still ${level} when the ${c.models.filter((m) => c.reach[m] === end.until).join(" and ")} forecast ends.`);
+    else if (end.day === lastDay) out.push(`The water is still ${high ? "rising" : "falling"} on the last day shown.`);
+    else if (high) out.push("The water stays high after that.");
+  }
+  if (parts.length > 1) for (const p of parts) { const b = changeBrief(p.change, today); out.push(`${p.model} forecast: ${b.charAt(0).toLowerCase()}${b.slice(1).replaceAll(": ", ", ")}`); }
+  const ends = c.models.length > 1 ? c.models.flatMap((m) => (c.reach[m] ? [{ m, day: c.reach[m]! }] : [])) : [];
+  const far = Math.max(...ends.map((e) => isoDayNumber(e.day)));
+  const stay = ends.filter((e) => isoDayNumber(e.day) === far).map((e) => e.m);
+  for (const e of ends) if (isoDayNumber(e.day) < far) out.push(`The ${e.m} forecast ends ${dayWords(e.day, today, "on")}. After that, the line is ${stay.join(" and ")} alone.`);
+  return out;
+}
+
+/**
+ * This spot's change, worked out from nearby gauges (so it has no day of its own): the short sentence and its fold. `ends`: the spot's rank
+ * today and at the extreme, where both are known.
+ */
+export function spotChange(e: Estimate, ends: { from: number; to: number } | undefined, areaKm2: number | null): { readonly line: string; readonly more: readonly string[] } {
+  const r = changeRatio(e.percentile), [lo, hi] = interval(e).map((p) => changeRatio(p / 100)) as [number, number];
+  const steady = changeKind(r) === "steady", [a, b] = [amount(lo, true), amount(hi, true)];
+  return {
+    line: steady ? CHANGE_WORDS.little : `In the next ${CHANGE_POLICY.days} days the river can have ${waterThanToday(r, true)}.`,
+    more: [
+      ...(ends && !steady ? [`${standingHeadline(standing(ends.to))}.`] : []),
+      `It could be ${a === b ? `about ${a}` : `from ${a} to ${b}`}.`,
+      `${confidenceSentence(e.plusMinus, "forecast")} It comes from ${nearbyGauges(e.donors)}.`,
+      ...(areaKm2 === null ? [] : [`${catchmentLabel(areaKm2)} of land drains to this spot.`]),
+    ],
+  };
+}

@@ -19,7 +19,7 @@
 // `standing` comes from core rather than being restated here. A second copy of the
 // thresholds is a second answer to "is this river low", and the feed and the sheet
 // would eventually disagree about the same reading (AGENTS rule 23).
-import { FeedNeedsNewerApp, readingCurrentNow, readingCurrentUntil, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
+import { FeedNeedsNewerApp, readingCurrentNow, readingCurrentUntil, localDate, nextBcMidnight, gaugeFeedRefusal, runOffered, isFeedTooNew, parseSemver, reportFailure, reportOnce, shownParameter, standing,
          type FeedGate, type GaugeFeedFile, type SourceChange, now as clockNow, trimTrailingSlashes } from "@app/core";
 import type { Aged, Forecast, Parameter, Reading, StationId } from "../index";
 import type { AheadDays, StationChange } from "../panel";
@@ -73,6 +73,12 @@ interface IndexFile {
   stations: Record<string, {
     percentile: number | null;
     observedAt: string | null;
+    /**
+     * (T1685) A quantity's own time, only where its newest number is older than `observedAt` (publish.py `own_stamps`): the
+     * newest row of 40 stations has the level and not yet the flow. Each is judged by its own.
+     */
+    dischargeAt?: string;
+    levelAt?: string;
     /**
      * (T550) the station was not answered this run: its last good entry is carried (`staleSince`: the first run that
      * carried it) while its reading is younger than the worker's carry limit. The publisher writes an entry whose
@@ -135,27 +141,85 @@ interface IndexFile {
  * `observedAt` (its last report is still said) and loses what only a current reading carries: the percentiles, which
  * quantities it reports, the temperature. The worker wrote those while the reading was young; an index held, kept or
  * never refreshed would otherwise show them as live for ever. Forecast fields are other sources' and stay. Returns the
- * same object when nothing changes.
+ * same object when nothing changes. (T1685) A flow or a level with its own time, and the water temperature, go by theirs.
+ *
+ * (T1689) AND ITS FORECAST DAYS COUNT FROM TODAY. `ahead` is keyed by days after the publisher's day; read after B.C. midnight (a kept
+ * index, or the hour before the first run of the day) key "1" is today, shown as tomorrow. It is keyed again here, once for every
+ * reader: a day that has passed is dropped, and one the index does not reach is absent.
  */
 export function ageIndex(idx: IndexFile | null, nowMs: number): IndexFile | null {
   if (!idx) return idx;
   const kept = aged.get(idx);
   if (kept && nowMs >= kept.from && nowMs <= kept.until) return kept.out;   // nothing has crossed the line since
   let out: IndexFile["stations"] | null = null;
-  let until = Infinity;
-  for (const [id, s] of Object.entries(idx.stations)) {
-    const last = readingCurrentUntil(s.observedAt);
-    if (last === null || nowMs <= last) { if (last !== null) until = Math.min(until, last); continue; }
+  let until = nextBcMidnight(nowMs) - 1;   // the days ahead count from another day then
+  const today = dayNumber(localDate(nowMs)), published = centreDay(idx.fetchedAt);
+  for (const [id, entry] of Object.entries(idx.stations)) {
+    const s = daysFrom(entry, today, published);
+    if (s !== entry) (out ??= { ...idx.stations })[id] = s;
+    const old = (stamp: string | null | undefined): boolean => {
+      const last = readingCurrentUntil(stamp);
+      if (last === null) return false;
+      if (nowMs > last) return true;
+      until = Math.min(until, last);
+      return false;
+    };
+    if (!old(s.observedAt)) {
+      const parts = { discharge: old(s.dischargeAt), level: old(s.levelAt), temperature: old(s.temperatureAt) };
+      if (parts.discharge || parts.level || parts.temperature) (out ??= { ...idx.stations })[id] = without(s, parts);
+      continue;
+    }
     // already stripped (the publisher's own age gate wrote it so): nothing to take away
     if ((s.percentile ?? null) === null && s.discharge === undefined && s.level === undefined && s.reports === undefined
         && s.temperatureC === undefined && s.temperatureAt === undefined && s.temperatureBand === undefined) continue;
     out ??= { ...idx.stations };
-    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, ...rest } = s;
+    const { discharge: _d, level: _l, reports: _r, temperatureC: _t, temperatureAt: _ta, temperatureBand: _tb, dischargeAt: _da, levelAt: _la,
+            ...rest } = s;
     out[id] = { ...rest, percentile: null };
   }
   const res = out ? { ...idx, stations: out } : idx;
   aged.set(idx, { out: res, from: nowMs, until });   // the same answer while no station crosses the line (the clock only runs forward)
   return res;
+}
+/** A calendar day ("YYYY-MM-DD") as a count of days. */
+const dayNumber = (iso: string): number => Math.round(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000);
+/** The Forecast Centre's day (Pacific standard time all year, UTC-8: the publisher's `change.py`) of an instant; null: no time. */
+const centreDay = (iso: string | null | undefined): number | null => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? Math.floor((t - 8 * 3_600_000) / 86_400_000) : null;
+};
+/**
+ * (T1689) One station's `ahead` keyed by days after `today`. The day it was written for is the day before `aheadDays.from`; an entry
+ * without that list (no flow record) goes by when it was read. An unknown day, or the same one, leaves it as it is. The block stays, empty,
+ * when every day has passed: its absence means "no record to rank against" (`aheadWhy`).
+ */
+function daysFrom(s: IndexFile["stations"][string], today: number, published: number | null): IndexFile["stations"][string] {
+  if (!s.ahead) return s;
+  const base = s.aheadDays ? dayNumber(s.aheadDays.from) - 1 : centreDay(s.staleSince) ?? published;
+  if (base === null || !Number.isFinite(base) || base === today) return s;
+  const ahead: NonNullable<typeof s.ahead> = {};
+  for (const [n, day] of Object.entries(s.ahead)) {
+    const h = Number(n) + base - today;
+    if (h >= 1) ahead[String(h)] = day;
+  }
+  return { ...s, ahead };
+}
+/** (T1685) one station's entry less the parts whose own time is past: the same rule as the publisher's `age_gate` */
+function without(s: IndexFile["stations"][string], old: { discharge: boolean; level: boolean; temperature: boolean }): IndexFile["stations"][string] {
+  const r = { ...s };
+  for (const q of ["discharge", "level"] as const) {
+    if (!old[q]) continue;
+    delete r[q];
+    delete r[`${q}At`];
+    if (r.reports) r.reports = r.reports.filter((x) => x !== q);
+    if (r.parameter === q) {   // the station shows its other quantity, if that one is still reported
+      const other = q === "discharge" ? "level" : "discharge", shows = r.reports?.includes(other) === true;
+      r.percentile = shows ? r[other] ?? null : null;
+      if (shows) r.parameter = other;
+    }
+  }
+  if (old.temperature) { delete r.temperatureC; delete r.temperatureAt; delete r.temperatureBand; }
+  return r;
 }
 /** per raw index: its aged copy and the span of instants it holds for (so a poll gets the same object, and a later tick re-judges) */
 const aged = new WeakMap<object, { out: IndexFile; from: number; until: number }>();
@@ -167,7 +231,8 @@ export interface StationFile {
   /** (T315) This answer is the phone's kept copy (`./history`), not a read of the network. Never in a published file. */
   kept?: true;
   station: string;
-  now: { discharge: number | null; level: number | null; at: string | null;
+  /** `dischargeAt` / `levelAt` (T1685): that quantity's own time, where it is older than `at` (`IndexFile`) */
+  now: { discharge: number | null; level: number | null; at: string | null; dischargeAt?: string; levelAt?: string;
          percentile: number | null; parameter?: Parameter };
   /** `[timestamp, level, discharge]`, thinned to 30-minute steps by the publisher. */
   recent?: [string, number | null, number | null][];
@@ -618,17 +683,28 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
       // read (offline, failed): the file's own rank, as before.
       const row = idx?.stations[station];
       const same = !row || row.observedAt === f.now.at;
+      // (T1685) a quantity read longer ago than the newest row is said with its own time, and not at all once that is old: the
+      // index row of the same reading decides (its publisher or `ageIndex` has taken it off), else the clock
+      const own = (q: "discharge" | "level"): { v: number | null; at?: string } => {
+        const at = f.now[`${q}At`];
+        if (at === undefined) return { v: f.now[q] };
+        return (row && same ? row[`${q}At`] !== undefined : readingCurrentNow(at, clockNow())) ? { v: f.now[q], at } : { v: null };
+      };
+      const flow = own("discharge"), stage = own("level");
       // (T1205) no index row to follow: the file's own rank, only while its reading is current by the clock
       const percentile = row ? (same ? row.percentile : null) : readingCurrentNow(f.now.at, clockNow()) ? f.now.percentile : null;
       return {
         fetchedAt: stamp(f.fetchedAt),
         ...(f.kept ? { kept: true as const } : {}),
         value: {
-          discharge: f.now.discharge, level: f.now.level,
+          discharge: flow.v, level: stage.v,
+          ...(flow.at !== undefined ? { dischargeAt: flow.at } : {}), ...(stage.at !== undefined ? { levelAt: stage.at } : {}),
           at: f.now.at ?? "", percentile,
           standing: standing(percentile),
-          parameter: f.now.parameter ?? null,
-          ...(same ? {} : { rankedAt: row!.observedAt ?? null }),
+          // (T1685) the quantity the index shows for this very reading: the file's own may have gone old since it was written
+          parameter: (row && same ? row.parameter : undefined) ?? f.now.parameter ?? null,
+          // (T1688) no index to rank by and none in the file: not compared yet, never "no past years"
+          ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
         },

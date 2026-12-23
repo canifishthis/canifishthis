@@ -36,7 +36,10 @@ describe("the map key (T300)", () => {
     for (const w of ["Closed", MAP_KEY.status.own, MAP_KEY.status.base, MAP_KEY.status.no_access, MAP_KEY.gear.fly, MAP_KEY.gear.bait, MAP_KEY.notFishing])
       expect(t).toContain(w);
     expect(t).not.toContain("regulations");
-    expect(t.length).toBeLessThan(90);
+    // (T1822) the land's own group stands under the waters' rows, each area in a few words too
+    const land = screen.getByTestId("legend-land").textContent!;
+    expect(land).toBe("LandParkIndigenous landNo entry or no fishingPermission needed");
+    expect(t.replace(land, "").length).toBeLessThan(90);
   });
   it("lists the fish obstacles' marks, one icon and a word each, only while that layer is on", () => {
     expect(legend(false).querySelector('[data-testid="legend-obstacles"]')).toBeNull();

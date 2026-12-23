@@ -656,8 +656,8 @@ export interface SalmonCardLiveVM extends SalmonCardVM {
 }
 
 export function salmonCardLive(f: SalmonFacts, page: { sids: readonly number[]; item: string | null; gear?: SalmonGearInput },
-                               on: Date): SalmonCardLiveVM {
-  const card = salmonCard(f, page, on), live = salmonFeedOf(f);
+                               on: Date, today: Date): SalmonCardLiveVM {
+  const card = salmonCard(f, page, on, today), live = salmonFeedOf(f);
   // (T851) the card's line and the page's as-of both read this card's own regions' last good read
   return { ...card, checked: salmonFeedLine(f, card.regions), feedAt: live ? salmonReadAt(live, card.regions) : null };
 }

@@ -3,7 +3,7 @@
  * The hook itself is mounted in layout.render.test.tsx.
  */
 import { describe, expect, it } from "vitest";
-import { LAYOUT_BREAKPOINTS, layoutClassFor } from "./index";
+import { LAYOUT_BREAKPOINTS, layoutClassFor, lowWindow } from "./index";
 
 describe("layoutClassFor (T45)", () => {
   it("phone below the tablet breakpoint, tablet below the desktop one, desktop from it", () => {
@@ -19,5 +19,9 @@ describe("layoutClassFor (T45)", () => {
 
   it("no width (not measured yet, a test with no provider) is a phone: the design, never a guess at a wide screen", () => {
     expect([null, undefined, 0, Number.NaN].map((w) => layoutClassFor(w))).toEqual(["phone", "phone", "phone", "phone"]);
+  });
+
+  it("(T1687) a phone browser held sideways is a low window; an upright one and one not measured yet are not", () => {
+    expect([360, 390, 430, 479, 480, 568, 0].map(lowWindow)).toEqual([true, true, true, true, false, false, false]);
   });
 });

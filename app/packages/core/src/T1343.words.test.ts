@@ -17,9 +17,9 @@ const est = (spread: number) => ({ percentile: 0.5, plusMinus: 10, donors: 2, sp
 describe("(T1343) Conditions words, whole", () => {
   it("the kept chart offline, with and without the time it was saved", () => {
     const t = Date.parse("2026-11-03T18:15:00Z");
-    expect(CONDITIONS_WORDS.keptAsOf(t)).toBe(`Offline. The line shows readings saved on this phone on ${localStamp(t)}.`);
+    expect(CONDITIONS_WORDS.keptAsOf(t)).toBe(`The app could not get new readings. The line shows readings saved on this device on ${localStamp(t)}.`);
     expect(CONDITIONS_WORDS.keptAsOf(null))
-      .toBe("Offline. The line shows readings saved on this phone. The app does not know when the readings were saved.");
+      .toBe("The app could not get new readings. The line shows readings saved on this device. The app does not know when the readings were saved.");
   });
   it("the chart key with no past-years range", () => {
     expect(CONDITIONS_WORDS.key.noEnvelope).toBe("no past-years range (too few years of data)");

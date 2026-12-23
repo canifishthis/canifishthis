@@ -1,4 +1,5 @@
 /** P12 (c): which layer is coloured by what, decided once here and drawn by the Shell. */
+import { LAYER_DEFAULTS, layersVM } from "@app/core";
 import { describe, expect, it } from "vitest";
 import { mapModes, statusFeed, tapOpensWater, type MapModeInput } from "./mapModes";
 
@@ -79,6 +80,14 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       basin: "plain" });
   });
 
+  it("(T1688) while the colours are on their way the water is grey (waiting), never the blue of a rule class; a failed read is plain", () => {
+    const look = (over: Partial<MapModeInput>) => { const m = at(over).modes; return `${m.stream} ${m.lake} ${m.lake_flowing} ${m.wetland_flowing}`; };
+    expect(look({ statusOk: false, waiting: true })).toBe("waiting waiting waiting waiting");
+    expect(look({ paired: false, waiting: true, tab: "conditions" })).toBe("waiting waiting waiting waiting");
+    expect(look({ waiting: true })).toBe("profile profile profile profile");
+    expect(look({ statusOk: false, waiting: false })).toBe("plain plain plain plain");
+  });
+
   it("ONE WATER COLOURING (owner 2026-10-21 late): a lake measure colours the lakes by it and EVERY other water neutral", () => {
     const look = (water: "regulations" | "stocked", over: Partial<MapModeInput> = {}) => {
       const m = at({ water, ...over }).modes;
@@ -139,6 +148,17 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
     expect([rules.modes, rules.activeGroups, cond.modes, cond.activeGroups])
       .toEqual([plain.modes, plain.activeGroups, condPlain.modes, condPlain.activeGroups]);
     expect([Object.values(rules.modes).includes("surveyed"), rules.activeGroups.depth, cond.activeGroups.depth]).toEqual([false, false, false]);
+  });
+
+  it("(T1743) leaving Depth takes its lines off again: the map changes only the groups it is handed, so every tab names the depth group", () => {
+    // the groups the app really hands over, which name no depth group: the switch for it was retired (T1288)
+    const { groups } = layersVM("map", LAYER_DEFAULTS, { carries: { stocked: false }, online: true }).effective;
+    expect(groups).toEqual({ ownership: false, obstacles: false });
+    const depth = (over: Partial<MapModeInput>) => at({ groups, runs: true, infoDepth: true, ...over }).activeGroups;
+    expect(depth({ tab: "runs" })).toEqual({ ownership: false, obstacles: false, depth: true });
+    const off = { ownership: false, obstacles: false, depth: false };
+    expect([depth({ tab: "map" }), depth({ tab: "conditions" }), depth({ tab: "runs", infoDepth: false }), depth({ tab: "runs", infoDepth: undefined })])
+      .toEqual([off, off, off, off]);
   });
 
   it("(T261) Runs: every water by the runs, whatever the Map tab's colouring; the watershed groups zoomed out", () => {

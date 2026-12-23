@@ -42,6 +42,8 @@ his pick: "All fixes, stocking next". rc.1 does not become the final. What goes 
   - From his answers of 2026-12-22 on the findings page: T1662 "Morgan" and "Little Mitten" rules on the right lakes, T1663 one lake
     trout over 50 cm in Gwillim and Muncho, T1664 Seeley Creek stops at the lake, T1665 closures go on above the top lake (T1665
     waits if its list is not settled in time).
+- Closures by other laws (owner 2026-12-22: "we want them in this release. same with municipal ones once we go through them"):
+  drinking water areas (#1181), the five National Wildlife Areas (T1722), T981 the city rules he accepts.
 - Also: T1073 update notice, T1413 small leftovers, T1642, T1643, T1651, T1652 the map says when its rules
   have ended (owner 2026-12-22: "All 3 items sounds good").
 
@@ -69,7 +71,7 @@ need to look to see." So no audit finding is built before he has gone through it
 - Tooling: T1327 the credit-saving picks (A to F), T560, T603, T667, T1089, T1141, T1455, T1539, T1158, T178, T240 (with T404).
 
 ## Future work (no release; pulled in by the owner's word)
-- Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T981, T1178, T1257, T1259, T1279, T1359,
+- Regulation correctness, the rest. Rules and places: T797, T840, T880, T885, T1178, T1257, T1259, T1279, T1359,
   T1566, T1602 per-member facts.
 - Map shapes and cuts: T678, T708, T1150, T1199, T1254, T1319 (with T1320), T1457, T1529 city streams, T1562 boundary
   side channel, T281 in-part lake areas, T55 sloughs (owner marks).

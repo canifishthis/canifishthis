@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import type { SalmonFacts } from "@app/core";
+import { INSEASON_LINKS_FORMAT, type SalmonFacts } from "@app/core";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
@@ -65,6 +65,20 @@ describe("<WaterScreen> (T1049 cold start) the page is told its salmon card is s
     r.rerender(tree(false));
     await waitFor(() => expect(coming.at(-1)).toBe(false), LOADED);
     expect(whileWaiting).toBe(true);
+  }, 30_000);
+
+  it("(T1658) in-season changes whose links did not come: the page says it may miss one; with the links it says nothing", async () => {
+    const feed = { format: "inseason-feed/1" as const, fetchedAt: "2026-10-09T12:00:00Z", source: "https://www2.gov.bc.ca/x", removed: [],
+                   rows: [{ id: "is-a", region: "4", water: "W", effective: "", from: null, to: null, change: "No fishing" }] };
+    const tree = (links: { format: string; notices: {} } | null) => (
+      <InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: null, data: { feed, links } as never }}>
+        <WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} loader={openRegsFixture()} day={new Date(2026, 9, 10, 12)} part={0} />
+      </InSeasonContext.Provider>);
+    const r = render(tree(null));
+    await waitFor(() => expect(screen.getByTestId("inseason-missing").textContent).toBe(
+      "⚠In-season changes did not loadThis page may miss a change or a closure. The app will try again soon.SourceB.C. in-season changes ↗"), LOADED);
+    r.rerender(tree({ format: INSEASON_LINKS_FORMAT, notices: {} }));
+    await waitFor(() => expect(screen.queryByTestId("inseason-missing")).toBeNull(), LOADED);
   }, 30_000);
 
   it("a release that ships no salmon: never coming", async () => {

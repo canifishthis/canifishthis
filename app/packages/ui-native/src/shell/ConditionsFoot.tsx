@@ -20,6 +20,7 @@ import { ForecastRow, TemperatureRow } from "./ForecastRow";
 import { ConditionsKeyGroups, type ConditionsKeyFor } from "./ConditionsKey";
 import { ObstacleKeyGroup } from "./ObstacleKey";
 import { leadColours } from "./keyLead";
+import { LandKeyGroup } from "./LandKey";
 import { PrivateLandKeyGroup } from "./PrivateLandKey";
 import { CorridorKeyGroup } from "./CorridorKey";
 import { MapKeyCard, MapKeyChip, useMapKey } from "./MapKey";
@@ -79,7 +80,8 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                   <ConditionsKeyGroups palette={palette} theme={theme} f={f} />
                   {/* (T1302) the Layers sheet's switch has no key of its own now: the marks join this card while it is on */}
                   {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
-                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+                  <LandKeyGroup palette={palette} theme={theme} />
+                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                   <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                 </>} />
     : undefined;

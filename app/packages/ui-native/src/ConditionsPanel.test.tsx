@@ -5,10 +5,10 @@
  * reading line that rendered broken cannot pass on a fragment.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
-import { CHANGE_LOW_WATER, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
+import { CHANGE_LOW_WATER, changeBrief, changeSourceLine, CONDITIONS_WORDS, NO_RECORD_LINE, noGaugeSentence, readingHeading, standingLong,
          stageLine, TIDAL_NOTE, BACKWATER_NOTE, rankedOnWords } from "@app/core";
 import type { Panel, WaterSource, SectionId } from "@app/data";
 import { clearPanelCache } from "@app/ui";
@@ -97,7 +97,7 @@ describe("the conditions panel", () => {
     expect(screen.queryByText(standingLong(null))).toBeNull();
     expect(screen.queryByTestId("reading-dot")).toBeNull();              // no rank, no standing dot
     expect(screen.getByTestId("gauge-card-foot").textContent)
-      .toBe("Offline — reading saved on this phone · observed 2026-09-03 at 23:00 PT · checked 5 min ago");
+      .toBe("Reading saved on this device · observed 2026-09-03 at 23:00 PT · checked 5 min ago");
   });
 
   it("(T585 F12, F13; T920 owner 2026-11-19: \"we dont need the data release code just the last date\") the card's foot is the reading's date, never the data release", async () => {
@@ -391,7 +391,12 @@ describe("the Change block, mounted (T144)", () => {
     render(<ConditionsPanel source={source} section={SEC} palette={LIGHT} feed={feed} horizon="change"
                             scroll={false} day={new Date(2026, 8, 4, 12)} />);
     await waitFor(() => expect(screen.getByTestId("change-block")).toBeTruthy());
-    expect(screen.getByText(changeSourceLine(low as never, "2026-09-04"))).toBeTruthy();
+    // (T1824) the short sentence stands on the page, the rest in its fold
+    expect(screen.getByText(changeBrief(low as never, "2026-09-04"))).toBeTruthy();
+    expect(screen.queryByText(changeSourceLine(low as never, "2026-09-04"))).toBeNull();
+    expect(screen.queryByTestId("change-more")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("change-block")).getByText("More details"));
+    expect(screen.getByTestId("change-more").textContent).toBe("The water is still falling on the last day shown.");
     expect(screen.getByTestId("change-caveat").textContent).toBe(CHANGE_LOW_WATER);
   });
 

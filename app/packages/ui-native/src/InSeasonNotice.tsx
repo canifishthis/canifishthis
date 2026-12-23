@@ -5,7 +5,7 @@
  * A notice opened that has no one page to go to shows its text here, in place of the list. Words are core's. A
  * scrolling sheet at every width (a centred dialog on a wide screen).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Divider } from "./Divider";
 import { View } from "react-native";
 import { Text } from "./Text";
@@ -53,6 +53,9 @@ export function InSeasonNotice({ open, inbox = null, downloads = null, palette, 
   const [asking, setAsking] = useState(false);
   const rel = release?.vm ?? null;
   const upd = app?.vm ?? null;
+  // (T1698) the question goes with the bell and with the state it was asked in: closed unanswered, it hid "Apply now" for good
+  const action = rel?.action?.kind ?? null;
+  useEffect(() => { setAsking(false); }, [open, action, rel?.text]);
   const dfoOn = !!dfo && (dfo.rows.length > 0 || !!dfo.unread);
   // (T700) the inbox counts as a section while it holds a notice (read or not) or a line saying the feed failed
   const inboxOn = !!inbox && (!inbox.vm.empty || !!inbox.failure);

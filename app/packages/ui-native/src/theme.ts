@@ -507,6 +507,11 @@ export function ungaugedColour(theme: string): string {
   return colour(theme, "color.water.ungauged");
 }
 
+/** (T1688) The Depth map's Key bars: a pale, a middle and a deep step of its own depth colours. */
+export function depthLead(theme: string): readonly string[] {
+  return ["color.depth.1", "color.depth.6", "color.depth.12"].map((t) => colour(theme, t));
+}
+
 /** (T1307) the colour the Depth colouring gives a lake with no chart (`color.survey.none`): the key's "No depth lines" swatch is what the map draws. */
 export function unchartedColour(theme: string): string {
   return colour(theme, "color.survey.none");

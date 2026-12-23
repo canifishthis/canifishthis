@@ -303,6 +303,14 @@ describe("(T1702) what an angler types, found", () => {
     const own = buildSearchIndex({ ...D, waters: [...D.waters, w("x", "Kyle CK Pond"), w("y", "Pete LK")] });
     expect([queryIndex(own, "kyle ck").waters.map((x) => x.item), queryIndex(own, "quesnel lk").waters.map((x) => x.item)]).toEqual([["x"], ["qu"]]);
   });
+  // MUTATION: key a place by its words as stored -> "chehalis lk bridge" finds nothing
+  it("(T1738) a boundary place with a short word in its own name, typed short or long, and where a water's name holds the word too", () => {
+    const cuts = [...D.cuts!, { item: "fr", words: "Logging road bridge at Chehalis Lk", alt: [], generic: false, blk: 1, m: 5000, lat: null, lon: null }];
+    const said = (waters: readonly IndexWater[], q: string) => queryIndex(buildSearchIndex({ ...D, waters, cuts }), q).cuts.map((c) => c.words);
+    const own = [...D.waters, w("y", "Chehalis Lk Pond")];
+    for (const q of ["Logging road bridge at Chehalis Lk", "chehalis lk bridge", "chehalis lake bridge", "logging road bridge chehalis lk"])
+      expect([said(D.waters, q), said(own, q)], q).toEqual([["Logging road bridge at Chehalis Lk"], ["Logging road bridge at Chehalis Lk"]]);
+  });
   it("a space in the wrong place", () => {
     expect([got("white swan lake"), got("jimsmith lake"), got("white swa")]).toEqual([["ws"], ["js"], ["ws"]]);
     expect(queryIndex(tx, "white swan lake").fuzzy).toBe(true);

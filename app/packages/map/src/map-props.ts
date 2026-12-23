@@ -4,7 +4,7 @@
  */
 // A feature id on our own layers IS a section handle — an integer. `SectionKey` keeps
 // this honest without `map` having to know which artifact minted it.
-import type { NotFishingKind, SectionKey, SpotPoint } from "@app/core";
+import type { MapCover, NotFishingKind, SectionKey, SpotPoint } from "@app/core";
 import type { ComponentType, ReactNode } from "react";
 import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
@@ -314,7 +314,13 @@ export interface MapProps {
    * to load look identical, and this app's whole argument is that "we do not know" must
    * never be drawn as anything else.
    */
-  onError?: (e: Error) => void;
+  onError?: (e: Error, asksAgain?: boolean) => void;
+  /**
+   * (T1825) What failed has come: every source and tile that `onError` told of with `asksAgain` is in, and the map is drawn. A
+   * caller that says "Part of this map could not be drawn" for them takes it down here. The web's map only: the phone's engine
+   * does not say which failure it asks for again, so its `onError` never passes `asksAgain`.
+   */
+  onWhole?: () => void;
   /**
    * (T508) THE MAP IS DRAWN WHOLE: its style loaded, the sections it was handed to light (`highlight`, `water`, `near`)
    * written, the camera at rest where `fit` sent it, and a full render after all three (every tile on screen in) — what
@@ -444,6 +450,8 @@ export interface MapProps {
     instant?: boolean;
     /** (T443) Framed no closer than this zoom (below `FIT_MAX_ZOOM`): a water's part (`PART_FIT_MAX_ZOOM`). */
     maxZoom?: number;
+    /** (T1735) What stands over the map while this subject is shown (search's field and list): framed in the part left clear. */
+    cover?: MapCover | null;
   } | null;
   /**
    * (T48) How much of the map's top is covered by the app's own bar (the search field over the browse maps), in px: the

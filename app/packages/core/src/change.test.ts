@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { runOffered } from "./change";
 import { CHANGE_LEGEND, CHANGE_POLICY, CHANGE_STOP_RATIOS, changeDay, changeDotLabel, changeModelsNote, changeShort, changeSparkWords, changeHeadline,
          changeLine, changeRange, changeRatio, changeReachNote, changeReads, changeSentence, changeSourceLine,
-         changeSourceName, CHANGE_LOW_WATER, changeLowWaterNote, codedChange, ratioWords, type SourceChange,
+         changeSourceName, CHANGE_LOW_WATER, changeLowWaterNote, codedChange, ratioShort, ratioWords, type SourceChange,
          type RunChange } from "./change";
 import { CONDITIONS_WORDS, donorReads, donorReason, estimateHeadline, estimateRange, estimateSentence, forecastRunLine,
          HORIZON_LABELS, isAhead, aheadDays, silentLine, type DonorFacts } from "./conditions";
@@ -41,6 +41,8 @@ const FALL: RunChange = {
   trough: { day: "2026-11-01", ratio: 0.5884, value: 6.5968, percentile: 0.1502, points: -0.2551, back: null },
   days: [],
 };
+/** the run the publisher calls steady, both ends inside the headline's limits too */
+const STEADY: RunChange = { ...FALL, dir: "steady", peak: { ...FALL.peak, ratio: 1.1 }, trough: { ...FALL.trough, ratio: 0.9 } };
 
 describe("one model's expected change, said whole", () => {
   it("a spike between the sampled days: dated, and when it is back down", () => {
@@ -75,7 +77,17 @@ describe("one model's expected change, said whole", () => {
   });
 
   it("steady says so, and says nothing of the record", () => {
-    expect(changeLine("COFFEE", { ...FALL, dir: "steady" }, TODAY)).toBe("COFFEE: little change expected.");
+    expect(changeLine("COFFEE", STEADY, TODAY)).toBe("COFFEE: little change expected.");
+  });
+
+  it("(T1824) a run the publisher calls steady is said by the headline's own limits: never 'little change' under 'Rising'", () => {
+    const at = (peak: number, trough: number): RunChange => ({ ...FALL, dir: "steady",
+      peak: { day: "2026-10-29", ratio: peak, value: peak, back: null }, trough: { day: "2026-10-30", ratio: trough, value: trough, back: null } });
+    const said = (peak: number, trough: number) => [changeHeadline(Math.abs(Math.log(peak)) >= Math.abs(Math.log(trough)) ? peak : trough),
+      changeLine(null, at(peak, trough), TODAY).split(" by ")[0], changeShort(at(peak, trough), TODAY)];
+    expect(said(1.99, 0.95)).toEqual(["Rising", "Rises to about 100% more than today's flow", "rises to 2.0× (Thu 29 Oct)"]);
+    expect(said(1.05, 0.7)).toEqual(["Falling", "Falls to about 70% of today's flow", "falls to 0.7× (Fri 30 Oct)"]);
+    expect(said(1.2, 0.85)).toEqual([changeHeadline(1.2), "Little change expected.", "little change"]);
   });
 
   it("both, in the order they happen", () => {
@@ -97,9 +109,9 @@ describe("one model's expected change, said whole", () => {
   it("(T367) unnamed, the station's own line opens on what happens; the models are one quiet note", () => {
     expect(changeLine(null, STEP, TODAY)).toBe(
       "Rises to about 3× today's flow by Wed (higher than 6 days in 10, normal for the time of year) and stays up.");
-    expect([changeShort(SPIKE, TODAY), changeShort(FALL, TODAY), changeShort({ ...FALL, dir: "steady" }, TODAY)])
+    expect([changeShort(SPIKE, TODAY), changeShort(FALL, TODAY), changeShort(STEADY, TODAY)])
       .toEqual(["rises to 23× (Mon)", "falls to 0.6× (Sun 1 Nov)", "little change"]);
-    expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }, { model: "COFFEE", change: { ...FALL, dir: "steady" } }], TODAY))
+    expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }, { model: "COFFEE", change: STEADY }], TODAY))
       .toBe("Models: CLEVER rises to 23× (Mon) · COFFEE little change");
     expect(changeModelsNote([{ model: "CLEVER", change: SPIKE }], TODAY)).toBeNull();
   });
@@ -127,11 +139,12 @@ describe("the pieces", () => {
   });
 
   it("words a ratio to today's flow", () => {
-    expect([150, 22.79, 2, 1.94, 1.4, 1.24, 1, 0.81, 0.79, 0.5884, 0.02].map(ratioWords)).toEqual([
+    expect([150, 22.79, 2, 1.94, 1.4, 1.24, 1, 0.81, 0.79, 0.5884, 0.026, 0.02, 0].map(ratioWords)).toEqual([
       "more than 100 times today's flow", "about 25× today's flow", "about 2× today's flow",
       "about 95% more than today's flow", "about 40% more than today's flow", "about today's flow",
       "about today's flow", "about today's flow", "about 80% of today's flow", "about 60% of today's flow",
-      "about 5% of today's flow"]);
+      "about 5% of today's flow", "almost none of today's flow", "almost none of today's flow"]);
+    expect([0, 0.04, 0.05, 1.3, 3].map(ratioShort)).toEqual(["under 0.1×", "under 0.1×", "0.1×", "1.3×", "3×"]);
   });
 
   it("heads a section's change by the publisher's thresholds", () => {
