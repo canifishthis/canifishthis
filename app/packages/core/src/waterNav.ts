@@ -373,10 +373,10 @@ export function entryNames(g: WaterGroup, item: string): ReadonlyMap<number, str
  * another rule set (`grp`, the picker's choice), or, with the live salmon read, another salmon reading. Entries of one
  * rule set and one salmon reading (two runs of one rule set a lake parts) are not "different". Empty for a group the map
  * shows as ONE entry: then the page is the whole water's, and says nothing new (a single-part water is unchanged).
- * (T1679, r9-agree-3) `access`: no other entry has other rules, but one of the same answers key is of another `grp`, which then
- * is the no-access tier alone (Page Creek's middle part, inside a naval radio station).
+ * (T1679, r9-agree-3) nor are two of the same answers keys whose `grp` differs: that is the no-access tier alone (Page Creek's
+ * middle part, inside a naval radio station), and the line is about rules.
  */
-export interface PartPlace { readonly differs: boolean; readonly access?: true }
+export interface PartPlace { readonly differs: boolean }
 export type PartPlaces = ReadonlyMap<number, PartPlace>;
 
 export function entryPlaces(g: WaterGroup, item: string, salmonKey: ((sid: number) => string) | null): PartPlaces {
@@ -384,16 +384,15 @@ export function entryPlaces(g: WaterGroup, item: string, salmonKey: ((sid: numbe
   if (g.parts.length < 2) return out;
   // each entry's salmon reading, as `mergeNav` keys it (null: not read, never a difference)
   const keys = salmonKey ? g.parts.map((p) => [...new Set(p.sids.map(salmonKey))].sort().join("|")) : null;
-  const other = (a: number, b: number): "rules" | "access" | null => {
+  const other = (a: number, b: number): boolean => {
     const p = g.parts[a]!, q = g.parts[b]!;
-    if (p.item !== q.item || (keys !== null && keys[a] !== keys[b])) return "rules";
-    if (p.grp === q.grp) return null;
-    return p.akeys?.length && p.akeys.join() === q.akeys?.join() ? "access" : "rules";
+    if (p.item !== q.item || (keys !== null && keys[a] !== keys[b])) return true;
+    return p.grp !== q.grp && !(p.akeys?.length && p.akeys.join() === q.akeys?.join());
   };
   g.parts.forEach((p, i) => {
     if (p.item !== item) return;
-    const how = new Set(g.parts.map((_, j) => (j === i ? null : other(i, j)))), differs = how.has("rules");
-    for (const k of p.pieces) out.set(k, { differs, ...(!differs && how.has("access") ? { access: true as const } : {}) });
+    const differs = g.parts.some((_, j) => j !== i && other(i, j));
+    for (const k of p.pieces) out.set(k, { differs });
   });
   return out;
 }
@@ -613,12 +612,10 @@ export const WATER_MAP_WORDS = {
   /** (T1196, owner 2026-11-26: "Plain \"Side channel\" / \"3 side channels\" (Recommended)") side channels with no
    *  named end, joined into one entry: the plain count. */
   sideChannels: (n: number) => (n === 1 ? "Side channel" : `${n} side channels`),
-  /** (T1140, proposed words for the owner) Under the Regulations and Conditions heads of a part whose water has others with
+  /** (T1679, owner 2026-12-23: no line at all where only the access differs) (T1140, proposed words for the owner) Under the Regulations and Conditions heads of a part whose water has others with
    *  other rules (`entryPlaces` `differs`): opens the Map with the list of parts open. No part is ever numbered (owner
    *  2026-11-25: "there should be no partt x of n nameas anywhewre in the app"). */
   partsOthers: "Other parts of this water have different rules",
-  /** (T1679, proposed words for the owner) the same line where only the access differs (`entryPlaces` `access`) */
-  partsAccess: "Access is different on other parts of this water",
   /** (T150) A row's mark: the part the map (and the Regulations view) is on. */
   partsHere: "✓",
   /** The mouth's link into the water it flows into: "Flows into Vedder River" (the screen draws the chevron, T1395). */

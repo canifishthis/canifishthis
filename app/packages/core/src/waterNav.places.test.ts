@@ -103,11 +103,11 @@ describe("(T1140) entryPlaces: whether another part of the map's list has other 
     expect([...entryPlaces(raw, "gnis:1", null).values()].map((p) => p.differs)).toEqual([false, false, false, false]);
   });
 
-  it("(T1679, r9-agree-3) another group of the SAME answers key differs in access only: said so, never 'different rules'", () => {
+  it("(T1679, r9-agree-3) another group of the SAME answers key differs in access only: nothing is said", () => {
     const keyed = (akeys: (number | null)[]): ItemNavRows => ({ ...river(), parts: river().parts.map((p, i) => ({ ...p, akey: akeys[i]! })) });
     const at = (akeys: (number | null)[], open = new Set<number>()) =>
       [...entryPlaces(mergeNav(waterGroup([keyed(akeys)], ENDS), feed(open)), "gnis:1", feed(open)).values()];
-    expect(at([7, 7, 7, 7])).toEqual(Array(4).fill({ differs: false, access: true }));
+    expect(at([7, 7, 7, 7])).toEqual(Array(4).fill({ differs: false }));
     expect(at([7, 7, 7, 8])).toEqual(Array(4).fill({ differs: true }));
     expect(at([7, 7, 7, null])).toEqual(Array(4).fill({ differs: true }));
     expect(at([null, null, null, null])).toEqual(Array(4).fill({ differs: true }));
