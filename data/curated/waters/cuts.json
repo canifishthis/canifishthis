@@ -54,7 +54,6 @@
    "salmon_river__hwy_97_bridge_at_falkland",
    "sand_creek__hwy_3",
    "silverhope__bailey_bridge",
-   "skookumchuck_creek__point_on_skookumchuck_ck_closest_to_km38_fsr",
    "somass_river__somass_park_north",
    "squamish_river__powerline_crossing_at_9_mile",
    "st_leon_creek__st_leon_falls",
@@ -6445,17 +6444,18 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -115.95518,
-       49.9737
+       -115.94328,
+       49.97447
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] point closest to km 38 on Skookumchuck FSR (to Buhl Creek) on Skookumchuck Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: km-38 chainage on the Skookumchuck FSR is not in FWA; two FSR/creek crossings bracket it (MAIN ROAD 26.4 km, Skookumchuck-Buhl 36.6 km). Needs map for exact km.. Reach = 'point on the creek closest to km 38 on the Skookumchuck FSR to Buhl Creek'. FSR chainage isn't stored, but two crossings exist: MAIN ROAD (R03141) at m=26.4k [-115.92281,49.97387] and SKOOKUMCHUCK-BUHL (0268 03) at m=36.6k [-116.02831,49.96387] (near the Buhl Creek endpoint). Map-confirm the km-38 point. [structural-split 2026-08-05 from “from a point on the creek closest to km 38 on the Skookumchuck Forest Service Road to Buhl Creek”] boundary=point on the creek closest [curated 2026-08-09: km38 = 6km back (toward Findlay start) from the Buhl/Skookumchuck confluence (=km44, hot springs) along the Skookumchuck FSR OSM way 66787707; nearest creek point, user-confirmed pin]",
+     "_note": "T1800. OWNER 2026-12-22 (findings page, q-closures-skookumchuck, \"yes\": move it down about 1.1 km). BOOK (Region 4): \"from a point on the creek closest to km 38 on the Skookumchuck Forest Service Road to Buhl Creek\". FOR: Skookumchuck Creek report 2003 (https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=1330), printed p.4: \"upstream of the Skookumchuck Creek Road Bridge at mileage marker 45 km. The sampling location is approximately 300 m above the confluence of Buhl Creek\" (49:57:50N 116:01:40W); printed p.3: \"Sandown Creek approximately 3 m upstream of the Skookumchuck Creek Road Bridge at mileage marker 30 km.\" (50 00 15 N 115 52 38 W). Along B.C. forest road 0268 section 01 the two bridges are 15.1 km apart, so both markers fit; km 38, measured between them, is at -115.94393, 49.97511 on the road, and the nearest creek point is 28,427 m up FWA line 356570511. The old point is road km 38.9. FOR: Upper Kootenay bull trout summary 2007 (reportId=10534), printed p.16: test site \"U/s Skookumchuck FSR km 38.\", whose upstream limit is at 29,328 m, already below the old point. AGAINST: nobody has surveyed the km 38 marker; the new point is measured, good to about 300 m. HOW SURE: high. OLD PLACE: 29,579 m (-115.95518, 49.9737), the owner's pin of 2026-08-09, counted as \"6 km back from Buhl Creek = km 44\" along OSM way 66787707. BEFORE: [auto-proposal L] point closest to km 38 on Skookumchuck FSR (to Buhl Creek) on Skookumchuck Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: km-38 chainage on the Skookumchuck FSR is not in FWA; two FSR/creek crossings bracket it (MAIN ROAD 26.4 km, Skookumchuck-Buhl 36.6 km). Needs map for exact km.. Reach = 'point on the creek closest to km 38 on the Skookumchuck FSR to Buhl Creek'. FSR chainage isn't stored, but two crossings exist: MAIN ROAD (R03141) at m=26.4k [-115.92281,49.97387] and SKOOKUMCHUCK-BUHL (0268 03) at m=36.6k [-116.02831,49.96387] (near the Buhl Creek endpoint). Map-confirm the km-38 point. [structural-split 2026-08-05 from “from a point on the creek closest to km 38 on the Skookumchuck Forest Service Road to Buhl Creek”] boundary=point on the creek closest [curated 2026-08-09: km38 = 6km back (toward Findlay start) from the Buhl/Skookumchuck confluence (=km44, hot springs) along the Skookumchuck FSR OSM way 66787707; nearest creek point, user-confirmed pin]",
      "_coord": [
-      -115.95518,
-      49.9737
-     ]
+      -115.94328,
+      49.97447
+     ],
+     "confidence": "high"
     },
     {
      "id": "skookumchuck_creek__buhl_creek_into_skookumchuck_creek",
@@ -9012,7 +9012,7 @@
      },
      "note": "",
      "confidence": "medium",
-     "_note": "T1800 (owner 2026-12-23, q-closures-zymoetz: \"yes\", move the line to the first crossing). OpenStreetMap way 293843041 (Telkwa - Skeena 500 kV) crosses the river here, 6,088 m up FWA line 360881231, the first of four crossings (18.3, 21.3 and 46.9 km). The Province's 1997 steelhead report puts this rule's sign at \"the transmission line crossing at 6 km\". Nobody has seen the sign. Both sides of the evidence: pipeline/docs/GOTCHAS.md, the Zymoetz.",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-zymoetz): \"yes\", the Jan 1-June 15 line moves to the first power line crossing; his note: \"this is tricky could we add this with the evidence to the gotchas both sides should be represented.\" BOOK (Region 6, printed p.54): \"No Fishing upstream of fishing boundary sign at the transmission line crossing (located downstream of Zymoetz Canyon), Jan 1-June 15\". FOR the first crossing: the Province's 1997 steelhead report (https://a100.gov.bc.ca/pub/acat/documents/r2599/sk102_1112142509052_3d5a88b121d64318853db6ea14720bad.pdf), PDF p.63, \"restricting angling upstream of the transmission line crossing at 6 km\", closed from January 1, 1997; its PDF p.17 puts the canyons at \"6.4 and 9.6 km upstream of the Skeena confluence\". The federal map (Toporama) shows a narrow river with rapids at about 6 to 8 km, and a wide one with gravel islands at 18 km. AGAINST, for the crossing at 18.3 km: Fig. 2 of the 1978 report (https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf), a hand-drawn map, hatches the signed canyon between Eight Mile and McNeil creeks; it is older than the Jan 1-June 15 rule. The river is narrow again just above the 21.3 km crossing. BC Geographical Names (names/53235) had \"Little Canyon\" 0.2 km above the first crossing, rescinded in 1991, and says the Zymoetz's canyon \"is not known by any particular name\". Nobody has seen a photo of either sign. MEASURED: OpenStreetMap way 293843041 (BC Hydro's 500 kV line, Telkwa - Skeena) crosses FWA line 360881231 at 6,088 m, the first of four crossings (6.1, 18.3, 21.3, 46.9 km). HOW SURE: medium. OLD PLACE: 18.3 km, `zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign` (owner's pin of 2026-08-09). See also pipeline/docs/GOTCHAS.md, the Zymoetz; the question to the Skeena office is in BOOK-QUESTIONS.md.",
      "_coord": [
       -128.40928,
       54.524
@@ -9032,7 +9032,7 @@
      },
      "note": "",
      "confidence": "low",
-     "_note": "T1800 (owner 2026-12-23, q-closures-14: \"gorge\", the canyon signs are in the gorge above the 6 km power line, about 2.3 km). A GUESS, not a sign: on the photo and the federal map the river is narrow with rapids from the crossing up to about 8.2 km and then opens out; 8,400 m on FWA line 360881231 takes in all of it. Move it when the Skeena office says where the signs are.",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-14): \"gorge\", the canyon signs are in the gorge above the 6 km power line; about 2.3 km of it closes all year, and the 18.3-19.4 km stretch stays closed too; his note: \"add to gotchas like last one but this is hard.\" BOOK (Region 6, printed p.54): \"No Fishing between fishing boundary signs in Zymoetz Canyon\". A GUESS, not a sign: 8,400 m on FWA line 360881231. FOR the first crossing: the Province's 1997 steelhead report (https://a100.gov.bc.ca/pub/acat/documents/r2599/sk102_1112142509052_3d5a88b121d64318853db6ea14720bad.pdf), PDF p.63, \"restricting angling upstream of the transmission line crossing at 6 km\", closed from January 1, 1997; its PDF p.17 puts the canyons at \"6.4 and 9.6 km upstream of the Skeena confluence\". The federal map (Toporama) shows a narrow river with rapids at about 6 to 8 km, and a wide one with gravel islands at 18 km. AGAINST, for the crossing at 18.3 km: Fig. 2 of the 1978 report (https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf), a hand-drawn map, hatches the signed canyon between Eight Mile and McNeil creeks; it is older than the Jan 1-June 15 rule. The river is narrow again just above the 21.3 km crossing. BC Geographical Names (names/53235) had \"Little Canyon\" 0.2 km above the first crossing, rescinded in 1991, and says the Zymoetz's canyon \"is not known by any particular name\". Nobody has seen a photo of either sign. MEASURED: the banks are steep on both sides from about 5.9 to 8.2 km (the Province's terrain data), rapids are marked at 7.3-8.1 km (Toporama), and the river opens out at about 8.2-8.25 km (air photo), so 8,400 m takes in all of the gorge. AGAINST 8.4 km: an end at 8.2 km would leave out the creek that joins at 8,275 m (FWA line 360777605, about 10 km). HOW SURE: low. OLD PLACE: none, this stretch was open. Move it when the Skeena office says where the signs are.",
      "_coord": [
       -128.38589,
       54.51197
@@ -9051,7 +9051,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[curated 2026-08-09 canyon split; user pins] Zymoetz Canyon a-end sign; pair = zymoetz-copper-river-a60c30-b. Canyon info ACAT https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf [FIX 2026-08-09: lower canyon entrance == transmission-line sign (same signs, user); paired w/ the other] [T1800, owner 2026-12-23: this is no longer the transmission-line sign, which is at the first crossing, 6.1 km up (`zymoetz__transmission_line_crossing_6_km`). Label shortened, id and point unchanged. The canyon closure keeps this stretch until the Skeena office says where the signs are.]",
+     "_note": "[curated 2026-08-09 canyon split; user pins] Zymoetz Canyon a-end sign; pair = zymoetz-copper-river-a60c30-b. Canyon info ACAT https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf [FIX 2026-08-09: lower canyon entrance == transmission-line sign (same signs, user); paired w/ the other] [T1800, owner 2026-12-23: this is no longer the transmission-line sign, which is at the first crossing, 6.1 km up (`zymoetz__transmission_line_crossing_6_km`). Label shortened, id and point unchanged. The canyon closure keeps this stretch until the Skeena office says where the signs are.] [FOR the first crossing: the Province's 1997 steelhead report (https://a100.gov.bc.ca/pub/acat/documents/r2599/sk102_1112142509052_3d5a88b121d64318853db6ea14720bad.pdf), PDF p.63, \"restricting angling upstream of the transmission line crossing at 6 km\", closed from January 1, 1997; its PDF p.17 puts the canyons at \"6.4 and 9.6 km upstream of the Skeena confluence\". The federal map (Toporama) shows a narrow river with rapids at about 6 to 8 km, and a wide one with gravel islands at 18 km. AGAINST, for the crossing at 18.3 km: Fig. 2 of the 1978 report (https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf), a hand-drawn map, hatches the signed canyon between Eight Mile and McNeil creeks; it is older than the Jan 1-June 15 rule. The river is narrow again just above the 21.3 km crossing. BC Geographical Names (names/53235) had \"Little Canyon\" 0.2 km above the first crossing, rescinded in 1991, and says the Zymoetz's canyon \"is not known by any particular name\". Nobody has seen a photo of either sign. The rest: the note of `zymoetz__transmission_line_crossing_6_km`.]",
      "_coord": [
       -128.26032,
       54.47744
@@ -11150,7 +11150,7 @@
      },
      "note": "",
      "confidence": "medium",
-     "_note": "T1800 (owner 2026-12-23, q-closures-northrop-creek: \"yes\", the whole creek). Where the Northrop channel meets the creek, 84 m up FWA line 356193720 (the added channel's own connector). Below it, on the photo, the line crosses the open Stave River. The creek is Thompson Creek: https://a100.gov.bc.ca/pub/acat/documents/r58991/COA_F20_F_3110_1606250216129_6248649102.pdf",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-northrop-creek): \"Yes, the whole creek\", \"The whole creek reads closed. We also ask the Province how far the closure goes.\" BOOK (Region 2, printed p.26): \"No Fishing in the Northrop Spawning Channel, from the intake downstream to where the channel joins the Stave River main, including its tributaries containg the fishway\". FOR: the 2020 report on the channel's restoration (https://a100.gov.bc.ca/pub/acat/documents/r58991/COA_F20_F_3110_1606250216129_6248649102.pdf) has the fishway on this creek and its name: \"Installation of a new Thompson Creek fish ladder -enabling fish passage ~400 linear m upstream\". MEASURED: where the added Northrop channel meets FWA line 356193720, 84 m up it; the creek is 1,046 m long. Below this point the line runs in the open Stave River on the air photo, so it stays open; the Province's river outline (waterbody 329716391) goes on to about 148 m, so the first 64 m closed may still be river. AGAINST the whole creek: the report's fish ladder opens about 400 m, and the book does not say how far up the closure goes (BOOK-QUESTIONS.md). HOW SURE: high for the creek, medium for this point. OLD PLACE: none, the creek was open.",
      "_coord": [
       -122.41214,
       49.190839

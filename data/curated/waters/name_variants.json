@@ -86,7 +86,7 @@
    {
     "name": "Ruskin Spawning Channel",
     "source": "regulation",
-    "note": "T222: unnamed FWA side channels on the east bank of Stave River below Ruskin Dam (OSM 'Ruskin Channel' at the head; the east-side channel built 1978). Region 2 Stave River r1. T1800 (owner 2026-12-23): the real channel is now drawn on from the top of blk 355993381 (added stream osm-3, OSM way 1485091713), so this name covers it and the four lines beside it.",
+    "note": "T222: unnamed FWA side channels on the east bank of Stave River below Ruskin Dam (OSM 'Ruskin Channel' at the head; the east-side channel built 1978). Region 2 Stave River r1. T1800 (owner 2026-12-23): the real channel is now drawn on from the top of blk 355993381 (added stream osm-3, OSM way 1485091713), so this name covers it and the four lines beside it. EVIDENCE: owner 2026-12-23 (findings page, q-closures-15), \"The real channel is drawn and closed. Your four lines stay.\" BOOK (Region 2, printed p.26): \"No Fishing in the Ruskin spawning channel, from the inlet near the dam downstream to the boat ramp crossing\". FOR: OSM way 1485091713 is tagged Ruskin Channel, alt_name Ruskin Spawning Channel, from just below Ruskin Dam to the gravel boat ramp crossing. AGAINST: the Province's map does not have it, and the four FWA lines beside it are other water, kept closed on his word.",
     "display": true
    }
   ]

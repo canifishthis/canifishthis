@@ -22,6 +22,7 @@ LOWER, UPPER = "zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign", 
 STAVE = "r2:stave_river@2-8"
 FISHWAY_CREEK, NORTHROP, RUSKIN = "wsc:100-046202-028692", "wsc:100-046202-028692-080600", "blk:355993381"
 NORTHROP_JOIN = "thompson_creek__northrop_spawning_channel"
+KM38 = "skookumchuck_creek__point_on_skookumchuck_ck_closest_to_km38_fsr"
 BLUEY = "r8:bluey_lake_potholes@8-6"
 ADDED = ["329520687", "329522178"]          # 1,763 m and 1,865 m from Bluey Lake, shore to shore
 
@@ -68,6 +69,18 @@ def test_the_new_cuts_say_what_they_are_and_the_guess_says_so():
         "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river",
         "Zymoetz Canyon lower entrance", "Northrop Spawning Channel"]
     assert cuts[GORGE_TOP]["confidence"] == "low" and "A GUESS, not a sign" in cuts[GORGE_TOP]["_note"]
+
+
+@pytest.mark.parametrize("cut", [CROSSING, GORGE_TOP, NORTHROP_JOIN, KM38])
+def test_each_cut_carries_its_own_evidence(cut):
+    """Owner 2026-12-22: "make sure for all changes we add the evidence to the splits. themselves as they are consumed." """
+    note = _cuts()[cut]["_note"]
+    assert [w for w in ("OWNER", "BOOK", "FOR", "https://", "AGAINST", "HOW SURE", "OLD PLACE") if w not in note] == []
+
+
+def test_skookumchuck_creeks_closure_starts_at_the_moved_point():
+    assert _cuts()[KM38]["anchor"]["coord"] == [-115.94328, 49.97447]            # 28,427 m up; was 29,579 m
+    assert _rule(_raw("r4:skookumchuck_creek@4-20"), "skookumchuck_creek.r1")["extents"][0]["splits"][0] == KM38
 
 
 def _stave():

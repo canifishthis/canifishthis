@@ -20,9 +20,16 @@ Affects: data
 | q-closures-seton | **yes** | fix it, as a note on Seton Lake. Note: "can we add note + closure color in map? like babine lake in salmon?" |
 | q-closures-7 | **yes** | Morice Lake gets a note about the closed corner. Note: "can we do something like babine where we add note and in the map add color?" |
 | q-closures-6 | **no** | the 200 m at the Bush River bridge does not include the river: nothing to build. Note: "maybe add to gotcha tho." |
+| q-closures-skookumchuck | **yes** | move the km 38 point down about 1.1 km. Note: "m" |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
+Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed." So
+each entry below holds its own evidence (his answer, the source's words and link, how it was measured, what speaks against it, the old
+place): the cuts in `_note`, the Bluey lakes in their link's note, the Ruskin channel in its name's note.
+
 ## Built
+**Skookumchuck Creek** (Region 4): the Sept 1-Oct 31 closure starts 1,152 m farther down, at 28,427 m on FWA line 356570511.
+
 **Zymoetz (Copper) River** (Region 6, p.54; RULINGS E48; the evidence is in GOTCHAS, PR 1235)
 - New cut where BC Hydro's 500 kV line first crosses, 6,088 m up. The Jan 1-June 15 closure starts there: 12.2 km more of the river,
   and the creeks into it (the row includes tributaries).
