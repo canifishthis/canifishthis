@@ -32,12 +32,14 @@ export type ItemFacts = WaterFactsOf & { readonly whole?: string };
  * which search and a tap never open, so its parts seemed to have no fish and no boat launch. `whole` names the lake, and
  * the page says so (`INFO_CARD_WORDS.wholeLake`).
  */
-export function useItemFacts(source: WaterSource, store: RegsStore | null, item: string | null): Async<ItemFacts | null> {
+export function useItemFacts(source: WaterSource, store: RegsStore | null, item: string | null,
+                             /** (T1682) a new number asks again (`useAskAgain`) */
+                             retry = 0): Async<ItemFacts | null> {
   return useAsync(async () => {
     const ord = store && item !== null ? await store.itemOrd(item) : null;
     const f = ord === null ? null : await source.waterFacts();
     if (f === null || ord === null || !store) return null;
     const whole = await store.wholeWater(ord);
     return whole ? { ...f.of(whole.ord), whole: whole.name } : f.of(ord);
-  }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}`, item !== null);
+  }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}${retry ? `#${retry}` : ""}`, item !== null);
 }

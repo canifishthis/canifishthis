@@ -6,7 +6,7 @@ Status: OPEN — built and reviewed, waits to merge.
 |---|---|---|---|---|
 | T1710 | Our own checks no longer miss a changed rule or a lost river cut | OPEN | — | the pull request; then the first atlas build and release after it (below) |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Eight bugs the bug hunt found and the owner answered "Yes, a bug" to on the All findings page (2026-12-22). Each one let a

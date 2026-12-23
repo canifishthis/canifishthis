@@ -10,7 +10,7 @@ import { findScript } from "./gauges";
 import { regionLead } from "./regionMap";
 
 const CFG = { crash: "https://crash.test/crash", env: "test", release: "r-test" };
-type Names = [string, string, string[]?][];
+type Names = [string, string, string[]?, string?][];
 // the names file's order: alphabetical
 const NAMES: Names = [["Adams River", "/water/adams-river"], ["Akimukoo Creek", "/water/akimukoo-creek"], ["Akinkoom Creek", "/water/akinkoom-creek"],
   ["East Branch Kootenay River", "/water/east-branch-kootenay-river"], ["Koos Creek", "/water/koos-creek"], ["Kootenay Lake", "/water/kootenay-lake"],
@@ -63,12 +63,25 @@ describe("(T1010) the region page's water search", () => {
     done({ ok: true, status: 200, json: async () => NAMES }); await tick(); await tick();
     expect(links().length).toBeGreaterThan(0);
   });
+  it("(T1704) an apostrophe, straight, curly or left out, and a full stop count for nothing", async () => {
+    mount(ok([["B.B. Creek", "/water/bb-creek"], ["Bibb Creek", "/water/bibb-creek"], ["Dick’s Brook", "/water/dicks-brook"], ["Teacher's Creek", "/water/teachers-creek"]]));
+    const got: unknown[] = [];
+    for (const q of ["BB creek", "b.b.", "dicks brook", "Dick's", "Teacher’s Creek", "teachers"]) { await type(q); got.push(links().map((l) => l[0])); }
+    expect(got).toEqual([["B.B. Creek", "Bibb Creek"], ["B.B. Creek", "Bibb Creek"], ["Dick’s Brook"], ["Dick’s Brook"], ["Teacher's Creek"], ["Teacher's Creek"]]);
+  });
   it("folds accents and finds a renamed water by its former name, linking to the current water", async () => {
     mount(ok());
     await type("tsilhqox");
     expect(links()).toEqual([["Tŝilhqox Biny", "/water/tsilhqox-biny"]]);
     await type("Chilko Lake");
     expect(links()).toEqual([["Tŝilhqox Biny (formerly Chilko Lake)", "/water/tsilhqox-biny"]]);
+  });
+  it("(T1705) tells two waters of one name apart by where each is", async () => {
+    mount(ok([["Shuttleworth Creek", "/water/a", [], "near Okanagan Falls"], ["Shuttleworth Creek", "/water/b", ["Old Creek"], "near Hope"]]));
+    await type("shut");
+    expect(links()).toEqual([["Shuttleworth Creek (near Okanagan Falls)", "/water/a"], ["Shuttleworth Creek (near Hope)", "/water/b"]]);
+    await type("old");
+    expect(links()).toEqual([["Shuttleworth Creek (formerly Old Creek) (near Hope)", "/water/b"]]);
   });
   it("a stale names file (404 after a release) says to reload, is reported ONCE as its own expected message, and is asked for once", async () => {
     mount(async () => ({ ok: false, status: 404, json: async () => [] }));
