@@ -103,6 +103,28 @@ function floodSince(rating: number[][], discharge: number, level: number, pad: n
     .every(([, lv, q]) => q >= top[0]! && top[1]! - pad <= lv && lv <= lv0 + pad + span * Math.log(q / q0));
 }
 
+/** publish.TIDAL_DAY_H, TIDAL_MIN_SPAN_H, TIDAL_MIN_ROWS (T1827) */
+const TIDAL_DAY_H = 24.84;
+const TIDAL_MIN_SPAN_H = 23;
+const TIDAL_MIN_ROWS = 20;
+
+/** publish.tidal_mean (T1827): the level averaged over the last tidal day of a gauge the tide moves (`recent`: `[time, level, flow]`,
+ *  oldest first); null where the readings do not cover one. The record it is ranked against is of whole-day averages. */
+export function tidalMean(recent: readonly (readonly [string, Num, Num])[]): Num {
+  const rows = recent.flatMap(([t, lv]) => (lv === null ? [] : [[Date.parse(t), lv] as const]));
+  if (!rows.length) return null;
+  const end = rows[rows.length - 1]![0];
+  const day = rows.filter(([t]) => end - t <= TIDAL_DAY_H * HOUR);
+  if (day.length < TIDAL_MIN_ROWS || end - day[0]![0] < TIDAL_MIN_SPAN_H * HOUR) return null;
+  return day.reduce((s, [, lv]) => s + lv, 0) / day.length;
+}
+
+/** publish.level_unsettled (T1827): the gauge's zero moved by an amount the owner has not accepted (clim.json `unsettledLevels`) */
+export function levelUnsettled(clim: Record<string, any> | null, station: string, day: string): boolean {
+  const since = clim?.unsettledLevels?.[station];
+  return typeof since === "string" && day >= since;
+}
+
 /**
  * publish.live_quantities (T830): which quantities the reading carries that the feed stands behind — the index's
  * `reports`. A level with no band (Capilano at Canyon, 08GA031: two years of HYDAT level) is still a level; a level off
@@ -1169,17 +1191,19 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     // (T550 item 2) a live level off the record's rating is on another datum: no level ranked this run (publish.py)
     const rated = r.pair === undefined ? [r.level, r.discharge] as const : r.pair ?? [null, null] as const; // (T1685) of ONE row
     // (T1823) the flood rule (its last days) only where the level record is long enough for a moved zero to have been found in it
-    const offDatum = "level" in have && !levelOnRating((clim || {}).ratings?.[st], rated[1], rated[0], (clim || {}).ratingPadM,
-      ((clim || {}).levelYears?.[st] ?? 0) >= FLOOD_MIN_LEVEL_YEARS ? todayOf.get(st)! : undefined, mergeDaily(prior.get(st)!.daily, seenBy.get(st)!, ...ym(todayOf.get(st)!)));
+    const offDatum = "level" in have && (levelUnsettled(clim, st, todayOf.get(st)!) || !levelOnRating((clim || {}).ratings?.[st], rated[1], rated[0], (clim || {}).ratingPadM,
+      ((clim || {}).levelYears?.[st] ?? 0) >= FLOOD_MIN_LEVEL_YEARS ? todayOf.get(st)! : undefined, mergeDaily(prior.get(st)!.daily, seenBy.get(st)!, ...ym(todayOf.get(st)!))));
     if (offDatum) {
       const { level: _lv, ...rest } = have;
       have = rest;
     }
+    // (T1827) where the tide moves the level, a whole tidal day's average is ranked, never one moment of it
+    const rankedLevel = clim?.tidal?.includes(st) ? tidalMean(r.recent) : r.level;
     const param = shownParameter(have, r.discharge, r.level);
     // (T550 item 5) publish.rank_when: ranked on the reading's OWN local date (noon UTC of it), never now's UTC day
     const rankedAt = dayMs(todayOf.get(st)!)! + 12 * HOUR;
     const band = bandFor(have[param], rankedAt);
-    const observed = param === "level" ? r.level : r.discharge;
+    const observed = param === "level" ? rankedLevel : r.discharge;
     const t = temps.get(st);
     const tAt = t ? t[0] : null;
     const tC = t ? t[1] : null;
@@ -1206,7 +1230,7 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     const runsNow = forecast[st];
     const per: Record<string, any> = {};
     for (const q of ["discharge", "level"]) {
-      const v = q === "level" ? r.level : r.discharge;
+      const v = q === "level" ? rankedLevel : r.discharge;
       const p = percentileOf(v, bandFor(have[q], rankedAt));
       if (p !== null) per[q] = p;
     }

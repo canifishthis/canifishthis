@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { percentileInBand, type Band } from "../../../packages/core/src/flow";
-import { ageGate, FORECAST_STATE, levelOnRating, parseHourly, percentileOf, runGauges, temperatureEnvelope, waterTemperature } from "../src/gauges/publish";
+import { ageGate, FORECAST_STATE, levelOnRating, levelUnsettled, parseHourly, percentileOf, runGauges, temperatureEnvelope, tidalMean, waterTemperature } from "../src/gauges/publish";
 import type { Fetch } from "../src/io";
 import { dirStore, fixtureFetch, loadRecording, readStation } from "../parity/gauges/node";
 import CASES from "./fixtures/gauge-quantity-cases.json";
@@ -27,6 +27,21 @@ describe("the cases both publishers answer", () => {
   });
   it.each(CASES.temperature)("a number no river can have is no temperature: $c", (c) => {
     expect(waterTemperature(c.c)).toBe(c.want);
+  });
+  it.each(CASES.tidal)("where the tide moves the level, the tidal day's average is ranked: $name", (c) => {
+    const end = Date.parse("2026-12-20T20:00:00Z"), n = (c.hours * 60) / c.stepMin;
+    const recent = Array.from({ length: n + 1 }, (_, i) => {
+      const back = ((n - i) * c.stepMin) / 60;
+      return [new Date(end - back * 3_600_000).toISOString(), c.mean + c.amp * Math.sin((2 * Math.PI * (c.phase - back)) / 12.42), null] as const;
+    });
+    const got = tidalMean(recent);
+    if (c.want === null) expect(got).toBeNull();
+    else expect(Math.abs(got! - c.want)).toBeLessThan(0.1);
+  });
+  it("a gauge whose zero moved on a day nobody has settled is not ranked from that day on", () => {
+    const clim = { unsettledLevels: { "08KH019": "2026-07-07" } };
+    expect(["2026-07-06", "2026-07-07", "2026-12-22"].map((d) => levelUnsettled(clim, "08KH019", d))).toEqual([false, true, true]);
+    expect([levelUnsettled(clim, "08GA022", "2026-12-22"), levelUnsettled({}, "08KH019", "2026-12-22")]).toEqual([false, false]);
   });
   it("impossible temperatures kept from before count for nothing", () => {
     expect(temperatureEnvelope({ "08KH020": { "1": [...Array(9).fill(-96.7), ...Array(9).fill(4)] } })).toEqual({});

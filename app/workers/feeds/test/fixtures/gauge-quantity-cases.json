@@ -62,5 +62,4 @@
   {"c": 35, "want": true},
   {"c": 35.1, "want": false},
   {"c": 99999, "want": false}
- ]
-}
+ ], "tidalAbout": "T1827: a tide of `amp` metres round `mean`, 12.42 h a wave, one reading each `stepMin` over the last `hours`, the newest at `phase` hours of the wave.", "tidal": [{"name": "at low tide", "mean": 2.0, "amp": 1.5, "hours": 48, "stepMin": 30, "phase": 9.3, "want": 2.0}, {"name": "at high tide", "mean": 2.0, "amp": 1.5, "hours": 48, "stepMin": 30, "phase": 3.1, "want": 2.0}, {"name": "less than a tidal day of readings", "mean": 2.0, "amp": 1.5, "hours": 12, "stepMin": 30, "phase": 3.1, "want": null}, {"name": "too few readings", "mean": 2.0, "amp": 1.5, "hours": 48, "stepMin": 120, "phase": 3.1, "want": null}]}

@@ -487,6 +487,34 @@ def _flood_since(rating: list, discharge: float, level: float, pad: float, day: 
 
 
 
+# (T1827) A tidal day is 24 h 50 min; a mean over it needs the readings to span at least this much of it, and this many of them.
+TIDAL_DAY_H = 24.84
+TIDAL_MIN_SPAN_H = 23.0
+TIDAL_MIN_ROWS = 20
+
+
+def tidal_mean(recent: list) -> float | None:
+    """(T1827) The level averaged over the last tidal day of a gauge the tide moves; None where the readings do not cover one.
+
+    The record it is ranked against is of whole-day averages, so one moment of the tide read "Far lower than normal" at low water and
+    "Far higher" hours later (Steveston: 96 readings in 100). `recent` is the station's `[time, level, flow]` rows, oldest first.
+    """
+    rows = [(datetime.fromisoformat(t), lv) for t, lv, _ in recent if lv is not None]
+    if not rows:
+        return None
+    end = rows[-1][0]
+    day = [(t, lv) for t, lv in rows if (end - t).total_seconds() <= TIDAL_DAY_H * 3600]
+    if len(day) < TIDAL_MIN_ROWS or (end - day[0][0]).total_seconds() < TIDAL_MIN_SPAN_H * 3600:
+        return None
+    return sum(lv for _, lv in day) / len(day)
+
+
+def level_unsettled(clim: dict | None, station: str, day: str) -> bool:
+    """(T1827) Has the gauge's zero moved, by an amount the owner has not accepted (`climatology` `unsettledLevels`)?"""
+    since = (clim or {}).get("unsettledLevels", {}).get(station)
+    return since is not None and day >= since
+
+
 def live_quantities(discharge: float | None, level: float | None, *, level_off_datum: bool) -> list[str]:
     """(T830) WHICH QUANTITIES THE STATION REPORTED LIVE THIS RUN that the feed stands behind: the index's `reports`.
 
@@ -1018,19 +1046,21 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         # (T550 item 2) a live level off the record's rating is on another datum: no level is ranked for this station
         # this run (today, ahead, or as its default), exactly as if it had no level envelope
         rated_level, rated_flow = r.get("pair", [r["level"], r["discharge"]]) or [None, None]   # (T1685) of ONE row
-        off_datum = "level" in have and not level_on_rating((clim or {}).get("ratings", {}).get(r["station"]),
+        off_datum = "level" in have and (level_unsettled(clim, r["station"], today_of[r["station"]].isoformat()) or not level_on_rating((clim or {}).get("ratings", {}).get(r["station"]),
                                                             rated_flow, rated_level, (clim or {}).get("ratingPadM"),
                                                             today_of[r["station"]].isoformat()
                                                             if level_years(clim, r["station"]) >= FLOOD_MIN_LEVEL_YEARS else None,
                                                             merge_daily(prior.get(r["station"], {}).get("daily") or [],
                                                                         seen_by[r["station"]], today_of[r["station"]].year,
-                                                                        today_of[r["station"]].month))
+                                                                        today_of[r["station"]].month)))
         if off_datum:
             have = {k: v for k, v in have.items() if k != "level"}
+        # (T1827) where the tide moves the level, a whole tidal day's average is ranked, never one moment of it
+        ranked_level = tidal_mean(r["recent"]) if r["station"] in (clim or {}).get("tidal", []) else r["level"]
         param = shown_parameter(have, r["discharge"], r["level"])
         ranked_at = rank_when(today_of[r["station"]])
         band = band_for(have.get(param), ranked_at)
-        observed = r["level"] if param == "level" else r["discharge"]
+        observed = ranked_level if param == "level" else r["discharge"]
         # BOTH PERCENTILES WHERE THERE ARE BOTH, each against its own envelope.
         #
         # The map can be coloured by flow or by level and they are different questions: a
@@ -1048,7 +1078,7 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         changed = station_change(forecast.get(r["station"]), now, r["discharge"], rank_day)
         per = {}
         for q in ("discharge", "level"):
-            v = r["level"] if q == "level" else r["discharge"]
+            v = ranked_level if q == "level" else r["discharge"]
             b = band_for(have.get(q), ranked_at)
             p_ = percentile_of(v, b)
             if p_ is not None:
