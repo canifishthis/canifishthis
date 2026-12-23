@@ -111,6 +111,11 @@ describe("(T797 item 4) the Pitt Lake head: the in-part caveat says which fish (
     expect(items(pitt({ what: "Trout and char — release all", conditions: "wild only" })))
       .toEqual([`Trout and char — release all, wild only | Where: North of fishing boundary signs (east and west shores) near the head of the lake`]);
   });
+  // MUTATION: drop the size -> "Dolly Varden/bull trout" with no limit (Upper Arrow Lake, François Lake)
+  it("(T1671) its size after its words: a bound in brackets, a class attached", () => {
+    expect([items(pitt({ what: "Dolly Varden/bull trout", size: "no more than 1, none under 60 cm" })), items(pitt({ what: "Release all", size: "over 50 cm", conditions: "wild only" }))]
+      .map(([l]) => l!.split(" | ")[0])).toEqual(["Dolly Varden/bull trout (no more than 1, none under 60 cm)", "Release all over 50 cm, wild only"]);
+  });
   it("a rule with no conditions says its words alone", () => {
     expect(items(pitt({ what: "Trout and char — release all" })).map((l) => l.split(" | ")[0])).toEqual(["Trout and char — release all"]);
   });
@@ -201,6 +206,14 @@ describe("sideOf / anglerOf", () => {
     const a = view(5, 3351, { label: "Angling closed to guided anglers" }, {}, { book: [[50, 52]] });
     const c = anglerOf(settled({ anglerclosed: [a] }))!;
     expect([c.title, plain(c.items[0]!.what), c.items[0]!.where, c.items[0]!.rule]).toEqual(["⚠ Closed to some anglers", "Angling closed to guided anglers", null, a.key]);
+    expect(c.hot).toBe(false);
+  });
+  // MUTATION: read the words, or any angler closure, as a closure to an age -> the Skeena's weekend zones turn red
+  it("(T1750) hot only where a rule closes the water to an age, read from its stored `closed_to`", () => {
+    const youth = view(6, 3351, { label: "Angling closed to anglers 16 and over" }, { closed_to: { age: ["16_plus"] } });
+    const alien = view(7, 3351, { label: "Angling closed to non-residents" }, { closed_to: { residency: ["non_resident_alien"], guidance: ["non_guided"] } });
+    const hot = (...r: RuleView[]) => anglerOf(settled({ anglerclosed: r }))!.hot;
+    expect([hot(youth), hot(alien), hot(alien, youth)]).toEqual([true, false, true]);
   });
 });
 

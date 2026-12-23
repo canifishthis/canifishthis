@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  ALERT_SILENT_TELL_MS, alertLine, alertListLine, FeedNeedsNewerApp, localStamp, NOTIFY_WORDS, percentileByDay, setFailureSink, type Band,
+  ALERT_SILENT_TELL_MS, alertCannotRing, alertLine, alertListLine, FeedNeedsNewerApp, localStamp, NOTIFY_WORDS, percentileByDay, setFailureSink, type Band,
   type GaugeAlertRule,
 } from "@app/core";
 import type { Manifest } from "../manifest";
@@ -380,6 +380,9 @@ describe("(T1694) an alert rings once per crossing, for a crossing that happened
     v = 80; h.tick(21 * 24 * 3_600_000);
     h.settings.update((s) => setNotifyOn(true)(setUpdateReady(false)(s)));
     await runBackgroundCheck(h.deps);
+    expect(h.settings.read().rules[0]!.on).toBe(false);                  // (T1761) off with the rest: turned on by itself
+    h.settings.update(setRuleOn(rule.id, true));
+    await runBackgroundCheck(h.deps);
     expect(h.told).toEqual([]);                                          // MUTATION PIN: "flow went up"
     for (const next of [30, 80]) { v = next; h.tick(3_600_000); await runBackgroundCheck(h.deps); }
     expect(h.told).toHaveLength(1);
@@ -431,8 +434,15 @@ describe("(T1694) a level on another zero than the gauge's record", () => {
       await runBackgroundCheck(h.deps);
       m = 3; at = -5;
       await runBackgroundCheck(h.deps);
+      said = rules.map((r) => alertCannotRing(r, h.settings.read().ruleState[r.id]));
       return h.told.map((n) => (n.data as { rule: string }).rule);
     };
+    let said: (string | null)[] = [];
+    // (T1760) the stopped alert's row says why; the plain value's says nothing
+    await ring([rule.station]);
+    expect(said).toEqual([NOTIFY_WORDS.alerts.cannotRing, null]);
+    await ring();
+    expect(said).toEqual([null, null]);
     expect([await ring(), await ring([rule.station]), await ring(["08XX999"])]).toEqual([["p", "v"], ["v"], ["p", "v"]]);
   });
 });

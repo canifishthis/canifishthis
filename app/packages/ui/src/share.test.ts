@@ -27,6 +27,7 @@ const PLACES: PlaceReads = {
   navRows: async () => ({ geo: [], marks: [], exit: null, continuesAs: null, continuesFrom: null, sections: [] }) as NavRows,
   sectionPart: async () => null, siblingOrds: async (o) => [o], item: async () => ({}) as never,
   partLines: async () => [],
+  entriesShown: async () => 0,
   sectionLine: async (h) => (h === 40 ? { blk: BLK, from: 0, to: 1000 } : null),
   sectionAt: async (blk, m) => (blk === BLK && m >= 0 && m < 1000 ? 40 : null),
 };

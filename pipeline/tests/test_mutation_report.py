@@ -182,7 +182,12 @@ def test_a_broken_report_is_said_and_never_fails_the_pr(monkeypatch, capsys, tmp
 def test_the_workflow_is_report_only_pinned_and_on_pull_requests_alone():
     doc = yaml.safe_load((ROOT / ".github" / "workflows" / "mutation.yml").read_text())
     on = doc.get("on", doc.get(True))
-    assert list(on) == ["pull_request"]                       # no merge_group: a queue waits on required checks only
+    # no merge_group: a queue waits on required checks only. Only a label starts it, and only its own (owner 2026-12-23
+    # "Yes, only for sensitive changes"); the group sits on the job, so another label never cancels a running report
+    assert on == {"pull_request": {"types": ["labeled"]}}
+    assert "concurrency" not in doc
+    assert doc["jobs"]["mutation"]["if"] == "github.event.label.name == 'mutation report'"
+    assert doc["jobs"]["mutation"]["concurrency"] == {"group": "mutation-${{ github.ref }}", "cancel-in-progress": True}
     from importlib import util
     s = util.spec_from_file_location("ci_paths", ROOT / "scripts" / "ci_paths.py")
     cp = util.module_from_spec(s)

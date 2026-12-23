@@ -241,7 +241,7 @@ export function Map({ at, theme, view, modes, groups, hide, show, initial, data,
     highlight, fit, onDrawn, onVisible, onDepthFine, map: mapRef, renderer, hold, looks, sayLook, litText, litWritten, gen, styled,
     setDrawn, report });
   const mapAt = useZoomButtons(live, bare, renderer);
-  const copyData = useWaterCopyKeep(live, { at, highlight, water, waterLine, copy: copyRef, look, renderer, report });
+  const copyData = useWaterCopyKeep(live, { at, highlight, water, waterLine, copy: copyRef, look, renderer, labelWater: colouring.water, report });
   const { meJson, meLook, meNow } = useMe(live, me, theme, renderer);
   // (test bed only) the camera link puts this map where a scenario asks, at once (`camProbe.ts`)
   useEffect(() => camProbe.mount((c) => renderer.easeTo(c, { duration: 0 })), [renderer]);

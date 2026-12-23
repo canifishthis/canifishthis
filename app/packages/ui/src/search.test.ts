@@ -36,6 +36,7 @@ describe("what the search map shows", () => {
     expect(f.highlight).toEqual([1, 2, 3]);
     expect(f.bbox).toEqual(chilliwack.extent!.bbox);
     expect(f.refine).toBe(true);
+    expect(f.outline).toBeUndefined();   // (T1742) placed by evidence: no box of its own to read its line in
     expect(f.marker).toBeNull();
     expect(f.caption).toBe("Chilliwack River");
   });
@@ -45,7 +46,7 @@ describe("what the search map shows", () => {
       extent: { bbox: [-130.043061, 53.333981, -129.902673, 53.361987], basis: "outline" } };
     expect(focusFor({ town: null, best: kooryet })).toEqual({
       key: "item:wbk:328972518", bbox: [-130.043061, 53.333981, -129.902673, 53.361987], highlight: [7],
-      refine: false, marker: null, caption: "Kooryet Lake" });
+      refine: false, outline: [-130.043061, 53.333981, -129.902673, 53.361987], marker: null, caption: "Kooryet Lake" });
   });
 
   it("a water the bundle cannot place is still lit, and says so", () => {

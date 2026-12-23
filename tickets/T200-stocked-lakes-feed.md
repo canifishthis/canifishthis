@@ -12,6 +12,11 @@ Affects: data, both apps
 Source: owner 2026-10-25 ("at the end, alongside the stocked and bathy maps"); decisions.md "OWNER 2026-10-21 — lake
 Stocked / Depth modes: prepared, not fed yet".
 
+## The plan now (2026-12-22, proposal)
+[`T200-files/plan-2026-12-22.md`](T200-files/plan-2026-12-22.md): GoFishBC as the one source, a match file keyed by its lake number, a daily read by the feeds
+worker, "Stocked fish" on the Facts tab. It replaces the FISS / FIDQ steps and the matcher below: a release point or a map pin
+comes from the lake code, so it proves nothing. Proven matches: project files `stocked-lakes/`.
+
 ## State
 The release's optional per-lake values slot (contract + reader) and the colouring engine's stocked ramp exist; the
 Stocked toggle is disabled with "no data yet"; the bundle's stocking tables are empty (stock_water, stock_code, release).
@@ -63,6 +68,15 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-23 — The four lake questions (findings page q-stocked-2 to 5): 15 group-name records → "Only on its own numbered lake"; 32 codes on
+  the wrong lake → "On the proven lake"; Tacheeda → "South lake only"; 20 likely lakes → "Show them now with a note". The note's words are a proposal.
+- [x] 2026-12-23 — Before the 1.2.0 build: who at GoFishBC gave the permission, and does it cover a daily automatic read? Asked in the thread. → "dont worry about it. it is not to concern you" and "only me" (2026-12-23). The owner turns the live read on.
+- [x] 2026-12-23 — An email to GoFishBC (unclear lakes, the daily read in writing) → "dont need to email gofishbc" (2026-12-23).
+- [x] 2026-12-23 — Where an angler turns on a stocked lake alert: A Switch in Stocked fish (recommended) / B Button, then choose which fish /
+  C Bell at the top, on every tab. Asked with pictures. From: "we will also want to be able to set notifications for when stocking is updated for a
+  waterbody. like notifiy me as soon as x lake is stocked ... etc?" → "A: Switch in Stocked fish" (2026-12-23, card). The words are still proposals.
+- [x] 2026-12-23 — "want to make sure our source of data is the first updated too" → compared: GoFishBC is first (Dec 7; the Province and the open
+  data stopped at Jun 29). The delay after a truck is not published; the daily read will measure it. Table in the plan page.
 - [x] 2026-12-22 — stocking in 1.1.0 too? owner: "add everything into it even stocking?" → "All fixes, stocking next": "Stocking
   follows as 1.2.0" (card, 2026-12-22). So this ticket leads the next release.
 - [x] 2026-12-21 — which release? → "This will also come with adopting the August book." and "All the Austin stuff and
@@ -70,4 +84,6 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 - [x] 2026-11-25 — Picks (defaults first): stocking v1 from open FISS records only / wait for the licence / ask the Society; the look: a card plus the map colour; alerts: later with T234 / now / never; a source lag is fine if the card says "records to <date>": yes / no. → "i got permission to use go fish bc data we are ok" (2026-11-26 00:50: GoFishBC data may be used, so the richer GoFishBC report, not only FISS); the first slice → "Full report on the lake page (Recommended)" (2026-11-26 00:54)
 - [x] 2026-11-26 — The 11 picks of the stocking and depth build plan (the planning chat's notes `stocking-depth-build-plan`; mock-ups of the stocking and depth cards to be published for you). Pick 10: a scheduled fetch of GoFishBC's JSON rests on your permission (their robots.txt asks robots to stay off /wp-json/). Default: none built before you pick.
   → pick 10: "i got permission to use go fish bc data we are ok" (2026-11-26; Credits and NOTICE must say so). Pick 2 (depth card = a picture): "the bathy map pdfs we would convert to iamges if shipping with app to compress them best" (2026-11-26). Pick 3 (which lakes get a Lake tab): superseded by T1189's Info tab (2026-11-27). Picks 4-9 and 11, the recommended set: "everything is good except the stocking matching we need to spend some time with to make sure everything is matched correctly. and that is the reason this is in next version" (2026-11-27). Reading: the recommended set stands; the lake matching (the 132 unnamed lakes with it) is reviewed with him before it ships.
-- [ ] 2026-11-27 — Pick 1, the stocking card look (A release list / B one line a year / C latest + calendar), asked with a picture after the T1189 prototype (the cards now live in the Info view).
+- [x] 2026-11-27 — Pick 1, the stocking card look (A release list / B one line a year / C latest + calendar), asked with a picture after the T1189 prototype (the cards now live in the Info view). → answered by the 2026-12-23 pick below.
+- [x] 2026-12-22 — Pick 1 again, with real pictures: A Year by year / B Every stocking / C Latest, and which months. → "could we have a visual way for stocking? and the map layer will be matchign it somehow" (2026-12-23; none picked, asked again below)
+- [x] 2026-12-23 — The look, Facts tab and map together: A Calendar, when and how big (recommended) / B How big only / C Which fish. → "A: Calendar, when and how big" (2026-12-23, card). The words are still proposals.

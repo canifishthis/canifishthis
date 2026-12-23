@@ -25,7 +25,7 @@ import { checkJsonLd, waterLd } from "./jsonld";
 import { buildDayOf, formerName, regionBox } from "./model";
 import { regionLabel } from "./html";
 import { fitQuery, parseStartLink } from "@app/ui";
-import { SHARE_LINE } from "./site";
+import { SHARE_LINE, watersOf } from "./site";
 
 /** the smallest alpha in an 8-bit RGBA, non-interlaced PNG (inflate its IDATs, undo the row filters): 255 = every pixel opaque */
 function minAlpha(png: Uint8Array): number {
@@ -517,6 +517,11 @@ describe("T195 hubs and dated pages", () => {
       const n = Number(p.path.split("/")[2]);
       expect(/<a class="app" href="([^"]+)">/.exec(p.html)?.[1]?.replace(/&amp;/g, "&"), p.path).toBe(`${site.origin}/${fitQuery(regionBox(built.build.models, n)!)}`);
     }
+  });
+
+  it("(T1673) a count of one reads \"1 water\", on every page and in every description", () => {
+    expect([0, 1, 2].map(watersOf)).toEqual(["0 waters", "1 water", "2 waters"]);
+    for (const p of built.build.pages) expect(`${p.description} ${text(p.html)}`, p.path).not.toMatch(/(?<![\d,.])1 (?:B\.C\. freshwater )?waters\b/);
   });
 
   it("(T1010) the privacy page names every script the site ships", () => {

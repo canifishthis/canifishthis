@@ -215,6 +215,8 @@ export interface LayerFacts {
   readonly corridors?: false | number;
   /** (T1607 item 3, owner 2026-12-05 "spots never on the shipped web") false (the web, `SPOTS_HERE` by file): no Spots switch on any sheet; absent: listed */
   readonly spots?: false;
+  /** (T1707) false (the web, which keeps no map on the device): no choice says it works offline; absent: a phone, whose map does */
+  readonly offline?: false;
 }
 
 /** Built → release → network: the first that fails says why. */
@@ -319,7 +321,7 @@ export function layersVM(view: LayerView, choice: LayerChoice, f: LayerFacts): L
   const avail = (e: LayerEntry) => availability(e, f);
   const tile = (e: LayerEntry, chosen: boolean, tag: string | null = null): LayerTileVM => {
     const a = avail(e);
-    return { id: e.id, label: e.label, note: e.note ?? null, chosen, enabled: a.state === "ok", tag,
+    return { id: e.id, label: e.label, note: f.offline === false && e.id === LAYER_DEFAULTS.ground ? null : e.note ?? null, chosen, enabled: a.state === "ok", tag,
              availability: a.state };
   };
   // the ground: the choice, and the one drawn in its place while it cannot be reached
