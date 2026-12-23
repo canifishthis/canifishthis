@@ -12,7 +12,7 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    - Expected clashes: `app/packages/data/dev/mini-release` (#1141, #1181 and #1233 each cut it again): pick no side, it is cut again in step 3.
      `tickets/T1600-files/cloud-mac-checks.md`: keep the lines of both; `data/source/pins.json` (#1260): keep both sides' files; both sides also in `RULINGS.md` (#1255 and #1256; #1268 with #1141: rows K12 and K13).
      `data/curated/waters/name_variants.json` (#1264 with #1233): both add entries at the end, keep all, each lake its own entry. `pipeline/docs/BOOK-QUESTIONS.md`
-     (#1264 with #1224): keep #1224's lines, but drop the Frog Lake question, it is answered.
+     (#1264 with #1224): keep #1224's lines, but drop the Frog Lake and Redfern Lake questions, they are answered.
      #1268: `cuts.json` with #1141 (Campbell River) and #1224 (Skookumchuck Creek): take #1141's and #1224's new entry, not the old "auto-proposal" text on #1268's side.
      `place/facts.py` and `test_t1191_place_facts.py` with #1181 and #1233: #1268's code, and both tests. `name_variants.json` with #1233 and #1264, and
      `added_lakes.geojson` with #1233 (after the new numbers): keep all entries, each lake its own.
