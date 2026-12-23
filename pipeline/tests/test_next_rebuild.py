@@ -73,6 +73,8 @@ def _stage(tmp_path, monkeypatch, extra, limits, held=None):
     g, geoms, idx, fids = _cut_x(extra)
     from pipeline.tests.test_coast_cut import patch_stage
     patch_stage(monkeypatch, SEA, held)           # T678: the stage is the coast cut; its coast is the polygon here
+    # (T1659) the owner's river ponds are real waters; this toy river has none of them
+    monkeypatch.setattr("pipeline.atlas.registry.flowing.load_river_calls", dict)
     b = SimpleNamespace(args=SimpleNamespace(out=str(tmp_path)), fwa=SimpleNamespace(tree="unused source tree"), graph=g, geoms=geoms,
                         fid_index=idx, applied_splits=[], fids=fids, chains=build_blk_chains(fids, {}), bbox=None,
                         tidal_limits=limits, tidal_ids={}, tick=lambda label: None, splits=[], lake_names={},

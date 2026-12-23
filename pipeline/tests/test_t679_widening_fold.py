@@ -148,12 +148,32 @@ def test_a_pond_the_owner_called_the_river_joins_it():
     out = F.fold_river_calls(reg, g, {"lake:7": "gnis:1"}, rep)
     assert out["gnis:1"].section_ids == (*SIDE, "lake:7") and "wbk:7" in out["gnis:1"].ref_ids and not out["gnis:1"].boundaries
     assert kind_of(g, out, "lake:7") == "stream" and kind_of(g, reg, "lake:7") == "lake"
-    assert rep["counts"] == {"ponds": 1, "already": 0, "held": 0}
-    # a rule on a stretch of the river takes the pool with it, and one on the other stretch does not
-    sec = lambda lo, hi: X._by_measure(g, set(out["gnis:1"].section_ids), "M", lo, hi)[0]              # noqa: E731
-    assert "lake:7" in sec(0, 2000)
+    assert rep["counts"] == {"ponds": 1, "already": 0, "held": 0, "outside": 0}
     # done twice, it is already there
     assert F.fold_river_calls(out, g, {"lake:7": "gnis:1"}, rep) == out and rep["already"] == ["lake:7"]
+
+
+def test_a_rule_on_the_stretch_beside_the_pond_takes_it_and_one_on_another_stretch_does_not():
+    """The Bridge River's closure runs "from Terzaghi Dam to Yalakom River": the pool is beside that stretch alone."""
+    g = _side(POOL)
+    # the river in three pieces; the side channel leaves and rejoins the middle one
+    g = _graph([_s("M:0", "M", 0, 1000), _s("M:1000", "M", 1000, 3000), _s("M:3000", "M", 3000, 4000),
+                g.nodes["C:0"], g.nodes["C:90"], POOL],
+               [("M:3000", "M:1000", "main", 3000), ("M:1000", "M:0", "main", 1000), ("M:1000", "C:90", "side", 0),
+                ("C:90", "lake:7", "lake_in", 90), ("lake:7", "C:0", "lake_out", 50), ("C:0", "M:1000", "side", 1500)])
+    reg = {"gnis:1": _item("gnis:1", ("M:0", "M:1000", "M:3000", "C:0", "C:90"))}
+    river = set(F.fold_river_calls(reg, g, {"lake:7": "gnis:1"}, {})["gnis:1"].section_ids)
+    assert X._by_measure(g, river, "M", 1000, 3000) == ({"M:1000", "C:0", "C:90", "lake:7"}, set())
+    assert X._by_measure(g, river, "M", 0, 1000) == ({"M:0"}, set())
+    assert X._by_measure(g, river, "M", 3000, 4000) == ({"M:3000"}, set())
+
+
+def test_a_small_build_skips_the_calls_outside_its_box():
+    """(T1253) `--bbox` / `--gnis` holds a few waters: the others' calls are listed, not a stop. MUTATION: drop `subset`."""
+    g, rep = _side(POOL), {}
+    reg = {"gnis:1": _item("gnis:1", SIDE)}
+    out = F.fold_river_calls(reg, g, {"lake:7": "gnis:1", "lake:8": "gnis:1", "lake:9": "gnis:9"}, rep, subset=True)
+    assert "lake:7" in out["gnis:1"].section_ids and rep["outside"] == ["lake:8", "lake:9"]
 
 
 def test_a_river_call_that_cannot_be_done_stops_the_build_naming_each():

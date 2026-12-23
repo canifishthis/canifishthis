@@ -275,7 +275,8 @@ class Waters(_Tree):
     #: (`registry.flowing.fold_confirmed_sloughs`).
     slough_calls: Annotated[FilePath, At("waters/slough_calls.json")]
     #: AUTHORED (first case: Gagnon Creek): unnamed polygons the owner keeps as LAKES of their own: the
-    #: registry's widening fold leaves them (`registry.flowing.load_pond_calls`). Hand-written only.
+    #: registry's widening fold leaves them (`registry.flowing.load_pond_calls`); and (T1659) the ones he called the
+    #: river, each joined to the stream it names (`load_river_calls`). Hand-written only.
     pond_calls: Annotated[FilePath, At("waters/pond_calls.json")]
     #: The retired slough review page's database — the owner's verdicts and free-text notes
     #: (`pipeline.regs.review.slough.page_note`). Was the slough page's dated marks file under `sloughs/`.

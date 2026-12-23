@@ -22,7 +22,7 @@ The river is closed above and below each pond, but the pond answers as an ordina
 
 | pond | place | river, metres | book (PDF page) | app |
 |---|---|---|---|---|
-| Bridge River, 0.46 ha | 50.78745, -122.21910 | 77 | 31: "No Fishing from Terzaghi Dam to Yalakom River" | keep 5, all year |
+| Bridge River, 0.49 ha | 50.78745, -122.21910 | 77 | 31: "No Fishing from Terzaghi Dam to Yalakom River" | keep 5, all year |
 | Mohun Creek, 0.19 ha | 50.12177, -125.46886 | 66 | 19: "No Fishing from Menzies Bay logging mainline bridge crossing to Morton Lake" | keep 4, all year |
 | Fergus Creek, 0.03 and 0.09 ha | 49.01481, -122.75524 and 49.01584, -122.75314 | 17 and 49 | 25: "No Fishing" | keep 4, all year |
 | Watch Creek, 0.03 and 0.11 ha | 51.47792, -121.01412 and 51.47799, -121.01346 | 22 and 49 | 53: "No Fishing Mar 1-May 31" | keep 5 on April 15 |
@@ -46,7 +46,9 @@ river after the widening fold, whose own test is unchanged. 43 rows, each with h
 - The 42 came by rule: of his 135 "stream" marks, 47 still read as lakes on the staging release. Left out: Ewen `329291987` and Seton Canal
   `329506580` (q-answers-18, not answered), `329292125` (part of Hatzic Lake), and Cheewhat `329504783` and Nicola `329316355` (not in the 42 he was asked about).
 - All 43 touch the river named. 35 flow straight into it by the release's flow pointers; the other 8 have no pointers there.
-- A call that cannot be done stops the build and names every such pond. A pond with a cut on its edge is left and printed.
+- A call that cannot be done stops the build and names every such pond; a small build (`--bbox`, `--gnis`) lists the ones outside its box.
+  A pond with a cut on its edge is left and printed. A pond that spans a cut would stop the build later (`straddle_gate`); on the
+  staging release each of the 43 touches one part of its river only, so none should.
 
 ## Owner
 - [ ] 2026-12-22 — The other five of the six (Mohun Creek, two on Fergus Creek, two on Watch Creek): the river too? T679 D1 says "yes, river for

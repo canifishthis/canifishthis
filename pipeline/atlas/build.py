@@ -1937,7 +1937,8 @@ def water_registry(b: _Build, graph, *, areas: bool = True) -> tuple[dict, dict]
     info["widening_report"] = _wrep
     # T1659: the ponds the owner himself called the river, which that test never takes (`flowing.fold_river_calls`)
     _rrep: dict = {}
-    registry = _flowing.fold_river_calls(registry, graph, _flowing.load_river_calls(), _rrep)
+    registry = _flowing.fold_river_calls(registry, graph, _flowing.load_river_calls(), _rrep,
+                                         subset=b.bbox is not None)
     info["river_call_report"] = _rrep
     # T753 (owner 2026-11-15): a nameless line that leaves a lake and comes back into the same lake is the lake's, not
     # its river's (`registry.lake_loops`). After every fold, so the lake's holder is final (a river's own polygon or

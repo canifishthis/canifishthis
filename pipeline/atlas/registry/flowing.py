@@ -810,25 +810,31 @@ def fold_widening_ponds(registry: dict[str, RegistryItem], graph, report: dict |
     return out
 
 
-def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, str], report: dict | None = None
-                     ) -> dict[str, RegistryItem]:
+def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, str], report: dict | None = None, *,
+                     subset: bool = False) -> dict[str, RegistryItem]:
     """THE PONDS THE OWNER CALLED THE RIVER (T1659; T679 D1, "yes, river for both"): each joins the stream item its call names, as a
     widening pond does (`fold_widening_ponds`, which runs first), so every rule on that river holds on it. For the ponds
     that test never takes: a side channel enters them. Returns a NEW dict.
 
     A call that cannot be done as he said STOPS THE BUILD, every such pond named at once: the pond or the river is not in
     this build, the pond has a name or another water holds it, it is not fishing water, or it does not touch the river.
-    LEFT AND LISTED, as the widening fold leaves it: `cut on its edge` (folding would drop a boundary a cut stands on)."""
+    LEFT AND LISTED, as the widening fold leaves it: `cut on its edge` (folding would drop a boundary a cut stands on).
+    (T1253) `subset`: a small build (--bbox / --gnis) has only the waters inside its box, so a call whose pond or river it
+    does not have is outside it, not a mistake: listed (`outside`), not done."""
     rep = report if report is not None else {}
     from pipeline.atlas.graph import widenings as _widen
     nodes = graph.nodes
     owner = {s: iid for iid, it in sorted(registry.items()) if it.kind in _WATER for s in it.section_ids}
     bad: list[str] = []
     already: list[str] = []
+    outside: list[str] = []
     held: list[dict] = []
     by_item: dict[str, list[str]] = defaultdict(list)
     for p, iid in sorted(calls.items()):
         it = registry.get(iid)
+        if subset and (it is None or p not in nodes):
+            outside.append(p)
+            continue
         if it is None or it.kind != "stream":
             bad.append(f"{p}: {iid} is not a stream in this build")
             continue
@@ -861,8 +867,9 @@ def fold_river_calls(registry: dict[str, RegistryItem], graph, calls: dict[str, 
                            ref_ids=tuple(sorted(set(it.ref_ids) | {f"wbk:{w}" for w in wbks})),
                            boundaries=tuple(b for b in it.boundaries if not (b.kind == "lake" and b.wbk in wbks)))
     rep.update(folded=[{"id": i, "name": out[i].name, "ponds": ps} for i, ps in sorted(by_item.items())],
-               already=already, held=held,
-               counts={"ponds": sum(map(len, by_item.values())), "already": len(already), "held": len(held)})
+               already=already, held=held, outside=outside,
+               counts={"ponds": sum(map(len, by_item.values())), "already": len(already), "held": len(held),
+                       "outside": len(outside)})
     return out
 
 
