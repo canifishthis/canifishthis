@@ -130,6 +130,14 @@ export function depthBandKeyAloud(unit: DepthUnit = DEFAULT_DEPTH_UNIT): string 
   return `Depth colours, pale to dark: ${depthBandKey(DEPTH_BAND_STEPS_M, unit).map((e) => e.said).join("; ")}. Hatched: ${DEPTH_UNCHARTED.toLowerCase()}`;
 }
 
+/** (T1674) The Runs key on the day its slider is on: `MAP_KEY.runs` today; on any other day "now" is that day, never today. */
+export function runsKey(today: boolean): { readonly rows: readonly { readonly state: RunState | "none"; readonly label: string }[]; readonly describe: string } {
+  if (today) return MAP_KEY.runs;
+  const said: Partial<Record<RunState | "none", string>> = { spawn: "In the water on this day", off: "A run here, not on this day" };
+  return { rows: MAP_KEY.runs.rows.map((r) => ({ state: r.state, label: said[r.state] ?? r.label })),
+           describe: "What the colours mean: in the water on this day, passing through, a run here but not on this day, none recorded" };
+}
+
 /** The Closed row: "Closed" for today, "Closed Oct 10" for another day. */
 export function closedKey(day: Date | null): string {
   return day ? `Closed ${dayLabel(day)}` : "Closed";

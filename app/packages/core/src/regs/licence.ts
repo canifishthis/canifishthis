@@ -131,12 +131,16 @@ function termsOf(inp: RegsInputs, P: ProfileAnswer, doc: string): LicWords[] {
  *    `fee_cad`: the $1.14 for disabled B.C. residents), never the one-annual-licence term. The app does not ask whether the
  *    angler is disabled, so a B.C. resident adult is shown the sentence the stored answer of the DISABLED resident adult
  *    holds (`feeP`); the sentence states its own condition ("If you are a resident of B.C. and disabled: ...").
+ *    (T1674, kinds-3) After it the price for people of 65 and over (p.5, $5.71 a year), read the same way from the stored
+ *    answer of the resident adult of 65 and over (`oldP`), where it is not this angler's own price.
  */
-function bookTerms(inp: RegsInputs, P: ProfileAnswer, doc: string, feeP: ProfileAnswer | null): readonly string[] {
+function bookTerms(inp: RegsInputs, P: ProfileAnswer, doc: string, feeP: ProfileAnswer | null, oldP: ProfileAnswer | null): readonly string[] {
   const out: string[] = [];
   const add = (v: string) => { if (!out.includes(v)) out.push(v); };
   if (doc === CLASSIFIED_DOC) for (const l of termsOf(inp, P, doc)) add(l.verbatim);
   if (doc === BASIC_DOC && feeP) for (const l of [...termsOf(inp, P, doc), ...termsOf(inp, feeP, doc)]) if (l.fields.fee_cad != null) add(l.verbatim);
+  const yearly = (a: ProfileAnswer | null) => a?.documents.find((b) => b.doc === doc)?.prices?.year ?? null, old = yearly(oldP);
+  if (doc === BASIC_DOC && old !== null && old !== yearly(P)) add(LIC.SENIOR_FEE(old.toFixed(2)));
   return out;
 }
 
@@ -165,8 +169,11 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
   const sp = inp.statics.exportSpecies, H = F.holds, DOC = (d: string) => docName(inp, d);
   const gi = (id: string): string[] => gloss.has(id) ? [id] : [];
   // the B.C. resident adult's reduced-fee sentence lives on the DISABLED resident adult's answer (the app does not ask)
-  const feeAt = who.age === "adult" && who.residency === "resident" ? F.profiles[profileIndex(who, inp.statics.profileDims, inp.statics.profiles, { status: "disabled" })] : undefined;
-  const feeP = isAnswer(feeAt) ? feeAt : null;
+  const statusAnswer = (status: string): ProfileAnswer | null => {
+    const at = who.age === "adult" && who.residency === "resident" ? F.profiles[profileIndex(who, inp.statics.profileDims, inp.statics.profiles, { status })] : undefined;
+    return isAnswer(at) ? at : null;
+  };
+  const feeP = statusAnswer("disabled"), oldP = statusAnswer("aged_65_plus");
   const out: LicenceBlockVM[] = [];
   const des = (H.designations ?? []).map((d) => lx(inp, d));
   const datesOf = (w: unknown) => whenDates(w as RuleWhen).map(([a, b]) => rangeTxt(a, b)).join(LIC.SEP);
@@ -218,7 +225,7 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     const alts = altsOf(b);
     return { name: cap([DOC(b.doc), ...alts].join(` ${LIC.OR} `)), docs: [b.doc], terms: docGi(b.doc),
       when: [whenTxt(b.when), ...(b.also_when ?? []).map(alsoTxt)].join(LIC.ALSO_SEP) + (alts.length ? LIC.EITHER : ""),
-      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, P, b.doc, feeP),
+      price: priceTxt(b.prices ?? {}) || null, book: bookTerms(inp, P, b.doc, feeP, oldP),
       ...(whyOnRow && b.doc === CLASSIFIED_DOC ? { why: carried!.why } : {}) };
   });
 

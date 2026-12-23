@@ -281,6 +281,14 @@ describe("T670 (owner 2026-11-12, 'Show the fee only'): the basic licence shows 
     expect(needLine(it_)).toBe(`Basic angling licence Needed to fish at all $41.15 a year · $11.43 a day · $22.86 for 8 days ${LIC.BOOK_TERMS} ${FEE}`);
     expect(JSON.stringify(it_)).not.toContain("one annual");
   });
+  // MUTATION: read no answer for people of 65 and over -> the p.5 price is nowhere in the app (T1674, kinds-3)
+  it("(T1674) the price for people of 65 and over, from their own stored answer, after the disabled fee; none where it is this angler's own price, none for a non-resident", () => {
+    const old = (year: number): Record<number, ProfileAnswer> => ({ [slot("resident/16_plus/non_guided/none")]: PLAIN, [slot("resident/16_plus/non_guided/disabled")]: DISABLED,
+      [slot("resident/16_plus/non_guided/aged_65_plus")]: { ...PLAIN, documents: [{ ...BASIC, prices: { year } }] } });
+    expect(basicOf(WHO.adult!, LICS_B, old(5.71)).book).toEqual([FEE, "If you are a resident of B.C. and 65 or over: You may buy the annual licence for $5.71."]);
+    expect(basicOf(WHO.adult!, LICS_B, old(41.15)).book).toEqual([FEE]);
+    expect(basicOf(WHO.adult_non!, LICS_B, { ...old(5.71), [slot("non_resident/16_plus/non_guided/none")]: { ...ADULT_NON, requirements: [basicReq([13])] } }).book).toEqual([]);
+  });
   it("a non-resident has no fee line (the sentence is for B.C. residents)", () => {
     expect(basicOf(WHO.adult_non!, LICS_B, { [slot("non_resident/16_plus/non_guided/none")]: { ...ADULT_NON, requirements: [basicReq([13])] } }).book).toEqual([]);
   });
