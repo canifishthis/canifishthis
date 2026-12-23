@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 01:10Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 02:05Z; section D of mac-ready.md)
 Blocks no merge. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -25,6 +25,9 @@ A failed line becomes a new ticket.
      mark card; a phone browser held sideways; a saved spot opened from the Spots tab, then Back.
    - T1740 a lake with no name (18 ha at 49.0565, -124.1323): it shows its map, Share gives a link, and a saved satellite area still says
      saved when the lake is tapped at its other end.
+   - #1221 (T1749), iPhone and Android: save Cultus Lake (its Map tab, "Save satellite for offline"), turn on airplane mode, choose
+     Corridors in Layers: the satellite fills the whole lake inside one outline, with no plain patch or line in the middle. The same on
+     Harrison Lake. A lake saved in an older build must be removed and saved again first.
    - Settings: #1196 Colour-blind stays after a restart.
 3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
 4. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
