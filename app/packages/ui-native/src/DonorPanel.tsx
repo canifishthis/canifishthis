@@ -307,12 +307,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           </Text>
         </View>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
-        {vm.change && (globalThis as { __opt?: string }).__opt !== "C" ? <>
-          {(globalThis as { __opt?: string }).__opt === "A" ? vm.change.rows.map((row) => (
-            <View key={row.label} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2, paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
-              <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
-              <Text style={{ ...TYPE.metaBold, color: palette.ink }}>{row.value}</Text>
-            </View>)) : <Text testID="change-line" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.change.line}</Text>}
+        {vm.change ? <>
+          <Text testID="change-line" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{vm.change.line}</Text>
           <About palette={palette} label={CHANGE_WORDS.more} testID="spot-change-more">
             {vm.change.more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
           </About></> :
