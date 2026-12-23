@@ -22,7 +22,7 @@ import { applyLine, DOWNLOAD_NOTE_WORDS, downloadFraction, failedStartLine, rest
          versionLine, duringExternalFlow, failuresSent, inExternalFlow, now as clockNow } from "@app/core";
 import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createReportOutbox, createUpdateLog, createUpdateService, phoneNetwork, versionedFetch, httpFeed, gaugeHistory, httpInSeason, httpRunTiming, httpSalmonFeed, manifestDate, noteHeld, openRunTimingStore,
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
-import { bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
+import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
@@ -32,7 +32,7 @@ import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, release
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
-import { applyAppLink, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, type OpenRequest } from "./appLinkOpen";
 import { useSpotsApp } from "./spotsApp";
 import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
@@ -113,6 +113,7 @@ const VERSION_HEADERS = WEB
 const SHARED_FETCH = shareFetch((u, i) => fetch(u, i));
 const DATA_FETCH: typeof fetch = Object.keys(VERSION_HEADERS).length
   ? versionedFetch(SHARED_FETCH, VERSION_HEADERS) : SHARED_FETCH;
+const CHECK_FETCH = timedFetch(DATA_FETCH);
 /**
  * (T242) APP ERRORS to our own server (the feeds worker's `POST /crash`; no third-party service): the Data switch "Send
  * crash reports" (default on), the uncaught-error catchers, and a fatal error kept from the last run, sent now.
@@ -387,8 +388,8 @@ export default function App() {
   // (T234 v1.1) a new-app-version tap: the bell opens on its App update, the version asked now
   const [openUpdate, setOpenUpdate] = useState(0);
   useEffect(() => onTap((d) => {
-    if (d.kind === "gauge") setOpenRequest((r) => ({ item: d.item, n: (r?.n ?? 0) + 1 }));
-    if (d.kind === "app") setOpenUpdate((n) => n + 1);
+    if (d.kind === "gauge") setOpenRequest({ item: d.item, n: nextAsk() });
+    if (d.kind === "app") setOpenUpdate(nextAsk());
   }), []);
   // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
   // (T605) and a region page's `/?fit=` opens the map framed on its box
@@ -419,7 +420,8 @@ export default function App() {
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   const updates = useMemo(() => createUpdateService({
-    fetch: DATA_FETCH,
+    // (T1692) a check that never gets an answer would hold every later one; the release's own files keep no time limit
+    fetch: CHECK_FETCH,
     outbox: reportOutbox,
     onEvent: updateLog ? updateLog.append : undefined,
     // (T251, T1064) a build can lag behind the data: a release asking for a newer app is not applied, on the web too (an
@@ -638,7 +640,7 @@ export default function App() {
 
   // (T262) what a failed start says: the reader's words (an app too old to read this release says so); the exception
   // and the dev server hint only in a local build
-  const tooOld = boot.state === "failed" && boot.error.message === UPDATE_WORDS.row.appTooOld;
+  const tooOld = boot.state === "failed" && boot.error instanceof AppTooOldError;
   // (T760) a failure the app does not start over from by itself (a stuck download was already queued again): shown at once
   const shownAtOnce = boot.state === "failed" && !restartsByItself(boot.error.message);
   useEffect(() => {
@@ -655,13 +657,20 @@ export default function App() {
   // without a tap when the line is back; the try stays behind the words until the line answers (`useReleaseBoot` quiet)
   // ("unknown" before the first event on some starts counts as the foreground; only "background" stops the clock)
   const [appActive, setAppActive] = useState(AppState.currentState !== "background");
+  /** (T1175) bumped on each return to the app: the too-old start's store check asks again, as the Shell's does */
+  const [bootResumed, setBootResumed] = useState(0);
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (st) => setAppActive(st !== "background"));
+    const sub = AppState.addEventListener("change", (st) => {
+      setAppActive(st !== "background");
+      if (st === "active") setBootResumed((n) => n + 1);
+    });
     return () => sub.remove();
   }, []);
   useRetryByItself(retriesByItselfNow(boot, failed !== null, appActive), () => tries.again(true));
   // (T390) a first start refused for an old app: the strong prompt and the same Update button as the bell's
-  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld });
+  // (T1175) and the version the release asks for: Update only for a store build that reaches it
+  const bootNeeds = boot.state === "failed" && boot.error instanceof AppTooOldError ? boot.error.needsApp : null;
+  const bootUpdate = useAppUpdate(tooOld ? appUpdater : null, appUpdateStore, { offline: false, tooOld, needs: bootNeeds, resume: bootResumed });
   const bootUpdateVM = tooOld ? bootUpdate?.vm ?? null : null;
   const firstRunOffline = boot.state === "failed" && boot.firstRunOffline;
   // (T722 F9) a download that will not fit says how much space it needs (not "Check the connection")

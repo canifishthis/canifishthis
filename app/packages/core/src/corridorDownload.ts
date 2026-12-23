@@ -5,7 +5,7 @@
  * save marked on it. Core decides; the native files draw. A phone's only (corridors never ship on the web).
  */
 import type { Corridor } from "./corridors";
-import { CORRIDOR_FIT_WORDS, CORRIDOR_ROOM_WORDS, corridorRoom, corridorRoomWords, sizeWords, type CorridorEstimate } from "./corridorSave";
+import { CORRIDOR_FIT_WORDS, CORRIDOR_ROOM_WORDS, corridorComingBytes, corridorRoom, corridorRoomWords, sizeWords, type CorridorEstimate } from "./corridorSave";
 
 export type DownloadView = "running" | "waiting" | "done" | "failed";
 
@@ -22,7 +22,6 @@ export const CORRIDOR_DOWNLOAD_WORDS = {
   estimate: "The full size is our estimate.",
   /** iPhone only: the engine stops when the app is closed */
   ios: "On iPhone the download goes on when you open the app again.",
-  failedNote: "We got a report of this problem.",
   cancel: "Cancel download",
   close: "Close",
   done_: "Done",
@@ -66,7 +65,7 @@ export interface CorridorDownloadVM {
   readonly pct: number;
   /** the line under it (closing, Wi-Fi, done, or why it failed) */
   readonly note: string;
-  /** a second small line: the estimate (running), the iPhone's (iOS running or waiting), the report (failed) */
+  /** a second small line: the estimate (running), the iPhone's (iOS running or waiting) */
   readonly small: readonly string[];
   /** the buttons: Cancel while it goes (and while it waits), else only Close / Done */
   readonly cancel: string | null;
@@ -90,7 +89,7 @@ export function corridorDownloadVM(c: Corridor, o: { ios: boolean; failure?: str
   const lineText = c.progress === null && doneB > 0 ? W.soFar(sizeWords(doneB)) : W.line(pct, ofSize);
   const going = c.state === "downloading" || c.state === "waiting-wifi";
   if (c.state === "failed")
-    return { view: "failed", head: W.failed, line: null, share, pct, note: downloadFailWords(o.failure), small: [W.failedNote],
+    return { view: "failed", head: W.failed, line: null, share, pct, note: downloadFailWords(o.failure), small: [],
              cancel: null, close: W.close };
   if (c.state === "kept")
     return { view: "done", head: W.done(c.name), line: W.doneLine(sizeWords(c.bytes ?? total ?? 0)), share: 1, pct: 100, note: W.doneNote,
@@ -132,11 +131,13 @@ export function corridorSpaceVM(o: { total: number | null; free: number | null; 
   const packs = { before: before.share, after: after.share, near, past: !!o.adding?.full,
                   line: W.satelliteAfter(Math.max(after.used > 0 ? 1 : 0, Math.round(after.share * 100))) };
   if (bytes === null || o.free === null) return { phone: null, keys: null, packs };
-  const saveSize = sizeWords(bytes), freeSize = sizeWords(Math.max(0, o.free - bytes));
+  // (T1696) what the areas still downloading will take is not free: "Free after" counts them, as "It fits" does
+  const freeAfter = Math.max(0, o.free - corridorComingBytes(o.held) - bytes);
+  const saveSize = sizeWords(bytes), freeSize = sizeWords(freeAfter);
   const keys = { save: W.save(saveSize), free: W.free(freeSize), saveSize, freeSize,
                  used: o.total === null ? "" : W.used(sizeWords(Math.max(0, o.total - o.free))) };
   const phone = o.total === null || o.total <= 0 ? null
-    : { used: Math.max(0, o.total - o.free) / o.total, save: Math.min(1, bytes / o.total), free: Math.max(0, o.free - bytes) / o.total };
+    : { used: Math.max(0, o.total - o.free) / o.total, save: Math.min(1, bytes / o.total), free: freeAfter / o.total };
   return { phone, keys, packs };
 }
 

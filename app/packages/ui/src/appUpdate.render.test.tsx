@@ -16,7 +16,7 @@ const mem = (t: string | null = null) => ({ read: () => t, write: (x: string) =>
 const today = wallIso(new Date());
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
-function port(o: { check?: () => Promise<{ available: boolean; version: string | null }>;
+function port(o: { check?: () => Promise<{ available: boolean; version: string | null; resuming?: boolean }>;
                    start?: (x: { immediate: boolean }) => Promise<"downloading" | "opened" | "listing" | "none">;
                    installed?: string; channel?: AppUpdatePort["channel"] } = {}) {
   const calls = { check: 0, start: [] as boolean[] };
@@ -28,10 +28,10 @@ function port(o: { check?: () => Promise<{ available: boolean; version: string |
   return { p, calls };
 }
 
-function Probe({ p, store, offline = false, tooOld = false, resume = 0, held = false, bell = false, out }: {
-  p: AppUpdatePort | null; store: ReturnType<typeof mem>; offline?: boolean; tooOld?: boolean; resume?: number;
+function Probe({ p, store, offline = false, tooOld = false, needs = null, resume = 0, held = false, bell = false, out }: {
+  p: AppUpdatePort | null; store: ReturnType<typeof mem>; offline?: boolean; tooOld?: boolean; needs?: string | null; resume?: number;
   held?: boolean; bell?: boolean; out: { c?: AppUpdateControl | null } }) {
-  out.c = useAppUpdate(p, store, { offline, tooOld, resume, held, bell });
+  out.c = useAppUpdate(p, store, { offline, tooOld, needs, resume, held, bell });
   return null;
 }
 
@@ -281,6 +281,47 @@ describe("(T888) the popup on opening", () => {
     r.rerender(<Probe p={p} store={store} tooOld resume={1} out={out} />);
     await flush();
     expect(out.c!.popup).toMatchObject({ key: "needed", title: "New data needs the latest app", button: { label: "Update", immediate: true } });
+  });
+  it("(T1175) a kept 'current' from version X, now running Y: never 'not available for your phone yet' before the fresh check", async () => {
+    const kept = JSON.stringify({ day: today, available: false, version: null, notes: null, popped: null, installed: "0.8.1" });
+    const waiting = (installed: string) => port({ installed, check: () => new Promise(() => {}) }).p;
+    const out: { c?: AppUpdateControl | null } = {};
+    render(<Probe p={waiting("0.8.2")} store={mem(kept)} tooOld needs="0.8.3" out={out} />);
+    await flush();
+    expect([out.c!.vm?.text, out.c!.popup]).toEqual(["New data needs a newer app.", null]);
+    cleanup();
+    // a failed first start: the way to update comes after the first render, and the old answer is still dropped
+    const store = mem(kept), late = waiting("0.8.2");
+    const r = render(<Probe p={null} store={store} out={out} />);
+    r.rerender(<Probe p={late} store={store} tooOld needs="0.8.3" out={out} />);
+    expect(out.c!.vm?.text).toBe("New data needs a newer app.");
+    cleanup();
+    // the same file on the version that asked is shown at once
+    render(<Probe p={waiting("0.8.1")} store={mem(kept)} tooOld needs="0.8.3" out={out} />);
+    expect(out.c!.vm?.text).toBe("New data needs a newer app. It is not available for your phone yet.");
+  });
+  it("(T1175) Update waits for the store build that reads the data; Not now before it does not hide it", async () => {
+    let version = "0.8.2";
+    const { p } = port({ installed: "0.8.1", check: () => Promise.resolve({ available: true, version }) });
+    const out: { c?: AppUpdateControl | null } = {}, store = mem();
+    const r = render(<Probe p={p} store={store} tooOld needs="0.8.3" out={out} />);
+    await flush();
+    expect(out.c!.popup).toMatchObject({ key: "needed-wait", button: null, whatsNew: null });
+    act(() => out.c!.dismiss());
+    version = "0.8.3";
+    r.rerender(<Probe p={p} store={store} tooOld needs="0.8.3" resume={1} out={out} />);
+    await flush();
+    expect(out.c!.popup).toMatchObject({ key: "needed", button: { label: "Update", immediate: true } });
+  });
+  it("(T1175) an interrupted update keeps its button, now and from the kept answer on the next opening", async () => {
+    const store = mem(), out: { c?: AppUpdateControl | null } = {};
+    render(<Probe p={port({ check: () => Promise.resolve({ available: true, version: null, resuming: true }) }).p}
+                  store={store} tooOld needs="0.8.3" out={out} />);
+    await flush();
+    expect(out.c!.vm?.button).toEqual({ label: "Update", immediate: true });
+    cleanup();
+    render(<Probe p={port({ check: () => new Promise(() => {}) }).p} store={store} tooOld needs="0.8.3" out={out} />);
+    expect(out.c!.vm?.button).toEqual({ label: "Update", immediate: true });
   });
   it("(T1073) the staging APK's failed check is still said and reported; a store's is not said", async () => {
     const got: unknown[] = [];

@@ -8,8 +8,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { Panel, WaterSource, SectionId } from "@app/data";
-import { clearPanelCache } from "@app/ui";
+import { createNotifySettings, NOTIFY_DEFAULT, type Panel, type WaterSource, type SectionId } from "@app/data";
+import { clearPanelCache, NotifyRoot, type NotifyControls } from "@app/ui";
 import { ConditionsPanel } from "./ConditionsPanel";
 import { LIGHT } from "./theme";
 
@@ -73,5 +73,36 @@ describe("(T168) the conditions panel, grouped", () => {
     // (T920) no estimate here: the count line stands in the refusal's block, open (there is no gauge legend to fold)
     await waitFor(() => expect(screen.getByTestId("gauge-count")).toBeTruthy());
     expect(screen.getByTestId("gauge-count").textContent).toBe("1 gauge on this water");
+  });
+});
+
+describe("(T1694) the open alert editor belongs to its gauge", () => {
+  it("another gauge picked: the editor starts again; opened there, it holds that gauge's own number", async () => {
+    let text: string | null = JSON.stringify({ ...NOTIFY_DEFAULT });
+    const controls: NotifyControls = {
+      settings: createNotifySettings({ read: () => text, write: (t) => { text = t; } }),
+      platform: { permission: async () => "granted", ask: async () => "granted", openSettings: () => {}, schedule: async () => {}, onResume: () => () => {} },
+    };
+    const reads: Record<string, number> = { OWN: 12.5, FAR: 380 };
+    const src = { ...source({ panel: PANEL }), gaugeNow: async (st: string) => ({ fetchedAt: Date.now(), value: {
+      discharge: reads[st], level: null, percentile: 0.45, standing: "normal", parameter: "discharge",
+      at: new Date(Date.now() - 5 * 60_000).toISOString() } }) } as unknown as WaterSource;
+    render(<NotifyRoot controls={controls}>
+      <ConditionsPanel source={src} section={SEC} palette={LIGHT} feed={{ index: async () => ({ listed: ["OWN", "FAR"], stations: {
+        OWN: { percentile: 0.45, parameter: "discharge" as const, discharge: 0.45 }, FAR: { percentile: 0.5, parameter: "discharge" as const, discharge: 0.5 } } }) }}
+                       scroll={false} day={new Date()} />
+    </NotifyRoot>);
+    const box = () => screen.getByTestId<HTMLInputElement>("alert-form-value").value;
+    await waitFor(() => expect(document.body.textContent).toContain("12.5"));   // the card's reading is in
+    fireEvent.click(await screen.findByTestId("alert-me-open"));
+    await waitFor(() => expect(box()).toBe("12.5"));
+    fireEvent.click(screen.getByTestId("gauge-pick"));
+    const fold = screen.queryByTestId("switch-groups-donor-fold");
+    if (fold) fireEvent.click(fold);
+    fireEvent.click(screen.getByRole("radio", { name: /FAR/ }));
+    await waitFor(() => expect(screen.queryByTestId("alert-form")).toBeNull());   // MUTATION PIN: still open, "12.5"
+    await waitFor(() => expect(document.body.textContent).toContain("380"));
+    fireEvent.click(screen.getByTestId("alert-me-open"));
+    await waitFor(() => expect(box()).toBe("380"));
   });
 });
