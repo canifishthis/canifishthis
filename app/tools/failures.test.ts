@@ -134,7 +134,6 @@ const W_ABSENT = "a station or source that did not answer is absent this run (th
 export const FINE: Record<string, { n: number; why: string }> = {
   "packages/map/src/native/tabProbe.ts": { n: 1, why: "(T733) the test-bed tab probe names a part whole when it is not JSON; on only under __openProbe, never an answer" },
   "apps/mobile/src/App.tsx": { n: 2, why: `the Updates-log tools' cache delete / copy (shown: copyFailed; ${ENV})` },
-  "apps/mobile/src/spotsApp.native.ts": { n: 1, why: `a spots refresh shown by spotsHook.error, reported in ui/spots.ts (moved out of App.tsx, T1423)` },
   "apps/mobile/src/envStore.native.ts": { n: 2, why: PREF },
   "apps/mobile/src/envStore.web.ts": { n: 2, why: PREF },
   "apps/mobile/src/locate.native.ts": { n: 2, why: ENV },
