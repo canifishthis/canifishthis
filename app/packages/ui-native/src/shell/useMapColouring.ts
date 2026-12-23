@@ -224,7 +224,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   // (T1029 Q6, T1091) the salmon head, read once for both: the book's halves and this cue
   const salmonTab = mapTab === "map" || searching;
-  const salmonHead = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
+  const { head: salmonHead, missing: headMissing } = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
   const finfishCue = useFinfishCue({ head: salmonHead, day: mapDay,
                                      enabled: salmonOnDemand && (searching || (mapTab === "map" && layers.effective.water === "regulations")) });
   const salmon = useSalmonColour({ source, paired, statusOk, mapTab: salmonTab, day: mapDay, settled,
@@ -332,6 +332,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, infoLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
+           // (T1748) what the Map tab asked for and did not get, while it is asked again: DFO's closures, the gear marks
+           dfoMissing: headMissing || salmon.missing, gearMissing: method.missing,
            regsLayer: keyLayer,
            setRegsLayer, salmonFacts: salmon.facts,
            // (T377) the regulations class the key shows alone (null: all), and the key's tap

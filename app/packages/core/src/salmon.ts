@@ -1184,8 +1184,7 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
 export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item: string | null; gear?: SalmonGearInput },
                            on: Date): SalmonCardVM {
   const P = f.payload, day = salmonDayIndex(on);
-  const chains = [...new Set(page.sids.map((s) => f.chainOf(s)))].sort((a, b) => a - b);
-  if (!chains.length) chains.push(P.default);
+  const chains = pageChains(f, page.sids);
   // (T668 fix 1) the water's undrawn places that the page's chains name (`u`): the pipeline keeps an undrawn place to
   // its own region's sections, so Prince George no longer lists Mission. (A release before T668 named every region's
   // undrawn places in `u`, so it reads as it did.)
@@ -1543,6 +1542,20 @@ function finfishToday(f: SalmonFacts, chains: readonly number[], day: number): s
     const v = P.verdicts[at(runs, day)]!;
     return v.f ? [v.n && !v.t.includes(v.n) ? `${v.t} · ${v.n}` : v.t] : [];
   })))];
+}
+
+/**
+ * (T1747) `finfishToday` for a page before its Salmon card is in: the closure needs the salmon files alone, the card also the gear
+ * file. The same chains as `salmonCard`'s, so the card never says another thing.
+ */
+export function finfishWordsOn(f: SalmonFacts, sids: readonly number[], on: Date): readonly string[] {
+  return finfishToday(f, pageChains(f, sids), salmonDayIndex(on));
+}
+
+/** The chains of a page's sections; a page with no section in the file reads the unlisted chain. */
+function pageChains(f: SalmonFacts, sids: readonly number[]): number[] {
+  const chains = [...new Set(sids.map((s) => f.chainOf(s)))].sort((a, b) => a - b);
+  return chains.length ? chains : [f.payload.default];
 }
 
 /** (T796) a chain's `a` value names a rule-book place (not DFO's, nobody, or both regions' words together) */

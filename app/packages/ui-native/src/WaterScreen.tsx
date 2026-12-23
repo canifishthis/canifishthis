@@ -29,7 +29,7 @@ import { NET_WORDS, asOfLine, closeForFinfish, closedWithSalmon, dayRange, gearI
 import { openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { InSeasonContext, regsDay, useAccessNotices, usePlaceChips, useInSeasonBanners, useReleaseLines, useAnglerProfile, useDownstreamWater, useLayoutClass, useRegsPage, useRegsStore,
-         useSalmonCard, useSalmonHold, useNet, usePageSubject,
+         useFinfishClosure, useFinfishHold, useSalmonAhead, useSalmonCard, useSalmonHold, useNet, usePageSubject,
          useDaylight, useFrameView, useCreekInSeasonPage, useInSeasonPage, useMapEntries, useRegsTarget, useRegulations, useSunLine, useWater, type LatLon, type RegsStart } from "@app/ui";
 import { LoadingState, useDelayedShow } from "./LoadingState";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
@@ -165,7 +165,11 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   // (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait") a page the card may still make one block keeps its loading wait
   // until the card is in (bounded, ui `useSalmonHold`): a step to another part or day never says the closure twice, then merges
   const salmonHold = useSalmonHold(regs ?? null, inputs.value?.rules ?? null, salmonComing);
-  const regsWait = useDelayedShow(!!loader && !regsError && (!regs || !mapRead.settled || salmonHold));
+  // (T1747) DFO's closure of all fishing, from the salmon files alone; a page open by the book waits for it (bounded)
+  const closure = useFinfishClosure(salmonExpected ? loader : null, store.value ?? null, salmonPage, day);
+  useSalmonAhead(salmonExpected ? loader : null, store.value ?? null, target);
+  const finfishHold = useFinfishHold(regs ?? null, closure);
+  const regsWait = useDelayedShow(!!loader && !regsError && (!regs || !mapRead.settled || salmonHold || finfishHold));
   // (T230) the provincial in-season changes matched to this water / part, in effect on THE day (informational)
   // (T517) the page covers the map entry holding its part (`inSeasonPageOf`)
   // (T1782) an unnamed creek's page: the named water it runs into, for the notices that are on tributaries too
@@ -193,7 +197,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
-    const page = closedWithSalmon(salmon.value ? closeForFinfish(regs, salmon.value.finfish) : regs, salmonShown, inputs.value.rules);
+    const page = closedWithSalmon(closeForFinfish(regs, salmon.value?.finfish ?? closure.words ?? []), salmonShown, inputs.value.rules);
     const salmonStrip = salmon.value ? salmonStripOf(salmon.value, page.keep.strip) : null;
     const tabs = gearTabsFor(page, gearAnyway, salmonStrip, salmon.value ?? null);
     const licence = licenceTabFor(page, licenceAnyway, salmonStrip);
@@ -207,7 +211,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
       { waterPages, inSeason: inSeason.length > 0, dfo: salmonShowsDfo(salmonStrip, glance && !!salmon.value), rules: inputs.value.rules });
     // (T1036) the every-source sheet ("All sources ›") lists the rules those same drawn tabs cite (core `withDrawnSources`)
     return { page: { ...page, sheet: withDrawnSources(page, drawn, inputs.value.rules, salmonBook, salmonShown) }, salmonStrip, tabs, licence, sources, trout };
-  }, [regs, inputs.value, salmon.value, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance]);
+  }, [regs, inputs.value, salmon.value, closure.words, salmonShown, gearAnyway, licenceAnyway, waterPages, inSeason.length, glance]);
   // (T45) how much room the window gives (the app shell's width; never read here): the page arranges itself for it
   const layout = useLayoutClass();
   // the sideways swipe between the water's views, anywhere on this one (see WaterViews: inside the ScrollView)
