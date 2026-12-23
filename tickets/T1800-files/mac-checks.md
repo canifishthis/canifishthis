@@ -23,6 +23,8 @@ no other water.
    Similkameen gains up to nine creeks (47 km before that, maybe two after), and no other river gains any (list `border_mouths`: each line must end at the 49th parallel); Hays Creek is
    tidal up to 135 m; the Nass gains `nass_river.r2b` between two cuts, no creek does; the Ash cut is at 5,384 m; the Kitimat hatchery cut at 6,265 m, for our row and DFO's;
    the Sooke is closed at 7,285-7,385 m only, with creek 354135835; the Serpentine cut is at 24,270 m, the Kokish one at 2,980 m, the Mission one at 21,184 m, the Woodbury one at 1,331 m;
+   the 22 creeks that join the Serpentine between 17,098 and 24,270 m (Latimer Creek, 356313767, and 21 without a name; their side creeks too) go from
+   `serpentine_river.r1` to `.r2` and `.r3`; the main stems only on the Kokish (2,078-2,980 m opens), Mission (21,184-23,483 m opens) and Woodbury (1,331-1,774 m opens);
    Prudhomme Lake's four rules are notes; the Anzac creek 359459130 is closed Aug 15-Mar 31; Tenas Lake releases steelhead and asks for the stamp.
    Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
    `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
@@ -31,3 +33,4 @@ no other water.
    bridge on Aug 1 and Oct 31, not on Jul 31. None shows on the
    Salmon map. Look on web, iPhone and Android, light and dark. A tap on the red opens the lake.
    `answers_diff` does not compare `lp`: read the three shapes and their days in the salmon file.
+- The guide's cases: `lake_bound_by_a_steelhead_rows_other_line` names Morice Lake, because of `morice_river.r8`.

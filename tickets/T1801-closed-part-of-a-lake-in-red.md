@@ -20,17 +20,17 @@ Affects: data, both apps
   (2.1 ha). Each `note` holds the evidence, why that line and the alternatives. **Morice's straight edge is a guess**: the book gives one
   point, the edge goes through it. Seton's edge is a reading: nobody has seen the signs.
 - A shape is a place, not a rule. `pipeline/deliver/closed_parts.py` reads the days from the closure it belongs to (`seton_river.r4`,
-  `morice_river.r8`, T1800) and stops the build when that rule is gone, is no closure, or is not on that lake.
+  `morice_river.r8`, `prudhomme_lake.r1`, T1800) and stops the build when that rule is gone, is no closure, or is not on that lake.
 - The shapes ride the salmon file's head (`lp`), as the book's one-half closures do (T1029): the Map tab already reads it for the Game
   fish map, on the web and on phones. An older app ignores the key.
 - The map draws them with the layers of Babine's circles (T812), on the Game fish map only, in its closed colour, on closed days. A
   legend tap on another class hides them. A tap opens the lake's card. No new words.
 
 ## Not covered
-Weaver Lake and Kootenay Lake have the same kind of note (T1661) and no colour: he was asked about Seton and Morice only.
-The Salmon map does not colour the two parts, although both are closed to all fishing: the question and the pictures were about the Game
+Weaver Lake and Kootenay Lake have the same kind of note (T1661) and no colour: he asked for Seton, Morice and Prudhomme only.
+The Salmon map does not colour the three parts, although all are closed to all fishing: the question and the pictures were about the Game
 fish map.
 
 ## Done when
 - `test_t1801_closed_lake_parts.py`, `salmonBank.test.ts` and `salmon-circles.test.ts` pass.
-- The Mac's data build prints "2 closed lake parts drawn", and the web, iPhone and Android maps show both (T1600 Mac checks).
+- The Mac's data build prints "3 closed lake parts drawn", and the web, iPhone and Android maps show all three (T1600 Mac checks).
