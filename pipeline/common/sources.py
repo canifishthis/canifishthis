@@ -668,7 +668,7 @@ _D = (
     _osm("restricted_access_areas", _at("restricted_access_areas"), "osmland", "the `restricted_access_areas` layer",
          "land you may not enter, or may enter only with a permit (such as city watersheds and military land)"),
     _osm("aboriginal_lands", _at("aboriginal_lands"), "osmland", "the `aboriginal_lands` layer",
-         "treaty land"),
+         "treaty land and other Indigenous land"),
     _osm("waterfalls", _at("waterfalls"), "osm", "the `waterfalls` layer",
          "named falls the DFO salmon review suggestions read", in_app=False),
     Dataset("abbotsford_streams", FILE, _at("abbotsford_streams"), "OGL-Abbotsford", "abbotsford", ("abbotsford",),

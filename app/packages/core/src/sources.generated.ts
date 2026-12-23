@@ -468,7 +468,7 @@ export const CREDITS = {
     "heading": "OpenStreetMap contributors",
     "licence": "odbl",
     "name": "No-access land and reserves (OpenStreetMap)",
-    "shows": "Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Treaty land.",
+    "shows": "Land you may not enter, or may enter only with a permit (such as city watersheds and military land). Treaty land and other Indigenous land.",
     "url": "https://www.openstreetmap.org/copyright",
     "wording": "© OpenStreetMap contributors"
   },

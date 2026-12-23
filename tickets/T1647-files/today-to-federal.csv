@@ -1,6 +1,6 @@
 today_name,osm_id,hectares,after,percent_inside_federal,federal_names,metres_to_nearest
 (Deadman's Island) Halkett Island 2,10589082,0.1,same place,99,(Deadman's Island) Halkett Island No. 2,0
-105 Mile Post 2,13573408,1574.7,"replaced by its reserves, one by one",93,One Hundred Five Mile Post 2; Ashcroft 4,0
+105 Mile Post 2,13573408,1574.7,"same place, new name",93,One Hundred Five Mile Post 2,0
 4 1/2 Mile 2,14990243,4.2,moves,83,Four and One Half Mile 2,0
 Aass 3,9596843,5.6,same place,100,Aass 3,0
 Adams Lake (Sexqeltqin) Indian Band,12327035,2972.9,"replaced by its reserves, one by one",96,Sahhaltkum 4; Hustalen 1; Switsemalph 6; Switsemalph 7; Stequmwhulpa 5; Squaam 2; Toops 3,0
@@ -59,7 +59,7 @@ Bridge River 1,8522054,3706.5,same place,100,Bridge River 1,0
 Bucktum 4,15000760,23.9,same place,91,Bucktum 4,0
 Bulkley River 19,11485692,346.5,moves,62,Bulkley River 19,0
 Burrard Inlet 3,8522692,106.9,same place,100,Burrard Inlet 3,0
-Cameron Bar 13,8512212,34.2,"replaced by its reserves, one by one",91,Cameron Bar 13; Lytton 13A,0
+Cameron Bar 13,8512212,34.2,same place,91,Cameron Bar 13,0
 Campbell River 11,2098483,105.1,same place,100,Campbell River Indian Reserve No. 11,0
 Campbell River 13,13885516,80.7,same place,97,Campbell River Indian Reserve No. 13,0
 Canim Lake Band,12357445,2076.4,"replaced by its reserves, one by one",98,Canim Lake Indian Reserve No. 1; Canim Lake 6; Canim Lake 2; Canim Lake 5; Canim Lake 3; Canim Lake 4,0
@@ -68,7 +68,7 @@ Capilano 5,11734001,166.9,same place,100,Capilano 5,0
 Carcross/Tagish First Nation Settlement Lands,13683045,156113.3,stays (OpenStreetMap),,,
 Cayoose Creek First Nation,8522038,698.4,"replaced by its reserves, one by one",99,Pashilqua 2; Pashilqua 2A; Cayoosh Creek 1,0
 Cayoosh Creek 1,8522049,119.5,same place,98,Cayoosh Creek 1,0
-Challetkohum 5,15037109,0.6,"replaced by its reserves, one by one",62,Challetkohum 5; Challetkohum 9,0
+Challetkohum 5,15037109,0.6,moves,62,Challetkohum 5,0
 Challetkohum 9,15037108,1.6,moves,83,Challetkohum 9,0
 Chapman's Bar 10,15001029,0.1,same place,93,Chapman's Bar 10,0
 Chapperon Creek 6,15258408,5.0,moves,89,Chapperon Creek 6,0
@@ -162,7 +162,7 @@ Fountain 2,8522037,59.6,same place,98,Fountain 2,0
 Fountain 3,8522029,230.8,same place,100,Fountain 3,0
 Fountain 3A,11361867,20.2,same place,100,Fountain 3A,0
 Fountain 9,11361871,27.3,same place,100,Fountain 9,0
-Foxy Creek 6,10591986,20.8,"replaced by its reserves, one by one",74,Foxy Creek 6; Maxan Creek 5,0
+Foxy Creek 6,10591986,20.8,moves,74,Foxy Creek 6,0
 Fraser Island 6,2083530,8.6,same place,100,Fraser Island 6,0
 Freda Point 4,13891398,2.6,moves,85,Freda Point 4,0
 Gaichbin 8,10591997,91.5,same place,95,Gaichbin 8,0
@@ -219,8 +219,8 @@ Hoonees 2,10563603,8.8,moves,69,Hoonees 2,0
 Hope 1,14988392,3.6,same place,99,Hope 1,0
 Hope Island 1,2098528,3696.3,same place,93,Hope Island 1,0
 Howeet 8,10563614,273.6,same place,95,Howeet 8,0
-Humhampt 6,15003145,4.0,"replaced by its reserves, one by one",100,Humhampt 6; Humhampt 6A,0
-Humhampt 6A,15003146,56.1,"replaced by its reserves, one by one",99,Humhampt 6A; Humhampt 6,0
+Humhampt 6,15003145,4.0,same place,100,Humhampt 6,0
+Humhampt 6A,15003146,56.1,same place,99,Humhampt 6A,0
 Hunaechin SB 11,11518201,98.6,"same place, new name",100,Sechelt Band Lands (Hunaechin) No 11,0
 Hustalen 1,12907405,913.2,same place,96,Hustalen 1,0
 Huu-ay-aht First Nations,12288700,9168.8,stays (OpenStreetMap),,,
@@ -238,7 +238,7 @@ Isidore's Ranch 4,12399437,289.2,same place,95,Isidore's Ranch 4,0
 Island 14A,10563622,0.3,moves,60,Island 14A,0
 Joeyaska 2,13083613,131.7,same place,99,Joeyaska 2,0
 K'ómoks Browns River Lands,15902936,37.0,stays (OpenStreetMap),,,
-K'ómoks First Nation,12395355,294.5,"replaced by its reserves, one by one",95,Salmon River 1 (K’Ómoks); Pentledge 2; Comox 1; Goose Spit 3,0
+K'ómoks First Nation,12395355,294.5,"replaced by its reserves, one by one",95,Salmon River 1 (K’ómoks); Pentledge 2; Comox 1; Goose Spit 3,0
 K'ómoks Royston Lands,954796050,677.8,stays (OpenStreetMap),,,
 K'ómoks Union Bay Lands,954800554,34.7,stays (OpenStreetMap),,,
 Kahas 7,13599022,16.2,same place,99,Kahas 7,0
@@ -291,7 +291,7 @@ Knamadeek 52,11265233,3.0,moves,49,Knamadeek 52,0
 Knapp Lake 6,11485689,64.8,same place,100,Knapp Lake 6,0
 Ko-kwi-iss 14,13885260,4.8,moves,89,Ko-Kwi-Iss 14,0
 Kokyet 1,10563659,89.2,moves,59,Kokyet 1,0
-Kootenay 1,12398758,7363.1,"replaced by its reserves, one by one",99,Kootenay 1; St. Mary's 1A; Bummers Flat 6; St. Mary's Indian Reserve No. 1,0
+Kootenay 1,12398758,7363.1,same place,99,Kootenay 1,0
 Kootowis 4,12389341,16.2,same place,100,Kootowis 4,0
 Kopchitchin 2,15000762,134.3,same place,90,Kopchitchin 2,0
 Koqui 6,10563666,40.6,same place,94,Koqui 6,0
@@ -304,7 +304,7 @@ Kultah 4,9596859,16.9,same place,94,Kultah 4,0
 Kunhunoan 13,14137338,2.2,moves,56,Kunhunoan 13,0
 Kunsoot 9,10563672,39.3,same place,93,Kunsoot 9,0
 Kupchynalth 1,15003283,6.1,moves,79,Kupchynalth 1,0
-Kupchynalth 2,15003282,8.9,"replaced by its reserves, one by one",76,Kupchynalth 2; Siska Flat 8,0
+Kupchynalth 2,15003282,8.9,moves,76,Kupchynalth 2,0
 Kutcous Point 33,10421866,44.5,moves,88,Kutcous Point 33,0
 Kuthlalth 3,14988034,147.3,same place,96,Kuthlalth 3,0
 Kuthlo 18,13885386,3.3,moves,71,Kuthlo 18,0
@@ -349,7 +349,7 @@ Lytton 31,8512167,84.3,same place,97,Lytton 31,0
 Lytton 32,8512207,42.6,moves,88,Lytton 32,0
 Lytton 33,8512165,131.9,same place,100,Lytton 33,0
 Lytton 3A,8512174,43.5,same place,100,Lytton 3A,0
-Lytton 4A,8512201,155.8,"replaced by its reserves, one by one",97,Lytton 4A; Lytton 4B; Lytton 4C; Nickel Palm 4,0
+Lytton 4A,8512201,155.8,same place,97,Lytton 4A,0
 Lytton 4B,8512183,59.9,moves,89,Lytton 4B,0
 Lytton 4C,8512196,26.5,moves,86,Lytton 4C,0
 Lytton 4D,8512168,48.9,same place,92,Lytton 4D,0
@@ -386,7 +386,7 @@ Medicine Hill 11,15257866,522.2,same place,98,Medicine Hill 11,0
 Mission 1,11984760,35.0,same place,100,Mission 1,0
 Mission 5,13419165,32.4,same place,100,Mission 5,0
 Mission Creek 8,15257865,2.4,moves,84,Mission Creek 8,0
-Moosh 4,15003279,0.4,"replaced by its reserves, one by one",97,Siska Flat 8; Moosh 4,0
+Moosh 4,15003279,0.4,same place,97,Moosh 4,0
 Mooyah 16,2098497,5.2,same place,100,Mooyah 16,0
 Moricetown 1,11485694,556.9,same place,95,Moricetown 1,0
 Mount Currie 1,15037101,79.5,same place,100,Mount Currie 1,0
@@ -410,22 +410,22 @@ Nanaimo Town 1,2098474,22.3,same place,100,Nanaimo Town 1,0
 Nananahout 1,12322182,313.1,same place,98,Nananahout 1,0
 Narcisse's Farm 4,15168140,731.6,same place,99,Narcisse's Farm 4,0
 Nathlegalis 3,13885338,137.5,same place,90,Nathlegalis 3,0
-Naykikoulth 13,15030968,116.5,"replaced by its reserves, one by one",63,Naykikoulth 13; Shackan 11,0
+Naykikoulth 13,15030968,116.5,moves,63,Naykikoulth 13,0
 Necait 6,8522050,32.0,same place,100,Necait 6,0
 Neekas 4,10563713,3.4,moves,57,Neekas 4,0
 Nekite 2,13885319,66.4,same place,91,Nekite 2,0
-Nekliptum 1,15001480,11.6,"replaced by its reserves, one by one",98,Nekliptum 1; Kanaka Bar 1A,0
+Nekliptum 1,15001480,11.6,same place,98,Nekliptum 1,0
 Nenagwas 12,11502885,257.1,same place,100,Nenagwas Indian Reserve No. 12,0
 Nesikep 6,8512181,545.8,same place,98,Nesikep 6,0
 Nesikep 6A,8512208,138.7,same place,100,Nesikep 6A,0
 Neskonlith (Sk'etsin) Indian Band,12335532,2873.5,"replaced by its reserves, one by one",96,Neskonlith 1; Neskonlith Indian Reserve No. 2; Switsemalph Indian Reserve No. 3,0
 Nesuch 3,15037103,428.8,same place,100,Nesuch 3,0
 Nesuk 4,156752085,2.3,same place,100,Nesuk 4,0
-Nettle Island 5,2098475,25.5,"replaced by its reserves, one by one",83,Nettle Island 5; Cleho 6,0
+Nettle Island 5,2098475,25.5,moves,83,Nettle Island 5,0
 New Songhees 1A,2083368,66.0,same place,99,New Songhees 1A,0
 Ngwyu'Yemc 36,15023216,120.6,same place,96,Ngwyu'yemc 36,0
-Nickel 4,8512169,66.4,"replaced by its reserves, one by one",86,Nickel Palm 4; Lytton 4A,0
-Nickeyeah 25,8512170,74.1,"replaced by its reserves, one by one",99,Nickeyeah 25; Lytton 31,0
+Nickel 4,8512169,66.4,moves,86,Nickel Palm 4,0
+Nickeyeah 25,8512170,74.1,same place,99,Nickeyeah 25,0
 Nicola Lake 1,15258407,1069.1,same place,99,Nicola Lake 1,0
 Nicola Mameet 1,13083612,4618.9,same place,99,Nicola Mameet 1,0
 Nicomen 1,15030962,59.7,same place,91,Nicomen 1,0
@@ -485,15 +485,15 @@ Papyum Graveyard 27C,8511508,0.1,moves,0,Papyum Graveyard 27C,17
 Paul's 6,15000765,1.0,same place,99,Paul's 6,0
 Pauquachin First Nation,20604607,321.3,"replaced by its reserves, one by one",99,Cole Bay 3; Hatch Point 12; Goldstream 13,0
 Paykulkum SB 14,11518215,1.7,"same place, new name",100,Sechelt Band Lands (Paykulkum) No 14,0
-Pegleg 3,15001482,3.8,"replaced by its reserves, one by one",91,Pegleg 3; Pegleg 3A,0
+Pegleg 3,15001482,3.8,same place,91,Pegleg 3,0
 Pegleg 3A,15001483,7.5,same place,91,Pegleg 3A,0
-Pekw'Xe:yles,14983814,10.3,"same place, new name",97,Pekw'xe:Yles (Peckquaylis) Indian Reserve,0
-Pekw'Xe:yles First Nation,8512681,10.3,"same place, new name",97,Pekw'xe:Yles (Peckquaylis) Indian Reserve,0
+Pekw'Xe:yles,14983814,10.3,"same place, new name",97,Pekw'xe:yles (Peckquaylis) Indian Reserve,0
+Pekw'Xe:yles First Nation,8512681,10.3,"same place, new name",97,Pekw'xe:yles (Peckquaylis) Indian Reserve,0
 Pel-looth’l Kai 17,13885263,1.3,moves,88,Pel-Looth'l Kai 17,0
 Peneece 11,13885294,3.6,moves,79,Peneece 11,0
 Peneetle 22,2098503,37.5,same place,100,Peneetle 22,0
 Penelakut Island 7,9470051,890.3,same place,100,Penelakut Island Indian Reserve No. 7,0
-Penticton 1,12429075,19229.7,"replaced by its reserves, one by one",100,Penticton 1; Penticton 3A,0
+Penticton 1,12429075,19229.7,same place,100,Penticton 1,0
 Penticton 2,15256511,12.5,same place,100,Penticton 2,0
 Penticton 3A,11231596,146.9,same place,98,Penticton 3A,0
 Pentledge 2,2098504,78.6,same place,99,Pentledge 2,0
@@ -535,7 +535,7 @@ Sahhacum 1,8512765,18.2,same place,99,Sahhacum 1,0
 Sallahlus SB 20,11518214,0.8,"same place, new name",100,Sechelt Band Lands (Sallahlus) No 20,0
 Salmon Bay 3,8522679,68.3,same place,97,Salmon Bay 3,0
 Salmon Lake 7,15258410,78.9,same place,93,Salmon Lake 7,0
-Salmon River 1 (K’ómoks),2098539,150.5,same place,91,Salmon River 1 (K’Ómoks),0
+Salmon River 1 (K’ómoks),2098539,150.5,same place,91,Salmon River 1 (K’ómoks),0
 Salmon River 1 (Splatsin),19645785,1595.0,same place,99,Salmon River 1 (Splatsin),0
 Sam Adams 12,8521432,11.2,moves,89,Sam Adams 12,0
 Saturna Island 7,2084875,141.8,same place,100,Saturna Island 7,0
@@ -567,8 +567,8 @@ Shuouchten 15,15030967,4.0,moves,70,Shuouchten 15,0
 Shuswap (Kenpesq’t ) Indian Band,12331426,1074.9,"same place, new name",99,Shuswap,0
 Silicon 2,8522033,47.2,same place,100,Silicon 2,0
 Sim Creek 5,13891355,55.0,moves,56,Sim Creek 5,0
-Siska Flat 3,15003280,25.1,"replaced by its reserves, one by one",81,Siska Flat 3; Siska Flat 8,0
-Siska Flat 5A,15003149,27.5,"replaced by its reserves, one by one",79,Siska Flat 5A; Zacht 5,0
+Siska Flat 3,15003280,25.1,moves,81,Siska Flat 3,0
+Siska Flat 5A,15003149,27.5,moves,79,Siska Flat 5A,0
 Siska Flat 5B,15003147,8.6,moves,71,Siska Flat 5B,0
 Skawahlook 1,8512832,53.9,same place,100,Skawahlook 1,0
 Skawahlum 10,14988620,8.7,moves,70,Skawahlum 10,0
@@ -578,7 +578,7 @@ Skhpowtz 4,15030975,5.0,moves,40,Skhpowtz 4,0
 Skookumchuck SB 27,11518204,102.2,"same place, new name",99,Sechelt Band Lands (Skookumchuck) No 27,0
 Skowishin 7,13367054,30.2,same place,100,Skowishin 7,0
 Skowishin Graveyard 10,13367055,0.0,same place,91,Skowishin Graveyard 10,0
-Skowkale 10,8512826,56.7,"replaced by its reserves, one by one",99,Skowkale 10; Yakweakwioose 12,0
+Skowkale 10,8512826,56.7,same place,99,Skowkale 10,0
 Skowkale 11,8512825,12.3,same place,99,Skowkale 11,0
 Skowquiltz River 3,13925572,30.3,moves,82,Skowquiltz River 3,0
 Skuet 6,15001030,5.3,same place,99,Skuet 6,0
@@ -612,7 +612,7 @@ Sophe 14,13608841,3.0,moves,84,Sophe 14,0
 South Saanich 1,2084866,197.6,same place,100,South Saanich 1,0
 Spahomin Creek 4,15258405,133.1,same place,97,Spahomin Creek 4,0
 Spahomin Creek 8,15258404,1539.8,same place,99,Spahomin Creek 8,0
-Spences Bridge 4,13572823,18.6,"replaced by its reserves, one by one",59,Spences Bridge 4; Shawniken 4B,0
+Spences Bridge 4,13572823,18.6,moves,59,Spences Bridge 4,0
 Spences Bridge 4C,13572825,10.3,same place,100,Spences Bridge 4C,0
 Speyum 3,14999909,166.1,same place,96,Speyum 3,0
 Spintlum Flat 3,8512213,135.2,same place,92,Spintlum Flat 3,0
@@ -626,14 +626,14 @@ Squeah 6,14990246,17.1,same place,92,Squeah 6,0
 Squiaala 7,8512840,84.5,same place,100,Squiaala 7,0
 Squiaala 8,8512839,47.6,same place,100,Squiaala 8,0
 Squianny 10,15030970,625.5,same place,96,Squianny 10,0
-St'at'imc Nation,8522043,11557.4,"replaced by its reserves, one by one",99,Bridge River 1; Pavilion 1; Lillooet 1A; Slosh 1; Slosh 1A; Fountain 1A; Leon Creek 2; Lillooet 1; Seton Lake 5A; Pashilqua 2; Pashilqua 2A; Chilhil 6; Pavilion 3A; Marble Canyon 3; Fountain 3; Leon Creek 2A; McCartney's Flat 4; Fountain 1; Cayoosh Creek 1; Quatlenemo 5; Towinock 2; Fountain 1B; Fountain 4; Fountain 10; Fountain 2; Bridge River 2; Silicon 2; Pavilion 4; Kilchult 3; Mission 5; Necait 6; Riley Creek 1B; Fountain 12; Whitecap 1; Fountain 9; Fountain 11; Fountain 1D; Fountain 3A; Ts'kw'aylaxw 5; Fountain Creek 8; Pavilion 1A; Nzaw’T Indian Reserve No. 4A; Fountain 1C; Dry Salmon 7; Seton Lake 5,0
-St. Mary's 1,12398995,11.9,"replaced by its reserves, one by one",87,St. Mary's Indian Reserve No. 1; St. Mary's 1A,0
+St'at'imc Nation,8522043,11557.4,"replaced by its reserves, one by one",99,Bridge River 1; Pavilion 1; Lillooet 1A; Slosh 1; Slosh 1A; Fountain 1A; Leon Creek 2; Lillooet 1; Seton Lake 5A; Pashilqua 2; Pashilqua 2A; Chilhil 6; Pavilion 3A; Marble Canyon 3; Fountain 3; Leon Creek 2A; McCartney's Flat 4; Fountain 1; Cayoosh Creek 1; Quatlenemo 5; Towinock 2; Fountain 1B; Fountain 4; Fountain 10; Fountain 2; Bridge River 2; Silicon 2; Pavilion 4; Kilchult 3; Mission 5; Necait 6; Riley Creek 1B; Fountain 12; Whitecap 1; Fountain 9; Fountain 11; Fountain 1D; Fountain 3A; Ts'kw'aylaxw 5; Fountain Creek 8; Pavilion 1A; Nzaw’t Indian Reserve No. 4A; Fountain 1C; Dry Salmon 7; Seton Lake 5,0
+St. Mary's 1,12398995,11.9,moves,87,St. Mary's Indian Reserve No. 1,0
 St. Mary's 1A,12398996,123.9,same place,97,St. Mary's 1A,0
 Staiyahanny 8,8521423,14.1,same place,98,Staiyahanny 8,0
 Stawamus 24,13367067,29.4,same place,100,Stawamus Indian Reserve No. 24,0
 Stlakament 9,14999925,15.5,same place,99,Stlakament 9,0
 Stone 1,13422355,1636.9,same place,96,Stone 1,0
-Stone 1A,13422354,171.5,"replaced by its reserves, one by one",100,Stone 1A; Stone 1,0
+Stone 1A,13422354,171.5,same place,100,Stone 1A,0
 Stout 8,15001034,48.2,same place,100,Stout 8,0
 Stryen 9,8512176,262.3,same place,97,Stryen 9,0
 Stswecem'c Xgat'tem First Nation,11378404,5636.5,"replaced by its reserves, one by one",98,Canoe Creek 3; Canoe Creek 2; Dog Creek 2; Dog Creek 4; Spilmouse 4; Dog Creek 1; Toby Lake 6; Canoe Creek 1; Fish Lake 5; Copper Johnny Meadow 8; Wycott's Flat 6; Tinmusket 5A; Dog Creek 3,0
@@ -654,9 +654,9 @@ Ta-a-ack 5,13885139,16.5,moves,77,Ta-A-Ack 5,0
 Tahsis 11,2221296,18.6,moves,86,Tahsis 11,0
 Taleomy 3,13925592,214.0,moves,89,Taleomy 3,0
 Tankeah 5,10563735,13.7,same place,93,Tankeah 5,0
-Tatchu 13,2098506,6.0,"replaced by its reserves, one by one",74,Tatchu 13; Tatchu 13A,0
+Tatchu 13,2098506,6.0,moves,74,Tatchu 13,0
 Tatchu 13A,2098507,63.2,moves,88,Tatchu 13A,0
-Tatla West 11,10592022,55.9,"replaced by its reserves, one by one",87,Tatla West 11; Tatla't East 2,0
+Tatla West 11,10592022,55.9,moves,87,Tatla West 11,0
 Tatla't East 2,10592023,66.0,moves,64,Tatla't East 2,0
 Tchahchelailthtenum SB 10,11518203,7.9,"same place, new name",100,Sechelt Band Lands (Tchahchelailthtenum) No 10,0
 Tcimotf 1A,10563742,9.0,moves,63,Tcimotf 1A,0
@@ -684,7 +684,7 @@ Trafalgar Flat 14,14988623,70.7,moves,87,Trafalgar Flat 13,0
 Tsa Xana 18,9604024,124.6,same place,98,Tsa Xana 18,0
 Tsahaheh 1,2098478,415.9,same place,98,Tsahaheh 1,0
 Tsai-kwi-ee 13,13885259,5.8,moves,78,Tsai-Kwi-Ee 13,0
-Tsal'alh First Nation,8522030,1842.3,"replaced by its reserves, one by one",99,Slosh 1; Slosh 1A; Seton Lake 5A; Silicon 2; Mission 5; Necait 6; Whitecap 1; Nzaw’T Indian Reserve No. 4A,0
+Tsal'alh First Nation,8522030,1842.3,"replaced by its reserves, one by one",99,Slosh 1; Slosh 1A; Seton Lake 5A; Silicon 2; Mission 5; Necait 6; Whitecap 1; Nzaw’t Indian Reserve No. 4A,0
 Tsarksis 2,9596844,32.3,same place,100,Tsarksis 2,0
 Tsaukan 12,8512203,50.4,same place,92,Tsaukan 12,0
 Tsawawmuck 1,8521422,10.2,same place,98,Tsawawmuck 1,0
@@ -772,10 +772,10 @@ Yeo Island 13,10563762,5.0,moves,29,Yeo Island 13,0
 Yookwitz 12,13367059,9.6,same place,99,Yookwitz 12,0
 Yunesit'in First Nation,12548900,2189.7,"replaced by its reserves, one by one",97,Stone 1; Stone 4; Stone 1A; Saddle Horse 2; Brigham Creek 3,0
 Yuquot 1,2098512,84.2,same place,99,Yuquot 1,0
-Zacht 5,15003148,22.8,"replaced by its reserves, one by one",94,Zacht 5; Siska Flat 5B,0
+Zacht 5,15003148,22.8,same place,94,Zacht 5,0
 Zaitscullachan 9,8512722,21.5,same place,100,Zaitscullachan 9,0
 shíshálh Nation,11285199,1012.6,"replaced by its reserves, one by one",98,Sechelt Band Lands (Tsooahdie) No 15; Sechelt Band Lands (Sechelt) No 2; Sechelt Band Lands (Skookumchuck) No 27; Sechelt Band Lands (Hunaechin) No 11; Sechelt Band Lands (Klayekwim) No 8; Sechelt Band Lands (Klayekwim) No 6A; Sechelt Band Lands (Cokqueneets) No 23; Sechelt Band Lands (Klayekwim) No 7; Sechelt Band Lands (Tsawcome) No 1; Sechelt Band Lands (Shannon Creek) No 28; Sechelt Band Lands (Saughanaught) No 22; Sechelt Band Lands (Tchahchelailthtenum) No 10; Sechelt Band Lands (Bargain Harbour) No. 24; Sechelt Band Lands (Slayathlum) No 16; Sechelt Band Lands (Swaycalse) No 3; Sechelt Band Lands (Boulder Island) No 25; Sechelt Band Lands (Smeshalin) No 18; Sechelt Band Lands (Skwawkweehm) No 17; Sechelt Band Lands (Oalthkyim) No 4; Sechelt Band Lands (Suahbin) No 19; Sechelt Band Lands (Chickwat) No 9; Sechelt Band Lands (Paykulkum) No 14; Sechelt Band Lands (Klaalth) No 5; Sechelt Band Lands (Chelohsin) No 13; Sechelt Band Lands (Klayekwim) No 6; Sechelt Band Lands (Sallahlus) No 20; Sechelt Band Lands (Swaywelat) No 12; Sechelt Band Lands (Sekaleton) No 21; Sechelt Band Lands (Sallahlus) No 20A; Sechelt Band Lands (Sekaleton) No 21A; Sechelt Band Lands (Swaywelat) No 12A; Sechelt Band Lands (Sawquamain) No 19A,0
 ʔEsdilagh First Nation,12546126,1297.4,"replaced by its reserves, one by one",94,Alexandria 3; Alexandria 3A; McKay Meadow 4; Alexandria 1A; Alexandria 1; Alexandria 12; Lorin Meadow 9; Webster Creek 5; Alexandria 11; Freddie's Meadow 8; Hay Ranch 2; Big Joe's Meadow 7; Alexandria 10; Necausley Creek 6,0
 ʔakisq̓nuk First Nation,13877393,3443.6,"same place, new name",98,Columbia Lake 3,0
 Ḵw’émḵw’em / Kwum Kwum,11700041,7.4,moves,82,Kwum Kwum,0
-(no name),18473106,99.8,"replaced by its reserves, one by one",100,,
+(no name),18473106,99.8,"same place, new name",100,Samahquam 1,

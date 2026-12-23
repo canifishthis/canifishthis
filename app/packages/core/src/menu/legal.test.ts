@@ -126,7 +126,7 @@ describe("Sources and licences (T235)", () => {
     const land = licencesVM().rows.find((r) => r.k === "osmland")!;
     expect([land.licence, land.wording]).toEqual(["odbl", "© OpenStreetMap contributors"]);
     expect(land.shows).toBe("Land you may not enter, or may enter only with a permit (such as city watersheds and military "
-      + "land). Treaty land.");
+      + "land). Treaty land and other Indigenous land.");
     // (T1647) the reserves are the federal map's: under the parks row, with the words that licence asks for
     const parks = licencesVM().rows.find((r) => r.k === "access")!;
     expect(parks.shows).toBe("Provincial parks and ecological reserves. National parks. Indian reserve land. Historic sites. "

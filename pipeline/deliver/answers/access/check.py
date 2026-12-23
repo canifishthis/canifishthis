@@ -32,10 +32,13 @@ from typing import Dict, List, Optional, Sequence
 from pipeline.deliver.answers.access import tags as T
 
 #: parts carrying each tag on the sheet the owner picked from (2026-12-01, measured on that day's bundle), except
-#: `reserve`: 910 on that sheet, ABOUT 1,240 since he picked the federal map of the reserves (T1647, 2026-12-23, "All
+#: `reserve`: 910 on that sheet, ABOUT 1,200 since he picked the federal map of the reserves (T1647, 2026-12-23, "All
 #: reserves get the tint and the tag"). It was worked out from release r-82fc4a03690c's own parts and the federal shapes
-#: (the same method gives 927 for that release's old shapes, which shipped 909); the first data build with them measures it.
-SHEET: Dict[str, int] = {"no_access": 150, "permit": 31, "reserve": 1240, "private": 6521}
+#: (the same method gives 900 for that release's old shapes, which shipped 909): AN ESTIMATE. The first data build with the
+#: new shapes measures it: write that count here and tell the owner.
+SHEET: Dict[str, int] = {"no_access": 150, "permit": 31, "reserve": 1200, "private": 6521}
+#: where each count is from, for the message: the owner's sheet, except the estimate above
+SHEET_FROM: Dict[str, str] = {"reserve": "the T1647 estimate for the federal reserves is"}
 #: how far a count may move from the sheet before the check stops for the owner
 FAR = 0.10
 
@@ -118,7 +121,9 @@ def problems(db: sqlite3.Connection, data: bytes, limit: int = 10) -> List[str]:
     c = T.counts(T.Tags(got_parts, got_secs))
     for tier, n in (SHEET.items() if province_wide(db) else ()):
         if abs(c.get(tier, 0) - n) > FAR * n:
-            out.append(f"{c.get(tier, 0)} parts carry the {tier} tag, the owner's sheet said {n} (over {FAR:.0%} off): "
+            said = SHEET_FROM.get(tier, "the owner's sheet said")
+            out.append(f"{c.get(tier, 0)} parts carry the {tier} tag, "
+                       f"{said} {n} (over {FAR:.0%} off): "
                        "his to see before it ships")
     return out
 

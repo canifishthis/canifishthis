@@ -74,3 +74,17 @@ def test_the_federal_reserves_are_credited_to_canada_and_the_treaty_layer_is_not
     assert sources.LICENCES["OGL-Canada-2.0"].attribution in [w for _, w in sources.CREDITS["access"].also]
     # the treaty lands (Tla'amin among them) are Access Only: they need permission first
     assert [k for k, c in entries.items() if "TREATY" in str(c.get("source", ""))] == []
+
+
+@pytest.mark.needs_source
+def test_the_real_files_give_every_reserve_and_every_kept_land(defs):
+    """(data) Every row of the federal file is one area, and every kept land is in the OpenStreetMap file; no two share an id."""
+    import pyogrio
+
+    from pipeline.atlas.splits.area_catalog import catalog_entries
+    from pipeline.atlas.splits.area_splits import load_area_polys
+    got = {k: load_area_polys(None, d) for k, d in defs.items()}
+    rows = pyogrio.read_info(SOURCE.indian_reserves, layer=RESERVES)["features"]
+    assert (rows, len(got[RESERVES])) == (1602, 1602)
+    assert sorted(got[NATIONS]) == defs[NATIONS]["tile_names"]
+    assert len(catalog_entries(list(defs.values()), got)) == len(got[RESERVES]) + len(got[NATIONS])
