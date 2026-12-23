@@ -207,7 +207,7 @@ export function aboutBody(site: Site, asOf: string): string {
 
 /** where privacy questions go: a placeholder until the owner sets the mailbox up (an owner ask in its ticket) */
 export const PRIVACY_EMAIL = "privacy@canifishthis.ca";
-export const PRIVACY_EFFECTIVE = "2026-12-11";   // T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
+export const PRIVACY_EFFECTIVE = "2026-12-31";   // T1737: the phone's own backup can hold the spots (the planned go-live day); before: T1386: the phone tells my server when a map starts (the install id); before: T1122, phone imagery goes to Mapbox
 
 /** (owner 2026-10-29) THE PRIVACY POLICY. Every claim here is checked against the code (see T268): change the app, change this. */
 /** (T1572, owner 2026-12-14: "Add one line (Rec.)", reworded "Reword the line (Rec.)") what a shared spot's link holds and what our server sees when it is opened on our map (the area, never the spot's name or note) */
