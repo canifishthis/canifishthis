@@ -28,7 +28,9 @@ Source: the bug hunt of 2026-12-22 (rounds 11 and 12).
   still taken at once. While a region's table is missing the last good list stands, new notices of other regions wait
   too, and the owner is mailed that the run failed.
 - The page is told by region, not by heading, so a heading worded anew is not a missing region.
-- The app's other timers that compare with a saved time (the map guard, the push registration) were not part of the bug.
+- The gauge files and the run timing had the same clock fault and are mended too. The map guard and the push registration
+  also compare with a saved time; they were not part of the bug and are left.
+- While only a region is missing, the count is kept by which regions, so new notices elsewhere do not start it again.
 - No screen or word changes.
 
 ## Test on the Mac

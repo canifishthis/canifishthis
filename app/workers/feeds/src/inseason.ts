@@ -326,7 +326,7 @@ export async function runInSeason(deps: {
     at: (deps.now ?? new Date()).toISOString(), data: { duplicates: collapsed.dups, source: SOURCE_URL },
   }] : [];
   if (collapsed.dups.length) log(`in-season: ${collapsed.dups.length} row(s) printed twice, collapsed`);
-  dupEvents.push(...undatedEvent(rows, now.toISOString()), ...noSuchDayEvent(rows, now.toISOString()),
+  dupEvents.push(...undatedEvent(rows, now.toISOString()), ...noSuchDayEvent(rows, now.toISOString()), ...halfDatedEvent(rows, now.toISOString()),
                  ...unreadEvent(page.unread, now.toISOString()));
   // (T1353) a notice the owner already dated is in the published links with its curated from / to: not listed. Links that do
   // not read (bad format / not JSON) list every undatable row as before, logged — the publish step below fails that run on
@@ -354,7 +354,10 @@ export async function runInSeason(deps: {
   // then accepted; an empty page never is.
   const prevN = prev?.rows?.length ?? 0;
   const gone = sectionsGone(prev?.rows ?? [], page.tables);
-  const drop = (prevN >= 8 && rows.length < prevN * 0.4) || gone.length > 0;
+  const short = prevN >= 8 && rows.length < prevN * 0.4, drop = short || gone.length > 0;
+  // what must read the same three times: the page's rows; (T1762) where only a region is missing, which ones, so another
+  // region's notices, added meanwhile, do not start the count again and wait without an end
+  const reading = short ? sha : `no table: ${gone.map(regionOf).sort().join(", ")}`;
   let suspect: { sha: string; runs: number } | null = null;
   if (rows.length && drop) {
     try {
@@ -362,7 +365,7 @@ export async function runInSeason(deps: {
     } catch {
       suspect = null;
     }
-    suspect = { sha, runs: suspect?.sha === sha ? suspect.runs + 1 : 1 };
+    suspect = { sha: reading, runs: suspect?.sha === reading ? suspect.runs + 1 : 1 };
     await deps.priv.put(SUSPECT, JSON.stringify(suspect));
   }
   if (!rows.length || (drop && suspect!.runs < SUSPECT_RUNS)) {
@@ -591,6 +594,26 @@ export function noSuchDayEvent(rows: readonly Row[], at: string): FeedEvent[] {
     title: `${bad.length} in-season ${bad.length === 1 ? "row prints" : "rows print"} a date that does not exist`,
     text: `${bad.map((r) => `${r.section} · ${r.water} — effective "${r.effective}": there is no "${r.day}". The app shows it ${r.shown}.`).join("\n")}\n\nGive each a curated \`effective\` in data/curated/inseason/notice_waters.json.\n\nSource: ${SOURCE_URL}`,
     at, data: { noSuchDay: bad, source: SOURCE_URL },
+  }];
+}
+
+/** (T1763) the rows that print two dates and read as one only ("November 15, 2026 to March 31", "... to March 31, 2027
+ *  inclusive", "from November 15, 2026 to ..."): the app shows them by the side it reads, so one can stay in force after
+ *  its end, or be in force before its start. Told ONCE per set. "until further notice" is a printed open end; a day that
+ *  does not exist is `noSuchDayEvent`'s, a cell with no date left `undatedEvent`'s. */
+export function halfDatedEvent(rows: readonly Row[], at: string): FeedEvent[] {
+  const bad = rows.flatMap((r) => {
+    const parts = r.effective.trim().split(/\s+(?:to|-|–|until)\s+/i), d = effectiveDates(r.effective);
+    if (parts.length !== 2 || !!d.from === !!d.to || noSuchDay(r.effective)) return [];
+    if (d.from && /^further notice\.?$/i.test(parts[1]!)) return [];
+    return [{ ...r, unread: (d.from ? parts[1]! : parts[0]!).trim(), shown: d.from ? `from ${d.from} with no end` : `now, until ${d.to}` }];
+  });
+  if (!bad.length) return [];
+  return [{
+    key: `inseason-halfdated:${contentHash(JSON.stringify(bad))}`, kind: "inseason",
+    title: `${bad.length} in-season ${bad.length === 1 ? "row prints" : "rows print"} two dates and the feed can read only one`,
+    text: `${bad.map((r) => `${r.section} · ${r.water} — effective "${r.effective}": "${r.unread}" cannot be read. The app shows it ${r.shown}.`).join("\n")}\n\nGive each a curated \`effective\` in data/curated/inseason/notice_waters.json.\n\nSource: ${SOURCE_URL}`,
+    at, data: { halfDated: bad, source: SOURCE_URL },
   }];
 }
 

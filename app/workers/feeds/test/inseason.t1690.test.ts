@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { INSEASON_LINKS_FORMAT } from "../../../packages/core/src/inseason";
 import { inSeasonOn, inSeasonSpan } from "../../../packages/core/src/inseasonWindow";
 import worker from "../src/index";
-import { curatedDated, effectiveDates, handDateEvent, type InSeasonFeed, noSuchDayEvent, parseInSeason, rowId, runInSeason, SUSPECT_RUNS, undatedEvent } from "../src/inseason";
+import { curatedDated, effectiveDates, halfDatedEvent, handDateEvent, type InSeasonFeed, noSuchDayEvent, parseInSeason, rowId, runInSeason, SUSPECT_RUNS, undatedEvent } from "../src/inseason";
 import { PUSH_STATUS_KEY, wakeReason } from "../src/push";
 import { MemStore } from "./dfo.scenario";
 
@@ -50,6 +50,25 @@ describe("an effective date (T1690)", () => {
       'Region 3 - Thompson-Nicola · Salmon River — effective "July 1, 2026 to September 31, 2026": there is no "September 31, 2026". The app shows it from 2026-07-01 with no end.\n'
       + 'Region 3 - Thompson-Nicola · Salmon River — effective "June 31 to July 15, 2026": there is no "June 31". The app shows it now, until 2026-07-15.'
       + CURATE + SOURCE]);
+  });
+  it("(T1763) a row of two dates that reads on one side only is told, with how the app shows it", () => {
+    const [e] = halfDatedEvent([row("November 15, 2026 to March 31"), row("November 15, 2026 to March 31, 2027 inclusive"),
+      row("from November 15, 2026 to March 31, 2027")], "t");
+    expect([e!.kind, e!.need, e!.title, e!.text]).toEqual(["inseason", undefined, "3 in-season rows print two dates and the feed can read only one",
+      'Region 3 - Thompson-Nicola · Salmon River — effective "November 15, 2026 to March 31": "March 31" cannot be read. The app shows it from 2026-11-15 with no end.\n'
+      + 'Region 3 - Thompson-Nicola · Salmon River — effective "November 15, 2026 to March 31, 2027 inclusive": "March 31, 2027 inclusive" cannot be read. The app shows it from 2026-11-15 with no end.\n'
+      + 'Region 3 - Thompson-Nicola · Salmon River — effective "from November 15, 2026 to March 31, 2027": "from November 15, 2026" cannot be read. The app shows it now, until 2027-03-31.'
+      + CURATE + SOURCE]);
+    // whole, open on purpose, or told by another event
+    expect(halfDatedEvent(["November 1 to March 31, 2027", "April 1, 2027 until further notice", "April 1, 2027", "July 1, 2026 to September 31, 2026",
+      "spring to fall", "November 1, 2027 to March 31, 2027", ""].map((d) => row(d)), "t")).toEqual([]);
+    expect(halfDatedEvent(parseInSeason(PAGE), "t")).toEqual([]);
+  });
+  it("a run hands the half-read date over once per set", async () => {
+    const html = `<html><body><div class="accordion-container"><div class="panel"><div class="panel-title">Region 6 - Skeena</div><table>
+      <tr><th>Water</th><th>Change</th><th>Effective</th></tr><tr><td>Kispiox River</td><td>No fishing</td><td>November 15, 2026 to March 31</td></tr></table></div></div></body></html>`;
+    const r = await runInSeason({ fetch: noFetch, priv: new MemStore(), html, now: at("2026-11-01T12:00:00Z") });
+    expect(r.events.filter((e) => e.key.startsWith("inseason-halfdated:"))).toHaveLength(1);
   });
   it("a hand-set date the Province has changed since is told and no longer counts as dated", () => {
     const r = row("April 1, 2027");
@@ -107,6 +126,11 @@ describe("a run of the in-season page (T1690)", () => {
       expect([await run(priv, both, 1), await run(priv, page(missing), 2), await run(priv, both, 3), await run(priv, page(missing), 4),
         await run(priv, page(missing), 5), await run(priv, page(missing), 6)]).toEqual([2, refused, 2, refused, refused, 1]);
     }
+    // another region's new notices while one is missing do not start the count again
+    const busy = new MemStore();
+    const more = (n: number) => page("gone").replace("</table>", `${Array.from({ length: n }, (_, i) => `<tr><td>Creek ${i}</td><td>No fishing</td><td>Nov 1, 2026</td></tr>`).join("")}</table>`);
+    expect([await run(busy, both, 1), await run(busy, more(0), 2), await run(busy, more(1), 3), await run(busy, more(2), 4)])
+      .toEqual([2, refused, refused.replace("1 row", "2 row"), 3]);
     const priv = new MemStore();
     expect([await run(priv, both, 1), await run(priv, page(""), 2)]).toEqual([2, 1]);
     expect(await run(priv, both.replace(SKEENA, "Region 6 - Skeena and Haida Gwaii"), 3)).toBe(2);   // the same region, worded anew
