@@ -63,14 +63,15 @@ export function quietWord(states: readonly DonorState["kind"][], horizon: Horizo
   if (horizon) return "not used for this day";
   // "reporting, not ranked" is not "not reporting": the word says both when one is among them
   // (T567) a gauge reporting the other quantity only is reporting too: not ranked in the one asked
-  return states.includes("unranked") || states.includes("other-quantity") ? "not reporting, or no past years to compare" : "not reporting";
+  if (states.length && states.every((k) => k === "ice")) return "with ice, not used";
+  return states.includes("unranked") || states.includes("other-quantity") || states.includes("ice") ? "not reporting, or no past years to compare" : "not reporting";
 }
 
 /** The positive of `quietWord`, for "No gauge on this water reporting". */
 function countedWord(states: readonly DonorState["kind"][], horizon: Horizon): string {
   if (horizon === "change") return "with a forecast now";
   if (horizon) return "used for this day";
-  return states.includes("unranked") || states.includes("other-quantity") ? "with past years to compare" : "reporting";
+  return states.includes("unranked") || states.includes("other-quantity") || states.includes("ice") ? "with past years to compare" : "reporting";
 }
 
 /** One group of a surface's items: those reporting shown, the rest under `fold`. */

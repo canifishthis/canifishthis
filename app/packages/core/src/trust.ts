@@ -144,6 +144,7 @@ export type NoEstimate =
   | "flow-forecast-only" // a day ahead under Level: the runs here forecast FLOW that day, no stage (T143)
   | "forecast-unranked" // a day ahead: the runs here forecast it, but no gauge has a record to rank it against (T157)
   | "level-only"        // today under Flow: the gauges here report a level and no flow (T567: Fraser at Mission)
+  | "ice"               // today: ice can lift the water at the gauges here, so none of them is ranked (T1845)
   | "flow-only";        // today under Level: the gauges here report a flow and no level (T567)
 
 export type Answer = { ok: true; value: Estimate } | { ok: false; why: NoEstimate };

@@ -20,6 +20,8 @@ export const ROUTE_MAP_WORDS = {
   quiet: "not reporting",
   /** Beside a gauge that reports but whose reading cannot be ranked — the row says the same ("Reporting, but …"). */
   unranked: "reporting, no past years to compare",
+  /** (T1845) Beside a gauge in ice water, not ranked today. */
+  ice: "ice, not used",
   /** Beside a gauge ECCC does not list as real-time (the feed index's `listed`) — it never reports live. */
   notRealtime: "no live readings",
   /**
@@ -51,6 +53,7 @@ export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
     case "forecast-unranked": return ROUTE_MAP_WORDS.noRecord;
     case "no-forecast": return ROUTE_MAP_WORDS.noForecast;
     case "other-quantity": return OTHER_QUANTITY_WORDS[s.has].map;
+    case "ice": return ROUTE_MAP_WORDS.ice;
     case "unranked": return ROUTE_MAP_WORDS.unranked;
     case "quiet": return ROUTE_MAP_WORDS.quiet;
     default: { const never: never = s; return never; }
