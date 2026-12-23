@@ -20,7 +20,7 @@ import { verifyAgainstApp } from "./verify";
 import { regionYear, yearCardHtml } from "./regionYear";
 import { pageSize, type PageSize } from "./budget";
 import { dotPicture, namesFile, regionLead } from "./regionMap";
-import type { AccessTagsFile, IndexPlace, IndexWater, SalmonFacts, SearchIndexData } from "@app/core";
+import { isoDayWords, MORE_WORDS, type AccessTagsFile, type IndexPlace, type IndexWater, type SalmonFacts, type SearchIndexData } from "@app/core";
 import { gaugeSearchFile } from "./gaugeSearch";
 import { gaugeFindScript, gaugeWordsProblems, searchGauges, chartInputsOf, chartScript, clientScript, findScript, LIVE, gaugeBody, gaugeDescription, gaugeModels, gaugesIndexBody, gaugeTitle, siteGaugeCardSvg, stationsFile, type GaugeModel, type GaugeRows } from "./gauges";
 import type { StationClim } from "@app/data";
@@ -200,7 +200,9 @@ export async function buildSite(o: BuildOpts): Promise<SiteBuild> {
   const shellOf = (path: string, title: string, description: string, body: string, ld: string, image?: string, regionNav = true, getApp?: false) =>
     shell({ title, description, path, body: body + (regionNav ? regionFooter() : ""), jsonld: ld, cssHref, ...(image ? { image } : {}), ...(getApp === false ? { getApp } : {}) }, site);
   /** the build date is shown (the JSON-LD `dateModified` must be on the page); it is a date, never "today" */
-  const built = () => `Rules from release ${esc(release.id)}, built <time datetime="${asOf}">${asOf}</time>.`;
+  /** (T1737) the rule book's last day beside it, in the words the app's sources page has: a page still up after the book ended says so */
+  const validTo = isoDayWords(release.validUntil);
+  const built = () => `Rules from release ${esc(release.id)}, built <time datetime="${asOf}">${asOf}</time>.${validTo ? ` ${esc(MORE_WORDS.data.when.validTo(validTo))}.` : ""}`;
   const regionFooter = () => regions.length
     ? `<nav class="small" aria-label="Regions"><p>Browse by region: ${regions.map((r) => `<a href="${regionPath(r)}">${esc(regionLabel(r))}</a>`).join(" · ")}</p></nav>` : "";
 
