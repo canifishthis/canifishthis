@@ -27,18 +27,29 @@ def _items(path: Path) -> dict:
     return items if isinstance(items, dict) else {v["id"]: v for v in items}
 
 
+#: item fields two builds may differ in and still be called identical. Empty: every field `registry.io` writes is read
+#: by something (a boundary's `aliases` are names a rule binds by). A field goes here only with its reason.
+MAY_DIFFER: tuple[str, ...] = ()
+
+
+def _normal(v):
+    """A value with every list sorted, so only a real change shows, never another order."""
+    if isinstance(v, dict):
+        return {k: _normal(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return sorted((_normal(x) for x in v), key=lambda x: json.dumps(x, sort_keys=True))
+    return v
+
+
+def fields(item: dict) -> dict:
+    """The WHOLE item, order-normalised, less `MAY_DIFFER`. It compared a chosen few fields once, and a boundary that
+    lost an alias a rule binds by, or whose label moved it from 100 m to 9,000 m, still read IDENTICAL. An empty value
+    is the same as an absent one (the writer omits empty fields)."""
+    return {k: _normal(v) for k, v in item.items() if k not in MAY_DIFFER and v not in (None, "", [], {})}
+
+
 def fingerprint(item: dict) -> str:
-    """Everything downstream depends on, order-normalised so only real change shows."""
-    payload = {
-        "name": item.get("name"),
-        "kind": item.get("kind"),
-        "mus": sorted(item.get("mus") or []),
-        "sections": sorted(item.get("section_ids") or []),
-        "boundaries": sorted((b.get("id"), b.get("ref"), b.get("kind"))
-                             for b in (item.get("boundaries") or [])),
-        "variants": sorted(str(v) for v in (item.get("variants") or [])),
-    }
-    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps(fields(item), sort_keys=True).encode()).hexdigest()[:16]
 
 
 def main() -> None:
@@ -94,6 +105,8 @@ def main() -> None:
                 na, nb = len(a[k].get("section_ids") or []), len(b[k].get("section_ids") or [])
                 ca, cb = len(a[k].get("boundaries") or []), len(b[k].get("boundaries") or [])
                 cuts = f"  cuts {ca} -> {cb}" if ca != cb else ""
+                va, vb = fields(a[k]), fields(b[k])
+                cuts += "  (" + ", ".join(f for f in sorted(set(va) | set(vb)) if va.get(f) != vb.get(f)) + ")"
                 print(f"   {k:<24} {src.get('name','')[:34]:<34} sections {na} -> {nb}{cuts}")
             else:
                 print(f"   {k:<24} {src.get('name','')[:34]:<34} "
