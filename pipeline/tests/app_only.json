@@ -144,6 +144,7 @@
   "pipeline/tests/test_section_access.py",
   "pipeline/tests/test_section_line.py",
   "pipeline/tests/test_shared_logic.py",
+  "pipeline/tests/test_site_store.py",
   "pipeline/tests/test_slough_fold.py",
   "pipeline/tests/test_smoke_coverage.py",
   "pipeline/tests/test_soft_gate.py",

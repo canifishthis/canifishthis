@@ -81,7 +81,7 @@ export function ConditionsFoot({ col, palette: drawnPalette, theme, onLine }: {
                   {/* (T1302) the Layers sheet's switch has no key of its own now: the marks join this card while it is on */}
                   {col.layers.effective.groups.obstacles === true && <ObstacleKeyGroup palette={palette} />}
                   <LandKeyGroup palette={palette} theme={theme} />
-                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+                  {col.layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
                   <CorridorKeyGroup palette={palette} corridors={col.corridors} />
                 </>} />
     : undefined;

@@ -119,7 +119,7 @@ export function RulesFoot({ col, palette: drawnPalette, theme, mapDay, look, onL
     <LegendCount palette={palette} colour={region.colour} line boundary={region.dash} entryId="legend-region" tight label={MAP_KEY.region} />
     {obstacles}
     <LandKeyGroup palette={palette} theme={theme} />
-    {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} />}
+    {layers.effective.groups.ownership === true && <PrivateLandKeyGroup palette={palette} far={col.landFar} />}
     {/* (T1411) a phone's saved satellite corridors on screen */}
     <CorridorKeyGroup palette={palette} corridors={col.corridors} />
     {depthLines}
