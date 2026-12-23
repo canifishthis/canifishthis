@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 09:05Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 09:20Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -43,6 +43,8 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
 - #1264 (T1832; new atlas) Frog Lake and Katherine Lake. Binding diff, only: wbk:329021836 and wbk:329021863 each gain frog_lake.r1 to r4; katherine_lake.r1 to r3 leave
   wbk:329098146 for wbk:329184498; unresolved rules drop by 4. The answers diff shows those lakes only. In the `--with-data` tests watch test_curation_review_queue.py
   (it uses the Frog row and could not run in the cloud).
+- #1268 (new atlas) T1753 the Hamber Park tag; T1754 Waneta Reservoir up to Seven Mile Dam, and Seven Mile Reservoir up to the Salmo River, are lakes; T1755 31 river
+  places named in full words. What must change, and nothing else: "Mac check" in the three tickets on its branch.
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
