@@ -29,6 +29,14 @@ describe("the folded Salmon row's issue mark (T759)", () => {
     expect(screen.queryByTestId("salmon-issue")).toBeNull();
   });
 
+  it("(T1673) a screen reader hears the mark: its title is in the row's own spoken name", () => {
+    const r = row(ISSUE_ITEMS.campbell, ISSUE_SIDS.campbell);
+    // the arrow fold, as the Keep tab draws it
+    render(<SpeciesRows rows={[]} keys={[]} palette={LIGHT} actions={{} as never} folds={[{ key: "salmon", row: r, arrow: true, body: () => null }]} />);
+    expect(screen.getByTestId("glance:salmon").querySelector("[aria-expanded]")!.getAttribute("aria-label"))
+      .toBe([r.name, r.from, TITLE, r.value, r.date].filter(Boolean).join(" "));
+  });
+
   it("a stretch of another river: no mark, and the row is the row it was", () => {
     const r = row(ISSUE_ITEMS.other, ISSUE_SIDS.other);
     expect(r.issue).toBeUndefined();

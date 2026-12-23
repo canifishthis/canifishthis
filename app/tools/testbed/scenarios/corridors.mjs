@@ -1,7 +1,7 @@
 // (T1411 step 2) THE SATELLITE CORRIDORS ON A PHONE (Mapbox; the owner's pick B, "Outline always, plain outside").
 // Saving is not built yet, so a corridor is put in the one store by the test bed's seed link (`ui-native/src/corridors/
 // native/bench.ts`) with the water open on its Map tab, then looked at on the Rules map, where the key is:
-//   the accent outline and "Satellite saved" (online, Satellite chosen), the plain ground outside it with no connection
+//   the accent outline and "Satellite saved" (online, the Corridors ground chosen), the plain ground outside it with no connection
 //   (light and dark), the band and "zoom in to see it" zoomed out, "less sharp at this zoom" past z15, the grey outline and
 //   "Satellite still downloading". Pictures: out/<run>/T1411-corridor-*.png. Put back at the end: Wi-Fi, the Map base,
 //   light (the seeded store is in memory only). Not in `all`.
@@ -36,11 +36,14 @@ export const corridors = {
     };
     const want = (rows, re, where) => { if (!rows.some((r) => re.test(r))) throw new Error(`${where}: key rows ${JSON.stringify(rows)}`); };
 
-    await ctx.step('Satellite chosen, the water open on its Map tab, seeded as a kept corridor', async () => {
+    await ctx.step('Corridors chosen, the water open on its Map tab, seeded as a kept corridor', async () => {
       night(false); await d.net('wifi'); d.link('full', 'none');
       await coldStart(ctx);
       await toMap(ctx);
-      ctx.flow('layers-satellite');
+      // (T1637) the Corridors ground, not Satellite: since T1501 only it draws the saved corridors and their key rows
+      ctx.flow('tap-text', { TEXT: 'Choose layers.*' }); await d.sleep(1200);
+      ctx.flow('scroll-to-id', { ID: 'option-ground\\.corridors' }); await d.sleep(800);
+      ctx.flow('tap-id', { ID: 'option-ground\\.corridors' }); await d.sleep(1500);
       ctx.flow('tap-text', { TEXT: 'Done' });
       await openWater(ctx, { q: Q, row: ROW, view: 'map' });
       await d.sleep(6000);

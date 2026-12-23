@@ -38,6 +38,8 @@ import { allPhotos, photosDropped, type PhotoStore } from "./photos";
 export interface SpotsFs {
   exists(name: string): boolean;
   read(name: string): string;
+  /** (T1730) Asked after `read` failed: true = the file's bytes can be read, so what is wrong is what they hold. */
+  notText?(name: string): boolean;
   write(name: string, text: string): void;
   /** Move `from` onto `to`, replacing `to` if it exists. */
   rename(from: string, to: string): void;
@@ -48,6 +50,15 @@ export class SpotsCorrupt extends Error {
   constructor(readonly keptAt: string, cause: unknown, said?: string) {
     super(said ?? `The saved spots could not be read. The file was kept as ${keptAt} and nothing was overwritten.`);
     this.name = "SpotsCorrupt";
+    (this as { cause?: unknown }).cause = cause;
+  }
+}
+
+/** (T1730) The phone did not read a file of the store: nothing is known of what it holds, so it stays where it is. */
+export class SpotsUnread extends Error {
+  constructor(cause: unknown) {
+    super("The saved spots could not be read. Nothing was overwritten.");
+    this.name = "SpotsUnread";
     (this as { cause?: unknown }).cause = cause;
   }
 }
@@ -98,9 +109,19 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
     for (const r of refs) { try { await photos?.remove(r); } catch { /* left behind; see above */ } }
   };
 
+  /** (T1730) A file's text, asked for twice. A read that fails is not a damaged file: it is never set aside for it. */
+  const textOf = (file: string): string => {
+    try { return fs.read(file); } catch { /* once more, below */ }
+    try { return fs.read(file); } catch (e) {
+      // its bytes are there and are no text (the iPhone's reader refuses them): damaged contents, handled below as any other
+      if (fs.notText?.(file)) return "";
+      throw new SpotsUnread(e);
+    }
+  };
+
   const load = (): Spot[] => {
     if (fs.exists(writing)) {
-      const text = fs.read(writing);
+      const text = textOf(writing);
       let parsed: unknown = undefined;
       try { parsed = JSON.parse(text); } catch { fs.remove(writing); }           // a torn write: the old file still holds
       if (parsed !== undefined) {
@@ -112,14 +133,15 @@ export function openSpotsWith(fs: SpotsFs, name: string, now: () => number = Dat
       }
     }
     if (fs.exists(name)) {
-      let text = "";
-      try { text = fs.read(name); return parse(text); } catch (e) { throw setAside(name, e); }
+      const text = textOf(name);
+      try { return parse(text); } catch (e) { throw setAside(name, e); }
     }
     if (fs.exists(bak)) {
       // (T307) the recovery copy is read like the file itself: an unreadable one — EMPTY included (T446's un-awaited
       // write emptied files) — is kept aside and said, never dropped as "no spots"; it used to throw a raw parse error
       // from every later save, for good
-      try { return parse(fs.read(bak)); } catch (e) { throw setAside(bak, e); }
+      const text = textOf(bak);
+      try { return parse(text); } catch (e) { throw setAside(bak, e); }
     }
     // PRECEDENCE: this store's files, then (never once converted: the marker) the older app's. Accepted (T1317 review):
     // what a downgraded app, or a browser tab still on the older app, writes to the old file afterwards is not read.

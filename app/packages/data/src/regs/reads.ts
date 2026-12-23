@@ -173,6 +173,9 @@ export interface RegsReads {
    * the split lake itself (it owns no part), itself and its closure areas.
    */
   siblingOrds(itemOrd: number): Promise<readonly number[]>;
+  /** (T1658) The water `itemOrd` is a part of (a split lake's closure area -> the lake), its ord and name; null: it is a
+   *  whole water. The lake a part names and core does not hold: damaged. */
+  wholeWater(itemOrd: number): Promise<{ readonly ord: number; readonly name: string } | null>;
 }
 
 /** `navRows`: what the water map reads of one item beyond its `item` / `part` rows. */
@@ -763,6 +766,17 @@ export function makeReads(base: ReadBase): RegsReads & { clear(): void } {
         ord);
       const out = rs.map((r) => n(r.ord));
       return out.includes(ord) ? out : [ord, ...out];
+    }),
+
+    wholeWater: (ord) => once("wholeWater", ord, async () => {
+      // two keyed reads, not a join: on the web a region's slice holds the part and not its lake, and the router
+      // (`release/focus.ts`) sends the second read to the whole core
+      const core = await base.core();
+      const part = await core.get("SELECT part_of FROM item WHERE ord = ?", ord);
+      if (!part || part.part_of === null || part.part_of === undefined) return null;
+      const lake = await core.get("SELECT ord, name FROM item WHERE item_id = ?", String(part.part_of));
+      if (!lake) throw damaged(`item ${ord} is a part of ${part.part_of}, which core does not hold`);
+      return { ord: n(lake.ord), name: String(lake.name) };
     }),
 
     async unnamedName(h) {

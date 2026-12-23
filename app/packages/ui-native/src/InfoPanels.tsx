@@ -114,7 +114,7 @@ export const STREAM_CARD_MODES = STREAM_CARD_LOOK.modes;
 export const STREAM_CARD_GROUPS = STREAM_CARD_LOOK.activeGroups;
 
 export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes, label, testID, access = null, lockTo = null, fill = false,
-                          height = DEPTH_MAP_HEIGHT, name = null, onMap = null }: {
+                          height = DEPTH_MAP_HEIGHT, name = null, onMap = null, box = null }: {
   at: TileEndpoints; theme: string; palette: Palette; camera: Camera; sections: readonly SectionKey[];
   basemap?: MapProps["basemap"]; lakes: MapProps["lakes"]; label: string; testID: string;
   /**
@@ -126,6 +126,8 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
   access?: readonly AccessPoint[] | null;
   /** (T1332, owner 2026-11-30) hold the map to the lake (core `infoMapLock` of its box); null: not held */
   lockTo?: MapProps["lockTo"];
+  /** (T1742) where the lake is: its outline is read from the atlas file there (`MapProps.waterLine`) */
+  box?: readonly [number, number, number, number] | null;
   /** (T1366) fill the pane it is in (the wide split's bordered map pane, which draws the frame) instead of its fixed height and own foot line */
   fill?: boolean;
   /** (T1362) the map's height, px (the lake's shape: core `factsMapFrame`); the phone's Facts map only */
@@ -187,7 +189,7 @@ export function DepthMap({ at, theme, palette, camera, sections, basemap, lakes,
         {!slot.on && (
         <MiniMap at={at} palette={palette} theme={theme} camera={camera} height={height} style={fill ? { flex: 1 } : undefined} bare creditsChip zoomControls={zoomControls} view="plain"
                  basemap={basemap} modes={DEPTH_CARD_MODES} groups={DEPTH_CARD_GROUPS} lakes={lakes}
-                 waterLine={{ sections }} highlight={sections} focus selection="dim"
+                 waterLine={{ sections, box }} highlight={sections} focus selection="dim"
                  info={info} onError={onError} onWhole={onWhole} lockTo={lockTo} />
         )}
         {/* (T1629) the window covered until the browse map has drawn its fit */}

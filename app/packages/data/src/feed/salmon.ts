@@ -32,9 +32,13 @@ export interface SalmonFeedSource {
   captured?(): SalmonFeed | null;
   /** (T231) Bumped by every feed taken (`offer`): what holds an answer built from the feed asks again when it moves. */
   version?(): number;
+  /** (T1671) Told when the feed grew by itself: DFO's not-yet-placed list came on a later try. */
+  onMore?(fn: () => void): void;
 }
 
 export const SALMON_FEED_TTL_MS = 60 * 60_000;
+/** (T1671) the not-yet-placed list that could not be read is asked again after this long, and at most `UNPLACED_TRIES` times */
+export const UNPLACED_RETRY_MS = 2 * 60_000, UNPLACED_TRIES = 5;
 
 export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl: typeof fetch = fetch,
                                opts: { ttlMs?: number; now?: () => number;
@@ -53,18 +57,33 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
     try { const t = store?.read(); return t ? readFeed(t) : null; } catch { return null; }
   };
   /** (T521) the index's unplaced places read beside it, and the whole kept as the capture */
-  const complete = async (f: SalmonFeed): Promise<SalmonFeed> => {
+  const complete = async (f: SalmonFeed, tries = 1): Promise<SalmonFeed> => {
     let out: SalmonFeed = f;
     if (f.unplaced !== 0) {
       try {
         const r = await fetchImpl(`${root}/unplaced.json`, { cache: "no-store" });
         if (!r.ok) throw new Error(`dfo unplaced.json: HTTP ${r.status}`);
         out = { ...f, unplacedRows: parseDfoUnplaced(JSON.parse(await r.text())) };
-      } catch (e) { reportFailure(e); /* the feed answers without them; its line says how many were not read */ }
+      } catch (e) { reportFailure(e); /* the feed answers without them; its line says how many were not read */
+        if (tries < UNPLACED_TRIES) setTimeout(() => void again(f, tries + 1), UNPLACED_RETRY_MS); }
     } else out = { ...f, unplacedRows: [] };
+    // (T1671) a slow read of an older feed (a retry above all) never lands on a newer one kept meanwhile
+    const kept = captured();
+    if (kept && kept.at > out.at) return out;
     try { store?.write(JSON.stringify(out)); } catch { /* a cache: a refused write only costs the next offline open */ }
     return out;
   };
+  /** (T1671) the list asked for again, for the feed still held; read: the feed is taken anew, as an offered one is */
+  const again = async (f: SalmonFeed, tries: number): Promise<void> => {
+    const was = held;
+    if (!was || (await was.p)?.at !== f.at) return;           // a newer feed came meanwhile, with its own list
+    const got = await complete(f, tries);
+    if (!got.unplacedRows || held !== was) return;
+    held = { at: was.at, p: Promise.resolve(got) };
+    version += 1;
+    more?.();
+  };
+  let version = 0, more: (() => void) | null = null;
   const get = async (): Promise<SalmonFeed | null> => {
     try {
       const r = await fetchImpl(`${root}/index.json`, { cache: "no-store" });
@@ -87,7 +106,6 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
     }
     return captured();
   };
-  let version = 0;
   return {
     latest() {
       if (!held || now() - held.at > ttl) held = { at: now(), p: get() };
@@ -103,6 +121,7 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
     },
     captured,
     version: () => version,
+    onMore: (fn) => { more = fn; },
   };
 }
 

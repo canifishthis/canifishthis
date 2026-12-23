@@ -17,10 +17,10 @@ const Q = process.env.ROUTE_Q ?? 'Coquitlam River';
 const ROW = process.env.ROUTE_ROW ?? '.* · Region 2 · MU 2-8.*';
 const ROUNDS = Number(process.env.ROUTE_ROUNDS ?? 10);
 
-/** The route map's box: the pane's own MapLibre view (the browse map behind the pane is full screen; this one is not). */
+/** The route map's box, by the app's own id (`DonorMap.tsx`). (T1637) It was found by MapLibre's spoken label: gone from the phones with T1433. */
 async function routeMap(d, H) {
   const ns = await look(d);
-  return ns.find((n) => /^Showing a Map created with MapLibre/.test(n.desc) && shown(n) && n.box.y1 - n.box.y0 < H * 0.6) ?? null;
+  return ns.find((n) => n.id === 'donor-route-map' && shown(n) && n.box.y1 - n.box.y0 < H * 0.6) ?? null;
 }
 /** the map's picture without its buttons' corners and its frame: the middle 80 % by 70 % */
 const core = (b) => { const w = b.x1 - b.x0, h = b.y1 - b.y0; return { x0: Math.round(b.x0 + w * 0.1), x1: Math.round(b.x1 - w * 0.1), y0: Math.round(b.y0 + h * 0.2), y1: Math.round(b.y1 - h * 0.1) }; };
