@@ -13,9 +13,9 @@
  * Its days (`SalmonCardVM.finfishYear`) are closed days of the page's year bar, and every day the page names (when it opens, the
  * closure coming in the next weeks, the closed banner's day) is read from the two together.
  *
- * (T1781, owner 2026-12-22: marked a bug) AND NO SHEET ANSWERS "KEEP". The page's `sheet` still read the open day, so a fish opened from the
+ * (T1781, owner 2026-12-22: marked a bug) AND NO FISH OPENED FROM THE PAGE ANSWERS "KEEP". The page's `sheet` still read the open day, so a fish opened from the
  * Facts tab said "Keep · counts toward the 2, here, today" on the closed Stamp. That day a fish opens its looks alone
- * (`looksAlone`).
+ * (`looksAlone`). Keys nothing on the closed page opens (a rule's own sources) still answer as the page's.
  */
 import { keepOrder } from "./keep";
 import type { BannerVM, Day, RegsPage, SheetVM, StripVM } from "./model";
