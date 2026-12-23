@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 04:20Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 05:10Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -30,7 +30,7 @@ its test fix is #1228), #1084 (0.1 s, nothing to fix), the forecast file. Armed 
    No feeds deploy first: a Sync may take a minute or more (it waits up to 3). Then arm. After the next feeds deploy: Sync again, seconds. (8 is the only new job here since 12-22 6:24 PM.)
 
 ## C. The one data build (for 1.1.0)
-All of it is on its own page: `git show origin/notes:mac-data-build.md`. It starts only when that page says all three late pieces are ready.
+What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `git show origin/notes:mac-build-steps.md`. It starts only when that page says all three late pieces are ready.
 ## D. Release pass on a phone (blocks no merge, not before the build): its own page: `git show origin/notes:mac-phone-pass.md`.
 
 ## E. No hurry, after the data build
