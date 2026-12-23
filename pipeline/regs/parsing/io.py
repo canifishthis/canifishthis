@@ -360,6 +360,17 @@ def load_existing_entry_regs(dir_: Path | None = None) -> dict[str, str]:
     return {eid: e.get("regs_verbatim", "") for eid, e in read_entries_dir(dir_).items()}
 
 
+def row_marks(symbols) -> frozenset:
+    """A row's printed marks ("Incl. Tribs", "Classified", "Stocked"), as compared from one book to the next (T1658): their
+    order means nothing, and no marks is `null` on an entry and `[]` on a row."""
+    return frozenset(symbols or ())
+
+
+def load_existing_entry_marks(dir_: Path | None = None) -> dict[str, frozenset]:
+    """entry_id -> `row_marks` for every entry already on disk (the export's change filter, beside its regs)."""
+    return {eid: row_marks(e.get("symbols")) for eid, e in read_entries_dir(dir_).items()}
+
+
 def load_existing_entry_ids(dir_: Path | None = None) -> set[str]:
     """entry_ids already present in the checked-in region files."""
     return set(read_entries_dir(dir_))

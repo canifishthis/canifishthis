@@ -181,6 +181,7 @@ export function dfoEvents(notices: { key: string; text: string; urgent?: boolean
       // (T321) a new wording is not a place to review: its own text says what to do; (T366) nor is a row change; (T549
       // item 4) nor a place that left the page. (T549 item 9) the command reads DFO's page on the Mac first, then queues
       text: n.key.startsWith("dfo-wording:") || n.key.startsWith("dfo-rows") || n.key.startsWith("dfo-gone:") ||
+        n.key.startsWith("dfo-unread:") || // (T1691) its text says what to do
         n.key.startsWith("dfo-site:") ? n.text : // (T1518) a site notice: nothing to review
         `${n.text}\n\n` +
         (m ? `First: ${QUEUE_ACTION(m[1]!)}\n` : "") +
@@ -301,6 +302,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
   const stepErrors: string[] = [];
   const logErr = (s: string) => { logs.push(s); stepErrors.push(s); console.error(JSON.stringify({ job, stepError: s })); };
   let saveInSeason: (() => Promise<void>) | undefined;
+  let saveDfo: (() => Promise<void>) | undefined;
   const t0 = Date.now(); // Workers' clock advances only across I/O: this is wall time, not CPU (CPU: tail / observability)
   const started = new Date();
   const at = started.toISOString();
@@ -412,15 +414,24 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       let prevIndex: unknown = null;
       try { prevIndex = await readStored(meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m), "index.json"); }
       catch (e) { logErr(`push: the last DFO index was not read (${String((e as Error)?.message ?? e)}); this run counts as changed`); }
+      const dfoFeed = meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m);
       const s = await runDfo({
         fetch: fetch_,
-        feed: meteredStore(r2Store(env.BUCKET, "feeds/dfo/"), m),
+        feed: dfoFeed,
         priv: meteredStore(r2Store(env.BUCKET, "private/feeds/dfo/"), m),
         regions: opts.regions ?? null,
         notifyUrl: null,
         meter: m,
         log,
+        holdState: true,      // (T1691) saved below, once the outbox has its notices; a dry run saves none of it
+      }).catch(async (e) => {
+        // (T1691) the index may be out though a later write failed: the phones are told of what was published
+        const now = await readStored(dfoFeed, "index.json")
+          .catch((r) => logErr(`push: the published DFO index was not read (${String((r as Error)?.message ?? r)}); no wake this run`));
+        if (prevIndex && now && dfoAnswersChanged(prevIndex, now)) counts = { answersChanged: 1 };
+        throw e;
       });
+      saveDfo = s.saveState;
       // (T905) `failures` is the run's own bookkeeping (priv state.json, out of the published index): read with it
       const regions = regionsWithState(s.index, s.state);
       held = dfoHeld(regions);
@@ -434,7 +445,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
           if (cls) health.part(`region ${slug}`, cls, health.sources[src]?.last?.detail ?? cls);
           else if (health.sources[src]) {
             // every attempt answered 200 but no body passed validation
-            health.demote(src, "parse", "page failed validation on every attempt", url);
+            health.demote(src, "parse", "the page did not arrive whole or failed validation on every attempt", url);
             health.part(`region ${slug}`, "parse", "page failed validation");
           }
         } else if (r.held && health.sources[src]?.ok) {
@@ -536,6 +547,10 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
   // (T558) the in-season snapshot moves on only once its diff is in the outbox: otherwise the next run computes it again
   if (saveInSeason && queued) {
     try { await saveInSeason(); } catch (e) { logErr(`in-season: snapshot not saved (${String((e as Error)?.message ?? e)}); the same diff is told again next run`); }
+  }
+  // (T1691) as the in-season snapshot: the DFO pages count as compared only once their notices are in the outbox
+  if (saveDfo && queued) {
+    try { await saveDfo(); } catch (e) { logErr(`dfo: state not saved (${String((e as Error)?.message ?? e)}); the same changes are found again next run`); }
   }
   if (st) {
     // an alert counts as announced only once the outbox has it (sent, or queued and retried)
