@@ -68,6 +68,13 @@ export function noteReply(wt: WriteThroughReply | undefined) {
   void refresh();
 }
 
+/** (T1712) a background write on this entry, or on one of its rules, ended between two reads: his own fix is in the file
+ *  now, so the open entry is read again (else the next rule's answer is refused as "changed since you opened it") */
+export function writeEnded(before: Record<string, CuratedOutcome>, now: Record<string, CuratedOutcome>, entryId: string): boolean {
+  return Object.keys(now).some((k) => (k.startsWith(`entry|${entryId}|`) || k.startsWith(`rule|${entryId}|`))
+    && before[k]?.state === "saving" && now[k].state !== "saving");
+}
+
 export function keyOf(scope: string, target: string, ruleId?: string | null) {
   return `${scope}|${target}|${ruleId ?? ""}`;
 }

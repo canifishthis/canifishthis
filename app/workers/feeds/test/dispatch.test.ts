@@ -197,6 +197,21 @@ describe("(T412) the weekly run-timing source check", async () => {
     expect(e!.text).toContain("GitHub → Actions");
     expect(e!.text).toContain("with upload: true and refresh: true.");
   });
+  it("(T1699) a refused start is told again each week it lasts, and says when it is tried again; so is HYDAT's", async () => {
+    const s = mem(), refuse = async (url: string) => (url.includes("open.canada.ca") ? record(["All Areas NuSEDS_20270101.zip"])(url) : new Response("no", { status: 403 }));
+    const weeks = [0, 7, 14].map((d) => new Date(T0.getTime() + d * 86_400_000));
+    const evs = [];
+    for (const w of weeks) evs.push((await checkRunTiming({ GITHUB_DISPATCH_TOKEN: "t" }, refuse, bucket("20260601"), s, w))!);
+    expect(evs.map((e) => e.key)).toEqual(weeks.map((w) => `runtiming:20270101:refused:${w.toISOString().slice(0, 10)}`));
+    expect(evs[0]!.text).toContain('The worker could not start "feeds-runtiming.yml" (GitHub answered 403: no). It tries again every week; or start it by hand:');
+    const hydat = (at: string) => {
+      const e = gaugeEvents([{ kind: "hydat", latest: "20270115", current: "20261019", since: "s", action: "a" }], at)[0]!;
+      hydatUnfinished(e, { state: "failed", at, workflow: "feeds-hydat.yml", ref: "main", error: "no" }, at);
+      return e.key;
+    };
+    expect(["2026-12-15T00:00:00Z", "2026-12-18T00:00:00Z", "2026-12-21T00:00:00Z"].map(hydat))
+      .toEqual(["2026-12-14", "2026-12-14", "2026-12-21"].map((w) => `hydat:20270115:20261019:refused:${w}`));
+  });
   it("(T552 item 2) the run refreshes its sources and names the NuSEDS it must reach", async () => {
     const bodies: unknown[] = [];
     const f = async (url: string, init?: RequestInit) => {

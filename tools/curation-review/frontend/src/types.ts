@@ -575,6 +575,10 @@ export interface EntryDetail {
   reviewed?: Reviewed | null;
   /** T133: whether the binding and the answer on screen are this entry's */
   vintage?: Vintage;
+  /** the entry as read, sent back with a mark on it (`MarkPost.entry_before`) */
+  digest: string;
+  /** why an extent fix would lose something, by scope ("entry" or a rule id); no line: it can be fixed */
+  fix_refused: Record<string, string[]>;
 }
 
 /** One split whose cut lands at more than one measure on the same blue line, so the reach shown is
@@ -855,6 +859,8 @@ export interface MarkPost {
   targets?: string[];
   /** T525 (dfo): the extent the mark was made on (`DfoExtentNow.seen`); the server refuses it when the file moved */
   extent_before?: DfoSeenExtent;
+  /** (entry, rule) the digest of the entry on screen (`EntryDetail.digest`); the server refuses the mark when it moved */
+  entry_before?: string;
   /** owner 2026-11-02 (dfo): this wording is a variant of that location (T185 writes duplicate_of) */
   variant_of?: string;
   /** T532 (dfo): this wording is NOT the same place as that location — taken out of its group; a later `variant_of` undoes it */

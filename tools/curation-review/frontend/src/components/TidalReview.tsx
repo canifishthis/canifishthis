@@ -5,6 +5,7 @@ import type {
   CheckAnswer, EntrySplits, Mode, NewSplit, TidalAlternate, TidalCandidate, TidalDetail, TidalProgress, TidalRow,
 } from "../types";
 import { getReviewer, isTyping, setReviewer } from "../review";
+import { answered, enterSaves } from "../keys";
 import { MapPanel } from "./MapPanel";
 import { TopNav, FoldToggle, useFold } from "./TopNav";
 import { applyPv, PV_DEFAULT, PvBadge, PvControls, type PvFilter } from "./Preverify";
@@ -209,7 +210,9 @@ export function TidalReview({ mode }: Props) {
   useEffect(() => {
     if (!selected) { setDetail(null); return; }
     setDetail(null);
-    api.tidalCandidate(selected).then(setDetail).catch((e) => setError(String(e)));
+    let live = true;                        // an answer that comes after the reviewer moved on is dropped
+    api.tidalCandidate(selected).then((d) => { if (live) setDetail(d); }).catch((e) => setError(String(e)));
+    return () => { live = false; };
   }, [selected]);
 
   const idx = rows.findIndex((r) => r.id === selected);
@@ -309,7 +312,9 @@ export function TidalReview({ mode }: Props) {
               setNotice(said);
               loadRows();
               if (next) open(next);
-              else api.tidalCandidate(detail.row.id).then(setDetail).catch(failed("the tidal candidate"));
+              else api.tidalCandidate(detail.row.id)
+                .then((d) => setDetail((cur) => (cur?.row.id === d.row.id ? d : cur)))   // still the one shown
+                .catch(failed("the tidal candidate"));
             }} />
         ) : (
           <div className="detail"><div className="empty-state">{selected ? "loading…" : "Select a proposed tidal boundary from the queue."}</div></div>
@@ -454,7 +459,7 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       if (isTyping(ev.target) || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      if (ev.key === "Enter") { void submit(); ev.preventDefault(); return; }
+      if (ev.key === "Enter") { if (enterSaves(ev)) { void submit(); ev.preventDefault(); } return; }
       if (ev.key === "a") { accept(); ev.preventDefault(); return; }
       const a = ev.key === "y" ? "y" : ev.key === "n" ? "n" : ev.key === "?" ? "?" : null;
       if (a) { setAnswerP(a as CheckAnswer); ev.preventDefault(); }
@@ -620,7 +625,7 @@ function TidalCandidateView({ detail, mode, nav, onMarked }: {
               <span className="check-a">
                 {(["y", "n", "?"] as CheckAnswer[]).map((a) => (
                   <button key={a} type="button" className={`ans ans-${a === "?" ? "q" : a}${answer === a ? " on" : ""}`}
-                    aria-pressed={answer === a} data-testid={`tidal-P-${a}`} onClick={() => setAnswerP(a)}>{a}</button>
+                    aria-pressed={answer === a} data-testid={`tidal-P-${a}`} onClick={(ev) => answered(ev, () => setAnswerP(a))}>{a}</button>
                 ))}
               </span>
             </div>
