@@ -31,4 +31,7 @@ Tried in the web app on staging's data (2026-12-22): every row but r4-again-4 an
 - r2-open-5 (a tapped alert under an open spot) changes the spot screens, so it follows the other spots pull requests.
 
 ## Words
-The tab's title is "<water> — Can I Fish This?", made from words already in use. A proposal until Dawson says yes.
+The tab's title is "<water> — Can I Fish This?", made from words already in use. Dawson, 2026-12-22, on the card with the
+list of small new words: "Use them all".
+
+This is also the fix of r7-entry-5 (the middle stretch of Indianpoint and Qualcho Creek): the same five creek parts.
