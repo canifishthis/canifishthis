@@ -235,6 +235,56 @@ def test_a3_the_line_names_the_row_applies_trib_names():
     assert "the Quinsam River’s" in D.inherited_line(QUINSAM, [SUMMER], DOC)
 
 
+def _store(moments, closed=(), grades=None, verdicts=None):
+    """The verdict store as `shut_days` asks it: `moments` the reading of each run ([start day, reading]) per moment of the
+    day, `closed` the readings that close the whole water, `verdicts` {(reading, fish): rows}."""
+    from types import SimpleNamespace as NS
+    n = 1 + max(r for runs in moments for _d, r in runs)
+    return NS(moments=lambda k: moments, runs=lambda k, m: moments[m], grade=grades or {},
+              readings=lambda k: [NS(ix=i, closed=i in closed) for i in range(n)],
+              verdict_id=lambda k, r, f, o: (r, f), rows=lambda v: (verdicts or {}).get(v, ()))
+
+
+def _day(m, d):
+    from pipeline.deliver.calendar import day_of
+    return int(day_of((m, d)))
+
+
+def test_t1658_no_open_day_where_another_closure_holds_the_water():
+    """answers-7: Edmond Creek said "Open Apr 1–Jun 30: Chilko Lake's tributary streams’s exemption …" over its own row's
+    "No Fishing Aug 1-June 30". The days another closure holds are taken out of the "Open" days; none left, no line."""
+    from pipeline.deliver.answers.display.section import shut_days
+    says = lambda st: D.inherited_line(QUINSAM, [SUMMER], DOC, shut_days(st, 0))                         # noqa: E731
+    tail = ": the Quinsam River’s exemption from the summer stream closure (MUs 1-1 to 1-6) covers its tributaries."
+    assert says(_store([[(1, 0)]])) == "Open Jul 15–Aug 31" + tail                     # nothing else closes it
+    assert says(_store([[(1, 0)]], closed={0})) is None                                # closed all year by its own row
+    assert says(_store([[(1, 1), (_day(8, 1), 0)]], closed={1})) == "Open Aug 1–31" + tail
+    # MUTATION: any closed moment shuts the day -> a night closure takes the open days away
+    assert says(_store([[(1, 0)], [(1, 1)]], closed={1})) == "Open Jul 15–Aug 31" + tail
+    assert D.inherited_line(QUINSAM, [SUMMER], DOC) == "Open Jul 15–Aug 31" + tail     # asked with no verdicts: as before
+
+
+def test_t1658_a_closure_of_the_fish_the_line_names_takes_its_days_too():
+    """Grady Creek: "Open for yellow perch all year" over "No fishing … Apr 1–Jun 14"."""
+    from pipeline.deliver.answers.display.section import shut_days
+    from pipeline.deliver.verdicts.project import SPEAKS
+    shut = lambda fish: shut_days(_store([[(1, 0), (_day(1, 1) + 59, 1), (_day(11, 1), 0)]], grades={7: "full"},          # noqa: E731
+                                         verdicts={(1, fish): ((7, SPEAKS, None, None, ()),)}), 0)
+    line = "Dolly Varden/bull trout may be kept {}: the Duncan River’s exemption from the trout and char winter release " \
+           "covers its tributaries."
+    assert D.inherited_line(DUNCAN, [WINTER], DOC, shut("DV")) == line.format("Nov 1–Feb 28")
+    assert D.inherited_line(DUNCAN, [WINTER], DOC, shut("KO")) == line.format("Nov 1–Mar 31")            # another fish's closure
+
+
+def test_t1658_a_name_ending_in_s_takes_the_apostrophe_alone():
+    chilko = "r5:chilko_lake_tributary_streams@5-4::chilko_lake_tributary_streams.r1"
+    doc = {"entries": {**DOC["entries"], "r5:chilko": {"name": "Chilko Lake’s tributary streams"}},
+           "rules": {**DOC["rules"], chilko: {**DOC["rules"][QUINSAM], "id": chilko, "entry_id": "r5:chilko"}}}
+    assert D.inherited_line(chilko, [SUMMER], doc) == (
+        "Open Jul 15–Aug 31: Chilko Lake’s tributary streams’ exemption from the summer stream closure (MUs 1-1 to 1-6) "
+        "covers its tributaries.")
+
+
 def test_a3_a_lift_the_card_names_is_not_said_again():
     frame = {"status": "own", "closing": [],
              "inherited": [{"says": "Open …", "by": 7, "lifts": [3]}, {"says": "Up to 5 …", "by": 9, "lifts": [4]}]}
