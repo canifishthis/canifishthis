@@ -63,6 +63,12 @@ describe("(T1010) the region page's water search", () => {
     done({ ok: true, status: 200, json: async () => NAMES }); await tick(); await tick();
     expect(links().length).toBeGreaterThan(0);
   });
+  it("(T1704) an apostrophe, straight, curly or left out, and a full stop count for nothing", async () => {
+    mount(ok([["B.B. Creek", "/water/bb-creek"], ["Bibb Creek", "/water/bibb-creek"], ["Dick’s Brook", "/water/dicks-brook"], ["Teacher's Creek", "/water/teachers-creek"]]));
+    const got: unknown[] = [];
+    for (const q of ["BB creek", "b.b.", "dicks brook", "Dick's", "Teacher’s Creek", "teachers"]) { await type(q); got.push(links().map((l) => l[0])); }
+    expect(got).toEqual([["B.B. Creek", "Bibb Creek"], ["B.B. Creek", "Bibb Creek"], ["Dick’s Brook"], ["Dick’s Brook"], ["Teacher's Creek"], ["Teacher's Creek"]]);
+  });
   it("folds accents and finds a renamed water by its former name, linking to the current water", async () => {
     mount(ok());
     await type("tsilhqox");

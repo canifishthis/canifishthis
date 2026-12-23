@@ -12,7 +12,7 @@ const PARITY = parity as unknown as {
   water: InSeasonSection[]; cases: { name: string; runs: number[][]; lakes: boolean; expect: number[] }[] };
 import spanCases from "./inseason-span.parity.json" with { type: "json" };
 const SPAN = spanCases as unknown as { cases: { name: string; row: Partial<InSeasonRow> & { id: string };
-  effective?: { from?: string; to?: string }; dating: "dated" | "undated" | "unreadable"; dated: boolean; seven?: true;
+  effective?: { from?: string; to?: string; printed?: string }; dating: "dated" | "undated" | "unreadable"; dated: boolean; seven?: true;
   expect: [string | null, string | null]; on: Record<string, "upcoming" | "in force" | null> }[] };
 
 const SRC = "https://www2.gov.bc.ca/fishing-regulations";

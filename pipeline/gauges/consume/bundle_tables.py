@@ -21,17 +21,13 @@ from pipeline.common.registry_kinds import is_water
 from pipeline.gauges.consume.panels import build as build_panels, through_lake_panels
 from pipeline.gauges.feed.record import MIN_RECORD_YEARS, QUANTITIES, record_years
 
-#: The envelope, written by `pipeline.gauges.feed.climatology` and read by BOTH the feed publisher
-#: and this. Anchored on the repo root rather than derived from `data_dir`, which is how it
-#: used to resolve to `output/output/feeds/...` whenever `data_dir` was defaulted.
-CLIM_PATH = GENERATED.gauges.feeds / "clim.json"
-
-
 
 def clim_file(named: Path | None = None) -> Path:
     """The gauge envelope the bundle snapshots: the one the caller names (T667 slice 8: the mini release's invented
-    one), else the live feed's `CLIM_PATH`."""
-    return Path(named) if named is not None else CLIM_PATH
+    one), else the live feed's, written by `pipeline.gauges.feed.climatology` and read by BOTH the feed publisher and
+    this. Under the generated root rather than derived from `data_dir`, which is how it used to resolve to
+    `output/output/feeds/...` whenever `data_dir` was defaulted; asked at the call (T1455)."""
+    return Path(named) if named is not None else GENERATED.gauges.feeds / "clim.json"
 
 
 def hydat_station_names(hydat: Path, stations: list) -> dict:
@@ -225,9 +221,9 @@ def write(db: sqlite3.Connection, build_dir: Path, data_dir: Path, registry_item
     # missing HYDAT or list raises (P2) — a flag silently all-0 would say the Fraser at
     # Mission is an ordinary river gauge.
     from pipeline.gauges.consume.tidal import backwater_stations, tidal_stations
-    tidal = tidal_stations(SOURCE.under(data_dir).hydat)   # the authored list: TIDAL_FILE
+    tidal = tidal_stations(SOURCE.under(data_dir).hydat)   # the authored list: `tidal_path`
     # A LAKE'S STANDING BACKWATER (T160): the authored rows, each checked against the station's own HYDAT remark.
-    backwater = backwater_stations(SOURCE.under(data_dir).hydat)   # the authored list: BACKWATER_FILE
+    backwater = backwater_stations(SOURCE.under(data_dir).hydat)   # the authored list: `backwater_path`
 
     # No liveness column of any kind -- see schema.sql. The bundle says a gauge exists and
     # where it is; the feed index says which are talking, by containing them.

@@ -183,6 +183,7 @@ export function dfoEvents(notices: { key: string; text: string; urgent?: boolean
       // (T321) a new wording is not a place to review: its own text says what to do; (T366) nor is a row change; (T549
       // item 4) nor a place that left the page. (T549 item 9) the command reads DFO's page on the Mac first, then queues
       text: n.key.startsWith("dfo-wording:") || n.key.startsWith("dfo-rows") || n.key.startsWith("dfo-gone:") ||
+        n.key.startsWith("dfo-notice-") || // (T1645) its text says what to do
         n.key.startsWith("dfo-unread:") || // (T1691) its text says what to do
         n.key.startsWith("dfo-site:") ? n.text : // (T1518) a site notice: nothing to review
         `${n.text}\n\n` +
@@ -482,6 +483,7 @@ async function run(job: Job, env: Env, opts: { regions?: string[]; limit?: numbe
       counts = {
         rows: s.rows, sections: s.sections, pageChanged: s.changed ? 1 : 0,
         unmatched: s.feed?.unmatched ?? 0, new: s.feed?.new ?? 0, changed: s.feed?.changed ?? 0, removed: s.feed?.removed ?? 0,
+        moved: s.feed?.moved ? 1 : 0, linked: s.feed?.linked ? 1 : 0,
       };
       summary = { ...counts, first: s.first, diff: s.diff };
       events.push(...s.events);
