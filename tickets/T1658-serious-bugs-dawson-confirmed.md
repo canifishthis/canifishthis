@@ -4,7 +4,7 @@ Status: IN PROGRESS — one small pull request per fix
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1658 | The serious bugs Dawson confirmed (bug hunt of 2026-12-22) | IN PROGRESS | — | merge the seven open pull requests below (six wait for the owner's words, 1167 for a Mac test); the data build for items 5-8, 14 and 16 |
+| T1658 | The serious bugs Dawson confirmed (bug hunt of 2026-12-22) | IN PROGRESS | — | merge the open pull requests below (1163, 1164 and 1178 wait for the owner's words); the data build for items 5-8, 14 and 16 |
 
 Release: next release
 Affects: both apps, data
@@ -46,6 +46,14 @@ the adult's permit in 1178, a missing test in 1176, and the honesty of RULINGS P
 - [x] 2026-12-22 — Is the missing possession limit a bug (item 16)? → "Is it worded as if it is changing possession quota if so it should
   adjust the possession quota in app", then "Yes to the bull trout one" (2026-12-22)
 - [x] 2026-12-22 — One branch and pull request per fix? → "Yes, one branch per fix" (2026-12-22)
-- [ ] 2026-12-22 — The new words, seven questions with pictures on his findings page (q-words-2 to q-words-8): the salmon headline and the
-  DFO line (1164), the in-season box (1163), the place not found (1177), the lake facts line (1185), the child near Creston (1178), and
-  Wilkie Creek's caution (1175, RULINGS T15). None of these merges before his answer.
+- [x] 2026-12-22 — The DFO line on the Tahltan River (1164, q-words-3)? → "A: “DFO also closes this water to all fishing (a finfish closure),
+  trout and other fish included”" (2026-12-22)
+- [x] 2026-12-22 — A place in search not found on its river (1177, q-words-5)? → A, "We could not find that place on this water. Pick your
+  part below.", with the note "cant we just fix this? this should never happen?" (2026-12-22). 1177 fixes it at the source: the next
+  data build stores each place on its own river, and a place that opens no part stops the release. The line stays as a safety net.
+- [x] 2026-12-22 — Where to say that a part's facts are the whole lake's (1185, q-words-6)? → "A: A line above the facts", with the note
+  "yes but add disclaimer to bottom" (2026-12-22): the line above, and the same words in the small print under the facts.
+- [x] 2026-12-22 — Wilkie Creek, closed all year: "Should the page still explain the exemption?" (1175, q-words-8) → "A: No, say nothing
+  about it" (2026-12-22, RULINGS T15)
+- [ ] 2026-12-22 — Three questions with pictures still open on his findings page: the salmon headline (1164, q-words-2), the in-season box
+  (1163, q-words-4) and the child near Creston (1178, q-words-7). None of these three merges before his answer.
