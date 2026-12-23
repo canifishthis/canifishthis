@@ -104,7 +104,7 @@ def test_an_authored_row_without_a_station_id_or_a_reason_is_refused(tmp_path, b
 def test_the_authored_list_is_declared_in_config():
     assert under_test.curated().gauges.tidal_stations is not None
     assert under_test.curated().gauges.tidal_stations.name == "tidal_stations.json"
-    assert T.TIDAL_FILE == under_test.curated().gauges.tidal_stations       # the default the bundle's call reads
+    assert T.tidal_path() == under_test.curated().gauges.tidal_stations       # the default the bundle's call reads
 
 
 # ------------------------------------------------------------------ both, and the pins
@@ -219,7 +219,7 @@ def _backwater(tmp_path: Path, stations: dict) -> Path:
 
 def test_the_backwater_list_is_declared_in_config():
     assert under_test.curated().gauges.backwater_stations is not None and under_test.curated().gauges.backwater_stations.name == "backwater_stations.json"
-    assert T.BACKWATER_FILE == under_test.curated().gauges.backwater_stations
+    assert T.backwater_path() == under_test.curated().gauges.backwater_stations
 
 
 def test_the_real_backwater_list_is_exactly_comox_lake_on_the_cruickshank():

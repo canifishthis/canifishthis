@@ -160,7 +160,7 @@ until the list is empty.
 
 **The minimum app is derived for you.** The release is stamped with the oldest app that can read it: the live
 release's stamp, raised to what the code's data formats need. The rehearsal says the number and which older apps a
-rise leaves behind (they keep the data they hold and say "Update the app to get new regulations"; they never break).
+rise leaves behind (they keep the data they hold and say that new data needs a newer app; they never break).
 You do not pass `--min-app-version` unless you want a higher one.
 
 **Two things on staging may have to go first.** Both are Step 4 commands, run before Step 3 when the rehearsal asks:
@@ -376,9 +376,11 @@ that time").
        pnpm exec expo export --clear --platform web --output-dir ../../dist/web-prod --source-maps \
        && node ../../tools/web-shell.mjs ../../dist/web-prod && node ../../tools/sourcemaps.mjs keep-web ../../dist/web-prod)
      scripts/heavy.sh seo-prod 30 -- node app/tools/build-seo.mjs --release-dir data/release/<r-id> \
-       --app app/dist/web-prod --threads 4 --out app/dist/seo-prod
+       --app app/dist/web-prod --threads 4 --out app/dist/seo-prod --production
      deploy/prod/site.sh --dry-run
      ```
+
+     `--production` (T1695): `/changes` compares with the public site's release; not kept, it stops and prints the command.
 
      The web's source maps are SERVED (T1008, owner 2026-11-22): `keep-web` checks them (every bundle over 100 KB names
      its map, the debug ids agree, a map names only files the repository tracks or node_modules holds), keeps a copy in

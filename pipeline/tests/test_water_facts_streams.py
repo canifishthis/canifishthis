@@ -96,12 +96,28 @@ def _world(tmp_path):
     return ix, lines
 
 
-def test_main_stem_is_the_largest_drainage_then_the_primary_flow(tmp_path):
+def test_a_main_stem_shorter_than_one_of_the_items_sections_is_listed(tmp_path):
+    ix, lines = _world(tmp_path)
+    rep = Counter()
+    ST.stems(ix, lines, rep)
+    assert "main stem shorter than the item's longest section" not in rep
+    lines[300] = [_seg(300, 0, 5000, mag=1, ws=100)]
+    ST.stems(ix, lines, rep)
+    assert rep["main stem shorter than the item's longest section"] == ["gnis:1: 2000 m on 100, longest 5000 m"]
+
+
+def test_main_stem_is_a_primary_flow_then_the_largest_drainage(tmp_path):
     ix, lines = _world(tmp_path)
     sp = ix.stream_spans_by_item["gnis:1"]
     assert ST.main_stem(sp, lines) == 100          # equal magnitude: the primary flow wins over the side channel
+    # (T1658) the Kitsumkalum: a braid of the Skeena at its mouth has 3889 sources above it, the river's own line 3887
     lines[300] = [_seg(300, 0, 900, mag=950, ws=100)]
-    assert ST.main_stem(sp, lines) == 300          # a larger drainage wins
+    assert ST.main_stem(sp, lines) == 100
+    lines[300] = [_seg(300, 0, 900, mag=950)]
+    assert ST.main_stem(sp, lines) == 300          # of two primary flows, the larger drainage
+    del lines[100]
+    lines[300] = [_seg(300, 0, 900, mag=950, ws=100)]
+    assert ST.main_stem(sp, lines) == 300          # only a side channel is in the FWA: it is all there is
     assert ST.main_stem(ix.stream_spans_by_item["blk:-5"], lines) is None
 
 

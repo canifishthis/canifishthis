@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Moment } from "../answers.generated";
 import { isLeapYear, LEAP_YEAR_CASES, WEEKDAYS } from "../calendar.generated";
-import { AGE_DIM, daySegments, profileIndex, segmentIndex, tapDay, TapError, yearSegments } from "./tap";
+import { AGE_DIM, daySegments, nextReadingDate, profileIndex, segmentIndex, tapDay, TapError, yearSegments } from "./tap";
 
 const ALL = WEEKDAYS;
 const MON_THU = ["Monday", "Tuesday", "Wednesday", "Thursday"] as const;
@@ -176,5 +176,26 @@ describe("yearSegments (T09 displayByDay): every leap-calendar day's segment, ea
   });
   it("hours windows read outside the window (x15p7: segment 4 of Oct 10, not 5)", () => {
     expect(yearSegments(X15P7.starts, X15P7.moments, 2026)[283]).toBe(4);
+  });
+});
+
+describe("nextReadingDate: the first later date a page made for one day may be wrong on (T1705)", () => {
+  const next = (k: { starts: readonly number[]; moments: readonly Moment[] | null }, month: number, day: number, year = 2026) =>
+    nextReadingDate(k.starts, k.moments, { month, day }, year);
+  it("the next segment's first day; past the last one, the year's turn; one reading all year: never", () => {
+    const v = { starts: VEDDER, moments: null };
+    expect([next(v, 1, 1), next(v, 4, 30), next(v, 5, 1), next(v, 7, 1), next(v, 12, 31), next({ starts: [1], moments: null }, 12, 22)])
+      .toEqual(["2026-05-01", "2026-05-01", "2026-06-01", "2027-01-01", "2027-01-01", null]);
+  });
+  it("a day that reads by weekday changes tomorrow; so does one with hours, whose page says the day's sunset", () => {
+    expect([next(KLWA, 12, 31), next(KLWA, 2, 28, 2028), next(X15P7, 10, 10), next(X32P0, 7, 20)])
+      .toEqual(["2027-01-01", "2028-02-29", "2026-10-11", "2026-07-21"]);
+  });
+  it("before the date the segment is the same one, on it another: every day of the year, no weekday keys", () => {
+    for (let d = 1; d <= 365; d++) {
+      const at = new Date(Date.UTC(2026, 0, d)), to = Date.parse(next({ starts: VEDDER, moments: null }, at.getUTCMonth() + 1, at.getUTCDate())!);
+      const seg = (t: number) => { const x = new Date(t); return segmentIndex(VEDDER, tapDay({ month: x.getUTCMonth() + 1, day: x.getUTCDate() }, x.getUTCFullYear()).day, null, null); };
+      expect([seg(to - 86_400_000), seg(to) !== seg(at.getTime())]).toEqual([seg(at.getTime()), true]);
+    }
   });
 });

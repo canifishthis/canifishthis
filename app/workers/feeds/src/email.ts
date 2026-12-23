@@ -68,7 +68,9 @@ export function dfoSection(events: FeedEvent[]): Section {
   // (T1518, owner 2026-12-10 "Separate, one line") a Canada.ca site notice on DFO's pages: one quiet line of its own,
   // not a fishing rule, never a region's header change
   const site = all.filter((d) => d.kind === "site");
-  const ds = all.filter((d) => d.kind !== "site");
+  // (T1645) the approved fishery notices' own lines (one ends, or their file is missing): each says what to do
+  const fishery = all.filter((d) => d.kind === "notice");
+  const ds = all.filter((d) => d.kind !== "site" && d.kind !== "notice");
   const regions = sortRegions(ds.map((d) => d.region));
   const toPlace = ds.filter((d) => PLACE_KINDS.has(d.kind));
   const held = ds.filter((d) => ["held", "row-held", "fetch", "moved"].includes(d.kind));
@@ -83,6 +85,8 @@ export function dfoSection(events: FeedEvent[]): Section {
   const rows = ds.filter((d) => d.kind === "rows");
   const nRows = rows.reduce((n, d) => n + (d.rows?.length ?? 0), 0);
   const unread = ds.filter((d) => d.kind === "rows-baseline");
+  // (T1691) a limit in words the feed knows but cannot turn into a number
+  const noNumber = ds.filter((d) => d.kind === "unread");
   const parts: string[] = [];
   if (toPlace.length) parts.push(`${plural(toPlace.length, "new place")} to place`);
   if (held.length) parts.push(`${plural(held.length, "item")} held`);
@@ -90,9 +94,12 @@ export function dfoSection(events: FeedEvent[]): Section {
   if (header.length) parts.push(`${plural(header.length, "header note")}`);
   if (texts.length) parts.push(`header text changed in ${plural(texts.length, "region")}`);
   if (wording.length) parts.push(`${plural(wording.length, "new wording", "new wordings")} in a limits cell`);
+  if (noNumber.length) parts.push(`${plural(noNumber.length, "limit")} the app could not read`);
   if (rows.length) parts.push(`rule rows changed on ${plural(nRows, "place")}`);
   if (unread.length) parts.push(`row changes not compared in ${plural(unread.length, "region")}`);
   for (const d of site) parts.push(d.affects);
+  if (fishery.length) parts.push(plural(fishery.length, "fishery notice reminder"));
+  const fisheryBlocks: Block[] = fishery.length ? [{ title: "Fishery notices", items: fishery.map((d) => ({ text: d.affects })) }] : [];
   const siteBlocks: Block[] = site.map((d) => ({
     title: "Canada.ca site notice (not a fishing rule)",
     items: (d.site ?? []).map((n: { text: string; regions: string[] }) => ({ text: n.text, note: `on ${listRegions(n.regions)}; kept out of the header and the card` })),
@@ -112,6 +119,8 @@ export function dfoSection(events: FeedEvent[]): Section {
         : d.kind === "wording"
         ? [{ name: `New wording: "${d.clause ?? ""}"`, text: d.cell,
              note: [d.place, [d.species, d.dates || "all year", d.fn].filter(Boolean).join(", "), d.affects].filter(Boolean).join(" · ") }]
+        : d.kind === "unread"
+        ? [{ name: d.place, text: d.cell, note: [[d.species, d.dates || "all year"].filter(Boolean).join(", "), d.affects].join(" · ") }]
         : d.kind === "text"
         ? [...(d.was ?? []).map((t: string) => ({ name: "Was", text: t, note: "" })),
            ...(d.now ?? []).map((t: string) => ({ name: "Now", text: t, note: "" })),
@@ -139,19 +148,24 @@ export function dfoSection(events: FeedEvent[]): Section {
     steps.push({
       text: `Read DFO's words for each new wording below (DFO's page for ${listRegions(sortRegions(wording.map((d) => d.region)))}) — it may change a limit. Then add one entry per template to data/curated/dfo_salmon/wording.json: kind "structure" (teach pipeline/regs/dfo_salmon/typed.py and the Worker's src/dfo/typed.ts to read it first), "note" (the card shows the row in DFO's words) or "provenance", status "accepted" (a "proposed" entry stays unknown: T549); add a line for it to pipeline/tests/test_dfo_wording.py; redeploy the feeds worker. Until then the row shows DFO's words and no number. Templates: ${[...new Set(wording.map((d) => d.template ?? ""))].map((t) => `"${t}"`).join(", ")}`,
     });
+  if (noNumber.length)
+    steps.push({ text: "Read each limit below on DFO's page. The app shows DFO's own words, so anglers are not misled. Then ask Claude to teach the feed to read it (data/curated/dfo_salmon/wording.json)." });
   if (rows.length)
     steps.push({ text: `Rule rows (${listRegions(sortRegions(rows.map((d) => d.region)))}): nothing to re-review — the places stand and the feed already publishes the new rows. Skim each "Now" row and how it was read; if one was misread, fix the reading (pipeline/regs/dfo_salmon/typed.py and the Worker's src/dfo/typed.ts). The same list, locally:`, code: `python -m pipeline.regs.dfo_salmon.live run --regions ${sortRegions(rows.map((d) => d.region)).join(" ")} --dry-run` });
   if (unread.length)
     steps.push({ text: `Read DFO's page for ${listRegions(sortRegions(unread.map((d) => d.region)))} by hand: the row digest could not compare it with the last page (its baseline did not read; it is rewritten, so the next page compares again).` });
   if (gone.length)
     steps.push({ text: `Read DFO's page for ${listRegions(sortRegions(gone.map((d) => d.region)))}: each place below left it, so its rule left the feed and the wider rule of its water answers in the app. If DFO removed the row, nothing to do (mark the place dormant in DFO review). If the row is still printed, the page was misread: tell Claude.` });
+  if (fishery.length) steps.push({ text: "Do what each fishery notice line below says." });
   if (held.length) steps.push({ text: "Held items keep their last answers in the app; check the feed status, then the DFO page if a fetch keeps failing." });
   return {
     heading: `DFO salmon: ${parts.join(", ")}${regions.length ? ` — ${listRegions(regions)}` : ""}`,
     subject: `DFO: ${parts.join(", ")}${regions.length ? ` (${listRegions(regions)})` : ""}`,
-    blocks: [...blocks, ...siteBlocks],
+    blocks: [...blocks, ...fisheryBlocks, ...siteBlocks],
     steps,
-    why: !ds.length
+    why: !ds.length && fishery.length
+      ? "The app shows DFO fishery notices you approved. This is a reminder about one of them, not a change on DFO's pages."
+      : !ds.length
       ? "A Canada.ca notice about the government's websites is on DFO's salmon pages. It is not a fishing rule: the feed keeps it out of every region's header and the card. Nothing to do. Not urgent: it comes with the next email, or once a week."
       : rows.length === ds.length
       ? "DFO changed rule rows on places already curated (owner 2026-11-03: places are reviewed, rule rows are skimmed). Not urgent: with NOTIFY_DIGEST=daily these come in the one email a day."
@@ -287,7 +301,7 @@ export function runTimingSection(events: FeedEvent[]): Section {
     heading: stuck ? events[0]!.title : `New NuSEDS ${d.latest} is out`,
     subject: stuck ? events[0]!.title : `New NuSEDS ${d.latest} — refresh run timing`,
     blocks: [{ items: [{ name: `NuSEDS ${d.latest}`, text: `Run timing was built from ${d.current ?? "nothing"}.` }] }],
-    steps: dispatchSteps(d.dispatch, RUNTIMING_BUTTON),
+    steps: dispatchSteps(d.dispatch, RUNTIMING_BUTTON, "every week"),
     why: "The DFO NuSEDS record is checked once a week (T412); run timing is rebuilt from it by its workflow.",
   };
 }
@@ -349,6 +363,11 @@ export function sectionFor(kind: string, events: FeedEvent[], ctx: RenderCtx): S
   // events built without `data` (older callers, tests): the title + text of each, once
   if (kind !== "report" && kind !== "health" && kind !== "roster" && !events.some((e) => e.data)) {
     const name = KIND_NAME[kind] ?? kind;
+    // (T1699) never "2 items" over the news that a new book is out: every title is said, the new book's first
+    if (kind === "synopsis" && events.length > 1) {
+      const es = [...events].sort((a, b) => Number(b.key.startsWith("synopsis-new-book:")) - Number(a.key.startsWith("synopsis-new-book:")));
+      return { heading: `${name}: ${plural(es.length, "item")}`, subject: es.map((e) => e.title).join("; "), blocks: [{ items: es.map(generic) }], steps: [], why: "" };
+    }
     return {
       heading: `${name}: ${plural(events.length, "item")}`,
       subject: events.length === 1 ? events[0]!.title.split(" — ")[0]! : `${name}: ${plural(events.length, "item")}`,

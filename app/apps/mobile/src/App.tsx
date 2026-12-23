@@ -24,15 +24,16 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
-         useAppUpdate } from "@app/ui";
+         draftOpen, useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
-import { applyAppLink, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { keepTheme, readTheme } from "./themeChoice";
+import { applyAppLink, nextAsk, shownNotice, tapRequest, type OpenRequest } from "./appLinkOpen";
 import { useSpotsApp } from "./spotsApp";
 import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
@@ -47,7 +48,7 @@ import { autoReload, dataReload, installReplaced, reloadPage } from "./replaced"
 // (T1330) a downloaded release is put in use by restarting the app; where the reader was is kept across it
 import { restart } from "./envStore";
 import { setRestartStuckSink } from "./restartStuck";
-import { RESUME_OPENS, resumeStore } from "./resumeNote";
+import { RESUME_OPENS, resumePlace, resumeStore } from "./resumeNote";
 import { backgroundDownloads, excludeFromBackup } from "./bgDownload";
 import { corridorService } from "./corridorService";
 import { clearMapCacheOnce } from "./mapCache";
@@ -113,6 +114,7 @@ const VERSION_HEADERS = WEB
 const SHARED_FETCH = shareFetch((u, i) => fetch(u, i));
 const DATA_FETCH: typeof fetch = Object.keys(VERSION_HEADERS).length
   ? versionedFetch(SHARED_FETCH, VERSION_HEADERS) : SHARED_FETCH;
+const CHECK_FETCH = timedFetch(DATA_FETCH);
 /**
  * (T242) APP ERRORS to our own server (the feeds worker's `POST /crash`; no third-party service): the Data switch "Send
  * crash reports" (default on), the uncaught-error catchers, and a fatal error kept from the last run, sent now.
@@ -124,6 +126,8 @@ const crashSetting = createCrashSetting(openCrashSettingStore());
 const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
 /** (T1458) the "Units" choice: Metric by default, kept on the device (T1397's stored "feet" reads as Imperial) */
 const units = createUnitsSetting(openUnitsStore());
+/** (T1695) the Settings "Colours" choice, kept on the device */
+const themeStore = openThemeStore();
 const crashContext = { release: "none" };
 /** (T1603) read before the id is made: a phone with an id already is an install from before the first download's page */
 const firstStart = createFirstStart(WEB ? null : openFirstStartStore());
@@ -249,7 +253,8 @@ function BootScreen({ palette, line, words, saying = false, children }: {
 
 export default function App() {
   const scheme = useColorScheme();
-  const [theme, setTheme] = useState<ThemeName | null>(START?.theme ?? null);
+  const [theme, setTheme] = useState<ThemeName | null>(() => START?.theme ?? readTheme(themeStore));
+  const chooseTheme = useCallback((t: ThemeName) => { setTheme(t); keepTheme(themeStore, t); }, []);
 
   // The Layers sheet's choice (the Spots switch and the rest), kept beside the spots so a reload opens the maps as left
   const layerStore = useMemo(() => openLayerStore(), []);
@@ -387,8 +392,8 @@ export default function App() {
   // (T234 v1.1) a new-app-version tap: the bell opens on its App update, the version asked now
   const [openUpdate, setOpenUpdate] = useState(0);
   useEffect(() => onTap((d) => {
-    if (d.kind === "gauge") setOpenRequest((r) => ({ item: d.item, n: (r?.n ?? 0) + 1 }));
-    if (d.kind === "app") setOpenUpdate((n) => n + 1);
+    if (d.kind === "gauge") setOpenRequest(tapRequest(d, nextAsk()));
+    if (d.kind === "app") setOpenUpdate(nextAsk());
   }), []);
   // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
   // (T605) and a region page's `/?fit=` opens the map framed on its box
@@ -397,7 +402,8 @@ export default function App() {
   const [noticeShut, setNoticeShut] = useState(false);
   const [linkNotice, setLinkNotice] = useState<string | null>(null);
   useEffect(() => onAppLink((o) => applyAppLink(o, { setTheme, setOpenRequest, setWho: setAnglerProfile,
-                                                     setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } })), []);
+                                                     setNotice: (l) => { setLinkNotice(l); setNoticeShut(false); } }),
+                             { resumed: RESUME !== null }), []);
   // (T1330) the place the restart left from (the resume note): opened once, through the same link path
   useEffect(() => {
     const o = resumeOpen;
@@ -419,7 +425,8 @@ export default function App() {
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   const updates = useMemo(() => createUpdateService({
-    fetch: DATA_FETCH,
+    // (T1692) a check that never gets an answer would hold every later one; the release's own files keep no time limit
+    fetch: CHECK_FETCH,
     outbox: reportOutbox,
     onEvent: updateLog ? updateLog.append : undefined,
     // (T251, T1064) a build can lag behind the data: a release asking for a newer app is not applied, on the web too (an
@@ -482,9 +489,13 @@ export default function App() {
    * toast, and its note is taken back, so a later cold start never reads a stale `before`. A note that cannot be
    * written or taken back is reported (the app then opens on the map, or as any launch).
    */
-  const restartNow = useCallback(() => {
+  const restartNow = useCallback(() => { void (async () => {
+    // (T1698) the open part as a place on its river, read before the restart: the new release may number the parts another way
+    let from = place.route, at = await resumePlace(bootedRef.current?.loader ?? null, from);
+    // the reader may open another water during those reads: its place is asked once more, then it goes without one
+    if (place.route !== from) { from = place.route; at = await resumePlace(bootedRef.current?.loader ?? null, from); }
     const note = resumeNoteText(resumeNoteOf(RESUME_OPENS ? place.route : null, RESUME_OPENS ? place.address : null,
-                                             bootedRef.current?.held ?? null, clockNow()));
+                                             bootedRef.current?.held ?? null, clockNow(), place.route === from ? at : "unread"));
     restart({
       asked: () => { try { resumeStore.put(note); } catch (e) { reportFailure(e); } },
       stuck: () => {
@@ -492,7 +503,7 @@ export default function App() {
         setToast(UPDATE_WORDS.restartStuck);
       },
     });
-  }, []);
+  })().catch(reportFailure); }, []);
   /** (T1330) A staged update put in use: only while the update service holds one ready. */
   const restartForUpdate = useCallback(() => {
     if (updates.snapshot().release?.phase !== "ready") return;
@@ -505,8 +516,9 @@ export default function App() {
     // (T723 G2) from the BACKGROUND only: iOS's "inactive" (Control Center, a permission alert) is not a return
     // (T1330 review) and never from one of the phone's own flows (a permission dialog, the camera or the photo picker,
     // the share chooser): Android puts the app in the background for those too (core `inExternalFlow`)
+    // (T1698) nor while a spot, a visit, an alert or a report is being written (`draftOpen`): on a return after it is done
     const sub = AppState.addEventListener("change", (st) => {
-      if (returnedFromBackground(was, st) && !inExternalFlow()) restartForUpdate();
+      if (returnedFromBackground(was, st) && !inExternalFlow() && !draftOpen()) restartForUpdate();
       was = st;
     });
     return () => sub.remove();
@@ -790,12 +802,12 @@ export default function App() {
                prefetchLog={updateLog ? updateLog.append : null}
                layerStore={layerStore} likeStore={likeStore}
                theme={name} themeName={name}
-               onTheme={setTheme} tiles={data.tiles}
+               onTheme={chooseTheme} tiles={data.tiles}
                status={data.status} pairing={data.pairing}
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}
                systemBack={systemBack}
-               initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} openUpdate={openUpdate}
+               initialRoute={place.route ?? start?.route} onRoute={holdPlace} openRequest={openRequest} onLinkNotice={(l) => { setLinkNotice(l); setNoticeShut(false); }} openUpdate={openUpdate}
                initialDay={place.address ? place.address.day : start?.day ?? null}
                initialHorizon={place.address ? place.address.horizon : start?.horizon ?? null} onAddress={holdAddress}
                cameraHold={place.cameras} onCamera={routeCamera} regsStart={start?.regs ?? null} arriveAt={start?.arrive ?? null} fitAt={start?.fit ?? null}

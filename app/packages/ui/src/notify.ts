@@ -19,12 +19,12 @@
  */
 import { createElement, useCallback, useContext, useEffect, useMemo, useState, createContext, type ReactNode } from "react";
 import { findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type AlertNow, type AlertQuantity, type Band,
-         type GaugeAlertRule } from "@app/core";
+         type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
   dismissRefused, notifyActive, putRule as put, removeRule as drop, setAppVersionNotice, setNotifyOn, setRuleOn as ruleOn,
   setRuleLines, setUpdateReady as setReady, type NotifySettings, type NotifyState, type PushStatus, type StationId, type WaterSource,
 } from "@app/data";
-import { useSeries } from "./hooks/gauge";
+import { useSeries, useStationReading } from "./hooks/gauge";
 import { useAsync, type Async } from "./async";
 
 export type NotifyPermission = "granted" | "denied" | "undetermined";
@@ -151,7 +151,8 @@ export interface NotificationsVM {
   setUpdateReady(on: boolean): Promise<void>;
   /** (v1.1) the new-app-version notice */
   setAppVersion(on: boolean): Promise<void>;
-  putRule(r: GaugeAlertRule): Promise<void>;
+  /** `seen`: (T1694) the reading the editor showed, which sets the side of the line the alert starts on */
+  putRule(r: GaugeAlertRule, seen?: AlertReading | null): Promise<void>;
   /** (v1.1) one alert's own switch */
   setRuleOn(id: string, on: boolean): Promise<void>;
   removeRule(id: string): void;
@@ -215,12 +216,20 @@ export function useNotifications(): NotificationsVM | null {
     setOn: async (on) => { write(setNotifyOn(on)); if (on) await allow(); },
     setUpdateReady: async (on) => { write((s) => (on ? setNotifyOn(true)(setReady(true)(s)) : setReady(false)(s))); if (on) await allow(); },
     setAppVersion: async (on) => { write((s) => (on ? setNotifyOn(true)(setAppVersionNotice(true)(s)) : setAppVersionNotice(false)(s))); if (on) await allow(); },
-    putRule: async (r) => { write(put(r)); await allow(); },
-    setRuleOn: async (id, on) => { write(ruleOn(id, on)); if (on) await allow(); },
+    putRule: async (r, seen = null) => { write(put(r, seen)); await allow(); },
+    // (T1698) with all notifications off nothing would ring, so the phone is not asked: the top switch asks when it is turned on
+    setRuleOn: async (id, on) => { write(ruleOn(id, on)); if (on && c.settings.read().on) await allow(); },
     removeRule: (id) => write(drop(id)),
     dismissRefused: () => write(dismissRefused),
     openSettings: () => c.platform.openSettings(),
   };
+}
+
+/** (T1694) Is the gauge's reading in this quantity on another zero than its record (T550, the card's own `offRecord`), so no
+ *  past year compares with it? Null while the reading is being read; one that could not be read says no (its record stands). */
+function useOffRecord(source: WaterSource, station: string, quantity: AlertQuantity): boolean | null {
+  const r = useStationReading(source, station as StationId);
+  return r.state === "loading" ? null : r.state === "ready" && !!r.value.offRecord?.includes(quantity);
 }
 
 /** (T234 v1.1) What the alert editor shows beside its value: the reading now (and when) and today's normal range. */
@@ -233,18 +242,20 @@ export interface AlertContext {
 /**
  * THE EDITOR'S CONTEXT, ONE LOAD PATH: the gauge's 72 h series in the quantity (the same `useSeries` the gauge card
  * draws, so on the card it is already in hand), its live reading and today's band. A read that failed says nothing is
- * known ("No reading now"); the series' own failure is reported where it is read.
+ * known ("No reading now"); the series' own failure is reported where it is read. (T1694) No normal range for a reading on
+ * another zero than the gauge's record (`useOffRecord`), as the card draws none.
  */
 export function useAlertContext(source: WaterSource, station: string, quantity: AlertQuantity): AlertContext {
   const s = useSeries(source, station as StationId, "72h", quantity);
+  const off = useOffRecord(source, station, quantity) === true;
   return useMemo(() => {
     if (s.state !== "ready") return { loading: s.state === "loading", current: null, normal: null };
     const v = s.value;
     if (!v || v.parameter !== quantity || !v.now) return { loading: false, current: null, normal: null };
     const at = v.at[v.now.index];
     return { loading: false, current: at ? { value: v.now.value, at } : null,
-             normal: normalRangeOf(v.band[v.now.index] ?? null) };
-  }, [s, quantity]);
+             normal: off ? null : normalRangeOf(v.band[v.now.index] ?? null) };
+  }, [s, quantity, off]);
 }
 
 /**
@@ -272,7 +283,7 @@ export function alertNow(quantity: AlertQuantity, card: { quantity: AlertQuantit
 /**
  * (T527) THE GAUGE'S RECORD FOR A PERCENTILE ALERT: the per-day-of-year envelope the chart's YEAR view draws
  * (`Series.yearBand`, the release's climatology), through the same `useSeries` and answer store. `none`: the gauge has
- * no envelope in this quantity (the option is shown disabled with that reason, never a silent fallback); `failed`: the
+ * no envelope in this quantity, or (T1694) its reading is on another zero than that record (the option is shown disabled with that reason, never a silent fallback); `failed`: the
  * read failed, said with its error.
  */
 export type AlertRecord =
@@ -283,12 +294,14 @@ export type AlertRecord =
 
 export function useAlertRecord(source: WaterSource, station: string, quantity: AlertQuantity): AlertRecord {
   const s = useSeries(source, station as StationId, "year", quantity);
+  const off = useOffRecord(source, station, quantity);
   return useMemo((): AlertRecord => {
-    if (s.state === "loading") return { state: "loading" };
+    if (off) return { state: "none" };
+    if (s.state === "loading" || off === null) return { state: "loading" };
     if (s.state === "failed") return { state: "failed", error: s.error };
     const yb = s.value && s.value.parameter === quantity ? s.value.yearBand : null;
     return yb && hasRecord(yb) ? { state: "ready", yearBand: yb } : { state: "none" };
-  }, [s, quantity]);
+  }, [s, quantity, off]);
 }
 
 /** A gauge as "Add an alert" lists it. */
@@ -298,8 +311,8 @@ export interface AlertGauge { readonly station: string; readonly name: string }
  * (T527) "ADD AN ALERT", STEP 1: the release's gauges (`gaugePoints`, read once through the answer path `useAsync`
  * keeps) whose name or number holds every word typed (core `findGauges`); under two letters nothing is listed.
  */
-export function useAlertGauges(source: WaterSource, q: string): Async<readonly AlertGauge[]> {
-  const all = useAsync(() => source.gaugePoints(), "alert-gauge-points", true);
+export function useAlertGauges(source: WaterSource, q: string, /** "Try again" pressed this many times */ attempt = 0): Async<readonly AlertGauge[]> {
+  const all = useAsync(() => source.gaugePoints(), `alert-gauge-points#${attempt}`, true);
   const t = q.trim();
   return useMemo((): Async<readonly AlertGauge[]> => {
     if (all.state !== "ready") return all;

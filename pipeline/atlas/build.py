@@ -427,9 +427,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--no-added-streams", action="store_true",
                     help="skip merging the minted municipal added-streams dataset (on by default)")
     ap.add_argument("--tributaries-of", metavar="NAME|BLK",
-                    help="export the upstream tributary walk of this node as a 'tributaries' layer")
+                    help="export the upstream tributary walk of this node as a 'tributaries' layer of "
+                         "graph.gpkg (turns on --write-gpkg)")
     ap.add_argument("--lakes", action="store_true",
-                    help="export lake inlet/outlet points as a 'lake_io' layer")
+                    help="export lake inlet/outlet points as a 'lake_io' layer of graph.gpkg (turns on "
+                         "--write-gpkg)")
     ap.add_argument("--no-leaf-prune", action="store_true",
                     help="keep unnamed headwater capillaries. The leaf prune removes ~9%% of "
                          "stream vertices and is the switch to reach for first if water is "
@@ -448,7 +450,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="build INTO an atlas a shipped bundle or tile set was cut from. Never what "
                          "you want: its handle table is what they key sections by. Build to a new "
                          "--out and promote it (pipeline.atlas.promote).")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    # (T1713, facts-7) both write a layer INTO graph.gpkg: without it the build died at its very end
+    args.write_gpkg = args.write_gpkg or bool(args.tributaries_of) or args.lakes
+    return args
 
 
 def _refuse_promoted(args: argparse.Namespace) -> None:
@@ -497,6 +502,7 @@ class _Build:
         self.cuts_sha = None            # the digest of the gauge cut set made from it (T159)
         self.area_polys = None          # rule-scoped area polygons (cut_curated, when a split names one)
         self.applied_splits: list = []
+        self.missed_splits: list = []       # resolved, but no boundary could be cut there (`split_graph_at(missed=)`)
         self.braid_sweep = None         # the braid sweep judged before the curated cuts (cut_curated)
         self.braid_swept: list = []     # the points it judged; cut_braids re-homes and reports against them
         self.area_defs: list = []
@@ -992,8 +998,8 @@ def loop_keep_inputs(b: _Build, graph) -> tuple[Path, dict, dict]:
         if getattr(b, "matches_sha", None):
             # every matched station, a cut or not (the bundle places them all); the file's whole identity is recorded
             # beside the graph (`gauge_matches.json`)
-            from pipeline.gauges.matches import MATCH_FILE
-            files["a gauge"] = MATCH_FILE
+            from pipeline.gauges.matches import match_path
+            files["a gauge"] = match_path()
     if given:
         return given[0], dict(given[1]), sets
     return CURATED.waters.loop_exemptions, files, sets
@@ -1100,7 +1106,7 @@ def gauge_cuts(b: _Build) -> None:
             # MATCHER lives in `gauges.generate` and is deliberately not importable from
             # here — a build that could re-derive a match is a build that can silently
             # change one, and 206 of these were confirmed by a person against a map.
-            from pipeline.gauges.matches import MATCH_FILE, matches_digest, read_match
+            from pipeline.gauges.matches import match_path, matches_digest, read_match
             from pipeline.gauges.matches import REGENERATE as _REGENERATE
             from pipeline.gauges.consume.cuts import split_defs as _gauge_defs
             from pipeline.gauges.consume.shed import load_stations
@@ -1117,8 +1123,8 @@ def gauge_cuts(b: _Build) -> None:
                 # runs between Hope and Lillooet. This is the `--splits` incident exactly —
                 # an omission that produces a plausible result — so it stops the build.
                 raise SystemExit(
-                    f"no gauge matches at {MATCH_FILE}\n"
-                    f"  restore it (git checkout -- {MATCH_FILE}) or regenerate it:  {_REGENERATE}\n"
+                    f"no gauge matches at {match_path()}\n"
+                    f"  restore it (git checkout -- {match_path()}) or regenerate it:  {_REGENERATE}\n"
                     "  or build without cutting rivers at their gauges: --no-gauge-splits\n"
                     "  (a build without them is valid and wrong: a river of 20 sections "
                     "with 18 stations on it\n"
@@ -1137,7 +1143,7 @@ def gauge_cuts(b: _Build) -> None:
                 _d = _rev.get(_r["station"])
                 _by[_d.verdict if _d else "auto"] = _by.get(_d.verdict if _d else "auto", 0) + 1
             _mix = ", ".join(f"{n} {k}" for k, n in sorted(_by.items(), key=lambda kv: -kv[1]))
-            print(f"gauge cuts:     {len(_rows)} offered from {MATCH_FILE.name}  ({_mix})")
+            print(f"gauge cuts:     {len(_rows)} offered from {match_path().name}  ({_mix})")
     b.splits = splits
     b.splits_doc = splits_doc
     b.matches_sha = _matches_sha
@@ -1179,7 +1185,7 @@ def alias_tidal_mouths(b: _Build) -> None:
         return
     from pipeline.atlas.splits import tidal as _tidal
     _n0 = len(b.graph.nodes)
-    _tidal.refuse_end_cuts(b.applied_splits, b.graph,
+    _tidal.refuse_end_cuts([*b.applied_splits, *b.missed_splits], b.graph,
                            [b.tidal_ids[r.blk] for r in b.tidal_limits if r.limit == "cut"])
     b.tidal_placed = _tidal.alias_mouths(b.graph, b.tidal_limits, b.tidal_ids)
     if len(b.graph.nodes) != _n0:
@@ -1214,6 +1220,25 @@ def cut_border(b: _Build) -> None:
         _tick("border")
     b.border_cuts = border_cuts
     b.border_inside = border_inside
+
+
+def _say_missed(what: str, missed: list) -> None:
+    """Print the points of one cutting pass that made no boundary (`split_graph_at(missed=)`)."""
+    if missed:
+        print(f"  ** {len(missed)} {what} point(s) made NO boundary (inside a lake, past the line's end, or on an id "
+              "already taken):")
+        for p in missed:
+            print(f"      {p.split_id}  blk {p.blk} at {p.route_measure:.0f} m")
+
+
+def record_missed(b: _Build, unplaced: list, missed: list) -> None:
+    """A curated or gauge point that resolved and made no boundary is UNPLACED too: `split_unplaced.json` is written again
+    with those defs beside `unplaced`, so `pipeline.atlas.promote` refuses a candidate that lacks an authored cut."""
+    from pipeline.atlas.splits.splits import not_made, write_unplaced
+    b.missed_splits.extend(missed)
+    _say_missed("curated", missed)
+    if missed:
+        write_unplaced([*unplaced, *not_made(missed, b.applied_splits)], Path(b.args.out))
 
 
 def cut_curated(b: _Build) -> None:
@@ -1290,13 +1315,14 @@ def cut_curated(b: _Build) -> None:
         _alone = {id(p) for p in area_pts}
         other_pts = [p for p in pts if id(p) not in _alone]
         aliased_splits: list = []
+        missed: list = []
         split_graph_at(graph, geoms, other_pts, fid_index,
-                       applied=applied_splits, aliased=aliased_splits)
+                       applied=applied_splits, aliased=aliased_splits, missed=missed)
         if area_pts:
             from pipeline.atlas.splits.anchors import ChainIndex, _target_blks
             from pipeline.atlas.splits.border import mark_inside_area
             index = ChainIndex(chains)
-            split_graph_at(graph, geoms, area_pts, fid_index, applied=applied_splits)
+            split_graph_at(graph, geoms, area_pts, fid_index, applied=applied_splits, missed=missed)
             for s in splits:
                 poly = (area_polys or {}).get(s.anchor.area_name) if s.anchor.type == AnchorType.area_boundary else None
                 if poly is not None:
@@ -1304,6 +1330,7 @@ def cut_curated(b: _Build) -> None:
                     marked = mark_inside_area(graph, geoms, poly, s.label, blks=blks)
                     print(f"  area '{s.label}': cut {sum(1 for p in area_pts if p.split_id == s.id)} "
                           f"crossing(s), flagged {marked} inside piece(s)")
+        record_missed(b, _unplaced, missed)
         b.braid_sweep, b.braid_swept = _sweep, _swept
         n_pick = sum(1 for s in applied_splits if s.picked_up)
         print(f"  resolved {len(pts)} curated split point(s) ({n_pick} picked up existing "
@@ -1342,8 +1369,11 @@ def cut_braids(b: _Build) -> None:
     from pipeline.atlas.splits.sectionizer import split_graph_at
     graph, geoms = b.graph, b.geoms
     if _sweep.points:
+        _missed: list = []
         split_graph_at(graph, geoms, _sweep.points, b.fid_index, exact=True,
-                       applied=b.applied_splits)
+                       applied=b.applied_splits, missed=_missed)
+        _say_missed("braid", _missed)
+        b.missed_splits.extend(_missed)
     _rehomed = _bs.apply_rehomes(graph, _sweep.rehomes)
     _moved = _bs.rehome_host_edges(graph, geoms, _swept) + _bs.make_edges_consistent(graph, geoms, _sweep)
     _resid = _bs.residual_straddles(graph, geoms, _swept)
@@ -1485,7 +1515,9 @@ def _apply_area_cuts(b: _Build, ad: dict, polys: dict, apts: list) -> None:
     live = {n.blk for n in graph.nodes.values()}
     apts = [p for p in apts if p.blk in live]
     before = len(b.applied_splits)
-    split_graph_at(graph, b.geoms, apts, b.fid_index, applied=b.applied_splits)
+    missed: list = []
+    split_graph_at(graph, b.geoms, apts, b.fid_index, applied=b.applied_splits, missed=missed)
+    b.missed_splits.extend(missed)
     done = len(b.applied_splits) - before
     note = "" if done == len(apts) else f"  ** {len(apts) - done} not applied **"
     print(f"  area '{ad['id']}': {len(polys)} polygon(s), "
@@ -1571,7 +1603,10 @@ def cut_length(b: _Build) -> None:
                              "junction choice failed — see braid_sweep_length.json")
         if _len_pts:
             _before = len(graph.nodes)
-            split_graph_at(graph, geoms, _len_pts, fid_index, applied=applied_splits)
+            _missed: list = []
+            split_graph_at(graph, geoms, _len_pts, fid_index, applied=applied_splits, missed=_missed)
+            _say_missed("length", _missed)
+            b.missed_splits.extend(_missed)
             # a braid's own mouth AT a length cut keeps the side the rest of the braid is on, and an edge
             # FWA's x/y hung on the wrong side of a length cut is re-homed by geometry
             _bs.apply_rehomes(graph, _len_sweep.rehomes)
@@ -1723,7 +1758,10 @@ def cut_shores(b: _Build) -> None:
     before = len(graph.nodes)
     moved, resid = [], []
     if pts:
-        split_graph_at(graph, geoms, pts, fid_index, applied=applied_splits)
+        missed: list = []
+        split_graph_at(graph, geoms, pts, fid_index, applied=applied_splits, missed=missed)
+        _say_missed("coast", missed)
+        b.missed_splits.extend(missed)
         _bs.apply_rehomes(graph, sweep.rehomes)
         moved = _bs.rehome_host_edges(graph, geoms, pts)
         resid = _bs.residual_straddles(graph, geoms, pts)

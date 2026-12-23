@@ -66,6 +66,8 @@ const PAST_DAYS_MAX = 92;
 /** T51: the hourly fields a coming day is compared at, and how many days either side of today are asked for. */
 const AHEAD_HOURLY = "temperature_2m,wind_speed_10m,cloud_cover,pressure_msl";
 const AHEAD_DAYS = 5;
+/** (T1701) B.C.'s one clock as the service takes it: UTC-7 all year since March 2026 (core `bcOffsetHours`; `Etc/` signs are turned round). */
+const BC_CLOCK = encodeURIComponent("Etc/GMT+7");
 /** The rain window before today's comparison (core `LIKE_RAIN_DAYS`). */
 const AHEAD_PAST_DAYS = 3;
 
@@ -82,12 +84,13 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
   return {
     /**
      * T51, "Like your visit?": the coming days from the forecast endpoint — daily rain from three days back (the rain
-     * window of today's comparison), hourly air, wind and cloud — on the PLACE's clock (`timezone=auto`). One request.
+     * window of today's comparison), hourly air, wind and cloud — on B.C.'s clock (`BC_CLOCK`), which the visit's hour is
+     * on (T1701: the place's own put Golden and Cranbrook an hour off). One request.
      * Null when it could not be read; a value the service did not send is null, never a neighbour's.
      */
     async ahead(lat, lon): Promise<WeatherAhead | null> {
       const url = `${CURRENT}?${weatherPlace(lat, lon)}&daily=precipitation_sum&hourly=${AHEAD_HOURLY}` +
-                  `&timezone=auto&past_days=${AHEAD_PAST_DAYS}&forecast_days=${AHEAD_DAYS}`;
+                  `&timezone=${BC_CLOCK}&past_days=${AHEAD_PAST_DAYS}&forecast_days=${AHEAD_DAYS}`;
       try {
         const res = await fetchImpl(url);
         if (!res.ok) return null;
@@ -177,9 +180,10 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
         // one combination that would make the panel lie by omission. One request either
         // way; `current` rides along when it exists because it is fresher than the hour.
         // (T1317 review) the days of the hour before and the hour after too: a visit at 16:xx PDT has its hour after on
-        // the next UTC day, one at 17:xx its hour before on the previous one
-        const range = `&start_date=${day(new Date(when.getTime() - HOUR_MS))}` +
-                      `&end_date=${day(new Date(when.getTime() + HOUR_MS))}&hourly=${FIELDS}`;
+        // the next UTC day, one at 17:xx its hour before on the previous one. (T1701) By the hours the window holds, which are
+        // the nearest whole ones: from 15:31 the hour after is 17:00, on the next UTC day
+        const [hb, ha, hn] = windowHours(when.getTime());
+        const range = `&start_date=${day(new Date(hb))}&end_date=${day(new Date(hn))}&hourly=${FIELDS}`;
         const url = historic
           ? `${ARCHIVE}?${weatherPlace(lat, lon)}${range}`
           : `${CURRENT}?${weatherPlace(lat, lon)}${range}${live ? `&current=${FIELDS}` : ""}`;
@@ -218,7 +222,6 @@ export function openMeteo(fetchImpl: typeof fetch = fetch): WeatherSource {
         };
         // (T1317 review) THE COLUMNS: the whole hour nearest the visit, an hour before and an hour after (`windowHours`),
         // the same three instants the flow is read at
-        const [hb, ha, hn] = windowHours(when.getTime());
         const win = i < 0 ? null
           : { before: sample(hb), at: sample(ha), after: sample(hn) };
         const cloud = { window: win };

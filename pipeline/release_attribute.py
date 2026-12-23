@@ -22,7 +22,8 @@ the gate is not loosened for an unexplained change). CONSERVATIVE BY DESIGN (two
         (gains only) or only removed (loses only). A file that merely mentions the water explains nothing; a cut moves
         sections both ways and is the atlas (rebuilt, so the atlas gate above stops it).
   * A DFO place (`dfo` key = its location id) only by a changed row of the curated DFO places naming it, and only when
-    its outcome stayed and it moved one way. Unresolved, diagnostic and tidal / outside changes are never explained.
+    its outcome stayed and it moved one way. Unresolved, diagnostic and side-table changes (tidal, outside B.C.,
+    steelhead water, the "may need" licence, a licensing record's outcome) are never explained.
 """
 from __future__ import annotations
 
@@ -273,7 +274,7 @@ def attribute(rep: dict, since: str, rev: str = "HEAD", changes: dict | None = N
             (ok if fine else bad).append(f"dfo {loc}: a curated DFO place row naming it changed" if fine
                                          else f"dfo {loc}: a DFO place row naming it changed, but {why}")
     for name in rep.get("side") or {}:
-        bad.append(f"{name}: the tidal / outside sets moved (never attributable to a row)")
+        bad.append(f"{name}: this list moved (never attributable to a row)")
     return not bad, ok, bad
 
 

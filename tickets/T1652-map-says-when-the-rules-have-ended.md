@@ -1,12 +1,12 @@
 # T1652 — The map says when its rules have ended
 
-Status: IN PROGRESS — option A, the owner's pick, is built; the pull request is open
+Status: IN PROGRESS — the map's bar is merged (#1153); the three related items are in review
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1652 | The map says when its rules have ended | IN PROGRESS — built as A | — | merge; the phone look in the release pass |
+| T1652 | The map says when its rules have ended | IN PROGRESS — the bar merged | 3deb61df0 | merge the three related items; the phone look in the release pass |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the plan for the 2027-2029 book (project thread, 2026-12-22). It recommended that the map warns after March 31, 2027, in the
@@ -29,12 +29,20 @@ water's Rules page and More say the rules are out of date.
 - Web pictures on April 5, 2027 at 320, 360, 390, 900 and 1280 px, light and dark; none on March 31, 2027.
 - Release pass: seen on a phone with its date set past March 31, 2027.
 
-## Proposed, not agreed (found beside it; build none without the owner's yes)
-1. The day picker offers all of 2027 once the book has ended (core `dayPicker.ts` `dayRange`). Before that it stops at March 31.
-2. The licence price line types "2025–2027" in the app (core `regs/words.ts` `PRICE_NOTE`): under new prices it would be wrong.
-3. One app test was reported to fail once the date passes March 31, 2027 (`WaterScreen.regs-props.test.tsx`). Not checked here.
+## The three related items (from the book's own data, or with nothing to go stale)
+1. The day picker offered all of 2027 once the book had ended. Now today is the last day it offers, read from the release's last day:
+   "You cannot choose later days. These regulations ended on March 31, 2027."
+2. The licence price line typed "2025–2027". Now it names no years: "Prices as printed in the B.C. Synopsis, before tax. Today's
+   prices: gov.bc.ca/fish-licence". Reading the years from the data was left out: new plumbing for words the note does not need.
+3. Tests that fail as the date moves on. The logic and render suites were run with the clock on January 2 and on April 5, 2027.
+   Five failed, all the tests' own fault, and each now has its own day: `series-week` (from late December 2026), `visitPage` and
+   `Inbox.shell` (from January 1, 2027), `WaterScreen.regs-props` and `partLabel` (from April 1, 2027).
+   Not changed: a link to a day outside the picker's range still opens that day, as for any day past the picker's end.
 
 ## Owner
 - [x] 2026-12-22 — How does the map warn? A: bar under the search (recommended). B: small button beside Today. C: bar at the bottom.
   D: B, and it opens on every start. Answer (tapped on the card, with pictures): "A: Bar under the search".
 - [ ] 2026-12-22 — Are the words okay? They were shown in those pictures but not asked by themselves. Default: as built.
+- [x] 2026-12-22 — Build the three related items? Answer (thread, verbatim): "In theory we will fix the book so maybe just a general
+  note is enough?", then: "If there is a clean way to have it all derive you can do it we just don't want to add to much blaor
+  that could break".

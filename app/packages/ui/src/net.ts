@@ -16,6 +16,9 @@ import { frontInterval } from "./frontTimer";
 import type { Connectivity } from "./imagery";
 
 export const NET_POLL_MS = 2000;
+/** (T1706) How often a slow mode is asked again while nothing downloads: its measured rate runs out (`RATE_FRESH_MS`) with no
+ *  event, and the banner must go with it. */
+export const LOW_RECHECK_MS = 10_000;
 
 /** What every screen reads: the mode, the setting and its change, the measured rate, and the app's `Net` (null: none). */
 export interface NetState {
@@ -111,6 +114,7 @@ export function useNetState(net: Net | null, o: { connectivity?: Connectivity | 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the mode's identity is its key
   const mode = useMemo(() => next, [key]);
   useEffect(() => { net?.setMode(mode); }, [net, mode]);
+  useEffect(() => (mode.why === "measured" ? frontInterval(bump, LOW_RECHECK_MS) : undefined), [mode, bump]);
   void tick;
   return useMemo(() => ({ net, mode, setting, setSetting }), [net, mode, setting, setSetting]);
 }
@@ -195,9 +199,12 @@ const setClosedKind = (v: NetBannerKind | null) => { if (closedKind !== v) { clo
 /** test hook: forget a close */
 export const resetNetBanner = (): void => setClosedKind(null);
 /** `[closed, close]`: closed is true only while the banner says the same `said` it said at `close()` */
-export function useNetBannerClosed(said: NetBannerKind | null): readonly [boolean, () => void] {
+export function useNetBannerClosed(said: NetBannerKind | null,
+                                   /** (T1698) the line itself now (null: good): a phone says "slow" only while something loads, and
+                                    *  the close is for as long as the LINE is slow, not until that load ends */
+                                   line: NetBannerKind | null = said): readonly [boolean, () => void] {
   const closed = useSyncExternalStore((l) => { closedListeners.add(l); return () => { closedListeners.delete(l); }; },
                                       () => closedKind, () => null);
-  useEffect(() => { if (closedKind !== null && closedKind !== said) setClosedKind(null); }, [said]);
+  useEffect(() => { if (closedKind !== null && closedKind !== line) setClosedKind(null); }, [line]);
   return [said !== null && closed === said, useCallback(() => setClosedKind(said), [said])];
 }

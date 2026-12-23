@@ -2,9 +2,11 @@
 
 Linked to the atlas's stream items through their own sections (`AtlasIndex.stream_spans_by_item`) on FWA blue lines:
 
-- MAIN STEM: the item's blue line with the largest drainage: the greatest FWA STREAM_MAGNITUDE on the item's own part
-  of the line (the number of sources above it, so the trunk wins over a side channel or a renamed headwater), then a
-  primary flow (WATERSHED_KEY = BLUE_LINE_KEY) over a secondary one, then the item's longer part, then the lower key.
+- MAIN STEM: a primary flow (WATERSHED_KEY = BLUE_LINE_KEY) over a secondary one, always (T1658: a braid of the river
+  below carries more sources than the river itself, and the Kitsumkalum's facts were read off a 1.6 km Skeena side
+  channel); then the largest drainage: the greatest FWA STREAM_MAGNITUDE on the item's own part of the line (the number of
+  sources above it, so the trunk wins over a renamed headwater), then the item's longer part, then the lower key. A main
+  stem shorter than one of the item's own sections is listed in the build's report.
 - the MOUTH is where the item's own part of the main stem starts (its lowest section measure); every fact below is read
   on the item's own part of the main stem only, never on the line above or below it (another water's): the FWA
   segments STARTING inside its sections (`own_segments`), so a tributary's connector line inside the lake it flows
@@ -156,7 +158,7 @@ def main_stem(item_spans: Dict[int, List[Tuple[float, Optional[float]]]], lines:
         mag = max((s.magnitude or 0 for s in own), default=0)
         primary = any(s.watershed_key == blk for s in own)
         length = sum(b - a for a, b in cl)
-        key = (mag, primary, length, -blk)
+        key = (primary, mag, length, -blk)
         if best is None or key > best[0]:
             best = (key, blk)
     return best[1] if best else None
@@ -261,6 +263,13 @@ def stems(ix: AtlasIndex, lines: Dict[int, List[Line]], rep: Counter) -> Dict[st
         if not own:
             rep["no FWA segment on the item's part of its main stem"] += 1
             continue
+        # (T1658) a river's facts read off a line shorter than one of its own pieces: listed, for a person to look at
+        stem_m = sum(b - a for a, b in cl)
+        longest = max((b - a for blk, spans in sp.items() if lines.get(blk)
+                       for a, b in _closed(spans, max(s.end for s in lines[blk])) or []), default=0.0)
+        if stem_m < longest:
+            rep.setdefault("main stem shorter than the item's longest section", []).append(
+                f"{iid}: {round(stem_m)} m on {main}, longest {round(longest)} m")
         per[iid] = dict(main=main, spans=cl, own=own, m0=min(a for a, _ in cl))
     return per
 

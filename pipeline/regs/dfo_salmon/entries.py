@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import hashlib
 import json
 import logging
 import re
@@ -276,6 +277,8 @@ class EntryFile:
     locations: List[EntryLocation] = field(default_factory=list)
     #: Last accepted region shape; a change is structural.
     structure: dict = field(default_factory=dict)
+    #: sha256 of the file this was read from (`load`), not a field of the file: `save` refuses over a newer one
+    read_sha = None
 
     def chain_for(self, scope_id: Optional[str]) -> List[str]:
         """Narrowest-first resolution order for a scope, e.g. [E:areas-5, E, A]."""
@@ -507,7 +510,9 @@ def bind_scopes(ef: EntryFile) -> tuple[list, list]:
 def propose_groups(ef: EntryFile, threshold: float = DUPLICATE_THRESHOLD) -> List[tuple]:
     """Fold near-identical scopes on the same water into one primary.
 
-    The primary is the location that is live today (falling back to the longest scope,
+    The primary is a place that is DRAWN, or else one the owner has checked: his work is never
+    made a variant of an empty record (DFO rewords a line, and the drawn place is the dormant one).
+    Among equals it is the location that is live today (falling back to the longest scope,
     which is usually the most explicit wording). Never touches a location the curator
     contested, and never groups across waters or sections.
 
@@ -535,8 +540,10 @@ def propose_groups(ef: EntryFile, threshold: float = DUPLICATE_THRESHOLD) -> Lis
     for _key, locs in by_water.items():
         if len(locs) < 2:
             continue
-        # Live first, then the most explicit wording — that is the one worth binding.
-        locs = sorted(locs, key=lambda l: (l.status != "active",
+        # Drawn first, then checked, then live, then the most explicit wording — that is the one worth binding.
+        locs = sorted(locs, key=lambda l: (not (l.binding.extents or l.tidal_water),
+                                           not (l.locked or l.reviewed_by),
+                                           l.status != "active",
                                            -len(l.source_text.get("specific_area", "")),
                                            l.location_id))
         taken: set = set()
@@ -589,11 +596,14 @@ def load(slug: str, entries_dir: Path = ENTRIES_DIR, registry=None) -> EntryFile
     if not p.exists():
         return EntryFile(region=slug, region_number=PAGES[slug].region,
                          region_name=PAGES[slug].name)
-    d = json.loads(p.read_text(encoding="utf-8"))
+    raw = p.read_bytes()
+    d = json.loads(raw.decode("utf-8"))
     if registry is not None and d.get("waters"):
         from pipeline.atlas.registry.flowing import canonical_ids
         d = {**d, "waters": [canonical_ids(w, registry) for w in d["waters"]]}
-    return _from_dict(d)
+    ef = _from_dict(d)
+    ef.read_sha = hashlib.sha256(raw).hexdigest()
+    return ef
 
 
 def _from_dict(d: dict) -> EntryFile:
@@ -664,7 +674,9 @@ def save(ef: EntryFile, entries_dir: Path = ENTRIES_DIR) -> Path:
         raise ValueError(f"dfo entries region {ef.region}: does not read back as itself; nothing written")
     p = path_for(ef.region, entries_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
-    write_any(p, json.dumps(d, indent=2, ensure_ascii=False) + "\n", source=f"dfo places region {ef.region}")
+    text = json.dumps(d, indent=2, ensure_ascii=False) + "\n"
+    write_any(p, text, source=f"dfo places region {ef.region}", was=ef.read_sha if p.exists() else None)
+    ef.read_sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return p
 
 
@@ -769,6 +781,41 @@ class Report:
         return c
 
 
+#: (T1677) how alike two wordings must read before a guess may OPEN a fish: DFO's edits of one place that change no place
+#: ("two" for "2", "100 m downstream" added) read 0.87 and up in the saved pages of 2017 to 2026; a neighbour stretch read
+#: 0.84 at most
+SURE_TEXT = 0.87
+_RE_SIDE = re.compile(r"^(?:mainstem )?(?:waters )?(?:only )?(upstream|above|downstream|below)\b(?!.*\bto\b)")
+
+
+def side_of(text: str) -> str:
+    """"up" / "down" for a scope that is everything on one side of a landmark ("upstream of the Highway 16 bridge"), ""
+    for any other: a stretch between two ends reads the same from either ("from A upstream to B")."""
+    m = _RE_SIDE.match(normalize(text))
+    return "" if m is None else ("up" if m.group(1) in ("upstream", "above") else "down")
+
+
+_RE_DISTANCE = re.compile(r"\b\d[\d,.]*\s*(?:k?m|(?:kilo)?met(?:re|er)s?)\b", re.I)
+_NUMBERS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten".split())}
+_OPPOSITES = (("upstream", "downstream"), ("above", "below"), ("upper", "lower"), ("north", "south"), ("east", "west"),
+              ("northern", "southern"), ("eastern", "western"), ("including", "excluding"), ("inside", "outside"))
+
+
+def another_place(a: str, b: str) -> bool:
+    """(T1677) Do two wordings differ in what tells two places apart: a number swapped for another ("Highway #37" for
+    "Highway #16"), or a word for its opposite ("upper pool" for "lower pool")? A word or number only added is no swap,
+    and a new distance ("2 km from Wap Creek", it was 1 km) is the same place moved: the row still answers (T759)."""
+    x, y = ({_NUMBERS.get(w, w) for w in normalize(_RE_DISTANCE.sub(" ", t)).split()} for t in (a, b))
+    gone, new = x - y, y - x
+    digits = lambda ws: any(any(c.isdigit() for c in w) for w in ws)              # noqa: E731
+    return (digits(gone) and digits(new)) or any((p in gone and q in new) or (q in gone and p in new) for p, q in _OPPOSITES)
+
+
+def sure(area: str, candidate: dict) -> bool:
+    """(T1677) Are a row's words almost the same as a candidate place's: `SURE_TEXT`, and no `another_place`?"""
+    return candidate["text_similarity"] >= SURE_TEXT and not another_place(area, candidate["specific_area"])
+
+
 def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     """Rank existing locations that might be `loc` reworded. Proposals only.
 
@@ -778,6 +825,7 @@ def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
     """
     out = []
     want = set(loc.landmarks)
+    active = {l.location_id for l in ef.locations if l.status == "active"}
     for cand in ef.locations:
         if key(cand.water) != key(loc.water):            # the same water's name (names.key)
             continue
@@ -791,7 +839,8 @@ def _candidates(loc: Location, ef: EntryFile, limit: int = 3) -> List[dict]:
             out.append({"location_id": cand.location_id, "score": round(score, 3),
                         "text_similarity": round(text, 3), "landmark_overlap": round(overlap, 3),
                         "specific_area": cand.source_text.get("specific_area", "")})
-    return sorted(out, key=lambda x: -x["score"])[:limit]
+    # (T1677) two sides of one bridge score the same: the closer words come first, then a place that is in use
+    return sorted(out, key=lambda x: (-x["score"], -x["text_similarity"], x["location_id"] not in active))[:limit]
 
 
 def reconcile(ef: EntryFile, locations: List[Location], structure: dict) -> Report:

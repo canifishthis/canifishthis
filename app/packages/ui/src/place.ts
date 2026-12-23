@@ -27,18 +27,18 @@
  *   unnamed    unchanged: the tapped section's middle from `lines`, fetched only when an unnamed reach is on screen or a
  *              link to one is opened.
  */
-import { bcNow, reportFailure } from "@app/core";
+import { bcNow, reported, reportFailure } from "@app/core";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { PartLine, RegsReads } from "@app/data/regs";
 import type { ReleaseLoader } from "@app/data/release";
 import { lineMid, openLineReads, type LineReads, type StreamPlace } from "@app/data/regs/place";
-import { openWater, waterOfSection } from "./openWater";
+import { openGaugeHome, openWater, waterOfSection, type GaugeHomeOf } from "./openWater";
 import { HOME, reduce, waterFrame, type Route, type WaterFrame } from "./route";
 import { routeSearch, type AddressState, type StartLink } from "./startLink";
 
 export type { StreamPlace };
 /** The regs reads a place is made from: the water's parts and (T388) its part runs. */
-type WaterReads = Pick<RegsReads, "itemOrd" | "parts" | "navRows" | "sectionPart" | "partLines">;
+type WaterReads = Pick<RegsReads, "itemOrd" | "parts" | "navRows" | "sectionPart" | "partLines" | "siblingOrds" | "item">;
 /** The open release's regs reads + its `lines` reads (`@app/data/regs/place` `openLineReads`). */
 export type PlaceReads = WaterReads & LineReads;
 
@@ -47,6 +47,7 @@ export type PlaceReads = WaterReads & LineReads;
 export function placeReads(store: WaterReads, loader: Pick<ReleaseLoader, "manifest" | "db">): PlaceReads {
   return { itemOrd: (i) => store.itemOrd(i), parts: (o) => store.parts(o), navRows: (o) => store.navRows(o),
            sectionPart: (o, h) => store.sectionPart(o, h), partLines: (o) => store.partLines(o),
+           siblingOrds: (o) => store.siblingOrds(o), item: (o) => store.item(o),
            ...openLineReads(loader) };
 }
 /** What a section's water is asked of (`openWater.ts` `waterOfSection`, the map tap's own resolver: one rule for both). */
@@ -143,7 +144,7 @@ export function placePartOf(reads: () => Promise<PlaceReads>): (item: ItemId, p:
 /** Where a link's place falls: on the link's own water through its `part_line` (T388), or — an unnamed reach's link —
  *  through `lines` (`resolvePlace`). A named link whose water this release does not hold: nowhere (its notice), never
  *  another water. */
-async function placeAt(store: PlaceReads, itemFor: ItemFor, item: ItemId | null, p: StreamPlace): Promise<PlaceAt | null> {
+export async function placeIn(store: PlaceReads, itemFor: ItemFor, item: ItemId | null, p: StreamPlace): Promise<PlaceAt | null> {
   if (item === null) return resolvePlace(store, itemFor, p);
   const ord = await store.itemOrd(item);
   if (ord === null) return null;
@@ -158,17 +159,20 @@ async function placeAt(store: PlaceReads, itemFor: ItemFor, item: ItemId | null,
 export async function linkSearch(store: PlaceReads | null, r: Route, current = "",
                                  onMissing?: (e: Error) => void, extra: AddressState | null = null,
                                  now: Date = bcNow()): Promise<string> {
-  let place: StreamPlace | null = null, several = false;
+  let place: StreamPlace | null = null, several = false, part: number | null = null;
   if (store) {
     const f = waterFrame(r);
     try {
       place = await placeOf(store, f);
       // (T1140 review) a water of several parts: its Regulations with no place is written `view=regs` (a plain link lands on its Map)
       if (f?.item && f.view === "regs" && !place) several = await plainLandsOnMap(store, f.item);
+      // (T1703) a part whose every section lies in a river's polygon has no line to name a place on: its number is said (read back
+      // and checked against the water's parts, `ownPart`), or a reload opened the water's first part
+      if (f?.item && !place && f.part !== null && (await plainLandsOnMap(store, f.item))) part = f.part;
     }
     catch (e) { onMissing?.(e instanceof Error ? e : new Error(String(e))); }
   }
-  return routeSearch(r, current, place, extra, now, several);
+  return routeSearch(r, current, place, extra, now, several, part);
 }
 
 /**
@@ -176,11 +180,20 @@ export async function linkSearch(store: PlaceReads | null, r: Route, current = "
  * the one way (`openWater`) at the link's view. A place this release does not hold opens the link's water whole (or,
  * for a place alone, the map) and says so. A water named with no place, no part and not whole is a water whose address
  * needs no place — one of one part (a lake, a split lake's closure area): it opens at that part.
+ *
+ * (T1683) A link that names a GAUGE opens at the section the gauge stands on (`gaugeHome`), unless it names another part of the
+ * water: then that part opens, and its card shows the gauge if it lists it.
  */
-export async function resolveStartLink(link: StartLink, store: PlaceReads, itemFor: ItemFor): Promise<StartLink> {
-  if (!link.place) return ownPart(link, store);
+export async function resolveStartLink(link: StartLink, store: PlaceReads, itemFor: ItemFor, gaugeHome?: GaugeHomeOf): Promise<StartLink> {
+  const named = waterFrame(link.route), gauge = named?.gauge;
+  const home = gauge && named.part === null && gaugeHome ? await gaugeHome(gauge).catch(reported(null)) : null;
+  const atGauge = home && home.item === named?.item
+    ? (): StartLink => ({ ...link, place: null, tap: null,
+        route: reduce(home.listed ? HOME : reduce(HOME, { type: "tab", tab: "conditions" }), openGaugeHome(home)) }) : null;
+  if (!link.place) return atGauge ? atGauge() : ownPart(link, store);
   const view = link.place.view;
-  const at = await placeAt(store, itemFor, waterFrame(link.route)?.item ?? null, link.place);
+  const at = await placeIn(store, itemFor, named?.item ?? null, link.place);
+  if (atGauge && (!at || at.part === home!.part)) return atGauge();
   if (!at) {
     const f = waterFrame(link.route);
     return { ...link, place: null, tap: null, notice: "place-gone",
@@ -192,7 +205,8 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
     ? { item: null, tapSid: at.sid, at: link.tap?.at ?? null, view }
     : { item: at.item, part: at.part, view,
         // (T369 D7) ⤢ is in the address (`whole=1`): the frame comes back whole, on its part
-        ...tap, whole: view === "map" && (at.part === null || !!waterFrame(link.route)?.whole) }));
+        // (T1683) a gauge on ANOTHER part is no tap: a tap with a gauge says "at that gauge's section" (`routeSearch`)
+        ...(gauge ? { gauge } : tap), whole: view === "map" && (at.part === null || !!waterFrame(link.route)?.whole) }));
   return { ...link, route, place: null, tap: null, arrive: at.item ?? link.arrive };
 }
 
@@ -201,6 +215,13 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
  *  no place (a release cut before `section_line` made it) — as it asks, its Map on its frame's part (T747: not whole). */
 async function ownPart(link: StartLink, store: PlaceReads): Promise<StartLink> {
   const f = waterFrame(link.route);
+  const halves = f?.item ? await halvesOf(store, f.item) : null;
+  // (T1703) an old link to a lake the book splits: the lake itself has no rules, its halves do. No half is picked for the angler:
+  // the Map opens with the list of them, as a plain link to a water of several parts does
+  if (halves) {
+    const { partKey: _gone, ...rest } = link;
+    return { ...rest, regs: null, tap: null, arrive: halves, route: reduce(HOME, openWater({ item: halves, view: "map", parts: true })) };
+  }
   // (T1609) a link's `part=` is checked against the water's own parts, as the phone's is (`waterOpener` `item`, T1034): a part that
   // is not there is said (reported) and the water opens without it, on the link's view
   if (f && f.item !== null && link.partKey !== undefined && f.part === link.partKey) {
@@ -231,6 +252,15 @@ async function ownPart(link: StartLink, store: PlaceReads): Promise<StartLink> {
     return { ...link, regs: null, route: reduce(HOME, openWater({ item: f.item, view: "map", parts: true })) };
   // (T747) its Map on the part its bar names (the frame's part, read as the Regulations view reads it), not whole
   return link;
+}
+
+/** (T1703) The first area with parts of the lake `item`, when the lake itself has none; null: `item` has parts, or is in no such group. */
+async function halvesOf(store: PlaceReads, item: ItemId): Promise<ItemId | null> {
+  const ord = await store.itemOrd(item);
+  if (ord === null || (await store.parts(ord)).length) return null;
+  for (const o of await store.siblingOrds(ord))
+    if (o !== ord && (await store.parts(o)).length) return (await store.item(o)).id as ItemId;
+  return null;
 }
 
 /** The parts of a water an angler picks from (its tidal parts are not the book's): the one reading of "how many parts". */

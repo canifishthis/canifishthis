@@ -17,10 +17,10 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import { labelled,
   ALERT_DIRECTIONS, alertContextLine, alertSummary, CONDITIONS_WORDS, figureIn, NOTIFY_WORDS, now, parseAlertValue, percentileByDay,
-  percentileOk, PERCENTILE_PRESETS, reportOnce, type AlertDirection, type AlertQuantity, type AlertThreshold, type GaugeAlertRule,
+  percentileOk, PERCENTILE_PRESETS, reportOnce, type AlertDirection, type AlertQuantity, type AlertReading, type AlertThreshold, type GaugeAlertRule,
 } from "@app/core";
 import type { WaterSource } from "@app/data";
-import { alertNow, useAlertContext, useAlertRecord, useNotifications, type AlertRecord, type NotificationsVM } from "@app/ui";
+import { alertNow, useAlertContext, useAlertRecord, useDraft, useNotifications, type AlertRecord, type NotificationsVM } from "@app/ui";
 import { Text } from "./Text";
 import { Button } from "./Button";
 import { Chip } from "./Chip";
@@ -94,8 +94,8 @@ export function AlertMe({ palette, target, source }: { palette: Palette; target:
       {open && (
         <AlertEditor palette={palette} source={source} gauge={target}
                      onCancel={() => setOpen(false)}
-                     onSave={async (d) => {
-                       await n.putRule(newAlert(target.station, d));
+                     onSave={async (d, seen) => {
+                       await n.putRule(newAlert(target.station, d), seen);
                        setOpen(false);
                        setSaved(true);
                        setSaves((k) => k + 1);
@@ -146,8 +146,10 @@ function recordWhy(rec: AlertRecord, q: AlertQuantity): string | null {
 export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
   palette: Palette; source: WaterSource;
   gauge: Pick<AlertTarget, "station" | "stationName" | "quantity" | "quantities" | "current" | "water">;
-  onSave: (r: AlertDraft) => void | Promise<void>; onCancel: () => void;
+  /** `seen`: the reading the editor showed, with its own time (null: none): the side of the line the alert starts on */
+  onSave: (r: AlertDraft, seen: AlertReading | null) => void | Promise<void>; onCancel: () => void;
 }) {
+  useDraft(true);                              // (T1698) no restart onto an update while the form is open
   const quantities = gauge.quantities?.length ? gauge.quantities : [gauge.quantity];
   const [quantity, setQuantity] = useState<AlertQuantity>(gauge.quantity);
   const [direction, setDirection] = useState<AlertDirection>("above");
@@ -181,7 +183,8 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
   const save = async () => {
     if (!draft) { setBad(true); return; }
     setBusy(true);
-    try { await onSave(draft); } finally { setBusy(false); }
+    // (T1694) only a reading whose time is known: `alertNow` says the clock's when the series is not in
+    try { await onSave(draft, nowIs && ctx.current ? nowIs : null); } finally { setBusy(false); }
   };
   const typed = percentile ? (pct === "custom" ? pctText.trim() !== "" : true) : text.trim() !== "";
   const message = lineKind === "percentile" && why !== null ? why

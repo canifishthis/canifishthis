@@ -19,7 +19,8 @@ vi.mock("./FishSpinner", () => ({ FishSpinner: () => null }));
 // controls, as InSeason.test does (the website's bar draws no bell, BarControls.test.tsx)
 vi.mock("./BarControls", async () => await import("./BarControls.native"));
 const { Shell } = await import("./Shell");
-afterEach(cleanup);
+const { drawPhoneScreensOnWeb } = await import("./storeShots");
+afterEach(() => { cleanup(); drawPhoneScreensOnWeb(false); });
 
 const NOTES = ["The map draws faster", "A swimming coho greets you"];
 const memory = (v: string | null = null) => ({ v, read() { return this.v; }, write(t: string) { this.v = t; } });
@@ -98,6 +99,12 @@ describe("(T888) the popup on opening", () => {
     await settle();
     expect(screen.getByText("New data needs a newer app")).toBeTruthy();
     expect(screen.queryByTestId("app-update-popup-update")).toBeNull();
+    // (T1698) More says the bell's sentence, never "Update the app" while the store has none
+    press("app-update-popup-later");
+    await settle();
+    drawPhoneScreensOnWeb(true);
+    act(() => { fireEvent.click(screen.getByRole("tab", { name: "More" })); });
+    expect((await screen.findByTestId("data-updates-notice")).textContent).toBe("New data needs a newer app. It is not available for your phone yet.");
     cleanup();
     mount({ appUpdater: port("0.8.3"), appUpdateStore: memory(), updates });
     await settle();

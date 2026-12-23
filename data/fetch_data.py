@@ -23,6 +23,7 @@ from tqdm import tqdm
 
 from pipeline.common import source_dates, sources
 from pipeline.common.curated import SOURCE
+from pipeline.common.overpass import OverpassPartial, overpass_answer as _overpass_answer
 
 logger = logging.getLogger(__name__)
 
@@ -44,23 +45,35 @@ def _download_with_progress(url, dest_path, desc=None):
     req = urllib.request.Request(
         url, headers={"User-Agent": _DOWNLOAD_USER_AGENT}
     )
-    chunk_size = 1 << 16
     with urllib.request.urlopen(req) as resp:
-        total = int(resp.headers.get("Content-Length") or 0)
-        with open(dest_path, "wb") as out, tqdm(
-            total=total or None,
-            unit="B",
-            unit_scale=True,
-            unit_divisor=1024,
-            miniters=1,
-            desc=desc,
-        ) as bar:
-            while True:
-                chunk = resp.read(chunk_size)
-                if not chunk:
-                    break
+        total = _stated_size(resp)
+        with tqdm(total=total, unit="B", unit_scale=True, unit_divisor=1024, miniters=1, desc=desc) as bar:
+            _save_whole(resp, url, dest_path, total, bar.update)
+
+
+def _stated_size(resp) -> "int | None":
+    """The size the server promised (`Content-Length`), or None when it states none (an FTP or a chunked answer)."""
+    value = resp.headers.get("Content-Length")
+    return int(value) if value else None
+
+
+def _save_whole(resp, url, dest_path, total: "int | None", tick=lambda n: None) -> None:
+    """(T1713, common-4) Write the answer beside `dest_path` and move it there only when it is WHOLE. A dropped connection
+    ends the read with no error, and a file cut short was kept for good: the bulk loops skip a file that is there."""
+    dest_path = Path(dest_path)
+    part = dest_path.with_name(dest_path.name + ".part")
+    got = 0
+    try:
+        with open(part, "wb") as out:
+            while chunk := resp.read(1 << 16):
                 out.write(chunk)
-                bar.update(len(chunk))
+                got += len(chunk)
+                tick(len(chunk))
+        if total is not None and got != total:
+            raise RuntimeError(f"{url}: the download was cut short, {got:,} of {total:,} bytes; nothing kept")
+        os.replace(part, dest_path)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def _download_quiet(url, dest_path, timeout=60):
@@ -74,28 +87,11 @@ def _download_quiet(url, dest_path, timeout=60):
     req = urllib.request.Request(
         url, headers={"User-Agent": _DOWNLOAD_USER_AGENT}
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp, open(
-        dest_path, "wb"
-    ) as out:
-        shutil.copyfileobj(resp, out)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        _save_whole(resp, url, dest_path, _stated_size(resp))
 
 
 _OVERPASS_URL = "https://overpass-api.de/api/interpreter"
-
-
-class OverpassPartial(RuntimeError):
-    """(T561) Overpass answered HTTP 200 but not in full: a `remark` (a runtime error — timeout, out of memory — after
-    which `elements` holds only what was read so far) or no `elements` at all. Retried like a 503; never written."""
-
-
-def _overpass_answer(raw: dict, what: str) -> dict:
-    """The answer, or OverpassPartial: Overpass reports a query that ran out of time or memory IN the 200 body (`remark`),
-    with the elements read so far — a layer built from it silently loses whatever was not reached."""
-    if not isinstance(raw, dict) or not isinstance(raw.get("elements"), list):
-        raise OverpassPartial(f"Overpass answer for {what} has no `elements` list")
-    if raw.get("remark"):
-        raise OverpassPartial(f"Overpass answer for {what} is partial: remark {raw['remark']!r}")
-    return raw
 
 
 def _require_rows(n: int, what: str) -> None:
@@ -183,20 +179,27 @@ def _osm_base_day(raw: dict) -> str:
     return str(ts)[:10]
 
 
+def _http_header(url: str, header: str) -> str:
+    """One response header of a downloadable source, as the server writes it. Asked with a one-byte GET (`Range: bytes=0-0`), not HEAD: pub.data.gov.bc.ca answers HEAD with 404 while serving the file (T1383).
+
+    A response without it raises."""
+    req = urllib.request.Request(url, headers={"User-Agent": _DOWNLOAD_USER_AGENT, "Range": "bytes=0-0"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        value = resp.headers.get(header)
+    if not value:
+        raise RuntimeError(f"{url} states no {header}: its data cannot be dated")
+    return value
+
+
 def _http_day(url: str, header: str) -> str:
-    """The day a downloadable source states for itself in one response header, as YYYY-MM-DD. Asked with a one-byte
-    GET (`Range: bytes=0-0`), not HEAD: pub.data.gov.bc.ca answers HEAD with 404 while serving the file (T1383).
+    """The day a downloadable source states for itself in one response header, as YYYY-MM-DD.
 
     The FWA zips on the government object store carry their 2024 publication in ``x-amz-meta-s3b-last-modified``
     (``20240326T172119Z``) while ``Last-Modified`` is the 2026 re-upload, so the caller names the header that dates the
     data; a response without it raises rather than dating the layer by another clock (T561)."""
     import email.utils
 
-    req = urllib.request.Request(url, headers={"User-Agent": _DOWNLOAD_USER_AGENT, "Range": "bytes=0-0"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        value = resp.headers.get(header)
-    if not value:
-        raise RuntimeError(f"{url} states no {header}: its data cannot be dated")
+    value = _http_header(url, header)
     m = re.match(r"^(\d{4})(\d{2})(\d{2})T", value)
     if m:
         return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
@@ -341,13 +344,13 @@ def fetch_wfs_paginated(
             progress.close()
             raise RuntimeError(f"WFS fetch failed for '{type_name}': {e}") from e
     progress.close()
-    if all_chunks:
-        final_gdf = pd.concat(all_chunks, ignore_index=True)
-        if final_gdf.crs and final_gdf.crs.to_epsg() != 3005:
-            final_gdf = final_gdf.to_crs(epsg=3005)
-        if short_name == "pscis_crossings":
-            _refuse_new_replacement_chars(final_gdf, short_name, "STREAM_CROSSING_ID", PSCIS_KNOWN_BROKEN_TEXT, gpkg_path)
-        final_gdf.to_file(gpkg_path, layer=short_name, driver="GPKG", engine="pyogrio")
+    _require_rows(len(all_chunks), f"WFS layer '{short_name}' ({type_name})")      # (T1713, common-6)
+    final_gdf = pd.concat(all_chunks, ignore_index=True)
+    if final_gdf.crs and final_gdf.crs.to_epsg() != 3005:
+        final_gdf = final_gdf.to_crs(epsg=3005)
+    if short_name == "pscis_crossings":
+        _refuse_new_replacement_chars(final_gdf, short_name, "STREAM_CROSSING_ID", PSCIS_KNOWN_BROKEN_TEXT, gpkg_path)
+    final_gdf.to_file(gpkg_path, layer=short_name, driver="GPKG", engine="pyogrio")
 
 
 # PARCEL_CLASS values that never represent a meaningful ground footprint for
@@ -389,7 +392,7 @@ def fetch_parcel_fabric(
     (across all ownership types) into a small handful of polygons, the same
     way the previous crown-only dissolve did.
     """
-    gdb_path = ensure_ftp_extracted(zip_url, temp_dir)
+    gdb_path = ensure_ftp_extracted(zip_url, temp_dir, _PARCEL_DAY_HEADER)
     noise_list = ", ".join(f"'{c}'" for c in _PARCEL_NOISE_CLASSES)
 
     print(f"\n[GDB] Reading parcels from {gdb_path.name} ...")
@@ -966,23 +969,42 @@ out skel qt;
     return _osm_base_day(raw)
 
 
-def ensure_ftp_extracted(ftp_url, temp_dir):
+def ensure_ftp_extracted(ftp_url, temp_dir, day_header):
+    """The source's File Geodatabase, from the zip the server serves NOW. The zip of an earlier run is used again only
+    when the date the server states (`day_header`) is still the one written beside it (`<zip>.date`): the layer is dated
+    from the server (`record_layer_day`), so an old zip put old land ownership under a new date (T1713, common-5).
+    Extracted to a folder of its own and moved into place whole."""
     zip_path = temp_dir / os.path.basename(ftp_url)
     gdb_path = temp_dir / zip_path.name.replace(".zip", ".gdb")
-    if not zip_path.exists():
+    date_path = zip_path.with_name(zip_path.name + ".date")
+    stated = _http_header(ftp_url, day_header)
+    had = date_path.read_text(encoding="utf-8") if date_path.exists() else None
+    if not zip_path.exists() or had != stated:
+        if zip_path.exists():
+            print(f"\n[FTP] {zip_path.name} here is from {had or 'a day nobody recorded'}, the server's is from {stated}")
+        date_path.unlink(missing_ok=True)
+        if gdb_path.exists():
+            shutil.rmtree(gdb_path)
         print(f"\n[FTP] Downloading: {zip_path.name}")
         _download_with_progress(ftp_url, zip_path, desc=zip_path.name)
+        date_path.write_text(stated, encoding="utf-8")
     if not gdb_path.exists():
+        part = temp_dir / (gdb_path.name + ".part")
+        if part.exists():
+            shutil.rmtree(part)
         with zipfile.ZipFile(zip_path, "r") as zip_ref:
-            members = zip_ref.namelist()
-            for member in tqdm(members, desc=f"Extracting {zip_path.name}", unit="file"):
-                zip_ref.extract(member, temp_dir)
+            for member in tqdm(zip_ref.namelist(), desc=f"Extracting {zip_path.name}", unit="file"):
+                zip_ref.extract(member, part)
+        if not (part / gdb_path.name).is_dir():
+            raise RuntimeError(f"{zip_path}: holds no {gdb_path.name}")
+        os.replace(part / gdb_path.name, gdb_path)
+        shutil.rmtree(part)
     return gdb_path
 
 
 def extract_gdb_layer(short_name, ftp_url, gdb_layer, gpkg_path, temp_dir):
     print(f"\n[GDB] Extracting: {short_name}")
-    gdb_path = ensure_ftp_extracted(ftp_url, temp_dir)
+    gdb_path = ensure_ftp_extracted(ftp_url, temp_dir, _FWA_DAY_HEADER)
     gdf = gpd.read_file(gdb_path, layer=gdb_layer, engine="pyogrio")
     if gdf.crs and gdf.crs.to_epsg() != 3005:
         gdf = gdf.to_crs(epsg=3005)
@@ -990,25 +1012,36 @@ def extract_gdb_layer(short_name, ftp_url, gdb_layer, gpkg_path, temp_dir):
 
 
 def combine_streams(short_name, ftp_url, gpkg_path, temp_dir):
+    """Every watershed block's streams in one layer of `gpkg_path`, which holds the other FWA layers too. Merged into a
+    COPY beside it that takes its place when the last block is in: a merge that died half way left most rivers out, and
+    `--missing-only` called the layer fetched (T1713, common-3)."""
     print(f"\n[STREAMS] Merging watershed blocks...")
-    gdb_path = ensure_ftp_extracted(ftp_url, temp_dir)
+    gpkg_path = Path(gpkg_path)
+    gdb_path = ensure_ftp_extracted(ftp_url, temp_dir, _FWA_DAY_HEADER)
     layers = [lyr for lyr in fiona.listlayers(str(gdb_path)) if isinstance(lyr, str)]
-    is_first = True
-    for lyr in tqdm(layers):
-        gdf = gpd.read_file(gdb_path, layer=lyr, engine="pyogrio")
-        if gdf.empty:
-            continue
-        # Non-spatial GDB layers (attribute tables) come back as plain
-        # DataFrames with no geometry/CRS; skip them so the merge doesn't fail.
-        if not isinstance(gdf, gpd.GeoDataFrame) or gdf.geometry.isna().all():
-            continue
-        if gdf.crs and gdf.crs.to_epsg() != 3005:
-            gdf = gdf.to_crs(epsg=3005)
-        mode = "w" if is_first else "a"
-        gdf.to_file(
-            gpkg_path, layer=short_name, driver="GPKG", engine="pyogrio", mode=mode
-        )
-        is_first = False
+    part = gpkg_path.with_name(gpkg_path.stem + ".part.gpkg")
+    part.unlink(missing_ok=True)
+    blocks = 0
+    try:
+        if gpkg_path.exists():
+            shutil.copyfile(gpkg_path, part)
+        for lyr in tqdm(layers):
+            gdf = gpd.read_file(gdb_path, layer=lyr, engine="pyogrio")
+            if gdf.empty:
+                continue
+            # Non-spatial GDB layers (attribute tables) come back as plain
+            # DataFrames with no geometry/CRS; skip them so the merge doesn't fail.
+            if not isinstance(gdf, gpd.GeoDataFrame) or gdf.geometry.isna().all():
+                continue
+            if gdf.crs and gdf.crs.to_epsg() != 3005:
+                gdf = gdf.to_crs(epsg=3005)
+            # the first block replaces the layer the copy brought along; the others are added to it
+            gdf.to_file(part, layer=short_name, driver="GPKG", engine="pyogrio", mode="a" if blocks else "w")
+            blocks += 1
+        _require_rows(blocks, f"'{short_name}' watershed blocks")
+        os.replace(part, gpkg_path)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def fetch_csv_download(short_name: str, url: str, dest_path: Path) -> None:
@@ -1293,6 +1326,7 @@ def fetch_bathymetry_sheets(short_name: str, dest_path: Path) -> None:
                 "DRAFT_DATE", "MAP_SCALE", "VECTORIZED_FLAG", "MAP_IMAGE_FILENAME",
                 "NEW_WATERSHED_CODE", "LAKE_ID")})
 
+    _require_rows(len(out), f"'{short_name}' sheets")                               # (T1713, common-6)
     out.sort(key=lambda r: (r["waterbody_identifier"] or "", str(r["sheet_no"] or "")))
     dest_path.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     vec = sum(1 for r in out if (r.get("vectorized_flag") or "").upper() == "Y")
