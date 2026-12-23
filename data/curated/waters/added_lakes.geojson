@@ -584177,7 +584177,7 @@
   {
    "type": "Feature",
    "properties": {
-    "id": 26,
+    "id": 28,
     "name": "Seven Mile Reservoir",
     "kind": "lake",
     "source": "manual",
@@ -589345,7 +589345,7 @@
   {
    "type": "Feature",
    "properties": {
-    "id": 27,
+    "id": 29,
     "name": "Waneta Reservoir",
     "kind": "manmade",
     "source": "manual",

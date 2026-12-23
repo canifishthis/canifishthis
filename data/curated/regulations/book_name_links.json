@@ -2273,7 +2273,7 @@
   ],
   "waterbody_keys": [
    "329262640",
-   "-26"
+   "-28"
   ]
  },
  {
@@ -2367,7 +2367,7 @@
   "canonical_name": "Pend D'Oreille River",
   "waterbody_keys": [
    "329262640",
-   "-26"
+   "-28"
   ]
  },
  {
@@ -4577,7 +4577,7 @@
   },
   "note": "The added lake 26 (added_lakes.geojson) behind Seven Mile Dam: the book's row points at the Pend d'Oreille River row. Owner 2026-12-23: a lake, as Waneta Reservoir. [was not_found; T1754]",
   "waterbody_keys": [
-   "-26"
+   "-28"
   ]
  },
  {

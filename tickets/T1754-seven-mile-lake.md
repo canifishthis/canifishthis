@@ -16,10 +16,10 @@ The B.C. atlas draws the reservoir behind Seven Mile Dam (Pend-d'Oreille River, 
 stream limits (keep 2 trout and char, one line). The book has it in one row with Waneta Reservoir, which the app calls a lake.
 
 ## What was built
-- `added_lakes.geojson` id 26: the atlas's river outline from Seven Mile Dam (the Province's dam layer) to the mouth of the Salmo River: 359 ha,
+- `added_lakes.geojson` id 28: the atlas's river outline from Seven Mile Dam (the Province's dam layer) to the mouth of the Salmo River: 359 ha,
   10.5 km. Those are the two ends of the stretch that carried the name before (`name_variants.json`, now replaced by the lake's own name).
   Its evidence is in the feature's own note.
-- id 27: the whole of Waneta Reservoir, up to Seven Mile Dam (161 ha, 9.2 km; the atlas's lake is its lowest 0.8 km, 19 ha). It is a fuller
+- id 29: the whole of Waneta Reservoir, up to Seven Mile Dam (161 ha, 9.2 km; the atlas's lake is its lowest 0.8 km, 19 ha). It is a fuller
   outline of the lake the app has (`outline_of`, new in `added_lakes/ingest.py`), so the lake keeps its id, name, address and rules.
 - The two cuts "Seven Mile Dam" and "Seven Mile Reservoir head" are gone: no rule names them. They only bounded the old name stretch, and a
   cut between two lakes stops the atlas build.
@@ -32,7 +32,7 @@ stream limits (keep 2 trout and char, one line). The book has it in one row with
 - The binding diff must show only these, all in Region 4 MU 4-8: the river from Waneta Dam to the Salmo gets `lake` rules and loses
   `stream` rules; its creeks keep "Bull trout catch and release" and "Bait ban, June 15-Oct 31". The river, both lakes and the Salmo River
   must NOT take those two rules as tributaries. A creek of Waneta Reservoir may gain them; that is meant.
-- The atlas has one Waneta Reservoir (wbk:329262640), 9.2 km long, and no water with the id wbk:-27.
+- The atlas has one Waneta Reservoir (wbk:329262640), 9.2 km long, and no water with the id wbk:-29.
 - Seven Mile Reservoir on July 18: trout and char 5 a day with bull trout released, kokanee 15 (0 before). The lake is drawn once on the map.
 - The lake starts where the atlas line has its break, about 130 m below the dam. Gauge 08NE119 stands on this stretch: see where it goes.
 - The website address of the new lake is not in `app/seo/slug-map.json` yet; the web build adds it.
@@ -48,3 +48,6 @@ The last 4 km of Seven Mile Reservoir, from the Salmo River to the U.S. border (
 - [x] 2026-12-23 — "Is the rest of Waneta Reservoir a lake too?" (`q-answers-22`) → "Yes, a lake up to Seven Mile Dam" (picked there)
 - [x] 2026-12-23 — "A lake all the way to the border, with 15 kokanee a day?" (`q-answers-23`) → "No, keep the last 4 km a stream :: It stays at 2
   trout and no kokanee there. The rest is still a lake, with 15 kokanee. If you do not want that, write it in the note." (no note written)
+
+## Numbers
+28 and 29, because PR 1233 (T1723) uses 26 (Surrey Lake) and 27 (Salish Pond). Two lakes with one number would share rules.
