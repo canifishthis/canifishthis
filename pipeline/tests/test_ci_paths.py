@@ -137,7 +137,9 @@ def test_the_cli_writes_githubs_output_and_the_verdict_exits(tmp_path, monkeypat
     out = tmp_path / "out"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     monkeypatch.setenv("EVENT_NAME", "push")
-    assert CP.main(["github", "docs"]) == 0 and out.read_text() == "run=true\nsuites=true\nscope=all\n"
+    assert CP.main(["github", "docs"]) == 0 and out.read_text() == "run=true\nsuites=true\nscope=all\nphone=false\n"
+    out.write_text("")
+    assert CP.main(["github", "app"]) == 0 and out.read_text() == "run=true\nsuites=true\nscope=all\nphone=true\n"
     monkeypatch.setenv("NEEDS", json.dumps({"changes": {"result": "success"}, "ledger": {"result": "failure"}}))
     assert CP.main(["verdict"]) == 1 and "ledger: failure" in capsys.readouterr().out
     monkeypatch.setenv("NEEDS", json.dumps({"changes": {"result": "success"}, "ledger": {"result": "skipped"}}))
@@ -188,3 +190,29 @@ def test_only_a_change_under_app_alone_runs_the_short_list_of_pipeline_tests(eve
     env = {"EVENT_NAME": event, "BASE_SHA": "a", "HEAD_SHA": "b"}
     assert CP.scope("pipeline", env, paths_of=lambda b, h: paths)[0] == want
     assert CP.scope("app", env, paths_of=lambda b, h: paths)[0] == "all"
+
+
+@pytest.mark.parametrize("event, paths, want", [
+    ("pull_request", ["app/apps/mobile/modules/tile-server/ios/Zstd.swift"], True),
+    ("merge_group", ["app/apps/mobile/modules/bg-download/android/build.gradle", "docs/x.md"], True),
+    ("pull_request", ["app/pnpm-lock.yaml"], True),                    # an Expo upgrade: what they are compiled against
+    ("pull_request", ["app/apps/mobile/src/App.tsx", "app/packages/core/src/index.ts"], False),
+    ("push", [], True),                                                # a push that has to be proved
+])
+def test_the_phones_own_code_is_compiled_when_it_changes(event, paths, want):
+    """(T1791) Mutation: drop a pattern of PHONE_CODE -> its case fails."""
+    assert CP.phone({"EVENT_NAME": event, "BASE_SHA": "b", "HEAD_SHA": "h"}, lambda b, h: paths)[0] is want
+
+
+def test_every_kotlin_and_swift_file_of_the_app_is_in_a_module_that_is_compiled():
+    """(T1791) A Kotlin, Swift or C file outside apps/mobile/modules, or in a module phone-code.sh finds no build for,
+    would never be compiled on GitHub. The harnesses under a module's tools/ are the Mac's (build-harnesses.sh)."""
+    mobile = CP.ROOT / "app/apps/mobile"
+    tracked = CP._git("ls-files", "app").splitlines()
+    code = [p for p in tracked if p.endswith((".kt", ".java", ".swift", ".m", ".mm", ".c", ".cpp")) and "/tools/" not in p]
+    assert code
+    for p in code:
+        assert CP.matches(p, CP.PHONE_CODE), p
+        module, side = p.removeprefix("app/apps/mobile/modules/").split("/")[:2]
+        built = {"android": "android/build.gradle", "ios": "ios/*.podspec"}[side]
+        assert list((mobile / "modules" / module).glob(built)), p

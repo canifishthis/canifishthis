@@ -402,6 +402,22 @@ def scope(area: str, env=os.environ, paths_of=pr_paths) -> tuple[str, str]:
     return "app", f"the {FILTERED[event]}'s {len(hit)} path(s) in the area are all under app/: only the tests that may read it"
 
 
+#: (T1791) what the phone's own Kotlin, Swift and C is compiled from: the modules, the config plugins that shape the generated
+#: project, and the lockfile (an Expo or React Native upgrade changes what they are compiled against)
+PHONE_CODE = ["app/apps/mobile/modules/**", "app/apps/mobile/plugins/**", "app/pnpm-lock.yaml", "app/tools/phone-code.sh"]
+
+
+def phone(env=os.environ, paths_of=pr_paths) -> tuple[bool, str]:
+    """(T1791) (is the phone's own code compiled, why), asked once the app's long suites run at all: a pull request or merge
+    group only when it touches PHONE_CODE (a Mac runner and about ten minutes otherwise spent on nothing); a push always
+    (one that needs proving: `release/**`, or a commit on main no queue run passed)."""
+    event = env.get("EVENT_NAME", "")
+    if event not in FILTERED:
+        return True, f"{event or 'no event'}: compiled"
+    hit = [p for p in paths_of(env["BASE_SHA"], env["HEAD_SHA"]) if matches(p, PHONE_CODE)]
+    return bool(hit), f"the {FILTERED[event]} changes " + (", ".join(hit[:5]) if hit else "no Kotlin, Swift or what they are built with")
+
+
 def verdict(needs: dict) -> tuple[bool, list[str]]:
     """(the `ok` job passes, one line per job). Passes only when every needed job passed or was skipped; a failed or
     cancelled one (or none at all) fails it."""
@@ -415,16 +431,20 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["github"] and len(argv) == 2:
         run, why = github(argv[1])
         print(f"ci-paths: {argv[1]}: run={'true' if run else 'false'} — {why}")
-        long_run, what = False, "all"
+        long_run, what, native = False, "all", False
         if run:
             long_run, long_why = suites(argv[1])
             print(f"ci-paths: {argv[1]}: suites={'true' if long_run else 'false'} — {long_why}")
             what, scope_why = scope(argv[1])
             print(f"ci-paths: {argv[1]}: scope={what} — {scope_why}")
+            if long_run and argv[1] == "app":
+                native, native_why = phone()
+                print(f"ci-paths: app: phone={'true' if native else 'false'} — {native_why}")
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a", encoding="utf-8") as f:
-                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\nscope={what}\n")
+                f.write(f"run={'true' if run else 'false'}\nsuites={'true' if long_run else 'false'}\nscope={what}\n"
+                        f"phone={'true' if native else 'false'}\n")
         return 0
     if argv == ["verdict"]:
         raw = os.environ.get("NEEDS")

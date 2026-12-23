@@ -21,6 +21,9 @@ outputs:
   scope:
     description: '(T1493) pipeline only: "app" when a pull request or merge group changes nothing of the area outside app/, else "all"'
     value: ${{ steps.c.outputs.scope }}
+  phone:
+    description: '(T1791) app only: "true" when `suites` is and the change touches the phone''s own Kotlin / Swift (scripts/ci_paths.py PHONE_CODE), or on a push'
+    value: ${{ steps.c.outputs.phone }}
 runs:
   using: composite
   steps:
