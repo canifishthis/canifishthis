@@ -15,6 +15,8 @@ every day to March 31.
 1. [cloud] DONE: `fix/T1739-on-v1.0.0` at 5973f79a2 holds the switches, #1231 and T1745 (#1238). Type checks pass, and so do the tests of the
    website build and the map. Not run: the rest of the app suite, which is too slow in the cloud. Left out on purpose: his small
    box "Checking for updates" (#1222), which comes with 1.1.0.
+   Left out on purpose: 6f98a60455 (smaller pages), it comes with 1.1.0. If step 2 or 3 fails on page size (the limit is 16 KB gzip; the
+   largest of 160 sampled pages is 13.1 KB), that commit is the cure: stop and ask, the cloud adds it in a few minutes.
 2. [Mac] In a clean worktree of that branch: the whole app suite, then the two builds of Step 7, item 6 as `v1.0.0`'s own
    release-by-hand.md has them, on `r-b533cb47afd5` (look first that this release is still on the Mac). Start in the morning,
    never across midnight: drawing takes up to twice as long with the switches, on a build without T1643's speedups.
