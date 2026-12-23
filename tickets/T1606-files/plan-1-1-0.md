@@ -12,7 +12,7 @@ the December book and the Mac data build. Stocking follows as 1.2.0.").
 - Staging keeps rc.1's site: a push to main does not deploy while 1.1.0 has no final tag (`deploy/staging/ci-commit.sh`).
 
 ## 1. What goes in
-Seen on GitHub December 22, 5 PM. Look again before each step. The order to merge is kept by the cloud thread that runs the queue.
+Seen on GitHub December 22, 6 PM. Look again before each step. The order to merge is kept by the cloud thread that runs the queue.
 
 | Group | What | Waits for |
 |---|---|---|
@@ -31,7 +31,7 @@ answered by the cutoff. A fix that waits for words may not go in with words he h
 
 **Kept out on purpose:**
 - #1209 (T1714, T1715): it changes the release and deploy tools. Merge it after `v1.1.0`, so this release runs on tools rc.1 proved.
-- The code structure work: its own report says after 1.1.0.
+- Code structure fixes 1, 2 and 5: they merge only after main is in release/1.1.0 (part 2). 3, 4 and 6 may go in if merged by the cutoff.
 - Dependabot PRs: never during a release (W70). #1136 #1139 #1140 #1205: our own tools, no need to wait for them.
 - Stocked lakes (T200), and audit findings he has not gone through: 1.2.0.
 
