@@ -37,11 +37,13 @@ export function dotPicture(models: readonly WaterModel[], region: number, box: B
     svg: `<svg class="dots" viewBox="${-pad} ${-pad} ${cw + 2 * pad} ${ch + 2 * pad}" role="img" aria-labelledby="rm-t"><title id="rm-t">Map of B.C. fishing Region ${region}: one dot for each of its ${waters} waters</title><path d="${path}"/></svg>` };
 }
 
-/** the search's names file for a region, by name: [name, path] and, for a renamed water, [name, path, [former names]] */
-export function namesFile(ws: readonly WaterModel[], pathOf: (m: WaterModel) => string, former: ReadonlyMap<string, readonly string[]> = new Map()): string {
+/** the search's names file for a region, by name: [name, path]; for a renamed water, [name, path, [former names]]; (T1705) for
+ *  one of several waters with that name, [name, path, [former names, or none], where it is] (`where`: "near Okanagan Falls") */
+export function namesFile(ws: readonly WaterModel[], pathOf: (m: WaterModel) => string, former: ReadonlyMap<string, readonly string[]> = new Map(),
+                          where: (m: WaterModel) => string | null = () => null): string {
   return JSON.stringify([...ws].sort((a, b) => a.name.localeCompare(b.name, "en")).map((m) => {
-    const f = former.get(m.id);
-    return f && f.length ? [m.name, pathOf(m), [...f]] : [m.name, pathOf(m)];
+    const f = former.get(m.id) ?? [], w = where(m);
+    return w ? [m.name, pathOf(m), [...f], w] : f.length ? [m.name, pathOf(m), [...f]] : [m.name, pathOf(m)];
   }));
 }
 
@@ -78,7 +80,7 @@ function draw(){
   for(var i=0;i<names.length;i++){
     var e=names[i],best=rank(e[0],v),label=e[0],fm=e[2]||[];
     for(var j=0;j<fm.length;j++){var r=rank(fm[j],v);if(r<best){best=r;label=e[0]+" (formerly "+fm[j]+")";}}
-    if(best<3)g[best].push([label,e[1]]);
+    if(best<3)g[best].push([label+(e[3]?" ("+e[3]+")":""),e[1]]);
   }
   var all=g[0].concat(g[1],g[2]),hits=all.slice(0,8);
   if(!hits.length){show("No water found.");return;}
