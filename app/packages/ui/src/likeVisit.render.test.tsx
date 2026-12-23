@@ -1,6 +1,6 @@
 /** T51: what the "Days like your visit" strip draws (whole), and the hook: last fetched at once, fresh when online. */
-import { afterEach, describe, expect, it } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { spotOf, type LikeFetched, type LikeSources, type VisitSpot } from "@app/data/spots";
 import { likeVisitView, useLikeVisit, type LikeVisitView } from "./likeVisit";
 import type { Connectivity } from "./imagery";
@@ -141,6 +141,23 @@ describe("useLikeVisit", () => {
     await act(async () => { tell(true); });
     await settle();
     expect(container.textContent).toBe("Forecast checked just now.|94%");
+  });
+
+  it("(T1701) left open past midnight: the days are named for the new day, and the forecast is asked for again", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(NOW);
+      let asked = 0;
+      const store = { read: () => null, write: () => {} };
+      const sources: LikeSources = { weather: { ahead: async () => { asked++; return FETCHED.weather; } } };
+      const { result } = renderHook(() => useLikeVisit(spot, sources, store));
+      await settle();
+      expect([result.current!.days![0]!.top, result.current!.days![0]!.date, asked]).toEqual(["Today", "2026-10-22", 1]);
+      vi.setSystemTime(NOW + 86_400_000);
+      await act(async () => { vi.advanceTimersByTime(60_000); });
+      await settle();
+      expect([result.current!.days![0]!.top, result.current!.days![0]!.date, asked]).toEqual(["Today", "2026-10-23", 2]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("offline: the last fetched, at once, and says offline with its age", async () => {

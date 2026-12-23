@@ -1,22 +1,24 @@
 import type { StationId } from "@app/data";
 import { describe, expect, it, vi } from "vitest";
 import { START_NOTICE_WORDS } from "@app/ui";
-import { applyAppLink, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, type OpenRequest } from "./appLinkOpen";
 
 const D0 = { day: null, past: false, horizon: null };
 const P0 = { regs: { tab: "keep" as const, sheet: null, scroll: 0 }, who: null, whole: false };
-const run = (o: Parameters<typeof applyAppLink>[0], prev: OpenRequest | null = null) => {
+/** `req.n`: how many asks after the last one (1: the next) */
+const run = (o: Parameters<typeof applyAppLink>[0]) => {
   const setTheme = vi.fn(), setWho = vi.fn(), setNotice = vi.fn();
   let req: OpenRequest | null = null;
-  applyAppLink(o, { setTheme, setWho, setNotice, setOpenRequest: (f) => { req = f(prev); } });
+  const last = nextAsk();
+  applyAppLink(o, { setTheme, setWho, setNotice, setOpenRequest: (f) => { const r = f(); req = { ...r, n: r.n - last }; } });
   return { setTheme, setWho, setNotice, req: req as OpenRequest | null };
 };
 
 describe("(T1034, T1035) a tapped link in the app", () => {
   it("its theme is applied, its part and view reach the open request, and the count moves on", () => {
-    const { setTheme, req } = run({ item: "gnis:3062" as never, view: "map", part: 2, theme: "dark", ...D0, ...P0 }, { item: "x", n: 4 });
+    const { setTheme, req } = run({ item: "gnis:3062" as never, view: "map", part: 2, theme: "dark", ...D0, ...P0 });
     expect(setTheme).toHaveBeenCalledWith("dark");
-    expect(req).toEqual({ item: "gnis:3062", view: "map", part: 2, day: null, horizon: 0, regs: P0.regs, n: 5 });
+    expect(req).toEqual({ item: "gnis:3062", view: "map", part: 2, day: null, horizon: 0, regs: P0.regs, n: 1 });
   });
   it("(T1516) a water's Conditions link names its gauge: it reaches the open request, and none names none", () => {
     expect(run({ item: "gnis:3062" as never, view: "conditions", part: null, theme: null, pick: "08MH024" as StationId, ...D0, ...P0 }).req)
@@ -68,17 +70,17 @@ describe("(T1038) the notice line", () => {
 describe("(T1038) a link with a day and no water or box", () => {
   it("asks the Shell for the map on that day and horizon; no theme or angler is read off it", () => {
     const XMAS = new Date(2026, 11, 24, 12);
-    const r = run({ home: true, day: XMAS, past: false, horizon: 3 }, { item: "x", n: 2 });
+    const r = run({ home: true, day: XMAS, past: false, horizon: 3 });
     expect([r.req, r.setTheme.mock.calls.length, r.setWho.mock.calls.length])
-      .toEqual([{ item: null, home: true, day: XMAS, horizon: 3, n: 3 }, 0, 0]);
+      .toEqual([{ item: null, home: true, day: XMAS, horizon: 3, n: 1 }, 0, 0]);
   });
 });
 
 describe("(T1572) a shared spot's link in the app", () => {
   it("is a request of its own: the spot, no day, no water, no theme and no notice", () => {
     const spot = { lat: 49.5, lon: -123.25, name: "Bar", note: "", date: "", visits: [] };
-    const r = run({ spotLink: spot, day: null, past: false, horizon: null }, { item: "x", n: 4 });
-    expect(r.req).toEqual({ item: null, spot, n: 5 });
+    const r = run({ spotLink: spot, day: null, past: false, horizon: null });
+    expect(r.req).toEqual({ item: null, spot, n: 1 });
     expect([r.setTheme.mock.calls.length, r.setWho.mock.calls.length, r.setNotice.mock.calls.length]).toEqual([0, 0, 0]);
   });
   it("a link that could not be read is a request with a null spot", () => {
