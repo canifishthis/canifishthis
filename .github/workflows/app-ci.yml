@@ -234,7 +234,8 @@ jobs:
   phone-ios:
     needs: changes
     if: needs.changes.outputs.phone == 'true'
-    runs-on: macos-latest
+    # an Intel Mac by name: GitHub is short of the Apple ones behind macos-latest, and cancels a job that got none
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
