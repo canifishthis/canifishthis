@@ -16,6 +16,8 @@ Affects: data, both apps
 - [x] 2026-12-23 — which look: he picked "b" on the findings page (q-words-55): amber stripes and a solid edge, with the amber note and the
   words as sent.
 - [x] 2026-12-23 — thin ice at 20 lakes and the mercury warning at Pinchi Lake: "yes" to "Yes, show both" (q-words-56).
+- [x] 2026-12-23 — "the rubble creek looks good", 12:32 AM Vancouver, to the post that showed look B and quoted the note's new sentence
+  "Only part of this water is in the area."
 
 ## Built
 - The book, printed p.21: "NOTICE TO ANGLERS The area known as the Rubble Creek Landslide Hazard Area is a high risk slide area. People who fish
