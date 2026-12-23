@@ -440,7 +440,7 @@ export function Shell(p: ShellProps) {
     // (T1572) a shared spot's link: asked about over the screen the reader is on (null: a link that could not be read, said plainly)
     else if (openReq.spot !== undefined) setLinkedSpot({ spot: openReq.spot, n: openReq.n });
     // (T605) a region page's `/?fit=` tapped on the phone: the browse map, framed on the region's box
-    else if (openReq.fit) { go({ type: "close" }); nav.toTab("map"); search.landOnBox(openReq.fit); }
+    else if (openReq.fit) { go({ type: "close" }); nav.toTab("map"); const box = openReq.fit; nav.afterClose(() => search.landOnBox(box)); }
     // (T1194) a gauge's page link: the Conditions map, that gauge's own page over it (Back is the map), as the web's `?gauge=` opens
     else if (openReq.gauge) { go({ type: "close" }); nav.toTab("conditions"); go(openGauge(openReq.gauge as StationId)); }
     // (T1038) a `/?date=` link: the browse map (on the day set above), as the web's browse start opens
@@ -697,7 +697,7 @@ export function Shell(p: ShellProps) {
                      waterCamera={waterCamera} fishImages={p.fishImages}
                      mapDay={mapDay} onDay={setMapDay}
                      // (T1297) the Info tab's "Show on map": the browse map framed on a box, as a region page's "Open the map" does (line ~419)
-                     onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); search.landOnBox(box); }}
+                     onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); nav.afterClose(() => search.landOnBox(box)); }}
                      // (T1378) the water map's Layers button: the water's own sheet (the ground rows, Map / Satellite / Corridors, and the water's switches: Spots, Private, Obstacles)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
                      // (T1266) a tap before the map is painted is not its first report

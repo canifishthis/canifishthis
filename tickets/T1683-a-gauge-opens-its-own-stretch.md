@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1683 | A gauge opens the stretch of river it stands on | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (proof of each: its page of findings). Dawson confirmed each one there on 2026-12-22 ("yes" to every row
