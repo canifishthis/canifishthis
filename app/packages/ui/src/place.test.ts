@@ -50,6 +50,7 @@ function release(secs: Sec[], mids: Record<number, number>, runs: PartLine[] = r
     navRows: async () => nav,
     sectionPart: async (_o, sid) => secs.find((s) => s.h === sid)?.part ?? null,
     partLines: async () => runs,
+    entriesShown: async () => parts.length,
     sectionLine: async (h) => line(h),
     sectionAt: async (blk, m) => (blk === BLK ? secs.find((s) => s.from <= m && m < s.to)?.h ?? null : null),
   };

@@ -109,8 +109,8 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
     return ord === null ? null : (await store.parts(ord)).length;
   } : undefined), [loader]);
   // (T1140) a plain link to a water of several parts lands on its Map, the list of parts open (the web's start link's rule)
-  const plainMap = useMemo(() => (loader ? async (item: ItemId) => plainLandsOnMap(await loadRegsStore(loader), item) : undefined),
-                           [loader]);
+  const plainMap = useMemo(() => (loader ? async (item: ItemId) => plainLandsOnMap(placeReads(await loadRegsStore(loader), loader), item)
+                                             : undefined), [loader]);
   const placeMissed = useCallback((at: ItemId, why: keyof typeof PLACE_MISSED_WORDS) => setMissed({ item: at, why }), []);
   useEffect(() => { if (missed && missed.item !== item) setMissed(null); }, [item, missed]);
   const placeNote = missed?.item === item && missed ? PLACE_MISSED_WORDS[missed.why] : null;
