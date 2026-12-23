@@ -22,16 +22,24 @@ export function useWaterFacts(source: WaterSource, ord: number | null): Async<Wa
   }, `waterfacts:${sourceKey(source)}:${ord}`, ord !== null);
 }
 
+/** (T1658) An item's facts; `whole`: they are the WHOLE lake's, by this name, and the item is a part of it. */
+export type ItemFacts = WaterFactsOf & { readonly whole?: string };
+
 /**
  * (T1332) THE FACTS OF A WATER BY ITS ITEM: the release's ord of `item` (`store.itemOrd`), then `useWaterFacts`'s read. No
  * store (a source with no release), no item or an item the release does not hold: null, nothing to show.
+ * (T1658) A PART OF A SPLIT LAKE (Kootenay Lake — Main Body) has the facts of the lake: they are kept by the lake's own item,
+ * which search and a tap never open, so its parts seemed to have no fish and no boat launch. `whole` names the lake, and
+ * the page says so (`INFO_CARD_WORDS.wholeLake`).
  */
 export function useItemFacts(source: WaterSource, store: RegsStore | null, item: string | null,
                              /** (T1682) a new number asks again (`useAskAgain`) */
-                             retry = 0): Async<WaterFactsOf | null> {
+                             retry = 0): Async<ItemFacts | null> {
   return useAsync(async () => {
     const ord = store && item !== null ? await store.itemOrd(item) : null;
     const f = ord === null ? null : await source.waterFacts();
-    return f === null || ord === null ? null : f.of(ord);
+    if (f === null || ord === null || !store) return null;
+    const whole = await store.wholeWater(ord);
+    return whole ? { ...f.of(whole.ord), whole: whole.name } : f.of(ord);
   }, `itemfacts:${sourceKey(source)}:${item}:${store ? "store" : "none"}${retry ? `#${retry}` : ""}`, item !== null);
 }
