@@ -26,7 +26,9 @@ export function NetBanner({ palette, onPress, card = false }: {
   const { mode } = useNet();
   const loading = useLiveLoading();
   const text = netBanner(mode, PHONE ? { live: loading } : {});
-  const [closed, close] = useNetBannerClosed(text === null ? null : mode.offline ? "offline" : "slow");
+  const kind = mode.offline ? "offline" as const : "slow" as const;
+  // the line's own state, asked of the same rule as if something were loading
+  const [closed, close] = useNetBannerClosed(text === null ? null : kind, netBanner(mode, PHONE ? { live: true } : {}) === null ? null : kind);
   if (!text || closed) return null;
   // a phone's More has no Data setting to open: the bar is words only
   const press = PHONE ? undefined : onPress;

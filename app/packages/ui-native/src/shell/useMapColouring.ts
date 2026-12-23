@@ -39,7 +39,7 @@ export const HANDOVER_Z = FIELD_HANDOVER_Z;
 
 export function useMapColouring({ source, feed, status, pairing, tiles, layerStore, attribution, mapTab, mapDay,
                                   epoch, settled = true, gearSettled = settled, salmonOnDemand = false,
-                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse" }: {
+                                  runTiming = null, runSpeciesStore = null, initialHorizon = 0, infoAsked = false, frontMap = "browse", searching = false }: {
   /** (T369 D10) the Conditions horizon it opens on (the address's, a recreated activity's); Now when absent. */
   initialHorizon?: Horizon;
   source: WaterSource; feed?: GaugeFeed; status: StatusSource | null; pairing: PairingInput | null;
@@ -61,6 +61,8 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   /** (T1411) the map in front: a water's page over the browse map ("water"), else the browse map; each map's corridor
    *  scene is its own camera's (`useCorridors`) */
   frontMap?: CorridorMap;
+  /** (T1733) Search is open: its rows wear the Map tab's status on every tab, so they ask for the salmon the Map tab asks for. */
+  searching?: boolean;
   /** (T261) Where the Runs tab's species are kept between visits (`openRunSpeciesStore`). */
   runSpeciesStore?: RunSpeciesStore | null;
   /**
@@ -222,10 +224,11 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * composed with the live feed, the answer the map paints). A phone hands the salmon over whatever the toggle says.
    */
   // (T1029 Q6, T1091) the salmon head, read once for both: the book's halves and this cue
-  const salmonHead = useSalmonHead({ source, paired, statusOk, mapTab: mapTab === "map", settled });
+  const salmonTab = mapTab === "map" || searching;
+  const salmonHead = useSalmonHead({ source, paired, statusOk, mapTab: salmonTab, settled });
   const finfishCue = useFinfishCue({ head: salmonHead, day: mapDay,
-                                     enabled: salmonOnDemand && mapTab === "map" && layers.effective.water === "regulations" });
-  const salmon = useSalmonColour({ source, paired, statusOk, mapTab: mapTab === "map", day: mapDay, settled,
+                                     enabled: salmonOnDemand && (searching || (mapTab === "map" && layers.effective.water === "regulations")) });
+  const salmon = useSalmonColour({ source, paired, statusOk, mapTab: salmonTab, day: mapDay, settled,
                                    onDemand: salmonOnDemand, wanted: regsLayer === "salmon" || finfishCue });
   const salmonOffered = salmon.offered && layers.effective.water === "regulations";
   // (T182) on the web the first Salmon press reads the file: the map stays Standard (the toggle says Loading) until it is in
@@ -260,7 +263,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    *  lake mode on Depth), so the answer is held exactly while it is asked */
   const depthAsked = mapTab === "runs" && mm.modes.lake === "surveyed";
   /** (T1296) `fine`: the Depth key adds the shallow lakes' line and steps (only on the Depth map, only while the map draws them) */
-  const depthSegment = { has: hasDepth, file: lakeColour.file, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
+  const depthSegment = { has: hasDepth, file: lakeColour.file, again: lakeColour.again, sheets: lakeFeed?.facts.sheets ?? 0, fine: depthAsked && depthFineDrawn };
   // (T1296) every start or stop of the asking drops the answer (Depth picked or left, the tab changed, the pairing lost): the
   // next ask starts afresh, and a late answer that landed while not asked never lights the line on the way back
   useEffect(() => { noteDepthFine(false); }, [depthAsked]);

@@ -16,7 +16,7 @@ import { Text } from "../Text";
 import { Pressable } from "../Pressable";
 import { contactVM, diagnosticRows, emailProblem, mailtoUrl, MENU_WORDS, PRIVACY_URL, REPORT_LIMITS, REPORT_REASONS, reportMessage, reportPreview, type DiagKey,
          type Diagnostics, type ReportReason } from "@app/core";
-import { useReportSend, type ReportDrafts, type ReportSender } from "@app/ui";
+import { useDraft, useReportSend, type ReportDrafts, type ReportSender } from "@app/ui";
 import { Button } from "../Button";
 import { Choice } from "../Sheet";
 import { CAPPED_SCALE, TYPE } from "../type";
@@ -49,6 +49,8 @@ export function ReportPage({ diagnostics, contact, palette, sender = null, draft
     if (drafts && !done) drafts.keep(at, { reason, what, email, mayContact, off });
   }, [drafts, at, done, reason, what, email, mayContact, off]);
   const [shareFailed, setShareFailed] = useState(false);
+  // (T1698) no restart onto an update while a report is being written (sent, or kept to send later: it is done)
+  useDraft(!done && ((what.trim() !== "" && what !== (at.ask ?? "")) || email.trim() !== ""));
   const rows = useMemo(() => diagnosticRows(diagnostics), [diagnostics]);
   const on = useMemo(() => Object.fromEntries(rows.map((r) => [r.k, !off[r.k]])) as Partial<Record<DiagKey, boolean>>,
                      [rows, off]);

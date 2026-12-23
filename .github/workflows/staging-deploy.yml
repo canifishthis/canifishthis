@@ -116,16 +116,17 @@ jobs:
           (umask 077; printf '%s' "$RUN_TOKEN" > app/workers/feeds/.run-token)
           deploy/staging/feeds.sh
 
-  # site-all.sh: its cheap checks, the web export, the SEO build and its refusals, site.sh, the staging smoke
+  # site-all.sh --pages: its cheap checks, the web export, the SEO build and its refusals; then site.sh: the deploy, the staging smoke
   # An rc's site waits for its worker, and a red worker (its tests, the pieces gate, REPORT_SALT) stops it (W46). Main's
   # site has no worker to wait for.
   site:
     needs: [tag, access, feeds-worker]
     if: "!cancelled() && needs.tag.outputs.deploy == 'true' && needs.access.result == 'success' && (needs.tag.outputs.rc != 'true' || needs.feeds-worker.result == 'success')"
     concurrency: { group: staging-deploy-site, cancel-in-progress: false }
+    # actions: a finished build stored by an earlier run (site-store.py)
+    permissions: { contents: read, actions: read }
     runs-on: ubuntu-latest
-    # rc1 of 1.1.0 (2026-12-21) was stopped at 60 min with 9,000 of 19,777 water pages made: this runner's 4 cores give one render
-    # thread, ~330 s per 1,000 pages, ~110 min for all of them; then the upload and the smoke
+    # (T1643) about 40 to 55 min for the pages on this runner's 4 cores (its CPUs differ about 1.6x), then the upload and the smoke
     timeout-minutes: 180
     environment: staging
     steps:
@@ -138,24 +139,62 @@ jobs:
       - uses: ./.github/actions/app-setup
       - name: rclone
         run: sudo apt-get install -y --no-install-recommends rclone
-      - name: Staging site (ci-release.sh, then deploy/staging/site-all.sh)
+      - name: The live staging release, from R2 (deploy/staging/ci-release.sh)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+        run: |
+          : "${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID is not set}" "${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY is not set}" "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID is not set}"
+          export RCLONE_CONFIG_R2_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY
+          export RCLONE_CONFIG_R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
+          deploy/staging/ci-release.sh
+      # (T1643 step 1, owner 2026-12-21: "step 1 if nothing changed") a finished build of the same commit, data, day and settings
+      # is used again: a deploy run again after a failed upload or smoke draws no page. All else is a full build, and says why
+      - id: store
+        name: A finished build of exactly this (deploy/staging/site-store.py)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        # an rc tag from before T1643 has no such script: its own site-all.sh does it all, in the deploy step below
+        run: |
+          if [[ ! -f deploy/staging/site-store.py ]]; then echo "::notice::this commit is from before T1643: no build is reused or stored"; exit 0; fi
+          python3 deploy/staging/site-store.py find
+      # one that cannot be fetched is said by the next step, which then builds
+      - if: steps.store.outputs.run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: "${{ steps.store.outputs.name }}", run-id: "${{ steps.store.outputs.run }}", github-token: "${{ github.token }}", path: app/dist/site-store }
+      - id: pages
+        if: steps.store.outputs.day != ''
+        name: The site's pages (deploy/staging/site-all.sh --pages)
+        env:
+          SITE_DAY: "${{ steps.store.outputs.day }}"
+          STORED: "${{ steps.store.outputs.run }}"
+          # its first checks start the Chrome the smoke needs: this runner's own, with software GL (no GPU here), as store-shots.yml
+          CHROME: /usr/bin/google-chrome
+          CHROME_FLAGS: --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --disable-dev-shm-usage
+        run: |
+          rm -f app/dist/site-store/used
+          deploy/staging/site-all.sh --pages ${STORED:+--stored}
+          if [[ -f app/dist/site-store/used ]]; then echo "keep=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if python3 deploy/staging/site-store.py pack; then echo "keep=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::the finished build could not be packed (above): it is deployed, not stored"; rm -rf app/dist/site-store; fi
+      # kept before the deploy: what fails after this does not draw the pages again. Failing to keep it is shown, and stops nothing
+      - if: steps.pages.outputs.keep == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "${{ steps.store.outputs.name }}", path: app/dist/site-store, retention-days: 1, compression-level: 0, overwrite: true, if-no-files-found: error }
+      - name: Deploy and smoke (deploy/staging/site.sh)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          RCLONE_CONFIG_R2_TYPE: s3
-          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
-          # the staging smoke opens the site in Chrome: this runner's own, with software GL (no GPU here), as store-shots.yml
+          BUILT: "${{ steps.store.outputs.day }}"
           CHROME: /usr/bin/google-chrome
           CHROME_FLAGS: --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --disable-dev-shm-usage
         run: |
           : "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is not set}" "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID is not set}"
-          : "${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID is not set}" "${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY is not set}"
-          export RCLONE_CONFIG_R2_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY
-          export RCLONE_CONFIG_R2_ENDPOINT=https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com
-          deploy/staging/ci-release.sh
-          deploy/staging/site-all.sh
+          if [[ -n $BUILT ]]; then deploy/staging/site.sh; else deploy/staging/site-all.sh; fi
 
   # (T1493 step 0) one gate-log line per job of this run (scripts/gate_log.py: seconds, result, attempt), as a table on the
   # run's summary page and kept 90 days, so the staging deploy's time is measured like the CI areas'. Measurement only: no

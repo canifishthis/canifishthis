@@ -20,7 +20,7 @@ import { labelled,
   percentileOk, PERCENTILE_PRESETS, reportOnce, type AlertDirection, type AlertQuantity, type AlertReading, type AlertThreshold, type GaugeAlertRule,
 } from "@app/core";
 import type { WaterSource } from "@app/data";
-import { alertNow, useAlertContext, useAlertRecord, useNotifications, type AlertRecord, type NotificationsVM } from "@app/ui";
+import { alertNow, useAlertContext, useAlertRecord, useDraft, useNotifications, type AlertRecord, type NotificationsVM } from "@app/ui";
 import { Text } from "./Text";
 import { Button } from "./Button";
 import { Chip } from "./Chip";
@@ -150,6 +150,7 @@ export function AlertEditor({ palette, source, gauge, onSave, onCancel }: {
   /** `seen`: the reading the editor showed, with its own time (null: none): the side of the line the alert starts on */
   onSave: (r: AlertDraft, seen: AlertReading | null) => void | Promise<void>; onCancel: () => void;
 }) {
+  useDraft(true);                              // (T1698) no restart onto an update while the form is open
   const quantities = gauge.quantities?.length ? gauge.quantities : [gauge.quantity];
   const [quantity, setQuantity] = useState<AlertQuantity>(gauge.quantity);
   const [direction, setDirection] = useState<AlertDirection>("above");
