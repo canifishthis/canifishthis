@@ -57,6 +57,7 @@ export declare function openReportRefusedStore(): { read(): string | null; write
 export declare function openCrashSettingStore(): { read(): string | null; write(text: string): void };
 /** (T1214) The "Zoom buttons" switch ("on" | "off"; nothing stored = off), as whole text. */
 export declare function openZoomButtonsStore(): { read(): string | null; write(text: string): void };
+export declare function openThemeStore(): { read(): string | null; write(text: string): void };
 /** (T1458) The "Units" choice ("metric" | "imperial"; an older "feet" is imperial), as whole text. */
 export declare function openUnitsStore(): { read(): string | null; write(text: string): void };
 /** (T1584) Which one-time clear of Mapbox's map cache ran on this phone, as whole text. */
@@ -71,6 +72,8 @@ export declare function openCrashPendingStore(): { read(): string | null; write(
 export declare function openInstallIdStore(): { read(): string | null; write(text: string): void };
 /** (T739) The push token last sent to our worker ({platform, token, env, url}, or empty), as whole text; device-only. */
 export declare function openPushStore(): { read(): string | null; write(text: string): void };
+/** (T1603) whether a new install has answered the first download's page; on a phone `read` and `hadInstall` throw when the file cannot be read */
+export declare function openFirstStartStore(): { read(): string | null; write(text: string): void; hadInstall(): boolean };
 /** (T1386) the Mapbox usage switch's last answer */
 export declare function openMapGuardStore(): { read(): string | null; write(text: string): void };
 /** (T254) The Data setting for low-bandwidth mode ("auto" | "on" | "off"), as whole text. */
@@ -81,4 +84,4 @@ export declare function openRunSpeciesStore(): { read(): string | null; write(te
 export declare function openNotifyStore(): { read(): string | null; write(text: string): void; keepAside(text: string): void };
 /** (T741) The background check's last copy of `obs.json`, the release manifest or the version file, with its ETag
  *  (`fetchObs`'s `held`, `conditionalJson`): a cache file on a phone. */
-export declare function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void };
+export declare function openHeldCopyStore(what: "obs" | "manifest" | "version"): { read(): string | null; write(text: string): void; drop(): void };

@@ -39,3 +39,19 @@ describe("the foot line's picker and Key chip", () => {
     }
   });
 });
+
+/** (T1655, owner 2026-12-19 "could we not have key being skinnier on desktop then ?") a desktop's narrow key beside the centred card */
+import { DESK_KEY_LEAST, DESK_KEY_WIDTH, deskKeyBeside } from "./FootLine";
+import { LEGEND_CARD_WIDE } from "../Chrome";
+
+describe("(T1655) a desktop's narrow key stands beside the centred card where there is room", () => {
+  // a 1280 and a 1512 window less the 92 px nav rail
+  it("beside the Conditions day tiles at 1280 wide (narrower than its widest), at its widest at 1512", () => {
+    expect(deskKeyBeside(1188, LEGEND_CARD_WIDE)).toBe(1188 / 2 - LEGEND_CARD_WIDE / 2 - 8 - FOOT_EDGE);
+    expect(deskKeyBeside(1188, LEGEND_CARD_WIDE)).toBeGreaterThanOrEqual(DESK_KEY_LEAST);
+    expect(deskKeyBeside(1420, LEGEND_CARD_WIDE)).toBeGreaterThanOrEqual(DESK_KEY_WIDTH);
+  });
+  it("over the Facts runs card (988 px), which leaves no room beside it", () => {
+    expect(deskKeyBeside(1420, 988)).toBeLessThan(DESK_KEY_LEAST);
+  });
+});

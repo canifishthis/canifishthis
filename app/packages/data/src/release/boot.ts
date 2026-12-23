@@ -30,7 +30,7 @@ import { sha256Hex } from "../sha256";
 import { tilesPaired, TILE_KEYS_FILE, type TileKeysMap } from "../tileKeys";
 import type { WaterSource } from "../index";
 import type { SourceOptions } from "./source";
-import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, sweepStore,
+import { bigFiles, dataFiles, dropSpentPack, heldFrom, heldManifest, heldPath, install, installBytes, pointerFor, POINTER as POINTER_PATH, PREVIOUS, prune, readHeld, REFUSED, roomBytes, sameSet, sweepMaps, sweepStore,
          synopsisPath, writeHeld, type LookBytes, type Progress, type ReleaseFs } from "./install";
 import { rawFetch } from "./assets";
 import type { Rebuild } from "./patch";
@@ -45,7 +45,8 @@ import type { Region } from "../pack.generated";
 export interface ReleasePlatform {
   releaseOpener(at: { wasmBase: string; installed: (name: DbName) => { dir: string; file: string } | null; net?: Net | null }): Opener;
   releaseCache(name?: string): Promise<{ readonly kind: string; get(url: string): Promise<Uint8Array | null>;
-                                         put(url: string, bytes: Uint8Array): Promise<void> }>;
+                                         put(url: string, bytes: Uint8Array): Promise<void>;
+                                         keepOnly?(urls: readonly string[]): Promise<void> }>;
   releaseSource(m: Manifest, at: { base: string; cache: Awaited<ReturnType<ReleasePlatform["releaseCache"]>>;
                                    held: Held | null; fetch?: typeof fetch; net?: Net | null }): ReleaseSource;
   device(fetchImpl?: typeof fetch, bg?: BackgroundNative | null): {
@@ -210,7 +211,8 @@ export function queueItems(m: Manifest, held: Held | null, base: string): BgItem
   return [
     ...dataFiles(m, held).map((f) => ({ url: `${base}${f.url}`, file: "data", bytes: f.e.bytes, path: f.path, whole: true })),
     // (T1447) the tiles' patch in place of the archive when one rebuilds it from the held tiles
-    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path }; }),
+    ...bigFiles(m, held).map((b) => { const q = b.patch ?? b; return { url: `${base}${q.url}`, file: b.file, bytes: q.e.bytes, path: q.path,
+      ...(b.patch ? { instead: `${base}${b.url}` } : {}) }; }),
   ];
 }
 
@@ -223,6 +225,12 @@ export interface RolledBack { refused: string | null; using: string | null; reas
 
 export class BootError extends Error {
   constructor(message: string, readonly firstRunOffline = false) { super(message); }
+}
+
+/** (T251) The manifest asks for a newer app than this one, and nothing is held to open: `needsApp` is the version it asks
+ *  for (T1175: the boot screen offers Update only for a store build that reaches it). */
+export class AppTooOldError extends BootError {
+  constructor(readonly needsApp: string) { super(UPDATE_WORDS.row.appTooOld); }
 }
 
 /** (T722 F9) A release download that will not fit on the phone: its message is the reader's words (`spaceLine`). */
@@ -332,6 +340,8 @@ export async function provenDefect(e: unknown, fs: ReleaseFs, h: Held): Promise<
 
 export async function bootRelease(o: BootOptions): Promise<Booted> {
   const f = o.fetch ?? fetch;
+  const gate = (m: Manifest) => (o.appVersion ? releaseAllowed(m.minAppVersion, o.appVersion) : { ok: true as const });
+  const refuseIfTooOld = (m: Manifest) => { const g = gate(m); if (!g.ok) throw new AppTooOldError(g.need); };
   const dev = o.platform.device(f, o.background ?? null);
   o.onStage?.("manifest");
 
@@ -342,7 +352,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     const m = o.net ? await resilientManifest(o.manifestUrl, f, o.net) : await loadManifest(o.manifestUrl, undefined, f);
     // (T1465) the data can be ahead of the site (a data release lands before the site deploy): a release that asks for
     // a newer app than this page is never opened, and the page says so (the same words as a phone's)
-    if (o.appVersion && !releaseAllowed(m.minAppVersion, o.appVersion).ok) throw new BootError(UPDATE_WORDS.row.appTooOld);
+    refuseIfTooOld(m);
     const readable = readsRelease(m, "web");
     if (!readable.ok) throw new UnreadableError(readable.reason);
     const cache = await o.platform.releaseCache();
@@ -360,8 +370,11 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
       paint = await loader.paint();
     }
     const tileKeys = await keys;
-    const held: Held = { tiles: m.tiles.current?.id ?? null, basemap: m.basemap?.id ?? null,
-                         assets: m.tiles.assets?.id ?? null, release: m.data_release, files: {} };
+    // (T1706) the release opened: the files of the ones before it go (each release is its own urls, up to 65 MB, and none was
+    // ever deleted). Not waited for. A tab still open on an older release downloads again what it needs
+    void cache.keepOnly?.(Object.values(m.files).flatMap((x) => (x ? [`${o.releaseBase}${x.url}`] : []))).catch(reportFailure);
+    // (T1692) the whole set, as the install names one: with its files left out, the release in use read as a new one
+    const held = pointerFor(m);
     const stage = async (next: Manifest, onProgress?: (p: Progress) => void): Promise<StageOutcome> => {
       if (sameSet(pointerFor(next), pointerFor(m))) return { kind: "in-use" };
       const r = readsRelease(next, "web");
@@ -407,7 +420,6 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   const latest = await timeout(loadManifest(o.manifestUrl, undefined, f), o.manifestTimeoutMs ?? 5000)
     .catch((e: unknown) => { unread = e instanceof Error ? e.message : String(e); return null; });
   if (unread) console.warn(`[boot] the manifest could not be read: ${unread}`);
-  const allowed = (m: Manifest) => !o.appVersion || releaseAllowed(m.minAppVersion, o.appVersion).ok;
   /** (T403) Can this app read the set `h` holds? (a manifest that will not read is openSet's to refuse) */
   const heldReads = async (h: Held) => {
     const hm = await heldManifest(dev.fs, h).catch(() => null);
@@ -419,7 +431,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     // opened, then pruned, as an update's); without a manifest this app reads, the start fails and says why
     console.warn(`[boot] ${stale.reason}: the manifest's set is installed before the map opens`);
     if (!latest) throw new BootError(`${stale.reason}, and the manifest could not be read (${unread ?? "no answer"})`, true);
-    if (!allowed(latest)) throw new BootError(UPDATE_WORDS.row.appTooOld);
+    refuseIfTooOld(latest);
     const fresh = readsRelease(latest, "phone");
     if (!fresh.ok) throw new UnreadableError(`${stale.reason}; and the manifest's ${fresh.reason}`);
     const old = held;
@@ -436,7 +448,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   }
   if (!held) {
     if (!latest) throw new BootError(`first run: the manifest could not be read (${unread ?? "no answer"})`, true);
-    if (!allowed(latest)) throw new BootError(UPDATE_WORDS.row.appTooOld);
+    refuseIfTooOld(latest);
     const fresh = readsRelease(latest, "phone");
     if (!fresh.ok) throw new UnreadableError(fresh.reason);
     // (T722 F9) before anything is queued or downloaded: a download that will not fit says so
@@ -445,9 +457,10 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     // later still fetches all of them (the data files too, T912: one path with an update's); on mobile data the reader's
     // setting decides first (ask / go / wait for Wi-Fi)
     const queue = (metered: boolean) => handOver(latest, null, metered);
-    if (dev.background) await o.beforeBackground?.().catch(() => {});
     let metered = true;
     const choice = o.mobileData ? await o.mobileData.decide(installBytes(latest, null)) : "go";
+    // (T1603) after the reader's answer (a download now, or on Wi-Fi): the leave to notify is about its progress
+    if (dev.background) await o.beforeBackground?.().catch(() => {});
     console.info(`[download] mobile data: ${choice} (${installBytes(latest, null)} bytes)`);
     if (choice === "wifi" && o.mobileData) {
       metered = false;
@@ -554,6 +567,8 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
   // (T1590) what a stage stopped part way left in the store, that no record names: deleted before any stage starts (a
   // record that cannot be read deletes nothing, said); a failure is reported and the boot goes on
   await sweepStore(dev.fs).catch((e: unknown) => { reportFailure(e); });
+  // (T1697) and the map files of an update a newer release overtook
+  await sweepMaps(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
 
   const now = held;
   // (T919 c) a pack an install killed after its swap left behind: spent, removed (a failure is reported, the boot goes on)
@@ -621,7 +636,7 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     if (r.kind === "unreadable") throw new ReleaseError(r.reason);
     return r.kind === "staged" ? r.held : null;
   };
-  const update = latest && !o.deferUpdate && allowed(latest) ? stage(latest).then(heldOf) : Promise.resolve(null);
+  const update = latest && !o.deferUpdate && gate(latest).ok ? stage(latest).then(heldOf) : Promise.resolve(null);
   update.catch(() => {});        // a failed update leaves the held set in force (install never swapped)
 
   const loader = withLiveSalmon(set.loader, o.salmonFeed);

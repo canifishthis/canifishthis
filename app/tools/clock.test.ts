@@ -27,6 +27,7 @@ const FRAME_TIMERS: Record<string, { n: number; why: string }> = {
   "packages/map/src/native/tabProbe.ts": { n: 1, why: "(T1303, T733) the tab-switch probe's work spans (dev timing)" },
   "packages/map/src/native/useColouring.ts": { n: 2, why: "(T420 lab) the gap between colour batches, a duration" },
   "packages/map/src/native/usePress.ts": { n: 1, why: "the open probe's press stamp, the same timer as openProbe" },
+  "packages/map/src/web/again.ts": { n: 1, why: "(T1680) how long a tile source has been failing, a duration: the wait before it is asked again" },
   "packages/map/src/web/useChannels.ts": { n: 2, why: "a channel push's cost (dev timing)" },
   "packages/map/src/web/useMapInstance.ts": { n: 4, why: "a style and a tile request's cost (dev timing)" },
   "packages/ui/src/regs.ts": { n: 2, why: "the open probe's build span" },

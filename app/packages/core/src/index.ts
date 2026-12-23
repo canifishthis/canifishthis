@@ -70,6 +70,7 @@ export * from "./mapUnavailable";
 export * from "./webAgent";
 export * from "./temperature";
 export * from "./install";
+export * from "./firstDownload";
 export * from "./pairing";
 export * from "./menu";
 export * from "./tabSources";

@@ -305,9 +305,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    */
   const [picked, setPicked] = useState<{ layer: RegsLayer; cls: string } | null>(null);
   const regsDrawn = mapTab === "map" && statusOk && layers.effective.water === "regulations";
-  const isolated = regsDrawn && picked && picked.layer === regsShown ? picked.cls : null;
+  // (T1681) the colouring the KEY speaks for: Salmon from its press on, while the map still draws Standard. No class is alone
+  // until the map draws it too, so the class handed out is always one of `regsLayer`'s own
+  const keyLayer: RegsLayer = salmonLoading ? "salmon" : regsShown;
+  const isolated = regsDrawn && !salmonLoading && picked && picked.layer === regsShown ? picked.cls : null;
   const isolate = useCallback((cls: string) =>
-    setPicked((p) => (p && p.layer === regsShown && p.cls === cls ? null : { layer: regsShown, cls })), [regsShown]);
+    setPicked((p) => (p && p.layer === keyLayer && p.cls === cls ? null : { layer: keyLayer, cls })), [keyLayer]);
   const statusOnly = regsShown === "standard" ? isolated as WaterStatus | null : null;
   const mapStatus = useMemo(() => {
     const f = statusFeed({ statusOk, index: statusIndex, day: mapDay ?? today });
@@ -326,10 +329,12 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   return { pickedHorizon: hz.horizon, setHorizon: setHorizonInRow, noteVisible, noteDepthFine, setZoomedOut, zoomedOut, vintage, mixedPair, unproven, statusIndex, statusOk, lakeFeed, depthSegment, infoDepth, chooseInfo: setInfoPick, imagery, layers, sheetLayers, infoLayers, groundLayers,
            flowParam, horizon, setFlowParam, pickDay, onChooseLayer, mm, credits, cond, gauges,
            mapStatus, salmonFeed, salmonOffered, salmonLoading, methodFeed, issueFeed, halvesFeed, gearMarked,
-           regsLayer: salmonLoading ? "salmon" as RegsLayer : regsShown,
+           regsLayer: keyLayer,
            setRegsLayer, salmonFacts: salmon.facts,
            // (T377) the regulations class the key shows alone (null: all), and the key's tap
            isolated, isolate,
+           // (T1652) the map draws the regulations now (the Map tab, a matched index, no other water colouring)
+           regsDrawn,
            // (T199, T261) the run timing: offered (the Runs tab), its state, and what the map paints (on Runs only)
            runsOffered, runs, runsFeed: runsShown ? runs.feed : null,
            // (T367) on the Runs tab, why nothing is painted: the bar over the map (`PairBanner`); (T1401) only while Runs is the picked

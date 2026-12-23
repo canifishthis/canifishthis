@@ -72,6 +72,10 @@ export interface MapChrome {
   card: string;
   /** Pressed state. */
   tint: string;
+  /** (zoom stack) the hairline between two buttons: the map rail's (`palette.line`) */
+  line: string;
+  /** (zoom stack) the stack's frame: the map rail's (`palette.line2`), so the + / − and the rail are one set */
+  line2: string;
   /** The scale bar's bracket and label. */
   sub: string;
   /**
@@ -541,6 +545,8 @@ export interface MapProps {
   me?: { on: boolean; fix: { lat: number; lon: number; accuracy?: number } | null; following: boolean; centre: number;
          /** (T384) the zoom a centre goes to (the app's open, a town's scale); absent or null: street scale, or nearer */
          zoom?: number | null;
+         /** (T1681) the last `centre` carried out, held by the caller so it outlives this map; absent: this map's own */
+         centred?: { current: number };
          onRelease?: () => void } | null;
   /**
    * Several marked points at once, each with its own colour and label.

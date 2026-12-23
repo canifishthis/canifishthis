@@ -51,6 +51,14 @@ export function shortHash(s: string): string {
   return h.toString(36);
 }
 
+/** (T1643) The page draws its rules: the Regulations view's own scroll box, as an element (its bare name is in every page's hand-over script). */
+export const hasRules = (html: string): boolean => /<[a-z]+ [^>]*data-testid="regs-scroll"/.test(html);
+/** (T1643) The Map view of a water of several parts (T1140) says which part it is on: its bar is drawn, not its "loading" or "no answer" line. */
+export const hasMap = (html: string): boolean => /<[a-z]+ [^>]*data-testid="water-map-bar"/.test(html) && !html.includes('data-testid="water-map-status"');
+
+/** (T1643) A part of the page that did not load (the salmon card, the access tags), drawn as the app says so: no built page holds one. */
+export const partsFailed = (html: string): string[] => [...html.matchAll(/data-testid="(salmon-pending|access-failed)"/g)].map((m) => m[1]!);
+
 const split = (html: string): string[] => html.split(/(<[^>]+>)/);
 
 /**
@@ -153,7 +161,16 @@ export const SETTLE_MAX_MS = 5000;
  * when the app's pane is COMPLETE (T405): it shows every part (data-testid) the prerendered pane shows (the access strip,
  * the salmon row… arrive after its first frame) and has held still for SETTLE_FRAMES frames; or, when a part differs from
  * the build's (a live feed), once it has held still for QUIET_MS; or at the reader's first click / key (the app is up:
- * they get it at once); or after SETTLE_MAX_MS, said in the console. A start on another view (`?view=conditions|map`), or on a part or a
+ * they get it at once); or after SETTLE_MAX_MS, said in the console.
+ *
+ * THE MAP HAS ITS TWIN TOO. A water of several parts opens on its Map (T1140, the owner's "B: first part + list"), and on a
+ * phone or a tablet, where the Map is a tab of its own, the prerendered pane is that Map view (pane.tsx), its map still
+ * empty. The page goes once the app's tab is the chosen one, its bar has read the water (no `water-map-status` line) and
+ * has held still for QUIET_MS (the live salmon can join two parts just after the first read); a slow or failed read goes
+ * after SETTLE_MAX_MS, as above. A link to its Regulations (`?view=regs`) has no twin there and goes at once. On a desktop
+ * the Map stands beside the card and has no tab: the pane is the card's Regulations and waits for them.
+ *
+ * A start on another view (`?view=conditions|map`), or on a part or a
  * day the build did not draw (`?blk=&m=`, `?ix=`, `?date=`), has no prerendered twin: it goes at once. So does it when the app has moved off the page.
  */
 export const HANDOFF = `<script type="module">` +
@@ -161,18 +178,21 @@ export const HANDOFF = `<script type="module">` +
   // the drawn one of an id (a prerendered pane holds every layout's; only the window's is drawn)
   `const d=(e,i)=>[...e.querySelectorAll('[data-testid="'+i+'"]')].find(x=>x.offsetParent!==null);` +
   `const ids=e=>new Set([...e.querySelectorAll("[data-testid]")].filter(x=>x.offsetParent!==null).map(x=>x.getAttribute("data-testid")));` +
-  `const go=()=>{if(!p.isConnected)return;const a=d(p,"regs-scroll"),b=d(r,"regs-scroll");if(a&&b)b.scrollTop=a.scrollTop;p.remove();o.disconnect()};` +
+  `const go=()=>{if(!p.isConnected)return;for(const i of["regs-scroll","water-map-parts-list"]){const a=d(p,i),b=d(r,i);if(a&&b)b.scrollTop=a.scrollTop}p.remove();o.disconnect()};` +
   // the app's pane's boxes: the scroll's place and size, its content's height, the header's, its parts' count
   `const k=()=>{const b=d(r,"regs-scroll"),h=d(r,"regs-header"),g=d(r,"regs-view");if(!b||!h||!g)return"";const q=b.getBoundingClientRect();return[q.top,q.height,b.scrollHeight,h.offsetHeight,g.querySelectorAll("[data-testid]").length].join()};` +
+  // the Map's boxes, on a layout where it is a tab (phone, tablet) and is the open one: its bar's place, size and parts' count
+  `const mo=()=>{const e=d(r,"water-view-map");return!!e&&e.getAttribute("aria-selected")==="true"};` +
+  `const mk=()=>{const b=mo()&&!d(r,"water-map-status")&&d(r,"water-map-bar");if(!b)return"";const q=b.getBoundingClientRect();return["map",q.top,q.height,b.querySelectorAll("[data-testid]").length].join()};` +
   `const pv=d(p,"regs-view"),want=pv?[...ids(pv)]:[];let t0=-1,l="",n=0,c=0;` +
-  `const f=()=>{if(!p.isConnected)return;if(location.pathname!==w)return go();const g=k(),t=performance.now();if(g!==l){l=g;n=0;c=t}else n++;` +
-  `if(g&&n>=${SETTLE_FRAMES}){const rv=d(r,"regs-view"),has=ids(rv);if(want.every(i=>has.has(i))||t-c>=${QUIET_MS})return go()}` +
+  `const f=()=>{if(!p.isConnected)return;if(location.pathname!==w)return go();const m=mk(),g=m||k(),t=performance.now();if(g!==l){l=g;n=0;c=t}else n++;` +
+  `if(g&&n>=${SETTLE_FRAMES}){if(t-c>=${QUIET_MS})return go();if(!m){const has=ids(d(r,"regs-view"));if(want.every(i=>has.has(i)))return go()}}` +
   `if(t-t0>${SETTLE_MAX_MS}){console.info("hand-over: the app's pane did not settle in ${SETTLE_MAX_MS} ms; handed over");return go()}requestAnimationFrame(f)};` +
-  `const o=new MutationObserver(()=>{if(t0>=0)return;if(d(r,"regs-header")||location.pathname!==w){t0=performance.now();requestAnimationFrame(f)}});` +
+  `const o=new MutationObserver(()=>{if(t0>=0)return;if(d(r,"regs-header")||mo()||location.pathname!==w){t0=performance.now();requestAnimationFrame(f)}});` +
   // a click on a prerendered link (‹, ×, "Rule book p.N") is left to the link
-  `const now=e=>{if(!(e.target.closest&&e.target.closest("a"))&&k())go()};p.addEventListener("click",now,true);addEventListener("keydown",now,true);` +
+  `const now=e=>{if(!(e.target.closest&&e.target.closest("a"))&&(k()||mo()))go()};p.addEventListener("click",now,true);addEventListener("keydown",now,true);` +
   // (T622 G6) a start on another view, or on a part / day the build did not draw (`blk` + `m` a place, `ix` a part, `date` a day), has no prerendered twin
-  `if((v&&v!=="regs")||["blk","m","ix","date"].some(k=>q.has(k)))p.remove();else o.observe(r,{childList:true,subtree:true})` +
+  `if((v&&(v!=="regs"||!pv))||["blk","m","ix","date"].some(k=>q.has(k)))p.remove();else o.observe(r,{childList:true,subtree:true})` +
   `</script>`;
 
 

@@ -48,26 +48,26 @@ export const bgInstall = {
       try { d.adb(['logcat', '-G', '16M']); d.logcatClear(); } catch { /* none yet */ }
       await d.net('cellular'); d.link('full', 'none');
       d.launch();
-      // (Android 13+) first the system asks to allow notifications (the download's progress after the app is closed)
+      // (T1603) the first download's page: the size and the line said, before the system asks anything
+      const w = await ctx.waitText(/^You are on mobile data\. /, 90_000);
+      if (!/\d+ MB/.test(w)) throw new Error(`no size on the page: ${w}`);
+      shot('1-mobile-prompt');
+      return w;
+    });
+    await ctx.step('"Wait for Wi-Fi": waiting, the choice saved and said, the sayings take turns', async () => {
+      ctx.flow('tap-text', { TEXT: 'Wait for Wi-Fi' });
+      // (Android 13+; T1603: after the answer) the system asks to allow notifications (the download's progress after the app is closed)
       let notify = 'not asked';
-      const end = Date.now() + 90_000;
+      const end = Date.now() + 30_000;
       while (Date.now() < end) {
         const w = words();
         if (w.some((x) => /send you notifications/i.test(x))) {
           shot('0-notify-ask');
           notify = w.find((x) => /^Allow notifications/.test(x)) ? 'asked, with the reason on screen' : 'asked';
           ctx.flow('tap-text', { TEXT: 'Allow' });
-          continue;
-        }
-        if (w.some((x) => /using mobile data\?/.test(x))) break;
+        } else if (w.some((x) => /^Waiting for Wi-Fi\. /.test(x))) break;
         await d.sleep(1000);
       }
-      const w = await ctx.waitText(/using mobile data\?/, 10_000);
-      shot('1-mobile-prompt');
-      return `${w} · notifications ${notify}`;
-    });
-    await ctx.step('"Wait for Wi-Fi": waiting, the choice saved and said, the sayings take turns', async () => {
-      ctx.flow('tap-text', { TEXT: 'Wait for Wi-Fi' });
       await ctx.waitText(/^Waiting for Wi-Fi\. /, 20_000);
       await ctx.waitText(/^Saved\. Change this any time in More → Settings\.$/, 5_000);
       const a = words().find((x) => SAYING.test(x));
@@ -77,7 +77,7 @@ export const bgInstall = {
       if (!a || !b || a === b) throw new Error(`the sayings did not take turns (${a} → ${b})`);
       const before = words().find((x) => /MB downloaded/.test(x));
       if (before) throw new Error(`downloading on mobile data while told to wait: ${before}`);
-      return `${a} → ${b}`;
+      return `${a} → ${b} · notifications ${notify}`;
     });
     let atKill = '', killedAt = '';
     // what a failed step leaves for whoever reads it: the app's whole log since the scenario began (without the test

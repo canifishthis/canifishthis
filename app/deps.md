@@ -9,7 +9,8 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 
 ## Build / test (dev only)
 
-- `typescript` — the language; its compiler API is also the floating-promise gate (`tools/check-promises.mjs`).
+- `typescript` — the language; its compiler API is also the floating-promise gate (`tools/check-promises.mjs`)
+  and how the layer gate reads a file's imports (`tools/check-boundaries.mjs`, T1138).
 - `vitest` — test runner, also for the conformance suites.
 - `knip` — the unused file / export / dependency guard in `pnpm check`; allowances are in `knip.jsonc`.
 - `jsdom` — a DOM for tests, so components are mounted, not read as source.

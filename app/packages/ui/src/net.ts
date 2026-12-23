@@ -16,6 +16,9 @@ import { frontInterval } from "./frontTimer";
 import type { Connectivity } from "./imagery";
 
 export const NET_POLL_MS = 2000;
+/** (T1706) How often a slow mode is asked again while nothing downloads: its measured rate runs out (`RATE_FRESH_MS`) with no
+ *  event, and the banner must go with it. */
+export const LOW_RECHECK_MS = 10_000;
 
 /** What every screen reads: the mode, the setting and its change, the measured rate, and the app's `Net` (null: none). */
 export interface NetState {
@@ -111,6 +114,7 @@ export function useNetState(net: Net | null, o: { connectivity?: Connectivity | 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the mode's identity is its key
   const mode = useMemo(() => next, [key]);
   useEffect(() => { net?.setMode(mode); }, [net, mode]);
+  useEffect(() => (mode.why === "measured" ? frontInterval(bump, LOW_RECHECK_MS) : undefined), [mode, bump]);
   void tick;
   return useMemo(() => ({ net, mode, setting, setSetting }), [net, mode, setting, setSetting]);
 }
@@ -183,19 +187,21 @@ export function useNetQuiet(ms: number): boolean {
 }
 
 /**
- * (T1470, owner 2026-12-08) THE OFFLINE BANNER, CLOSED FOR AS LONG AS THE DEVICE STAYS OFFLINE: kept outside the banner so a
- * tab change (the banner is mounted in another place) does not bring it back. It resets when the device is online again,
- * so the next time it goes offline the banner is said once more. `offline` false resets; true leaves the choice as it is.
+ * (T1470, owner 2026-12-08) THE OFFLINE BANNER, CLOSED FOR AS LONG AS THE DEVICE STAYS OFFLINE; (T1655, owner 2026-12-19 "the slow
+ * connection banner needs a way to dismiss too") THE SLOW-LINE BANNER THE SAME, for as long as the line stays slow. Kept outside the
+ * banner so a tab change (the banner is mounted in another place) does not bring it back. It resets when that state ends (or the
+ * banner turns into the other one), so the next time it comes the banner is said once more. `said` is the state the banner says now.
  */
-let offlineClosed = false;
+export type NetBannerKind = "offline" | "slow";
+let closedKind: NetBannerKind | null = null;
 const closedListeners = new Set<() => void>();
-const setOfflineClosed = (v: boolean) => { if (offlineClosed !== v) { offlineClosed = v; closedListeners.forEach((l) => l()); } };
+const setClosedKind = (v: NetBannerKind | null) => { if (closedKind !== v) { closedKind = v; closedListeners.forEach((l) => l()); } };
 /** test hook: forget a close */
-export const resetOfflineBanner = (): void => setOfflineClosed(false);
-/** `[closed, close]`: closed is true only while `offline` stays true after `close()` */
-export function useOfflineBannerClosed(offline: boolean): readonly [boolean, () => void] {
+export const resetNetBanner = (): void => setClosedKind(null);
+/** `[closed, close]`: closed is true only while the banner says the same `said` it said at `close()` */
+export function useNetBannerClosed(said: NetBannerKind | null): readonly [boolean, () => void] {
   const closed = useSyncExternalStore((l) => { closedListeners.add(l); return () => { closedListeners.delete(l); }; },
-                                      () => offlineClosed, () => false);
-  useEffect(() => { if (!offline) setOfflineClosed(false); }, [offline]);
-  return [offline && closed, useCallback(() => setOfflineClosed(true), [])];
+                                      () => closedKind, () => null);
+  useEffect(() => { if (closedKind !== null && closedKind !== said) setClosedKind(null); }, [said]);
+  return [said !== null && closed === said, useCallback(() => setClosedKind(said), [said])];
 }

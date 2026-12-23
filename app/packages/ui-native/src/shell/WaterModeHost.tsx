@@ -4,6 +4,7 @@
  * route action or the one opener's.
  */
 import { useContext, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
+import { now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
@@ -14,6 +15,7 @@ import type { WaterScreen as WaterScreenType } from "../WaterScreen";
 import { WaterPageLoading } from "../WaterPageLoading";
 import type { FishImages } from "../regs/types";
 import type { Palette } from "../theme";
+import { RulesLapsedBar } from "./RulesLapsedBar";
 import type { ShellNav } from "./useShellNav";
 import type { MapColouring } from "./useMapColouring";
 import { part } from "../part";
@@ -78,6 +80,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
   const { credits, horizon, pickDay, mm, mapStatus } = col;
+  const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
   const where = useSameNameLine(source, item).value ?? null;
@@ -115,6 +118,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
     // the water Map: a named water's, or (T1545) an unnamed reach's, of its one section (`frameViews`, `reachMap.ts`)
     : frame.view === "map"
       ? <MapFrame bare={bare} source={source} item={item} tapSid={frame.tapSid} loader={loader} palette={palette}>
+          {/* (T1652) the old book's colours are drawn here too: the browse map's ended-rules bar, a row over this map */}
+          {mapStatus && lapsed && <RulesLapsedBar vm={lapsed} palette={palette} row />}
           {/* P15: the parts, lit and framed from the release; ▼ / ▲, marks, the mouth's exit */}
           <WaterMapView loader={loader} day={mapDay} item={item} part={frame.part} tapSid={frame.tapSid} at={frame.at} whole={frame.whole} palette={palette}
                         // (T1140) opened from a head's "Other parts of this water have different rules": the list open
