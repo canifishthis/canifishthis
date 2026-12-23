@@ -25,6 +25,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
+- T1832, Frog and Katherine lakes (branch `claude/project-thread-55cmkh`): a NEW ATLAS first (a reach run on the old one stops at the new
+   lakes). Binding diff, only these: `wbk:329021836` and `wbk:329021863` gain Frog Lake's four rules; Katherine Lake's three move from
+   `wbk:329098146` to `wbk:329184498`. Unresolved rules drop by 4. Then `--with-data` and `-m slow`.
 - T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
    1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
    2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`

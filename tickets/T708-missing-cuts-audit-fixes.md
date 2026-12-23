@@ -1,10 +1,10 @@
 # T708 — Missing-cuts audit fixes: Pitt "at Grant Narrows", Ruby Creek, Gagnon signs, Deena/Mamin bridges, Tlell note, end names, unmatched lakes
 
-Status: PARTIAL (874bbd00a, 8937f6b73, d109408fd, 8a1ce30f1: all built and released, wording a-c in r-f749475d0962; owner: see ## Owner for Frog/Redfern/Squirrel).
+Status: PARTIAL (874bbd00a, 8937f6b73, d109408fd, 8a1ce30f1: all built and released, wording a-c in r-f749475d0962; owner: see ## Owner for Redfern/Squirrel).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T708 | Missing-cuts audit fixes (before closed testing): Pitt r2 "at Grant Narrows" label, Ruby Creek r1 between, Gagnon signs 200 m above the unnamed lake, Deena/Mamin cuts onto bridges, Kootenay dolphin re-anchor, 3 unmatched lakes matched; McArthur / Lakelse / Tlell wording | PARTIAL | 874bbd00a, 8937f6b73, d109408fd, 8a1ce30f1 | all built and released (r-a9914d6b25b7; the owner's wording answers a-c in r-f749475d0962); owner: see ## Owner (Frog/Redfern/Squirrel stay unplaced) |
+| T708 | Missing-cuts audit fixes (before closed testing): Pitt r2 "at Grant Narrows" label, Ruby Creek r1 between, Gagnon signs 200 m above the unnamed lake, Deena/Mamin cuts onto bridges, Kootenay dolphin re-anchor, 3 unmatched lakes matched; McArthur / Lakelse / Tlell wording | PARTIAL | 874bbd00a, 8937f6b73, d109408fd, 8a1ce30f1 | all built and released (r-a9914d6b25b7; the owner's wording answers a-c in r-f749475d0962); owner: see ## Owner (Redfern/Squirrel stay unplaced) |
 
 Release: future
 Affects: data
@@ -27,24 +27,17 @@ cut label was OPEN for the owner (reads as a part end "Its mouth (placed 200 m a
 test_part_names_unnamed_lake; proposed e.g. "fishing boundary signs (200 m above the lake below Williston)", needs another
 atlas build). Columbia River r12 "in wetlands": a future item to look at better (not this ticket's work).
 
-## Work 8 (left): the unmatched lakes, Frog, Redfern, Squirrel
+## Work 8 (left): the unmatched lakes, Redfern, Squirrel (Frog found)
+
 Exactly 6 entries matched no water and held rules (21 rules, `no_sections_for_items`); Hidden, Secret, Square are done. Left
 (stay in `AWAITING_WATER_ROWS`; Owner decisions 5, 2026-11-13: "add the 3 high confidence lakes. frog seems unsure
 still … will look harder for frog and redfern later"; then "look harder", "even deeper … old map books", and for Redfern
 "might exist elsewhere": three rounds, no lake named, nothing to accept). Evidence pictures:
 `~/bcfish-session-backup-2026-11-12/audit-cuts/frog_lake_leads.jpg`. Earlier evidence:
 `docs/research/missing-cuts-audit.md` (2026-10-28).
-- **Frog Lake** (p.45, MU 5-6; "No Ice Fishing; trout daily quota = 1; bait ban, single barbless hook"; no locating
-  words). The Cariboo 2008 harmonization table (gov.bc.ca `RegChanges-Update05dec08.pdf`) put Frog, Hidden and Secret
-  together in suite R3, so Frog is most likely another lake of the Hidden/Secret group near Stewart Lake. 7 candidates,
-  all unnamed and unmatched, none eliminated, confidence none: A wbk 328962870, 10.9 ha, 01256ATNA, 52.1769,-125.4629
-  (1.8 km W of Charlotte Lake); B wbk 329021897, 8.6 ha, 01267ATNA, 52.1670,-125.4710; C wbk 329021982, 4.4 ha,
-  01272ATNA, 52.1622,-125.4823 (A and C on the Stewart Lake creek, B on a side creek; each only a 1994 Region 5 "LAKE
-  SURVEY DATA" record); 1993-03-12 run "UNNAMED (#2)" 00945KLIN = wbk 329238264 (9.3 ha, 51.8784,-124.9956) and "UNNAMED
-  (#3)" 00949KLIN = wbk 329238354 (4.8 ha, 51.8761,-125.0023), west of Agnus/Miner lakes; AIM 1997 unaliased "#30"
-  00907ATNA = wbk 329021857 (16.3 ha, 52.3613,-125.5859) and "#31" 00876ATNA = wbk 329021820 (32.3 ha, 52.3754,-125.5779).
-  Other unnamed lakes with 1994 records nearby: 01504ATNA (wbk 329021836, 22.1 ha; wbk 329021863, 14.1 ha), 01538ATNA
-  (wbk 329022115, 2.7 ha), 01542ATNA (wbk 329022199, 2.2 ha), all east of Whitton Lake; 01479ATNA (no FWA lake ≥ 2 ha).
+- **Frog Lake** (p.45, MU 5-6): FOUND 2026-12-23, built in T1832 with Katherine Lake (5-15), whose rule sat on the wrong lake.
+- New on Redfern: Skinny Lake (`wbk:329184519`, 23.6 ha, 5-15) had "Single hook, bait ban" in 1998 (EcoCat 32585) and has no row today: possible, not
+  proven; a 1998-99 book would settle it. New on Squirrel: counted in 1996 apart from Paddy (EcoCat 56529), so it is a real other lake.
 - **Redfern Lake** (p.46, MU 5-15; "Trout daily quota = 2; bait ban, single barbless hook"; no locating words). BC's only
   Redfern Lake (gnis 28852, 498.6 ha) is in MU 7-42 (Redfern-Keily Park; Region 7B never printed a Redfern row; stocked
   once in 1984, 00436UPRO). In the Cariboo only Ruth Redfern Creek (MU 5-15, blk 356363780) carries the name; it runs
@@ -89,5 +82,6 @@ questions in Owner decisions 5. Default: nothing changes until accepted.
 
 ## Owner
 
-- [ ] 2026-11-13 — Frog (5-6), Redfern (5-15) and Squirrel (6-1) lakes are still unmatched; you said "will look harder for frog and redfern later" (evidence in Work 8).
+- [x] 2026-12-23 — Frog Lake → found, and he said yes: T1832.
+- [ ] 2026-11-13 — Redfern (5-15) and Squirrel (6-1) lakes are still unmatched; you said "will look harder for frog and redfern later" (evidence in Work 8).
 - [x] 2026-11-13 — Hidden, Secret and Square (= Whitton) Lake → "add the 3 high confidence lakes" (2026-11-13).
