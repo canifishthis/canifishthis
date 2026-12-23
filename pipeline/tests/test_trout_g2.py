@@ -169,7 +169,8 @@ def test_q2_q3b_tagish(fx):
     lt = _row(fr, "LT")
     assert lt["lines"][0] == "release over 60 cm (24 in) and under 90 cm (35 in)"
     assert "only 1 over 90 cm (35 in)" in lt["lines"]
-    assert not any(x.startswith("in your possession") for x in lt["lines"])
+    # (T1658, r3-gear-1) "only 2" a day, and the page's possession line is the province's "2 days' quota": the row says its 2
+    assert [x for x in lt["lines"] if x.startswith("in your possession")] == ["in your possession: no more than 2 lake trout"]
     for key in ("DV", "EB", "GB", "CT", "RB"):
         assert not any("counting any" in x for x in _row(fr, key)["lines"]), key
     T_ = _proof(fr)
@@ -180,11 +181,30 @@ def test_q2_q3b_tagish(fx):
     ("A_SIZE_CAP_ONCE_WITH_ITS_EXCEPTION", lambda fr: any("counting any" in x for x in _row(fr, "RB")["lines"])),
     ("A_SLOT_SAYS_WHAT_TO_RELEASE", lambda fr: _row(fr, "LT")["lines"][0] == "60 cm (24 in) or less, or 90 cm (35 in) or longer"),
     ("A_ONE_FISH_SIZE_CAP_SAYS_ONLY", lambda fr: "up to 1 over 90 cm (35 in)" in _row(fr, "LT")["lines"]),
-    ("A_POSSESSION_EQUAL_TO_THE_DAY_UNSAID", lambda fr: any(x.startswith("in your possession") for x in _row(fr, "LT")["lines"])),
 ])
 def test_tagish_mutations(fx, monkeypatch, flag, old):
     monkeypatch.setattr(T, flag, False)
     assert old(fx.table("tagish-jul15"))
+
+
+@pytest.mark.parametrize("per_daily,species,flag,said", [
+    (1, ["ALL_GAME_FISH"], True, []),                                    # the page: "1 day's quota", so it is said once
+    (1, ["LT"], True, []),
+    (1, ["LT"], False, ["in your possession: no more than 2 lake trout"]),
+    (1, ["RB"], True, ["in your possession: no more than 2 lake trout"]),  # the page's line is another fish's
+    (2, ["LT"], True, ["in your possession: no more than 2 lake trout"]),
+    (None, None, True, ["in your possession: no more than 2 lake trout"]),  # no possession line on the page
+])
+def test_a_possession_equal_to_the_day_is_unsaid_only_where_the_page_says_one_day(fx, monkeypatch, per_daily, species, flag, said):
+    """(T1658, r3-gear-1; owner "Yes to the bull trout one") the Liard River watershed's bull trout, "daily and possession
+    quotas = 1" (p.65), said "only 1" under the page's "2 days' quota": 2 in possession, to a reader."""
+    import types
+    from pipeline.deliver.answers import card as CD
+    lead = None if per_daily is None else types.SimpleNamespace(f={"per_daily": per_daily, "species": species})
+    monkeypatch.setattr(CD, "page_possession", lambda P, model: lead)
+    monkeypatch.setattr(T, "A_POSSESSION_EQUAL_TO_THE_DAY_UNSAID", flag)
+    lines = _row(fx.table("tagish-jul15"), "LT")["lines"]
+    assert [x for x in lines if x.startswith("in your possession")] == said
 
 
 def test_q3a_one_fish_cap_says_only(fx, monkeypatch):

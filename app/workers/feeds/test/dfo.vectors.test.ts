@@ -309,7 +309,7 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
   it("the cases the vectors hold: every kind of issue, a removal, the regions not read", () => {
     expect(Object.keys(L.cases).sort()).toEqual(["closed_area_unbound", "drift_close_match", "drift_confirmed", "drift_proposed_variant", "exact_rewording", "gone",
       "new_water", "no_default_sentence", "sentence_without_a_place", "site_banner", "unmatched_near_place_taken", "unmatched_new", "unmatched_new_far_reword", "unmatched_undrawn",
-      "unread_held", "unread_not_asked", "unread_stale"]);
+      "unread_held", "unread_not_asked_keeps", "unread_stale"]);
   });
   it.each(Object.keys(L.cases))("%s: the worker's run == the Python's (locs, issues, dfo, gone, notices)", async (name) => {
     const c = L.cases[name]!;
@@ -343,7 +343,8 @@ describe("the live feed: the worker's runDfo == the Python's live.run", () => {
     expect(((C.new_water!.issues as any).no_water as { why: string }[]).map((i) => i.why)).toEqual(["new_water"]); // eslint-disable-line @typescript-eslint/no-explicit-any
     const und = Object.values((C.unmatched_undrawn!.issues as any).waters["1:quatse-river"].list as { why: string }[]); // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(und.map((i) => i.why)).toEqual(["undrawn"]);
-    expect([C.unread_held, C.unread_stale, C.unread_not_asked].map((c) => (c!.issues as any).unread)).toEqual([{ "1": "held" }, { "1": "stale" }, { "8": "not asked" }]); // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect([C.unread_held, C.unread_stale, C.unread_not_asked_keeps].map((c) => (c!.issues as any).unread)).toEqual([{ "1": "held" }, { "1": "stale" }, {}]); // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(Object.keys((C.unread_not_asked_keeps!.issues as any).waters)).toEqual(["8:mabel-lake", "8:osoyoos-lake", "8:shuswap-river"]); // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(L.dfo).toEqual({ pieces: 1 });
   });
   // (T770, T870) a carried place (`live._carry`): its year in words, its closure lines, its rows in DFO's words and as printed
