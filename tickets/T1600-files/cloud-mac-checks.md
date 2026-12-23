@@ -44,7 +44,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    Then `--with-data` and `-m slow`. Look at Weaver Lake and Kootenay Lake: "Part of this lake is closed" at the top, the lake open.
 - T1800 and T1801, the closures answered on the findings page (the same branch and the same new atlas): the exact lines are in
    [tickets/T1800-files/mac-checks.md](../T1800-files/mac-checks.md).
-
+- T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
+   `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
