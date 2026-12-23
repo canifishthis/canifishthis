@@ -1701,6 +1701,12 @@ BOOK_UNLESS_WORDS = f"Closed by the {SYNOPSIS} unless"
 BOOK_ONLY_WHERE_DFO_LETS_FISH = False
 
 
+def closed_by_words(cited: Mapping[str, str]) -> str:
+    """(T1720) the head of a LOCAL AUTHORITY's closure, never the Synopsis's: "Closed to all fishing by the Greater
+    Vancouver Water District (Water Supply Areas Protection Bylaw No. 268, 2026, section 59)"."""
+    return f"Closed to all fishing by the {cited['body']} ({cited['rule']})"
+
+
 def dfo_lets_fish(chain: Mapping, verdicts: Sequence[dict]) -> bool:
     """Does the chain answer anything but closed for some salmon on some day (`BOOK_ONLY_WHERE_DFO_LETS_FISH`)?"""
     return any(verdicts[r[k + 1]]["s"] != "closed" for r in chain["sp"] for k in range(0, len(r), 2))
@@ -1776,11 +1782,20 @@ def book_inputs(bundle: Path, sections: Sequence[Tuple[int, int]], verdicts: Opt
 
 
 def _entry_line(db, entry_id: str, rule_id: str) -> Optional[dict]:
-    """{verbatim: the book's line (`book_line`), pages, name} of one rule of the bundle; None: no such rule."""
-    row = db.execute("SELECT r.verbatim, e.verbatim, e.pages, e.name FROM rule r JOIN entry e USING (entry_id) "
+    """{verbatim: the book's line (`book_line`), pages, name} of one rule of the bundle; None: no such rule. (T1720) A
+    local authority's closure is no line of the book: `verbatim` is that authority's own words, and `cited` {body, rule
+    (its bylaw and section), link, url} who says it and where."""
+    row = db.execute("SELECT r.verbatim, e.verbatim, e.pages, e.name, e.authority FROM rule r JOIN entry e USING (entry_id) "
                      "WHERE r.entry_id = ? AND r.rule_id = ?", (entry_id, rule_id)).fetchone()
     if row is None:
         return None
+    if row[4]:
+        from pipeline.deliver.answers.display.decided import cited_of
+        auth = json.loads(row[4])
+        c = cited_of(auth)
+        return {"verbatim": c["quote"], "pages": [], "name": row[3] or "",
+                "cited": {"body": c["body"], "rule": ", ".join(filter(None, (auth["instrument"], auth.get("section")))),
+                          "link": c["link"], "url": c["url"]}}
     sibs = [v for (v,) in db.execute("SELECT verbatim FROM rule WHERE entry_id = ? AND rule_id != ?",
                                      (entry_id, rule_id)) if v]
     return {"verbatim": book_line(row[0] or "", row[1] or "", sibs), "pages": json.loads(row[2] or "[]"),
@@ -1960,8 +1975,10 @@ def book_rule(lid: str, rule: str, days: Iterable[int], words: Mapping[str, dict
     w = words[rule]
     pages = ", ".join(str(p) for p in w.get("pages") or ())
     line = w["verbatim"]
-    unless = _UNLESS.search(line)
-    words = f"{BOOK_UNLESS_WORDS} {unless.group(1)}" if unless else BOOK_WORDS
+    cited = w.get("cited")
+    unless = None if cited else _UNLESS.search(line)
+    words = (closed_by_words(cited) if cited
+             else f"{BOOK_UNLESS_WORDS} {unless.group(1)}" if unless else BOOK_WORDS)
     head = f"{words} (p.{pages})" if pages else words
     if lift:
         line = f"{line} {lift[0].upper()}{lift[1:]}" if line.endswith(".") else f"{line}; {lift}"
@@ -2013,7 +2030,9 @@ def with_book_closures(payload: dict, sections: Sequence[Tuple[int, int]], closu
             w = words[rule]
             out["p"][lid] = {**({"r": w["region"]} if w.get("region") else {}),
                              **({"water": w["name"]} if w.get("name") else {}),
-                             "static": 1, "book": {"rule": rule, "pages": list(w.get("pages") or [])}}
+                             "static": 1, "book": {"rule": rule, "pages": list(w.get("pages") or []),
+                                                   **({"cited": {k: w["cited"][k] for k in ("body", "link", "url")}}
+                                                      if w.get("cited") else {})}}
     memo: Dict[Tuple[int, Tuple[str, ...]], int] = {}
     new_sections: List[Tuple[int, int]] = []
     for sid, c in sections:

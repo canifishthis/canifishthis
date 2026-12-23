@@ -296,6 +296,9 @@ class Waters(_Tree):
     #: reach. Selected by an `area_closures.json` def that names it in `file` (instead of a fetched gpkg `layer`);
     #: see `load_area_polys`.
     added_areas: Annotated[FilePath, At("waters/added_areas.geojson")]
+    #: (T1722) The National Wildlife Areas' outlines, one row per unit (Environment and Climate Change Canada's CPCAD, copied):
+    #: selected by two `area_closures.json` defs (`file` + `where`), as `added_areas` is.
+    wildlife_areas: Annotated[FilePath, At("waters/wildlife_areas.geojson")]
     #: AUTHORED: hand-drawn lake polygons, read by the atlas build.
     added_lakes: Annotated[FilePath, At("waters/added_lakes.geojson")]
     #: PROMOTED, not authored — 361 minted streams whose negative `blk` ids are a live ABI.

@@ -16,6 +16,15 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    unchanged"). Time one per-station gauge feed write (one fsync per file, not measured).
 3. #1086 (T1455): the data tier of the curation review tests (`test_curation_review_*`, `--with-data`). Open the
    review app on a copied root and post and clear a mark there. Never the live `marks.jsonl` (A8).
+- #1181 (T1720): build beside live and read the binding diff. Only waters inside the Capilano, Seymour and Coquitlam watersheds and the
+   Greater Victoria Water Supply Area move, plus Cornett Lakes, each to closed all year. The Seymour, Coquitlam and Capilano rivers keep
+   their own rows below the areas; Phyllis, Houlgate, Old Wolf and
+   Waugh creeks and the Sooke River do not move. `python -m pipeline.regs.local_closures --outside <bundle.sqlite>` lists three unnamed
+   creeks at most (T1720). The `salmon` size gate passes.
+- #1181 (T1722): the same build has the National Wildlife Areas. If the area-edge gate (G6) stops on `wildlife_areas_closed` or `wildlife_areas_open`,
+   write the listed stretches into the PR: they are owner calls. The diff moves only waters inside the eleven outlines (list in the ticket).
+   If `calendar.moments` stops on two night windows on one creek (Widgeon beside the Pitt River), write that into the PR too. On a phone: Widgeon
+   Creek lists "Rules in Widgeon Valley National Wildlife Area", and Vaseux Lake says it is partly in its area.
 
 3a. #1132 (T1645, salmon notices): on staging run `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`, and
    wait for (or start) one DFO run. In the Salmon view, Kuthai Lake and Atlin Lake show the card "A DFO

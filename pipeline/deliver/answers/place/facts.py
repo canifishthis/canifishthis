@@ -122,10 +122,11 @@ def _components(sids: Sequence[int], touch: Dict[int, set]) -> int:
 
 def _set_binds(con, b: str) -> Dict[int, List[Tuple[frozenset, frozenset, bool, str, Optional[list]]]]:
     """{set_id: [(area ids, area kinds, full closure?, via, the row's matched items)]} for every rule of a set with a
-    `within` extent of its own or its row's."""
+    `within` extent of its own or its row's. (T1722) A closure of some HOURS of the day only (a wildlife area's nights) is no
+    full closure here: the area has rules, and its chip never says "Closed: <area>" over a water open by day."""
     rules = {}
-    for e, r, grade, cond, ex in con.execute(
-            f"SELECT r.entry_id, r.rule_id, r.closure_grade, r.conditions, e.extents FROM {b}.rule r "
+    for e, r, grade, when, cond, ex in con.execute(
+            f"SELECT r.entry_id, r.rule_id, r.closure_grade, r.when_, r.conditions, e.extents FROM {b}.rule r "
             f"JOIN {b}.entry e USING (entry_id)"):
         xs = [*(json.loads(ex or "[]") or []), *((json.loads(cond or "{}") or {}).get("extents") or [])]
         ids, kinds = set(), set()
@@ -137,7 +138,8 @@ def _set_binds(con, b: str) -> Dict[int, List[Tuple[frozenset, frozenset, bool, 
                 ids.add(a if a.startswith("area:") else f"area:{a}")
             if x.get("area_kind"):
                 kinds.add(str(x["area_kind"]))
-        rules[(e, r)] = (frozenset(ids), frozenset(kinds), grade == "full")
+        rules[(e, r)] = (frozenset(ids), frozenset(kinds),
+                         grade == "full" and not (json.loads(when or "{}") or {}).get("hours"))
     out: Dict[int, list] = defaultdict(list)
     for sid, e, r, via in con.execute(f"SELECT set_id, entry_id, rule_id, via FROM {b}.ruleset"):
         if (e, r) in rules:

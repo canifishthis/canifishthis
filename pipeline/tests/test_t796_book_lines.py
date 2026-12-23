@@ -72,16 +72,41 @@ def _db(rules, sets, entries):
     sections' rule sets, the rows."""
     db = sqlite3.connect(":memory:")
     db.executescript("CREATE TABLE rule (entry_id, rule_id, verbatim, when_, exempts);"
-                     "CREATE TABLE entry (entry_id, verbatim, pages, name);"
+                     "CREATE TABLE entry (entry_id, verbatim, pages, name, authority);"
                      "CREATE TABLE ruleset (set_id, entry_id, rule_id);"
                      "CREATE TABLE section_ruleset (sid, set_id);")
     db.executemany("INSERT INTO rule VALUES (?,?,?,?,?)",
                    [(e, r, v, json.dumps(w) if w else None, json.dumps(x) if x else None) for e, r, v, w, x in rules])
-    db.executemany("INSERT INTO entry VALUES (?,?,?,?)", [(e, v, json.dumps(p), n) for e, v, p, n in entries])
+    db.executemany("INSERT INTO entry VALUES (?,?,?,?,?)",
+                   [(e, v, json.dumps(p), n, json.dumps(a[0]) if a else None) for e, v, p, n, *a in entries])
     for set_id, members in sets.items():
         db.executemany("INSERT INTO ruleset VALUES (?,?,?)", [(set_id, e, r) for e, r in members])
     db.executemany("INSERT INTO section_ruleset VALUES (?,?)", [(sid, set_id) for set_id in sets for sid in (set_id,)])
     return db
+
+
+def test_a_local_authoritys_closure_names_it_never_the_synopsis():
+    """(T1720) The upper Coquitlam River: DFO lists it, and the closure is the water district's bylaw. The salmon card
+    names the district, its bylaw and its own words, and links its page. MUTATION: read the row as the book's and the card
+    says "Closed to all fishing by the B.C. Synopsis: No Fishing"."""
+    entry, rule = "r2:test_supply_area_local@2-8", "test_supply_area_local.r1"
+    auth = {"body": "Test Water District", "short": "Test Water District", "instrument": "Water Bylaw No. 1",
+            "section": "section 59", "url": "https://www.example.org/bylaw.pdf#page=42", "place": "water_supply",
+            "quote": "A person must not fish in the water supply areas unless permitted."}
+    db = _db([(entry, rule, "No Fishing", None, None)], {7: [(entry, rule)]},
+             [(entry, "No Fishing", [], "Test Supply Area", auth)])
+    key, all_year = f"{entry}::{rule}", frozenset(range(len(S.DAYS)))
+    words = {key: S._entry_line(db, entry, rule) | {"region": "2"}}
+    (payload, sections) = _one_chain()
+    out, secs = S.with_book_closures(payload, sections, {7: {key: all_year}}, words, {})
+    from pipeline.deliver.salmon_who import _run_at
+    t = out["verdicts"][_run_at(out["chains"][dict(secs)[7]]["sp"][0], 0)]["t"]
+    assert t == ("Closed to all fishing by the Test Water District (Water Bylaw No. 1, section 59): A person must not fish "
+                 "in the water supply areas unless permitted.")
+    assert out["p"][f"book:{key}"] == {
+        "r": "2", "water": "Test Supply Area", "static": 1,
+        "book": {"rule": key, "pages": [], "cited": {"body": "Test Water District", "link": "example.org",
+                                                     "url": "https://www.example.org/bylaw.pdf#page=42"}}}
 
 
 def _dates(fm, fd, tm, td):

@@ -37,6 +37,28 @@
    "cut": false,
    "note": "The mini world's one reserve (Sample Reserve 1, over Fixture River), membership only, never cut, as live.",
    "tile_layer": "indigenous_land"
+  },
+  {
+   "id": "wildlife_areas_closed",
+   "file": "wildlife_areas",
+   "name_field": "name",
+   "where": "fishing = 'none'",
+   "cut": "clean",
+   "tile_layer": "park",
+   "tile_kind": "wildlife_closed",
+   "tile_visible_px": 1.0,
+   "note": "The mini world's over the head of Northward Creek, as the live def selects it (T1722)."
+  },
+  {
+   "id": "wildlife_areas_open",
+   "file": "wildlife_areas",
+   "name_field": "name",
+   "where": "fishing = 'listed'",
+   "cut": "clean",
+   "tile_layer": "park",
+   "tile_kind": "wildlife",
+   "tile_visible_px": 1.0,
+   "note": "The mini world's over Mock Creek, above and below its falls, as the live def selects it (T1722)."
   }
  ],
  "_cut_policy": "see the live data/curated/waters/area_closures.json",

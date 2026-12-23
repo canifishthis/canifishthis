@@ -24,6 +24,15 @@ from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 from pipeline.common.source_names import SYNOPSIS
 
 NOTE = "Mostly outside {area}: its closure ({pages}) does not apply here."
+#: (T1722) an area another authority rules (`regs.local_closures`; `pages` is its instrument), over water the area reaches
+#: well into: 39% of Vaseux Lake's shore, a third of a Columbia pond. The note never says the rule stops: it says where it holds.
+#: (closes the area?, a pond on a stream?) -> the sentence
+NOTE_OTHER = {
+    (True, False): "Partly in {area}. That part and its shore are closed to fishing ({pages}).",
+    (False, False): "Partly in {area}. That part and its shore have their own fishing rules ({pages}).",
+    (True, True): "The pond on {water} here is partly in {area}. That part and its shore are closed to fishing ({pages}).",
+    (False, True): "The pond on {water} here is partly in {area}. That part and its shore have their own fishing rules ({pages}).",
+}
 #: A POND FOLDED INTO A STREAM (the Cormier Creek and Will Creek ponds, named by their section handle): the creek's
 #: page shows the note on a stretch that may run well past the pond (Cormier: 62 sections, the B.C. border to the
 #: reserve boundary — a part is a maximal run of one key and one paint, T517, so the pond cannot be a part of its own),
@@ -83,11 +92,28 @@ def closing_pages(db: sqlite3.Connection, def_id: str, key: str,
     return sorted(pages)
 
 
+def authority_of(db: sqlite3.Connection, key: str) -> Optional[Tuple[str, bool]]:
+    """(T1722) (the instrument, does it close the area whole?) of the authority that rules this area instead of the book: a
+    row that prints on no page (`entry.authority`, `regs.local_closures`), its rules `within` the area; None for the book's."""
+    from pipeline.common.registry_kinds import area_key
+    got: Dict[str, bool] = {}
+    for auth, cond, closes in db.execute(
+            "SELECT e.authority, r.conditions, r.when_ IS NULL AND r.take = 0 AND r.may_target = 0 FROM entry e "
+            "JOIN rule r USING (entry_id) WHERE e.authority IS NOT NULL ORDER BY e.entry_id, r.rule_id"):
+        for x in json.loads(cond or "{}").get("extents") or []:
+            if x.get("op") == "within" and x.get("area_id") and area_key(x["area_id"]) == key:
+                said = json.loads(auth)["instrument"]
+                got[said] = got.get(said, False) or bool(closes)
+    return next(iter(got.items())) if got else None
+
+
 def notes(listed: Sequence[tuple], names: Mapping[str, str], pages: Mapping[str, Sequence[int]],
-          sids_of: Mapping[str, Sequence[int]], ponds: Optional[Mapping[str, str]] = None) -> Dict[int, str]:
+          sids_of: Mapping[str, Sequence[int]], ponds: Optional[Mapping[str, str]] = None,
+          others: Optional[Mapping[str, Tuple[str, bool]]] = None) -> Dict[int, str]:
     """{sid: note}: every section of every listed water, one sentence per area it is taken out of (said once).
-    `ponds`: a `lake:` id held by a stream's item -> that stream's name (`NOTE_POND`)."""
-    ponds = ponds or {}
+    `ponds`: a `lake:` id held by a stream's item -> that stream's name (`NOTE_POND`). `others` (T1722): the areas another
+    authority rules, not the book -> `authority_of`; each says where its rule holds (`NOTE_OTHER`)."""
+    ponds, others = ponds or {}, others or {}
     out: Dict[int, List[str]] = {}
     bad = []
     for def_id, key, slug, items in listed:
@@ -95,10 +121,11 @@ def notes(listed: Sequence[tuple], names: Mapping[str, str], pages: Mapping[str,
             bad.append(f"{key}: no tile names this area")
             continue
         pg = pages.get(key) or []
-        where = (f"{SYNOPSIS} p." + ", ".join(str(p) for p in pg)) if pg else SYNOPSIS
+        where = (f"{SYNOPSIS} p." + ", ".join(str(p) for p in pg)) if pg else others[key][0] if key in others else SYNOPSIS
         for item in items:
-            said = NOTE_POND.format(water=ponds[item], area=names[key], pages=where) if item in ponds \
-                else NOTE.format(area=names[key], pages=where)
+            pond = item in ponds
+            form = NOTE_OTHER[others[key][1], pond] if not pg and key in others else NOTE_POND if pond else NOTE
+            said = form.format(water=ponds.get(item), area=names[key], pages=where)
             sids = sids_of.get(item) or []
             if not sids:
                 bad.append(f"{key}: outside water {item} has no section in this bundle")
@@ -133,7 +160,8 @@ def write(db: sqlite3.Connection, area_defs: Sequence[dict], layers: Path, handl
                     (item,))]
     names = tile_names(area_defs, layers, [k for _d, k, *_r in listed])
     pages = {k: closing_pages(db, d, k, grades) for d, k, *_r in listed}
-    got = notes(listed, names, pages, sids_of, ponds)
+    others = {k: a for _d, k, *_r in listed if not pages[k] and (a := authority_of(db, k))}
+    got = notes(listed, names, pages, sids_of, ponds, others)
     db.executemany("INSERT INTO section_note VALUES (?, ?)", sorted(got.items()))
     if cov is not None:
         cov.filled("section_note", len(got))

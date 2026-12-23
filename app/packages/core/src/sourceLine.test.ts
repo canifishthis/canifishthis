@@ -77,6 +77,9 @@ describe("each surface's line", () => {
     const card = { book: [{ from: "B.C. Synopsis p.9 · Skeena River", words: "w", water: "Skeena River", pages: [{ printed: 9, pdf: null }] }],
                    dfoPages: [{ region: "Region 6 Skeena", url: "https://dfo/6" }] } as unknown as SalmonCardVM;
     expect(sourcesText(salmonBookSourcesOf(card.book[0]!))).toBe("Source B.C. Synopsis p.9");
+    // (T1720) a local authority's closure links the page that says so, never the Synopsis
+    expect(sourcesText(salmonBookSourcesOf({ pages: [], cited: { link: "metrovancouver.org", url: "https://metrovancouver.org/x" } })))
+      .toBe("Source metrovancouver.org ↗");
     const linked = salmonWithPdf(card, { 9: 11 });
     expect(linked.book[0]!.pages).toEqual([{ printed: 9, pdf: 11 }]);
     expect(sourcesText(salmonBookSourcesOf(linked.book[0]!))).toBe("Source B.C. Synopsis p.9 ↗");

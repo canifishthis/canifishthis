@@ -302,6 +302,9 @@ _C = (
     Credit("terrain", "Terrain Tiles (elevation)", (("mapzen", None),), "Terrain-Tiles",
            LICENCES["Terrain-Tiles"].attribution, "https://registry.opendata.aws/terrain-tiles/"),
     Credit("access", "Parks, ecological reserves and land title", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
+    # (T1722) the outlines of the National Wildlife Areas, in `data/curated/waters/wildlife_areas.geojson`
+    Credit("wildlife_areas", "National Wildlife Areas", (("eccc", None),), "OGL-Canada-2.0", _OGL_CA_WORDS,
+           "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0"),
     Credit("obstacles", "Fish obstacles: FISS, WRIS dams, PSCIS crossings", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
     Credit("fishobs", "Known BC Fish Observations and BC Fish Distributions", _P1, "OGL-BC",
            f"{_OGL_BC_CREDIT}: Known BC Fish Observations and BC Fish Distributions", _CATALOGUE),
@@ -416,7 +419,8 @@ Note: the national-park, historic-site, PFMA and survey-sheet layers say "Access
     NoticeSection("canada", f"Government of Canada -- {LICENCES['OGL-Canada-2.0'].name}", f"""\
 What: ECCC hydrometric stations and HYDAT (data/source/eccc/hydrometric_stations.json, hydat.release; the sqlite
       file is gitignored), DFO tidal-area pages (data/source/dfo/tidal_area_pages/, saved web pages dated 2026-10-28)
-      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts.
+      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts, and ECCC's National
+      Wildlife Area outlines (Canadian Protected and Conserved Areas Database, in data/curated/waters/).
 {_lic("OGL-Canada-2.0")}
 {_words("OGL-Canada-2.0")}
 Note: DFO's salmon regulation pages are not under this licence: see "Fisheries and Oceans Canada -- salmon
@@ -743,6 +747,10 @@ _D = (
     # (T218, in T1296) the digitised depth slices, banded on the lakes no vector chart covers
     _bc("lake_depth_slices", "493fb840-1909-489e-91c8-1c9ce9ccee9c", "depth",
         "depths read from a lake's chart"),
+    # ---- areas ----
+    # (T1722) copied by hand into `data/curated/waters/wildlife_areas.geojson` (11 units), so no file of the source root
+    Dataset("wildlife_areas", BUILD, "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0",
+            "OGL-Canada-2.0", "eccc", ("wildlife_areas",), "canada", shows=("the outlines of National Wildlife Areas",)),
     # ---- conditions ----
     Dataset("hydrometric_realtime", LIVE, "https://dd.weather.gc.ca/today/hydrometric/", "OGL-Canada-2.0", "eccc",
             ("hydat",), "canada", shows=("gauge readings",)),
