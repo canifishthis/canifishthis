@@ -197,7 +197,9 @@ COMMITTED = ("pipeline", "data/curated", "scripts", "deploy", "project_config.py
 BASELINE_FILES = ("report.json", "rule_section.jsonl.gz", "rule_unresolved.jsonl", "licensing_section.jsonl",
                   # T546 item 8: DFO places, tidal / outside, the curator's diagnostics
                   "dfo_salmon.jsonl.gz", "dfo_salmon_diagnostic.jsonl", "rule_diagnostic.jsonl", "tidal.jsonl",
-                  "outside_bc.jsonl")
+                  "outside_bc.jsonl",
+                  # reach-1: where steelhead water, a "may need" licence and every licensing record stand
+                  "steelhead_presence.jsonl", "licensing_carried.jsonl", "licensing_placement.jsonl")
 #: min free memory % for heavy.sh to start the build (AGENTS 18, scripts/heavy.sh)
 HEAVY_MIN_FREE = 50
 STAGES = ("preflight", "baseline", "build", "checks", "follows", "promote", "staging")
@@ -2199,8 +2201,13 @@ def stage_checks(ctx: Ctx) -> str:
             differs = _differs(rep)
             done = {"key": diff_key, "status": "differs" if differs else "same", "json": str(js),
                     "sha": file_sha(js), "content": diff_content_sha(js), "summary": str(txt)}
+            if rep.get("not_compared"):         # a list one of the two runs lacks: said on the screen, not only in the file
+                done["not_compared"] = rep["not_compared"]
         r["binding_diff"] = done
         save_ledger(ctx.led)
+    if done.get("not_compared"):
+        print(f"    binding diff: NOT COMPARED, one of the two reach runs lacks it: {', '.join(done['not_compared'])}. "
+              "Nobody has checked those lists for changes", flush=True)
     if done["status"] == "differs":
         # (2026-11-09) by content, not bytes: the same diff written with another before/after path is the same diff.
         # A ledger row from before this has no "content": its own json's content stands in (as written, `sha`).

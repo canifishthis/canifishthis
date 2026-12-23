@@ -80,7 +80,7 @@ describe("the phone: the installed set", () => {
 
   it("every region on the phone, no actions; storage is the whole set; the Wi-Fi switch is the mobile-data setting inverted", async () => {
     const set: boolean[] = [];
-    render(<Harness loader={await webLoader()} open platform="phone" updates={snap(null)} check={() => {}}
+    render(<Harness loader={await webLoader()} open platform="phone" updates={snap(null)}
                     allowMetered={(on) => set.push(on)} />);
     expect([text("offline-total"), text("offline-state-regs"), text("offline-state-2"), screen.queryAllByRole("button")])
       .toEqual(["Storage used459.9 MB", "Always available offline", "Part of the province map · on this phone", []]);
@@ -91,17 +91,23 @@ describe("the phone: the installed set", () => {
     expect(pressAudit(screen.getByTestId("offline-page")).bad).toEqual([]);
   });
 
-  it("a download in progress shows its progress; one waiting for Wi-Fi offers Resume now (a check)", async () => {
+  it("a download in progress shows its progress; one waiting for Wi-Fi offers Resume now, which asks first and then allows mobile data (T1696)", async () => {
     const L = await webLoader();
-    const { rerender } = render(<Harness loader={L} open platform="phone" check={() => {}} allowMetered={() => {}}
+    const { rerender } = render(<Harness loader={L} open platform="phone" allowMetered={() => {}}
       updates={snap({ ...status, phase: "downloading", progress: { bytes: 1, of: 4 } })} />);
     expect(text("offline-update")).toBe("Downloading new map data · 25%");
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("25");
-    let checked = 0;
-    rerender(<Harness loader={L} open platform="phone" check={() => { checked++; }} allowMetered={() => {}}
-      updates={snap({ ...status, phase: "waiting-wifi", progress: null })} />);
+    const allowed: boolean[] = [];
+    rerender(<Harness loader={L} open platform="phone" allowMetered={(on) => { allowed.push(on); }}
+      updates={snap({ ...status, phase: "waiting-wifi", progress: { bytes: 0, of: 90_000_000 } })} />);
     fireEvent.click(screen.getByLabelText("Resume now"));
-    expect(checked).toBe(1);
+    expect([text("offline-update-ask"), allowed]).toEqual(['Download 90.0 MB over mobile data? This sets "Download over mobile data" to Always in More → Settings.DownloadNot now', []]);
+    fireEvent.click(screen.getByTestId("offline-update-no"));
+    expect([screen.queryByTestId("offline-update-ask"), allowed]).toEqual([null, []]);
+    fireEvent.click(screen.getByLabelText("Resume now"));
+    fireEvent.click(screen.getByTestId("offline-update-yes"));
+    expect([screen.queryByTestId("offline-update-ask"), allowed]).toEqual([null, [true]]);
+    expect(pressAudit(screen.getByTestId("offline-page")).bad).toEqual([]);
   });
 });
 
