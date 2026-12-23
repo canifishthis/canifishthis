@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 00:00Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 01:10Z; section D of mac-ready.md)
 Blocks no merge. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -7,6 +7,8 @@ A failed line becomes a new ticket.
 2. Once merged; the steps are in each PR's "Test on the Mac". #1163, #1164, #1177 and #1185 wait for Dawson's answers first.
    - Rules and facts: #1147 Vedder link; #1163 the in-season box; #1164 Bugaboo Creek's headline; #1177 a search for "Revelstoke Dam";
      #1185 Kootenay Lake Main Body, Facts; #1197 words for the picked day; #1199 facts of the last water do not stay.
+     #1204 on a day DFO closes a river to all fish, a fish opened from Facts shows its look and no "Keep"; #1206 a creek with no name that
+     runs into a river under an "including tributaries" notice shows the notice (skip it if none is in effect).
    - Spots: #1162 "Read the day again" (move a visit's day, save, edit another visit at once: both stay); #1169 photo and Save, pin and
      Cancel; #1173 a visit moved to another day with no signal.
    - T1731, Android: start a new spot, type notes, tap a gauge alert: the page asks before it leaves. The folder list with many
