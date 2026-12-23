@@ -30,6 +30,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 6. #1063 (T1469): the rebuilt tiles carry the big-lake name points from z13. Measure the z12 tile size (AGENTS 42:
    T1438 says z12 is already the heaviest).
 7. #1085 (T797): read E6 on the live data. The sweep set its status without checking it.
+- T1710: the first atlas promote may refuse a cut the build used to call made: read each one listed. The first release says
+  "NOT COMPARED" for three lists, once. Neither is a fault of the build.
 
 ## 3. Release pass (phone and web; these do not block a merge)
 
