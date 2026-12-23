@@ -33,7 +33,10 @@ const DATA = opt('--data', PROD ? 'https://data.canifishthis.ca' : 'https://data
 const FEEDS = opt('--feeds', PROD ? 'https://feeds.canifishthis.ca'
                                   : 'https://bc-fishing-feeds-staging.horvath-dawson.workers.dev').replace(/\/$/, '');
 const SLUG = opt('--slug', 'vedder-river');
-const ONLY = opt('--only', 'http,noindex,browser,desktop').split(',');
+const PARTS = ['http', 'noindex', 'browser', 'desktop', 'firsttap'];
+const ONLY = opt('--only', 'http,noindex,browser,desktop')?.split(',') ?? [''];
+const unknown = ONLY.filter((x) => !PARTS.includes(x));
+if (unknown.length) { console.error(`smoke-staging: --only has no part "${unknown.join('", "')}": use ${PARTS.join(', ')}`); process.exit(2); }
 const COMMIT = opt('--commit', null);
 const SHOTS = opt('--shots', null) ?? fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-staging-'));
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -487,6 +490,7 @@ if (ONLY.includes('noindex')) await noindex();
 if (ONLY.includes('browser')) await browser().catch((e) => say('FAIL', 'phone session', e.message));
 if (ONLY.includes('desktop')) await desktop().catch((e) => say('FAIL', 'desktop session', e.message));
 if (ONLY.includes('firsttap')) await firstTap().catch((e) => say('FAIL', 'first-tap session', e.message));
+if (!results.length) say('FAIL', 'the smoke test', 'no check ran');
 const fails = results.filter((r) => r.level === 'FAIL');
 console.log(`\n${fails.length ? 'SMOKE FAILED' : 'smoke ok'}: ${results.filter((r) => r.level === 'PASS').length} pass, ` +
   `${results.filter((r) => r.level === 'WARN').length} warn, ${fails.length} fail in ${((Date.now() - t0) / 1000).toFixed(0)} s; shots ${SHOTS}`);
