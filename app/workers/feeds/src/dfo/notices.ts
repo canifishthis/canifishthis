@@ -35,7 +35,8 @@ export interface FisheryNotice {
   /** how the ids were found; the owner's words and the day */
   items_from: string; approved: string;
   /** (T1645 step 2) the notice is the ANSWER on a place of the release (`notice_places.json`): the fish it closes and the
-   *  rows that say so. `live`: null until the data release that holds the place is live, then the day it went live */
+   *  rows that say so. `live` is the file's day for the place (put here by `readNotices`): null until the data release
+   *  that holds it is live, then the day it went live */
   closes?: { place: string; species: string[]; rows: string[]; live: string | null };
 }
 /** the file's formats this worker reads: /1 had no `closes` (the file R2 holds between a worker's deploy and the next sync) */
@@ -61,7 +62,7 @@ const someOf = (v: unknown, of: readonly string[]): v is string[] => strs(v) && 
 function isCloses(c: unknown, n: Partial<FisheryNotice>): boolean {
   if (!c || typeof c !== "object" || Array.isArray(c)) return false;
   const x = c as Record<string, unknown>;
-  return Object.keys(x).sort().join() === "live,place,rows,species" && (x.live === null || day(x.live)) && str(x.place) && PLACE_RE.test(x.place)
+  return Object.keys(x).sort().join() === "place,rows,species" && str(x.place) && PLACE_RE.test(x.place)
     && someOf(x.species, FISH) && someOf(x.rows, n.rows!)
     && n.to! < `${Number(n.from!.slice(0, 4)) + 1}${n.from!.slice(4)}`; // its rule is read by day of the year
 }
@@ -78,7 +79,7 @@ export function readNotices(text: string | null, log: (s: string) => void): Fish
     log("dfo: no notices.json (python -m pipeline.deliver.sync_inputs stages it): no fishery notice is read");
     return null;
   }
-  const t = JSON.parse(text) as { format?: unknown; notices?: unknown } | null;
+  const t = JSON.parse(text) as { format?: unknown; live?: unknown; notices?: unknown } | null;
   if (!t || !NOTICES_FORMATS.includes(t.format as string) || !Array.isArray(t.notices))
     throw new Error(`dfo: notices.json is not a ${FEED_FORMATS.dfoNotices} file`);
   const bad = t.notices.find((n) => !isNotice(n)) as Partial<FisheryNotice> | undefined;
@@ -87,15 +88,18 @@ export function readNotices(text: string | null, log: (s: string) => void): Fish
   const keys = list.map(keyOf);
   const twice = keys.find((k, i) => keys.indexOf(k) !== i);
   if (twice) throw new Error(`dfo: notices.json holds ${twice} twice`);
-  const fish = new Map<string, string>(), live = new Map<string, string | null>();
+  const fish = new Map<string, string>();
+  const live = (t.live ?? (t.format === FEED_FORMATS.dfoNotices ? null : {})) as Record<string, string | null> | null;
+  if (!live || typeof live !== "object" || Array.isArray(live) || !Object.entries(live).every(([p, d]) => PLACE_RE.test(p) && (d === null || day(d))))
+    throw new Error("dfo: notices.json: `live` holds a day or null for each place");
   for (const { closes: c } of list) {
     if (!c) continue;
     const mine = [...c.species].sort().join();
     if ((fish.get(c.place) ?? mine) !== mine) throw new Error(`dfo: notices.json: the notices of ${c.place} close different fish: give each its own place`);
     fish.set(c.place, mine);
-    // a renewal with no `live` would speak for the place in nobody's name, and the water would open
-    if (live.has(c.place) && live.get(c.place) !== c.live) throw new Error(`dfo: notices.json: the notices of ${c.place} hold different \`live\` days: it is the place's day, the same on each`);
-    live.set(c.place, c.live);
+    // a place left out would never be answered, and nothing would say so
+    if (!(c.place in live)) throw new Error(`dfo: notices.json: \`live\` does not name ${c.place}: null until the data release that holds the place is live`);
+    c.live = live[c.place]!; // the place's day, whichever notice speaks for it: a renewal never loses it
   }
   return list;
 }

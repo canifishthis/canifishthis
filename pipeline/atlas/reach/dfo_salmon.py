@@ -191,20 +191,26 @@ def resolve_all(registry, graph, *, entries_dir: Optional[Path] = None, outside=
     return rows
 
 
-def with_unnamed_lines(places: Iterable, registry, graph):
+def with_unnamed_lines(places: List, registry, graph):
     """The registry with one item for each UNNAMED blue line (`blk:`) a notice's place names. The atlas registry keeps
     named waters only, and a notice can reach through a creek nobody named (Kuthai Lake's, into the Silver Salmon River).
-    For this run only: no screen and no search ever sees the item, so no name is made up for it."""
+    For this run only: no screen and no search ever sees the item, so no name is made up for it. An id no water has STOPS
+    the run: among an extent's other waters it would only be skipped, and that water would read open."""
     from pipeline.atlas.registry.build import item_boundaries
     from pipeline.common.models.enums import NodeKind
-    wanted = {i for p in places for e in p.binding.extents for i in ([e.item_id] if e.item_id else e.item_ids)
-              if i.startswith("blk:") and i not in registry}
-    if not wanted:
-        return registry
+    missing = {i: p.location_id for p in reversed(places) for e in p.binding.extents
+               for i in ([e.item_id] if e.item_id else e.item_ids) if i not in registry}
+    wanted = {i for i in missing if i.startswith("blk:")}
     lines: Dict[str, list] = {}
     for n in graph.nodes.values():
         if f"blk:{n.blk}" in wanted and n.kind == NodeKind.stream:
             lines.setdefault(f"blk:{n.blk}", []).append(n)
+    unknown = sorted(missing.keys() - lines.keys())
+    if unknown:
+        raise ValueError(f"dfo_salmon: the fishery notice place {missing[unknown[0]]} names {unknown[0]}, and the atlas has no such "
+                         "water: fix its extents in notice_places.json")
+    if not lines:
+        return registry
     from pipeline.common.models.registry import RegistryItem
     return {**registry, **{i: RegistryItem(id=i, name="", kind="stream", section_ids=tuple(n.node_id for n in ns),
                                            boundaries=item_boundaries(ns, i.replace(":", "_"))) for i, ns in lines.items()}}

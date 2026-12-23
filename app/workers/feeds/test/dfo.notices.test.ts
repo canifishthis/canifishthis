@@ -16,9 +16,13 @@ import { MemStore, privStore, REPO } from "./dfo.scenario";
 
 const FIX = join(__dirname, "fixtures/dfo");
 const page = (slug: string) => readFileSync(join(FIX, `pages/region${slug}-eng.html`), "utf-8");
-const CASES = JSON.parse(readFileSync(join(FIX, "notices-cases.json"), "utf-8")) as { notice: FisheryNotice; cases: { name: string; change: object; ok: boolean }[] };
+const CASES = JSON.parse(readFileSync(join(FIX, "notices-cases.json"), "utf-8")) as { notice: FisheryNotice; cases: { name: string; change: object; ok: boolean }[]; live: Record<string, string>; live_cases: { name: string; live: unknown; ok: boolean }[] };
 const N = CASES.notice;
-const file = (...notices: unknown[]) => JSON.stringify({ format: FEED_FORMATS.dfoNotices, notices });
+/** the file: each place's day is the file's `live`, never the notice's */
+const file = (...notices: FisheryNotice[]) => JSON.stringify({
+  format: FEED_FORMATS.dfoNotices, live: Object.fromEntries(notices.filter((n) => n.closes).map((n) => [n.closes!.place, n.closes!.live])),
+  notices: notices.map((n) => (n.closes ? { ...n, closes: { ...n.closes, live: undefined } } : n)),
+});
 const run = async (feed: MemStore, priv: ReturnType<typeof privStore>, now: string, o: { regions?: string[]; fail?: boolean | string; logs?: string[] } = {}) => {
   const got = await runDfo({ fetch: async () => new Response(""), feed, priv, now, regions: o.regions ?? ["4", "6"], log: (x) => o.logs?.push(x),
                              entries: async (s) => readFileSync(join(FIX, `entries/region-${s}.json`), "utf-8"),
@@ -210,11 +214,19 @@ describe("(T1645) approved fishery notices", () => {
     expect(() => readNotices(file(C, other), () => {})).toThrow("the notices of 6:test-drainage:notice close different fish: give each its own place");
   });
 
-  it("a renewal must hold the older notice's live day, or no notice would speak for the place", () => {
-    const next = { ...C, fn: "FN0002", from: "2027-04-01", to: "2028-03-31", closes: { ...C.closes!, live: null } };
-    const old = { ...C, closes: { ...C.closes!, live: "2026-12-01" } };
-    expect(() => readNotices(file(old, next), () => {})).toThrow("the notices of 6:test-drainage:notice hold different `live` days: it is the place's day, the same on each");
-    expect(readNotices(file(old, { ...next, closes: old.closes }), () => {})!.length).toBe(2);
+  it("a renewal put in the old notice's stead speaks for the place at once: the day is the place's", () => {
+    const { live, ...closes } = C.closes!;
+    const next = { ...C, fn: "FN0002", from: "2027-04-01", to: "2028-03-31", closes };
+    const read = (days: object) => readNotices(JSON.stringify({ format: FEED_FORMATS.dfoNotices, live: days, notices: [next] }), () => {})!;
+    expect(noticePlaces(read({ [PLACE]: live }), "2027-05-17T20:00:00Z").map(([lid, n]) => [lid, n.fn])).toEqual([[PLACE, "FN0002"]]);
+    expect(() => read({})).toThrow("dfo: notices.json: `live` does not name 6:test-drainage:notice: null until the data release that holds the place is live");
+  });
+
+  it.each(CASES.live_cases)("the places' days read as the Python check reads them: $name", ({ live, ok }) => {
+    const { live: _, ...closes } = C.closes!;
+    const read = () => readNotices(JSON.stringify({ format: FEED_FORMATS.dfoNotices, live, notices: [{ ...C, closes }] }), () => {});
+    if (ok) expect(read()![0]!.closes!.live).toBe((live as Record<string, string | null>)[PLACE]);
+    else expect(read).toThrow("dfo: notices.json: `live`");
   });
 
   it("the file R2 holds before the next sync (dfo-notices/1) is still read", () => {
@@ -223,14 +235,15 @@ describe("(T1645) approved fishery notices", () => {
 
   it.each(CASES.cases)("reads as the Python check does: $name", ({ change, ok }) => {
     const n = JSON.parse(JSON.stringify({ ...N, ...change }, (_, v) => (v === null ? undefined : v)));
-    const read = () => readNotices(file(n), () => {});
-    if (ok) expect(read()).toEqual([n]);
+    const read = () => readNotices(JSON.stringify({ format: FEED_FORMATS.dfoNotices, live: CASES.live, notices: [n] }), () => {});
+    if (ok) expect(read()).toEqual([n.closes ? { ...n, closes: { ...n.closes, live: CASES.live[n.closes.place] } } : n]);
     else expect(read).toThrow("a notice out of shape");
   });
 
   it("reads the curated file the owner approved", () => {
     const text = readFileSync(join(REPO, repoData("curated/dfo_salmon/notices.json")), "utf-8");
-    expect(readNotices(text, () => {})).toEqual(JSON.parse(text).notices);
+    const { live, notices } = JSON.parse(text) as { live: Record<string, string | null>; notices: FisheryNotice[] };
+    expect(readNotices(text, () => {})).toEqual(notices.map((n) => (n.closes ? { ...n, closes: { ...n.closes, live: live[n.closes.place] } } : n)));
   });
 
   it("no file is said in the log; one out of shape stops the run (the last good feed stands)", async () => {
@@ -240,7 +253,7 @@ describe("(T1645) approved fishery notices", () => {
     const priv = privStore();
     await priv.put("notices.json", JSON.stringify({ format: "dfo-notices/0", notices: [] }));
     await expect(run(new MemStore(), priv, "2026-12-22T14:15:00Z")).rejects.toThrow("notices.json is not a dfo-notices/2 file");
-    const read = (...n: unknown[]) => () => readNotices(file(...n), () => {});
+    const read = (...n: FisheryNotice[]) => () => readNotices(file(...n), () => {});
     expect(read({ ...N, to: "2026-02-30" })).toThrow("a notice out of shape (FN0001)");
     expect(read({ ...N, to: "2026-03-01" })).toThrow("a notice out of shape (FN0001)");
     expect(read({ ...N, items: [] })).toThrow("a notice out of shape (FN0001)");

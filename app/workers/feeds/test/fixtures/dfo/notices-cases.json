@@ -162,14 +162,13 @@
      ],
      "rows": [
       "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "2027-01-10"
+     ]
     }
    },
    "ok": true
   },
   {
-   "name": "all salmon, live",
+   "name": "all salmon",
    "change": {
     "closes": {
      "place": "6:test-drainage:notice",
@@ -178,8 +177,7 @@
      ],
      "rows": [
       "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "2026-12-30"
+     ]
     }
    },
    "ok": true
@@ -194,8 +192,7 @@
      ],
      "rows": [
       "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "2027-01-10"
+     ]
     }
    },
    "ok": false
@@ -211,8 +208,7 @@
      ],
      "rows": [
       "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "2027-01-10"
+     ]
     }
    },
    "ok": false
@@ -225,8 +221,7 @@
      "species": [],
      "rows": [
       "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "2027-01-10"
+     ]
     }
    },
    "ok": false
@@ -241,8 +236,7 @@
      ],
      "rows": [
       "Closed"
-     ],
-     "live": "2027-01-10"
+     ]
     }
    },
    "ok": false
@@ -257,24 +251,7 @@
      ],
      "rows": [
       "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "2027-01-10"
-    }
-   },
-   "ok": false
-  },
-  {
-   "name": "live is not a day",
-   "change": {
-    "closes": {
-     "place": "6:test-drainage:notice",
-     "species": [
-      "CH"
-     ],
-     "rows": [
-      "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "yes"
+     ]
     }
    },
    "ok": false
@@ -290,7 +267,6 @@
      "rows": [
       "Chinook Salmon: 0 (zero)"
      ],
-     "live": "2027-01-10",
      "extra": 1
     }
    },
@@ -313,8 +289,7 @@
      ],
      "rows": [
       "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "2027-01-10"
+     ]
     },
     "to": "2027-04-01"
    },
@@ -330,12 +305,93 @@
      ],
      "rows": [
       "Chinook Salmon: 0 (zero)"
-     ],
-     "live": "2027-01-10"
+     ]
     },
     "to": "2027-03-31"
    },
    "ok": true
+  },
+  {
+   "name": "the release's day on the notice, where a renewal would lose it",
+   "change": {
+    "closes": {
+     "place": "6:test-drainage:notice",
+     "species": [
+      "CH"
+     ],
+     "rows": [
+      "Chinook Salmon: 0 (zero)"
+     ],
+     "live": "2027-01-10"
+    }
+   },
+   "ok": false
+  }
+ ],
+ "live": {
+  "6:test-drainage:notice": "2027-01-10"
+ },
+ "live_cases": [
+  {
+   "name": "a day",
+   "live": {
+    "6:test-drainage:notice": "2027-01-10"
+   },
+   "ok": true
+  },
+  {
+   "name": "not live yet",
+   "live": {
+    "6:test-drainage:notice": null
+   },
+   "ok": true
+  },
+  {
+   "name": "a place with no notice now",
+   "live": {
+    "6:test-drainage:notice": null,
+    "6:other:notice": "2027-01-10"
+   },
+   "ok": true
+  },
+  {
+   "name": "the place left out",
+   "live": {},
+   "ok": false
+  },
+  {
+   "name": "no list at all",
+   "live": null,
+   "ok": false
+  },
+  {
+   "name": "a list",
+   "live": [
+    "6:test-drainage:notice"
+   ],
+   "ok": false
+  },
+  {
+   "name": "not a day",
+   "live": {
+    "6:test-drainage:notice": "yes"
+   },
+   "ok": false
+  },
+  {
+   "name": "a day that is none",
+   "live": {
+    "6:test-drainage:notice": "2027-02-30"
+   },
+   "ok": false
+  },
+  {
+   "name": "a page's place id",
+   "live": {
+    "6:test-drainage:notice": null,
+    "6:taku-river:whole": null
+   },
+   "ok": false
   }
  ]
 }

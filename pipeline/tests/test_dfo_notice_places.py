@@ -22,7 +22,7 @@ PLACE = {"location_id": "3:x-drainage:notice", "region": "3", "name": "X drainag
 NOTICE = {"fn": "FN0001", "doc_id": "1", "name": "X drainage", "from": "2026-05-15", "to": "2027-03-31", "area": "X River",
           "rows": ["Effective May 15", "Chinook Salmon: 0 (zero)"], "items": ["gnis:1"], "items_from": "by name",
           "approved": "Owner", "closes": {"place": PLACE["location_id"], "species": ["CH"],
-                                          "rows": ["Chinook Salmon: 0 (zero)"], "live": "2026-12-01"}}
+                                          "rows": ["Chinook Salmon: 0 (zero)"]}}
 
 
 def _places(tmp_path, *places, fmt=NP.FORMAT):
@@ -195,3 +195,24 @@ def test_silver_salmon_river_is_closed_from_its_mouth_to_and_including_kuthai_la
     assert km("a creek with no name") == [(0.0, 0.4), (4.0, 10.8)]
     assert [n.display_name for n in g.nodes.values() if n.kind.value == "lake" and n.node_id in shut] == ["Kuthai Lake"]
     assert not any(i.startswith("blk:") for i in reg)                        # the item lives in the reach run only
+
+
+@pytest.mark.parametrize("extent, unknown", [
+    ({"op": "whole", "item_ids": ["blk:999", "gnis:1"]}, "blk:999"), ({"op": "whole", "item_ids": ["gnis:1", "gnis:2"]}, "gnis:2"),
+    ({"op": "whole", "item_id": "blk:999"}, "blk:999"),
+])
+def test_a_place_that_names_a_water_the_atlas_has_not_stops_the_run(tmp_path, extent, unknown):
+    """Beside waters that bind it would only be skipped, and read open with nothing saying so."""
+    g, reg = _river()
+    with pytest.raises(ValueError, match=f"the fishery notice place 3:x-drainage:notice names {unknown}, and the atlas has no such water"):
+        D.resolve_notice_places(_places(tmp_path, {**PLACE, "extents": [extent]}), reg, g, outside=frozenset())
+
+
+def test_an_unnamed_line_gets_its_stream_sections_only_and_a_named_water_keeps_its_item(tmp_path):
+    g, reg = _river()
+    blk = next(n.blk for n in g.nodes.values() if n.kind.value == "stream")
+    place = _places(tmp_path, {**PLACE, "extents": [{"op": "whole", "item_ids": [f"blk:{blk}", "gnis:1"]}]})
+    got = D.with_unnamed_lines(place, reg, g)
+    streams = {n.node_id for n in g.nodes.values() if n.blk == blk and n.kind.value == "stream"}
+    assert (set(got) - set(reg), set(got[f"blk:{blk}"].section_ids)) == ({f"blk:{blk}"}, streams)
+    assert got["gnis:1"] is reg["gnis:1"]

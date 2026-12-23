@@ -45,12 +45,14 @@ Order: the worker first, then the input (`sync-inputs.sh` refuses a format the d
   150 days, but only where no page row names the water: Swift River keeps its own closure. The banner comes back too, for the
   waters a page names (the Taku's row covers Silver Salmon River). The words of that line are a
   proposal. A phone with no feed keeps the closure, with its dates.
-- Order: the worker (it reads the old and the new file), then the data release, then the day it went live in `closes.live` and a
-  sync. Until that sync the waters read as today, with the banner. After it the banner stays 30 days more, for phones that still
+- Order: the worker (it reads the old and the new file), then the data release, then the day it went live in `live` (top of
+  `notices.json`, by place) and a sync. Until that sync the waters read as today, with the banner. After it the banner stays 30 days more, for phones that still
   hold the older release; those also read "DFO lists 1 place in Region 6 that are not in this app yet" until they update.
-- A renewal carries the older notice's `live` day (it is the place's); both checkers refuse another one, or the water would open.
+- `live` stands beside the notices, one day a place, so a renewal never loses it; both checkers refuse a closing notice whose place
+  it does not name. A place that names a water the atlas has not stops the reach run.
+- Known and left: the creek's cut is on no registry item, so no promote guard says when an atlas build moves it (382 m of creek).
 - Known and left: a notice approved before its first day shows in the feed only from that day. While the feed does not speak for a
-  place (before `closes.live`, or once a notice is removed), the card's Source still prints the notice's words under the page's answer.
+  place (before its `live` day, or once a notice is removed), the card's Source still prints the notice's words under the page's answer.
 - **Silver Salmon River ends at Kuthai Lake.** Asked "Close all of Silver Salmon River to salmon, or only below Kuthai Lake?" the
   owner chose "Close only up to Kuthai Lake" and wrote "No use the actual location dfo said" (2026-12-22, RULINGS E47). Closed:
   the river from the Nakina to the creek that drains the lake (25.1 of its 44.0 km), that creek (382 m), and the lake. The 18.9

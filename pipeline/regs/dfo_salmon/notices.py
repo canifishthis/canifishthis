@@ -12,10 +12,11 @@ B.C., with the year), `area` and `rows` (DFO's words, never ours), `items` (regi
 gets wrong), `items_from` (how the ids were found), `approved` (the owner's words and the day).
 
 (T1645 step 2) Optional `closes`: the notice is the ANSWER on a place of `notice_places.json`, not only a banner:
-`{place, species, rows, live}`: the place's id, the fish it closes (DFO codes, or SA: all salmon), which of its `rows` say
-so, and `live`: null until the data release that holds the place is live, then the day it went live. From then the live
-feed says the closure; the banner stays 30 days more, for the phones that still hold an older release. It is the PLACE's day,
-so a renewal carries the older notice's: with null there, no notice would speak for the place, and the water would open.
+`{place, species, rows}`: the place's id, the fish it closes (DFO codes, or SA: all salmon) and which of its `rows` say so.
+
+The file's `live`: {place id: null until the data release that holds the place is live, then the day it went live}. From
+then the live feed says the closure; the banner stays 30 days more, for the phones that still hold an older release. It is
+the PLACE's day, so it stands beside the notices: a renewal, added or put in the old one's stead, never touches it.
 """
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ from pipeline.common.feed_formats import FEED_FORMATS
 
 FORMAT = FEED_FORMATS["dfo_notices"]
 FIELDS = ("fn", "doc_id", "name", "from", "to", "area", "rows", "items", "items_from", "approved")
-CLOSES = ("place", "species", "rows", "live")
+CLOSES = ("place", "species", "rows")
 #: `<region>:<name>:notice`, the place of a notice (`notice_places.json`): a renewal keeps it
 PLACE_ID = r"[0-9][ab]?:[a-z0-9-]+:notice"
 #: the fish a notice may close, in DFO's order (`deliver.salmon.SPECIES`), or all of them
@@ -72,8 +73,8 @@ def check_notice(n: dict) -> None:
 
 def _check_closes(who: str, n: dict, days: list[date]) -> None:
     c = n["closes"]
-    if not isinstance(c, dict) or set(c) != set(CLOSES) or not (c["live"] is None or _is_day(c["live"])):
-        raise NoticeError(f"{who}: `closes` holds exactly {', '.join(CLOSES)} (`live`: a day or null)")
+    if not isinstance(c, dict) or set(c) != set(CLOSES):
+        raise NoticeError(f"{who}: `closes` holds exactly {', '.join(CLOSES)}")
     if not re.fullmatch(PLACE_ID, str(c["place"])):
         raise NoticeError(f"{who}: `closes.place` is <region>:<name>:notice")
     for k, of in (("species", FISH), ("rows", n["rows"])):
@@ -91,16 +92,21 @@ def _is_day(v) -> bool:
 
 
 def _one_fish_list_a_place(p: Path, notices: list[dict]) -> None:
-    """The notices of one place close the same fish and hold the same `live`: one speaks for the place at a time, so another
-    list would open a fish, and a renewal with no `live` would open the water."""
+    """The notices of one place close the same fish: one speaks for the place at a time, so another list would open a fish."""
     fish: dict[str, tuple] = {}
-    live: dict[str, str | None] = {}
     for n in (n for n in notices if "closes" in n):
         mine = tuple(sorted(n["closes"]["species"]))
         if fish.setdefault(n["closes"]["place"], mine) != mine:
             raise NoticeError(f"{p}: the notices of {n['closes']['place']} close different fish: give each its own place")
-        if live.setdefault(n["closes"]["place"], n["closes"]["live"]) != n["closes"]["live"]:
-            raise NoticeError(f"{p}: the notices of {n['closes']['place']} hold different `live` days: it is the place's day, the same on each")
+
+
+def _check_live(p: Path, live, notices: list[dict]) -> None:
+    """`live` names every place a notice closes: a place left out would never be answered, and nothing would say so."""
+    if not isinstance(live, dict) or any(not re.fullmatch(PLACE_ID, k) or not (v is None or _is_day(v)) for k, v in live.items()):
+        raise NoticeError(f"{p}: `live` holds a day or null for each place (<region>:<name>:notice)")
+    missing = sorted({n["closes"]["place"] for n in notices if "closes" in n} - set(live))
+    if missing:
+        raise NoticeError(f"{p}: `live` does not name {', '.join(missing)}: null until the data release that holds the place is live")
 
 
 def closing_rule(n: dict) -> dict:
@@ -132,6 +138,7 @@ def load(path: Path | None = None) -> list[dict]:
     if len(set(ids)) != len(ids):
         raise NoticeError(f"{p}: a notice is listed twice")
     _one_fish_list_a_place(p, doc["notices"])
+    _check_live(p, doc.get("live"), doc["notices"])
     return doc["notices"]
 
 
