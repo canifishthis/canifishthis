@@ -89,6 +89,8 @@ export const INFO_CARD_WORDS = {
     lastSeen: "last seen",
     spawning: "spawning",
     caption: "Seen in Known BC Fish Observations. A fish not listed may still be here.",
+    /** (T1784, proposal) DFO's salmon file did not come and no copy is saved: a fish opens no answer (core `dfoUnchecked`) */
+    dfoUnchecked: "DFO’s closures could not be checked. A fish here shows no rules until they load.",
     /** NEW (screen reader) */
     label: (name: string, year: number | null, spawn: boolean) =>
       `${name}.${year !== null ? ` Last seen ${year}.` : ""}${spawn ? " Seen spawning." : ""}`,

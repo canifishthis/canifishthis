@@ -17,6 +17,7 @@ import { areaWords } from "./lakeFacts";
 import { depthText, feetOf, type DepthUnit } from "./depthUnits";
 import { DEFAULT_UNITS, depthUnitOf, kmFigure, kmMark, waterTempText, type Units } from "./units";
 import { INFO_CARD_WORDS } from "./infoWords";
+import { NET_WORDS } from "./net";
 import { grouped } from "./grouped";
 import { kmText } from "./format";
 import { possiblyPrivateLine } from "./infoAccess";
@@ -236,6 +237,9 @@ export interface FishSeen {
   readonly spawningTag: string;
   readonly rows: readonly FishSeenRow[];
   readonly caption: string;
+  /** (T1784) said over the list while DFO's closures could not be checked; `retry` its button's word */
+  readonly dfoUnchecked: string;
+  readonly retry: string;
 }
 
 /**
@@ -264,7 +268,7 @@ export function fishSeen(species: readonly SpeciesRow[] | null | undefined): Fis
     open: null,
   }));
   return { title: W.fish.title, head: W.fish.head, lastSeen: W.fish.lastSeen, spawningTag: W.fish.spawning, rows,
-           caption: W.fish.caption };
+           caption: W.fish.caption, dfoUnchecked: W.fish.dfoUnchecked, retry: NET_WORDS.part.retry };
 }
 
 /** (T1557) the list with each row's `open` read from the page's sheets (`factsFishKey`); no sheets (not read yet): none opens */

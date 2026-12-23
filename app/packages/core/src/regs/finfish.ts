@@ -45,6 +45,10 @@ export function closeForFinfish(regs: RegsPage, finfish: readonly string[], year
   return { ...page, status: "closed", header, keep, licence: null, gear: null, methods: null, sheet: looksAlone(page.sheet) };
 }
 
+/** (T1784, owner 2026-12-22, yes: "does not say Keep") The page where DFO's closures could not be read (no salmon file, and no
+ *  saved copy): it may be closed to all fishing today, so a fish opens its looks alone, as on a day DFO closes it. */
+export const dfoUnchecked = (regs: RegsPage): RegsPage => ({ ...regs, sheet: looksAlone(regs.sheet) });
+
 /** (T1781) The page's sheets on a day DFO closes it: a fish's picture key opens what the fish looks like, with no Sources tab, and
  *  the keys of the open day's answers (a trout row, an Other fish row, a fish's own Sources) open nothing. Any other sheet
  *  (a word, a rule, the lists of rules) is the page's own. */
@@ -54,7 +58,7 @@ function looksAlone(sheet: RegsPage["sheet"]): RegsPage["sheet"] {
     const vm = sheet(key);
     if (!vm || !key.startsWith("sp:")) return vm;
     const { tabs: _answers, ...looks } = vm;
-    return looks;
+    return { ...looks, sub: null };   // (T1784) the row's label under the name ("Hatchery only") is the open day's answer too
   };
 }
 
