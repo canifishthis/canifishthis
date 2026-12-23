@@ -183,17 +183,20 @@ function PushLine({ n, palette }: { n: NotificationsVM; palette: Palette }) {
   );
 }
 
-/** (T1761) the question before everything is turned off, or before one thing turns notifications on again; closing it is Cancel */
+/** (T1761) the question before everything is turned off, or before one thing turns notifications on again; closing it is Cancel.
+ *  As `water/LeaveSheet`, the app's other question */
 function AskSheet({ n, palette }: { n: NotificationsVM; palette: Palette }) {
   const q = n.ask && W.ask[n.ask];
   const no = () => { void n.answer(false); };
   return (
     <Sheet open={q !== null} onClose={no} title={q?.title ?? ""} palette={palette} dialog>
       {q && (
-        <View testID={`notify-ask-${n.ask}`} style={{ paddingVertical: SPACE.s2, gap: SPACE.s3 }}>
-          <Text style={{ ...TYPE.body, color: palette.ink }}>{q.text}</Text>
-          <Button palette={palette} label={q.yes} testID="notify-ask-yes" onPress={() => { void n.answer(true); }} />
-          <Button palette={palette} kind="ghost" label={q.no} testID="notify-ask-no" onPress={no} />
+        <View testID={`notify-ask-${n.ask}`} style={{ paddingHorizontal: SPACE.s4, paddingTop: 12, paddingBottom: SPACE.s3, gap: SPACE.s3 }}>
+          <Text style={{ ...TYPE.body, color: palette.sub }}>{q.text}</Text>
+          <View style={{ flexDirection: "row", gap: SPACE.s2 }}>
+            <Button palette={palette} kind="ghost" label={q.no} testID="notify-ask-no" onPress={no} />
+            <Button palette={palette} label={q.yes} testID="notify-ask-yes" onPress={() => { void n.answer(true); }} />
+          </View>
         </View>
       )}
     </Sheet>

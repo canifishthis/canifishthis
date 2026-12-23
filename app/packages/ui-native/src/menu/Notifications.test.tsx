@@ -248,7 +248,7 @@ describe("More → Notifications (T234, T527)", () => {
     await press("notify-master");
     expect(screen.getByText("Turn off all notifications?")).toBeTruthy();
     expect(screen.getByTestId("notify-ask-off").textContent).toBe("This turns off every gauge alert and every other notification. "
-      + "Your alerts stay in the list. You can turn each one on again.Turn off allCancel");
+      + "Your alerts stay in the list. You can turn each one on again.CancelTurn off all");
     await press("notify-ask-no");
     expect(settings.read()).toMatchObject(ALL);
     await press("notify-master");
@@ -270,7 +270,7 @@ describe("More → Notifications (T234, T527)", () => {
     await press("notify-alert-on-r2");
     expect(screen.getByText("Turn notifications on?")).toBeTruthy();
     expect(screen.getByTestId("notify-ask-on").textContent)
-      .toBe("All notifications are off. This turns on notifications, but only the one that you picked.Turn onCancel");
+      .toBe("All notifications are off. This turns on notifications, but only the one that you picked.CancelTurn on");
     await press("notify-ask-no");
     expect(settings.read()).toMatchObject(off);
     await press("notify-alert-on-r2");
