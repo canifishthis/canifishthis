@@ -437,7 +437,8 @@ Where: data/source/abbotsford/, burnaby/, port_moody/ and squamish/ (one .geojso
   {_words("OGL-Squamish")}""", ("OGL-Abbotsford", "OGL-Burnaby", "OGL-PortMoody", "OGL-Squamish")),
     NoticeSection("psf", "Pacific Salmon Foundation -- run-timing data (permission, no open licence)", """\
 What: Salmon Explorer run-timing pages and the curves derived from them.
-Where: data/source/psf/run_timing/ (three saved pages and fetched.json), data/curated/runtiming/.
+Where: data/source/psf/run_timing/ (timing.json, the parsed curves, and fetched.json; the saved pages
+       are not in git), data/curated/runtiming/.
 Terms: (c) Pacific Salmon Foundation, all rights reserved by default; no reuse grant is published. Used with
        PSF's written permission (recorded in fetched.json; the reply itself is not stored). See T162.
 Attribution: as PSF asked and as recorded in fetched.json and shown in the app.
