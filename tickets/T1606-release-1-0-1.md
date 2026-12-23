@@ -37,6 +37,8 @@ into next build. also we are on 1.0.0 now". Replaces the 0.12.1 list in the clos
   finished fix, the December book and the Mac data build. Stocking follows as 1.2.0." The plan: `T1606-files/plan-1-1-0.md`.
 - [x] 2026-12-22 — do the dates of the 1.1.0 plan work over the holidays? → "dont worry about dates it will work out."
   (2026-12-22): a working plan, not deadlines (Claude's reading).
+- [x] 2026-12-22 — "Put a small website update live before the big 1.1.0?" (the date switches and the blue closed lakes) → "Yes,
+  before the data build" (2026-12-22). Steps: T1606-files/website-copy.md.
 
 ## Scope (owner 2026-12-16: open to any patch-worthy item; additions are listed here as they start)
 Fixes: T1605 full test tier red, T1604 upload skips tile patches, **T1140 (HIGH)** Squamish link, T1595 Android Remove,

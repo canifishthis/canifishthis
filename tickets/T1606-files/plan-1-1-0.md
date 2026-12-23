@@ -76,6 +76,7 @@ Then, before the push:
 | now to Sat Dec 26 | word picks on the findings page | owner |
 | the same days | merge the fixes | cloud |
 | the same days | stop the small 1.1.0; test and arm #1132, #1167, #1168 | Mac |
+| the first free half day, before the data build | the website copy: tests, two builds, rehearsal, then live (`website-copy.md`) | Mac, owner |
 | **Sat Dec 26, 6 PM** | **The planned cutoff. After it, only repairs, and a finished fix that is worth it** | everyone |
 | Sun Dec 27, or later (below) | the one data build, beside the live one (`mac-data-build.md`); read the binding diff | Mac |
 | Mon Dec 28 | arm the data PRs; build and promote the new atlas; merge main into release/1.1.0 (part 2) | Mac |
@@ -90,7 +91,7 @@ same with municipal ones once we go through them". There is one build, so it sta
 accepts are all ready. December 27 is now the earliest day, not a likely one: T1722 has no code, and the city rules wait for his
 answers. Claude's proposal: the build waits for them, and rc.2 goes to staging on December 28 without the data, so the other fixes
 are tried meanwhile. The data then comes in rc.3, and the final tag, the store builds and the website of 1.1.0 move by the same
-days. January 1 does not wait: way 2 in part 4 covers it. No city rule goes in before he has answered it; if his city
+days. January 1 does not wait: the website copy in part 4 covers it. No city rule goes in before he has answered it; if his city
 answers are all that is missing, ask him whether the build waits or goes without them.
 
 **If the data build is not clean by Mon Dec 28 noon:** do not arm its PRs. Make rc.2 from main without them, so the app and website
@@ -111,13 +112,12 @@ ready for Jan 1". Each page carries its own dated answers, shows the one for tod
 rules" is left for after the book ends, and for 498 waters with rules by weekday or hour from the day after the build. It waits for no word
 pick and no other pull request. A site built by December 31 with it needs no rebuild on January 1: it covers 120 days, never past March 31.
 Tested by its own thread on production's data: 38 waters, 108 comparisons with freshly drawn pages, no difference. No whole site build yet.
-His "checking for updates" sign is a separate, later pick and holds nothing. The switches reach the public in one of two ways:
-1. With 1.1.0's website on December 31. This is the plan.
-2. If 1.1.0 is late, or earlier if he wants it: the website copy. Branch `fix/T1739-on-v1.0.0` (the switches on `v1.0.0`) plus the
-   app files of #1231 (T1743, closed lakes that turn blue after Depth, live now), built and deployed as the website alone, by hand
-   and only on his word. Decide it by December 30.
+His "checking for updates" sign is a separate, later pick and holds nothing.
 
-**That copy may go out before December 31**, on any day the Mac has a free half day. Its steps: `T1606-files/website-copy.md`.
+**They go live first, before the data build.** Owner, December 22, on the card "Put a small website update live before the big
+1.1.0?": "Yes, before the data build". It is today's live website plus two things: the switches and #1231 (T1743, closed lakes
+that turn blue after Depth). Branch `fix/T1739-on-v1.0.0`, at e89a2db49. The website alone, by hand; he runs the last command.
+Steps: `T1606-files/website-copy.md`. 1.1.0's website goes over it later.
 
 Drawing a page takes up to twice as long with it. On the first staging build look at the job's time (it stops at 180 minutes; 37 to 45
 before) and at `budget.json` (the 95th-percentile page must stay under 16 KB gzip; the estimate is 14).
