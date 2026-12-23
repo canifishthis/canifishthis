@@ -17,7 +17,7 @@
  * `refused` with its words, shown on More → Notifications until the reader dismisses it, and reported. Nothing is dropped
  * quietly.
  */
-import { migrateAlertRule, NOTIFY_WORDS, reportOnce, type AlertRuleState, type GaugeAlertRule, type RefusedAlert } from "@app/core";
+import { migrateAlertRule, NOTIFY_WORDS, reportFailure, reportOnce, startState, type AlertReading, type AlertRuleState, type GaugeAlertRule, type RefusedAlert } from "@app/core";
 
 export interface BgRun {
   /** when it started (epoch ms, this device's clock) */
@@ -43,6 +43,9 @@ export interface NotifyState {
   readonly held: string | null;
   /** the newest release already told (once per release) */
   readonly toldRelease: string | null;
+  /** (T1694) the release a push found downloading, and when (epoch ms): not told by the checks that cannot see the download
+   *  (`DOWNLOAD_QUIET_MS`); absent: none */
+  readonly downloading?: { readonly release: string; readonly at: number };
   /** (v1.1) the newest app version already told ("0.6.0+14"), once per version */
   readonly toldAppVersion: string | null;
   /** the last background runs, oldest first */
@@ -110,6 +113,8 @@ function parse(text: string | null): NotifyState {
     refused,
     held: typeof j.held === "string" ? j.held : null,
     toldRelease: typeof j.toldRelease === "string" ? j.toldRelease : null,
+    ...(typeof j.downloading?.release === "string" && typeof j.downloading.at === "number"
+      ? { downloading: { release: j.downloading.release, at: j.downloading.at } } : {}),
     toldAppVersion: typeof j.toldAppVersion === "string" ? j.toldAppVersion : null,
     runs: Array.isArray(j.runs) ? j.runs.filter((r) => r && typeof r.at === "number").slice(-RUNS_KEPT) : [],
   };
@@ -125,8 +130,15 @@ export interface NotifySettings {
 
 export function createNotifySettings(store: NotifyText): NotifySettings {
   const listeners = new Set<() => void>();
+  let last: NotifyState = NOTIFY_DEFAULT;
   return {
-    read: () => parse(store.read()),
+    // (T1694) a file that could not be read this time is not "no alerts": reported, and what it last held stands. Only
+    // `update` writes, and it reads the file itself, so a failed read throws there and nothing is written over
+    read: () => {
+      let text: string | null;
+      try { text = store.read(); } catch (e) { reportFailure(e); return last; }
+      return (last = parse(text));
+    },
     update(fn) {
       const text = store.read();
       const cur = parse(text);
@@ -138,6 +150,7 @@ export function createNotifySettings(store: NotifyText): NotifySettings {
         store.keepAside(text);
       }
       store.write(JSON.stringify(next));
+      last = next;
       for (const l of [...listeners]) l();
       return next;
     },
@@ -147,24 +160,32 @@ export function createNotifySettings(store: NotifyText): NotifySettings {
 
 // ── the changes the page and the app make ───────────────────────────────────────────────────────────────────────────
 
-export const setNotifyOn = (on: boolean) => (s: NotifyState): NotifyState => ({ ...s, on });
+/** An alert starting again: its side read on the next check, when it last fired kept. */
+const restarted = (s: AlertRuleState | undefined): AlertRuleState => (s?.firedAt ? { past: null, firedAt: s.firedAt } : { past: null });
+
+/** The global switch. (T1694) Turned on, every alert starts again, as its own switch does: a crossing while it was off is
+ *  not told ("until it happens again after it is open for notifications again", owner 2026-11-05). */
+export const setNotifyOn = (on: boolean) => (s: NotifyState): NotifyState => (!on || s.on ? { ...s, on } : {
+  ...s, on, ruleState: Object.fromEntries(s.rules.map((r) => [r.id, restarted(s.ruleState[r.id])])) });
 export const setUpdateReady = (on: boolean) => (s: NotifyState): NotifyState => ({ ...s, updateReady: on });
 export const setAppVersionNotice = (on: boolean) => (s: NotifyState): NotifyState => ({ ...s, appVersion: on });
 
-/** Add an alert; adding one turns notifications on — that is what the reader asked. Its side is read on the next check. */
-export const putRule = (r: GaugeAlertRule) => (s: NotifyState): NotifyState => {
+/** Add an alert; adding one turns notifications on — that is what the reader asked. (T1694) `reading`: the one the editor
+ *  showed, which sets its side (`startState`); none, or too old: its side is read on the next check. */
+export const putRule = (r: GaugeAlertRule, reading: AlertReading | null = null) => (s0: NotifyState): NotifyState => {
+  const s = setNotifyOn(true)(s0);
   const { [r.id]: _old, ...ruleState } = s.ruleState;
-  return { ...s, on: true, rules: [...s.rules.filter((x) => x.id !== r.id), r], ruleState };
+  const start = startState(r, reading, r.createdAt);
+  return { ...s, rules: [...s.rules.filter((x) => x.id !== r.id), r], ruleState: start ? { ...ruleState, [r.id]: start } : ruleState };
 };
 
 /** One alert's own switch; on again, it starts again (its side read on the next check, when it last fired kept). */
 export const setRuleOn = (id: string, on: boolean) => (s: NotifyState): NotifyState => {
   const r = s.rules.find((x) => x.id === id);
   if (!r || r.on === on) return s;
-  const firedAt = s.ruleState[id]?.firedAt ?? null;
   // the master switch is the reader's own: one alert's switch never moves it
   return { ...s, rules: s.rules.map((x) => (x.id === id ? { ...x, on } : x)),
-           ruleState: { ...s.ruleState, [id]: firedAt ? { past: null, firedAt } : { past: null } } };
+           ruleState: { ...s.ruleState, [id]: restarted(s.ruleState[id]) } };
 };
 
 export const removeRule = (id: string) => (s: NotifyState): NotifyState => {

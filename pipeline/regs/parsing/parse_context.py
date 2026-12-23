@@ -148,7 +148,7 @@ def build_no_registry_context(*, entry_id: str, name: str, raw_regs: str, regist
                               region: str = "", mus: tuple[str, ...] = (), row_index: int = -1,
                               symbols: tuple[str, ...] = (),
                               pages: tuple[int, ...] = (),
-                              row_image: str = "") -> ParseContext:
+                              row_image: str = "", review_hints: tuple[str, ...] = ()) -> ParseContext:
     """A parse menu for a row with NO registry match. The reg text is still split into rules, but there
     are no boundaries to bind — every rule goes to review and no extents are invented. Identity comes
     from the synopsis row (not a registry item)."""
@@ -167,6 +167,7 @@ def build_no_registry_context(*, entry_id: str, name: str, raw_regs: str, regist
         symbols=tuple(symbols),
         pages=tuple(pages),
         row_image=row_image,
+        review_hints=tuple(review_hints),
         no_registry=True,
         registry_note=registry_note,
     )

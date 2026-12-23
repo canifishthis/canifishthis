@@ -102,6 +102,37 @@ out.write_bytes(pickle.dumps(m))
 """
 
 
+#: (T1716) the same build with the trout table's builder refusing every key: prints the words the build stops with
+_REFUSED = """
+import sys
+from pathlib import Path
+from pipeline.deliver.answers import answers as A
+from pipeline.deliver.answers import common as C
+from pipeline.deliver.answers.trout import table as T
+from pipeline.deliver.export.claims import load
+d, c = Path(sys.argv[1]), load(Path(sys.argv[2]))
+def refuse(*a, **k):
+    raise T.TableError("a row the table has no words for")
+T.compose_key = refuse
+try:
+    A.build(str(d / "bundle.sqlite"), d, workers=1, verdicts=str(d / "verdicts.sqlite"), book=(c.synopsis, c.row_boxes),
+            log=lambda *_: None)
+except C.AnswersError as e:
+    print(e)
+"""
+
+
+def refused_words(tmp_path_factory) -> str:
+    """What `answers.build` says when the trout table refuses a key's row."""
+    import subprocess
+    import sys
+    from pipeline.tools import mini_release as M
+    b = built(tmp_path_factory)
+    r = subprocess.run([sys.executable, "-c", _REFUSED, str(b / "deliver"), str(b / "fed" / "claims.json")],
+                       cwd=M.REPO_ROOT, env=M._env(), capture_output=True, text=True, check=True)
+    return r.stdout.strip()
+
+
 def trout_inputs(tmp_path_factory):
     """The chain's answers (`answers.Model`) built again with the cutover pass off (`answers.A_CUT_OVER`): every rows
     frame as the trout builder read it (covered rows with their `group` and `elsewhere`, mixed rows whole)."""
