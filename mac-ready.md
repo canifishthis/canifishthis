@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 03:35Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 03:45Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -25,8 +25,8 @@ its test fix is #1228), #1084 (0.1 s, nothing to fix), the forecast file. Armed 
 7. Pins, once #1140 is merged: store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
    In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR.
    Delete no old copy: that needs Dawson's yes, file by file.
-WAITS ON THE CLOUD, not a Mac job now: #1136 Reports tab (T558). Staging's list never fills (gives up after 30 s; the worker reads 180 days
-one by one). When a fix is pushed, this page says so. New since 12-22 6:24 PM for before the build: nothing else (#1224 is in C, looks in D).
+8. LAST, only once its `ci ok` is green: #1136 Reports tab (T558) again, the fix is pushed. Steps at the end of the PR; step 1 is the one that failed.
+   No feeds deploy first: a Sync may take a minute or more (it waits up to 3). Then arm. After the next feeds deploy: Sync again, seconds. (8 is the only new job here since 12-22 6:24 PM.)
 
 ## C. The one data build (for 1.1.0)
 All of it is on its own page: `git show origin/notes:mac-data-build.md`. It starts only when that page says all three late pieces are ready.
