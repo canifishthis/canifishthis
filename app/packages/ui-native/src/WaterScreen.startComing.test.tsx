@@ -25,24 +25,30 @@ const { WaterScreen } = await import("./WaterScreen");
 afterEach(() => { cleanup(); coming.length = 0; });
 const LOADED = { timeout: 20_000 } as const;
 
-/** The fixture release as one that ships salmon (its manifest names the file), the salmon read as given. */
-function withSalmon(salmon: () => Promise<SalmonFacts | null>): ReleaseLoader {
+/** Every water unlisted by DFO: the salmon files are in (T1747: the page waits for their closures), the card still waits for its gear file. */
+const FACTS = { handles: "0".repeat(16), chains: 1, chainOf: () => 0, loaded: [], payload: {
+  format: "salmon/4", credit: "Fisheries and Oceans Canada (DFO)", default: 0, regions: {}, scopes: {}, unmapped: [], gears: [],
+  verdicts: [{ s: "closed", t: "Not opened by DFO: closed to salmon fishing", d: 1 }],
+  chains: [{ r: [], w: "", l: [], sp: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], g: [0, -1], m: [0, 3] }] } } as unknown as SalmonFacts;
+
+/** The fixture release as one that ships salmon (its manifest names the file), the card's gear read as given. */
+function withSalmon(method: () => Promise<null>): ReleaseLoader {
   const live = openRegsFixture();
   return Object.assign(Object.create(Object.getPrototypeOf(live)), live, {
     manifest: { ...live.manifest, files: { ...live.manifest.files, salmon: { url: "salmon.bin.gz" } } },
-    salmon, method: async () => null, access: async () => null,
+    salmon: async () => FACTS, method, access: async () => null,
   });
 }
 
 describe("<WaterScreen> (T1049 cold start) the page is told its salmon card is still coming", () => {
-  it("coming while the card waits on its feed; not once it has landed (here: failed, said in its place)", async () => {
+  it("coming while the card waits on a file; not once it has landed (here: failed, said in its place)", async () => {
     let land: (e: Error) => void = () => {};
-    const salmon = () => new Promise<SalmonFacts | null>((_, no) => { land = no; });
+    const method = () => new Promise<null>((_, no) => { land = no; });
     render(<WaterScreen source={makeFixtureSource()} item={"gnis:8634" as ItemId} palette={LIGHT} glance
-                        loader={withSalmon(salmon)} day={new Date(2026, 9, 10, 12)} part={0} />);
+                        loader={withSalmon(method)} day={new Date(2026, 9, 10, 12)} part={0} />);
     await waitFor(() => expect(screen.getByTestId("keep-tab")).toBeTruthy(), LOADED);
     const whileWaiting = coming.at(-1);
-    land(new Error("salmon: damaged"));
+    land(new Error("method: damaged"));
     await waitFor(() => expect(coming.at(-1)).toBe(false), LOADED);
     expect({ whileWaiting, pending: !!screen.queryByTestId("salmon-pending") }).toEqual({ whileWaiting: true, pending: true });
   }, 30_000);

@@ -104,6 +104,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
     T1745, any phone, once: on Rules pick Salmon, open Lost Lagoon (Vancouver), Map tab: the lake is red, not blue.
     T1746, any phone, once: Nitinat River, Map tab, the part "Little Nitinat River confluence to Powerline crossing": red, not orange.
+    T1747, any phone, once, app just started on a weak line: open Nitinat River at the same part: the page says Closed from the start, never Open.
     T1682, any phone, once: open a lake with a depth chart from Rules, Facts, "Show on map": the Runs tab opens on that lake. With the same
     lake's Facts open, tap a link to a gauge's page: the gauge's page opens.
     T1685, T1689, T1684, any phone, once: a river's Conditions, 72 h, 1 week and Year: the line, its numbers and the date bar draw (a

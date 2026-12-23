@@ -49,8 +49,8 @@ describe("mode selection (netMode)", () => {
 
 describe("the deferral order", () => {
   it("the answer files, then the extras, then ahead", () => {
-    for (const f of ["paint", "core", "water", "regs-2", "regs-7a", "regs-sid", "down"] as const) expect(priorityOf(f)).toBe(PRIORITY.answer);
-    for (const f of ["salmon", "salmon-2", "access", "method", "lake-facts", "flow-area", "geo", "near", "climate", "conditions"] as const)
+    for (const f of ["paint", "core", "water", "regs-2", "regs-7a", "regs-sid", "down", "cw-through", "salmon", "salmon-2"] as const) expect(priorityOf(f)).toBe(PRIORITY.answer);
+    for (const f of ["access", "method", "lake-facts", "flow-area", "geo", "near", "climate", "conditions"] as const)
       expect(priorityOf(f)).toBe(PRIORITY.extra);
     expect(isAnswerFile("regs-x" as never)).toBe(true);
     expect(DEFERRAL_ORDER.map((d) => d.priority)).toEqual([0, 1, 2]);
@@ -439,5 +439,26 @@ describe("the web source through the net (T254)", () => {
     release();
     expect(await now).toEqual(raw);
     expect(await ahead).toEqual(raw);
+  });
+  it("(T1747) a salmon file the map asked for takes an extra's turn; a page that asks for it raises it to an answer", async () => {
+    const { releaseSource } = await import("../release/drivers/source.web");
+    const { parseManifest } = await import("../manifest");
+    const raw = new TextEncoder().encode("salmon-bytes");
+    const m = parseManifest({ format: "app-manifest/2", data_release: "r-1", published: "2026-10-29",
+      regulations: { valid_until: null, versions: {} }, tiles: { compatible: [], current: null, assets: null, mask: null },
+      files: { "salmon-1": { url: "r-1/salmon-1.bin.gz", bytes: raw.length, sha256: sha256Hex(raw), format: "salmon/4", section_handles: "h" } } });
+    const net = createNet(), asked: string[] = [];
+    let tap!: () => void;
+    const answer = net.gate.run("a tap's file", PRIORITY.answer, () => new Promise<void>((r) => { tap = r; }));
+    const src = releaseSource(m, { base: "https://r2.test/release/", held: null, net,
+      cache: { kind: "memory", get: async () => null, put: async () => {} },
+      fetch: (async (url: string) => { asked.push(url); return new Response(gzipSync(raw) as BodyInit); }) as typeof fetch });
+    const map = src.bytes("salmon-1", { extra: true });
+    await new Promise((r) => setTimeout(r, 0));
+    const waiting = [asked.length, net.activity.snapshot().downloads.map((d) => [d.key, d.priority])];
+    const page = src.bytes("salmon-1");
+    expect([await page, await map]).toEqual([raw, raw]);     // with the tap's own file still on its way
+    expect([waiting, asked.length]).toEqual([[0, [["salmon-1", 1]]], 1]);
+    tap(); await answer;
   });
 });
