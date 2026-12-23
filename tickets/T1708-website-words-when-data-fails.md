@@ -1,18 +1,18 @@
 # T1708 — The website says why a page did not come: no connection, a failed file, an old browser
 
-Status: PARTIAL — built; owner: see ## Owner
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1708 | The website says why a page did not come: no connection, a failed file, an old browser | PARTIAL | — | Dawson's answer on the words, then the pull request |
+| T1708 | The website says why a page did not come: no connection, a failed file, an old browser | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All findings page (2026-12-22, "yes" to every row; no notes on them). The yes is that
-it is a bug; the words below are proposals until he agrees.
+it is a bug; he agreed to the words below too (## Owner).
 
-| hunt ref | what was wrong | proposed |
+| hunt ref | what was wrong | now |
 |---|---|---|
 | r2-net-4 | with no connection, Facts was an empty page and Conditions a spinner that never ended | both say "Offline. The page loads when you are back online." (the Rules page's own line, already in the app) |
 | r2-net-5 | a file that failed showed its web address, on Conditions and Facts with nothing to press | "The app could not load this water" ("the regulations" on Rules) with "Try again"; the address goes in the problem report |
@@ -25,4 +25,4 @@ it is a bug; the words below are proposals until he agrees.
 
 ## Owner
 
-- [ ] 2026-12-22 — agree on the words above (asked with pictures on the All findings page).
+- [x] 2026-12-22 — Dawson, 2026-12-22, on the card with the list of small new words: "Use them all". Asked: agree to the words above (asked with pictures on the All findings page).
