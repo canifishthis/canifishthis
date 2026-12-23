@@ -204,7 +204,9 @@ the command.
 ### POST /api/marks  (T97)
 Body `{scope: entry | rule, target, rule_id?, verdict?: verified | wrong | unsure | deferred,
 answers: {T, R, P, A: y | n | ?}, problem?, note, reviewer, pages?, seconds?, tributaries?,
-lake_split_later?}`. **T189:** `tributaries` `{"entry" | rule_id: include | exclude}` is the
+lake_split_later?, entry_before}`. **T1712:** `entry_before` is the `digest` `GET /api/entries/{id}` served: a
+mark on an entry that has changed since it was opened is refused (`422`); a checklist mark names its own
+`digest` instead. **T189:** `tributaries` `{"entry" | rule_id: include | exclude}` is the
 reviewer's call (a rule mark calls only its own rule); `lake_split_later` puts the target on the
 deferred lake-split list (`marks.lake_splits_later`; CLI
 `python -m pipeline.regs.review.tickets --lake-splits`). Both live in the mark — never a file edit.
@@ -212,7 +214,8 @@ deferred lake-split list (`marks.lake_splits_later`; CLI
 lake_inlet | lake_outlet | coord, split_id?, name?, item_id?, coord?: [lon, lat]}], items: [registry
 id], tributaries?: bool | null, area?}]` — the reviewer's proposed extent (`marks.ExtentFix`): `op` is
 the catalogue's own (`marks.OP_POINTS`: whole 0, upstream_of 1, downstream_of 1, between 2, within /
-rest / steelhead_waters 0), one fix per scope, a rule mark fixes only its rule, only on a wrong or
+rest / steelhead_waters 0), one fix per scope, never where it would drop something (`fix_refused` of `GET /api/entries/{id}`:
+several extents, or a limit a fix cannot say), a rule mark fixes only its rule, only on a wrong or
 unsure mark. In the ticket as `- **Extent fix:**` JSON (`parse_ticket` reads it back) for T185.
 Its reads: `GET /api/extent-fix/ops` (ops, point counts, the owner's words), `GET
 /api/splits/search?q=` (curated splits by id / label / water), `GET /api/items/search?q=&kind=`

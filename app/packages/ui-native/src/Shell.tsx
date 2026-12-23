@@ -267,7 +267,7 @@ export function Shell(p: ShellProps) {
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
-                                epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
+                                searching, epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,
@@ -772,7 +772,7 @@ export function Shell(p: ShellProps) {
                        // (T927) a boundary place: its water, opened at the part holding the place
                        onOpenPlace={search.openSearched}
                        onClose={search.closeToField}
-                       statusIndex={col.statusIndex} day={mapDay} total={counts?.waters}
+                       statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
                        active={search.keys.active}
                        // (T1482) a typed point's "Add a spot here": the add flow at that point

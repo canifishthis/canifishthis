@@ -25,8 +25,8 @@
 import { FEED_FORMATS, FEED_MIN_APP } from "../../../../packages/core/src/feedFormats.generated";
 import { contentHash, loadManifest, rev, skipSameStore, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { derive, livePieces, pieceId, PIECES_SHAPE } from "./closures";
-import { byFingerprint, loadEntryFile, reconcile, waterById, type EntryFile, type EntryLocation, type Report, type WaterBinding } from "./entries";
+import { activeEntries, livePieces, pieceId, PIECES_SHAPE } from "./closures";
+import { byFingerprint, loadEntryFile, reconcile, sideOf, sure, waterById, type EntryFile, type EntryLocation, type Outcome, type Report, type WaterBinding } from "./entries";
 import { build, type TypedFeed } from "./feed";
 import { ALL_SLUGS, fetchRegion, isoSeconds, normalizeSlug, PAGES, pageUrl, REAL_SLUGS, type FetchRegionOptions, type RegionSnapshot } from "./fetch";
 import { sha256 } from "./hash";
@@ -34,7 +34,7 @@ import { STATE_KEYS } from "./state";
 import { digest, parseHeader, resolve, type Note } from "./header";
 import { extract, type Location, type Structure } from "./locations";
 import { key } from "./names";
-import { parseRegion, siteNotices } from "./parse";
+import { parseRegion, siteNotices, textOutside } from "./parse";
 import { cmpStr, cmpTuple, formatFixed, pyRe, pyStrOf, pyTypeName, repr, search } from "./py";
 import { dumps, feedText, loads, PyFloat } from "./pyjson";
 import { headerAnswers, headerClosure, markShared, poolOf } from "./quota";
@@ -216,21 +216,46 @@ const waterKnown = (ef: EntryFile, water: string): boolean => {
 
 /** (T759, live.close_matches; owner 2026-11-15: "close match needs confirming") fingerprint -> the curated place a
  *  `drift` row is read as: its TOP candidate (`entries.reconcile`, same water, score >= 0.5), when no row of today's page
- *  joins that place exactly and no earlier drift row (page order) took it. Its rule APPLIES there — and the row stays an
- *  issue (`drift`) until the owner confirms the wording in DFO review. A drift row whose top candidate is taken stays
- *  unplaced (its rules held) and is an `unmatched` issue (`near_place_taken`). */
+ *  joins that place exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`guessed`: an opening
+ *  only where the words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording
+ *  in DFO review. (T1677) Where the top one is taken, a later one is read only when its words are almost the same
+ *  (`sure`); a place on the OTHER SIDE of its landmark (`sideOf`) is never one. Else the row stays unplaced (its
+ *  rules held) and is an `unmatched` issue (`near_place_taken`). */
 export function closeMatches(ef: EntryFile, report: Report): Map<string, EntryLocation> {
   const byId = new Map(ef.locations.map((l) => [l.location_id, l] as const));
   const taken = new Set(report.outcomes.filter((o) => ["ok", "revived", "section_moved"].includes(o.status) && o.location_id).map((o) => o.location_id!));
   const out = new Map<string, EntryLocation>();
   for (const o of report.outcomes) {
     if (o.status !== "drift" || !o.candidates.length) continue;
-    const lid = o.candidates[0]!.location_id;
-    if (taken.has(lid) || !byId.has(lid)) continue;
-    taken.add(lid);
-    out.set(o.fingerprint, byId.get(lid)!);
+    const side = sideOf(o.specific_area);
+    const near = o.candidates.filter((c) => !side || !sideOf(c.specific_area) || side === sideOf(c.specific_area));
+    const c = near.find((c, i) => !taken.has(c.location_id) && byId.has(c.location_id) && (i === 0 || sure(o.specific_area, c)));
+    if (!c) continue;
+    taken.add(c.location_id);
+    out.set(o.fingerprint, byId.get(c.location_id)!);
   }
   return out;
+}
+
+/** (T1677, live.GUESSED) the `review_reason` of a row that would open a fish on a guessed place (never shown) */
+const GUESS_GIVES = 'a guess (the words are not almost the same): what it closes is closed there, what it opens reads "check DFO"';
+const GUESSED = "the row's place is a guess: DFO's words are not almost the same as the place's";
+
+/** (T1677, live.guessed; owner 2026-12-22, yes to "Let a guess open salmon only when the words are almost the same. If
+ *  not, keep the warning and wait for you.") a close-matched row's rules as its place gets them. Words almost the same:
+ *  as they are. Else what the row closes stays closed, and a rule that lets anyone fish becomes an unread row: "check
+ *  DFO" for its fish on its days, its size and other sub-rules said in its words. */
+function guessed(rules: Json[], outcome: Outcome, locationId: string): Json[] {
+  const c = outcome.candidates.find((x) => x.location_id === locationId)!;
+  if (sure(outcome.specific_area, c)) return rules;
+  return rules
+    .filter((r) => !r.within)
+    .map((r) => {
+      if (!((r.take ?? 0) > 0 || r.may_target)) return r;
+      const said = [r.verbatim, ...rules.filter((s) => s.within === r.rule_id).map((s) => s.verbatim)];
+      const { take: _t, may_target: _m, origin: _o, lengths: _l, period: _p, ...rest } = r;
+      return { ...rest, type: "advisory", review_reason: GUESSED, verbatim: [...new Set(said)].join("; ") };
+    });
 }
 
 function join(
@@ -261,7 +286,8 @@ function join(
     } else if (hit) {
       // T349 / T358 (live.join): a quota pooled across areas — Region 5B's "in the aggregate" row (quota.markShared)
       // (T787, live.join) only the rows in force: a hidden row (a commented-out table) answers nothing
-      const marked = markShared(inForce(loc.rules), poolOf(hit));
+      const own = index.has(fp) ? loc.rules : guessed(loc.rules, outcome.get(fp)!, hit.location_id);
+      const marked = markShared(inForce(own), poolOf(hit));
       const l = rules.get(hit.location_id);
       if (l) l.push(...marked);
       else rules.set(hit.location_id, [...marked]);
@@ -355,24 +381,24 @@ export function unplacedNotice(u: Json, applied: string | null = null): Notice {
   const act = QUEUE_ACTION(slug);
   const ban = banner(u.water || "the water", "it is matched to a place in DFO review");
   const scoreOf = (c: Json) => formatFixed(c.score instanceof PyFloat ? c.score.v : Number(c.score), 2);
+  const c = applied ? (u.candidates as Json[]).find((x) => x.location_id === applied)! : u.candidates[0];
+  const gives = applied && !sure(u.scope, c) ? GUESS_GIVES : "whose answer it now gives";
   const likely = u.kind === "drift" && u.candidates.length ? String(u.candidates[0].location_id) : undefined;
   const data = { region: slug, kind: u.kind, water: u.water || undefined, place: u.scope || undefined,
-                 affects: applied ? `read as ${applied}, whose answer it now gives` : held.replace(" unplaced", ""),
+                 affects: applied ? `read as ${applied}, ${gives}` : held.replace(" unplaced", ""),
                  ...(likely ? { likely } : {}) };
   if (applied) {
-    const c = u.candidates[0];
     return {
       key: `dfo-drift:${slug}:${u.fingerprint}`,
       urgent: true,
-      text: `DFO Region ${slug}: new wording on ${u.water}: ${repr(u.scope)} — read as ${applied} (${scoreOf(c)}), whose answer it now gives; `
+      text: `DFO Region ${slug}: new wording on ${u.water}: ${repr(u.scope)} — read as ${applied} (${scoreOf(c)}), ${gives}; `
         + banner(u.water, "you confirm it in DFO review") + `. Confirm (or refute) it in DFO review after: ${act}`,
       data,
     };
   }
   let text: string;
   if (u.kind === "drift" && u.candidates.length) {
-    const c = u.candidates[0];
-    text = `DFO Region ${slug}: new wording on ${u.water}, likely ${c.location_id} (${scoreOf(c)}) — ${held} (${c.location_id} is held by another row today); ${ban}. Confirm in DFO review after: ${act}`;
+    text = `DFO Region ${slug}: new wording on ${u.water}, likely ${c.location_id} (${scoreOf(c)}) — ${held} (${c.location_id} is held by another row today, or is on the other side of its landmark); ${ban}. Confirm in DFO review after: ${act}`;
   } else if (u.kind === "new_water")
     text = `DFO Region ${slug}: a water no entry knows, ${repr(u.water)}: ${repr(u.scope)} — ${held}; no section can show it until the water is bound. Bind it in DFO review after: ${act}`;
   else text = `DFO Region ${slug}: new location on ${u.water}: ${repr(u.scope)} — ${held}; ${ban}. Place it in DFO review after: ${act}`;
@@ -424,11 +450,11 @@ export const confirmed = (loc: EntryLocation): boolean => !loc.duplicate_of || l
 export const drawn = (loc: EntryLocation): boolean =>
   !!loc.binding?.extents?.length || !!loc.tidal_water || loc.kind !== "water" || !!loc.duplicate_of;
 
-/** (live.curated_pieces) every closed-area piece id the curated places' OWN stored wording names (`closures.derive` over
- *  every place, active or dormant) — the pieces the release can bind */
+/** (live.curated_pieces) every closed-area piece id the ACTIVE curated places' own stored wording names — the pieces the
+ *  release can bind. (T1677) A dormant wording's piece is not in the release, so one that comes back on DFO's page is told. */
 export function curatedPieces(ef: EntryFile): Set<string> {
   const out = new Set<string>();
-  for (const e of derive(ef.locations).values()) if (e.water_id) for (const a of e.areas) out.add(pieceId(e.water_id, a.key));
+  for (const e of activeEntries(ef.locations)) if (e.water_id) for (const a of e.areas) out.add(pieceId(e.water_id, a.key));
   return out;
 }
 
@@ -439,10 +465,10 @@ export interface Issue {
 export interface IssueWater { r: string; name: string; items: string[]; list: Issue[] }
 
 /** the `dfo-issue` notice of an issue the unplaced notice does not tell (live.issues_of `tell`): a proposed-variant
- *  drift, a closed area no curated wording names */
+ *  drift, a closed area no curated wording in use names */
 function issueNotice(slug: string, waterName: string, issue: Issue): Notice {
   const [what, until] = issue.kind === "closed_area_unbound"
-    ? ["a closed area no curated wording names (DFO reworded it inside its place)", "you place the closed area in DFO review"]
+    ? ["a closed area no curated wording in use names (DFO reworded it inside its place, or went back to older words)", "you place the closed area in DFO review"]
     : [`a reworded wording read as ${issue.place}, not yet confirmed`, "you confirm it in DFO review"];
   return {
     key: `dfo-issue:${slug}:${issue.key}`, urgent: true,
@@ -458,7 +484,7 @@ function issueNotice(slug: string, waterName: string, issue: Issue): Notice {
  *   unmatched  no curated wording (`new`), its close match held by another row (`near_place_taken`), or its wording
  *              joins a place that is not drawn (`undrawn`)
  *   drift      a row read as a close match (`place`), or one joining a PROPOSED variant (`place` = the place it rewords)
- *   closed_area_unbound  a closed area today's row names that no curated wording names (`curatedPieces`)
+ *   closed_area_unbound  a closed area today's row names that no curated wording in use names (`curatedPieces`)
  * A `new_water` row goes to `noWater`. Returns [waters, noWater, notices] — notices only for the issues the unplaced
  * notice does not tell.
  */
@@ -757,6 +783,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
       // (T851) the last answers stand; `stale` only once the last good read is older than the line (STALE_AFTER_HOURS)
       reg.stale = staleAt(was.checked, at);
       reg.failures = Number(was.failures || 0) + 1;
+      reg.held = was.held ?? null; // (T1677) a page that could not be read is still unread
       unread[slug] = "stale";
       Object.assign(locs, carry(prev, slug, verdicts, gears));
       unplaced.push(...prevUnplacedOf(slug));
@@ -1206,10 +1233,10 @@ export function siteLine(regionSite: Record<string, string[]>): Notice[] {
   }];
 }
 
-/** live.page_texts: every sentence above the table, the section banners and the notes under it, in page order */
+/** live.page_texts: every sentence above the table, the section banners, the notes in it, (T1677) its caption and all below it, in page order */
 export function pageTexts(html: string, slug: string): string[] {
   const p = parseRegion(html, slug);
-  const out = [...p.preamble, ...p.sections.map((s) => s.title), ...p.notes.map((n) => n.text || "")];
+  const out = [...p.preamble, ...p.sections.map((s) => s.title), ...p.notes.map((n) => n.text || ""), ...textOutside(html)];
   return [...new Set(out.filter((t) => t))];
 }
 
