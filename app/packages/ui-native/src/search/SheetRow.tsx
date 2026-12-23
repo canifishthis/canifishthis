@@ -9,6 +9,7 @@ import { capFirst, type LatLon, searchAlsoLine, searchNameLine, SEARCH_BAR, SEAR
 import type { ItemId } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { isSelected, useRowDots, type DotReads, type SearchAction, type SearchPick, type SearchTarget } from "@app/ui";
+import type { FromTown } from "@app/ui/searchPart";
 import { Icon, IconText } from "../icons";
 import { TYPE } from "../type";
 import type { Palette } from "../theme";
@@ -21,7 +22,7 @@ import { stopProps } from "./listKeys";
 
 export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAddSpot, dots, onRecent, onClearRecents,
                           active = null }: {
-  r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction) => void; onOpenWater: (item: ItemId) => void;
+  r: Row; palette: Palette; pick: SearchPick; act: (a: SearchAction) => void; onOpenWater: (item: ItemId, from?: FromTown) => void;
   /** (T927) a boundary place's open action: its water, at the place (absent: the water as a name opens it) */
   onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
   /** (T1482) the point row's "Add a spot here": the add flow at that point (absent: no such button) */
@@ -153,7 +154,7 @@ export function SheetRow({ r, palette, pick, act, onOpenWater, onOpenPlace, onAd
            label={SEARCH_BAR.show(r.near.name)}
            goLabel={SEARCH_BAR.open(r.near.name)}
            onPress={() => act({ t: "select", target: t })}
-           onGo={() => onOpenWater(r.near.item)}
+           onGo={() => onOpenWater(r.near.item, pick.town ? { at: { lat: pick.town.lat, lon: pick.town.lon }, km: r.near.km } : undefined)}
            stop={r.key} highlight={highlightOf(r.key, active)} />
     );
   }
