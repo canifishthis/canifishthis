@@ -50,7 +50,7 @@ def _world() -> sqlite3.Connection:
         CREATE TABLE b.part_inside (ord INTEGER, part_ix INTEGER, area TEXT, share REAL, how TEXT, cut INTEGER);
         CREATE TABLE b.part_area (ord INTEGER, part_ix INTEGER, area_id TEXT, share REAL);
         CREATE TABLE b.area_place (area_id TEXT, name TEXT, kind TEXT, cut INTEGER);
-        CREATE TABLE b.rule (entry_id TEXT, rule_id TEXT, closure_grade TEXT, conditions TEXT);
+        CREATE TABLE b.rule (entry_id TEXT, rule_id TEXT, closure_grade TEXT, when_ TEXT, conditions TEXT);
         CREATE TABLE b.entry (entry_id TEXT, extents TEXT, matched TEXT);
         CREATE TABLE b.ruleset (set_id INTEGER, entry_id TEXT, rule_id TEXT, via TEXT);
     """)
@@ -85,10 +85,10 @@ def _world() -> sqlite3.Connection:
     con.executemany("INSERT INTO b.entry VALUES (?, ?, ?)", [
         ("zp:superior_closures", '[{"op": "within", "area_kind": "ecological_reserves"}]', "[]"),
         ("r4:x_wma", "[]", "[]"), ("r2:powell_lake", "[]", '["wbk:9"]')])
-    con.executemany("INSERT INTO b.rule VALUES (?, ?, ?, ?)", [
-        ("zp:superior_closures", "r3", "full", "{}"),
-        ("r4:x_wma", "r1", None, json.dumps({"extents": [{"op": "within", "area_id": WMA[0]}]})),
-        ("r2:powell_lake", "r1", "full", "{}")])
+    con.executemany("INSERT INTO b.rule VALUES (?, ?, ?, ?, ?)", [
+        ("zp:superior_closures", "r3", "full", None, "{}"),
+        ("r4:x_wma", "r1", None, None, json.dumps({"extents": [{"op": "within", "area_id": WMA[0]}]})),
+        ("r2:powell_lake", "r1", "full", None, "{}")])
     con.executemany("INSERT INTO b.ruleset VALUES (?, ?, ?, ?)", [
         (11, "zp:superior_closures", "r3", "reach"), (13, "zp:superior_closures", "r3", "reach"),
         (14, "r2:powell_lake", "r1", "trib"), (15, "r4:x_wma", "r1", "reach")])
@@ -121,6 +121,15 @@ def test_areas_whole_by_the_cut_or_share_part_only_where_the_rule_binds():
     # no rule there: whole all the same, binds null
     assert f[(5, 0)]["areas"] == [{"a": NO_ACCESS[0], "in": "whole", "binds": None}]
     assert f[(1, 3)]["areas"] == []                         # outside B.C.: no rule set, no area
+
+
+def test_a_closure_of_some_hours_is_a_rule_of_the_area_and_never_closes_it():
+    """(T1722) "Closed: <area>" stood over a creek open by day. MUTATION: drop the hours test in `_set_binds` -> "closes"."""
+    con, night = _world(), json.dumps({"hours": [{"from": "sunset", "to": "sunrise"}]})
+    con.execute("UPDATE b.rule SET closure_grade = 'full', when_ = ? WHERE entry_id = 'r4:x_wma'", (night,))
+    assert _facts(con)[0][(1, 0)]["areas"] == [{"a": WMA[0], "in": "whole", "binds": "rules"}]
+    con.execute("UPDATE b.rule SET when_ = NULL WHERE entry_id = 'r4:x_wma'")
+    assert _facts(con)[0][(1, 0)]["areas"] == [{"a": WMA[0], "in": "whole", "binds": "closes"}]
 
 
 def test_why_side_parts_say_their_reason_and_stem_parts_only_inside_from_a_boundary():
