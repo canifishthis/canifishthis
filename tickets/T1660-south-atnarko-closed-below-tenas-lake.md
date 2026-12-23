@@ -4,7 +4,7 @@ Status: OPEN — the owner said yes on 2026-12-22, not built.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1660 | South Atnarko River: closed from Tenas Lake down to the Atnarko | OPEN | — | find why the stored closure does not land, the fix, the release build (atlas too if the lake cut is missing there), the binding diff, a PR (W69 second review) |
+| T1660 | South Atnarko River: closed from Tenas Lake down to the Atnarko | OPEN | — | cause found (below); the data fix, a test, the release build (no new atlas), the binding diff, a PR (W69 second review) |
 
 Release: next release
 Affects: data
@@ -19,16 +19,34 @@ Book p.43: "No Fishing from Tenas Lake to fishing boundary signs near Atnarko Pa
 Atnarko, runs about 630 m and joins the Atnarko. The Atnarko from there to the signs is closed. The 630 m reads keep 1 a day, all year
 (`gnis:29411`, answer key 827 of release `r-82fc4a03690c`).
 
-## Cause, not proven
-The stored rule is right: `atnarko_bella_coola_rivers.r2` has a second span from the confluence to `south_atnarko_river__tenas_lake`,
-over both rivers. In the release the South Atnarko is one part from its mouth to its top, with one answer, so there is no cut at the lake
-and the span closes nothing there. T91 saw that cut resolve at 630.47 m on 2026-10-28, so something since then lost it. Read the span's
-diagnostics on the Mac's reach run first: a rule that names a place and lands nowhere should have said so (AGENTS 14).
+## Cause, proven on the Mac's live reach run (2026-12-22)
+**The rule's own carve-out takes the 630 m away again.** Nothing is missing from the atlas: no new atlas is needed for this.
+- The cut is there. `south_atnarko_river__tenas_lake` resolves at 630.47 m, and the river IS cut at it: `360878501:0` (0 to 630 m) is a
+  section of its own; the next starts at 2,380 m, above the lake. (The release shows one part because every section has the same answer.)
+- The second span selects that section, and with it 11 sections of the Atnarko ABOVE the confluence (27.4 km): its scope is both rivers.
+- `tributary_excludes[0]` ("upstream of the South Atnarko confluence" on `gnis:17209`) is there to take those 27.4 km back out, and does.
+  But a carve-out also takes everything upstream of its cut (`build.carve_out_walk`), and water joining exactly AT the cut counts as
+  upstream. The South Atnarko's mouth is that point, so its 630 m go too. `tributaries.expand` then returns `reach - excluded`.
+- So 35 sections resolve, 12 are taken out, 23 are left (`rule_diagnostic`: direct 35, total 1710, added 1687). No diagnostic says that a
+  rule's carve-out removed its own named water: that is the silence AGENTS 14 is about.
+- The rule had the same spans and the same carve-out on 2026-10-28. T91 checked where the cut lands, not what the rule binds. When it
+  first bound nothing here was not looked up.
+- **Counted:** 28 rules have carve-outs; this is the only one that loses water of its own reach. The run used the entries of
+  `release/1.1.0` at `aa0923413` on the live atlas.
 
 ## The change
-Fix the cause, not this river alone, if other spans over two waters are lost the same way: count them. The river above Tenas Lake (42 km)
-and the lake keep their own answers.
+No other rule is lost this way, so the fix is this rule's data. The river above Tenas Lake (42 km) and the lake keep their own answers.
+Tried in memory on the live atlas with `build_reach`, against the live binding (1,710 sections):
+
+| change to `atnarko_bella_coola_rivers.r2` | result |
+|---|---|
+| second span = `downstream_of` `south_atnarko_river__tenas_lake` on `gnis:29411`, AND `tributary_excludes[0]` removed | **+1 section, the 630 m; nothing else moves** |
+| only the span changed | no change: the carve-out still takes it |
+| only the carve-out removed | +1,783 sections: closes the upper Atnarko and its creeks, which the book does not close |
+
+Do the first. Back up region-5.json before the edit (AGENTS 2). Keep the other three carve-outs. Worth adding with it: a diagnostic, or a
+check, when a carve-out removes a section its own rule's extents select and the carve-out does not name.
 
 ## Done when
 - A test pins the South Atnarko closed all year below Tenas Lake and unchanged above it.
-- The binding diff shows the 630 m, the creeks joining it (the row includes tributaries), and anything else named and explained.
+- The binding diff shows `360878501:0` added to r2 and nothing else. (No creek joins the 630 m in the trial above.)
