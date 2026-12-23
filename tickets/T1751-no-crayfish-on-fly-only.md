@@ -20,6 +20,8 @@ same day, listed crayfish traps under "Not allowed". A trap is the only way the 
   cannot disagree.
 - The crayfish row says "closed" on that rule's days, and its sheet names the fly-only rule. Other days keep the 25.
 - The checker (`engine.py`) knows it too, so the build refuses a page that says the old limit.
+- The crayfish sheet on such a day opens with "Crayfish traps are not allowed on fly-fishing-only water." (`SUM_NO_TRAPS`), not with
+  the hook sentence "If one bites, carefully release it."
 - Not touched: "catch and release" water (RULINGS Q18), "artificial fly only" water, and every other fish.
 
 ## The Mac
@@ -33,3 +35,5 @@ RULINGS Q34, from the same page (`q-answers-7`): Region 8's 20 brook trout from 
 - [x] 2026-12-22 — "May you still trap crayfish on such a water?" → "No trapping: The page stops saying “keep up to 25”. It agrees with
   the Gear tab." (option picked on the findings page, 2026-12-22)
 - [x] 2026-12-22 — "Do those size limits also count for brook trout?" → "No, any size: Nothing changes." (picked there, 2026-12-22)
+- [x] 2026-12-23 — "What should it say?" (the closed crayfish sheet, `q-words-53`) → "“Crayfish traps are not allowed on
+  fly-fishing-only water.”" (picked there, 2026-12-23)
