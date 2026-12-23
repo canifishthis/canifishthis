@@ -30,5 +30,8 @@ it waits for no answer from the owner.
    `python -m pipeline.atlas.inputs --build data/generated/side/next/atlas/full_next` must say it "is current". Then
    `python -m pipeline.atlas.promote <that folder> --dry-run`, read it, then without `--dry-run`. If the first command says
    it needs rebuilding, build the atlas again on main.
+   It also reads code files, packages and config: so no other atlas code lands on main between the build and the merge.
 7. **Main goes into `release/1.1.0` a second and last time** (rc.2 went out without the data), then rc.3. So until this step nothing
    lands on main that 1.1.0 must not have: code structure fixes 1, 2 and 5, Dependabot, #1209 (that one waits for `v1.1.0`).
+
+The Mac's own page with every command: `mac-build-steps.md` on the `notes` branch.
