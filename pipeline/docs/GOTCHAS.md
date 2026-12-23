@@ -207,7 +207,9 @@ and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line cros
   describes this rule: "restricting angling upstream of the transmission line crossing at 6 km" (PDF p.63), closed from
   January 1, 1997. It puts the canyons at "6.4 and 9.6 km upstream of the Skeena confluence" (PDF p.17).
 - The federal map (Toporama) shows a narrow river with rapids at about 6 to 8 km, and a wide one with gravel islands at 18 km.
-- BC Geographical Names has a rescinded "Little Canyon" at 54.5220, -128.4100, 0.2 km above the first crossing (names/53235).
+- Not proof of a name: BC Geographical Names once had "Little Canyon" at 54.5220, -128.4100, 0.2 km above the first crossing
+  (names/53235). It came from a 1943 map and was rescinded in 1991: local people use the name only for the Skeena's canyon at
+  Terrace, and the Zymoetz's canyon "is not known by any particular name".
 - **For 18 km:** Fig. 2 of the [1978 report](https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf),
   a hand-drawn map, hatches the signed canyon between Eight Mile and McNeil creeks. It is older than the Jan 1-June 15 rule.
 - The river is narrow again just above the 21.3 km crossing. No source ties that place to either rule.
