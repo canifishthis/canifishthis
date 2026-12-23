@@ -1,4 +1,4 @@
-# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-23 00:45Z; section C of mac-ready.md)
+# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-23 00:55Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Wait until everything under 1 and 2 has a PR, then build once. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -18,7 +18,7 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
 - T1675 stored answers (no PR yet): compare the answers with the live release; only the waters named in its ticket change.
 - T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change.
 - Optional, never hold the build for it: #1181 (T1720) drinking water areas closed by bylaw. No new atlas.
-  Not ready: its branch must first be brought up to date (#1176, #1182 and #1187 are merged). Its thread says when it can be built.
+  Ready for its build since 2026-12-23 (branch at 42b008b5a; check that `ci ok` is green).
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge; T1659 six ponds close with their river, and 42 ponds
