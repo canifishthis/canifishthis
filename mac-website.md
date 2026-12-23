@@ -1,14 +1,14 @@
-# mac-website: a small website update, live BEFORE the data build (cloud, updated 2026-12-23 05:20Z; job W in part B of mac-ready.md)
+# mac-website: a small website update, live BEFORE the data build (cloud, updated 2026-12-23 05:30Z; job W in part B of mac-ready.md)
 Dawson, 2026-12-22, on the card "Put a small website update live before the big 1.1.0?": "Yes, before the data build".
 It is today's live website plus two things: the date switches (T1739, pages change by themselves on January 1) and the fix for closed
 lakes that turn blue (T1743, #1231, after Depth; T1745, after Salmon). No data, no phone app, no feeds worker. 1.1.0's website goes over it later.
-Branch `fix/T1739-on-v1.0.0` at 94ccb1332 (e89a2db49 before 12-23 05:00Z: a build of that one is out of date). Moved since? Read what is new first. Never merge main into it, never merge it into main.
+Branch `fix/T1739-on-v1.0.0` at 5973f79a2 (a build of e89a2db49 is out of date; 94ccb1332 has the same app code). Moved since? Read what is new first. Never merge main into it, never merge it into main.
 
 START IN A MORNING, about half a day. Nothing heavy beside it (rule 18): no data build, release, emulator or other test run. Never build across
 midnight. Nobody has built the whole site with the switches yet: drawing may take twice as long. Stop at the first failure and tell Dawson.
 
 ## The Mac chat's steps
-1. `git fetch origin fix/T1739-on-v1.0.0 && git worktree add --detach ../site-switches 94ccb1332 && git worktree add --detach ../site-live af0b3cbdc`,
+1. `git fetch origin fix/T1739-on-v1.0.0 && git worktree add --detach ../site-switches 5973f79a2 && git worktree add --detach ../site-live af0b3cbdc`,
    then `pnpm -C app install` in both. `ROOT` below = the main checkout. Look first that `ROOT/data/release/r-b533cb47afd5` is there, and that
    https://canifishthis.ca/site-release.json still says that release and commit af0b3cbdc (it did on 2026-12-23). If not: stop, ask.
 2. In ../site-switches the whole app suite: `rtk proxy pnpm -C app typecheck`, then the same with `typecheck:seo`, then with `test`. The cloud ran only the type checks and the
@@ -45,6 +45,6 @@ The Mac chat never runs this and never types CONFIRM_PROD, also not after a "yes
 `cd <full path of ../site-switches> && CONFIRM_PROD=canifishthis.ca deploy/prod/site.sh`
 
 ## After he says it is up (the Mac chat)
-1. In ../site-switches: `node app/tools/smoke-staging.mjs --production`. It only reads. site-release.json names 94ccb1332.
+1. In ../site-switches: `node app/tools/smoke-staging.mjs --production`. It only reads. site-release.json names 5973f79a2.
 2. Something wrong: tell him at once. The way back is his step too: the same line in ../site-live.
 3. January 1: only look at a few waters that close that day (part F of mac-ready.md). No rebuild.
