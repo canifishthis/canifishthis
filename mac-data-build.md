@@ -1,6 +1,6 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 02:45Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 03:35Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
-Build once, after the cutoff (plan-1-1-0.md; planned about Sun Dec 27, not a deadline). Late ones wait for the next release: T1656, T1665, #1181, T1688's tile rebuild, and anything under 2 without a PR at the cutoff. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
+Build once, and ONLY when #1181, T1722 and the city rules (T981) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## Today
 Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which holds #1220's commit.
@@ -24,8 +24,9 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
 - T1688 the regions are in the tiles twice (branch fix/T1688-regions-once): one tile build. Only after Dawson's yes on the findings page.
 - T1675 stored answers, with T1657 set lines on Nilkitkwa Lake (branch fix/T1675-stored-answers, no PR yet): compare the answers with the live release; only the waters named in its ticket change.
 - T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change.
-- Optional, never hold the build for it: #1181 (T1720) drinking water areas closed by bylaw. No new atlas.
-  Ready for its build since 2026-12-23 (branch at 42b008b5a; check that `ci ok` is green).
+- #1181 (T1720) drinking water areas closed by bylaw. No new atlas. Ready since 2026-12-23 (branch at 42b008b5a; check that `ci ok` is green).
+- T1722 the five National Wildlife Areas (new atlas): no code yet. Dawson sees its look and words as pictures first.
+- T981 city rules: no code yet. Only the ones Dawson has accepted.
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
@@ -45,7 +46,6 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
   With it (T1717) brook trout on gnis:24390, Lower Arrow Lake's tributaries, lose "1 over 50 cm", as the book says. The wider card check
   stopping on any other water is a real finding: keep the message.
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
-- No fix written: search does not find "Hagan Arm" on Babine Lake (bug r4-again-8).
 
 ## Steps
 1. One local branch, never pushed: origin/main plus all of 1 and 2. (#1135 and #1141 merged together clean on 12-22.)
