@@ -82,7 +82,7 @@ from pathlib import Path
 
 from pipeline.common import source_hash
 from pipeline.common.curated import CURATED, GENERATED, REPO_ROOT, ROOTS, SOURCE
-from pipeline.gauges.consume.bundle_tables import CLIM_PATH
+from pipeline.gauges.consume.bundle_tables import clim_file
 
 MANIFEST = GENERATED.bundle.parent / "build-manifest.json"
 #: `--side DIR` (T297): every stage's outputs go under it; None = the live homes
@@ -337,14 +337,14 @@ def deliver_sources(missing_ok: bool = False) -> dict:
     not change its size or time. A missing one raises; only the PLAN passes `missing_ok` (the `clim`
     stage is about to make it, and deliver is keyed again after it runs — `READS_CONTENT`)."""
     out = {k: stamp(p) for k, p in sources().items()}
-    if not Path(CLIM_PATH).exists():
+    if not clim_file().exists():
         if missing_ok:
             out["clim"] = None
             return out
-        raise SystemExit(f"build: no {CLIM_PATH} — the bundle snapshots the gauge envelope; make it:\n"
+        raise SystemExit(f"build: no {clim_file()} — the bundle snapshots the gauge envelope; make it:\n"
                          f"    python -m pipeline.gauges.feed.climatology --hydat "
-                         f"{SOURCE.hydat} --out {CLIM_PATH}")
-    out["clim"] = hashlib.sha256(Path(CLIM_PATH).read_bytes()).hexdigest()[:16]
+                         f"{SOURCE.hydat} --out {clim_file()}")
+    out["clim"] = hashlib.sha256(clim_file().read_bytes()).hexdigest()[:16]
     # (T211) the DFO salmon rules the bundle snapshots (the typed feed), by content
     out["dfo"] = dfo_feed_digest()
     # (T679 #11) the in-season notices' end tokens `display.ends` holds words for: read from the matches' GENERATED
@@ -491,7 +491,7 @@ REACH_FILES = {
 #: (`test_stage_content_keys.py`) fails on a curated leaf a stage reads that is in none of its content parts
 #: (`curated_parts`; a stage it depends on; the atlas's `atlas.inputs.ATLAS_INPUTS`) and not here (the atlas's own list
 #: is `NOT_ATLAS_INPUTS`), and on an entry here that names no leaf or one the key holds anyway.
-_MATCH_PATH = "a path constant at import (`gauges.matches.MATCH_FILE`, through `pipeline.gauges`): never opened here"
+_MATCH_PATH = "named by `gauges.matches.match_path` (imported through `pipeline.gauges`): never opened here"
 _ATLAS_ONLY = "read by the atlas build only ({}; in `ATLAS_INPUTS`): this stage reads the atlas, never the file"
 NOT_CONTENT_KEYED: dict[str, dict[str, str]] = {
     "clim": {"gauges.matches": _MATCH_PATH + " (the roster is the source `bc_hydrometric_stations.json`)"},
@@ -727,7 +727,7 @@ class Homes:
     @classmethod
     def of(cls, build_dir: Path, side: Path | None = None) -> "Homes":
         if side is None:
-            return cls(Path(CLIM_PATH), GENERATED.reaches / build_dir.name, Path(GENERATED.tiles),
+            return cls(clim_file(), GENERATED.reaches / build_dir.name, Path(GENERATED.tiles),
                        Path(GENERATED.water_facts) / build_dir.name, None, Path(ROOTS.release))
         side = Path(side)
         return cls(side / "clim.json", side / "reaches" / build_dir.name, side / "tiles",
@@ -1342,11 +1342,11 @@ def _build(a, build_dir: Path, run: dict, m: dict, t_start: float, at: dict) -> 
         save_manifest(m)
         print("\n" + timings(run))
     h = Homes.of(build_dir, SIDE)
-    if SIDE is not None and h.clim.exists() and Path(CLIM_PATH).exists() \
-            and h.clim.read_bytes() != Path(CLIM_PATH).read_bytes():
+    if SIDE is not None and h.clim.exists() and clim_file().exists() \
+            and h.clim.read_bytes() != clim_file().read_bytes():
         run["status"] = "side clim.json differs from the live one"
         save_manifest(m)
-        raise SystemExit(f"build (side): {h.clim} differs from {CLIM_PATH}, which the side deliver read — "
+        raise SystemExit(f"build (side): {h.clim} differs from {clim_file()}, which the side deliver read — "
                          "the envelope moved; run the live clim stage first")
 
     # P07: every artifact of the delivery, not only tiles <-> bundle

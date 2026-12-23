@@ -21,6 +21,13 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
+- T1455 (gauges and tidal tools, branch `claude/project-thread-t5bjbz`): no answer may move.
+   1. `scripts/heavy.sh t1455-tests 40 -- bash scripts/pytest-chunked.sh --only 'gauge|tidal|datum|diversion|t1455|stage_content|build_command|source_content|mini_deliver|match_trust|build_key_holes|stepcache|curated_writer' -- --with-data`
+   2. `scripts/heavy.sh t1455-atlas 50 -- .venv/bin/python -m pipeline.atlas.build --full --out data/generated/side/t1455/atlas/full_next`
+   3. `scripts/heavy.sh t1455-reach 50 -- .venv/bin/python -m pipeline.atlas.reach.cli --build data/generated/side/t1455/atlas/full_next --out data/generated/side/t1455/reaches/full_next`
+   4. `.venv/bin/python -m pipeline.atlas.reach.binding_diff data/generated/reaches/full data/generated/side/t1455/reaches/full_next`
+   Line 4 ends with exit 0 when the live run was made from the same curated data and the same `main` code. If either
+   moved since, run lines 2 and 3 on this branch's merge base into `side/t1455-base` and compare with that instead.
 
 ## 2. At the next data or tile build (merged; check when the build runs)
 
@@ -30,6 +37,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 6. #1063 (T1469): the rebuilt tiles carry the big-lake name points from z13. Measure the z12 tile size (AGENTS 42:
    T1438 says z12 is already the heaviest).
 7. #1085 (T797): read E6 on the live data. The sweep set its status without checking it.
+- T1710: the first atlas promote may refuse a cut the build used to call made: read each one listed. The first release says
+  "NOT COMPARED" for three lists, once. Neither is a fault of the build.
 
 ## 3. Release pass (phone and web; these do not block a merge)
 
@@ -74,6 +83,19 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     address before the press; note whether Mapbox sends one (its set-up runs at app start).
     T1681, Android and iPhone, Satellite on a slow line, "Zoom buttons" on: pan, press + before the pictures are in; the map must
     not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
+    T1683, any phone, once: on Conditions tap the dot "Chilliwack River Above Slesse Creek": the page is the stretch above Slesse Creek with
+    that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
+
+19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
+20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
+21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
+    between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
+    bull trout "in your possession: no more than 1". Compare the exemption lines before and after: one closed fish drops the group's line.
+22. T1658, next atlas and bundle build (#1179, #1177): Kitsumkalum River's length and fish; read report.json's list of rivers whose main
+    line changed, and the falls and dam distances on them. The bundle must be built again (`cut_place` has a new column); the release
+    step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
+23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
+    Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on

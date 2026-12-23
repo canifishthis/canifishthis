@@ -6,7 +6,7 @@ Status: IN PROGRESS — the Terzaghi pool and the 42 are written, in a pull requ
 |---|---|---|---|---|
 | T1659 | River ponds answer as their river: six on closed rivers, and the 42 he marked | IN PROGRESS | — | the full atlas and release build on the Mac, the binding diff (43 ponds), the merge; his answer on the other five |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-11-11, as T679 records it: "D1 (#5, Q154) - ANSWERED: yes, river for both." Whole-river rules and "in streams" rules both

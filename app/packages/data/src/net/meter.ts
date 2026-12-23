@@ -1,4 +1,5 @@
 import { now as clockNow } from "@app/core";
+import { HIGH_BPS } from "./policy";
 /**
  * (T254) THE APP'S OWN NETWORK METER: bytes per second over the app's real downloads (release files, the synopsis), so
  * low-bandwidth mode follows the link the reader actually has — not what the platform claims (Chrome says "4g" on a
@@ -11,9 +12,18 @@ import { now as clockNow } from "@app/core";
  * was in flight (so idle time is not counted as slowness, and two downloads at once are one link, not two). A window
  * needs `MIN_BUSY_MS` of downloading to say anything; until then the last rate stands (null: never measured). A stall —
  * downloads in flight and nothing arriving — reads as a rate near nothing, which is what the reader is getting.
+ *
+ * (T1706) A SLOW SPELL ENDS. On a good line a file is in long before `MIN_BUSY_MS`, so a line that recovered was never
+ * measured again and the app stayed in low mode for the whole visit. Two things end it: a window that moved `FAST_BYTES`
+ * counts whatever its length (in under `MIN_BUSY_MS` only a line above `HIGH_BPS` can), and a rate is forgotten
+ * `RATE_FRESH_MS` after it was measured (null again: the platform's word decides until the next download).
  */
 export const WINDOW_MS = 8000;
 export const MIN_BUSY_MS = 2000;
+/** This many bytes in a window are a measurement however short it was: what the "good line" rate moves in `MIN_BUSY_MS`. */
+export const FAST_BYTES = (HIGH_BPS * MIN_BUSY_MS) / 1000;
+/** How long a measured rate stands with nothing measured since. */
+export const RATE_FRESH_MS = 60_000;
 
 export interface NetMeter {
   /** A download began; returns its handle. */
@@ -22,7 +32,7 @@ export interface NetMeter {
   chunk(h: number, wireBytes: number): void;
   /** Download `h` ended (done, failed or cancelled). */
   end(h: number): void;
-  /** The measured rate, bytes per second; null: never measured. */
+  /** The measured rate, bytes per second; null: never measured, or not for `RATE_FRESH_MS`. */
   bps(): number | null;
   /** Every change of the rate (at most once a second); returns the unsubscribe. */
   subscribe(on: () => void): () => void;
@@ -38,6 +48,7 @@ export function createNetMeter(o: { now?: () => number; notifyEveryMs?: number }
   /** busy intervals in the window: [from, to | null (still busy)] */
   let busy: [number, number | null][] = [];
   let last: number | null = null;
+  let measuredAt = 0;
   let told = 0;
   const subs = new Set<() => void>();
 
@@ -54,7 +65,9 @@ export function createNetMeter(o: { now?: () => number; notifyEveryMs?: number }
     const t = now();
     trim(t);
     const b = busyMs(t);
-    if (b >= MIN_BUSY_MS) last = arrivals.reduce((a, [, n]) => a + n, 0) / (b / 1000);
+    const bytes = arrivals.reduce((a, [, n]) => a + n, 0);
+    if (b >= MIN_BUSY_MS || (b > 0 && bytes >= FAST_BYTES)) { last = bytes / (b / 1000); measuredAt = t; }
+    else if (t - measuredAt >= RATE_FRESH_MS) last = null;
     return last;
   };
   const tell = () => {

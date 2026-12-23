@@ -4,33 +4,48 @@ Status: IN PROGRESS — one small pull request per fix
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1658 | The serious bugs Dawson confirmed (bug hunt of 2026-12-22) | IN PROGRESS | — | the pull requests of the table below; the data build for items 5-8 |
+| T1658 | The serious bugs Dawson confirmed (bug hunt of 2026-12-22) | IN PROGRESS | — | merge the seven open pull requests below (six wait for the owner's words, 1167 for a Mac test); the data build for items 5-8, 14 and 16 |
 
-Release: next release
+Release: this release
 Affects: both apps, data
 
 Source: the bug hunt's page of findings. Owner 2026-12-22, verbatim: "Can we confirm they are bugs like ask me with questions split into
 obvious bug to not obvious and the seriousness and we can go through whether they are bugs?" / "Before fixing them" / "Okay I marked the
-major bugs". He marked the 13 below as real bugs. Other finds of the hunt are not in this ticket.
+major bugs" / "I just did all the big items". He marked the 16 below as real bugs. Other finds of the hunt are not in this ticket.
 
 ## The fixes
-| # | hunt ref | what is wrong | shows in |
-|---|---|---|---|
-| 1 | r3-diff-a-1 | "Closed to all fishing until May 1, salmon included" where salmon stays closed (new in 1.1.0) | app |
-| 2 | core-regs-1 | "Closed Nov 1–Dec 31" where the closure runs to Apr 30 | app |
-| 3 | r2-net-1 | one lost file hides every in-season change on the water pages for an hour | app |
-| 4 | r2-spot-1 | "Read the day again" writes an old copy over new notes and photos | app |
-| 5 | answers-7 | "Open Apr 1–Jun 14" on a creek closed on those days | data build |
-| 6 | answers-6 | worms and roe ticked as allowed on fly-fishing-only water | data build |
-| 7 | core-regs-3 | a visiting child near Creston is told only "permit" | app and data build |
-| 8 | facts-3 | the Kitsumkalum River shown as 1.6 km long | atlas build |
-| 9 | facts-4 | lakes cut into parts show no fish, launch or depth | app |
-| 10 | data-release-1 | a damaged saved file stops the phone app from ever opening | app |
-| 11 | worker-1 | one failed DFO page removes other regions' "A DFO rule to check" | feeds worker |
-| 12 | r2-dfo-2 | a Province change typed into a short table row is skipped, and nobody is told | feeds worker |
-| 13 | common-1 | the yearly update keeps last year's "Incl. Tribs" mark | tools |
+| # | hunt ref | what is wrong | PR | shows after |
+|---|---|---|---|---|
+| 1 | r3-diff-a-1 | "Closed to all fishing until May 1, salmon included" where salmon stays closed (new in 1.1.0) | 1164 | app release |
+| 2 | core-regs-1 | "Closed Nov 1–Dec 31" where the closure runs to Apr 30 | 1160, merged | app release |
+| 3 | r2-net-1 | one lost file hides every in-season change on the water pages for an hour | 1163 | app release |
+| 4 | r2-spot-1 (and r8-serious-2, -3) | a slow read writes an old copy over new notes and photos | 1162, merged | app release |
+| 5 | answers-7 | "Open Apr 1–Jun 14" on a creek closed on those days | 1175 | data build |
+| 6 | answers-6 | worms and roe ticked as allowed on fly-fishing-only water | 1176, merged | data build |
+| 7 | core-regs-3 | a visiting child near Creston is told only "permit" | 1178 | data build and app release |
+| 8 | facts-3 | the Kitsumkalum River shown as 1.6 km long | 1179, merged | atlas build |
+| 9 | facts-4 | lakes cut into parts show no fish, launch or depth | 1185 | app release |
+| 10 | data-release-1 | a damaged saved file stops the phone app from ever opening | 1167 | app release (Mac test first) |
+| 11 | worker-1 | one failed DFO page removes other regions' "A DFO rule to check" | 1165, merged | feeds worker deploy |
+| 12 | r2-dfo-2 | a Province change typed into a short table row is skipped, and nobody is told | 1166, merged | feeds worker deploy |
+| 13 | common-1 | the yearly update keeps last year's "Incl. Tribs" mark | 1161, merged | next yearly update |
+| 14 | r6-ask-1 | searching for a dam opens open water 230 km away | 1177 | app release; side channels: data build |
+| 15 | r6-combos-1 | "Opens Jul 1" where DFO closes the water to all fishing to Aug 31 (Tahltan River) | 1164 | app release |
+| 16 | r3-gear-1 | "2 days' quota" over a fish whose possession limit is 1 day (Liard River Watershed bull trout) | 1187, merged | data build |
+
+Merged = in main on 2026-12-22. A user sees the fix only after the step in the last column.
+
+## Second review (W69), 2026-12-22
+Two reviewers read all the pull requests. Found and fixed: the retry of 1163 when the other file is lost, the per-region words of 1166,
+the adult's permit in 1178, a missing test in 1176, and the honesty of RULINGS P12, T15 and P58 (1175, 1187).
 
 ## Owner
 - [x] 2026-12-22 — Is the bait on fly-fishing-only water a bug (item 6)? → "Flyfishing implies artificial lure" (2026-12-22)
 - [x] 2026-12-22 — Are the open dates on a closed creek a bug (item 5)? → "Need to figure out is those dates or the bar calendar is
-  correct." (2026-12-22)
+  correct." (2026-12-22). The book and the stored closures say the bar is.
+- [x] 2026-12-22 — Is the missing possession limit a bug (item 16)? → "Is it worded as if it is changing possession quota if so it should
+  adjust the possession quota in app", then "Yes to the bull trout one" (2026-12-22)
+- [x] 2026-12-22 — One branch and pull request per fix? → "Yes, one branch per fix" (2026-12-22)
+- [ ] 2026-12-22 — The new words, seven questions with pictures on his findings page (q-words-2 to q-words-8): the salmon headline and the
+  DFO line (1164), the in-season box (1163), the place not found (1177), the lake facts line (1185), the child near Creston (1178), and
+  Wilkie Creek's caution (1175, RULINGS T15). None of these merges before his answer.

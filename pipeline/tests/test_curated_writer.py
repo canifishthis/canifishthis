@@ -54,6 +54,8 @@ def test_a_bad_write_changes_nothing(tree):
     if isinstance(doc, dict) and "_about" in doc:
         with pytest.raises(W.CuratedWriteRefused, match="_about"):
             W.write(p, json.dumps({k: v for k, v in doc.items() if k != "_about"}), tool="test")
+        with pytest.raises(W.CuratedWriteRefused, match="_about"):      # (T1716) a plain list drops the notes too
+            W.write(p, json.dumps([v for k, v in doc.items() if k != "_about"]), tool="test")
     with pytest.raises(W.CuratedWriteRefused, match="schema says no"):
         W.write(p, before.decode() + " ", tool="test", validate=lambda t: (_ for _ in ()).throw(ValueError("schema says no")))
     assert p.read_bytes() == before and _log(tree) == []
@@ -145,6 +147,7 @@ CLASSIFIED = {
     "pipeline/regs/dfo_salmon/preverify.py": "generated review inputs",
     "pipeline/regs/dfo_salmon/suggest.py": "generated review inputs",
     "pipeline/regs/parsing/batch_exporter.py": "the parse work dir (generated)",
+    "pipeline/regs/parsing/io.py": "unreviewed.json in the parse work dir (generated); curated via write_entryfile (the writer)",
     "pipeline/regs/parsing/ingest_catalogue.py": "its ledger in the parse work dir; curated via write_entryfile (the writer)",
     "pipeline/regs/review/audit.py": "the read-only marks audit's report at --out (md + json beside it)",
     "pipeline/regs/review/precheck.py": "json to stdout",

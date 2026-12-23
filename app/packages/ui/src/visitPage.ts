@@ -5,7 +5,7 @@
  * RECORD only. The visit's flow is the reading taken on the day, else the day's mean (`dayFlow`), else none: a flow of
  * another day never stands in for it.
  */
-import { localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
+import { leadUpDays, localDate, recordOfOtherDay, standing, CLARITY, isClarity, isRating, RATING, SPOT_PAGE_WORDS, visitDateText, visitSummary, visitTable, visitTitle,
          flowSummary, type VisitSummary, type VisitTable } from "@app/core";
 import { type Units, type ForecastRowVM, type ForecastTile, type DayHorizon, weekdayAbbr } from "@app/core";
 import type { ForecastRowState } from "./forecastRow";
@@ -26,8 +26,9 @@ export function visitFlow(v: VisitSpot): { discharge: number; percentile: number
   return null;
 }
 
-/** Yesterday's mean flow (the week's last day), the trend's anchor; null: none recorded. */
-const flowBefore = (v: VisitSpot): number | null => v.leadUp?.gauge?.at(-1)?.discharge ?? null;
+/** Yesterday's mean flow (the day before the visit), the trend's anchor; null: none recorded, or (T1701) the week is of another day. */
+const flowBefore = (v: VisitSpot): number | null =>
+  v.leadUp?.gauge?.find((d) => d.date === leadUpDays(v.visitedAt).at(-1))?.discharge ?? null;
 
 export interface StarsVM { value: number | null; max: number; label: string; stars: { n: number; on: boolean }[] }
 export interface ClarityVM { value: number | null; max: number; label: string; word: string | null; drops: { n: number; on: boolean }[] }
