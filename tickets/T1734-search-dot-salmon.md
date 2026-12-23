@@ -16,6 +16,7 @@ not an agreement to a look.
   Fraser, drawn closed, looked unsettled.
 - Now a row in the Salmon view wears the map's salmon answer for that day, in the key's colours, and says it in the key's words.
 - A river whose parts differ (the Chilliwack: lower half open, upper half closed) has one dot per answer. A one-bank place counts too: the map draws half the line in it.
+- Tidal water and water outside B.C. give no dot, as the Salmon map gives them no colour (T1671): Nitinat Lake has none, the Taku only "open".
 - While the salmon file or the river's stretches are being read, the row has no dot.
 
 ## Owner

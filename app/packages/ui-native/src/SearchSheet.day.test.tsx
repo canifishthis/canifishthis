@@ -81,4 +81,13 @@ describe("(T1733) a DFO closure of all fishing counts in the row's status", () =
     expect([await label([14], nov15, own, true), await label([11], sep15, noAccess, true), await label([11], nov15, noAccess, true)])
       .toEqual(["Show Test Creek on the map. Keep salmon, Closed", "Show Test Creek on the map. Closed", "Show Test Creek on the map. No access"]);
   });
+
+  // MUTATION: leave the statusless profiles in -> "Closed" beside water the Salmon map gives no colour
+  it("(T1734, T1671) in the Salmon view: tidal water has no dot, a river with a tidal end wears its other parts' alone", async () => {
+    const nov15 = new Date(2026, 10, 15);
+    const tidal = { waterCodeOn: () => "own", codeOn: () => "own", access: null, profiles: 2, profileOf: (s: number) => (s === 13 ? 1 : 0),
+                    profileCodeOn: (p: number) => (p === 1 ? "tidal" : "own") } as never;
+    expect([await label([13], nov15, tidal, true), await label([11, 13], nov15, tidal, true)])
+      .toEqual(["Show Test Creek on the map", "Show Test Creek on the map. Keep salmon"]);
+  });
 });
