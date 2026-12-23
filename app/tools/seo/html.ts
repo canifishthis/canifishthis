@@ -155,20 +155,25 @@ function openingsOf(m: Pick<WaterModel, "parts">): string[] | null {
   return wins.length && wins.every((w) => w !== null) && new Set(wins.map((w) => w!.join("|"))).size === 1 ? wins[0]! : null;
 }
 
-/** (T1811) The no-access tag of a part that is ALL on such land, in the release's own words ("No public access"); null: the public may go to some of it. */
-export type AccessOf = (partIx: number) => string | null;
+/** (T1811) A part on land the public may not enter: the release's own tag ("No public access"), and whether that land is ALL of it. Null: none of it, or
+ *  under 1%. */
+export type AccessOf = (partIx: number) => { readonly tag: string; readonly all: boolean } | null;
 const NO_LAND: AccessOf = () => null;
 /** How the release's sentence starts for land that covers the whole subject (its words are Python's, `SHARE_ALL`; the strongest tag's sentence first). */
-const ALL_OF_IT = /^All of this (part|water) /;
+const ALL_OF_IT = /^All of this (part|water) /, HARDLY = /^Under 1% of this (part|water) /;
 /**
  * The `AccessOf` of one water, from the release's tags (the ones its page draws); a release without the file knows none. The tag stands on
  * a part that only touches such land too ("Under 1% of this water": Hayward Lake), so the share in its sentence decides.
  */
 export const accessOfWater = (file: AccessTagsFile | null, ord: number): AccessOf => (partIx) => {
   const f = file?.part(ord, [partIx]), tag = f?.tags.find((t) => t.tier === "no_access")?.tag ?? null;
-  return f && ALL_OF_IT.test(f.text) ? tag : null;
+  return f && tag !== null && !HARDLY.test(f.text) ? { tag, all: ALL_OF_IT.test(f.text) } : null;
 };
 
+const allTag = (access: AccessOf, p: PartModel): string | null => { const a = access(p.partIx); return a?.all ? a.tag : null; };
+/** (T1812, owner 2026-12-23) some of the water, not all of it, is on land the public may not enter */
+const somePartsBarred = (m: Pick<WaterModel, "parts">, access: AccessOf): boolean =>
+  m.parts.some((p) => access(p.partIx) !== null) && !m.parts.every((p) => allTag(access, p) !== null);
 const neverOpen = (m: Pick<WaterModel, "parts">): boolean => m.parts.length > 0 && m.parts.every((p) => openWindows(p.year)?.length === 0);
 /** "Closed all year", when no part opens on any day of its strip, and by whom when one local authority closed every part; else null. */
 function closedAllYear(m: Pick<WaterModel, "parts">): string | null {
@@ -183,12 +188,13 @@ function closedAllYear(m: Pick<WaterModel, "parts">): string | null {
  * it is closed all year (a long name must not push that out for a shorter fact).
  */
 export function descriptionProblem(m: Pick<WaterModel, "parts">, access: AccessOf, description: string): string | null {
-  const barred = m.parts.map((p) => access(p.partIx));
+  const barred = m.parts.map((p) => allTag(access, p));
   const never = m.parts.every((p, i) => barred[i] !== null || openWindows(p.year)?.length === 0);
   const says = description.slice(description.indexOf("): ") + 1);   // after the name and place: a creek may be named Open
   if (never && /\bOpen\b/.test(says)) return `says Open of a water nobody may fish: ${description}`;
   if (m.parts.length && barred.every((t) => t !== null) && !says.startsWith(`: ${barred[0]!}`)) return `does not say ${barred[0]!} first: ${description}`;
   if (neverOpen(m) && barred.some((t) => t === null) && !says.startsWith(`: ${SEARCH_RESULT_WORDS.closed(null)}`)) return `does not say ${SEARCH_RESULT_WORDS.closed(null)} first: ${description}`;
+  if (somePartsBarred(m, access) && !says.includes(SEARCH_RESULT_WORDS.someBarred)) return `does not say ${SEARCH_RESULT_WORDS.someBarred} ${description}`;
   return null;
 }
 
@@ -205,7 +211,7 @@ export function factsOf(m: Pick<WaterModel, "parts">, access: AccessOf = NO_LAND
   const out: string[] = [];
   // (T1811, owner 2026-12-22: "yes" to “No public access” first) land nobody may enter, on every part: that, and who closed the water;
   // never the days it is "open", nor how to fish it
-  const barred = m.parts.map((p) => access(p.partIx)), shut = closedAllYear(m);
+  const barred = m.parts.map((p) => allTag(access, p)), shut = closedAllYear(m);
   if (barred.every((t) => t !== null)) return [barred[0]!, ...(shut ? [shut] : [])];
   const trim = (t: string) => t.replace(/[.\s]+$/, "");
   const w = openingsOf(m);
@@ -237,7 +243,9 @@ export function descriptionOf(m: WaterModel, label: string = m.name, town: strin
   const heads = [`${label} fishing regulations, B.C. (${where}): `, `${label}, B.C. (${where}): `, `${label} (${where}): `];
   const facts = factsOf(m, access), shut = closedAllYear(m);
   // (T1811, owner 2026-12-22) the book's days, then that a tap shows what changed since: a notice moves them between two releases
-  const dated = openingsOf(m) !== null && !m.parts.every((p) => access(p.partIx) !== null);
+  const dated = openingsOf(m) !== null && !m.parts.every((p) => allTag(access, p) !== null);
+  // (T1812, owner 2026-12-23) land nobody may enter on some of it: said whatever else is left out
+  const some = somePartsBarred(m, access) ? ` ${SEARCH_RESULT_WORDS.someBarred}` : "";
   const said = (head: string, from: readonly string[], more: string): string[] => {
     const got: string[] = [];
     for (const f of from) if ((head + [...got, f].join("; ")).length + 1 + more.length <= DESC_MAX) got.push(f);
@@ -245,10 +253,11 @@ export function descriptionOf(m: WaterModel, label: string = m.name, town: strin
   };
   // the first fact (open, closed, no access) in the shortest head before it is given up; a closure drops who closed it before that
   const plain = facts.map((f) => (f === shut ? SEARCH_RESULT_WORDS.closed(null) : f));
-  for (const from of [facts, plain]) for (const more of dated ? [` ${SEARCH_RESULT_WORDS.inSeason}`, ""] : [""]) for (const head of heads) {
+  for (const from of [facts, plain]) for (const more of dated ? [`${some} ${SEARCH_RESULT_WORDS.inSeason}`, some] : [some]) for (const head of heads) {
     const got = said(head, from, more);
     if (got.length && got[0] === from[0]) return `${head}${got.join("; ")}.${more}`;
   }
+  if (some) for (const head of heads) if ((head + SEARCH_RESULT_WORDS.someBarred).length <= DESC_MAX) return head + SEARCH_RESULT_WORDS.someBarred;
   for (const head of heads) { const got = said(head, facts, ""); if (got.length) return `${head}${got.join("; ")}.`; }
   for (const head of heads) for (const tail of [FACTLESS_TAIL, FACTLESS_SHORT]) if ((head + tail).length <= DESC_MAX) return head + tail;
   return clip(`${label} (${where})`);   // a name too long for any whole sentence: the name, cut at a word
