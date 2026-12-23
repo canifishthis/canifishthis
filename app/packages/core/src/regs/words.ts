@@ -494,7 +494,7 @@ export const SPECIES_SHEET = Object.freeze({
 /** (T1720, T1722) the line of a named area: "the" before a name that ends in "Area" (or its unit in brackets), none before a
  *  lake's own name ("closes Cornett Lakes") */
 const areaCloses = (body: string, water: string, quote: string): string =>
-  `The ${body} closes ${/ Area( \(.+\))?$/.test(water) ? "the " : ""}${water}: “${quote}”`;
+  `The ${body} closes ${/ Area( \([^()]+\))?$/.test(water) ? "the " : ""}${water}: “${quote}”`;
 
 /**
  * (T1512, owner 2026-12-10 "A: name the board, quote it") A LOCAL AUTHORITY'S CLOSURE (T981, `RuleFacts.cited`) told as
