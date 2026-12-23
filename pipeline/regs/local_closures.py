@@ -66,6 +66,8 @@ SIDES = ("upstream_of", "downstream_of")
 #: (T1723) the `authority.place` of a row of places, and the keys each of its rules holds
 PLACE_KIND = "shore_place"
 PLACE_KEYS = {"rule_id", "verbatim", "extents", "standing", "extent_text", "review_reason", *CLOSURE}
+#: a month in a place's quoted words: a dated ban that lost its `when` would read as all year ("May 1st" and "may" apart by the digit)
+MONTH = re.compile(r"\b(January|February|March|April|May|June|July|August|September|October|November|December) \d")
 #: the keys an area closure's one extent may hold
 AREA_KEYS = {"op", "area_id", "outside_items"}
 #: (T1722) what a rule of an area's own rules may be: an hours closure, where an angler may stand, or a sentence as printed
@@ -161,6 +163,8 @@ def _check_places(e: dict, bad) -> None:
             bad(f"{rid}: `extent_text` names the place after \"No fishing\" (\"from Hall Street Pier\"), not {r['extent_text']!r}")
         if "when" in r and set(r["when"]) != {"dates"}:
             bad(f"{rid}: a place's `when` holds dates alone ({r['when']})")
+        if ("when" in r) != bool(MONTH.search(r["verbatim"])):
+            bad(f"{rid}: its `when` and its quoted words must both name dates, or neither ({r['verbatim']!r})")
     if [r.get("verbatim") for r in e["rules"]] != lines:
         bad(f"its words are its rules' words, a line each ({lines})")
 

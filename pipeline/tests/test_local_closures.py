@@ -136,9 +136,9 @@ def _places(**over) -> dict:
     """(T1723) two places of one open water, the second one dated."""
     rule = {"type": "retention_limit", "species": ["ALL_GAME_FISH"], "take": 0, "may_target": False, "authority": "superior",
             "extents": [{"op": "whole", "item_id": "wbk:1"}], "standing": True, "review_reason": "STANDING: on the shore"}
-    e = _closure(regs_verbatim="Fish from the Pier\nfish from any bathing beach", rules=[
+    e = _closure(regs_verbatim="Fish from the Pier\nfish from any bathing beach between May 1st and October 1st", rules=[
         {**rule, "rule_id": "test_pond_local.r1", "verbatim": "Fish from the Pier", "extent_text": "from Test Pier"},
-        {**rule, "rule_id": "test_pond_local.r2", "verbatim": "fish from any bathing beach", "extent_text": "at swimming beaches",
+        {**rule, "rule_id": "test_pond_local.r2", "verbatim": "fish from any bathing beach between May 1st and October 1st", "extent_text": "at swimming beaches",
          "when": {"dates": [{"from_month": 5, "from_day": 1, "to_month": 10, "to_day": 1}]}}])
     e["authority"]["place"] = "shore_place"
     e.update(over)
@@ -332,6 +332,8 @@ def test_a_waters_places_leave_the_water_open_and_say_where():
     lambda e: e["rules"][0].update(extent_text="Test Pier"),
     lambda e: e["rules"][0].update(extent_text="from Test Pier."),
     lambda e: e["rules"][1]["when"].update(weekdays=["Monday"]),
+    lambda e: e["rules"][1].pop("when"),                                      # a summer ban read as all year
+    lambda e: e["rules"][0].update(when=e["rules"][1]["when"]),
     lambda e: e.update(regs_verbatim="Fish from the Pier"),
 ])
 def test_a_row_of_places_in_any_other_shape_is_refused(change):
