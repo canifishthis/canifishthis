@@ -14,12 +14,12 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
-import { buildRegsPage, plain, WORDS, type RegsPage } from "@app/core";
+import { buildRegsPage, INSEASON_LINKS_FORMAT, plain, WORDS, type RegsPage } from "@app/core";
 import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId, WaterSource, SectionId } from "@app/data";
 import { BLOCK_BITS, loadRegsInputs, type RegsStore } from "@app/data/regs";
 import { openRegsFixture, openRegsFixtureWithLines, regsFixtureUnnamedTaps, sectionNames } from "@app/data/release/node";
-import { DEFAULT_WHO, LayoutWidthContext, loadRegsStore } from "@app/ui";
+import { DEFAULT_WHO, InSeasonContext, LayoutWidthContext, loadRegsStore } from "@app/ui";
 import { WaterScreen } from "./WaterScreen";
 import { LIGHT } from "./theme";
 
@@ -174,6 +174,25 @@ describe("(T53) <WaterScreen> for an unnamed reach: the store's page for the tap
     const w = page.keep.whereNot!;
     expect(screen.getByTestId("keep-wherenot").textContent)
       .toBe(w.heading + (w.scope ?? "") + w.items.map((x) => plain(x.text)).join(""));
+  }, 30_000);
+
+  // (T1782) MUTATION: the screen asks for the named water's page alone (`waterPage`) -> no banner
+  it("a creek with no name shows the in-season notice of the river it runs into when that is on tributaries, and not the river's own", async () => {
+    const st = await STORE;
+    const river = String((await (await st.core()).get("SELECT item_id FROM item ORDER BY ord LIMIT 1"))!.item_id);
+    const region = (await st.place((await st.sectionPlace(TRIB))!)).regions[0]!;
+    const row = (id: string, change: string) => ({ id, region, water: DOWN, effective: "", from: null, to: null, change });
+    const all = { waters: { [river]: { all: true as const } } };
+    const data = { feed: { format: "inseason-feed/1" as const, fetchedAt: "2026-10-10T12:00:00Z", source: "s", removed: [],
+                           rows: [row("a", "No fishing, including tributaries"), row("b", "Bait ban")] },
+                   links: { format: INSEASON_LINKS_FORMAT, notices: { a: all, b: all } } };
+    const flowing = sourceFlowing();
+    const source: WaterSource = { ...flowing, waterFor: async (s) => (s === END ? { item: river as ItemId, name: DOWN, kind: "stream" } : flowing.waterFor(s)) };
+    render(<InSeasonContext.Provider value={{ matched: [], unmatched: [], ended: [], release: "r", data }}>
+             <WaterScreen source={source} item={null} section={TRIB as SectionId} palette={LIGHT} loader={openRegsFixture()} day={DAY} />
+           </InSeasonContext.Provider>);
+    await waitFor(() => expect(screen.getByTestId("inseason-banners").textContent).toContain("No fishing, including tributaries"), { timeout: 20_000 });
+    expect(screen.getByTestId("inseason-banners").textContent).not.toContain("Bait ban");
   }, 30_000);
 
   it("the same reach on a desktop window: the same name and \"Tributary of …\" over the side column and the page", async () => {

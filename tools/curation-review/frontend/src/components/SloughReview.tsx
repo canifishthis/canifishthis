@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type EntryRefused } from "../api";
 import type { MarkPost } from "../types";
 import { getReviewer, isTyping, setReviewer } from "../review";
+import { answered, enterSaves } from "../keys";
 import { MapPanel } from "./MapPanel";
 import { TopNav, FoldToggle, useFold } from "./TopNav";
 import { POND_HASH, PondReview } from "./PondReview";
@@ -157,8 +158,10 @@ function SloughList() {
   useEffect(() => {
     if (!selected) { setDetail(null); return; }
     setDetail(null);
-    get<SloughDetail>(`/api/sloughs/candidates/${encodeURIComponent(selected)}`).then(setDetail)
+    let live = true;                        // an answer that comes after the reviewer moved on is dropped
+    get<SloughDetail>(`/api/sloughs/candidates/${encodeURIComponent(selected)}`).then((d) => { if (live) setDetail(d); })
       .catch((e) => setErrors([String(e)]));
+    return () => { live = false; };
   }, [selected]);
 
   const idx = rows.findIndex((r) => r.id === selected);
@@ -377,7 +380,7 @@ function SloughView({ detail, reviewer, setName, nav, onMarked }: {
       else if (ev.key === "s") { setCall("stream"); ev.preventDefault(); }
       else if (ev.key === "l") { setCall("not stream"); ev.preventDefault(); }
       else if (ev.key === "?") { setCall("?"); ev.preventDefault(); }
-      else if (ev.key === "Enter") { void submit(); ev.preventDefault(); }
+      else if (enterSaves(ev)) { void submit(); ev.preventDefault(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -447,7 +450,7 @@ function SloughView({ detail, reviewer, setName, nav, onMarked }: {
               <span className="check-a">
                 {([["stream", "stream", "y"], ["not stream", "not stream (lake)", "n"], ["?", "unsure", "q"]] as const).map(([k, w, cls]) => (
                   <button key={k} type="button" className={`ans ans-${cls}${call === k ? " on" : ""}`} aria-pressed={call === k}
-                    data-testid={`slough-call-${cls}`} onClick={() => setCall(k)}>{w}</button>
+                    data-testid={`slough-call-${cls}`} onClick={(ev) => answered(ev, () => setCall(k))}>{w}</button>
                 ))}
               </span>
             </div>
