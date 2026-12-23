@@ -1073,9 +1073,9 @@ export interface SalmonYearVM {
   readonly bars: readonly SalmonBarVM[];
   /** (T796) whose answers the bar's days are: DFO's, the rule book's closure, or both over the year */
   readonly by: SalmonSourceBy;
-  /** (T1678, r3-year-2) the first days ("Nov 3") printed only by rows that cite a DFO notice ("2 per day FN1179"), the year of
-   *  DFO's page and the year of the day asked: such a date is that year's own, never the next one's. Absent: no such row */
-  readonly notice?: { readonly starts: readonly string[]; readonly from: number; readonly on: number };
+  /** (T1678, r3-year-2) the first days DFO's rows print ("Nov 3") that a one-year notice alone gave and that are not promised
+   *  the next time they come (`once`), and those of the rows that stand every year (`yearly`). Absent: no such notice */
+  readonly notice?: { readonly once: readonly string[]; readonly yearly: readonly string[] };
 }
 /** (T796) whose answer: DFO's (any DFO place, "not opened by DFO", a release naming no places), the rule book's, or both */
 export type SalmonSourceBy = "dfo" | "book" | "both";
@@ -1675,23 +1675,45 @@ function salmonYear(f: SalmonFacts, chains: readonly number[], day: number, on: 
                     runs: runsOf(own), ...(todayTbd ? { todayTbd: true as const } : {}), ...(keyTbd ? { keyTbd: true as const } : {}) }], by, ...noticeStarts(f.payload, chains, on) };
 }
 
+/** DFO numbers its notices from FN0001 each year, about 3.9 a day (FN0317 on April 1 2025, FN1376 on December 21 2026). */
+const NOTICES_A_DAY = 3.9;
+/** A notice is written at most about four months before its opening; the same date a year on is eight months away or more. */
+const NOTICE_REACH_DAYS = 180;
+const DAY_MS = 864e5;
+
+/** About when notice `n` on a page of `asof` was written: that year, or the year before when its number is not reached yet. */
+function noticeWritten(n: number, asof: number): number {
+  const year = new Date(asof).getUTCFullYear(), at = (y: number) => Date.UTC(y, 0, 1) + (n / NOTICES_A_DAY) * DAY_MS;
+  return at(year) > asof + 30 * DAY_MS ? at(year - 1) : at(year);
+}
+
 /**
  * (T1678, r3-year-2) THE DATES A NOTICE GAVE FOR ONE YEAR. DFO's rows have no year; one that cites a fishery notice ("Chum |
- * Nov 3 to Nov 30 | 2 per day FN1179") is that season's own decision, made anew each year. The first day of such rows, where
- * no row without a notice starts that day too; the year is the newest page date of the regions they stand on.
+ * Nov 3 to Nov 30 | 2 per day FN1179") is that season's own decision, made anew each year. Its first day is not promised when
+ * it next comes too long after the notice was written. The page's own date is not enough: DFO edits a page in January and
+ * leaves the old rows, so the notice's number says which year it is from. A day that a row with no notice starts on stands.
  */
 function noticeStarts(P: Payload, chains: readonly number[], on: Date): Pick<SalmonYearVM, "notice"> {
-  const cited = new Map<string, boolean>(), years: number[] = [];
+  const once = new Set<string>(), said = new Set<string>(), yearly = new Set<string>();
+  const today = Date.UTC(on.getFullYear(), on.getMonth(), on.getDate());
+  // the place answers a species that day (a gear row's place, "Bait ban", opens nothing); a file that names no place: every one
+  const answers = (lid: string, d: number) => chains.some((c) => { const { a, l } = P.chains[c]!, v = l.indexOf(lid); return v >= 0 && (!a || a.some((x) => at(x, d) === v)); });
   for (const lid of new Set(chains.flatMap((c) => P.chains[c]!.l))) for (const row of P.pr?.[lid] ?? []) {
-    const m = /^([A-Z][a-z]{2})[a-z]*\.? (\d{1,2})\b/.exec(row.split(" | ")[1] ?? "");
-    if (!m) continue;
-    const start = `${m[1]} ${Number(m[2])}`, fn = /\bFN\s?\d{3,4}\b/.test(row);
-    cited.set(start, fn && (cited.get(start) ?? true));
+    const [, dates = "", words = ""] = row.split(" | "), m = /^([A-Z][a-z]{2})[a-z]*\.? (\d{1,2})\b/.exec(dates);
+    const month = m ? MONTHS.indexOf(m[1]!) : -1;
+    if (!m || month < 0) continue;
+    const start = `${m[1]} ${Number(m[2])}`, fn = /\bFN\s?(\d{3,4})\b/.exec(row);
     const p = P.p?.[lid], asof = p && !isBook(p) ? P.regions[p.r]?.asof : null;
-    if (fn && asof) years.push(Number(asof.slice(0, 4)));
+    if (!fn || !asof) {
+      if (!/^(no fishing|closed)/i.test(words) && answers(lid, DAYS_BEFORE_MONTH[month]! + Number(m[2]) - 1)) yearly.add(start);
+      continue;
+    }
+    const then = (y: number) => Date.UTC(y, month, Number(m[2])), y = on.getFullYear();
+    const next = then(y) > today ? then(y) : then(y + 1);
+    (next - noticeWritten(Number(fn[1]), Date.parse(asof)) > NOTICE_REACH_DAYS * DAY_MS ? once : said).add(start);
   }
-  const starts = [...cited].filter(([, fn]) => fn).map(([s]) => s);
-  return starts.length && years.length ? { notice: { starts, from: Math.max(...years), on: on.getFullYear() } } : {};
+  const gone = [...once].filter((x) => !said.has(x) && !yearly.has(x));
+  return gone.length ? { notice: { once: gone, yearly: [...yearly] } } : {};
 }
 
 /** The chains of the DFO places on the page's water not drawn yet (not dormant): the item's own, and those the page's
@@ -1877,14 +1899,17 @@ export function salmonStripOf(card: SalmonCardVM, general: {
   const i = Math.round((general?.todayAt ?? 0) * BOOK_YEAR_DAYS);
   let soon: SalmonStripVM["soon"] = null;
   if (bar.today === "closed") {
+    // (T1678, r3-year-2) an opening only a one-year notice gave is not promised again, nor the days it runs on: the next day
+    // said is that of a row that stands every year, or the first after a closed day. On Dec 22 2026 the bar said "Opens Nov 3",
+    // which FN1179 had opened for 2026 alone
+    let gone = false;
     for (let k = 1; k < BOOK_YEAR_DAYS; k++) {
-      const dr = days[(i + k) % BOOK_YEAR_DAYS];
-      if (dr !== "open" && dr !== "release") continue;
-      const date = bookDayWords((i + k) % BOOK_YEAR_DAYS), n = card.year.notice;
-      // (T1678, r3-year-2) a one-year notice's date is not promised for the year after: on Dec 22 2026 the bar said "Opens
-      // Nov 3", which FN1179 had opened for 2026 alone
-      const once = !!n && n.starts.includes(date) && n.on + (i + k >= BOOK_YEAR_DAYS ? 1 : 0) > n.from;
-      if (!once) soon = { kind: "soonOpen", text: WORDS.OPENS(date) };
+      const dr = days[(i + k) % BOOK_YEAR_DAYS], date = bookDayWords((i + k) % BOOK_YEAR_DAYS);
+      if (dr !== "open" && dr !== "release") { gone = false; continue; }
+      if (card.year.notice?.once.includes(date)) gone = true;
+      else if (card.year.notice?.yearly.includes(date)) gone = false;
+      if (gone) continue;
+      soon = { kind: "soonOpen", text: WORDS.OPENS(date) };
       break;
     }
   } else if (general && (bar.today === "open" || bar.today === "release")) {

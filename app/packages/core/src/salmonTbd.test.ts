@@ -97,18 +97,38 @@ describe("(T882) DFO's 'To be determined' says 'To be determined'", () => {
     expect(salmonStripOf(c, null)!.word).toBe("Open");
   });
 
-  it("(T1678, r3-year-2) a date only a DFO notice gave is not promised for the year after; the same year, or a row with no notice, it is", () => {
-    const soon = (rows: string[], y: number, month: number, d: number) => {
-      const f = decodeSalmon(encode({ ...PAYLOAD, chains: PAYLOAD.chains.map((c, i) => (i === 1 ? { ...c, sp: [[0, CH_SHUT, AUG28, CH_OPEN, SEP23, CH_SHUT], closed, closed, closed, closed], m: [0, 3, AUG28, 1, SEP23, 3] } : c)),
+  describe("(T1678, r3-year-2) a date only a DFO notice gave is not promised again", () => {
+    /** chinook open on the file days `runs` says, the place's rows as printed, DFO's page of `asof` */
+    const soon = (rows: string[], on: Date, asof = "2026-11-06", runs: [number, number][] = [[AUG28, SEP23]]) => {
+      const sp = [0, CH_SHUT, ...runs.flatMap(([x, y]) => [x, CH_OPEN, y, CH_SHUT])], m = [0, 3, ...runs.flatMap(([x, y]) => [x, 1, y, 3])];
+      const f = decodeSalmon(encode({ ...PAYLOAD, regions: { "3": { ...PAYLOAD.regions["3"], asof } },
+        chains: PAYLOAD.chains.map((c, i) => (i === 1 ? { ...c, sp: [sp, closed, closed, closed, closed], m } : c)),
         p: { ...PAYLOAD.p, "3:south-thompson": { r: "3", water: "South Thompson River" } }, pr: { "3:south-thompson": rows } }), HANDLES, [shard("3", [[100, 1, 1]])]);
-      const on = new Date(y, month - 1, d);
-      return salmonStripOf(salmonCard(f, { sids: [100], item: null }, on), { runs: [{ bits: 0 }], line: [], todayAt: Math.round((Date.UTC(y, month - 1, d) - Date.UTC(y, 0, 1)) / 864e5) / 365 })!.soon?.text ?? null;
+      const at = Math.round((Date.UTC(on.getFullYear(), on.getMonth(), on.getDate()) - Date.UTC(on.getFullYear(), 0, 1)) / 864e5) / 365;
+      return salmonStripOf(salmonCard(f, { sids: [100], item: null }, on), { runs: [{ bits: 0 }], line: [], todayAt: at })!.soon?.text ?? null;
     };
-    const notice = ["Chinook | Aug 28 to Sept 22 | 1 per day FN1179"], yearly = ["Chinook | Aug 28 to Sept 22 | 1 per day"];
-    // DFO's page is of Nov 6 2026: Aug 28 is next year's from the closure on, and still so in January
-    expect([soon(notice, 2026, 8, 1), soon(notice, 2026, 12, 22), soon(notice, 2027, 1, 5)]).toEqual(["Opens Aug 28", null, null]);
-    expect([soon(yearly, 2026, 12, 22), soon(yearly, 2027, 1, 5)]).toEqual(["Opens Aug 28", "Opens Aug 28"]);
-    expect(soon([...notice, "Coho | Aug 28 to Sept 22 | 2 per day"], 2026, 12, 22)).toBe("Opens Aug 28");
+    const AUG1 = new Date(2026, 7, 1), DEC22 = new Date(2026, 11, 22), JAN15 = new Date(2027, 0, 15);
+    const notice = ["Chinook | Aug 28 to Sept 22 | 1 per day FN0860"], yearly = ["Chinook | Aug 28 to Sept 22 | 1 per day"];
+    const file = (month: number, d: number) => salmonDayIndex(new Date(2026, month - 1, d));
+
+    // MUTATION: read no notice -> "Opens Aug 28" in December, for a year nobody has decided yet
+    it("said in its own season, not for the year after; a row with no notice is said always", () => {
+      expect([soon(notice, AUG1, "2026-08-20"), soon(notice, DEC22), soon(notice, JAN15)]).toEqual(["Opens Aug 28", null, null]);
+      expect([soon(yearly, AUG1), soon(yearly, DEC22), soon(yearly, JAN15)]).toEqual(["Opens Aug 28", "Opens Aug 28", "Opens Aug 28"]);
+      expect(soon([...notice, "Coho | Aug 28 to Sept 22 | 2 per day"], DEC22)).toBe("Opens Aug 28");
+    });
+    // MUTATION: take the notice's year from the page's date alone -> the old date is back in January
+    it("a page DFO edits in January still holds last year's notice; one written in December for January is said", () => {
+      expect(soon(notice, JAN15, "2027-01-08")).toBeNull();
+      expect(soon(["Chinook | Jan 5 to Jan 31 | 1 per day FN1370"], DEC22, "2026-12-21", [[file(1, 5), file(2, 1)]])).toBe("Opens Jan 5");
+    });
+    // MUTATION: stop at the notice's date -> the opening that stands every year is never said (Somass River, May 1 and Aug 25)
+    it("past a notice's opening, the next one that stands every year is said, inside the same open days too", () => {
+      const may = "Sockeye | May 1 to July 23 | 2 per day FN0435", aug = "Chinook | Aug 25 to Dec 31 | 2 per day";
+      expect(soon([may, aug], JAN15, "2026-12-01", [[file(5, 1), file(7, 24)], [file(8, 25), 366]])).toBe("Opens Aug 25");
+      expect(soon([may, aug], JAN15, "2026-12-01", [[file(5, 1), 366]])).toBe("Opens Aug 25");
+      expect(soon([may, "Chinook | Aug 25 to Dec 31 | No fishing for chinook"], JAN15, "2026-12-01", [[file(5, 1), 366]])).toBeNull();
+    });
   });
 
   it("(T1678) an opening that runs into undecided days ends on its own last day, never on a later closure's first", () => {
