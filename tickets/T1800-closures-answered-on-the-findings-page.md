@@ -23,18 +23,25 @@ Affects: data
 | q-closures-skookumchuck | **yes** | move the km 38 point down about 1.1 km. Note: "m" |
 | q-closures-halfway | **yes** | use the upper falls |
 | q-closures-illecillewaet | **yes** | move it up to the barrier on record in the gorge |
+| q-closures-strathcona | **yes** | "Yes, measure from the gates" |
+| q-closures-puntledge | **lower** | "At the lower falls", not the book's 450 m |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
 Owner 2026-12-22 9:58 PM Vancouver: "make sure it is compiled as why it was the selected point and alternatives to the location if any
 exist". So each entry below holds its own evidence (his answer, the source's words and link, how it was measured, what speaks against it, why this
-point, the alternatives, the old place): the cuts in `_note`, the Bluey lakes in their link's note, the Ruskin channel in its name's note.
+point, the alternatives, the old place): the cuts in `_note`, the Bluey lakes in their link's note, the two lake notes in `review_reason`, the Ruskin channel in its name's note.
 
 ## Built
 **Skookumchuck Creek** (Region 4): the Sept 1-Oct 31 closure starts 1,152 m farther down, at 28,427 m on FWA line 356570511.
 **Halfway River** (Region 4, p.37): the falls is the upper one, so the all-year closure below it goes 917 m farther up, to 13,338 m.
 **Illecillewaet River** (Region 4, p.37): Albert Canyon is the barrier in the gorge, not the Tangier River mouth: 1,193 m more is closed
 all year, up to 39,674 m.
+**Campbell River at Strathcona Dam** (Region 1, p.14): the 100 m below the dam starts at the gates, where the lake ends (36,026 m), not
+beside the middle of the long dam (35,881 m). The other rules that start at the dam move with it: the tributaries' Dec 1-May 31 closure
+and the Lower Campbell Lake tributaries' Feb 1-July 15 closure, both 145 m longer.
+**Puntledge River** (Region 1, p.18): the base of Stotan Falls is the lower falls, 6,801 m up, so 208 m more is closed all year. DFO's
+place "downstream from the base of Stotan Falls" starts at the same point.
 
 **Zymoetz (Copper) River** (Region 6, p.54; RULINGS E48; the evidence is in GOTCHAS, PR 1235)
 - New cut where BC Hydro's 500 kV line first crosses, 6,088 m up. The Jan 1-June 15 closure starts there: 12.2 km more of the river,
@@ -65,7 +72,7 @@ all year, up to 39,674 m.
   780 m above the dam is part of the lake on the map, so the river's closure stopped at the dam.
 - `morice_river.r8` on Morice Lake: "from fishing boundary signs near outlet of Morice Lake", closed all year. The sign's printed point is
   in the lake, 121 m from the river.
-- Each row's own stretch names its lake too, or the reach run would cut the note away. The rest of both lakes stays as it is. The closed part in colour on the map is a second step: it changes the look, so pictures first.
+- Neither row states a stretch of its own any more (it said `whole`, which would cut the note away), as the Kootenay River's row. The rest of both lakes stays as it is. The closed part in colour on the map is a second step: it changes the look, so pictures first.
 
 ## New words (proposals until the owner agrees)
 "Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river", "Zymoetz

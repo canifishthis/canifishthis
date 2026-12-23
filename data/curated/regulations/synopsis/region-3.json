@@ -8651,15 +8651,6 @@
     "gnis:6291",
     "wbk:328988335"
    ],
-   "extents": [
-    {
-     "op": "whole"
-    },
-    {
-     "op": "whole",
-     "item_id": "wbk:329505191"
-    }
-   ],
    "rules": [
     {
      "rule_id": "seton_river.r1",
@@ -8764,7 +8755,7 @@
        "item_id": "wbk:329505191"
       }
      ],
-     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800)",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800). OWNER 2026-12-23 (findings page, q-closures-seton): \"yes\"; \"can we add note + closure color in map? like babine lake in salmon?\" FOR: the row's own name takes in the canal \"upstream of the dam up to signs located on Seton Lake\"; the 780 m from the lake to the dam is part of the lake on the Province's map, so the river's closure stopped at the dam. AGAINST: nobody has seen the signs, so where the closed part starts on the lake is not known. WHY A NOTE: a lake is never cut. ALTERNATIVES: a coloured part on the map (asked, q-words-40).",
      "undrawn_part": "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake"
     }
    ]

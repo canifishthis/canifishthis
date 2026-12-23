@@ -24,6 +24,8 @@ FISHWAY_CREEK, NORTHROP, RUSKIN = "wsc:100-046202-028692", "wsc:100-046202-02869
 NORTHROP_JOIN = "thompson_creek__northrop_spawning_channel"
 KM38 = "skookumchuck_creek__point_on_skookumchuck_ck_closest_to_km38_fsr"
 HALFWAY, ALBERT = "halfway_river__falls", "illecillewaet_river__albert_canyon"
+DAM, BELOW_DAM = "campbell_river__strathcona_dam", "campbell_river__strathcona_dam_100_m_downstream"
+STOTAN = "puntledge_river__base_of_stotan_falls"
 BLUEY = "r8:bluey_lake_potholes@8-6"
 ADDED = ["329520687", "329522178"]          # 1,763 m and 1,865 m from Bluey Lake, shore to shore
 
@@ -72,7 +74,7 @@ def test_the_new_cuts_say_what_they_are_and_the_guess_says_so():
     assert cuts[GORGE_TOP]["confidence"] == "low" and "A GUESS, not a sign" in cuts[GORGE_TOP]["_note"]
 
 
-@pytest.mark.parametrize("cut", [CROSSING, GORGE_TOP, NORTHROP_JOIN, KM38, HALFWAY, ALBERT])
+@pytest.mark.parametrize("cut", [CROSSING, GORGE_TOP, NORTHROP_JOIN, KM38, HALFWAY, ALBERT, DAM, BELOW_DAM, STOTAN])
 def test_each_cut_carries_its_own_evidence(cut):
     """Owner 2026-12-22: "make sure for all changes we add the evidence to the splits. themselves as they are
     consumed."; "make sure it is compiled as why it was the selected point and alternatives to the location if any exist" """
@@ -93,6 +95,19 @@ def test_the_two_region_4_closures_reach_up_to_the_moved_points(cut, at, entry_i
     rule = _rule(_raw(entry_id), rule_id)
     assert (rule["take"], rule["may_target"], rule.get("when")) == (0, False, None)
     assert rule["extents"] == [{"op": "downstream_of", "splits": [cut]}]
+
+
+def test_the_strathcona_closure_starts_at_the_gates_where_the_lake_ends():
+    cuts = _cuts()
+    dam, below = cuts[DAM], cuts[BELOW_DAM]
+    assert dam["anchor"]["coord"] == below["anchor"]["coord"] == [-125.58309, 49.99504]
+    assert dam["at_edge"] is True and (below["anchor"]["offset_m"], below["anchor"]["offset_dir"]) == (100, "downstream")
+    assert _rule(_raw("r1:campbell_river@1-10"), "campbell_river.r2")["extents"] == [{"op": "between", "splits": [DAM, BELOW_DAM]}]
+
+
+def test_the_puntledge_closes_down_to_the_lower_falls():
+    assert _cuts()[STOTAN]["anchor"]["coord"] == [-125.0524, 49.68318]            # 6,801 m; was 7,009 m, the middle falls
+    assert _rule(_raw("r1:puntledge_river@1-6"), "puntledge_river.r2")["extents"][0]["splits"][1] == STOTAN
 
 
 def _stave():
@@ -190,6 +205,6 @@ def test_the_note_binds_the_lake_and_the_other_rules_of_the_row_stay(entry_id, n
     whole = [r["rule_id"] for r in entry["rules"] if r["extents"] == [{"op": "whole"}]]
     with_the_lake = [_build(entry, _rule(entry, r), graph, registry, [river]) for r in whole]
     assert _build(entry, _rule(entry, note_id), graph, registry, [river]) == ["lake:the lake"]
-    del entry["extents"][1]                          # mutation: with the river alone as the row's stretch, the note is cut away
+    entry["extents"] = [{"op": "whole"}]             # mutation: with the river as the row's own stretch, the note is cut away
     assert whole and [_build(entry, _rule(entry, r), graph, registry, [river]) for r in whole] == with_the_lake
     assert _build(entry, _rule(entry, note_id), graph, registry, [river]) == []

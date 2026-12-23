@@ -5739,15 +5739,6 @@
    "matched": [
     "gnis:14918"
    ],
-   "extents": [
-    {
-     "op": "whole"
-    },
-    {
-     "op": "whole",
-     "item_id": "wbk:329385412"
-    }
-   ],
    "includes_tributaries": true,
    "rules": [
     {
@@ -5955,7 +5946,7 @@
        "item_id": "wbk:329385412"
       }
      ],
-     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800)",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1800). OWNER 2026-12-23 (findings page, q-closures-7): \"yes\"; \"can we do something like babine where we add note and in the map add color?\" FOR: the book prints the upper sign at UTM 602539.02E, 5997165.96N, which is in the lake, 121 m from where the river starts on the Province's map. AGAINST: the book gives one point, not a line across the lake. WHY A NOTE: a lake is never cut. ALTERNATIVES: a coloured part on the map (asked, q-words-40).",
      "undrawn_part": "from fishing boundary signs near outlet of Morice Lake"
     }
    ],
