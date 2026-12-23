@@ -1,10 +1,10 @@
 # T1750 — A water closed to adults said so far below "Open", in grey
 
-Status: IN PROGRESS — built; the look waits for Dawson's pick
+Status: IN PROGRESS — built, and Dawson picked the look; waits to merge
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1750 | Youth/Disabled Accompanied Waters: a red warning under "Open" | IN PROGRESS | — | Dawson's pick of the look |
+| T1750 | Youth/Disabled Accompanied Waters: a red warning under "Open" | IN PROGRESS | — | the PR |
 
 Release: this release
 Affects: both apps
@@ -27,5 +27,5 @@ every fish with its limit, and only below that list a grey note "Closed to some 
 ## Owner
 - [x] 2026-12-22 — "Should the “Closed to some anglers” note be a red warning on every Youth/Disabled water?" → "Yes, a red warning"
   (option picked on the findings page, 2026-12-22; it said: "“Open” stays for the people who may fish there. You see the new look first.")
-- [ ] 2026-12-22 — Where should it stand, and what should it say? A as built (under "Open", "Closed to some anglers"), B "Closed to
-  anglers 16 and over" in the same place, or C red but below the fish list. Pictures are on the findings page.
+- [x] 2026-12-22 — "Where should the red warning stand, and what should it say?" → "A: under “Open”, “Closed to some anglers”: You see it
+  before the limits. The next line says who." (option picked on the findings page, from four pictures, 2026-12-22)
