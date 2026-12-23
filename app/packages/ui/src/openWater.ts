@@ -125,10 +125,30 @@ export interface WaterOpener {
    */
   item(item: ItemId, view?: View, part?: number | null, whole?: boolean, gauge?: StationId, plain?: boolean): Promise<boolean | "map">;
   /**
+   * (T1698) A LINK'S PLACE: the water (null: an unnamed reach) at the part that holds it in the open release, as the web's
+   * start link opens it (`resolveStartLink`). Resolves true once routed, false when overtaken or stale; "place-gone" when no
+   * part of it holds the place and "place-unread" when that could not be read (reported): the water is then opened whole, an
+   * unnamed reach not at all, and the caller says so. `missed`: the view a water with no such part opens on (`view` when absent);
+   * the app's own restart asks for the Map, whose card lists the parts, because no link was tapped and no line is said.
+   */
+  place(item: ItemId | null, at: StreamPlace, view: View, whole?: boolean, missed?: View): Promise<boolean | "place-gone" | "place-unread">;
+  /**
    * (T1683) A gauge: its water's Conditions AT THE SECTION THE GAUGE STANDS ON, with it chosen; the gauge's own page is left first,
    * so Back is the map. False: no card can show it (or the open went stale), and the gauge's own page stays.
    */
   gauge(station: StationId): Promise<boolean>;
+  /**
+   * (T1698) THE GAUGE OF A TAPPED ALERT, set on `item`: that water at the section the gauge stands on, with it chosen. A gauge that
+   * stands on another water (a card can show one from nearby), or that no card can show, opens its own page: never the water's
+   * first part under another gauge's reading.
+   */
+  rang(station: StationId, item: ItemId): Promise<boolean>;
+  /**
+   * (T1698) A NOTICE'S WATER, where the notice is: `parts` answers the parts it covers (`noticeParts`), null when it covers all
+   * of them or could not be placed. One part: its Regulations page, which carries the notice; several: the Map framed on the
+   * whole water, which draws the stretches the notice covers; null, or a failed read (reported): as any open by id.
+   */
+  covered(item: ItemId, parts: () => Promise<readonly number[] | null>): Promise<boolean>;
   /** (T1683) A water picked on a gauge's own page: at the section the gauge stands on, when it stands on that water; else as any open. */
   served(station: StationId, item: ItemId): Promise<boolean>;
   /**
@@ -173,6 +193,8 @@ export interface OpenerOptions {
   placePart?: (item: ItemId, at: StreamPlace) => Promise<{ part: number | null; missed: boolean }>;
   /** (T1658) A picked place opened its water without its part: "gone" (no part near it), "unread" (the read failed). */
   placeMissed?: (item: ItemId, why: "gone" | "unread") => void;
+  /** (T1698) Where a link's place falls in the open release (`place.ts` `placeIn`); null: nowhere. Absent: no release is open. */
+  placeAt?: (item: ItemId | null, at: StreamPlace) => Promise<{ readonly sid: SectionId; readonly item: ItemId | null; readonly part: number | null } | null>;
   /**
    * (T925, from T737) A water opened by its id (a search result, a spot, a link) is known at once: what its page reads
    * beside its rules (`regs.ts` `warmWaterPage`: geo) is asked now — a hint, it decides nothing. T221's solo question did
@@ -204,13 +226,16 @@ const stillAt = (start: Route, now: Route): boolean => now === start
   || (start.mode === "browse" && now.mode === "browse" && start.search && !now.search
       && start.tab === now.tab && start.spot === now.spot && start.adding === now.adding);
 
+/** (T1698) A gauge's own page opens over a map, never over a water: an open water is left first. */
+const leaveFor = (a: RouteAction): RouteAction | null => (a.type === "openGauge" ? { type: "close" } : null);
+
 /** The opener (`useOpenWater`'s value), React-free: what a test drives. */
 export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                             o: OpenerOptions = {}): WaterOpener {
   let latest = 0;
   /** Ask, then dispatch what was asked for — unless a later open was asked, or the route moved, meanwhile. */
   const settle = async (ask: (groupOf: ((item: ItemId) => Promise<readonly ItemId[] | undefined>) | undefined)
-                          => Promise<RouteAction | null>, first?: RouteAction): Promise<boolean> => {
+                          => Promise<RouteAction | null>, first?: RouteAction | ((a: RouteAction) => RouteAction | null)): Promise<boolean> => {
     const mine = ++latest;
     const start = o.now?.();
     const groupOf = o.group && (start === undefined || start.mode === "water")
@@ -218,7 +243,8 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
     const a = await ask(groupOf);
     if (a === null || mine !== latest || (o.now && start && !stillAt(start, o.now()))) return false;
     openProbe.mark("go");
-    if (first) go(first);
+    const before = typeof first === "function" ? first(a) : first;
+    if (before) go(before);
     go(a);
     return true;
   };
@@ -244,7 +270,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         return settle(async () => {
           const h = await home(gauge).catch(reported(null));
           return h && h.item === item ? openGaugeHome(h) : openWater({ item, view, gauge });
-        });
+        }, leaveFor);
       if (part === null || !count) { go(openWater({ item, view, part, whole, gauge })); return Promise.resolve(true); }
       // (T1034) a link's part is checked against the water's own parts: a part that is not there is said (reported), the
       // water opens without it — never a throw at render, never a silently different part
@@ -254,6 +280,18 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
         reportFailure(new Error(`app link: part=${part} but ${item} has ${n ?? "no"} part(s): opened without a part`));
         return openWater({ item, view, gauge });
       });
+    },
+    place: (item, at, view, whole = false, missView = view) => {
+      if (item !== null) o.warm?.(item);
+      let missed: "place-gone" | "place-unread" | null = null;
+      return settle(async () => {
+        let found: Awaited<ReturnType<NonNullable<OpenerOptions["placeAt"]>>> = null;
+        try { found = o.placeAt ? await o.placeAt(item, at) : null; if (!found) missed = "place-gone"; }
+        catch (e) { reportFailure(e); missed = "place-unread"; }
+        if (!found) return item === null ? null : openWater({ item, view: missView, whole: missView === "map" });
+        return openWater(found.item === null ? { item: null, tapSid: found.sid, at: null, view }
+          : { item: found.item, part: found.part, view, whole: view === "map" && (found.part === null || whole) });
+      }).then((routed) => (missed && (routed || item === null) ? missed : routed));
     },
     gauge: (station) => settle(async () => {
       const h = await o.gaugeHome?.(station);
@@ -265,6 +303,18 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
       o.warm?.(item);
       const h = await o.gaugeHome?.(station).catch(reported(null));
       return openWater(h?.item === item ? { item, tapSid: h.sid, at: h.at, part: h.part, view: "conditions" } : { item, view: "conditions" });
+    }),
+    rang: (station, item) => settle(async () => {
+      const h = await o.gaugeHome?.(station).catch(reported(null));
+      if (h?.item !== item) return openGauge(station);
+      o.warm?.(item);
+      return openGaugeHome(h);
+    }, leaveFor),
+    covered: (item, parts) => settle(async () => {
+      o.warm?.(item);
+      const on = await parts().catch(reported(null));
+      return on === null || on.length === 0 ? openWater({ item })
+        : on.length === 1 ? openWater({ item, part: on[0]! }) : openWater({ item, view: "map", whole: true });
     }),
     cancel: () => { latest += 1; },
     // (T203) a result opens the water's Map, from Conditions or Regs alike — (T925) a water of one part too (T221 had
@@ -295,7 +345,7 @@ export function waterOpener(source: Pick<WaterSource, "itemForSection">, go: (a:
 /** The Shell's handle on `openWater` / `openTap`, dispatching to the route. */
 export function useOpenWater(source: Pick<WaterSource, "itemForSection">, go: (a: RouteAction) => void,
                              o: OpenerOptions = {}): WaterOpener {
-  const { now, group, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap, gaugeHome } = o;
-  return useMemo(() => waterOpener(source, go, { now, group, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap, gaugeHome }),
-                 [source, go, now, group, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap, gaugeHome]);
+  const { now, group, partOf, unnamed, warm, placePart, placeMissed, placeAt, partCount, plainMap, gaugeHome } = o;
+  return useMemo(() => waterOpener(source, go, { now, group, partOf, unnamed, warm, placePart, placeMissed, placeAt, partCount, plainMap, gaugeHome }),
+                 [source, go, now, group, partOf, unnamed, warm, placePart, placeMissed, placeAt, partCount, plainMap, gaugeHome]);
 }

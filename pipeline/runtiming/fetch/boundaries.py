@@ -21,6 +21,7 @@ import gzip
 import json
 import math
 import urllib.error
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -47,16 +48,35 @@ def tile_bounds(x: int, y: int, z: int) -> tuple[float, float, float, float]:
     return lon(x), lat(y + 1), lon(x + 1), lat(y)
 
 
+#: tries per tile, and the wait before each new one (seconds, times the try)
+TRIES, WAIT_S = 4, 5
+
+
+def _read_tile(url: str) -> bytes:
+    """The tile's bytes; empty only where the server SAYS there is none (404, or 204's empty body). Any other error is
+    tried again and then fails the run: "busy" was kept as "no salmon area here" and never asked for again (T1713,
+    gauges-4). The tiles read before it stay in the cache, so a rerun goes on from there."""
+    req = urllib.request.Request(url, headers=UA)
+    for n in range(1, TRIES + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return b""
+            why: Exception = e
+        except (urllib.error.URLError, TimeoutError) as e:
+            why = e
+        if n < TRIES:
+            time.sleep(WAIT_S * n)
+    raise RuntimeError(f"{url}: no answer after {TRIES} tries ({why}); rerun to go on from the tiles already read") from why
+
+
 def get_tile(z: int, x: int, y: int, cache: Path) -> bytes | None:
     p = cache / f"{z}_{x}_{y}.pbf"
     if p.exists():
         return p.read_bytes() or None
-    req = urllib.request.Request(TILE.format(z=z, x=x, y=y), headers=UA)
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            b = r.read()
-    except urllib.error.HTTPError:
-        b = b""
+    b = _read_tile(TILE.format(z=z, x=x, y=y))
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(b)
     return b or None

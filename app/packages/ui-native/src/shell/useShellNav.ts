@@ -11,7 +11,7 @@ import type { ReleaseLoader } from "@app/data/release";
 import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseTab, type Route } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
-import { placePartOf, placeReads, plainLandsOnMap } from "@app/ui/place";
+import { placeIn, placePartOf, placeReads, plainLandsOnMap, type StreamPlace } from "@app/ui/place";
 import { TABS, type TabKey } from "../TabBar";
 import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
@@ -34,10 +34,17 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const routeSeen = useRef(route);
   routeSeen.current = route;
   // (T1629) a move that leaves the water asks the gate first (the Facts window's close waits for the browse map to draw the reader's view)
+  // (T1682) and the moves asked for after it wait with it, in order: "Show on map" and a tapped link close the water, then go somewhere,
+  // and asked while the water was still open that second move did nothing. A × or ‹ pressed again meanwhile is that same close
+  const held = useRef<(() => void)[] | null>(null);
+  /** Now, or once a held close has fired: what follows a close that is not itself a move (the browse map framed on a box). */
+  const afterClose = useCallback((f: () => void) => { if (held.current) held.current.push(f); else f(); }, []);
   const go = useCallback((a: Parameters<typeof rawGo>[0]) => {
     const r = routeSeen.current;
     const leaves = r.mode === "water" && (a.type === "close" || (a.type === "back" && r.stack.length <= 1));
-    if (leaves && leaveGate?.current?.(() => rawGo(a))) return;
+    if (held.current) { if (a.type !== "close" && a.type !== "back") held.current.push(() => rawGo(a)); return; }
+    const fire = () => { const after = held.current ?? []; held.current = null; rawGo(a); after.forEach((f) => f()); };
+    if (leaves && leaveGate?.current?.(fire)) { held.current = []; return; }
     rawGo(a);
   }, [rawGo, leaveGate]);
   // (T50) told of every move, so an app can reopen here after Android recreates its activity
@@ -92,6 +99,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
     const ask = placePartOf(async () => placeReads(await loadRegsStore(loader), loader));
     return (...a: Parameters<typeof ask>) => { setMissed(null); return ask(...a); };
   }, [loader]);
+  // (T1698) a link's place (`blk`, `m`): the part of its water that holds it, or an unnamed reach
+  const placeAt = useMemo(() => (loader ? async (item: ItemId | null, at: StreamPlace) =>
+    placeIn(placeReads(await loadRegsStore(loader), loader), source, item, at) : undefined), [loader, source]);
   // (T1034) a link's part is checked against the water's parts in the open release
   const partCount = useMemo(() => (loader ? async (item: ItemId) => {
     const store = await loadRegsStore(loader);
@@ -109,7 +119,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   useEffect(() => { tellNote.current?.(placeNote); }, [placeNote]);
   // (T1683) a gauge opens its water at the section it stands on
   const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap, gaugeHome });
+  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeMissed, placeAt, partCount, plainMap, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water
@@ -167,7 +177,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
         // (a named water's only: an unnamed reach has no Map)
         ...(frameViews(frame).includes("map") ? { onParts: () => go({ type: "view", view: "map", parts: true }) } : {}) }
     : null;
-  return { route, go, browse, tab, frame, item, adding, openSpot, toTab, back, escapeBack, backLayers, edge, opener, mapTab,
+  return { route, go, afterClose, browse, tab, frame, item, adding, openSpot, toTab, back, escapeBack, backLayers, edge, opener, mapTab,
            waterViews, carrying };
 }
 

@@ -14,7 +14,7 @@ import { Platform, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { makeFixtureSource, FIXTURE_SECTIONS } from "@app/data/fixture";
 import { spotOf, type Spot } from "@app/data/spots";
-import type { Locate } from "@app/ui";
+import { draftOpen, type Locate } from "@app/ui";
 import { DARK, LIGHT, type Palette } from "../theme";
 
 vi.mock("../KeyboardBar", async () => await import("../KeyboardBar.native"));
@@ -101,6 +101,19 @@ const type = (testID: string, value: string) => act(() => { fireEvent.change(id(
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
 /** which of the three steps is current, read off the step bar */
 const step = () => screen.queryByTestId("add-step-1") === null ? "map" : [1, 2, 3].find((n) => id(`add-step-${n}`).getAttribute("aria-label")?.includes("current"));
+
+describe("(T1698) an update waits while a spot is being made", () => {
+  it("not on an empty first step; from the first thing given until the screen is left", async () => {
+    mount();
+    await settle();
+    expect(draftOpen()).toBe(false);
+    cleanup();
+    await mountAt({ at: { lat: 49.0975, lon: -121.9671 } });
+    expect(draftOpen()).toBe(true);
+    cleanup();
+    expect(draftOpen()).toBe(false);
+  });
+});
 
 describe("step 1, Where", () => {
   it.each([["light", LIGHT], ["dark", DARK]] as const)("(%s) three ways to say where, then the saved spots for another visit, nearest first once the phone has said where it is", async (_n, palette) => {

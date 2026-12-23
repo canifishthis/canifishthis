@@ -242,7 +242,7 @@ def test_the_pdf_fetch_needs_the_sheet_footprints_and_says_where(tree, monkeypat
 def test_the_parcels_layer_is_named_for_its_entry(tree, monkeypatch, tmp_path):
     import geopandas as gpd
     from shapely.geometry import box
-    monkeypatch.setattr(F, "ensure_ftp_extracted", lambda url, d: tmp_path / "x.gdb")
+    monkeypatch.setattr(F, "ensure_ftp_extracted", lambda url, d, day: tmp_path / "x.gdb")
     monkeypatch.setattr(F.gpd, "read_file", lambda *a, **k: gpd.GeoDataFrame(
         {"OWNER_TYPE": ["Private", "Private", "Federal"], "geometry": [box(0, 0, 1, 1), box(1, 0, 2, 1), box(5, 5, 6, 6)]},
         crs="EPSG:3005"))

@@ -50,6 +50,8 @@ export const CRASH_LIMITS = { bytes: 8192, name: 60, message: 200, stack: 2000, 
 /** one crash POST per IP per this, and at most PER_DAY a day (the app sends one per new kind per run) */
 export const CRASH_GAP_MS = 1_000;
 export const CRASH_PER_DAY = 40;
+/** (T1699) how often one report reads the kind again when another report of it was stored in between */
+export const CRASH_WRITE_TRIES = 25;
 /** (staging) a `test: true` crash's per-address day: its own counter, under the limits folder (`purgeLimits` clears it) */
 export const CRASH_TEST_PER_DAY = TEST_PER_DAY_TOTAL;
 const TEST_LIMITS_PREFIX = `${LIMITS_PREFIX}test-ip-`;
@@ -325,45 +327,50 @@ export async function handleCrash(req: Request, env: ReportEnv, now: Date = new 
   const at = now.toISOString();
   const { format: _format, test: _test, ...sample } = v.crash;
   const background = isBackgroundKill(v.crash);
-  let kind: CrashKind = { format: "crash-kind/1", hash, first: at, last: at, count: 0, versions: {}, sample,
-                          ...(background ? { background: true as const } : {}) };
+  const newKind = (): CrashKind => ({ format: "crash-kind/1", hash, first: at, last: at, count: 0, versions: {}, sample,
+                                      ...(background ? { background: true as const } : {}) });
   // (T609 W1) a read that fails is a 503, never "a new kind" (it would reset the count); a kind that does not parse is
   // replaced. A NEW kind counts against the day's total from everyone (a test kind does not)
-  let o: Awaited<ReturnType<typeof env.BUCKET.get>>;
-  try { o = await env.BUCKET.get(key); } catch { return json({ ok: false, error: "could not read" }, 503); }
-  let known = false;
-  if (o) { try { kind = JSON.parse(await o.text()); known = true; } catch { /* a broken object is replaced */ } }
-  if (!known) {
-    let full: string | null;
-    // (T609 W19) a test kind counts against the test store's own total
-    try { full = isTest ? await dailyTotal(env.BUCKET, TEST_TOTAL_PREFIX(LIMITS_PREFIX), now, TEST_PER_DAY_TOTAL)
-                        : await dailyTotal(env.BUCKET, LIMITS_PREFIX, now, CRASH_KINDS_PER_DAY_TOTAL); } catch { return json({ ok: false, error: "could not count" }, 503); }
-    if (full) return json({ ok: false, error: "too many new error kinds today" }, 429);
+  // (T1699) written only over the state it was read from (a new kind: only where there is still none): phones that report one crash in the same moment each count
+  for (let tries = 0; tries < CRASH_WRITE_TRIES; tries++) {
+    let o: Awaited<ReturnType<typeof env.BUCKET.get>>;
+    try { o = await env.BUCKET.get(key); } catch { return json({ ok: false, error: "could not read" }, 503); }
+    let known = false, kind = newKind();
+    if (o) { try { kind = JSON.parse(await o.text()); known = true; } catch { /* a broken object is replaced */ } }
+    if (!known && tries === 0) {
+      let full: string | null;
+      // (T609 W19) a test kind counts against the test store's own total
+      try { full = isTest ? await dailyTotal(env.BUCKET, TEST_TOTAL_PREFIX(LIMITS_PREFIX), now, TEST_PER_DAY_TOTAL)
+                          : await dailyTotal(env.BUCKET, LIMITS_PREFIX, now, CRASH_KINDS_PER_DAY_TOTAL); } catch { return json({ ok: false, error: "could not count" }, 503); }
+      if (full) return json({ ok: false, error: "too many new error kinds today" }, 429);
+    }
+    const wasCrawler = known && classifyKind(kind) === "crawler";
+    kind.last = at;
+    kind.count++;
+    // (T1005) the verdict only: the User-Agent itself is never stored
+    if (isCrawlerReport(v.crash.platform, req.headers.get("User-Agent"))) kind.crawler = (kind.crawler ?? 0) + 1;
+    // (T609 W11) own keys only: an app value of "constructor" / "__proto__" never reads a prototype member
+    const seen = Object.hasOwn(kind.versions, v.crash.app);
+    if (seen || Object.keys(kind.versions).length < KIND_VERSIONS)
+      Object.defineProperty(kind.versions, v.crash.app, { value: (seen ? kind.versions[v.crash.app]! : 0) + 1, enumerable: true, writable: true, configurable: true });
+    if (v.crash.format !== "crash/1") {
+      const ins = kind.installs ?? [];
+      if (!ins.includes(v.crash.install) && ins.length < KIND_INSTALLS) ins.push(v.crash.install);
+      kind.installs = ins;
+      // a kind first seen from crash/1 (or, T1164, crash/2 and now met by a crash/3): the richer sample
+      if (!("install" in kind.sample) || (v.crash.format === "crash/3" && !("boundary" in kind.sample))) kind.sample = sample;
+    }
+    // (T1374) a crawler's kind that a reader (or an untagged report) has now met: told again, as new
+    if (wasCrawler && classifyKind(kind) !== "crawler") kind.reopened = at;
+    try {
+      const put = await env.BUCKET.put(key, JSON.stringify(kind, null, 1), { httpMetadata: { contentType: "application/json" },
+                                       ...(o === null ? { onlyIf: { etagDoesNotMatch: "*" as const } } : o.etag ? { onlyIf: { etagMatches: o.etag } } : {}) });
+      if (put !== null) return json({ ok: true }, 201);   // null: another report of this kind was stored in between
+    } catch {
+      return json({ ok: false, error: "could not store" }, 500);
+    }
   }
-  const wasCrawler = known && classifyKind(kind) === "crawler";
-  kind.last = at;
-  kind.count++;
-  // (T1005) the verdict only: the User-Agent itself is never stored
-  if (isCrawlerReport(v.crash.platform, req.headers.get("User-Agent"))) kind.crawler = (kind.crawler ?? 0) + 1;
-  // (T609 W11) own keys only: an app value of "constructor" / "__proto__" never reads a prototype member
-  const seen = Object.hasOwn(kind.versions, v.crash.app);
-  if (seen || Object.keys(kind.versions).length < KIND_VERSIONS)
-    Object.defineProperty(kind.versions, v.crash.app, { value: (seen ? kind.versions[v.crash.app]! : 0) + 1, enumerable: true, writable: true, configurable: true });
-  if (v.crash.format !== "crash/1") {
-    const ins = kind.installs ?? [];
-    if (!ins.includes(v.crash.install) && ins.length < KIND_INSTALLS) ins.push(v.crash.install);
-    kind.installs = ins;
-    // a kind first seen from crash/1 (or, T1164, crash/2 and now met by a crash/3): the richer sample
-    if (!("install" in kind.sample) || (v.crash.format === "crash/3" && !("boundary" in kind.sample))) kind.sample = sample;
-  }
-  // (T1374) a crawler's kind that a reader (or an untagged report) has now met: told again, as new
-  if (wasCrawler && classifyKind(kind) !== "crawler") kind.reopened = at;
-  try {
-    await env.BUCKET.put(key, JSON.stringify(kind, null, 1), { httpMetadata: { contentType: "application/json" } });
-  } catch {
-    return json({ ok: false, error: "could not store" }, 500);
-  }
-  return json({ ok: true }, 201);
+  return json({ ok: false, error: "busy" }, 503);
 }
 
 const kindKeys = async (bucket: R2BucketLike, max: number) =>
