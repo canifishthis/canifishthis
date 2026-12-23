@@ -7,6 +7,7 @@
  * chooses which, in order.
  */
 import { useUnits } from "./units";
+import { useBcToday } from "./today";
 import { useEffect, useMemo, useState } from "react";
 import { isRating, RATING, LIKE_WORDS, likeAgeLine, likeBiggest, likeDay, localDate, likeDayHead, likeDayLabel, likeDays, likeNothingThen, likeScoreText,
          likeVisitHead, PREDICT_WORDS, predictDay, predictLabel, predictReasons, predictText, ratingWord, starsText,
@@ -182,6 +183,8 @@ export function useLikeVisit(spot: Spot | null, sources: LikeSources, store?: Li
     if (!spot || !offline || !connectivity?.watches) return;
     return connectivity.subscribe((up) => { if (up) setRetry((n) => n + 1); });
   }, [id, offline, connectivity]);
+  // (T1701) the day turns under an open page: the days are named, and the forecast asked for, again
+  const today = useBcToday();
   const { weather, feed } = sources;
   const bare = spot !== null && spot.visits.length === 0;
   useEffect(() => {
@@ -201,8 +204,8 @@ export function useLikeVisit(spot: Spot | null, sources: LikeSources, store?: Li
     return () => { live = false; };
     // a spot's place, station and record do not change while it is open; its id is what a new fetch is for, and its first
     // visit (one added to a spot that had none: now there is something to compare with)
-  }, [id, bare, weather, feed, store, retry]);
+  }, [id, bare, weather, feed, store, retry, today]);
   const units = useUnits();   // (T1458) the comparison's weather in the reader's units
   return useMemo(() => (spot && state.id === spot.id ? likeVisitView(spot, state.f, state.offline, now(), shown, units) : null),
-                 [spot, state, shown, units]);
+                 [spot, state, shown, units, today]);
 }

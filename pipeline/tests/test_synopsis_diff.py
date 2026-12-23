@@ -131,9 +131,12 @@ def test_an_empty_dir_or_a_duplicate_id_is_refused(tmp_path):
 # ── pipeline.tools.synopsis_book: carry (annual step) and replay (rehearsal) ─────────────────────
 
 def _batches(dirpath, items):
+    """`items`: (entry id, regs) with last year's marks, or (entry id, regs, marks)."""
     dirpath.mkdir(parents=True)
     (dirpath / "batch_000.json").write_text(json.dumps({"batch": 0, "items": [
-        {"index": i, "entry_id": eid, "raw_regs": regs} for i, (eid, regs) in enumerate(items)]}))
+        {"index": i, "entry_id": eid, "raw_regs": regs,
+         "symbols": list(marks[0] if marks else BASE.get(eid, {}).get("symbols", []))}
+        for i, (eid, regs, *marks) in enumerate(items)]}))
     return dirpath
 
 
@@ -165,6 +168,22 @@ def test_carry_keeps_a_reflowed_row_and_says_so(tmp_path):
     assert got["changed"] == ["r1:adam_river@1-10"]
 
 
+# MUTATION: compare the words alone -> Adam River keeps no mark, Alice Lake keeps last year's "Incl. Tribs"
+def test_carry_leaves_a_row_whose_printed_mark_moved_to_the_parse(tmp_path):
+    """(T1658) the same words with another mark is a changed row: "Incl. Tribs" decides whether the side creeks get the rule.
+    The marks' order is no change."""
+    from pipeline.tools import synopsis_book as SB
+    old = _write(tmp_path / "old", BASE)
+    moved = _batches(tmp_path / "b", [("r1:adam_river@1-10", "No Fishing Apr 1-Jun 30", ["Incl. Tribs"]),
+                                      ("r1:alice_lake@1-13", "Bait ban", ["Stocked"])])
+    got = SB.carry(moved, old, tmp_path / "new")
+    assert (got["carried"], got["changed"]) == ([], ["r1:adam_river@1-10", "r1:alice_lake@1-13"])
+    same = _batches(tmp_path / "b2", [("r1:adam_river@1-10", "No Fishing Apr 1-Jun 30", []),
+                                      ("r1:alice_lake@1-13", "Bait ban", ["Stocked", "Incl. Tribs"])])
+    got = SB.carry(same, old, tmp_path / "new2")
+    assert (got["carried"], got["changed"]) == (["r1:adam_river@1-10", "r1:alice_lake@1-13"], [])
+
+
 def test_replay_answers_each_batch_item_with_the_catalogue_entry(tmp_path):
     from pipeline.tools import synopsis_book as SB
     b = _batches(tmp_path / "b", [("r1:alice_lake@1-13", "Bait ban"), ("r1:new_lake@1-5", "x")])
@@ -172,3 +191,10 @@ def test_replay_answers_each_batch_item_with_the_catalogue_entry(tmp_path):
     assert (n, missing) == (1, ["r1:new_lake@1-5"])
     rows = json.loads((tmp_path / "resp" / "batch_000.json").read_text())
     assert rows == [{"index": 0, "entry": BASE["r1:alice_lake@1-13"]}]
+
+
+def test_carry_refuses_batches_that_hold_a_row_twice(tmp_path):
+    from pipeline.tools import synopsis_book as SB
+    b = _batches(tmp_path / "b", [("r1:alice_lake@1-13", "Bait ban"), ("r1:alice_lake@1-13", "No Fishing")])
+    with pytest.raises(ValueError, match="r1:alice_lake@1-13 is in the batches twice"):
+        SB.carry(b, _write(tmp_path / "old", BASE), tmp_path / "new")

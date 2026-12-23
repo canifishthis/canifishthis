@@ -5,11 +5,11 @@
  * app's set (no `shared`, its files in `release/<release>/`) is pruned by its folder, or file by file beside a set that
  * keeps the folder.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setFailureSink } from "@app/core";
 import { sha256Hex } from "../sha256";
 import { parseManifest, type Held, type Manifest } from "../manifest";
-import { heldPath, install, POINTER, PREVIOUS, prune, REFUSED, storePath, sweepStore, writeHeld, type ReleaseFs } from "./install";
+import { heldFrom, heldPath, install, POINTER, PREVIOUS, prune, REFUSED, storePath, sweepMaps, sweepStore, writeHeld, type ReleaseFs } from "./install";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const H = "d768d6e135e62b99";
@@ -227,5 +227,105 @@ describe("(T1590) the shared store and its prune", () => {
     await sweepStore(odd);
     expect(reported.map(String)).toContain('Error: [sweep] refused the store entry "..": not one name');
     expect(fs.files.get("spots/spots.json")).toEqual(enc("my spots"));
+  });
+});
+
+describe("(T1697) a swap killed between its delete and its move", () => {
+  let reported: unknown[] = [];
+  let unsink = () => {};
+  beforeEach(() => { reported = []; unsink = setFailureSink((e) => reported.push(e)); vi.spyOn(console, "warn").mockImplementation(() => {}); });
+  afterEach(() => { unsink(); vi.restoreAllMocks(); });
+  /** a phone with A in force and B installed, killed after `release/current` was deleted */
+  const killed = async () => {
+    const fs = memFs();
+    const a = await install(manifest("r-a", { core: "core A" }), fs, serve({ core: "core A" }), "https://r2/");
+    const b = await install(manifest("r-b", { core: "core B" }), fs, serve({ core: "core B" }), "https://r2/", a);
+    await writeHeld(fs, PREVIOUS, a);
+    await fs.rename(POINTER, `${POINTER}.part`);
+    return { fs, a, b };
+  };
+
+  it("the new set is in force: its record goes where it belongs, so the next launch and the sweep read it too", async () => {
+    const { fs, b } = await killed();
+    expect(await heldFrom(fs)).toEqual(b);
+    expect([fs.files.has(POINTER), fs.files.has(`${POINTER}.part`), await heldFrom(fs), reported]).toEqual([true, false, b, []]);
+    await sweepStore(fs);
+    expect(store(fs)).toEqual([sha("core A"), sha("core B")].map(storePath).sort());
+  });
+
+  it("its record cut short: reported, and the set before it is in force", async () => {
+    const { fs, a } = await killed();
+    fs.files.set(`${POINTER}.part`, enc('{"release":"r-b","fi'));
+    expect(await heldFrom(fs)).toEqual(a);
+    expect([fs.files.has(POINTER), reported.length]).toEqual([true, 1]);
+  });
+
+  it("nothing installed: none, as before", async () => {
+    expect([await heldFrom(memFs()), reported]).toEqual([null, []]);
+  });
+});
+
+describe("(T1697) the map files of an update that a newer one overtook", () => {
+  let reported: unknown[] = [];
+  let unsink = () => {};
+  beforeEach(() => { reported = []; unsink = setFailureSink((e) => reported.push(e)); vi.spyOn(console, "info").mockImplementation(() => {}); });
+  afterEach(() => { unsink(); vi.restoreAllMocks(); });
+  /** `v`: its tiles and basemap; the files come from `serveMaps` by their url */
+  const withMaps = (release: string, v: string): Manifest => {
+    const m = manifest(release, { core: `core ${v}` });
+    const big = (body: string) => ({ bytes: enc(body).length, sha256: sha(body) });
+    return parseManifest({ ...m, tiles: { ...m.tiles, current: { id: `${H}.${v}`, url: `tiles/${H}.${v}/atlas.pmtiles`, ...big(`tiles ${v}`) } },
+                           basemap: { id: `b${v}`, url: `basemap/b${v}.pmtiles`, ...big(`base ${v}`) } });
+  };
+  const serveMaps = async (url: string) => {
+    const v = /\.(\w)\/atlas/.exec(url)?.[1], b = /basemap\/b(\w)/.exec(url)?.[1], r = /r-(\w)\/core/.exec(url)?.[1];
+    return enc(v ? `tiles ${v}` : b ? `base ${b}` : `core ${r}`);
+  };
+  const maps = (fs: ReturnType<typeof memFs>) => [...fs.files.keys()].filter((k) => /^release\/(tiles|basemap|r-)/.test(k)).map((k) => k.replace(/manifest-.*/, "manifest")).sort();
+  const files = (v: string) => [`release/basemap/b${v}.pmtiles`, `release/r-${v}/manifest`, `release/tiles/${H}.${v}/atlas.pmtiles`];
+  /** A in force; X came down whole and was stopped just before its swap */
+  const stopped = async () => {
+    const fs = memFs();
+    await install(withMaps("r-a", "a"), fs, serveMaps, "https://r2/");
+    const pointer = fs.files.get(POINTER)!;
+    await install(withMaps("r-x", "x"), fs, serveMaps, "https://r2/", await heldFrom(fs));
+    fs.files.set(POINTER, pointer);
+    return fs;
+  };
+
+  it("removed once a newer release is out: its tiles, its base map and its release folder; the set in force stays whole", async () => {
+    const fs = await stopped();
+    expect(maps(fs)).toEqual([...files("a"), ...files("x")].sort());
+    await sweepMaps(fs, withMaps("r-y", "y"));
+    expect([maps(fs), reported]).toEqual([files("a").sort(), []]);
+  });
+
+  it("kept while it is still the newest (it goes on from them), and while the newest is not known", async () => {
+    const fs = await stopped();
+    fs.files.set(`release/tiles/${H}.x/mask.bin.part`, enc("half"));
+    const all = maps(fs);
+    await sweepMaps(fs, null);
+    expect(maps(fs)).toEqual(all);
+    await sweepMaps(fs, withMaps("r-x", "x"));
+    expect([maps(fs), reported]).toEqual([all, []]);
+  });
+
+  it("a file coming in stays: the newest one's `.part`, and any a native claim is moving", async () => {
+    const fs = await stopped();
+    fs.files.set("release/basemap/by.pmtiles.part", enc("half"));
+    fs.files.set(`release/tiles/${H}.x/mask.bin.part.claim`, enc("half"));
+    await sweepMaps(fs, withMaps("r-y", "y"));
+    expect(maps(fs)).toEqual([...files("a"), "release/basemap/by.pmtiles.part", `release/tiles/${H}.x/atlas.pmtiles`,
+                              `release/tiles/${H}.x/mask.bin.part.claim`].sort());
+  });
+
+  it("the set in force with a manifest that cannot be read: reported, and nothing deleted", async () => {
+    const fs = await stopped();
+    const held = (await heldFrom(fs))!;
+    fs.files.set(held.manifest!, enc("{ not json"));
+    const all = maps(fs);
+    await sweepMaps(fs, withMaps("r-y", "y"));
+    expect(maps(fs)).toEqual(all);
+    expect(reported.map(String)).toEqual([expect.stringMatching(/^Error: \[sweep\] release\/current or its manifest could not be read .*: no map file is deleted$/)]);
   });
 });
