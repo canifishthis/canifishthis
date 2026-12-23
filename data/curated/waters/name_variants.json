@@ -73375,5 +73375,20 @@
     "reviewed_at": "2026-11-30"
    }
   ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "-26"
+   ]
+  },
+  "names": [
+   {
+    "name": "Seven Mile Reservoir",
+    "source": "override",
+    "display": true,
+    "note": "The added lake 26 (added_lakes.geojson) behind Seven Mile Dam on the Pend-d'Oreille River. The book's own name (Region 4, p.39). Owner 2026-12-23: a lake, as Waneta Reservoir. (T1754)"
+   }
+  ]
  }
 ]

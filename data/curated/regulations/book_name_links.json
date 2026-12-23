@@ -2267,12 +2267,13 @@
     "4-8"
    ]
   },
-  "note": "GNIS name: Pend-D'Oreille River. Hyphenation differs in gazetteer. The row includes 'the reservoirs behind Waneta Dam and Seven Mile Dam': Waneta Reservoir is registry lake wbk:329262640; the Seven Mile reservoir polygons are unnamed and the river line runs through them. [reservoir added T4 2026-09-24]",
+  "note": "GNIS name: Pend-D'Oreille River. Hyphenation differs in gazetteer. The row includes 'the reservoirs behind Waneta Dam and Seven Mile Dam': Waneta Reservoir is registry lake wbk:329262640; the Seven Mile reservoir polygons are unnamed and the river line runs through them. [reservoir added T4 2026-09-24] [T1754 2026-12-23: Seven Mile Reservoir is the added lake wbk:-26]",
   "gnis_ids": [
    "4927"
   ],
   "waterbody_keys": [
-   "329262640"
+   "329262640",
+   "-26"
   ]
  },
  {
@@ -2359,11 +2360,15 @@
     "4-8"
    ]
   },
-  "note": "GNIS name: Pend-D'Oreille River. Tributary entry - links to parent waterbody (hyphenated form).",
+  "note": "GNIS name: Pend-D'Oreille River. Tributary entry - links to parent waterbody (hyphenated form). [T1754 2026-12-23: the row prints \"INCLUDES tributaries of the reservoirs behind Waneta Dam and Seven Mile Dam\", so it names both lakes: a creek that ends in a lake is walked from the lake.]",
   "gnis_ids": [
    "4927"
   ],
-  "canonical_name": "Pend D'Oreille River"
+  "canonical_name": "Pend D'Oreille River",
+  "waterbody_keys": [
+   "329262640",
+   "-26"
+  ]
  },
  {
   "type": "override",
@@ -4570,8 +4575,10 @@
     "4-8"
    ]
   },
-  "note": "Dammed portion of Pend d'Oreille River - uses same regulations as Pend d'Oreille River. This may change in future. Polygons are in unnamed manmade lakes.  No correct registry item for this name in this MU yet — placeholder. [was skip:ignored]",
-  "not_found": true
+  "note": "The added lake 26 (added_lakes.geojson) behind Seven Mile Dam: the book's row points at the Pend d'Oreille River row. Owner 2026-12-23: a lake, as Waneta Reservoir. [was not_found; T1754]",
+  "waterbody_keys": [
+   "-26"
+  ]
  },
  {
   "type": "override",
