@@ -451,7 +451,7 @@ export function temperatureEnvelope(hist: Record<string, Record<string, number[]
   return out;
 }
 
-function recordStart(today: string): string {
+export function recordStart(today: string): string {
   const y = Number(today.slice(0, 4));
   const m = Number(today.slice(5, 7));
   return m === 1 ? `${String(y - 1).padStart(4, "0")}-12-01` : `${today.slice(0, 4)}-01-01`;
