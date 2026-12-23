@@ -75,6 +75,10 @@ CITY = {
         "There is no fishing, camping or washroom activities in the watershed."),
 }
 
+#: (T1723) Chilliwack's nature areas, each closed inside its own outline (owner 2026-12-22, q-city-21)
+NATURE = {f"r2:{x}_local@2-4": f"area:city_nature_areas:{x}" for x in (
+    "browne_creek_wetlands", "peach_creek_spawning_channels", "great_blue_heron_nature_reserve", "lexw_qw_m_park")}
+
 #: (T1722) the section of the Wildlife Area Regulations each unit cites
 RULED = "sections 3(1) and 3.1(3), and Schedule I.1, Part VIII"
 SECTIONS = {("r2:alaksen_nwa_local@2-4", "section 3(1)(b)"),
@@ -229,6 +233,11 @@ def test_a_creek_may_be_closed_on_one_side_of_one_named_cut(tmp_path):
     cuts = json.loads(under_test.curated().waters.cuts.read_text())["waterbodies"]
     [home] = [w for w in cuts for s in w["splits"] if s["id"] == x["splits"][0]]
     assert f"gnis:{home['applies_to']['gnis_id']}" == creek["matched"][0]
+    # every live one-side closure names a cut of its own water, never a mistyped or another water's
+    for e in LC.load().values():
+        for cut in [s for r in e["rules"] for y in r.get("extents") or [] for s in y.get("splits") or []]:
+            homes = [w["applies_to"]["gnis_id"] for w in cuts for s in w["splits"] if s["id"] == cut]
+            assert [f"gnis:{g}" for g in homes] == e["matched"], (e["entry_id"], cut)
     for wrong in ({"op": "between", "splits": ["a", "b"]}, {"op": "upstream_of", "splits": ["a", "b"]}, {"op": "upstream_of"},
                   {"op": "upstream_of", "splits": ["a"], "mainstem_only": True}):
         e = json.loads(json.dumps(creek))
@@ -242,7 +251,7 @@ def test_stocking_lake_alone_may_stand_beside_its_book_row():
     and only while the book's row rules boats alone. MUTATION: drop `BESIDE` and the live corpus no longer reads."""
     lake, row = "r1:stocking_lake_local@1-5", "r1:stocking_lake@1-5"
     assert LC.BESIDE == {lake: row}
-    boats = {"entry_id": row, "matched": ["wbk:1"], "rules": [{"type": "vessel_rule"}]}
+    boats = {"entry_id": row, "matched": ["wbk:1"], "regs_verbatim": "No powered boats", "rules": [{"type": "vessel_rule"}]}
     merged = {lake: {"entry_id": lake, "matched": ["wbk:1"]}, row: boats}
     origin = {lake: LC.SOURCE, row: "synopsis", "r1:other@1-5": "synopsis"}
     LC.check_against_book(merged, origin)
@@ -250,6 +259,8 @@ def test_stocking_lake_alone_may_stand_beside_its_book_row():
         LC.check_against_book({**merged, "r1:other@1-5": {**boats, "entry_id": "r1:other@1-5"}}, origin)
     with pytest.raises(SystemExit, match=r"that row now holds \['retention_limit', 'vessel_rule'\]"):
         LC.check_against_book({**merged, row: {**boats, "rules": [{"type": "vessel_rule"}, {"type": "retention_limit"}]}}, origin)
+    with pytest.raises(SystemExit, match="it now says 'No powered boats. Bait ban'"):
+        LC.check_against_book({**merged, row: {**boats, "regs_verbatim": "No powered boats. Bait ban"}}, origin)
 
 
 def test_the_accepted_rows_are_the_ones_the_owner_said_yes_to():
@@ -261,7 +272,12 @@ def test_the_accepted_rows_are_the_ones_the_owner_said_yes_to():
     areas = {"r1:greater_victoria_water_supply_area_local@1-2", "r2:capilano_water_supply_area_local@2-8",
              "r2:seymour_water_supply_area_local@2-8", "r2:coquitlam_water_supply_area_local@2-8", "r2:cornett_lakes_local@2-8"}
     wildlife = {k for k, _s in SECTIONS}
-    assert set(got) == {LOST_LAGOON} | areas | wildlife | set(CITY)
+    assert set(got) == {LOST_LAGOON} | areas | wildlife | set(CITY) | set(NATURE)
+    assert {k: LC.closes(got[k]) for k in NATURE} == NATURE
+    assert {tuple(got[k]["authority"].get(f) for f in ("short", "place", "instrument", "section", "url", "quote")) for k in NATURE} == {
+        ("City of Chilliwack", "city_park", "Parks, Recreation and Culture Bylaw 2006, No. 3290", "section 26(2)",
+         "https://www.chilliwack.com/main/attachments/attachView.cfm?attachID=3306",
+         "No person shall: ... fish or attempt to catch fish in any Natural Area or Nature Reserve")}
     assert {k: (e["matched"][0], *(e["authority"].get(f) for f in ("short", "place", "instrument", "section", "url", "quote")))
             for k, e in got.items() if k in CITY} == CITY
     cited = {(a["short"], a["instrument"], a["section"], a["url"], a["quote"])

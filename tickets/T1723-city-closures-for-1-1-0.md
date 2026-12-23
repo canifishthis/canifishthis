@@ -1,11 +1,11 @@
 # T1723 — City closures the owner says yes to, for 1.1.0
 
 Status: OPEN — the owner said yes to cards 11 to 19; those 13 closures are in the data source, and 21 Mile Creek
-(card 20) down to its drinking water line. Maxwell Lake is in as "No public access". Chilliwack's nature areas wait for his look at the lines.
+(card 20) down to its drinking water line. Maxwell Lake is in as "No public access". Chilliwack's four nature areas are in too. Notes for docks and beaches come later.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | his answer on the two maps (q-city-20 and 21), then the Mac's atlas build and binding diff before merge |
+| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | his answer on where 21 Mile Creek ends, then the Mac's atlas build and binding diff before merge |
 
 Release: next release
 Affects: data
@@ -33,6 +33,8 @@ are copied into `data/curated`.
 | q-city-16 | Rainbow Lake, Whistler | wbk 329303505 | town page | — |
 | q-city-17 | Allen, Hamilton, Stevens, Henderson Lakes, No. 2 Reservoir | five wbks | village page | the names of the last three |
 | q-city-18 | Swan Lake, Saanich | wbk 329676327 | sanctuary page | the place word `nature_sanctuary` |
+| q-city-20 | 21 Mile Creek, Whistler | gnis 30184, above one new cut | town page | — |
+| q-city-21 | Chilliwack's four nature areas | four outlines, cut clean | Bylaw 3290 s.26(2) | the outlines (below) |
 | q-city-19 | Stocking Lake, Ladysmith | wbk 329101323 | town brochure | a named exception: the book rules it too |
 
 How each unnamed water was matched: Godwin and Diefenbaker by the OpenStreetMap shape on the same spot; Stevens, Henderson and No. 2
@@ -46,6 +48,9 @@ Lund) and Peach Creek (`blk:360830493`, near Malibu) are other creeks: never use
 - Maxwell Lake (wbk 328996527), access and no fishing rule: a `no_access_water` ring in `added_areas.geojson` and the def
   `no_access_waters`, drawn in the same tile layer and grey as other land the public may not enter. The page's tag is "No public access" and its
   sentence "All of this water is in Maxwell Lake protected watershed. The public may not go there. A fishing licence does not change this."
+- Chilliwack: Browne Creek Wetlands, Peach Creek Spawning Channels, Great Blue Heron Nature Reserve and Lexw Qwò:m Park, outlines from the
+  Province's Local and Regional Greenspaces (the City's data and licence), in `added_areas.geojson`, def `city_nature_areas`. The Vedder River,
+  its side channel and the Canal are taken out. Lickman Ponds and Channels, also in the bylaw, has no official outline: left open.
 
 ## When he answers
 1. Write his answer below, word for word.
@@ -73,9 +78,10 @@ Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape 
   "Yes, close all five" on 17, with no note on any.
 - [x] 2026-12-22 — q-city-19: close Stocking Lake, and keep the book's boat rule beside it? "Yes, close it", no note.
 - [x] 2026-12-22 — q-city-20, 21 Mile Creek: he picked yes and wrote: "just close it below rainbow lake? no town outline should be needed"
+- [x] 2026-12-22 — the 2.5 km of 21 Mile Creek above Rainbow Lake, in the same watershed: "yes close this too"
 - [ ] 2026-12-22 — Where should it end? Built: at the edge of the Province's drinking water area, 2.7 km above the mouth (card with a map).
 - [x] 2026-12-22 — q-city-9, Maxwell Lake: yes, "No public access". He wrote: "lake maxwell no public access should mean it is coloured grey too."
-- [x] 2026-12-22 — q-city-21, Chilliwack's nature areas: "Yes, once we have the outlines", no note.
+- [x] 2026-12-22 — q-city-21, Chilliwack's nature areas: "Yes, once we have the outlines", no note. Shown the map of all four, 10:25 PM Vancouver: "Yes, close the red waters".
 - [x] 2026-12-22 — q-city-22, 23, 24, a note for Nelson, Fort St. James and Koocanusa: yes, no note. He sees its look first.
 - [x] 2026-12-22 — q-city-25, Kelowna's swimming areas: "no", so the app says nothing.
 - [x] 2026-12-22 — q-city-26, Osoyoos, Sicamous, Invermere: "a", which is "No fishing at swimming beaches, May 1 to October 1".

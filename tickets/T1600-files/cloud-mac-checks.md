@@ -28,6 +28,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1723 (city closures, branch `claude/project-thread-i6bpxt`, after #1181): an ATLAS build first (new lake names and two outlines join only
    there), then the bundle beside live. The binding diff moves only the waters the owner accepted (table in T1723), each to closed all
    year. Surrey Lake in Region 3 and Mahood Creek do not move. Search finds each new name. 21 Mile Creek closes above its new cut only,
+   Chilliwack's four nature areas close inside their lines while the Vedder River and its side channel stay open (read this one in the diff),
    and Lake Maxwell is grey on the Rules map and its own map, says "No public access" and keeps its motor rule.
 
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3

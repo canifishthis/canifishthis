@@ -65,6 +65,8 @@ AREA_RULES = ("retention_limit", "method_rule", "advisory")
 #: (T1723, owner 2026-12-22, card q-city-19: "Yes, close it", with the book's "No powered boats" kept under it) the pairs that
 #: may stand on one water: {the closure: the one book row beside it}. The row rules only boats, so the two never disagree.
 BESIDE = {"r1:stocking_lake_local@1-5": "r1:stocking_lake@1-5"}
+#: the words of that book row the owner ruled on: a later book that says anything else there asks him again
+BESIDE_WORDS = {"r1:stocking_lake@1-5": "No powered boats"}
 
 
 class LocalClosureError(ValueError):
@@ -233,6 +235,9 @@ def check_against_book(merged: dict[str, dict], origin: dict[str, str]) -> None:
     clash += [f"{eid} stands beside {row} by the owner's call on its boat rule, and that row now holds {sorted(kinds)}"
               for eid, row in BESIDE.items() if eid in local and row in merged
               for kinds in [{r.get("type") for r in merged[row].get("rules") or []}] if kinds != {"vessel_rule"}]
+    clash += [f"{eid} stands beside {row} by the owner's call on its words {BESIDE_WORDS[row]!r}, and it now says {said!r}"
+              for eid, row in BESIDE.items() if eid in local and row in merged
+              for said in [merged[row].get("regs_verbatim")] if said != BESIDE_WORDS[row]]
     if clash:
         raise SystemExit("local closures beside a synopsis row (T981: an owner call, never both):\n  "
                          + "\n  ".join(clash))
