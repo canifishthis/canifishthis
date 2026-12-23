@@ -390,12 +390,18 @@ export function useSalmonHold(page: RegsPage | null, rules: RuleIndex | null, co
  * joins nothing while the live salmon reading is loading, stuck or failed (and the group unread or failed: `entries` null),
  * so the part's own row; when the reading lands and joins, the joined row, at the moment the map flips. The page is never
  * blank for a join it cannot know (a no-access part must show its tag). One hook for every view that draws the tags.
+ * (T1816, owner 2026-12-23) THE FILE IS ASKED WITH THE PAGE'S OWN FILES, not after them: "Open, trout 4 a day" stood alone for
+ * 1 to 3 s on a first visit to Coquitlam Lake before "No public access" came above it. A failure is not kept (the loader
+ * forgets it): the page's own read asks again and says it.
  */
 export function useAccessNotices(loader: Pick<ReleaseLoader, "paint" | "access" | "accessTags"> | null,
                                  store: Pick<RegsStore, "navRows" | "partLengths"> | null,
                                  subject: PageSubject | null,
                                  /** the map's entries (`useMapEntries`): which pieces hold each part; null: none read, each part alone */
                                  entries: Pick<MapEntries, "pieces"> | null = null): Async<AccessDraw> {
+  useEffect(() => {
+    if (loader && store) void loader.accessTags().catch(() => { /* the page's read says it */ });
+  }, [loader, store]);
   const asks = !!loader && !!store && !!subject;
   const pieces = subject?.kind === "part" ? entries?.pieces.get(subject.partIx) ?? [subject.partIx] : null;
   const page = `access:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(subject)}`;
