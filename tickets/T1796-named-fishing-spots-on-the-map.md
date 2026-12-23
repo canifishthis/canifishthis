@@ -1,10 +1,10 @@
 # T1796 — Named fishing spots on rivers, shown when zoomed in
 
-Status: OPEN — the owner picked the look; the list needs permission or a choice of open sources before a build.
+Status: OPEN — the owner picked the look and the list; not built yet.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1796 | Named fishing spots on rivers, shown when zoomed in | OPEN | — | OWNER: which list ships (open sources, or the website's with its written permission); then the tile layer, a Mac tile build, a PR |
+| T1796 | Named fishing spots on rivers, shown when zoomed in | OPEN | — | the list into `data/curated/`, the tile layer, a Mac tile build, a PR |
 
 Release: future
 Affects: both apps
@@ -17,7 +17,9 @@ Affects: both apps
 - [x] 2026-12-23 — the look, asked with pictures from the web app on staging data (A mark and name, B name only, C mark and name in a
   box, D show me other looks): he picked "A: Mark and name". The release bucket is the thread's proposal, not his word.
 - [x] 2026-12-23 — on the website's pin positions, after reading that some sit 200 to 400 m from the river's line: "i trust the pins"
-- [ ] 2026-12-23 — which list ships: the open sources, or the website's too once it gives written permission?
+- [x] 2026-12-23 — which list ships, and spots on reserve, private or closed land: "no they shouldnt be left out. these spot names are
+  just refences even if someone walks the river itself. what are open names? we are allowed to use spots of site i sent so please
+  compile them up"
 
 ## The look (his pick A)
 A small dark diamond with a paper edge on the river, and the spot's name beside it in the place-name ink. In the test build the mark showed
@@ -29,11 +31,12 @@ from zoom 11 and the name from zoom 12. No status colour: a colour on this map i
 - **Our release already carries the OpenStreetMap spots** in `access_points`, as kind `dock` (`leisure=fishing` is read as a fishing
   platform, `pipeline/atlas/water_facts/access.py`). A fishing spot should be a kind of its own.
 - **BC Fishing Journal, 170 names on 6 rivers.** Its robots.txt allows reading; no terms page was found; its footer says
-  "© 2026 BC Fishing Journal". Its list does not ship without its written permission, and is not in this repo.
+  "© 2026 BC Fishing Journal". The owner says the app may use its spots (above). Names, positions and links only: no words or photos.
+  A seventh river, the Capilano, has its spots in a Google map that is not collected yet.
 - 37 of that site's 50 Vedder and Chilliwack names are also in OpenStreetMap. Where OpenStreetMap's came from is not known.
 
 ## Before it ships
-- Leave out spots on reserve land, private land and closed water. The open list has not been checked for this.
+- Every spot stays, on reserve, private or closed land too (the owner's word above): a name is a reference, not a place to fish.
 - The website's pin positions stand as they are (the owner's word above): no position check.
 - Each spot keeps its source, id, licence and link.
 - The map key and a Layers switch need words, a proposal to the owner.
