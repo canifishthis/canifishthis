@@ -1,10 +1,10 @@
 # T178 — Re-score CLEVER vs COFFEE once the run archive holds enough, and set the weights by the verdict
 
-Status: PARTIAL — c97f30294: the feeds worker scores CLEVER vs COFFEE monthly and reports (deployed with the feeds worker, staging and production 2026-11-18/19); the first full-month verdict is in (November, below) and it moves; owner: see ## Owner (whether the weights change).
+Status: PARTIAL — c97f30294: the feeds worker scores CLEVER vs COFFEE monthly and reports (deployed with the feeds worker, staging and production 2026-11-18/19); the first full-month verdict is in (November, below) and it moves; the owner keeps the weights equal for now (2026-12-23); left (Claude): bring the question up again when December is scored (January 1, 2027).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T178 | re-score CLEVER vs COFFEE from the run archive (~6 weeks) and set the weights by the verdict | PARTIAL (worker scores monthly + reports; deployed; weights stay reviewed) | c97f30294 | November's verdict is in; the owner's word on the weights |
+| T178 | re-score CLEVER vs COFFEE from the run archive (~6 weeks) and set the weights by the verdict | PARTIAL (worker scores monthly + reports; deployed; weights stay reviewed) | c97f30294 | November's verdict is in, weights stay equal; ask again with December's score |
 
 Release: next release
 Affects: repo only
@@ -34,8 +34,11 @@ defect, fixed in #1202). Production still says 0 until its worker is deployed.
 
 Error: the report's `mae` over the days both models forecast, in powers of two (0.5 = off by a factor of 1.4; smaller is better); right class: its
 `hit` (low, normal or high, as measured). CLEVER is better on days 1 to 4, and the
-two together beat either one. Nothing changes by itself. One autumn month says nothing about spring melt.
+two together beat either one. Nothing changes by itself. One autumn month says little about spring melt.
 The worker had told November on December 1 (key `skill:2026-11`), so this result went out in no message. The next is January 1, for December.
+
+**Next:** December is scored on January 1, 2027, 10:55 UTC. Production's score compares real cases only if its worker is deployed by December 31.
+Then lay both months side by side and ask the owner again. Until then `FLOOD_WEIGHTS` stays 1 and 1.
 
 ## Work
 Read the 2026-12-01 verdict. `skill.verdict`: equal until a lead has ≥ 200 paired cases over ≥ 20 issue days; then equal
@@ -48,4 +51,5 @@ run `python -m pipeline.gauges.feed.skill --feed <feed>` (the local `data/genera
 Size: S.
 
 ## Owner
-- [ ] 2026-12-23 — Should the forecast lean a little more on CLEVER on days 1 to 4 (COFFEE's weight 0.85 to 0.91 instead of 1), or stay equal until more months are scored?
+- [x] 2026-12-23 — Lean a little more on CLEVER on days 1 to 4 (COFFEE's weight 0.85 to 0.91 instead of 1), or stay equal until more months are
+  scored? Answer, verbatim: "Yes, keep the forecast weights equal for now. Bring it up again when December is scored too. Write that in T178."
