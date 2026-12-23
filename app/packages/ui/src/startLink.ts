@@ -89,6 +89,9 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
   // (T369) the day and horizon are the address's only when the Shell says them (`extra`); else as they were
   for (const k of ROUTE_KEYS) if (extra || (k !== "date" && k !== "horizon")) q.delete(k);
   const f = waterFrame(r);
+  // (T1683) a card opened at its gauge's own section (`openGaugeHome`: a tap AND a gauge): the gauge says where, so no place is
+  // written. A reload and the phone app both find that stretch from it, also after a data update has cut the river anew
+  const atGauge = !!f && f.item !== null && !!f.gauge && f.view === "conditions" && f.tapSid !== null;
   if (f && (f.item !== null || place)) {
     // (T1083) the start link reads the same kinds (`ITEM_ID_KINDS`): an id it would refuse is reported here, where it
     // is written, not only on the reload that lands on the bare map; once a run per id (the address is written on
@@ -96,15 +99,19 @@ export function routeSearch(r: Route, current = "", place: StreamPlace | null = 
     if (f.item !== null && !isItemId(f.item))
       reportOnce(`address-item:${f.item}`, new Error(`address: regs=${f.item} is not an item id the start link reads (ITEM_ID_KINDS)`));
     if (f.item !== null) q.set("regs", f.item);
-    if (place) { q.set("blk", String(place.blk)); q.set("m", String(place.m)); }
+    if (place && !atGauge) { q.set("blk", String(place.blk)); q.set("m", String(place.m)); }
     // (T369 D5) a TAPPED frame says so, and where on the water the tap landed ("you are here")
     // (an unnamed reach is always a tap: only its point is said)
-    // (T1703) a part named by its number opens as that part, with no tapped point
-    if (part !== null && f.item !== null && !place) q.set("part", String(part));
-    else if (f.tapSid !== null) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
+    // (T1703) a part named by its number opens as that part, with no tapped point; at a gauge (T1683) the gauge says where
+    if (!atGauge) {
+      if (part !== null && f.item !== null && !place) q.set("part", String(part));
+      else if (f.tapSid !== null) { if (f.at) q.set("here", pt(f.at)); else if (f.item !== null) q.set("tap", "1"); }
+    }
     // (T1140 review) the Regulations of a water of SEVERAL parts with no place says its view: a plain `?regs=` lands such a
     // water on its Map, so a reload or a share of this page would not come back to it
     if (f.view !== "regs" || (several && f.part === null && f.tapSid === null && !place)) q.set("view", f.view);
+    // (T1683) the gauge its Conditions card opened on, so a reload shows that gauge and not the water's own first one
+    if (f.item !== null && f.gauge && f.view === "conditions") q.set("gauge", f.gauge);
     // (T203, T369) the map framed on the whole water (a search Open's) — said, so a water named alone is its own part
     if (f.whole) q.set("whole", "1");
   } else if (r.mode === "gauge") {
@@ -377,7 +384,7 @@ export function linkPage(q: URLSearchParams, bad: LinkBad): { regs: RegsStart; w
 /**
  * (T1516) THE GAUGE A WATER'S CONDITIONS LINK NAMES, read one way for the web's start link and the phone's app link: `gauge=<station>`
  * on `view=conditions` is the gauge the card's picker opens on (the gauge page's "Open … in the web app"). On a link with no water, or on
- * another view or a place, a gauge is two places at once and is refused by name (never one dropped without a word). Null: none.
+ * another view or a place with no water named, a gauge is two places at once and is refused by name (never one dropped without a word). Null: none.
  */
 export function linkGauge(q: URLSearchParams, view: View, place: boolean, bad: LinkBad): StationId | null {
   const s = q.get("gauge");
@@ -455,8 +462,9 @@ export function parseStartLink(search: string, now: Date = bcNow()): StartLink |
   const themeS = q.get("theme");
   const theme = themeS === null ? null : themeS === "light" || themeS === "dark" ? themeS : bad("theme", "light|dark");
 
-  // (T1516) a water's Conditions link may name the gauge its card opens on; beside any other view or a place it is two places at once
-  const gauge = linkGauge(q, view, where !== null, bad);
+  // (T1516) a water's Conditions link may name the gauge its card opens on; beside any other view, or a place with no water, it is two places at once.
+  // (T1683) Beside a water's place it is the address the app itself writes (`routeSearch`)
+  const gauge = linkGauge(q, view, item === null, bad);
   const place: LinkPlace | null = where && { ...where, view };
   // the whole water: asked (`whole=1`)
   const whole = linkWhole(q, view, part);

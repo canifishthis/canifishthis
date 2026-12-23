@@ -30,6 +30,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 6. #1063 (T1469): the rebuilt tiles carry the big-lake name points from z13. Measure the z12 tile size (AGENTS 42:
    T1438 says z12 is already the heaviest).
 7. #1085 (T797): read E6 on the live data. The sweep set its status without checking it.
+- T1710: the first atlas promote may refuse a cut the build used to call made: read each one listed. The first release says
+  "NOT COMPARED" for three lists, once. Neither is a fault of the build.
 
 ## 3. Release pass (phone and web; these do not block a merge)
 
@@ -74,6 +76,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     address before the press; note whether Mapbox sends one (its set-up runs at app start).
     T1681, Android and iPhone, Satellite on a slow line, "Zoom buttons" on: pan, press + before the pictures are in; the map must
     not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
+    T1683, any phone, once: on Conditions tap the dot "Chilliwack River Above Slesse Creek": the page is the stretch above Slesse Creek with
+    that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
 
 19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
 20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.

@@ -223,6 +223,8 @@ export function EntryDetail({ detail, onNavigate, reloadKey = 0, nav, mode, onMa
   const splitAt = (id: string): [number, number] | null =>
     (named?.features ?? []).find((f) => f.properties.split_id === id)?.geometry.coordinates ?? null;
   function fixEditor(scope: string, currentOp?: string) {
+    const no = detail.fix_refused[scope];
+    if (no) return <div className="dim" data-testid={`fix-refused-${scope}`}>This extent cannot be fixed here: {no.join("; ")}.</div>;
     return (
       <ExtentFixEditor scope={scope} entryId={entry.entry_id} currentOp={currentOp}
         mapSplits={mapSplits} waters={coveredItems.map((c) => ({ id: c.id, name: c.name }))}

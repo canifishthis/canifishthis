@@ -16,6 +16,9 @@ import { frontInterval } from "./frontTimer";
 import type { Connectivity } from "./imagery";
 
 export const NET_POLL_MS = 2000;
+/** (T1706) How often a slow mode is asked again while nothing downloads: its measured rate runs out (`RATE_FRESH_MS`) with no
+ *  event, and the banner must go with it. */
+export const LOW_RECHECK_MS = 10_000;
 
 /** What every screen reads: the mode, the setting and its change, the measured rate, and the app's `Net` (null: none). */
 export interface NetState {
@@ -111,6 +114,7 @@ export function useNetState(net: Net | null, o: { connectivity?: Connectivity | 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the mode's identity is its key
   const mode = useMemo(() => next, [key]);
   useEffect(() => { net?.setMode(mode); }, [net, mode]);
+  useEffect(() => (mode.why === "measured" ? frontInterval(bump, LOW_RECHECK_MS) : undefined), [mode, bump]);
   void tick;
   return useMemo(() => ({ net, mode, setting, setSetting }), [net, mode, setting, setSetting]);
 }

@@ -62,6 +62,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from pipeline.common.curated_write import sha_of
 from pipeline.regs.parsing import io
 from pipeline.regs.parsing.catalogue import CatalogueEntry, clean_verbatim
 from pipeline.regs.parsing.io import dump_entry
@@ -374,8 +375,9 @@ def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = Fa
     over: list[str] = []
     for region, entries in sorted(by_region.items()):
         path = out_dir / f"region-{region}.json"
+        was = sha_of(path)                              # (T1712) before the read: a mark saved since stops the write
         merged: dict[str, object] = dict(io.read_entryfile(path, missing_ok=True))   # file order; may create it
-        files[region] = (path, merged)
+        files[region] = (path, merged, was)
         for e in entries:
             on_disk = merged.get(e.entry_id)
             if on_disk is None:
@@ -390,7 +392,7 @@ def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = Fa
     written: dict[str, int] = {}
     kept: list[str] = []
     for region, entries in sorted(by_region.items()):
-        path, merged = files[region]
+        path, merged, was = files[region]
         n = 0
         news: set[str] = set()                          # entries whose content on disk this run changes
         for i, e in enumerate(entries):
@@ -423,7 +425,7 @@ def write(accepted: dict[str, CatalogueEntry], out_dir: Path, dry_run: bool = Fa
         # write_entryfile validates the WHOLE file as written — a duplicate entry_id or a
         # broken neighbour is a failure of the file, and writing it would ship the break.
         if not dry_run and n:
-            io.write_entryfile(path, region, merged.values())
+            io.write_entryfile(path, region, merged.values(), was=was)
             # THE LEDGER HOLDS THE PARSER'S OWN VERSION. An entry whose placement was carried stays EDITED in it, so the
             # next plain re-parse keeps the curator's stretch (it was recorded as ingest's own write, and lost then).
             # Written after EACH region: a later region that fails to write must not leave this one unrecorded.

@@ -27,12 +27,12 @@
  *   unnamed    unchanged: the tapped section's middle from `lines`, fetched only when an unnamed reach is on screen or a
  *              link to one is opened.
  */
-import { bcNow, reportFailure } from "@app/core";
+import { bcNow, reported, reportFailure } from "@app/core";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
 import type { PartLine, RegsReads } from "@app/data/regs";
 import type { ReleaseLoader } from "@app/data/release";
 import { lineMid, openLineReads, type LineReads, type StreamPlace } from "@app/data/regs/place";
-import { openWater, waterOfSection } from "./openWater";
+import { openGaugeHome, openWater, waterOfSection, type GaugeHomeOf } from "./openWater";
 import { HOME, reduce, waterFrame, type Route, type WaterFrame } from "./route";
 import { routeSearch, type AddressState, type StartLink } from "./startLink";
 
@@ -180,11 +180,20 @@ export async function linkSearch(store: PlaceReads | null, r: Route, current = "
  * the one way (`openWater`) at the link's view. A place this release does not hold opens the link's water whole (or,
  * for a place alone, the map) and says so. A water named with no place, no part and not whole is a water whose address
  * needs no place — one of one part (a lake, a split lake's closure area): it opens at that part.
+ *
+ * (T1683) A link that names a GAUGE opens at the section the gauge stands on (`gaugeHome`), unless it names another part of the
+ * water: then that part opens, and its card shows the gauge if it lists it.
  */
-export async function resolveStartLink(link: StartLink, store: PlaceReads, itemFor: ItemFor): Promise<StartLink> {
-  if (!link.place) return ownPart(link, store);
+export async function resolveStartLink(link: StartLink, store: PlaceReads, itemFor: ItemFor, gaugeHome?: GaugeHomeOf): Promise<StartLink> {
+  const named = waterFrame(link.route), gauge = named?.gauge;
+  const home = gauge && named.part === null && gaugeHome ? await gaugeHome(gauge).catch(reported(null)) : null;
+  const atGauge = home && home.item === named?.item
+    ? (): StartLink => ({ ...link, place: null, tap: null,
+        route: reduce(home.listed ? HOME : reduce(HOME, { type: "tab", tab: "conditions" }), openGaugeHome(home)) }) : null;
+  if (!link.place) return atGauge ? atGauge() : ownPart(link, store);
   const view = link.place.view;
-  const at = await placeAt(store, itemFor, waterFrame(link.route)?.item ?? null, link.place);
+  const at = await placeAt(store, itemFor, named?.item ?? null, link.place);
+  if (atGauge && (!at || at.part === home!.part)) return atGauge();
   if (!at) {
     const f = waterFrame(link.route);
     return { ...link, place: null, tap: null, notice: "place-gone",
@@ -196,7 +205,8 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
     ? { item: null, tapSid: at.sid, at: link.tap?.at ?? null, view }
     : { item: at.item, part: at.part, view,
         // (T369 D7) ⤢ is in the address (`whole=1`): the frame comes back whole, on its part
-        ...tap, whole: view === "map" && (at.part === null || !!waterFrame(link.route)?.whole) }));
+        // (T1683) a gauge on ANOTHER part is no tap: a tap with a gauge says "at that gauge's section" (`routeSearch`)
+        ...(gauge ? { gauge } : tap), whole: view === "map" && (at.part === null || !!waterFrame(link.route)?.whole) }));
   return { ...link, route, place: null, tap: null, arrive: at.item ?? link.arrive };
 }
 
