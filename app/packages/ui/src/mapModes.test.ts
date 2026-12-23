@@ -8,6 +8,9 @@ const base: MapModeInput = {
 };
 const at = (over: Partial<MapModeInput>) => mapModes({ ...base, ...over });
 
+/** the Game fish colours: what a water's own map is drawn in, on every tab (T1745) */
+const GAME_FISH = { stream: "profile", lake: "profile", lake_flowing: "profile", wetland_flowing: "profile", gauges: "standing", basin: "plain" };
+
 describe("mapModes (P12): the Shell's colouring decision, pure", () => {
   it("the Map tab with the day's status in: every water wears it, through the profile mode (colour-latency AP)", () => {
     expect(at({})).toEqual({
@@ -15,6 +18,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       horizonsShown: false, asksVisible: false,
       modes: { stream: "profile", lake: "profile", lake_flowing: "profile", wetland_flowing: "profile",
                gauges: "standing", basin: "plain" },
+      waterModes: GAME_FISH,
       activeGroups: { depth: false, admin: true },
       basemap: "map", waterOnImagery: false, basemapNote: null,
     });
@@ -30,6 +34,16 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
   it("(T213) bait ban / fly only are no mode of their own: the Map tab stays on the status mode (the marks ride on it)", () => {
     expect(Object.values(at({}).modes)).not.toContain("method");
     expect(at({ salmon: true }).modes.stream).toBe("salmon");
+  });
+
+  it("(T1745) a water's own map is in the Game fish colours whatever the browse map shows: Salmon and the other tabs are the browse map's", () => {
+    expect(at({ salmon: true }).modes).toEqual({ ...GAME_FISH, stream: "salmon", lake: "salmon", lake_flowing: "salmon", wetland_flowing: "salmon" });
+    expect(at({ salmon: true }).waterModes).toEqual(GAME_FISH);
+    expect(at({ tab: "conditions" }).waterModes).toEqual(GAME_FISH);
+    expect(at({ tab: "runs", runs: true, infoDepth: true }).waterModes).toEqual(GAME_FISH);
+    // no index of the day's rules, or no proven pair: no rule colours at all, never the salmon ones
+    expect(at({ salmon: true, statusOk: false }).waterModes.lake).toBe("plain");
+    expect(at({ salmon: true, paired: false }).waterModes.lake).toBe("plain");
   });
 
   it("the ground drawn (owner 2026-10-21, satellite online-only): the choice while imagery is up; the drawn map and the reason while it is not", () => {
@@ -97,6 +111,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       horizonsShown: true, asksVisible: true,
       modes: { stream: "standing", lake: "standing", lake_flowing: "standing", wetland_flowing: "standing",
                gauges: "standing", basin: "standing" },
+      waterModes: GAME_FISH,
       activeGroups: { depth: false, admin: true },
       basemap: "map", waterOnImagery: false, basemapNote: null,
     });
@@ -154,6 +169,7 @@ describe("mapModes (P12): the Shell's colouring decision, pure", () => {
       horizonsShown: false, asksVisible: true,
       modes: { stream: "plain", lake: "plain", lake_flowing: "plain", wetland_flowing: "plain",
                gauges: "temperature", basin: "plain" },
+      waterModes: { ...GAME_FISH, gauges: "temperature" },
       activeGroups: { depth: false, admin: true },
       basemap: "map", waterOnImagery: false, basemapNote: null,
     });
