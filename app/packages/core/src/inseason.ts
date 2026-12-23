@@ -233,6 +233,15 @@ export function inSeasonAbsentWaters(c: { readonly waters: InSeasonChange["water
   return Object.keys(c.waters ?? {}).filter((i) => absent.has(i)).sort();
 }
 
+/**
+ * (T1782, owner 2026-12-22: marked a bug) Whether a notice is on the waters' TRIBUTARIES too, in the Province's own words: "No fishing
+ * July 30 to September 15, including tributaries.", or a row titled "Granby River’s Tributaries". Only these: "excluding
+ * tributaries", or a rescind that quotes an old rule on tributaries, is not one.
+ */
+export function inSeasonOnTributaries(c: Pick<InSeasonChange, "text" | "water">): boolean {
+  return /\bincluding tributaries\b/i.test(c.text) || /[’']s tributaries$/i.test(c.water.trim());
+}
+
 const MOUTH = "mouth", SOURCE = "source";
 
 /**
