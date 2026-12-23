@@ -21,7 +21,7 @@ import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, h
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip,
          finfishWordsOn, mayCloseWithSalmon, START_COMING_MAX_MS, type RuleIndex } from "@app/core";
-import { downstreamWater, openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
+import { downstreamWater, openProbe, type SalmonOnDevice, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 /** a bundle region, as the loader names it */
 type Region = Awaited<ReturnType<ReleaseLoader["regionsOf"]>>[number];
@@ -334,7 +334,7 @@ async function pageSalmon(loader: Pick<SalmonLoader, "salmon" | "regionsOf">, st
   return f && { f, sids };
 }
 
-type SalmonLoader = Pick<ReleaseLoader, "salmon"> & Partial<Pick<ReleaseLoader, "regionsOf" | "method">>;
+type SalmonLoader = Pick<ReleaseLoader, "salmon"> & Partial<Pick<ReleaseLoader, "regionsOf" | "method"> & SalmonOnDevice>;
 
 /**
  * (T211) THE SALMON CARD a Regulations page draws under the provincial rules (option A): the release's DFO salmon for
@@ -371,10 +371,19 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
   return useMemo(() => (units === "metric" || !card.value ? card : { ...card, value: imperialDeep(card.value, units) } as typeof card), [card, units]);
 }
 
+/** The loader answering from this device's files (`salmonOnDevice`), never from the live feed; one with no feed is that already. */
+const onDevice = (l: SalmonLoader): Pick<SalmonLoader, "salmon" | "regionsOf"> => ({
+  salmon: (r) => (l.salmonOnDevice ? l.salmonOnDevice(r) : l.salmon(r)),
+  ...(l.regionsOf ? { regionsOf: (a: number) => l.regionsOf!(a) } : {}),
+});
+
+/** (T1747) How long a page waits for the live DFO feed before the files on the device answer in its place. */
+export const FINFISH_FEED_MS = 3_000;
+
 /** Whether DFO closes a page's water to all fishing that day: its words ([] no), or null while nobody knows. */
 export interface FinfishClosure {
   readonly words: readonly string[] | null;
-  /** the first answer is on its way */
+  /** nothing is known yet, and the first answer is on its way */
   readonly coming: boolean;
   /** (T1748) the read failed and none has answered since; it is asked again by itself */
   readonly missing: boolean;
@@ -393,12 +402,18 @@ export function useFinfishClosure(loader: SalmonLoader | null, store: Pick<RegsS
   const ask = useAskAgain();
   const key = `finfish:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(page?.subject ?? null)}:${page?.akey ?? ""}`;
   const read = answerFor(useAsync(askedFor(key, () => pageSalmon(loader!, store!, page!)), `${key}#${dfo}${ask.n ? `:r${ask.n}` : ""}`, asks, key), key);
-  const missing = useRetried(ask, read.state) && asks;
+  const missing = useRetried(ask, read.state, key) && asks;
   const dayKey = `${on.getFullYear()}-${on.getMonth() + 1}-${on.getDate()}`;
-  const words = useMemo(() => (!asks || read.state !== "ready" ? null : read.value ? finfishWordsOn(read.value.f, read.value.sids, on) : []),
+  const coming = asks && read.state === "loading" && !missing;
+  // the feed is slow (a phone on a weak line waits up to a minute for it): the files on this device answer meanwhile
+  const slow = !useBoundedHold(coming, FINFISH_FEED_MS, key) && coming;
+  const device = answerFor(useAsync(askedFor(key, () => pageSalmon(onDevice(loader!), store!, page!)),
+    `device:${key}`, slow), key);
+  const got = read.state === "ready" ? read : slow && device.state === "ready" ? device : null;
+  const words = useMemo(() => (!asks || !got ? null : got.value ? finfishWordsOn(got.value.f, got.value.sids, on) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the day's identity is its date, not the Date object
-    [asks, read.state, read.value, dayKey]);
-  return { words, coming: asks && read.state === "loading" && !missing, missing };
+    [asks, got?.value, !got, dayKey]);
+  return { words, coming: coming && words === null, missing };
 }
 
 /**
@@ -433,19 +448,19 @@ export const FINFISH_HOLD_MAX_MS = 10_000;
  * change it (`closeForFinfish`).
  */
 export function useFinfishHold(page: RegsPage | null, closure: Pick<FinfishClosure, "coming">): boolean {
-  return useBoundedHold(closure.coming && page?.status === "open", FINFISH_HOLD_MAX_MS);
+  return useBoundedHold(closure.coming && page?.status === "open", FINFISH_HOLD_MAX_MS, page ? regsTargetKey(page.target) : "");
 }
 
-/** True while `could`, for at most `maxMs`. */
-function useBoundedHold(could: boolean, maxMs: number): boolean {
-  const [over, setOver] = useState(false);
+/** True while `could`, for at most `maxMs`; `of`: what is waited for (another one starts a new wait). */
+function useBoundedHold(could: boolean, maxMs: number, of = ""): boolean {
+  const [over, setOver] = useState<string | null>(null);
   useEffect(() => {
-    setOver(false);
+    setOver(null);
     if (!could) return;
-    const t = setTimeout(() => setOver(true), maxMs);
+    const t = setTimeout(() => setOver(of), maxMs);
     return () => clearTimeout(t);
-  }, [could, maxMs]);
-  return could && !over;
+  }, [could, maxMs, of]);
+  return could && over !== of;
 }
 
 /**

@@ -12,18 +12,19 @@ import { makeFixtureSource } from "@app/data/fixture";
 import type { ItemId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { openRegsFixture } from "@app/data/release/node";
-import { FINFISH_HOLD_MAX_MS, useFinfishHold } from "@app/ui";
+import type { RegsStore } from "@app/data/regs";
+import { FINFISH_FEED_MS, FINFISH_HOLD_MAX_MS, useFinfishClosure, useFinfishHold } from "@app/ui";
 import { LIGHT } from "./theme";
 import type { RegsScreenProps } from "./regs/RegsScreen";
 
-const drawn: string[] = [];
+const drawn: string[] = [], drawnDays: string[] = [];
 vi.mock("./regs/RegsScreen", async (orig) => {
   const m = await orig<typeof import("./regs/RegsScreen")>();
-  return { ...m, RegsScreen: (p: RegsScreenProps) => { drawn.push(p.page.status); return m.RegsScreen(p); } };
+  return { ...m, RegsScreen: (p: RegsScreenProps) => { drawn.push(p.page.status); drawnDays.push(`${p.page.day.day} ${p.page.status}`); return m.RegsScreen(p); } };
 });
 const { WaterScreen } = await import("./WaterScreen");
 
-afterEach(() => { cleanup(); drawn.length = 0; vi.useRealTimers(); });
+afterEach(() => { cleanup(); drawn.length = drawnDays.length = 0; vi.useRealTimers(); });
 const LOADED = { timeout: 20_000 } as const;
 
 /** One chain on every section: DFO closes it to all fishing on Oct 10 (day 283) alone. */
@@ -52,12 +53,13 @@ describe("(T1747) DFO's closure of all fishing on a page the rule book leaves op
   }, 30_000);
 
   it("nothing is drawn while the salmon files are on their way, then closed: never open", async () => {
-    const land: ((f: SalmonFacts) => void)[] = [];
-    render(page(release(() => new Promise((ok) => { land.push(ok); }), async () => null), OCT_10));
-    await waitFor(() => expect(land.length).toBeGreaterThan(1), LOADED);
+    let land!: (f: SalmonFacts) => void, asks = 0;
+    const file = new Promise<SalmonFacts>((ok) => { land = ok; });
+    render(page(release(() => { asks++; return file; }, async () => null), OCT_10));
+    await waitFor(() => expect(asks).toBeGreaterThan(2), LOADED);   // ahead, the closure, the card
     await settle();
     const waiting = [...drawn];
-    await act(async () => { for (const ok of land) ok(FACTS); });
+    await act(async () => { land(FACTS); });
     await waitFor(() => expect(drawn.length).toBeGreaterThan(0), LOADED);
     expect([waiting, [...new Set(drawn)]]).toEqual([[], ["closed"]]);
   }, 30_000);
@@ -73,8 +75,60 @@ describe("(T1747) DFO's closure of all fishing on a page the rule book leaves op
   }, 30_000);
 });
 
+describe("(T1747) a step to another day", () => {
+  it("back on the closed day the page is closed in its first frame, and no frame puts one day's closure on the other day's page", async () => {
+    const l = release(async () => FACTS, async () => null), r = render(page(l, OCT_10));
+    await waitFor(() => expect(drawnDays).toContain("10 closed"), LOADED);
+    r.rerender(page(l, OCT_12));
+    await waitFor(() => expect(drawnDays).toContain("12 open"), LOADED);
+    r.rerender(page(l, OCT_10));
+    await settle();
+    expect([...new Set(drawnDays)].sort()).toEqual(["10 closed", "12 open"]);
+  }, 30_000);
+});
+
+describe("(T1747) useFinfishClosure", () => {
+  const store = { navRows: async () => ({ sections: [{ partIx: 0, sid: 1 }, { partIx: 1, sid: 2 }] }) } as unknown as RegsStore;
+  const part = (partIx: number) => ({ subject: { kind: "part" as const, ord: 7, partIx, item: "gnis:1", sids: null } as never, akey: partIx });
+  const of = (loader: object) => renderHook(({ p }) => useFinfishClosure(loader as never, store, p, OCT_10), { initialProps: { p: part(0) } });
+  const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+  it("a slow DFO feed: the files on the device answer after three seconds, and the live answer takes over when it is in", async () => {
+    vi.useFakeTimers();
+    let live: (f: null) => void = () => {};
+    const { result } = of({ salmon: () => new Promise((ok) => { live = ok; }), salmonOnDevice: async () => FACTS });
+    await pass(FINFISH_FEED_MS - 1);
+    const before = result.current;
+    await pass(1);
+    const device = result.current;
+    await act(async () => { live(null); });
+    expect([before, device, result.current]).toEqual([{ words: null, coming: true, missing: false },
+      { words: ["Finfish closure"], coming: false, missing: false }, { words: [], coming: false, missing: false }]);
+  });
+
+  it("one part's lost answer is not the next part's: that one is on its way, and the page waits for it", async () => {
+    vi.useFakeTimers();
+    const { result, rerender } = of({ regionsOf: async (a: number) => [String(a)],
+      salmon: ([r]: string[]) => (r === "0" ? Promise.reject(Object.assign(new Error("cut"), { environment: true })) : new Promise(() => {})) });
+    await pass(0);
+    const lost = result.current;
+    rerender({ p: part(1) });
+    await pass(0);
+    expect([lost, result.current]).toEqual([{ words: null, coming: false, missing: true }, { words: null, coming: true, missing: false }]);
+  });
+});
+
 describe("(T1747) useFinfishHold", () => {
-  const of = (status: string) => ({ status }) as unknown as RegsPage;
+  it("a wait used up on one part is not used up on the next", () => {
+    vi.useFakeTimers();
+    const at = (partIx: number) => ({ status: "open", target: { kind: "part", item: "gnis:1", partIx } }) as unknown as RegsPage;
+    const { result, rerender } = renderHook(({ p }) => useFinfishHold(p, { coming: true }), { initialProps: { p: at(0) } });
+    act(() => { vi.advanceTimersByTime(FINFISH_HOLD_MAX_MS); });
+    const over = result.current;
+    rerender({ p: at(1) });
+    expect([over, result.current]).toEqual([false, true]);
+  });
+  const of = (status: string) => ({ status, target: { kind: "section", handle: 1 } }) as unknown as RegsPage;
   it("holds an open page while the answer is on its way, and lets go at the bound", () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useFinfishHold(of("open"), { coming: true }));

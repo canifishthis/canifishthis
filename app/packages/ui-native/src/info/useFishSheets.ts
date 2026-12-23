@@ -39,7 +39,7 @@ export function useFishSheets({ on, source, item, section, part, loader }: {
     [salmon.value, inputs.value]);
   return useMemo(() => {
     if (!on || !regs || !inputs.value || (expected && salmon.state === "loading")) return null;
-    const page = closedWithSalmon(closeForFinfish(regs, salmon.value?.finfish ?? closure.words ?? []), shown, inputs.value.rules);
+    const page = closedWithSalmon(closeForFinfish(regs, closure.words ?? salmon.value?.finfish ?? []), shown, inputs.value.rules);
     return { ...page, sheet: withSalmonSheets(page.sheet, shown) };
   }, [on, regs, inputs.value, salmon.value, salmon.state, closure.words, shown, expected]);
 }

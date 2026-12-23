@@ -166,7 +166,10 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   // until the card is in (bounded, ui `useSalmonHold`): a step to another part or day never says the closure twice, then merges
   const salmonHold = useSalmonHold(regs ?? null, inputs.value?.rules ?? null, salmonComing);
   // (T1747) DFO's closure of all fishing, from the salmon files alone; a page open by the book waits for it (bounded)
-  const closure = useFinfishClosure(salmonExpected ? loader : null, store.value ?? null, salmonPage, day);
+  // of the day the page in hand is about: for one frame after a step to another day that is still the last day's page
+  const of = inputs.value;
+  const closure = useFinfishClosure(salmonExpected ? loader : null, store.value ?? null, salmonPage,
+                                    of ? new Date(of.calendarYear, of.day.month - 1, of.day.day, 12) : day);
   useSalmonAhead(salmonExpected ? loader : null, store.value ?? null, target);
   const finfishHold = useFinfishHold(regs ?? null, closure);
   const regsWait = useDelayedShow(!!loader && !regsError && (!regs || !mapRead.settled || salmonHold || finfishHold));
@@ -197,7 +200,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   const shown = useMemo(() => {
     if (!regs || !inputs.value) return null;
     // (T1052) a water one closure shuts to all fishing, salmon too, all year: the closed banner says it once, for both
-    const page = closedWithSalmon(closeForFinfish(regs, salmon.value?.finfish ?? closure.words ?? []), salmonShown, inputs.value.rules);
+    const page = closedWithSalmon(closeForFinfish(regs, closure.words ?? salmon.value?.finfish ?? []), salmonShown, inputs.value.rules);
     const salmonStrip = salmon.value ? salmonStripOf(salmon.value, page.keep.strip) : null;
     const tabs = gearTabsFor(page, gearAnyway, salmonStrip, salmon.value ?? null);
     const licence = licenceTabFor(page, licenceAnyway, salmonStrip);

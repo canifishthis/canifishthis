@@ -18,9 +18,13 @@ behind every other file of the page. On a slow line the page said "Open, trout 2
 
 ## What changed
 - The closure is read from the salmon files alone (`useFinfishClosure`). A lost gear file no longer opens the page.
-- Load order: DFO's salmon files, and `cw-through`, which the page waited for already, are now files of the answer (`isAnswerFile`). The
+- Load order: the page's own salmon files, and `cw-through`, which the page waited for already, are now files of the answer (`isAnswerFile`). The
   salmon file of the water's region is asked for as soon as the region is known (`useSalmonAhead`), beside the region's rules.
-- A page that is open by the rule book waits for DFO's answer, 10 seconds at most (`useFinfishHold`). After that it is drawn as before.
+- A page that is open by the rule book waits for DFO's answer (`useFinfishHold`). After 3 seconds the files on the device answer: the
+  release's salmon file under the last DFO check kept (`salmonOnDevice`); the live answer takes over when it is in. With no answer at all
+  the page is drawn after 10 seconds, as before.
+- The map's own read of the salmon files keeps its place behind a tapped water's files (`extra`); a page that needs one raises it.
+- A second review found "Open" for a moment on a step to another day or part, and after a lost answer; each has a test.
 
 Measured on staging data with a slowed browser, one run each, Nitinat River (seconds from the start of the page):
 

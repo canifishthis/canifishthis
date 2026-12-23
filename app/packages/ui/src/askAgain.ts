@@ -36,20 +36,21 @@ export const RETRY_WAITS_MS: readonly number[] = [15_000, 30_000, 60_000, 120_00
  * Returns whether the answer is MISSING: true from the failure until an answer is in, also while it is being asked again, so what is
  * said about it does not come and go with every try.
  */
-export function useRetried(ask: AskAgain, state: Async<unknown>["state"]): boolean {
+export function useRetried(ask: AskAgain, state: Async<unknown>["state"], /** what is asked: another one starts afresh */ of = ""): boolean {
   const { mode } = useNet();
   const failed = state === "failed", ready = state === "ready";
   ask.watch(failed);
   const tries = useRef(0);
-  const [lost, setLost] = useState(false);
+  const [lost, setLost] = useState<string | null>(null);
+  useEffect(() => { tries.current = 0; }, [ready, of]);
   useEffect(() => {
-    if (ready) { tries.current = 0; setLost(false); }
-    if (failed) setLost(true);
-  }, [ready, failed]);
+    if (ready) setLost(null);
+    if (failed) setLost(of);
+  }, [ready, failed, of]);
   const { again, n } = ask;
   useEffect(() => {
     if (!failed || mode.offline) return;
     return frontInterval(() => { tries.current += 1; again(); }, RETRY_WAITS_MS[Math.min(tries.current, RETRY_WAITS_MS.length - 1)]!);
-  }, [failed, mode.offline, again, n]);   // `n`: a refresh stays failed while it is asked, so each try sets the next wait
-  return failed || (lost && !ready);
+  }, [failed, mode.offline, again, n, of]);   // `n`: a refresh stays failed while it is asked, so each try sets the next wait
+  return failed || (lost === of && !ready);
 }
