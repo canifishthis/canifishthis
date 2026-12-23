@@ -751,8 +751,8 @@ def carve_outs_to_owner(placements: list[LicensingPlacement],
     lakes Burnt Bridge runs through, the pond it rises from, and a creek joining one of the lakes —
     which the Atnarko had given up and nobody then held.
 
-    WHY HERE AND NOT IN THE WALK. Walking designations through lakes was measured and refused: it
-    handed Francois Lake's catchment (2,430 sections) to the Stellako's designation, Kitsumkalum
+    WHY HERE AND NOT IN THE WALK. Walking designations through EVERY lake was measured and refused then (a whole
+    water's designation climbs its head lake since T1752, `build.LICENSING_CLIMBS_HEAD_LAKES`): it handed Francois Lake's catchment (2,430 sections) to the Stellako's designation, Kitsumkalum
     Lake's (914) to the Kitsumkalum's and 7,635 sections to 39 designations in all. The carve-out is
     the one place the book itself says whose these sections are, so they go exactly there: the
     removed sections the owner does not already hold join its designation as tributary water

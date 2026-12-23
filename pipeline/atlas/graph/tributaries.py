@@ -335,7 +335,8 @@ def lake_main_outlet(graph: StreamGraph, lake_id: str) -> frozenset[str]:
 CONFLUENCE_CUT_EXCLUDES_THE_JOINING_WATER = True
 
 #: ...UNLESS THE JOINING WATER HAS NO ROW OF ITS OWN (user ruling 2026-09-30). Then nothing else in
-#: the tables speaks for it, and it GOES WITH THE CUT, ON BOTH SIDES: Bannon Creek takes both of the
+#: the tables speaks for it, and it GOES WITH THE CUT, ON BOTH SIDES (for a fishing rule,
+#: only until T1752, the switch below): Bannon Creek took both of the
 #: Chemainus's closures — "downstream of Bannon Creek, July 1-Sept 30" and "upstream of Bannon Creek,
 #: Dec 1-Sept 30" — because the creek at the boundary belongs to neither half more than the other
 #: and leaving it out of both left it under the zone alone. A joining water WITH a row of its own

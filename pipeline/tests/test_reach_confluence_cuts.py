@@ -1,8 +1,7 @@
 """A cut AT A CONFLUENCE names the joining water only to say where the reach ends (2026-09-29).
 
-2026-09-30: ...when the joining water has a ROW OF ITS OWN. One with none goes WITH the cut, on both
-sides (Bannon Creek takes both Chemainus closures); licensing takes the same test (Limonite Creek
-inherits the Zymoetz designation, the Iltasyuko — whose own row prints none — does not).
+2026-12-22 (T1752): ...row of its own or not (Bannon Creek takes neither Chemainus closure). At a CLASS boundary a
+joining water with no row still goes with the cut, on both sides, as ruled 2026-09-30 (Limonite Creek inherits the Zymoetz designation, the Iltasyuko — whose own row prints none — does not).
 
 "No Fishing upstream of Morice/Bulkley River confluence" is about the Bulkley; walked, it closed the
 Morice and its 2,175 sections all year. The same shape closed the Muchalat (Gold River), the Lardeau
@@ -265,8 +264,14 @@ def test_a_creek_named_only_as_the_end_of_a_rule_is_in_neither_side(world):
 
 def test_including_takes_in_a_creek_with_no_row(world):
     """Kirkup Creek: "No Fishing from Kirkup Creek downstream, including Kirkup Creek" closes the creek too."""
-    got, d = _bind(world, "No Fishing from X Creek downstream, including X Creek", DOWN, owned={})
+    words = "No Fishing from X Creek downstream, including X Creek"
+    got, d = _bind(world, words, DOWN, owned={})
     assert X_WATER <= got and d[0].payload["included"] is True and d[0].payload["only_the_end"] is False
+    # ...whichever side of the cut its mouth is drawn on (a creek joining AT the cut hangs on the piece above)
+    got, d = _bind(_hung_above(world), words, DOWN, owned={})
+    assert X_WATER <= got and d[0].payload["joined"] == 3
+    got, _ = _bind(_hung_above(world), "No Fishing upstream of X Creek", UP, owned={})
+    assert not got & X_WATER
 
 
 def test_a_row_that_hands_the_rest_over_at_the_creek_keeps_it(world):
@@ -292,8 +297,8 @@ def test_at_a_class_boundary_the_creek_goes_with_both_sides(world):
     """A LICENSING record at a cut: the law's classified waters include "unspecified tributaries", so a creek with no row
     keeps the class on both sides (Limonite Creek at the Zymoetz's A/B line; `first_classified_downstream` picks one)."""
     for kind in ("designation", "requirement", "not_classified", "alternative"):
-        up, du = _bind(world, "Class II water upstream of X Creek", UP, owned={}, kind=kind)
-        down, dd = _bind(world, "Class II water downstream of X Creek", DOWN, owned={}, kind=kind)
+        up, du = _bind(world, "Class II water upstream of X Creek", UP, owned={}, type=kind)
+        down, dd = _bind(world, "Class II water downstream of X Creek", DOWN, owned={}, type=kind)
         assert X_WATER <= up and X_WATER <= down
         assert up - X_WATER == {"M:1000", "T", "T2"} and down - X_WATER == {"M:0", "Y"}
         for d in (du, dd):

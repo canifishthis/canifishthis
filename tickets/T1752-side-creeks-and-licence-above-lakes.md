@@ -18,7 +18,8 @@ of 2026-11-26 (P2 and P5, docs/OWNER-RULINGS.md) that were written down as built
 
 ## What was built
 - **Side creeks (RULINGS T26):** one switch in the extent code, no list of creeks. A creek with no row of its own at the end of a fishing
-  rule is left out with everything above it. "Including X" in the rule's own words still takes it in.
+  rule is left out with everything above it. "Including X" in the rule's own words takes it in, now on whichever side of the cut the map
+  draws the creek's mouth (found by the second review: without this Kirkup Creek could have lost its all-year closure).
 - **Licence (RULINGS T27):** the licence walks through the head lake as the fishing rules do. A classified water above keeps its own.
 - POLICY_VERSION 61 (60 is PR 1141's).
 
@@ -34,7 +35,9 @@ of 2026-11-26 (P2 and P5, docs/OWNER-RULINGS.md) that were written down as built
 | Nilkitkwa River (Babine), Glacier (Kitsumkalum), Limonite (Zymoetz) | guiding days for visitors from outside Canada |
 
 Everything that flows into each creek moves with it. Licence: about 7,000 km more streams, all above François, Lakelse, Yakoun and Lower
-Elk lakes. Must NOT move: Mobbs Creek (Lardeau), Sitkatapa Creek (Burnt Bridge), Holt, Hemmingsen, North White, Cameron, Macleod, and the
+Elk lakes, by the audit's estimate. Another classified river with a head lake may move too (Kitsumkalum, Kitwanga, Kwinageese): that
+follows from the same answer. List them with their length, and show Dawson if it is much more than 7,000 km. Cameron Creek (Mitchell)
+may gain the "including Cameron Cr." rules. Must NOT move: Mobbs Creek (Lardeau), Sitkatapa Creek (Burnt Bridge), Holt, Hemmingsen, North White, Macleod, and the
 class of Limonite Creek and Brittany Creek.
 
 If any other creek moves, stop and read its row's words before going on. Goes in the one data build with T1675, T1676, T1751 and PRs 1141

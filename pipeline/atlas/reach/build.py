@@ -136,7 +136,7 @@ def build_reaches(entries, registry, graph, *, build: str = "", handles: str = "
     # other row applies along its water's whole length (`outside.region_limit`).
     shared = shared_waters(ents)
     # The waters the tables print a row of their own for: a confluence cut's joining water with
-    # none goes with the cut, one with its own row stays out (`confluence_excludes`).
+    # one stays out; one with none is only the end of a fishing rule and goes with a class boundary (`confluence_excludes`).
     owned = rowed_waters(ents)
     # Every lake tributaries row's printed exception, which holds for every walk through that lake (T1177,
     # `A_LAKES_PRINTED_EXCEPTION_STOPS_EVERY_WALK_THROUGH_IT`).
@@ -461,9 +461,9 @@ def build_reach(entry: dict, rule: dict, registry, graph, *, covered=None,
     compute it) takes nothing out.
 
     `owned` is the corpus's `outside.rowed_waters` — which waters the tables print a row of their
-    own for, which decides whether a confluence cut's joining water stays out of the walk or goes
-    with the cut (`confluence_excludes`). `None` (a caller that did not compute it) knows of no
-    row, so every joining water goes with the cut — the review app passes the same map.
+    own for, which decides whether a confluence cut's joining water stays out of a licensing record's walk
+    or goes with its cut (`confluence_excludes`; a fishing rule leaves both out, T1752). `None` (a caller that did not
+    compute it) knows of no row — the review app passes the same map.
 
     `head_lakes=False` keeps a whole-water walk below its water's head lake (`climbs_head_lakes`): LICENSING passes
     `LICENSING_CLIMBS_HEAD_LAKES` (`build_reaches`).
@@ -945,7 +945,8 @@ def confluence_excludes(entry: dict, rule: dict, registry, graph, covered,
 
 def is_licensing(rule: dict) -> bool:
     """Is this a LICENSING record (`licensing.PLACED_KINDS`: a class of water, a stamp), not a fishing rule?"""
-    return rule.get("kind") in PLACED_KINDS or rule.get("type") == "designation"
+    # `licensing.as_rule` hands the record's kind over as `type`; a raw record carries it as `kind`
+    return rule.get("kind") in PLACED_KINDS or rule.get("type") in PLACED_KINDS
 
 
 def _hands_the_rest_over_at(entry: dict, water: str) -> bool:
@@ -961,8 +962,8 @@ def _hands_the_rest_over_at(entry: dict, water: str) -> bool:
 
 #: POLICY (T679 D5, owner 2026-11-12): AT A DFO PLACE'S CONFLUENCE CUT THE JOINING WATER STAYS OUT unless DFO's words
 #: add it ("same as provincial, the joining water stays out unless DFO's words add tributaries"). A DFO place has no
-#: table of rows to say which joining water is a water of its own (`owned`), so rule 4 of `confluence_excludes` (a water
-#: with no row goes with the cut) would take EVERY joining water in; a DFO place's rule carries
+#: table of rows to say which joining water is a water of its own (`owned`), so before T1752 `confluence_excludes` (a water
+#: with no row went with the cut) would have taken EVERY joining water in; a DFO place's rule carries
 #: `JOINING_WATER_STAYS_OUT_KEY` (`reach.dfo_salmon`), and only its words (rule 1, "including …") or its signs (rule 2)
 #: take the joining water in. False = every joining water goes with the cut, as before (the mutation pin).
 DFO_JOINING_WATER_STAYS_OUT = True
@@ -1345,7 +1346,7 @@ def _expander(graph, registry, covered, rule, entry, *, cuts=None, region=None, 
             expand.heads = [{**v, "name": graph.nodes[v["lake"]].display_name or "(unnamed)"}
                             for v in _tribs.head_lake_verdicts(graph, frozenset(reach) | stems, climb_from=climb,
                                                                blocked=blocked, own=own_water - set(reach) - stems)]
-        # A JOINING WATER THAT GOES WITH THE CUT AND HAS NO ROW OF ITS OWN: its subtree joins the
+        # A JOINING WATER THE RULE'S OWN WORDS TAKE IN, OR ONE THAT GOES WITH THE CUT AND HAS NO ROW OF ITS OWN: its subtree joins the
         # walk on whichever side the rule is — the walk alone would find it on one side only, the
         # piece FWA hung its mouth on. Streams only, like every walk (`tributaries.expand`); a
         # carve-out's water stays out.
@@ -1354,7 +1355,7 @@ def _expander(graph, registry, covered, rule, entry, *, cuts=None, region=None, 
             if row.get("with_cut") and set(row["mouths"]) & own_water and not row.get("in_reach"):
                 row["joined"] = 0              # the entry's own water past the cut: the extent's
                 continue
-            if row.get("with_cut") and not row.get("own_row"):
+            if (row["included"] and not row.get("in_reach")) or (row.get("with_cut") and not row.get("own_row")):
                 add = {s for s in row["subtree"]
                        if s not in blocked and s not in walk_passed and s not in own_water
                        and (not _tribs.STREAMS_ONLY
