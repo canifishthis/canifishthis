@@ -1,6 +1,6 @@
-# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-23 01:10Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 01:35Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
-Wait until everything under 1 and 2 has a PR, then build once. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
+Build once, after the cutoff (plan-1-1-0.md; proposed Sun Dec 27). Late ones wait for the next release: T1656, T1665, #1181, T1688's tile rebuild, and anything under 2 without a PR at the cutoff. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## Today
 In the live reach run (data/generated/reaches/full) read why the rule atnarko_bella_coola_rivers.r2 (cut
