@@ -1,12 +1,12 @@
 # T1661 — Weaver Lake and Kootenay Lake: warn that one end is closed
 
-Status: OPEN — ruled on 2026-11-11 (T623 F4), these two lakes were missed.
+Status: IN PROGRESS — built 2026-12-23, waits for the data build.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1661 | Weaver Lake and Kootenay Lake: warn that one end is closed | OPEN | — | two curated note records, the release build, the binding and answers diffs, a PR (W69 second review: curated data) |
+| T1661 | Weaver Lake and Kootenay Lake: warn that one end is closed | IN PROGRESS | fix(T1661) | waits for the data build, the diffs and the Mac test |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner reading 2026-11-11, as T623 records it (F4): "part-of-lake closures (Shuswap, Quesnel, every lake like them): a clear warning
@@ -30,6 +30,10 @@ One more closure record for each lake: the whole lake with an `undrawn_part` in 
 the Kootenay cut at the lake edge is the owner's (cuts.json, 2026-10-26). An undrawn part never walks to tributaries (T10), so no creek
 into either lake may move. The card already draws the warning (core `caveats.partClosedOf`), so no app change.
 Back up both region files before writing, and diff after (A2).
+
+## Built (2026-12-23)
+`weaver_lake_and_weaver_creek.r3` and `kootenay_river_lower.r8`. The Kootenay's stays in the river's row, which prints the sentence, and
+names the lake as its water, so the lake's page cites that row. `test_t1661_t1662_t1663_lake_rows.py`.
 
 ## Done when
 - A test pins the "part of this lake is closed" warning on both lakes, and that both lakes stay open as a whole.

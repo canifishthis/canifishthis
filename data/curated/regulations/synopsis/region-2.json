@@ -10567,6 +10567,24 @@
        "item_id": "wbk:329177889"
       }
      ]
+    },
+    {
+     "rule_id": "weaver_lake_and_weaver_creek.r3",
+     "type": "retention_limit",
+     "verbatim": "No Fishing from fishing boundary signs at log booms on Weaver Lake downstream to where Sakwi Creek enters Weaver Creek",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:329177889"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1661)",
+     "undrawn_part": "from fishing boundary signs at log booms on Weaver Lake downstream to where Sakwi Creek enters Weaver Creek"
     }
    ]
   },

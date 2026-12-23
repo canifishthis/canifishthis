@@ -1110,7 +1110,7 @@ def guide_gotchas(d: dict) -> dict:
                     "rivers, Quesnel Lake likewise.) Only those lifts carry a warning: show "
                     "`exempts[].caution.says` beside the lifter wherever the lift is shown, and "
                     "never drop it because the lift itself applied. A row printing its own "
-                    "sizes (Gwillim Lake's 'none under 40 cm or over 60 cm', Kitimat's hatchery "
+                    "sizes (Bennett Lake's 'only 1 over 90 cm', Kitimat's hatchery "
                     "steelhead '>50 cm') or no size at all (Jewel Lake's 'Brook trout daily "
                     "quota = 20') overrides the clause with no warning.",
             "key_on": "rules[*].fields.exempts[*].caution.kind == 'size_clause_override'",

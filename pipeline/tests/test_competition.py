@@ -1001,16 +1001,23 @@ def test_region_5s_trout_8_is_trout_char_and_replaces_the_5(db):
 @pytest.mark.parametrize("eid,rid,zone", [
     ("r6:atlin_lake@6-25+6-27", "atlin_lake.r1", "z6"),
     ("r6:bennett_lake@6-28", "bennett_lake.r1", "z6"),
-    ("r7:gwillim_lake@7-21", "gwillim_lake.r1", "z7b"),
+    ("r6:tagish_lake@6-27", "tagish_lake.r1", "z6"),
 ])
 def test_a_lakes_own_lake_trout_sizes_replace_one_over_50(db, eid, rid, zone):
     """Atlin ("3: EITHER none over 60 cm, OR only 1 over 60 cm"), Bennett ("2 (only 1 over 90 cm,
-    none between 60 cm and 90 cm)"), Gwillim ("2 (none under 40 cm or over 60 cm)") keep more than
-    one lake trout over 50 cm: the zone's "1 over 50 cm" is lifted for lake trout, its aggregate
-    is not."""
+    none between 60 cm and 90 cm)") and Tagish keep more than one lake trout over 50 cm: the zone's
+    "1 over 50 cm" is lifted for lake trout, its aggregate is not."""
     got = _kept(_sid(db, eid, rid), (7, 1), "LT")
     assert f"{eid}::{rid}" in got and f"{zone}:daily_quotas::trout_char_quota.r1" in got
     assert f"{zone}:daily_quotas::trout_char_quota.r2" not in got, got
+
+
+@pytest.mark.needs_bundle
+@pytest.mark.parametrize("eid,rid", [("r7:gwillim_lake@7-21", "gwillim_lake.r1"), ("r7:muncho_lake@7-51", "muncho_lake.r1")])
+def test_gwillim_and_muncho_keep_the_zones_one_over_50(db, eid, rid):
+    """T1663 (owner 2026-12-22, "Only one over 50 cm"): 2 lake trout of 40 to 60 cm, and the zone's "1 over 50 cm" beside."""
+    got = _kept(_sid(db, eid, rid), (7, 1), "LT")
+    assert {f"{eid}::{rid}", "z7b:daily_quotas::trout_char_quota.r1", "z7b:daily_quotas::trout_char_quota.r2"} <= got, got
 
 
 def test_a_printed_lift_carries_its_lifters_origin():

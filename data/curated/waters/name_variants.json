@@ -2347,11 +2347,6 @@
   },
   "names": [
    {
-    "name": "MORGAN LAKE",
-    "source": "regulation",
-    "note": "GNIS name: Morgan Lake. Remove quotes.; REGION 3 - Thompson-Nicola; MU 3-19"
-   },
-   {
     "name": "Morgan",
     "source": "marker",
     "note": ""
@@ -2369,6 +2364,25 @@
   ],
   "_gnis": [
    "14911"
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "328991062"
+   ]
+  },
+  "names": [
+   {
+    "name": "MORGAN LAKE",
+    "source": "regulation",
+    "note": "The unnamed 7.6 ha lake 1.4 km from Pat (\"Six Mile\") Lake, as the row says; also called \"Highway\" Lake. Not the gazetted Morgan Lake (GNIS 14911, wbk 329176402), 57.7 km south (owner 2026-12-22, T1662: \"Yes, move them\").; REGION 3 - Thompson-Nicola; MU 3-19"
+   },
+   {
+    "name": "HIGHWAY LAKE",
+    "source": "regulation",
+    "note": "The unnamed 7.6 ha lake 1.4 km from Pat (\"Six Mile\") Lake, as the row says; also called \"Highway\" Lake. Not the gazetted Morgan Lake (GNIS 14911, wbk 329176402), 57.7 km south (owner 2026-12-22, T1662: \"Yes, move them\").; REGION 3 - Thompson-Nicola; MU 3-19"
+   }
   ]
  },
  {
@@ -3094,6 +3108,21 @@
     "name": "UPPER MITTEN LAKE",
     "source": "lake_survey",
     "note": "FDIS Database: rchsrvy_id 155482"
+   },
+   {
+    "name": "Little Mitten",
+    "source": "marker",
+    "note": "T1662: the label names the 8.2 ha lake, the one its surveys call Little Mitten (EcoCat 436, 2712)."
+   },
+   {
+    "name": "LITTLE MITTEN",
+    "source": "stocking",
+    "note": "T1662: moved with its record. Stocking record 194871 (Little Mitten) lists the releases that the surveys of the 8.2 ha lake list (EcoCat 436, 2712)."
+   },
+   {
+    "name": "LITTLE MITTEN LAKE",
+    "source": "regulation",
+    "note": "The 8.2 ha lake above Mitten Lake: the Province's report on Little Mitten Lake (EcoCat 2712, lake code 00753KHOR) prints this row's rule, and the 1997 survey (EcoCat 436) calls it \"known locally\" as Little Mitten. Not the 5.2 ha unnamed lake below it, wbk 329220512 (owner 2026-12-22, T1662: \"Yes, move them\"). FWA has no GNIS ID.; REGION 4 - Kootenay; MU 4-34"
    }
   ]
  },
@@ -33469,30 +33498,6 @@
     "name": "SILENT",
     "source": "stocking",
     "note": ""
-   }
-  ]
- },
- {
-  "target": {
-   "wbks": [
-    "329220512"
-   ]
-  },
-  "names": [
-   {
-    "name": "Little Mitten",
-    "source": "marker",
-    "note": ""
-   },
-   {
-    "name": "LITTLE MITTEN",
-    "source": "stocking",
-    "note": ""
-   },
-   {
-    "name": "LITTLE MITTEN LAKE",
-    "source": "regulation",
-    "note": "Unnamed lake approximately 400m west of Mitten Lake in MU 4-34; found via BC Lakes Database ('Kootenay Fisheries Field Report Little Mitten Lake 00753KHOR', located approx. 13 km SW of Parsons). FWA has no GNIS ID.; REGION 4 - Kootenay; MU 4-34"
    }
   ]
  },

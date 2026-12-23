@@ -1525,9 +1525,9 @@
     "3-19"
    ]
   },
-  "note": "GNIS name: Morgan Lake. Remove quotes.",
-  "gnis_ids": [
-   "14911"
+  "note": "The unnamed 7.6 ha lake 1.4 km from Pat (\"Six Mile\") Lake, as the row says; also called \"Highway\" Lake. Not the gazetted Morgan Lake (GNIS 14911, wbk 329176402), 57.7 km south (owner 2026-12-22, T1662: \"Yes, move them\").",
+  "waterbody_keys": [
+   "328991062"
   ]
  },
  {
@@ -2125,9 +2125,9 @@
     "4-34"
    ]
   },
-  "note": "Unnamed lake approximately 400m west of Mitten Lake in MU 4-34; found via BC Lakes Database ('Kootenay Fisheries Field Report Little Mitten Lake 00753KHOR', located approx. 13 km SW of Parsons). FWA has no GNIS ID.",
+  "note": "The 8.2 ha lake above Mitten Lake: the Province's report on Little Mitten Lake (EcoCat 2712, lake code 00753KHOR) prints this row's rule, and the 1997 survey (EcoCat 436) calls it \"known locally\" as Little Mitten. Not the 5.2 ha unnamed lake below it, wbk 329220512 (owner 2026-12-22, T1662: \"Yes, move them\"). FWA has no GNIS ID.",
   "waterbody_keys": [
-   "329220512"
+   "329220422"
   ]
  },
  {

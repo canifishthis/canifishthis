@@ -406,7 +406,7 @@ def ladder(pick) -> dict:
                              "Duncan River's 'Rainbow trout daily quota = 5 (any size)' lifts "
                              "Region 4's '2 from streams' and '1 … over 50 cm' for rainbow, and the "
                              "5 trout/char still binds; a lake printing its own lake trout sizes "
-                             "that keep more than one over 50 cm (Atlin, Bennett, Gwillim) lifts "
+                             "that keep more than one over 50 cm (Atlin, Bennett, Tagish) lifts "
                              "the zone's '1 over 50 cm' for lake trout. A lift for one ORIGIN "
                              "(Kitimat's hatchery rainbow) carries `origin`: the zone's rule "
                              "stays for wild fish, partly lifted. "

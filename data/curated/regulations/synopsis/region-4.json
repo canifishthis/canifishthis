@@ -7375,6 +7375,24 @@
        "note": "one of the waters listed in the tables"
       }
      ]
+    },
+    {
+     "rule_id": "kootenay_river_lower.r8",
+     "type": "retention_limit",
+     "verbatim": "No Fishing from CPR Bridge near Creston downstream 2 km to navigation dolphin",
+     "species": [
+      "ALL_GAME_FISH"
+     ],
+     "take": 0,
+     "may_target": false,
+     "extents": [
+      {
+       "op": "whole",
+       "item_id": "wbk:-20"
+      }
+     ],
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the closure goes on into the lake, where no line is drawn (T1661)",
+     "undrawn_part": "from CPR Bridge near Creston downstream 2 km to navigation dolphin"
     }
    ]
   },
@@ -8453,7 +8471,7 @@
     "Stocked"
    ],
    "matched": [
-    "wbk:329220512"
+    "wbk:329220422"
    ],
    "extents": [
     {

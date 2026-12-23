@@ -22,6 +22,15 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 - T1493 (staging deploys, branch `claude/project-thread-mldurl`): `deploy/staging/site-all.sh --dry-run` on the release branch or
    main. It says "site gate: this tree is app …" and ends in the dry run of wrangler 4.171.1. Nothing is deployed.
 
+- T1653, T1660 to T1664, six fixes (branch `claude/project-thread-qmwpme`): a NEW ATLAS first (T1662: a reach run on the old one stops at
+   `wbk:328991062`). The registry holds `seeley_creek__seeley_lake`, `south_atnarko_river__tenas_lake` and `wbk:328991062`.
+   Binding diff, only these: the South Atnarko below Tenas Lake (630 m) and its creeks gain `atnarko_bella_coola_rivers.r2`; Seeley Creek
+   above the lake (2.6 km) loses its row; Weaver Lake and Kootenay Lake (Main Body) gain one note each, no creek does; four lakes swap
+   the Morgan and Little Mitten rows; `wbk:329220512` is no longer a named water.
+   Answers diff: those, plus no set lines and no dead fish bait on Kinbasket, Ross, Ahbau, Geese, Captain Harry and one unnamed lake
+   (5 and 6); one unnamed lake (7A and 7B) cites another rule for the same answer; Gwillim and Muncho show "1 over 50 cm" beside their 2.
+   Then `--with-data` and `-m slow`. Look at Weaver Lake and Kootenay Lake: "Part of this lake is closed" at the top, the lake open.
+
 ## 2. At the next data or tile build (merged; check when the build runs)
 
 ### Shared
