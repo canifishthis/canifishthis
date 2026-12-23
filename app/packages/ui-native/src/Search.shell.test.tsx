@@ -331,7 +331,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
   };
   /** the last framing the browse map was handed on arrival (T717: it is the kept map's, sent under the page) */
   const arrivedFrame = () => seen.frames.filter((f) => (f as { key?: string } | null)?.key?.startsWith("arrive:")).at(-1);
-  const LANDED = async () => {
+  const LANDED = async (wide = false) => {
     const box = await makeFixtureSource().waterBox(CHILLIWACK);
     return {
       header: ["Rules", "Close, back to Rules"],
@@ -340,7 +340,8 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
       // so Back shows it already framed; (T203) a result opens the water on its MAP: that map mounts (the last "none")
       fits: ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"],
       arrived: { key: "arrive:gnis:8634:1", bbox: box, refine: false },
-      searchedWith: { key: "item:gnis:8634", bbox: box, refine: false },
+      // (T1735) on a phone the list covers the lower half: the camera is told what of the map can be seen
+      searchedWith: { key: "item:gnis:8634", bbox: box, refine: false, cover: wide ? null : { top: 68, sheet: 0.55 } },
       // (T717) two maps mounted: the browse map (kept under the water, not built again on the way back) and the water's own
       more: false, mounts: 2,
     };
@@ -361,7 +362,7 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 1280 });
     window.dispatchEvent(new Event("resize"));
     try {
-      expect(await searchedWater(async () => { back(); })).toEqual(await LANDED());
+      expect(await searchedWater(async () => { back(); })).toEqual(await LANDED(true));
     } finally {
       Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 390 });
       window.dispatchEvent(new Event("resize"));
