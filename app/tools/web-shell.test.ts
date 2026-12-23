@@ -121,9 +121,12 @@ describe("the web's opening is the coho (T844)", () => {
   });
 
   describe("(T1708) a browser that cannot read the app's script is told so", () => {
+    // the page's scripts stand still in this window ("outside-only"); the one plain script is run by hand
+    const open = () => new JSDOM(withBootCoho(BARE_APP, SHELL), { runScripts: "outside-only" }).window;
+    const plain = (w: ReturnType<typeof open>) => [...w.document.scripts].find((x) => x.attributes.length === 0)!.textContent!;
     const page = () => {
-      const w = new JSDOM(withBootCoho(BARE_APP, SHELL).replace(/<script[^>]*>[\s\S]*?<\/script>/g, ""), { runScripts: "outside-only" }).window;
-      w.eval(/<script>([\s\S]*?)<\/script>/.exec(SHELL.body)![1]!);
+      const w = open();
+      w.eval(plain(w));
       const said = () => { const p = w.document.getElementById("too-old")!; return [p.style.display, p.textContent]; };
       const fail = (message: string) => w.dispatchEvent(new w.ErrorEvent("error", { message }));
       return { w, said, fail };
@@ -146,7 +149,7 @@ describe("the web's opening is the coho (T844)", () => {
     });
     it("a browser with no module scripts at once: the script is old syntax only", () => {
       expect(SHELL.body).toContain("<script nomodule>tooOld()</script>");
-      expect(/<script>([\s\S]*?)<\/script>/.exec(SHELL.body)![1]).not.toMatch(/=>|`|\b(?:const|let)\b|\?\./);
+      expect(plain(open())).not.toMatch(/=>|`|\b(?:const|let)\b|\?\./);
     });
   });
 
