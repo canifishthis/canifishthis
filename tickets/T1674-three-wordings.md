@@ -26,4 +26,6 @@ The link past the end is the Shell's (`afterRange`), so the website's links and 
 - [x] 2026-12-22 — Are these three bugs? → yes to each on the findings page (2026-12-22)
 - [ ] 2026-12-22 — The new words: A as built, or other words? Asked on the findings page.
 - [x] 2026-12-22 — kinds-3, r6-combos-2, r2-web-9: are these bugs? → yes to each on the findings page (2026-12-22)
-- [ ] 2026-12-22 — The words for 65 and over (kinds-3) and the closed evenings (r6-combos-2): A as built, or B? Asked on the findings page.
+- [x] 2026-12-22 — r6-combos-2: what should the salmon part say about the night closure? → "A: “No fishing 21:00–05:00, salmon too”"
+  (option picked on the findings page, 2026-12-22)
+- [ ] 2026-12-22 — The words for 65 and over (kinds-3): A as built, or B? Asked on the findings page.
