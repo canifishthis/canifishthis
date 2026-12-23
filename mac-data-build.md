@@ -1,4 +1,4 @@
-# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-23 00:55Z; section C of mac-ready.md)
+# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-23 01:10Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Wait until everything under 1 and 2 has a PR, then build once. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -9,6 +9,9 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
 ## 1. PRs that wait for this build (do not arm them before it)
 - #1135 December book, #1141 three late rulings (both T1179).
 - T1645 step 2, salmon closed on the Yukon drainage and Silver Salmon River: its PR comes once #1132 is merged.
+- #1207 (T1659, a draft; atlas) ponds that close with their river. river_call_report.json says 43 ponds, 0 held, 0 outside; the binding diff
+  lists those 43 and no other. If the build stops and names a pond, tell the cloud. The pool below Terzaghi Dam (50.7875, -122.2191)
+  says closed all year; Carpenter Lake above it is unchanged.
 - T1686 seventeen bugs in the atlas, tiles, gauges and trout data (branch fix/T1686-next-data-build, no PR yet). Read the binding diff and
   look at the lakes whose way out changed; Adams and Waneta were the hard ones. The build must show: a line "exits: N left out" with the
   Theodosia, the Kloiya and Lava Fork (a person reads any other name on it); about 4,376 cascades on the obstacles map (3,911 before)
@@ -21,8 +24,7 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
   Ready for its build since 2026-12-23 (branch at 42b008b5a; check that `ci ok` is green).
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
-- New atlas: T1656 the Creston area's bass and perch rule stops at its edge; T1659 six ponds close with their river, and 42 ponds
-  Dawson marked "stream".
+- New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
 - Maybe atlas: T1660 South Atnarko closes from Tenas Lake down; T1664 Seeley Creek stops at the lake.
 - No atlas: T1653 no set lines on six lakes; T1657 set lines allowed on Nilkitkwa Lake; T1661 closed-end warnings on Weaver and
   Kootenay Lakes; T1662 the Morgan and Little Mitten rules move to the right lakes (after #1135, same file); T1663 one lake
@@ -43,8 +45,7 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
   With it (T1717) brook trout on gnis:24390, Lower Arrow Lake's tributaries, lose "1 over 50 cm", as the book says. The wider card check
   stopping on any other water is a real finding: keep the message.
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
-- No fix written: search does not find "Hagan Arm" on Babine Lake (bug r4-again-8). Byrne Creek in Burnaby has the wrong
-  name and shape (facts-2): not for this build, it belongs to T1529 and needs the source map.
+- No fix written: search does not find "Hagan Arm" on Babine Lake (bug r4-again-8).
 
 ## Steps
 1. One local branch, never pushed: origin/main plus all of 1 and 2. (#1135 and #1141 merged together clean on 12-22.)
