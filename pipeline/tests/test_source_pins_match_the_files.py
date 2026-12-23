@@ -171,6 +171,13 @@ def test_the_guard_bites(name):
     assert any(g.startswith(line) for g in got), got
 
 
+def test_no_saved_salmon_explorer_page_is_in_git():
+    """(T1831) The repo is public and PSF's permission does not cover its saved pages: git holds the parsed file and the
+    fetch record only. A `.gitignore` line alone did not do it: git keeps a file it already tracks."""
+    folder = sources.DATASETS["runtiming"].path + "/"
+    assert sorted(f for f in _repo()[1] if f.startswith(folder)) == [folder + "fetched.json", folder + "timing.json"]
+
+
 def test_a_stale_exception_is_refused(monkeypatch):
     """An exception fixed since is refused until it is removed (a named exception never outlives its reason)."""
     pins, tracked = _repo()
