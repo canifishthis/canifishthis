@@ -118,7 +118,9 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                // T145: a tap off every spot clears the selected spot's pin, here as on the browse maps
                                onMapPoint: mapPointTap(rail, null),
                                onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
-                               view: "plain", modes: mm.modes, groups: mm.activeGroups,
+                               view: "plain",
+                               // (T1745) always the Game fish colours: a Salmon choice is the browse map's
+                               modes: mm.waterModes, groups: mm.activeGroups,
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}

@@ -100,6 +100,11 @@ export interface MapModesVM {
    */
   asksVisible: boolean;
   modes: MapModes;
+  /**
+   * (T1745) `modes` for a WATER'S OWN MAP: always the Game fish colours. Salmon is a way to look at the browse map; the water's map has
+   * no Salmon switch, no key and is handed no salmon, so in the salmon mode every water (a closed one too) wears the "no answer" blue.
+   */
+  waterModes: MapModes;
   activeGroups: Record<string, boolean>;
   /** The ground ACTUALLY drawn — what every map is handed. Not the choice: satellite offline draws the map. */
   basemap: Basemap;
@@ -199,13 +204,14 @@ export function mapModes(i: MapModeInput): MapModesVM {
   // THE GROUND DRAWN, of the provider in use (`IMAGERY`): satellite while it is reached, or (T1411) while a saved corridor's
   // pictures are drawn on screen with no connection (`heldHere`)
   const basemap = basemapInUse(i.basemap, i.imageryUp, IMAGERY, i.heldHere === true);
+  const waterModes = i.tab === "map" && !i.salmon ? modes : mapModes({ ...i, tab: "map", salmon: false }).modes;
   return {
     onConditions, quantity, standingParam,
     standingHorizon: temperature ? 0 : i.horizon,
     fieldOn: fieldAnswers(i.tab, i.flowParam) && i.zoomedOut && (!onRuns || (runsOn && !!i.runsField)),
     horizonsShown: onConditions && !temperature,
     asksVisible: onConditions,
-    modes, activeGroups,
+    modes, waterModes, activeGroups,
     // THE GROUND IS NOT A COLOURING: it moves no mode and no group (one colouring pathway), only what is under them
     basemap,
     // (T1548) what the WATER is painted for: the satellite set's colours on the Satellite layer and on the Corridors layer (the map's ground stays
@@ -229,8 +235,9 @@ export function useMapModes(i: MapModeInput): MapModesVM {
                      salmon, runs, runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff }),
     [tab, flowParam, horizon, zoomedOut, paired, statusOk, water, groups, basemap, imageryUp, salmon, runs, runsField, infoDepth, heldHere, corridorsDrawn, satelliteOff]);
   const modes = useSameContent(vm.modes);
+  const waterModes = useSameContent(vm.waterModes);
   const activeGroups = useSameContent(vm.activeGroups);
-  return useMemo(() => ({ ...vm, modes, activeGroups }), [vm, modes, activeGroups]);
+  return useMemo(() => ({ ...vm, modes, waterModes, activeGroups }), [vm, modes, waterModes, activeGroups]);
 }
 
 /** The value last returned while its content (a flat record of strings or booleans) is unchanged; else the new one. */
