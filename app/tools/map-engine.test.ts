@@ -71,6 +71,7 @@ function today() {
       "./plugins/with-optional-portrait",
       "./plugins/with-map-queries",
       "./plugins/with-no-foreground-services",
+      "./plugins/with-left-to-right",
       ["expo-splash-screen", {
         backgroundColor: ground("light"), image: "./assets/splash/splash-light.png", imageWidth: 192, resizeMode: "contain",
         dark: { backgroundColor: ground("dark"), image: "./assets/splash/splash-dark.png" },
