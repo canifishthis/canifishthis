@@ -37,9 +37,8 @@ stream limits (keep 2 trout and char, one line). The book has it in one row with
 - The lake starts where the atlas line has its break, about 130 m below the dam. Gauge 08NE119 stands on this stretch: see where it goes.
 - The website address of the new lake is not in `app/seo/slug-map.json` yet; the web build adds it.
 
-## Held
-The last 4 km of Seven Mile Reservoir, from the Salmo River to the U.S. border, stay a stream until he answers `q-answers-23` (it also asks about
-kokanee, which the earlier cards did not name). A yes: the polygon runs on to the border.
+## Stays a stream
+The last 4 km of Seven Mile Reservoir, from the Salmo River to the U.S. border (his answer below).
 
 ## Owner
 - [x] 2026-12-23 — "Is Seven Mile Reservoir a lake or a stream?" → "Lake, like Waneta" (option picked on the findings page)
@@ -47,4 +46,5 @@ kokanee, which the earlier cards did not name). A yes: the polygon runs on to th
   "Yes, the same as the other side channels :: Nothing changes."
 - [x] 2026-12-23 — "Which falls end the catch and release part?" (Moffat Creek) → "9.95 km, as now" (picked there)
 - [x] 2026-12-23 — "Is the rest of Waneta Reservoir a lake too?" (`q-answers-22`) → "Yes, a lake up to Seven Mile Dam" (picked there)
-- [ ] 2026-12-23 — "A lake all the way to the border, with 15 kokanee a day?" (`q-answers-23`)
+- [x] 2026-12-23 — "A lake all the way to the border, with 15 kokanee a day?" (`q-answers-23`) → "No, keep the last 4 km a stream :: It stays at 2
+  trout and no kokanee there. The rest is still a lake, with 15 kokanee. If you do not want that, write it in the note." (no note written)
