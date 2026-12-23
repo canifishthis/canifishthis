@@ -1810,10 +1810,19 @@ const blockWhat = (b: SalmonBlockVM): string =>
   b.allClosed ? SALMON_WORDS.placeClosed : b.rows.map((r) => `${r.label} ${r.statusLabel.toLowerCase()}`).join(" · ");
 
 /** (T549) an `off` place's day from the live feed's composition of it (`withSalmonFeed` `offFeed`) */
-function offToday(f: SalmonFacts, lid: string, o: SalmonOffPlace, cal: Pick<Chain, "sp" | "g" | "m">, day: number): string {
+function offToday(f: SalmonFacts, lid: string, o: SalmonOffPlace, cal: Pick<Chain, "sp" | "g" | "m">, day: number): string | null {
+  // (T1671) TIDAL WATER HAS NO "CLOSED UNLESS DFO OPENS IT": the ruling is about fresh water, and DFO's tidal pages, which this
+  // feed does not read, open what a row here does not close. So only the species a row speaks for that day are said; none: null
+  const spoken = SALMON_SPECIES.filter((_, i) => !f.payload.verdicts[at(cal.sp[i]!, day)]?.d);
+  if (o.k === "tidal" && !spoken.length) return null;
   const one: SalmonFacts = { handles: f.handles, chains: 1, chainOf: () => 0,
                              payload: { ...f.payload, chains: [{ r: [o.r], w: o.w, l: [lid], ...cal }] } };
-  return blockWhat(salmonBlock(one, [0], day));
+  const b = salmonBlock(one, [0], day);
+  if (o.k !== "tidal" || spoken.length === SALMON_SPECIES.length) return blockWhat(b);
+  const names = (sp: readonly SalmonSpecies[]) => cap(sp.map((s) => SPECIES_NAME[s]).join(" · "));
+  return b.allClosed ? `${names(spoken)} ${SALMON_WORDS.status.closed.toLowerCase()}`
+    : b.rows.map((r) => ({ r, sp: r.species.filter((s) => spoken.includes(s)) })).filter((x) => x.sp.length)
+      .map(({ r, sp }) => `${names(sp)} ${r.statusLabel.toLowerCase()}`).join(" · ");
 }
 
 /**

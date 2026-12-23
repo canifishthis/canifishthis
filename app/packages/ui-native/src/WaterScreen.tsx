@@ -135,10 +135,11 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
   // (T211) the Salmon card: DFO's salmon for (T387) the page's part, on THE day — the same card for every tap on it
   // (T692, owner 2026-11-12 "tidal card only") a TIDAL page asks no salmon: DFO's tidal rules are not in this feed, so the
   // card and bar read "Closed" over the tidal card for a water DFO does not list
-  const tidalPage = regs?.status === "tidal";
-  const salmonPage = useMemo(() => (subject && !tidalPage ? { subject, akey: inputs.value?.key?.akey ?? null } : null),
+  // (T1671) nor does a part outside B.C.: "closed unless DFO opens it" speaks of B.C. water only
+  const noSalmonPage = regs?.status === "tidal" || regs?.status === "outside";
+  const salmonPage = useMemo(() => (subject && !noSalmonPage ? { subject, akey: inputs.value?.key?.akey ?? null } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the page's identity
-    [subject, inputs.value?.key?.akey, tidalPage]);
+    [subject, inputs.value?.key?.akey, noSalmonPage]);
   // (T254) a failed Salmon card is asked again on Try again, and when the line comes back
   const { mode: netMode } = useNet();
   const [salmonTry, setSalmonTry] = useState(0);
@@ -155,7 +156,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     if (salmon.state === "failed") setSalmonTry((x) => x + 1);
   }, [netMode.offline]);   // eslint-disable-line react-hooks/exhaustive-deps -- only the line coming back
   // (T254) a release that ships salmon draws a card on every page: until it is in, its place says why
-  const salmonExpected = !!loader?.manifest?.files?.salmon && !tidalPage;
+  const salmonExpected = !!loader?.manifest?.files?.salmon && !noSalmonPage;
   // (T1049 cold start) the card is expected and still on its way (its feed): the pane waits for it, and so does a start link
   const salmonComing = salmonExpected && salmon.state === "loading";
   // (T1413 / T1052 leftover, owner 2026-12-11 "Hold the wait") a page the card may still make one block keeps its loading wait

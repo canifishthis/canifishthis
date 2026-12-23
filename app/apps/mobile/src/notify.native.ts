@@ -36,7 +36,7 @@ import { appUpdateBackgroundNotice, appUpdateChannel, appVersionFileUrl, duringE
 import { createCheckSources, createNotifySettings, createPushRegistrar, runBackgroundCheck, runWake, versionedFetch,
          type Notice, type NotifyData, type UpdateService } from "@app/data";
 import { openHeldCopyStore, openNotifyStore, openPushStore } from "@app/data/spots";
-import type { NotifyControls, NotifyPermission } from "@app/ui";
+import { notifyPermissionOf, type NotifyControls } from "@app/ui";
 import { APP_VERSION, ENDPOINTS, PUSH_URL } from "./config";
 import { pushSeam } from "./pushToken";
 
@@ -89,14 +89,11 @@ async function raise(n: Notice): Promise<void> {
   });
 }
 
-const permissionOf = (p: { status: string }): NotifyPermission =>
-  (p.status === "granted" ? "granted" : p.status === "denied" ? "denied" : "undetermined");
-
 /** what the check reads and raises: one set for the periodic task and the push wake-up */
 const CHECK = {
   settings, now, appVersion: APP_VERSION, notify: raise,
   // (T1694) blocked in the phone's settings: Android takes a notification and shows nothing, without a word to the app
-  allowed: async () => permissionOf(await Notifications.getPermissionsAsync()) === "granted",
+  allowed: async () => notifyPermissionOf(await Notifications.getPermissionsAsync()) === "granted",
   makeRoom: () => { for (const h of Object.values(HELD)) h.drop(); },
   // (T741) each file by conditional GET with its last copy kept; (T676 item 2) obs held to a feed gate made for THIS
   // run. In @app/data (`createCheckSources`) so a test holds both (review 2026-11-20)
@@ -149,11 +146,11 @@ export const notifications: NotifyControls | null = {
   settings,
   appVersion: VERSION_FILE !== null,
   platform: {
-    permission: async () => permissionOf(await Notifications.getPermissionsAsync()),
+    permission: async () => notifyPermissionOf(await Notifications.getPermissionsAsync()),
     ask: async () => {
       await ensureChannels();   // Android 13+: the dialog shows only once a channel exists
       // (T1330 review) the permission dialog is the phone's own flow: its return is not a return from the background
-      return permissionOf(await duringExternalFlow(() => Notifications.requestPermissionsAsync()));
+      return notifyPermissionOf(await duringExternalFlow(() => Notifications.requestPermissionsAsync()));
     },
     openSettings: () => { Linking.openSettings().catch(reportFailure); },
     schedule: async (active) => {

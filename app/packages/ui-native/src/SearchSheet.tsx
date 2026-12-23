@@ -47,6 +47,7 @@ import { SEARCH_BAR, type LatLon, type MapCover, type SalmonFacts, type StatusIn
 import type { ItemId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useBackLayer, useSheetDrag, type SearchAction, type SearchPick, type SearchSession } from "@app/ui";
+import type { FromTown } from "@app/ui/searchPart";
 import { LoadingState } from "./LoadingState";
 import { Icon } from "./icons";
 import { NATIVE_DRIVER, useReducedMotion } from "./motion";
@@ -89,8 +90,8 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   pick: SearchPick;
   /** One step of `searchStep` (a row tapped, a town's ← All results). */
   onAct: (a: SearchAction) => void;
-  /** The selected water row's open action: the water screen, through `openWater`. */
-  onOpenWater: (item: ItemId) => void;
+  /** The selected water row's open action: the water screen, through `openWater`; `from` (T1810): the town whose list it is in. */
+  onOpenWater: (item: ItemId, from?: FromTown) => void;
   /** (T927) a boundary place's open action: its water, at the part holding the place */
   onOpenPlace?: (item: ItemId, at: StreamPlace) => void;
   /** (T1482) "Add a spot here" on a typed point: the add flow, at that point (a phone's only; absent: no button) */

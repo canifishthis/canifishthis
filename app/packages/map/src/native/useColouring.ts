@@ -302,9 +302,9 @@ export function useNativeColouring(o: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lakes?.facts, lakes?.day, o.atlasUrl]);
   const salmonDay = salmon ? salmonDayIndex(salmon.day) : -1;
-  const salmonIn = useMemo(() => (salmon ? tabProbe.work("salmon input", () => salmonInput(salmon)) : null),
+  const salmonIn = useMemo(() => (salmon ? tabProbe.work("salmon input", () => salmonInput(salmon, status)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [salmon?.facts, salmonDay, salmon?.only, o.atlasUrl]);
+    [salmon?.facts, salmonDay, salmon?.only, status?.index, o.atlasUrl]);
   // (T1029) the one-bank cue's labels: the salmon feed's bank places, fixed for the facts (the day is the salmon's)
   const bankIn = useMemo(() => (salmon ? bankInput(salmon) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
