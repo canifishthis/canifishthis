@@ -25,7 +25,7 @@ import type { Palette } from "./theme";
 
 export function MapScreen({ at, palette, theme, view, modes, groups, hide, show, camera,
                             onLayers, onLongPress, onPressFeature, onPressStart, onPressObstacle, onPressNotFishing, onPressGauge, onMoved, onMapPoint,
-                            highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, runs, gauges, onVisible, onDepthFine, onError,
+                            highlight, inSeason, marker, pins, status, standing, lakes, salmon, method, issue, halves, closedParts, runs, gauges, onVisible, onDepthFine, onError,
                             fit, basemap, onImageryError, corridors, stretch, litLine, info, lockTo, creditsWindow, water, waterLine, selection, focus, near, marks, onPressMark, spots,
                             insetTop = 0, insetBottom = 0, creditsBottom = 0, insetLeft = 0, onRegion, corner, cornerButton, railBelow, me = null, developer, onDrawn, lookKey, onLookDrawn, compact = false }: {
   at: TileEndpoints; palette: Palette; theme: string; view: string;
@@ -82,6 +82,8 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
   issue?: MapProps["issue"];
   /** (T1029 Q6) the rule book's one-half closures (the Standard map) */
   halves?: MapProps["halves"];
+  /** (T1801) the closed parts of lakes (the Standard map) */
+  closedParts?: MapProps["closedParts"];
   /** Gauge points as GeoJSON. Only the Conditions view draws them. */
   gauges?: string;
   onVisible?: (sections: readonly SectionKey[]) => void;
@@ -159,7 +161,7 @@ export function MapScreen({ at, palette, theme, view, modes, groups, hide, show,
            initial={camera}
            onPressFeature={onPressFeature} onPressStart={onPressStart} onPressObstacle={onPressObstacle} onPressNotFishing={onPressNotFishing} onPressGauge={onPressGauge} onMoved={onMoved} onMapPoint={onMapPoint} onLongPress={onLongPress}
            highlight={highlight} inSeason={inSeason} pins={pins} spots={spots} insetTop={insetTop} cornerHeight={cornerHeight} cornerButton={cornerButton} insetBottom={insetBottom} creditsBottom={creditsBottom} insetLeft={insetLeft}
-           zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} runs={runs}
+           zoomButtons={zoomButtons} onOpenLink={openLink} useBackLayer={useBackLayer} modalBack={ModalBack} water={water} waterLine={waterLine} selection={selection} focus={focus} near={near} marks={marks} onPressMark={onPressMark} marker={marker} status={status} standing={standing} lakes={lakes} salmon={salmon} method={method} issue={issue} halves={halves} closedParts={closedParts} runs={runs}
            gauges={gauges}
            onVisible={onVisible} onDepthFine={onDepthFine} onError={onError ?? mapError} fit={fit} basemap={basemap} onImageryError={onImageryError} corridors={corridors} stretch={stretch} litLine={litLine}
            info={info} lockTo={lockTo} creditsWindow={creditsWindow} onRegion={onRegion} onDrawn={onDrawn} lookKey={lookKey} onLookDrawn={onLookDrawn} onOpenLab={LAB_ON && developer ? () => setDevOpen(true) : undefined} />}

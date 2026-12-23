@@ -1,0 +1,34 @@
+# T1801 — The closed part of a lake is red on the Game fish map
+
+Status: IN PROGRESS — built 2026-12-23, waits for the data build and the phone look.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1801 | The closed part of a lake is red on the Game fish map | IN PROGRESS | feat(T1801) | waits for the data build and the Mac test |
+
+Release: this release
+Affects: data, both apps
+
+## Owner
+- [x] 2026-12-22 — on Seton Lake: "can we add note + closure color in map? like babine lake in salmon?" On Morice Lake: "can we do
+  something like babine where we add note and in the map add color?"
+- [x] 2026-12-22 — findings page q-words-40, 10:05 PM Vancouver, three pictures from the app: "a", which is "A, solid red, only on
+  closed days".
+
+## Built
+- `data/curated/regulations/closed_lake_parts.geojson`: two shapes, Seton Lake's arm above the dam (4.7 ha) and the outlet of Morice Lake
+  (2.1 ha). Each `note` holds the evidence, why that line and the alternatives. **Morice's straight edge is a guess**: the book gives one
+  point, the edge goes through it. Seton's edge is a reading: nobody has seen the signs.
+- A shape is a place, not a rule. `pipeline/deliver/closed_parts.py` reads the days from the closure it belongs to (`seton_river.r4`,
+  `morice_river.r8`, T1800) and stops the build when that rule is gone, is no closure, or is not on that lake.
+- The shapes ride the salmon file's head (`lp`), as the book's one-half closures do (T1029): the Map tab already reads it for the Game
+  fish map, on the web and on phones. An older app ignores the key.
+- The map draws them with the layers of Babine's circles (T812), on the Game fish map only, in its closed colour, on closed days. A
+  legend tap on another class hides them. A tap opens the lake's card. No new words.
+
+## Not covered
+Weaver Lake and Kootenay Lake have the same kind of note (T1661) and no colour: he was asked about Seton and Morice only.
+
+## Done when
+- `test_t1801_closed_lake_parts.py`, `salmonBank.test.ts` and `salmon-circles.test.ts` pass.
+- The Mac's data build prints "2 closed lake parts drawn", and the web, iPhone and Android maps show both (T1600 Mac checks).

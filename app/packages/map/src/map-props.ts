@@ -10,7 +10,7 @@ import type { ViewStyle } from "react-native";
 import type { TileEndpoints } from "./endpoints";
 import type { TraceProp } from "./trace-overlay";
 import type { InfoMapProp } from "./info-marks";
-import type { HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
+import type { ClosedPartsFeed, HalvesFeed, IssueFeed, LakeFeed, MethodFeed, ProfileStatus, RunsFeed, SalmonFeed, StandingFeed } from "./colouring";
 import type { SelectionCue } from "./paint";
 import type { CorridorDraw } from "@app/core/corridors";
 import type { StretchDraw } from "@app/core/corridor-save";
@@ -268,6 +268,8 @@ export interface MapProps {
   /** (T1029 Q6) the rule book's one-half closures: the side of the drawn line each closed half is on, labelled per tile
    *  (`bb`) from the salmon head alone; drawn on the Standard map only. */
   halves?: HalvesFeed | null;
+  /** (T1801) the closed parts of lakes, from the salmon head alone: drawn over the lake on the Standard map, on their closed days. */
+  closedParts?: ClosedPartsFeed | null;
   /**
    * (T199) THE RUN TIMING, for every layer in the `runs` mode — the same engine (`colouring.ts`, the `runs` channel):
    * each section's state for the chosen species and month as its tile arrives (a passing run dashed: `stream-runs-pass`).

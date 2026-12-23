@@ -1,13 +1,13 @@
 /**
  * (T812) THE CLOSED-AREA CIRCLES on the web map (`../salmon-circles.ts`): one GeoJSON source and its three layers, under
- * the streams. The data follows the salmon facts, the day, the legend's "only" and the stream's mode; the layers follow
+ * the streams; (T1801) on the Standard map the same layers hold the closed parts of lakes. The data follows the salmon facts, the day, the legend's "only" and the stream's mode; the layers follow
  * the theme. Re-added on `styledata` if a style change dropped them (a theme switch rebuilds the style).
  */
 import { useEffect, useRef } from "react";
 import { reportFailure } from "@app/core";
 import type * as maplibregl from "maplibre-gl";
 import type { MapProps } from "../map-props";
-import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE, salmonCircleLayers, salmonCirclesData } from "../salmon-circles";
+import { SALMON_CIRCLE_BEFORE, SALMON_CIRCLE_SOURCE, closedAreasData, salmonCircleLayers } from "../salmon-circles";
 import { afterLoad, styledOnce } from "./ready";
 import type { WebMapRefs } from "./refs";
 
@@ -24,8 +24,9 @@ export function circlesBefore(m: Pick<maplibregl.Map, "getLayer">): string | nul
   return null;
 }
 
-export function useSalmonCircles({ map }: WebMapRefs, salmon: MapProps["salmon"], modes: MapProps["modes"], theme: string) {
-  const data = salmonCirclesData(salmon, modes?.stream);
+export function useSalmonCircles({ map }: WebMapRefs, areas: Parameters<typeof closedAreasData>[0],
+                                modes: MapProps["modes"], theme: string) {
+  const data = closedAreasData(areas, modes?.stream);
   const dataNow = useRef(data);
   dataNow.current = data;
   const key = JSON.stringify(data.features.map((f) => (f as { properties: unknown }).properties));
@@ -55,7 +56,7 @@ export function useSalmonCircles({ map }: WebMapRefs, salmon: MapProps["salmon"]
       for (const l of salmonCircleLayers(theme)) if (m.getLayer(l.id)) m.removeLayer(l.id);
     };
   }, [theme, map.current]);  // eslint-disable-line react-hooks/exhaustive-deps
-  // the data: the day's circles, or none outside the Salmon view
+  // the data: the day's circles (Salmon) or closed lake parts (Standard, T1801), or none
   useEffect(() => {
     const m = map.current;
     if (!m) return;

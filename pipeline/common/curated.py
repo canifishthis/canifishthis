@@ -410,6 +410,9 @@ class Regulations(_Tree):
     #: by the synopsis (`region-*.json`, each entry a water's closure with its `authority` cited). A second ENTRY SOURCE
     #: beside `synopsis` (`parsing.io.entry_sources`); read and checked by `pipeline.regs.local_closures`.
     local_closures: Annotated[DirectoryPath, At("regulations/local_closures")]
+    #: AUTHORED (T1801): the closed part of a lake as a shape, for a closure held on the lake as an undrawn part. A place,
+    #: never a rule: the days are the rule's (`pipeline.deliver.closed_parts`). Drawn on the Game fish map only.
+    closed_lake_parts: Annotated[FilePath, At("regulations/closed_lake_parts.geojson")]
     #: MACHINE-MADE, ADOPTED (T1383): THE synopsis extraction the parsed entries were read from (`pdfplumber` over the
     #: synopsis PDF, `pipeline.regs.extraction.extract_synopsis`; no LLM). In git beside `synopsis`, not a bucket pin: a
     #: new book's extraction is adopted by copying it here (docs/runbooks/annual-synopsis.md step 9). A plain `Path`:

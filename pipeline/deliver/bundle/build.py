@@ -811,6 +811,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
             from pipeline.deliver.bank_side import stamp_book_sides as _book_sides
             for _rule, _why in _book_sides(_payload, db, (Path(tiles) if tiles else GENERATED.tiles) / "layers").items():
                 print(f"     B.C. Synopsis: {_rule}: no side cue on {_why}", file=sys.stderr)
+            # (T1801) the closed part of a lake, coloured on the Game fish map on its rule's own days
+            from pipeline.deliver.closed_parts import stamp as _closed_parts
+            print(f"     B.C. Synopsis: {_closed_parts(_payload, db)} closed lake parts drawn", file=sys.stderr)
             _salmon.write_bundle(db, _payload, _salmon_secs)
             cov.filled("salmon_section", len(_salmon_secs))
             # (T228) each DFO place's own words, for a salmon cut no split names; its chains' places, narrowest first
