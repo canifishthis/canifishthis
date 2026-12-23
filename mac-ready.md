@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 09:00Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 09:50Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -20,12 +20,14 @@ outside the repo, pull, copy them back. Git ignores them there: never add them w
 
 ## B. BEFORE THE DATA BUILD: do these in order, then STOP. Every other part comes after it. STOP LINE: after these jobs start nothing else, no data build, no merge into release/1.1.0, no rc, until Dawson says so in the Mac chat. The merge queue comes first. Arm no pull request this page does not name.
 Done: B1 #1132, B2 #1167, B3 #1168, #1139, #1220, #1202, #1214 (all merged); 4 T1637 (its PR #1236 is armed); 5 the feeds worker on staging; 6 #1132's map
-stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 7, 8. #1177 and #1227 are stuck in the queue; their cloud threads have them.
+stripe; the forecast score (#1248, armed); #1195, #1086, #1084. #1205 and #1228 are merged. ORDER NOW: W, 9, 10, 7, 8. #1177 and #1227 are stuck in the queue; their cloud threads have them.
 W. STARTED IN A MORNING, nothing heavy beside it: the small website update Dawson said yes to on 12-22. Read its page fresh just before you start, the commit
    to build has changed: `git show origin/notes:mac-website.md`. The Mac builds, checks and rehearses; only Dawson runs the production line.
 9. T1647's new source file, all Indian reserves from the federal map (Dawson's pick "federal", 12-23; #1260, branch claude/project-thread-bb97tz, in its own worktree).
    Exact commands: "On the Mac" in tickets/T1647-missing-reserves-check.md there. Fetch (1602 rows, else stop and tell the cloud), pin, `--with-data` tests, commit only pins.json
    and indian_reserves.source.json on that branch, push. The pin uploads one new 7 MB file: ask Dawson before it. Do NOT arm #1260: it rides on the data build.
+10. #1270 (T1765, the app update waits while you type; a hotspot is not Wi-Fi), branch fix/T1765-app-update-and-hotspot: only that both apps COMPILE, the cloud can't. In a worktree of it, one
+   after the other: `deploy/staging/build-ios-sim.sh`, then `deploy/staging/build-apk.sh --no-upload --no-email`. Both build and `ci ok` is green: arm it. Not needed on a phone here.
 7. Pins, once #1140 is merged (the Mac settles its conflict in cloud-mac-checks.md, keeps both sides, pushes when the queue drops it, arms it again): store the big files again, "Store the files that are already pinned" in docs/runbooks/refresh-sources.md.
    In `git diff data/source/pins.json` only `url` and `stored` may move; a moved sha256 = stop. Sizes into T1089, pins.json by PR. Delete no old copy (Dawson, 12-22).
 8. #1136 Reports tab (T558): tested and passed. It is not needed for 1.1.0: arm it LAST, once the queue is short (it has a conflict in cloud-mac-checks.md, keep both lines). After the next feeds deploy that holds it: press Sync once more, it should take seconds.
@@ -35,8 +37,7 @@ What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `
 ## D. Release pass on a phone (blocks no merge, not before the build): its own page: `git show origin/notes:mac-phone-pass.md`.
 
 ## E. No hurry, after the data build
-1. T1380: glossary row boxes, a data step. 2. T1645 step 3 comes as a PR later, with its own Mac test.
-3. Delete bench/t1643-profile and bench/t1643-threads once #1205 is merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
+1. T1380: glossary row boxes, a data step. 2. T1645 step 3 comes as a PR later, with its own Mac test. 3. Delete bench/t1643-profile and bench/t1643-threads once #1205 is merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
 4. After #1196 merges: the next production website build runs with `--production`; if it stops, run the command it prints, build again. After #1203 merges, on that build: a creek DFO closes to all fishing until August 31 no longer says "Open Jul 1–Nov 30" in its search text.
 5. New code in our own tools: T1713 and T1716 run in 1.1.0 for the first time if they are on main by then (T1716: a wider card check, about a minute longer). #1209 (T1714, T1715: release and deploy tools) merges only AFTER v1.1.0 is tagged. T1713: before the next salmon
    map refresh look in `cu_tiles/`, then empty it; the next FWA and parcel download fetches its zip files once more, as expected.
