@@ -1,10 +1,10 @@
 # T1841 — A forecast that starts far from the gauge's reading looked as sure as any other
 
-Status: IN PROGRESS — built, in its pull request; the words wait for the owner
+Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1841 | A forecast that starts far from the gauge's reading looked as sure as any other | IN PROGRESS | — | the pull request, his yes to the words |
+| T1841 | A forecast that starts far from the gauge's reading looked as sure as any other | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: both apps
@@ -25,4 +25,4 @@ expected" and "The app is fairly sure of the forecast", and beside it "Far lower
 
 ## Owner
 - [x] 2026-11-28 — What to do where CLEVER starts 6 to 8 times below the flow? 2026-12-03: "Mark low-confidence (Recommended)"
-- [x] 2026-12-23 — Today it is at 39 gauges, from the first day. Say that the app is not sure? (q-bugs-7) "mark"
+- [x] 2026-12-23 — Today it is at 39 gauges, from the first day. Say that the app is not sure? (q-bugs-7) "mark", with the words above
