@@ -24,7 +24,7 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
          type Manifest, type UpdateService, type WaterSource } from "@app/data";
 import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
-import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
+import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
 import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
@@ -32,7 +32,8 @@ import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, release
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
-import { applyAppLink, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { keepTheme, readTheme } from "./themeChoice";
+import { applyAppLink, nextAsk, shownNotice, type OpenRequest } from "./appLinkOpen";
 import { useSpotsApp } from "./spotsApp";
 import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
@@ -113,6 +114,7 @@ const VERSION_HEADERS = WEB
 const SHARED_FETCH = shareFetch((u, i) => fetch(u, i));
 const DATA_FETCH: typeof fetch = Object.keys(VERSION_HEADERS).length
   ? versionedFetch(SHARED_FETCH, VERSION_HEADERS) : SHARED_FETCH;
+const CHECK_FETCH = timedFetch(DATA_FETCH);
 /**
  * (T242) APP ERRORS to our own server (the feeds worker's `POST /crash`; no third-party service): the Data switch "Send
  * crash reports" (default on), the uncaught-error catchers, and a fatal error kept from the last run, sent now.
@@ -124,6 +126,8 @@ const crashSetting = createCrashSetting(openCrashSettingStore());
 const zoomButtons = createZoomButtonsSetting(openZoomButtonsStore());
 /** (T1458) the "Units" choice: Metric by default, kept on the device (T1397's stored "feet" reads as Imperial) */
 const units = createUnitsSetting(openUnitsStore());
+/** (T1695) the Settings "Colours" choice, kept on the device */
+const themeStore = openThemeStore();
 const crashContext = { release: "none" };
 /** (T1603) read before the id is made: a phone with an id already is an install from before the first download's page */
 const firstStart = createFirstStart(WEB ? null : openFirstStartStore());
@@ -249,7 +253,8 @@ function BootScreen({ palette, line, words, saying = false, children }: {
 
 export default function App() {
   const scheme = useColorScheme();
-  const [theme, setTheme] = useState<ThemeName | null>(START?.theme ?? null);
+  const [theme, setTheme] = useState<ThemeName | null>(() => START?.theme ?? readTheme(themeStore));
+  const chooseTheme = useCallback((t: ThemeName) => { setTheme(t); keepTheme(themeStore, t); }, []);
 
   // The Layers sheet's choice (the Spots switch and the rest), kept beside the spots so a reload opens the maps as left
   const layerStore = useMemo(() => openLayerStore(), []);
@@ -387,8 +392,8 @@ export default function App() {
   // (T234 v1.1) a new-app-version tap: the bell opens on its App update, the version asked now
   const [openUpdate, setOpenUpdate] = useState(0);
   useEffect(() => onTap((d) => {
-    if (d.kind === "gauge") setOpenRequest((r) => ({ item: d.item, n: (r?.n ?? 0) + 1 }));
-    if (d.kind === "app") setOpenUpdate((n) => n + 1);
+    if (d.kind === "gauge") setOpenRequest({ item: d.item, n: nextAsk() });
+    if (d.kind === "app") setOpenUpdate(nextAsk());
   }), []);
   // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
   // (T605) and a region page's `/?fit=` opens the map framed on its box
@@ -419,7 +424,8 @@ export default function App() {
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   const updates = useMemo(() => createUpdateService({
-    fetch: DATA_FETCH,
+    // (T1692) a check that never gets an answer would hold every later one; the release's own files keep no time limit
+    fetch: CHECK_FETCH,
     outbox: reportOutbox,
     onEvent: updateLog ? updateLog.append : undefined,
     // (T251, T1064) a build can lag behind the data: a release asking for a newer app is not applied, on the web too (an
@@ -790,7 +796,7 @@ export default function App() {
                prefetchLog={updateLog ? updateLog.append : null}
                layerStore={layerStore} likeStore={likeStore}
                theme={name} themeName={name}
-               onTheme={setTheme} tiles={data.tiles}
+               onTheme={chooseTheme} tiles={data.tiles}
                status={data.status} pairing={data.pairing}
                spots={spotsApp.spots}
                fishImages={FISH_IMAGES}

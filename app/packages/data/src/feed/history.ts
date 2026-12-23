@@ -24,7 +24,11 @@ import type { StationFile } from "./http";
 export type ObsRow = readonly [string, number | null, number | null];
 
 /** What the publisher writes beside the index each run (`obs.json`): every station's newest rows. */
-export interface ObsFile { fetchedAt: string; stations: Record<string, readonly ObsRow[]> }
+export interface ObsFile {
+  fetchedAt: string; stations: Record<string, readonly ObsRow[]>;
+  /** (T1694) the stations whose level is on another zero than their record (T550); absent: a feed from before */
+  offRecord?: readonly string[];
+}
 
 /**
  * Where the week is kept, as whole text. A phone's file is read at once (`read`). (T633 item 6) A store that can only be
