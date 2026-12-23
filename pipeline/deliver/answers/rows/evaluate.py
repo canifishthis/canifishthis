@@ -246,7 +246,9 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
     def tk(r):
         return 1e9 if r.f.get("unlimited") else r.f.get("take")
     by_take = _stable_sort(pools, key=lambda r: (tk(r), r.rank))
-    win = (closed or rel or by_take or [None])[0]
+    # RULINGS G12 (T1751): fly fishing only leaves no way to take crayfish, so no limit is said: the fly rule is what closes it
+    fly = P.no_crayfish_by(verdict) if S == "CRA" and not closed else None
+    win = fly or (closed or rel or by_take or [None])[0]
     if closed and win is closed[0]:
         _lift_note_shared_or_refused(P, S, win, closed)
     if win is None:
@@ -258,7 +260,9 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
         shut = _subcap_released(S, A, partly)                          # T846
     if shut is not None:
         win = shut
-    if win.k == "gate":
+    if fly is not None:
+        status = "closed"
+    elif win.k == "gate":
         status = "closed" if is_closure_gate(win.f, win.k) else "release"
     elif win.k == "size" or shut is not None:
         status = "release"
@@ -292,7 +296,7 @@ def eval_sp(P: "Part", S: str, o: str) -> Optional[dict]:
     _refuse_a_larger_water_number(S, win, also, partly)
     for p in also:
         setr(p, "also")
-    if win.k == "gate" or (shut is not None and shut.k == "subcap"):
+    if fly is not None or win.k == "gate" or (shut is not None and shut.k == "subcap"):
         for p in pools:
             setr(p, "moot", win.key)
     res = {"S": S, "o": o, "status": status, "win": win, "daily": None, "lines": [],
