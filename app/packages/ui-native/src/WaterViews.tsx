@@ -297,7 +297,10 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
   const inSection = { alignItems: "center", paddingVertical: 8 } as const;
   // (T1508, owner: "short line below") a lake's runs say that dams are not counted, once: the short line stands for the long sentence in its caption
   const damLine = waterKind === "lake" ? LAKE_RUN_DAM_WORDS.line : null;
-  const tilesCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
+  // (T1658, owner 2026-12-22: "yes but add disclaimer to bottom") a lake part's facts are the whole lake's: said over the tiles, and first in the small print under them
+  const wholeLake = facts?.whole ? INFO_CARD_WORDS.wholeLake(facts.whole) : null;
+  const ownCaption = damLine ? withoutDamSentence(answers?.caption) : answers?.caption ?? null;
+  const tilesCaption = [wholeLake, ownCaption].filter(Boolean).join(" ") || null;
   const runsBody = !offered ? line(RUN_WORDS.notOffered, "info-not-offered")
     : runs.problem === "stale" ? line(RUN_WORDS.stale, "info-stale")
     // (T1297) a failed load is a quiet line inside its own section, never the page
@@ -412,7 +415,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
             <ErrorState palette={palette} size="small" message={INFO_MAP_WORDS.streamFailed} testID="stream-map-failed" />
           )}
           {/* (T1658) a part of a split lake: the facts below are the whole lake's */}
-          {section !== null && facts?.whole && line(INFO_CARD_WORDS.wholeLake(facts.whole), "info-whole-lake")}
+          {section !== null && wholeLake && line(wholeLake, "info-whole-lake")}
           {/* (T1354) a caption with no tiles (a water whose one access fact is a possibly private point) is still said */}
           {section !== null && (tileCells.length > 0 || answers?.caption) && (
             <InfoTileGrid testID="info-tiles" tiles={tileCells} caption={tilesCaption} palette={palette} />

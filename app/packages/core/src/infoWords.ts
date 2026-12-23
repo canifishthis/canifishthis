@@ -30,7 +30,7 @@ export const INFO_CARD_WORDS = {
   /** the water-facts file is there and could not be read: said in place of the tiles, never an empty page (W46) */
   factsFailed: "The app cannot show the facts for this water. The app could not read the facts file. This is an error in the app. The facts are not missing.",
 
-  /** (T1658, proposal) over a lake part's facts: they are the whole lake's, and the size is the part's own */
+  /** (T1658, owner 2026-12-22, picked) over a lake part's facts, and in the small print under them: they are the whole lake's, and the size is the part's own */
   wholeLake: (lake: string) => `These facts are for all of ${lake}. The size is for this part only.`,
 
   tiles: {
