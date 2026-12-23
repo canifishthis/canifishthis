@@ -82,6 +82,8 @@ export const WEB_BUDGET: Record<string, {{ files: readonly string[]; gate: numbe
  */
 export const NEAR_HANDICAP_KM: Record<string, number> = {json.dumps(C.NEAR_HANDICAP_KM, sort_keys=True)};
 export const NEAR_HANDICAP_UNKNOWN_KM = {json.dumps(C.NEAR_HANDICAP_UNKNOWN_KM)};
+/** (T1815) The places a water is never "near" ("Boat Launch"), held equal to `@app/core` search.ts's own the same way. */
+export const NEAR_NEVER: readonly string[] = {json.dumps(C.NEAR_NEVER)};
 
 /** (T1658) How far (m) past the end of a part's stream a boundary place in search may stand and still open that part. */
 export const CUT_PLACE_NEAR_M = {json.dumps(C.CUT_PLACE_NEAR_M)};

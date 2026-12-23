@@ -377,6 +377,15 @@ REGIONS = SH.REGIONS
 NEAR_HANDICAP_KM = {"city": 0, "town": 0.5, "village": 3, "suburb": 3, "neighbourhood": 4, "quarter": 4,
                     "hamlet": 5, "locality": 6}
 NEAR_HANDICAP_UNKNOWN_KM = 6
+#: (T1815) names of `place` a water is never "near": a launch, a beach or a camp that tells nobody where it is, and the
+#: plateaus and plains as big as a region (a point in the middle of one says nothing). The next place names the water; it
+#: stays findable by its own name in search. Held EQUAL to the app's `NEAR_NEVER` by the same test.
+NEAR_NEVER = (
+    "Boat Launch", "Cat Lake Dog Beach", "Cayoosh Resort Protest Camp", "Dease Plateau",
+    "Fraser Plateau", "Interior Plateau", "Liard Plain", "Liard Plateau",
+    "Mid Valley Fisheries Enhancement", "Nechako Plateau", "Nisutlin Plateau",
+    "Squamish Riverside Day Use Area", "Stikine Plateau", "Teslin Plateau", "Thompson Plateau",
+)
 
 #: (T1658) how far past the end of a part's stream a boundary place in search (`cut_place`) may stand and still open that
 #: part: the dam or bridge a stretch ends at, and the short piece between them (Duncan Dam 122 m; the farthest today 1,447 m).

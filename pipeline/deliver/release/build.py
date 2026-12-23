@@ -302,17 +302,18 @@ def core_near(con: sqlite3.Connection, schema: str = "b") -> None:
     (`contract.NEAR_HANDICAP_KM`, held equal to the app's by a test), and the app's `describeBy` still picks among them
     (a tie is its name order to break) — so the row reads exactly as it did from every ring, at one row per water. A
     town with no position never names a water (the app's ring read skips it). `schema` holds `place_water`; `place` is
-    core's own."""
+    core's own. (T1815) A name in `contract.NEAR_NEVER` ("Boat Launch") never names one either."""
     cost = " ".join(f"WHEN '{k}' THEN {int(round(v * 100))}" for k, v in sorted(C.NEAR_HANDICAP_KM.items()))
     con.execute("CREATE TABLE item_near (ord INTEGER NOT NULL, place_id INTEGER NOT NULL, ckm INTEGER NOT NULL, "
                 "PRIMARY KEY (ord, place_id)) WITHOUT ROWID")
     con.execute(f"""
         WITH ring AS (SELECT pw.ord, pw.place_id, pw.ckm,
                              pw.ckm + (CASE p.kind {cost} ELSE {int(round(C.NEAR_HANDICAP_UNKNOWN_KM * 100))} END) AS c
-                      FROM {schema}.place_water pw JOIN main.place p ON p.place_id = pw.place_id AND p.lat IS NOT NULL),
+                      FROM {schema}.place_water pw JOIN main.place p ON p.place_id = pw.place_id AND p.lat IS NOT NULL
+                      WHERE p.name NOT IN ({", ".join("?" * len(C.NEAR_NEVER))})),
              best AS (SELECT ord, min(c) AS m FROM ring GROUP BY ord)
         INSERT INTO item_near SELECT r.ord, r.place_id, min(r.ckm) FROM ring r JOIN best USING (ord)
-        WHERE r.c = best.m GROUP BY r.ord, r.place_id ORDER BY r.ord, r.place_id""")
+        WHERE r.c = best.m GROUP BY r.ord, r.place_id ORDER BY r.ord, r.place_id""", C.NEAR_NEVER)
 
 
 def _region_key(r: str) -> tuple:
