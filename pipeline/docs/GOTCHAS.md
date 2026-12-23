@@ -195,6 +195,7 @@ treat it as confirmed in audits or matching.
 
 Owner, 2026-12-22, asked to move the Jan 1-June 15 line to the first crossing, answered no: "this is tricky could we add this
 with the evidence to the gotchas?  but i will keep as tehe doc has". So the pins stay where the 1978 report has the canyon.
+On where the all-year canyon signs are, the same evening: "add to gotchas like last one but this is hard." So that one stays too.
 Region 6, printed p.54 (PDF 60):
 "No Fishing between fishing boundary signs in Zymoetz Canyon", and "No Fishing upstream of fishing boundary sign at the
 transmission line crossing (located downstream of Zymoetz Canyon), Jan 1-June 15". Nobody has seen a photo of either sign.
