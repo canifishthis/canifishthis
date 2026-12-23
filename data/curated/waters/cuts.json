@@ -3071,7 +3071,7 @@
     },
     {
      "id": "campbell_river__two_white_triangular_fishing_boundary_signs_200_m_upstream",
-     "label": "two white triangular fishing boundary signs (200 m upstream)",
+     "label": "two white triangular fishing boundary signs",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -3084,7 +3084,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[auto-proposal L] pedestrian bridge at foot of Stayte Road (+ boundary signs) on Campbell River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the pedestrian bridge at the foot of Stayte Road, Campbell River city; map.. In-town landmark reach (two white triangular signs down to the Stayte Road pedestrian bridge). Map-only; not in FWA. [structural-split 2026-08-05 from “between two white triangular fishing boundary signs downstream to pedestrian bridge at the foot of Stayte Road”] boundary=between two white triangular fishing boundary signs [hint-fix 2026-08-06 bridge_road_km->boundary_signs] [curated 2026-08-08 manual-review batch=campbell-2-4] [LOW CONFIDENCE: white triangular signs location unknown; placeholder = bridge +200m u/s; fix later]",
+     "_note": "T1803. OWNER 2026-12-23 (findings page, r2-campbell, asked \"Should we keep the spot for now but stop telling anglers the signs are 200 m up?\"): \"yes\". BOOK (Region 2, printed p.22): \"No Fishing between two white triangular fishing boundary signs downstream to pedestrian bridge at the foot of Stayte Road, Aug 15-Sept 30\". Only the label changed; it said \"(200 m upstream)\", our own number. FOR: DFO has the signs above the bridge, \"downstream of a line between 2 fishing boundary signs on either side of the Little Campbell River to the pedestrian bridge at the foot of Stayte Road\" (https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/fresh-douce/region2-eng.html). AGAINST: no source gives a distance; DFO's 2011 notice says the closed water holds \"meadow hole and the orchard run\", which may need more than 200 m (https://www-ops2.pac.dfo-mpo.gc.ca/fns-sap/index-eng.cfm?pg=view_notice&lang=en&DOC_ID=135738&ID=recreational). MEASURED: 957 m up FWA line 356331018; the footbridge is at 755 m. WHY THIS POINT: a placeholder until someone reads the signs. ALTERNATIVES: none found. HOW SURE: low. BEFORE: [auto-proposal L] pedestrian bridge at foot of Stayte Road (+ boundary signs) on Campbell River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the pedestrian bridge at the foot of Stayte Road, Campbell River city; map.. In-town landmark reach (two white triangular signs down to the Stayte Road pedestrian bridge). Map-only; not in FWA. [structural-split 2026-08-05 from “between two white triangular fishing boundary signs downstream to pedestrian bridge at the foot of Stayte Road”] boundary=between two white triangular fishing boundary signs [hint-fix 2026-08-06 bridge_road_km->boundary_signs] [curated 2026-08-08 manual-review batch=campbell-2-4] [LOW CONFIDENCE: white triangular signs location unknown; placeholder = bridge +200m u/s; fix later]",
      "_coord": [
       -122.7794,
       49.01609
@@ -4090,7 +4090,7 @@
    "splits": [
     {
      "id": "adams_river__signs_200_m_downstream_of_salmon_viewing_platforms",
-     "label": "signs 200 m downstream of the salmon-viewing platforms",
+     "label": "lower signs near the salmon viewing platforms",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -4103,7 +4103,7 @@
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "[curated 2026-08-09 park-pins] [user pin; public salmon-viewing platforms, Tsutswecw Prov Park]",
+     "_note": "T1803. OWNER 2026-12-23 (findings page, r3-adams-river, asked \"Should we take the 200 metres out of the words and keep the drawn stretch for now?\"): \"yes\". BOOK (Region 3, printed p.29): \"No Fishing from Sept 1-Oct 31 between fishing boundary signs in the vicinity of the public salmon viewing platforms in Tsutswecew Provincial Park\". Only the label changed; it said \"signs 200 m downstream of\", our own number. FOR: a viewing platform is mapped between the two points, 48 m from the pin (https://www.openstreetmap.org/node/5267122854). AGAINST: no source gives the place of the signs or a distance; the book writes platforms, more than one. MEASURED: 2,956 m up FWA line 356362743, 200 m from the pin at the platform. WHY THIS POINT: a placeholder on each side of the platform until someone reads the signs. ALTERNATIVE: 200 m below the platform in its own channel (-119.57404, 50.89921): it closes less water. HOW SURE: low. BEFORE: [curated 2026-08-09 park-pins] [user pin; public salmon-viewing platforms, Tsutswecw Prov Park]",
      "_coord": [
       -119.57374,
       50.90038
@@ -4111,7 +4111,7 @@
     },
     {
      "id": "adams_river__signs_200_m_upstream_of_salmon_viewing_platforms",
-     "label": "signs 200 m upstream of the salmon-viewing platforms",
+     "label": "upper signs near the salmon viewing platforms",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -4124,7 +4124,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[curated 2026-08-09 park-pins] [user pin; public salmon-viewing platforms, Tsutswecw Prov Park]",
+     "_note": "T1803. OWNER 2026-12-23 (findings page, r3-adams-river, asked \"Should we take the 200 metres out of the words and keep the drawn stretch for now?\"): \"yes\". BOOK (Region 3, printed p.29): \"No Fishing from Sept 1-Oct 31 between fishing boundary signs in the vicinity of the public salmon viewing platforms in Tsutswecew Provincial Park\". Only the label changed; it said \"signs 200 m upstream of\", our own number. FOR: a viewing platform is mapped between the two points, 48 m from the pin (https://www.openstreetmap.org/node/5267122854). AGAINST: no source gives the place of the signs or a distance; the book writes platforms, more than one. MEASURED: 3,358 m up FWA line 356362743, 200 m from the pin at the platform. WHY THIS POINT: a placeholder on each side of the platform until someone reads the signs. ALTERNATIVE: 200 m above the platform in its own channel, the same place within 4 m. HOW SURE: low. BEFORE: [curated 2026-08-09 park-pins] [user pin; public salmon-viewing platforms, Tsutswecw Prov Park]",
      "_coord": [
       -119.57374,
       50.90038
@@ -5355,6 +5355,25 @@
      ]
     },
     {
+     "id": "columbia_river__mud_lake",
+     "label": "Mud Lake",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -115.879722,
+       50.352778
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "T1803. OWNER 2026-12-23 (decision card \"Start the Columbia's 10 km/h limit at the real Mud Lake?\"): \"Yes, start it at Mud Lake\". His earlier \"yes\" on the findings page (r4-columbia-mud-lake) was to a card that said Mud Lake is \"very likely the small basin at the north end of Columbia Lake\"; that was wrong. BOOK (Region 4, printed p.35): \"Speed restriction (10 km/h) from Mud Lake to Columbia Lake\". FOR: the federal rule (Transport Canada, Schedules of the Vessel Operation Restriction Regulations, June 2025, Schedule 5, item 22, PDF p.108, https://publications.gc.ca/collections/collection_2026/tc/T29-176-2024-eng.pdf): \"the channel connecting Columbia Lake to Mud Lake, from a point at coordinates 50°21′10″ N 115°52′47″ W\". FOR: B.C. Geographical Names record 8235, \"Mud Lake\", a lake at -115.88861, 50.35417, on this river. AGAINST: nothing found. MEASURED: 1,926,922 m up the FWA line, 6 m from it. WHY THIS POINT: the federal rule prints it. ALTERNATIVES: (a) the middle of Mud Lake, 1,926,274 m. (b) Fairmont, 1,933,351 m, our point before: 6,429 m farther up, so that river read without the limit. HOW SURE: high.",
+     "_coord": [
+      -115.879722,
+      50.352778
+     ]
+    },
+    {
      "id": "columbia_river__donald",
      "label": "Donald",
      "kind": "point",
@@ -6577,7 +6596,7 @@
    "splits": [
     {
      "id": "whiteswan_lake_s_inlet_outlet_streams__whiteswan_outlet_falls",
-     "label": "EXCEPT the outlet stream",
+     "label": "falls 2.4 km below Whiteswan Lake",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -6588,7 +6607,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "Split authored in splits.json: 'whiteswan_outlet_falls' (point(obstacle)). — authored split: whiteswan_outlet_falls [audit-fix 2026-08-11 (2-reviewer agreement)] [splits-inline from splits.json whiteswan_outlet_falls] lake_io→point; falls sits on outlet stream blk 356560775",
+     "_note": "T1803. OWNER 2026-12-23 (findings page, r4-whiteswan-names, asked \"Should we rename that point to the falls below Whiteswan Lake?\"): \"yes\". BOOK (Region 4, printed p.40): \"No Fishing EXCEPT the outlet stream downstream of the falls 2.4 km downstream of Whiteswan Lake\". Only the label changed; it was \"EXCEPT the outlet stream\". FOR: a 2007 field crew (B.C. report 10636, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=10636) has the cascade at UTM 11 609826 5559008, 8 m from here: \"located 2.3 km from Whiteswan Lake is an upstream passage barrier to all fish\"; B.C.'s fish obstacle record \"Falls\" is 13 m from here. AGAINST: the heights on the river line put the steep part 20 to 80 m farther up. MEASURED: 600 m up FWA line 356560775, 2,423 m below the lake. WHY THIS POINT: the recorded falls, at the printed distance. ALTERNATIVES: (a) a second falls record, 544 m, 56 m lower (-115.46189, 50.17351). (b) the top of the steep part, 679 m (-115.46263, 50.17247). HOW SURE: high. BEFORE: Split authored in splits.json: 'whiteswan_outlet_falls' (point(obstacle)). — authored split: whiteswan_outlet_falls [audit-fix 2026-08-11 (2-reviewer agreement)] [splits-inline from splits.json whiteswan_outlet_falls] lake_io→point; falls sits on outlet stream blk 356560775",
      "_coord": [
       -115.4619,
       50.173
@@ -7041,7 +7060,7 @@
    "splits": [
     {
      "id": "chuckwalla_river__fishing_boundary_signs_at_ten_mile_pool_200_m_downstream",
-     "label": "fishing boundary signs at Ten Mile Pool (200 m downstream)",
+     "label": "lower fishing boundary signs at Ten Mile Pool",
      "kind": "point",
      "confidence": "low",
      "anchor": {
@@ -7055,7 +7074,7 @@
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "[2026-08-12 user-pin: Ten Mile Pool 51.77336,-127.19308; signs bracket the pool 200 m d/s / 100 m u/s. aka Canyon Pool / \"G spot\" — not confirmed = Ten Mile Pool but likely the old name (per docs).]",
+     "_note": "T1803. OWNER 2026-12-23 (findings page, r5-chuckwalla, asked \"Should the words say between the signs at Ten Mile Pool?\"): \"yes\". BOOK (Region 5, printed p.44): \"No Fishing between fishing boundary signs at Ten Mile Pool\". Only the label changed; it said \"(200 m downstream)\", counted from the pool, which read as counted from the signs. FOR: a 1978 B.C. steelhead report (https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=7431): \"At mile 10 of the logging access road, the river narrows and forms a long, extremely deep pool known as the \"10 Mile Hole\"\", \"it has been closed to angling\", with cascades just above it, as here. AGAINST: no source gives the place of the signs. MEASURED: 13,331 m up the river's FWA line; on the air photo the pool ends at about 13,392 m, 61 m above it. WHY THIS POINT: the whole pool is inside. ALTERNATIVE: the lower end of the pool, 13,392 m (-127.1933, 51.77214). HOW SURE: medium. BEFORE: [2026-08-12 user-pin: Ten Mile Pool 51.77336,-127.19308; signs bracket the pool 200 m d/s / 100 m u/s. aka Canyon Pool / \"G spot\" — not confirmed = Ten Mile Pool but likely the old name (per docs).]",
      "_coord": [
       -127.19308,
       51.77336
@@ -7064,7 +7083,7 @@
     },
     {
      "id": "chuckwalla_river__fishing_boundary_signs_at_ten_mile_pool_100_m_upstream",
-     "label": "fishing boundary signs at Ten Mile Pool (100 m upstream)",
+     "label": "upper fishing boundary signs at Ten Mile Pool",
      "kind": "point",
      "confidence": "low",
      "anchor": {
@@ -7078,7 +7097,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[2026-08-12 user-pin: Ten Mile Pool 51.77336,-127.19308; signs bracket the pool 200 m d/s / 100 m u/s. aka Canyon Pool / \"G spot\" — not confirmed = Ten Mile Pool but likely the old name (per docs).]",
+     "_note": "T1803. OWNER 2026-12-23 (findings page, r5-chuckwalla, asked \"Should the words say between the signs at Ten Mile Pool?\"): \"yes\". BOOK (Region 5, printed p.44): \"No Fishing between fishing boundary signs at Ten Mile Pool\". Only the label changed; it said \"(100 m upstream)\", counted from the pool, which read as counted from the signs. FOR: a 1978 B.C. steelhead report (https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=7431): \"At mile 10 of the logging access road, the river narrows and forms a long, extremely deep pool known as the \"10 Mile Hole\"\", \"it has been closed to angling\", with cascades just above it, as here. AGAINST: no source gives the place of the signs. MEASURED: 13,632 m up the river's FWA line; on the air photo the pool begins at about 13,593 m, 39 m below it. WHY THIS POINT: the whole pool is inside. ALTERNATIVE: the top of the pool, 13,593 m (-127.19272, 51.77386). HOW SURE: medium. BEFORE: [2026-08-12 user-pin: Ten Mile Pool 51.77336,-127.19308; signs bracket the pool 200 m d/s / 100 m u/s. aka Canyon Pool / \"G spot\" — not confirmed = Ten Mile Pool but likely the old name (per docs).]",
      "_coord": [
       -127.19308,
       51.77336
@@ -9300,7 +9319,7 @@
    "splits": [
     {
      "id": "chichouyenily_creek__signs_400_m_above_williston_lake",
-     "label": "fishing boundary signs near the mouth (400 m above Williston Lake)",
+     "label": "fishing boundary signs near the mouth",
      "kind": "lake",
      "anchor": {
       "type": "lake",
@@ -9309,7 +9328,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[curated 2026-08-10 signs/other batch] [base=mouth +400m u/s -> 55.34138,-123.20916; closure d/s to mouth] [datum-fix 2026-08-29] Was a point anchor on the curated 'mouth' coord + 400 m upstream. That coord sits at the FWA line's measure-0 end, which for a Williston Lake tributary is inside the LAKE — the line runs on through the lake, and the creek only leaves the shoreline thousands of metres up. The cut therefore landed in open water with no stream piece to cut, was dropped, and no item ever carried the boundary; the rule's locator stayed unresolved. Re-anchored to the Williston Lake polygon boundary + 400 m upstream, which is what 'signs near its mouth' means. Old coord kept in _coord as provenance. [2026-09-11] Re-anchored from Williston Lake's original waterbody (328961697) to 'Williston Lake — Zone A' (-18). The lake is now cut into its four named waters, so the polygon this creek's mouth meets is Zone A's — the original key bounds nothing on this creek any more and the split stopped resolving. The creek's mouth is inside Zone A and 23-32 km from the next nearest part, so there is nothing ambiguous about which. [split-name audit 2026-10-26] renamed from `chichouyenily_creek__fishing_boundary_signs_near_its_mouth_400_m_upstream` / \"fishing boundary signs near its mouth (400 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "T1803. OWNER 2026-12-23 (findings page, r7a-chichouyenily, asked \"Should we keep the spot on Chichouyenily Creek for now but stop telling anglers the signs are 400 m up?\"): \"yes\". BOOK (Zone 7A, printed p.59): \"Exempt from spring closure; also EXEMPT from bait ban downstream of fishing boundary signs near its mouth\". Only the label changed; it said \"(400 m above Williston Lake)\", our own number. On May 1 bait is allowed below the point and banned above it. FOR: the book has the signs near the mouth, and the mouth is the edge of Williston Lake. AGAINST: no source gives the place of the signs or a distance. WHY THIS POINT: a placeholder 400 m up from the lake's edge until someone reads the signs. ALTERNATIVES: none found. HOW SURE: low. BEFORE: [curated 2026-08-10 signs/other batch] [base=mouth +400m u/s -> 55.34138,-123.20916; closure d/s to mouth] [datum-fix 2026-08-29] Was a point anchor on the curated 'mouth' coord + 400 m upstream. That coord sits at the FWA line's measure-0 end, which for a Williston Lake tributary is inside the LAKE — the line runs on through the lake, and the creek only leaves the shoreline thousands of metres up. The cut therefore landed in open water with no stream piece to cut, was dropped, and no item ever carried the boundary; the rule's locator stayed unresolved. Re-anchored to the Williston Lake polygon boundary + 400 m upstream, which is what 'signs near its mouth' means. Old coord kept in _coord as provenance. [2026-09-11] Re-anchored from Williston Lake's original waterbody (328961697) to 'Williston Lake — Zone A' (-18). The lake is now cut into its four named waters, so the polygon this creek's mouth meets is Zone A's — the original key bounds nothing on this creek any more and the split stopped resolving. The creek's mouth is inside Zone A and 23-32 km from the next nearest part, so there is nothing ambiguous about which. [split-name audit 2026-10-26] renamed from `chichouyenily_creek__fishing_boundary_signs_near_its_mouth_400_m_upstream` / \"fishing boundary signs near its mouth (400 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
       -123.21401,
       55.33908
@@ -9741,7 +9760,7 @@
    "splits": [
     {
      "id": "weston_creek__signs_400_m_above_williston_lake",
-     "label": "fishing boundary signs near the mouth (400 m above Williston Lake)",
+     "label": "fishing boundary signs near the mouth",
      "kind": "lake",
      "anchor": {
       "type": "lake",
@@ -9750,7 +9769,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[curated 2026-08-10 signs/other batch] [base=mouth +400m u/s -> 55.80973,-123.75827; closure d/s to mouth] [datum-fix 2026-08-29] Was a point anchor on the curated 'mouth' coord + 400 m upstream. That coord sits at the FWA line's measure-0 end, which for a Williston Lake tributary is inside the LAKE — the line runs on through the lake, and the creek only leaves the shoreline thousands of metres up. The cut therefore landed in open water with no stream piece to cut, was dropped, and no item ever carried the boundary; the rule's locator stayed unresolved. Re-anchored to the Williston Lake polygon boundary + 400 m upstream, which is what 'signs near its mouth' means. Old coord kept in _coord as provenance. [2026-09-11] Re-anchored from Williston Lake's original waterbody (328961697) to 'Williston Lake — Zone A' (-18). The lake is now cut into its four named waters, so the polygon this creek's mouth meets is Zone A's — the original key bounds nothing on this creek any more and the split stopped resolving. The creek's mouth is inside Zone A and 23-32 km from the next nearest part, so there is nothing ambiguous about which. [split-name audit 2026-10-26] renamed from `weston_creek__signs_near_its_mouth_400_m_upstream` / \"signs near its mouth (400 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "T1803. OWNER 2026-12-23 (findings page, r7a-weston, asked \"Should we keep the spot on Weston Creek for now but stop telling anglers the signs are 400 m up?\"): \"yes\". BOOK (Zone 7A, printed p.61): \"Exempt from spring closure downstream of signs near its mouth\". Only the label changed; it said \"(400 m above Williston Lake)\", our own number. On May 1 the creek is open below the point and closed above it. FOR: the book has the signs near the mouth, and the mouth is the edge of Williston Lake. AGAINST: no source gives the place of the signs or a distance. WHY THIS POINT: a placeholder 400 m up from the lake's edge until someone reads the signs. ALTERNATIVES: none found. HOW SURE: low. BEFORE: [curated 2026-08-10 signs/other batch] [base=mouth +400m u/s -> 55.80973,-123.75827; closure d/s to mouth] [datum-fix 2026-08-29] Was a point anchor on the curated 'mouth' coord + 400 m upstream. That coord sits at the FWA line's measure-0 end, which for a Williston Lake tributary is inside the LAKE — the line runs on through the lake, and the creek only leaves the shoreline thousands of metres up. The cut therefore landed in open water with no stream piece to cut, was dropped, and no item ever carried the boundary; the rule's locator stayed unresolved. Re-anchored to the Williston Lake polygon boundary + 400 m upstream, which is what 'signs near its mouth' means. Old coord kept in _coord as provenance. [2026-09-11] Re-anchored from Williston Lake's original waterbody (328961697) to 'Williston Lake — Zone A' (-18). The lake is now cut into its four named waters, so the polygon this creek's mouth meets is Zone A's — the original key bounds nothing on this creek any more and the split stopped resolving. The creek's mouth is inside Zone A and 23-32 km from the next nearest part, so there is nothing ambiguous about which. [split-name audit 2026-10-26] renamed from `weston_creek__signs_near_its_mouth_400_m_upstream` / \"signs near its mouth (400 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
       -123.76351,
       55.80768

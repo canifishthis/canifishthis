@@ -2341,7 +2341,7 @@
       {
        "op": "between",
        "splits": [
-        "columbia_river__fairmont",
+        "columbia_river__mud_lake",
         "columbia_river__columbia_lake"
        ]
       }
@@ -2355,10 +2355,14 @@
      "level": "unpowered",
      "extents": [
       {
-       "op": "whole"
+       "op": "between",
+       "splits": [
+        "columbia_river__columbia_lake",
+        "gauge__08NB005"
+       ]
       }
      ],
-     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): 'wetlands' is not a bindable area id in this item's boundary menu",
+     "review_reason": "Held on Columbia Lake to Donald as an undrawn part (a note, never coloured by it): no layer draws these wetlands. T1803, owner 2026-12-23 (findings page, r4-columbia-wetlands): \"yes\" to \"Should the wetlands note show only between Columbia Lake and Donald?\"",
      "undrawn_part": "in wetlands"
     },
     {
@@ -14871,7 +14875,8 @@
         "wigwam_river__wigwam_km42_ram_fsr"
        ]
       }
-     ]
+     ],
+     "extent_text": "upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn (Ram) Forest Service Road"
     },
     {
      "rule_id": "wigwam_river_upstream_km42.r2",
@@ -14889,7 +14894,8 @@
         "wigwam_river__wigwam_km42_ram_fsr"
        ]
       }
-     ]
+     ],
+     "extent_text": "upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn (Ram) Forest Service Road"
     },
     {
      "rule_id": "wigwam_river_upstream_km42.r3",
@@ -14910,7 +14916,8 @@
         "wigwam_river__wigwam_km42_ram_fsr"
        ]
       }
-     ]
+     ],
+     "extent_text": "upstream of the Forest Service recreation site adjacent to km 42 on the Bighorn (Ram) Forest Service Road"
     }
    ],
    "licensing": [

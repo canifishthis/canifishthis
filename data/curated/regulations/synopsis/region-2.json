@@ -3528,8 +3528,21 @@
       {
        "op": "whole",
        "item_id": "gnis:13499"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355994562"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355992187"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355991777"
       }
-     ]
+     ],
+     "review_reason": "T1803, owner 2026-12-23 (findings page, r2-fraser-side-channels): \"yes\" to \"Should these Fraser side channels get the same sturgeon bait line and boat line as the main river?\": the Herrling, Seabird Island and small Jesperson side channels, as in r3 and r4"
     },
     {
      "rule_id": "fraser_river_upstream_of_mission.r2",
@@ -3694,8 +3707,21 @@
       {
        "op": "whole",
        "item_id": "gnis:13499"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355994562"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355992187"
+      },
+      {
+       "op": "whole",
+       "item_id": "blk:355991777"
       }
-     ]
+     ],
+     "review_reason": "T1803, owner 2026-12-23 (findings page, r2-fraser-side-channels): \"yes\" to \"Should these Fraser side channels get the same sturgeon bait line and boat line as the main river?\": the Herrling, Seabird Island and small Jesperson side channels, as in r3 and r4"
     }
    ]
   },
@@ -9888,7 +9914,7 @@
        "item_id": "wsc:100-046202-028692"
       }
      ],
-     "extent_text": "in the Northrop Spawning Channel, from the intake downstream to where the channel joins the Stave River main",
+     "extent_text": "in the Northrop Spawning Channel, from the intake downstream to where the channel joins the Stave River main, including its tributaries containing the fishway",
      "includes_tributaries": true
     }
    ]

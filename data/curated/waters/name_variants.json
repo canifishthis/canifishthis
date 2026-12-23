@@ -1054,7 +1054,7 @@
     "note": "Unnamed lake at the head of San Juan River. BC Lakes Database survey_id 1155: 'A RECONNAISSANCE SURVEY OF PETE'S POND'. Regulation MU 1-3.; REGION 1 - Vancouver Island; MU 1-3"
    },
    {
-    "name": "PETE'S POND *",
+    "name": "PETE'S POND",
     "source": "bathymetry",
     "note": ""
    }
@@ -10049,7 +10049,7 @@
   },
   "names": [
    {
-    "name": "SHOAL LAKES (#2*)",
+    "name": "SHOAL LAKES (#2)",
     "source": "bathymetry",
     "note": ""
    }
@@ -11304,7 +11304,7 @@
   },
   "names": [
    {
-    "name": "LITTLE CALAIS LAKE*",
+    "name": "LITTLE CALAIS LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -11853,7 +11853,7 @@
   },
   "names": [
    {
-    "name": "LE MORAY LAKES (#1*)",
+    "name": "LE MORAY LAKES (#1)",
     "source": "bathymetry",
     "note": ""
    }
@@ -12787,7 +12787,7 @@
   },
   "names": [
    {
-    "name": "RAMSAY ARM LAKE *",
+    "name": "RAMSAY ARM LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -28464,7 +28464,7 @@
     "note": ""
    },
    {
-    "name": "LOWER FROG LAKE*",
+    "name": "LOWER FROG LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -28483,7 +28483,7 @@
     "note": ""
    },
    {
-    "name": "UPPER FROG LAKE *",
+    "name": "UPPER FROG LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -28497,7 +28497,7 @@
   },
   "names": [
    {
-    "name": "SOUTH GATAGA LAKE NO. 2 *",
+    "name": "SOUTH GATAGA LAKE NO. 2",
     "source": "bathymetry",
     "note": ""
    },
@@ -37248,7 +37248,7 @@
   },
   "names": [
    {
-    "name": "BOY LAKE *",
+    "name": "BOY LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -38245,7 +38245,7 @@
   },
   "names": [
    {
-    "name": "FOWL CREEK LAKE NO. 3 *",
+    "name": "FOWL CREEK LAKE NO. 3",
     "source": "bathymetry",
     "note": ""
    },
@@ -38283,7 +38283,7 @@
   },
   "names": [
    {
-    "name": "CHAIN LAKE NO. 2 *",
+    "name": "CHAIN LAKE NO. 2",
     "source": "bathymetry",
     "note": ""
    }
@@ -38330,7 +38330,7 @@
   },
   "names": [
    {
-    "name": "FOWL CREEK LAKE NO. 2*",
+    "name": "FOWL CREEK LAKE NO. 2",
     "source": "bathymetry",
     "note": ""
    },
@@ -38626,7 +38626,7 @@
   },
   "names": [
    {
-    "name": "FOWL CREEK LAKE NO. 1*",
+    "name": "FOWL CREEK LAKE NO. 1",
     "source": "bathymetry",
     "note": ""
    }
@@ -44297,7 +44297,7 @@
     "note": ""
    },
    {
-    "name": "LOWER TUCHODI LAKE*",
+    "name": "LOWER TUCHODI LAKE",
     "source": "stocking",
     "note": ""
    },
@@ -44591,7 +44591,7 @@
   },
   "names": [
    {
-    "name": "WEST EVERETT LAKE *",
+    "name": "WEST EVERETT LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -46928,7 +46928,7 @@
   },
   "names": [
    {
-    "name": "WENTWORTH LAKE*",
+    "name": "WENTWORTH LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -48935,7 +48935,7 @@
   },
   "names": [
    {
-    "name": "HOWIE BOWLETT LAKE*",
+    "name": "HOWIE BOWLETT LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -51504,7 +51504,7 @@
   },
   "names": [
    {
-    "name": "DINA LAKE (#6*)",
+    "name": "DINA LAKE (#6)",
     "source": "bathymetry",
     "note": ""
    },
@@ -51609,7 +51609,7 @@
     "note": ""
    },
    {
-    "name": "DINA LAKES (#7*)",
+    "name": "DINA LAKES (#7)",
     "source": "bathymetry",
     "note": ""
    }
@@ -52664,7 +52664,7 @@
   },
   "names": [
    {
-    "name": "LITTLE CARBON LAKE*",
+    "name": "LITTLE CARBON LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -52721,7 +52721,7 @@
     "note": ""
    },
    {
-    "name": "SNOW LAKE *",
+    "name": "SNOW LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -52758,7 +52758,7 @@
   },
   "names": [
    {
-    "name": "GRIZZLY LAKE *",
+    "name": "GRIZZLY LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -52896,7 +52896,7 @@
   },
   "names": [
    {
-    "name": "WOLF LAKE *",
+    "name": "WOLF LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -55346,7 +55346,7 @@
   },
   "names": [
    {
-    "name": "BURNT OUT LAKE*",
+    "name": "BURNT OUT LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -62412,7 +62412,7 @@
   },
   "names": [
    {
-    "name": "JANE LAKE*",
+    "name": "JANE LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -65731,7 +65731,7 @@
   },
   "names": [
    {
-    "name": "ESTERO #1 LAKE *",
+    "name": "ESTERO #1 LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -65745,7 +65745,7 @@
   },
   "names": [
    {
-    "name": "FREDERICK ARM LAKE *",
+    "name": "FREDERICK ARM LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -66955,7 +66955,7 @@
   },
   "names": [
    {
-    "name": "DUHU LAKE*",
+    "name": "DUHU LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -67003,7 +67003,7 @@
   },
   "names": [
    {
-    "name": "FIT LAKE*",
+    "name": "FIT LAKE",
     "source": "bathymetry",
     "note": ""
    },
@@ -71717,7 +71717,7 @@
     "note": ""
    },
    {
-    "name": "UPPER FROG LAKE *",
+    "name": "UPPER FROG LAKE",
     "source": "bathymetry",
     "note": ""
    }
@@ -71873,7 +71873,7 @@
   },
   "names": [
    {
-    "name": "SOUTH GATAGA LAKE NO. #3 *",
+    "name": "SOUTH GATAGA LAKE NO. #3",
     "source": "bathymetry",
     "note": ""
    },
