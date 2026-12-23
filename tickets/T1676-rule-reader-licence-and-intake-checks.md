@@ -6,7 +6,7 @@ Status: IN PROGRESS — built; waits for the review, its PR and the data build
 |---|---|---|---|---|
 | T1676 | Rule reader, licence unit, place names, intake checks | IN PROGRESS | — | review, the PR, an atlas and data build on the Mac |
 
-Release: next release
+Release: this release
 Affects: data
 
 Source: the bug hunt of 2026-12-22 (`isbug.json` on the findings page). Dawson answered yes to each ref below. All of it runs in

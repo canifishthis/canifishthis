@@ -39,6 +39,7 @@ Elk lakes, by the audit's estimate. Another classified river with a head lake ma
 follows from the same answer. List them with their length, and show Dawson if it is much more than 7,000 km. Cameron Creek (Mitchell)
 may gain the "including Cameron Cr." rules. Must NOT move: Mobbs Creek (Lardeau), Sitkatapa Creek (Burnt Bridge), Holt, Hemmingsen, North White, Macleod, and the
 class of Limonite Creek and Brittany Creek.
+T1676, in the same pull request, moves the licence unit of Limonite Creek (to Zymoetz B) and of Sitkatapa Creek on purpose.
 
 If any other creek moves, stop and read its row's words before going on. Goes in the one data build with T1675, T1676, T1751 and PRs 1141
 and 1224; whichever of these merges later settles POLICY_VERSION and the RULINGS numbers.
