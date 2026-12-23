@@ -17,7 +17,7 @@ middle of one named lake in four opened another water, with that water's rules: 
 on its middle opened Fitzsimmons Creek, open.
 
 ## What changed
-`pickSection`: with a stream and a lake in the box, the nearer one wins. Both are asked at 2 px, then 6 px, then 12 px; at the same
+`pickSection`: with a stream and a lake in the box, the nearer one wins (told apart up to 6 px from the finger). Both are asked at 2 px, then 6 px, then 12 px; at the same
 distance the stream wins, so a creek still opens over a lake when the finger is on its line. A marsh (wetland) still yields to any stream
 in the box, as before: creeks run through marshes.
 

@@ -67,9 +67,10 @@ export async function pickSection(
   if (!held.length) return null;
   if (held.reduce((n, h) => n + h.waters, 0) > 1)
     for (const r of TAP_RINGS)
-      for (const { g } of held) {
-        const id = firstSection((await query(tapRing(x, y, r), g)) ?? []);
-        if (id !== null) return { layer: g.as, id };
+      // the groups of one ring are asked together (the phone's bridge answers each in turn), and read in order: a stream first
+      for (const [i, hits] of (await Promise.all(held.map(({ g }) => query(tapRing(x, y, r), g)))).entries()) {
+        const id = firstSection(hits ?? []);
+        if (id !== null) return { layer: held[i]!.g.as, id };
       }
   return { layer: held[0]!.g.as, id: held[0]!.first };
 }
