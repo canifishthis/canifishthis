@@ -84,7 +84,7 @@ const placeMid = (b: readonly [number, number, number, number] | null | undefine
 
 export function DonorPanel({ palette, value, day, askedAt, at, theme, from, selected,
                              horizon = 0, onHorizon, onQuantity, chain: chainProp, standing,
-                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, place, holdKey, own }: {
+                             detail, chart, foot, sources, after, quantity, rankedIn, sides, count, waterLine, lineBox, place, holdKey, own }: {
   palette: Palette; value: PanelAnswer;
   /**
    * The quantity the answer is in, when the caller knows it (the conditions sheet: the one the map paints). Only the
@@ -144,6 +144,8 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
   count?: string | null;
   /** (T175) The water's own sections: the route map keeps their line at every zoom, opening no further out than it. */
   waterLine?: readonly SectionKey[];
+  /** (T1742) Where the water is: its line is read from the atlas file there. */
+  lineBox?: readonly [number, number, number, number] | null;
   /** (T581) What the block over the map holds its height for: the water and the day, never the quantity. */
   holdKey?: string;
   /** (T175) The water's box, framed with the gauges when no tap says where the reader is (`DonorViewOptions.place`). */
@@ -209,7 +211,7 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
       <DonorMap vm={map} at={at} theme={theme} palette={palette} toneOf={toneOf}
                 height={mapH}
                 highlight={chainProp ?? map.chain} selected={selected ?? null} standing={standing}
-                waterLine={waterLine?.length ? { sections: waterLine, at: from ?? placeMid(place) } : undefined} />
+                waterLine={waterLine?.length ? { sections: waterLine, at: from ?? placeMid(place), box: lineBox } : undefined} />
     </Block>
   ) : <View onLayout={onMapLayout} />;
 
