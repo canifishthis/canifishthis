@@ -71514,25 +71514,6 @@
  },
  {
   "target": {
-   "blks": [
-    "356570104"
-   ]
-  },
-  "reach": {
-   "from_m": 10128.194712797942,
-   "to_m": 20554.087482204424
-  },
-  "names": [
-   {
-    "name": "Seven Mile Reservoir",
-    "source": "override",
-    "note": "Dammed reach of Pend-d'Oreille River (gnis:4927). Display name only for users; the reg rows still reference the river and remain skip-ignored. Reach measures from split-cut section bounds, 2026-08-17. [Seven Mile Dam -> reservoir head]",
-    "display": true
-   }
-  ]
- },
- {
-  "target": {
    "wbks": [
     "329262640"
    ]
@@ -73373,6 +73354,21 @@
     "source_ref": "https://a100.gov.bc.ca/pub/fidq/downloadBathymetricMap.do?filename=00153801.pdf",
     "reviewed_by": "owner",
     "reviewed_at": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "target": {
+   "wbks": [
+    "-28"
+   ]
+  },
+  "names": [
+   {
+    "name": "Seven Mile Reservoir",
+    "source": "override",
+    "display": true,
+    "note": "The added lake 26 (added_lakes.geojson) behind Seven Mile Dam on the Pend-d'Oreille River. The book's own name (Region 4, p.39). Owner 2026-12-23: a lake, as Waneta Reservoir. (T1754) It replaces the display reach of 2026-08-17 (blk 356570104, 10,128 to 20,554 m), the same water."
    }
   ]
  }
