@@ -779,16 +779,17 @@ async function pruneData(fs: ReleaseFs, old: Held, oldM: Manifest | null, keepSe
 
 /**
  * (T1590) THE STORE'S SWEEP, at each boot before any stage starts (`bootRelease`): every entry of `release/data/` that no
- * record names is deleted — what a stage stopped part way and never resumed left (its verified files, a `.part`, a
+ * record names, and (T1763) that `latest` does not name, is deleted — what a stage stopped part way and never resumed left (its verified files, a `.part`, a
  * `<sha>.dl` a kill left behind). A claim under way (`*.claim`, `*.claim.src`) is kept: the native claim resumes it. The records are `release/current`, `release/previous` and `release/refused`;
- * a stage in progress has none, and none can be in progress here (the boot starts its stage after this, and this runs in
+ * an update stopped part way that is still the newest goes on from its finished files, so without `latest` (no signal)
+ * nothing is swept, as `sweepMaps` has it; a stage in progress has no record, and none can be in progress here (the boot starts its stage after this, and this runs in
  * the install queue). A record that cannot be read: reported, and NOTHING deleted (what it names is not known). An entry
  * name that is not one plain segment is refused and reported. Without `fs.list`: no sweep.
  */
-export function sweepStore(fs: ReleaseFs): Promise<void> {
+export function sweepStore(fs: ReleaseFs, latest: Manifest | null): Promise<void> {
   return exclusively(async () => {
-    if (!fs.list) return;
-    const named = new Set<string>();
+    if (!fs.list || !latest) return;
+    const named = new Set(Object.values(withoutSlices(latest).files).map((e) => e.sha256));
     for (const path of [POINTER, PREVIOUS, REFUSED]) {
       try {
         const h = await readHeld(fs, path);

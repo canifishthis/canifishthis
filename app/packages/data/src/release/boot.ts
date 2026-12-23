@@ -594,9 +594,9 @@ export async function bootRelease(o: BootOptions): Promise<Booted> {
     await dev.fs.remove(PREVIOUS);
   }
 
-  // (T1590) what a stage stopped part way left in the store, that no record names: deleted before any stage starts (a
+  // (T1590) what a stage stopped part way left in the store, that no record and not the newest release names: deleted before any stage starts (a
   // record that cannot be read deletes nothing, said); a failure is reported and the boot goes on
-  await sweepStore(dev.fs).catch((e: unknown) => { reportFailure(e); });
+  await sweepStore(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
   // (T1697) and the map files of an update a newer release overtook
   await sweepMaps(dev.fs, latest).catch((e: unknown) => { reportFailure(e); });
 
