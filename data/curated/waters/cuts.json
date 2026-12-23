@@ -314,7 +314,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[owner 2026-11-11, T623 F2] the no-fishing water is Elk Falls down to the John Hart generating station (1.86 km below the falls); fly only starts at the station. Point = the river (blk 354154635) at 5644 m, beside the powerhouse (OSM node 13523318514, power=generator, 52 m off the line). It stood on the dam face (8504 m, [-125.33989, 50.04179]), 1.0 km ABOVE the falls, so the closure was on the wrong side of them. His tick was recorded as given 2026-11-20 (T623), but the move never reached this file.",
+     "_note": "[owner 2026-11-11, T623 F2] the no-fishing water is Elk Falls down to the John Hart generating station (1.86 km below the falls); fly only starts at the station. Point = the river (blk 354154635) at 5644 m, beside the powerhouse (OSM node 13523318514, power=generator, 52 m off the line). It stood on the dam face (8504 m, [-125.33989, 50.04179]), 1.0 km ABOVE the falls, so the closure was on the wrong side of them. His tick was recorded as given 2026-11-20 (T623), but the move never reached this file. [evidence, compiled 2026-12-23] FOR: the 2019 high-flow report (B.C. report 58091, https://a100.gov.bc.ca/pub/acat/documents/r58091/2_1582223289679_2217454964.pdf) maps 'John Hart Generating Station' on the river bank along 5627-5660 m (Map 1, PDF p.25) and says the water let past the dam meets 'the generation flows near the upstream end of First Island' (PDF p.40); OpenStreetMap node 13523318514 (https://www.openstreetmap.org/node/13523318514) power=generator, 51 m off the line. AGAINST: OpenStreetMap node 10208287925 puts the name on the underground station (about 6321 m), 278 m from the river.",
      "_coord": [
       -125.310574,
       50.044315
@@ -393,7 +393,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[owner 2026-11-11, T623 F9] the cleared power-line strip about 320 m above the Quinsam mouth. Point = the river (blk 354154635) at 4519 m (Quinsam mouth 4199 m), read from imagery. It stood at 5534 m ([-125.30918, 50.04401]), 1,332 m above the mouth, beside the generating station.",
+     "_note": "[owner 2026-11-11, T623 F9] the cleared power-line strip about 320 m above the Quinsam mouth. Point = the river (blk 354154635) at 4519 m (Quinsam mouth 4199 m), read from imagery. It stood at 5534 m ([-125.30918, 50.04401]), 1,332 m above the mouth, beside the generating station. [evidence, compiled 2026-12-23] FOR: a cleared strip comes down to the north bank here (air photo), 320 m above the Quinsam; a 1991 snorkel list has the 'run above powerline' next to the pump house run (B.C. report 14653, PDF p.12, https://a100.gov.bc.ca/pub/acat/public/viewReport.do?reportId=14653); a 1993 study has 'the portion of the river above the Quinsam designated a \"fly-fishing only\" zone' (B.C. report 14767, PDF p.15, https://a100.gov.bc.ca/pub/acat/documents/r14767/cr010_1218228584442_8e248a8d30d978ee68b65d474645bd42cbe358fe001e.pdf). AGAINST: no map or photo shows wires here; the strip ends at the Elk Falls Pumphouse, does not go on over the river, and holds a water pipe; the book's 'approximately 200 m' counted from the mouth is 4399 m, 120 m lower. The lines on today's maps cross at 5486 and 5533 m, beside the station.",
      "_coord": [
       -125.298018,
       50.038902
