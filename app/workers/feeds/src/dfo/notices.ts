@@ -11,7 +11,7 @@
 import { bcFields } from "../../../../packages/core/src/day";
 import { FEED_FORMATS } from "../../../../packages/core/src/feedFormats.generated";
 import type { IssueWater, Notice } from "./live";
-import { SPECIES } from "./salmon";
+import type { SPECIES } from "./salmon";
 import type { TypedRule } from "./typed";
 
 /** the issues' region of a notice: no page's slug, so a region page held, stale or not asked never hides the banner */
@@ -55,8 +55,9 @@ function day(v: unknown): v is string {
 /** registry ids, sorted, each once */
 const ids = (v: unknown): v is string[] => strs(v) && v.every((x, i) => ITEM_RE.test(x) && (i === 0 || v[i - 1]! < x));
 const PLACE_RE = /^[0-9][ab]?:[a-z0-9-]+:notice$/;
-/** the fish a notice may close: DFO's codes, or SA, all salmon */
-const FISH: readonly string[] = [...SPECIES, "SA"];
+/** the fish a notice may close: DFO's codes (the type holds it to all of `SPECIES`), or SA, all salmon. `salmon.ts` is read as
+ *  a type only: status.ts loads this file, and so does the test bed's crash stub, by Node's type stripping, which refuses it */
+const FISH = Object.keys({ CH: 1, CO: 1, SK: 1, PK: 1, CM: 1, SA: 1 } satisfies Record<(typeof SPECIES)[number] | "SA", 1>);
 /** some of `of`, each once */
 const someOf = (v: unknown, of: readonly string[]): v is string[] => strs(v) && v.every((x, i) => of.includes(x) && v.indexOf(x) === i);
 function isCloses(c: unknown, n: Partial<FisheryNotice>): boolean {
