@@ -1,13 +1,13 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 10:45Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 11:00Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. STOP: do not start before Dawson says so in the Mac chat.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
 
-1. All ready? In this order: #1135, #1141, #1224 (holds #1220), #1207, #1247 (T1645 step 2), fix/T1848-next-data-build-two (T1686 and T1848), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722),
+1. All ready? In this order: #1135, #1141, #1224 (holds #1220), #1207, #1247 (T1645 step 2), #1275 (T1686 and T1848), #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722),
    #1233 (built on #1181, so after it; only the city rows Dawson accepted), #1264 (T1832, Frog, Katherine, Redfern and Squirrel Lakes; if ready), and last #1268 (T1753 to T1755; if ready;
    at ac41f1e62 or newer: older ones reuse #1233's lake numbers). Must be in: #1135, #1181, #1233.
    Rides only if ready: #1260 (T1647, all 1,602 reserves from the federal map; atlas and tiles), after #1255 and before #1181. Its source file is job 9 in part B.
-   A late one of the others is left out. T1686/T1848 have no pull request yet.
+   A late one of the others is left out.
 2. The branch: `git fetch origin && git switch -c data/1-1-0 origin/main`, then `git merge --no-ff origin/<branch>` for each, in the order of 1. No squash.
    - Expected clashes: `app/packages/data/dev/mini-release` (#1141, #1181 and #1233 each cut it again): pick no side, it is cut again in step 3.
      `tickets/T1600-files/cloud-mac-checks.md`: keep the lines of both; `data/source/pins.json` (#1260): keep both sides' files; both sides also in `RULINGS.md` (#1255 and #1256; #1268 with #1141: rows K12 and K13).
@@ -24,6 +24,8 @@ READY means: code written, second review done, `ci ok` green on its last commit,
    `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts`.
    If #1271 is merged: `$P -m pipeline.runtiming.parse` (seconds; it is NOT the LLM parser) so run peaks and dates agree, and commit timing.json. It reads
    data/source/psf/run_timing/run-timing.html, which T1831 takes out of git: the copy must be back in its place first.
+   #1275: run the query in tickets/T1848-next-data-build-two.md on the bundle there is now. It finds two waters that flow into each other, where the build would stop late.
+   Expect only Meadow Creek and its Diversion. Any other pair: tell the cloud before you build.
 4. `scripts/fast-fail.sh`, then the full suites, Python and app: each pull request was only tested alone.
 5. Build beside the live one, atlas and tiles too:
    `scripts/heavy.sh next-build 50 -- .venv/bin/python -m pipeline build --side data/generated/side/next --atlas`
