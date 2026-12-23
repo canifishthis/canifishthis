@@ -10,6 +10,8 @@ it waits for no answer from the owner.
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), T1686, #1256 (T1675, T1657, T1751), #1255
    (T1676, T1752), #1181 (T1720 and T1722), and #1233 (the city rows he accepted; every city card is answered). What must be in: #1135,
    #1181 and #1233. The others go without if they are late. T1686 has no pull request seen yet.
+   Rides only if ready: T1647, all 1,602 reserves from the federal map (his pick "federal", December 23), after #1255. The Mac makes its
+   new source file first, as a job of its own.
 2. **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
    Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181 and #1233 each cut the mini release again
    (`app/packages/data/dev/mini-release`). Do not pick a side: cut it once more on this branch after the last merge. In
