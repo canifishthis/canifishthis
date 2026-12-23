@@ -16,7 +16,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { chartMarkLine, CHANGE_LEGEND, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
+import { chartMarkLine, CHANGE_LEGEND, CHANGE_WORDS, figureIn, CONDITIONS_WORDS, OTHER_QUANTITY_WORDS, readingRanked, standingRankedIn, waterReportWhere, dayLabel,
          regsDayLink, bcNow, conditionsSourcesOf, type ChartSpan, forecastDash, isForecastModel, NET_WORDS, pathPieces, soleModel } from "@app/core";
 import { openProbe, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import type { TileEndpoints } from "@app/map";
@@ -39,7 +39,7 @@ import { LoadingState } from "./LoadingState";
 import { usePaneReady } from "./shell/paneReveal";
 import { DonorPanel, donorTone, rampAt } from "./DonorPanel";
 import { MemberMap } from "./MemberMap";
-import { StationChart } from "./StationChart";
+import { About, StationChart } from "./StationChart";
 import { ViewSwipe, WaterViewsContext } from "./ViewSwipe";
 import { LABEL_SCALE, TYPE } from "./type";
 import { useCappedScale } from "./textScale";
@@ -480,6 +480,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
  */
 function ChangeBlock({ palette, change, colour }: { palette: Palette; change: ChangeVM; colour: string }) {
   const c = change.chart;
+  const brief = change.runs.some((r) => r.brief !== undefined);
   const H = 120;
   // (T1509) each model's thin line wears its own colour and dash (as the gauge chart's); a model with no colour of its own stays quiet
   const look = (m: string) => ({ colour: isForecastModel(m) ? palette.forecast[m] : palette.sub, dash: forecastDash(m) });
@@ -489,10 +490,8 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
   return (
     <View testID="change-block" style={{ gap: SPACE.s2 }}>
       {change.runs.map((r) => (
-        <Text key={r.model} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.line}</Text>
+        <Text key={r.model} style={{ ...TYPE.bodyStrong, color: palette.ink }}>{r.brief ?? r.line}</Text>
       ))}
-      {/* (T367) the models behind it, one quiet line */}
-      {change.models && <Text testID="change-models" style={{ ...TYPE.meta, color: palette.sub }}>{change.models}</Text>}
       {c && (
         <View testID="change-chart" aria-label={c.label} role="img">
           <View style={{ flexDirection: "row" }}>
@@ -542,14 +541,22 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
                   ) : (
                     <Svg width={26} height={6}><ModelStroke d="M0,3 L26,3" {...look(s.model)} /></Svg>
                   )}
-                  <Text style={{ ...TYPE.meta, color: palette.sub }}>{s.model}</Text>
+                  <Text style={{ ...TYPE.meta, color: palette.sub }}>{s.bold && c.series.length > 1 && !isForecastModel(s.model) ? CHANGE_WORDS.joined : s.model}</Text>
                 </View>
               ))}
             </View>
           )}
         </View>
       )}
-      {change.note && <Text style={{ ...TYPE.meta, color: palette.sub }}>{change.note}</Text>}
+      {/* (T1824, owner 2026-12-23) what the short line leaves out, in one fold: short whole sentences */}
+      {brief ? (
+        <About palette={palette} label={CHANGE_WORDS.more} testID="change-more">
+          {change.runs.flatMap((r) => r.more ?? []).map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
+        </About>
+      ) : <>
+        {change.models && <Text testID="change-models" style={{ ...TYPE.meta, color: palette.sub }}>{change.models}</Text>}
+        {change.note && <Text style={{ ...TYPE.meta, color: palette.sub }}>{change.note}</Text>}
+      </>}
       {change.caveat && (
         <Text testID="change-caveat" style={{ ...TYPE.body, color: palette.ink }}>{change.caveat}</Text>
       )}

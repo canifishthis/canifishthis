@@ -184,7 +184,7 @@ describe("the forecast in words: core's, from the publisher's change (T622 G9)",
     const m = cardModel("08MH001", "X", station(), NOW);
     expect(m.change).toBe("rises to 1.8× (Tue)");
     expect(m.change).toBe(changeShort(RISE, "2026-11-08"));
-    const steady = { ...RISE, dir: "steady" as const };
+    const steady = { ...RISE, dir: "steady" as const, peak: { ...RISE.peak, ratio: 1.1 } };
     expect(cardModel("08MH001", "X", station({ change: steady }), NOW).change).toBe("little change");
     const fall = { ...RISE, dir: "fall" as const, trough: { day: "2026-11-11", ratio: 0.6, value: 13, back: null } };
     expect(cardModel("08MH001", "X", station({ change: fall }), NOW).change).toBe("falls to 0.6× (Wed)");

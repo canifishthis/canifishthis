@@ -129,7 +129,7 @@ export function changeHeadline(ratio: number): string {
   return HEADLINE[changeKind(ratio)];
 }
 
-const round5 = (n: number) => Math.round(n / 5) * 5;
+export const round5 = (n: number) => Math.round(n / 5) * 5;
 
 /** "3×" — whole numbers to 20, then fives, and past a hundredfold no figure the model's own bounds would support. */
 function times(r: number): string {
@@ -173,7 +173,7 @@ export function changeDotLabel(ratio: number, lowWater = false): string {
 export const CHANGE_LOW_WATER_MARK = "low-water model";
 
 
-const dayNumber = (iso: string): number => {
+export const isoDayNumber = (iso: string): number => {
   const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
   return Date.UTC(y, m - 1, d) / 86_400_000;
 };
@@ -183,11 +183,11 @@ const dayNumber = (iso: string): number => {
  * "tomorrow", "Sat" within the week, "Sat 31 Oct" a week or more out (a weekday alone would be last week's or next).
  */
 export function changeDay(iso: string, today: string): string {
-  const n = dayNumber(iso) - dayNumber(today);
+  const n = isoDayNumber(iso) - isoDayNumber(today);
   if (n === 0) return "today";
   if (n === 1) return "tomorrow";
   const [, m, d] = iso.split("-").map(Number) as [number, number, number];
-  const wd = weekdayAbbr(new Date(dayNumber(iso) * 86_400_000).getUTCDay());
+  const wd = weekdayAbbr(new Date(isoDayNumber(iso) * 86_400_000).getUTCDay());
   return n > 1 && n < 7 ? wd : `${wd} ${d} ${monthAbbr(m - 1)}`;
 }
 
@@ -282,10 +282,10 @@ export function changeLowWaterNote(stations: readonly string[], all: boolean): s
 export function changeReachNote(c: SourceChange, today: string): string | null {
   if (c.models.length < 2) return null;
   const ends = c.models.map((m) => ({ m, day: c.reach[m] })).filter((e): e is { m: string; day: string } => !!e.day);
-  const last = Math.max(...ends.map((e) => dayNumber(e.day)));
-  const short = ends.filter((e) => dayNumber(e.day) < last);
+  const last = Math.max(...ends.map((e) => isoDayNumber(e.day)));
+  const short = ends.filter((e) => isoDayNumber(e.day) < last);
   if (!short.length) return null;
-  const rest = ends.filter((e) => dayNumber(e.day) === last).map((e) => e.m);
+  const rest = ends.filter((e) => isoDayNumber(e.day) === last).map((e) => e.m);
   return `${short.map((e) => `${e.m} runs to ${changeDay(e.day, today)}`).join("; ")}; after that, `
     + `${rest.join(" and ")} alone.`;
 }
@@ -330,6 +330,17 @@ function fallWords(e: ChangeEnd, today: string, last: string | undefined, tail =
 }
 
 /**
+ * (T1824) WHICH WAY A CHANGE IS SAID TO GO. The publisher calls a run `steady` until it moves by its own, wider limits; the page's headline
+ * ("Rising", `changeKind`) starts sooner. So a steady run whose end farthest from today is past the headline's limit is said by that end:
+ * one page said "Rising", and under it, of the same gauge, "Little change expected."
+ */
+export function saidDir(c: RunChange): RunChange["dir"] {
+  if (c.dir !== "steady") return c.dir;
+  const up = Math.log(c.peak.ratio) >= -Math.log(c.trough.ratio), kind = changeKind(up ? c.peak.ratio : c.trough.ratio);
+  return kind === "steady" ? "steady" : up ? "rise" : "fall";
+}
+
+/**
  * ONE MODEL'S EXPECTED CHANGE, as the panel says it, the model named first:
  *   "CLEVER: rises to about 23× today's flow on Mon (very high for the time of year), back down by Tue."
  *   "ELF: falls to about 60% of today's flow by Sun 1 Nov (low for the time of year)."
@@ -337,11 +348,12 @@ function fallWords(e: ChangeEnd, today: string, last: string | undefined, tail =
  * `today` is the reader's calendar day ("YYYY-MM-DD"); the run's days are the Centre's (Pacific).
  */
 export function changeLine(model: string | null, c: RunChange, today: string, stops?: Stops): string {
+  const dir = saidDir(c);
   const last = c.days.length ? c.days[c.days.length - 1]![0] : undefined;
-  const said = c.dir === "rise" ? riseWords(c.peak, today, last, true, stops)
-    : c.dir === "fall" ? fallWords(c.trough, today, last, true, stops)
-    : c.dir === "both"
-      ? (dayNumber(c.peak.day) <= dayNumber(c.trough.day)
+  const said = dir === "rise" ? riseWords(c.peak, today, last, true, stops)
+    : dir === "fall" ? fallWords(c.trough, today, last, true, stops)
+    : dir === "both"
+      ? (isoDayNumber(c.peak.day) <= isoDayNumber(c.trough.day)
         ? `${riseWords({ ...c.peak, back: null }, today, last, false)}, then ${fallWords(c.trough, today, last, true, stops)}`
         : `${fallWords({ ...c.trough, back: null }, today, last, false)}, then ${riseWords(c.peak, today, last, true, stops)}`)
       : "little change expected";
@@ -351,10 +363,11 @@ export function changeLine(model: string | null, c: RunChange, today: string, st
 
 /** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "little change". */
 export function changeShort(c: RunChange, today: string): string {
-  if (c.dir === "steady") return "little change";
-  const end = c.dir === "fall" ? c.trough : c.peak;
-  const verb = c.dir === "both" ? "rises then falls" : c.dir === "rise" ? "rises to" : "falls to";
-  return c.dir === "both" ? verb : `${verb} ${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
+  const dir = saidDir(c);
+  if (dir === "steady") return "little change";
+  const end = dir === "fall" ? c.trough : c.peak;
+  const verb = dir === "both" ? "rises then falls" : dir === "rise" ? "rises to" : "falls to";
+  return dir === "both" ? verb : `${verb} ${ratioShort(end.ratio)} (${changeDay(end.day, today)})`;
 }
 
 /**
