@@ -19,8 +19,8 @@
  * the count within `FIRST_BUDGET`; reaches too small to be in those tiles are then sought one
  * zoom deeper at a time, in a 3x3 block around the END they belong to (small water is at the
  * small end of a chain — the spot on a creek, or an upstream gauge on one), until found, z14,
- * or `MAX_TILES`. Decoded geometry is cached BY SECTION ID, so reopening a water reads no
- * tiles at all; raw tiles are cached too, bounded, for neighbouring routes.
+ * or `MAX_TILES`. Decoded geometry is cached BY SECTION ID when all of the section was read
+ * (T1741), and tiles are cached too, bounded: reopening a water reads no tile again.
  *
  * PURE APART FROM THE FETCH. Everything here takes a `TileSource`; `pmtilesSource` is the
  * one binding to the archive, and works wherever `fetch` does — the same helper for the web
@@ -30,7 +30,7 @@ import { reportFailure, now as clockNow } from "@app/core";
 import type { SectionKey } from "@app/core";
 import { PMTiles, type DecompressFunc } from "pmtiles";
 import { openPMTiles } from "./archive-source";
-import { decodeTile, type TileLayer } from "./mvt";
+import { decodeTile, type PropFeature, type PropLayer } from "./mvt";
 import { perSectionLayers } from "./sections";
 
 export type LonLat = { lon: number; lat: number };
@@ -224,28 +224,46 @@ export interface SectionShape {
   z: number;
 }
 
-/** The wanted features of one decoded tile, clipped to the tile and projected. */
-export function shapesIn(layers: readonly TileLayer[], z: number, x: number, y: number):
-    Map<number, SectionShape> {
-  const out = new Map<number, SectionShape>();
+/** One tile's part of a section, and the neighbour tiles ("z/x/y") it runs on into: its line or area meets that side. */
+interface TileShape extends SectionShape {
+  on: Set<string>;
+  /** (T1742) the source-layer and the properties of the feature it is drawn by */
+  layer: string;
+  props: PropFeature["props"];
+}
+
+/** Within this of a tile's side (tile units) a clipped point is on it: the clip's own rounding, far under one unit. */
+const SIDE_EPS = 1e-6;
+
+/** The features of one decoded tile, clipped to the tile and projected. */
+function shapesIn(layers: readonly PropLayer[], z: number, x: number, y: number): Map<number, TileShape> {
+  const out = new Map<number, TileShape>();
   for (const l of layers)
     for (const f of l.features) {
       if (f.id === null || f.type === 1) continue;
-      const s = out.get(f.id) ?? { lines: [], areas: [], z };
+      const s = out.get(f.id) ?? { lines: [], areas: [], z, on: new Set<string>(), layer: l.name, props: f.props };
+      const place = (pts: readonly Pt[]) => pts.map((p) => {
+        if (p[0] <= SIDE_EPS) s.on.add(`${z}/${x - 1}/${y}`);
+        if (p[0] >= l.extent - SIDE_EPS) s.on.add(`${z}/${x + 1}/${y}`);
+        if (p[1] <= SIDE_EPS) s.on.add(`${z}/${x}/${y - 1}`);
+        if (p[1] >= l.extent - SIDE_EPS) s.on.add(`${z}/${x}/${y + 1}`);
+        return project(z, x, y, l.extent, p);
+      });
       if (f.type === 2) {
+        if (s.layer !== l.name) { s.layer = l.name; s.props = f.props; }   // a canal has a polygon and a line: its line is what is lit
         for (const ln of f.rings)
           for (const piece of clipLine(ln, l.extent))
-            s.lines.push(piece.map((p) => project(z, x, y, l.extent, p)));
+            s.lines.push(place(piece));
       } else {
         let poly: Pt[][] | null = null;
         for (const ring of f.rings) {
           const exterior = ringArea(ring) > 0 || poly === null;
           const clipped = clipRing(ring, l.extent);
           if (exterior) {
-            poly = clipped.length ? [clipped.map((p) => project(z, x, y, l.extent, p))] : null;
+            poly = clipped.length ? [place(clipped)] : null;
             if (poly) s.areas.push(poly);
           } else if (poly && clipped.length) {
-            poly.push(clipped.map((p) => project(z, x, y, l.extent, p)));
+            poly.push(place(clipped));
           }
         }
       }
@@ -282,10 +300,11 @@ export class Lru<K, V> {
 }
 
 /** One tile's sections, by id. */
-type TileShapes = Map<number, SectionShape>;
+type TileShapes = Map<number, TileShape>;
 
 /** Per archive: sections by id, and tiles by z/x/y. */
 export interface TraceCache {
+  /** WHOLE sections only (T1741): a reader takes what is here as all of the section. */
   sections: Lru<number, SectionShape>;
   /** `null`: the read failed (T1680), which is not the same as a tile with nothing in it. */
   tiles: Lru<string, Promise<TileShapes | null>>;
@@ -305,19 +324,46 @@ export interface TraceRead {
   asked: string[];
 }
 
+/** One archive's tiles as their sections' shapes, each kept for the next read (`TraceCache.tiles`); null: the tile did not come. */
+function tileReader(src: TileSource, kept: TraceCache["tiles"]) {
+  let fetched = 0;
+  const read = (z: number, x: number, y: number): Promise<TileShapes | null> => {
+    const key = `${z}/${x}/${y}`;
+    let p = kept.get(key);
+    if (!p) {
+      fetched++;
+      // ALL route-layer features with an id are kept, not only the ones
+      // wanted now: the next route opened nearby asks for different ids from the same tile.
+      p = src.tile(z, x, y).then((b): TileShapes | null =>
+        (b ? shapesIn(decodeTile(b, TRACE_LAYERS, () => true), z, x, y) : new Map()))
+        .catch((e: unknown) => {
+          // (T368) a failed tile is REPORTED (unless offline) and NOT kept: the next read asks for it again
+          reportFailure(e);
+          if (kept.get(key) === p) kept.delete(key);
+          return null;
+        });
+      kept.set(key, p);
+    }
+    return p;
+  };
+  return { read, fetched: () => fetched };
+}
+
 /**
  * THE ONE TILE READ both overlays make (the route, T831; the Info card's stream map, T1332): the wanted sections' shapes,
  * cached ones answered without a tile, each tile read once per request and kept for the next (`TraceCache`), at most
  * `max` tiles. `read(tiles)` reads those tiles for the sections still missing; a deeper zoom never replaces one found.
  */
 function shapeReader(wanted: ReadonlySet<number>, src: TileSource, cache: TraceCache, max: number) {
+  const reader = tileReader(src, cache.tiles);
   const shapes = new Map<number, SectionShape>();
   for (const id of wanted) {
     const hit = cache.sections.get(id);
     if (hit) shapes.set(id, hit);
   }
+  /** (T1741) the tiles each section found by this read runs on into, at the zoom its shape is of */
+  const on = new Map<number, Set<string>>();
   const asked: string[] = [];
-  let fetched = 0;
   /** (T1680) a tile this read asked for did not come: what was found may lack a piece */
   let holed = false;
   const missingNow = () => [...wanted].filter((id) => !shapes.has(id));
@@ -327,40 +373,32 @@ function shapeReader(wanted: ReadonlySet<number>, src: TileSource, cache: TraceC
       .slice(0, Math.max(0, max - seen.size));
     for (const [z, x, y] of fresh) seen.add(`${z}/${x}/${y}`);
     const want = new Set(missingNow());
-    const got = await Promise.all(fresh.map(([z, x, y]) => {
-      const key = `${z}/${x}/${y}`;
-      asked.push(key);
-      let p = cache.tiles.get(key);
-      if (!p) {
-        fetched++;
-        // ALL route-layer features with an id are kept for the tile cache, not only the ones
-        // wanted now: the next route opened nearby asks for different ids from the same tile.
-        p = src.tile(z, x, y).then((b): TileShapes | null =>
-          (b ? shapesIn(decodeTile(b, TRACE_LAYERS, () => true), z, x, y) : new Map()))
-          .catch((e: unknown) => {
-            // (T368) a failed tile is REPORTED (unless offline) and NOT kept: the next trace asks for it again
-            reportFailure(e);
-            if (cache.tiles.get(key) === p) cache.tiles.delete(key);
-            return null;
-          });
-        cache.tiles.set(key, p);
-      }
-      return p;
-    }));
+    asked.push(...fresh.map((t) => t.join("/")));
+    const got = await Promise.all(fresh.map((t) => reader.read(...t)));
     for (const m of got) {
       if (m === null) { holed = true; continue; }
       for (const [id, s] of m) {
         if (!want.has(id)) continue;
         const had = shapes.get(id);
-        if (!had || had.z < s.z) shapes.set(id, { lines: [...s.lines], areas: [...s.areas], z: s.z });
-        else if (had.z === s.z) { had.lines.push(...s.lines); had.areas.push(...s.areas); }
+        if (!had || had.z < s.z) {
+          shapes.set(id, { lines: [...s.lines], areas: [...s.areas], z: s.z });
+          on.set(id, new Set(s.on));
+        } else if (had.z === s.z) {
+          had.lines.push(...s.lines); had.areas.push(...s.areas);
+          for (const k of s.on) on.get(id)!.add(k);
+        }
       }
     }
   };
   const done = (): TraceRead => {
     // (T1680) a line read with a tile missing is drawn now but not kept: kept, its gap outlived the lost signal
-    if (!holed) for (const [id, sh] of shapes) cache.sections.set(id, sh);
-    return { shapes, missing: missingNow(), fetched, asked };
+    // (T1741) nor is a section that runs on into a tile this read never asked for: a route reads only near its spot and gauge,
+    // and the piece it kept was then drawn as the whole river on Facts (Chehalis River, a gap up to the lake)
+    if (!holed) for (const [id, sh] of shapes) {
+      const next = on.get(id);   // none: it came from the cache, whole
+      if (!next || [...next].every((k) => seen.has(k))) cache.sections.set(id, sh);
+    }
+    return { shapes, missing: missingNow(), fetched: reader.fetched(), asked };
   };
   return { read, missingNow, seen, done };
 }
@@ -430,6 +468,61 @@ export async function readSections(ids: readonly number[], box: Bbox, src: TileS
     await read(tiles);
   }
   return done();
+}
+
+/** (T1742) One section of an open water as the archive has it: its shape and properties, and the zoom the map draws it from. */
+export interface WaterPiece { id: number; layer: string; props: PropFeature["props"]; lines: Pt[][]; areas: Pt[][][]; z: number; from: number }
+
+/** The first tiles of a water's read: a box in 4 tiles is about one screen of the map that frames it, so its detail is the screen's. */
+export const WATER_FIRST = 4;
+/** The tiles a water's read may ask for on its way to the sections too small for the first ones. */
+export const WATER_MAX = 32;
+/** And the tiles of the archive's top zoom it may ask for when no zoom above had any of the water: a small creek's box, whole. */
+export const WATER_DEEP = 96;
+/** The atlas's first zoom. */
+const ATLAS_MIN_Z = 4;
+
+/**
+ * (T1742) THE OPEN WATER, READ FROM THE ARCHIVE ITSELF: its sections by id inside its own box, wherever the map looks and
+ * whatever it has loaded, so a link, a search, a saved spot or an alert opens it as a tap does. The box at the deepest zoom
+ * `WATER_FIRST` tiles cover; then, for sections too small to be there, one zoom deeper at a time to the archive's top or
+ * `WATER_MAX`; nothing found by then, the top zoom itself (`WATER_DEEP`), the only one that holds small creeks. Then the zooms above, while they still hold some of it: `from` is the first zoom that has a section, below
+ * which the map draws nothing of it. `whole` false: a tile did not come, so ask again.
+ */
+export async function readWater(ids: readonly number[], box: Bbox, src: ArchiveSource, cache: Pick<TraceCache, "tiles">):
+    Promise<{ pieces: WaterPiece[]; whole: boolean }> {
+  const want = new Set(ids), found = new Map<number, WaterPiece>();
+  const reader = tileReader(src, cache.tiles);
+  const top = await src.maxZoom();
+  let whole = true;
+  const level = async (z: number): Promise<TileShapes[]> => {
+    const got = await Promise.all(tilesCovering(box, z).map((t) => reader.read(...t)));
+    if (got.includes(null)) whole = false;
+    return got.filter((m) => m !== null);
+  };
+  const first = zoomForBudget(box, WATER_FIRST, ATLAS_MIN_Z, top);
+  const seek = async (z: number) => {
+    for (const m of await level(z)) for (const id of want) {
+      const s = m.get(id), had = found.get(id);
+      if (!s || (had && had.z < z)) continue;
+      if (had) {
+        if (s.lines.length && !had.lines.length) { had.layer = s.layer; had.props = s.props; }
+        had.lines.push(...s.lines); had.areas.push(...s.areas);
+      } else found.set(id, { id, layer: s.layer, props: s.props, lines: [...s.lines], areas: [...s.areas], z, from: z });
+    }
+  };
+  for (let z = first, spent = 0; z <= top && found.size < want.size; z++) {
+    const n = tilesCovering(box, z).length;
+    if (z > first && spent + n > WATER_MAX) {
+      if (!found.size && tilesCovering(box, top).length <= WATER_DEEP) await seek(top);
+      break;
+    }
+    spent += n;
+    await seek(z);
+  }
+  for (let z = first - 1; z >= ATLAS_MIN_Z && [...found.values()].some((p) => p.from === z + 1); z--)
+    for (const m of await level(z)) for (const p of found.values()) if (p.from === z + 1 && m.has(p.id)) p.from = z;
+  return { pieces: [...found.values()].sort((a, b) => a.id - b.id), whole };
 }
 
 /* ------------------------------------------------------------------ the output ---- */

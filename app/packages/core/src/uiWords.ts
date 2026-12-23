@@ -14,6 +14,9 @@ export const CREDITS_WORDS = { label: "Sources" } as const;
 /** The loading fish's default name aloud (`FishSpinner`). */
 export const SPINNER_WORDS = { loading: "Loading" } as const;
 
+/** (T1739) A website water page before the app has loaded: it is checking for newer data, it could not, and the rules of a day it was not made for. */
+export const STILL_PAGE_WORDS = { checking: "Checking for updates", failed: "Could not check for updates", today: "Checking today’s rules" } as const;
+
 /** (T224) The water title's line under a name that is not the official one: where it came from. */
 export const WATER_TITLE_WORDS = { nameSource: (source: string) => `Name from ${source}` } as const;
 
@@ -61,3 +64,11 @@ export function mapCreditLine(satellite: boolean): string {
  * "Powered by Esri" badge stays beside them on satellite. A tap on them opens the credits card.
  */
 export const WEB_CREDIT_LINE_WORDS = `${LICENCES.odbl.attribution} · Province of BC`;
+
+/** (T1811, owner 2026-12-22) A water page's text in a search engine's results: who closed the water, and what a tap shows. */
+export const SEARCH_RESULT_WORDS = {
+  /** `by`: the local authority whose closure it is ("Vancouver Park Board"); null: the synopsis closes it */
+  closed: (by: string | null): string => (by === null ? "Closed all year" : `Closed all year by the ${by}`),
+  /** after the book's days: a notice can move them between two releases of the page */
+  inSeason: "See in-season changes in the app.",
+} as const;

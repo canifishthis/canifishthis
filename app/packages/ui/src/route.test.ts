@@ -87,6 +87,12 @@ describe("route (P13): one value, one back rule", () => {
     expect(reduce(spot, { type: "openWater", item: null })).toBe(spot);
   });
 
+  it("(T1731) a gauge's own page opened by a link under a spot: the spot closes, back is the map", () => {
+    const vedder = reduce(HOME, { type: "openWater", item: VEDDER }), open = { type: "openGauge", station: "08MH001" } as unknown as RouteAction;
+    const there = reduce(reduce(vedder, { type: "openSpot", id: "s1" }), open);
+    expect([there, reduce(there, { type: "back" })]).toEqual([reduce(vedder, open), HOME]);
+  });
+
   it("in browse mode back closes what is open, innermost first, then stays", () => {
     const r = run(HOME, { type: "openSpot", id: "s1" }, { type: "addSpot" });
     expect(bottomBarShown(r)).toBe(false);

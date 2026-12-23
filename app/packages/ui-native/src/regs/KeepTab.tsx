@@ -91,6 +91,9 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
   // (T318) the timed closures are lines under the game-fish bar (which they apply to), not a boxed note further down
   const timedAt = keep.order.findIndex((b) => typeof b === "object" && "caveat" in b && keep.caveats[b.caveat]?.kind === "timed");
   const timed = timedAt >= 0 && keep.strip && keep.order.includes("strip") ? keep.caveats[(keep.order[timedAt] as { caveat: number }).caveat]! : null;
+  // (T1750) a water closed to adults: its red warning stands under the bar, above the fish list, never below it
+  const shutAt = !home ? -1 : keep.order.findIndex((b) => typeof b === "object" && "caveat" in b && keep.caveats[b.caveat]?.kind === "angler" && keep.caveats[b.caveat]!.hot);
+  const shut = shutAt >= 0 ? keep.caveats[(keep.order[shutAt] as { caveat: number }).caveat]! : null;
   // (T473) a daylight-only closure said as the day's real hours with the status; its rule words stay as a small line
   const off = timed ? [...timed.items, ...(timed.later ?? [])].map(daylightOffsets).find((o) => o !== null) ?? null : null;
   const range = off && daylight ? daylight.open(off.after, off.before) : null;
@@ -138,7 +141,8 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
         const block = ((): ReactNode => {
         if (glance && (b === "otherFish" || b === "trout" || (typeof b === "object" && "group" in b))) return i === at && !home ? table(i) : null;
         if (b === "strip") return [salmonBar, <YearStrip key={i} strip={keep.strip!} palette={palette} dated={!salmonBars} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />, axis,
-          timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />, oneList];
+          timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />,
+          shut && <CaveatBlock key="shut" caveat={shut} palette={palette} actions={actions} />, oneList];
         if (b === "inherited") return <InheritedLine key={i} inherited={keep.inherited!} palette={palette} actions={actions} />;
         if (b === "banner") return <ClosedBanner key={i} banner={keep.banner!} palette={palette} actions={actions} />;
         if (b === "otherFish") return <OtherFish key={i} rows={keep.otherFish!} keys={keep.otherFishKey} palette={palette} actions={actions} images={images} />;
@@ -148,7 +152,7 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
         // (T810 O) no at-a-glance table: the trout table in full where its block is, named by its kicker
         if (b === "trout") return trout ? <Fragment key={i}>{troutCard(true)}</Fragment> : null;
 
-        if ("caveat" in b && i === timedAt && timed) return null;
+        if ("caveat" in b && (i === timedAt && timed || i === shutAt)) return null;
         if ("caveat" in b) return <CaveatBlock key={caveatKey(keep.caveats[b.caveat]!, i)} caveat={keep.caveats[b.caveat]!} palette={palette} actions={actions} />;
         if ("group" in b) return <GroupCard key={i} g={keep.groups[b.group]!} palette={palette} actions={actions} images={images} />;
         return <PlainRow key={i} row={keep.plainRows[b.plain]!} palette={palette} actions={actions} images={images} />;

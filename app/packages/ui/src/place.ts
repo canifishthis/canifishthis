@@ -27,28 +27,53 @@
  *   unnamed    unchanged: the tapped section's middle from `lines`, fetched only when an unnamed reach is on screen or a
  *              link to one is opened.
  */
-import { bcNow, reported, reportFailure } from "@app/core";
+import { bcNow, mergeNav, reported, reportFailure } from "@app/core";
 import type { ItemId, SectionId, WaterSource } from "@app/data";
-import type { PartLine, RegsReads } from "@app/data/regs";
+import { loadRawWaterGroup, type GroupStore, type PartLine, type RegsReads } from "@app/data/regs";
 import type { ReleaseLoader } from "@app/data/release";
 import { lineMid, openLineReads, type LineReads, type StreamPlace } from "@app/data/regs/place";
 import { openGaugeHome, openWater, waterOfSection, type GaugeHomeOf } from "./openWater";
 import { HOME, reduce, waterFrame, type Route, type WaterFrame } from "./route";
+import { salmonKeyOf } from "./salmonKey";
 import { routeSearch, type AddressState, type StartLink } from "./startLink";
 
 export type { StreamPlace };
 /** The regs reads a place is made from: the water's parts and (T388) its part runs. */
 type WaterReads = Pick<RegsReads, "itemOrd" | "parts" | "navRows" | "sectionPart" | "partLines" | "siblingOrds" | "item">;
 /** The open release's regs reads + its `lines` reads (`@app/data/regs/place` `openLineReads`). */
-export type PlaceReads = WaterReads & LineReads;
+export type PlaceReads = WaterReads & LineReads & {
+  /** (T1651) How many entries the water's Map lists for `item` (`entriesShown`): what an angler can pick from. */
+  entriesShown(item: ItemId): Promise<number>;
+};
 
 /** The place reads of an open release: its regs store's, and its `lines` file (opened the first time a place needs it:
  *  an unnamed reach). */
-export function placeReads(store: WaterReads, loader: Pick<ReleaseLoader, "manifest" | "db">): PlaceReads {
+export function placeReads(store: WaterReads & GroupStore, loader: Pick<ReleaseLoader, "manifest" | "db" | "shippedSalmon" | "regionsOf">): PlaceReads {
   return { itemOrd: (i) => store.itemOrd(i), parts: (o) => store.parts(o), navRows: (o) => store.navRows(o),
            sectionPart: (o, h) => store.sectionPart(o, h), partLines: (o) => store.partLines(o),
            siblingOrds: (o) => store.siblingOrds(o), item: (o) => store.item(o),
-           ...openLineReads(loader) };
+           entriesShown: (i) => entriesShown(store, loader, i), ...openLineReads(loader) };
+}
+
+/**
+ * (T1651, for T1140's rule) HOW MANY ENTRIES THE MAP LISTS FOR `item`: its group joined as the screens join it (`mergeNav` over
+ * `salmonKeyOf`, as `waterMap.ts` `useMapEntries`). The release cuts a river where its salmon may differ; where they
+ * read alike the screen shows ONE part, so a count of the release's parts said "several" of a river its own page calls one
+ * (the Vedder). The salmon is read only when it can change the answer: a water that stays apart with every salmon reading alike
+ * is several already. A salmon read that fails is reported and nothing joins, as on the screen.
+ *
+ * THE RELEASE'S OWN SALMON, never the live DFO feed: a start would wait for that fetch (30 s on a stalled line) before the
+ * page is drawn, where the page itself draws without it (T1049). So while a live notice splits a river the release reads as
+ * one, its link still opens its Regulations, whose head then names the part and the others.
+ */
+async function entriesShown(store: GroupStore & WaterReads, loader: Pick<ReleaseLoader, "shippedSalmon" | "regionsOf">, item: ItemId): Promise<number> {
+  const raw = await loadRawWaterGroup(store, item);
+  const count = (key: ((sid: number) => string) | null) => mergeNav(raw, key).parts.filter((p) => p.item === item).length;
+  const fewest = count(() => "");
+  if (fewest > 1) return fewest;
+  let key: ((sid: number) => string) | null = null;
+  try { key = await salmonKeyOf({ salmon: (r) => loader.shippedSalmon(r), regionsOf: (a) => loader.regionsOf(a) }, store, item); } catch (e) { reportFailure(e); }
+  return count(key);
 }
 /** What a section's water is asked of (`openWater.ts` `waterOfSection`, the map tap's own resolver: one rule for both). */
 export type ItemFor = Pick<WaterSource, "itemForSection">;
@@ -164,11 +189,13 @@ export async function linkSearch(store: PlaceReads | null, r: Route, current = "
     const f = waterFrame(r);
     try {
       place = await placeOf(store, f);
+      // (T1651) by the release's own parts, not the screen's joined ones: where the join changes (a salmon read that fails, a
+      // new release) a reload still comes back to Regulations
       // (T1140 review) a water of several parts: its Regulations with no place is written `view=regs` (a plain link lands on its Map)
-      if (f?.item && f.view === "regs" && !place) several = await plainLandsOnMap(store, f.item);
+      if (f?.item && f.view === "regs" && !place) several = await severalParts(store, f.item);
       // (T1703) a part whose every section lies in a river's polygon has no line to name a place on: its number is said (read back
       // and checked against the water's parts, `ownPart`), or a reload opened the water's first part
-      if (f?.item && !place && f.part !== null && (await plainLandsOnMap(store, f.item))) part = f.part;
+      if (f?.item && !place && f.part !== null && (await severalParts(store, f.item))) part = f.part;
     }
     catch (e) { onMissing?.(e instanceof Error ? e : new Error(String(e))); }
   }
@@ -248,10 +275,17 @@ async function ownPart(link: StartLink, store: PlaceReads): Promise<StartLink> {
   }
   // (T1140, owner 2026-12-16 "B: first part + list") a PLAIN link to a water of several parts lands on its Map, on the
   // part the Regulations view would open, the list of parts open: every part named, one tap to the one wanted
-  if (parts.length > 1 && link.plain)
+  // (T1651) parts the screen joins into one are one part: the link opens as it asks, on its Regulations
+  if (link.plain && (await plainLandsOnMap(store, f.item)))
     return { ...link, regs: null, route: reduce(HOME, openWater({ item: f.item, view: "map", parts: true })) };
   // (T747) its Map on the part its bar names (the frame's part, read as the Regulations view reads it), not whole
   return link;
+}
+
+/** Whether the release holds `item` in several parts (`liveParts`), joined on the screen or not. */
+async function severalParts(store: Pick<PlaceReads, "itemOrd" | "parts">, item: ItemId): Promise<boolean> {
+  const ord = await store.itemOrd(item);
+  return ord !== null && (await liveParts(store, ord)).length > 1;
 }
 
 /** (T1703) The first area with parts of the lake `item`, when the lake itself has none; null: `item` has parts, or is in no such group. */
@@ -264,16 +298,16 @@ async function halvesOf(store: PlaceReads, item: ItemId): Promise<ItemId | null>
 }
 
 /** The parts of a water an angler picks from (its tidal parts are not the book's): the one reading of "how many parts". */
-async function liveParts(store: Pick<PlaceReads, "parts">, ord: number) {
+export async function liveParts(store: Pick<PlaceReads, "parts">, ord: number) {
   return (await store.parts(ord)).filter((p) => !p.tidal);
 }
 
 /**
  * (T1140, owner 2026-12-16 "B: first part + list") WHETHER A PLAIN LINK TO `item` LANDS ON ITS MAP: a water of several
- * parts does (the list of parts open); one part, or a water the release does not hold, opens as the link asks. The web's
+ * parts does (the list of parts open); one part (T1651: as the Map lists them, `entriesShown`), or a water the release does
+ * not hold, opens as the link asks (owner 2026-11-25: "if it is a single part then it could open regulations directly"). The web's
  * start link (`resolveStartLink`) and the phone's app link (`waterOpener` `plainMap`) ask this one rule.
  */
-export async function plainLandsOnMap(store: Pick<PlaceReads, "itemOrd" | "parts">, item: ItemId): Promise<boolean> {
-  const ord = await store.itemOrd(item);
-  return ord !== null && (await liveParts(store, ord)).length > 1;
+export async function plainLandsOnMap(store: Pick<PlaceReads, "itemOrd" | "parts" | "entriesShown">, item: ItemId): Promise<boolean> {
+  return (await severalParts(store, item)) && (await store.entriesShown(item)) > 1;
 }

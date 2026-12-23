@@ -61,6 +61,7 @@ import { creditsBottom, creditsCeiling, keyCardMax, KeyRoomContext, mapBottomIns
 import { HeldKey } from "./shell/HeldKey";
 import { NetBanner } from "./NetBanner";
 import { ShellSheets } from "./shell/ShellSheets";
+import { reportCamera } from "./shell/reportCamera";
 import { useSpotEdit } from "./shell/useSpotEdit";
 import { WaterModeHost } from "./shell/WaterModeHost";
 import { MapGroundProvider, type MapGround, type MapGroundKind } from "./shell/MapGround";
@@ -221,6 +222,9 @@ export function Shell(p: ShellProps) {
   // (T369 D12) held by the app when it asks (`cameraHold`): the refs outlive a recreated activity's remount
   const camera = p.cameraHold ? (p.cameraHold.browse ??= ownCamera) : ownCamera;
   const waterCamera = p.cameraHold ? (p.cameraHold.water ??= ownWaterCamera) : ownWaterCamera;
+  /** (T1707) the browse map has been on screen this run: until then its camera is only the start value (`reportCamera`) */
+  const browsed = useRef(false);
+  if (route.mode === "browse") browsed.current = true;
   const search = useShellSearch({ source, nav, recentStore: p.recentSearches ?? null });
   const { searching, session, searchMemory, field } = search;
   /** (owner 2026-10-29) the page started ON a water (a landing): the map is readied behind it once idle (below) */
@@ -467,7 +471,7 @@ export function Shell(p: ShellProps) {
     // a remount (an applied update, a recreated activity) does not open the same tap again
     if (!openReq || openReq.n <= openedTap.n) return;
     openedTap.n = openReq.n;
-    // (T1709) a spot's unsaved edit is asked about before what was tapped opens over it (a shared spot is itself a question over the page)
+    // (T1709, T1731) a spot's unsaved edit, or a new spot half filled in, is asked about before what was tapped opens over it (a shared spot is itself a question over the page)
     if (openReq.spot === undefined && spotEdit.leaveGate.current?.(() => openTapped.current(openReq))) return;
     openTapped.current(openReq);
   }, [openReq?.n]);   // eslint-disable-line react-hooks/exhaustive-deps -- once per tap
@@ -691,7 +695,7 @@ export function Shell(p: ShellProps) {
                    history={{ ...(hydat ? { hydat } : {}),
                               ...(connectivity.watches ? { online: connectivity.online } : {}) }}
                    theme={theme} camera={camera.current}
-                   onCancel={back}
+                   onCancel={back} leaveGate={spotEdit.leaveGate}
                    onAllSpots={() => go({ type: "tab", tab: "spots" })}
                    // awaited: a rejection reaches the page, which shows it and stays open (P01)
                    // saved: the spot itself, on the Spots tab (T819 item 12: back is the list it is in, not the map)
@@ -790,7 +794,7 @@ export function Shell(p: ShellProps) {
                        // it consumes the search, so back lands on the map at the water (owner 2026-10-22 late)
                        onOpenWater={search.openSearched}
                        // (T927) a boundary place: its water, opened at the part holding the place
-                       onOpenPlace={search.openSearched}
+                       onOpenPlace={search.openAtPlace}
                        onClose={search.closeToField}
                        statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}
@@ -933,7 +937,7 @@ export function Shell(p: ShellProps) {
                    dropOverlay={dropUp && guide.open ? guideCard : undefined}
                    // (T352) where the map was looking, read at this render (a report freezes it when it opens): the water's
                    // own map while it is in front, else the browse map's
-                   camera={frame?.view === "map" ? waterCamera.current ?? camera.current : camera.current} />
+                   camera={reportCamera(frame?.view === "map" ? waterCamera.current : null, camera.current, browsed.current)} />
       {/* (T230, T700) the bell's sheet: from the bell, and by itself once for an in-season notice not on the map yet */}
       {/* (`bellUp` above is this same expression: the popup's `bell`; spelled out here for tools/back-layers.test.ts) */}
       <InSeasonNotice open={(inbox.open && !firstRun.open && !guide.open && !guide.pending) || bellOpen} dfo={dfoNotice}

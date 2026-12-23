@@ -3,6 +3,7 @@
  * what is drawn, where it stops, where the camera goes, which states reach the copy.
  */
 import { describe, expect, it } from "vitest";
+import type { WaterPiece } from "./trace-geometry";
 import { onceSink, type StateSink } from "./sections";
 import { ATLAS_TILE_EXTENT, COPY_UNTIL, WaterCopy, pieceGridZoom, copyFilter, copyIds, mirrorSink, probeZoom, zoomAround, type CopyTarget, type LitFeature } from "./water-copy";
 import { baseAdapter, type MapHandle } from "./contract";
@@ -145,6 +146,43 @@ describe("WaterCopy: kept from the tiles, the first time a zoom has them", () =>
   it("(T399) the copy layers' filter: their kind, below each feature's own ceiling", () => {
     expect(copyFilter("stream")).toEqual(["all", ["==", ["get", "layer"], "stream"],
       ["<", ["zoom"], ["to-number", ["get", "copy_until"], 24]]]);
+  });
+});
+
+describe("(T1742) WaterCopy.hold: the water as read from the archive", () => {
+  const piece = (over: Partial<WaterPiece>): WaterPiece =>
+    ({ id: 501, layer: "stream", props: { ord: 1 }, lines: [[[-121.5, 49.2], [-121.4, 49.3]]], areas: [], z: 12, from: 12, ...over });
+
+  it("keeps only this water's sections, a line or an area, each stopping at the zoom the map draws it from", () => {
+    const c = new WaterCopy();
+    c.reset([501, 502, 700, 701], "atlas-a");
+    expect(c.hold([piece({ from: 11 }), piece({ id: 502, props: { ord: 1, lt: 1 } }), piece({ id: 900 }),
+                   piece({ id: 700, layer: "lake", props: {}, lines: [], areas: [[[[-121, 49], [-120.9, 49], [-121, 49]]]], z: 9, from: 5 }),
+                   piece({ id: 701, layer: "wetland" })], true)).toEqual([501, 502, 700]);
+    expect(c.collection().features.map((f) => [f.id, f.properties.layer, f.properties.copy_until])).toEqual([
+      [501, "stream", 11], [502, "stream", 13], [700, "lake", 5]]);
+    expect(c.tile()).toEqual({ stream: [501, 502], lake: [700] });
+  });
+
+  it("no pass over the map's own tiles replaces it, and a shallower pass only brings its ceiling down", () => {
+    const c = new WaterCopy();
+    c.reset([501], "atlas-a");
+    c.hold([piece({})], true);
+    const whole = c.collection().features[0]!.geometry;
+    expect(c.take([CREEK_A], 12)).toEqual([]);
+    expect(c.take([CREEK_A], 11)).toEqual([501]);
+    expect(c.collection().features[0]!.geometry).toEqual(whole);
+    expect(c.collection().features[0]!.properties.copy_until).toBe(11);
+  });
+});
+
+describe("(T1742) WaterCopy.hold: a read that lost a tile", () => {
+  it("is replaced by a pass that saw more of the section", () => {
+    const c = new WaterCopy();
+    c.reset([501], "atlas-a");
+    c.hold([{ id: 501, layer: "stream", props: {}, lines: [[[-121.5, 49.2], [-121.499, 49.201]]], areas: [], z: 12, from: 12 }], false);
+    expect(c.take([CREEK_A], 12)).toEqual([501]);
+    expect(c.collection().features[0]!.geometry.coordinates).toEqual([[[-121.5, 49.2], [-121.49, 49.21]]]);
   });
 });
 

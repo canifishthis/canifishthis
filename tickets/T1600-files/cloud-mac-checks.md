@@ -92,6 +92,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    phone yet" with no Update. When Play offers the newest, Update is there and installs. Close the app during that
    update and open it again: Update is still there and resumes it.
 15. #1059 (T1125 item 4): on the Nakina, the north bank shows no stripe and no card line while DFO lists no rules for it.
+    Also (T1651, link to a one-part river): open `https://canifishthis.ca/?regs=gnis:3062` from another app. The app opens the
+    Vedder's Regulations, not its Map; `?regs=gnis:8634` (Chilliwack) still opens its Map with the list of parts.
 
 16. T1603 (App Review fixes): on an iPhone, a fresh install's location question reads "Allow Can I Fish This? to show where you are
     on the map…" and ends "goes to a weather service."
@@ -137,6 +139,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on
     main (Tier 2: data and slow tests), and the whole `pnpm -C app check`. The full app vitest run was not seen to
     finish in #1061, #1063, #1082 or #1087.
+
+24. T1741, T1742 (release pass, one phone of each kind): open Chehalis River on Conditions, then Facts: the purple line has no gap up to
+    the lake. Open Brydges Creek from search and from a link, on Map and Facts: its line shows at once and the map does not zoom by itself. The
+    same with the phone in airplane mode, with a saved spot on a small creek, and with one small lake.
 
 ## Nothing to test
 #1062 (shot on staging), #1068 and the regs audits (report only), #1075, #1079, #1085 (docs, except line 7).

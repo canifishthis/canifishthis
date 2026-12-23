@@ -76,7 +76,7 @@ export interface AlertRuleState {
   /** when it last fired (epoch ms) */
   readonly firedAt?: number | null;
   /**
-   * (T554 item 1) why the last check could not evaluate it (missing / stale / no-record), and since when it has not been
+   * (T554 item 1) why the last check could not evaluate it (missing / stale / no-record / off-record), and since when it has not been
    * evaluated (epoch ms, the first check of the run of skips); cleared by the next evaluation. Shown on the alert's row
    * (`alertListLine`) and in the run log; a gauge silent for ALERT_SILENT_TELL_MS is told once (`silentTold`).
    */
@@ -112,7 +112,10 @@ export const DAYS_IN_LINE = 366;
 
 export interface AlertReading { readonly at: string; readonly value: number }
 
-export type AlertSkip = "missing" | "stale" | "no-record";
+/** `no-record`: the record has no line for that day. (T1760) `off-record`: the gauge's live level is on another zero than its
+ *  record (T550), so a level-for-the-day alert there can never ring while that stands. In both the gauge itself reports */
+export type AlertSkip = "missing" | "stale" | "no-record" | "off-record";
+const reports = (w: AlertSkip) => w === "no-record" || w === "off-record";
 
 export interface AlertEvaluation {
   readonly state: AlertRuleState;
@@ -201,8 +204,8 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
   const skip = (why: AlertSkip): AlertEvaluation => {
     const at = reading ? Date.parse(reading.at) : NaN, had = newestSeen(held);
     const newer = Number.isFinite(at) && (had === null || at > had);
-    const same = !!held.skipped && (held.skipped === "no-record") === (why === "no-record") && !(newer && why !== "no-record");
-    return { state: { ...held, ...(newer ? { seenAt: reading!.at } : {}), ...(why === "no-record" && held.silentTold ? { silentTold: null } : {}),
+    const same = !!held.skipped && reports(held.skipped) === reports(why) && !(newer && !reports(why));
+    return { state: { ...held, ...(newer ? { seenAt: reading!.at } : {}), ...(reports(why) && held.silentTold ? { silentTold: null } : {}),
                       skipped: why, skippedSince: same ? (held.skippedSince ?? nowMs) : nowMs },
              due: false, line: null, skipped: why };
   };
@@ -212,7 +215,8 @@ export function evaluateAlert(rule: Rule, state: AlertRuleState | null, reading:
   const t = Date.parse(reading.at);
   if (!Number.isFinite(t) || nowMs - t > ALERT_STALE_MS) return skip("stale");
   // (T1694) `offRecord`: the reading is on another zero than the gauge's record (T550), so no past year compares with it
-  const line = offRecord && rule.threshold.kind === "percentile" ? null : thresholdAt(rule.threshold, reading.at);
+  if (offRecord && rule.threshold.kind === "percentile") return skip("off-record");
+  const line = thresholdAt(rule.threshold, reading.at);
   if (line === null) return skip("no-record");
   // the same reading again, or (T1694) one from before the reading the alert was saved on: nothing new
   if (prev.at && prev.past !== null && (prev.at === reading.at || (t < Date.parse(prev.at) && Date.parse(prev.at) <= nowMs)))
@@ -407,7 +411,19 @@ export const NOTIFY_WORDS = {
     pendingOff: "Turning off server signals is pending. The server is busy for this connection. The app will try again the next time it starts.",
     retry: "Try again",
   },
-  master: { label: "Notifications", on: "On", off: "Off", hint: "Turn every notification from this app on or off." },
+  master: { label: "Notifications", on: "On", off: "Off", hint: "Turn off to stop every notification from this app." },
+  /**
+   * (T1761, owner 2026-12-22) THE TWO QUESTIONS ON MORE → NOTIFICATIONS. PROPOSED WORDS until the owner agrees. `off`: before the top
+   * switch turns every switch on the page off. `on`: a switch turned on while all notifications are off.
+   */
+  ask: {
+    off: { title: "Turn off all notifications?",
+           text: "This turns off every gauge alert and every other notification. Your alerts stay in the list. You can turn each one on again.",
+           yes: "Turn off all", no: "Cancel" },
+    on: { title: "Turn notifications on?",
+          text: "All notifications are off. This turns on notifications, but only the one that you picked.",
+          yes: "Turn on", no: "Cancel" },
+  },
   updateReady: { label: "New regulations data", hint: "Tell me when new regulations data is ready to download." },
   appVersion: { label: "New app version", hint: "Tell me when a newer version of the app is out." },
   permission: {
@@ -430,6 +446,8 @@ export const NOTIFY_WORDS = {
     /** (T554 item 1) the alert's gauge gave no usable reading at the last check */
     silent: (ms: number) => `gauge not reporting since ${localStamp(ms)}`,
     off: "off",
+    /** (T1760, owner 2026-12-22, "Say it in the alert's row") under an alert its gauge can no longer ring (`cannotRing`) */
+    cannotRing: "This alert cannot ring. This gauge has no past data on its level.",
   },
   /**
    * (T1575, owner 2026-12-14, pick A) THE CROSSING NOTICE, in short sentences: what happened, the reading now, how it
@@ -553,6 +571,10 @@ export function alertLine(r: Pick<GaugeAlertRule, "quantity" | "direction" | "th
  *  A day with no line (`no-record`) is not silence: the gauge is reporting, the record has no line that day. */
 export const silentGauge = (s: AlertRuleState | null | undefined): boolean =>
   !!s && (s.skipped === "missing" || s.skipped === "stale") && typeof s.skippedSince === "number";
+
+/** (T1760) What an alert that is on and can never ring says under its line, or null. Known from the last check. */
+export const alertCannotRing = (r: Pick<GaugeAlertRule, "on">, s: AlertRuleState | null | undefined): string | null =>
+  (r.on && s?.skipped === "off-record" ? NOTIFY_WORDS.alerts.cannotRing : null);
 
 /** Since when a silent alert's gauge has not reported: its newest reading's time, else the first silent check. */
 const silentFrom = (s: AlertRuleState): number => newestSeen(s) ?? s.skippedSince!;
