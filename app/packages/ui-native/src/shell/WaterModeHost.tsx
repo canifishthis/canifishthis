@@ -3,8 +3,8 @@
  * water (or, T53, the unnamed reach) the route holds (T62 3.4: out of the Shell, unchanged). Every move it makes is a
  * route action or the one opener's.
  */
-import { useContext, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
-import { now as clockNow, regsLapsedMap } from "@app/core";
+import { useContext, useMemo, useState, type ComponentProps, type MutableRefObject, type ReactNode } from "react";
+import { groundGroups, now as clockNow, regsLapsedMap } from "@app/core";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 import { crossAction, exitAction, mapPointTap, partAction, showRegsActions, useConditionsFit, useFrameViewQuiet, useRegsStoreQuiet,
@@ -71,7 +71,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   mapDay: Date | null; onDay: (d: Date | null) => void;
   /** (T1297) frame the browse map on a water's box and leave the water for its Info tab (the Shell's `landOnBox`, the app's one way) */
   onShowBox: (box: readonly [number, number, number, number]) => void;
-  /** (T1378) the water map's Layers button: the Shell's sheet, the water's kind (the ground rows and the water's switches; the water map draws the app's one ground) */
+  /** (T1378) the water map's Layers button: the Shell's sheet, the water's kind (the ground rows alone, T1825; the water map draws the app's one ground) */
   onLayers: () => void;
   /** (T1746) the web: this map's first report (it is painted), so the closures' files may be read (`settled`); absent once settled, and on a phone */
   onMapDrawn?: (from?: "tap") => void;
@@ -84,6 +84,8 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
   const { go, back, opener } = nav;
   const item: ItemId | null = nav.item;
   const { credits, horizon, pickDay, mm, mapStatus, salmonFeed, halvesFeed } = col;
+  // (T1825) this map's Layers sheet is the ground alone, so nothing a switch turned on for the big map is drawn on it
+  const ownGroups = useMemo(() => groundGroups(mm.activeGroups), [mm.activeGroups]);
   const lapsed = regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow());
   // (T1425 pick B, owner 2026-12-08) where the water's name is shared, the line under it on every view ("Cariboo · near 100 Mile
   // House"); null: a name no other water has, or not read yet (nothing drawn)
@@ -144,7 +146,7 @@ function WaterBody({ frame, nav, col, source, palette, loader, tiles, theme, fee
                                onMoved: (at) => { waterCamera.current = at; col.corridors.noteCamera("water", at); },
                                view: "plain",
                                // (T1745) always the Game fish colours: a Salmon choice is the browse map's
-                               modes: mm.waterModes, groups: mm.activeGroups,
+                               modes: mm.waterModes, groups: ownGroups,
                                onError: mapError }}
                         // (T58) through the opener: the receiving water's lake areas known, a late answer dropped
                         onOpenWater={(id, p) => void opener.flow(id, (g) => exitAction(id, p, g))}

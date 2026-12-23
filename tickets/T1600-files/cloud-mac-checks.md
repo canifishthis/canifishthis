@@ -75,6 +75,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     today: it says "Here, today".
 
 ### Mobile app
+- T1822 (land in the key), any phone, once: the Rules, Conditions and Facts maps, Key open: the "Land" group's four squares look like the land
+    on the map (red hatching crossed, purple hatching one way), at the largest text and in dark mode.
+- T1825, T1826, any phone, once: a water's own Map offers only Map, Satellite and Corridors. Private land on and zoomed out: the key says to zoom
+  in. A gauged river with no usual range is dashed. Conditions, zoomed far out: the areas have the same colours as the key.
 - T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
    the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
