@@ -20,7 +20,7 @@ Mutations that fail these tests (each tried by hand, T94):
 Adversarial review (T94):
     M8  `write_match` loses its `refuse_curated` call
             -> test_write_match_refuses_both_curated_files
-    M9  `PROMOTE_FILES` holds only matches.json (drops candidates.json)
+    M9  `promote_paths` holds only matches.json (drops candidates.json)
             -> test_write_match_refuses_both_curated_files
     M10 `_stations` reads a top-level JSON list with `.get` (AttributeError)
             -> test_a_top_level_list_baseline_is_refused
@@ -190,9 +190,9 @@ def test_check_curated_prints_the_surgical_command(tmp_path):
 
 def test_the_matcher_refuses_to_write_over_the_curated_file(tmp_path):
     from pipeline.gauges.generate import match as M
-    from pipeline.gauges.matches import MATCH_FILE
+    from pipeline.gauges.matches import match_path
     with pytest.raises(SystemExit, match="refusing to write the raw match over the curated"):
-        M.main(["--build", str(tmp_path), "--out", str(MATCH_FILE)])
+        M.main(["--build", str(tmp_path), "--out", str(match_path())])
 
 
 def test_write_match_refuses_both_curated_files(tmp_path, monkeypatch):
@@ -203,13 +203,13 @@ def test_write_match_refuses_both_curated_files(tmp_path, monkeypatch):
     import inspect
 
     from pipeline.gauges import matches as M
-    assert M.PROMOTE_FILES == (M.MATCH_FILE, under_test.generated().gauges.candidates)
+    assert M.promote_paths() == (M.match_path(), under_test.generated().gauges.candidates)
     assert inspect.signature(M.write_match).parameters["path"].default is inspect.Parameter.empty
     (tmp_path / "curated").mkdir()
-    fakes = tuple(tmp_path / "curated" / p.name for p in M.PROMOTE_FILES)
+    fakes = tuple(tmp_path / "curated" / p.name for p in M.promote_paths())
     for f in fakes:
         f.write_text("{}", "utf-8")
-    monkeypatch.setattr(M, "PROMOTE_FILES", fakes)
+    monkeypatch.setattr(M, "promote_paths", lambda: fakes)
     rows = [M.StationMatch("A", "unresolved", None, None)]
     for curated in fakes:
         with pytest.raises(SystemExit, match="refusing to write the raw match over the curated"):
@@ -240,7 +240,7 @@ def test_a_missing_match_names_the_two_step_regeneration(tmp_path, monkeypatch):
     writes it); a missing raw file says run the matcher. Whole messages (T94 review)."""
     from pipeline.gauges import matches as M
     committed, raw = tmp_path / "matches.json", tmp_path / "match.json"
-    monkeypatch.setattr(M, "PROMOTE_FILES", (committed, tmp_path / "candidates.json"))
+    monkeypatch.setattr(M, "promote_paths", lambda: (committed, tmp_path / "candidates.json"))
     with pytest.raises(FileNotFoundError) as e:
         M.read_match(committed)
     assert str(e.value) == (

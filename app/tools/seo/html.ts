@@ -108,6 +108,8 @@ export function clip(s: string, max = 155): string {
 /** (T1042) what a description says when the page holds no fact: shown in budget.json (`descriptionsWithoutFacts`), never silent */
 export const FACTLESS_TAIL = "its season, what you can keep, gear and limits, from the B.C. synopsis.";
 const FACTLESS_SHORT = "regulations from the B.C. synopsis.";
+/** (T1704) the one fact of a water whose every part is tidal: its page says the B.C. freshwater rules do not apply */
+export const TIDAL_FACT = "Tidal water: the federal (DFO) tidal fishing rules apply";
 const DESC_MAX = 155;
 /** a sentence naming the build day or a date: a description is written once a release (T622 G2), so these are never in it */
 const DAY_WORDS = /\b(today|tomorrow|tonight|now|until|then)\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.? \d/i;
@@ -192,6 +194,7 @@ export function descriptionProblem(m: Pick<WaterModel, "parts">, access: AccessO
  */
 export function factsOf(m: Pick<WaterModel, "parts">, access: AccessOf = NO_LAND): string[] {
   if (m.parts.length === 0) return [];
+  if (m.parts.every((p) => p.status === "tidal")) return [TIDAL_FACT];
   const out: string[] = [];
   // (T1811, owner 2026-12-22: "yes" to “No public access” first) land nobody may enter, on every part: that, and who closed the water;
   // never the days it is "open", nor how to fish it
