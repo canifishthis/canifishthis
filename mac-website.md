@@ -1,4 +1,4 @@
-# mac-website: a small website update, live BEFORE the data build (cloud, updated 2026-12-23 05:30Z; job W in part B of mac-ready.md)
+# mac-website: a small website update, live BEFORE the data build (cloud, updated 2026-12-23 06:20Z; job W in part B of mac-ready.md)
 Dawson, 2026-12-22, on the card "Put a small website update live before the big 1.1.0?": "Yes, before the data build".
 It is today's live website plus two things: the date switches (T1739, pages change by themselves on January 1) and the fix for closed
 lakes that turn blue (T1743, #1231, after Depth; T1745, after Salmon). No data, no phone app, no feeds worker. 1.1.0's website goes over it later.
@@ -25,6 +25,8 @@ midnight. Nobody has built the whole site with the switches yet: drawing may tak
    Look first that the `--previous` file is there: it is what the live /changes page was compared with. A new worktree has none, and without it
    /changes is not built and its address stops working. Not there: stop, ask. Never take the newest file in that folder (a test release).
    Write down how long it took. In app/dist/seo-prod/budget.json the 95th-percentile page stays under 16 KB gzip.
+   Too big (the build fails on it): stop and ask Dawson. The cure is known, 6f98a60455 (smaller pages), left out on purpose: the cloud thread
+   "Fix confirmed spots, search and website bugs" adds it to the branch in minutes, and this page then names a new commit. Do not add it yourself.
 4. Pages without rules: the command in part A, step 4 of mac-ready.md, in this worktree. It must print nothing.
 5. Rehearse: `deploy/prod/site.sh --dry-run`. It uploads nothing and leaves the whole site in app/dist/prod-site.
 6. Serve app/dist/prod-site on the Mac and look, with shots for Dawson:
