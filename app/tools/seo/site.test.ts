@@ -457,15 +457,17 @@ describe("T195 hubs and dated pages", () => {
       expect(/<h1>([^<]*)<\/h1>/.exec(r.html)![1], r.path).toBe(`${regionPageName(n)} fishing regulations`);
       expect(text(r.html), r.path).not.toContain(built.build.snapshot.release);
     }
-    // (T1010, option B) the region page leads with a picture of its waters (inline SVG, a text alternative), the "Open the map"
-    // link right after it, and a search over the region's names file; the picture is a build-time drawing, never an image host
+    // (T1010, option B) the region page leads with the "Open the map" link, a picture of its waters under it (inline SVG, a text
+    // alternative), and a search over the region's names file; the picture is a build-time drawing, never an image host
     for (const r of built.build.pages.filter((p) => p.kind === "region")) {
       const n = Number(r.path.split("/")[2]);
       const svg = /<svg class="dots"[^>]*>.*?<\/svg>/s.exec(r.html)?.[0];
       expect(svg, `${r.path}: the dot picture is missing`).toBeTruthy();
       expect(svg!, r.path).toMatch(/role="img" aria-labelledby="rm-t"><title id="rm-t">[^<]*Region \d+[^<]*<\/title>/);
       expect((svg!.match(/h0/g) ?? []).length, r.path).toBeGreaterThan(0);
-      expect(r.html.indexOf("<svg class=\"dots\""), r.path).toBeLessThan(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`));
+      // (T1152, owner 2026-12-22: "try to funnel people to click the open map button") the words, the button, then the picture
+      expect(r.html, r.path).toContain('<p><strong>For the best experience, use the map</strong></p><p>See which waters are open, tap any river or lake for its rules, and check river levels.</p></div><a class="app" ');
+      expect(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`), r.path).toBeLessThan(r.html.indexOf("<svg class=\"dots\""));
       expect(r.html.indexOf(`>Open the map of ${regionLabel(n)}<`), r.path).toBeLessThan(r.html.indexOf("<h2>"));
       // (T1633) the page's one picture is the foot's Google Play badge, our own file (held whole above); with it taken out, none
       const badge = '<img src="/badges/google-play.png" alt="Get it on Google Play" width="165" height="64">';

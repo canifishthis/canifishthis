@@ -1,9 +1,11 @@
 /**
  * (T1010, owner 2026-11-22: option B) A REGION PAGE'S FIRST SCREEN: a picture of the region made of its waters (one dot each,
- * from the release), the "Open the map of Region N" button under it (the app framed on the region, `mapLink`), and a search
+ * from the release), the "Open the map of Region N" button over it (the app framed on the region, `mapLink`; T1152, owner
+ * 2026-12-22: the words that send people to the map and the button come first), and a search
  * for a water in the region beside / under it. Drawn at build time as inline SVG: no third-party host, no image to fetch.
  * The crawlable lists (topics, A-Z, every water) stay below it, as before.
  */
+import { REGION_PAGE_WORDS } from "@app/core";
 import { esc } from "./html";
 import type { Box, WaterModel } from "./model";
 
@@ -45,14 +47,15 @@ export function namesFile(ws: readonly WaterModel[], pathOf: (m: WaterModel) => 
   }));
 }
 
-/** the region's first screen (picture, button, search); `button` is the "Open the map" link, `names` where its names file is */
+/** the region's first screen ((T1152) the words that send a reader to the map and its button, then the picture, the search); `button` is the "Open the map" link, `names` where its names file is */
 export function regionLead(label: string, pic: { svg: string; waters: number }, button: string, names: string, scriptHref: string,
                             cfg: { crash: string | null; env: string; release: string }): string {
-  return `<div class="lead"><div class="mapcard"><span class="tag2">Each dot: a water in ${esc(label)}</span>${pic.svg}${button}</div>` +
+  return `<div class="lead"><div class="mapcard"><div class="invite"><p><strong>${esc(REGION_PAGE_WORDS.mapHead)}</strong></p><p>${esc(REGION_PAGE_WORDS.mapBody)}</p></div>${button}` +
+    `<div class="pic"><span class="tag2">Each dot: a water in ${esc(label)}</span>${pic.svg}</div></div>` +
     `<div class="find"><form data-names="${esc(names)}" data-cfg="${esc(JSON.stringify(cfg))}" role="search" hidden>` +
     `<label for="rf-q">Find a water in ${esc(label)}</label><div class="row"><input id="rf-q" type="search" autocomplete="off" placeholder="Lake, river or creek name"></div>` +
     `<ul class="sugg"></ul><p class="said small"></p><p class="sr" role="status" aria-live="polite"></p></form>` +
-    `<p class="small">The map colours every water open or closed for the day, with flows and every rule. This page lists the rules by name.</p></div></div>` +
+    `<p class="small">${esc(REGION_PAGE_WORDS.orFind)}</p></div></div>` +
     `<script src="${esc(scriptHref)}" defer></script>`;
 }
 
