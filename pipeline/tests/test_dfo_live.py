@@ -823,7 +823,7 @@ def test_t759_a_reworded_closed_area_is_closed_area_unbound(tmp_path):
     assert i["piece"].startswith("6:babine-lake#closed:") and i["piece"] in ix["locs"]
     assert i["piece"] not in base["locs"] and i["key"] == f"closed_area_unbound:{i['piece']}"
     assert sorted(set(base["locs"]) - set(ix["locs"])) != [] and len(set(base["locs"]) - set(ix["locs"])) == 1
-    assert any("a closed area no curated wording names" in t and "Pierre Ck." in t for t in s.sent)
+    assert any("a closed area no curated wording in use names" in t and "Pierre Ck." in t for t in s.sent)
     s2 = Sender()
     L.run(tmp_path / "a", fetcher=_pages({"6": page6.replace("<li>Pierre Creek</li>", "<li>Pierre Ck.</li>", 1)}),
           regions=["6"], now=AT, notify_url="http://n", sender=s2)
