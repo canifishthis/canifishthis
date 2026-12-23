@@ -30,6 +30,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 6. #1063 (T1469): the rebuilt tiles carry the big-lake name points from z13. Measure the z12 tile size (AGENTS 42:
    T1438 says z12 is already the heaviest).
 7. #1085 (T797): read E6 on the live data. The sweep set its status without checking it.
+- T1710: the first atlas promote may refuse a cut the build used to call made: read each one listed. The first release says
+  "NOT COMPARED" for three lists, once. Neither is a fault of the build.
 
 ## 3. Release pass (phone and web; these do not block a merge)
 
@@ -76,6 +78,17 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     not go back. Time a first open in Satellite until rivers have colours and answer a tap; over about 3 s is worth its own fix.
     T1683, any phone, once: on Conditions tap the dot "Chilliwack River Above Slesse Creek": the page is the stretch above Slesse Creek with
     that gauge chosen, and Back is the map. Tap the North Arm Fraser dot at Vancouver: the gauge's own page stays.
+
+19. T1658, before #1167 merges: its three steps on an emulator (empty `release/current`, then one file in `release/data/`): the app opens.
+20. T1658, after #1165 and #1166 merge: deploy the feeds worker. The next run keeps the salmon warnings and reads the in-season page.
+21. T1658, next data build (#1175, #1176, #1178, #1187): Edmond Creek and Grady Creek say no open day on closed days; the Stellako
+    between the signs has no bait ticked; Littlejohn Creek, child from away: permit, then an adult or a licence; Adsett Creek on Jul 15:
+    bull trout "in your possession: no more than 1". Compare the exemption lines before and after: one closed fish drops the group's line.
+22. T1658, next atlas and bundle build (#1179, #1177): Kitsumkalum River's length and fish; read report.json's list of rivers whose main
+    line changed, and the falls and dam distances on them. The bundle must be built again (`cut_place` has a new column); the release
+    step may stop on a searched place far from every part: it names it. "Cedarvale" opens the stretch at Cedarvale.
+23. T1658, on a phone at the release pass: My Spots, move a visit's day, save, and edit another visit at once: both stay (#1162);
+    Bugaboo Creek's headline (#1164); Facts of Kootenay Lake Main Body (#1185); search "Revelstoke Dam" (#1177).
 
 ## 4. Full test tier (every cloud PR)
 18. CI runs only the no-data tier. Once the cloud PRs are merged, run `scripts/test-full.sh` through heavy.sh once on

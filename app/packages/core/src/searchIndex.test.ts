@@ -7,7 +7,9 @@ import { matchTier } from "./search";
 import { areaPhrase, boundedEdits, buildSearchIndex, clusterByName, editsAllowed, queryIndex, queryPlaces, tellPlacesApart,
          type IndexPlace, type IndexWater, type SearchIndexData } from "./searchIndex";
 
-const town = (name: string, km = 2) => ({ name, kind: "town", lat: 49, lon: -122, km });
+/** where the towns of the tests lie; any other is far from them all */
+const AT: Record<string, readonly [number, number]> = { Chilliwack: [49.17, -121.95], Victoria: [48.43, -123.37], "Victoria Camp": [49.4, -121.4] };
+const town = (name: string, km = 2) => { const [lat, lon] = AT[name] ?? [59, -139]; return { name, kind: "town", lat, lon, km }; };
 const w = (item: string, name: string, o: Partial<IndexWater> = {}): IndexWater => ({
   item, name, kind: "stream", size: 100, areaHa: null, pieces: 1, regions: ["2"], mus: ["2-8"], near: null, ...o });
 
@@ -265,6 +267,72 @@ describe("T927: the book's boundary places", () => {
   });
 });
 
+describe("(T1702) what an angler types, found", () => {
+  const D: SearchIndexData = {
+    waters: [
+      w("st", "St. Mary River", { regions: ["4"], mus: ["4-20"] }), w("ky", "Kyle Creek"), w("qu", "Quesnel Lake", { kind: "lake", regions: ["5"] }),
+      w("nc", "Near Creek", { regions: ["3"], mus: ["3-20"] }), w("ws", "Whiteswan Lake", { kind: "lake", regions: ["4"] }), w("js", "Jim Smith Lake", { kind: "lake", regions: ["4"] }),
+      w("g1", "Green Lake", { kind: "lake", regions: ["1"], near: { ...town("Lantzville"), lat: 49.25, lon: -124.07 } }),
+      w("g2", "Green Lake", { kind: "lake", regions: ["3"], near: { ...town("70 Mile House"), lat: 51.3, lon: -121.4 } }),
+      w("g3", "Greenstone Creek", { regions: ["1"], near: { ...town("Lantzville"), lat: 49.25, lon: -124.07 } }),
+      w("vc", "Hope Creek", { near: town("Victoria Camp") }), w("vi", "Elk Lake", { kind: "lake", regions: ["1"], near: town("Victoria") }),
+      w("a7", "Trout Lake", { kind: "lake", regions: ["7a"] }), w("b7", "Liard River", { regions: ["7b"] }), w("r6", "Stikine River", { regions: ["6"] }),
+      w("ka", "Kalamalka Lake", { kind: "lake", regions: ["8"] }), w("sh", "Shuswap River", { regions: ["8"] }), w("ca", "Capilano River"),
+      w("fr", "Fraser River", { size: 99999 }),
+    ],
+    aliases: [],
+    places: [{ place: "1", name: "Fort St. John", kind: "city", lat: 56.2, lon: -120.8, pop: 21000 }, { place: "2", name: "Nanaimo", kind: "city", lat: 49.16, lon: -123.94, pop: 90000 },
+             { place: "3", name: "Lantzville", kind: "town", lat: 49.25, lon: -124.07, pop: 3600 }, { place: "4", name: "Victoria", kind: "city", lat: 48.43, lon: -123.37, pop: 90000 },
+             { place: "5", name: "Victoria Camp", kind: "locality", lat: 49.4, lon: -121.4, pop: null }],
+    cuts: [{ item: "fr", words: "CPR Bridge at Mission", alt: ["Mission railway bridge"], generic: false, blk: 1, m: 100, lat: null, lon: null },
+           { item: "fr", words: "Lower falls", alt: [], generic: true, blk: 1, m: 9000, lat: null, lon: null }],
+  };
+  const tx = buildSearchIndex(D);
+  const got = (q: string) => queryIndex(tx, q).waters.map((x) => x.item);
+  const placed = (q: string) => queryIndex(tx, q).cuts.map((c) => c.words);
+
+  it("a region with a letter, and both halves for its number alone, as the release writes them", () => {
+    expect([got("region 7a"), got("region 7B"), got("r7"), got("trout lake region 7"), got("region 6")]).toEqual([["a7"], ["b7"], ["a7", "b7"], ["a7"], ["r6"]]);
+  });
+  it("a name with a full stop, typed without it or with it", () => {
+    for (const q of ["st mary river", "st. mary river", "st mary"]) expect(got(q), q).toEqual(["st"]);
+    for (const q of ["fort st john", "fort st. john", "near fort st john"]) expect(queryIndex(tx, q).places.map((p) => p.name), q).toEqual(["Fort St. John"]);
+  });
+  it("ck and crk are creek, lk is lake; not where a name holds the word", () => {
+    expect([got("kyle ck"), got("kyle crk"), got("quesnel lk")]).toEqual([["ky"], ["ky"], ["qu"]]);
+    const own = buildSearchIndex({ ...D, waters: [...D.waters, w("x", "Kyle CK Pond"), w("y", "Pete LK")] });
+    expect([queryIndex(own, "kyle ck").waters.map((x) => x.item), queryIndex(own, "quesnel lk").waters.map((x) => x.item)]).toEqual([["x"], ["qu"]]);
+  });
+  it("a space in the wrong place", () => {
+    expect([got("white swan lake"), got("jimsmith lake"), got("white swa")]).toEqual([["ws"], ["js"], ["ws"]]);
+    expect(queryIndex(tx, "white swan lake").fuzzy).toBe(true);
+  });
+  it("near is part of a name where a water starts with it, else a town", () => {
+    expect([got("near creek"), got("near creek 3-20"), got("near lantzville"), queryIndex(tx, "near cr").waters]).toEqual([["nc"], ["nc"], ["g1", "g3"], []]);
+  });
+  it("near a city no water names: the waters of the towns close to it, after its own", () => {
+    expect([got("near nanaimo"), queryIndex(tx, "near nanaimo").places.map((p) => p.name)]).toEqual([["g1", "g3"], ["Nanaimo"]]);
+  });
+  it("a longer town's name stands for the typed one only when no town has exactly that", () => {
+    expect([got("near victoria"), got("near victoria c"), got("near victo").sort(), got("victoria")]).toEqual([["vi"], ["vc"], ["vc", "vi"], ["vi"]]);
+  });
+  it("a name with its town: the one there, then one by a town close to it; never one far away", () => {
+    expect([got("green lake lantzville"), got("green lake near lantzville"), got("green lake lantz"), got("green lake nanaimo"), got("green lantzville")])
+      .toEqual([["g1"], ["g1"], ["g1"], ["g1"], ["g1", "g3"]]);
+    expect([got("lake lantzville"), got("green lake victoria")]).toEqual([[], []]);
+  });
+  it("a boundary place by its words in any order, one of them more than a kind of place", () => {
+    expect([placed("mission bridge"), placed("mission cpr"), placed("bridge at"), placed("falls lower")]).toEqual([["CPR Bridge at Mission"], ["CPR Bridge at Mission"], [], []]);
+  });
+  it("an everyday name finds the water and says itself, in its region alone", () => {
+    const said = (q: string) => queryIndex(tx, q).waters.map((x) => [x.item, x.matchedAs]);
+    expect([said("kal lake"), said("cap river"), said("middle shuswap"), said("lower shuswap river"), said("kal l")])
+      .toEqual([[["ka", "Kal Lake"]], [["ca", "Cap River"]], [["sh", "Middle Shuswap"]], [["sh", "Lower Shuswap"]], [["ka", "Kal Lake"]]]);
+    const other = buildSearchIndex({ ...D, waters: [w("zz", "Capilano River", { regions: ["6"] })] });
+    expect(queryIndex(other, "cap river").waters).toEqual([]);
+  });
+});
+
 describe("speed (T247: measure time per keystroke)", () => {
   /** A release-sized index: 20,000 waters, 3,000 aliases, 2,800 towns, drawn from a fixed pseudo-random stream. */
   const big = (() => {
@@ -288,7 +356,7 @@ describe("speed (T247: measure time per keystroke)", () => {
     const index = big.build();
     const built = performance.now() - t0;
     const queries = ["el", "elk", "elk cr", "elk creek", "salmn rivr", "cedr", "2-8", "region 3", "near town12", "mud lake 5-4",
-                    "zzzzz", "beavr slough", "silver"];
+                    "zzzzz", "beavr slough", "silver", "elk creek town12", "cedar town99 creek nowhere"];
     const times = queries.map((q) => { const t = performance.now(); queryIndex(index, q); return performance.now() - t; });
     const worst = Math.max(...times);
     // the budget is the phone's frame: a keystroke must not cost more than a few; a slow CI machine gets headroom

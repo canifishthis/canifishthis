@@ -6,7 +6,7 @@ Status: IN PROGRESS — the pull request below
 |---|---|---|---|---|
 | T1698 | Shared links and update restarts open the right water and keep what you type | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: mobile app
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to each on the All findings page, 2026-12-22, with no note.

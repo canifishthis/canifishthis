@@ -21,7 +21,7 @@ afterEach(cleanup);
 const memory = (v: string | null = null) => ({ v, read() { return this.v; }, write(t: string) { this.v = t; } });
 const SRC = "https://www2.gov.bc.ca/in-season";
 const row = { id: "is-b", region: "8", water: "Okanagan River", effective: "Nov 1, 2026", from: null, to: null,
-              change: "Closed to all fishing", status: "new", firstSeen: "2026-11-01T00:00:00Z", changedAt: "2026-11-01T00:00:00Z" };
+              change: "Closed to all fishing", status: "new", firstSeen: "2026-11-01T12:00:00Z", changedAt: "2026-11-01T12:00:00Z" };
 const feed = { format: "inseason-feed/1", fetchedAt: "2026-11-20T00:00:00Z", source: SRC, removed: [], rows: [row] };
 const serve = (async (u: string) => (String(u).endsWith("index.json") ? new Response(JSON.stringify(feed))
   : new Response(JSON.stringify({ format: INSEASON_LINKS_FORMAT, notices: {} })))) as unknown as typeof fetch;
