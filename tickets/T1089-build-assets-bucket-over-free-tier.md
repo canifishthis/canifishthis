@@ -79,3 +79,12 @@ Dawson, 2026-12-22, on building the small tickets of the release after 1.1.0: "y
 
 - [ ] 2026-11-24 — Once the compressed pins are proven, confirm the delete of the old uncompressed objects in the build-assets bucket.
 - [x] 2026-11-24 — Bucket over R2's 10 GB free tier → "yes compress it then we should have somethign mention hopw to rebuild it to update every so often too." (2026-11-24).
+
+## 2026-12-22: tried on the Mac, before merge
+| File | Raw | zstd 19 (the default) | zstd 10 |
+|---|---|---|---|
+| `fwa/coast.gpkg` (dry run) | 586.2 MB | 234.2 MB (40 %), 20 s | 253.6 MB (43 %), 2 s |
+| `bc/national_parks.gpkg` (pinned for real) | 3.6 MB | 2.3 MB | not run |
+
+The real pin moved only `url` and the new `stored` in `pins.json`. With the file taken away, `fetch` brought it back
+byte-identical (`cmp`) and `check` ended "3225 ok, 0 off". 43 pin tests pass. The other big files are not pinned again yet.
