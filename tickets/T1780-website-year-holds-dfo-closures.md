@@ -4,9 +4,9 @@ Status: IN PROGRESS — the pull request below, after PR 1164
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1780 | The website's year and search text hold DFO's closures to all fishing | IN PROGRESS | — | the pull request, then the next website build; the owner's look at the search text's words |
+| T1780 | The website's year and search text hold DFO's closures to all fishing | IN PROGRESS | — | the pull request, then the next website build |
 
-Release: next release
+Release: this release
 Affects: web app
 
 Source: the bug hunt of 2026-12-22 (r7-overlay-1). Owner 2026-12-22, yes, verbatim: "We need to look into the dfo closing a river thing too. I
@@ -23,8 +23,8 @@ August 31. The website built its year from the rule book alone.
 - Counted on the staging release (19,777 waters): 16 change. The 13 creeks' text, and the year bar of the Stamp, Tahltan and Nitinat.
 
 ## Owner
-- [ ] 2026-12-22 — A line for game fish and a line for salmon in the search text? The text has at most 155 characters and is as old
-  as the last website build, and salmon rules change in between. Goes to the findings page with choices. Default: unchanged.
+- [x] 2026-12-22 — A line for game fish and a line for salmon in the search text (1203, q-words-38)? → "One line, with DFO's closures to
+  all fishing in it" (2026-12-22). This is what the pull request does; salmon keeps its own place on the page.
 
 ## Mac
 - [ ] After the next website build: the page source of Beatty Creek says "Open Sep 1–Nov 30".
