@@ -6691,25 +6691,22 @@
    "splits": [
     {
      "id": "woodbury_creek__falls_at_small_hydro_above_hwy_31",
-     "label": "falls at the small hydro structure (800 m above Hwy 31 bridge)",
+     "label": "falls at the small hydro structure above the Hwy 31 bridge",
      "kind": "point",
      "anchor": {
       "type": "point",
       "coord": [
-       -116.90699,
-       49.77499
+       -116.90946,
+       49.77705
       ],
-      "is_lonlat": true,
-      "offset_m": 800,
-      "offset_dir": "upstream"
+      "is_lonlat": true
      },
      "note": "",
-     "_note": "[curated 2026-08-09 verify-batch] [base=Hwy 31 bridge; +800m u/s -> falls 49.78085,-116.91037] [split-name audit 2026-10-26] renamed from `woodbury_creek__falls_at_small_hydro_structure_800_m_upstream` / \"falls at small hydro structure (800 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-woodbury): \"yes\", \"we can take the dam that you found acutal spots for\". BOOK (Region 4, printed p.40): \"No Fishing downstream of falls at small hydro structure approximately 800 m upstream of Hwy 31 bridge\". FOR: the 2011 bull trout survey (B.C. report 31023, Table 7, PDF p.42) has a map point for the falls at the dam, \"11 506505 5513847 partial falls 2m 0.6\"; the 2013 survey (41587, PDF p.36): \"hydro-electric dam approximately 600 m upstream from Kootenay Lake\"; the 2014 study's site map (49050, Figure 2, PDF p.31): \"Woodbury Cr. Dam (Approx. 600 m)\"; white water there in the air photo. AGAINST: the book, and two reports (31023, PDF p.23; 49050, PDF p.9), print 800 m above the bridge; this point is 358 m above it. MEASURED: 1,331 m up the Freshwater Atlas line, 612 m from the lake. WHY THIS POINT: the only surveyed point of the falls the book names; the printed distances disagree with each other. ALTERNATIVES: (a) the top of the licensed pipe, 1,390 m. (b) 600 m above the bridge, 1,573 m. (c) the printed 800 m, 1,774 m, our point before. (d) the falls on the B.C. obstacle list, record 21142, 1,156 m. HOW SURE: high. OLD PLACE: 800 m up the creek from the bridge (-116.90699, 49.77499), 1,774 m, 443 m farther up. The label lost \"(800 m above Hwy 31 bridge)\", which this point is not. REPORTS: https://a100.gov.bc.ca/pub/acat/documents/r31023/KootenayLake_BT_1343682691720_7a5b1827043e21f7f3fa2bf472c463c851987b47d487ebf328031159061f87b3.pdf https://a100.gov.bc.ca/pub/acat/documents/r41587/FF14-07KootenayLake_BT_2013_Final_Public_1392675331206_2674502144.pdf https://a100.gov.bc.ca/pub/acat/documents/r49050/F-F15-10_1443186185148_3186042095.pdf BEFORE: [curated 2026-08-09 verify-batch] [base=Hwy 31 bridge; +800m u/s -> falls 49.78085,-116.91037] [split-name audit 2026-10-26] renamed from `woodbury_creek__falls_at_small_hydro_structure_800_m_upstream` / \"falls at small hydro structure (800 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
      "_coord": [
-      -116.90699,
-      49.77499
-     ],
-     "_offset_m": 800
+      -116.90946,
+      49.77705
+     ]
     }
    ]
   },

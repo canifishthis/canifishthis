@@ -127,10 +127,11 @@ def test_the_clearwater_line_has_the_books_name():
 
 @pytest.mark.parametrize("cut,at", [("serpentine_river__168th_street_at_bothwell_park", [-122.75667, 49.17302]),   # the upper crossing
                                     ("kokish_river__boundary_signs_in_kokish_canyon", [-126.8724, 50.51064]),
-                                    ("mission_creek__falls_at_gallagher_canyon", [-119.32422, 49.8544])])
+                                    ("mission_creek__falls_at_gallagher_canyon", [-119.32422, 49.8544]),
+                                    ("woodbury_creek__falls_at_small_hydro_above_hwy_31", [-116.90946, 49.77705])])
 def test_a_line_the_owner_moved_stands_where_he_put_it(cut, at):
-    """RULINGS E61, E64, E65."""
-    assert _cuts()[cut]["anchor"]["coord"] == at
+    """RULINGS E61, E64, E65, E66."""
+    assert _cuts()[cut]["anchor"] == {"type": "point", "coord": at, "is_lonlat": True}
 
 
 def test_every_rule_of_the_prudhomme_row_is_a_note_for_the_part_south_of_the_bridge():

@@ -48,6 +48,7 @@ Affects: data
 | q-closures-coquihalla | **no** | "No, keep our point" |
 | q-closures-kokish | **yes** | "i like the new point we should choose green dont actually wanna ask province here. the 2 old docs seems clear cut. " |
 | q-closures-mission | **yes** | "you just said that 3 sources had it at other place so we should move it. dont need to ask province" |
+| q-closures-woodbury | **yes** | "we can take the dam that you found acutal spots for" |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
@@ -123,7 +124,7 @@ Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO 
 - **Nass River** (Region 6, p.53): `nass_river.r2b`, a note from the Meziadin down to the Kitsault Bridge.
 - **Ash River** (Region 1, p.14): the line is at 5,384 m, 173 m farther down.
 
-**Answers of 11:21 PM to 12:20 AM Vancouver, 2026-12-22 to 23** (RULINGS E57 to E65, S16)
+**Answers of 11:21 PM to 12:22 AM Vancouver, 2026-12-22 to 23** (RULINGS E57 to E66, S16)
 - **Kitimat River** (Region 6, p.51): the upper sign is at the hatchery, 6,265 m; the west half closed all year is 1,971 m long, was 752 m.
   DFO's salmon closure on the west bank uses the same two points and grows with it.
 - **Anzac River** (Zone 7A, p.59): both cuts are where the 500 m circle meets the river, 31 m farther down (the missed creek
@@ -132,13 +133,14 @@ Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO 
   unnamed creek at 7,310 m (1.1 km) closes with it.
 - **Serpentine River** (Region 2, p.25): the crossing is at 24,270 m, not 17,096 m: 7.2 km and its creeks open on the downstream dates, DFO's row too.
 - **Kokish River** (Region 1, p.16): the winter closure starts at 2,980 m, not 2,078 m. **Mission Creek** (Region 8, p.70): closed up to 21,184 m, not 23,483 m.
+  **Woodbury Creek** (Region 4, p.40): closed up to 1,331 m, not 1,774 m.
 - **Prudhomme Lake** (Region 6, p.53): all four rules are a note for the 1.5 ha south of the bridge; the closure is drawn (T1801).
 - **Tenas Lake** (Region 5, p.47): its row is flagged as steelhead water: release and stamp. It is a lake, so the river's "No Fishing for steelhead" is not on it.
 - **Clearwater River** (Region 3, p.29): only the cut's label changed; its id keeps the old words.
 
 ## New words (proposals until the owner agrees)
 "Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river", "Zymoetz
-Canyon lower entrance", "Northrop Spawning Channel", "old Clearwater Bridge" (agreed); the credit line "Two side channels (Northrop Channel, Ruskin Channel)".
+Canyon lower entrance", "Northrop Spawning Channel", "old Clearwater Bridge" (agreed), "falls at the small hydro structure above the Hwy 31 bridge"; the credit line "Two side channels (Northrop Channel, Ruskin Channel)".
 
 ## Done when
 - `test_t1800_answered_closures.py` passes, and `test_northrop_side_channel.py` on the Mac (it reads the freshwater atlas).
