@@ -456,6 +456,8 @@ export const NOTIFY_WORDS = {
     searchAloud: "Search for a gauge to set an alert on",
     none: "No gauge by that name or number.",
     loading: "Reading the gauges…",
+    failedList: "The app could not load the gauges",
+    failedGauge: "The app could not load this gauge",
     noQuantity: "You cannot set an alert on this gauge. The app has no past flow or level data for this gauge.",
     cancel: "Cancel",
   },
