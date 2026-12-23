@@ -264,16 +264,73 @@ def test_t1658_no_open_day_where_another_closure_holds_the_water():
     assert D.inherited_line(QUINSAM, [SUMMER], DOC) == "Open Jul 15–Aug 31" + tail     # asked with no verdicts: as before
 
 
-def test_t1658_a_closure_of_the_fish_the_line_names_takes_its_days_too():
+GATE, BAN, WILD = 7, 8, 9          # a gate that closes, one that releases, one that releases wild fish only
+IDS = {GATE: "a::closed", BAN: "a::release", WILD: "a::wild"}
+RULES = {"a::closed": {"family": "quota", "type": "retention_limit", "take": 0, "may_target": False},
+         "a::release": {"family": "quota", "type": "retention_limit", "take": 0, "may_target": True},
+         "a::wild": {"family": "quota", "type": "retention_limit", "take": 0, "origin": "wild"}}
+
+
+def _no_keep(speaking, steelhead_rules=True):
+    """`no_keep_days` of a key where from Mar 1 to Oct 31 (reading 1) `speaking` {fish: rule} speaks."""
+    from pipeline.deliver.answers.display.section import no_keep_days
+    from pipeline.deliver.verdicts.project import SPEAKS
+    st = _store([[(1, 0), (_day(3, 1), 1), (_day(11, 1), 0)]],
+                verdicts={(1, f): ((r, SPEAKS, None, None, ()),) for f, r in speaking.items()})
+    st.rule_ids = IDS
+    return no_keep_days(st, 0, RULES, steelhead_rules)
+
+
+KEEP = "{}: the Duncan River’s exemption from the trout and char winter release covers its tributaries."
+
+
+def _kept(no_keep, lifter=DUNCAN, doc=DOC):
+    return D.inherited_line(lifter, [WINTER], doc, None, no_keep)
+
+
+def test_t1783_a_day_the_fish_is_closed_or_released_is_no_may_be_kept_day():
+    """Bannock Burn said "Trout and char may be kept all year" over the region's own release of Nov 1–Mar 31."""
+    for r in (GATE, BAN):
+        assert _kept(_no_keep({"DV": r})) == KEEP.format("Dolly Varden/bull trout may be kept Nov 1–Feb 28")
+    assert _kept(_no_keep({"KO": BAN})) == KEEP.format("Dolly Varden/bull trout may be kept Nov 1–Mar 31")   # another fish's
+    assert _kept(_no_keep({"DV": WILD})) == KEEP.format("Dolly Varden/bull trout may be kept Nov 1–Mar 31")  # a hatchery one stays
+    assert _kept(lambda fish: set(range(1, 367))) is None                                     # Trout Lake: bull trout all year
+
+
+def test_t1783_the_other_fish_stay_and_are_named():
+    """Trout Lake's streams: "Bull trout catch and release", and the Lardeau River's line said "Trout and char may be kept"."""
+    lardeau = "r4:lardeau_river@4-29::lardeau_river.r1"
+    x = DOC["rules"][DUNCAN]
+    doc = {**DOC, "rules": {**DOC["rules"], lardeau: {**x, "fields": {**x["fields"], "species": ["TROUT_CHAR"]}}}}
+    ever, never = set(range(1, 367)), set()
+    line = lambda off, st=True: _kept(lambda f: None if f == "ST" and not st else off.get(f, never), lardeau, doc)        # noqa: E731
+    assert line({}, st=False) == line({}) == KEEP.format("Trout and char may be kept Nov 1–Mar 31")
+    # MUTATION: the group's name kept when one of its fish is out -> it names bull trout again
+    assert line({"DV": ever}, st=False) == KEEP.format(
+        "Rainbow trout, cutthroat trout, brown trout, lake trout and brook trout may be kept Nov 1–Mar 31")
+    # fish with other days: a clause of their own
+    winter = set(range(_day(11, 1), 367))
+    off = {f: ever for f in ("GB", "DV", "LT", "EB", "ST")}
+    assert line({**off, "CT": winter}) == KEEP.format("Rainbow trout may be kept Nov 1–Mar 31; Cutthroat trout may be kept Jan 1–Mar 31")
+
+
+def test_t1783_steelhead_is_not_named_where_no_steelhead_rule_applies():
+    assert _no_keep({}, steelhead_rules=False)("ST") is None
+    assert _no_keep({"ST": BAN})("ST") == set(range(_day(3, 1), _day(11, 1)))
+
+
+def test_t1658_a_closure_of_the_fish_an_open_line_names_takes_its_days_too():
     """Grady Creek: "Open for yellow perch all year" over "No fishing … Apr 1–Jun 14"."""
     from pipeline.deliver.answers.display.section import shut_days
     from pipeline.deliver.verdicts.project import SPEAKS
-    shut = lambda fish: shut_days(_store([[(1, 0), (_day(1, 1) + 59, 1), (_day(11, 1), 0)]], grades={7: "full"},          # noqa: E731
-                                         verdicts={(1, fish): ((7, SPEAKS, None, None, ()),)}), 0)
-    line = "Dolly Varden/bull trout may be kept {}: the Duncan River’s exemption from the trout and char winter release " \
-           "covers its tributaries."
-    assert D.inherited_line(DUNCAN, [WINTER], DOC, shut("DV")) == line.format("Nov 1–Feb 28")
-    assert D.inherited_line(DUNCAN, [WINTER], DOC, shut("KO")) == line.format("Nov 1–Mar 31")            # another fish's closure
+    x = DOC["rules"][QUINSAM]
+    doc = {**DOC, "rules": {**DOC["rules"], QUINSAM: {**x, "fields": {**x["fields"], "species": ["YP"]}}}}
+    line = "Open for yellow perch {}: the Quinsam River’s exemption from the summer stream closure (MUs 1-1 to 1-6) covers its " \
+           "tributaries."
+    for fish, days in (("YP", "Jul 15–31"), ("KO", "Jul 15–Aug 31")):
+        st = _store([[(1, 0), (_day(8, 1), 1), (_day(9, 1), 0)]], grades={7: "full"},
+                    verdicts={(1, fish): ((7, SPEAKS, None, None, ()),)})
+        assert D.inherited_line(QUINSAM, [SUMMER], doc, shut_days(st, 0)) == line.format(days)
 
 
 def test_t1658_a_name_ending_in_s_takes_the_apostrophe_alone():
