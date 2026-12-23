@@ -388,7 +388,7 @@ NOTICE_SECTIONS: Tuple[NoticeSection, ...] = (
 What: names, places, waters, access land and cut points taken from OpenStreetMap.
 Where: the files and entries listed in data/LICENSE-ODbL.md (each carries a "_licence" record, in the file or
        in its <stem>.source.json), e.g. data/source/osm/places.json, data/source/osm/,
-       data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, splits.json,
+       data/curated/waters/found_names.json, added_lakes.geojson, added_streams.json, cuts.json,
        data/source/osm/streams.geojson.
 Licence: Open Database License 1.0, {ODBL_URL} ; see data/LICENSE-ODbL.md.
 Attribution: {_OSM}, {OSM_COPYRIGHT} .

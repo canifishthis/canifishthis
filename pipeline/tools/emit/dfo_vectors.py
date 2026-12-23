@@ -106,6 +106,11 @@ DATE_SHAPES = [
     "Jun 31 to Jul 4", "Feb 30 to Mar 4", "see notice", "Weekends in August", "Mar to", "Jum 1 to Jul 4", "13 to 15",
     "Oct\u00a01\u2002to Dec\u202f31", "Oct 1\u2028to Dec 31", "Oct 1 till Dec 31", "Oct 1 up to Dec 31", "Oct - 15",
     "Oct 1 to Nov", "ufn", "Apr 1 UFN", "Agu 3 to Spet 4", "Mat 1 to Jun 2", "Oct 1 to Dec 31 or", "on Oct 1",
+    # (T1677) a start with no end, never one day; "on" is one day; a start beside another range does not say its end
+    "Effective Aug 5", "From August 5", "Starting Aug 5, 2026", "beginning 5 Aug", "as of Aug 5", "Opens Aug 5",
+    "opens on Aug 5", "From August", "Effective Aug 5 to Aug 31", "From Aug 5, Oct 1 to Oct 31", "open Aug 5",
+    # (T1677) a misspelt month one slip from two months
+    "Jaun 1 to Mar 15", "Apr 1 to Mary 15", "Juny 1 to Jul 4",
     "Oct 1 & Nov 2", "Oct 1; Nov 2 to Nov 9", "Octob 3", "\ufeffOct 1 to Dec 31\ufeff", "Oct 1 to Dec 31.",
 ]
 #: (T676) the seeded fuzz's parts: month spellings (whole, cut, dotted, misspelled, wrong), days (some impossible), the
@@ -203,11 +208,14 @@ QUATSE_WEIR = "100m upstream and downstream of the Quatse River Hatchery weir"
 QUATSE = "1:quatse-river:100m-upstream-and-downstream-of-th"
 MAPLE = ("from a fishing boundary sign at the end of Maple Street downstream to the fishing boundary sign at the cement "
          "block.")
+#: (T1677) the words that say what the Thompson row's list is, from the row's own words to its first closed area
+THOMPSON_LIST = ("Gold Pan Provincial Park</p>\n\t\t\t <p>Please note that no fishing is allowed in the following areas, "
+                 "year-round:</p>")
 R3_SENTENCE = "<p>There is no fishing for salmon in Region 3 except for the opportunities listed in the table below.</p>"
 #: (T759) the notices a case pins, by key prefix: the rows we cannot stand behind, the places DFO dropped, the holds;
 #: (T1518) the page's general text changes and the one site-notice line
 NOTICE_KINDS = ("dfo-new:", "dfo-drift:", "dfo-new_water:", "dfo-issue:", "dfo-gone:", "dfo-held:", "dfo-fetch:",
-                "dfo-text:", "dfo-site:")
+                "dfo-text:", "dfo-site:", "dfo-wording:")
 #: (T1518) the Canada.ca site banner as DFO's live Region 1 page printed it on 2026-12-10, under the page's <h1>
 R1_H1 = "Recreational salmon fishing limits, openings and closures</h1>"
 SITE_BANNER = ('\n\t<div class="alert alert-warning">\n\t<p>Due to an increase in cyber threats, some Government of Canada '
@@ -280,6 +288,27 @@ def _live_cases(pages: dict) -> list:
         # no issue: the new wording is on the place itself (an exact match)
         {"name": "exact_rewording", "slug": "1", "edits": [[QUATSE_WEIR, reword]],
          "entries": [{"op": "add_fingerprint", "to": QUATSE, "fingerprint": fp_reword}]},
+        # (T1677) one word added to the Kitimat's row, both sides of its bridge: each row stays on its own side
+        {"name": "drift_two_sides", "slug": "6",
+         "edits": [["downstream of Highway #37 bridge.", "downstream of the Highway #37 bridge."],
+                   ["upstream of Highway #37 bridge.", "upstream of the Highway #37 bridge."]]},
+        # (T1677) a guess whose words are not almost the same: the opening reads "check DFO", the closure still closes
+        {"name": "drift_guess_opens_nothing", "slug": "6",
+         "edits": [[">below Lamprey Creek", ">from the bridge below Lamprey Creek downstream"]]},
+        # (T1677) DFO's shorter words for the Thompson's list ("…, except:"): its three closed areas stay in the feed
+        {"name": "closed_areas_except", "slug": "3", "edits": [[THOMPSON_LIST, "Gold Pan Provincial Park, except:</p>"]]},
+        # (T1677) a closed area only an older wording names comes back (Pinkut Creek): the release has no place for it
+        {"name": "closed_area_back", "slug": "6",
+         "edits": [["<li>Pierre Creek</li>", "<li>Pierre Creek</li><li>Pinkut Creek</li>"]]},
+        # (T1677) a sentence, a caption and a second table where no rule is read from: told as a change of the page's text
+        {"name": "text_below_the_table", "slug": "1",
+         "edits": [["</table>", "<caption>Rules for 2027</caption></table>\n<p>All rivers are closed to salmon fishing until "
+                                "further notice.</p><table><tr><td>Tsolum River</td><td>No fishing</td></tr></table>"]]},
+        # (T1677) a bullet in a limits cell is part of its words
+        {"name": "bullet_in_limits", "slug": "1", "edits": [
+            ["2 per day, hatchery marked fish only</td>\n\t\t\t </tr>\n\n\t\t\t <tr>\n\t\t\t <td>100m",
+             "2 per day, hatchery marked fish only<ul><li>No fishing Jul 1 to Aug 31</li></ul></td>\n\t\t\t </tr>\n\n"
+             "\t\t\t <tr>\n\t\t\t <td>100m"]]},
         # closed_area_unbound: a closed area reworded inside its place (Babine Lake's "Pierre Creek")
         {"name": "closed_area_unbound", "slug": "6", "edits": [["<li>Pierre Creek</li>", "<li>Pierre Ck.</li>"]]},
         # no_water (unmatched, why new_water): a water no entry knows

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   INSEASON_FAILURES, INSEASON_LINKS_FORMAT, inSeasonAbsentWaters, inSeasonBanner, inSeasonCover, inSeasonDates,
-  inSeasonLineTone, inSeasonSummary, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
+  inSeasonLineTone, inSeasonOnTributaries, inSeasonSummary, inSeasonWhere, joinInSeason, parseInSeasonFeed, parseInSeasonLinks, type InSeasonChange, type InSeasonFeed, type InSeasonRow,
   type InSeasonRun, type InSeasonSection,
 } from "./inseason";
 // imported, never read from disk: core has no platform (AGENTS rule 22, the boundaries gate)
@@ -152,6 +152,17 @@ describe("(T1167) louder: the banner's words in each state, the status line's po
                                                            label: "In-season notices" });
     expect(marks([inSeasonBanner({ ...dated, dated: false, to: null, phase: "in force" }, { where: null })])).toBeNull();
   });
+});
+
+describe("(T1782) a notice on tributaries too, in the Province's own words", () => {
+  it.each([
+    ["Similkameen River", "No fishing July 30 to September 15, including tributaries.", true],
+    ["Granby River’s Tributaries", "No fishing July 30-Sept 15 from 12:00 pm to midnight.", true],
+    ["Fraser River", "Rescind the “No Fishing for trout in the Fraser mainstem, excluding tributaries, sloughs” closure", false],
+    ["Duncan River", "Rescinding “No Fishing on Duncan River tributaries downstream of Duncan Dam”", false],
+    ["Stave River", "No Fishing in the Northrop Spawning Channel, including its tributaries containing the fishway.", false],
+    ["Heber Creek", "Bait ban", false],
+  ])("%s: %s", (water, text, yes) => expect(inSeasonOnTributaries({ water, text })).toBe(yes));
 });
 
 describe("in-season: when a row is in effect", () => {

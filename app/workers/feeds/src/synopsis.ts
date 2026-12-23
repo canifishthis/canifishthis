@@ -18,9 +18,10 @@ export const OLD_FORMAT = "synopsis-check/1";
 export const REMIND_DAYS = 45;
 export const BUTTON = 'GitHub → Actions → "feeds — synopsis check (has the province changed the book?)", with upload: true.';
 /** What to do once a change is told: read the pages, adopt the book, then pin it (the next check is quiet again). */
-export const AFTER_A_CHANGE =
+export const afterAChange = (url: string): string =>
   "Read the changed pages RENDERED, not by their text layer (it mixes rows; T1157's method). Nothing in the app changed by itself. " +
-  "Once the new book is adopted, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book>.";
+  "Once the new book is adopted, pin it so the weekly check is quiet again: python -m pipeline.synopsis_feed pin --pdf <the new book> " +
+  `--url ${url}`;
 
 /** What to do with a new book (docs/runbooks/annual-synopsis.md). */
 export const NEW_BOOK_STEPS =
@@ -50,7 +51,9 @@ export type Check =
       /** the pinned book's last day in force, YYYY-MM-DD */
       valid_to: string;
       /** where the checked book is (the page's link), and where the pinned one was */
-      url: string; pinned_url: string }
+      url: string; pinned_url: string;
+      /** (T1699) a later book the page's words name with no link read for it; absent or "": none */
+      named_book?: string }
   | { format: string; week: string; checked_at: string; state: "error"; error: string };
 
 /** The workflow's result, or throws naming what is wrong (a result of another shape is never read as "unchanged"). */
@@ -73,7 +76,8 @@ export function parseCheck(text: string): Check | null {
   if (!Array.isArray(c.book) || c.book.length !== 2 || !/^\d{4}-\d{4}$/.test(String(c.book[0])) || typeof c.book[1] !== "string" ||
       typeof c.new_book !== "string" || typeof c.valid_to !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(c.valid_to) ||
       !/^(\d{4}-\d{4})?$/.test(String(c.book[1])) || !/^(\d{4}-\d{4})?$/.test(String(c.new_book)) ||
-      typeof c.url !== "string" || !c.url || typeof c.pinned_url !== "string" || !c.pinned_url) throw bad("lacks its book (years, new book, last day, address)");
+      typeof c.url !== "string" || !c.url || typeof c.pinned_url !== "string" || !c.pinned_url ||
+      (c.named_book !== undefined && !/^(\d{4}-\d{4})?$/.test(String(c.named_book)))) throw bad("lacks its book (years, new book, last day, address)");
   return c;
 }
 
@@ -109,12 +113,13 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
     });
   } else if (check?.state === "changed") {
     evs.push({
-      // one message per change of the book: the served book's edit date and the pages it differs on
-      key: `synopsis:${check.modified[1]}:${pagesKey(check.changed_pages)}`,
+      // one message per change of the book: the served book's edit date and the pages it differs on, and (T1699) its address
+      // while that is not the pinned one: a move is news of its own, also after an edit already told
+      key: `synopsis:${check.modified[1]}:${pagesKey(check.changed_pages)}${check.url !== check.pinned_url ? `:${check.url}` : ""}`,
       kind: "synopsis",
       at,
       title: `The Province edited the ${check.book[0]} fishing book (${check.changed_pages.length ? `${check.changed_pages.length} pages` : check.url !== check.pinned_url ? "a new address" : "its dates"})`,
-      text: `${check.summary}.\n\nChecked ${check.checked_at} against the book pinned ${check.pinned_on}.\n\n${AFTER_A_CHANGE}`,
+      text: `${check.summary}.\n\nChecked ${check.checked_at} against the book pinned ${check.pinned_on}.\n\n${afterAChange(check.url)}`,
     });
   } else if (check?.state === "error") {
     evs.push({
@@ -126,6 +131,16 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
       text: `${check.error}\n\nChecked ${check.checked_at}. Look at the run in GitHub → Actions, then start it again by hand: ${BUTTON}`,
     });
   }
+  // (T1699) the page announces the next book before it links it: told once a month until a link is read, beside the comparison of the book in force
+  if (check && check.state !== "error" && check.named_book)
+    evs.push({
+      key: `synopsis-named:${check.named_book}:${check.week.slice(0, 7)}`,
+      kind: "synopsis",
+      at,
+      title: `The Province's page names a ${check.named_book} fishing book, but no link to it was read`,
+      text: `The page names a ${check.named_book} Freshwater Fishing Regulations Synopsis. The check found no link to it, so it still compares the ${check.book[0]} book, as every week.\n\n` +
+        `Look at the page. With no link there yet, there is nothing more to do: this email comes again each month until the check reads a link. With a link there, the check cannot read that link: teach it to page_links in pipeline/synopsis_feed.py.\n\nChecked ${check.checked_at}.`,
+    });
   // (T1166) no new book yet as the app's book nears its end: told once a week from REMIND_DAYS before, and after it
   if (check && check.state !== "error" && !check.new_book) {
     const left = Math.round((Date.parse(check.valid_to + "T00:00:00Z") - Date.parse(day + "T00:00:00Z")) / 86_400_000);
@@ -147,7 +162,7 @@ export async function checkSynopsis(env: DispatchEnv, fetch_: Fetch, bucket: { g
 
   const dispatch: Dispatch = await dispatchOnce(env, fetch_, dispatchStore, WORKFLOW, week, synopsisInputs(week), now,
                                                 { redoAfterMs: OVERDUE_MS });
-  const steps = dispatchSteps(dispatch, BUTTON).map((s) => s.text).join("\n");
+  const steps = dispatchSteps(dispatch, BUTTON, "every day").map((s) => s.text).join("\n");
   const last = check ? `The last result is for the week of ${check.week}.` : "No check has run yet.";
   if (dispatch.state === "no-token")
     evs.push({ key: `synopsis-due:${week}`, kind: "synopsis", at, title: `Start the synopsis check for the week of ${week}`,

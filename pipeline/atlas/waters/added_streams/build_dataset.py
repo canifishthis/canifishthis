@@ -1712,6 +1712,31 @@ def _keep_previous_blks(streams: list[dict], name_variants: list[dict], previous
     return len(taken)
 
 
+def sources_in(streams: list[dict]) -> list[str]:
+    """The sources of an artifact's streams, in the order they come."""
+    return list(dict.fromkeys(s["source"] for s in streams))
+
+
+def sources_to_build(named: list[str], drop: list[str], previous: list[dict]) -> list[str]:
+    """(T1713, facts-6) What to mint: the sources named, or every one of the current file. The file is written WHOLE from
+    them, so a source of the current file that is neither named nor in `drop` would vanish from it: refused by name."""
+    have = sources_in(previous)
+    if named and drop and (both := sorted(set(named) & set(drop))):
+        raise SystemExit(f"build_dataset: {', '.join(both)} is both named and dropped")
+    if unknown := sorted(set(drop) - set(have)):
+        raise SystemExit(f"build_dataset: --drop {', '.join(unknown)}: the current file holds no such source")
+    sources = list(dict.fromkeys(named)) or [s for s in have if s not in drop]
+    lost = [s for s in have if s not in sources and s not in drop]
+    if lost:
+        n = {s: sum(1 for r in previous if r["source"] == s) for s in lost}
+        raise SystemExit("build_dataset: refused — the file is written whole from the sources named, and these are in it now "
+                         f"and not named: {', '.join(f'{s} ({n[s]})' for s in lost)}. Name them too (or name none: every "
+                         "source of the file), or pass --drop to leave them out")
+    if not sources:
+        raise SystemExit("build_dataset: no source to build")
+    return sources
+
+
 def build(sources: list[str], tree, pad: float = 3000.0, out_dir: Optional[Path] = None) -> Path:
     all_streams: list[dict] = []
     all_candidates: list = []
@@ -1762,13 +1787,16 @@ def build(sources: list[str], tree, pad: float = 3000.0, out_dir: Optional[Path]
 def main() -> None:
     import argparse
     ap = argparse.ArgumentParser(description="Build the minted additional-streams dataset.")
-    ap.add_argument("sources", nargs="*", default=["burnaby"],
-                    help="municipal sources (default: burnaby)")
+    ap.add_argument("sources", nargs="*",
+                    help="the sources to mint (default: every source of the current file)")
+    ap.add_argument("--drop", nargs="+", default=[], metavar="SOURCE",
+                    help="leave this source's streams out of the file, though the current one holds them")
     ap.add_argument("--source", default=None, metavar="DIR",
                     help="the source tree the FWA layers are read from (default: the configured source root)")
     args = ap.parse_args()
     from pipeline.atlas.fwa import source_tree
-    build(args.sources or ["burnaby"], source_tree(args.source))
+    current = json.loads(CURATED.waters.added_streams.read_text(encoding="utf-8"))["streams"]
+    build(sources_to_build(args.sources, args.drop, current), source_tree(args.source))
 
 
 if __name__ == "__main__":

@@ -675,6 +675,14 @@ def unexpressed(extents: Iterable[Mapping]) -> list[str]:
     return out
 
 
+def fix_refusals(extents: Iterable[Mapping]) -> list[str]:
+    """Why an extent fix cannot replace these curated extents of an entry or a rule ([] when it can): a fix says ONE
+    extent, so it would drop every other one, and the limits it has no word for (`unexpressed`)."""
+    extents = list(extents)
+    several = [f"it has {len(extents)} extents and a fix says one: a hand edit"] if len(extents) > 1 else []
+    return several + unexpressed(extents)
+
+
 def fixes_of_extents(extents: Iterable[Mapping], tributaries: Optional[bool], *,
                      tributaries_only: Optional[bool] = None,
                      tributary_excludes: Optional[Iterable[Mapping]] = None) -> tuple[list, list[str]]:
@@ -717,6 +725,14 @@ def grouping_note(m) -> str:
     if said:
         return f"{said} — owner confirmed same place {m.date}"
     return f"owner confirmed same place, {m.date}, mark {RC.mark_digest(m)}"
+
+
+def _edited_since(m, loc: Mapping, waters: Iterable[Mapping]) -> bool:
+    """Whether a DFO place is somewhere else than when the mark was made (its `binding` print, `dfo.same_place_bindings`)."""
+    from pipeline.regs.review import dfo as D
+    was = next((r.binding for r in m.prints.records if r.key == "entry"), None)
+    water = next((w for w in waters if w.get("water_id") == loc.get("water_id")), None)
+    return was not in D.same_place_bindings(loc, water)
 
 
 def _variant_proposal(m, pid: str, who: dict, src: "Sources") -> dict:
@@ -1409,6 +1425,11 @@ def build(decided, src: Sources, *, applied: Optional[set] = None) -> list[dict]
                                                        or not _same_side_streams(seen.tributaries, loc)):
                         problems.append("entry: the extent changed since this mark was made (it saw "
                                         f"{json.dumps(seen.model_dump())}): mark the place again")
+                    # An older mark names no extent; its print of the place says whether the place was edited after it.
+                    # The newer one stands (owner 2026-12-22, "Let the newer one win, and tell you when they differ.")
+                    elif seen is None and edits and _edited_since(m, loc, src.parsed(path).get("waters") or []):
+                        problems.append(f"entry: the place was edited after this mark of {m.date}, and the two differ: "
+                                        "the edit stands; mark the place again to change it")
         else:
             found = _find_entry(src, m.target)
             if found is None:
@@ -1421,6 +1442,8 @@ def build(decided, src: Sources, *, applied: Optional[set] = None) -> list[dict]
                     if t is None:
                         problems.append(f"no rule {scope} on {m.target}")
                         continue
+                    if "extents" in fields and fields["extents"] != t.get("extents"):
+                        problems += [f"{scope}: {x}" for x in fix_refusals(t.get("extents") or [])]
                     for fld, val in fields.items():
                         before = t.get(fld, _MISSING)
                         if before != val:

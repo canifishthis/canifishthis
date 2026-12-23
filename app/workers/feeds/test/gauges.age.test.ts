@@ -140,6 +140,31 @@ describe("run health guards (change-aware runs)", () => {
   });
 });
 
+describe("(T1699) a list that stays short", () => {
+  it("is refused run after run against the last good one, also after a failed fetch, and believed after two days", async () => {
+    const rec = loadRecording(FIX), dir = mkdtempSync(join(tmpdir(), "gauges-list-"));
+    cpSync(join(FIX, "seed"), dir, { recursive: true });
+    const feed = dirStore(join(dir, "feed")), priv = dirStore(join(dir, "priv"));
+    const roster = JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8")), base = fixtureFetch(rec).fetch, t0 = new Date(rec.now).getTime();
+    const cut = (t: string) => t.split("\n").filter((l, i) => i === 0 || !/,BC,/.test(l) || /^07EA004,/.test(l)).join("\n");
+    const run = async (h: number, list: "whole" | "cut" | "down") => {
+      const fetch: typeof base = async (u, i) => (u !== STATION_LIST || list === "whole" ? base(u, i)
+        : list === "down" ? new Response("no", { status: 503 }) : new Response(cut(await (await base(u, i)).text()), { status: 200 }));
+      const s = await runGauges({ fetch, feed, priv, now: new Date(t0 + h * 3_600_000), sleep: async () => {}, roster, noForecast: true });
+      return [s.listSource, s.listShrunk?.now ?? null, s.listShrunk?.since ?? null];
+    };
+    const since = new Date(t0 + 3_600_000).toISOString();
+    expect(await run(0, "whole")).toEqual(["eccc", null, null]);
+    expect(await run(1, "cut")).toEqual(["roster", 1, since]);
+    expect(await run(2, "cut")).toEqual(["roster", 1, since]);
+    expect(await run(3, "down")).toEqual(["roster", null, null]);
+    expect(await run(4, "cut")).toEqual(["roster", 1, since]);
+    expect(await run(49, "cut")).toEqual(["eccc", null, null]);
+    expect(await run(50, "whole")).toEqual(["eccc", null, null]);
+    expect(await run(51, "cut")).toEqual(["roster", 1, new Date(t0 + 51 * 3_600_000).toISOString()]);
+  });
+});
+
 // T557 items 3-4: every gauge feed file the worker writes names its format first (core GAUGE_FEED_FORMAT), and each
 // passes the app's own check (`gaugeFeedRefusal`).
 describe("the gauge feed's format", () => {
