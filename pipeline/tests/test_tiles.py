@@ -141,6 +141,8 @@ def test_only_hard_closures_and_regulatory_zones_cut_the_streams_that_cross_them
     assert cut == {
         # hard closures — the edge is where fishing stops
         "national_parks", "ecological_reserves", "chilkoot_trail", "restricted_land_access",
+        # (T1722) National Wildlife Areas: closed ones, and those whose own fishing rules stop at the line
+        "wildlife_areas_closed", "wildlife_areas_open",
         # regulatory zones — the synopsis is written per zone
         "regions", "mu_group_south_island", "mu_group_haida_gwaii", "mu_group_cariboo_coastal",
         # SIGN-BOUNDED CLOSURES, which are the purest case the rule admits: the polygon IS the
