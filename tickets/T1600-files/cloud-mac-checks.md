@@ -31,7 +31,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    Answers diff: those, plus no set lines and no dead fish bait on Kinbasket, Ross, Ahbau, Geese, Captain Harry and one unnamed lake
    (5 and 6); one unnamed lake (7A and 7B) cites another rule for the same answer; Gwillim and Muncho show "1 over 50 cm" beside their 2.
    Then `--with-data` and `-m slow`. Look at Weaver Lake and Kootenay Lake: "Part of this lake is closed" at the top, the lake open.
-- T1800, five closures (the same branch and the same new atlas). The registry holds `wsc:100-046202-028692` (Thompson Creek), `wbk:329520687`,
+- T1800, the closures answered on the findings page (the same branch and the same new atlas). The registry holds `wsc:100-046202-028692` (Thompson Creek), `wbk:329520687`,
    `wbk:329522178`, `zymoetz__transmission_line_crossing_6_km`, `zymoetz__top_of_lower_gorge` and `thompson_creek__northrop_spawning_channel`;
    line 355993381 runs to about 1,884 m. Binding diff, only these: the Zymoetz and its creeks gain `zymoetz_river.r3` from 6.1 to 18.3 km and
    `.r2` from 6.1 to 8.4 km; Thompson Creek above 84 m and its branch 356315359 gain `stave_river.r2`; the two lakes gain the Bluey row; Seton Lake and
@@ -40,6 +40,7 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    `halfway_river.r1` from 12,421 to 13,338 m; the Illecillewaet River `illecillewaet_river.r1` from 38,481 to 39,674 m; the Campbell River
    `campbell_river.r2` is on 36,026 to 35,926 m, the dam's cut IS the end of Upper Campbell Lake (no piece above it), and 35,881 to 36,026 m
    gains the two rules that start at the dam; the Puntledge `puntledge_river.r2` goes down to 6,801 m (was 7,009 m).
+   Bighorn Creek (`gnis:12449`) and its side creeks gain `wigwam_river_upstream_km42.r1` to `.r3`, and nothing of the Wigwam below km 42 does.
    Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
    `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
 

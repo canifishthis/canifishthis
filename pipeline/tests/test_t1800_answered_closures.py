@@ -1,4 +1,4 @@
-"""T1800: four closures the owner answered on 2026-12-23, read from the curated files, and by the real reach builder on small
+"""T1800: the closures the owner answered on 2026-12-23, read from the curated files, and by the real reach builder on small
 made-up rivers with the shapes of the real ones (no atlas).
 
 The Zymoetz: its Jan 1-June 15 line is at the first power line crossing, and the gorge above it closes all year as well as the
@@ -26,6 +26,8 @@ KM38 = "skookumchuck_creek__point_on_skookumchuck_ck_closest_to_km38_fsr"
 HALFWAY, ALBERT = "halfway_river__falls", "illecillewaet_river__albert_canyon"
 DAM, BELOW_DAM = "campbell_river__strathcona_dam", "campbell_river__strathcona_dam_100_m_downstream"
 STOTAN = "puntledge_river__base_of_stotan_falls"
+BIGHORN, WIGWAM = "r4:bighorn_ram_creek@4-2", "r4:wigwam_river_upstream_of_the_forest_service_recreation_site@4-2"
+KM42 = "wigwam_river__wigwam_km42_ram_fsr"
 BLUEY = "r8:bluey_lake_potholes@8-6"
 ADDED = ["329520687", "329522178"]          # 1,763 m and 1,865 m from Bluey Lake, shore to shore
 
@@ -208,3 +210,38 @@ def test_the_note_binds_the_lake_and_the_other_rules_of_the_row_stay(entry_id, n
     entry["extents"] = [{"op": "whole"}]             # mutation: with the river as the row's own stretch, the note is cut away
     assert whole and [_build(entry, _rule(entry, r), graph, registry, [river]) for r in whole] == with_the_lake
     assert _build(entry, _rule(entry, note_id), graph, registry, [river]) == []
+
+
+def _wigwam():
+    """The Wigwam cut at km 42, Bighorn Creek joining just below the cut, a creek on each."""
+    w = River()
+    w.piece("wigwam below", "wigwam", 0, 30000, None, "split:" + KM42)
+    w.piece("wigwam above", "wigwam", 30000, 60000, "split:" + KM42)
+    w.joins("wigwam above", "wigwam below", 30000, "continuation")
+    w.piece("bighorn", "bighorn", 0, 20000)
+    w.joins("bighorn", "wigwam below", 29900)
+    for on, at in (("wigwam below", 9000), ("wigwam above", 40000), ("bighorn", 5000)):
+        w.piece("creek on " + on, "creek on " + on, 0, 900)
+        w.joins("creek on " + on, on, at)
+    return w.graph(), {"gnis:27703": _item("gnis:27703", ("wigwam below", "wigwam above"), (KM42, "split:" + KM42)),
+                       "gnis:12449": _item("gnis:12449", ("bighorn",))}
+
+
+@pytest.mark.parametrize("rule_id,take,may_target,months", [
+    ("wigwam_river_upstream_km42.r1", 0, False, (9, 10)), ("wigwam_river_upstream_km42.r2", 0, True, None),
+    ("wigwam_river_upstream_km42.r3", None, None, None)])
+def test_bighorn_creek_and_its_side_creeks_take_the_wigwam_row_that_includes_tributaries(rule_id, take, may_target, months):
+    entry = _raw(WIGWAM)
+    rule = _rule(entry, rule_id)
+    dates = (rule.get("when") or {}).get("dates")
+    assert (rule.get("take"), rule.get("may_target"), dates and (dates[0]["from_month"], dates[0]["to_month"])) == (
+        take, may_target, months)
+    graph, registry = _wigwam()
+    assert _build(entry, rule, graph, registry, ["gnis:27703"]) == ["bighorn", "creek on bighorn", "creek on wigwam above", "wigwam above"]
+    rule["extents"] = rule["extents"][:1]            # mutation: as before, nothing reaches the creek
+    assert _build(entry, rule, graph, registry, ["gnis:27703"]) == ["creek on wigwam above", "wigwam above"]
+
+
+def test_bighorn_creeks_own_row_points_at_the_wigwam_and_its_water_is_the_one_bound():
+    row = _raw(BIGHORN)
+    assert (row["matched"], WIGWAM in row["see"][0]["entry_ids"], "rules" in row) == (["gnis:12449"], True, False)

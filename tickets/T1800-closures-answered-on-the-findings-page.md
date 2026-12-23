@@ -25,6 +25,8 @@ Affects: data
 | q-closures-illecillewaet | **yes** | move it up to the barrier on record in the gorge |
 | q-closures-strathcona | **yes** | "Yes, measure from the gates" |
 | q-closures-puntledge | **lower** | "At the lower falls", not the book's 450 m |
+| r4-bighorn | **yes** | Bighorn (Ram) Creek and its side creeks release all trout and char, with no bait |
+| r4-bighorn-closure | **yes** | they also read closed Sept 1-Oct 31 |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
@@ -67,6 +69,12 @@ place "downstream from the base of Stotan Falls" starts at the same point.
 - `329520687` (1.5 ha, 1,763 m from Bluey Lake) and `329522178` (0.2 ha, 1,865 m): twelve lakes now. The next unnamed lake is 2,236 m away.
 - Ten marshes also lie within 2 km. They are not lakes in the Province's map, the card did not ask about them, and they stay as they are.
 
+**Bighorn (Ram) Creek** (Region 4, p.35; RULINGS E51)
+- Its row only says "A tributary of Wigwam River; see Wigwam River", so no rule reached it. The Wigwam row that includes tributaries (above
+  km 42, p.40) now also binds the creek and its side creeks: all trout and char released, bait ban, No Fishing Sept 1-Oct 31.
+- Against: the creek joins just below that row's lower end, so the book does not say which Wigwam row it means. Both rows release and ban
+  bait; only this one closes. RULINGS T9 (a creek that joins at a line goes with both sides) points the same way.
+
 **Seton Lake and Morice Lake: a note** (Region 3, p.32; Region 6, p.52; RULINGS E2, as T1661 did for Weaver Lake)
 - `seton_river.r4` on Seton Lake: "BC Hydro Power Canal upstream of the dam up to signs located on Seton Lake", No Fishing Apr 1-May 31. The
   780 m above the dam is part of the lake on the map, so the river's closure stopped at the dam.
@@ -82,4 +90,4 @@ Canyon lower entrance" and "Northrop Spawning Channel"; the credit line "Two sid
 - `test_t1800_answered_closures.py` passes, and `test_northrop_side_channel.py` on the Mac (it reads the freshwater atlas).
 - The atlas has `wsc:100-046202-028692`, `wbk:329520687`, `wbk:329522178`, the three new cuts, and the longer line 355993381.
 - The binding diff shows only: the Zymoetz and its creeks between 6.1 and 18.3 km, Thompson Creek and its branch, the added part of the
-  Ruskin channel, and the two lakes.
+  Ruskin channel, the two lakes, the moved cuts' stretches, and Bighorn Creek with its side creeks.
