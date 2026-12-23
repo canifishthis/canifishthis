@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 07:45Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 08:00Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -25,7 +25,10 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
   "secchi > the lake's max" go into T1648: in some the depth is the wrong figure.
 - T1688 the regions are in the tiles twice (branch fix/T1688-regions-once): one tile build. Only after Dawson's yes on the findings page.
 - T1675 stored answers, with T1657 set lines on Nilkitkwa Lake (branch fix/T1675-stored-answers, no PR yet): compare the answers with the live release; only the waters named in its ticket change.
-- T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change.
+- T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change (T1752 alone moves neither).
+- T1751 (no PR yet) no crayfish on fly fishing only water: the answers diff shows that and nothing else. Vedder River: May 15 crayfish closed, June 15 "25 a day".
+- T1752 (no PR yet, atlas) side creeks that only mark a closure's end are left out; the Classified Waters licence climbs above a head lake. Only the creeks in its ticket's table
+  move; Kirkup Creek (Jordan) stays closed all year. The licence reaches about 7,000 km more streams: much more, list the rivers for Dawson. POLICY_VERSION 61, over #1141's 60.
 - #1181 (T1720 drinking water areas, and since 12-23 T1722 the National Wildlife Areas: NEW ATLAS AND TILES). Check that `ci ok` is green and that the
   PR waits for no answer from Dawson. The area-edge gate (G6) may stop on wildlife_areas_closed or wildlife_areas_open, and calendar.moments on two night windows on
   one creek (Widgeon beside the Pitt River): write what it lists into the PR; the G6 stretches are Dawson's calls. T1722's binding diff: only waters inside the eleven outlines
@@ -45,13 +48,10 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
 ## 3. Fixes that merge without the build, and show after it (look at each on the new build). #1175, #1177 and #1178 wait for Dawson's answers before they merge.
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
 - #1176 Stellako River between the two signs, Gear in summer: all four baits under "Not allowed".
-- #1177 (atlas and a new bundle: cut_place has a new column) the release step passes; it may stop on a searched place far from every
-  part, and names it; searching "Cedarvale" opens the stretch at Cedarvale.
+- #1177 (atlas and a new bundle: cut_place has a new column) the release step passes; it may stop on a searched place far from every part, and names it; searching "Cedarvale" opens the stretch at Cedarvale.
 - #1178 Littlejohn Creek, Licence, under 16, other province: permit, "Nothing else …", then the basic licence with its price. Compare the exemption lines before and after.
-- #1179 (atlas) Kitsumkalum River, Facts: about 110 km, its fish, drainage area, August temperature. Read in report.json the rivers whose main line changed, "main stem shorter than
-  the item's longest section".
-- #1182 the first promote may refuse a cut it used to call made: read each one before any `--accept-unplaced`. "NOT COMPARED" for three lists, once, is expected.
-  With it (T1717) brook trout on gnis:24390, Lower Arrow Lake's tributaries, lose "1 over 50 cm", as the book says. The wider card check
+- #1179 (atlas) Kitsumkalum River, Facts: about 110 km, its fish, drainage area, August temperature. Read in report.json the rivers whose main line changed, "main stem shorter than the item's longest section".
+- #1182 the first promote may refuse a cut it used to call made: read each one before any `--accept-unplaced`. "NOT COMPARED" for three lists, once, is expected. With it (T1717) brook trout on gnis:24390, Lower Arrow Lake's tributaries, lose "1 over 50 cm", as the book says. The wider card check
   stopping on any other water is a real finding: keep the message.
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
 
