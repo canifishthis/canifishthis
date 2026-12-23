@@ -32,7 +32,7 @@ import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, release
          type AddressState, type PairingInput, type Route, type StartLink, type StatusSource,
          useAppUpdate } from "@app/ui";
 import { onAppLink } from "./appLink";
-import { applyAppLink, shownNotice, type OpenRequest } from "./appLinkOpen";
+import { applyAppLink, nextAsk, shownNotice, type OpenRequest } from "./appLinkOpen";
 import { useSpotsApp } from "./spotsApp";
 import { routeAddress, routeCamera, routeLinks, routeUrl, systemBack } from "./systemBack";
 import { locate } from "./locate";
@@ -113,6 +113,7 @@ const VERSION_HEADERS = WEB
 const SHARED_FETCH = shareFetch((u, i) => fetch(u, i));
 const DATA_FETCH: typeof fetch = Object.keys(VERSION_HEADERS).length
   ? versionedFetch(SHARED_FETCH, VERSION_HEADERS) : SHARED_FETCH;
+const CHECK_FETCH = timedFetch(DATA_FETCH);
 /**
  * (T242) APP ERRORS to our own server (the feeds worker's `POST /crash`; no third-party service): the Data switch "Send
  * crash reports" (default on), the uncaught-error catchers, and a fatal error kept from the last run, sent now.
@@ -387,8 +388,8 @@ export default function App() {
   // (T234 v1.1) a new-app-version tap: the bell opens on its App update, the version asked now
   const [openUpdate, setOpenUpdate] = useState(0);
   useEffect(() => onTap((d) => {
-    if (d.kind === "gauge") setOpenRequest((r) => ({ item: d.item, n: (r?.n ?? 0) + 1 }));
-    if (d.kind === "app") setOpenUpdate((n) => n + 1);
+    if (d.kind === "gauge") setOpenRequest({ item: d.item, n: nextAsk() });
+    if (d.kind === "app") setOpenUpdate(nextAsk());
   }), []);
   // (T625) a tapped share link (Android App Links) opens its water through the same request, on the view the link names
   // (T605) and a region page's `/?fit=` opens the map framed on its box
@@ -419,7 +420,8 @@ export default function App() {
   const reportOutbox = useMemo(() => (REPORT_URL ? createReportOutbox({
     url: REPORT_URL, test: TEST_REPORTS, store: openReportOutboxStore(), refusedStore: openReportRefusedStore(), online: () => !devOffline.on && connectivity.online() }) : null), []);
   const updates = useMemo(() => createUpdateService({
-    fetch: DATA_FETCH,
+    // (T1692) a check that never gets an answer would hold every later one; the release's own files keep no time limit
+    fetch: CHECK_FETCH,
     outbox: reportOutbox,
     onEvent: updateLog ? updateLog.append : undefined,
     // (T251, T1064) a build can lag behind the data: a release asking for a newer app is not applied, on the web too (an

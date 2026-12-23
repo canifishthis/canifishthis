@@ -109,6 +109,19 @@ describe("stripOf: the status line", () => {
     const byDay = year((d) => (d <= 5 ? SHUT : OPEN));
     expect(texts(inputs({ byDay, day: D(12, 20) }), settled(OPEN))).toEqual(["Open", "on Dec 20", "Closed from Jan 1"]);
   });
+  // MUTATION: end the span at the strip's own run -> "Closed Nov 1–Dec 31" on a water that opens again on May 1
+  it("(T1658) a closure over New Year says its real last day (Bugaboo Creek, Nov 1–Apr 30)", () => {
+    const winter = year((d) => (d <= 121 || d >= 306 ? SHUT : OPEN));
+    expect(texts(inputs({ byDay: winter, day: D(10, 20) }), settled(OPEN))).toEqual(["Open", "on Oct 20", "Closed Nov 1–Apr 30"]);
+  });
+  it("(T1658) a closure that ends on Dec 31 still says Dec 31", () => {
+    expect(texts(inputs({ byDay: year((d) => (d >= 306 ? SHUT : OPEN)), day: D(10, 20) }), settled(OPEN)))
+      .toEqual(["Open", "on Oct 20", "Closed Nov 1–Dec 31"]);
+  });
+  it("(T1658) a second closure in January that does not touch it is not joined", () => {
+    const two = year((d) => (d >= 10 && d <= 40) || (d >= 306 && d <= 366) ? SHUT : OPEN);
+    expect(texts(inputs({ byDay: two, day: D(10, 20) }), settled(OPEN))).toEqual(["Open", "on Oct 20", "Closed Nov 1–Dec 31"]);
+  });
   it("the closure is looked for 21 days ahead, no further", () => {
     // closed from Jun 1 (book 151): May 11 is 21 days before it, May 10 is 22
     expect(texts(inputs({ day: D(5, 11) }), settled(OPEN))).toEqual(["Open", "on May 11", "Closed Jun 1–30"]);

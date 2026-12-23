@@ -19,6 +19,7 @@ import { followSize } from "./size";
 import { sourceTiles, tileIds } from "./tileIds";
 import { atlasTarget, copyTarget, publicSections } from "./handles";
 import { addImages, isGeneratedImage } from "./images";
+import { followFailures } from "./again";
 import { followPixelRatio, webPixelRatio } from "./pixelRatio";
 import { glWorkerMissingError, glWorkerUrl, isGlWorkerMissing, probeGlWorker } from "./glWorker";
 import { devCost, EMPTY_FC, forcePublic, registerPMTiles, styledOnce } from "./ready";
@@ -155,9 +156,12 @@ export function useMapInstance(refs: WebMapRefs,
     // EXCEPT THE SATELLITE IMAGERY'S, when the caller handles it (`onImageryError`): imagery is online-only, so an
     // offline device fails every imagery tile, and the caller answers that by drawing the map's own ground. The status
     // travels (GL JS's AJAXError carries it; a network failure has none).
+    // (T1680) …and a source or a tile that did not come is asked for again (`again.ts`), not only said
+    const again = followFailures(m);
     m.on("error", (e) => {
       // (T1252) GL 6 types the event's `error` as `{ message }`; the source's id and the AJAXError's status ride on it
-      const ev = e as typeof e & { sourceId?: string; error?: { status?: number } };
+      const ev = e as typeof e & { sourceId?: string; error?: { status?: number };
+                               tile?: { tileID?: { canonical: { z: number; x: number; y: number } } } };
       if (ev.sourceId === IMAGERY.source && imageryError.current) {
         imageryError.current(typeof ev.error?.status === "number" ? ev.error.status : undefined);
         return;
@@ -172,6 +176,7 @@ export function useMapInstance(refs: WebMapRefs,
         reportWorkerOnce(err, maplibregl.getVersion(), onError);
         return;
       }
+      if (ev.sourceId !== undefined && ev.sourceId !== IMAGERY.source) again.failed(ev.sourceId, ev.tile?.tileID?.canonical);
       onError?.(err);
     });
     /**
@@ -254,7 +259,7 @@ export function useMapInstance(refs: WebMapRefs,
       (globalThis as { __map?: unknown }).__map = m;
     return () => {
       m.off("sourcedata", onTile); m.off("moveend", onMoveEnd);
-      unfollow(); unfollowRatio(); map.current = null; colouring.current = null; renderer.current = null;
+      again.stop(); unfollow(); unfollowRatio(); map.current = null; colouring.current = null; renderer.current = null;
       // REMOVED LAST: this hook is declared first, so its cleanup runs before the other hooks' (markers, spots) clear
       // their sources on the same map; removed now, their `getSource` found a map with no style and threw while a
       // water's page opened (owner 2026-11-03, web). The commit's cleanups all run in one pass, then this.

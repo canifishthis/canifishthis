@@ -14,7 +14,7 @@ afterEach(cleanup);
 
 function Probe({ out }: { out: { api?: AddSpotApi } }) {
   out.api = useAddSpot({ source: {} as WaterSource, at: null, visitOf: null, spots: [], locate: null,
-                         onSaved: () => { throw new Error("nothing is saved with no point"); }, onCancel: () => {}, onAllSpots: () => {} });
+                         onSaved: () => { throw new Error("nothing is saved with no point"); }, onVisitSaved: () => {}, onCancel: () => {}, onAllSpots: () => {} });
   return null;
 }
 
@@ -39,7 +39,7 @@ describe("(T1093) the add page's reads of where the phone is", () => {
     const locate: Locate = { permission: async () => "granted", here };
     const out: { api?: AddSpotApi } = {};
     function P() {
-      out.api = useAddSpot({ source: {} as WaterSource, at: null, visitOf: null, spots: [], locate, onSaved: () => {}, onCancel: () => {}, onAllSpots: () => {} });
+      out.api = useAddSpot({ source: {} as WaterSource, at: null, visitOf: null, spots: [], locate, onSaved: () => {}, onVisitSaved: () => {}, onCancel: () => {}, onAllSpots: () => {} });
       return null;
     }
     render(<P />);
