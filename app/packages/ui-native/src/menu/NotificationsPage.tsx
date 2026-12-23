@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
-import { named, NET_WORDS, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type AlertReading, type GaugeAlertRule } from "@app/core";
+import { named, NET_WORDS, alertCannotRing, alertListLine, localStamp, NOTIFY_WORDS, runLine, type AlertQuantity, type AlertReading, type GaugeAlertRule } from "@app/core";
 import type { StationId, WaterSource } from "@app/data";
 import { useAlertGauges, useGaugeParameters, type AlertGauge, type NotificationsVM } from "@app/ui";
 import { Text } from "../Text";
@@ -154,6 +154,7 @@ function AlertRow({ n, r, palette, first }: { n: NotificationsVM; r: GaugeAlertR
                    borderTopWidth: first ? 0 : 1, borderTopColor: palette.line }}>
       <View style={{ flex: 1 }}>
         <SwitchRow palette={palette} testID={`notify-alert-on-${r.id}`} first label={line} aloud={W.alerts.switchAloud(line)}
+                   hint={alertCannotRing(r, n.state.ruleState[r.id]) ?? undefined}
                    on={r.on} onPress={() => { void n.setRuleOn(r.id, !r.on); }} />
       </View>
       <Button palette={palette} kind="link" size="meta" label={W.alerts.remove} testID={`notify-remove-${r.id}`}

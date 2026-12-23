@@ -227,6 +227,16 @@ describe("More → Notifications (T234, T527)", () => {
     expect(screen.queryByTestId("alert-form")).toBeNull();
   });
 
+  it("(T1760) an alert that its gauge can no longer ring says so under its line", async () => {
+    const p50 = { kind: "percentile" as const, pct: 50, byDay: Array.from({ length: 366 }, () => 2) };
+    const { c } = controls({ on: true, rules: [{ ...RULE, quantity: "level", threshold: p50 }, { ...RULE, id: "r2" }],
+                             ruleState: { r1: { past: null, skipped: "off-record", skippedSince: NOW } } }, "granted", "granted");
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(screen.getByText("This alert cannot ring. This gauge has no past data on its level.")
+      .closest('[data-testid^="notify-alert-on-"]')!.getAttribute("data-testid")).toBe("notify-alert-on-r1");
+  });
+
   it("(T1698) one alert switched on while all notifications are off: the phone is not asked until the top switch is on", async () => {
     const { c, platform, settings } = controls({ on: false, rules: [{ ...RULE, on: false }] });
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);

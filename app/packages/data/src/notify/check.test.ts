@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  ALERT_SILENT_TELL_MS, alertLine, alertListLine, FeedNeedsNewerApp, localStamp, NOTIFY_WORDS, percentileByDay, setFailureSink, type Band,
+  ALERT_SILENT_TELL_MS, alertCannotRing, alertLine, alertListLine, FeedNeedsNewerApp, localStamp, NOTIFY_WORDS, percentileByDay, setFailureSink, type Band,
   type GaugeAlertRule,
 } from "@app/core";
 import type { Manifest } from "../manifest";
@@ -431,8 +431,15 @@ describe("(T1694) a level on another zero than the gauge's record", () => {
       await runBackgroundCheck(h.deps);
       m = 3; at = -5;
       await runBackgroundCheck(h.deps);
+      said = rules.map((r) => alertCannotRing(r, h.settings.read().ruleState[r.id]));
       return h.told.map((n) => (n.data as { rule: string }).rule);
     };
+    let said: (string | null)[] = [];
+    // (T1760) the stopped alert's row says why; the plain value's says nothing
+    await ring([rule.station]);
+    expect(said).toEqual([NOTIFY_WORDS.alerts.cannotRing, null]);
+    await ring();
+    expect(said).toEqual([null, null]);
     expect([await ring(), await ring([rule.station]), await ring(["08XX999"])]).toEqual([["p", "v"], ["v"], ["p", "v"]]);
   });
 });
