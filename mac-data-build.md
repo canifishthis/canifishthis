@@ -1,4 +1,4 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 08:55Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 09:05Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Build once, and ONLY when #1181 (with T1722) and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -40,20 +40,16 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
   Nature Reserve and Lexw Qwò:m Park. Must NOT move: Surrey Lake in Region 3, Mahood Creek, the Vedder River with its side channel and Canal.
   Lake Maxwell has no new rule: look that it is grey on the Rules map and its own map, says "No public access" and keeps its motor rule.
   Eight entries for docks and swimming beaches on seven lakes add a standing rule and move no state or map colour (Stuart Lake stays "Region rules only").
+- #1264 (T1832; new atlas) Frog Lake and Katherine Lake. Binding diff, only: wbk:329021836 and wbk:329021863 each gain frog_lake.r1 to r4; katherine_lake.r1 to r3 leave
+  wbk:329098146 for wbk:329184498; unresolved rules drop by 4. The answers diff shows those lakes only. In the `--with-data` tests watch test_curation_review_queue.py
+  (it uses the Frog row and could not run in the cloud).
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
 - T1665 closures of upper creeks go on above the lake: a reach run and a count FIRST. If Dawson has not settled that list, build without it.
 
-## 3. Fixes that merge without the build, and show after it (look at each on the new build). #1175, #1177 and #1178 wait for Dawson's answers before they merge.
-- #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
-- #1176 Stellako River between the two signs, Gear in summer: all four baits under "Not allowed".
-- #1177 (atlas and a new bundle: cut_place has a new column) the release step passes; it may stop on a searched place far from every part, and names it; searching "Cedarvale" opens the stretch at Cedarvale.
-- #1178 Littlejohn Creek, Licence, under 16, other province: permit, "Nothing else …", then the basic licence with its price. Compare the exemption lines before and after.
-- #1179 (atlas) Kitsumkalum River, Facts: about 110 km, its fish, drainage area, August temperature. Read in report.json the rivers whose main line changed, "main stem shorter than the item's longest section".
-- #1182 the first promote may refuse a cut it used to call made: read each one before any `--accept-unplaced`. "NOT COMPARED" for three lists, once, is expected. With it (T1717) brook trout on gnis:24390, Lower Arrow Lake's tributaries, lose "1 over 50 cm", as the book says. The wider card check
-  stopping on any other water is a real finding: keep the message.
-- #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
+## 3. Fixes that merge without the build, and show after it
+On their own page, look at each on the new build: `git show origin/notes:mac-after-build.md`.
 
 ## Steps
 On their own page: `git show origin/notes:mac-build-steps.md`. Build first, then merge: one branch data/1-1-0, one build, one pull request.
