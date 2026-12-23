@@ -6948,9 +6948,12 @@
     "8-1"
    ]
   },
-  "note": "Matched via base name: VASEUX LAKE",
+  "note": "The lake, and the two lagoons the row names. The north lagoon is part of the lake's own shape (wbk 329459123); the south one is a lake of its own, wbk 329459458 (3.06 ha, no name, 49.2679 N 119.5329 W), added on the owner's \"yes\" of 2026-12-23 (T1800, findings page, r8-vaseux-lagoons): \"The second lagoon gets the lake's rules: 8 bass, 20 yellow perch, and no powered boats.\" EVIDENCE: BOOK (Region 8, printed p.71): \"VASEUX LAKE (including two lagoons on the west side of Okanagan River upstream of McIntyre Dam)\". FOR: on the Freshwater Atlas, the federal Toporama map and the air photo (Esri World Imagery, seen 2026-12-23) there are exactly two bays or ponds on the west side between the lake and McIntyre Dam: the one joined to the lake's south end and this one, 105 m south of it, with a 56 m outlet to the river about 1.2 km above the dam. AGAINST: neither has a name on any map, and nothing outside the book names them as the lagoons. HOW SURE: high. WHY THIS POND: it is the only other standing water on that side above the dam. ALTERNATIVES: the next unnamed lake (wbk 329459650) is 1.5 km away in the hills, not on the river.",
   "gnis_ids": [
    "29655"
+  ],
+  "waterbody_keys": [
+   "329459458"
   ]
  },
  {
