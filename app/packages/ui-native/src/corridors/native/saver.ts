@@ -63,6 +63,8 @@ export interface CorridorSaver {
   start(): Promise<void>;
   /** start a corridor's download (its state is the saver's: downloading, or waiting for Wi-Fi) */
   save(c: Corridor): Promise<void>;
+  /** (T1696) a failed download again: the same area, stretch and detail, under the Wi-Fi rule (any other state: nothing) */
+  retry(id: string): Promise<void>;
   /** stop a download and remove what came */
   stop(id: string): Promise<void>;
   remove(id: string): Promise<void>;
@@ -79,6 +81,8 @@ export const SWEPT = "T1584";
 
 export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; net: SaverNet; report?: (e: unknown) => void;
                                    tick?: number; service?: () => DownloadService | null; freeTimeout?: number;
+                                   /** (T1696) told each time a free has ended, whatever came of it */
+                                   freed?: () => void;
                                    /** (T1584 step 2) where the launch sweep's mark is kept; none: no sweep */
                                    sweep?: { read(): string | null; write(text: string): void } }): CorridorSaver {
   const report = d.report ?? reportFailure;
@@ -108,7 +112,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
   const free = (id: string) => (freeing = freeing.then(() => freeOrTimeout().then(
     // the bytes freed in the log too (the test bed reads it: `[corridor]`, as bench.ts writes)
     (bytes) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freed: bytes })}`); },
-    (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freeFailed: String(e) })}`); report(e); })));
+    (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ removed: id, freeFailed: String(e) })}`); report(e); })).then(() => d.freed?.()));
   /** (T1584 step 2) the pictures areas removed before T1581 left, freed once, in the frees' line; a failure is reported
    *  and leaves no mark, so the next launch tries again */
   const sweep = (m: NonNullable<typeof d.sweep>) => {
@@ -120,7 +124,7 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
         console.log(`[corridor] ${JSON.stringify({ sweep: SWEPT, freed: bytes })}`);
         try { m.write(SWEPT); } catch (e) { report(e); }
       },
-      (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ sweep: SWEPT, freeFailed: String(e) })}`); report(e); }));
+      (e: unknown) => { console.log(`[corridor] ${JSON.stringify({ sweep: SWEPT, freeFailed: String(e) })}`); report(e); })).then(() => d.freed?.());
   };
   /** (T1581) the region removed and its row with it, then its pictures freed at once; each failure reported (W46) */
   const drop = async (id: string) => {
@@ -159,7 +163,8 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
     pending.delete(id);
     // (T1549) the engine's words kept, so the save window says why in plain words (`downloadFailWords`)
     d.store.put({ ...c, state: "failed", failure: message });
-    report(new Error(`corridor ${id} (${c.name}): the download failed: ${message}`));
+    // (T1696) the id alone: a report never carries a water's name (crashReport.ts)
+    report(new Error(`corridor ${id}: the download failed: ${message}`));
   };
 
   const pause = async (c: Corridor) => {
@@ -279,6 +284,12 @@ export function corridorSaver(d: { packs: CorridorPacks; store: CorridorStore; n
       })().finally(() => { saving.delete(c.id); });
       saving.set(c.id, run);
       return run;
+    },
+    // the engine makes a region of a name it holds the same region again, and fetches only what it lacks: so a failure
+    // before the region was made is retried the same way as one after
+    retry: async (id) => {
+      const c = find(id);
+      if (c?.state === "failed" && !c.unread && !stopping.has(id)) await self.save(c);
     },
     stop: async (id) => {
       stopping.add(id);

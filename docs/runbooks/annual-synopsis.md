@@ -69,13 +69,13 @@ bash scripts/heavy.sh synopsis-export 50 -- .venv/bin/python -m pipeline.regs.pa
   --rows $W/extraction/synopsis_raw_data.json --out-dir $W/parse --only-changed
 ```
 
-The count must equal changed plus new from step 3-4. Do not use `run_parse.sh parse` here: its export is
+The count must equal changed plus new from step 3-4 (a row the book prints twice is exported once, and named). Do not use `run_parse.sh parse` here: its export is
 `--skip-existing`, which skips a CHANGED row whose id survived.
 
 ## 6. PARSE (Owner only, spends credits)
 
 Claude never runs it (AGENTS.md A1): hand the owner the line
-`.venv/bin/python -m pipeline.regs.parsing.dispatch --work-dir $W/parse --model sonnet --concurrency 3`.
+`.venv/bin/python -m pipeline.regs.parsing.dispatch --work-dir $W/parse --entries-dir $W/book --model sonnet --concurrency 3`.
 
 ## 7. Ingest into the new book, dry run first (Claude)
 

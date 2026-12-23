@@ -145,6 +145,7 @@ CLASSIFIED = {
     "pipeline/regs/dfo_salmon/preverify.py": "generated review inputs",
     "pipeline/regs/dfo_salmon/suggest.py": "generated review inputs",
     "pipeline/regs/parsing/batch_exporter.py": "the parse work dir (generated)",
+    "pipeline/regs/parsing/io.py": "unreviewed.json in the parse work dir (generated); curated via write_entryfile (the writer)",
     "pipeline/regs/parsing/ingest_catalogue.py": "its ledger in the parse work dir; curated via write_entryfile (the writer)",
     "pipeline/regs/review/audit.py": "the read-only marks audit's report at --out (md + json beside it)",
     "pipeline/regs/review/precheck.py": "json to stdout",
