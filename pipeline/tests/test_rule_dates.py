@@ -263,7 +263,10 @@ def test_stripping_any_real_rules_dates_is_nearly_always_caught(raw):
         ("r3:nicola_river", "nicola_river.r3x"),
         # RULINGS L29 (owner O1, T1177): on the Little River map A's "rainbow trout and char catch and release, May
         # 15-Mar 14" lifts Region 3's spring closure on those dates, for rainbow trout and char
-        ("r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak", "shuswap_lake.r2x")]), json.dumps(missed)
+        ("r3:shuswap_lake_see_maps_on_page_28_includes_little_shuswap_lak", "shuswap_lake.r2x"),
+        # RULINGS Z18 (owner O8): Robb Lake's row prints no dates; its quota holds on Zone B's (p.64's note), which the
+        # row's words cannot show. `test_t1179_late_rulings.py` pins them
+        ("r7:robb_lake", "robb_lake.r1")]), json.dumps(missed)
 
 
 # --------------------------------------------------------------------------- ruling of 2026-09-25

@@ -130,6 +130,8 @@ lakes a region's steelhead box names, and Tenas.
 
 ### P9: marshes are lakes
 "Treat marshes as lakes". Build: the 16 marsh and swamp waters of 7A (and any other region's) take the lake rules.
+Built 2026-12-22 (T1179, RULINGS K12): the 45 named waters FWA draws as wetlands (marshes,
+swamps, bogs and ten named Lake) are lakes in the registry; live at the next atlas build. T1177 was closed without it.
 
 ### P10: the seven out-of-unit bindings stay
 First: "we should have an agent audit these and build evidence in all directiosn and look for alternatives then i will
@@ -176,7 +178,8 @@ park-rule fix (Recommended)" (T1149).
 - **O6 McRae Creek:** "that is the real falls location". Build: none; the cut stays at 2.05 km; the book's "about 4 km" is on the Province list.
 - **O7 Connor Lake's tributaries:** "it needs to apply to all tributaries of the lake need to make sure this is true for
   all items like this". Build: every "X Lake's tributaries" row binds ALL the lake's inflows; a province-wide sweep.
-- **O8 Robb Lake:** "Keep the zone dates (Recommended)". Build: none.
+- **O8 Robb Lake:** "Keep the zone dates (Recommended)". Build: Robb Lake's "bull trout daily quota = 1 (any size)" holds
+  Oct 16-Aug 14; Aug 15-Oct 15 the zone's release speaks (built 2026-12-22, T1179, RULINGS Z18; "Build: none" was wrong).
 - **O9 Okanagan River Oxbows:** "Keep both exempt, list it for the Province (Recommended)". Build: none; on the Province list.
 - **O12 Hay River basin:** "is this the basin alogn the alberta boarder on the right side of liard river watershed? im
   not sure here this should be added to gotchas I think and we will not add hay basin in for now. leave it stricter".

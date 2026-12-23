@@ -85,8 +85,8 @@ for _rid, _other, _op_words in (("campbell_river.r1", "campbell_river__elk_falls
         "reason": "the power station is BELOW Elk Falls (OSM generator at 5644 m, falls at 7479 m), not at the "
                   "dam face (8504 m): the rule's no-fishing canyon runs from the falls DOWN to the tailrace. "
                   "Owner reading 2026-11-11 (T623 F2): 'the no-fishing water is Elk Falls down to the John Hart "
-                  "generating station (1.86 km below the falls)' (measured: 7479 - 5644 = 1835 m). Waiting on "
-                  "the owner's tick of this cut",
+                  "generating station (1.86 km below the falls)' (measured: 7479 - 5644 = 1835 m). His tick "
+                  "was taken as done (2026-11-20); the curated cut moved here under T1179 (2026-12-22)",
         "evidence": _JH_EVID,
         "preverify": _pv("disagree", "OSM power plant/generator snapped to the FWA line",
                          "curated point at the dam face", 8504 - 5644, TOL_POINT,
@@ -106,8 +106,8 @@ RESEARCH[("r1:campbell_river@1-10", "campbell_river.r5")] = {
     "reason": "owner readings 2026-11-11 (T623 F2, F9): 'Fly only starts at the station and runs down to the power "
               "line near the Quinsam'; 'the cut goes to the cleared power-line strip about 320 m above the Quinsam "
               "mouth (today it sits 1,332 m up, beside the station)'. The new point replaces the curated "
-              "campbell_river__power_line_200m_up_of_quinsam (5534 m) as this rule's lower end. Waiting on the "
-              "owner's tick of both cuts",
+              "campbell_river__power_line_200m_up_of_quinsam (5534 m) as this rule's lower end. His tick of both "
+              "was taken as done (2026-11-20); the curated cuts moved here under T1179 (2026-12-22)",
     "evidence": _JH_EVID + [f"{OVERPASS}: the only power lines crossing the Campbell are 1L104 at 5437 m and "
                             "1L103 at 5584 m (both at the switchyard); Quinsam mouth snaps to 4200 m",
                             "docs/app-integration/T623-shots/F9-campbell-quinsam-powerline.png: a cleared "
