@@ -38,11 +38,15 @@ beforeEach(() => {
 });
 afterEach(() => { g.caches = had; });
 
-async function loader() {
+async function loader(fail: ReadonlySet<string> = new Set()) {
   const m = manifest();
-  const fetchImpl = (async (url: string) => new Response(enc(BODY[url.replace(/^.*\/r-1\//, "").replace(/-x\.bin\.gz$/, "")]!))) as typeof fetch;
+  const fetchImpl = (async (url: string) => {
+    if ([...fail].some((f) => url.includes(`/${f}-x.`))) throw new TypeError("the line dropped");
+    return answer(url);
+  }) as typeof fetch;
+  const answer = (async (url: string) => new Response(enc(BODY[url.replace(/^.*\/r-1\//, "").replace(/-x\.bin\.gz$/, "")]!))) as typeof fetch;
   return releaseLoader(m, releaseSource(m, { base: "https://r2.test/", cache: await releaseCache(), held: null, fetch: fetchImpl }),
-                       async () => { throw new Error("not opened here"); });
+                       async (_name, bytes) => { await bytes(); throw new Error("not opened here"); });
 }
 
 describe("the regulations are all of B.C.; the map is one province-wide file", () => {
@@ -57,6 +61,23 @@ describe("the regulations are all of B.C.; the map is one province-wide file", (
     expect(await regsKept(L)).toBe(0);
     for (const f of ["core", "regs-5"] as const) await L.prefetch(f);
     expect(await regsKept(L)).toBe(10);
+  });
+
+  it("(T1706) a browser that refuses to keep files keeps none, though this visit holds them", async () => {
+    g.caches = { open: async () => ({ match: async () => undefined, put: async () => { throw new Error("QuotaExceeded"); } }) };
+    const L = await loader();
+    await L.prefetch("core");
+    expect(await regsKept(L)).toBe(0);
+  });
+
+  it("(T1706) a file that failed to open is not one already fetched: it may be fetched ahead, and then is", async () => {
+    const down = new Set(["core", "paint"]), L = await loader(down);
+    await expect(L.db("core")).rejects.toThrow("the line dropped");
+    await expect(L.paint()).rejects.toThrow("release r-1 has no file paint");
+    expect([L.prefetched("core"), L.prefetched("paint"), L.opened()]).toEqual([false, false, []]);
+    down.clear();
+    await L.prefetch("core");
+    expect(L.prefetched("core")).toBe(true);
   });
 
   it("a loader that cannot say (a phone, a test fake) says null", async () => {
