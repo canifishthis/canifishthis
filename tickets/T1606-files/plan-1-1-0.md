@@ -116,7 +116,7 @@ His "checking for updates" sign is a separate, later pick and holds nothing.
 
 **They go live first, before the data build.** Owner, December 22, on the card "Put a small website update live before the big
 1.1.0?": "Yes, before the data build". It is today's live website plus two things: the switches and #1231 (T1743, closed lakes
-that turn blue after Depth). Branch `fix/T1739-on-v1.0.0`, at 5973f79a2, which also has T1745 (closed waters blue on their own Map
+that turn blue after Depth). Branch `fix/T1739-on-v1.0.0`, at 07e31d021, which also has T1745 (closed waters blue on their own Map
 after Salmon). The website alone, by hand; he runs the last command. Steps: `T1606-files/website-copy.md`. 1.1.0's website goes
 over it later.
 
