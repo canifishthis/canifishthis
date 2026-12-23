@@ -27,6 +27,7 @@ import { appUpdateVM, inExternalFlow, isEnvironment, isNoPlayService, isNeededKe
          reportFailure, shouldCheckAppUpdate, updatePopupVM, wallIso, type AppUpdateChannel, type AppUpdateCheck, type AppUpdateSaved, type AppUpdateStart,
          type AppUpdateVM, type UpdatePopupVM } from "@app/core";
 import { draftOpen } from "./drafts";
+import { frontInterval } from "./frontTimer";
 
 /** What the store tells after a start: `stopped` (refused on its screen, cancelled, or the download failed), or
  *  `downloaded` (waiting for `finish`). */
@@ -156,16 +157,16 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
     const look = () => {
       if (draftOpen() || inExternalFlow()) { quiet = 0; return; }
       if (++quiet < QUIET_LOOKS) return;
-      clearInterval(t);
+      stop();
       // the restart ends this run; if Play took the install and the app still stands, or refused it, the button is back
       finish().then(() => setStart("idle"), (e: unknown) => {
         if (!isPlayRefusal(e)) reportFailure(e);
         setStart("failed");
       }).finally(() => setDownloaded(false));
     };
-    const t = setInterval(look, RESTART_LOOK_MS);
+    const stop = frontInterval(look, RESTART_LOOK_MS);
     look();
-    return () => clearInterval(t);
+    return stop;
   }, [port, downloaded]);
 
   /** (T888) a popup answered: its key for this run, and a version kept in the file (the strong prompt's never is) */
