@@ -8,7 +8,7 @@ READY means: the code is written, its second review is done, `ci ok` is green on
 it waits for no answer from the owner.
 
 1. **Ready, in this order:** #1135, #1141, #1224 (it holds #1220), #1207, #1247 (T1645 step 2), T1686, #1256 (T1675, T1657, T1751), #1255
-   (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he accepted), and #1264 (T1832, Frog Lake and Katherine Lake). What must be
+   (T1676, T1752), #1181 (T1720 and T1722), #1233 (the city rows he accepted), #1264 (T1832, Frog Lake and Katherine Lake), and #1268 (T1753, T1754, T1755). What must be
    in: #1135, #1181 and #1233. The others go without if they are late. Seen December 23, 1:30 AM: T1686 has no pull request
    yet; #1224 still grows (T1800 to T1803: the Rubble Creek area, two warnings, twelve rule cards); #1181 has main merged in, its checks run.
    Rides only if ready: T1647, all 1,602 reserves from the federal map (his pick "federal", December 23), after #1255: #1260,
@@ -20,6 +20,10 @@ it waits for no answer from the owner.
    `tickets/T1600-files/cloud-mac-checks.md` keep the lines of both, and in `RULINGS.md` both sides. POLICY_VERSION is #1255's 61, over #1141's 60. A clash in a generated file is never settled by hand.
    #1264 clashes in two more files (tried December 23): `name_variants.json` with #1233 (both add new entries at the end: keep all, each lake
    its own entry) and `BOOK-QUESTIONS.md` with #1224 (keep #1224's lines, but Frog Lake's question goes: it is answered).
+   #1268 is NOT ready until its new lakes are 28 and 29 in `added_lakes.geojson`: it used 26 and 27, which are #1233's Surrey Lake and Salish
+   Pond, so two lakes would share one id. Check after the last merge that no id stands there twice. Its other clashes: `cuts.json`, take
+   the new entry of #1141 and #1224; `RULINGS.md`, both rows; `place/facts.py` with #1181, take #1268's code and keep both tests
+   (read, not run: its thread checks it); `name_variants.json`, keep all entries.
    A clash in any other file: stop and tell the cloud. After the last merge run the generators again, and read their diff:
    `python -m pipeline.tools.mini_release --write` then `--check`; `python -m pipeline.deliver.answers.model`;
    `python -m pipeline.tools.emit.pack`, `emit.notice` and `emit.sources`; in `app/`: `pnpm style:build`, then
