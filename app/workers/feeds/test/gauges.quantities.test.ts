@@ -135,13 +135,14 @@ describe("a forecast series that was not read", () => {
 describe("a gauge whose flow stopped while its level goes on", () => {
   const FIX = join(__dirname, "fixtures/gauges");
   /** the recording with one station's CSV rewritten, run once */
-  async function runWith(st: string, edit: (rows: string[][], now: number) => void, rating?: number[][]) {
+  async function runWith(st: string, edit: (rows: string[][], now: number) => void, rating?: number[][], years = 30) {
     const rec = loadRecording(FIX), dir = mkdtempSync(join(tmpdir(), "gauges-t1685-"));
     cpSync(join(FIX, "seed"), dir, { recursive: true });
     const feed = dirStore(join(dir, "feed")), base = fixtureFetch(rec).fetch;
     if (rating) {
       const clim = JSON.parse((await feed.get("clim.json"))!) as Record<string, unknown>;
-      await feed.put("clim.json", JSON.stringify({ ...clim, ratings: { [st]: rating }, ratingPadM: 0.5 }));
+      await feed.put("clim.json", JSON.stringify({ ...clim, ratings: { [st]: rating }, ratingPadM: 0.5,
+        stats: { [st]: { level: { years } } } }));
     }
     const fetch: Fetch = async (url, init) => {
       const r = await base(url, init);
@@ -180,5 +181,16 @@ describe("a gauge whose flow stopped while its level goes on", () => {
     }, rating);
     expect(entry.reports).toEqual(["discharge", "level"]);
     expect(entry.level).toBe(0.95);
+  });
+
+  it("ranks a flood's level only where the record has years enough to have shown a moved zero", async () => {
+    const plain = (await runWith("07EA004", () => {})).now as { discharge: number; level: number };
+    const { discharge: q, level: l } = plain;
+    const rating = [[q * 0.1, l - 2, l], [q * 0.9, l - 0.2, l + 0.2], [q * 3, l - 0.2, l + 0.2]];
+    const flood = (rows: string[][], t: number) => {
+      for (const r of rows) { const up = age(r, t) < 6; r[FLOW] = String(up ? q * 2.7 : q); r[LEVEL] = String(up ? l + 1.2 : l); }
+    };
+    expect((await runWith("07EA004", flood, rating, 5)).entry.reports).toEqual(["discharge", "level"]);
+    expect((await runWith("07EA004", flood, rating, 4)).entry.reports).toEqual(["discharge"]);
   });
 });

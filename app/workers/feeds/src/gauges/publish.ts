@@ -68,6 +68,8 @@ interface Reading {
 
 /** publish.FLOOD_LOOKBACK_DAYS (T1685) */
 const FLOOD_LOOKBACK_DAYS = 5;
+/** publish.FLOOD_MIN_LEVEL_YEARS (T1823) */
+const FLOOD_MIN_LEVEL_YEARS = 5;
 
 /**
  * publish.level_on_rating (T550 item 2): a live (flow, level) pair on the station's rating over its kept HYDAT years.
@@ -698,8 +700,8 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   if (climText === null) throw new Error("feeds/live/clim.json is missing: no station could be ranked; nothing written, the last good index stands. Restore it: Actions → \"feeds — HYDAT → climatology → R2\" (upload: true)");
   {
     try { clim = JSON.parse(climText); } catch (e) { throw new Error(`feeds/live/clim.json does not parse (${String(e)}); nothing written`); }
-    // KEEP ONLY THE ASKED STATIONS' envelopes and recent years (438 of 1,958: ~21 MB parsed -> ~5 MB); `stats` is not
-    // read by the feed at all (P20). The Worker has 128 MB.
+    // KEEP ONLY THE ASKED STATIONS' envelopes and recent years (438 of 1,958: ~21 MB parsed -> ~5 MB); of `stats` the
+    // feed reads one number, a level record's years (T1823). The Worker has 128 MB.
     if (clim && typeof clim === "object" && !Array.isArray(clim)) {
       const slim = (o: unknown) => {
         if (!o || typeof o !== "object") return o;
@@ -707,7 +709,8 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
         for (const st of ids) if (st in (o as object)) out[st] = (o as Record<string, unknown>)[st];
         return out;
       };
-      clim = { ...clim, stations: slim(clim.stations), recentYears: slim(clim.recentYears), ratings: slim(clim.ratings) };
+      const levelYears = Object.fromEntries(ids.map((st) => [st, (clim as Record<string, any>).stats?.[st]?.level?.years ?? 0]));
+      clim = { ...clim, levelYears, stations: slim(clim.stations), recentYears: slim(clim.recentYears), ratings: slim(clim.ratings) };
       delete clim!.stats;
       delete clim!.levelShifts; // (T550) the owner's list, printed by the build: the feed reads only `ratings`
     }
@@ -1165,8 +1168,9 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
     let have: Record<string, any> = envelope[st] || {};
     // (T550 item 2) a live level off the record's rating is on another datum: no level ranked this run (publish.py)
     const rated = r.pair === undefined ? [r.level, r.discharge] as const : r.pair ?? [null, null] as const; // (T1685) of ONE row
+    // (T1823) the flood rule (its last days) only where the level record is long enough for a moved zero to have been found in it
     const offDatum = "level" in have && !levelOnRating((clim || {}).ratings?.[st], rated[1], rated[0], (clim || {}).ratingPadM,
-      todayOf.get(st)!, mergeDaily(prior.get(st)!.daily, seenBy.get(st)!, ...ym(todayOf.get(st)!)));
+      ((clim || {}).levelYears?.[st] ?? 0) >= FLOOD_MIN_LEVEL_YEARS ? todayOf.get(st)! : undefined, mergeDaily(prior.get(st)!.daily, seenBy.get(st)!, ...ym(todayOf.get(st)!)));
     if (offDatum) {
       const { level: _lv, ...rest } = have;
       have = rest;

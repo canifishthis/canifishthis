@@ -427,6 +427,15 @@ def reading_current(observed_at: object, now: datetime) -> bool:
 
 # (T1685) How many days back a flood asks whether the gauge's zero was still where it was (`level_on_rating`).
 FLOOD_LOOKBACK_DAYS = 5
+# (T1823) The flood rule only where the level record has this many years. Under 2 x SHIFT_SIDE_YEARS yearly points no moved zero can be found
+# in it (`climatology.level_shifts`), and one odd year stays in: the Somass (08HB017) had 2003 read 3 to 4 m too high among 4 years,
+# so its three biggest days of 2026 ranked "Normal". Such a level off its rating says "Too new to say", as before T1685.
+FLOOD_MIN_LEVEL_YEARS = 5
+
+
+def level_years(clim: dict | None, station: str) -> int:
+    """(T1823) How many years the station's kept level record holds; 0 where the climatology does not say."""
+    return ((clim or {}).get("stats", {}).get(station) or {}).get("level", {}).get("years", 0)
 
 
 def level_on_rating(rating: list | None, discharge: float | None, level: float | None, pad: float | None,
@@ -1011,7 +1020,8 @@ def publish(out: Path, stations: list[str], clim: dict | None = None,
         rated_level, rated_flow = r.get("pair", [r["level"], r["discharge"]]) or [None, None]   # (T1685) of ONE row
         off_datum = "level" in have and not level_on_rating((clim or {}).get("ratings", {}).get(r["station"]),
                                                             rated_flow, rated_level, (clim or {}).get("ratingPadM"),
-                                                            today_of[r["station"]].isoformat(),
+                                                            today_of[r["station"]].isoformat()
+                                                            if level_years(clim, r["station"]) >= FLOOD_MIN_LEVEL_YEARS else None,
                                                             merge_daily(prior.get(r["station"], {}).get("daily") or [],
                                                                         seen_by[r["station"]], today_of[r["station"]].year,
                                                                         today_of[r["station"]].month))
