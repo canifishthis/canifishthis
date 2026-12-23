@@ -89,23 +89,17 @@ export function usePressedRefresh(refresh: (() => Promise<number>) | null, onlin
 } {
   const [refreshing, setRefreshing] = useState(false);
   const [none, setNone] = useState<RefreshNone | null>(null);
-  return {
-    refreshing, none,
-    fill: async () => {
-      if (!refresh) return;
-      setRefreshing(true);
-      try { if (await refresh() > 0) setNone(null); }
-      catch { /* as the button's */ }
-      finally { setRefreshing(false); }
-    },
-    refresh: async () => {
-      if (!refresh) return;
-      setRefreshing(true); setNone(null);
-      try { if (await refresh() === 0) setNone(online() ? "failed" : "offline"); }
-      catch { /* reported and said by `useSpots`; the list keeps what was saved */ }
-      finally { setRefreshing(false); }
-    },
+  const run = async (pressed: boolean) => {
+    if (!refresh) return;
+    setRefreshing(true);
+    if (pressed) setNone(null);
+    try {
+      if (await refresh() > 0) setNone(null);
+      else if (pressed) setNone(online() ? "failed" : "offline");
+    } catch { /* reported and said by `useSpots`; the list keeps what was saved */ }
+    finally { setRefreshing(false); }
   };
+  return { refreshing, none, refresh: () => run(true), fill: () => run(false) };
 }
 
 /** What the reconnect refresh needs of the platform's connectivity (`Connectivity`, imagery.ts). */
