@@ -200,8 +200,8 @@ Region 6, printed p.54 (PDF 60):
 "No Fishing between fishing boundary signs in Zymoetz Canyon", and "No Fishing upstream of fishing boundary sign at the
 transmission line crossing (located downstream of Zymoetz Canyon), Jan 1-June 15". Nobody has seen a photo of either sign.
 
-**Until the data changes:** both rules start at the owner's pin of 2026-08-09, 18.3 km up (`zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign`),
-and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line crosses the river at 6.1, 18.3, 21.3 and
+**Before the move:** both rules started at the owner's pin of 2026-08-09, 18.3 km up (`zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign`),
+and the canyon ended at 19.4 km. A release built before PR 1224 still reads that way. **Why it misleads:** BC Hydro's 500 kV line crosses the river at 6.1, 18.3, 21.3 and
 46.9 km (OpenStreetMap way 293843041), so a pin on "the crossing" can look right at the wrong one.
 
 - **For 6.1 km:** the Province's [1997 steelhead report](https://a100.gov.bc.ca/pub/acat/documents/r2599/sk102_1112142509052_3d5a88b121d64318853db6ea14720bad.pdf)
