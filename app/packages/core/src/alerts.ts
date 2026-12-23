@@ -538,13 +538,13 @@ export const NOTIFY_WORDS = {
   },
 } as const;
 
-/** The line in words: "30 m³/s" / "the level higher than 8 days in 10 for the day". */
+/** The line in words: "30 m³/s" / "the level that 8 of 10 days are under at this time of year". */
 function thresholdWords(r: Pick<GaugeAlertRule, "quantity" | "threshold">): string {
   return r.threshold.kind === "value" ? `${figureIn(r.threshold.value, r.quantity)} ${unitOf(r.quantity)}`
-    : `${levelName(r.threshold.pct)} for the day`;
+    : levelName(r.threshold.pct);
 }
 
-/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the middle level for the day". */
+/** An alert in words: "Flow crosses above 30 m³/s" / "Level crosses below the middle level for this time of year". */
 export function alertLine(r: Pick<GaugeAlertRule, "quantity" | "direction" | "threshold">): string {
   return `${CONDITIONS_WORDS.quantity[r.quantity]} crosses ${r.direction} ${thresholdWords(r)}`;
 }

@@ -140,7 +140,7 @@ describe("the Change block for the charted gauge", () => {
     const vm = changeView([{ model: "ELF", change: ELF }, { model: "COFFEE", change: null },
                            { model: "CLEVER", change: SPIKE }], TODAY, ATTRIBUTION, { width: 90, height: 40 });
     expect(vm.runs.map((r) => r.line)).toEqual([
-      "CLEVER: rises to about 25× today's flow on Mon (higher than 8 days in 10, higher than normal for the time of year), back down by Tue.",
+      "CLEVER: rises to about 25× today's flow on Mon (more water than on 8 of 10 days, higher than normal for the time of year), back down by Tue.",
       "ELF: little change expected."]);
     expect([vm.none, vm.attribution, vm.models, vm.runs.length]).toEqual([null, ATTRIBUTION, null, 2]);
     // a feed from before T144: the chart is the first run's, alone (no station change to join models under)
@@ -171,7 +171,7 @@ describe("the Change block for the charted gauge", () => {
                            { model: "CLEVER", change: SPIKE }], TODAY, ATTRIBUTION, { width: 40, height: 40 }, JOINED);
     expect([vm.runs, vm.models, vm.caveat, vm.note, vm.none, vm.attribution]).toEqual([
       [{ model: "CLEVER and COFFEE together", part: false,
-         line: "Rises to about 30× today's flow on Sun (higher than 8 days in 10, higher than normal for the time of year), back down by Tue.",
+         line: "Rises to about 30× today's flow on Sun (more water than on 8 of 10 days, higher than normal for the time of year), back down by Tue.",
          // (T1824) what the page shows: the short sentence, and its fold
          brief: "On Sunday the river has the most water: about 30 times as much as today.",
          more: ["Higher than normal for the time of year.", "The water is back down by Tuesday.",
@@ -199,7 +199,7 @@ describe("the Change block for the charted gauge", () => {
                           { width: 40, height: 40 }, alone);
     expect([vm.runs.map((r) => [r.model, r.line, r.part]), vm.models, vm.chart?.series.map((x) => x.model),
             vm.chart?.mark?.label, vm.caveat, vm.note]).toEqual([
-      [["CLEVER", "CLEVER: rises to about 30× today's flow on Sun (higher than 8 days in 10, higher than normal for the time of year), back down by Tue.",
+      [["CLEVER", "CLEVER: rises to about 30× today's flow on Sun (more water than on 8 of 10 days, higher than normal for the time of year), back down by Tue.",
         false]], null, ["CLEVER"], "Peak Sun", null, null]);
   });
 

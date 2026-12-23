@@ -10,23 +10,25 @@
  * THE FORMS, all built from one band table (`BAND_WORDS`):
  *   band       "Below normal"                                     the band alone (legend, day strip, hover, colour keys)
  *   headline   "Below normal for the time of year"                the top of a screen, before any number
- *   short      "Below normal · lower than 8 days in 10"           a row, a chart label, an alert line
- *   long       "Below normal · lower than 8 days in 10 for this date"  the gauge card's standing line
- *   reads      "Reads below normal · lower than 8 days in 10."    a donor's row
- *   daysInTen  "lower than 8 days in 10"                          the bare rank in a sentence (T598; was "20th percentile")
- *   daysShort  "8 in 10 days higher"                              THE SHORT FORM, where the long one does not fit: a map
- *                                                                 dot label, a day's chip, a histogram tick. Same fact
- *                                                                 turned round: lower than 8 days in 10 = 8 in 10 days higher.
- *   inTen      "lower than 8 days in 10 at this time of year"     the estimate's sentence
- *   place      "9+ in 10 days higher"                             a day whose value is on or past the envelope's edge
+ *   short      "Lower than normal · less water than on 8 of 10 days"   a row, a chart label, an alert line
+ *   long       the same "at this time of year"                    the gauge card's standing line
+ *   reads      "Reads lower than normal · less water than on 8 of 10 days."   a donor's row
+ *   daysInTen  "less water than on 8 of 10 days"                  the bare rank in a sentence (T598; T1840: easier words)
+ *   daysShort  "less than 8 of 10 days"                           THE SHORT FORM, where the long one does not fit: a map dot label, a
+ *                                                                 day's chip, a histogram tick
+ *   inTen      "less water than on 8 of 10 days at this time of year"   the estimate's sentence
+ *   place      "less than 9+ of 10 days"                          a day whose value is on or past the envelope's edge
  *   bandShort  "Very high"                                        (T1189) the forecast row's tile key: five words, `BAND_SHORT`
+ *
+ * (T1840, owner 2026-12-23: "everythign should be written as if esl is using it") the words were "higher than 7 days in 10 for this date".
+ * He picked "More water than on 7 of 10 days at this time of year". A level is said the same way: a higher level is more water in the river.
  *
  * THE ROUNDING RULE (T598, one, here): a percentile p (0-1) at or under the middle becomes
  * n = round((1 - p) x 10), above it n = round(p x 10), half UP, so a rank and its mirror give the same n (25th and 75th
- * are both 8). Low: "lower than n days in 10" (short "n in 10 days higher"); high: "higher than n days in 10" (short
- * "n in 10 days lower"). THE ENDS: n = 10 (p under 0.05, or from 0.95) never prints "10 days in 10": it says "lower than almost every day on record" / "higher than almost every day on record" (short:
- * "almost all days higher" / "almost all days lower"). A reading ON the envelope's edge (p10 / p90 clamp) says "9+ in 10
- * days higher" / "9+ in 10 days lower". The word for the old rank is not reader-facing anywhere (the gate refuses it).
+ * are both 8). THE ENDS: n = 10 (p under 0.05, or from 0.95) never prints "10 of 10 days": it says "less water than on almost every day on
+ * record" / "more water than on almost every day on record" (short: "less than almost all days" / "more than almost all days"). A reading ON
+ * the envelope's edge (p10 / p90 clamp) says "less than 9+ of 10 days" / "more than 9+ of 10 days". The word for the old rank is not
+ * reader-facing anywhere (the gate refuses it).
  *
  * NOTHING HERE IS A SECOND OPINION: each takes the percentile the arithmetic produced (or the band `standing()` chose
  * from it) and only chooses words for it.
@@ -87,64 +89,74 @@ function side(p: number): { low: boolean; count: number } {
   return { low, count: Math.floor(q * 10 + 0.5 + 1e-9) };
 }
 
-/** "lower than 8 days in 10" — a percentile (0–1) as a count out of ten, inside a sentence. Ends: see the header. */
+/** The words the rank is said against: the past years' days near this date. */
+const SEASON = "at this time of year";
+
+/** "less water than on 8 of 10 days" — a percentile (0–1) as a count out of ten, inside a sentence. Ends: see the header. */
 export function daysInTen(p: number): string {
   const { low, count } = side(p);
-  if (count >= 10) return `${low ? "lower" : "higher"} than almost every day on record`;
-  return `${low ? "lower" : "higher"} than ${count} days in 10`;
+  return `${low ? "less" : "more"} water than on ${count >= 10 ? "almost every day on record" : `${count} of 10 days`}`;
 }
 
-/** "8 in 10 days higher" — THE SHORT FORM, for a map dot, a chip, a tick. The same fact as `daysInTen`, turned round. */
+/** "less than 8 of 10 days" — THE SHORT FORM, for a map dot, a chip, a tick. */
 export function daysShort(p: number): string {
   const { low, count } = side(p);
-  if (count >= 10) return `almost all days ${low ? "higher" : "lower"}`;
-  return `${count} in 10 days ${low ? "higher" : "lower"}`;
+  return `${low ? "less" : "more"} than ${count >= 10 ? "almost all days" : `${count} of 10 days`}`;
 }
 
-/** "Lower than 8 in 10 days" — (T1517) THE ESTIMATE CARD'S RANK ROW: the same fact as `daysInTen`, short, plain, capitalised. */
+/** "Less water than on 8 of 10 days" — (T1517) THE ESTIMATE CARD'S RANK ROW: the same fact as `daysInTen`, capitalised. */
 export function daysRank(p: number): string {
   const { low, count } = side(p);
-  return `${low ? "Lower" : "Higher"} than ${count >= 10 ? "almost all days" : `${count} in 10 days`}`;
+  return `${low ? "Less" : "More"} water than on ${count >= 10 ? "almost all days" : `${count} of 10 days`}`;
 }
 
-/** "about 8 in 10 days higher" — a histogram tick's place on the scale, aloud (0–1). */
-export const daysNear = (p: number): string => `about ${daysShort(p)}`;
+/** "with less water than on about 8 of 10 days" — a histogram tick's place on the scale, aloud (0–1). */
+export function daysNear(p: number): string {
+  const { low, count } = side(p);
+  return `with ${low ? "less" : "more"} water than on ${count >= 10 ? "almost all days" : `about ${count} of 10 days`}`;
+}
 
-/** The alert line's level: "the middle level" (T1343: the median, said plainly), else "the level lower than 8 days in 10" — from a whole-number rank 10-90. */
-export const levelName = (pct: number): string => (pct === 50 ? "the middle level" : `the level ${daysInTen(pct / 100)}`);
+/**
+ * The alert line's level, from a whole-number rank 10-90: "the middle level for this time of year" (T1343: the median, said plainly), else
+ * "the level that 8 of 10 days are under at this time of year" ("over" for a low one).
+ */
+export function levelName(pct: number): string {
+  if (pct === 50) return "the middle level for this time of year";
+  const { low, count } = side(pct / 100);
+  return `the level that ${count} of 10 days are ${low ? "over" : "under"} ${SEASON}`;
+}
 
 /** "10 to 90" — the whole-number scale a custom alert level is typed on, in a sentence. */
 export const levelSpan = (lo: number, hi: number): string => `${lo} to ${hi}`;
 
 /**
- * "Lower than 7 to 9 days in 10" — an estimate's interval (whole percents), said as the two counts it spans, held to 9
- * (never "10 in 10"). Both ends on one side share its word; an interval across the middle says both.
+ * "Less water than on 7 to 9 of 10 days" — an estimate's interval (whole percents), said as the two counts it spans, held to 9
+ * (never "10 of 10"). Both ends on one side share its word; an interval across the middle says both.
  */
 export const daysRange = (lo: number, hi: number): string => {
   const a = side(lo / 100), b = side(hi / 100);
   const n = (s: { count: number }) => Math.min(9, s.count);
-  const up = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  if (a.low !== b.low) return up(`${a.low ? "lower" : "higher"} than ${n(a)} days in 10 to ${b.low ? "lower" : "higher"} than ${n(b)} days in 10`);
+  const word = (s: { low: boolean }) => (s.low ? "less" : "more"), up = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  if (a.low !== b.low) return `Between ${word(a)} water than on ${n(a)} of 10 days and ${word(b)} water than on ${n(b)} of 10 days`;
   const [x, y] = [n(a), n(b)].sort((u, v) => u - v);
-  const word = a.low ? "Lower" : "Higher";
-  return x === y ? `${word} than ${x} days in 10` : `${word} than ${x} to ${y} days in 10`;
+  return `${up(word(a))} water than on ${x === y ? x : `${x} to ${y}`} of 10 days`;
 };
 
-/** An alert preset's chip: "Middle" (the middle level), else the short form for that level ("8 in 10 days higher"). */
+/** An alert preset's chip: "Middle" (the middle level), else the short form for that level ("less than 8 of 10 days"). */
 export const levelChip = (pct: number): string => (pct === 50 ? "Middle" : daysShort(pct / 100));
 
-/** "Below normal · lower than 8 days in 10" — a row, a chart label. Null when there is no percentile. */
+/** "Lower than normal · less water than on 8 of 10 days" — a row, a chart label. Null when there is no percentile. */
 export function standingShort(percentile: number | null, band: Standing | null = null): string | null {
   return percentile === null ? null : `${bandWord(band ?? standing(percentile))} · ${daysInTen(percentile)}`;
 }
 
-/** "Below normal · lower than 8 days in 10 for this date" — the gauge card's line, or the admission there is nothing to rank by. */
+/** "Lower than normal · less water than on 8 of 10 days at this time of year" — the gauge card's line, or the admission there is nothing to rank by. */
 export function standingLong(percentile: number | null, band: Standing | null = null): string {
   if (percentile === null) return "There is a reading, but no past years to compare it with.";
-  return `${standingShort(percentile, band)} for this date`;
+  return `${bandWord(band ?? standing(percentile))} · ${inTen(percentile)}`;
 }
 
-/** "Reads below normal · lower than 8 days in 10." — a donor's row. */
+/** "Reads lower than normal · less water than on 8 of 10 days." — a donor's row. */
 export function standingReads(percentile: number): string {
   const s = standingShort(percentile)!;
   return `Reads ${s[0]!.toLowerCase()}${s.slice(1)}.`;
@@ -153,24 +165,22 @@ export function standingReads(percentile: number): string {
 /** Where a day's value sits: a percentile (0–1), or ON or past the envelope's edge (the feed clamps a value on p10 / p90 too). */
 export type Place = "below" | "above" | number;
 
-/** "9+ in 10 days higher", "8 in 10 days lower" — the chip under a day's value (short form). */
+/** "less than 9+ of 10 days", "more than 8 of 10 days" — the chip under a day's value (short form). */
 export const placeChip = (p: Place): string =>
-  p === "below" ? "9+ in 10 days higher" : p === "above" ? "9+ in 10 days lower" : daysShort(p);
+  p === "below" ? "less than 9+ of 10 days" : p === "above" ? "more than 9+ of 10 days" : daysShort(p);
 
-/** "lower than at least 9 days in 10 for the day", "lower than 8 days in 10 for the day" — a day's place, in a sentence. */
-export const placeSaid = (p: Place, scope: "day" | "date"): string =>
-  p === "below" ? `lower than at least 9 days in 10 for the ${scope}`
-  : p === "above" ? `higher than at least 9 days in 10 for the ${scope}`
-  : `${daysInTen(p)} for the ${scope}`;
+/** "less water than on at least 9 of 10 days at this time of year" — a day's place, in a sentence. */
+export const placeSaid = (p: Place): string =>
+  typeof p === "number" ? inTen(p) : `${p === "below" ? "less" : "more"} water than on at least 9 of 10 days ${SEASON}`;
 
 /**
- * "lower than 7 days in 10 at this time of year" — a percentile as a count out of ten, the estimate's sentence.
+ * "less water than on 7 of 10 days at this time of year" — a percentile as a count out of ten, the estimate's sentence.
  *
  * OUT OF TEN AND NOT OUT OF A HUNDRED, because the underlying number is not good to a hundredth: the transfer error alone
  * is ±11.7 points at best. Ten is the precision the evidence supports and also the one people picture.
  */
 export function inTen(percentile: number): string {
-  return `${daysInTen(percentile)}${side(percentile).count >= 10 ? " for this time of year" : " at this time of year"}`;
+  return `${daysInTen(percentile)}${side(percentile).count >= 10 ? " for" : " at"} this time of year`;
 }
 
 /** A value as a reader reads it: three figures, no false precision. THE figure, for the app, the chart and the public page. */

@@ -380,7 +380,7 @@ export function changeModelsNote(parts: readonly { model: string; change: RunCha
 /**
  * The section's expected change, in one sentence after the headline (`estimateSentence` under Change). `ends` (T380,
  * owner 2026-11-04): the section's percentile today and at the extreme, when both answer — "At its highest, from
- * lower than 9 days in 10 today to about higher than 9 days in 10 (about 3× today's flow) — …". Today's is a reading, the extreme's a forecast
+ * less water than on 9 of 10 days today to about more water than on 9 of 10 days (about 3× today's flow) — …". Today's is a reading, the extreme's a forecast
  * ("about"); each for its own date, so a rise can end at a lower percentile in a season that climbs faster.
  */
 export function changeSentence(ratio: number, plusMinus: number, donors: number,

@@ -57,8 +57,8 @@ describe("the Conditions legend", () => {
     const ticks = [...screen.getByTestId("legend-ramp").querySelectorAll("[aria-label*='about ']")];
     expect(ticks.map((t) => [t.getAttribute("aria-label"), (t as HTMLElement).style.left,
                              ((t as HTMLElement).firstElementChild as HTMLElement).style.height]))
-      .toEqual([["2 reaches about 9 in 10 days higher", "5%", "14px"], ["1 reach about 8 in 10 days higher", "20%", "7px"],
-                ["1 reach about 6 in 10 days lower", "55%", "7px"]]);
+      .toEqual([["2 reaches with less water than on about 9 of 10 days", "5%", "14px"], ["1 reach with less water than on about 8 of 10 days", "20%", "7px"],
+                ["1 reach with more water than on about 6 of 10 days", "55%", "7px"]]);
   });
 
   it("its words are `sub` (the T40 contrast floor), never `faint`, in light and dark; the title is ink", () => {
