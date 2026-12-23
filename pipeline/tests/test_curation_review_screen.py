@@ -27,7 +27,7 @@ import pytest
 
 from pipeline.common.curated import load_repo
 from pipeline.tests import under_test
-from pipeline.tests.conftest import ATLAS_HINT, curated_root, need, one_vintage
+from pipeline.tests.conftest import ATLAS_HINT, curated_root, entry_seen, need, one_vintage
 
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "tools" / "curation-review" / "backend"
@@ -300,7 +300,8 @@ def test_no_request_writes_anything_but_a_mark(env):
         called.append(r.path)
     assert len(called) >= 20, called
     assert _snapshot(env["root"]) == before                   # reads: nothing written
-    r = c.post("/api/marks", json={"scope": "entry", "target": ADAM, "answers": {"T": "y", "R": "?"},
+    r = c.post("/api/marks", json={"scope": "entry", "target": ADAM, "entry_before": entry_seen(c, ADAM),
+                                   "answers": {"T": "y", "R": "?"},
                                    "reviewer": "tester"})
     assert r.status_code == 200 and r.json()["verdict"] == "unsure", r.text
     after = _snapshot(env["root"])
