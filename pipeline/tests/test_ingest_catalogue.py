@@ -508,15 +508,31 @@ def test_the_ledger_holds_each_region_as_soon_as_it_is_written(tmp_path, monkeyp
     other = entry.model_copy(update={"entry_id": "r4:x@4-1", "region": "4"})
     real = io.write_entryfile
 
-    def fails(path, region, entries):
+    def fails(path, region, entries, *, was):
         if region == "4":
             raise OSError("disk full")
-        real(path, region, entries)
+        real(path, region, entries, was=was)
     monkeypatch.setattr(io, "write_entryfile", fails)
     with pytest.raises(OSError):
         write({entry.entry_id: entry, "r4:x@4-1": other}, out, ledger=ledger)
     monkeypatch.setattr(io, "write_entryfile", real)
     assert write({entry.entry_id: entry}, out, ledger=ledger)[1] == []
+
+
+def test_a_mark_saved_while_ingest_runs_is_never_overwritten(tmp_path, monkeypatch):
+    """(T1712) the review tool saves after ingest read the file: nothing is written, and the saved text stays."""
+    from pipeline.common.curated_write import CuratedWriteRefused
+    from pipeline.regs.parsing import ingest_catalogue as I
+    out, accepted = _ingest_once(tmp_path)
+    write(accepted, out, ledger=tmp_path / "ingested.json")
+    path = out / "region-3.json"
+    saved = path.read_text(encoding="utf-8") + "\n"
+    # an entry the record does not know is an edited one: replacing it asks for its marks, after the file was read
+    monkeypatch.setattr(I, "owner_marks", lambda ids, marks: path.write_text(saved, encoding="utf-8") and {})
+    with pytest.raises(CuratedWriteRefused) as e:
+        write(accepted, out, ledger=tmp_path / "none.json", replace_edited=True)
+    assert "another program changed this file after it was read" in str(e.value)
+    assert path.read_text(encoding="utf-8") == saved
 
 
 def test_ingest_lists_the_entries_no_reviewer_has_read(tmp_path):

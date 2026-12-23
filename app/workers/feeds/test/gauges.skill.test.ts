@@ -3,11 +3,12 @@
 // worker's archive layout (a month file, day files, parts listed in runs/state.json, a torn line, other months that
 // must not be read). Same table and verdict, numbers to 1e-12 (libm). Skipped where the repo venv is absent.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dirStore, firstDiff, needPython, PY, REPO, FEEDS } from "../parity/gauges/node";
+import { GAUGE_SHARDS, shardKey, shardKeyOfStation } from "../../../packages/core/src/gaugeShards";
 import { band, prevMonth, runSkill, skillText, verdict } from "../src/gauges/score";
 
 const HARNESS = join(FEEDS, "parity/gauges/skill_harness.py");
@@ -111,6 +112,19 @@ function fixture(dir: string, n: number, issueDays: number) {
   put("runs/state.json", JSON.stringify(state));
 }
 
+/** the station files as the feed keeps them now: inside their shards (T1337), and nowhere else */
+function shard(dir: string) {
+  const feed = join(dir, "feed"), shards: Record<string, Record<string, string>> = Object.fromEntries(Array.from({ length: GAUGE_SHARDS }, (_, n) => [shardKey(n), {}]));
+  for (const f of readdirSync(feed)) {
+    const st = /^([0-9A-Z]{7})\.json$/.exec(f)?.[1];
+    if (!st) continue;
+    shards[shardKeyOfStation(st)]![st] = readFileSync(join(feed, f), "utf-8");
+    rmSync(join(feed, f));
+  }
+  mkdirSync(join(feed, "shards"), { recursive: true });
+  for (const [k, v] of Object.entries(shards)) writeFileSync(join(feed, k), JSON.stringify(v));
+}
+
 function python(dir: string): any {
   return JSON.parse(execFileSync(PY, [HARNESS, "--dir", dir, "--month", MONTH, "--before", "2026-11-01"], { cwd: REPO, encoding: "utf-8", stdio: ["ignore", "pipe", "inherit"] }));
 }
@@ -132,6 +146,7 @@ describe("model score parity (python vs ts)", () => {
     const dir = tmp();
     fixture(dir, n, issueDays);
     const py = python(dir);
+    shard(dir);
     const ts = await runSkill({ feed: dirStore(join(dir, "feed")), priv: dirStore(join(dir, "priv")), now: NOW, weights: W });
     expect(ts.month).toBe(MONTH);
     expect(ts.before).toBe("2026-11-01");
@@ -147,6 +162,19 @@ describe("model score parity (python vs ts)", () => {
       expect(Object.values<any>(py.verdict).every((v) => /^too few/.test(v.why))).toBe(true);
       expect(ts.differs).toBe(false);
     }
+  });
+});
+
+describe("(T1699) nothing to compare with", () => {
+  it("is a failed job, never \"every verdict matches\"", async () => {
+    const dir = tmp();
+    fixture(dir, 4, 3);
+    shard(dir);
+    const feed = join(dir, "feed", "shards");
+    for (const f of readdirSync(feed))
+      writeFileSync(join(feed, f), JSON.stringify(Object.fromEntries(Object.keys(JSON.parse(readFileSync(join(feed, f), "utf-8"))).map((st) => [st, "{}"]))));
+    await expect(runSkill({ feed: dirStore(join(dir, "feed")), priv: dirStore(join(dir, "priv")), now: NOW, weights: W }))
+      .rejects.toThrow(/^the 2026-10 score has \d+ archived runs at \d+ stations and not one observed day to compare them with$/);
   });
 });
 

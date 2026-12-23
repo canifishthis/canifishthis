@@ -6,7 +6,7 @@ Status: IN PROGRESS — the pull request below; then a feeds worker deploy
 |---|---|---|---|---|
 | T1691 | DFO salmon updates: a stuck page, and changes nobody was told of | IN PROGRESS | — | the pull request, then the owner's feeds worker deploy |
 
-Release: next release
+Release: this release
 Affects: both apps, data
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to each on the All findings page, 2026-12-22, with no note.

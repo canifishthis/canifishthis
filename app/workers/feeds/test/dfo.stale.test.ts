@@ -75,6 +75,20 @@ describe("a failed fetch in runDfo", () => {
     expect(await run("2026-10-29T14:15:00Z")).toEqual({ regions: ["3", "5a", "6", "8"], unread: {} });
   });
 
+  it("(T1677) a page that could not be read, then a failed fetch: the region still says it is held", async () => {
+    const feed = new MemStore(), priv = privStore();
+    const run = async (now: string, html: string | null) => {
+      const got = await runDfo({ fetch: async () => new Response(""), feed, priv, entries: async (s) => entries(s), now, regions: ["8"],
+                                 fetcher: async () => { if (html === null) throw new Error("HTTP 503"); return [html, null]; } });
+      return (got.index.regions as Record<string, { held: string | null }>)["8"]!.held;
+    };
+    expect(await run("2026-10-28T14:15:00Z", page("8"))).toBe(null);
+    const held = await run("2026-10-28T15:15:00Z", "<html>nothing</html>");
+    expect(held).toContain("location count moved 3 -> 0");
+    expect(await run("2026-10-28T16:15:00Z", null)).toBe(held);
+    expect(await run("2026-10-28T17:15:00Z", page("8"))).toBe(null);
+  });
+
   it("a failure whose last good read is past the line IS stale, and the owner is told once for the outage", async () => {
     const { r4, got } = await failRun(ago(31), 3);
     expect(r4).toMatchObject({ stale: true, failures: 4 });

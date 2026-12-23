@@ -56,6 +56,36 @@ describe("POST /crash (T242)", () => {
                                                                 versions: { "0.1.0+12": 1, "0.1.0+13": 1 } });
   });
 
+  it("(T1699) phones that report one crash in the same moment each count", async () => {
+    let n = 0;
+    const tags = new Map<string, string>();
+    class Versioned extends MemBucket {
+      /** the first 20 reads of the kind all come before any write of it */
+      waiting: (() => void)[] | null = [];
+      override async get(k: string) {
+        if (this.waiting && !k.includes("/limits/") && !this.m.has(k)) await new Promise<void>((go) => {
+          this.waiting!.push(go);
+          if (this.waiting!.length === 20) { const all = this.waiting!; this.waiting = null; all.forEach((f) => f()); }
+        });
+        return this.read(k);
+      }
+      async read(k: string) { const v = this.m.get(k), etag = tags.get(k); await Promise.resolve(); return v === undefined ? null : { text: async () => v, ...(etag ? { etag } : {}) }; }
+      override async put(k: string, b: string, o?: { onlyIf?: { etagMatches?: string; etagDoesNotMatch?: "*" } }): Promise<any> {
+        await Promise.resolve();
+        if (o?.onlyIf && (o.onlyIf.etagDoesNotMatch ? this.m.has(k) : tags.get(k) !== o.onlyIf.etagMatches)) return null;
+        this.m.set(k, b); tags.set(k, `e${++n}`);
+        return {};
+      }
+    }
+    const BUCKET = new Versioned(), t = at("2026-10-29T20:00:05Z");
+    const send = (i: number) => handleCrash(post(crash({ app: `0.1.0+${i % 2}` }), `198.51.100.${i}`), { BUCKET, REPORT_SALT: SALT }, t);
+    const many = async (from: number) => new Set((await Promise.all(Array.from({ length: 20 }, (_, i) => send(from + i)))).map((r) => r.status));
+    expect(await many(0)).toEqual(new Set([201]));                 // a kind nobody had met: every one of the first 20 counts
+    expect(await many(20)).toEqual(new Set([201]));
+    const key = [...BUCKET.m.keys()].find((k) => !k.includes("/limits/"))!;
+    expect(JSON.parse(BUCKET.m.get(key)!)).toMatchObject({ count: 40, versions: { "0.1.0+0": 20, "0.1.0+1": 20 } });
+  });
+
   it("a different error is another kind", async () => {
     const a = await crashHash(crash());
     expect(await crashHash(crash({ name: "RangeError" }))).not.toBe(a);
