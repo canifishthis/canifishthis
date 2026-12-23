@@ -405,7 +405,8 @@ def test_promote_drops_a_prev_only_when_the_current_build_shares_its_sid_space(t
     one is refused, as before."""
     import pipeline.atlas.promote as P
     from pipeline.common.section_handles import write as write_handles, digest_for
-    monkeypatch.setattr(P.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "", "stderr": ""})())
+    monkeypatch.setattr(P.subprocess, "run", lambda *a, **k: type("R", (), {
+        "returncode": 0, "stdout": "boundaries  before 0   after 0   delta +0\n\nDIFFERS", "stderr": ""})())
     tiles, bundle = tmp_path / "tiles", tmp_path / "bundle.sqlite"
     tiles.mkdir()
 

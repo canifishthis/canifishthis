@@ -3,6 +3,7 @@
 // the call returns. `core.ts`'s save is write-then-rename in one synchronous turn, so the adapter must use the SYNC calls
 // (`writeSync` / `moveSync`): with the async ones a save moved a file before its bytes were in it.
 import { describe, expect, it, vi } from "vitest";
+import { setFailureSink } from "@app/core";
 import type { Spot } from "./model";
 
 const disk = new Map<string, string>();
@@ -73,6 +74,18 @@ describe("a small store on a phone (T554 item 2)", () => {
     expect([...disk.keys()].filter((k) => k.includes("notify.json"))).toEqual(["doc/spots/notify.json"]);
     s.keepAside("torn");
     expect([...disk.entries()].filter(([k]) => k.includes("notify.json.corrupt-")).map(([, v]) => v)).toEqual(["torn"]);
+  });
+  it("(T1694) the app killed between the delete and the move: the alerts and the folders are read from the .part; one cut short is no file", async () => {
+    const { openFolders, openNotifyStore } = await import("./store.native");
+    const undo = setFailureSink(() => {});
+    try {
+      disk.clear();
+      disk.set("doc/spots/notify.json.part", "{\"v\":3,\"on\":true}");
+      disk.set("doc/spots/folders.json.part", "[{\"id\":\"a\",\"name\":\"Steelhead\"}]");
+      expect([openNotifyStore().read(), openFolders().load()]).toEqual(["{\"v\":3,\"on\":true}", [{ id: "a", name: "Steelhead" }]]);
+      disk.set("doc/spots/notify.json.part", "{\"v\":3,");
+      expect(openNotifyStore().read()).toBeNull();
+    } finally { undo(); }
   });
 });
 

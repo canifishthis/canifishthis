@@ -66,7 +66,8 @@ export const readPhoneStorage: (() => PhoneStorage) | null = () => {
   const inMapbox = (name: string) => sum(mapbox.map((d) => new Directory(d, name)));
   const reading: PhoneStorage = {
     total: totalOf(root, iphone), regs, tiles, basemap, pictures, book,
-    runTiming: bytesOf(new File(docs, "feeds", "runtiming.json")),
+    // (T1584) kept gzipped; the plain file is what an older app left until the next fetch
+    runTiming: bytesOf(new File(docs, "feeds", "runtiming.json.gz")) + bytesOf(new File(docs, "feeds", "runtiming.json")),
     gauges: bytesOf(new File(docs, "spots", "gauge-history.json")),
     mapCache: inMapbox("map_data"), satellite: inMapbox("tile_store"),
   };
