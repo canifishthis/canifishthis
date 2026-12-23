@@ -5,17 +5,19 @@
  * kept, given the state its atlas features hold now, and drawn below the zoom the atlas draws it from (the ceiling).
  * With `waterLine`, while no zoom has shown the water, the camera steps in about a point on it (`probeZoom`), never
  * against the reader's own pan. A new water drops the copy and its states at once.
+ * (T1742) With the water's box, the copy is read from the atlas file at once (`water-read.ts`) and the camera never steps in.
  */
 import { useEffect, useMemo, useRef } from "react";
 import type { MapProps } from "../map-props";
 import { COPY_CASING, COPY_FILL, COPY_LINE, COPY_SOURCE, EMPTY_COPY, copyIds, probeZoom, zoomAround } from "../water-copy";
-import { copyTarget } from "./handles";
-import { whenCopy } from "./ready";
+import { followWater } from "../water-read";
+import { atlasTarget, copyTarget } from "./handles";
+import { whenAtlas, whenCopy } from "./ready";
 import type { WebMapRefs } from "./refs";
 import { cameraMs } from "../motion";
 import { featureOfSection } from "../tile-keys";
 
-export function useWaterCopy({ map, renderer, copy }: WebMapRefs,
+export function useWaterCopy({ map, renderer, copy, colouring }: WebMapRefs,
                              { highlight, water, waterLine, at, onError }:
                                Pick<MapProps, "highlight" | "water" | "waterLine" | "at" | "onError">) {
   const keep = useMemo(() => copyIds(highlight, water, waterLine?.sections),
@@ -24,7 +26,8 @@ export function useWaterCopy({ map, renderer, copy }: WebMapRefs,
   const keepKey = keep.join(",");
   const lineAt = useRef(waterLine?.at ?? null);
   lineAt.current = waterLine?.at ?? null;
-  const clamps = waterLine != null;
+  const box = waterLine?.box ?? null, boxKey = box ? box.join(",") : "";
+  const clamps = waterLine != null && !box;
   const lineIds = useRef<ReadonlySet<number>>(new Set());
   lineIds.current = useMemo(() => new Set(copyIds(waterLine?.sections)),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the ids' text
@@ -55,6 +58,15 @@ export function useWaterCopy({ map, renderer, copy }: WebMapRefs,
         })
       : c.size ? draw() : () => {};
     const onStart = (e: { originalEvent?: unknown }) => { if (e.originalEvent) touched = true; };
+    /** What the atlas features hold now (the engine labelled them as their tiles arrived) goes on the copy first; then it is drawn. */
+    const dress = (ids: readonly number[]) => {
+      for (const id of ids) {
+        const key = featureOfSection(id);               // (T1446) the handle's atlas feature: its key
+        const st = c.fresh(id, (key === null ? null : m.getFeatureState({ source: "atlas", sourceLayer: c.layerOf(id)!, id: key })) ?? {});
+        if (st) to.set(id, st);
+      }
+      pending(); pending = draw();
+    };
     const settle = async () => {
       if (!alive || busy || !c.ids.size || !m.getSource("atlas")) return;
       const z = m.getZoom(), ctr = m.getCenter();
@@ -67,15 +79,8 @@ export function useWaterCopy({ map, renderer, copy }: WebMapRefs,
         const found = await r.litFeatures([...c.ids]);
         if (!alive) return;
         const fresh = c.take(found, z);
-        if (fresh.length) {
-          // what the atlas features hold now (the engine labelled them as their tiles arrived) goes on the copy first
-          for (const id of fresh) {
-            const key = featureOfSection(id);               // (T1446) the handle's atlas feature: its key
-            const st = c.fresh(id, (key === null ? null : m.getFeatureState({ source: "atlas", sourceLayer: c.layerOf(id)!, id: key })) ?? {});
-            if (st) to.set(id, st);
-          }
-          pending(); pending = draw();
-        } else if (c.size) ceilings();
+        if (fresh.length) dress(fresh);
+        else if (c.size) ceilings();
         // THE WATER decides, not what else is lit: a route's chain down a big river is in the tiles long before its creek
         const line = lineIds.current;
         const next = clamps
@@ -90,12 +95,24 @@ export function useWaterCopy({ map, renderer, copy }: WebMapRefs,
         onError?.(e instanceof Error ? e : new Error(String(e)));
       } finally { busy = false; }
     };
+    // (T1742) the water out of the file. A section no loaded tile holds is labelled here: the engine labels tiles only
+    const line = [...lineIds.current];
+    let labelling = () => {};
+    const reading = box && line.length ? followWater({ atlas: at.atlas, ids: line, box,
+      got: (pieces) => {
+        const held = c.hold(pieces);
+        if (!held.length) return;
+        labelling(); labelling = whenAtlas(m, () => { colouring.current?.label(atlasTarget(m, r, c, to), c.tile()); dress(held); });
+      },
+      report: (e) => onError?.(e instanceof Error ? e : new Error(String(e))) }) : null;
+    const online = () => reading?.retry();
+    window.addEventListener("online", online);
     const onIdle = () => { void settle(); };
     m.on("idle", onIdle);
     m.on("movestart", onStart);
     // a map already settled sends no `idle` for a new water: ask now
     if (c.ids.size && m.loaded()) void settle();
-    return () => { alive = false; pending(); m.off("idle", onIdle); m.off("movestart", onStart); };
+    return () => { alive = false; reading?.stop(); labelling(); window.removeEventListener("online", online); pending(); m.off("idle", onIdle); m.off("movestart", onStart); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the water (its ids) and the archive are the key
-  }, [keepKey, at.atlas, clamps]);
+  }, [keepKey, at.atlas, clamps, boxKey]);
 }

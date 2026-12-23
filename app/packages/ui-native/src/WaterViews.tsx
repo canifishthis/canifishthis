@@ -25,7 +25,7 @@ import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
 import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
-import { frameBasinAsk, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBox, useWaterBoxRead,
+import { frameBasinAsk, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
 import type { ReleaseLoader } from "@app/data/release";
 import { ConditionsPanel } from "./ConditionsPanel";
@@ -118,8 +118,9 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   const failed = loader ? store.error ?? fv.error : null;
   // (T175) the water's own sections: the Conditions map keeps their line at every zoom (`MapProps.waterLine`)
   const line = useWaterLine(source, item, tapSid);
-  // and where it is, for the frame when no point says where the reader stands
-  const box = useWaterBox(source, here ? null : item);
+  // and where it is: (T1742) for that line, read from the atlas file there; and for the frame when no point says where the reader stands
+  const boxRead = useWaterBoxRead(source, item);
+  const box = boxRead.state === "ready" ? boxRead.value ?? null : null;
   // THE WATER'S NAME, in the same place the Regulations view puts it — one water, one header, every view (T369: the
   // water's own sheet, as the Map view titles it, never a read that waits on which reach is shown)
   const water = useWaterName(source, item === null ? null : section);
@@ -183,7 +184,7 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
           </>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
-                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={line} waterBox={box}
+                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
@@ -341,7 +342,7 @@ export function WaterInfo({ source, item, tapSid, part = null, from = null, pale
     <DepthMap testID="info-depth-map" at={tiles} theme={theme ?? "light"} palette={palette} camera={mapCamera}
               label={chart ? W.map : lakeAccessMapLabel(access)}
               sections={sheet.value!.sections as readonly SectionKey[]} basemap={basemap} lakes={lakeFeed} access={access}
-              lockTo={mapLock} fill={!!splitMap} height={frame?.height}
+              box={box} lockTo={mapLock} fill={!!splitMap} height={frame?.height}
               name={chipped ? name ?? "" : null}
               onMap={frame && box ? { box, room: frame.room, maxZoom: PIN_FIT.maxZoom, key: `lake:${item}` } : null} />
   );
