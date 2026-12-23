@@ -4634,7 +4634,7 @@
     "6-1"
    ]
   },
-  "note": "Cross-listed entry - already covered in Region 6 (MU 6-1)  No correct registry item for this name in this MU yet — placeholder. [was skip:ignored]",
+  "note": "Duplicate: the book prints this MU 6-1 lake in both Region 5 and Region 6. The Region 6 row binds it (wbk:329126717 and wbk:329126778); this copy is ignored so its rules are not listed twice on the same water. not_found here means 'do not bind this row' (T1832).",
   "not_found": true
  },
  {
@@ -4694,8 +4694,10 @@
     "5-15"
    ]
   },
-  "note": "Searched but only found in Region 7 (MU 7-42, GNIS 38145, waterbody_key 329423854), not Region 5 (regulation MU 5-15). May be typo in regulations or require duplicate feature creation. Reference: BC Freshwater Fishing Regulations Synopsis 2024-2026, Region 5, MU 5-15.  No correct registry item for this name in this MU yet — placeholder. [was skip:not_found]",
-  "not_found": true
+  "note": "The unnamed 2.6 ha lake on a small stream into Ruth Redfern Creek, 1.5 km south of Deception Lake, provincial lake code 00193MAHD: the Province's fish database (FIDQ, Single Waterbody Query) gives it the alias names \"6357, REDFERN LAKE\". Not the gazetted Redfern Lake in MU 7-42 (owner 2026-12-23, T1832: \"Yes, use this lake\", on the card in the thread). FWA has no GNIS ID.",
+  "waterbody_keys": [
+   "329355288"
+  ]
  },
  {
   "type": "override",
@@ -4733,8 +4735,11 @@
     "6-1"
    ]
   },
-  "note": "Searched but only found in Region 5 (MU 5-1, GNIS 38786, waterbody_key 329642030). Should be close to border with Region 5 MUs 5-10, 5-12, or 5-13 (neighboring MU 6-1). Lake likely exists near regional boundary but not found in FWA data for Region 6. May need duplicate feature or MU boundary correction. Reference: BC Freshwater Fishing Regulations Synopsis 2024-2026, Region 6, MU 6-1.  No correct registry item for this name in this MU yet — placeholder. [was skip:not_found]",
-  "not_found": true
+  "note": "Two unnamed lakes on Chipmunk Lake's creek, 0.65 km apart (77.1 and 29.6 ha), provincial lake codes 00898EUCL and 00911EUCL: the Province's fish database (FIDQ, Single Waterbody Query) gives them the alias names \"LAKE #24, SQUIRREL LAKE\" and \"SQUIRREL LAKE\". Which one the book means is not known, so both take the rule (owner 2026-12-23, T1832: \"Both lakes\", on the card in the thread). Not the gazetted Squirrel Lake (the Paddy Lake row) in MU 5-1. FWA has no GNIS ID.",
+  "waterbody_keys": [
+   "329126717",
+   "329126778"
+  ]
  },
  {
   "type": "override",

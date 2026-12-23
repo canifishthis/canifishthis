@@ -81,10 +81,11 @@ designations, and some labels sit on the wrong FWA line. Do not drop or rename t
 The book prints MACKENZIE CREEK ("No Fishing", p.38) under MU 4-21; the only Mackenzie Creek is in MU 4-31
 (`gnis:12042`). The fix is an override in `data/curated/regulations/book_name_links.json` keyed on the row as printed;
 the entry id keeps the printed MU (`r4:mackenzie_creek@4-21`). Do not "correct" the id or the MU in the corpus. Known
-errata: **Mackenzie Creek MU 4-21 -> 4-31.** Not found and not errata (`not_found` overrides): Redfern Lake
-(MU 5-15), Squirrel Lake (MU 6-1). A lake the Atlas leaves unnamed can carry the book's name while the gazetted lake of that name is
+errata: **Mackenzie Creek MU 4-21 -> 4-31.** A lake the Atlas leaves unnamed can carry the book's name while the gazetted lake of that name is
 elsewhere: Katherine Lake (MU 5-15) is `wbk:329184498`, not GNIS 11358, 111 km away (T1832). Local names of Cariboo lakes: the Land
-Use Plan's "Lakes Database" (openmaps `RMP_PLAN_NON_LEGAL_POLY_SVW`), which also placed Frog Lake (MU 5-6).
+Use Plan's "Lakes Database" (openmaps `RMP_PLAN_NON_LEGAL_POLY_SVW`), which also placed Frog Lake (MU 5-6). Local names
+of all B.C.: the fish database FIDQ (`a100.gov.bc.ca/pub/fidq`, Single Waterbody Query): its name search reads "Alias Names", which no openmaps
+layer carries. It placed Redfern Lake (MU 5-15, `wbk:329355288`) and Squirrel Lake (MU 6-1, two lakes: `wbk:329126717`, `wbk:329126778`).
 
 ## Two rows the province's newer book lost (Little Qualicum River, Lizard Lake): dropped, T1168, T1179
 

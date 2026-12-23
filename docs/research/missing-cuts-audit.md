@@ -46,11 +46,11 @@ FWA lake's `WATERBODY_KEY_50K` plus `WATERSHED_GROUP_CODE_50K`, so a match is ex
   lake of the Stewart Lake drainage: wbk 328962870 (01256ATNA, 10.9 ha), 329021897 (01267ATNA, 8.6 ha), 329021982
   (01272ATNA, 4.4 ha) and four more unnamed candidates. None eliminated; do not bind. Next: the 1994 survey forms, the
   scanned EcoCat 49174 report, or ask Region 5 (Williams Lake) fisheries.
-- **Redfern Lake (MU 5-15; quota 2, bait ban, single barbless):** BCGNIS has only Ruth Redfern Creek in the Cariboo; the
+- **Redfern Lake (MU 5-15; quota 2, bait ban, single barbless): FOUND 2026-12-23 (T1832), wbk 329355288.** The older search: BCGNIS has only Ruth Redfern Creek in the Cariboo; the
   only Redfern Lake is in Redfern-Keily Park (MU 7-42). The creek rises at unnamed lake wbk 329354762 (00034MAHD,
   33 ha), which FISS and EcoCat call "Goat Lake", and flows through Deception Lake, which has its own 5-15 row with the
   same rules. The name may be coined from the creek or a typo.
-- **Squirrel Lake (`r6:squirrel_lake@6-1`):** BC's only Squirrel Lake is in MU 5-1 (the registry's Paddy/Squirrel Lake,
+- **Squirrel Lake (`r6:squirrel_lake@6-1`): FOUND 2026-12-23 (T1832), wbk 329126717 and 329126778.** The older search: BC's only Squirrel Lake is in MU 5-1 (the registry's Paddy/Squirrel Lake,
   wbk 329354753). The other 6-1 rows were found from the 1993 Region 5 winter-limnology series; none names Squirrel.
 - The 8 intentional duplicates (Region 5 copies of the MU 6-1 lakes, Endako River 7A) and the 5 Kootenay pointer rows
   (Arrow Lakes to Upper Arrow wbk 328961689 plus Lower Arrow wbk 328961720; Seven Mile and Waneta reservoir tributaries
