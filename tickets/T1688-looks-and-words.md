@@ -4,9 +4,9 @@ Status: IN PROGRESS — built, in its pull request
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1688 | Map colours and words that said the wrong thing | IN PROGRESS | — | Dawson's pick of the looks and words, then the pull request |
+| T1688 | Map colours and words that said the wrong thing | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (proof of each: its page of findings). Dawson confirmed each one there on 2026-12-22 ("yes" to every row
@@ -24,10 +24,16 @@ seriousness and we can go through whether they are bugs?" / "Before fixing them"
 | r3-flow-3 | A gauge silent for 6 to 8 hours said the app cannot compare it. It says how old its last reading is |
 | core-b-3 | The runs table did not say that a pink run comes only in odd or even years. It does |
 | release-files-2 | Every management region was in the map tiles twice. Its fix is in the tile build, in its own pull request |
-| r8-facts-1 | 297 creeks with falls at the mouth said "Salmon go up: Up to 0 km". They say "Only at the mouth" (proposed words) |
+| r8-facts-1 | 297 creeks with falls at the mouth said "Salmon go up: Up to 0 km". They say "Cannot swim up" |
 
 ## Owner
 - [x] 2026-12-22 — Are these bugs? → "yes" to each, on the findings page (2026-12-22)
   His note on r3-year-1, verbatim: "The map card shouldn't have color. Maybe? Would be easy solution. "
-- [ ] 2026-12-22 — The looks and words above, asked with pictures on the findings page; built as the first option of each
-- [ ] 2026-12-22 — What should the app say when falls stop the fish right at the mouth (picture 6)? A "Only at the mouth" (built) / B "Cannot swim up" / C as today, "Up to 0 km"
+- [x] 2026-12-22 — The looks and words, each asked with pictures on the findings page. He picked, with no notes:
+  - Steelhead through Harrison Lake (q-words-19): "a", the "Passing through" purple, with a purple square in the key.
+  - A water's map on another day (q-words-20): "a", keep the colours and name the day: "Rules for Mon 15 Jun".
+  - No new readings (q-words-21): "a", "The app could not get new readings." and the three lines that go with it.
+  - Pink salmon years (q-words-22): "a", "Odd years only" or "Even years only" under the name.
+  - A gauge with an old reading (q-words-23): "a", "The last reading is 7 hours old."
+  - The second copy of the regions (q-words-24): "a", it may go; a map build on the Mac, on its own branch.
+  - Falls at the mouth (q-words-25): "b", "Cannot swim up".
