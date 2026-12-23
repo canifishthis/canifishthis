@@ -515,7 +515,8 @@ Terms: {LICENCES["Terrain-Tiles"].url}
 Attribution: "{LICENCES["Terrain-Tiles"].attribution}\"""", ("Terrain-Tiles",)),
     NoticeSection("dfo_terms", "Fisheries and Oceans Canada -- salmon regulation pages (terms and conditions)", f"""\
 What: DFO's freshwater salmon sport fishing regulation pages, read by the feeds worker (www.pac.dfo-mpo.gc.ca) and
-      shown as the salmon limits, closures and the Salmon map colours; nothing is committed.
+      shown as the salmon limits, closures and the Salmon map colours; and the fishery notices the owner approved, quoted in
+      data/curated/dfo_salmon/notices.json (notices.dfo-mpo.gc.ca). No page is committed.
 Terms: {LICENCES["Canada-Terms"].name}, {LICENCES["Canada-Terms"].url}
 Attribution: "{CREDITS["dfo"].wording}\"""", ("Canada-Terms",)),
 )

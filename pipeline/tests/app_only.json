@@ -61,6 +61,7 @@
   "pipeline/tests/test_depth_tiles_z8.py",
   "pipeline/tests/test_dfo_closure_build.py",
   "pipeline/tests/test_dfo_live_golden.py",
+  "pipeline/tests/test_dfo_notices.py",
   "pipeline/tests/test_dfo_site_notice_t1518.py",
   "pipeline/tests/test_dfo_suggest.py",
   "pipeline/tests/test_dfo_vectors.py",
