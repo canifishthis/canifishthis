@@ -43,6 +43,7 @@ reading it. A candidate with no such record (built before the report) is refused
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -211,12 +212,16 @@ def promote(candidate: Path, name: str | None = None, *, dry_run: bool = False,
     if candidate == target:
         raise SystemExit(f"promote: {candidate} already is the promoted build")
     parity = ""
-    if target.is_dir():
+    if (target / "registry.json").exists():
         got = subprocess.run([sys.executable, "-m", "pipeline.tools.audit.build_parity",
                               str(target), str(candidate)],
                              capture_output=True, text=True, check=False)
         parity = (got.stdout + got.stderr).strip()
         log(parity)
+        unread = parity_unread(got.returncode, got.stdout)
+        if unread:
+            raise SystemExit(f"promote: refused — the parity report against {target.name} {unread} (its output is above), so "
+                             "nobody knows which cuts the candidate lost. Fix that and promote again; nothing was moved")
     moved: list[str] = []
     if target.is_dir() and (target / "registry.json").exists():
         moved, gone = moved_boundaries(target, candidate, curated_boundary_ids())
@@ -331,11 +336,25 @@ def unplaced_cuts(candidate: Path, log=print, *, made_another_way: bool = False)
     return [ln for r, ln in zip(rows, lines) if r["source"] != "gauge"]
 
 
+_BOUNDARIES = r"^boundaries\s+before ([\d,]+)\s+after ([\d,]+)"
+
+
+def parity_unread(returncode: int, stdout: str) -> str:
+    """Why build_parity's report cannot be read as an answer ("" when it can): it ended with an error, or it stopped before
+    its last word. `boundary_loss` reads a report with no boundaries line as "nothing lost", so a crash passed."""
+    if returncode:
+        return f"ended with an error (exit {returncode})"
+    if not re.search(_BOUNDARIES, stdout, re.M):
+        return "has no line for the boundaries"
+    if stdout.strip().split("\n")[-1] not in ("IDENTICAL", "DIFFERS"):
+        return "stopped before its result"
+    return ""
+
+
 def boundary_loss(parity: str) -> int:
     """The net number of boundaries the candidate lost, from build_parity's `boundaries  before N   after M` line
     (0 when it gained or held, or when there was no current atlas to compare)."""
-    import re
-    m = re.search(r"^boundaries\s+before ([\d,]+)\s+after ([\d,]+)", parity, re.M)
+    m = re.search(_BOUNDARIES, parity, re.M)
     if not m:
         return 0
     before, after = (int(x.replace(",", "")) for x in m.groups())
