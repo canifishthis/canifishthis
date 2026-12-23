@@ -28,7 +28,8 @@ const at = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 /** (T1252) the installed GL's worker files, and the folder gl-worker.js names for its version */
 const glRequire = createRequire(at("packages/map/package.json"));
 const GL_DIST = join(glRequire.resolve("maplibre-gl/package.json"), "../dist");
-const { glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js") as {
+const { forOldBrowsers, glWorkerDir, glWorkerFiles } = createRequire(import.meta.url)("../apps/mobile/gl-worker.js") as {
+  forOldBrowsers: (name: string, code: string) => string;
   glWorkerDir: (v: string) => string; glWorkerFiles: (dist: string) => string[] };
 const ZSTD_WASM = /ZSTD_WASM_FILE = "([^"]+)"/.exec(readFileSync(new URL("../packages/map/src/web/zstd.ts", import.meta.url), "utf8"))![1]!;
 const GL_DIR = glWorkerDir((JSON.parse(readFileSync(join(GL_DIST, "../package.json"), "utf8")) as { version: string }).version);
@@ -218,7 +219,7 @@ describe("the web's opening is the coho (T844)", () => {
       writeFileSync(join(dir, "index.html"), EXPORT_APP);
       writeFileSync(join(dir, "_expo/static/js/web/index-1.js"), `var f=${JSON.stringify(faces)};`);
       // (T1252) the GL worker folder Metro copies into public/ and the export carries
-      if (worker) { mkdirSync(join(dir, GL_DIR), { recursive: true }); for (const f of GL_FILES) writeFileSync(join(dir, GL_DIR, f), readFileSync(join(GL_DIST, f))); }
+      if (worker) { mkdirSync(join(dir, GL_DIR), { recursive: true }); for (const f of GL_FILES) writeFileSync(join(dir, GL_DIR, f), forOldBrowsers(f, readFileSync(join(GL_DIST, f), "utf8"))); }
       // (T1445) the zstd decoder Expo copies from public/ to the site's root
       writeFileSync(join(dir, ZSTD_WASM), readFileSync(at(`apps/mobile/public/${ZSTD_WASM}`)));
       return dir;
@@ -261,6 +262,9 @@ describe("the web's opening is the coho (T844)", () => {
       expect(() => shellExport(exported(WEB_FONTS, false))).toThrow(new RegExp(`has no ${GL_DIR}/maplibre-gl-worker\\.mjs`));
       rmSync(dir, { recursive: true, force: true });
       exported(); writeFileSync(join(dir, GL_DIR, "maplibre-gl-worker.mjs"), "export {};");
+      expect(() => shellExport(dir)).toThrow(/is not maplibre-gl .*'s own/);
+      // (T1819) nor GL's file as it ships: Safari before 16.4 cannot read it
+      writeFileSync(join(dir, GL_DIR, "maplibre-gl-worker.mjs"), readFileSync(join(GL_DIST, "maplibre-gl-worker.mjs")));
       expect(() => shellExport(dir)).toThrow(/is not maplibre-gl .*'s own/);
     });
   });
