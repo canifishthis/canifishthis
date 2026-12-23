@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1686 | Facts, names and places the next data build puts right | IN PROGRESS | — | the pull request; a full data build on the Mac before merge |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22 (proof of each: its page of findings). Dawson confirmed each one there on 2026-12-22 ("yes" to every row
