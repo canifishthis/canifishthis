@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 01:55Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 02:00Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -31,16 +31,14 @@ Not needed for 1.1.0, only if there is time:
 
 ## C. The one data build (for 1.1.0)
 All of it is on its own page: `git show origin/notes:mac-data-build.md`. One small step there can be done now (T1660's cause).
-## D. Release pass on a phone (blocks no merge)
-Its own page: `git show origin/notes:mac-phone-pass.md`.
+## D. Release pass on a phone (blocks no merge): its own page: `git show origin/notes:mac-phone-pass.md`.
 
 ## E. No hurry
 1. Section 1 of the Lines: no result was found for #1084 (time one gauge feed write) and #1086 (the review app on a copied root).
 2. T1637 test bed: small map and corridor scenarios fail on both phones. T1380: glossary row boxes, a data step.
 3. T1645 step 3 comes as a PR later, with its own Mac test.
 4. Delete bench/t1643-profile and bench/t1643-threads once #1205 is merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
-5. After #1195 merges: its six review tool data tests, then one mark saved in the review tool on a copied root, never the live marks.jsonl (A8).
-   After #1196 merges: the next production website build runs with `--production`; if it stops, run the command it prints, build again.
+5. After #1195 merges: its six review tool data tests, then one mark saved in the review tool on a copied root, never the live marks.jsonl (A8). After #1196 merges: the next production website build runs with `--production`; if it stops, run the command it prints, build again.
    After #1203 merges, on that build: a creek DFO closes to all fishing until August 31 no longer says "Open Jul 1–Nov 30" in its search text.
 6. New code in our own tools: T1713 and T1716 run in 1.1.0 for the first time if they are on main by then (T1716: a wider card check, about a
    minute longer). #1209 (T1714, T1715: release and deploy tools) merges only AFTER v1.1.0 is tagged. T1713: before the next salmon
@@ -57,4 +55,6 @@ Its own page: `git show origin/notes:mac-phone-pass.md`.
   and says all is well. Merged and not deployed: #1131, #1134, #1165, #1166, #1170. To come: #1132, #1168, #1183, #1202, #1214 (T1677). Once for all of them:
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh` (#1132 and #1168 need the sync).
   Check on staging: obs.json names about 40 gauges in `offRecord` (#1183); `POST /run/skill` names more than 0 scored cases (#1202): write
-  that number into T178; after one DFO run the feed reports no change of text, no new issue and the same answers as the run before (#1214); read any salmon row it reports as unread. Then production, the same two in deploy/prod/: Dawson.
+  that number into T178; after one DFO run the feed reports no change of text, no new issue and the same answers as the run before (#1214); read any salmon row it reports as unread. Then production,
+  the same two in deploy/prod/: Dawson runs them on December 31, not before: from v1.1.0, or from a green main if there is no final tag (then
+  `deploy/staging/feeds.sh` from that same commit first). Store phones are on 1.0.0: check that they still read its feeds.
