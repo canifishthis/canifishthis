@@ -28,6 +28,7 @@ import argparse
 import re
 from pathlib import Path
 
+from pipeline.common.curated_write import sha_of
 from pipeline.regs.parsing import io
 from pipeline.regs.review.precheck import UNDRAWN_REASON
 
@@ -79,6 +80,7 @@ def run(entries_dir: Path, dry_run: bool) -> dict:
     report: dict[str, list] = {"changed": [], "near": [], "named": []}
     for path in sorted(Path(entries_dir).glob("region-*.json")):
         region = path.stem.split("region-")[1]
+        was = sha_of(path)
         by_id = io.read_entryfile(path)
         changed = False
         for eid, e in by_id.items():
@@ -95,7 +97,7 @@ def run(entries_dir: Path, dry_run: bool) -> dict:
                 else:
                     report["named"].append((eid, r))
         if changed and not dry_run:
-            io.write_entryfile(path, region, by_id.values())    # atomic; the file is validated
+            io.write_entryfile(path, region, by_id.values(), was=was)    # atomic; the file is validated
     return report
 
 
