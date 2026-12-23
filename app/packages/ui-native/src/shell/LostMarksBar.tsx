@@ -8,12 +8,14 @@ import { Text } from "../Text";
 import { SPACE, type Palette } from "../theme";
 import { TYPE } from "../type";
 
-export function LostMarksBar({ dfo, gear, palette }: { dfo: DfoGap | null; gear: boolean; palette: Palette }) {
+export function LostMarksBar({ dfo, gear, palette, row = false }: {
+  dfo: DfoGap | null; gear: boolean; palette: Palette; /** over a water's own map: the screen's width */ row?: boolean;
+}) {
   const lines = [...(dfo ? [dfoGapMap(dfo)] : []), ...(gear ? [DFO_GAP_WORDS.map.gear] : [])];
   if (!lines.length) return null;
   return (
     <View testID="lost-marks" accessibilityRole="alert"
-          style={{ paddingVertical: SPACE.s2, paddingHorizontal: SPACE.s3, gap: SPACE.s1, backgroundColor: palette.noAccessBand,
+          style={{ alignSelf: row ? "stretch" : "flex-start", maxWidth: "100%", paddingVertical: SPACE.s2, paddingHorizontal: SPACE.s3, gap: SPACE.s1, backgroundColor: palette.noAccessBand,
                    borderLeftWidth: 4, borderLeftColor: palette.warning }}>
       {lines.map((l) => <Text key={l} style={{ ...TYPE.metaBold, color: palette.ink }}>{l}</Text>)}
     </View>

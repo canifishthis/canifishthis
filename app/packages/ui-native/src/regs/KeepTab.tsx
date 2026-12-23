@@ -138,6 +138,8 @@ export function KeepTab({ keep, palette, actions, images, glance = null, salmonS
         if (b === "strip") return [salmonBar, <YearStrip key={i} strip={keep.strip!} palette={palette} dated={!salmonBars} title={sched ? sched.title : tags ? SOURCE_WORDS.game : glance ? SALMON_WORDS.barGeneral : null} tag={sched ? sched.tag : tags ? SOURCE_WORDS.tag.bc : null} one={sched ? sched.label : null} hours={hours} />, axis,
           timed && <TimedLines key="timed" caveat={timed} palette={palette} actions={actions} hoursSaid={!!hours} daylight={daylight} />, oneList];
         if (b === "inherited") return <InheritedLine key={i} inherited={keep.inherited!} palette={palette} actions={actions} />;
+        // (T1820) DFO's closure of all fishing is said at the top of the page (`RegsScreen`): it closes the salmon and the game fish alike
+        if (b === "banner" && keep.banner?.dfo) return null;
         if (b === "banner") return <ClosedBanner key={i} banner={keep.banner!} palette={palette} actions={actions} />;
         if (b === "otherFish") return <OtherFish key={i} rows={keep.otherFish!} keys={keep.otherFishKey} palette={palette} actions={actions} images={images} />;
         if (b === "possession") return <PossessionRow key={i} possession={keep.possession!} palette={palette} actions={actions} />;

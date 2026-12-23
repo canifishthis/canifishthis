@@ -41,6 +41,7 @@ import { SourceRow } from "../SourceRow";
 import { recallRegsScroll, regsScrollItem, rememberRegsScroll } from "./scrollMemory";
 import { useWindowClass, type LayoutClass, type RegsStart } from "@app/ui";
 import { AnchorContext, useAnchors } from "./useAnchors";
+import { ClosedBanner } from "./KeepBlocks";
 import { DfoGapBox } from "./DfoGapBox";
 import { InSeasonBanners } from "./InSeasonBanner";
 import { InSeasonKeepContext } from "./InSeasonYear";
@@ -372,6 +373,8 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       {/* (T565, owner 2026-11-09) an in-season change is B.C. Fish and Wildlife's notice for the WATER, not a salmon or a
           species thing: first on the page, above the salmon card and every calendar and species block (T472: collapsed to one line) */}
       <InSeasonBanners banners={inSeason} palette={palette} />
+      {/* (T1820) DFO closes the water to all fishing: said first, over the calendars of the two fish it closes */}
+      {page.keep.banner?.dfo && <ClosedBanner banner={page.keep.banner} palette={palette} actions={keepActions} />}
       {dfoGap && page.status === "open" && <DfoGapBox gap={dfoGap} palette={palette} />}
       {/* (T395) the vessel restrictions are no longer here: their own section under Methods (`MethodsTab` boats) */}
       {/* (T387 review) the glance folds the card into its table only when it has the card's row: a card still coming, or
