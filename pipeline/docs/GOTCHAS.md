@@ -219,6 +219,14 @@ and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line cros
 all year. The 18.3-19.4 km stretch stays closed all year too, until the Skeena office says where the signs are
 (`BOOK-QUESTIONS.md`). That is the stricter reading of both rows; if the 1978 map is right, the app closes too much.
 
+## Kinbasket Lake's 200 m at the Bush River bridge is the lake's, not the river's
+
+Region 4, printed p.37 (PDF 39), the row of KINBASKET (McNaughton) LAKE: "No Fishing within 200 m of Bush-Sullivan Road Bridge in Bush Arm". The
+bridge crosses the mouth of the Bush River (-117.36595, 51.80761: the "BUSH RIVER" and "SULLIVAN" sections of B.C. forest road 7521), so about 260 m
+of the river lies inside the circle. Asked if it counts for the river too, the owner said No, 2026-12-22: "maybe add to gotcha tho."
+**Built:** a note on the lake only; the Bush River says nothing. **The other reading:** a circle round a bridge does not stop at the river's
+mouth, so the stricter app would put the note on the river too. Nothing the Province prints settles it.
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the
