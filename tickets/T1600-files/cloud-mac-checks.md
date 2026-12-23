@@ -33,6 +33,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    Line 4 ends with exit 0 when the live run was made from the same curated data and the same `main` code. If either
    moved since, run lines 2 and 3 on this branch's merge base into `side/t1455-base` and compare with that instead.
 
+- T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
+   `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
+
 ## 2. At the next data or tile build (merged; check when the build runs)
 
 ### Shared
@@ -66,6 +69,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 ### Both apps, T1652
 18. T1652, the ended rules: on a phone with its date set to April 5, 2027, the Rules map and a water's own Map show "Out of date:
     these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
+
+### Both apps, T1670
+19. T1670, the picked day: on a phone, pick August 1 on Anderson River and open Lake trout, Sources. It says "Here, on Aug 1". Go back to
+    today: it says "Here, today".
 
 ### Mobile app
 - T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
