@@ -420,7 +420,7 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
     P.tap(100, 200, -122.3, 49.1);
     await waitFor(() => expect(press.mock.calls).toEqual([["stream", 311274, 49.1, -122.3]]));
     expect({ log, point: point.mock.calls }).toEqual({
-      log: ["query [[88,188],[112,212]] stream,lake_flowing,wetland_flowing"],
+      log: ["query [[88,188],[112,212]] stream,lake_flowing,wetland_flowing", "query [[88,188],[112,212]] lake"],
       point: [[49.1, -122.3]],
     });
   });
@@ -484,10 +484,10 @@ describe.each(Object.entries(PLATFORMS))("the map adapter contract: %s", (_name,
     P.tap(50, 60, -121.9, 49.4);
     await waitFor(() => expect(press.mock.calls).toEqual([["lake", 1566515, 49.4, -121.9]]));
     expect(log).toEqual(["query [[38,48],[62,72]] stream,lake_flowing,wetland_flowing",
-                         "query [[38,48],[62,72]] lake,wetland"]);
+                         "query [[38,48],[62,72]] lake", "query [[38,48],[62,72]] wetland"]);
     answer = () => [{ id: "" }, {}];
     P.tap(10, 10, -121, 49);
-    await waitFor(() => expect(log.length).toBe(4));
+    await waitFor(() => expect(log.length).toBe(6));
     await act(async () => {});
     expect(press.mock.calls.length).toBe(1);
   });

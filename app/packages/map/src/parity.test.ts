@@ -146,6 +146,8 @@ describe("map parity: one op script, both renderers, the same commands", () => {
       unsel(311274, "wetland"), unsel(311274, "lake"), unsel(311274, "stream"),
       sel(1566515, "wetland"), sel(1566515, "lake"), sel(1566515, "stream"),
       "query [[88,188],[112,212]] stream,lake_flowing,wetland_flowing",
+      // (T1821) a stream and a lake in the box: the nearest ring is asked, and here holds the stream
+      "query [[88,188],[112,212]] lake", "query [[98,198],[102,202]] stream,lake_flowing,wetland_flowing",
       "query viewport stream,lake,lake_flowing,wetland_flowing",
       "fit [-123,49,-122,50] pad 24 450ms",
       "ease [-121.85,49.15] z9.4 450ms",
