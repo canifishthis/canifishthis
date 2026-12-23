@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1709 | A tapped alert or link opens its water while a saved spot is open | IN PROGRESS | — | the pull request; one phone check in the release pass |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: r2-open-5 of the bug hunt of 2026-12-22. Dawson confirmed it on the All findings page (2026-12-22, "yes", no note).

@@ -43,8 +43,8 @@ import { Animated, View, useWindowDimensions } from "react-native";
 import { FlatList, GestureDetector, usePanGesture, type PanGestureConfig } from "react-native-gesture-handler";
 import { Text } from "./Text";
 import { Pressable } from "./Pressable";
-import { SEARCH_BAR, type LatLon, type StatusIndex, bcNow, count } from "@app/core";
-import type { ItemId } from "@app/data";
+import { SEARCH_BAR, type LatLon, type SalmonFacts, type StatusIndex, bcNow, count } from "@app/core";
+import type { ItemId, WaterSource } from "@app/data";
 import type { StreamPlace } from "@app/data/regs/place";
 import { useBackLayer, useSheetDrag, type SearchAction, type SearchPick, type SearchSession } from "@app/ui";
 import { LoadingState } from "./LoadingState";
@@ -69,7 +69,7 @@ export const HALF_DROP = 0.45;
 /** The transition's length, ms (F2–F3 of the approved frames: the dim and the rise together). */
 export const SHEET_MS = 240;
 
-export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onAddSpot, onClose, statusIndex, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
+export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWater, onOpenPlace, onAddSpot, onClose, statusIndex, source, salmon = null, day = null, total, recents = [], onRecent, onClearRecents, active = null }: {
   /** Search is open (route `search`). Closed: the sheet slides (or fades) away and its rows go. */
   open: boolean;
   /**
@@ -93,6 +93,8 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
   onAddSpot?: (at: LatLon) => void;
   /** The day's status of each water (the index the map colours by); null: no row carries a status. */
   statusIndex: StatusIndex | null;
+  /** (T1733) what a row's dot reads besides the index: its water's sections, and the salmon facts the map holds */
+  source: WaterSource; salmon?: SalmonFacts | null;
   /** The day the map is on (the picked day), null = today: the rows' status dots answer for THE SAME day (T620 G1). */
   day?: Date | null;
   /** How many named waters there are (the source's count), for the sheet's head; absent until read. */
@@ -297,7 +299,7 @@ export function SearchSheet({ open, top, palette, session, pick, onAct, onOpenWa
                 onScrollToIndexFailed={(f) => list.current?.scrollToOffset({ offset: f.averageItemLength * f.index, animated: false })}
                 renderItem={({ item: r }) => (
                   <SheetRow r={r} palette={palette} pick={pick} act={act} onOpenWater={onOpenWater} onOpenPlace={onOpenPlace} onAddSpot={onAddSpot}
-                            statusIndex={statusIndex} today={today} onRecent={onRecent}
+                            statusIndex={statusIndex} today={today} source={source} salmon={salmon} onRecent={onRecent}
                             onClearRecents={onClearRecents} active={active} />
                 )}
               />

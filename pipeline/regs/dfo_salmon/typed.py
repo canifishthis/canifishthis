@@ -50,7 +50,7 @@ from pipeline.regs.parsing.catalogue import (
     When,
     parse_clock,
 )
-from pipeline.regs.dfo_salmon.dates import read_dates
+from pipeline.regs.dfo_salmon.dates import DateCell, read_dates
 
 #: DFO's species column, verbatim -> catalogue codes. Eight distinct values across 438 rules and
 #: nine regions. Written out rather than resolved by phrase because the bare words DFO uses
@@ -108,6 +108,9 @@ _RE_WHICH_MAY = re.compile(
 _RE_NONE_OVER = re.compile(r"none\s+over\s+(\d+)\s*cm", re.I)
 #: "maximum size 35 cm", "80 cm or less" — an upper bound with no count beside it.
 _RE_MAX_SIZE = re.compile(r"(?:maximum\s+size\s+(\d+)\s*cm|(\d+)\s*cm\s+or\s+less)", re.I)
+#: the size clauses of a limits cell, in the order `size_clauses` reads them: the first three carry a count
+_COUNTED_SIZES = (_RE_ONLY_OVER, _RE_WHICH_MAY, _RE_OF_WHICH_N)
+_BARE_SIZES = (_RE_NONE_OVER, _RE_MAX_SIZE)
 #: "from 05:00 h until 22:00 h only"
 _RE_TIMES = re.compile(r"from\s+(\d{1,2}:\d{2})\s*h?\s+(?:until|to)\s+(\d{1,2}:\d{2})\s*h?", re.I)
 #: (T321) "one hour before sunrise to one hour after sunset" (Region 2, 2025 in-season rows): the same hours, off the sun
@@ -135,6 +138,9 @@ TBD = "DFO has not set this row yet"
 GEAR_PERMISSION = "a gear permission"
 #: (T676) a rule whose row's date cell did not read carries this as its `check` (the worker's `DATES_UNPARSED`)
 DATES_UNPARSED = "dates unparsed — check DFO"
+#: (T1677) the `check` of a row that gives a limit and closes only some of its fish (`mixed_ban`): the words of a row that
+#: did not type (`feed.ROW_UNREAD`)
+MIXED_BAN = "DFO's row for this place could not be read — check DFO"
 
 # --------------------------------------------------------------------------------------- #
 # The decode — limits text -> what it says
@@ -168,6 +174,8 @@ _RE_NON_RETENTION = re.compile(r"\bnon[- ]retention\b|\bno\s+retention\s+of\b|"
 #: 100 m above Fort Babine bridge to Nichyeskwa Creek." closes that stretch only — never the water the row is about. It is
 #: not read as the cell's closure; the row keeps its limit and is flagged with the sentence (the app shows DFO's words).
 _RE_PART_CLOSURE = re.compile(r"\bno\s+fishing\s+for\s+[a-z ,]+?\s+from\s+[^.]+?\s+to\s+[^.]+\.?", re.I)
+#: (T1677) A CLOSURE OF NAMED SALMON ("No fishing for chinook"), to the end of its sentence: `mixed_ban`
+_RE_BAN = re.compile(r"\bno\s+fish(?:ing|inf)\s+for\s+(?=(?:chinook|coho|sockeye|pink|chum)\b)([^.;]*)", re.I)
 _RE_HATCHERY = re.compile(r"hatchery[- ]marked", re.I)
 _RE_BAIT_BAN = re.compile(r"\bbait\s+ban\b|\bno\s+natural\s+bait\b|\bnatural\s+bait\s+not\s+allowed\b", re.I)
 #: (T320, archived pages) "Natural bait allowed — FN1038": a permission (a bait ban lifted), no rule type states it
@@ -177,6 +185,37 @@ _RE_BARBLESS = re.compile(r"\bsingle,?\s+barbless\s+hook\b", re.I)
 #: the hook rule's quoted span: the sentence through a hyphenated word ("non-tidal"), never cut at the hyphen (T789 D6:
 #: Region 6's line read "Single, barbless hook in tidal and non" on 25,787 sections); a free-standing dash still ends it
 _RE_HOOK_SPAN = re.compile(r"single,?\s+barbless\s+hook(?:[\w\s,.]|-(?=\w))*", re.I)
+
+
+def size_clauses(text: str) -> List[tuple]:
+    """(T1677) EVERY size clause of a limits cell -> (count, cm, its words): "only 2 over 50 cm" is (2, 50, …), "none
+    over 80 cm" and "maximum size 80 cm" are (0, 80, …). The counted ones first; one said twice is one. The cell was read
+    as far as its first clause, so "4 per day, only 2 over 50 cm, none over 80 cm" lost its 80 cm limit."""
+    out: List[tuple] = []
+    spans: List[tuple] = []
+    for rx in (*_COUNTED_SIZES, *_BARE_SIZES):
+        for m in rx.finditer(text or ""):
+            if any(m.start() < b and a < m.end() for a, b in spans):
+                continue                                       # the same words, read by an earlier pattern
+            spans.append(m.span())
+            one = (_num(m.group(1)), int(m.group(2))) if rx in _COUNTED_SIZES else (0, int(m.group(1) or m.group(m.re.groups)))
+            if one not in [x[:2] for x in out]:
+                out.append((*one, m.group(0)))
+    return out
+
+
+def mixed_ban(gear: str, codes: List[str]) -> bool:
+    """(T1677) Does a limits cell give a daily limit AND close only some of its row's salmon ("All | 4 per day. No fishing
+    for chinook")? The row then reads "check DFO" (`MIXED_BAN`): it closed all five. Which fish keep the limit is not
+    worked out from the words: a list cut short, a release beside it or a limit of one fish would open a closed fish.
+    False where the ban names every fish of the row, or the water is closed beside it: the row is closed, as before."""
+    text = _RE_PART_CLOSURE.sub(" ", gear)
+    limit = _RE_DAILY.search(text) or _RE_DAILY_OF.search(text)
+    bans = " ".join(_RE_BAN.findall(text)).lower()
+    if not limit or not int(limit.group(1)) or not bans or _RE_NO_FISHING.search(_RE_BAN.sub(" ", text)):
+        return False
+    row = {c for x in codes for c in (("CH", "CO", "SK", "PK", "CM") if x == "SA" else (x,))}
+    return not row <= {v[0] for k, v in SPECIES.items() if len(v) == 1 and re.search(rf"\b{k}\b", bans)}
 
 
 def decode(limits: str) -> dict:
@@ -341,7 +380,7 @@ def _when(cell, raw_dates: str, times) -> Optional[When]:
     """The row's season and hours as one `when` — the date cell as `dates.read_dates` read it (T676): its ranges, and
     `open_ended` where it said "until further notice"; a cell it cannot read is kept VERBATIM in `unparsed` rather than
     dropped (an unreadable season and no season are opposite facts); a blank cell says nothing (all year). The feeds
-    worker builds the same (`typed.ts` `robustWhenOf`)."""
+    worker builds the same (`typed.ts` `whenOf`)."""
     dates, unparsed, open_ended = [], [], False
     if cell.kind == "ok":
         dates = [DateRange(from_month=a, from_day=b, to_month=c, to_day=d) for a, b, c, d in cell.ranges]
@@ -381,6 +420,13 @@ def to_rules(rec: dict, rule_base: str, order: int) -> List[CatalogueRule]:
     # reads "check" every day — never an advisory that dropped the limit.
     raw_dates = (rec.get("dates") or "").strip()
     cell = read_dates(raw_dates)
+    if cell.kind == "ok" and cell.start_only and (says["daily_limit"] or says["non_retention"]) and not says["no_fishing"]:
+        # (T1677) "Effective Aug 5 | 4 per day": a closure runs on with no end; an OPENING whose end is not printed is not
+        # given one (an open-ended row speaks before its start, and a later closure would lose to it): "check DFO"
+        cell = DateCell("unparsed", raw=raw_dates)
+    if mixed := mixed_ban(gear, codes):
+        cell = DateCell("unparsed", raw=raw_dates)
+        raw_dates = raw_dates or "(no dates printed)"          # a `check` carries its row's dates as printed
     open_ended = cell.kind == "ok" and cell.open_ended
     unparsed_dates = cell.kind == "unparsed"
     fn = _RE_FN.search(gear)
@@ -398,7 +444,7 @@ def to_rules(rec: dict, rule_base: str, order: int) -> List[CatalogueRule]:
             d["when"] = w
         d.update(kw)
         if unparsed_dates:
-            d["check"] = DATES_UNPARSED
+            d["check"] = MIXED_BAN if mixed else DATES_UNPARSED
         return d
 
     # --- a row DFO has not settled ----------------------------------------
@@ -459,6 +505,7 @@ def to_rules(rec: dict, rule_base: str, order: int) -> List[CatalogueRule]:
         quoted = _span(gear, re.compile(r"\b\d+\s+(?:hatchery[- ]marked\s+)?per\s+day"
                                         r"(?:,?\s+hatchery[- ]marked(?:\s+fish)?\s+only)?", re.I))
         parent_id = rid
+        sizes = size_clauses(gear)
         out.append(CatalogueRule(
             rule_id=rid, type=RuleType.retention_limit, species=codes, take=take,
             may_target=may_target,
@@ -470,32 +517,18 @@ def to_rules(rec: dict, rule_base: str, order: int) -> List[CatalogueRule]:
                           # and the app shows them instead of a number (`quota.residue`); T321: a clause DFO never
                           # used before (`wording.reason`) — the same
                           (f"a closure of part of the water inside the limits cell: {says['part_closure']!r}"
-                           if says.get("part_closure") else None) or _unread(gear) or new_wording,
+                           if says.get("part_closure") else None) or _unread(gear) or _two_counts(sizes) or new_wording,
             **base(times=times, verbatim=quoted or gear or (rec.get("species") or "row"))))
 
-        # --- the size sub-limit, as its own rule pointing at the parent ----
+        # --- each size sub-limit, as its own rule pointing at the parent ----
         # ("none over 50 cm" is a SIZE rule: its band carries its own take 0 and the rule none —
         # `CatalogueRule` refuses a `take` no band uses, 2026-09-29.)
-        sub = _first(_RE_ONLY_OVER.search(gear), _RE_WHICH_MAY.search(gear), _RE_OF_WHICH_N.search(gear))
-        if sub:
+        for i, (n, cm, words) in enumerate(sizes):
+            counted = dict(take=n, lengths=[LengthBand(min_cm=cm)])
+            none = dict(may_target=True, lengths=[LengthBand(min_cm=cm, take=0)])
             out.append(CatalogueRule(
-                rule_id=f"{rid}b", type=RuleType.retention_limit, species=codes,
-                take=_num(sub.group(1)), lengths=[LengthBand(min_cm=int(sub.group(2)))],
-                within=parent_id,
-                **base(verbatim=sub.group(0))))
-        elif (none_over := _RE_NONE_OVER.search(gear)):
-            out.append(CatalogueRule(
-                rule_id=f"{rid}b", type=RuleType.retention_limit, species=codes,
-                may_target=True,
-                lengths=[LengthBand(min_cm=int(none_over.group(1)), take=0)], within=parent_id,
-                **base(verbatim=none_over.group(0))))
-        elif (mx := _RE_MAX_SIZE.search(gear)):
-            cm = int(mx.group(1) or mx.group(2))
-            out.append(CatalogueRule(
-                rule_id=f"{rid}b", type=RuleType.retention_limit, species=codes,
-                may_target=True, lengths=[LengthBand(min_cm=cm, take=0)],
-                within=parent_id,
-                **base(verbatim=mx.group(0))))
+                rule_id=f"{rid}b{i + 1 if i else ''}", type=RuleType.retention_limit, species=codes,
+                within=parent_id, **(counted if n else none), **base(verbatim=words)))
 
     # --- (T320) a wild allowance and a monthly sub-limit, each its own rule under the day's count ---------
     if parent_id and take:
@@ -553,6 +586,12 @@ def _unread(text: str) -> str:
     """(T320) why a limits cell is not fully read ("" when every number in it is): `quota.unread_reason`."""
     from pipeline.regs.dfo_salmon.quota import unread_reason
     return unread_reason(text)
+
+
+def _two_counts(sizes: List[tuple]) -> str:
+    """(T1677) "" , or why two size clauses are not one reading: two counts over the same length"""
+    cms = [cm for _n, cm, _w in sizes]
+    return f"two size limits over {next(c for c in cms if cms.count(c) > 1)} cm" if len(set(cms)) < len(cms) else ""
 
 
 def row_text(rec: dict) -> str:

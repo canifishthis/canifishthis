@@ -19,8 +19,9 @@ const weekOf = (day: number) => Math.min(WEEKS - 1, Math.floor(day / 7));
 /** One row of the bar: per week, open and closed part-days (days with no frame are neither). */
 export interface YearRow { readonly label: string; readonly parts: number; readonly open: readonly number[]; readonly closed: readonly number[] }
 
-/** The region's rows: streams, then lakes; a row with no part that has a strip is left out. */
-export function regionYear(ws: readonly WaterModel[]): YearRow[] {
+/** The region's rows: streams, then lakes; a row with no part that has a strip is left out. (T1705) Of a water that runs
+ *  through several regions, only the parts in this one count. */
+export function regionYear(ws: readonly WaterModel[], region: number): YearRow[] {
   const rows: YearRow[] = [];
   for (const [label, kinds] of [["Streams", ["stream"]], ["Lakes", ["lake", "wetland"]]] as const) {
     const open = new Array<number>(WEEKS).fill(0), closed = new Array<number>(WEEKS).fill(0);
@@ -28,7 +29,7 @@ export function regionYear(ws: readonly WaterModel[]): YearRow[] {
     for (const m of ws) {
       if (!(kinds as readonly string[]).includes(m.kind)) continue;
       for (const p of m.parts) {
-        if (!p.year) continue;
+        if (!p.year || !p.regions.includes(region)) continue;
         let day = 0;
         for (const r of p.year) {
           for (let k = 0; k < r.days && day < YEAR; k++, day++) {
