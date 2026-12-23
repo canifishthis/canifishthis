@@ -279,3 +279,76 @@ def test_a_pin_without_its_book_years_is_an_error(tmp_path):
                              "book": "2025-2027", "valid_to": "2027-03-31"}))
     with pytest.raises(F.FeedError, match="names no book years .* or address"):
         F.load_pin(p)
+
+
+NEW = "https://x.example/synopsis_new.pdf"
+
+
+def _served(books: dict[str, bytes]):
+    return lambda req, timeout=0: Resp(books[req.full_url])
+
+
+def test_every_address_the_page_gives_for_the_book_is_read(tmp_path):
+    """r5-new-1: one of the page's links moved to an edited book, the others still named the old file: "unchanged"."""
+    old, edited = pdf(["one", "two"]), pdf(["one", "TWO"])
+    pin = pin_for(old, tmp_path)
+    both = links((F.URL, "2025-2027"), (NEW, "2025-2027"))
+    ch = F.check_served(pin, read_links=both, opener=_served({F.URL: old, NEW: edited}))
+    assert ch.summary() == ("the synopsis changed: the Province's page links the book at a new address: "
+                            f"{NEW}; changed pages: PDF pp. 2")
+    assert not F.check_served(pin, read_links=both, opener=_served({F.URL: old, NEW: old})).any    # a copy is no change
+
+
+def test_a_book_link_that_names_no_years_is_read_too(tmp_path):
+    pin = pin_for(pdf(["one", "two"]), tmp_path)
+    page = links((F.URL, "2025-2027"), (NEW, ""))
+    ch = F.check_served(pin, read_links=page, opener=_served({F.URL: pdf(["one", "two"]), NEW: pdf(["one"], (2027, 2029))}))
+    assert ch.new_book == "2027-2029" and ch.url == NEW
+    older = _served({F.URL: pdf(["one", "two"]), NEW: pdf(["one"], (2023, 2025))})
+    assert not F.check_served(pin, read_links=page, opener=older).any
+
+
+def test_yearless_links_are_the_whole_book_never_a_section():
+    page = ('<a href="/a/fishing_synopsis.pdf"><img></a><a href="/b.pdf">Freshwater Fishing Regulations Synopsis (PDF)</a>'
+            '<a href="/region_1.pdf">Region 1 Synopsis Section (PDF)</a><a href="/ethics.pdf">Ethics</a>'
+            '<a href="/c.pdf">2025-2027 Freshwater Fishing Regulations Synopsis</a>')
+    assert F.yearless_links(page, "https://x.example/p") == ["https://x.example/a/fishing_synopsis.pdf", "https://x.example/b.pdf"]
+
+
+def test_a_dead_link_never_hides_a_change_and_an_unread_address_is_never_unchanged(tmp_path, capsys):
+    old = pdf(["one", "two"])
+    pin = pin_for(old, tmp_path)
+
+    def opener(gone, books):
+        def ask(req, timeout=0):
+            if req.full_url == gone:
+                raise urllib.error.HTTPError(gone, 404, "gone", {}, None)
+            return Resp(books[req.full_url])
+        return ask
+    both = links((F.URL, "2025-2027"), (NEW, "2025-2027"))
+    assert F.check_served(pin, read_links=both, opener=opener(F.URL, {NEW: pdf(["one", "TWO"])})).changed_pages == [2]
+    with pytest.raises(F.FeedError, match="answered HTTP 404"):
+        F.check_served(pin, read_links=both, opener=opener(NEW, {F.URL: old}))
+    ch = F.check_served(pin, read_links=links((F.URL, "2025-2027"), (NEW, "")), opener=opener(NEW, {F.URL: old}))
+    assert not ch.any and f"links {NEW}, which is gone (404)" in capsys.readouterr().err
+
+
+def test_the_page_reader_hands_on_the_links_with_no_years():
+    page = (b'<a href="https://x.example/a.pdf">2025-2027 Freshwater Fishing Regulations Synopsis</a>'
+            b'<a href="https://x.example/fishing_synopsis_b.pdf"><img></a>'
+            b'<a href="https://x.example/region_3_synopsis.pdf">Region 3 - Thompson</a>')
+    assert F.read_page(opener=lambda req, timeout=0: Resp(page)) == (
+        [("https://x.example/a.pdf", "2025-2027"), ("https://x.example/fishing_synopsis_b.pdf", "")], "")
+
+
+def test_a_named_book_found_behind_a_link_with_no_years_is_the_new_book_and_not_one_without_a_link(tmp_path):
+    """(T1699) The page's words name 2027-2029 and the link that holds it gives no years: it was read, so say only that."""
+    page = (f'<p>The 2027-2029 synopsis is here</p><a href="{F.URL}">2025-2027 Freshwater Fishing Regulations Synopsis</a>'
+            f'<a href="{NEW}"><img></a>').encode()
+    old, new = pdf(["one", "two"]), pdf(["one", "two"], (2027, 2029))
+    pin = pin_for(old, tmp_path)
+    ch = F.check_served(pin, page_opener=lambda req, timeout=0: Resp(page), opener=_served({F.URL: old, NEW: new}))
+    assert (ch.new_book, ch.url, ch.named_book) == ("2027-2029", NEW, "")
+    # the same page while that link still holds the old book: the later one is only named
+    ch = F.check_served(pin, page_opener=lambda req, timeout=0: Resp(page), opener=_served({F.URL: old, NEW: old}))
+    assert (ch.any, ch.named_book) == (False, "2027-2029")

@@ -114,10 +114,14 @@ class Change:
         return self.url != self.pinned_url
 
     @property
-    def any(self) -> bool:
+    def differs(self) -> bool:
+        """Is the served file another one than the pinned (its pages, dates or years), wherever it is?"""
         return bool(self.changed_pages) or self.page_count[0] != self.page_count[1] or \
-            self.created[0] != self.created[1] or self.modified[0] != self.modified[1] or \
-            self.book[0] != self.book[1] or bool(self.new_book) or self.new_address
+            self.created[0] != self.created[1] or self.modified[0] != self.modified[1] or self.book[0] != self.book[1]
+
+    @property
+    def any(self) -> bool:
+        return self.differs or bool(self.new_book) or self.new_address
 
     def summary(self) -> str:
         parts = []
@@ -211,9 +215,23 @@ def page_links(page_html: str, base: str = PAGE) -> list[tuple[str, str]]:
     return sorted(set(out), key=lambda x: (x[1], x[0] == URL), reverse=True)
 
 
+def yearless_links(page_html: str, base: str = PAGE) -> list[str]:
+    """The addresses of links to a whole synopsis whose words name no years: "Download the Freshwater Fishing Regulations
+    Synopsis", or a picture linked to a `…synopsis….pdf`. A region's "Synopsis Section" is not the book."""
+    out = set()
+    for _, href, words in LINK.findall(page_html):
+        text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", words)).replace("\xa0", " "))
+        name = urllib.parse.urlparse(html.unescape(href)).path.rsplit("/", 1)[-1]
+        part = re.search(r"section|region|guide", f"{text} {name}", re.I)
+        if not years_of(text) and not part and (
+                re.search(r"fishing regulations? synopsis", text, re.I) or re.search(r"synopsis", name, re.I)):
+            out.add(urllib.parse.urljoin(base, html.unescape(href)))
+    return sorted(out)
+
+
 def read_page(page: str = PAGE, opener=None, timeout: int = 60) -> tuple[list[tuple[str, str]], str]:
-    """The page's book links, and the years of a later book it only names ("" for none); or a FeedError: a page that links
-    no book has changed shape and is said, not skipped."""
+    """The page's book links, those with no years in their words last and with "" for them, and the years of a later book
+    it only names ("" for none); or a FeedError: a page that links no book has changed shape and is said, not skipped."""
     req = urllib.request.Request(page, method="GET", headers={"User-Agent": "pipeline-synopsis-feed"})
     try:
         with (opener or urllib.request.urlopen)(req, timeout=timeout) as r:
@@ -229,7 +247,9 @@ def read_page(page: str = PAGE, opener=None, timeout: int = 60) -> tuple[list[tu
     # missed: the old book's link still matching would otherwise make it a quiet week. (T1699) Said beside the comparison,
     # never instead of it: the page may name the next book for months before it links it, and the book in force can change
     named = named_books(body)
-    return links, named[0] if named and later(named[0], links[0][1]) else ""
+    known = {u for u, _ in links}
+    return (links + [(u, "") for u in yearless_links(body, page) if u not in known],
+            named[0] if named and later(named[0], links[0][1]) else "")
 
 
 def named_books(page_html: str) -> list[str]:
@@ -257,12 +277,41 @@ def fetch(url: str = URL, opener=None, timeout: int = 120) -> bytes:
 
 
 def check_served(pin_path: Path | None = None, url: str = URL, opener=None, page_opener=None, read_links=None) -> Change:
-    """The book the Province's page links (its newest; `url` when the page still links it) against the pin (PIN)."""
+    """The book the Province's page links (its newest; `url` when the page still links it) against the pin (PIN).
+
+    EVERY ADDRESS THE PAGE GIVES FOR IT IS READ. The page links the book a dozen times; when only some of those links
+    move, the old address still serves last week's file, and reading that one alone was "unchanged". The first address
+    whose book differs from the pin is the answer. A link that names no years is read too: its own book says them, and
+    one older than the pinned book is an old one still linked, not a change.
+
+    A link that cannot be read never hides what another one says: a change found is reported. With none found, an unread
+    address of the book is an error (nobody knows what it holds), and a link with no years that answers 404 is only said."""
     pin = load_pin() if pin_path is None else load_pin(pin_path)
     links, named = (read_links or read_page)(opener=page_opener)
-    books = [b for _, b in links]
-    at = next((u for u, b in links if u == url and b == links[0][1]), links[0][0])
-    return compare(pin, read_pdf(fetch(at, opener)), at, books, named if later(named, pin["book"]) else "")
+    books = [b for _, b in links if b]
+    newest = [u for u, b in links if b == links[0][1]]
+    first = url if url in newest else newest[0]
+    found, unread = None, []
+    for u in dict.fromkeys([first, *newest, *(u for u, b in links if not b)]):
+        try:
+            now = read_pdf(fetch(u, opener))
+        except FeedError as e:
+            if u not in newest and "answered HTTP 404" in str(e):
+                print(f"synopsis feed: the page links {u}, which is gone (404)", file=sys.stderr)
+            else:
+                unread.append(e)
+            continue
+        if u not in newest and later(pin["book"], now.book):
+            continue
+        # a named book that this very address holds (its link gave no years) has a link: nothing is left to say of it
+        ch = compare(pin, now, u, books, named if later(named, max(pin["book"], now.book)) else "")
+        if ch.differs or (u == first and ch.any):
+            return ch
+        found = found or ch
+    if unread:
+        raise unread[0]
+    assert found is not None            # `first` was read, or its error was raised
+    return found
 
 
 RESULT_FORMAT = "synopsis-check/2"

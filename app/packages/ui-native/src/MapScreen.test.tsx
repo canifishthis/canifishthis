@@ -65,6 +65,15 @@ describe("<MapScreen> corner", () => {
   });
 });
 
+describe("<MapScreen> My location", () => {
+  it("(T1681) hands the map the word of the last centre carried out, so a new map does not repeat it", () => {
+    const centred = { current: 3 }, release = () => {}, fix = { lat: 49, lon: -122 };
+    render(<MapScreen {...BASE} me={{ on: true, fix, following: true, centre: 3, centred, zoom: null, release } as never} />);
+    expect(mapProps.last!.me).toEqual({ on: true, fix, following: true, centre: 3, centred, zoom: null, onRelease: release });
+    expect((mapProps.last!.me as { centred: object }).centred).toBe(centred);
+  });
+});
+
 describe("<MapScreen> rail (owner 2026-10-21, Fish Washington style; T48: Layers ALONE — Spots is a tab again)", () => {
   const rail = () => {
     const bar = screen.queryByRole("toolbar", { name: "Map tools" });

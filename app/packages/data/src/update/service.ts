@@ -666,6 +666,9 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
   let timer: unknown = null;
   let inflight: Promise<void> | null = null;
   let manualAsked = false;
+  /** what the check under way asks for, and (T1692) the reader's own check waiting for it to end, when it asks for more */
+  let running = { feeds: false, release: false };
+  let queued: Promise<void> | null = null;
   let nextFeedAt = 0, nextReleaseAt = 0;
   const unsubs: (() => void)[] = [];
 
@@ -683,8 +686,9 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
     if (release) {
       const last = (release.error ? release.failedAt : release.checkedAt) ?? 0;
       // (T1310) a stage in flight (a Wi-Fi-only one can wait for hours) reads nothing, so its check is due an interval
-      // after now — never "overdue" every second against a `checkedAt` that cannot move under it
-      nextReleaseAt = staging ? t + P.releaseEveryMs
+      // after now — never "overdue" every second against a `checkedAt` that cannot move under it. (T1692) The same for
+      // a downloaded release waiting for its restart: `checkRelease` asks nothing then either
+      nextReleaseAt = staging || release.phase === "ready" ? t + P.releaseEveryMs
         : release.failures > 0 ? t + backoff(release.failures, P.releaseEveryMs)
         : Math.max(t, last + P.releaseEveryMs);
     } else nextReleaseAt = Infinity;
@@ -728,9 +732,14 @@ export function createUpdateService(o: UpdateOptions): UpdateService {
       for (const u of unsubs.splice(0)) u();
     },
     check(c = {}) {
+      const doFeeds = c.feeds ?? true, doRelease = c.release ?? true;
+      // (T1692) the reader asked while a smaller check runs (the feeds alone, every 15 minutes): theirs runs after it,
+      // so "checked" is never said of a release that was not asked for
+      if (inflight && c.manual && ((doFeeds && !running.feeds) || (doRelease && !running.release)))
+        return queued ??= inflight.then(() => { queued = null; return service.check(c); });
       if (c.manual) manualAsked = true;
       if (inflight) return inflight;
-      const doFeeds = c.feeds ?? true, doRelease = c.release ?? true;
+      running = { feeds: doFeeds, release: doRelease };
       runManual = !!c.manual;
       checking = true;
       if (c.manual) manual = null;

@@ -190,6 +190,31 @@ describe("the gauge feed's format", () => {
 
 // T597 item 3: a run where every station CSV is unchanged (304) wrote an obs.json with 0 stations (staging 03:35Z).
 describe("obs.json on an unchanged run", () => {
+  it("(T1694) names the stations whose level is on another zero than their record, as the index's reports say; kept by an unchanged run", async () => {
+    const rec = loadRecording(FIX);
+    const dir = mkdtempSync(join(tmpdir(), "gauges-off-"));
+    cpSync(join(FIX, "seed"), dir, { recursive: true });
+    const feed = dirStore(join(dir, "feed")), priv = dirStore(join(dir, "priv"));
+    const roster = JSON.parse(readFileSync(join(FIX, "roster.json"), "utf-8"));
+    const base = fixtureFetch(rec).fetch;
+    const run = async (fetch = base) => {
+      await runGauges({ fetch, feed, priv, now: new Date(rec.now), sleep: async () => {}, roster, noForecast: true });
+      const [obs, idx] = await Promise.all(["obs.json", "index.json"].map(async (f) => JSON.parse((await feed.get(f))!)));
+      return { off: obs.offRecord as string[], obs, idx };
+    };
+    const clim = JSON.parse((await feed.get("clim.json"))!);
+    const one = Object.entries((await run()).obs.stations as Record<string, [string, number | null, number | null][]>)
+      .find(([st, rows]) => rows.at(-1)![1] !== null && rows.at(-1)![2] !== null && clim.stations[st]?.level)!;
+    // its record's level is 100 m away from what it reads now, at every flow
+    clim.ratings = { ...clim.ratings, [one[0]]: [[0, one[1].at(-1)![1]! + 100, one[1].at(-1)![1]! + 101], [1e6, one[1].at(-1)![1]! + 100, one[1].at(-1)![1]! + 101]] };
+    clim.ratingPadM ??= 0.5;
+    await feed.put("clim.json", JSON.stringify(clim));
+    const moved = await run();
+    expect(moved.off).toContain(one[0]);
+    expect(moved.off.filter((st) => moved.idx.stations[st].reports.includes("level"))).toEqual([]);
+    expect((await run(async (u, i) => (u.includes("/hourly/") ? new Response(null, { status: 304 }) : base(u, i)))).off).toEqual(moved.off);
+  });
+
   it("keeps the last obs.json's rows of the stations not rewritten, inside the window", async () => {
     const rec = loadRecording(FIX);
     const dir = mkdtempSync(join(tmpdir(), "gauges-obs-"));
