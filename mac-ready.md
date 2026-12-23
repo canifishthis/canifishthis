@@ -1,24 +1,18 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 01:10Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 01:25Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
-none while the release holds the checkout (rule 18), so A comes first. Before each step look at the PR again: it may have moved.
+none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
 Arm a PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N origin/<branch> && (cd ../arm-N &&
 pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600-files/cloud-mac-checks.md, on main or the PR's branch.
-## A. The 1.1.0 release chat only (state: rc.1 out; restart page mac-1-1-0.md)
-1. The final tag is refused today: release/1.1.0 differs from rc.1 by more than build numbers. That is the feedback log
-   (5f74f79f5) AND the two T1641 commits (1a9eb1866, aa0923413). Reverting the log alone is not enough: plan an rc.2.
-2. Ask Dawson which of these go into rc.2. On main, not on the branch: #1148 frozen river pages on phones; #1150 the same page with no
-   jump; #1146 the staging smoke (without it the smoke fails on a good site). Not merged: #1147 the Vedder link. From #1151 (merged) only
-   e67c7605c (a water page without its rules stops the build).
-3. Fix written, not merged: #1164. "Closed to all fishing until May 1, salmon included" is wrong on 237 of 274 river parts
-   (app/packages/core/src/regs/withSalmon.ts:106-118). Ask Dawson: into rc.2, or the next release.
-4. If e67c7605c is not taken, check the finished site build. This must print nothing:
-   `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
-5. Still owed from mac-1-1-0.md: T733 two more quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone
-   shots (T1206 gauge spans, T1611 closure line, T1559 sheets, T1633 badge, T1469, T1510); close T1641 and T1642; `make test-all`
-   (ask Dawson first). After the final tag: merge release/1.1.0 back into main by PR.
-6. Dawson's: clear the five What's new bullets; a BSD notice page for zstd; production. The zstd data goes to production only
-   once 1.1.0 is live in BOTH stores.
+## A. STOPPED 2026-12-23: do not finish the small 1.1.0
+Dawson makes 1.1.0 a much bigger release: every finished fix, the December book and the one data build (C). rc.1 will not become the final.
+1. Not any more: `release --final 1.1.0`, a new rc from release/1.1.0 as it is, picks, reverts or pushes onto that branch, build 63 to a store.
+   Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag.
+2. The plan: tickets/T1606-files/plan-1-1-0.md, on main or on the branch claude/project-thread-w6ola3. Start its steps only on Dawson's word.
+3. Device results still owed, on the new release's build: T733 two quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app
+   gate; phone shots (T1206, T1611, T1559, T1633, T1469, T1510). Also closing T1641 and T1642.
+4. Still true: the zstd data goes to production only once 1.1.0 is live in BOTH stores (Dawson).
+
 ## B. Short Mac tests, then arm (the commands are in each PR's "Test on the Mac")
 1. #1132 salmon notices (T1645), FIRST, other work waits on it: from its branch `deploy/staging/feeds.sh`, then
    `deploy/staging/sync-inputs.sh`, one DFO run; Kuthai and Atlin Lakes show the banner. This also puts #1131 and #1134 on staging.
@@ -52,6 +46,8 @@ Its own page: `git show origin/notes:mac-phone-pass.md`.
 ## F. Dates and Dawson's own steps
 - **January 1, 2027:** build and deploy the production website THAT day. About 1,700 waters close, and water pages first show the
   build day's answer. Claude builds and rehearses (release-by-hand.md Step 7 item 6); Dawson deploys.
+- No hurry, reads only: `rclone copyto r2:bc-fishing-regulations-staging/private/feeds/gauges/runs/2026-11.jsonl ~/Desktop/forecasts-2026-11.jsonl`,
+  then drop the file in the thread "Review what forecast accuracy taught us". It lets the cloud score November's forecasts.
 - After T1715 merges, Dawson's: `deploy/staging/r2-lifecycle.sh` adds a rule that deletes pictures in `pr-shots/` after 14 days.
 - Feeds worker: merged and not deployed: #1131, #1134, #1165, #1166, #1170. To come: #1132, #1168, #1183, #1202, #1214 (T1677). Once for all of them:
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh` (#1132 and #1168 need the sync).
