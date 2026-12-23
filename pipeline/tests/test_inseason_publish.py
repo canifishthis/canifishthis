@@ -51,6 +51,14 @@ def test_publish_formats_a_resolved_file():
     assert PUB.check_on_release(links, _rel(name="r-9")) == []          # any release reads it
 
 
+def test_a_hand_set_date_carries_the_date_it_was_set_beside():
+    """(T1690) `printed` rides in the links beside from / to, so the app and the worker see when the Province changed it."""
+    doc = _doc({"is-aaaaaaaaaaaa": _m(waters={"gnis:1": {"all": True}},
+                                      effective={"from": "2025-09-16", "printed": "Sept 16, 2025"})})
+    assert PUB.compile_links(doc, "d")["notices"] == {"is-aaaaaaaaaaaa": {
+        "from": "2025-09-16", "printed": "Sept 16, 2025", "waters": {"gnis:1": {"all": True}}}}
+
+
 @pytest.mark.parametrize("doc,words", [
     (_doc({"is-aaaaaaaaaaaa": _m(unresolved="selects no section")}), "unresolved — selects no section"),
     (_doc({"is-aaaaaaaaaaaa": _m()}), "unresolved — no waters"),

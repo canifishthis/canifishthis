@@ -4,7 +4,7 @@
  * B.C. on the day. The site's build (`tools/seo/model.ts` `listWaterOrds` / `waterModel`) and the app's Share on a gauge both
  * read it, so a gauge is offered only where the site has a page for a water it serves.
  */
-import { buildRegsPage, type Day, type RegsPage, type Weekday } from "@app/core";
+import { buildRegsPage, nextReadingDate, type Day, type RegsPage, type Weekday } from "@app/core";
 import { loadRegsInputs } from "./inputs";
 import type { PartRow } from "./reads";
 import type { RegsStore } from "./store";
@@ -27,6 +27,13 @@ export interface PageDay { readonly day: Day; readonly weekday: Weekday; readonl
 export async function regsPage(store: RegsStore, itemId: string, partIx: number, on: PageDay, today: Day = on.day): Promise<RegsPage> {
   const inp = await loadRegsInputs(store, { kind: "part", item: itemId, partIx }, on.day, on.weekday, on.year);
   return buildRegsPage(inp, { today, who: ADULT_RESIDENT });
+}
+
+/** (T1705) The next date after `on` on which the part's rules may read differently, or null: they read the same all year. */
+export async function nextRulesDate(store: RegsStore, akey: number, on: PageDay): Promise<string | null> {
+  const k = await store.akey(akey);
+  const [starts, moments] = await Promise.all([store.segStarts(k.seg), k.mom === null ? null : store.segMoments(k.mom)]);
+  return nextReadingDate(starts, moments, on.day, on.year);
 }
 
 /** B.C.'s regions (1-8) of the answer keys. */

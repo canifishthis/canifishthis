@@ -350,6 +350,9 @@ class DfoSalmon(_Tree):
     #: AUTHORED: the places the page defaults and cascade scopes bind (`entries.load_scope_places`), read
     #: by the atlas promote guards too (`promote.curated_boundary_ids`: a moved cut it names stops the promote).
     scope_places: Annotated[FilePath, At("dfo_salmon/scope_places.json")]
+    #: AUTHORED (T1645): DFO's fishery notices whose rules its region pages leave out, each approved by the owner
+    #: (`pipeline.regs.dfo_salmon.notices`); synced to R2 `private/feeds/dfo/notices.json`
+    notices: Annotated[FilePath, At("dfo_salmon/notices.json")]
     #: REVIEWED: the closed areas the owner confirmed, one record per closed area of a DFO row's entry B (a stretch
     #: between two cuts, or a circle), written only by the review apply (`pipeline.regs.review.closed_areas`); the reach
     #: run binds the live ones and the bundle ships them. A plain `Path` ON PURPOSE: the key must be stated, the file
