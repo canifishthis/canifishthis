@@ -227,6 +227,14 @@ of the river lies inside the circle. Asked if it counts for the river too, the o
 **Built:** a note on the lake only; the Bush River says nothing. **The other reading:** a circle round a bridge does not stop at the river's
 mouth, so the stricter app would put the note on the river too. Nothing the Province prints settles it.
 
+## Tatsatua Creek is closed below Tatsamenie Lake, not above it
+
+Region 6, PDF page 60, the row of TATSATUA CREEK (formerly known as Tatsamenie Lake's outlet streams), 6-26: "No Fishing from Dec 1-June 30 and Aug
+20-Sept 15". The official name runs through the lake, so the creek above it is Tatsatua Creek too, 10.5 km of it. Asked if the closure covers that
+part, the owner said No, 2026-12-22: "add to gotchas". He had ticked the row on 2026-10-29. **Built:** only the creek below the lake is closed,
+because the row's own old name is the lake's outlet. **The other reading:** the row names the whole creek and prints no limit, so the stricter app
+would close the 10.5 km above the lake too, on the same dates. Only the Province can settle it.
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the
