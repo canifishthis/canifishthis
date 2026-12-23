@@ -25,7 +25,7 @@ import { tilesHandles, createNet, shareFetch, timedFetch, loadManifest, createRe
 import { AppTooOldError, bootSaid, type MobileDataGate, type ReleaseLoader } from "@app/data/release";
 import * as platform from "@app/data/release/platform";
 import { storedHydat, openLayerStore, openLikeStore, openSalmonFeedStore, openGaugeHistoryStore, openInSeasonStore, openInSeasonSeenStore, openInSeasonInboxStore, openFirstRunStore, openDataModeStore, openWalkthroughStore, openLocationAskStore, openAppUpdateStore, openRecentSearchStore, openRunSpeciesStore, openUpdateStore, openUpdateLogStore, openReportOutboxStore, openReportRefusedStore, openCrashSettingStore, openZoomButtonsStore, openThemeStore, openUnitsStore, openCrashPendingStore, openCrashExitStore, openInstallIdStore, openFirstStartStore, openMeteo } from "@app/data/spots";
-import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, type ThemeName,
+import { Button, DepthUnitMapRoot, CAPPED_SCALE, COHO_WIDTH, cohoHeight, connectivity, ErrorState, LoadingState, LoaderLine, loaderLineText, SayingLine, TYPE, setSynopsisNet, setSynopsisSource, Shell, StageBar, FirstDownload, THEMES, UpdateToast, ReplacedBanner, setLinkFailedSink, setCorridorService, setNetworkCost, type ThemeName,
          platformLine, drawPhoneScreensOnWeb, type ShellProps, type UpdatesLogControls } from "@app/ui-native";
 import { LayoutWidthContext, liveFetch, NetRoot, useNet, useNetActivity, releaseMapInput, releaseStatus, setAnglerProfile, teeConsoleErrors, createCrashReporter, createCrashSetting, CrashSettingRoot, createFirstStart, createZoomButtonsSetting, ZoomButtonsRoot, createUnitsSetting, UnitsRoot, NotifyRoot, AlertLinesRefresh, installCrashHandlers, installId, reportPastExits, crashWhere, createReplacedState, useReplacedNotice, useDownloadStill, useReleaseBoot, useBootTries, useRetryByItself, retriesByItselfNow, type MapTiles, type ReplacedRaised,
          loadRegsStore, reportFailure, resumeNoteOf, resumeNoteText, startNeedsRelease, startNoticeLine, takeResumeNote,
@@ -49,7 +49,7 @@ import { autoReload, dataReload, installReplaced, reloadPage } from "./replaced"
 import { restart } from "./envStore";
 import { setRestartStuckSink } from "./restartStuck";
 import { RESUME_OPENS, resumePlace, resumeStore } from "./resumeNote";
-import { backgroundDownloads, excludeFromBackup } from "./bgDownload";
+import { backgroundDownloads, excludeFromBackup, networkCost } from "./bgDownload";
 import { corridorService } from "./corridorService";
 import { clearMapCacheOnce } from "./mapCache";
 import { releaseSplash } from "./splash";
@@ -161,6 +161,7 @@ let resumeBefore = RESUME ? { before: RESUME.before, at: RESUME.at } : null;
 const devOffline = { on: false };
 // (T1549) Android: a satellite download goes on after the app is closed (a foreground service); null elsewhere
 setCorridorService(corridorService);
+setNetworkCost(networkCost);
 // (T1584) the phone: Mapbox's copies of the app's own tiles dropped once, before the map is drawn (nothing on the web).
 // Owner 2026-12-15: "report only no toast but make sure the app will try again behind the scenes": a failure is
 // reported, nothing is marked, and the next launch tries again (`@app/map/map-cache`)

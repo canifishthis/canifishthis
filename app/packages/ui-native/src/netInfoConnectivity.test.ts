@@ -4,8 +4,9 @@
  * native module does not exist in jsdom); what is pinned is how its state is read, and the fallback when the module
  * is not linked (a dev client built before it was added): no source, the tile probe the only signal, as before.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { netInfoConnectivity, onlineFrom, type NetInfoLike, type NetInfoStateLike } from "./netInfoConnectivity";
+import { setNetworkCost } from "./networkCost";
 
 /** A NetInfo that reports what a test says, and records its listeners coming and going. */
 function fakeNetInfo() {
@@ -103,11 +104,12 @@ describe("(T231) metered: cellular or an expensive connection holds a large down
 });
 
 describe("(T1765) the iPhone's own word: another phone's hotspot is mobile data", () => {
+  afterEach(() => setNetworkCost(null));
   /** iOS as a test says it: the connection's cost, changed by `set` */
   function phone(costs: boolean) {
     const on = new Set<(c: boolean) => void>();
-    return { set: (c: boolean) => { costs = c; on.forEach((f) => f(c)); }, listeners: () => on.size,
-             cost: { costsData: () => costs, watch: (f: (c: boolean) => void) => { on.add(f); return () => { on.delete(f); }; } } };
+    setNetworkCost({ costsData: () => costs, watch: (f) => { on.add(f); return () => { on.delete(f); }; } });
+    return { set: (c: boolean) => { costs = c; on.forEach((f) => f(c)); } };
   }
   const wifi: NetInfoStateLike = { isConnected: true, type: "wifi" };
   /** a NetInfo that says its present state to each new listener, as the real one does */
@@ -119,14 +121,15 @@ describe("(T1765) the iPhone's own word: another phone's hotspot is mobile data"
 
   it("a hotspot, which NetInfo calls Wi-Fi, is metered; home Wi-Fi is not", async () => {
     const both = async (costs: boolean) => {
-      const c = netInfoConnectivity(() => netInfo(wifi).ni, phone(costs).cost);
+      phone(costs);
+      const c = netInfoConnectivity(() => netInfo(wifi).ni);
       return [await c.meteredNow!(), c.metered!()];
     };
     expect([await both(true), await both(false)]).toEqual([[true, true], [false, false]]);
   });
 
   it("from home Wi-Fi to a hotspot and back, with no word from NetInfo: each change is told once", () => {
-    const p = phone(false), c = netInfoConnectivity(() => netInfo(wifi).ni, p.cost);
+    const p = phone(false), c = netInfoConnectivity(() => netInfo(wifi).ni);
     const heard: boolean[] = [];
     const off = c.watchMetered!((m) => heard.push(m));
     p.set(true); p.set(true);
@@ -138,7 +141,7 @@ describe("(T1765) the iPhone's own word: another phone's hotspot is mobile data"
   });
 
   it("the phone's own mobile data, said by both in either order, is one change", () => {
-    const p = phone(false), n = netInfo(wifi), c = netInfoConnectivity(() => n.ni, p.cost);
+    const p = phone(false), n = netInfo(wifi), c = netInfoConnectivity(() => n.ni);
     const heard: boolean[] = [];
     c.watchMetered!((m) => heard.push(m));
     n.set({ isConnected: true, type: "cellular" }); p.set(true);

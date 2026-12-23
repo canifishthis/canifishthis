@@ -9,12 +9,13 @@
  * - Each CHANGE is said once: a switch from wifi to cellular is no news to `useImageryReach`.
  * - `probeWhileUp`: the phone's map binding reports no failed tile (`@app/map` native/PhoneMap.tsx), so the probe also rechecks,
  *   slower, while the imagery is up — the fallback for Esri being down while the phone is online.
- * - (T1765) `cost`: the iPhone's own word on whether the connection costs data. NetInfo's iPhone half says "expensive" only
+ * - (T1765) `networkCost`: the iPhone's own word on whether the connection costs data. NetInfo's iPhone half says "expensive" only
  *   for the phone's own mobile data, so another phone's hotspot reads as plain Wi-Fi there; Android's says it itself.
  * - NetInfo's module not linked (its import throws: a development client built before it was added): no source, as
  *   before this dependency — the probe is then the phone's only signal. Never a crash for a switch.
  */
 import type { Connectivity } from "@app/ui";
+import { networkCost } from "./networkCost";
 
 /** The part of NetInfo's state this reads. */
 export interface NetInfoStateLike {
@@ -28,14 +29,6 @@ export interface NetInfoStateLike {
 /** The part of NetInfo this calls: its listener, which reports the current state first and then every change. */
 export interface NetInfoLike {
   addEventListener(on: (state: NetInfoStateLike) => void): () => void;
-}
-
-/** (T1765) The system's own word on the connection costing data (iPhone: mobile data, a hotspot, Low Data Mode). */
-export interface NetworkCost {
-  /** does the connection the phone is on now cost data? */
-  costsData(): boolean;
-  /** hear each change; the returned function stops it */
-  watch(on: (costsData: boolean) => void): () => void;
 }
 
 /** Online unless NetInfo says a definite no. */
@@ -54,7 +47,7 @@ export const hintsFrom = (s: NetInfoStateLike): { online: boolean; cellularGener
 /** No source: the phone never says, and the probe is its only signal. */
 const NO_SOURCE: Connectivity = { watches: false, probeWhileUp: true, online: () => true, subscribe: () => () => {} };
 
-export function netInfoConnectivity(load: () => NetInfoLike, cost: NetworkCost | null = null): Connectivity {
+export function netInfoConnectivity(load: () => NetInfoLike): Connectivity {
   let ni: NetInfoLike;
   try { ni = load(); } catch { return NO_SOURCE; }
   let last = true;
@@ -66,6 +59,7 @@ export function netInfoConnectivity(load: () => NetInfoLike, cost: NetworkCost |
   const track = () => {
     if (tracking) return;
     tracking = true;
+    const cost = networkCost();
     if (cost) { cost.watch((c) => { costs = c; }); costs = cost.costsData(); }
     try { ni.addEventListener((s) => { said = meteredFrom(s); generation = hintsFrom(s).cellularGeneration; }); }
     catch { /* no reports: never metered */ }
@@ -80,8 +74,8 @@ export function netInfoConnectivity(load: () => NetInfoLike, cost: NetworkCost |
       track();
       let off: (() => void) | null = null, done = false;
       const end = (m: boolean) => { if (done) return; done = true; clearTimeout(t); off?.(); resolve(m); };
-      const t = setTimeout(() => end(cost?.costsData() === true), 2000);
-      try { off = ni.addEventListener((s) => end(meteredFrom(s) || cost?.costsData() === true)); if (done) off(); } catch { end(cost?.costsData() === true); }
+      const t = setTimeout(() => end(networkCost()?.costsData() === true), 2000);
+      try { off = ni.addEventListener((s) => end(meteredFrom(s) || networkCost()?.costsData() === true)); if (done) off(); } catch { end(networkCost()?.costsData() === true); }
     }),
     hints: () => { track(); return { cellularGeneration: generation }; },
     watchHints(on) {
@@ -105,7 +99,7 @@ export function netInfoConnectivity(load: () => NetInfoLike, cost: NetworkCost |
         on(now);
       };
       const offNet = ni.addEventListener((s) => { mine = meteredFrom(s); tell(); });
-      const offCost = cost?.watch((c) => { dear = c; tell(); });
+      const offCost = networkCost()?.watch((c) => { dear = c; tell(); });
       return () => { offNet(); offCost?.(); };
     },
     subscribe(on) {

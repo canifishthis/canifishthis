@@ -49,6 +49,7 @@ export { UpdateToast } from "./UpdateToast";
 // (T1016) this page older than what the server serves: the line and its one action
 export { ReplacedBanner } from "./ReplacedBanner";
 export { connectivity } from "./connectivity";
+export { setNetworkCost, type NetworkCost } from "./networkCost";
 export { MenuContext } from "./menu/MenuContext";
 export type { MenuInfo } from "./menu/MenuHost";
 export type { UpdatesLogControls, UpdateChannelKey } from "./menu/UpdatesLogPage";
