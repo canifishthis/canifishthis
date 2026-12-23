@@ -22,14 +22,15 @@ import { drawPhoneScreensOnWeb } from "./storeShots";
 const BACK = /^Back( to .+)?$/;
 
 type Fit = { key: string; bbox: unknown; camera?: { lon: number; lat: number; zoom: number } } | null | undefined;
-type Stub = { fit?: Fit; highlight?: readonly unknown[]; pins?: readonly { tone?: string }[]; insetTop?: number;
+type Stub = { fit?: Fit; highlight?: readonly unknown[]; waterLine?: { sections: readonly unknown[]; box?: unknown }; pins?: readonly { tone?: string }[]; insetTop?: number;
                onMapPoint?: (lat: number, lon: number) => void;
                onPressFeature?: (layer: string, id: string, lat?: number, lon?: number) => void };
-const seen = vi.hoisted(() => ({ mounts: 0, fits: [] as string[], frames: [] as unknown[] }));
+const seen = vi.hoisted(() => ({ mounts: 0, fits: [] as string[], frames: [] as unknown[], line: null as unknown }));
 vi.mock("./MapScreen", () => ({
   MapScreen: (p: Stub) => {
     useEffect(() => { seen.mounts += 1; }, []);
     const f = p.fit;
+    if (f?.key?.startsWith("item:")) seen.line = { lit: p.waterLine?.sections === p.highlight, box: p.waterLine?.box };
     const said = !f ? "none" : f.camera ? `${f.key} camera ${f.camera.lat},${f.camera.lon},${f.camera.zoom}` : f.key;
     // each map's own changes of fit (T717: the browse map is kept, hidden, under a water's page while the water's own map
     // renders beside it — their renders interleave)
@@ -403,6 +404,15 @@ describe("a place is SHOWN by its tap; a water is framed by its tap and opened b
     expect([opened, moved, where(), seen.fits, arrivedFrame()]).toEqual([
       ["Map", "Conditions"], "Rules", `search closed · no sheet · "" · tab Conditions`,
       ["none", "item:gnis:8634", "arrive:gnis:8634:1", "none"], { key: "arrive:gnis:8634:1", bbox: box, refine: false }]);
+  });
+
+  it("(T1742) a searched water's line is read in its own box, so it shows however far out it is framed", async () => {
+    mount();
+    act(() => { fireEvent.focus(field()); });
+    await typeIn("chilliwack river");
+    fireEvent.click(screen.getByRole("button", { name: /^Show Chilliwack River/ }));
+    await settle();
+    expect(seen.line).toEqual({ lit: true, box: await makeFixtureSource().waterBox(CHILLIWACK) });
   });
 
   it("a water opened by a TAP on the map beside the half sheet (a phone) keeps search under it: its ‹ and × say " +

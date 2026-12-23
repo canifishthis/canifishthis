@@ -21,11 +21,11 @@ const open = (): ArchiveSource => ({
   tile: async (z, x, y) => (z === 12 && x === 660 && y === 1404 ? TILE : null),
 });
 /** each test its own archive path: what one read is kept for the next (`atlasTrace`) */
-const follow = () => {
-  const got: number[][] = [], faults: string[] = [];
-  const f = followWater({ atlas: `file:///d/water-read-${++archives}.pmtiles`, ids: [501], box: BOX, open,
-                          got: (p) => got.push(p.map((x) => x.id)), report: (e) => faults.push(String(e)) });
-  return { ...f, got, faults };
+const follow = (id = 501) => {
+  const got: number[][] = [], faults: string[] = [], none: true[] = [];
+  const f = followWater({ atlas: `file:///d/water-read-${++archives}.pmtiles`, ids: [id], box: BOX, open,
+                          got: (p) => got.push(p.map((x) => x.id)), none: () => none.push(true), report: (e) => faults.push(String(e)) });
+  return { ...f, got, faults, none };
 };
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -62,6 +62,12 @@ describe("followWater", () => {
     w.retry();
     await wait(0);
     expect(w.got).toEqual([[501]]);
+  });
+
+  it("no tile holds the water: said once, and not asked again", async () => {
+    const w = follow(777);
+    await wait(200_000);
+    expect({ got: w.got, none: w.none, faults: w.faults }).toEqual({ got: [], none: [true], faults: [] });
   });
 
   it("a slow answer for a water closed meanwhile is dropped", async () => {

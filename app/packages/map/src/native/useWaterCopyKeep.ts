@@ -55,7 +55,7 @@ export function useWaterCopyKeep(live: Live, p: Pick<MapProps, "at" | "highlight
       void copyRef.current?.removeFeatureState().catch(report);
       live.copyTouched.current = false;
     }
-    let rounds = 0, alive = true, busy = false;
+    let rounds = 0, alive = true, busy = false, steps = false;
     live.copyStale.current = true;
     // (T399) EACH SECTION'S OWN CEILING (`copy_until`, read by the copy layers' filter): the zoom it was kept at, or
     // the view's floor for its layer (the Conditions view's z9 for streams). Data only: no style swap mid-flight.
@@ -78,8 +78,9 @@ export function useWaterCopyKeep(live: Live, p: Pick<MapProps, "at" | "highlight
     const wear = (ids: readonly number[]) => { labelWater(); return dress(ids); };
     const line = [...lineIds.current];
     const reading = box && line.length ? followWater({ atlas: at.atlas, ids: line, box, open: serverArchive, report,
-      got: (pieces) => {
-        const held = c.hold(pieces);
+      none: () => { steps = true; live.copyStale.current = true; void live.keepCopy.current?.().catch(report); },
+      got: (pieces, whole) => {
+        const held = c.hold(pieces, whole);
         if (!live.rendered.current) waiting = held;
         else if (held.length) void wear(held).catch(report);
       } }) : null;
@@ -108,7 +109,7 @@ export function useWaterCopyKeep(live: Live, p: Pick<MapProps, "at" | "highlight
             found: Object.entries(foundBy).map(([id, zs]) => ({ id: Number(id), grid: zs.sort() })),
             kept: c.collection(floorOf).features.map((f) => ({ id: f.id, until: f.properties[COPY_UNTIL], grid: grids(f.geometry) })) });
         }
-        const next = clamps.current
+        const next = clamps.current || steps
           ? probeZoom({ zoom: at0.zoom, found: found.some((f) => lineIds.current.has(f.id)),
                         kept: c.keptOf(lineIds.current), rounds, touched: live.copyTouched.current })
           : null;

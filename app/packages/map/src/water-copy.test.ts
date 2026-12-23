@@ -158,7 +158,7 @@ describe("(T1742) WaterCopy.hold: the water as read from the archive", () => {
     c.reset([501, 502, 700, 701], "atlas-a");
     expect(c.hold([piece({ from: 11 }), piece({ id: 502, props: { ord: 1, lt: 1 } }), piece({ id: 900 }),
                    piece({ id: 700, layer: "lake", props: {}, lines: [], areas: [[[[-121, 49], [-120.9, 49], [-121, 49]]]], z: 9, from: 5 }),
-                   piece({ id: 701, layer: "wetland" })])).toEqual([501, 502, 700]);
+                   piece({ id: 701, layer: "wetland" })], true)).toEqual([501, 502, 700]);
     expect(c.collection().features.map((f) => [f.id, f.properties.layer, f.properties.copy_until])).toEqual([
       [501, "stream", 11], [502, "stream", 13], [700, "lake", 5]]);
     expect(c.tile()).toEqual({ stream: [501, 502], lake: [700] });
@@ -167,12 +167,22 @@ describe("(T1742) WaterCopy.hold: the water as read from the archive", () => {
   it("no pass over the map's own tiles replaces it, and a shallower pass only brings its ceiling down", () => {
     const c = new WaterCopy();
     c.reset([501], "atlas-a");
-    c.hold([piece({})]);
+    c.hold([piece({})], true);
     const whole = c.collection().features[0]!.geometry;
     expect(c.take([CREEK_A], 12)).toEqual([]);
     expect(c.take([CREEK_A], 11)).toEqual([501]);
     expect(c.collection().features[0]!.geometry).toEqual(whole);
     expect(c.collection().features[0]!.properties.copy_until).toBe(11);
+  });
+});
+
+describe("(T1742) WaterCopy.hold: a read that lost a tile", () => {
+  it("is replaced by a pass that saw more of the section", () => {
+    const c = new WaterCopy();
+    c.reset([501], "atlas-a");
+    c.hold([{ id: 501, layer: "stream", props: {}, lines: [[[-121.5, 49.2], [-121.499, 49.201]]], areas: [], z: 12, from: 12 }], false);
+    expect(c.take([CREEK_A], 12)).toEqual([501]);
+    expect(c.collection().features[0]!.geometry.coordinates).toEqual([[[-121.5, 49.2], [-121.49, 49.21]]]);
   });
 });
 

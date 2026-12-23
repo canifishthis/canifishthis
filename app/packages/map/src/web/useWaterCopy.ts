@@ -40,6 +40,7 @@ export function useWaterCopy({ map, renderer, copy, colouring }: WebMapRefs,
     // only a copy that held a water has anything to drop (a map that lights nothing never touches the copy source)
     const had = c.ids.size > 0;
     const changed = c.reset(keep, at.atlas) && had;
+    let steps = clamps;
     let alive = true, touched = false, busy = false, rounds = 0, lastAt = "";
     const source = () => m.getSource(COPY_SOURCE) as { setData?: (d: unknown) => void } | undefined;
     // THE CEILING: the copy stops where the atlas draws the water itself — the deepest kept zoom, or the layer's own
@@ -83,7 +84,7 @@ export function useWaterCopy({ map, renderer, copy, colouring }: WebMapRefs,
         else if (c.size) ceilings();
         // THE WATER decides, not what else is lit: a route's chain down a big river is in the tiles long before its creek
         const line = lineIds.current;
-        const next = clamps
+        const next = steps
           ? probeZoom({ zoom: z, found: found.some((f) => line.has(f.id)), kept: c.keptOf(line), rounds, touched })
           : null;
         if (next !== null) {
@@ -99,11 +100,12 @@ export function useWaterCopy({ map, renderer, copy, colouring }: WebMapRefs,
     const line = [...lineIds.current];
     let labelling = () => {};
     const reading = box && line.length ? followWater({ atlas: at.atlas, ids: line, box,
-      got: (pieces) => {
-        const held = c.hold(pieces);
+      got: (pieces, whole) => {
+        const held = c.hold(pieces, whole);
         if (!held.length) return;
         labelling(); labelling = whenAtlas(m, () => { colouring.current?.label(atlasTarget(m, r, c, to), c.tile()); dress(held); });
       },
+      none: () => { steps = true; lastAt = ""; if (m.loaded()) void settle(); },
       report: (e) => onError?.(e instanceof Error ? e : new Error(String(e))) }) : null;
     const online = () => reading?.retry();
     window.addEventListener("online", online);

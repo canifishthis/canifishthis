@@ -120,7 +120,8 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
   const line = useWaterLine(source, item, tapSid);
   // and where it is: (T1742) for that line, read from the atlas file there; and for the frame when no point says where the reader stands
   const boxRead = useWaterBoxRead(source, item);
-  const box = boxRead.state === "ready" ? boxRead.value ?? null : null;
+  // a reach with no name has no box and none is read (`useAsync` then keeps its last state): its map steps in as before
+  const box = item !== null && boxRead.state === "ready" ? boxRead.value ?? null : null;
   // THE WATER'S NAME, in the same place the Regulations view puts it — one water, one header, every view (T369: the
   // water's own sheet, as the Map view titles it, never a read that waits on which reach is shown)
   const water = useWaterName(source, item === null ? null : section);
@@ -184,7 +185,7 @@ export function WaterConditions({ source, item, tapSid, palette, tiles, theme, o
           </>)} section={section} palette={palette}
                            tiles={tiles} theme={theme} feed={feed}
                            parameter={parameter} onParameter={setOwn} gauge={gauge ?? null} from={here}
-                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
+                           credits={credits} horizon={horizon} onHorizon={onHorizon} regsDay={regsDay} waterLine={item !== null && boxRead.state === "loading" ? undefined : line} lineBox={box} waterBox={here ? null : box}
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}

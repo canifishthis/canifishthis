@@ -20,7 +20,7 @@ The copy is now read from the map file itself, by the water's own section ids in
 it does not depend on what the map has loaded or where it looks. A read that fails is asked again after a growing wait and, on the
 website, when the connection is back. It holds for the Map, Facts and Conditions maps, the searched water, and lakes.
 
-Not covered: a creek with no name has no box in the release, so its map still steps in about the tapped place until the line shows.
+Not covered: a creek with no name has no box in the release, so its map still steps in about the tapped place until the line shows. The same if no part of the map file it may read has the water.
 
 ## Owner
 - [x] 2026-12-22 — "also there was a differnet report by me where when you clicked on it in facts it opened but no stream was visible on facts map decause it was too zoomed out and got removed by zoom. so the focused stream or lake must be copied when open to avoid this. find report"

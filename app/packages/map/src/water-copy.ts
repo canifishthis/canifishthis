@@ -135,10 +135,10 @@ export class WaterCopy {
     return out;
   }
   /**
-   * (T1742) Keep the water as read from the archive (`readWater`): all of each section, and the zoom the map draws it from. Only this
-   * water's ids. Returns the ids newly kept or changed, in order.
+   * (T1742) Keep the water as read from the archive (`readWater`): each section, and the zoom the map draws it from; `whole` false,
+   * a tile was lost and a later pass may see more of it. Only this water's ids. Returns the ids newly kept or changed, in order.
    */
-  hold(pieces: readonly WaterPiece[]): number[] {
+  hold(pieces: readonly WaterPiece[], whole: boolean): number[] {
     const fresh: number[] = [];
     for (const p of pieces) {
       const layer = COPY_SOURCE_LAYERS.find((l) => l === p.layer);
@@ -146,7 +146,9 @@ export class WaterCopy {
       if (!layer || !parts.length || !this.ids_.has(p.id)) continue;
       const was = this.held.get(p.id);
       const until = Math.min(was?.until ?? Infinity, shownFrom(p.props, p.from));
-      this.held.set(p.id, { layer, pieces: parts, properties: p.props, zoom: p.z, until, extent: Infinity });
+      const type = layer === "stream" ? "MultiLineString" : "MultiPolygon";
+      const extent = whole ? Infinity : areaOf(bboxOfGeometry({ type, coordinates: parts } as never));
+      this.held.set(p.id, { layer, pieces: parts, properties: p.props, zoom: p.z, until, extent });
       fresh.push(p.id);
     }
     return fresh;

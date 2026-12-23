@@ -224,6 +224,13 @@ describe("T1742: a water whose box is known is read from the atlas file, whateve
     expect(log.filter((x) => x.startsWith("range")).slice(-2)).toEqual(["range water-copy-casing 0-12", "range water-copy-line 0-12"]);
   });
 
+  it("the file has none of the water in its box: the map steps in, as with no box", async () => {
+    render(<WebMap {...props({ at: at(3), waterLine: { sections: [501, 502], box: [10, 10, 10.01, 10.01] } })} />);
+    await settle();
+    await waitFor(() => expect(log.filter((x) => x.startsWith("ease"))).toEqual(["ease z9", "ease z10", "ease z11", "ease z12"]));
+    expect(log).toContain("data water-copy [501,502]");
+  });
+
   it("no signal, then the connection back: the line is read then", async () => {
     signal = false;
     const faults: string[] = [];

@@ -475,8 +475,10 @@ export interface WaterPiece { id: number; layer: string; props: PropFeature["pro
 
 /** The first tiles of a water's read: a box in 4 tiles is about one screen of the map that frames it, so its detail is the screen's. */
 export const WATER_FIRST = 4;
-/** Every tile one water's read may ask for. */
+/** The tiles a water's read may ask for on its way to the sections too small for the first ones. */
 export const WATER_MAX = 32;
+/** And the tiles of the archive's top zoom it may ask for when no zoom above had any of the water: a small creek's box, whole. */
+export const WATER_DEEP = 96;
 /** The atlas's first zoom. */
 const ATLAS_MIN_Z = 4;
 
@@ -484,7 +486,7 @@ const ATLAS_MIN_Z = 4;
  * (T1742) THE OPEN WATER, READ FROM THE ARCHIVE ITSELF: its sections by id inside its own box, wherever the map looks and
  * whatever it has loaded, so a link, a search, a saved spot or an alert opens it as a tap does. The box at the deepest zoom
  * `WATER_FIRST` tiles cover; then, for sections too small to be there, one zoom deeper at a time to the archive's top or
- * `WATER_MAX`. Then the zooms above, while they still hold some of it: `from` is the first zoom that has a section, below
+ * `WATER_MAX`; nothing found by then, the top zoom itself (`WATER_DEEP`), the only one that holds small creeks. Then the zooms above, while they still hold some of it: `from` is the first zoom that has a section, below
  * which the map draws nothing of it. `whole` false: a tile did not come, so ask again.
  */
 export async function readWater(ids: readonly number[], box: Bbox, src: ArchiveSource, cache: Pick<TraceCache, "tiles">):
@@ -499,9 +501,7 @@ export async function readWater(ids: readonly number[], box: Bbox, src: ArchiveS
     return got.filter((m) => m !== null);
   };
   const first = zoomForBudget(box, WATER_FIRST, ATLAS_MIN_Z, top);
-  for (let z = first, spent = 0; z <= top && found.size < want.size; z++) {
-    spent += tilesCovering(box, z).length;
-    if (z > first && spent > WATER_MAX) break;
+  const seek = async (z: number) => {
     for (const m of await level(z)) for (const id of want) {
       const s = m.get(id), had = found.get(id);
       if (!s || (had && had.z < z)) continue;
@@ -510,6 +510,15 @@ export async function readWater(ids: readonly number[], box: Bbox, src: ArchiveS
         had.lines.push(...s.lines); had.areas.push(...s.areas);
       } else found.set(id, { id, layer: s.layer, props: s.props, lines: [...s.lines], areas: [...s.areas], z, from: z });
     }
+  };
+  for (let z = first, spent = 0; z <= top && found.size < want.size; z++) {
+    const n = tilesCovering(box, z).length;
+    if (z > first && spent + n > WATER_MAX) {
+      if (!found.size && tilesCovering(box, top).length <= WATER_DEEP) await seek(top);
+      break;
+    }
+    spent += n;
+    await seek(z);
   }
   for (let z = first - 1; z >= ATLAS_MIN_Z && [...found.values()].some((p) => p.from === z + 1); z--)
     for (const m of await level(z)) for (const p of found.values()) if (p.from === z + 1 && m.has(p.id)) p.from = z;

@@ -319,6 +319,13 @@ describe("readWater: a water's sections out of the archive", () => {
     expect(calls.length).toBeLessThanOrEqual(WATER_MAX);
   });
 
+  it("a small creek with a long box, in the top zoom's tiles only: they are read when no zoom above had any of it", async () => {
+    const long: [number, number, number, number] = [at.lon - 0.4, at.lat - 0.1, at.lon + 0.4, at.lat + 0.1];
+    const { src } = over({ [up(12)]: { stream: [line(501, PTS)] } });
+    const got = await readWater([501], long, src, newTraceCache());
+    expect(got.pieces.map((p) => ({ id: p.id, z: p.z, from: p.from }))).toEqual([{ id: 501, z: 12, from: 12 }]);
+  });
+
   it("a lake is its area, and a canal with a line and an area is drawn by its line", async () => {
     const RING: [number, number][] = [[100, 100], [900, 100], [900, 900], [100, 900], [100, 100]];
     const area = (id: number): FixtureFeature => ({ id, type: 3, parts: [RING] });

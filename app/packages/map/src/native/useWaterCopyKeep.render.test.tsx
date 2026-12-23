@@ -20,7 +20,7 @@ const [LON, LAT] = project(12, 660, 1404, 1, [0.5, 0.5]);
 const BOX = [LON - 0.01, LAT - 0.005, LON + 0.01, LAT + 0.005] as const;
 let n = 0;
 
-function rig(rendered: boolean, box: typeof BOX | null) {
+function rig(rendered: boolean, box: readonly [number, number, number, number] | null) {
   const copy = { current: new WaterCopy() }, log: string[] = [];
   const live = { copy, copyTouched: { current: false }, copyStale: { current: true }, rendered: { current: rendered }, keepCopy: { current: null },
                  camNow: { current: { lon: -130, lat: 55, zoom: 8 } }, size: { current: { width: 400, height: 400 } },
@@ -56,6 +56,12 @@ describe("useWaterCopyKeep with the water's box", () => {
     await act(async () => { await r.live.keepCopy.current!(); });
     expect(r.drawn()).toEqual([[501, 12]]);
     expect(r.log).toEqual(["label", 'set 501 {"selected":true}']);
+  });
+
+  it("the file has none of the water in its box: it steps in, as with no box", async () => {
+    const r = rig(true, [10, 10, 10.01, 10.01]);
+    await settle();
+    expect({ drawn: r.drawn(), log: r.log }).toEqual({ drawn: [], log: ["ease z9"] });
   });
 
   it("with no box it steps in, as before", async () => {
