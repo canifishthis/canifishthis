@@ -8,6 +8,7 @@
 import { createFeedGate, type AppVersion, type FeedGate } from "@app/core";
 import { fetchObs } from "../feed/http";
 import { parseManifest } from "../manifest";
+import { timedFetch } from "../net/timeout";
 import { conditionalJson, type HeldCopy } from "./conditional";
 
 export interface CheckSourcesOptions {
@@ -26,10 +27,12 @@ export interface CheckSourcesOptions {
 
 export function createCheckSources(o: CheckSourcesOptions) {
   const gate = o.gate ?? (() => createFeedGate(o.appVersion));
+  // (T1694) one check waits for another (`runBackgroundCheck`), so no read may hang (`fetchObs` has limits of its own)
+  const timed = timedFetch(o.fetch);
   return {
     obs: () => fetchObs(o.alertFeed, o.fetch, undefined, o.held.obs, gate()),
-    latestApp: o.versionFile ? () => conditionalJson(o.versionFile!, o.fetch, o.held.version) : null,
+    latestApp: o.versionFile ? () => conditionalJson(o.versionFile!, timed, o.held.version) : null,
     // the kept copy is held to the same reader as a fresh one (`parseManifest` throws on a manifest it refuses)
-    manifest: async () => parseManifest(await conditionalJson(o.manifestUrl, o.fetch, o.held.manifest, (v) => { parseManifest(v); })),
+    manifest: async () => parseManifest(await conditionalJson(o.manifestUrl, timed, o.held.manifest, (v) => { parseManifest(v); })),
   };
 }

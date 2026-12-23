@@ -900,7 +900,8 @@ def _split_one(graph, geoms, blk, sp, fid_index, by_blk=None, edges_by_to=None,
 def split_graph_at(graph: StreamGraph, geoms: dict, split_points: list[SplitPoint],
                    fid_index: Optional[dict] = None, exact: bool = False,
                    applied: Optional[list] = None, aliased: Optional[list] = None,
-                   conflicts: Optional[list] = None, fold_wbks=None) -> StreamGraph:
+                   conflicts: Optional[list] = None, fold_wbks=None,
+                   missed: Optional[list] = None) -> StreamGraph:
     """Subdivide piece nodes at ``split_points`` (in place); rebuild adjacency.
 
     Each blue line's points are PLACED together first (`_plan_blk`: collect every standing position and
@@ -911,7 +912,10 @@ def split_graph_at(graph: StreamGraph, geoms: dict, split_points: list[SplitPoin
     ``fid_index`` (fid -> (down_m, up_m, order, magnitude)) enables per-piece order/magnitude
     re-partitioning; omit it (synthetic tests) to keep the parent piece's values.
     ``applied`` (optional): each SplitPoint, at the measure it was placed at, with ``picked_up`` set when
-    it joined a standing boundary or another point's cut — the record ``splits.resolved.json`` consumes.
+    it joined a standing boundary or another point's cut — the record ``splits.resolved.json`` consumes. Only a point
+    the graph HOLDS is in it: cut, standing already, or aliased onto a lake's edge.
+    ``missed`` (optional): each SplitPoint no boundary was made for (deep inside a lake, past the line's end, an id
+    already taken). It was in ``applied`` too, so the build said a cut was made that is not on the river.
     ``aliased`` (optional): ``(split_id, boundary_id, distance)`` for each split that could not be cut
     because it landed in a lake run and was recorded as an ALIAS on the lake's edge (`_alias_onto_lake`).
     ``conflicts`` (optional): authored cuts joined because they stood under `AUTHORED_MERGE_M` apart.
@@ -929,7 +933,7 @@ def split_graph_at(graph: StreamGraph, geoms: dict, split_points: list[SplitPoin
     edges_by_to: dict[str, list[int]] = defaultdict(list, _up)
     edges_by_from: dict[str, list[int]] = defaultdict(list, _down)
 
-    def _lake_alias(blk, sp):
+    def _lake_alias(blk, sp) -> bool:
         # No piece to cut. If it landed in a LAKE RUN, record it as another name for that lake's
         # boundary instead of dropping it silently; anything else stays missing. Only for a caller that
         # asked (`aliased` given) — the CURATED pass, whose split ids rules actually bind.
@@ -937,6 +941,13 @@ def split_graph_at(graph: StreamGraph, geoms: dict, split_points: list[SplitPoin
             got = _alias_onto_lake(graph, blk, sp, node_by_blk, fold)
             if got is not None:
                 aliased.append((sp.split_id, got[0], round(got[1], 1)))
+                return True
+        return False
+
+    def _record(sp, made: bool) -> None:
+        got = applied if made else missed
+        if got is not None:
+            got.append(sp)
 
     sp_by_blk: dict[str, list[SplitPoint]] = defaultdict(list)
     for sp in split_points:
@@ -947,17 +958,16 @@ def split_graph_at(graph: StreamGraph, geoms: dict, split_points: list[SplitPoin
         if exact:
             for sp in sorted(sps, key=_key):
                 picked = _coincident(graph, blk, sp, node_by_blk)
-                if not picked and not _split_one(graph, geoms, blk, sp, fid_index, node_by_blk,
-                                                 edges_by_to, edges_by_from):
-                    _lake_alias(blk, sp)
+                made = (picked or _split_one(graph, geoms, blk, sp, fid_index, node_by_blk, edges_by_to, edges_by_from)
+                        or _lake_alias(blk, sp))
                 placed_by_blk[blk].append(sp)
-                if applied is not None:
-                    applied.append(_replace(sp, picked_up=picked))
+                _record(_replace(sp, picked_up=picked), made)
             continue
         for place in _plan_blk(graph, blk, sps, node_by_blk.get(blk, ()), conflicts, fold=fold):
             bnd = _place_boundary(place)
             canon = _canonical(place)
             cut = False
+            as_alias: set[int] = set()
             if place.from_m is not None:
                 # a standing MINTED cut joins the authored point: it moves, the name does not
                 cut = _shift_cut(graph, geoms, blk, place.from_m, bnd, fid_index, node_by_blk,
@@ -979,14 +989,12 @@ def split_graph_at(graph: StreamGraph, geoms: dict, split_points: list[SplitPoin
                 cut = _split_one(graph, geoms, blk, canon, fid_index, node_by_blk, edges_by_to,
                                  edges_by_from, bnd=bnd)
                 if not cut:
-                    for sp in place.members:
-                        _lake_alias(blk, sp)
+                    as_alias = {id(sp) for sp in place.members if _lake_alias(blk, sp)}
             for sp in place.members:
                 at = _replace(sp, route_measure=place.m,
                               picked_up=place.stands or (cut and sp is not canon))
                 placed_by_blk[blk].append(at)
-                if applied is not None:
-                    applied.append(at)
+                _record(at, bool(cut or place.stands or id(sp) in as_alias))
     _name_the_crossings(graph, placed_by_blk, node_by_blk)
     graph.up_adj, graph.down_adj = _graph_index.adjacency(graph)      # == _rebuild_adj(graph.edges) (T1530 N1)
     return graph

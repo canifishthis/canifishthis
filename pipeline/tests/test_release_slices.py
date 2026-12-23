@@ -276,3 +276,35 @@ def test_a_core_cut_before_section_note_gives_slices_without_it(tmp_path):
     c.close()
     out = SL.build_slices(tmp_path, core, _water(tmp_path / "water.sqlite"), SIDS)
     assert _rows(out["core-2"], "SELECT name FROM sqlite_master WHERE name = 'section_note'") == []
+
+
+def test_the_name_check_reads_every_water_of_every_slice(tmp_path):
+    """`slice_problems` looked only at waters a slice still had rows for, so a water that lost ALL its parts passed, and so
+    did a release with no slice file."""
+    from pipeline.deliver.answers.display.name_check import slice_problems
+    water = _water(tmp_path / "water.sqlite")
+    c = sqlite3.connect(water)
+    c.execute("ALTER TABLE part_mark ADD COLUMN token TEXT")
+    c.commit()
+    c.close()
+    out = SL.build_slices(tmp_path, _core(tmp_path / "core.sqlite"), water, SIDS)
+    rel = tmp_path / "rel"
+    rel.mkdir()
+
+    def ship(name: str, raw: Path) -> None:
+        (rel / f"{name}.sqlite.gz").write_bytes(gzip.compress(raw.read_bytes()))
+    ship("water-0123456789ab", water)
+    assert slice_problems(rel) == ["slice: rel has no water-<region> file, so no slice was checked"]
+    ship("water-2-0123456789ab", out["water-2"])
+    in_no_slice = "slice: water ord 6 has an answer in the whole water file and is in no slice"
+    assert slice_problems(rel) == [in_no_slice]
+    ship("water-3-0123456789ab", out["water-3"])
+    assert slice_problems(rel) == []
+    c = sqlite3.connect(out["water-2"])
+    c.executescript("DELETE FROM part WHERE item_ord = 0; DELETE FROM part_mark WHERE ord = 0;")
+    c.commit()
+    c.close()
+    ship("water-2-0123456789ab", out["water-2"])
+    assert slice_problems(rel) == [
+        f"slice: water-2-0123456789ab.sqlite.gz {k} of water ord 0 differs from the whole water file"
+        for k in ("part", "part_mark")]

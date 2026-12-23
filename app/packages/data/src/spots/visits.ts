@@ -113,9 +113,9 @@ export function rateVisit(spot: Spot, id: string, rating: number | null, now: nu
   return { ...withVisit(spot, id, { ...visitSpot(spot, id), rating: r }), updatedAt: now };
 }
 
-/** A new visit added (kept oldest first). */
+/** A new visit added (kept oldest first). (T1700) One with the same id is replaced: a save tried again never adds the visit twice. */
 export function addVisit(spot: Spot, visit: Visit, now: number = clockNow()): Spot {
-  return { ...spot, visits: [...spot.visits, visit].sort(byVisitedAt), updatedAt: now };
+  return { ...spot, visits: [...spot.visits.filter((v) => v.id !== visit.id), visit].sort(byVisitedAt), updatedAt: now };
 }
 
 /**
@@ -257,7 +257,7 @@ async function readingNow(source: CaptureInput["source"], station: string, now: 
 }
 
 /** the fields of a visit that are the record of its day */
-const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater"] as const;
+const REREAD_FIELDS = ["reading", "weather", "panel", "panelDay", "leadUp", "smallWater", "flowHours"] as const;
 
 /**
  * (T1317 review) A VISIT'S DAY WAS CHANGED: read the record again for the new day, through the same capture a backdated visit uses
@@ -286,5 +286,6 @@ export function withRereadRecord(now: Spot, read: Spot, id: string, visitedAt: n
   if (!v || !got || v.visitedAt !== visitedAt) return now;
   const fields: readonly string[] = [...REREAD_FIELDS, "dayFlow"];
   const keep = Object.entries(v).filter(([k]) => !fields.includes(k)), take = Object.entries(got).filter(([k]) => fields.includes(k));
-  return { ...now, visits: now.visits.map((x) => (x === v ? Object.fromEntries([...keep, ...take]) as unknown as Visit : x)) };
+  // (T1701) a new `updatedAt`, so a refresh that began before this read does not write its older copy over it
+  return { ...now, updatedAt: Math.max(clockNow(), now.updatedAt + 1), visits: now.visits.map((x) => (x === v ? Object.fromEntries([...keep, ...take]) as unknown as Visit : x)) };
 }

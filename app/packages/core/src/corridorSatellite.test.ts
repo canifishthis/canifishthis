@@ -1,6 +1,7 @@
 /** (T1502, T1503, T1505) The satellite place's whole sentences (rule 33), and the figures they say. */
 import { describe, expect, it } from "vitest";
-import { CORRIDOR_FIT_WORDS, PICK_SAVE_WORDS, corridorBlockVM, corridorEstimate, corridorFit, corridorRoom, corridorRoomWords, SATELLITE_HOME_WORDS,
+import { CORRIDOR_FIT_WORDS, PICK_SAVE_WORDS, corridorBlockVM, corridorComingBytes, corridorEstimate, corridorFit, corridorOf, corridorPiece, corridorRoom, corridorRoomWords, 
+         SATELLITE_HOME_WORDS,
          sizeWords } from "./corridorSave";
 import { corridorShape, type Corridor, type LonLat } from "./corridors";
 
@@ -73,6 +74,20 @@ describe("(T1505) the Space card: whether a save fits", () => {
     expect(CORRIDOR_FIT_WORDS.head).toBe("Space");
     expect(sizeWords(1_250_000_000)).toBe("1.3 GB");
     expect(sizeWords(95_000_000)).toBe("95.0 MB");
+  });
+
+  it("(T1696) the space another area still downloading will take is not free: a second large save does not fit", () => {
+    const other = corridorOf(corridorPiece([[[-124.3, 50.1], [-123.9, 50.1]]])!, { id: "o", item: "o", name: "Other River", kind: "stream",
+      detail: "closeup", part: "whole", stretch: null, replaces: null });
+    const need = corridorEstimate(other, []).bytes;
+    const adding = corridorEstimate(river(), [other]);
+    const free = need + adding.bytes - 1;
+    const fits = (held: Corridor[]) => corridorFit({ held, adding, bytes: adding.bytes, free }).fits;
+    expect([fits([{ ...other, state: "downloading", progress: 0 }]), fits([{ ...other, state: "waiting-wifi", progress: 0 }]),
+            fits([{ ...other, state: "downloading", progress: 0.5 }]), fits([{ ...other, state: "kept", progress: 1 }]),
+            fits([{ ...other, state: "failed" }])]).toEqual([false, false, true, true, true]);
+    // two of one water: what both need is counted once
+    expect(corridorComingBytes([{ ...other, state: "downloading", progress: 0 }, { ...other, id: "p", state: "waiting-wifi", progress: 0 }])).toBe(need);
   });
 
   it("a small save still says at least 1%", () => {

@@ -35,6 +35,7 @@ import { readsRelease } from "../packages/data/src/manifest";
 import { background, type BackgroundNative, type BgJob } from "../packages/data/src/release/bgDownload";
 import { partDownload, type PartFs } from "../packages/data/src/release/install";
 import { PACK_FILES } from "../packages/data/src/pack.generated";
+import { releaseMoved } from "../packages/data/src/update/service";
 import { releaseCache } from "../packages/data/src/release/drivers/cache.web";
 import { releaseSource } from "../packages/data/src/release/drivers/source.web";
 import { releaseStatus, statusOf } from "../packages/ui/src/release";
@@ -74,6 +75,19 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     expect(log.filter((u) => DEV_PATH.test(u))).toEqual([]);
     // no tile version folder in the fixture: the map keeps the development endpoints
     expect(releaseTiles(b, DEV_TILES)).toEqual({ ...DEV_TILES, keys: null });     // (T1446) an unkeyed release: ids are handles
+  });
+
+  it("(T1706) a release that opened drops the files kept for older ones, and keeps its own", async () => {
+    const fx = fixtureRelease("plain"), kept = new Map<string, Response>();
+    const m = JSON.parse(await (await releaseFetch(BASE, fx.dir, [])(`${BASE}manifest.json`)).text()) as Manifest;
+    kept.set(`${BASE}r-older/paint-1.bin.gz`, new Response("old"));
+    vi.stubGlobal("caches", { open: async () => ({
+      match: async (u: string) => kept.get(u)?.clone(), put: async (u: string, r: Response) => { kept.set(u, r); },
+      keys: async () => [...kept.keys()].map((u) => new Request(u)), delete: async (r: Request) => kept.delete(r.url) }) });
+    try {
+      await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: web, fetch: releaseFetch(BASE, fx.dir, []) });
+      await vi.waitFor(() => expect([...kept.keys()]).toEqual([`${BASE}${m.files.paint!.url}`]));
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it("(T1465) the web's boot is gated: a release asking for a newer app than this page is refused with the app-too-old words, and nothing is fetched past the manifest", async () => {
@@ -617,6 +631,8 @@ describe("native: always offline, updated by diff, swapped at the next launch", 
                                         platform: web, fetch: releaseFetch(BASE, r2.dir, []) });
       expect([onWeb.manifest.data_release, cold.manifest.data_release]).toEqual([id2, id2]);
       expect(onWeb.applied).toBeNull();
+      // (T1692) the web's set in use is named whole, so the same release is not read as a newer one waiting for Wi-Fi
+      expect(releaseMoved(onWeb.held, onWeb.latest!)).toBe(false);
       // (T1330) the web's restart for an update is known by the set its resume note kept (it keeps none between visits)
       const before = { ...onWeb.held, release: id1 };
       expect(bootSaid({ booted: onWeb, before })).toEqual({ kind: "applied", release: id2, from: id1 });

@@ -18,7 +18,7 @@
  * field checked for type, range and length, text free of control and direction-changing characters. A link that fails says why as a code and the
  * reader sees one plain line (`SPOT_LINK_WORDS.bad`). The page draws text as text. An older plain form (`#lat,lng,...`) never shipped and is not read.
  */
-import { isIsoDay } from "./day";
+import { isIsoDay, localDate } from "./day";
 import { monthAbbr } from "./flow";
 import { inflateSync, deflateSync, strFromU8, strToU8 } from "fflate";
 
@@ -189,8 +189,8 @@ export function spotLinkDay(date: string): string {
   return `${d} ${monthAbbr(m - 1)} ${y}`;
 }
 
-/** A visit's day as a reader sees it, on the B.C. clock (permanent daylight time, UTC-7): "14 Dec 2026". */
-export const spotLinkVisitDay = (at: number): string => spotLinkDay(new Date(at - 7 * 3600_000).toISOString().slice(0, 10));
+/** A visit's day as a reader sees it, on the app's one B.C. clock (`localDate`: UTC-8 in the winters before March 2026): "14 Dec 2026". */
+export const spotLinkVisitDay = (at: number): string => spotLinkDay(localDate(at));
 
 /** A place as a reader sees it: "49.38120, -121.94450" (the same five decimals the link holds). */
 export const spotLinkPlace = (s: Pick<SharedSpot, "lat" | "lon">): string => `${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`;

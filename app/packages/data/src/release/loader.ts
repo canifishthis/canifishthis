@@ -39,9 +39,11 @@ export interface ReleaseSource {
    * line it waits behind what the reader asked for (`@app/data` net `PRIORITY`); a source with no order ignores it.
    */
   bytes(name: FileName, o?: { ahead?: boolean }): Promise<Uint8Array>;
-  /** (T238) Whether the file is KEPT on this device between visits (the web's release cache); absent: the source keeps
-   *  nothing it can be asked about (a phone's installed set, a test). */
+  /** Whether the file can be read with no download (the web's release cache, or its memory when the browser refused to keep
+   *  it); absent: the source keeps nothing it can be asked about (a phone's installed set, a test). */
   stored?(name: FileName): Promise<boolean>;
+  /** (T238, T1706) Whether the file is KEPT on this device between visits: never a file held in memory for this visit. */
+  kept?(name: FileName): Promise<boolean>;
 }
 /**
  * Open one SQLite file. `bytes` fetches the verified file (the web opens it in sql.js); an opener that reads the file
@@ -208,6 +210,8 @@ export function releaseLoader(m: Manifest, source: ReleaseSource, open: Opener,
     });
   };
   const touch = (n: FileName) => { if (!order.includes(n)) order.push(n); };
+  /** (T1706) the file did not open: it is not one this session has opened (`opened`, `prefetched`), and may be fetched ahead */
+  const untouch = (n: FileName) => { const i = order.indexOf(n); if (i >= 0) order.splice(i, 1); };
   const ahead = new Map<FileName, Promise<void>>();
   /** (T737) the files a prefetch has finished: in the release cache, so an open reads them without waiting */
   const aheadDone = new Set<FileName>();
@@ -300,7 +304,7 @@ const WATER_SHARED: DbName = "water-shared";
       touch(name);
       const first = connect(name, spec);
       p = first.then(() => handle(name, spec, first));
-      p.then(() => { if (dbs.get(name) === p) openDone.add(name); }, () => dbs.delete(name));   // a failure is not cached: the next ask tries again
+      p.then(() => { if (dbs.get(name) === p) openDone.add(name); }, () => { dbs.delete(name); untouch(name); });   // a failure is not cached: the next ask tries again
       dbs.set(name, p);
     }
     return p;
@@ -316,7 +320,7 @@ const WATER_SHARED: DbName = "water-shared";
         touch("paint");
         paint = source.bytes("paint").then((b) => decoded("decode paint", () => decodePaint(b, handles),
                                                           () => decodePaintAsync(b, handles, null, o?.sliceMs)));
-        paint.catch(() => { paint = null; });
+        paint.catch(() => { paint = null; untouch("paint"); });
       }
       return paint;
     },
@@ -324,7 +328,7 @@ const WATER_SHARED: DbName = "water-shared";
       if (!area) {
         touch("flow-area");
         area = Promise.all([loader.paint(), source.bytes("flow-area")]).then(([p, b]) => openProbe.work("decode flow-area", () => decodeFlowArea(b, p.sectionCount)));
-        area.catch(() => { area = null; });
+        area.catch(() => { area = null; untouch("flow-area"); });
       }
       return area;
     },
@@ -334,7 +338,7 @@ const WATER_SHARED: DbName = "water-shared";
         touch("flow-small");
         small = Promise.all([loader.paint(), source.bytes("flow-small")])
           .then(([p, b]) => openProbe.work("decode flow-small", () => decodeFlowSmall(b, p.sectionCount)));
-        small.catch(() => { small = null; });
+        small.catch(() => { small = null; untouch("flow-small"); });
       }
       return small;
     },
@@ -344,7 +348,7 @@ const WATER_SHARED: DbName = "water-shared";
         touch("flow-own");
         own = Promise.all([loader.paint(), source.bytes("flow-own")])
           .then(([p, b]) => openProbe.work("decode flow-own", () => decodeFlowOwn(b, p.sectionCount)));
-        own.catch(() => { own = null; });
+        own.catch(() => { own = null; untouch("flow-own"); });
       }
       return own;
     },
@@ -354,7 +358,7 @@ const WATER_SHARED: DbName = "water-shared";
         if (!m.files["lake-facts"]) return Promise.resolve(null);
         touch("lake-facts");
         lakes = source.bytes("lake-facts").then((b) => openProbe.work("decode lakes", () => decodeLakeFacts(b, handles)));
-        lakes.catch(() => { lakes = null; });
+        lakes.catch(() => { lakes = null; untouch("lake-facts"); });
       }
       return lakes;
     },
@@ -371,7 +375,7 @@ const WATER_SHARED: DbName = "water-shared";
         });
         facts = Promise.all([core, source.bytes(WATER_FACTS_FILE)]).then(([c, b]) => openProbe.work("decode water facts",
           () => decodeWaterFacts(b, { handles, ...c })));
-        facts.catch(() => { facts = null; });
+        facts.catch(() => { facts = null; untouch(WATER_FACTS_FILE); });
       }
       return facts;
     },
@@ -387,7 +391,7 @@ const WATER_SHARED: DbName = "water-shared";
         });
         tags = Promise.all([core, source.bytes("access-tags")]).then(([items, b]) => openProbe.work("decode access tags",
           () => decodeAccessTags(b, { handles, items })));
-        tags.catch(() => { tags = null; });
+        tags.catch(() => { tags = null; untouch("access-tags"); });
       }
       return tags;
     },
@@ -397,7 +401,7 @@ const WATER_SHARED: DbName = "water-shared";
         if (!f) return Promise.resolve(null);
         touch(TILE_KEYS_FILE);
         keys = fetchBytes(TILE_KEYS_FILE).then((b) => decodeTileKeys(b, { handles, id: f.sha256.slice(0, 16) }));
-        keys.catch(() => { keys = null; });
+        keys.catch(() => { keys = null; untouch(TILE_KEYS_FILE); });
       }
       return keys;
     },
@@ -406,7 +410,7 @@ const WATER_SHARED: DbName = "water-shared";
       if (!salmonHead) {
         touch("salmon");
         salmonHead = fetchBytes("salmon").then((b) => openProbe.work("decode salmon", () => decodeSalmonHead(b, handles)));
-        salmonHead.catch(() => { salmonHead = null; });
+        salmonHead.catch(() => { salmonHead = null; untouch("salmon"); });
       }
       const headP = salmonHead;
       const head = await headP;
@@ -418,7 +422,7 @@ const WATER_SHARED: DbName = "water-shared";
         if (!p) {
           touch(name);
           p = fetchBytes(name).then((b) => decoded(`decode ${name}`, () => decodeSalmonShard(b, handles), () => decodeSalmonShardAsync(b, handles)));
-          p.catch(() => slices.delete(r));
+          p.catch(() => { slices.delete(r); untouch(name); });
           slices.set(r, p);
         }
         return p;
@@ -435,7 +439,7 @@ const WATER_SHARED: DbName = "water-shared";
         if (!m.files.method) return Promise.resolve(null);
         touch("method");
         method = source.bytes("method").then((b) => decoded("decode method", () => decodeMethod(b, handles), () => decodeMethodAsync(b, handles)));
-        method.catch(() => { method = null; });
+        method.catch(() => { method = null; untouch("method"); });
       }
       return method;
     },
@@ -444,7 +448,7 @@ const WATER_SHARED: DbName = "water-shared";
         if (!m.files.access) return Promise.resolve(null);
         touch("access");
         access = source.bytes("access").then((b) => openProbe.work("decode access", () => decodeAccessFile(b, handles)));
-        access.catch(() => { access = null; });
+        access.catch(() => { access = null; untouch("access"); });
       }
       return access;
     },
@@ -532,8 +536,8 @@ const WATER_SHARED: DbName = "water-shared";
     forgetRefused() { refused.clear(); },
     prefetched: (name) => ahead.has(name) || order.includes(name),
     async stored(name) {
-      if (!m.files[name] || !source.stored) return null;
-      return source.stored(name);
+      if (!m.files[name] || !source.kept) return null;
+      return source.kept(name);
     },
   };
   return loader;
