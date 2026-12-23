@@ -1,13 +1,13 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 02:30Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 02:45Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
 Arm a PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N origin/<branch> && (cd ../arm-N &&
 pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600-files/cloud-mac-checks.md, on main or the PR's branch.
-## A. The bigger 1.1.0 (Dawson picked "All fixes, stocking next"; plan: tickets/T1606-files/plan-1-1-0.md, #1215; its dates are proposals)
+## A. The bigger 1.1.0 (Dawson picked "All fixes, stocking next"; plan: tickets/T1606-files/plan-1-1-0.md, #1215; its dates are a working plan, not deadlines: Dawson, "dont worry about dates it will work out". Fixed: only Dec 31 and Jan 1 in part F)
 1. The small 1.1.0 is STOPPED: no `release --final 1.1.0`, no new rc from release/1.1.0 as it is, nothing pushed onto that branch, build 63 to
    no store. Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag. Ask Dawson before you start the part after the cutoff.
-2. Before the cutoff (proposed Sat Dec 26, 6 PM Vancouver): B1 to B3. Then the data build (C, proposed Sun Dec 27).
+2. Before the cutoff (planned about Sat Dec 26): B1 to B3. Then the data build (C, about Sun Dec 27).
 3. After it and the data PRs: merge main into release/1.1.0 as in part 2 of the plan, new What's new bullets, then rc.2.
 4. Only if v1.0.0's website is rebuilt on January 1: check the finished build for pages without rules. This must print nothing:
    `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
