@@ -1,4 +1,4 @@
-# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-22 23:35Z; section C of mac-ready.md)
+# mac-data-build: the next release's ONE data build (cloud, updated 2026-12-23 00:30Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
 Wait until everything under 1 and 2 has a PR, then build once. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
@@ -15,6 +15,8 @@ south_atnarko_river__tenas_lake) closes nothing there. Write the reason into T16
   and a printed list of names left out; Honeymoon Lake with no "See down to"; Sherwood Pond with a Size. Lakes counted under
   "secchi > the lake's max" go into T1648: in some the depth is the wrong figure.
 - T1688 the regions are in the tiles twice (branch fix/T1688-regions-once): one tile build. Only after Dawson's yes on the findings page.
+- T1675 stored answers (no PR yet): compare the answers with the live release; only the waters named in its ticket change.
+- T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change.
 - Optional, never hold the build for it: #1181 (T1720) drinking water areas closed by bylaw. No new atlas.
   Not ready: #1182 merges first (#1176 and #1187 are in), then its branch is brought up to date. Its thread says when it can be built.
 
