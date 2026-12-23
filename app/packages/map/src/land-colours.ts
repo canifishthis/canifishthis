@@ -1,9 +1,8 @@
 /**
- * (T1822) THE LAND AREAS' LOOK FOR THE MAP KEY, read from the generated style, so a swatch is the area as the map draws it: the layer's own
+ * (T1822) THE LAND AREAS' LOOK FOR THE MAP KEY, from the same tokens as the layers (`land-colours.test.ts` holds the two equal), so a swatch is the area as the map draws it: the layer's own
  * colour, tint and hatch, on the map's own ground, in the area's own edge.
  */
 import { amount, colour } from "./chrome";
-import { STYLE_META } from "./style";
 
 export type LandKind = "park" | "indigenous" | "closed" | "permit";
 
@@ -18,22 +17,17 @@ export interface LandLook {
   readonly hatch: "none" | "single" | "cross";
 }
 
-/** the layer that draws each kind; the red hatching is one meaning on three layers, drawn as no-access land is */
-const LAYER = { closed: "no_access", permit: "no_access_permit" } as const;
-
 export function landKeyColours(theme: string): Readonly<Record<LandKind, LandLook>> {
   const ground = colour(theme, "color.ui.basemap.ground");
-  const hatched = (layer: string): LandLook => {
-    const w = STYLE_META.patterns[layer];
-    if (!w) throw new Error(`the map draws no hatch on ${layer}`);
-    const c = colour(theme, w.token);
-    return { ground, colour: c, edge: c, opacity: 1, hatch: w.cross ? "cross" : "single" };
-  };
-  const indigenous = colour(theme, "color.indigenous.fill");
+  const tint = (fill: string, edge: string, strength: string): LandLook =>
+    ({ ground, colour: colour(theme, fill), edge: colour(theme, edge), opacity: amount(theme, strength), hatch: "none" });
+  const hatched = (token: string, hatch: "single" | "cross"): LandLook =>
+    ({ ground, colour: colour(theme, token), edge: colour(theme, token), opacity: 1, hatch });
   return {
-    park: { ground, colour: colour(theme, "color.park.fill"), edge: colour(theme, "color.park.edge"), opacity: amount(theme, "opacity.park"), hatch: "none" },
-    indigenous: { ground, colour: indigenous, edge: indigenous, opacity: amount(theme, "opacity.admin.area"), hatch: "none" },
-    closed: hatched(LAYER.closed),
-    permit: hatched(LAYER.permit),
+    park: tint("color.park.fill", "color.park.edge", "opacity.park"),
+    indigenous: tint("color.indigenous.fill", "color.indigenous.fill", "opacity.admin.area"),
+    // the red hatching is one meaning on three layers (`no_access`, `eco_reserve`, `park_closed`), drawn as no-access land is
+    closed: hatched("color.status.closed", "cross"),
+    permit: hatched("color.status.restricted", "single"),
   };
 }
