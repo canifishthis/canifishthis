@@ -68,6 +68,11 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [ ] 2026-12-23 — Where an angler turns on a stocked lake alert: A Switch in Stocked fish (recommended) / B Button, then choose which fish /
+  C Bell at the top, on every tab. Asked with pictures. From: "we will also want to be able to set notifications for when stocking is updated for a
+  waterbody. like notifiy me as soon as x lake is stocked ... etc?" →
+- [x] 2026-12-23 — "want to make sure our source of data is the first updated too" → compared: GoFishBC is first (Dec 7; the Province and the open
+  data stopped at Jun 29). The delay after a truck is not published; the daily read will measure it. Table in the plan page.
 - [x] 2026-12-21 — which release? → "This will also come with adopting the August book." and "All the Austin stuff and
   August book can go into 1.2.0 with stocked lakes." (2026-12-21; "Austin" read as "audit", dictated)
 - [x] 2026-11-25 — Picks (defaults first): stocking v1 from open FISS records only / wait for the licence / ask the Society; the look: a card plus the map colour; alerts: later with T234 / now / never; a source lag is fine if the card says "records to <date>": yes / no. → "i got permission to use go fish bc data we are ok" (2026-11-26 00:50: GoFishBC data may be used, so the richer GoFishBC report, not only FISS); the first slice → "Full report on the lake page (Recommended)" (2026-11-26 00:54)
