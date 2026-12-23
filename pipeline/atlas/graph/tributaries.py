@@ -350,6 +350,20 @@ CONFLUENCE_CUT_EXCLUDES_THE_JOINING_WATER = True
 #: designation does not (the Iltasyuko), and one whose own row prints its own keeps that.
 CONFLUENCE_WATER_WITHOUT_A_ROW_GOES_WITH_THE_CUT = True
 
+#: ...AND A CREEK THE BOOK ONLY NAMES AS THE END OF A RULE IS NOT IN THAT RULE, row or no row (T1752, P5, owner 2026-11-26:
+#: "yes to leave out x unless including is what i want but we need to implement it in the extent level"; asked again with
+#: the list, 2026-12-22: "No, leave these creeks out"). "No Fishing ... downstream to where Sakwi Creek enters Weaver
+#: Creek" does not close Sakwi Creek, and "No Fishing upstream of Parker Creek" does not close Parker Creek: the creek at
+#: the end and everything above it are under their region's rules. It narrows the switch above, which still speaks for:
+#:   * a LICENSING record: the law's list of classified waters "includes unspecified tributaries" (B.C. Reg. 125/90
+#:     Schedule A), so a creek with no row keeps the river's class at a class boundary;
+#:   * a cut at SIGNS near a confluence (the Lardeau's, 53 m below Mobbs Creek): the rule ends at the signs, not at the
+#:     creek;
+#:   * a row whose own pointer hands the rest of its water to another row AT that creek ("Downstream of Sitkatapa Creek:
+#:     see Atnarko/Bella Coola Rivers"): the two rows share the whole water, so the creek is in one of them.
+#: The rule's own words decide first, as before ("including Kirkup Creek" closes it). False = the mutation pin.
+A_CREEK_NAMED_ONLY_AS_A_RULES_END_STAYS_OUT = True
+
 #: A POINT cut whose label puts it NEAR a named confluence ("fishing boundary signs near the Mobbs
 #: Creek confluence") is a cut at that confluence when the named stream's mouth lies this close to
 #: it, on its own blue line (`reach.build.confluence_excludes`). The Lardeau's signs stand 53 m below
