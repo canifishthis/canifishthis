@@ -52,6 +52,10 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    22,684 and 26,352 m leave `elk_river_s_tributaries.r1` to `.r4`; the classified-water pins of the two rows move by
    the same metres (read the diff, then write them). The Somass is tidal up to 5,712 m (was 5,521 m): `somass_river.r1` and DFO's three
    places start there, and the pool below reads tidal. Gauge 08HB017 is about 120 m from the new end: see on which side it falls.
+   The later answers, only these: `atnarko_bella_coola_rivers.r9b` on the South Atnarko, and its creeks go from `.r9` to `.r9b`; `wbk:329459458` gains the Vaseux row; the
+   Rancheria row gains the Little Rancheria, Big (about 685 km with its creeks), Tootsee, Freer, Alan and Carlick creeks; the Flathead's
+   tributaries row gains 451 sections as in T1279 (Sage, Kishinena, Starvation, Elder, Calder, and see if North Kintla comes); Hays Creek is
+   tidal up to 135 m; the Nass gains `nass_river.r2b` between two cuts, no creek does; the Ash cut is at 5,384 m; Blue Lead's `.r1` goes up to 2,351 m.
    Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
    `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
 - T1801 (same branch): the bundle prints "2 closed lake parts drawn" and the salmon file holds `lp` with both. On the Game fish map Morice

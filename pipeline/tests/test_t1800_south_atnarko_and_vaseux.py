@@ -29,9 +29,10 @@ def test_the_south_atnarko_has_the_tributaries_char_release():
     assert {k: river[k] for k in same} == {k: creeks[k] for k in same}
     assert river["when"] == {"dates": [{"from_month": 9, "from_day": 1, "to_month": 5, "to_day": 31}]}
     water = _atnarko("atnarko signs to fork")
-    south = ["south above lake", "south below lake"]
-    assert _build(entry, river, *water) == south                                 # the river, and not the Atnarko
-    assert not set(south) & set(_build(entry, creeks, *water))                    # the creeks' own line still passes it by
+    south = ["creek on south above lake", "creek on south below lake", "south above lake", "south below lake"]
+    assert _build(entry, river, *water) == south
+    # each creek reads the line once: the other line has the Atnarko's creeks, and never enters the row's own South Atnarko
+    assert _build(entry, creeks, *water) == ["creek on atnarko above fork", "creek on atnarko signs to fork"]
 
 
 @pytest.mark.parametrize("fish", ["DV", "LT", "EB"])

@@ -76,11 +76,10 @@ def test_a_stream_whose_mouth_fwa_draws_is_no_border_mouth():
 
 
 # The owner's pick, 2026-11-28: "b but then have ticket for next release to check all other examples": ONLY the rivers of
-# the curated list (`data/curated/waters/border_tributary_calls.json`, today the Similkameen) take their feeders past the
-# border. The same shape on the other rivers build B reached gains NOTHING (T1279 checks them). Codes are FWA's.
+# the curated list (`data/curated/waters/border_tributary_calls.json`: the Similkameen, and since 2026-12-23 the Flathead)
+# take their feeders past the border. The same shape on the other rivers build B reached gains NOTHING (T1279 checks them). Codes are FWA's.
 OTHERS = [("Okanagan River (the Similkameen's own receiving river; the list names the Similkameen, not the Okanagan)",
            "300-432687"),
-          ("Flathead River (Sage Creek, Montana)", "300-602565-854327-993941-902282-132363"),
           ("Taku River (Wilms Creek, Alaska)", "700"),
           ("Skagit River (Lightning Creek, into Ross Lake, Washington)", "970-106243"),
           ("Stikine River's Katete (Whipple Creek)", "600-043770"),
@@ -99,9 +98,38 @@ def test_a_river_not_on_the_list_takes_no_feeder_past_the_border(name, code):
     assert not {"S:1553", "S:1567", "C:0"} & T.tributaries_of_reach(g, {"P:44751", "P:60000"})
 
 
-def test_the_list_names_the_similkameen_by_its_code():
+FLATHEAD = "300-602565-854327-993941-902282-132363"
+
+
+def test_the_list_names_the_two_rivers_by_their_codes():
     from pipeline.atlas.reach import border_rivers as BR
-    assert BR.load() == frozenset({SIM})
+    assert BR.load() == frozenset({SIM, FLATHEAD})
+
+
+def _flathead():
+    """The same shape under the Flathead's code (Sage Creek, whose FWA line ends at the border, joins it in Montana)."""
+    g = _world()
+    for nid in list(g.nodes):
+        n = g.nodes[nid]
+        g.nodes[nid] = dataclasses.replace(n, wsc=n.wsc.replace(SIM, FLATHEAD, 1))
+    T._BORDER_MOUTHS[:] = [None, {}, frozenset()]
+    return g
+
+
+def test_the_flatheads_tributaries_row_reaches_a_creek_that_joins_it_in_montana():
+    """T1800 (owner 2026-12-23: "make sure these are handled using proper tributary methods"): the row's own four rules, by
+    the real reach builder. MUTATION: with the rule off, the creek past the border is not reached."""
+    from pipeline.tests.test_t1660_t1664_stop_at_the_lake import _build, _item, _raw
+    entry = _raw("r4:flathead_river_s_tributaries@4-1")
+    river = {"gnis:19843": _item("gnis:19843", ("P:44751", "P:60000"))}
+    assert [r["rule_id"] for r in entry["rules"]] == [f"flathead_river_s_tributaries.r{n}" for n in (1, 2, 3, 4)]
+    creeks = ["K:0", "T0:0", "T1:0", "T2:0", "T3:0", "T4:0"]
+    for rule in entry["rules"]:
+        assert _build(entry, rule, _flathead(), river) == ["C:0", "K:0", "S:1553", "S:1567", *creeks[1:]]
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(T, "A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY", False)
+        for rule in entry["rules"]:
+            assert _build(entry, rule, _flathead(), river) == creeks
 
 
 def test_a_stream_joining_a_similkameen_feeder_past_the_border_is_in_too():

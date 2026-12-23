@@ -738,8 +738,8 @@ def dead_end_outlets(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
 #: flows, for the walk, into its parent's piece at the measure its code gives (`border_mouths`; below the parent's
 #: drawn line: its lowest piece), and is entered as any inflow is (`may_enter`). ONLY FOR THE LISTED RIVERS (owner
 #: 2026-11-28, "b but then have ticket for next release to check all other examples"): the parent must lie at or below a
-#: river of `data/curated/waters/border_tributary_calls.json` (`reach.border_rivers.load`; today the Similkameen; T1279
-#: checks the others: the Taku, Stikine, Flathead, Skagit, Rancheria, Swift, Pend d'Oreille, Chilliwack feeders).
+#: river of `data/curated/waters/border_tributary_calls.json` (`reach.border_rivers.load`; today the Similkameen and
+#: the Flathead; T1279 checks the others: the Taku, Stikine, Skagit, Swift, Pend d'Oreille, Chilliwack feeders).
 #: False = the mutation pin.
 A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY = True
 
@@ -800,7 +800,7 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
         if parent == code or not grp or not grp.isdigit() or not any(not graph.nodes[x].out_of_bc for x in pieces):
             continue
         if not any(wsc.is_at_or_below(parent, r) for r in listed):
-            continue                    # (owner 2026-11-28) only a river on the curated list, today the Similkameen
+            continue                    # (owner 2026-11-28) only a river on the curated list
         total: dict[str, float] = {}
         for x in pieces:
             total[graph.nodes[x].blk] = total.get(graph.nodes[x].blk, 0.0) + graph.nodes[x].length_m

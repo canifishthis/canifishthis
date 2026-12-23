@@ -701,9 +701,12 @@ def test_the_rancheria_alternative_reaches_the_basin_streams():
     # the extent names the drainage it selects from (`item_id`), so it is not cut down to the row's
     # own water: every B.C. stream of the Rancheria basin in Region 6 (FWA has no Rancheria
     # mainstem in B.C.). MUTATION: without `item_id` it resolves to the Little Rancheria alone.
-    assert alt["extents"] == [{"op": "within", "area_id": "area:basin:200-692231-770914-",
-                               "within_area": "area:region:6", "feature_types": ["stream"],
-                               "item_id": "area:basin:200-"}]
+    basin = [{"op": "within", "area_id": "area:basin:200-692231-770914-", "within_area": "area:region:6",
+              "feature_types": ["stream"], "item_id": "area:basin:200-"}]
+    assert alt["extents"] == basin
+    # T1800 (owner 2026-12-23): the row's four rules reach the same streams, the Little Rancheria itself among them
+    assert [(r["rule_id"], r["extents"], "tributaries_only" in r) for r in e["rules"]] == [
+        (f"rancheria_river_tributaries.r{n}", basin, False) for n in (1, 2, 3, 4)]
 
 
 # ---------------------------------------------------------------------------------------------

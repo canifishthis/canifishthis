@@ -701,7 +701,11 @@
      "tributaries_only": true,
      "extents": [
       {
-       "op": "whole"
+       "op": "whole",
+       "item_ids": [
+        "gnis:17209",
+        "gnis:11611"
+       ]
       }
      ],
      "tributary_excludes": [
@@ -747,14 +751,36 @@
      },
      "take": 0,
      "may_target": true,
-     "includes_tributaries": false,
      "extents": [
       {
        "op": "whole",
        "item_id": "gnis:29411"
       }
      ],
-     "review_reason": "T1800, owner 2026-12-23 (findings page, r5-south-atnarko-char): \"yes\", with the note \"south atnarko is still closed below tenas lake always tho \\ntribs too\". r9 walks the row's tributaries and never its own rivers; the row lists the South Atnarko as its own river (so that the closure from Tenas Lake down can name it), so r9 passed it by. EVIDENCE: BOOK (Region 5, printed p.43): \"EXCEPT: char catch and release (on TRIBUTARIES ONLY), Sept 1-May 31\". FOR: the South Atnarko flows into the Atnarko (Freshwater Atlas line 360878501 ends in it), so it is a tributary, like the Talchako and the Hotnarko, which r9 reaches. AGAINST: the book does not name the South Atnarko, and the closure in the same row starts at Tenas Lake, which only the South Atnarko drains. HOW SURE: high. The 630 m below Tenas Lake stay closed all year by r2, which this rule does not lift; no creek joins them on the Freshwater Atlas (checked 2026-12-23)."
+     "tributary_excludes": [
+      {
+       "op": "upstream_of",
+       "item_id": "gnis:2100",
+       "splits": [
+        "burnt_bridge_creek__sitkatapa_confluence"
+       ]
+      },
+      {
+       "op": "upstream_of",
+       "item_id": "gnis:22290",
+       "splits": [
+        "hunlen_creek__hunlen_falls"
+       ]
+      },
+      {
+       "op": "upstream_of",
+       "item_id": "gnis:1914",
+       "splits": [
+        "young_creek__young_hwy20"
+       ]
+      }
+     ],
+     "review_reason": "T1800, owner 2026-12-23 (findings page, r5-south-atnarko-char): \"yes\", with the note \"south atnarko is still closed below tenas lake always tho \\ntribs too\". r9 walks the row's tributaries and never its own rivers; the row lists the South Atnarko as its own river (so that the closure from Tenas Lake down can name it), so r9 passed it by. r9 now walks from the Atnarko and the Bella Coola, and this rule holds the South Atnarko and the creeks into it. EVIDENCE: BOOK (Region 5, printed p.43): \"EXCEPT: char catch and release (on TRIBUTARIES ONLY), Sept 1-May 31\". FOR: the South Atnarko flows into the Atnarko (Freshwater Atlas line 360878501 ends in it), so it is a tributary, like the Talchako and the Hotnarko, which r9 reaches. AGAINST: the book does not name the South Atnarko, and the closure in the same row starts at Tenas Lake, which only the South Atnarko drains. HOW SURE: high. The 630 m below Tenas Lake stay closed all year by r2, which this rule does not lift; no creek joins them on the Freshwater Atlas (checked 2026-12-23)."
     },
     {
      "rule_id": "atnarko_bella_coola_rivers.r10",
@@ -1935,7 +1961,7 @@
       {
        "op": "downstream_of",
        "splits": [
-        "blue_lead_creek__falls_near_quesnel_lake"
+        "blue_lead_creek__15_m_falls"
        ]
       }
      ]
@@ -1959,7 +1985,7 @@
      "exempts": [
       {
        "default_id": "spring_stream_closure",
-       "note": "Region 5's spring closure (p.42) excepts 'the mainstem of the Fraser River and other streams listed in the tables'; read strictly (owner ruling P7b, 2026-11-26, T1177): only where a row prints its own closure or 'open all year' is the closure replaced, and only on the stretch the row's lines speak of: the row's 'No Fishing downstream of falls … Aug 15-Oct 31' speaks of the creek below the falls, so the closure is lifted there and holds above the falls"
+       "note": "Region 5's spring closure (p.42) excepts 'the mainstem of the Fraser River and other streams listed in the tables'; read strictly (owner ruling P7b, 2026-11-26, T1177): only where a row prints its own closure or 'open all year' is the closure replaced, and only on the stretch the row's lines speak of: the row's 'No Fishing downstream of falls … Aug 15-Oct 31' speaks of the creek below the falls, so the closure is lifted there and holds above the falls. Which falls is not certain (T1800, owner 2026-12-23): between the lower falls, 0.9 km from the lake, and the 15 m falls at 1.7 km both closures hold, the stricter reading of each, until the Province says which it means"
       }
      ]
     }

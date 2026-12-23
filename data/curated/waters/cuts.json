@@ -199,20 +199,21 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -125.00961,
-       49.38907
+       -125.00893,
+       49.38763
       ],
       "is_lonlat": true,
       "offset_m": 200,
       "offset_dir": "downstream"
      },
-     "note": "anchor moved onto Lanterman Falls itself (FISS 49.38907N,125.00961W). The coord had been the ALREADY-offset signs position 197 m below the falls, so the 200 m offset was applied a second time and the cut landed ~400 m below. Matches ash_river__dickson_falls_30_m_downstream, which anchors on its falls.",
-     "_note": "here: https://www.worldwaterfalldatabase.com/waterfall/Lanterman-Falls-1897 ... FISS Database: survey_id 16550 - OBJECTID: 71745289 -- Lat: 49.38907° N, Lon: 125.00961° W which then puts (Lat: 49.38739° N, Lon: 125.00873° W) approximately 200m downstream. — coord = signs (200 m downstream of Lanterman Falls @ 49.38907N,125.00961W); other boundary is Dickson Lake.",
+     "note": "",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-ash): \"yes\", \"Yes, follow the photo\", \"The closure goes on 200 m below the falls in the photo.\" BOOK (Region 1, printed p.16): \"No Fishing from Dickson Lake to signs 200 m downstream of Lanternman Falls, Dec 1-Apr 30\". FOR: the air photo shows one white drop across the whole river, about 40 m wide, with its foot 5,584 m up; the 1993 survey plan of the falls (B.C. report 40929, Figure 9) draws a shelf about 48 m wide. FOR: a crew measured the river in 2006 (B.C. report 40969, PDF p.8): \"Lanterman Falls at 1+855 m in Reach Ash 1 C, 13 September 2006.\", 1,205 m above Lanterman Creek and 413 m below the old trestle, so between 5,473 and 5,631 m. FOR: the 2002 report on the two falls (B.C. report 54002, PDF p.31 and p.20) puts it about 330 and about 400 m below the old logging bridge, so 5,556 and 5,486 m. FOR: B.C. report 50745, PDF p.4: \"located 5.5km above the confluence with the Stamp River\". AGAINST: B.C. fish obstacle record 27511, a falls 4.7 m high, is at 5,761 m, where the photo shows only a bend with small waves; B.C. report 40929, PDF p.44: \"located 5.80 km from the mouth of the\", which fits that record and may be taken from it. The owner ticked this row on 2026-10-29, for its lake ends. Nobody has seen the signs. MEASURED: 200 m down the river from the foot of the white drop on the Freshwater Atlas line, 5,384 m. WHY THIS POINT: the drop is the only falls in the photo there, and three measurements in two reports put the falls beside it. ALTERNATIVES: (a) 200 m below the obstacle record, 5,557 m, our point before. (b) 200 m below another unnamed falls record, 6,449 m: above every printed distance. (c) below 4.4 km, as one report's bridge distance would have it: Lanterman Creek joins at 4,426 m and below the falls, so no. HOW SURE: medium. OLD PLACE: anchor (-125.00961, 49.38907), cut at 5,557 m, 173 m farther up. REPORTS: https://a100.gov.bc.ca/pub/acat/documents/r40929/05.AS.04_Passage_1389359897936_9359222675.pdf https://a100.gov.bc.ca/pub/acat/documents/r40969/06ASH02_hab_assess_1389629352196_9620131597.pdf https://a100.gov.bc.ca/pub/acat/documents/r54002/DL_all_1520879509944_0870891714.pdf https://a100.gov.bc.ca/pub/acat/documents/r50745/14.ASH.01-FinalReport-Hupacasath-AshSteelheadGene_1468874003301_8873849296.pdf BEFORE: anchor moved onto Lanterman Falls itself (FISS 49.38907N,125.00961W). The coord had been the ALREADY-offset signs position 197 m below the falls, so the 200 m offset was applied a second time and the cut landed ~400 m below. Matches ash_river__dickson_falls_30_m_downstream, which anchors on its falls. here: https://www.worldwaterfalldatabase.com/waterfall/Lanterman-Falls-1897 ... FISS Database: survey_id 16550 - OBJECTID: 71745289 -- Lat: 49.38907° N, Lon: 125.00961° W which then puts (Lat: 49.38739° N, Lon: 125.00873° W) approximately 200m downstream. — coord = signs (200 m downstream of Lanterman Falls @ 49.38907N,125.00961W); other boundary is Dickson Lake.",
      "_coord": [
-      -125.00873,
-      49.38739
+      -125.00742,
+      49.38615
      ],
-     "_offset_m": 200
+     "_offset_m": 200,
+     "confidence": "medium"
     },
     {
      "id": "ash_river__dickson_falls",
@@ -6928,11 +6929,31 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "FISS Database: survey_id 10742 -- OBJECTID: 71738178, Lat: 52.62151° N, Lon: 120.38212° W.. it is actually 0.91km ish from lake but it is only recorded falls.",
+     "_note": "T1800, owner 2026-12-23 (findings page, q-closures-blue-lead): this lower falls (891 m from the lake) ends only the lift of the spring closure now; the fall closure ends at the 15 m falls (blue_lead_creek__15_m_falls, which holds the evidence). BEFORE: FISS Database: survey_id 10742 -- OBJECTID: 71738178, Lat: 52.62151° N, Lon: 120.38212° W.. it is actually 0.91km ish from lake but it is only recorded falls.",
      "_coord": [
       -120.38212,
       52.62151
      ]
+    },
+    {
+     "id": "blue_lead_creek__15_m_falls",
+     "label": "15 m falls, 1.7 km up from Quesnel Lake",
+     "kind": "point",
+     "anchor": {
+      "type": "point",
+      "coord": [
+       -120.37573,
+       52.62705
+      ],
+      "is_lonlat": true
+     },
+     "note": "",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-blue-lead): \"yes\" to \"Move the fall closure up to the 15 m falls?\", \"Yes, move it\", \"The extra water reads closed August 15 to October 31. April 1 to June 30 stays as it is now, closed, until the Province says which falls it means.\" BOOK (Region 5, printed p.43): \"No Fishing downstream of falls situated approximately 2 km from Quesnel Lake, Aug 15-Oct 31\". FOR: B.C. report 58216 (BGC Engineering, 2001), PDF p.13: \"A 15 m high waterfall is present in Reach 2, 1.7 km from the mouth of the creek.\"; p.28: \"Chutes and a waterfall in reach 2 are barriers to upstream fish migration.\" (https://a100.gov.bc.ca/pub/acat/documents/r58216/47_ReportEC58216_1583134141367_3133692832.pdf). FOR: 1.7 km is near the printed 2 km; the lower falls is 0.9 km. The air photo shows white water there, 2,322 to 2,392 m up the line. AGAINST: the same report, p.14: \"No fish were caught upstream of the waterfall located at the boundary between Reaches 1 and 2\", which is the lower falls; its table speaks of one waterfall, its map marks only the lower one, and the heights of the Freshwater Atlas line show no single 15 m drop here. MEASURED: 1,700 m above the lake along the Freshwater Atlas line (the creek enters the lake at 651 m), so 2,351 m. WHY THIS POINT: it is the only falls in print near 2 km, and the closure is the stricter side. ALTERNATIVES: (a) the lower falls, 1,542 m, our point before: B.C. fish obstacle record 21202, 0.9 km from the lake. (b) the next white drop up, 2,510 m, 1,859 m from the lake: seen on the photo only, it may be the top step of the same falls. (c) the printed 2 km, 2,651 m: the creek looks calm there. HOW SURE: medium. OLD PLACE: 1,542 m, 809 m farther down.",
+     "_coord": [
+      -120.37573,
+      52.62705
+     ],
+     "confidence": "medium"
     }
    ]
   },
@@ -7922,11 +7943,12 @@
       "is_lonlat": true
      },
      "note": "Cut at the lower culvert, not at the fishing boundary signs: the book places the signs 'downstream of lower culvert near fish cannery' and no source locates them. The culvert is essentially the mouth (the cut lands 0.25 m above the bottom of the FWA line), so the closure 'upstream of the signs' and 'upstream of the culvert' cover the same FWA water.",
-     "_note": "[auto-proposal L] boundary signs at lower culvert near fish cannery, Prince Rupert on Hays Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the lower culvert / fish cannery on Hays Creek in Prince Rupert; culvert+signs, map-only.. Small urban creek in Prince Rupert; landmark is a culvert near a cannery with boundary signs, not a road bridge. Not in FWA/FSR. Map-only. [curated 2026-08-11 needs-pin batch6] [user: culvert d/s ~54.32141,-130.30852 = essentially the mouth; incl Oldfield Ck]",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, r6-hays): \"yes\", \"Yes, close it\"; his note: \"isnt it tidal below that so it should be cut and removed? so closed but removed closed. \" So this cut is also where tidal water starts (waters/tidal_limits.json), and the 135 m below it is off the freshwater map: no open piece is left below the closure. BOOK (Region 6, printed p.51): \"No Fishing upstream of fishing boundary signs downstream of lower culvert near fish cannery in Prince Rupert\". FOR: the 135 m is a buried pipe that ends in the harbour: OpenStreetMap draws it as the culvert itself (tunnel=culvert, from -130.308469, 54.321373 to -130.309769, 54.322230); the Freshwater Atlas draws it as a connector and not as a stream (edge type 1410, line 360659433, 0 to 135 m), and names a \"Sinkhole\" at its top (obstruction 333175800); the air photo shows roofs and a yard there. AGAINST: the signs stand below the culvert and nobody has seen them or the pipe; DFO has no written tidal boundary here, and how far up the pipe the tide goes is not known. WHY THIS POINT: it is where the open creek goes under the road, the last place to fish, so every metre that can be fished is closed. ALTERNATIVES: (a) the harbour end of the pipe, 0 m: the same water to an angler, but the closure would be drawn over the yard. (b) 6th Avenue East, 351 m: a bridge on the maps, not a culvert. HOW SURE: medium. BEFORE: the 135 m read as open fresh water, keep 1 trout a day. [auto-proposal L] boundary signs at lower culvert near fish cannery, Prince Rupert on Hays Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the lower culvert / fish cannery on Hays Creek in Prince Rupert; culvert+signs, map-only.. Small urban creek in Prince Rupert; landmark is a culvert near a cannery with boundary signs, not a road bridge. Not in FWA/FSR. Map-only. [curated 2026-08-11 needs-pin batch6] [user: culvert d/s ~54.32141,-130.30852 = essentially the mouth; incl Oldfield Ck]",
      "_coord": [
       -130.30827,
       54.32138
-     ]
+     ],
+     "confidence": "medium"
     }
    ]
   },

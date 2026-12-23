@@ -29,6 +29,14 @@ Affects: data
 | r4-bighorn-closure | **yes** | they also read closed Sept 1-Oct 31 |
 | q-closures-somass | **yes** | "Yes, move it" |
 | q-closures-wigwam | **no**, then moved | 10:37 PM: "for now i wil say no keep ours but if you come back and still disagree i will look again". 10:44 PM, after the road was measured: "okay we are moving it make sure this evidence goes to the chat finding all the evidence" |
+| r5-south-atnarko-char | **yes** | char released Sept 1-May 31. Note: "south atnarko is still closed below tenas lake always tho \ntribs too" |
+| r8-vaseux-lagoons | **yes** | the second lagoon gets the lake's rules |
+| r6-rancheria | **yes** | 5 whitefish, 1 grayling over 35 cm. Note: in T1279 |
+| q-closures-flathead | **yes** | five creeks get the rules of the Flathead's tributaries. Note: in T1279 |
+| r6-hays | **yes** | close the last 130 m. Note: "isnt it tidal below that so it should be cut and removed? so closed but removed closed. " |
+| r6-nass | **yes** | say that the closure goes on to the signs below the Meziadin |
+| q-closures-ash | **yes** | "Yes, follow the photo" |
+| q-closures-blue-lead | **yes** | move the fall closure up to the 15 m falls; spring stays closed |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
@@ -91,9 +99,20 @@ Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO 
   in the lake, 121 m from the river.
 - Neither row states a stretch of its own any more (it said `whole`, which would cut the note away), as the Kootenay River's row. The rest of both lakes stays as it is. The closed part in colour on the map is T1801.
 
+**Answers of 10:58 to 11:19 PM Vancouver, 2026-12-22** (RULINGS E52 to E57, T22)
+- **South Atnarko** (Region 5, p.43): the tributaries' char release. No creek joins the closed 630 m on the Freshwater Atlas; one that did
+  would be closed too (a test holds it).
+- **Vaseux Lake** (Region 8, p.71): `wbk:329459458`, 3.06 ha, is the second lagoon. The photo and two maps show no other pond there.
+- **Rancheria River** (Region 6, p.53): every B.C. stream of its basin, the Little Rancheria too. New: Tootsee, Freer, Alan, Carlick and Big creeks.
+- **Flathead River** (Region 4, p.36): on the list of rivers whose creeks join them past the border. North Kintla Creek (14 km) has the same kind
+  of code as the five creeks he was shown, so it may come too: read it in the binding diff.
+- **Hays Creek** (Region 6, p.51): the 135 m below the culvert, a buried pipe, is tidal.
+- **Nass River** (Region 6, p.53): `nass_river.r2b`, a note from the Meziadin down to the Kitsault Bridge.
+- **Ash River** (Region 1, p.16): the line is at 5,384 m, 173 m farther down. **Blue Lead Creek** (Region 5, p.43): new cut at 2,351 m, 809 m farther up.
+
 ## New words (proposals until the owner agrees)
 "Thompson Creek"; the labels "transmission line crossing, 6 km up the river", "top of the lower gorge, about 8.4 km up the river", "Zymoetz
-Canyon lower entrance" and "Northrop Spawning Channel"; the credit line "Two side channels (Northrop Channel, Ruskin Channel)".
+Canyon lower entrance", "Northrop Spawning Channel" and "15 m falls, 1.7 km up from Quesnel Lake"; the credit line "Two side channels (Northrop Channel, Ruskin Channel)".
 
 ## Done when
 - `test_t1800_answered_closures.py` passes, and `test_northrop_side_channel.py` on the Mac (it reads the freshwater atlas).
