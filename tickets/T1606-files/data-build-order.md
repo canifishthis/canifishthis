@@ -20,10 +20,10 @@ it waits for no answer from the owner.
    `tickets/T1600-files/cloud-mac-checks.md` keep the lines of both, and in `RULINGS.md` both sides. POLICY_VERSION is #1255's 61, over #1141's 60. A clash in a generated file is never settled by hand.
    #1264 clashes in two more files (tried December 23): `name_variants.json` with #1233 (both add new entries at the end: keep all, each lake
    its own entry) and `BOOK-QUESTIONS.md` with #1224 (keep #1224's lines, but the questions on Frog and Redfern Lake go: both are answered).
-   #1268 is NOT ready until its new lakes are 28 and 29 in `added_lakes.geojson`: it used 26 and 27, which are #1233's Surrey Lake and Salish
-   Pond, so two lakes would share one id. Check after the last merge that no id stands there twice. Its other clashes: `cuts.json`, take
+   #1268's new lakes are 28 and 29 in `added_lakes.geojson` (since ac41f1e62; before, they shared 26 and 27 with #1233's city lakes). After the
+   last merge check that 26, 27, 28 and 29 each stand there once. Its other clashes: `cuts.json`, take
    the new entry of #1141 and #1224; `RULINGS.md`, both rows; `place/facts.py` with #1181, take #1268's code and keep both tests
-   (read, not run: its thread checks it); `name_variants.json`, keep all entries.
+   (#1181's tests pass on it); `name_variants.json`, keep all entries.
    A clash in any other file: stop and tell the cloud. After the last merge run the generators again, and read their diff:
    `python -m pipeline.tools.mini_release --write` then `--check`; `python -m pipeline.deliver.answers.model`;
    `python -m pipeline.tools.emit.pack`, `emit.notice` and `emit.sources`; in `app/`: `pnpm style:build`, then
