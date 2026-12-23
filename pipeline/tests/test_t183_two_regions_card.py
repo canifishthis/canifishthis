@@ -41,7 +41,7 @@ JUL15, JAN15 = (7, 15), (1, 15)
 #: shape -> (steelhead water, steelhead presence) as the side bundle keyed the piece
 FLAGS = {"fraser_3_5": (True, "known"), "big_bend_6_7a": (False, "possible"),
          "contact_6_7b": (False, "possible"), "west_road_5_6": (True, "known"),
-         "copper_2_8": (False, "possible"), "qualcho_5_6": (True, "known")}
+         "copper_2_8": (False, "possible"), "qualcho_5_6": (True, "known"), "arrow_4_8": (False, "possible")}
 
 
 class _B:
@@ -51,7 +51,9 @@ class _B:
 
 #: T678 (2026-11-12): a shape cut later, from a later bundle, sits in its own file (its rule records are of that vintage)
 QUALCHO = Path(__file__).parent / "fixtures" / "t678_qualcho_5_6.json"
-FILES = {"qualcho_5_6": (QUALCHO, "fixture:t678_qualcho_5_6")}
+#: T1717: the catch limits of a stream in Regions 4 and 8, where Region 8 counts its brook trout apart
+FILES = {"qualcho_5_6": (QUALCHO, "fixture:t678_qualcho_5_6"),
+         "arrow_4_8": (QUALCHO.parent / "t1717_regions_4_8.json", "fixture:t1717_regions_4_8")}
 
 
 def _load(shape=None):
@@ -252,6 +254,25 @@ def test_every_shape_draws_on_both_tables(shape):
     row, g = _trout(out)
     assert two_tables(g)
     assert row["scope"]["of"] != "region" or row["scope"]["both"].startswith("Regions ")
+
+
+def _bands(out, fish):
+    return [it["bands"] for r in out["rows"] if r["kind"] == "keep" for it in r["items"] if fish in it["members"]]
+
+
+def test_brook_trout_have_no_size_limit_in_regions_4_and_8(monkeypatch):
+    """T1717 (owner "Yes, a bug", 2026-12-22): Region 8's "And you may retain: 20 brook trout from streams" takes brook
+    trout out of its "1 over 50 cm", and the stored row said "1 over 50 cm" for them all the same."""
+    from pipeline.deliver.answers.rows import conds
+    out, P = _card("arrow_4_8")
+    assert _bands(out, "EB") == [[[0, None, 2]]]
+    assert _bands(out, "RB") == _bands(out, "LT") == [[[0, 50, 2], [50, None, 1]]]
+    (cap,) = [c for r in out["rows"] for c in r.get("conds") or () if c["c"] == "cap" and c.get("general")]
+    assert sorted(cap["except"]) == ["CT", "EB", "RB"]
+    assert CC.check_card(P, out) == []
+    # MUTATION: no fish is ever lifted out of a cap -> the wrong line comes back
+    monkeypatch.setattr(conds, "_lifted_out", lambda *a: [])
+    assert _bands(_card("arrow_4_8")[0], "EB") == [[[0, 50, 2], [50, None, 1]]]
 
 
 # ------------------------------------------------------------------------------------------- T623 F14: one voice

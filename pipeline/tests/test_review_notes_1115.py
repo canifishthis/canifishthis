@@ -92,6 +92,14 @@ def test_a_mark_saved_before_the_fields_reads_and_writes_the_line_it_was():
     assert f.tributaries_only is None and f.tributary_excludes is None
 
 
+@pytest.fixture(autouse=True)
+def made_on_the_places_as_they_are(monkeypatch):
+    """These marks carry a stand-in print ("b"): they are made on the files as they stand (`proposals._edited_since`)."""
+    real = P._edited_since
+    monkeypatch.setattr(P, "_edited_since",
+                        lambda m, *a: False if m.prints.records[0].binding == "b" else real(m, *a))
+
+
 def test_the_model_refuses_what_cannot_be_meant():
     for bad, why in ((_fix(tributaries=False, tributaries_only=True), "cannot also leave them out"),
                      (_fix(tributaries=False, tributary_excludes=["gnis:17209"]), "walk that takes"),

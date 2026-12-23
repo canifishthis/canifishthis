@@ -120,7 +120,7 @@ Generated side: `data/generated/gauges/match.json` and the review queue `candida
 ### Worker inputs to R2
 
 `python -m pipeline.deliver.sync_inputs` is the one list of what the Worker reads from R2 beside a release (DFO
-places, the wording registry, the station roster, the in-season links). When the review app saves one of them it runs
+places, the approved fishery notices, the wording registry, the station roster, the in-season links). When the review app saves one of them it runs
 `deploy/staging/sync-inputs.sh`, which puts what changed into staging R2. Production is a manual run at the prod switch.
 
 ### Release to app

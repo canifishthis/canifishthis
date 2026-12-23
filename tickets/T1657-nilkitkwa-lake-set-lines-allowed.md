@@ -6,7 +6,7 @@ Status: IN PROGRESS — built with T1675 (r3-gear-2); waits for its PR and the d
 |---|---|---|---|---|
 | T1657 | Nilkitkwa Lake: set lines are allowed, as the book and the ruling say | IN PROGRESS | — | T1675’s PR, the release build, the answers diff |
 
-Release: next release
+Release: this release
 Affects: data
 
 RULINGS G4 (2026-10-07, Q32), as recorded there: "Set lining is allowed on Region 6 and Zone 7A lakes unless the table says otherwise,

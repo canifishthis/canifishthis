@@ -6,7 +6,7 @@ Status: OPEN — a holding list; each line is small and names the closed ticket 
 |---|---|---|---|---|
 | T1413 | Small leftovers of closed tickets: one line each, picked up when a lane passes by | OPEN | — | the open lines below (Claude) |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: T1412, owner 2026-12-04, list 4 → "Close, carry leftovers (Recommended)": tickets shipped in 0.9.0 / 0.10.0

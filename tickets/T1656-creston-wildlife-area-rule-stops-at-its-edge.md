@@ -6,7 +6,7 @@ Status: OPEN — ruled by the owner on 2026-11-25, never built.
 |---|---|---|---|---|
 | T1656 | Creston Valley wildlife area: its bass and perch rule stops at the area's edge | OPEN | — | the clean cut as a proposal with before and after pictures, the atlas and release build, the binding diff, a PR (W69 second review) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-11-25, on how and when to fix it, verbatim: "Yes, cut Creston; others later (Recommended)" and "first patch so that it
