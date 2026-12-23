@@ -151,7 +151,7 @@ function openingsOf(m: Pick<WaterModel, "parts">): string[] | null {
 /** (T1811) The no-access tag of a part that is ALL on such land, in the release's own words ("No public access"); null: the public may go to some of it. */
 export type AccessOf = (partIx: number) => string | null;
 const NO_LAND: AccessOf = () => null;
-/** How the release's sentence starts for land that covers the whole subject (pipeline/deliver/answers/access/words.py: `SHARE_ALL`, the strongest tag's sentence first). */
+/** How the release's sentence starts for land that covers the whole subject (its words are Python's, `SHARE_ALL`; the strongest tag's sentence first). */
 const ALL_OF_IT = /^All of this (part|water) /;
 /**
  * The `AccessOf` of one water, from the release's tags (the ones its page draws); a release without the file knows none. The tag stands on

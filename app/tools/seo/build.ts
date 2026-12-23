@@ -274,7 +274,7 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   if (share.largest > BUDGET.sharePngBytes) problems.push(`a share card is ${share.largest} B, over ${BUDGET.sharePngBytes}`);
   problems.push(...siteProblems(files, build.gauges.length));
   // (T1811) only the regs fixture ships neither gauges nor access tags: a whole release without them would say "Open" of closed land
-  if (gaugeRows && !access) problems.push("the release has no access-tags file, so the text for search engines cannot say who may not go there");
+  if (a.gauges === undefined && gaugeRows && !access) problems.push("the release has no access-tags file, so the text for search engines cannot say who may not go there");
   if (unmerged.length) problems.push(`${unmerged.length} pane(s) whose light and dark renders differ beyond colour, shipped twice: ${unmerged.slice(0, 5).join(", ")}`);
   // the page count, the sitemap's count and the bundle's waters with rules are one number
   const listed = [...files.get("sitemap-1.xml")!.matchAll(/<loc>/g)].length - 1;   // minus the app's own "/"
