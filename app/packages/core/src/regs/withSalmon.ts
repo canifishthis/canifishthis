@@ -22,10 +22,13 @@
  * that fails the gate has no `schedule`, so it draws its two blocks as before: it splits again by itself.
  */
 import type { SalmonBarStatus, SalmonCardVM } from "../salmon";
-import type { RuleIndex, RuleView } from "./inputs";
-import type { Day, RegsPage } from "./model";
+import { namesEveryGameFish } from "./caveats";
+import { closedGate } from "./describe";
+import type { RegsInputs, RuleIndex, RuleView } from "./inputs";
+import type { CaveatItemVM, Day, RegsPage } from "./model";
 import { SOURCE_WORDS } from "../glance";
-import { clean } from "./names";
+import { clean, gameFish } from "./names";
+import { text } from "./line";
 import { LOCAL_WORDS, WORDS } from "./words";
 import { localClosureLine } from "./banner";
 import { bookIndex, fmtDay } from "./strip";
@@ -131,4 +134,26 @@ function salmonOn(card: SalmonCardVM, day: Day): SalmonBarStatus | null {
   let left = bookIndex(day);
   for (const r of card.year?.bars[0]?.runs ?? []) { if (left < r.days) return r.status; left -= r.days; }
   return null;
+}
+
+/**
+ * (T1674, r6-combos-2) THE BOOK'S CLOSED HOURS HOLD FOR SALMON TOO. Campbell River in Surrey (book p.22, "No Fishing from
+ * 21:00 hours to 05:00 hours each day, Aug 1-Dec 31") stood under the game fish alone, while the salmon part gave DFO's
+ * "one hour after sunset", which is later on an August evening. Book p.77 (RULINGS L25): when fresh waters are closed to
+ * fishing, that applies to salmon as well.
+ *
+ * The lines are the page's own timed items (`timedOf`: the stored moments), only those of a closure of every game fish,
+ * none that another authority may lift. None on a day the salmon is closed (hours to fish under "Closed today" would read as
+ * open by day), and none where the book's hours are the
+ * ones DFO's own line already gives (one hour after sunset to one hour before sunrise).
+ */
+export function salmonBookHours(page: RegsPage, card: SalmonCardVM, inp: RegsInputs): readonly CaveatItemVM[] {
+  if (card.headlineStatus === "closed") return [];
+  const game = gameFish(inp.statics.exportSpecies);
+  return page.keep.caveats.filter((c) => c.kind === "timed").flatMap((c) => c.items).filter((x) => {
+    if (!x.rule || !x.where || (card.hours && x.daylight?.after === 60 && x.daylight.before === 60)) return false;
+    const r = inp.rules.byKey?.(x.rule) ?? null;
+    if (!r) throw new OneClosureError(`salmonBookHours: the timed item's rule ${x.rule} is not one of the part's rules`);
+    return closedGate(r) && namesEveryGameFish(r, game) && !r.facts?.unless_opened;
+  }).map((x) => ({ ...x, what: [text(WORDS.SALMON_BOOK_HOURS(x.where!))], where: null }));
 }
