@@ -71,6 +71,16 @@ describe("T405: the prerendered pane goes when the app's pane is complete and st
     expect([gone(), said.mock.calls.length]).toEqual([true, 1]);
   });
 
+  it.each(["boot-failed", "regs-retry", "water-retry"])("(T1708) the app could not load its data (%s): its words show at once, before or after its header", async (id) => {
+    page(pane("keep-tab"));
+    app(part(id)); await settle();
+    expect(gone()).toBe(true);
+    page(pane("keep-tab"));
+    app(pane()); await settle();
+    app(part("regs-header") + part(id)); await settle();
+    expect(gone()).toBe(true);
+  });
+
   it("nothing goes before the app's header is drawn", async () => {
     page(pane("keep-tab"));
     app(part("boot-slow"));
