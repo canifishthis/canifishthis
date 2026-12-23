@@ -68,6 +68,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
     these rules were valid to Mar 31, 2027." The bar covers no button, and a tap opens the Province's page.
 
 ### Mobile app
+- T1822 (land in the key), any phone, once: the Rules, Conditions and Facts maps, Key open: the "Land" group's four squares look like the land
+    on the map (red hatching crossed, purple hatching one way), at the largest text and in dark mode.
 - T1749: save Cultus Lake (Map tab, "Save satellite for offline"), then airplane mode and the Corridors layer: the satellite fills
    the whole lake inside one outline, with no plain patch or line in the middle. The same on Harrison Lake, on iPhone and Android.
 12. #1083 (T558): in airplane mode, send a report. It reads "sent later", stays through an app restart and sends
