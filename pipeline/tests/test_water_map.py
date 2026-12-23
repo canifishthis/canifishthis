@@ -73,9 +73,17 @@ def test_freshwater_units_carry_the_book_rows_and_the_apps_answer(fixture_river)
     mouth = units[0]
     assert mouth.today.state == "tidal" and [t for t, _ in mouth.rows] == ["TODAY"]
     mock = [u for u in units if u.title == "Mock Creek"]
-    assert [u.where for u in mock] == ["From the mouth up to the Mock Creek Falls",
-                                       "From the Mock Creek Falls up to the top of the river"]
-    below, above = mock
+    assert [u.where for u in mock] == ["From the mouth up to Mini Heron National Wildlife Area boundary",
+                                       "From Mini Heron National Wildlife Area boundary up to the Mock Creek Falls",
+                                       "From the Mock Creek Falls up to Mini Heron National Wildlife Area boundary",
+                                       "From Mini Heron National Wildlife Area boundary up to the top of the river"]
+    below, inside, inside_above, above = mock
+    # (T1722) the two parts inside the wildlife area carry its rules as a row of their own; the day's answer stays the book's
+    area = ("BC", "From the Mini Heron National Wildlife Area row: No angling (from shore) — within Mini Heron National Wildlife Area; "
+                  "No angling (from a powered boat) — within Mini Heron National Wildlife Area; No fishing, sunset to sunrise; "
+                  "No person shall … have in their possession, while fishing, any lead sinkers or lead jigs.")
+    assert [area in u.rows for u in mock] == [False, True, True, False]
+    assert (inside.today, inside_above.today) == (below.today, above.today)
     assert below.today.state == "open" and below.today.marks == ("bait_ban",)
     assert below.rows[0] == ("BC", "Own row p.91: Bait ban.")
     assert below.today.words == "Open · bait ban · Keep 4 trout and char today."
