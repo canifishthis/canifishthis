@@ -25,8 +25,8 @@
 import { FEED_FORMATS, FEED_MIN_APP } from "../../../../packages/core/src/feedFormats.generated";
 import { contentHash, loadManifest, rev, skipSameStore, type Fetch, type Meter, type Store } from "../io";
 import { sendDueChecked } from "../notify";
-import { derive, livePieces, pieceId, PIECES_SHAPE } from "./closures";
-import { byFingerprint, loadEntryFile, reconcile, waterById, type EntryFile, type EntryLocation, type Report, type WaterBinding } from "./entries";
+import { activeEntries, livePieces, pieceId, PIECES_SHAPE } from "./closures";
+import { byFingerprint, loadEntryFile, reconcile, sideOf, sure, waterById, type EntryFile, type EntryLocation, type Outcome, type Report, type WaterBinding } from "./entries";
 import { build, type TypedFeed } from "./feed";
 import { ALL_SLUGS, fetchRegion, isoSeconds, normalizeSlug, PAGES, pageUrl, REAL_SLUGS, type FetchRegionOptions, type RegionSnapshot } from "./fetch";
 import { sha256 } from "./hash";
@@ -34,7 +34,7 @@ import { STATE_KEYS } from "./state";
 import { digest, parseHeader, resolve, type Note } from "./header";
 import { extract, type Location, type Structure } from "./locations";
 import { key } from "./names";
-import { parseRegion, siteNotices } from "./parse";
+import { parseRegion, siteNotices, textOutside } from "./parse";
 import { cmpStr, cmpTuple, formatFixed, pyRe, pyStrOf, pyTypeName, repr, search } from "./py";
 import { dumps, feedText, loads, PyFloat } from "./pyjson";
 import { headerAnswers, headerClosure, markShared, poolOf } from "./quota";
@@ -105,13 +105,16 @@ export interface DfoDeps {
   /** skip the typing of a region whose page AND entry file are unchanged (its last answers carried), and skip feed
    *  writes whose content did not change (default: on unless `pythonParity`) */
   changeAware?: boolean;
+  /** (T1691) do not write what this page was compared WITH (state.json, inputs.json, the rows baselines): return it as
+   *  `saveState`. The worker runs it once the outbox has the notices, so a failed hand-over finds the same change again */
+  holdState?: boolean;
   /** counts skipped writes / unchanged sources */
   meter?: Meter;
   log?: (s: string) => void;
 }
 
 /** Bump when a code change alters what a region's page types to: unchanged pages are re-typed once after a deploy. */
-export const DFO_REV = "2026-11-20.1"; // T623 F13: the quota quote keeps a trailing "hatchery marked (fish) only"; T759: close matches apply, issues + dfo shape in index.json; T758: + the page-default places (cascade.ts statementLocators); T757: + one loc per closed-area piece today's row names; T521: an unplaced row carries its water's app items (`items`); T332 quota trees
+export const DFO_REV = "2026-12-22.1"; // T1691: a limit no reading accounts for is told, also on a page that has not changed since; T623 F13: the quota quote keeps a trailing "hatchery marked (fish) only"; T759: close matches apply, issues + dfo shape in index.json; T758: + the page-default places (cascade.ts statementLocators); T757: + one loc per closed-area piece today's row names; T521: an unplaced row carries its water's app items (`items`); T332 quota trees
 // (T549 items 7, 10) index.json is written by EVERY run that gets to the end, so its `at` is when DFO was last CHECKED.
 // It was skipped while unchanged and under a 20 h heartbeat: in season (a run every 6 h) `at` moved once a day and sat
 // exactly on the app's stale line, so the card said "checked 24 h ago" 6 h after a check. One small put a run.
@@ -145,6 +148,8 @@ export interface DfoResult {
   sent: { sent: string[]; failed: string[]; off: boolean };
   /** change-aware: the regions whose typing was skipped (page + entries unchanged) */
   skipped?: string[];
+  /** (T1691) with `holdState`: writes what the next run compares with */
+  saveState?: () => Promise<void>;
 }
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -211,21 +216,46 @@ const waterKnown = (ef: EntryFile, water: string): boolean => {
 
 /** (T759, live.close_matches; owner 2026-11-15: "close match needs confirming") fingerprint -> the curated place a
  *  `drift` row is read as: its TOP candidate (`entries.reconcile`, same water, score >= 0.5), when no row of today's page
- *  joins that place exactly and no earlier drift row (page order) took it. Its rule APPLIES there — and the row stays an
- *  issue (`drift`) until the owner confirms the wording in DFO review. A drift row whose top candidate is taken stays
- *  unplaced (its rules held) and is an `unmatched` issue (`near_place_taken`). */
+ *  joins that place exactly and no earlier drift row (page order) took it. Its rule APPLIES there (`guessed`: an opening
+ *  only where the words are almost the same) — and the row stays an issue (`drift`) until the owner confirms the wording
+ *  in DFO review. (T1677) Where the top one is taken, a later one is read only when its words are almost the same
+ *  (`sure`); a place on the OTHER SIDE of its landmark (`sideOf`) is never one. Else the row stays unplaced (its
+ *  rules held) and is an `unmatched` issue (`near_place_taken`). */
 export function closeMatches(ef: EntryFile, report: Report): Map<string, EntryLocation> {
   const byId = new Map(ef.locations.map((l) => [l.location_id, l] as const));
   const taken = new Set(report.outcomes.filter((o) => ["ok", "revived", "section_moved"].includes(o.status) && o.location_id).map((o) => o.location_id!));
   const out = new Map<string, EntryLocation>();
   for (const o of report.outcomes) {
     if (o.status !== "drift" || !o.candidates.length) continue;
-    const lid = o.candidates[0]!.location_id;
-    if (taken.has(lid) || !byId.has(lid)) continue;
-    taken.add(lid);
-    out.set(o.fingerprint, byId.get(lid)!);
+    const side = sideOf(o.specific_area);
+    const near = o.candidates.filter((c) => !side || !sideOf(c.specific_area) || side === sideOf(c.specific_area));
+    const c = near.find((c, i) => !taken.has(c.location_id) && byId.has(c.location_id) && (i === 0 || sure(o.specific_area, c)));
+    if (!c) continue;
+    taken.add(c.location_id);
+    out.set(o.fingerprint, byId.get(c.location_id)!);
   }
   return out;
+}
+
+/** (T1677, live.GUESSED) the `review_reason` of a row that would open a fish on a guessed place (never shown) */
+const GUESS_GIVES = 'a guess (the words are not almost the same): what it closes is closed there, what it opens reads "check DFO"';
+const GUESSED = "the row's place is a guess: DFO's words are not almost the same as the place's";
+
+/** (T1677, live.guessed; owner 2026-12-22, yes to "Let a guess open salmon only when the words are almost the same. If
+ *  not, keep the warning and wait for you.") a close-matched row's rules as its place gets them. Words almost the same:
+ *  as they are. Else what the row closes stays closed, and a rule that lets anyone fish becomes an unread row: "check
+ *  DFO" for its fish on its days, its size and other sub-rules said in its words. */
+function guessed(rules: Json[], outcome: Outcome, locationId: string): Json[] {
+  const c = outcome.candidates.find((x) => x.location_id === locationId)!;
+  if (sure(outcome.specific_area, c)) return rules;
+  return rules
+    .filter((r) => !r.within)
+    .map((r) => {
+      if (!((r.take ?? 0) > 0 || r.may_target)) return r;
+      const said = [r.verbatim, ...rules.filter((s) => s.within === r.rule_id).map((s) => s.verbatim)];
+      const { take: _t, may_target: _m, origin: _o, lengths: _l, period: _p, ...rest } = r;
+      return { ...rest, type: "advisory", review_reason: GUESSED, verbatim: [...new Set(said)].join("; ") };
+    });
 }
 
 function join(
@@ -256,7 +286,8 @@ function join(
     } else if (hit) {
       // T349 / T358 (live.join): a quota pooled across areas — Region 5B's "in the aggregate" row (quota.markShared)
       // (T787, live.join) only the rows in force: a hidden row (a commented-out table) answers nothing
-      const marked = markShared(inForce(loc.rules), poolOf(hit));
+      const own = index.has(fp) ? loc.rules : guessed(loc.rules, outcome.get(fp)!, hit.location_id);
+      const marked = markShared(inForce(own), poolOf(hit));
       const l = rules.get(hit.location_id);
       if (l) l.push(...marked);
       else rules.set(hit.location_id, [...marked]);
@@ -350,24 +381,24 @@ export function unplacedNotice(u: Json, applied: string | null = null): Notice {
   const act = QUEUE_ACTION(slug);
   const ban = banner(u.water || "the water", "it is matched to a place in DFO review");
   const scoreOf = (c: Json) => formatFixed(c.score instanceof PyFloat ? c.score.v : Number(c.score), 2);
+  const c = applied ? (u.candidates as Json[]).find((x) => x.location_id === applied)! : u.candidates[0];
+  const gives = applied && !sure(u.scope, c) ? GUESS_GIVES : "whose answer it now gives";
   const likely = u.kind === "drift" && u.candidates.length ? String(u.candidates[0].location_id) : undefined;
   const data = { region: slug, kind: u.kind, water: u.water || undefined, place: u.scope || undefined,
-                 affects: applied ? `read as ${applied}, whose answer it now gives` : held.replace(" unplaced", ""),
+                 affects: applied ? `read as ${applied}, ${gives}` : held.replace(" unplaced", ""),
                  ...(likely ? { likely } : {}) };
   if (applied) {
-    const c = u.candidates[0];
     return {
       key: `dfo-drift:${slug}:${u.fingerprint}`,
       urgent: true,
-      text: `DFO Region ${slug}: new wording on ${u.water}: ${repr(u.scope)} — read as ${applied} (${scoreOf(c)}), whose answer it now gives; `
+      text: `DFO Region ${slug}: new wording on ${u.water}: ${repr(u.scope)} — read as ${applied} (${scoreOf(c)}), ${gives}; `
         + banner(u.water, "you confirm it in DFO review") + `. Confirm (or refute) it in DFO review after: ${act}`,
       data,
     };
   }
   let text: string;
   if (u.kind === "drift" && u.candidates.length) {
-    const c = u.candidates[0];
-    text = `DFO Region ${slug}: new wording on ${u.water}, likely ${c.location_id} (${scoreOf(c)}) — ${held} (${c.location_id} is held by another row today); ${ban}. Confirm in DFO review after: ${act}`;
+    text = `DFO Region ${slug}: new wording on ${u.water}, likely ${c.location_id} (${scoreOf(c)}) — ${held} (${c.location_id} is held by another row today, or is on the other side of its landmark); ${ban}. Confirm in DFO review after: ${act}`;
   } else if (u.kind === "new_water")
     text = `DFO Region ${slug}: a water no entry knows, ${repr(u.water)}: ${repr(u.scope)} — ${held}; no section can show it until the water is bound. Bind it in DFO review after: ${act}`;
   else text = `DFO Region ${slug}: new location on ${u.water}: ${repr(u.scope)} — ${held}; ${ban}. Place it in DFO review after: ${act}`;
@@ -419,11 +450,11 @@ export const confirmed = (loc: EntryLocation): boolean => !loc.duplicate_of || l
 export const drawn = (loc: EntryLocation): boolean =>
   !!loc.binding?.extents?.length || !!loc.tidal_water || loc.kind !== "water" || !!loc.duplicate_of;
 
-/** (live.curated_pieces) every closed-area piece id the curated places' OWN stored wording names (`closures.derive` over
- *  every place, active or dormant) — the pieces the release can bind */
+/** (live.curated_pieces) every closed-area piece id the ACTIVE curated places' own stored wording names — the pieces the
+ *  release can bind. (T1677) A dormant wording's piece is not in the release, so one that comes back on DFO's page is told. */
 export function curatedPieces(ef: EntryFile): Set<string> {
   const out = new Set<string>();
-  for (const e of derive(ef.locations).values()) if (e.water_id) for (const a of e.areas) out.add(pieceId(e.water_id, a.key));
+  for (const e of activeEntries(ef.locations)) if (e.water_id) for (const a of e.areas) out.add(pieceId(e.water_id, a.key));
   return out;
 }
 
@@ -434,10 +465,10 @@ export interface Issue {
 export interface IssueWater { r: string; name: string; items: string[]; list: Issue[] }
 
 /** the `dfo-issue` notice of an issue the unplaced notice does not tell (live.issues_of `tell`): a proposed-variant
- *  drift, a closed area no curated wording names */
+ *  drift, a closed area no curated wording in use names */
 function issueNotice(slug: string, waterName: string, issue: Issue): Notice {
   const [what, until] = issue.kind === "closed_area_unbound"
-    ? ["a closed area no curated wording names (DFO reworded it inside its place)", "you place the closed area in DFO review"]
+    ? ["a closed area no curated wording in use names (DFO reworded it inside its place, or went back to older words)", "you place the closed area in DFO review"]
     : [`a reworded wording read as ${issue.place}, not yet confirmed`, "you confirm it in DFO review"];
   return {
     key: `dfo-issue:${slug}:${issue.key}`, urgent: true,
@@ -453,7 +484,7 @@ function issueNotice(slug: string, waterName: string, issue: Issue): Notice {
  *   unmatched  no curated wording (`new`), its close match held by another row (`near_place_taken`), or its wording
  *              joins a place that is not drawn (`undrawn`)
  *   drift      a row read as a close match (`place`), or one joining a PROPOSED variant (`place` = the place it rewords)
- *   closed_area_unbound  a closed area today's row names that no curated wording names (`curatedPieces`)
+ *   closed_area_unbound  a closed area today's row names that no curated wording in use names (`curatedPieces`)
  * A `new_water` row goes to `noWater`. Returns [waters, noWater, notices] — notices only for the issues the unplaced
  * notice does not tell.
  */
@@ -507,8 +538,9 @@ export function issuesOf(slug: string, ef: EntryFile, typed: TypedFeed, found: L
   return [waters, [...noWater].sort((a, b) => cmpStr(a.key, b.key)), notices];
 }
 
-/** (T759, change-aware) the last feed's issues of a region whose page and entries did not change: its waters' (`r`), and
- *  its `no_water` rows (by the region's unplaced fingerprints). An index from before issues carries none. */
+/** (T759, change-aware; T1658, live._carry_issues) the last feed's issues of a region whose page and entries did not change,
+ *  or that this run did not ask: its waters' (`r`), and its `no_water` rows (by the region's unplaced fingerprints). An
+ *  index from before issues carries none. */
 function carryIssues(prev: Json, slug: string, prevUnplaced: Json[]): [Map<string, IssueWater>, Issue[]] {
   const iss = prev.issues || {};
   const waters = new Map(Object.entries((iss.waters || {}) as Record<string, IssueWater>).filter(([, w]) => w.r === slug));
@@ -636,9 +668,10 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   // feed carries none and the app keeps both regions' words (a pair not held); invalid THROWS, as the wording registry.
   const pairs = robust ? readPairs(await deps.priv.get("pairs.json"), log) : null;
   let inputs: { rev?: string; wording?: string; regions?: Record<string, { page: string; entries: string }> } = {};
+  const inputsRead = aware ? await deps.priv.get("inputs.json") : null;
   if (aware)
     try {
-      inputs = JSON.parse((await deps.priv.get("inputs.json")) ?? "{}");
+      inputs = JSON.parse(inputsRead ?? "{}");
     } catch {
       inputs = {};
     }
@@ -664,13 +697,15 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   const regionOut: Record<string, Json> = {};
   const unplaced: Json[] = [];
   const notices: Notice[] = [];
+  const baselines: (() => Promise<void>)[] = [];   // (T1691) the rows baselines this run would leave (`rowDigest`)
   // (T905) each region as the last run left it: its public record with its private bookkeeping back on it — the
   // bookkeeping from the state only (an index before T905 still carrying it is read through readState's seed)
   const stateRead = await deps.priv.get(STATE_KEY);
   const lastState = readState(stateRead, prev, log);
   const prevRegions: Record<string, Json> = Object.fromEntries(Object.entries((prev.regions || {}) as Record<string, Json>)
     .map(([slug, r]) => [slug, { ...splitRegion(r)[0], ...(lastState[slug] || {}) }]));
-  // (T759, live.run) the issues of the regions READ this run, by water; `unread` names the others and why
+  // (T759, live.run) the issues by water: a region read this run its own, (T1658) one not asked its last feed's; `unread`
+  // names the regions with none (held, or the fetch failed) and why
   const issues = new Map<string, IssueWater>();
   const noWater: Issue[] = [];
   const unread: Record<string, string> = {};
@@ -694,7 +729,13 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     if (!todo.includes(slug) && slug in prevRegions) {
       Object.assign(locs, carry(prev, slug, verdicts, gears));
       regionOut[slug] = prevRegions[slug];
-      unread[slug] = "not asked";
+      // (T1658) its issues stand with its answers: a retry of ONE failed region (`dfoRetry`) dropped every other region's, and
+      // the unchanged-page shortcut then carried the empty list on until DFO changed the page. What was unread stays unread
+      const [cw, cn] = carryIssues(prev, slug, prevUnplacedOf(slug));
+      for (const [wid, w] of cw) issues.set(wid, w);
+      noWater.push(...cn);
+      const why = prev.issues ? prev.issues.unread?.[slug] : "not asked";
+      if (why !== undefined) unread[slug] = why;
       unplaced.push(...prevUnplacedOf(slug));
     }
 
@@ -742,6 +783,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
       // (T851) the last answers stand; `stale` only once the last good read is older than the line (STALE_AFTER_HOURS)
       reg.stale = staleAt(was.checked, at);
       reg.failures = Number(was.failures || 0) + 1;
+      reg.held = was.held ?? null; // (T1677) a page that could not be read is still unread
       unread[slug] = "stale";
       Object.assign(locs, carry(prev, slug, verdicts, gears));
       unplaced.push(...prevUnplacedOf(slug));
@@ -815,6 +857,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     const close = closeMatches(ef, rep); // (T759) a close match applies its rule
     const words = closure ? new Map<string, Json[]>() : wordsByLocation(ef, typed, close); // T321: a closed page's rows are not in force
     notices.push(...wordingNotices(slug, ef, typed, robust));
+    if (robust) notices.push(...unreadNotices(slug, ef, typed));
     const rowHolds = new Map<string, { fingerprint: string; why: string }>();
     const printed = closure ? new Map<string, string[]>() : rowsByLocation(ef, typed, close); // T870: the rows behind its answers
     const xOf = (lid: string) => ({ ...(words.get(lid)?.length ? { x: words.get(lid)! } : {}),
@@ -886,7 +929,7 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     for (const [wid, w] of got) issues.set(wid, w);
     noWater.push(...nw);
     notices.push(...toldIssues);
-    if (robust) await rowDigest(slug, sha, typed, ef, deps.priv, notices, log);
+    if (robust) await baselines.push(await rowDigest(slug, sha, typed, ef, deps.priv, notices, log));
   }
 
   notices.push(...siteLine(Object.fromEntries(Object.entries(regionOut).map(([s, r]) => [s, (r.site || []) as string[]]))));
@@ -913,22 +956,35 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
   // both puts, so a failed run sent none: told once, by the next run); state first would lose an urgent text notice for
   // good. The cutover (no state.json read): the state first — an index without the keys over no state would leave the
   // next run with neither, and it would read every page for the first time. The state is put only when it moved.
+  // (T1691) with `holdState` the state, the inputs and the baselines wait for the outbox (index.ts): saved before it, a
+  // failed outbox lost the rule-row and header-text notices for good, though the run said they come again
   const stateText = JSON.stringify(state);
   const putState = async () => { if (stateText !== stateRead) await deps.priv.put(STATE_KEY, stateText, { contentType: "application/json" }); };
   if (stateRead === null) await putState();
+  // a region not run this time keeps its last inputs; one held / failed this run has none (re-typed next run)
+  const keep: Record<string, { page: string; entries: string }> = {};
+  if (aware && inputs.rev === rev(DFO_REV)) for (const [s2, v] of Object.entries(inputs.regions ?? {})) if (!todo.includes(s2)) keep[s2] = v;
+  const inputsText = (regions: Record<string, { page: string; entries: string }>) => JSON.stringify({ rev: rev(DFO_REV), wording: wordingHash, regions });
+  const inputsNext = inputsText({ ...keep, ...inputsOut });
+  // (T1691) A REGION TYPED AGAIN LOSES ITS OLD INPUTS BEFORE THE INDEX IS OUT. Kept until the outbox answers, a page that went
+  // A, B, A read as "unchanged" on the third run, over the answers of B: DFO's lower limit or closure would not come back.
+  // A failure here stops the run before anything is published: the next run finds the same change.
+  let inputsKept = inputsRead;
+  if (inputsRead !== null && inputsRead !== inputsNext) {
+    inputsKept = inputsText({ ...keep, ...Object.fromEntries(Object.entries(inputsOut).filter(([s2]) => skipped.includes(s2))) });
+    if (inputsKept !== inputsRead) await deps.priv.put("inputs.json", inputsKept);
+  }
   await deps.feed.put("index.json", feedText(index), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
-  if (stateRead !== null) await putState();
   await feedStore.put("unplaced.json", feedText(unplacedSorted), { contentType: "application/json", cacheControl: "public, max-age=300, stale-while-revalidate=3600" });
+  const saves: (() => Promise<void>)[] = stateRead !== null ? [putState] : [];
   if (aware) {
-    // a region not run this time keeps its last inputs; one held / failed this run has none (re-typed next run)
-    const keep: Record<string, { page: string; entries: string }> = {};
-    if (inputs.rev === rev(DFO_REV)) for (const [s2, v] of Object.entries(inputs.regions ?? {})) if (!todo.includes(s2)) keep[s2] = v;
-    const next = JSON.stringify({ rev: rev(DFO_REV), wording: wordingHash, regions: { ...keep, ...inputsOut } });
-    if (next !== JSON.stringify(inputs)) await deps.priv.put("inputs.json", next);
+    if (inputsNext !== inputsKept) saves.push(() => deps.priv.put("inputs.json", inputsNext));
     if ((feedStore as { changed?: boolean }).changed) await deps.priv.put("writes.json", JSON.stringify(writes));
     if (skipped.length) log(`unchanged (page + entries): region ${skipped.join(", ")} — typing skipped, last answers carried`);
   }
   if (live) await live.flush();
+  const saveState = async () => { for (const save of [...baselines, ...saves]) await save(); };
+  if (!deps.holdState) await saveState();
   const sent = await sendDueChecked(notices as unknown as Record<string, unknown>[], {
     url: deps.notifyUrl,
     fetch: deps.fetch,
@@ -938,13 +994,14 @@ export async function runDfo(deps: DfoDeps): Promise<DfoResult> {
     messageOf: (n) => n.text,
     log,
   });
-  return { index, state, unplaced, notices: robust ? notices : notices.map(({ key, text }) => ({ key, text })), sent, skipped };
+  return { index, state, unplaced, notices: robust ? notices : notices.map(({ key, text }) => ({ key, text })), sent, skipped, ...(deps.holdState ? { saveState } : {}) };
 }
 
 /** (T366) the page's rule-row changes on known places against the last typed page of the region (priv `rows/`): ONE
  *  digest notice (`urgent: false`). No baseline yet → this page is the baseline (logged). An unreadable baseline is
- *  told (urgent: the row changes of this page were not compared) and replaced by this page — never read as "no change". */
-async function rowDigest(slug: string, sha: string, typed: TypedFeed, ef: EntryFile, priv: Store, notices: Notice[], log: (s: string) => void) {
+ *  told (urgent: the row changes of this page were not compared) and replaced by this page — never read as "no change".
+ *  Returns the write of the new baseline (T1691: kept until the notice is in the outbox). */
+async function rowDigest(slug: string, sha: string, typed: TypedFeed, ef: EntryFile, priv: Store, notices: Notice[], log: (s: string) => void): Promise<() => Promise<void>> {
   const now = feedMap(typed);
   let base: RowsBaseline | null = null;
   let broken = false;
@@ -960,12 +1017,13 @@ async function rowDigest(slug: string, sha: string, typed: TypedFeed, ef: EntryF
       data: { region: slug, kind: "rows-baseline", affects: `the row digest could not compare this page (${why}); read DFO's page by hand` },
     });
   }
-  if (base && base.sha256 === sha) return;
+  if (base && base.sha256 === sha) return async () => {};
   if (base) {
     const changes = rowChanges(ef, base.rows, now);
     if (changes.length) notices.push(rowsNotice(slug, sha, typed.date_modified, changes));
   } else if (!broken) log(`region ${slug}: no rows baseline yet — this page (${typed.date_modified ?? "no date"}) is it; row changes are told from the next page on`);
-  await priv.put(ROWS_KEY(slug), JSON.stringify({ sha256: sha, date_modified: typed.date_modified, rows: now } satisfies RowsBaseline));
+  const body = JSON.stringify({ sha256: sha, date_modified: typed.date_modified, rows: now } satisfies RowsBaseline);
+  return () => priv.put(ROWS_KEY(slug), body);
 }
 
 /** live.rows_by_location (T870): location id → its DFO table rows as printed, the rows in force (a commented-out table's
@@ -997,6 +1055,29 @@ export function wordsByLocation(ef: EntryFile, typed: TypedFeed, close: Readonly
     const l = out.get(hit.location_id) ?? [];
     l.push(...loc.words.map((w) => ({ k: w.k, sp: w.sp, d: w.d, t: w.t })));
     out.set(hit.location_id, l);
+  }
+  return out;
+}
+
+/** (T1691, live.run's `dfo-unread`) a row whose words we know and whose number no reading accounts for: the card shows DFO's
+ *  words, and the owner is told at once (one notice per row and its words). A row with NEW words is `wordingNotices`'. */
+export function unreadNotices(slug: string, ef: EntryFile, typed: TypedFeed): Notice[] {
+  const index = byFingerprint(ef);
+  const out: Notice[] = [];
+  for (const loc of typed.locators || []) {
+    const where = index.get(loc.fingerprint)?.location_id ?? loc.fingerprint;
+    for (const w of loc.words ?? []) {
+      if (w.k !== "unread") continue;
+      const key = `dfo-unread:${slug}:${loc.fingerprint}:${sha256(w.t).slice(0, 12)}`;
+      if (out.some((n) => n.key === key)) continue;
+      out.push({
+        key,
+        text: `DFO Region ${slug}: a limit could not be read on ${where} (${w.sp || "no species"}, ${w.d || "all year"}): ${repr(w.t)} — ` +
+          `the card shows DFO's words and no number; read the row, then add the wording to ${REGISTRY_PATH}`,
+        data: { region: slug, kind: "unread", place: where, cell: w.t, species: w.sp, dates: w.d,
+                affects: "the card shows DFO's words and no number" },
+      });
+    }
   }
   return out;
 }
@@ -1152,10 +1233,10 @@ export function siteLine(regionSite: Record<string, string[]>): Notice[] {
   }];
 }
 
-/** live.page_texts: every sentence above the table, the section banners and the notes under it, in page order */
+/** live.page_texts: every sentence above the table, the section banners, the notes in it, (T1677) its caption and all below it, in page order */
 export function pageTexts(html: string, slug: string): string[] {
   const p = parseRegion(html, slug);
-  const out = [...p.preamble, ...p.sections.map((s) => s.title), ...p.notes.map((n) => n.text || "")];
+  const out = [...p.preamble, ...p.sections.map((s) => s.title), ...p.notes.map((n) => n.text || ""), ...textOutside(html)];
   return [...new Set(out.filter((t) => t))];
 }
 

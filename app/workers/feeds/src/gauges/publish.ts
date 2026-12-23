@@ -484,7 +484,7 @@ export interface GaugeSummary {
   /** no station answered: index.json was NOT rewritten (the last good one stands) */
   indexKept?: boolean;
   /** (T550 item 3) ECCC's list shrank past LIST_SHRINK_SHARE against the last index: the roster was asked instead */
-  listShrunk?: { was: number; now: number };
+  listShrunk?: { was: number; now: number; since: string; until: string };
   /** (T550 item 3) stations with a current reading that were ranked last run and are not now, past RANK_DROP_SHARE:
    *  index.json was NOT rewritten (the climatology is missing a station set or broken; the last good ranks stand) */
   rankDrop?: { lost: number; had: number };
@@ -538,6 +538,11 @@ export const stationFileOf = (station: string, t: string | null): Record<string,
 export const OBS_FILE = "obs.json";
 /** (T550 item 3) ECCC's list may shrink by this share of the last index's `listed` before it is not believed */
 export const LIST_SHRINK_SHARE = 0.2;
+/** (T1699) the last ECCC list this feed believed, and since when a much shorter one has come instead */
+export const LIST_BELIEVED = "listed.json";
+/** (T1699) a much shorter list is believed once it has stayed that short this long: the owner is told at its first run */
+export const LIST_SHORT_MS = 48 * 3_600_000;
+interface BelievedList { stations: string[]; shortSince?: string }
 /** (T550 item 3) the share of last run's ranked stations (reading still current) that may lose their rank before the
  *  run fails and keeps the last index */
 export const RANK_DROP_SHARE = 0.5;
@@ -573,18 +578,27 @@ export async function runGauges(deps: GaugeDeps): Promise<GaugeSummary> {
   // listed (a truncated hydrometric_StationList.csv gave a 40-station run, recorded ok) → the roster's realtime stations
   // are asked, no drift is announced from the broken list, and the index carries no `listed` (unknown, never "nobody").
   // Change-aware runs only (the Python spec has no previous index to compare).
-  let listShrunk: { was: number; now: number } | null = null;
+  // (T1699) compared with the last BELIEVED list, kept in LIST_BELIEVED: the index of a refused run carries none, so the
+  // second short list in a row used to be taken as it came, and most gauges left the app.
+  let listShrunk: { was: number; now: number; since: string; until: string } | null = null;
   let drift_ = drift;
   let listed_ = listed;
   if ((deps.changeAware ?? true) && listed && roster) {
-    const prevIdx = await readStored<{ listed?: unknown }>(feed, "index.json");
-    const was = Array.isArray(prevIdx?.listed) ? prevIdx!.listed.length : 0;
-    if (was && listed.size < (1 - LIST_SHRINK_SHARE) * was) {
-      listShrunk = { was, now: listed.size };
+    const kept = await readStored<BelievedList>(priv, LIST_BELIEVED);
+    const prevIdx = kept ? null : await readStored<{ listed?: unknown }>(feed, "index.json");   // the first run with this file
+    const believed = Array.isArray(kept?.stations) ? kept!.stations : Array.isArray(prevIdx?.listed) ? (prevIdx!.listed as string[]) : [];
+    const was = believed.length, short = !!was && listed.size < (1 - LIST_SHRINK_SHARE) * was;
+    const since = short ? kept?.shortSince ?? new Date(now).toISOString() : null;
+    const refused = since !== null && now - Date.parse(since) < LIST_SHORT_MS;
+    const next: BelievedList = refused ? { stations: believed, shortSince: since! } : { stations: [...listed].sort() };
+    if (!deps.limit && JSON.stringify(next) !== JSON.stringify(kept)) await priv.put(LIST_BELIEVED, JSON.stringify(next), JSON_CT);
+    if (short && !refused) log(`  ⚠️  ECCC's real-time list has stayed at ${listed.size} BC stations since ${since} (it was ${was}): believed from now on`);
+    if (refused) {
+      listShrunk = { was, now: listed.size, since: since!, until: new Date(Date.parse(since!) + LIST_SHORT_MS).toISOString() };
       [ids, source] = stationsToAsk(roster, null);
       drift_ = null;
       listed_ = null;
-      log(`  ⚠️  ECCC's real-time list has ${listed.size} BC stations, the last index listed ${was}: not believed; asking the roster's ${ids.length}`);
+      log(`  ⚠️  ECCC's real-time list has ${listed.size} BC stations, the last good list had ${was}: not believed; asking the roster's ${ids.length}`);
     }
   }
   if (deps.limit) ids = ids.slice(0, deps.limit);
@@ -1213,7 +1227,13 @@ async function publish(a: PublishArgs): Promise<Omit<GaugeSummary, "listSource" 
       if (keep.length) obs[st] = keep;
     }
   }
-  if (!indexKept) await feed.put(OBS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, windowHours: OBS_WINDOW_MS / 3_600_000, stations: obs }), JSON_CT);
+  // (T1694) the background alert check reads this file alone: whose level is on another zero than its record (`offDatum`),
+  // so an alert against past years is not worked out from it. As the index's `reports` say, of rewritten and kept stations
+  const offRecord = Object.keys(obs).filter((st) => {
+    const reports = index[st]?.reports as string[] | undefined;
+    return !!reports && !reports.includes("level") && (obs[st]!.at(-1) as Num[] | undefined)?.[1] != null;
+  }).sort();
+  if (!indexKept) await feed.put(OBS_FILE, JSON.stringify({ format: GAUGE_FEED_FORMAT, minAppVersion: FEED_MIN_APP.gaugeFeed, fetchedAt, windowHours: OBS_WINDOW_MS / 3_600_000, stations: obs, offRecord }), JSON_CT);
 
   return {
     asked: a.ids.length, answered: got.length, release, stale: staleRelease, latest: a.latest, latestError: a.latestError ?? null, maintenance,

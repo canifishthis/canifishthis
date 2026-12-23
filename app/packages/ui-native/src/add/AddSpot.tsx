@@ -57,6 +57,8 @@ export interface AddSpotProps {
   onAllSpots: () => void;
   /** Awaited: a rejection is shown and the page stays open (P01). */
   onSaved: (spot: Spot) => void | Promise<void>;
+  /** (T1658) a visit to a saved spot: the change to it (`useSpots.patch`) */
+  onVisitSaved: (id: string, change: (spot: Spot) => Spot) => void | Promise<void>;
 }
 
 /** (T1423) The phone's add page; the shipped web never loads this file (`spotParts.web.tsx` draws the notice). */
@@ -69,7 +71,7 @@ export function AddSpot(props: AddSpotProps) {
     source, weather: props.weather, feed: props.feed, photos: props.photos, history: props.history,
     at: props.at ?? null, visitOf: props.visitOf ?? null, spots: props.spots, locate, resumed, lastFix: props.lastFix ?? null,
     ...(props.loadFolders ? { loadFolders: props.loadFolders } : {}),
-    onSaved: props.onSaved, onCancel: props.onCancel, onAllSpots: props.onAllSpots,
+    onSaved: props.onSaved, onVisitSaved: props.onVisitSaved, onCancel: props.onCancel, onAllSpots: props.onAllSpots,
   });
   const { nav, view } = add;
 
@@ -79,7 +81,7 @@ export function AddSpot(props: AddSpotProps) {
   if (view.kind === "parking")
     return <ParkingPick palette={palette} tiles={tiles} theme={theme}
                         camera={{ ...(add.parking ?? add.point ?? camera), zoom: 15 }} point={add.parking}
-                        onPoint={add.setParking} onCancel={() => add.setView({ kind: "steps" })}
+                        onPoint={add.setParking} onCancel={add.cancelPick}
                         onUse={() => add.setView({ kind: "steps" })} />;
   if (add.cap.busy) return <Busy palette={palette} label={W.reading} />;
 
@@ -133,7 +135,7 @@ export function AddSpot(props: AddSpotProps) {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Button palette={palette} label={visitSave ? W.saveVisit : W.save} onPress={() => void add.save()} busy={add.cap.busy} testID="add-save" />
+            <Button palette={palette} label={visitSave ? W.saveVisit : W.save} onPress={() => void add.save()} busy={add.cap.busy || add.cap.photos.busy} testID="add-save" />
           </View>
         </View>
       )}
