@@ -199,6 +199,19 @@ describe("buildLicence", () => {
       "Basic angling licence ($62.87 a year · $22.86 a day · $41.15 for 8 days) + Steelhead stamp ($68.57 a year) + Classified Waters Licence ($22.86 a day) + Unpriced thing Or, for your own limit: what a 16+ angler buys",
       "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]);
   });
+  // MUTATION: draw the box only where the child buys no document -> a child near Creston is told a permit is all they need
+  it("(T1658) under 16, non-resident, with a permit of their own to buy: the permit first, then both ways, the permit once", () => {
+    const permit = { doc: "salmon_stamp", name: "Creston Valley permit", prices: { year: 20 } };
+    const u = [{ ...U16[1]!, buy: [permit, ...U16[1]!.buy] }];
+    const over = { u16_non: { ...U16_NON, documents: [{ doc: "salmon_stamp", when: { act: "fishing" }, base: true, prices: { year: 20 } }] } } as never;
+    const vm = buildLicence(INP({ licence: { ...frame(over), under_16: u } }), WHO.u16_non!, { closed: false, glossary: GLOSS })!;
+    expect(lines(vm).slice(0, 2)).toEqual([
+      ["classbox youth", "Under 16: no licence needed if you fish with a licensed adult ⓘ Fish with someone 16 or older who holds what this fishing needs (Creston Valley permit, Basic angling licence). What you keep counts toward their limit. Or buy the Basic angling licence yourself to have your own limit."],
+      ["needs", "You need", "Conservation Surcharge Stamp for salmon ⓘ Needed to fish at all $20.00 a year",
+        "Nothing else, if you fish with a licensed adult (16 or older) What you keep counts toward their limit",
+        "Basic angling licence Or, for your own limit: what a 16+ angler buys $62.87 a year · $22.86 a day · $41.15 for 8 days",
+        "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]]);
+  });
   it("under 16, resident (none needed): the box becomes the one 'You need' item; 'Nothing is required' is not said", () => {
     expect(lines(buildLicence(INP(), WHO.u16_res!, { closed: false, glossary: GLOSS }))).toEqual([["needs", "You need",
       "No licence needed to fish here Anglers under 16 who live in B.C. don’t need a basic angling licence. The fishing rules and limits still apply."]]);

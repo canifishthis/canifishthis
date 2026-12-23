@@ -583,6 +583,8 @@ export const LIC = Object.freeze({
   YOUTH_BUY: (docs: string) => ` Or buy ${docs} yourself to have your own limit.`, YOUTH_THE: (docs: string) => `the ${docs}`,
   YOUTH_ADULT_NEEDS: "what a 16+ angler needs", PLUS: " + ",
   YOUTH_NOTHING: "Nothing, if you fish with a licensed adult (16 or older)",
+  /** (T1658, his pick of 2026-12-22) the same where the child needs a document of their own as well (the Creston Valley permit) */
+  YOUTH_NOTHING_ELSE: "Nothing else, if you fish with a licensed adult (16 or older)",
   YOUTH_COUNTS: "What you keep counts toward their limit", YOUTH_HOLD: "They must hold what this fishing needs",
   YOUTH_OWN: "Or, for your own limit: what a 16+ angler buys",
   // the needs list (prototype render: the "Also, only if…" split; the kokanee words)
