@@ -6,7 +6,7 @@ Status: IN PROGRESS — built; the new words wait for Dawson's answer
 |---|---|---|---|---|
 | T1670 | Words that say "today" when another day is picked | IN PROGRESS | — | Dawson's answer on the new words |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22, refs r4-appread-2, r5-again-2 and core-regs-5. Dawson answered yes to all three.
