@@ -501,7 +501,10 @@ export const LOCAL_WORDS = Object.freeze({
   PLACE: {
     city_park: { LEVEL: "City park", CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”` },
     water_supply: { LEVEL: "Drinking water area",
-                    CLOSES: (body: string, water: string, quote: string) => `The ${body} closes the ${water}: “${quote}”` },
+                    // (T1723) an area takes "the" ("the Capilano Water Supply Area"), one lake does not ("Allen Lake")
+                    CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water.endsWith(" Area") ? "the " : ""}${water}: “${quote}”` },
+    // (T1723) a lake a nature sanctuary closes; the level word is a proposal until the owner agrees (q-city-18)
+    nature_sanctuary: { LEVEL: "Nature sanctuary", CLOSES: (body: string, water: string, quote: string) => `The ${body} closes ${water}: “${quote}”` },
   },
 } as const satisfies { TAG: string; PLACE: Record<Cited["place"], { LEVEL: string; CLOSES: (body: string, water: string, quote: string) => string }> });
 

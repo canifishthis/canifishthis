@@ -18,6 +18,8 @@ Some waters are closed to fishing by a city or park bylaw, not by the provincial
 allowed.
 
 ## Work (left)
+- 2026-12-22: the closures for 1.1.0 are built in T1723, from a fresh reading of 125 places. The Browne Creek and Peach Creek items in
+  round 2 below are other creeks of the same name (near Lund and Malibu): do not use them.
 - The owner reviews the inventory rows below (a later release: owner 2026-11-22 23:55 "Later release we will do this").
   Each accepted row is one `write_region` row in the curated path; a water not in the atlas (Fountain Lake, Salish Pond)
   needs an added lake first (like the municipal added streams).

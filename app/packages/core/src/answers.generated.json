@@ -450,7 +450,8 @@
       "place": {
        "enum": [
         "city_park",
-        "water_supply"
+        "water_supply",
+        "nature_sanctuary"
        ],
        "title": "Place",
        "type": "string"

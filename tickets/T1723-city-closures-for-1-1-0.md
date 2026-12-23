@@ -1,0 +1,66 @@
+# T1723 — City closures the owner says yes to, for 1.1.0
+
+Status: OPEN — the review cards are out and the rows are ready; nothing is in the data until the owner says yes to its card.
+
+| id | title | status | commits | what's left |
+|---|---|---|---|---|
+| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | the owner's answers to q-city-11 to q-city-19, then the accepted rows, then the Mac's atlas build and binding diff before merge |
+
+Release: next release
+Affects: data
+
+## Why
+Owner, 2026-12-22, on the wildlife areas (T1722): "we want them in this release. same with municipal ones once we go through them". The
+first inventory of these waters is T981. This ticket builds only the ones he accepts.
+
+## One shared way
+A city closure is one more row in `data/curated/regulations/local_closures/`, the source T981 made and T1720 (PR 1181) widened: a whole
+water, one "No Fishing" rule of a superior authority, and its `authority` (who, document, section, link, words). Agreed with the
+T1720 and T1722 work on 2026-12-22: no second path. This branch stands on PR 1181 and merges after it.
+
+## The rows, one per card on the findings page
+All of them, ready in the data's own shape: [T1723-files/city-closures.json](T1723-files/city-closures.json). Read by nothing.
+
+| card | water | item | source | also needs |
+|---|---|---|---|---|
+| q-city-11 | Godwin Lake, Surrey | wbk 329292854 | Bylaw 18896 s.3(b) | its name (unnamed in the Freshwater Atlas) |
+| q-city-12 | Surrey Lake, Surrey | wbk -26 | city page; By-law 13480 s.34(a) | an outline (OpenStreetMap) |
+| q-city-13 | Salish Pond, Chilliwack | wbk -27 | Bylaw 3290 s.24(1)(a) | an outline (OpenStreetMap) |
+| q-city-14 | Diefenbaker Park Pond, Delta | wbk 329292313 | Bylaw 8544 s.4.4(10) | its name |
+| q-city-15 | Sunstone Park Pond, Delta | wbk 329292142 | Bylaw 8544 s.4.4(10) | its name; the Atlas shape is larger than the pond |
+| q-city-16 | Rainbow Lake, Whistler | wbk 329303505 | town page | — |
+| q-city-17 | Allen, Hamilton, Stevens, Henderson Lakes, No. 2 Reservoir | five wbks | village page | the names of the last three |
+| q-city-18 | Swan Lake, Saanich | wbk 329676327 | sanctuary page | the place word `nature_sanctuary` |
+| q-city-19 | Stocking Lake, Ladysmith | wbk 329101323 | town brochure | a named exception: the book rules it too |
+
+How each unnamed water was matched: Godwin and Diefenbaker by the OpenStreetMap shape on the same spot; Stevens, Henderson and No. 2
+by the provincial dam register (WRIS_DAMS_PUBLIC_SVW), whose dam of that name stands at the lake. T981's Browne Creek (`gnis:9713`, near
+Lund) and Peach Creek (`blk:360830493`, near Malibu) are other creeks: never use them for Chilliwack.
+
+## In this change already
+- `authority.place` takes `nature_sanctuary`, with the small label "Nature sanctuary" (a proposal, card q-city-18).
+- A drinking-water closure of one lake reads "closes Allen Lake"; only an area takes "the" ("closes the Capilano Water Supply Area").
+
+## When he answers
+1. Write his answer below, word for word.
+2. Move only the accepted rows: `entries` to `region-<n>.json`, `lakes` to `added_lakes.geojson` (and its licence line), `names` to
+   `name_variants.json`, all through `curated_write`. Name them in the file's `_about` and in the accepted-rows test. A no stays out.
+3. Stocking Lake only: `check_against_book` refuses a closure beside a book row, and stays so. A yes names this one pair in the code
+   with his words, and a test shows that every other pair is still refused.
+4. A second agent reviews the rows against their sources (W69).
+Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape check, the corpus read and the guard against the book pass.
+
+## Not in this ticket
+- Notes on docks and beaches (q-city-22 to 26) and Sardis Pond's ages (q-city-5): the app has no such note. New work with pictures first.
+- 21 Mile Creek and Chilliwack's nature areas (q-city-20, 21): only a part of a creek. They wait for outlines cut at the line, the way
+  T1722 is building it.
+- Maxwell Lake (q-city-9): an access notice, not a closure.
+
+## Done when
+- On the Mac: an ATLAS build (new names and outlines join only there), then the bundle beside live. The binding diff moves only the
+  accepted waters, each to closed all year. Surrey Lake in Region 3 (wbk 329316073) and Mahood Creek do not move.
+- Each accepted water is found by name in search and shows who closed it, the words and the link.
+
+## Owner
+- [x] 2026-12-22 — "we want them in this release. same with municipal ones once we go through them"
+- [ ] 2026-12-22 — Which of these waters should the app show as closed? Cards q-city-11 to q-city-19 on the findings page.
