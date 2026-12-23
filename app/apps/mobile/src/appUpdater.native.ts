@@ -75,10 +75,7 @@ export function makeAppUpdater(own: AppVersion): AppUpdatePort | null {
         channel, installed: own.version,
         // (T894) Play decides; app/android/play/<the versionCode Play offers>.json names that build's version and bullets
         // (core storeUpdateCheck), never play.json's last upload on another track
-        check: async () => {
-          const u = await (await store()).checkForUpdate();
-          return { ...await storeUpdateCheck("play", u, STORE_FILES), ...(u.downloaded ? { downloaded: true } : {}) };
-        },
+        check: async () => storeUpdateCheck("play", await (await store()).checkForUpdate(), STORE_FILES),
         start: async ({ immediate }) => {
           const m = await store();
           const u = await m.checkForUpdate();

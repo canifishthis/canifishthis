@@ -395,12 +395,12 @@ describe("(T1765) what Play tells after the button", () => {
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
   /** the Play port with a store that a test speaks for; `finished` counts the restarts */
-  function followed(o: { downloaded?: boolean; finish?: () => Promise<void> } = {}) {
+  function followed(o: { finish?: () => Promise<void> } = {}) {
     let tell: ((n: AppUpdateNews) => void) | null = null;
     const n = { finished: 0 };
     const p: AppUpdatePort = {
       channel: "play", installed: "0.5.0",
-      check: () => Promise.resolve({ available: true, version: "0.6.0", ...(o.downloaded ? { downloaded: true } : {}) }),
+      check: () => Promise.resolve({ available: true, version: "0.6.0" }),
       start: () => Promise.resolve("downloading"),
       follow: (on) => { tell = on; return () => { tell = null; }; },
       finish: () => { n.finished++; return o.finish ? o.finish() : Promise.resolve(); },
@@ -463,11 +463,29 @@ describe("(T1765) what Play tells after the button", () => {
     expect(f.n.finished).toBe(1);
   });
 
-  it("one left waiting when the app closed is installed on the next opening's check", async () => {
-    const f = followed({ downloaded: true });
-    render(<Probe p={f.p} store={mem()} out={{}} />);
+  it("Play took the install and the app still stands: the button is back, not 'Downloading' for good", async () => {
+    const f = followed(), out: { c?: AppUpdateControl | null } = {};
+    render(<Probe p={f.p} store={mem()} out={out} />);
     await pass(0);
-    expect(f.n.finished).toBe(1);
+    act(() => out.c!.update());
+    await pass(0);
+    f.tell("downloaded");
+    await pass(0);
+    expect([out.c!.vm!.said, out.c!.vm!.button?.label, f.n.finished]).toEqual([null, "Update", 1]);
+  });
+
+  it("an install Play refuses now (a low battery) is said, and is no error report", async () => {
+    const got: unknown[] = [];
+    const undo = setFailureSink((e) => got.push(e));
+    try {
+      const f = followed({ finish: () => Promise.reject(new Error("-6: Install Error(-6): not allowed")) });
+      const out: { c?: AppUpdateControl | null } = {};
+      render(<Probe p={f.p} store={mem()} out={out} />);
+      await pass(0);
+      f.tell("downloaded");
+      await pass(0);
+      expect([out.c!.vm!.said, got.length]).toEqual([APP_UPDATE_WORDS.startFailed, 0]);
+    } finally { undo(); }
   });
 
   it("an install that fails is said and reported, and the button is back", async () => {

@@ -5,7 +5,7 @@
  * built before the module had it: NetInfo alone is then read, as before.
  */
 export interface NetworkCost {
-  /** does the connection the phone is on now cost data (mobile data, a hotspot, Low Data Mode)? */
+  /** does the connection the phone is on now cost data (mobile data, a hotspot)? */
   costsData(): boolean;
   /** hear each change; the returned function stops it */
   watch(on: (costsData: boolean) => void): () => void;

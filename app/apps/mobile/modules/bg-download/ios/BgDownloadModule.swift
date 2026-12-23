@@ -106,7 +106,7 @@ final class BgDownloader: NSObject, URLSessionDownloadDelegate {
     monitor.pathUpdateHandler = { [weak self] p in
       self?.q.async {
         self?.path = p
-        self?.pathChanged?(p.isExpensive || p.isConstrained)
+        self?.pathChanged?(p.isExpensive)
       }
     }
     monitor.start(queue: DispatchQueue(label: "ca.canifishthis.bgdownload.path"))
@@ -124,12 +124,12 @@ final class BgDownloader: NSObject, URLSessionDownloadDelegate {
   }
 
   /**
-   * (T1765) Does the network the phone is on now cost data: mobile data, another phone's hotspot (both "expensive"), or Low
-   * Data Mode ("constrained")? The same rule iOS holds a Wi-Fi-only download by (`networkWait`). False until the monitor's
-   * first word; `pathChanged` follows it.
+   * (T1765) Does the network the phone is on now cost data: mobile data, or another phone's hotspot? Not Low
+   * Data Mode (`isConstrained`): on home Wi-Fi the app would then say "You are on mobile data", which is not so. False until
+   * the monitor's first word; `pathChanged` follows it.
    */
   func costsData() -> Bool {
-    q.sync { path.map { $0.isExpensive || $0.isConstrained } ?? false }
+    q.sync { path?.isExpensive ?? false }
   }
 
   /** (T1765) who hears of each network change, set on `q` as it is read there. One listener: a restarted app's new module

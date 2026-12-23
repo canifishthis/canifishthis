@@ -1,7 +1,7 @@
 /**
  * (T1765) GOOGLE PLAY'S UPDATE DOES NOT RESTART THE APP BY ITSELF. expo-in-app-updates 0.13.0 calls `completeUpdate()` the
  * moment the download ends, over a visit being typed. The patch takes that call out (the app is told and picks the moment,
- * `@app/ui` `useAppUpdate`), tells the app of a failed update too, and lets the check say that a downloaded one still waits.
+ * `@app/ui` `useAppUpdate`) and tells the app of a failed update too.
  * Read from the INSTALLED package, so a version bump that drops the patch fails here. The device proof is phone test 36.
  */
 import { readFileSync } from "node:fs";
@@ -21,11 +21,5 @@ describe("(T1765) the expo-in-app-updates patch", () => {
     expect(code).toContain('InstallStatus.DOWNLOADED -> { sendEvent(EVENT_UPDATE_DOWNLOADED, mapOf("readyToInstall" to true)) }');
     expect(code).toContain('InstallStatus.FAILED -> { sendEvent(EVENT_UPDATE_CANCELLED, mapOf("reason" to "The update failed")) redirectToStore() }');
     expect(code).toContain('else -> { sendEvent(EVENT_UPDATE_CANCELLED, mapOf("reason" to "The update failed")) redirectToStore() }');
-  });
-  it("every answer of the check says whether a downloaded update waits", () => {
-    expect(code).toContain('val downloaded = "downloaded" to (info.installStatus() == InstallStatus.DOWNLOADED)');
-    expect(code).toContain('mapOf( "updateAvailable" to true, downloaded,');
-    expect(code).toContain('mapOf("updateAvailable" to true, "updateInProgress" to true, downloaded)');
-    expect(code).toContain('mapOf("updateAvailable" to false, downloaded)');
   });
 });

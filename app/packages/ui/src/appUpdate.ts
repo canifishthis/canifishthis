@@ -19,7 +19,8 @@
  * waits for the store's answer on a store channel; Not now before an offer never hides the popup that comes with one.
  * (T1765) AFTER THE BUTTON the store is heard (`follow`): refused, cancelled or failed there, the button comes back; a
  * downloaded update is installed by this hook (`finish`: the app restarts), never while the reader is writing
- * (`draftOpen`) or in one of the phone's own flows. One left waiting when the app closed is installed on a later check.
+ * (`draftOpen`) or in one of the phone's own flows. One left waiting when the app is closed is installed by the next Update press, never
+ * by itself at an opening: an install that keeps failing would restart the app at every one.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { appUpdateVM, inExternalFlow, isEnvironment, isNoPlayService, isNeededKey, isPlayRefusal, now, readAppUpdateSaved,
@@ -44,8 +45,7 @@ export interface AppUpdatePort {
   /** Is a newer version there? `version`: the semver of the build the store offers (T894: on Play from that build's own
    *  version file), or null (the bell only, no popup). */
   check(): Promise<{ available: boolean; version: string | null; notes?: readonly string[] | null;
-                     /** an interrupted update that Play asks the app to resume (no version named) */ resuming?: boolean;
-                     /** (T1765) an update downloaded earlier waits to be installed (`finish`) */ downloaded?: boolean }>;
+                     /** an interrupted update that Play asks the app to resume (no version named) */ resuming?: boolean }>;
   /**
    * Start it: Play's in-app update (`immediate`: the full-screen flow, for data that needs the app; else the flexible
    * download), the store page, the test-build page, or (Play not offering it yet) the Play listing. "downloading" | "opened" | "listing" | "none" (nothing newer to install).
@@ -135,7 +135,6 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
       kept.current = next;
       try { store?.write(JSON.stringify(next)); } catch (e) { reportFailure(e); }   // asked again next opening
       setCheck(asCheck(next));
-      if (r.downloaded) setDownloaded(true);
     }, (e: unknown) => {
       const noPlay = isNoPlayService(e);
       const offline = isEnvironment(e);
@@ -158,7 +157,11 @@ export function useAppUpdate(port: AppUpdatePort | null, store: AppUpdateStore |
       if (draftOpen() || inExternalFlow()) { quiet = 0; return; }
       if (++quiet < QUIET_LOOKS) return;
       clearInterval(t);
-      finish().catch((e: unknown) => { reportFailure(e); setDownloaded(false); setStart("failed"); });
+      // the restart ends this run; if Play took the install and the app still stands, or refused it, the button is back
+      finish().then(() => setStart("idle"), (e: unknown) => {
+        if (!isPlayRefusal(e)) reportFailure(e);
+        setStart("failed");
+      }).finally(() => setDownloaded(false));
     };
     const t = setInterval(look, RESTART_LOOK_MS);
     look();
