@@ -279,6 +279,8 @@ export interface PanelRoute {
    * map key and `diversionNote` under the answer, in Flow and Level alike.
    */
   diversion?: true;
+  /** (T1843) The land that drains to this station, as published (`gauge.area_km2`); absent where none is. Never the weights' model. */
+  landKm2?: number;
   /**
    * The chain of reaches between the spot and this gauge, SPOT FIRST, gauge last.
    *

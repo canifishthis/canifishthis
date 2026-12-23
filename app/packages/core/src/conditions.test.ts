@@ -154,20 +154,23 @@ describe("the donor row's other lines", () => {
   });
 
   it("states role, size and route as facts", () => {
-    expect(donorFacts(row())).toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
+    expect(donorFacts(row())).toBe("upstream · 2.4 times different in size");
     expect(donorFacts(row({ role: "down", regulated: true })))
-      .toBe("downstream · 120 km² of land drains to this gauge · 2.4 times different in size · dam-controlled");
+      .toBe("downstream · 2.4 times different in size · dam-controlled");
     // (T1343) distance along the river, never a count of reaches; no length carried, no distance said
     expect(donorFacts(row({ route: { path: ["a"], name: null } })))
-      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this water");
+      .toBe("upstream · 2.4 times different in size · on this water");
     expect(donorFacts(row({ route: { path: ["a"], alongM: 320, name: null } })))
-      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this water, under 500 m along the river");
+      .toBe("upstream · 2.4 times different in size · on this water, under 500 m along the river");
     expect(donorFacts(row({ route: { path: ["a", "b"], name: null } })))
-      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
+      .toBe("upstream · 2.4 times different in size");
     expect(donorFacts(row({ route: { path: ["a", "b", "c"], alongM: 7_040, name: null } })))
-      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river");
+      .toBe("upstream · 2.4 times different in size · about 7.0 km along the river");
     expect(donorFacts(row({ route: { path: [], name: null } })))
-      .toBe("upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
+      .toBe("upstream · 2.4 times different in size");
+    // (T1843) the land is the published number the route carries, never the weights' own model (`areaKm2`, 120 here)
+    expect(donorFacts(row({ route: { path: [], name: null, landKm2: 216_600 } })))
+      .toBe("upstream · 216,600 km² of land drains to this gauge · 2.4 times different in size");
   });
 
   it("describes the row for a screen reader", () => {
@@ -202,16 +205,16 @@ describe("the estimate's headline, sentence and range", () => {
             + "nearby gauge.");
   });
 
-  it("gives the clamped range for the chosen day, plus the spot's catchment", () => {
+  it("gives the clamped range for the chosen day, and no land area (T1843)", () => {
     const day = new Date(2026, 8, 4, 12);            // 4 September, local
-    expect(estimateRange(est(), day, 0, 50))
-      .toBe("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains to this spot");
+    expect(estimateRange(est(), day, 0))
+      .toBe("Lower than 7 to 9 days in 10 for early September");
     // The horizon moves the day the range is FOR: 4 Sep + 5 = 9 Sep, still early; the
     // day itself is the caller's, never the clock's.
-    expect(estimateRange(est(), new Date(2026, 8, 8, 12), 5, null))
+    expect(estimateRange(est(), new Date(2026, 8, 8, 12), 5))
       .toBe("Lower than 7 to 9 days in 10 for mid September");
     // Clamped to 1st–99th: the envelope stops short of the record's extremes.
-    expect(estimateRange(est({ percentile: 0.02, plusMinus: 20 }), day, 0, null))
+    expect(estimateRange(est({ percentile: 0.02, plusMinus: 20 }), day, 0))
       .toBe("Lower than 8 to 9 days in 10 for early September");
   });
 });

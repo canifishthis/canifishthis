@@ -67,7 +67,7 @@ describe("donorView", () => {
     expect(vm.sentence).toBe(estimateSentence(e, 3));
     expect(vm.range).toBe(estimateRange(e, DAY, 3, 50));
     // The day, not the clock: the same inputs give the same range whenever this runs.
-    expect(vm.range).toBe("Lower than 7 to 9 days in 10 for early September · 50 km² of land drains to this spot");
+    expect(vm.range).toBe("Lower than 7 to 9 days in 10 for early September");
   });
 
   it("has no suffix now, and offers every horizon with its own label", () => {

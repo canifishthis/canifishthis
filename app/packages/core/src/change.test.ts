@@ -195,8 +195,8 @@ describe("the Change horizon on the conditions surfaces", () => {
       "At its highest, about 3× today's flow. The app is fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
     expect(estimateSentence(e(1.1), "change")).toBe(
       "Staying near today's flow. The app is fairly sure of the forecast. The forecast comes from 2 nearby gauges.");
-    expect(estimateRange(e(3), new Date(2026, 9, 22), "change", 50)).toBe(
-      "Between 1.8× and 6× today's flow over the next 10 days · 50 km² of land drains to this spot");
+    expect(estimateRange(e(3), new Date(2026, 9, 22), "change")).toBe(
+      "Between 1.8× and 6× today's flow over the next 10 days");
     expect(changeRange(0.5, 0.5)).toBe("About 1.0× today's flow over the next 10 days");
   });
 

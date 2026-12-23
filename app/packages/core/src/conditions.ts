@@ -441,8 +441,9 @@ export interface DonorFacts {
   /** `backwater`: a lake below backs water up onto this station (`PanelRoute.backwater`, T160). */
   /** `diversion`: this station stands on a diversion canal (`PanelRoute.diversion`, T696). */
   /** `throughLake` / `lakeName` / `lakeSide`: the path to this gauge crosses a lake (`PanelRoute.throughLake`, T296). */
+  /** `landKm2`: the published area of land that drains to this station (`PanelRoute.landKm2`, T1843); absent where none is published. */
   /** `alongM`: metres along the river from here to this station (`PanelRoute.alongM`, T252); absent when not known. */
-  route?: { path: readonly unknown[]; alongM?: number; name?: string | null; tidal?: boolean; backwater?: boolean; diversion?: boolean;
+  route?: { path: readonly unknown[]; alongM?: number; landKm2?: number; name?: string | null; tidal?: boolean; backwater?: boolean; diversion?: boolean;
             throughLake?: boolean; lakeName?: string; lakeSide?: "below" | "above" } | undefined;
   /** When the station last reported, from the feed's index (ISO), where the feed says. */
   observedAt?: string | null;
@@ -699,9 +700,12 @@ export function donorLastReport(observedAt: string | null | undefined, zone?: st
  * "upstream · 120 km² of land drains to this gauge · 2.4 times different in size · dam-controlled · about 7.0 km along
  * the river". (T1343, owner 2026-12-04: "could it use distance instead?") never a count of reaches: the distance along the
  * river where the route carries one (`PanelRoute.alongM`), "on this water" where the gauge is on the spot's own reach.
+ * (T1843) The land is the gauge's PUBLISHED area (`PanelRoute.landKm2`), left out where none is published: the weights' own `areaKm2` is a
+ * model that says 60,356 km² for the Fraser at Hope, which has 216,600.
  */
 export function donorFacts(r: DonorFacts): string {
-  const bits = [ROLE[r.role], `${catchmentLabel(r.areaKm2)} of land drains to this gauge`, sizeApart(r.areaRatio)];
+  const land = r.route?.landKm2;
+  const bits = [ROLE[r.role], ...(land != null ? [`${catchmentLabel(land)} of land drains to this gauge`] : []), sizeApart(r.areaRatio)];
   if (r.regulated) bits.push("dam-controlled");
   const n = r.route?.path.length ?? 0;
   const along = n > 0 && r.route?.alongM != null ? `${aboutWord(r.route.alongM)} along the river` : null;
@@ -790,17 +794,15 @@ export function estimateSentence(e: Estimate, horizon: Horizon, changeEnds?: { f
 const DAY_MS = 86_400_000;
 
 /**
- * "Lower than 7 to 9 days in 10 for early September · this spot drains 50 km²".
+ * "Lower than 7 to 9 days in 10 for early September". (T1843) No land area: the model's number for a spot is not one to print.
  *
  * `day` is the CHOSEN day — today on a live sheet, the visit on a saved spot — never the
  * clock read here; the horizon moves it forward to the day the forecast is for.
  */
-export function estimateRange(e: Estimate, day: Date, horizon: Horizon,
-                              areaKm2: number | null): string {
+export function estimateRange(e: Estimate, day: Date, horizon: Horizon): string {
   const [lo, hi] = interval(e);
-  const base = horizon === "change" ? changeRange(lo / 100, hi / 100)
+  return horizon === "change" ? changeRange(lo / 100, hi / 100)
     : `${daysRange(lo, hi)} for ` + seasonPhrase(new Date(day.getTime() + aheadDays(horizon) * DAY_MS));
-  return areaKm2 != null ? `${base} · ${catchmentLabel(areaKm2)} of land drains to this spot` : base;
 }
 
 /** Some donors had no route to draw. Null when every one was placed. */

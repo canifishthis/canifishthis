@@ -473,7 +473,7 @@ export async function routesOf(section: SectionId,
         join = i;
       }
     }
-    const metres = along.lenOf && path.length ? await alongMetres(path, m.role, join, along.lenOf) : null;
+    const metres = along.lenOf && path.length ? await alongMetres(path, m.role, join, along.lenOf, along.nameOf) : null;
     const meet = join !== undefined && along.nameOf ? await joinWater(path, join, along.nameOf) : null;
     const lake = await lakeOnPath(path, along);
     out.push({
@@ -495,6 +495,8 @@ export async function routesOf(section: SectionId,
       ...(place?.backwater ? { backwater: true as const } : {}),
       // `true` only (T696): a station on a diversion canal; absent otherwise, as an older release reads.
       ...(place?.diversion ? { diversion: true as const } : {}),
+      // (T1843) the published area, for the words: absent where none is published
+      ...(place?.landKm2 ? { landKm2: place.landKm2 } : {}),
     });
   }
   return out;
@@ -547,22 +549,48 @@ export interface RouteFacts {
  *   on another water   half the spot + the spot's reaches down to the confluence, then the gauge's water's reaches
  *                      below the gauge down to it (the confluence reach itself, where they meet, counts 0)
  * Null when any length it needs is unknown — never a sum with a hole in it.
+ *
+ * (T1844) AND NULL WHERE THE SUM IS A GUESS. The release does not say where on its reach a gauge stands or a creek joins, and a reach can be
+ * 20 km long: Hirsch Creek's gauge said "about 41 km along the river" of a gauge 11.9 km away. What the sum can be wrong by is added up
+ * beside it (half the spot's reach, the gauge's own, and each reach that is entered from another water, at an unknown place), and a
+ * distance that may be off by more than `ALONG_SURE` of itself is not said. On one reach nothing is known of it.
  */
+export const ALONG_SURE = 0.25;
+/** ... and never held to less than this, metres. */
+export const ALONG_SURE_M = 1_000;
+
 export async function alongMetres(path: readonly SectionId[], role: "up" | "down", join: number | undefined,
-                                  lenOf: (s: SectionId) => Promise<number | null>): Promise<number | null> {
+                                  lenOf: (s: SectionId) => Promise<number | null>,
+                                  nameOf?: (s: SectionId) => Promise<{ name: string } | null>): Promise<number | null> {
   const last = path.length - 1;
+  if (last < 1) return null;
   const take: SectionId[] = join !== undefined
     ? [...path.slice(1, join), ...path.slice(join + 1, last)]
     : role === "down" ? path.slice(1) : path.slice(1, last);
-  const spot = await lenOf(path[0]!);
-  if (spot === null) return null;
+  const spot = await lenOf(path[0]!), own = await lenOf(path[last]!);
+  if (spot === null || own === null) return null;
   let m = spot / 2;
   for (const s of take) {
     const l = await lenOf(s);
     if (l === null) return null;
     m += l;
   }
-  return m;
+  // the reaches between the ends that the way enters from another water: the confluence, and each change of water on the way down to it
+  const names = await Promise.all(path.map(async (s) => (nameOf ? (await nameOf(s))?.name ?? null : null)));
+  const entered = new Set<number>(join !== undefined ? [join] : []);
+  for (let i = 1; i <= last; i++) {
+    if (names[i] !== null && names[i] === names[i - 1]) continue;
+    const flowsOn = join !== undefined ? i <= join : role === "down";
+    entered.add(flowsOn ? i : i - 1);
+  }
+  let off = spot / 2 + own;
+  for (const i of entered) {
+    if (i === 0 || i === last) continue;
+    const l = await lenOf(path[i]!);
+    if (l === null) return null;
+    off += l;
+  }
+  return off <= Math.max(ALONG_SURE_M, ALONG_SURE * m) ? m : null;
 }
 
 /**
@@ -590,9 +618,9 @@ export async function joinWater(path: readonly SectionId[], join: number,
 export function placesOf(rows: readonly Row[]): Map<string, { name: string; section: SectionId | null;
                                                               lon: number | null; lat: number | null;
                                                               tidal: boolean; backwater: boolean;
-                                                              diversion: boolean }> {
+                                                              diversion: boolean; landKm2: number | null }> {
   const places = new Map<string, { name: string; section: SectionId | null; lon: number | null; lat: number | null;
-                                   tidal: boolean; backwater: boolean; diversion: boolean }>();
+                                   tidal: boolean; backwater: boolean; diversion: boolean; landKm2: number | null }>();
   for (const r of rows)
     places.set(str(r.station), {
       name: str(r.name),
@@ -604,6 +632,7 @@ export function placesOf(rows: readonly Row[]): Map<string, { name: string; sect
       backwater: Number(r.backwater ?? 0) === 1,
       // `gauge.diversion` (T696); absent on a release built before it, read as not flagged.
       diversion: Number(r.diversion ?? 0) === 1,
+      landKm2: num(r.area_km2),
     });
   return places;
 }

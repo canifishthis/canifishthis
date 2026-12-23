@@ -244,12 +244,12 @@ describe("the donor panel", () => {
     const v = answer();
     draw({ value: { ...v, rows: [
       row("08MH001", { route: { station: "08MH001" as never, name: "VEDDER", lat: 49,
-                                lon: -122, role: "up", path: ["a", "b", "c"] as never, alongM: 7_040 } }),
+                                lon: -122, role: "up", path: ["a", "b", "c"] as never, alongM: 7_040, landKm2: 216_600 } }),
       row("08MH024", { route: { station: "08MH024" as never, name: null, lat: 49,
                                 lon: -122, role: "up", path: ["a"] as never } }),
     ] } });
-    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river");
-    expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size · on this water");
+    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · 216,600 km² of land drains to this gauge · 2.4 times different in size · about 7.0 km along the river");
+    expect(screen.getByTestId("donor-detail-08MH024").textContent).toBe("Reads lower than normal · lower than 9 days in 10 · upstream · 2.4 times different in size · on this water");
     expect(screen.getByTestId("donor-share-08MH001").textContent).toBe("60% of the estimate comes from this gauge");
     expect(screen.getByTestId("donor-share-08MH024").textContent).toBe("60% of the estimate comes from this gauge");   // both rows weigh 0.6 here
   });
@@ -281,7 +281,7 @@ describe("the donor panel", () => {
 
   it("(T920 round 3, owner: \"we lost other detil in the gauge legend\") says what each gauge reads on its legend row", () => {
     draw({ value: { ...answer(), rows: [row("08MH001", { percentile: 0.2 })] } });
-    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 8 days in 10 · upstream · 120 km² of land drains to this gauge · 2.4 times different in size");
+    expect(screen.getByTestId("donor-detail-08MH001").textContent).toBe("Reads lower than normal · lower than 8 days in 10 · upstream · 2.4 times different in size");
   });
 
   const DAM = "A dam controls this water. The reading is real. But dam releases change the reading as much as the weather does. A low river here can mean the dam gate is shut, not that the weather is dry.";
