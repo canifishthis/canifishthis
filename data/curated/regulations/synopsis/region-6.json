@@ -7527,6 +7527,14 @@
    "matched": [
     "wsc:400-426207-245962"
    ],
+   "extents": [
+    {
+     "op": "downstream_of",
+     "splits": [
+      "seeley_creek__seeley_lake"
+     ]
+    }
+   ],
    "rules": [
     {
      "rule_id": "seeley_creek.r1",

@@ -426,25 +426,14 @@
        "item_id": "gnis:17209"
       },
       {
-       "op": "between",
+       "op": "downstream_of",
        "splits": [
-        "atnarko_bella_coola_rivers_includes_tributaries_exce__south_atnarko_river_into_atnarko_river",
         "south_atnarko_river__tenas_lake"
        ],
-       "item_ids": [
-        "gnis:17209",
-        "gnis:29411"
-       ]
+       "item_id": "gnis:29411"
       }
      ],
      "tributary_excludes": [
-      {
-       "op": "upstream_of",
-       "splits": [
-        "atnarko_bella_coola_rivers_includes_tributaries_exce__south_atnarko_river_into_atnarko_river"
-       ],
-       "item_id": "gnis:17209"
-      },
       {
        "op": "upstream_of",
        "item_id": "gnis:2100",
