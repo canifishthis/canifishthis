@@ -89,9 +89,15 @@ async function raise(n: Notice): Promise<void> {
   });
 }
 
+const permissionOf = (p: { status: string }): NotifyPermission =>
+  (p.status === "granted" ? "granted" : p.status === "denied" ? "denied" : "undetermined");
+
 /** what the check reads and raises: one set for the periodic task and the push wake-up */
 const CHECK = {
   settings, now, appVersion: APP_VERSION, notify: raise,
+  // (T1694) blocked in the phone's settings: Android takes a notification and shows nothing, without a word to the app
+  allowed: async () => permissionOf(await Notifications.getPermissionsAsync()) === "granted",
+  makeRoom: () => { for (const h of Object.values(HELD)) h.drop(); },
   // (T741) each file by conditional GET with its last copy kept; (T676 item 2) obs held to a feed gate made for THIS
   // run. In @app/data (`createCheckSources`) so a test holds both (review 2026-11-20)
   ...createCheckSources({ fetch: FETCH, alertFeed: ENDPOINTS.alertFeed, manifestUrl: ENDPOINTS.manifest, versionFile: VERSION_FILE,
@@ -138,9 +144,6 @@ if (registrar) {
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
-
-const permissionOf = (p: { status: string }): NotifyPermission =>
-  (p.status === "granted" ? "granted" : p.status === "denied" ? "denied" : "undetermined");
 
 export const notifications: NotifyControls | null = {
   settings,

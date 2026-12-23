@@ -57,6 +57,8 @@ export interface VisitPageProps {
   onRemove?: () => void; onReport?: () => void;
   error: string | null;
   // editing
+  /** (T1700) the edit is being saved (a changed day is read first, which can take a while): Save waits, the fields keep still */
+  saving?: boolean;
   edit: VisitDraft | null; dirty: boolean; photoEdit?: PhotoEdit;
   onEdit?: () => void; onSave?: () => void; onDiscard: () => void;
   onRating?: (n: number) => void; onClarity?: (n: number) => void; onNotes?: (s: string) => void; onDay?: (n: number) => void;
@@ -69,6 +71,8 @@ export function VisitPage(p: VisitPageProps) {
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState<"visit" | "discard" | null>(null);
   const shown = confirm ?? (p.askToDiscard ? "discard" : null);
+  // (T1700) an edit that ended (its save finished under the question) takes its question with it
+  useEffect(() => { if (!editing) setConfirm((c) => (c === "discard" ? null : c)); }, [editing]);
   const keep = () => { setConfirm(null); if (!confirm) p.onKeepEditing(); };
   const leaveEdit = () => (p.dirty ? setConfirm("discard") : p.onDiscard());
   useBackLayer(shown !== null || editing, () => (shown ? keep() : leaveEdit()));
@@ -82,8 +86,10 @@ export function VisitPage(p: VisitPageProps) {
     p.onRefresh();
   });
 
-  const pe = editing ? p.photoEdit : undefined;
-  const photos = pe ? pe.refs : vm.photos;
+  // (T1700) while the save reads the new day the photos cannot change; while a photo is on its way Save waits for it
+  const pe = editing && !p.saving ? p.photoEdit : undefined;
+  const busy = !!p.saving || (editing && !!p.photoEdit?.busy);
+  const photos = editing && p.photoEdit ? p.photoEdit.refs : vm.photos;
   const uris = usePhotoUris(p.photoStore, photos);
   const rows: MenuRow[] = [
     ...(p.onRemove ? [{ key: "remove", label: W.menu.removeVisit, onPress: () => setConfirm("visit") }] : []),
@@ -102,11 +108,12 @@ export function VisitPage(p: VisitPageProps) {
     <PageFrame palette={palette} back={{ text: p.back, onPress: p.onBack }} editing={editing}
                onEdit={p.onEdit} editLabel={W.visit.editVisit} onCancel={leaveEdit}
                onMore={rows.length ? () => setMenu(true) : undefined} moreLabel={W.moreVisit}
-               error={p.error} onSave={p.onSave} saveLabel={W.visit.saveChanges} bars={Object.values(BARS)}
+               error={p.error} onSave={p.onSave} saving={busy} saveLabel={W.visit.saveChanges} bars={Object.values(BARS)}
                ask={shown && (
                  <Confirm palette={palette} kind={shown} onCancel={keep}
                           onConfirm={() => { setConfirm(null); if (shown === "visit") p.onRemove?.(); else p.onDiscard(); }}
-                          onSaveInstead={shown === "discard" ? p.onSave : undefined} />
+                          saving={busy}
+                          onSaveInstead={shown === "discard" && p.onSave ? () => { setConfirm(null); p.onSave!(); } : undefined} />
                )}
                overlay={menu ? <SpotMenu palette={palette} rows={rows} onClose={() => setMenu(false)} /> : null}>
       <View style={{ gap: 4 }}>
@@ -138,7 +145,8 @@ export function VisitPage(p: VisitPageProps) {
         </Block>
       </View>
 
-      {!editing && p.onRefresh && needsRefresh(record) && (
+      {/* (T1701) a record of another day is read again as a whole by the button below: one ask, not two */}
+      {!editing && p.onRefresh && !(vm.stale && p.onReread) && needsRefresh(record) && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: palette.r.box, backgroundColor: palette.tint }}>
           <Text style={{ ...TYPE.small, flex: 1, color: palette.sub }}>{refreshReason(record)}</Text>
           <Button palette={palette} kind="small" label={SPOT_WORDS.refresh} a11yLabel={SPOT_WORDS.refreshSpot} onPress={p.onRefresh} busy={p.refreshing} />
@@ -155,7 +163,7 @@ export function VisitPage(p: VisitPageProps) {
 
       <Block palette={palette} title={W.visit.notes}>
         {editing && p.onNotes ? (
-          <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit!.notes} onChangeText={p.onNotes} multiline inputAccessoryViewID={BARS.notes} placeholder={W.visit.notesHint}
+          <TextInput maxFontSizeMultiplier={CAPPED_SCALE} value={p.edit!.notes} onChangeText={p.onNotes} editable={!p.saving} multiline inputAccessoryViewID={BARS.notes} placeholder={W.visit.notesHint}
                      placeholderTextColor={palette.faint} accessibilityLabel={W.visit.notes} testID="visit-notes-field" style={inputStyle} />
         ) : vm.notes.trim() !== "" ? (
           <Text selectable testID="visit-notes" style={{ ...TYPE.body, color: palette.ink }}>{vm.notes}</Text>
