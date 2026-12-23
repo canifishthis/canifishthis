@@ -770,8 +770,9 @@ def border_mouths(graph: StreamGraph) -> dict[str, tuple[str, ...]]:
     """{parent piece: (the lowest pieces of streams that leave B.C. and join that parent past the border)}
     (`A_STREAM_JOINING_ITS_RIVER_PAST_THE_BORDER_IS_ITS_TRIBUTARY`). A border mouth is the lowest stream
     piece of its blue line, starting above `_DRAWN_MOUTH_M`, with no flow out. Not asked: is it `out_of_bc`? FWA ends a line up to
-    some 30 m on either side of the province's outline (T1800: North Kintla Creek ends inside it). Measured on FWA 2026-12-23: every
-    such line of the two listed basins, 16 and 50, ends on the 49th parallel. Its parent is the nearest water its
+    some 30 m on either side of the province's outline (T1800: North Kintla Creek ends inside it). Measured on FWA 2026-12-23: 65
+    of the 66 such lines of the two listed basins end on the 49th parallel; the other, 356367096, is a side channel of Snehumption
+    Creek, which is in anyway. Its parent is the nearest water its
     code names that the graph holds a piece of inside B.C. (one level up, or above a water that runs wholly outside), when that
     parent lies at or below a river of the curated list (`reach.border_rivers.load`). The parent's piece is the one on its
     main line (most length) holding the code's position, or the nearest (its lowest when the mouth lies below it)."""

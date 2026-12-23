@@ -1,0 +1,33 @@
+# T1800 and T1801: what the data build must show
+
+Part of the one 1.1.0 data build (list: `tickets/T1600-files/cloud-mac-checks.md`). The binding diff and the answers diff show these lines and
+no other water.
+
+- T1800, the closures answered on the findings page (the same branch and the same new atlas). The registry holds `wsc:100-046202-028692` (Thompson Creek), `wbk:329520687`,
+   `wbk:329522178`, `zymoetz__transmission_line_crossing_6_km`, `zymoetz__top_of_lower_gorge` and `thompson_creek__northrop_spawning_channel`;
+   line 355993381 runs to about 1,884 m. Binding diff, only these: the Zymoetz and its creeks gain `zymoetz_river.r3` from 6.1 to 18.3 km and
+   `.r2` from 6.1 to 8.4 km; Thompson Creek above 84 m and its branch 356315359 gain `stave_river.r2`; the two lakes gain the Bluey row; Seton Lake and
+   Morice Lake gain one note each, no creek does; Skookumchuck Creek
+   gains `skookumchuck_creek.r1` from 28,427 to 29,579 m, the mainstem only; the Halfway River
+   `halfway_river.r1` from 12,421 to 13,338 m; the Illecillewaet River `illecillewaet_river.r1` from 38,481 to 39,674 m; the Campbell River
+   `campbell_river.r2` is on 36,026 to 35,926 m, the dam's cut IS the end of Upper Campbell Lake (no piece above it), and 35,881 to 36,026 m
+   gains the two rules that start at the dam; the Puntledge `puntledge_river.r2` goes down to 6,801 m (was 7,009 m).
+   The Wigwam's line is at 22,684 m: the river to 26,352 m, its creeks there and Bighorn Creek (`gnis:12449`) with its side creeks gain
+   `wigwam_river_upstream_km42.r1` to `.r3`; the river there leaves `wigwam_river_downstream_km42.*`, and the creeks that join it between
+   22,684 and 26,352 m leave `elk_river_s_tributaries.r1` to `.r4`; the classified-water pins of the two rows move by
+   the same metres (read the diff, then write them). The Somass is tidal up to 5,712 m (was 5,521 m): `somass_river.r1` and DFO's three
+   places start there, and the pool below reads tidal. Gauge 08HB017 is about 120 m from the new end: see on which side it falls.
+   The later answers, only these: `atnarko_bella_coola_rivers.r9b` on the South Atnarko, and its creeks go from `.r9` to `.r9b`; `wbk:329459458` gains the Vaseux row; the
+   Rancheria row gains the Little Rancheria, Big (about 685 km with its creeks), Tootsee, Freer, Alan and Carlick creeks; the Flathead's
+   tributaries row gains the 451 sections of T1279 (Sage, Kishinena, Starvation, Elder, Calder) and a few more (North Kintla, 14 km before short lines are dropped); the
+   Similkameen gains up to nine creeks (47 km before that, maybe two after), and no other river gains any (list `border_mouths`: each line must end at the 49th parallel); Hays Creek is
+   tidal up to 135 m; the Nass gains `nass_river.r2b` between two cuts, no creek does; the Ash cut is at 5,384 m; the Kitimat hatchery cut at 6,265 m, for our row and DFO's;
+   the Sooke is closed at 7,285-7,385 m only, with creek 354135835; the Serpentine cut is at 24,270 m;
+   Prudhomme Lake's four rules are notes; the Anzac creek 359459130 is closed Aug 15-Mar 31; Tenas Lake releases steelhead and asks for the stamp.
+   Run `test_northrop_side_channel.py`: the Stave feeds the Ruskin channel's head and is never its tributary.
+   `app/conformance/src/regs/waterGroup.fixture.test.ts` ("seven parts", the old Zymoetz label) follows its rebuilt fixture.
+- T1801 (same branch): the bundle prints "3 closed lake parts drawn" and the salmon file holds `lp` with all three. On the Game fish map Morice
+   Lake's outlet is red on any day; Seton Lake's arm above the dam is red on Apr 1 and May 31, not on Mar 31 or Jun 1; Prudhomme Lake south of the
+   bridge on Aug 1 and Oct 31, not on Jul 31. None shows on the
+   Salmon map. Look on web, iPhone and Android, light and dark. A tap on the red opens the lake.
+   `answers_diff` does not compare `lp`: read the three shapes and their days in the salmon file.

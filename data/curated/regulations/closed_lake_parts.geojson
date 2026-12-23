@@ -292,6 +292,155 @@
      ]
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "prudhomme_lake_south_of_the_highway_bridge",
+    "entry_id": "r6:prudhomme_lake_south_of_the_hwy_16_bridge@6-14",
+    "rule_id": "prudhomme_lake.r1",
+    "item_id": "wbk:329679837",
+    "note": "OWNER 2026-12-23 (findings page, q-closures-prudhomme): \"yes\", \"also we want to colour that section like babine lake\". BOOK p.53: \"PRUDHOMME LAKE (south of the Hwy 16 bridge)\", No Fishing Aug 1-Oct 31. FOR: the highway bridge crosses the lake where a narrow gap joins the south arm to the rest. WHY THIS LINE: the highway's own line over the water (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"); the lake south of it is closed: 1.5 ha. AGAINST: nothing found. ALTERNATIVES: none; the bridge is the book's own mark. HOW SURE: high."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -130.152565,
+       54.236874
+      ],
+      [
+       -130.152414,
+       54.236902
+      ],
+      [
+       -130.151861,
+       54.236908
+      ],
+      [
+       -130.151542,
+       54.237045
+      ],
+      [
+       -130.151391,
+       54.237127
+      ],
+      [
+       -130.151027,
+       54.237266
+      ],
+      [
+       -130.150754,
+       54.237341
+      ],
+      [
+       -130.150492,
+       54.23738
+      ],
+      [
+       -130.149916,
+       54.237565
+      ],
+      [
+       -130.149396,
+       54.23765
+      ],
+      [
+       -130.149169,
+       54.237751
+      ],
+      [
+       -130.14903,
+       54.23777
+      ],
+      [
+       -130.148893,
+       54.237808
+      ],
+      [
+       -130.148647,
+       54.237783
+      ],
+      [
+       -130.148634,
+       54.237857
+      ],
+      [
+       -130.148128,
+       54.237772
+      ],
+      [
+       -130.148153,
+       54.23768
+      ],
+      [
+       -130.148144,
+       54.237365
+      ],
+      [
+       -130.148493,
+       54.237209
+      ],
+      [
+       -130.148828,
+       54.237099
+      ],
+      [
+       -130.148964,
+       54.237033
+      ],
+      [
+       -130.150206,
+       54.237004
+      ],
+      [
+       -130.150389,
+       54.236966
+      ],
+      [
+       -130.150662,
+       54.236865
+      ],
+      [
+       -130.151182,
+       54.236797
+      ],
+      [
+       -130.15129,
+       54.236769
+      ],
+      [
+       -130.151749,
+       54.236737
+      ],
+      [
+       -130.151917,
+       54.236692
+      ],
+      [
+       -130.15213,
+       54.236672
+      ],
+      [
+       -130.152437,
+       54.236669
+      ],
+      [
+       -130.152499,
+       54.236686
+      ],
+      [
+       -130.152577,
+       54.236774
+      ],
+      [
+       -130.152565,
+       54.236874
+      ]
+     ]
+    ]
+   }
   }
  ]
 }

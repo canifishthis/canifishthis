@@ -43,6 +43,9 @@ Affects: data
 | q-answers-20 | **yes** | Tenas Lake is steelhead water: "steelhead must be released, and that you need the steelhead stamp" |
 | r3-clearwater-bridge | **yes** | "The line stays. The page uses the book's name, “old Clearwater Bridge”." |
 | q-closures-12, q-closures-13 | **keep** | Iskut canyon "Keep our line"; Copper Canyon Falls "Keep our place" |
+| q-closures-serpentine | **yes** | "Yes, use the upper crossing" |
+| q-closures-prudhomme | **yes** | the south arm only. Note: "also we want to colour that section like babine lake" |
+| q-closures-coquihalla | **no** | "No, keep our point" |
 | q-closures-9 | **no** | the Moore Island pond stays open: nothing to build. Note: "it is a hole in the eco reserve so it is open?" |
 
 Owner 2026-12-22 9:49 PM Vancouver: "make sure for all changes we add the evidence to the splits. themselves as they are consumed."
@@ -113,17 +116,20 @@ Paper Mill Dam Pool no longer reads as fresh water with "2 hatchery trout": DFO 
 - **Flathead River** (Region 4, p.36): on the list of rivers whose creeks join them past the border. North Kintla Creek (14 km with its
   feeders) comes too: it joins through a water that runs in Montana alone, and its line ends a few metres inside B.C. Three more
   small streams come through a water in Montana (2 km). The same rule (T22) gives the Similkameen nine more creeks whose lines end just inside B.C.,
-  up to 47 km (FWA lines 356531258, 356524002 and 356565465 are the biggest). **They open in spring**, as Snehumption Creek did.
+  up to 47 km (FWA lines 356531258, 356524002 and 356565465 are the biggest). The build drops short nameless ones, so expect fewer. **They open in spring**, as Snehumption Creek did.
 - **Hays Creek** (Region 6, p.51): the 135 m below the culvert, a buried pipe, is tidal.
 - **Nass River** (Region 6, p.53): `nass_river.r2b`, a note from the Meziadin down to the Kitsault Bridge.
 - **Ash River** (Region 1, p.14): the line is at 5,384 m, 173 m farther down.
 
-**Answers of 11:21 to 11:56 PM Vancouver, 2026-12-22** (RULINGS E57 to E60, S16)
+**Answers of 11:21 PM to 12:11 AM Vancouver, 2026-12-22 to 23** (RULINGS E57 to E63, S16)
 - **Kitimat River** (Region 6, p.51): the upper sign is at the hatchery, 6,265 m; the west half closed all year is 1,971 m long, was 752 m.
   DFO's salmon closure on the west bank uses the same two points and grows with it.
 - **Anzac River** (Zone 7A, p.59): both cuts are where the 500 m circle meets the river, 31 m farther down (the missed creek
   joins inside) and 52 m farther up.
-- **Sooke River** (Region 1, p.18): closed all year from 7,285 to 7,385 m, not 6,944 to 7,146 m, which opens under the river's own rules.
+- **Sooke River** (Region 1, p.18): closed all year from 7,285 to 7,385 m, not 6,944 to 7,146 m, which opens under the river's own rules. The
+  unnamed creek at 7,310 m (1.1 km) closes with it.
+- **Serpentine River** (Region 2, p.25): the crossing is at 24,270 m, not 17,096 m: 7.2 km and its creeks open on the downstream dates, DFO's row too.
+- **Prudhomme Lake** (Region 6, p.53): all four rules are a note for the 1.5 ha south of the bridge; the closure is drawn (T1801).
 - **Tenas Lake** (Region 5, p.47): its row is flagged as steelhead water: release and stamp. It is a lake, so the river's "No Fishing for steelhead" is not on it.
 - **Clearwater River** (Region 3, p.29): only the cut's label changed; its id keeps the old words.
 

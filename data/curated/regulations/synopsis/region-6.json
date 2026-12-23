@@ -7325,7 +7325,9 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "undrawn_part": "south of the Hwy 16 bridge",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the row is for the arm \"south of the Hwy 16 bridge\" only, and a lake is never cut. OWNER 2026-12-23 (T1800, findings page, q-closures-prudhomme): \"yes\", \"The lake opens, with a note that the small arm south of the bridge is closed.\"; \"also we want to colour that section like babine lake\". FOR: the highway bridge crosses the lake (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"; OpenStreetMap has it there too) and leaves 1.5 ha to the south, where the stream from Diana Lake comes in; 200 ha lie north of it. AGAINST: nothing found. HOW SURE: high. BEFORE: on the whole lake."
     },
     {
      "rule_id": "prudhomme_lake.r2",
@@ -7348,7 +7350,9 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "undrawn_part": "south of the Hwy 16 bridge",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the row is for the arm \"south of the Hwy 16 bridge\" only, and a lake is never cut. OWNER 2026-12-23 (T1800, findings page, q-closures-prudhomme): \"yes\", \"The lake opens, with a note that the small arm south of the bridge is closed.\"; \"also we want to colour that section like babine lake\". FOR: the highway bridge crosses the lake (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"; OpenStreetMap has it there too) and leaves 1.5 ha to the south, where the stream from Diana Lake comes in; 200 ha lie north of it. AGAINST: nothing found. HOW SURE: high. BEFORE: on the whole lake."
     },
     {
      "rule_id": "prudhomme_lake.r3",
@@ -7366,7 +7370,9 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "undrawn_part": "south of the Hwy 16 bridge",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the row is for the arm \"south of the Hwy 16 bridge\" only, and a lake is never cut. OWNER 2026-12-23 (T1800, findings page, q-closures-prudhomme): \"yes\", \"The lake opens, with a note that the small arm south of the bridge is closed.\"; \"also we want to colour that section like babine lake\". FOR: the highway bridge crosses the lake (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"; OpenStreetMap has it there too) and leaves 1.5 ha to the south, where the stream from Diana Lake comes in; 200 ha lie north of it. AGAINST: nothing found. HOW SURE: high. BEFORE: on the whole lake."
     },
     {
      "rule_id": "prudhomme_lake.r4",
@@ -7388,7 +7394,9 @@
       {
        "op": "whole"
       }
-     ]
+     ],
+     "undrawn_part": "south of the Hwy 16 bridge",
+     "review_reason": "Held on the whole water as an undrawn part (a note, never coloured by it): the row is for the arm \"south of the Hwy 16 bridge\" only, and a lake is never cut. OWNER 2026-12-23 (T1800, findings page, q-closures-prudhomme): \"yes\", \"The lake opens, with a note that the small arm south of the bridge is closed.\"; \"also we want to colour that section like babine lake\". FOR: the highway bridge crosses the lake (B.C. Digital Road Atlas line 500189, \"Diana Creek Bridge 16 Bridge\"; OpenStreetMap has it there too) and leaves 1.5 ha to the south, where the stream from Diana Lake comes in; 200 ha lie north of it. AGAINST: nothing found. HOW SURE: high. BEFORE: on the whole lake."
     }
    ]
   },

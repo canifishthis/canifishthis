@@ -1885,7 +1885,7 @@ def test_the_guide_has_a_sample_water_for_each_steelhead_kind(doc):
     assert not any(i.startswith("zp:steelhead#") for i in lake["expect_licensing"])
     assert "zp:steelhead::steelhead.r1b" in {a["id"] for a in own["expect"]}
     # 2026-10-06 (FIX D13): a lake a steelhead row binds by ANOTHER line is NOT steelhead water
-    # (Tenas Lake); a known stream past the regions still carries the set
+    # (Morice Lake); a known stream past the regions still carries the set
     other, beyond = (got["lake_bound_by_a_steelhead_rows_other_line"],
                      got["steelhead_known_beyond_the_regions"])
     assert other["water"]["kind"] == "lake" and "steelhead" not in other

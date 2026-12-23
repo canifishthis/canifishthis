@@ -123,3 +123,14 @@ def test_the_sooke_signs_are_100_m_below_the_recorded_falls_counted_once():
 def test_the_clearwater_line_has_the_books_name():
     cut = _cuts()["clearwater_river__old_north_thompson_highway_bridge"]
     assert (cut["label"], cut["anchor"]["coord"]) == ("old Clearwater Bridge", [-120.06695, 51.64926])
+
+
+def test_the_serpentine_line_is_the_upper_crossing_of_168_street():
+    assert _cuts()["serpentine_river__168th_street_at_bothwell_park"]["anchor"]["coord"] == [-122.75667, 49.17302]
+
+
+def test_every_rule_of_the_prudhomme_row_is_a_note_for_the_part_south_of_the_bridge():
+    """RULINGS E62. MUTATION: one rule without the note binds all 200 ha."""
+    rules = _raw("r6:prudhomme_lake_south_of_the_hwy_16_bridge@6-14")["rules"]
+    assert [r["rule_id"] for r in rules] == [f"prudhomme_lake.r{n}" for n in (1, 2, 3, 4)]
+    assert {r["undrawn_part"] for r in rules} == {"south of the Hwy 16 bridge"}

@@ -3369,7 +3369,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "Split authored in splits.json: 'coquihalla_othello_upper_tunnel' (point). — authored split: coquihalla_othello_upper_tunnel [audit-fix 2026-08-11 (2-reviewer agreement)] [splits-inline from splits.json coquihalla_othello_upper_tunnel]",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-coquihalla, asked \"Move our top end down to the tunnel of OpenStreetMap?\"): \"no\", \"No, keep our point\". BOOK (Region 2, printed p.22): \"No Fishing at Othello Tunnels from the northern entrance to the upper most railway tunnel to the southern entrance of the lower most tunnel; approximately 700 m length\". FOR OUR POINT: the book's own map (printed p.24), laid over the federal map, draws \"Northern entrance to the uppermost railway tunnel\" 9 m from it; the straight line between its two entrances is about 710 m. AGAINST: OpenStreetMap starts \"Tunnel 1\" (way 41263076) 237 m farther down, which makes the closed part 747 m along the river, ours is 949 m; but it draws that tunnel 64 m long and the book's map about 160 m. An information board (node 5110007860) stands on the trail 95 m below our point, and boards stand in the open. WHY THIS POINT: the book's map, and the stricter side. MEASURED: 8,845 m up the Freshwater Atlas line. ALTERNATIVES: (a) the north mouth of OpenStreetMap's Tunnel 1, 8,607 m. (b) the board and basket on the trail, about 8,730 m. HOW SURE: cannot tell. BEFORE: Split authored in splits.json: 'coquihalla_othello_upper_tunnel' (point). — authored split: coquihalla_othello_upper_tunnel [audit-fix 2026-08-11 (2-reviewer agreement)] [splits-inline from splits.json coquihalla_othello_upper_tunnel]",
      "_coord": [
       -121.36979,
       49.37443
@@ -3898,16 +3898,16 @@
      "anchor": {
       "type": "point",
       "coord": [
-       -122.75648,
-       49.13221
+       -122.75667,
+       49.17302
       ],
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] 168th Street bridge at Bothwell Park over Serpentine River on Serpentine River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Confirm 168th St crossing at Bothwell Park on the Serpentine (Surrey); street grid -> review.. FWA Serpentine mouth (49.08N,-122.85) is correct (Surrey). City street bridge at 168 St / Bothwell Park -> map-only but well-defined. Upstream reach. [shared-anchor ‘168th street at bothwell park’ — author ONE split] [curated 2026-08-08 manual-review batch=serpentine] [168th St at Bothwell Park]",
+     "_note": "T1800. OWNER 2026-12-23 (findings page, q-closures-serpentine): \"yes\", \"Yes, use the upper crossing\". BOOK (Region 2, printed p.25): \"No Fishing upstream of 168th Street at Bothwell Park\"; DFO's row ends at the same words and uses this cut. FOR: 168 Street crosses the river twice; the angler survey of 1985/86 (B.C. report 58476, PDF p.30) says \"upper crossing being the correct boundary\"; the City of Surrey gives Bothwell Park's address as \"9435 168 Street\"; DFO permit 04.129 (report 16475) has the river at \"Bothwell Park (168th Street south of\" 96th Avenue; the park's outline touches the upper crossing and is 4.3 km from the lower one; the B.C. Digital Road Atlas has 168 St over the river there (line 385685). AGAINST: the river goes under the street in a culvert, so an angler sees no bridge; the owner ticked the DFO row at the old point on 2026-11-10. WHY THIS POINT: only the upper crossing is at the park. MEASURED: 24,270 m up the Freshwater Atlas line. ALTERNATIVE: the lower crossing near 72 Avenue, 17,097 m, our point before. HOW SURE: high. OLD PLACE: (-122.75648, 49.13221), 7,174 m farther down. REPORTS: https://a100.gov.bc.ca/pub/acat/documents/r58476/9_1585679042588_5677008179.pdf https://www.surrey.ca/parks-recreation/parks/bothwell-park BEFORE: [auto-proposal L] 168th Street bridge at Bothwell Park over Serpentine River on Serpentine River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Confirm 168th St crossing at Bothwell Park on the Serpentine (Surrey); street grid -> review.. FWA Serpentine mouth (49.08N,-122.85) is correct (Surrey). City street bridge at 168 St / Bothwell Park -> map-only but well-defined. Upstream reach. [shared-anchor ‘168th street at bothwell park’ — author ONE split] [curated 2026-08-08 manual-review batch=serpentine] [168th St at Bothwell Park]",
      "_coord": [
-      -122.75648,
-      49.13221
+      -122.75667,
+      49.17302
      ]
     },
     {

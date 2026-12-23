@@ -1,4 +1,4 @@
-"""T1801: the closed part of Seton and Morice lakes, coloured on the Game fish map (owner 2026-12-23, answer A: solid red, only
+"""T1801: the closed part of Seton, Morice and Prudhomme lakes, coloured on the Game fish map (owner 2026-12-23, answer A: solid red, only
 on closed days). The shapes are places; the days come from the closures they belong to, over the real curated rows."""
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pipeline.deliver import closed_parts as CP
 from pipeline.tests import curated_reader as CR
 
 SETON, MORICE = "seton_lake_above_the_dam", "morice_lake_outlet"
+PRUDHOMME = "prudhomme_lake_south_of_the_highway_bridge"
 ALBERS = Transformer.from_crs(4326, 3005, always_xy=True).transform
 
 
@@ -32,19 +33,20 @@ def _ground(ring) -> Polygon:
     return Polygon([ALBERS(*q) for q in ring])
 
 
-def test_the_two_lakes_wear_their_closures_own_days(tmp_path):
+def test_the_three_lakes_wear_their_closures_own_days(tmp_path):
     parts, payload = CP.load(), {}
-    assert CP.stamp(payload, _db(tmp_path, parts), parts) == 2
+    assert CP.stamp(payload, _db(tmp_path, parts), parts) == 3
     got = payload["lp"]
     assert {k: (v["d"], v["i"]) for k, v in got.items()} == {
-        SETON: ([[reading_day(4, 1), reading_day(5, 31)]], "wbk:329505191"), MORICE: ([[1, 366]], "wbk:329385412")}
+        SETON: ([[reading_day(4, 1), reading_day(5, 31)]], "wbk:329505191"), MORICE: ([[1, 366]], "wbk:329385412"),
+        PRUDHOMME: ([[reading_day(8, 1), reading_day(10, 31)]], "wbk:329679837")}
     assert [got[p["id"]]["g"] for p in parts] == [p["ring"] for p in parts]
 
 
 def test_the_shapes_are_small_valid_parts_and_morices_edge_goes_through_the_books_point():
     ground = {p["id"]: _ground(p["ring"]) for p in CP.load()}
     assert all(g.is_valid for g in ground.values())
-    assert {k: round(g.area / 1e4, 1) for k, g in ground.items()} == {SETON: 4.7, MORICE: 2.1}
+    assert {k: round(g.area / 1e4, 1) for k, g in ground.items()} == {SETON: 4.7, MORICE: 2.1, PRUDHOMME: 1.5}
     sign = Transformer.from_crs(26909, 3005, always_xy=True).transform(602539.02, 5997165.96)
     assert Point(*sign).distance(ground[MORICE].exterior) < 2
 

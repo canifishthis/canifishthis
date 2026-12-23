@@ -16,7 +16,7 @@ Affects: data, both apps
   closed days".
 
 ## Built
-- `data/curated/regulations/closed_lake_parts.geojson`: two shapes, Seton Lake's arm above the dam (4.7 ha) and the outlet of Morice Lake
+- `data/curated/regulations/closed_lake_parts.geojson`: three shapes, Prudhomme Lake south of the bridge (1.5 ha, owner 2026-12-23: "also we want to colour that section like babine lake"), Seton Lake's arm above the dam (4.7 ha) and the outlet of Morice Lake
   (2.1 ha). Each `note` holds the evidence, why that line and the alternatives. **Morice's straight edge is a guess**: the book gives one
   point, the edge goes through it. Seton's edge is a reading: nobody has seen the signs.
 - A shape is a place, not a rule. `pipeline/deliver/closed_parts.py` reads the days from the closure it belongs to (`seton_river.r4`,
