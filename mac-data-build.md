@@ -1,6 +1,6 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 03:35Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 03:50Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
-Build once, and ONLY when #1181, T1722 and the city rules (T981) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
+Build once, and ONLY when #1181, T1722 and the city closures he accepts (T1723, #1233) are all ready: Dawson wants them in 1.1.0 ("we want them in this release"). NOT READY on 2026-12-23. Sun Dec 27 is the earliest day, not a fixed one. Late ones wait for the next release: T1656, T1665, T1688's tile rebuild, and anything under 2 without a PR when the build starts. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## Today
 Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which holds #1220's commit.
@@ -26,7 +26,7 @@ Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which h
 - T1676 rule reader (no PR yet, atlas): compare licensing_section and licensing_carried; only Limonite Creek (to B) and the Sitkatapa change.
 - #1181 (T1720) drinking water areas closed by bylaw. No new atlas. Ready since 2026-12-23 (branch at 42b008b5a; check that `ci ok` is green).
 - T1722 the five National Wildlife Areas (new atlas): no code yet. Dawson sees its look and words as pictures first.
-- T981 city rules: no code yet. Only the ones Dawson has accepted.
+- #1233 (T1723, a draft; atlas FIRST, not only the bundle) city closures, merges after #1181. Empty until Dawson answers q-city-11 to 19 on the findings page; if he accepts none by then, do not wait for it. Binding diff: only the waters he accepted move, each to closed all year; Surrey Lake in Region 3 and Mahood Creek do not move.
 
 ## 2. Planned in #1155 and #1159, no code yet (Dawson may take any out)
 - New atlas: T1656 the Creston area's bass and perch rule stops at its edge.
