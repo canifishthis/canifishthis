@@ -250,7 +250,7 @@ describe("the donor panel under Change", () => {
     expect(a.changeEnds.to).toBeLessThan(0.9);
     const vm = view(at);
     if (!vm.ok) throw new Error("expected an answer");
-    expect(vm.sentence).toMatch(/^At its highest, from (?:lower|higher) than [^()]+ today to about (?:lower|higher) than [^()]+ \(about 2× today's flow\)\. The app is fairly sure of the forecast\./);
+    expect(vm.sentence).toMatch(/^At its highest, from (?:less|more) water than on \d of 10 days today to about (?:less|more) water than on \d of 10 days \(about 2× today's flow\)\. The app is fairly sure of the forecast\./);
     // MUTATION PIN: no member carrying its extreme's percentile → no ends; a Now question never carries them
     expect(answerFrom(PANEL, IDX, "discharge", "change").changeEnds).toBeUndefined();
     expect(answerFrom(PANEL, at, "discharge", 0).changeEnds).toBeUndefined();

@@ -110,6 +110,9 @@ export function daysRank(p: number): string {
   return `${low ? "Less" : "More"} water than on ${count >= 10 ? "almost all days" : `${count} of 10 days`}`;
 }
 
+/** "higher than on 8 of 10 days for Nov 9": a reading (flow or level) against past years, as an alert's notice says it. `n` as the notice counts it. */
+export const daysOn = (higher: boolean, n: number, day: string): string => `${higher ? "higher" : "lower"} than on ${n} of 10 days for ${day}`;
+
 /** "with less water than on about 8 of 10 days" — a histogram tick's place on the scale, aloud (0–1). */
 export function daysNear(p: number): string {
   const { low, count } = side(p);
