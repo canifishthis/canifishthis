@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1738 | Search finds a place with "Lk" in its own name again | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: r10-prs-web-3 of the bug hunt of 2026-12-22, a fault of our own fix T1702 (PR 1184), not in any release.
