@@ -1,6 +1,6 @@
-# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 02:30Z; section C of mac-ready.md)
+# mac-data-build: the ONE data build, for the bigger 1.1.0 (cloud, updated 2026-12-23 02:45Z; section C of mac-ready.md)
 Dawson picked "Yes, fixes you already ruled on" (2026-12-22). Not in it: stocked lakes (T200) and findings he has not answered.
-Build once, after the cutoff (plan-1-1-0.md; proposed Sun Dec 27). Late ones wait for the next release: T1656, T1665, #1181, T1688's tile rebuild, and anything under 2 without a PR at the cutoff. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
+Build once, after the cutoff (plan-1-1-0.md; planned about Sun Dec 27, not a deadline). Late ones wait for the next release: T1656, T1665, #1181, T1688's tile rebuild, and anything under 2 without a PR at the cutoff. "Lines" = tickets/T1600-files/cloud-mac-checks.md on the PR's branch.
 
 ## Today
 Nothing. T1660's cause was read on the Mac (#1220); the fix is in #1224, which holds #1220's commit.
