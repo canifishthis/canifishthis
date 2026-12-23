@@ -17,9 +17,9 @@
  * the strip says it is a low-water forecast. A feed from before T171 (no `aheadDays`) is read at its four horizons, as
  * T51 did, until it is republished.
  */
-import { bcHour, bcNow, reported, DAY_HORIZONS, LIKE_RAIN_DAYS, shiftDay, wallIso, type LikeConditions } from "@app/core";
+import { bcHour, bcNow, recordOfOtherDay, reported, DAY_HORIZONS, LIKE_RAIN_DAYS, shiftDay, wallIso, type LikeConditions } from "@app/core";
 import { spotReadingFigure } from "./words";
-import { readingIsTheDays } from "./dayFlow";
+import { dayFlowOf, dayFlowStation, readingIsTheDays } from "./dayFlow";
 import { reading } from "../panel";
 import type { VisitSpot } from "./model";
 
@@ -59,7 +59,7 @@ export const NOTHING_FETCHED: LikeFetched =
   { weather: null, weatherAt: null, flow: null, flowAt: null, flowNow: null };
 
 /** The station the visit's flow is from, and the coming days' too. */
-export const likeStation = (spot: VisitSpot): string | null => spot.reading?.station ?? spot.leadUp?.station ?? null;
+export const likeStation = (spot: VisitSpot): string | null => dayFlowStation(spot);
 
 /** The visit's hour of day, local: "09:00". The weather is compared at this hour. */
 export function visitHour(spot: Pick<VisitSpot, "visitedAt">): string {
@@ -77,10 +77,12 @@ export function visitConditions(spot: VisitSpot): LikeConditions {
   const taken = row?.percentile ?? (r && spotReadingFigure(r)?.quantity === "discharge" ? r.percentile : null);
   // THE VISIT DAY'S FLOW (T170): the frozen reading only when it was taken ON that day; else the day's own record,
   // filled in (`dayFlow`), else none — never the reading of the day the spot happened to be saved on
-  const df = spot.dayFlow;
+  const df = dayFlowOf(spot);
   const flow = readingIsTheDays(spot) ? taken : df?.state === "filled" ? df.percentile : null;
-  const w = spot.weather;
-  const lead = spot.leadUp?.weather ?? null;
+  // (T1701) a record of the day the visit had before its day was changed says nothing of this day: not recorded, as the page says
+  const other = recordOfOtherDay(spot) !== null;
+  const w = other ? null : spot.weather;
+  const lead = other ? null : spot.leadUp?.weather ?? null;
   const last = lead ? lead.slice(-LIKE_RAIN_DAYS) : [];
   const rain = last.length === LIKE_RAIN_DAYS && last.every((d) => d.precipMm !== null)
     ? last.reduce((s, d) => s + d.precipMm!, 0) : null;

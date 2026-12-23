@@ -77,6 +77,19 @@ describe("web: a cold start is the manifest and paint, then each file on first n
     expect(releaseTiles(b, DEV_TILES)).toEqual({ ...DEV_TILES, keys: null });     // (T1446) an unkeyed release: ids are handles
   });
 
+  it("(T1706) a release that opened drops the files kept for older ones, and keeps its own", async () => {
+    const fx = fixtureRelease("plain"), kept = new Map<string, Response>();
+    const m = JSON.parse(await (await releaseFetch(BASE, fx.dir, [])(`${BASE}manifest.json`)).text()) as Manifest;
+    kept.set(`${BASE}r-older/paint-1.bin.gz`, new Response("old"));
+    vi.stubGlobal("caches", { open: async () => ({
+      match: async (u: string) => kept.get(u)?.clone(), put: async (u: string, r: Response) => { kept.set(u, r); },
+      keys: async () => [...kept.keys()].map((u) => new Request(u)), delete: async (r: Request) => kept.delete(r.url) }) });
+    try {
+      await bootRelease({ manifestUrl: `${BASE}manifest.json`, releaseBase: BASE, wasmBase: "", platform: web, fetch: releaseFetch(BASE, fx.dir, []) });
+      await vi.waitFor(() => expect([...kept.keys()]).toEqual([`${BASE}${m.files.paint!.url}`]));
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("(T1465) the web's boot is gated: a release asking for a newer app than this page is refused with the app-too-old words, and nothing is fetched past the manifest", async () => {
     const fx = fixtureRelease("plain"), log: string[] = [];
     const inner = releaseFetch(BASE, fx.dir, log);
