@@ -545,6 +545,8 @@ export interface MapProps {
   me?: { on: boolean; fix: { lat: number; lon: number; accuracy?: number } | null; following: boolean; centre: number;
          /** (T384) the zoom a centre goes to (the app's open, a town's scale); absent or null: street scale, or nearer */
          zoom?: number | null;
+         /** (T1681) the last `centre` carried out, held by the caller so it outlives this map; absent: this map's own */
+         centred?: { current: number };
          onRelease?: () => void } | null;
   /**
    * Several marked points at once, each with its own colour and label.
