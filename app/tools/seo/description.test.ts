@@ -121,10 +121,21 @@ describe("(T1811, owner 2026-12-22) the text for search engines says who may not
     // no days said (the parts differ): the line stands on nothing, and is left out
     expect(say([p(0, false), p(1, true)])).toBe(`${HEAD}No powered boats.`);
   });
-  it("the release's own tag is read part by part; a release without the file knows none", () => {
-    const file = { part: (ord: number, ix: readonly number[]) => ({ text: "", tags: ord === 7 && ix[0] === 1
-      ? [{ tier: "permit", tag: "Permit needed", warn: false, areas: [] }, { tier: "no_access", tag: "No public access", warn: true, areas: [] }] : [] }) } as never;
-    expect([accessOfWater(file, 7)(0), accessOfWater(file, 7)(1), accessOfWater(null, 7)(1)]).toEqual([null, "No public access", null]);
+  it("only a part that is all on such land has no public access; a release without the file knows none", () => {
+    const none = { tier: "no_access", tag: "No public access", warn: true, areas: [] }, permit = { tier: "permit", tag: "Permit needed", warn: false, areas: [] };
+    const rest = "is on land the public may not enter. A fishing licence does not change this.";
+    const frames = [{ tags: [], text: "" }, { tags: [none], text: `All of this part ${rest}` }, { tags: [none], text: `Under 1% of this water ${rest}` },
+      { tags: [none], text: `About 99% of this water ${rest}` }, { tags: [permit], text: "All of this part is on land where you need a permit." },
+      { tags: [none, permit], text: `About 4% of this part ${rest} All of this part is on land where you need a permit.` }];
+    const at = accessOfWater({ part: (_ord: number, ix: readonly number[]) => frames[ix[0]!]! } as never, 7);
+    expect(frames.map((_, ix) => at(ix))).toEqual([null, "No public access", null, null, null, null]);
+    expect(accessOfWater(null, 7)(1)).toBeNull();
+  });
+  it("a long name drops who closed the water, never that it is closed", () => {
+    const shut = m([2], "2", [p(0, true, WATER)]), name = "A".repeat(98);
+    expect(descriptionOf(shut, name)).toBe(`${name} fishing regulations, B.C. (Region 2): Closed all year.`);
+    expect(descriptionProblem(shut, () => null, `${name} (Region 2): No powered boats.`)).toBe(`does not say Closed all year first: ${name} (Region 2): No powered boats.`);
+    expect(descriptionProblem(shut, () => null, descriptionOf(shut, name))).toBeNull();
   });
   it("a build stops on a text that says Open where nobody may fish, or that leaves the land out; a name holding Open is no fault", () => {
     const one = m([2], "2", [p(0, false), p(1, true)]), first = (ix: number) => (ix === 0 ? "No public access" : null);

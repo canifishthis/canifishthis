@@ -222,10 +222,11 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const gaugeSearch = a.gaugeSearch !== undefined ? a.gaugeSearch : a.gauges === undefined && gaugeRows ? await makeReleaseSource(a.loader).searchIndex() : null;
   // (T1425 pick B) the composer's shared-name lines, from the release's own search read and item_place points
   const sameNames = a.sameNames !== undefined ? a.sameNames : await sameNamesOf(makeReleaseSource(a.loader));
+  const access = await a.loader.accessTags();
   try {
     try {
       build = await buildSite({
-        store, access: await a.loader.accessTags(), site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
+        store, access, site: config, release: { id: store.meta.release, validUntil: a.loader.manifest.regulations.valid_until },
         on: a.on, slugMap: a.slugMap ?? EMPTY_SLUG_MAP, previous: a.previous ?? null, ...(a.hubSplitAt ? { hubSplitAt: a.hubSplitAt } : {}),
         waterPage, ...(pool ? { drawAhead: (id: string) => pool!.draw(id), early } : {}), ...(a.only ? { only: a.only } : {}), gauges: gaugeRows, gaugeClim, gaugeSearch, gaugeFonts: fonts.css || null, sameNames,
       });
@@ -272,6 +273,8 @@ export async function buildAll(a: BuildArgs): Promise<Built> {
   const share = { files: cards.length, bytes: cards.reduce((x, y) => x + y, 0), largest: Math.max(0, ...cards) };
   if (share.largest > BUDGET.sharePngBytes) problems.push(`a share card is ${share.largest} B, over ${BUDGET.sharePngBytes}`);
   problems.push(...siteProblems(files, build.gauges.length));
+  // (T1811) only the regs fixture ships neither gauges nor access tags: a whole release without them would say "Open" of closed land
+  if (gaugeRows && !access) problems.push("the release has no access-tags file, so the text for search engines cannot say who may not go there");
   if (unmerged.length) problems.push(`${unmerged.length} pane(s) whose light and dark renders differ beyond colour, shipped twice: ${unmerged.slice(0, 5).join(", ")}`);
   // the page count, the sitemap's count and the bundle's waters with rules are one number
   const listed = [...files.get("sitemap-1.xml")!.matchAll(/<loc>/g)].length - 1;   // minus the app's own "/"
