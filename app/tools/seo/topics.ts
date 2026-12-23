@@ -39,21 +39,26 @@ export const TOPICS: readonly TopicDef[] = [
  *  fly_only 4, artificial_fly_only 8, bait_ban 16; held to the release's own legend by topics.test.ts). */
 export const YEAR_TOPICS: Readonly<Partial<Record<TopicKey, readonly number[]>>> = { "fly-only": [4, 8], "bait-ban": [16] };
 
-/** The topics read from a page's sentences, the words that name each, and the page's sections a rule of that topic stands in (absent: any).
- *  (T1812, Dawson 2026-12-23: "Only waters with a real boat rule") a boat named elsewhere is no rule for boats: "1 line (2 while alone in a
- *  boat)" under Gear put 7,000 waters on the boat list, a boat launch in a closure's bounds one more. */
-const SENTENCE_TOPICS: readonly (readonly [TopicKey, RegExp, RegExp?])[] = [
+/** The topics read from a page's sentences, and the words that name each. Boats are `isBoatRule`'s. */
+const SENTENCE_TOPICS: readonly (readonly [TopicKey, RegExp])[] = [
   ["steelhead", /steelhead/i],
   ["trout", /\b(trout|char|dolly varden)\b/i],
-  ["boat", /\b(boat|boats|motor|motors|engine|engines|electric motor)\b/i, /^(Boats|Methods)$/],
 ];
+/** (T1812, Dawson 2026-12-23: "Only waters with a real boat rule") a boat named elsewhere is no rule for boats: "1 line (2 while alone in a
+ *  boat)" under Gear put 7,000 waters on the boat list, a boat launch in a closure's bounds one more. A rule
+ *  stands under Boats, whatever its words ("Speed limit 8 km/h"), or under Methods, naming a boat; Methods' own label "Boats" is no rule, and
+ *  how many lines a boat's anglers have is a line count wherever it stands. */
+const isBoatRule = (title: string, text: string): boolean => !/\blines \(rods\)/i.test(text) &&
+  (title === "Boats" || (title === "Methods" && text !== "Boats" && /\b(boats?|motors?|engines?)\b/i.test(text)));
 /** sections that are about the angler's licence or the bag-limit bookkeeping, not the water's topic rules */
 const SKIP_SECTION = /licen[cs]e|possession/i;
 
 /** The topics a page's sentences name (its headings and its licence and possession sections are not read). */
 export function sentenceTopics(sections: readonly Section[]): Set<TopicKey> {
   const read = sections.filter((s) => !SKIP_SECTION.test(s.title));
-  return new Set(SENTENCE_TOPICS.filter(([, words, where]) => read.some((s) => (!where || where.test(s.title)) && s.items.some((i) => !i.head && words.test(i.text)))).map(([k]) => k));
+  const says = (rule: (title: string, text: string) => boolean) => read.some((s) => s.items.some((i) => !i.head && rule(s.title, i.text)));
+  const out = new Set(SENTENCE_TOPICS.filter(([, words]) => says((_, text) => words.test(text))).map(([k]) => k));
+  return says(isBoatRule) ? out.add("boat") : out;
 }
 
 /** The sentence topics of an answer key's page over the whole book year: its page is read on the first day of every stretch of
@@ -64,7 +69,7 @@ async function yearSentenceTopics(store: RegsStore, key: AkeyRow, item: string, 
     const d = new Date(Date.UTC(2001, 0, start));   // a common year, as the book's; `start` counts from 1
     const page = await regsPage(store, item, partIx, { ...on, day: { month: d.getUTCMonth() + 1, day: d.getUTCDate() } });
     for (const t of sentenceTopics(sectionsOf(page))) out.add(t);
-    if (out.size === SENTENCE_TOPICS.length) break;
+    if (out.size === SENTENCE_TOPICS.length + 1) break;   // every one, and boats
   }
   return out;
 }

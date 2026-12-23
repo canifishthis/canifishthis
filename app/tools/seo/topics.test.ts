@@ -21,6 +21,8 @@ describe("sentenceTopics: steelhead, trout and boats by the page's words", () =>
   it("(T1812, Dawson 2026-12-23: \"Only waters with a real boat rule\") a boat named in the line count or in a closure's bounds is no boat rule", () => {
     expect([...sentenceTopics([section("Gear", "Lines: 1 line (2 while alone in a boat)"), section("Part of this lake closes at times", "Where: north of the boat launch")])]).toEqual([]);
     expect([...sentenceTopics([section("Methods", "Boats less than 20 m in length must not impede the passage of commercial vessels")])]).toEqual(["boat"]);
+    expect([...sentenceTopics([section("Boats", "Speed limit 8 km/h")])]).toEqual(["boat"]);
+    expect([...sentenceTopics([section("Methods", "Boats", "Unlimited lines (rods) per angler (from a boat)"), section("Boats", "Unlimited lines (rods) per angler (from a boat)")])]).toEqual([]);
   });
   it("reads no heading, no licence and no possession line, and never makes a salmon, closure, bait or fly list from words", () => {
     expect([...sentenceTopics([{ title: "What you can keep", items: [{ text: "Steelhead", book: [], head: true }] }, section("Licence", "Steelhead stamp"),

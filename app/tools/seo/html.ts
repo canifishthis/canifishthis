@@ -175,6 +175,9 @@ const allTag = (access: AccessOf, p: PartModel): string | null => { const a = ac
 const somePartsBarred = (m: Pick<WaterModel, "parts">, access: AccessOf): boolean =>
   m.parts.some((p) => access(p.partIx) !== null) && !m.parts.every((p) => allTag(access, p) !== null);
 const neverOpen = (m: Pick<WaterModel, "parts">): boolean => m.parts.length > 0 && m.parts.every((p) => openWindows(p.year)?.length === 0);
+/** (T1812) nobody may fish any part of it on any day: each is closed all year or all on land the public may not enter */
+const nobodyFishes = (m: Pick<WaterModel, "parts">, access: AccessOf): boolean =>
+  m.parts.length > 0 && m.parts.every((p) => allTag(access, p) !== null || openWindows(p.year)?.length === 0);
 /** "Closed all year", when no part opens on any day of its strip, and by whom when one local authority closed every part; else null. */
 function closedAllYear(m: Pick<WaterModel, "parts">): string | null {
   if (!neverOpen(m)) return null;
@@ -189,11 +192,11 @@ function closedAllYear(m: Pick<WaterModel, "parts">): string | null {
  */
 export function descriptionProblem(m: Pick<WaterModel, "parts">, access: AccessOf, description: string): string | null {
   const barred = m.parts.map((p) => allTag(access, p));
-  const never = m.parts.every((p, i) => barred[i] !== null || openWindows(p.year)?.length === 0);
+  const never = nobodyFishes(m, access);
   const says = description.slice(description.indexOf("): ") + 1);   // after the name and place: a creek may be named Open
   if (never && /\bOpen\b/.test(says)) return `says Open of a water nobody may fish: ${description}`;
   if (m.parts.length && barred.every((t) => t !== null) && !says.startsWith(`: ${barred[0]!}`)) return `does not say ${barred[0]!} first: ${description}`;
-  if (neverOpen(m) && barred.some((t) => t === null) && !says.startsWith(`: ${SEARCH_RESULT_WORDS.closed(null)}`)) return `does not say ${SEARCH_RESULT_WORDS.closed(null)} first: ${description}`;
+  if (never && barred.some((t) => t === null) && !says.startsWith(`: ${SEARCH_RESULT_WORDS.closed(null)}`)) return `does not say ${SEARCH_RESULT_WORDS.closed(null)} first: ${description}`;
   if (somePartsBarred(m, access) && !says.includes(SEARCH_RESULT_WORDS.someBarred)) return `does not say ${SEARCH_RESULT_WORDS.someBarred} ${description}`;
   return null;
 }
@@ -215,6 +218,8 @@ export function factsOf(m: Pick<WaterModel, "parts">, access: AccessOf = NO_LAND
   if (barred.every((t) => t !== null)) return [barred[0]!, ...(shut ? [shut] : [])];
   const trim = (t: string) => t.replace(/[.\s]+$/, "");
   const w = openingsOf(m);
+  // (T1812) the Seymour River: one part closed all year, the other all watershed land. Nobody may fish it, and the text says closed
+  if (!w && nobodyFishes(m, access)) out.push(SEARCH_RESULT_WORDS.closed(null));
   if (w) {
     if (w.length === 0) out.push(shut!);
     else if (w[0] === "all year") out.push("Open all year");

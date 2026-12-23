@@ -146,6 +146,10 @@ describe("(T1811, owner 2026-12-22) the text for search engines says who may not
     expect(say(two, some)).toBe(`${HEAD}Open all year; No powered boats. Some parts have no public access. See in-season changes in the app.`);
     expect(say([p(0, false)], () => ({ ...barred(), all: false }))).toBe(`${HEAD}Open all year; No powered boats. Some parts have no public access. See in-season changes in the app.`);
     expect(say([{ ...p(0, false), sections: [] }, p(1, true)], some)).toBe(`${HEAD}Some parts have no public access.`);
+    // one part closed all year, the other all closed land: nobody may fish it, and that is said first
+    const seymour = [{ ...p(0, true), sections: [] }, p(1, false)];
+    expect(say(seymour, some)).toBe(`${HEAD}Closed all year. Some parts have no public access.`);
+    expect(descriptionProblem(m([2], "2", seymour), some, `${HEAD}Some parts have no public access.`)).toBe(`does not say Closed all year first: ${HEAD}Some parts have no public access.`);
     expect(descriptionOf(w, name, null, null, some)).toBe(`${name}, B.C. (Region 2): Some parts have no public access.`);
     expect(descriptionProblem(w, some, `${HEAD}Open all year.`)).toBe(`does not say Some parts have no public access. ${HEAD}Open all year.`);
   });
@@ -158,7 +162,7 @@ describe("(T1811, owner 2026-12-22) the text for search engines says who may not
   it("a build stops on a text that says Open where nobody may fish, or that leaves the land out; a name holding Open is no fault", () => {
     const one = m([2], "2", [p(0, false), p(1, true)]), first = (ix: number) => (ix === 0 ? barred() : null);
     expect(descriptionProblem(one, first, `${HEAD}Open all year.`)).toBe(`says Open of a water nobody may fish: ${HEAD}Open all year.`);
-    expect(descriptionProblem(one, first, "Open Creek (Region 2): No powered boats. Some parts have no public access.")).toBeNull();
+    expect(descriptionProblem(one, first, "Open Creek (Region 2): Closed all year. Some parts have no public access.")).toBeNull();
     expect(descriptionProblem(one, barred, `${HEAD}No powered boats.`)).toBe(`does not say No public access first: ${HEAD}No powered boats.`);
     for (const a of [first, barred, () => null]) expect(descriptionProblem(one, a, descriptionOf(one, "Open Creek", null, null, a))).toBeNull();
   });

@@ -21,10 +21,11 @@ Source: Dawson's answers on the All findings page, 2026-12-23.
 ## What it does now
 - **The home page's title** is "BC Fishing Regulations Map — Can I Fish This?" (`store-listing/listing.json`, `tools/web-shell.mjs`). The app's name does not
   change. Every water's page already has its own title, which starts with the water's name: "Vedder River fishing regulations, B.C. — Can I Fish This?".
-- **"Boat and motor rules"** lists a water when a sentence of its Boats or Methods rules names a boat or a motor. "1 line (2 while alone in a boat)" under
-  Gear put about 7,000 more on it.
+- **"Boat and motor rules"** lists a water with a rule under Boats, or one under Methods that names a boat or a motor. "1 line (2 while alone in a boat)" under
+  Gear put about 7,000 more on it. A count of lines is no boat rule wherever it stands (Kootenay Lake's main body).
 - **The text for Google** says "Some parts have no public access." after the open days, where some of the water is on such land and not all of it. Not where
   it is under 1% of the only part on such land (Hayward Lake). The build stops when a page leaves it out.
+- **A water nobody may fish on any part** (the Seymour River: one part closed all year, the other all watershed land) says "Closed all year" first.
 - **The old links** /waterbody/100, 300, 400, 500, 600, 700 and 990 open the Fraser, Columbia, Skeena, Nass, Stikine, Taku and Alsek. The generator took
   the three digits for a lake's key; they are the river's watershed group.
 
