@@ -338,6 +338,17 @@ function saidDir(c: RunChange): RunChange["dir"] {
   return kind === "steady" ? "steady" : up ? "rise" : "fall";
 }
 
+/** The run's move in words, small letters, no model and no full stop. `tail`: how its last end holds ("and stays up"). */
+function changeSteps(c: RunChange, today: string, tail: boolean, stops?: Stops): string {
+  const last = c.days.length ? c.days[c.days.length - 1]![0] : undefined;
+  if (c.dir === "rise") return riseWords(c.peak, today, last, tail, stops);
+  if (c.dir === "fall") return fallWords(c.trough, today, last, tail, stops);
+  if (c.dir === "steady") return "little change expected";
+  return dayNumber(c.peak.day) <= dayNumber(c.trough.day)
+    ? `${riseWords({ ...c.peak, back: null }, today, last, false)}, then ${fallWords(c.trough, today, last, tail, stops)}`
+    : `${fallWords({ ...c.trough, back: null }, today, last, false)}, then ${riseWords(c.peak, today, last, tail, stops)}`;
+}
+
 /**
  * ONE MODEL'S EXPECTED CHANGE, as the panel says it, the model named first:
  *   "CLEVER: rises to about 23× today's flow on Mon (very high for the time of year), back down by Tue."
@@ -346,18 +357,22 @@ function saidDir(c: RunChange): RunChange["dir"] {
  * `today` is the reader's calendar day ("YYYY-MM-DD"); the run's days are the Centre's (Pacific).
  */
 export function changeLine(model: string | null, c: RunChange, today: string, stops?: Stops): string {
-  const dir = saidDir(c);
-  const last = c.days.length ? c.days[c.days.length - 1]![0] : undefined;
-  const said = dir === "rise" ? riseWords(c.peak, today, last, true, stops)
-    : dir === "fall" ? fallWords(c.trough, today, last, true, stops)
-    : dir === "both"
-      ? (dayNumber(c.peak.day) <= dayNumber(c.trough.day)
-        ? `${riseWords({ ...c.peak, back: null }, today, last, false)}, then ${fallWords(c.trough, today, last, true, stops)}`
-        : `${fallWords({ ...c.trough, back: null }, today, last, false)}, then ${riseWords(c.peak, today, last, true, stops)}`)
-      : "little change expected";
+  const said = changeSteps({ ...c, dir: saidDir(c) }, today, true, stops);
   // (T367) unnamed: the station's own line, the models behind it said once in the note under it (`changeModelsNote`)
   return model === null ? `${said[0]!.toUpperCase()}${said.slice(1)}.` : `${model}: ${said}.`;
 }
+
+/**
+ * (T1824) THE CHANGE IN ONE SHORT LINE, the model unnamed: "Rises to about 60% more than today's flow by Fri." What it means for the time of
+ * year, how it ends and who says it (`changeLine`, `changeModelsNote`) stand in the fold under it (`CHANGE_MORE`).
+ */
+export function changeBrief(c: RunChange, today: string): string {
+  const plain = ({ percentile: _p, ...e }: ChangeEnd): ChangeEnd => e;
+  const said = changeSteps({ ...c, dir: saidDir(c), peak: plain(c.peak), trough: plain(c.trough) }, today, false);
+  return `${said[0]!.toUpperCase()}${said.slice(1)}.`;
+}
+/** (T1824) the fold under the short line */
+export const CHANGE_MORE = "More about this change";
 
 /** (T367) One model's change in a few words for the note: "rises to 4× (Tue)", "falls to 0.6× (Sun 1 Nov)", "little change". */
 export function changeShort(c: RunChange, today: string): string {

@@ -1,4 +1,4 @@
-import { CHANGE_LOW_WATER, CHANGE_POLICY, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
+import { CHANGE_LOW_WATER, CHANGE_POLICY, changeBrief, changeDay, changeLine, changeModelsNote, changeReachNote, changeSourceLine,
          changeSourceName, changeSparkWords, CONDITIONS_WORDS, ratioShort, type RunChange, type SourceChange } from "@app/core";
 import type { Horizon } from "@app/data";
 
@@ -9,6 +9,8 @@ export interface ChangeRunVM {
   model: string;
   /** "CLEVER: rises to about 23× today's flow on Mon (very high for the time of year), back down by Tue." */
   line: string;
+  /** (T1824) the same in one short line, `line` in the fold under it; absent: `line` is all there is to say */
+  brief?: string;
   /** One model's own line under a combined change (T144): drawn quieter, it is what was joined, not the answer. */
   part: boolean;
 }
@@ -124,7 +126,7 @@ export function changeView(runs: readonly { model: string; change?: RunChange | 
   // (T367) the station's line says what will happen; who says it is the note under it, so it opens on the words
   const lines: ChangeRunVM[] = source
     ? [{ model: changeSourceName(source.models), line: changeSourceLine(source, day, source.models.length < 2),
-         part: false }]
+         brief: changeBrief(source, day), part: false }]
     : said.map((r) => ({ model: r.model, line: changeLine(r.model, r.change, day), part: false }));
   const lead = source ? { model: changeSourceName(source.models), change: source as RunChange }
     : said[0] ? { model: said[0].model, change: said[0].change } : null;

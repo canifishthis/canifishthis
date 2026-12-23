@@ -306,7 +306,12 @@ export function DonorPanel({ palette, value, day, askedAt, at, theme, from, sele
           </Text>
         </View>
         {theme ? <ScaleBar palette={palette} stops={rampOf(theme, vm.scale.ramp)} scale={vm.scale} /> : null}
-        {vm.rank ? vm.rank.map((row) => (
+        {(globalThis as { __opt?: string }).__opt === "B" && horizon === "change" && vm.rank ? <>
+          <Text style={{ ...TYPE.meta, color: palette.ink }}>{`${vm.rank[0]!.value} at its ${vm.rank[0]!.label.toLowerCase()}.`}</Text>
+          <Fold palette={palette} label="More about this change">
+            <Text style={{ ...TYPE.meta, color: palette.ink }}>{vm.sentence}</Text><Text style={{ ...TYPE.meta, color: palette.sub }}>{vm.range}</Text>
+          </Fold></> :
+        vm.rank ? vm.rank.map((row) => (
           <View key={row.label} testID="estimate-rank-row" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE.s2,
                                                                     paddingVertical: SPACE.s1, borderTopWidth: 1, borderTopColor: palette.line }}>
             <Text style={{ ...TYPE.meta, color: palette.sub }}>{row.label}</Text>
