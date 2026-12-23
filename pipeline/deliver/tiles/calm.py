@@ -78,7 +78,7 @@ REGION_WIDE_AREA_KINDS = ("region", "mu_group", "basin")
 #: banner). Every other area (parks, reserves, WMAs, regions, MU groups, watersheds) reaches the answer only through the
 #: rules it binds, already in the signature: measured on the 2026-11-25 atlas, holding every area kept 1,890 runs
 #: (2,602 pieces) the bundle answers exactly like their river.
-ANSWER_AREA_KINDS = ("national_parks", "restricted_land_access", "permit_land_access")
+ANSWER_AREA_KINDS = ("national_parks", "restricted_land_access", "no_access_waters", "permit_land_access")
 
 
 def runs(graph, side: set[str]) -> list[list[str]]:

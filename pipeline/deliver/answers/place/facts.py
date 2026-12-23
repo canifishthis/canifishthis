@@ -57,7 +57,8 @@ WHOLE = 0.95
 #: the catalogue kind -> the fact's area kind (spec: eco_reserve | national_park | provincial_park | wma | no_access |
 #: chilkoot | other)
 AREA_KIND = {"ecological_reserves": "eco_reserve", "national_parks": "national_park", "park": "provincial_park",
-             "wma": "wma", "restricted_land_access": "no_access", "chilkoot_trail": "chilkoot"}
+             "wma": "wma", "restricted_land_access": "no_access",
+             "no_access_waters": "no_access", "chilkoot_trail": "chilkoot"}
 #: the water file's static key, and the tables (the release writes them; `store.release` keeps the static out of the
 #: reassembled regs store, which never held it)
 AREAS_STATIC = "display.areas"

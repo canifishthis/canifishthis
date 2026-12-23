@@ -27,7 +27,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    Creek lists "Rules in Widgeon Valley National Wildlife Area", and Vaseux Lake says it is partly in its area.
 - T1723 (city closures, branch `claude/project-thread-i6bpxt`, after #1181): an ATLAS build first (new lake names and two outlines join only
    there), then the bundle beside live. The binding diff moves only the waters the owner accepted (table in T1723), each to closed all
-   year. Surrey Lake in Region 3 and Mahood Creek do not move. Search finds each new name.
+   year. Surrey Lake in Region 3 and Mahood Creek do not move. Search finds each new name. 21 Mile Creek closes above its new cut only,
+   and Lake Maxwell is grey on the Rules map and its own map, says "No public access" and keeps its motor rule.
 
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).

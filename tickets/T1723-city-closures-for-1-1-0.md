@@ -1,11 +1,11 @@
 # T1723 — City closures the owner says yes to, for 1.1.0
 
 Status: OPEN — the owner said yes to cards 11 to 19; those 13 closures are in the data source, and 21 Mile Creek
-(card 20) down to its drinking water line. Chilliwack's nature areas and Maxwell Lake are next.
+(card 20) down to its drinking water line. Maxwell Lake is in as "No public access". Chilliwack's nature areas wait for his look at the lines.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | the outlines for q-city-20 and 21, then the Mac's atlas build and binding diff before merge |
+| T1723 | City closures the owner says yes to, for 1.1.0 | OPEN | — | his answer on the two maps (q-city-20 and 21), then the Mac's atlas build and binding diff before merge |
 
 Release: next release
 Affects: data
@@ -43,6 +43,10 @@ Lund) and Peach Creek (`blk:360830493`, near Malibu) are other creeks: never use
 - `authority.place` takes `nature_sanctuary`, with the small label "Nature sanctuary" (owner 2026-12-22, his yes to card q-city-18).
 - A drinking-water closure of one lake reads "closes Allen Lake"; only an area takes "the" ("closes the Capilano Water Supply Area").
 
+- Maxwell Lake (wbk 328996527), access and no fishing rule: a `no_access_water` ring in `added_areas.geojson` and the def
+  `no_access_waters`, drawn in the same tile layer and grey as other land the public may not enter. The page's tag is "No public access" and its
+  sentence "All of this water is in Maxwell Lake protected watershed. The public may not go there. A fishing licence does not change this."
+
 ## When he answers
 1. Write his answer below, word for word.
 2. Move only the accepted rows: `entries` to `region-<n>.json`, `lakes` to `added_lakes.geojson` (and its licence line), `names` to
@@ -59,6 +63,7 @@ Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape 
 ## Done when
 - On the Mac: an ATLAS build (new names and outlines join only there), then the bundle beside live. The binding diff moves only the
   accepted waters, each to closed all year. Surrey Lake in Region 3 (wbk 329316073) and Mahood Creek do not move.
+- Lake Maxwell is grey on the Rules map and on its own map, says "No public access", and keeps its electric motor rule; no other water's access moves.
 - Each accepted water is found by name in search and shows who closed it, the words and the link.
 
 ## Owner
@@ -71,4 +76,6 @@ Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape 
 - [ ] 2026-12-22 — Where should it end? Built: at the edge of the Province's drinking water area, 2.7 km above the mouth (card with a map).
 - [x] 2026-12-22 — q-city-9, Maxwell Lake: yes, "No public access". He wrote: "lake maxwell no public access should mean it is coloured grey too."
 - [x] 2026-12-22 — q-city-21, Chilliwack's nature areas: "Yes, once we have the outlines", no note.
-- [x] 2026-12-22 — q-city-22, a note for Nelson: yes, no note.
+- [x] 2026-12-22 — q-city-22, 23, 24, a note for Nelson, Fort St. James and Koocanusa: yes, no note. He sees its look first.
+- [x] 2026-12-22 — q-city-25, Kelowna's swimming areas: "no", so the app says nothing.
+- [x] 2026-12-22 — q-city-26, Osoyoos, Sicamous, Invermere: "a", which is "No fishing at swimming beaches, May 1 to October 1".
