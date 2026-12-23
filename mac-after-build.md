@@ -1,4 +1,4 @@
-# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-23 09:05Z; goes with mac-data-build.md)
+# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-23 10:45Z; goes with mac-data-build.md)
 Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers before they merge.
 
 - #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
@@ -9,3 +9,4 @@ Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers 
 - #1182 the first promote may refuse a cut it used to call made: read each one before any `--accept-unplaced`. "NOT COMPARED" for three lists, once, is expected. With it (T1717) brook trout on gnis:24390, Lower Arrow Lake's tributaries, lose "1 over 50 cm", as the book says. The wider card check
   stopping on any other water is a real finding: keep the message.
 - #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
+- #1271 (T1846), Facts: Quesnel Lake (6.7 m, clear), Keith River coho, Fleming Lake (no "1901"), the Goldstream River near Revelstoke (no salmon). Needs the run timing step on the steps page.
