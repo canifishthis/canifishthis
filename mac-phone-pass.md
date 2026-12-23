@@ -1,4 +1,4 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 08:55Z; section D of mac-ready.md)
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 09:10Z; section D of mac-ready.md)
 Blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
@@ -35,6 +35,10 @@ A failed line becomes a new ticket.
      date set to January 2, 2027: a lake that closes January 1 says "Today, Jan 2" and Closed from the start.
    - After the data build, #1181 (T1722): Widgeon Creek shows the list "Rules in Widgeon Valley National Wildlife Area"; Vaseux Lake says it
      is partly in the area. #1233 (T1723): Osoyoos Lake lists "at swimming beaches, May 1 to October 1" under "Where you can't fish", also in winter.
+   - #1262 (T1762, T1763), once merged: on a phone with little free space, start an update: the line under More says how much space is needed. Close the app while a map update is
+     coming and open it again: the "Regulations data" download does not come a second time.
+   - T1764 and T1761 (a second PR, after #1194): new install on Android 13 or later: More, Notifications says "The phone will ask you to allow notifications when you turn one on."
+     before anything is turned on. The test bed's push-absent (Android) and push (iPhone) scenarios press the new question.
    - After the data build, #1224 (T1800 to T1803; tickets/T1800-files/mac-checks.md in that PR): the amber striped Rubble Creek area with its name; amber warnings on Daisy Lake,
      Cheakamus River, Bleeker Lake and Pinchi Lake; the red part of Seton, Morice and Prudhomme lakes on closed days.
    - Settings: #1196 Colour-blind stays after a restart.
