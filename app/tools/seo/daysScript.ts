@@ -1,8 +1,6 @@
 /** (T1739) What a water page's own later days (days.ts) need in the browser: the styles and the lines that pick the reader's day. */
-import { bcOffsetHours, fmtDay } from "@app/core";
+import { bcOffsetHours, fmtDay, STILL_PAGE_WORDS } from "@app/core";
 
-/** NEW WORDS (T1739, a proposal until Dawson agrees): shown while the app looks up a day the page cannot speak for */
-export const CHECKING = "Checking today’s rules";
 /** the months as the app writes a day ("Jan 3") */
 const MONTHS = Array.from({ length: 12 }, (_, i) => fmtDay({ month: i + 1, day: 1 }).split(" ")[0]!);
 /** the start of the day's mark on a year bar (ui-native YearStrip `Tick`), its place in percent after it */
@@ -27,4 +25,4 @@ export const DAYS_SCRIPT = `{const p=document.getElementById("prerender"),b=docu
   `const a=s(j.day),y=s(t),w=document.createTreeWalker(p,4);for(let n;n=w.nextNode();){const x=n.nodeValue;if(x==="As of "+a)n.nodeValue="Today, "+y;else if(n.parentElement.closest("[data-testid=regs-date]")){if(x==="As of")n.nodeValue="Today";else if(x===a)n.nodeValue=y}}` +
   `for(const e of p.querySelectorAll('[aria-label^="As of "]')){const x=e.getAttribute("aria-label");if(x.startsWith("As of "+a+","))e.setAttribute("aria-label","Today "+y+x.slice(6+a.length))}` +
   `}catch(e){if(e)console.error("still page:",e);p.setAttribute("data-old","");for(const x of p.querySelectorAll("[data-testid=regs-scroll],[data-testid=water-map-parts-list]")){` +
-  `const q=document.createElement("p");q.className="old-day";q.setAttribute("role","status");q.textContent=${JSON.stringify(CHECKING)};x.prepend(q)}}}`;
+  `const q=document.createElement("p");q.className="old-day";q.setAttribute("role","status");q.textContent=${JSON.stringify(STILL_PAGE_WORDS.today)};x.prepend(q)}}}`;
