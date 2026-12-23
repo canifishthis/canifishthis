@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 03:20Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 03:35Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -7,8 +7,9 @@ pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600
 ## A. The bigger 1.1.0 (Dawson picked "All fixes, stocking next"; plan: tickets/T1606-files/plan-1-1-0.md, #1215; its dates are a working plan, not deadlines: Dawson, "dont worry about dates it will work out". Fixed: only Dec 31 and Jan 1 in part F)
 1. The small 1.1.0 is STOPPED: no `release --final 1.1.0`, no new rc from release/1.1.0 as it is, nothing pushed onto that branch, build 63 to
    no store. Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag. Ask Dawson before you start the part after the cutoff.
-2. Before the cutoff (planned about Sat Dec 26): part B, all of it, then STOP and ask Dawson. Then the data build (C, about Sun Dec 27).
-3. After it and the data PRs: merge main into release/1.1.0 as in part 2 of the plan, new What's new bullets, then rc.2.
+2. Before the cutoff (planned about Sat Dec 26): part B, all of it, then STOP and ask Dawson. The data build (C) has no fixed day.
+3. Proposal, not Dawson's word yet: rc.2 goes to staging after the cutoff WITHOUT the data build (merge main into release/1.1.0 as in part 2 of the
+   plan, new What's new bullets), and the data comes in rc.3. The website for January 1 does not wait for the data.
 4. Only if v1.0.0's website is rebuilt on January 1: check the finished build for pages without rules. This must print nothing:
    `find app/dist/seo-prod/water -name index.html.gz -exec sh -c 'gunzip -c "$1" | grep -c "data-testid=\"regs-scroll\"" >/dev/null || echo "$1"' _ {} \;`
 5. On rc.2, still owed: T733 two quiet runs; T1506 result into its ticket; T1594 on iOS; the old-app gate; phone shots (T1206, T1611,
@@ -28,7 +29,7 @@ WAITS ON THE CLOUD, not a Mac job now: #1136 Reports tab (T558). Staging's list 
 one by one). When a fix is pushed, this page says so. New since 12-22 6:24 PM for before the build: nothing else (#1224 is in C, looks in D).
 
 ## C. The one data build (for 1.1.0)
-All of it is on its own page: `git show origin/notes:mac-data-build.md`. Nothing there can be done before the cutoff.
+All of it is on its own page: `git show origin/notes:mac-data-build.md`. It starts only when that page says all three late pieces are ready.
 ## D. Release pass on a phone (blocks no merge, not before the build): its own page: `git show origin/notes:mac-phone-pass.md`.
 
 ## E. No hurry, after the data build
