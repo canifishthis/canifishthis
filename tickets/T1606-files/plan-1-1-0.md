@@ -103,6 +103,12 @@ with the 1.1.0 website: nothing can ship a website change alone yet (`T1493-file
   make it the day before. It also has the empty-page bug: run the check in part A, step 4 of `mac-ready.md`; it must print nothing.
 - Claude builds and rehearses, the owner deploys (A7): release-by-hand.md Step 7, item 6.
 
+**The feeds worker goes to production by December 31 in every case**, also if 1.1.0 is late. Without #1202 (T1699) in it, the monthly
+forecast score on January 1 compares nothing and says all is well. One deploy carries every merged worker change (the list is part F of
+`mac-ready.md`), so #1202 merges before the cutoff. Staging first, with that list's checks: rc.2's workflow deploys the staging worker.
+Then the owner runs `CONFIRM_PROD=bc-fishing-feeds deploy/prod/feeds.sh`, from `v1.1.0`, or from a green main if there is no final tag
+by December 31 (then `deploy/staging/feeds.sh` from that same commit first). The phones in the stores are 1.0.0: check they still read its feeds.
+
 ## 5. After `v1.1.0`
 Merge `release/1.1.0` back into main by PR, then #1209. Every ticket that shipped closes. 1.2.0 starts: stocked lakes and the audits.
 At the cutoff, set `Release:` on tickets that came in with late PRs: `this release` if the fix is in, `next release` if it is not.
