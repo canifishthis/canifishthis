@@ -89,6 +89,7 @@
   "pipeline/tests/test_gradle_watch.py",
   "pipeline/tests/test_guide_cases_clean.py",
   "pipeline/tests/test_guide_examples.py",
+  "pipeline/tests/test_inherited_check.py",
   "pipeline/tests/test_inseason_publish.py",
   "pipeline/tests/test_java_home.py",
   "pipeline/tests/test_licence_records.py",

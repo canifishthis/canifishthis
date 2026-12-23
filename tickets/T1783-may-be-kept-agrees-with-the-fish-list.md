@@ -28,7 +28,11 @@ PR 1175 (T1658) took out the closed days. This takes out the days of release, fi
 - The gate `answers.inherited_check`, inside the card gate: it reads each line's words back into fish and days and holds them against the
   fish list, for every water and every day. A conflict, or words it cannot read, stops the data build. The stamp counts the lines read.
 
+- Not covered on purpose: a fish that must be released by its size or by a share of 0 (22 of 32,268 fish and part pairs on staging, none
+  with such a line). If a later book gives one a line, the gate stops the build and names it.
+
 ## Checked
+A second reviewer (W69) held the new days against every stored answer: no wrong line, and no fish or day that may be kept is dropped.
 On the staging release's stored answers (19,797 waters, 87 lines on the pages): the gate finds 46 conflicts in today's lines, those T1658
 mends among them. With this fix's lines, remade from the same stored verdicts, it finds none. No data build was run.
 

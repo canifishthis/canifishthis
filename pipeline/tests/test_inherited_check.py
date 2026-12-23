@@ -4,11 +4,15 @@ owner, 2026-12-22: "also this should be something a test would catch conflicts i
 """
 from __future__ import annotations
 
+import json
+
 import pytest
 
+from pipeline.deliver.answers import card_check as CC
 from pipeline.deliver.answers import inherited_check as IC
 from pipeline.deliver.answers.common import cap, lc_names, _closed_groups, _species
 from pipeline.deliver.calendar import day_of
+from pipeline.tests import mini_chain
 
 NOV, APR = int(day_of((11, 1))), int(day_of((4, 1)))
 WINTER = ": the Lardeau River’s exemption from the trout and char winter release covers its tributaries."
@@ -110,3 +114,58 @@ def test_days_are_read_as_the_writer_says_them():
 def test_the_floor_counts_every_line_of_the_file():
     wire = {"sections": {"display": {"at": [[0, 1, 0], [1]], "frames": [{"inherited": [{}, {}]}, {"status": "own"}]}}}
     assert IC.lines_of(wire) == 4
+    assert IC.lines_of({"about": {}}) is None
+
+
+def test_a_gear_line_is_never_a_way_past_the_gate():
+    says = "No rainbow trout may be released: …"
+    assert _check(says, ALL_KEPT)[1] == [f"the inherited line {says!r} cannot be read"]
+
+
+# ---- the wiring: the mini chain's own answers, one line put into the shipped bytes ------------------------------
+
+@pytest.fixture(scope="module")
+def chain(tmp_path_factory):
+    return mini_chain.deliver(tmp_path_factory)
+
+
+def _shipped(chain, tmp_path, says=None):
+    """`check_shipped` over the mini world's answers file, with `says` put on every freshwater page (None: as built)."""
+    wire = json.loads((chain / "ui-rules-answers.json").read_bytes())
+    if says:
+        for f in wire["sections"]["display"]["frames"]:
+            if f["status"] != "tidal":
+                f["inherited"] = [{"says": says, "by": 0, "lifts": [1], "caution": None}]
+    ans = tmp_path / "ui-rules-answers.json"
+    ans.write_text(json.dumps(wire), encoding="utf-8")
+    return CC.check_shipped(str(chain / "bundle.sqlite"), chain, ans, dates=[(7, 1)], log=lambda *_: None), IC.lines_of(wire)
+
+
+def test_a_conflict_in_the_shipped_file_is_a_problem_of_the_card_gate(chain, tmp_path):
+    got, _n = _shipped(chain, tmp_path)
+    assert got["problems"] == []
+    says = "Sturgeon and white sturgeon may be kept all year: …"
+    got, lines = _shipped(chain, tmp_path, says)
+    assert got["inherited_lines"] == lines > 0
+    assert any(f"the inherited line {says!r} cannot be read" in p for p in got["problems"])
+    says = "White sturgeon may be kept all year: …"
+    got, _n = _shipped(chain, tmp_path, says)
+    assert any(f"the inherited line {says!r} says WSG may be kept, but the page's answer is release or closed on all year" in p
+               for p in got["problems"]), got["problems"][:3]
+    assert CC.stamp_of(got)["card_check"]["problems"] == len(got["problems"]) > 0
+
+
+def test_the_display_section_hands_the_steelhead_answer_on(chain, monkeypatch):
+    """`section_prepare` -> `inherited_here`: whether steelhead rules apply is the rule key's own."""
+    from pipeline.deliver.answers.answers import Context
+    from pipeline.deliver.answers.common import load_export
+    from pipeline.deliver.answers.display import section as SEC
+    data, _guide = load_export(chain)
+    ctx = Context(str(chain / "bundle.sqlite"), {r: i for i, r in enumerate(data["rule_ids"])},
+                  verdicts=str(chain / "verdicts.sqlite"))
+    seen = []
+    monkeypatch.setattr(SEC, "inherited_here", lambda c, k, r, walked, bound, steelhead_rules: seen.append(steelhead_rules))
+    for scope in ctx.B.key_ix:
+        seen.clear()
+        SEC.section_prepare(scope, ctx)
+        assert set(seen) == {scope.steelhead_rules}

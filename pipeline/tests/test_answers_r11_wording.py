@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import copy
 
+import pytest
+
 from pipeline.deliver.answers import card_check as CC
 from pipeline.deliver.answers import display as D
 from pipeline.deliver.answers import gear as G
@@ -311,7 +313,43 @@ def test_t1783_the_other_fish_stay_and_are_named():
     # fish with other days: a clause of their own
     winter = set(range(_day(11, 1), 367))
     off = {f: ever for f in ("GB", "DV", "LT", "EB", "ST")}
-    assert line({**off, "CT": winter}) == KEEP.format("Rainbow trout may be kept Nov 1–Mar 31; Cutthroat trout may be kept Jan 1–Mar 31")
+    assert line({**off, "CT": winter}) == KEEP.format("Rainbow trout may be kept Nov 1–Mar 31; cutthroat trout may be kept Jan 1–Mar 31")
+
+
+def test_t1783_a_quota_is_no_gate_and_one_open_moment_keeps_the_day():
+    from pipeline.deliver.answers.display.section import no_keep_days
+    from pipeline.deliver.verdicts.project import SPEAKS
+    quota = {**RULES, "a::release": {"family": "quota", "type": "retention_limit", "take": 2}}
+    says = {(1, "DV"): ((BAN, SPEAKS, None, None, ()),)}
+    st = _store([[(1, 1)]], verdicts=says)
+    st.rule_ids = IDS
+    assert no_keep_days(st, 0, RULES)("DV") == set(range(1, 367)) and no_keep_days(st, 0, quota)("DV") == set()
+    night = _store([[(1, 0)], [(1, 1)]], verdicts=says)               # released at night only
+    night.rule_ids = IDS
+    assert no_keep_days(night, 0, RULES)("DV") == set()
+
+
+@pytest.mark.parametrize("steelhead_rules", [False, True])
+def test_t1783_the_walked_lift_is_said_with_the_days_and_the_fish_of_this_water(steelhead_rules):
+    """`inherited_here` end to end: the Lardeau's lift of the winter release, on a stream where bull trout is released."""
+    from types import SimpleNamespace as NS
+    from pipeline.deliver import types as T
+    from pipeline.deliver.answers.display.section import inherited_here
+    from pipeline.deliver.verdicts.project import SPEAKS
+    lardeau = "r4:lardeau_river@4-29::lardeau_river.r1"
+    x = {**D._fx(DOC["rules"][DUNCAN]), "entry_name": "Lardeau River", "species": ["TROUT_CHAR"], "fields": {}}
+    by_id = {lardeau: x, WINTER: {**D._fx(DOC["rules"][WINTER]), "entry_name": "Every stream in Region 4"}, **RULES}
+    ids = [lardeau, WINTER, "a::release"]
+    lifted = (1, T.code(T.RuleState.lifted), T.code(T.LossReason.lifted), 0, ())
+    fish = ("RB", "CT", "GB", "DV", "LT", "EB", "ST")
+    st = _store([[(1, 0)]], verdicts={(0, f): (lifted, (2, SPEAKS, None, None, ())) if f == "DV" else (lifted,) for f in fish})
+    st.rule_ids, st.fish = ids, lambda k: fish
+    got = inherited_here(NS(store=st, by_id=by_id, rule_index={r: i for i, r in enumerate(ids)}, B=None), 0, 0, {lardeau},
+                         steelhead_rules=steelhead_rules)
+    names = "Rainbow trout, steelhead, cutthroat" if steelhead_rules else "Rainbow trout, cutthroat"
+    assert got == [{"says": f"{names} trout, brown trout, lake trout and brook trout may be kept Nov 1–Mar 31: the Lardeau "
+                            "River’s exemption from the trout and char winter release covers its tributaries.",
+                    "by": 0, "lifts": [1], "caution": None}]
 
 
 def test_t1783_steelhead_is_not_named_where_no_steelhead_rule_applies():

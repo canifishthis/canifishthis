@@ -1125,7 +1125,9 @@ def stamp_problems(answers, raw: bytes) -> List[str]:
     # T1783: the inherited lines read are at least those of these bytes
     from pipeline.deliver.answers.inherited_check import lines_of
     lines, read = lines_of(wire), st.get("inherited_checked")
-    if not isinstance(read, int) or read < lines:
+    if lines is None:
+        out.append(f"{Path(answers).name} holds no display section")
+    elif not isinstance(read, int) or read < lines:
         out.append(f"{p}: the gate read {read} inherited lines; the answers hold {lines} (the floor)")
     want = trout_cells(wire)
     tc = st.get("trout_check")

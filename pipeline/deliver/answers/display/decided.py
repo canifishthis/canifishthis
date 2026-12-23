@@ -115,7 +115,7 @@ def _kept_words(codes: Sequence[str], days: set, no_keep: Optional[Callable[[str
     """(T1783) "Trout and char may be kept Nov 1–Mar 31", without the fish and the days of `no_keep(fish)` (the days it is
     closed or must be released here; None: the page asks nothing about this fish here, and it is not named): the fish left
     are named one by one, fish with other days in a clause of their own; None: no fish may be kept on any day."""
-    from pipeline.deliver.answers.common import expand, lc_names
+    from pipeline.deliver.answers.common import expand, lc, lc_names
     from pipeline.deliver.calendar import LEAP
     if no_keep is None:
         return f"{cap(lc_names(codes))} may be kept {_days_txt(days)}"
@@ -127,7 +127,7 @@ def _kept_words(codes: Sequence[str], days: set, no_keep: Optional[Callable[[str
             by_days.setdefault(left, []).append(f)
     said = [f"{cap(lc_names(codes if len(fs) == len(gone) else fs))} may be kept {_days_txt(set(left))}"
             for left, fs in by_days.items()]
-    return "; ".join(said) or None
+    return "; ".join([*said[:1], *(lc(s) for s in said[1:])]) or None
 
 
 def inherited_line(lifter: str, lifted: Sequence[str], doc: dict,

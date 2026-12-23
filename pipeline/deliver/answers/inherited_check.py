@@ -19,13 +19,13 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
-from pipeline.deliver.answers.common import MONTHS, _closed_groups, _species, expand, lc, sp_name
+from pipeline.deliver.answers.common import MONTHS, _closed_groups, _species, cap, expand, lc, sp_name
 from pipeline.deliver.calendar import DAYS, LEAP, day_of
 
 _KEPT = re.compile(r"^(?P<fish>.+) may be kept (?P<days>.+)$")
 _OPEN_FOR = re.compile(r"^Open for (?P<fish>.+?) (?P<days>all year|(?:" + "|".join(MONTHS) + r") \d.*)$")
 _OPEN = re.compile(r"^Open (?P<days>.+)$")
-_GEAR = re.compile(r"^No .+$")
+_GEAR = re.compile(r"^No (?!.*\bmay be\b).+$")
 _DAY = re.compile(r"^(?P<m>" + "|".join(MONTHS) + r") (?P<d>\d+)(?:–(?:(?P<m2>" + "|".join(MONTHS) + r") )?(?P<d2>\d+))?$")
 
 
@@ -76,6 +76,7 @@ def read_line(says: str, names) -> Optional[List[Tuple[str, Tuple[Named, ...], S
         return [("gear", (), set())]
     out = []
     for clause in lead.split("; "):
+        clause = cap(clause)
         m = _KEPT.match(clause) or _OPEN_FOR.match(clause) or _OPEN.match(clause)
         if m is None:
             return None
@@ -122,7 +123,7 @@ def check_key(starts: Sequence[int], display: Sequence[dict], rows: Sequence[dic
         for what, fish, days in claims:
             no = {"release", "closed"} if what == "kept" else {"closed"}
             for S, alone in fish or ((None, False),) if what != "gear" else ():
-                if alone and not any(shows(i, S) for i in range(len(rows))):
+                if what == "kept" and alone and not any(shows(i, S) for i in range(len(rows))):
                     probs.append(f"the inherited line {says!r} names {S}, which the page's fish list does not have")
                     continue
                 bad = set()
@@ -155,9 +156,11 @@ def check_model(model, keys=None) -> dict:
     return {"lines": lines, "problems": probs}
 
 
-def lines_of(wire: dict) -> int:
+def lines_of(wire: dict) -> Optional[int]:
     """The inherited lines an answers file holds, counted from its bytes — the floor the stamp must reach (a proof that
-    silently checks nothing fails)."""
-    sec = wire["sections"]["display"]
+    silently checks nothing fails). None: the file holds no display section."""
+    sec = (wire.get("sections") or {}).get("display")
+    if sec is None:
+        return None
     per = [len(f.get("inherited") or ()) for f in sec["frames"]]
     return sum(per[a] for at in sec["at"] for a in at)
