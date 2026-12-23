@@ -332,7 +332,7 @@ type SalmonLoader = Pick<ReleaseLoader, "salmon"> & Partial<Pick<ReleaseLoader, 
  * core (`salmonCard`). Null where the release ships no salmon. A water DFO does not list reads "Salmon — closed".
  */
 export async function salmonCardFor(loader: SalmonLoader, store: Pick<RegsStore, "navRows">,
-                                    page: SalmonPage, on: Date): Promise<SalmonCardLiveVM | null> {
+                                    page: SalmonPage, on: Date, today: Date): Promise<SalmonCardLiveVM | null> {
   // only the page's own region's salmon slice (owner 2026-10-28); a page with no key reads them all
   const regions = page.akey != null && loader.regionsOf ? await loader.regionsOf(page.akey) : [];
   const f = await loader.salmon(regions.length ? regions : undefined);
@@ -343,7 +343,7 @@ export async function salmonCardFor(loader: SalmonLoader, store: Pick<RegsStore,
   // silently missing its gear rules
   const m = loader.method ? await loader.method().catch(offlineAs(null)) : null;
   const gear = openProbe.work("salmon gear", () => (m ? [...new Set(sids.map((sid) => methodClassOn(m, sid, on)))] : []));
-  return openProbe.work("salmon card", () => salmonCardLive(f, { sids, item: page.subject.kind === "part" ? page.subject.item : null, gear }, on));
+  return openProbe.work("salmon card", () => salmonCardLive(f, { sids, item: page.subject.kind === "part" ? page.subject.item : null, gear }, on, today));
 }
 
 export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore, "navRows"> | null,
@@ -353,12 +353,13 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
   const asks = !!loader && !!store && !!page;
   const today = useBcToday();             // (T551) no day picked = today, which rolls over at midnight
   const on = mapDay ?? today;
-  const dayKey = `${on.getFullYear()}-${on.getMonth() + 1}-${on.getDate()}`;
+  // (T1670) a picked day the clock then reaches is "today" in the card's words: another card
+  const dayKey = `${on.getFullYear()}-${on.getMonth() + 1}-${on.getDate()}${sameDate(on, today) ? "" : ":picked"}`;
   // (owner 2026-10-29) a DFO feed the update service took redraws the open page's card in place: a refresh
   const dfo = useFeedVersion("dfo");
   const key = `salmon:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(page?.subject ?? null)}:`
     + `${page?.akey ?? ""}:${dayKey}` + (retry ? `:r${retry}` : "");
-  const card = useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on) : null), `${key}#${dfo}`, asks, key);
+  const card = useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on, today) : null), `${key}#${dfo}`, asks, key);
   const units = useUnits();   // (T1458) the card's size limits, as the page's: "50 cm (19.7 in)" under Imperial
   return useMemo(() => (units === "metric" || !card.value ? card : { ...card, value: imperialDeep(card.value, units) } as typeof card), [card, units]);
 }

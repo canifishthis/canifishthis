@@ -30,6 +30,15 @@ describe("T1465: the web's feed gate and boot gate", () => {
     expect(src).toMatch(/\.\.\.bootGate\(APP_VERSION, WEB \? null : DATA_FETCH\)/);
     expect(src).not.toContain("EXPO_PUBLIC_RELEASE_GATE");
   });
+  it("(T1698) a tapped flow alert hands its gauge on, not only its water", () => {
+    const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
+    expect(src).toContain('if (d.kind === "gauge") setOpenRequest(tapRequest(d, nextAsk()));');
+  });
+  it("(T1692) the update checks are given up in time, so a check that hangs never stops the next ones", () => {
+    const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
+    expect(src).toContain("const CHECK_FETCH = timedFetch(DATA_FETCH);");
+    expect(src).toMatch(/createUpdateService\(\{[^}]*?\bfetch: CHECK_FETCH,/s);
+  });
   it("the web's boot screen for a too-old app says the reload words and reloads the page", () => {
     const src = readFileSync(resolve(process.cwd(), "apps/mobile/src/App.tsx"), "utf8");
     expect(src).toMatch(/WEB && tooOld \? \(\s*<ErrorState[^>]*message=\{WEB_RELOAD_WORDS\.line\}\s*onRetry=\{reloadPage\}\s*retryLabel=\{WEB_RELOAD_WORDS\.button\}/);

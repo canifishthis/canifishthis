@@ -62,7 +62,7 @@ describe("useMapModes", () => {
     r.rerender({ ...base, groups: { water: true } });
     expect(r.result.current.activeGroups).toBe(first);
     r.rerender({ ...base, groups: { water: false } });
-    expect(r.result.current.activeGroups).toEqual({ water: false });
+    expect(r.result.current.activeGroups).toEqual({ water: false, depth: false });
   });
 
   it("losing the imagery moves only the ground: the same `modes` and `activeGroups`, the drawn map, the reason", () => {

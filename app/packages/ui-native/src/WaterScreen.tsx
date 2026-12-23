@@ -182,7 +182,7 @@ function WaterScreenBody({ source, item, palette, onBack, onRetry,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs and the day
     [inputs.value, d.today.month, d.today.day]);
   // (T670 G5) the open day's Licence tab, for a day game fish are closed and salmon is not (core `licenceTabFor`)
-  const licenceAnyway = useMemo(() => (inputs.value ? licenceIfFished(inputs.value, who) : null),
+  const licenceAnyway = useMemo(() => (inputs.value ? licenceIfFished(inputs.value, who, d.today) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs, the day and the angler
     [inputs.value, d.today.month, d.today.day, who]);
   // THE SHOWN PAGE: (T796 A6) a DFO "Finfish closure" on the page's stretch that day closes the whole page, trout included

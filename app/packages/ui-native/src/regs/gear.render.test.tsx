@@ -86,7 +86,7 @@ describe("<GearTab> other states", () => {
     expect(domLines(mode)).toEqual(["Fly fishing only ⓘ", "Next Jul 1–Apr 30: one hook, lure or fly and weight on the line up to 1 kg (2.2 lb)"]);
     fireEvent.click(within(mode).getByText("ⓘ"));
     expect(sheets).toEqual(["gl:fly_fishing"]);
-    expect(domLines(screen.getByTestId("gear-bait"))).toContain("No natural bait May 1–31 · applies today ⓘ");
+    expect(domLines(screen.getByTestId("gear-bait"))).toContain("No natural bait May 1–31 · applies on May 15 ⓘ");
     expect(within(screen.getByTestId("gear-line-weight")).queryByTestId("regs-src")).toBeNull();
   });
 

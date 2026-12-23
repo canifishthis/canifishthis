@@ -34,6 +34,10 @@ export interface PartModel {
   /** the presenter's strip words ("Open today", "Closed", ...) or its banner's headline */
   readonly today: string;
   readonly sections: readonly Section[];
+  /** (T1705) the part's answer key, and the regions (1-8) that key is for: a region's lists and year bar read only the parts
+   *  that lie in it. Not in the water's content hash. */
+  readonly akey: number;
+  readonly regions: readonly number[];
 }
 export type WaterStatus = Status | "mixed";
 export interface Neighbour { readonly id: string; readonly name: string; readonly how: "flows-into" | "continues-as" | "continues-from" }
@@ -123,7 +127,7 @@ export function troutWords(t: TroutVM): (Item | null)[] {
 }
 
 /** The sections of one part's page: what the Regulations page says on its Keep, Gear, Methods and Licence tabs. */
-function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
+export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   const k = page.keep, out: Section[] = [];
   const put = (title: string, xs: readonly (Item | null)[]) => { const it = items(xs); if (it.length) out.push({ title, items: it }); };
   put(page.status === "closed" || page.status === "tidal" ? "Why it is closed" : "Closures", bannerItems(k.banner));
@@ -214,8 +218,8 @@ function yearOf(page: RegsPage): PartModel["year"] {
   return out;
 }
 
-/** One part's model on `day`. */
-export function partModel(page: RegsPage): PartModel {
+/** One part's model on `day`: what its page says (the part's key and its regions come from the store, `waterModel`). */
+export function partModel(page: RegsPage): Omit<PartModel, "akey" | "regions"> {
   const { sheet: _sheet, ...bare } = page;
   const strip = page.keep.strip?.line.map((l) => l.text).join(" ") ?? "";
   const banner = page.keep.banner;
@@ -326,9 +330,10 @@ export async function waterModel(store: RegsStore, ord: number, on: BuildDay): P
   for (const p of live) {
     const page = await appPage(store, it.id, p.partIx, on);
     if (page.status === "outside") continue;
-    models.push(partModel(page));
+    const own = await regionsOf(store, [p.akey!]);
+    models.push({ ...partModel(page), akey: p.akey!, regions: own });
     const g = nav.geo.find((x) => x.partIx === p.partIx);
-    if (g) at.push({ mid: [g.mid[0], g.mid[1]], regions: await regionsOf(store, [p.akey!]) });
+    if (g) at.push({ mid: [g.mid[0], g.mid[1]], regions: own });
   }
   if (!models.length) return null;
   const r = rollup(models);
