@@ -1,5 +1,5 @@
 // T225: the Python semantics the gauge port leans on (src/gauges/py.ts), against vectors computed by the repo's
-// Python (3.13) — round(x, n), sum() (Neumaier since 3.12), repr(float), change.coded (math.erf).
+// Python (3.13) — round(x, n), sum() (Neumaier since 3.12), repr(float), `coded` (math.erf).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { coded } from "../src/gauges/change";
@@ -13,12 +13,10 @@ describe("(T556) a parity suite without the repo's Python fails, it never skips"
     expect(() => needPython("/no/such/venv/bin/python")).toThrow(/\/no\/such\/venv\/bin\/python is missing: this suite compares the worker with the Python reference and never skips\. Make it at the repo root: python3 -m venv \.venv/);
     expect(needPython()).toBe(PY);
   });
-  it("the three Python-backed suites ask for it before they run, and none carries a skip", () => {
-    for (const f of ["gauges.parity.test.ts", "gauges.skill.test.ts", "dfo.wording.test.ts"]) {
-      const src = readFileSync(new URL(`./${f}`, import.meta.url), "utf-8");
-      expect(src, f).toMatch(/beforeAll\(\(\) => void needPython\(\)\)/);
-      expect(src, f).not.toMatch(/skipIf|\.skip\b|runIf/);
-    }
+  it("the Python-backed suite asks for it before it runs, and carries no skip", () => {
+    const src = readFileSync(new URL("./dfo.wording.test.ts", import.meta.url), "utf-8");
+    expect(src).toMatch(/beforeAll\(\(\) => void needPython\(\)\)/);
+    expect(src).not.toMatch(/skipIf|\.skip|runIf/);
   });
 });
 

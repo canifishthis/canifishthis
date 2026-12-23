@@ -84,7 +84,7 @@ AREAS: dict[str, list[str]] = {
             "pipeline/tests/test_answers_26.py",
             "pipeline/deliver/tiles/basemap.py", "pipeline/deliver/tiles/basemap_grid.py", "pipeline/deliver/tiles/ladder.py", "pipeline/deliver/tiles/layers.py",
             "pipeline/deliver/tiles/tile-contract.json", "pipeline/gauges/consume/panel.py",
-            "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/publish.py", "scripts/test-full.sh",
+            "pipeline/gauges/feed/climatology.py", "pipeline/gauges/feed/policy.py", "scripts/test-full.sh",
             ".githooks/commit-msg",
             *_SHARED],
     "feeds-worker": ["app/workers/feeds/**", "app/packages/core/**", "app/tools/test-tmp.ts", "app/package.json",

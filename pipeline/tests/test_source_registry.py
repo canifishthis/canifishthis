@@ -214,8 +214,7 @@ def test_the_releases_dated_sources_are_the_registrys():
 
 
 def test_the_forecast_words_are_typed_once_in_python():
-    from pipeline.gauges.feed.forecast import ATTRIBUTION
-    assert ATTRIBUTION == R.CREDITS["forecast"].wording == R.FORECAST_WORDS
+    assert R.CREDITS["forecast"].wording == R.FORECAST_WORDS
 
 
 def test_notice_and_the_odbl_page_are_generated():

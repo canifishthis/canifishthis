@@ -1,7 +1,6 @@
 /**
  * T52 — the Change view's words, whole (AGENTS 33), on the runs the feed carried 2026-10-22T22:28:51Z
- * (`pipeline/tests/fixtures/gauge_feed/forecast_change/`, the numbers `pipeline/tests/test_forecast_change.py` pins on the
- * publisher's side). Today is Thu 22 Oct 2026.
+ * (the same runs are among the publisher's saved answers, app/workers/feeds/test/gauges.saved.test.ts). Today is Thu 22 Oct 2026.
  */
 import { describe, expect, it } from "vitest";
 import { runOffered } from "./change";
@@ -141,7 +140,7 @@ describe("the pieces", () => {
   });
 
   it("decodes what the publisher coded (Φ(log2 r / 2)), both ways", () => {
-    // the publisher's own codes (test_forecast_change.py): 1x 0.5, 2x 0.691462, half 0.308538, 4x 0.841345
+    // the publisher's own codes: 1x 0.5, 2x 0.691462, half 0.308538, 4x 0.841345
     expect([0.5, 0.691462, 0.308538, 0.841345].map(changeRatio)).toEqual(
       [1, 2, 0.5, 4].map((r) => expect.closeTo(r, 4)));
     // 08HA003's index row: discharge 0.9879 is its 22.79x, decoded within the code's 4 decimals

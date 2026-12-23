@@ -1,12 +1,11 @@
-// T178 port of the SCORING half of pipeline/gauges/feed/skill.py (`band`, `cases`, `_stats`, `score`, `verdict`,
-// `feed_observed`, `clim_ranks`): the worker scores CLEVER vs COFFEE on the run archive skill.ts appends, once a month,
-// and REPORTS the verdict (status + the outbox). It never applies it: FLOOD_WEIGHTS (Python's change.py, generated into
+// T178: THE MODEL SCORE. The worker scores CLEVER vs COFFEE on the run archive skill.ts appends, once a month,
+// and REPORTS the verdict (status + the outbox). It never applies it: FLOOD_WEIGHTS (pipeline/gauges/feed/policy.py, generated into
 // src/gauges/policy.generated.ts) move only in a reviewed change (owner 2026-11-04) — a weight that moved on its own would change every
 // forecast without anyone seeing why.
 //
-// THE WINDOW (the one difference from the CLI, which scores the whole archive): ONE archive month, the one that just
+// THE WINDOW: ONE archive month, the one that just
 // closed — `runs/<YYYY-MM>.jsonl` plus any of that month's day files / parts still in runs/state.json, concatenated in
-// key order (= Python's month file). Bounded on purpose (CPU, owner 2026-11-04: the worker uses ~9 % of the plan): a
+// key order. Bounded on purpose (CPU, owner 2026-11-04: the worker uses ~9 % of the plan): a
 // month holds ~22 weekday issue days, past the verdict's MIN_ISSUE_DAYS, and the station files' `daily` record (this
 // calendar year, plus last December through January) still holds that month's observations on the 1st.
 import type { Store } from "../io";
@@ -17,7 +16,7 @@ import type { RunsState } from "./skill";
 import { RUNS_STATE } from "./skill";
 import { addDays, centreWall, dayMs, dayOf, HOUR, instant } from "./time";
 
-// (T557 item 2) skill.py's constants, generated (pipeline.tools.emit.gauge_policy), never typed here.
+// (T557 item 2) policy.py's constants, generated (pipeline.tools.emit.gauge_policy), never typed here.
 import { HIGH, LEADS, LOW, MIN_ISSUE_DAYS, MIN_PAIRS } from "./policy.generated";
 export { HIGH, LEADS, LOW, MIN_ISSUE_DAYS, MIN_PAIRS };
 
@@ -272,7 +271,7 @@ export function skillText(s: SkillReport): string {
   lines.push("", `The feed ships CLEVER ${s.current.CLEVER}, COFFEE ${s.current.COFFEE}.`);
   lines.push(
     s.differs
-      ? "A lead's verdict differs from the shipped weights. Nothing changes by itself: to apply, edit FLOOD_WEIGHTS in pipeline/gauges/feed/change.py and run python -m pipeline.tools.emit.gauge_policy (T178, T557), with this table in decisions.md, then deploy the worker."
+      ? "A lead's verdict differs from the shipped weights. Nothing changes by itself: to apply, edit FLOOD_WEIGHTS in pipeline/gauges/feed/policy.py and run python -m pipeline.tools.emit.gauge_policy (T178, T557), with this table in decisions.md, then deploy the worker."
       : "Every verdict matches the shipped weights: nothing to do.",
   );
   lines.push("", "The full table: GET /status.json (skill).");

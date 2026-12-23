@@ -28,7 +28,7 @@ import { now as clockNow } from "./clock";
  * How far ahead the map and the sheet are looking. 0 is now.
  *
  * The values are the days the publisher ranks a forecast for — see HORIZONS in
- * `pipeline/gauges/feed/publish.py`. Beyond about five the model's own bounds are wide
+ * `pipeline/gauges/feed/policy.py`. Beyond about five the model's own bounds are wide
  * enough that the answer is often "normal for the season"; TEN DAYS is there because the
  * owner wants it for planning (2026-10-20), and where no run reaches it the panel says
  * `no-forecast` and the map draws no reading — never the +5 value. In core so the words
@@ -922,7 +922,7 @@ export interface DeclaresQuantity { readonly parameter?: ShownQuantity | null }
 /**
  * WHICH QUANTITY A STATION'S READING SHOWS (T106) — the ONE place the app answers it.
  *
- * The feed publisher decides it (`pipeline/gauges/feed/publish.py`, `parameter`: discharge where the station has a
+ * The feed publisher decides it (the feeds worker's `shownParameter`, `parameter`: discharge where the station has a
  * discharge envelope and a discharge, else level) and its `percentile` is about that quantity. So this READS the
  * declaration and never infers it from which values are present: 08ME030 reports both and declares level, and the
  * sheet used to print its 5.46 m³/s beside the LEVEL percentile.

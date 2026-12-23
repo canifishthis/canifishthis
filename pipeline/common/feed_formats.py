@@ -30,7 +30,7 @@ FEEDS = {
                                          "reads (core inseason.ts)"),
     "inseason_links": ("inseason-links/4", "feeds/inseason/matches.json: regs/inseason/publish.py writes, the feeds "
                                            "worker and the app read (core inseason.ts)"),
-    "gauge_feed": ("gauge-feed/1", "feeds/live/: the feeds worker and gauges/feed/publish.py write index.json, the "
+    "gauge_feed": ("gauge-feed/1", "feeds/live/: the feeds worker writes index.json, the "
                                    "station files and obs.json; the app reads (core gaugeFeed.ts)"),
     "runtiming_index": ("runtiming-index/1", "runtiming/index.json: runtiming/feed/build.py writes, the app reads "
                                              "(core runTiming.ts)"),

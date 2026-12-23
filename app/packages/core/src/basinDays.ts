@@ -177,7 +177,7 @@ export const mapHorizon = (h: Horizon): Horizon => (MAP_HORIZONS.includes(h) ? h
 /**
  * (T1299, owner 2026-11-29: "The arrows in conditions forecast will actually mean rising or falling and 1 arrow for a bit and
  * 2 for a lot"; owner 2026-12-01: "make the decisions without asking questions", so these are Claude's, measured)
- * WHERE "A BIT" AND "A LOT" BEGIN: a day's flow over the day before (the feed's `move`, change.py `day_moves`), the same size
+ * WHERE "A BIT" AND "A LOT" BEGIN: a day's flow over the day before (the feed's `move`, the worker's `dayMoves`), the same size
  * up and down (x1.1 is matched by /1.1, x1.5 by /1.5, so a fall of a third is "a lot" as a rise of a half is).
  *   between /1.1 and x1.1 (about +-10%)   about the same   a flat line
  *   x1.1 to x1.5 (+10% to +50%)          up a little      one arrow up     (and /1.1 to /1.5, -9% to -33%: one arrow down)

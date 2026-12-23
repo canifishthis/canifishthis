@@ -3,7 +3,7 @@
  *
  * Owner 2026-10-22: "even if it is a quick spike then drop we want to show this river will have a big change within the
  * CLEVER forecast (it could also use multiple forecasts)". The publisher reads every forecast day of every run for its
- * largest rise and fall over the next ten days (`pipeline/gauges/feed/change.py`) and carries, per station, the ratio to
+ * largest rise and fall over the next ten days (the feeds worker's `change.ts`) and carries, per station, the ratio to
  * today's flow CODED as a percentile-shaped number — Φ(log2(ratio) / scale) — so a section's expected change rides the
  * donor panels like every other horizon (weights, own-gauge lead, reserve, refusals). This file decodes that number and
  * says it; the thresholds are the publisher's (`CHANGE_POLICY`, generated), never typed here a second time.
@@ -228,7 +228,7 @@ export interface RunChange {
 
 /**
  * THE STATION'S CHANGE (T144, the feed's station-file `change`): which models make it is decided by the publisher
- * (`change_source` in pipeline/gauges/feed/change.py) where the runs live — CLEVER and COFFEE combined day by day where
+ * (`changeSource` in the feeds worker's change.ts) where the runs live — CLEVER and COFFEE combined day by day where
  * both reach (equal weights, the geometric mean of their ratios), else the one that does, else ELF marked `lowWater`.
  * Its days are ratios to today (`base` 1). This file only words it.
  */

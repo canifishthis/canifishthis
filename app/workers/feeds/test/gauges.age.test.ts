@@ -82,8 +82,8 @@ describe("the share card", () => {
   });
 });
 
-// T550 item 2: a live level off the record's rating (another datum) is not ranked; the Python twin is
-// pipeline/tests/test_level_datum.py (same rating, same pairs).
+// T550 item 2: a live level off the record's rating (another datum) is not ranked.
+// How the rating is cut from HYDAT: pipeline/tests/test_level_datum.py.
 describe("levelOnRating", () => {
   const rating = [[2.36, 6.296, 6.409], [6.16, 6.388, 6.561], [14.7, 6.533, 6.686], [23.1, 6.631, 6.783],
     [32.04, 6.729, 6.896], [42.4, 6.816, 7.0], [54.46, 6.933, 7.143], [72.92, 7.053, 7.292],

@@ -62,7 +62,7 @@ export const STALE_AFTER = {
   feedCheck: { by: "age", ms: 30 * MIN },
   /**
    * A BC River Forecast Centre run, by its `issuedAt`. The models are issued once (ELF, COFFEE) or at most twice
-   * (CLEVER) a day (pipeline/gauges/feed/forecast.py), on WORKING DAYS only (T347, owner 2026-11-02): current until the
+   * (CLEVER) a day, on WORKING DAYS only (T347, owner 2026-11-02): current until the
    * next working day's issue plus half a day's slack (`forecastDueBy`) — 36 h on a weekday, Friday's to Monday evening.
    */
   forecast: { by: "weekdays" },
@@ -149,7 +149,7 @@ export function byWeekdays(issuedMs: number | null, now: number): "fresh" | "sta
 /**
  * WHAT THE GAUGE FEED SAYS ABOUT HYDAT (owner 2026-10-22 late: "the feed should check for hydat releases ... similar
  * to bundle changes where the app checks when in service for updates"). The publisher writes the owner's due tasks
- * into its index as `maintenance` notices (pipeline/gauges/feed/publish.py `maintenance_notices`); the app re-reads
+ * into its index as `maintenance` notices (the feeds worker's `maintenanceNotices`); the app re-reads
  * the index while in service (the sync state), so a notice reaches the reader with no app change.
  *
  *   "due"                a `hydat` notice: a newer HYDAT is listed than the one the flows are measured against

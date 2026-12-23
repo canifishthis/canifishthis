@@ -2,8 +2,8 @@
  * The live gauge feed, over HTTP.
  *
  * ONE IMPLEMENTATION, TWO ORIGINS. In dev the base URL is the local tile server serving
- * files that `python -m pipeline.gauges.feed.publish` wrote; in production it is the R2 bucket the
- * cron syncs that same directory to. The bytes are identical, so a bug cannot hide on one
+ * files that the feeds worker's own run wrote there (`scripts/dev-build.sh`); in production it is the R2 bucket
+ * that worker publishes to. One program makes both, so a bug cannot hide on one
  * side — and nothing in the app ever talks to ECCC directly, which is what stops a browser
  * full of users hammering the source we scrape.
  *
@@ -119,8 +119,8 @@ interface IndexFile {
     temperatureAt?: string | null;
     temperatureBand?: "cool" | "warm" | "critical" | null;
     /**
-     * Forecast percentiles keyed by days ahead (publish.py `forecast_percentiles`); read by `reading` in ../panel. `move`
-     * (T1299, change.py `day_moves`): the day's flow over the day before, flow only; absent on an older feed.
+     * Forecast percentiles keyed by days ahead (the feeds worker's `forecastPercentiles`); read by `reading` in ../panel. `move`
+     * (T1299, `dayMoves`): the day's flow over the day before, flow only; absent on an older feed.
      */
     ahead?: Record<string, { discharge?: number; level?: number; model?: string; levelModel?: string; move?: number }>;
     /** The expected change over the next ten days (T52), flow only: `discharge` is the coded ratio, `ratio` the ratio. */
@@ -176,9 +176,8 @@ export interface StationFile {
   /** The station's expected change (T144): which models make it is the publisher's decision (`change_source`). */
   change?: SourceChange | null;
   /**
-   * `[day, level, discharge]` daily means for the current year, grown by the feed. Days older than ECCC's 30-day
-   * archive, filled by `pipeline.gauges.feed.year_backfill`, carry a fourth element, "final" (HYDAT / approved) or
-   * "provisional"; nothing reads it yet, and a missing day is absent (the chart breaks its line there).
+   * `[day, level, discharge]` daily means for the current year, grown by the feed. A missing
+   * day is absent (the chart breaks its line there); one older than ECCC's 30-day archive stays missing.
    */
   daily?: [string, number | null, number | null][];
   /** `{parameter: {year: [366 daily values]}}` from the same HYDAT release as the envelope. */

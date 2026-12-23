@@ -19,14 +19,13 @@ water); cron `55 10 1 * *` (the 1st, 02:55 PST) scores the archive month that ju
 `bc-fishing-regulations-staging/private/feeds/gauges/runs/`); out: `private/feeds/skill.json`, GET /status ("Forecast
 model scores") and /status.json (`skill`), one `skill` event through the outbox (key `skill:<month>`) saying which lead's
 verdict differs and that NOTHING changes by itself. By hand: `POST /run/skill[?month=YYYY-MM]` (Bearer RUN_TOKEN).
-Parity: `test/gauges.skill.test.ts` vs `parity/gauges/skill_harness.py`. Cost ~1 s CPU a month.
+Test: `test/gauges.skill.test.ts` against the Python scorer's saved answers (T1790). Cost ~1 s CPU a month.
 
 ## Work
 Read the 2026-12-01 verdict. `skill.verdict`: equal until a lead has ≥ 200 paired cases over ≥ 20 issue days; then equal
 within 2 SE, else inverse-error weights. On 11-04: 5 issue days, 115 paired, "too few". If it moves: edit FLOOD_WEIGHTS in
-BOTH app/workers/feeds/src/gauges/change.ts and pipeline/gauges/feed/change.py (one line, pinned by the policy test),
+pipeline/gauges/feed/policy.py (one line) and run `python -m pipeline.tools.emit.gauge_policy`,
 table in decisions.md, deploy the worker — a reviewed change (owner 2026-11-04). A per-season answer needs a full year —
-say so; per-water scoring needs ≥ a season per station. By CLI instead: `rclone copy` the R2 runs, concatenate the open
-month (`<YYYY-MM>/<day>.jsonl` + `<YYYY-MM>/<day>/<HHMMSS>.jsonl` parts, key order) into `<feed>.runs/<YYYY-MM>.jsonl`,
-run `python -m pipeline.gauges.feed.skill --feed <feed>` (the local `data/generated/gauges/feeds.runs/` stopped on 10-24).
+say so; per-water scoring needs ≥ a season per station. The scoring
+command line went with the Python program (T1790); `POST /run/skill` scores any month.
 Size: S.

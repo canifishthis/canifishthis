@@ -103,7 +103,7 @@ createServer((req, res) => {
   const file = ARCHIVES[route]
     // `basename` and not a join: a route is not allowed to walk out of the wasm directory.
     ?? (/^\/[\w.-]+\.wasm$/.test(route) ? `${WASM_DIR}${route.slice(1)}` : undefined)
-    // THE GAUGE FEED: whatever `python -m pipeline.gauges.feed.publish` last wrote — real ECCC data, matching the
+    // THE GAUGE FEED: whatever `scripts/dev-build.sh` (the feeds worker's own run) last wrote — real ECCC data, matching the
     // release. (The fixture feed, `packages/data/dev/feeds/gauge`, is the tests' and is read from disk, never served.)
     // In production it sits in R2, and the app changes a base URL rather than a code path.
     ?? (/^\/feeds\/live\/[\w-]+\.json$/.test(route)
