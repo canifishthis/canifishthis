@@ -3,6 +3,7 @@
  * it and keeps the sheet open. The list is re-read after each write. A weather refresh writes through `patch`, so it
  * fills a spot only if nobody changed or deleted it meanwhile.
  */
+import { frontInterval } from "./frontTimer";
 import { reportFailure, SPOT_NOT_DONE } from "@app/core";
 import { useEffect, useRef, useState } from "react";
 import type { Spot } from "@app/data/spots";
@@ -155,8 +156,7 @@ export function useRefreshOnReconnect(c: OnlineLike | null, pending: boolean, re
   useEffect(() => {
     if (!pending || !given) return;
     api.current.run();
-    const again = setInterval(() => api.current.run(), STILL_WAITING_MS);
-    return () => clearInterval(again);
+    return frontInterval(() => api.current.run(), STILL_WAITING_MS);
   }, [pending, given]);
   useEffect(() => {
     const net = cRef.current;
