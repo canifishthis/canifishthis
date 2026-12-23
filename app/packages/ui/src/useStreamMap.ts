@@ -66,12 +66,14 @@ export function useStreamMap(o: {
   ord: number | null;
   facts: WaterFactsOf | null;
   lakeName: (ord: number) => string | null;
+  /** (T1682) a new number asks again (`useAskAgain`) */
+  retry?: number;
 }): Async<StreamMapModel | null> {
   const { store, lines, ord, facts, lakeName } = o;
   const read = useAsync(async () => {
     const { sections, polys, box } = await stemSections(store!, lines ?? { hasLines: async () => false, sectionLine: async () => null }, ord!);
     return { stem: mainStem(sections, polys), box };
-  }, `stream-map:${store ? idOf(store) : ""}:${lines ? idOf(lines) : "none"}:${ord}`, ord !== null && store !== null && facts !== null);
+  }, `stream-map:${store ? idOf(store) : ""}:${lines ? idOf(lines) : "none"}:${ord}:${o.retry ?? 0}`, ord !== null && store !== null && facts !== null);
   const got = read.state === "ready" ? read.value : null;
   const model = useMemo((): StreamMapModel | null => {
     if (!got || ord === null) return null;
@@ -110,6 +112,7 @@ export function useWaterStreamMap(o: {
   lines: Pick<LineReads, "hasLines" | "sectionLine"> | null;
   item: string | null;
   facts: WaterFactsOf | null;
+  retry?: number;
 }): Async<StreamMapModel | null> {
   const { store, lines, item, facts } = o;
   const asked = store !== null && item !== null && facts !== null;
@@ -117,10 +120,10 @@ export function useWaterStreamMap(o: {
   const pre = useAsync(async () => {
     const ord = await store!.itemOrd(item!);
     return { ord, names: ord === null ? new Map<number, string>() : await stemLakeNames(store!, facts!) };
-  }, `stream-water:${store ? idOf(store) : ""}:${item}:${lakes}`, asked);
+  }, `stream-water:${store ? idOf(store) : ""}:${item}:${lakes}:${o.retry ?? 0}`, asked);
   const got = pre.state === "ready" ? pre.value : null;
   const lakeName = useMemo(() => lakeNameLookup(got?.names ?? new Map()), [got]);
-  const map = useStreamMap({ store, lines, ord: got?.ord ?? null, facts, lakeName });
+  const map = useStreamMap({ store, lines, ord: got?.ord ?? null, facts, lakeName, ...(o.retry !== undefined ? { retry: o.retry } : {}) });
   if (!asked) return { state: "ready", value: null, error: null };
   if (pre.state === "failed") return pre;
   if (pre.state === "loading") return pre;

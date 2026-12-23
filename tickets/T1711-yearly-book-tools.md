@@ -6,7 +6,7 @@ Status: OPEN — built, waiting to merge.
 |---|---|---|---|---|
 | T1711 | The yearly book tools read every changed rule and keep the owner's edits | OPEN | — | the pull request; the next parse the owner runs is the first real use |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Thirteen bugs the bug hunt found and the owner answered "Yes, a bug" to on the All findings page (2026-12-22). Proofs:

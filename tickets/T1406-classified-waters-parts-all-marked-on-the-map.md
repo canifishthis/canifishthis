@@ -5,7 +5,7 @@ Status: OPEN
 |---|---|---|---|---|
 | T1406 | Every Classified Water part is drawn on the map, not only named in words | OPEN | — | all (Claude) |
 
-Release: future
+Release: next release
 Affects: data
 
 Source: owner 2026-12-04, answering T1343's rule question 16 (the licence note for a part the map cannot show yet):

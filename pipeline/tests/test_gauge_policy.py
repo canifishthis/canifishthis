@@ -76,7 +76,8 @@ def test_the_knots_the_panel_floor_and_the_forecast_days_are_the_pipelines():
     assert "export const MIN_TOTAL_WEIGHT = 0.05;" in E.render()
     assert "export const FORECAST_DAYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;" in E.render()
     src = (E.WORKER_OUT.parent / "publish.ts").read_text(encoding="utf-8")
-    assert "import { FORECAST_DAYS, PERCENTILE_KNOTS, TEMP_BANDS } from" in src
+    assert "import { FORECAST_DAYS, PERCENTILE_KNOTS, TEMP_BANDS, TEMP_LIMITS_C } from" in src
+    assert "export const TEMP_LIMITS_C: readonly [number, number] = [-0.5, 35];" in E.render()   # T1685
     assert "const ps = PERCENTILE_KNOTS;" in src and "of TEMP_BANDS)" in src and "TEMP_BANDS =" not in src
 
 

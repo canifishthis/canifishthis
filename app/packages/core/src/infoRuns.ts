@@ -170,7 +170,7 @@ export function runsTable(vm: RunSheetVM): RunsTable | null {
       const how = (["spawn", "pass"] as const).filter((k) => rows.some((r) => r.kind === k)).map((k) => RUN_WORDS.legend[k]);
       return {
         season: s, name: s === "other" ? (seasons.length === 1 ? RW.run : RW.other) : cap(s), token: SEASON_TOKEN[s],
-        pentads, spans, now: pentads[p] === true, how,
+        pentads, spans, now: rows.some((r) => r.now), how,
         dates: [...new Set(rows.map((r) => r.dates).filter((d): d is string => d !== null))],
         runs: rows.map((r) => ({ key: r.key, population: r.population, relation: r.relation, dates: r.dates, survey: r.survey,
                                  counts: r.counts })),

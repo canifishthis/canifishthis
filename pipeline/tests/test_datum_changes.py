@@ -286,10 +286,10 @@ def test_a_quoted_remark_must_be_the_records(tmp_path, capsys):
 
 
 def test_the_live_file_is_the_curated_one_and_parses():
-    assert datum.DATUM_FILE == under_test.curated().gauges.datum_change_stations
-    assert datum.DATUM_FILE.name == "datum_change_stations.json"
+    assert datum.datum_path() == under_test.curated().gauges.datum_change_stations
+    assert datum.datum_path().name == "datum_change_stations.json"
     rows = datum.load()
-    datum.validate_text(datum.DATUM_FILE.read_text(encoding="utf-8"))
+    datum.validate_text(datum.datum_path().read_text(encoding="utf-8"))
     assert datum.accepted(rows) == {r["station"]: [(date.fromisoformat(r["effective"]), float(r["offset_m"]))]
                                     for r in rows if r["status"] == "accepted"}
 
@@ -389,7 +389,7 @@ def test_rows_at_reads_the_file_as_committed(tmp_path, monkeypatch):
     f.write_text(json.dumps({"_about": "t", "changes": [_row(status="accepted")]}))
     git("add", ".")
     git("commit", "-qm", "the file")
-    monkeypatch.setattr(datum, "DATUM_FILE", f)
+    monkeypatch.setattr(datum, "datum_path", lambda: f)
     assert datum.rows_at(first, repo) is None                                   # not in that commit: said, not []
     assert [r["status"] for r in datum.rows_at(git("rev-parse", "HEAD"), repo)] == ["accepted"]
     with pytest.raises(subprocess.CalledProcessError):

@@ -23,6 +23,9 @@ gauge changes since November 1 were made twice.
 
 ## What changed
 
+T1685's rules (PR 1219, both programs) were joined on 2026-12-22: its cases stay in `gauges.quantities.test.ts`, and the saved
+run was written again: three stations of the recording now show the flow their newest row lacks, nothing else moved.
+
 | before | now |
 |---|---|
 | `pipeline/gauges/feed/` publish, change, forecast, skill, year_backfill | removed |

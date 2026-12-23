@@ -130,6 +130,10 @@ READING_MAX_AGE_HOURS = 6
 # by water, and this becomes their fallback.
 TEMP_BANDS = ((18.0, "cool"), (20.0, "warm"), (float("inf"), "critical"))
 
+# (T1685) WHAT A RIVER CAN BE, in degrees; outside it the sensor is not reading water (ECCC's missing-value 99999 included).
+# Policy too: the limits proposed with the bug and accepted with it (owner 2026-12-22).
+TEMP_MIN_C, TEMP_MAX_C = -0.5, 35.0
+
 #: The lead days scored: the strip's coming days (1–5) and the map's last horizon (10).
 LEADS = (1, 2, 3, 4, 5, 10)
 

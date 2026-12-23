@@ -281,7 +281,8 @@ LIVE_READS = {
 #: hosts the worker calls that carry no third-party data (its own site, GitHub, Apple push, an error-doc link, and the
 #: Province's copyright page, which the forecast credit links)
 NOT_DATA = {"canifishthis.ca", "api.github.com", "api.push.apple.com", "api.sandbox.push.apple.com",
-            "errors.pydantic.dev"}
+            "errors.pydantic.dev",
+            "notices.dfo-mpo.gc.ca"}     # (T1645) a link in the owner's reminder; the worker reads no notice yet
 
 
 def _host(url: str) -> str:

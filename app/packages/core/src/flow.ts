@@ -197,6 +197,9 @@ export const ABOVE_BAND = 0.95;
  */
 export function percentileInBand(v: number | null, band: Band | null): number | null {
   if (v === null || !Number.isFinite(v) || !band) return null;
+  // (T1685) a value many past years share (a creek dry on this date in most of them) ranks in the middle of them
+  const first = band.indexOf(v), last = band.lastIndexOf(v);
+  if (last > first) return (KNOTS[first]! + KNOTS[last]!) / 2;
   if (v <= band[0]) return BELOW_BAND;
   if (v >= band[4]) return ABOVE_BAND;
   for (let i = 0; i < 4; i++) {
