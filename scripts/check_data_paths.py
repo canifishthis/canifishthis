@@ -52,6 +52,7 @@ PATH_CALLS = {"Path", "PurePath", "PosixPath", "join"}
 NAMED = {"fwa.gpkg": "SOURCE.fwa", "coast.gpkg": "SOURCE.fwa_coast",
          "provincial_parks.gpkg": "SOURCE.provincial_parks", "national_parks.gpkg": "SOURCE.national_parks",
          "historic_sites.gpkg": "SOURCE.historic_sites",
+         "indian_reserves.gpkg": "SOURCE.indian_reserves",
          "wildlife_management_areas.gpkg": "SOURCE.wildlife_management_areas",
          "wildlife_management_units.gpkg": "SOURCE.wildlife_management_units",
          "bathymetry_sheet_footprints.gpkg": "SOURCE.bathymetry_sheet_footprints",

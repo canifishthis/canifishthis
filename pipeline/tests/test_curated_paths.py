@@ -327,7 +327,7 @@ class TestTheWholeFileIsStrict:
                 blob = blob[k]
             return True
         got = {".".join(k): (bool(at), has(stated, k)) for k, at in walk(C.Config) if k[0] in C.TREES}
-        assert len(got) == 136 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
+        assert len(got) == 137 and all(has(names, k.split(".")) == a for k, (a, _s) in got.items())
         assert {k for k, (a, s) in got.items() if s} == set()      # (T1333 step 5) the file states no path but roots
         assert not [k for k, (a, s) in got.items() if a == s], "a path named in both places, or in neither"
 
@@ -480,7 +480,7 @@ class TestOneRootPerTree:
             for k in keys[1:]:
                 got = getattr(got, k)
             assert got == C.ROOT / roots[keys[0]] / _at(blob, keys), keys
-        assert len(leaves) == 136                    # +1 T1645: dfo_salmon/notices.json; +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
+        assert len(leaves) == 137                    # +1 T1647: nrcan/indian_reserves.gpkg; +1 T1645: dfo_salmon/notices.json; +2 T1383: the synopsis extraction and its row boxes; -2 T1333 step 5: the one-file gpkg and fwa_coast.gpkg; +9 T1332: the water facts' source files; +1 T1332: generated/water_facts; +1 T1259: waters/line_owners.json; +1 T1240: waters/border_tributary_calls.json; +17 T1333: the per-dataset source files; +1 T1296: bc/lake_depth_slices.gpkg; +20 T1382: the loose source files get Source fields and the curated manual streams
         assert set(roots) == set(C.Roots.model_fields) == {*C.TREES, "release"}
 
     @pytest.mark.parametrize("at", [("curated", "waters", "cuts"), ("curated", "review", "marks"),
@@ -813,6 +813,7 @@ FROZEN_NAMES = {
     "source.fiss_obstacles": "bc/fiss_obstacles.gpkg",
     "source.dams": "bc/dams.gpkg",
     "source.pscis_crossings": "bc/pscis_crossings.gpkg",
+    "source.indian_reserves": "nrcan/indian_reserves.gpkg",
     "source.aboriginal_lands": "osm/aboriginal_lands.gpkg",
     "source.restricted_access_areas": "osm/restricted_access_areas.gpkg",
     "source.waterfalls": "osm/waterfalls.gpkg",

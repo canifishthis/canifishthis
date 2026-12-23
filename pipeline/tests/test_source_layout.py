@@ -17,7 +17,7 @@ from pipeline.common.curated import SOURCE, SOURCE_LAYERS, Source
 
 #: the folder of each publisher and licence, and the licence every file in it carries (owner 2026-11-30, option B)
 FOLDER_LICENCE = {"fwa": "OGL-BC", "bc": "OGL-BC", "parcelmap": "OGL-BC", "osm": "ODbL-1.0", "dfo": "OGL-Canada-2.0",
-                  "cwf": "CC-BY-NC-SA-4.0", "weller": "CC0-1.0"}
+                  "cwf": "CC-BY-NC-SA-4.0", "weller": "CC0-1.0", "nrcan": "OGL-Canada-2.0"}
 
 
 def _licence_key(rec: dict) -> str:
@@ -90,7 +90,8 @@ def test_every_entry_states_its_licence_and_the_folder_says_the_same(entries):
 _P = {k: p.name for k, p in sources.PUBLISHERS.items()}
 #: the publisher every file in a folder names
 FOLDER_PUBLISHER = {"fwa": _P["province"], "bc": _P["province"], "parcelmap": _P["province"], "osm": _P["osm"],
-                    "dfo": _P["dfo"], "cwf": _P["cwf"], "weller": _P["weller"]}
+                    "dfo": _P["dfo"], "cwf": _P["cwf"], "weller": _P["weller"],
+                    "nrcan": _P["nrcan"]}
 
 
 def test_one_file_holds_one_licence_record(entries):

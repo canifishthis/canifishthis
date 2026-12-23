@@ -144,10 +144,10 @@ def display_case(name: str) -> str:
     Small words stay small after the first ("Dewdney and Glide Islands"); acronyms stay capitals
     (`ACRONYMS`); a word after "-", "/", "(" or a quote starts a word ("Tsi-Ezish", "Blue/Dease
     Rivers"); "Mc" keeps its capital ("McKenny"); after an apostrophe the word goes on in lower
-    case ("Field's Lease", "Arrow Lakes' Tributaries", an Indigenous "K'ómoks") except after an
-    O', D' or L' prefix ("O'Rourke Lake"). A name with lower-case letters keeps them, and only its
-    runs of two or more all-capitals words are re-cased — a book heading with a curator's note
-    after it: "HART LAKE (Fort St. James)" -> "Hart Lake (Fort St. James)". A lone word of four
+    case ("Field's Lease", "Arrow Lakes' Tributaries", an Indigenous "K'ómoks" or "K’ómoks") except after an
+    O', D' or L' prefix ("O'Rourke Lake"), and after a ":" inside a word too ("Pekw'xe:yles"). A name with
+    lower-case letters keeps them, and only its runs of two or more all-capitals words are re-cased — a book heading
+    with a curator's note after it: "HART LAKE (Fort St. James)" -> "Hart Lake (Fort St. James)". A lone word of four
     letters or fewer is an acronym and stays one ("CPR")."""
     if not name or not any(c.isalpha() for c in name):
         return name
@@ -167,7 +167,9 @@ def display_case(name: str) -> str:
             return w.lower()
         if nxt.isdigit() or (prev.isdigit() and i >= 2 and name[i - 2].isalpha()):
             return w                                # "JAJI7EM": a digit inside a word keeps the spelling
-        if prev == "'":
+        if prev == ":" and i >= 2 and name[i - 2].isalpha():
+            return w.lower()                        # (T1647) "XWOXWELÁ:LHP": a ":" inside a word is a letter's length
+        if prev and prev in "'’":                   # (T1647) the federal reserve names also write it "’" ("K’ÓMOKS")
             head = _WORD.findall(name[:i - 1])
             stem = head[-1] if head and name[:i - 1].endswith(head[-1]) else ""
             return w.capitalize() if stem in ("O", "D", "L") else w.lower()

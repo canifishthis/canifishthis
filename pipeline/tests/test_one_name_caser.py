@@ -88,6 +88,12 @@ def test_ordinals_lower_and_digit_inside_a_word_kept():
     ("VLADIMIR J. KRAJINA (PORT CHANAL) ECOLOGICAL RESER", "Vladimir J. Krajina (Port Chanal) Ecological Reserve"),
     ("SHUSWAP LAKE MARINE PARK -  BUGHOUSE BAY SITE", "Shuswap Lake Marine Park - Bughouse Bay Site"),
     ("Capilano 5", "Capilano 5"),
+    # (T1647) the federal map's reserve names: all capitals, "’" for "'", a ":" inside a Halkomelem word
+    ("KAMLOOPS 1", "Kamloops 1"),
+    ("BLACKWATER INDIAN RESERVE NO. 1", "Blackwater Indian Reserve No. 1"),
+    ("SALMON RIVER 1 (K’ÓMOKS)", "Salmon River 1 (K’ómoks)"),
+    ("NZAW’T INDIAN RESERVE NO. 4A", "Nzaw’t Indian Reserve No. 4A"),
+    ("PEKW'XE:YLES (PECKQUAYLIS) INDIAN RESERVE", "Pekw'xe:yles (Peckquaylis) Indian Reserve"),
 ])
 def test_an_area_name_is_cleaned_by_one_function(raw, shown):
     from pipeline.deliver.bundle.place_names import area_display

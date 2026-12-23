@@ -10,7 +10,7 @@ It decodes the file (`release/access_tags.decode`) and proves, naming the first 
   * every unnamed section touching land has its row, and no other section has one;
   * every frame is the composer's (`tags.build`) for that subject, whole: tags, order, words, names, sentence.
 Then it prints the counts and, for a PROVINCE-WIDE release, refuses a count far (over 10%) from the owner's sheet of
-2026-12-01 (`SHEET`): a count that moves that much is his to see, never shipped quietly.
+2026-12-01 (`SHEET`; its reserve count follows his T1647 pick): a count that moves that much is his to see, never shipped quietly.
 
 WHICH RELEASE IS PROVINCE-WIDE (`province_wide`): the sheet's counts measure the whole province, so they describe only a
 release built from the whole book. The bundle says which book it was built from: the zone rules of every region (the
@@ -31,8 +31,11 @@ from typing import Dict, List, Optional, Sequence
 
 from pipeline.deliver.answers.access import tags as T
 
-#: parts carrying each tag on the sheet the owner picked from (2026-12-01, measured on that day's bundle)
-SHEET: Dict[str, int] = {"no_access": 150, "permit": 31, "reserve": 910, "private": 6521}
+#: parts carrying each tag on the sheet the owner picked from (2026-12-01, measured on that day's bundle), except
+#: `reserve`: 910 on that sheet, ABOUT 1,240 since he picked the federal map of the reserves (T1647, 2026-12-23, "All
+#: reserves get the tint and the tag"). It was worked out from release r-82fc4a03690c's own parts and the federal shapes
+#: (the same method gives 927 for that release's old shapes, which shipped 909); the first data build with them measures it.
+SHEET: Dict[str, int] = {"no_access": 150, "permit": 31, "reserve": 1240, "private": 6521}
 #: how far a count may move from the sheet before the check stops for the owner
 FAR = 0.10
 

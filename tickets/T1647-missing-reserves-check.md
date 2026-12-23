@@ -1,13 +1,13 @@
 # T1647 — Check again: reserves missing from the Indigenous land layer
 
-Status: OPEN — checked again 2026-12-22, the gap is real; no fix before the owner picks the source
+Status: IN PROGRESS — the owner picked the federal map (2026-12-23); built in its PR; the data build has to prove it
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1647 | Check again: reserves missing from the Indigenous land layer | OPEN | — | the owner picks the source |
+| T1647 | Check again: reserves missing from the Indigenous land layer | IN PROGRESS | — | the Mac makes the source file, then the 1.1.0 data build |
 
-Release: future
-Affects: data
+Release: this release
+Affects: data, both apps
 
 Source: accuracy audit of launches, depth charts and obstacles, 2026-12-22, on staging release r-82fc4a03690c (report:
 https://claude.ai/artifact/XmXM15m1UDwWGhmraoiAr4). Owner, 2026-12-22, verbatim: "these should at least become tickets to check
@@ -66,4 +66,42 @@ OpenStreetMap file could not be downloaded; the OpenStreetMap editing API was us
 ## Acceptance
 Each of the 20 has a verdict and a picture. If the gap is real, the owner gets one question: which source to use.
 
-Depends: —. Size: S for the check. Owner: yes (the source). Default: the layer stays as it is until he answers.
+## Owner
+- [x] 2026-12-23 — which source? He picked "federal" on the findings page (12:08 AM Vancouver, no note). The choice read:
+  "The federal government's map. All reserves get the tint and the tag. It needs a data build. Treaty lands such as Tla'amin
+  still need permission."
+
+## What was built (2026-12-23)
+- New source `indian_reserves` (`WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES`, Open Government Licence, Canada): read live
+  today, 1,602 rows, every name and `CLAB_ID` once, every shape valid. All 1,602 are in the tint and the tags.
+- Our OpenStreetMap file now gives only 17 lands that are **not** reserves and are drawn today (Haida Nation, Nisga'a Nation,
+  Tsawwassen, five Maa-nulth nations and others). The Province's treaty layer is **not** used. Reading: "treaty lands still
+  need permission" is about adding new ones, so nothing drawn today is taken away. Tla'amin stays out, as he picked, except
+  Tokenatch 5, which OpenStreetMap has and the app draws today.
+- Names: the federal list is in capitals. The one caser writes them ("Salmon River 1 (K’ómoks)"); it learned "’" and ":".
+- Credits page: the same words, moved. "Indian reserve land" is under the Province's row, with the licence line Canada asks for;
+  "Treaty land" stays under OpenStreetMap.
+
+## What changes on the map ([all 780 areas drawn today](T1647-files/today-to-federal.csv))
+- 450 stay in place under the same name; 36 stay in place with a new spelling; 17 stay from OpenStreetMap.
+- 75 band outlines become their reserves, one by one ("Heiltsuk Nation" becomes "Bella Bella 1" and the others).
+- 201 shift a little or change shape: under 90 % of the old shape is inside the new one. Seven do not touch the old place, by
+  16 m to 1.9 km (Dedagaus 8); all seven are under 5 ha.
+- 1 goes: Lytton 30 (6 ha) is not on the federal map.
+- Worked out on release r-82fc4a03690c's own waters: about 1,170 to 1,200 waters carry the tag (860 today), about 1,240 parts (909
+  today). 22 waters lose it, because the federal line stops on the bank, 1 to 150 m away: Elcho Creek, Katzie Slough, Bedwell
+  River, Causqua Creek, Fort Nelson River, Gordon River, Barr Creek, Coquitlam River, Nuchatlitz Creek, Sproat River, Somass
+  River, Watta Creek, Keogh River, Mahatta Creek, Columbia River (beside Columbia Lake 3), Scuzzy Creek, Ricardo Creek,
+  ts'uḵw'um, Gwen, Swan, Otter and Mara Lakes.
+- `access/check.py` stops a release whose tag counts move over 10 %. Its reserve number is now 1,240, from this estimate and his
+  pick; the 10 % is unchanged. The data build measures the real number.
+
+## On the Mac
+1. Before the build: `.venv/bin/python data/fetch_data.py --layers indian_reserves`. It must write 1,602 rows
+   (`data/source/nrcan/indian_reserves.source.json`, `rows`). If not, stop.
+2. `.venv/bin/python -m pipeline.tools.source_pins pin data/source/nrcan/indian_reserves.gpkg --upstream "DataBC WFS
+   WHSE_ADMIN_BOUNDARIES.CLAB_INDIAN_RESERVES, T1647"`, then commit `pins.json` and the `.source.json` on the PR's branch. Until then `test_source_pins_match_the_files` and
+   `test_source_registry` fail on purpose: a clone cannot have the file.
+3. A new atlas **and** new tiles: the area list and its source file are inputs of both.
+
+Depends: —. Size: S for the check, M for the build. Owner: answered 2026-12-23.

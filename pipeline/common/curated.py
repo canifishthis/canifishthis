@@ -816,7 +816,8 @@ class Source(BaseModel):
 
     # (T1333) ONE FILE PER UPSTREAM DATASET, in a folder per publisher and licence: `fwa/` the Freshwater Atlas and
     # `bc/` the Province's other layers (both OGL-BC), `osm/` OpenStreetMap (ODbL), `parcelmap/` ParcelMap BC (OGL-BC),
-    # `dfo/` DFO (OGL-Canada), `cwf/` the Canadian Wildlife Federation (CC BY-NC-SA 4.0), `weller/` Weller et al. (CC0).
+    # `dfo/` DFO (OGL-Canada), `cwf/` the Canadian Wildlife Federation (CC BY-NC-SA 4.0), `weller/` Weller et al. (CC0),
+    # `nrcan/` Natural Resources Canada (OGL-Canada).
     # Each file has its `<stem>.source.json` beside it (day, basis, rows per layer, and its `_licence`), its DATASETS
     # entry in `data/fetch_data.py` and its own pin. A layer is snake_case, a plural noun for what one feature is, and
     # no publisher or licence in its name (the folder says it); a file holding one dataset is named for its layer. Read
@@ -879,7 +880,10 @@ class Source(BaseModel):
     #: the file), so it is not a `SOURCE_LAYERS` layer: read it by this field, the one file of the layout not named for
     #: its layer. The water facts and `regs.steelhead.known_waters` read it.
     habitat_access: Annotated[Path, At("bc/habitat_access.gpkg")]
-    #: OpenStreetMap boundary=aboriginal_lands (Overpass).
+    #: (T1647, owner 2026-12-23 "federal") Every Indian reserve in B.C. on the federal map (CLAB_INDIAN_RESERVES, 1,602;
+    #: Open Government Licence – Canada): what the `indigenous_land` tint and tags are drawn from. No treaty land is in it.
+    indian_reserves: Annotated[Path, At("nrcan/indian_reserves.gpkg")]
+    #: OpenStreetMap boundary=aboriginal_lands (Overpass). (T1647) Only its lands that are not reserves are used.
     aboriginal_lands: Annotated[Path, At("osm/aboriginal_lands.gpkg")]
     #: OpenStreetMap land the public may not enter, or only with a permit (Overpass).
     restricted_access_areas: Annotated[Path, At("osm/restricted_access_areas.gpkg")]
@@ -931,7 +935,7 @@ SOURCE_LAYERS = {
     "assessment_watersheds": "fwa_coast",
     **{layer: layer for layer in ("provincial_parks", "national_parks", "historic_sites", "wildlife_management_areas",
                                   "wildlife_management_units", "bathymetry_sheet_footprints", "lake_depth_slices",
-                                  "fishery_management_areas", "fiss_obstacles", "dams", "pscis_crossings",
+                                  "fishery_management_areas", "indian_reserves", "fiss_obstacles", "dams", "pscis_crossings",
                                   "fish_observations", "lake_surveys", "rec_sites", "fwa_obstructions",
                                   "aboriginal_lands", "restricted_access_areas", "waterfalls", "parcels_by_owner_type",
                                   "tidal_boundary")},

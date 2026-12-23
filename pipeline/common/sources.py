@@ -149,6 +149,7 @@ _P = (
     Publisher("province", "Province of British Columbia"),
     Publisher("dfo", "Fisheries and Oceans Canada"),
     Publisher("eccc", "Environment and Climate Change Canada"),
+    Publisher("nrcan", "Natural Resources Canada"),
     Publisher("rfc", "BC River Forecast Centre"),
     Publisher("osm", "OpenStreetMap contributors", copyright=True),
     Publisher("protomaps", "Protomaps", copyright=True),
@@ -301,7 +302,8 @@ _C = (
     # (owner 2026-11-30) NEW: the elevation the city layers' streams are oriented by (added_streams/dem.py)
     Credit("terrain", "Terrain Tiles (elevation)", (("mapzen", None),), "Terrain-Tiles",
            LICENCES["Terrain-Tiles"].attribution, "https://registry.opendata.aws/terrain-tiles/"),
-    Credit("access", "Parks, ecological reserves and land title", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
+    Credit("access", "Parks, ecological reserves and land title", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE,
+           also=(("OGL-Canada-2.0", _OGL_CA_WORDS),)),          # the federal map of the reserves (T1647)
     Credit("obstacles", "Fish obstacles: FISS, WRIS dams, PSCIS crossings", _P1, "OGL-BC", _OGL_BC_WORDS, _CATALOGUE),
     Credit("fishobs", "Known BC Fish Observations and BC Fish Distributions", _P1, "OGL-BC",
            f"{_OGL_BC_CREDIT}: Known BC Fish Observations and BC Fish Distributions", _CATALOGUE),
@@ -416,7 +418,8 @@ Note: the national-park, historic-site, PFMA and survey-sheet layers say "Access
     NoticeSection("canada", f"Government of Canada -- {LICENCES['OGL-Canada-2.0'].name}", f"""\
 What: ECCC hydrometric stations and HYDAT (data/source/eccc/hydrometric_stations.json, hydat.release; the sqlite
       file is gitignored), DFO tidal-area pages (data/source/dfo/tidal_area_pages/, saved web pages dated 2026-10-28)
-      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts.
+      and the tidal boundary built from them (data/source/dfo/), DFO's NuSEDS run-timing counts, the Indian reserve
+      boundaries of the Canada Lands (data/source/nrcan/indian_reserves.gpkg, from the B.C. Data Catalogue).
 {_lic("OGL-Canada-2.0")}
 {_words("OGL-Canada-2.0")}
 Note: DFO's salmon regulation pages are not under this licence: see "Fisheries and Oceans Canada -- salmon
@@ -543,7 +546,8 @@ ODBL_BUILT: Tuple[OdbBuilt, ...] = (
              "land, private nature reserves, and the Malcolm Knapp Research Forest, pinned by its OSM element)",
              "tile layer `no_access`; bundle tables `access_area` / `section_access`",
              "Overpass + OSM Nominatim (`fetch_overpass_land_access`)", "restricted_access_areas"),
-    OdbBuilt("`aboriginal_lands` (Indian reserves and treaty lands)", "tile layer `indigenous_land`; bundle "
+    OdbBuilt("`aboriginal_lands` (only its treaty and nation lands that are no reserve, picked by `osm_id` in "
+             "area_closures.json; the reserves are federal data, T1647)", "tile layer `indigenous_land`; bundle "
              "`access_area` (tier `reserve`)", "Overpass (`fetch_overpass_aboriginal_lands`)", "aboriginal_lands"),
     OdbBuilt("`waterfalls`", "not shipped: read by the DFO salmon review suggestions only",
              "Overpass (`fetch_overpass_waterfalls`)", "waterfalls"),
@@ -664,7 +668,7 @@ _D = (
     _osm("restricted_access_areas", _at("restricted_access_areas"), "osmland", "the `restricted_access_areas` layer",
          "land you may not enter, or may enter only with a permit (such as city watersheds and military land)"),
     _osm("aboriginal_lands", _at("aboriginal_lands"), "osmland", "the `aboriginal_lands` layer",
-         "Indian reserve and treaty land"),
+         "treaty land"),
     _osm("waterfalls", _at("waterfalls"), "osm", "the `waterfalls` layer",
          "named falls the DFO salmon review suggestions read", in_app=False),
     Dataset("abbotsford_streams", FILE, _at("abbotsford_streams"), "OGL-Abbotsford", "abbotsford", ("abbotsford",),
@@ -685,6 +689,11 @@ _D = (
     _bc("provincial_parks", "bc-parks-ecological-reserves-and-protected-areas", "access",
         "provincial parks and ecological reserves", title="BC Parks"),
     _bc("national_parks", "national-parks-of-canada-within-british-columbia", "access", "national parks"),
+    # (T1647, owner 2026-12-23 "federal") the federal map of the reserves (the Canada Lands Survey's boundaries), served by
+    # the Province's catalogue, whose record says Open Government Licence – Canada: so its own folder, and not a `_bc` row
+    Dataset("indian_reserves", FILE, _at("indian_reserves"), "OGL-Canada-2.0", "nrcan", ("access",), "canada",
+            page=_CAT + "indian-reserves-administrative-boundaries", covers="the `indian_reserves` layer",
+            shows=("Indian reserve land",)),
     _bc("historic_sites", "historic_places_public_view", "access", "historic sites"),
     _bc("wildlife_management_areas", "tantalis-wildlife-management-areas", "access", "wildlife management areas"),
     Dataset("parcels_by_owner_type", FILE, _at("parcels_by_owner_type"), "OGL-BC", "province", ("access",),

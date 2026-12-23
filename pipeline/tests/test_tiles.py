@@ -928,7 +928,8 @@ def test_every_layer_a_tile_reader_opens_is_one_the_key_names():
     from pipeline.deliver.tiles import source_layers
     every = set(source_layers([{"id": "x", "layer": n, "tile_layer": "t"}
                                for n in ("provincial_parks", "national_parks", "historic_sites",
-                                         "wildlife_management_areas", "aboriginal_lands", "restricted_access_areas")]))
+                                         "wildlife_management_areas", "aboriginal_lands", "indian_reserves",
+                                         "restricted_access_areas")]))
     LOOP = {("obstacles", "layer"): "LAYERS"}
     seen = []
     for f in sorted((ROOT / "pipeline/deliver/tiles").glob("*.py")):
