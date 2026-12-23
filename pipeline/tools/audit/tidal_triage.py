@@ -65,7 +65,6 @@ import shapely
 from shapely.geometry import LineString, Point, shape, mapping
 
 ROOT = Path(__file__).resolve().parents[3]
-OUT = GENERATED.review / "tidal"
 SOURCE_LAYER = "dfodfooy__dfo_bc_pfma_subareas_chs_v3_gshp"
 
 #: DFO's vertex grid in BC Albers (m) and how far off it a vertex may sit (float noise) and still be DFO's
@@ -716,20 +715,25 @@ def summary_md(doc: dict, edits: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+def out_dir() -> Path:
+    """Where the proposals and checks are, asked at the call (T1455): it follows the generated root."""
+    return GENERATED.review / "tidal"
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("edits")
     e.add_argument("--dfo-gpkg", type=Path, required=True)
     e.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
-    e.add_argument("--out", type=Path, default=OUT)
+    e.add_argument("--out", type=Path, default=out_dir())
     w = sub.add_parser("web")
     w.add_argument("found", type=Path, nargs="+", help="research findings JSON ({findings, searched_nothing_found})")
     w.add_argument("--source", type=Path, default=None, help="the source dir (default: the configured source root)")
     w.add_argument("--basemap", type=Path, default=SOURCE.basemap)
-    w.add_argument("--out", type=Path, default=OUT)
+    w.add_argument("--out", type=Path, default=out_dir())
     t = sub.add_parser("triage")
-    t.add_argument("--out", type=Path, default=OUT)
+    t.add_argument("--out", type=Path, default=out_dir())
     a = ap.parse_args(argv)
     if a.cmd == "web":
         cands = json.loads((a.out / "tidal-candidates.json").read_text())

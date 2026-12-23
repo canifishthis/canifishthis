@@ -98,6 +98,13 @@ export function titleOf(name: string, site: Site, qualifier = ""): string {
   return `${name}${q} regulations`;
 }
 
+/** (T1705) A list page's title with the app's name after it, where both fit 60 characters; else the title alone. The app's name
+ *  is said whole or not at all (it was cut: "… — Can I Fish…"). */
+export function branded(title: string, site: Site): string {
+  const whole = `${title} — ${site.name}`;
+  return whole.length <= 60 ? whole : clip(title, 60);
+}
+
 /** At most 155 characters, cut at a word. */
 export function clip(s: string, max = 155): string {
   const t = s.replace(/\s+/g, " ").trim();
@@ -108,6 +115,8 @@ export function clip(s: string, max = 155): string {
 /** (T1042) what a description says when the page holds no fact: shown in budget.json (`descriptionsWithoutFacts`), never silent */
 export const FACTLESS_TAIL = "its season, what you can keep, gear and limits, from the B.C. synopsis.";
 const FACTLESS_SHORT = "regulations from the B.C. synopsis.";
+/** (T1704) the one fact of a water whose every part is tidal: its page says the B.C. freshwater rules do not apply */
+export const TIDAL_FACT = "Tidal water: the federal (DFO) tidal fishing rules apply";
 const DESC_MAX = 155;
 /** a sentence naming the build day or a date: a description is written once a release (T622 G2), so these are never in it */
 const DAY_WORDS = /\b(today|tomorrow|tonight|now|until|then)\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.? \d/i;
@@ -149,6 +158,7 @@ function steadyMarks(p: PartModel): string[] {
  */
 export function factsOf(m: Pick<WaterModel, "parts">): string[] {
   if (m.parts.length === 0) return [];
+  if (m.parts.every((p) => p.status === "tidal")) return [TIDAL_FACT];
   const out: string[] = [];
   const trim = (t: string) => t.replace(/[.\s]+$/, "");
   const wins = m.parts.map((p) => openWindows(p.year));

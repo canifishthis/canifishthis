@@ -6,7 +6,7 @@ Status: OPEN — the owner said yes to both on 2026-12-22, not built.
 |---|---|---|---|---|
 | T1662 | "Morgan" and "Little Mitten" lakes: put the rules on the right lake | OPEN | — | the two links and names, the release build, the binding and answers diffs, a PR (W69 second review: curated data) |
 
-Release: next release
+Release: this release
 Affects: data
 
 Owner 2026-12-22, taps on his findings page:

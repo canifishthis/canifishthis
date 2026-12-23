@@ -86,13 +86,9 @@ def read_limits(text: str) -> dict:
                  "notice": None, "hours": None, "gap_mm": None}
     out["wild"] = int(m.group(1)) if (m := T._RE_UNMARKED.search(t)) else None
     out["monthly"] = [[int(m.group(2)), int(m.group(1))]] if (m := T._RE_MONTHLY.search(t)) else []
-    sub = T._first(T._RE_ONLY_OVER.search(t), T._RE_WHICH_MAY.search(t), T._RE_OF_WHICH_N.search(t))
-    if sub:
-        out["over"] = [[int(sub.group(2)), T._num(sub.group(1))]]
-    elif (m := T._RE_NONE_OVER.search(t)):
-        out["max_cm"] = int(m.group(1))
-    elif (m := T._RE_MAX_SIZE.search(t)):
-        out["max_cm"] = int(m.group(1) or m.group(2))
+    sizes = T.size_clauses(t)                                  # (T1677) every one: "only 2 over 50 cm, none over 80 cm"
+    out["over"] = [[cm, n] for n, cm, _words in sizes if n]
+    out["max_cm"] = min((cm for n, cm, _words in sizes if not n), default=None)
     if (m := T._RE_FN.search(t)):
         out["notice"] = f"FN{int(m.group(1)):04d}"
     if (m := T._RE_TIMES.search(t) or T._RE_SOLAR_TIMES.search(t)):
