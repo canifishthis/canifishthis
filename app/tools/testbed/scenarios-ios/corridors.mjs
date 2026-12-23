@@ -30,10 +30,12 @@ export const corridorsIos = {
       ctx.flow('tap-id', { ID: 'map-key-chip' }); await d.sleep(800);
       return rows;
     };
+    // the row's whole id, as the app writes it: testbed-static.test.ts looks each one up in the app's source
+    const GROUND = { corridors: { ID: 'option-ground\\.corridors' }, map: { ID: 'option-ground\\.map' } };
     const ground = (id) => {
       ctx.flow('tap-text', { TEXT: 'Choose layers.*' });
-      ctx.flow('scroll-to-id', { ID: `option-ground\\.${id}` });
-      ctx.flow('tap-id', { ID: `option-ground\\.${id}` });
+      ctx.flow('scroll-to-id', GROUND[id]);
+      ctx.flow('tap-id', GROUND[id]);
       ctx.flow('tap-text', { TEXT: 'Done' });
     };
     await ctx.step(`${WATER}: its Map tab, seeded as a kept corridor`, async () => {
