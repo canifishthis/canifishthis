@@ -27,7 +27,7 @@ function bucket() {
     async put(key, body, opts) {
       calls.put++;
       b.beforePut?.(key);
-      if (opts?.onlyIf && data.get(key)?.etag !== opts.onlyIf.etagMatches) return null;
+      if (opts?.onlyIf && "etagMatches" in opts.onlyIf && data.get(key)?.etag !== opts.onlyIf.etagMatches) return null;
       data.set(key, { text: body, etag: `"e${++n}"` });
       return {};
     },

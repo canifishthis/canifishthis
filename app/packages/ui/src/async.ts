@@ -127,6 +127,9 @@ export function useAsync<T>(
       peeked.current = { key, v: { state: "ready", value: hit.value, error: null } };
     return peeked.current.v;
   }
+  // (T1682) NOTHING IS ASKED for this key (an unnamed creek has no named water to ask about): what a fresh mount holds, never the
+  // last key's answer, which no effect would ever replace. A refresh of the same question (`sameAs`) keeps its answer as above.
+  if (!enabled && !(sameAs !== undefined && out.sameAs === sameAs)) return LOADING as Async<T>;
   // Otherwise the last answer until the effect has run, as it always was: a caller whose key changes every render (a
   // loader built inline, regs.render.test 6) only ever sees an answer this way. A chart keeps its last one on purpose
   // (`useChartView`'s `pending`).

@@ -18,7 +18,7 @@ import { openRegsFixture } from "@app/data/release/node";
 import { BUDGET, blockingScripts, checkBudget, measure, pageSize } from "./budget";
 import { buildAll, readConfig, writeSite, type Built } from "./build";
 import { pngSize } from "./share";
-import { SHARE_H, SHARE_W, footStores } from "./html";
+import { branded, SHARE_H, SHARE_W, footStores } from "./html";
 import { TODAY } from "./fixture";
 import { headersFile, hostWorker, HSTS, redirectFor, redirectsFile } from "./hosting";
 import { checkJsonLd, waterLd } from "./jsonld";
@@ -60,7 +60,7 @@ const hubs = () => built.build.pages.filter((p) => p.kind !== "water");
 const pane = (html: string) => html.slice(html.indexOf('<div id="prerender">'), html.indexOf('<div id="root">'));
 
 describe("T193 + T269 water pages (the app's own pane) and About", () => {
-  it("one page per water with rules; a hub page ships no script, a water page only the app's (deferred) and the hand-over (a module)", () => {
+  it("one page per water with rules; a hub page ships no script, a water page only the app's (deferred), its later days (data, T1739) and the hand-over (a module)", () => {
     expect(waters().length).toBe(built.build.models.length);
     expect(waters().length).toBeGreaterThan(20);
     for (const p of built.build.pages) expect(blockingScripts(p.html), p.path).toEqual([]);
@@ -70,7 +70,7 @@ describe("T193 + T269 water pages (the app's own pane) and About", () => {
       expect(text(p.html), p.path).toMatch(/not a legal document/i);
     }
     for (const p of waters()) {
-      expect([...p.html.matchAll(/<script(?![^>]*ld\+json)([^>]*)>/g)].map((m) => m[1]), p.path).toEqual([' type="module"']);
+      expect([...p.html.matchAll(/<script(?![^>]*ld\+json)([^>]*)>/g)].map((m) => m[1]), p.path).toEqual([' type="application/json" id="days"', ' type="module"']);
       expect(text(pane(p.html)), p.path).toMatch(/Not legal advice/);   // the pane's own line, as the app draws it
     }
   });
@@ -267,6 +267,14 @@ describe("(T1425) the web titles say the composer's shared-name line", () => {
     expect(withLine.length).toBeGreaterThan(0);
     for (const p of withLine) expect(p.description, p.path).toMatch(/\(L\d+\): /);   // the line holds the region: said once
     expect(ws.filter((p) => !/ \(L\d+\) /.test(p.title)).every((p) => !/\(L\d+/.test(p.description))).toBe(true);
+    // (T1705) and every list tells the namesakes apart: the line after the name, in the page and in the region's search
+    const lists = b.build.pages.filter((p) => ["region", "letter", "topic"].includes(p.kind));
+    for (const m of b.build.models.filter((x) => lines.get(x.id))) {
+      const row = `<li><a href="/water/${b.build.slugMap.waters[m.id]!.slug}">${m.name}</a> <span class="tag">${lines.get(m.id)}</span></li>`;
+      for (const r of m.regions) expect(lists.find((p) => p.path === `/region/${r}`)!.html).toContain(row);
+      const names = [...b.build.files].filter(([n]) => /^assets\/region-\d+\./.test(n)).flatMap(([, j]) => JSON.parse(j) as unknown[][]);
+      expect(names).toContainEqual([m.name, `/water/${b.build.slugMap.waters[m.id]!.slug}`, [], lines.get(m.id)]);
+    }
   }, 120_000);
 });
 
@@ -362,6 +370,11 @@ describe("T194 sitemap, robots, canonicals, structured data", () => {
     expect(same.length).toBeGreaterThan(5);
     for (const p of same) expect(mod(later, p.path), p.path).toBe("2026-10-27");   // same rules a week on: lastmod stays
     for (const p of moved) expect(mod(later, p.path), p.path).toBe("2026-11-03");  // a season turned: lastmod is the build day
+    // (T1705) a page that shows the build date and nothing else of the day keeps its hash: the date is also in its JSON-LD
+    // (MUTATION: leave `dateModified` in `stable`, and every one of these moves)
+    const dated = built.build.pages.filter((p) => p.kind !== "water" && p.html.includes('"dateModified":"2026-10-27"'));
+    expect(dated.length).toBeGreaterThan(10);
+    for (const p of dated) expect([p.path, hashOf(later, p.path), mod(later, p.path)]).toEqual([p.path, hashOf(built, p.path), "2026-10-27"]);
     const a = same[0]!.path;
     const edited = { ...built.build.snapshot, pages: { ...built.build.snapshot.pages, [a]: { hash: "old", lastmod: "2026-01-01" } } };
     const changed = await buildAll({ loader: openRegsFixture(), on: buildDayOf(new Date(2026, 10, 3, 12)), previous: edited, bare: true });
@@ -387,6 +400,27 @@ describe("specific-regulation pages (topics)", () => {
       for (const href of [...t.html.matchAll(/href="(\/water\/[^"#]+)/g)].map((x) => x[1]!)) expect(paths.has(href), `${t.path} -> ${href}`).toBe(true);
       expect(t.html, t.path).not.toMatch(/href="\/water\/[^"]*#/);   // the text page's anchors are gone with it (T269)
     }
+    // (T1705) a province page counts each water once, however many regions it runs through
+    const watersOf = (p: { html: string }) => [...p.html.matchAll(/<li><a href="(\/water\/[^"]+)">/g)].map((x) => x[1]!);
+    const provincial = topics.filter((p) => p.path.startsWith("/topic/"));
+    let shared = 0;
+    for (const t of provincial) {
+      const listed = topics.filter((p) => p.path.startsWith("/region/") && p.path.endsWith(t.path.replace("/topic", ""))).flatMap(watersOf);
+      const once = new Set(listed).size;
+      shared += listed.length - once;
+      expect(text(t.html), t.path).toContain(`${once} waters have a rule on this, listed by region.`);
+    }
+    expect(shared, "the fixture has a water on two regions' lists").toBeGreaterThan(0);
+  });
+
+  it("(T1705) a list page's title says the app's name whole, or not at all", () => {
+    for (const p of built.build.pages.filter((x) => ["region", "letter", "topic"].includes(x.kind))) {
+      expect(p.title.length, p.title).toBeLessThanOrEqual(60);
+      expect(p.title, p.path).not.toContain("…");
+      expect(p.title.includes("—"), p.title).toBe(p.title.endsWith(` — ${site.name}`));
+    }
+    expect(branded("Salmon fishing regulations in B.C.", site)).toBe("Salmon fishing regulations in B.C. — Can I Fish This?");
+    expect(branded("Salmon fishing regulations in Region 7A, B.C.", site)).toBe("Salmon fishing regulations in Region 7A, B.C.");
   });
 });
 
@@ -453,7 +487,7 @@ describe("T195 hubs and dated pages", () => {
       expect([fit[0] > -140, fit[2] < -114, fit[1] > 48, fit[3] < 60.1], r.path).toEqual([true, true, true, true]);
       expect(text(r.html), r.path).toMatch(/built 2026-10-27/);
       // (T1152) the region by number and name in the title and the heading, and no release code for a reader to puzzle over
-      expect(/<title>([^<]*)<\/title>/.exec(r.html)![1], r.path).toBe(`${regionPageName(n)} fishing regulations, B.C.`);
+      expect(/<title>([^<]*)<\/title>/.exec(r.html)![1], r.path).toBe(branded(`${regionPageName(n)} fishing regulations, B.C.`, site));
       expect(/<h1>([^<]*)<\/h1>/.exec(r.html)![1], r.path).toBe(`${regionPageName(n)} fishing regulations`);
       expect(text(r.html), r.path).not.toContain(built.build.snapshot.release);
     }

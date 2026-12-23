@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1680 | The website map comes back by itself after a lost request | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: web app
 
 Source: the bug hunt of 2026-12-22 (proof of each: its page of findings). Dawson confirmed each one there on 2026-12-22 ("yes" to every row
