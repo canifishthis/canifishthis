@@ -1,14 +1,15 @@
-# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 08:00Z; goes with mac-data-build.md)
+# mac-build-steps: the one data build for 1.1.0, step by step (cloud, updated 2026-12-23 08:15Z; goes with mac-data-build.md)
 BUILD FIRST, THEN MERGE. Not one pull request of the list is armed or merged before the build is clean. Ask Dawson before you start.
 What each pull request changes, and what to look at: `git show origin/notes:mac-data-build.md`. Heavy jobs one at a time (scripts/heavy.sh).
 READY means: code written, second review done, `ci ok` green on its last commit, main merged in by its own thread, no answer from Dawson open.
 
-1. All ready? In this order: #1135, #1141, #1224 (holds #1220), #1207, #1247 (T1645 step 2), T1686, T1675 (with T1657), T1676, T1751, T1752, #1181 (T1720 and T1722),
+1. All ready? In this order: #1135, #1141, #1224 (holds #1220), #1207, #1247 (T1645 step 2), T1686, #1256 (T1675, T1657, T1751), #1255 (T1676, T1752), #1181 (T1720 and T1722),
    #1233 (built on #1181, so after it; only the city rows Dawson accepted). Must be in: #1135, #1181, and #1233 if he accepted rows.
    A late one of the others is left out. If only his city answers are missing: ask him if the build waits.
 2. The branch: `git fetch origin && git switch -c data/1-1-0 origin/main`, then `git merge --no-ff origin/<branch>` for each, in the order of 1. No squash.
    - Expected clashes: `app/packages/data/dev/mini-release` (#1141, #1181 and #1233 each cut it again): pick no side, it is cut again in step 3.
-     `tickets/T1600-files/cloud-mac-checks.md`: keep the lines of both. Never settle a generated file by hand.
+     `tickets/T1600-files/cloud-mac-checks.md`: keep the lines of both, also in `RULINGS.md` (#1255 and #1256).
+     POLICY_VERSION: #1255's 61 stands over #1141's 60. Never settle a generated file by hand.
    - A clash in any other file: stop and tell the cloud.
 3. After the last merge, make the generated files again (`P=.venv/bin/python`), read the diff, commit it on this branch by paths:
    `$P -m pipeline.tools.mini_release --write`, then `--check`; `$P -m pipeline.deliver.answers.model`; `$P -m pipeline.tools.emit.pack`,
