@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { localStamp, MENU_WORDS, NOTIFY_WORDS, setFailureSink, type Band, type DataInput, type GaugeAlertRule } from "@app/core";
 import { createNotifySettings, createPushRegistrar, NOTIFY_DEFAULT, type NotifyState, type PushStatus, type WaterSource } from "@app/data";
-import { LayoutWidthContext, NotifyRoot, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
+import { LayoutWidthContext, notifyPermissionOf, NotifyRoot, permissionShown, pushWanted, useNotifications, type NotifyControls, type NotifyPermission } from "@app/ui";
 import { LIGHT } from "../theme";
 import { MoreScreen } from "./MoreScreen";
 import { drawPhoneScreensOnWeb } from "../storeShots";
@@ -117,6 +117,26 @@ describe("More → Notifications (T234, T527)", () => {
     expect(screen.getByTestId("notify-permission").textContent).toBe(NOTIFY_WORDS.permission.undetermined);
     expect(platform.ask).not.toHaveBeenCalled();
     expect(platform.schedule.mock.calls).toEqual([[false]]);
+  });
+
+  it("(T1764) a new Android 13+ phone (\"denied\", and it can ask) is told that the phone will ask, not that it blocks; blocked once something is on", async () => {
+    // what expo-notifications answers there, a phone that refused for good, and an iPhone's two
+    const says = (status: string, canAskAgain: boolean) => notifyPermissionOf({ status, canAskAgain });
+    expect([says("denied", true), says("denied", false), says("undetermined", true), says("granted", true), notifyPermissionOf({ status: "denied" })])
+      .toEqual(["asks", "denied", "undetermined", "granted", "denied"]);
+    expect([permissionShown("asks", false), permissionShown("asks", true), permissionShown("denied", false), permissionShown(null, true)])
+      .toEqual(["undetermined", "denied", "denied", null]);
+    expect(pushWanted({ ...NOTIFY_DEFAULT, on: true, updateReady: true }, "asks")).toBe(false);
+    const { c, platform } = controls({}, "asks", "asks");                 // and the reader refuses when asked
+    render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
+    await flush();
+    expect(screen.getByTestId("notify-permission").textContent).toBe("The phone will ask you to allow notifications when you turn one on.");
+    expect(screen.queryByTestId("notify-open-settings")).toBeNull();      // MUTATION PIN: "blocked", and the settings button
+    fireEvent.click(screen.getByRole("switch", { name: NOTIFY_WORDS.updateReady.label }));
+    await flush();
+    expect(platform.ask).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("notify-permission").textContent).toBe(NOTIFY_WORDS.permission.denied);
+    expect(screen.getByTestId("notify-open-settings")).toBeTruthy();
   });
 
   it("turning 'new data' on asks the permission once, turns notifications on and schedules the check", async () => {
@@ -301,7 +321,7 @@ describe("More → Notifications (T234, T527)", () => {
     }
   });
 
-  it.each(["undetermined", "denied"] as const)("(T1761) a phone that says %s shows its own dialog, never two questions in a row", async (now) => {
+  it.each(["undetermined", "denied", "asks"] as const)("(T1761) a phone that says %s shows its own dialog, never two questions in a row", async (now) => {
     const { c, settings, platform } = controls({ on: false, rules: [{ ...RULE, on: false }] }, "granted", now);
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();

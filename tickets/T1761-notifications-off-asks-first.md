@@ -4,7 +4,7 @@ Status: IN PROGRESS — the pull request below
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1761 | Turning all notifications off asks first, then turns every alert off | IN PROGRESS | — | Dawson's yes to the words, then the pull request |
+| T1761 | Turning all notifications off asks first, then turns every alert off | IN PROGRESS | — | the pull request |
 
 Release: this release
 Affects: mobile app
@@ -14,7 +14,7 @@ Source: r7-phoneui-6 of the bug hunt (an alert says On while all notifications a
 - The top switch, turned off, asks first. Yes turns off every alert and both notices; the alerts stay in the list.
 - One switch turned on while all are off asks first. Yes turns on notifications and only that one. A phone that does not let the
   app notify gets no question of ours: its own dialog comes, or the page says that the phone blocks them.
-- The top switch turned on again brings nothing back (the open point below).
+- The top switch turned on again brings nothing back (his answer below).
 - A phone that already had alerts on under a top switch that is off shows them off after the update, as nothing could come.
 - "Turn every notification from this app on or off." under the top switch is no longer true, so: "Turn off to stop every
   notification from this app."
@@ -26,5 +26,5 @@ Mac, release pass: `push-absent` (Android) and `push` (iPhone) of the test bed p
 - [x] 2026-12-22 — "Where should the line be?" (All findings page, q-words-26). He picked "No line", with the note: "just make it so when
   you turn notifications off it prompts user that it will turn off all notifications then it will switch them all off and if you
   try turning it back on it will give you the turn notifications on prompt".
-- [ ] 2026-12-23 — The words of the two questions, and: do the alerts that were on come back when notifications are turned on again?
-  Built: no, each is turned on by itself.
+- [x] 2026-12-23 — With the pictures of the two questions: "do the old alerts come back when notifications are turned on again?" (All
+  findings page, q-words-51). He picked A: no, turn on each one. That is what was built.
