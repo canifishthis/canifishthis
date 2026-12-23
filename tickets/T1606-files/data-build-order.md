@@ -1,0 +1,37 @@
+# T1606: the order of the one data build (for 1.1.0)
+
+**Build first, then merge. Never the other way.** The build waits until every pull request below is READY. Not one of them merges, or
+is put in the queue, before the build is clean: each says "before merge" in its own Mac test. The commands and what to look at stay on
+the Mac's page, `mac-data-build.md` on the `notes` branch. This page is the order. It is Claude's; no step needs a new decision.
+
+READY means: the code is written, its second review is done, `ci ok` is green on its last commit, main is merged in by its own thread, and
+it waits for no answer from the owner.
+
+1. **Ready:** #1135, #1141, #1224 (it holds #1220), #1207, T1645 step 2, T1686, T1675 (with T1657), T1676, #1181 (T1720 and T1722),
+   and #1233 with the city rows the owner accepted. What must be in: #1135, #1181, and #1233 if he accepted rows. The others go without
+   if they are late. If his city answers are all that is missing, ask him whether the build waits.
+2. **One branch, `data/1-1-0`:** origin/main, then merge them (merge commits, no squash) in the order of step 1, #1181 before #1233 (it is built on #1181).
+   Expected clashes (tried in the cloud, December 22, with the six that are on GitHub): #1141, #1181 and #1233 each cut the mini release again
+   (`app/packages/data/dev/mini-release`). Do not pick a side: cut it once more on this branch after the last merge. In
+   `tickets/T1600-files/cloud-mac-checks.md` keep the lines of both. A clash in a generated file is never settled by hand.
+   A clash in any other file: stop and tell the cloud. After the last merge run the generators again, and read their diff:
+   `python -m pipeline.tools.mini_release --write` then `--check`; `python -m pipeline.deliver.answers.model`;
+   `python -m pipeline.tools.emit.pack`, `emit.notice` and `emit.sources`; in `app/`: `pnpm style:build`, then
+   `STYLE_GOLDEN=write pnpm exec vitest run tools/style-golden.test.ts`. Then the full suites: each was only tested alone.
+3. **Build it beside the live one**, atlas and tiles too, and run the checks: binding diff, answers diff, `--with-data` and slow tests.
+   Every water that moved must be in one of the pull requests' lines. The area-edge gate may stop on creeks along a wildlife area's line:
+   each such stretch is the owner's call.
+4. **Something is wrong with one of them:** fix it on its own branch, merge that into `data/1-1-0`, build again. Or leave it out: make the
+   branch again without it and build again.
+5. **Clean: `data/1-1-0` is pushed and becomes the ONE pull request that merges.** Never merge the others one by one: each would clash
+   in the mini release and need its checks again, and what lands would not be what was built. It holds their commits, so with a merge
+   commit GitHub marks each of them merged.
+6. **Promote the atlas that was built, do not build a second one:** after the merge, on main,
+   `python -m pipeline.atlas.inputs --build data/generated/side/next/atlas/full_next` must say it "is current". Then
+   `python -m pipeline.atlas.promote <that folder> --dry-run`, read it, then without `--dry-run`. If the first command says
+   it needs rebuilding, build the atlas again on main.
+   It also reads code files, packages and config: so no other atlas code lands on main between the build and the merge.
+7. **Main goes into `release/1.1.0` a second and last time** (rc.2 went out without the data), then rc.3. So until this step nothing
+   lands on main that 1.1.0 must not have: code structure fixes 1, 2 and 5, Dependabot, #1209 (that one waits for `v1.1.0`).
+
+The Mac's own page with every command: `mac-build-steps.md` on the `notes` branch.
