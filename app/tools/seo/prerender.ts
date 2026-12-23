@@ -58,7 +58,7 @@ export const hasRules = (html: string): boolean => /<[a-z]+ [^>]*data-testid="re
 export const hasMap = (html: string): boolean => /<[a-z]+ [^>]*data-testid="water-map-bar"/.test(html) && !html.includes('data-testid="water-map-status"');
 
 /** (T1643) A part of the page that did not load (the salmon card, the access tags), drawn as the app says so: no built page holds one. */
-export const partsFailed = (html: string): string[] => [...html.matchAll(/data-testid="(salmon-pending|access-failed)"/g)].map((m) => m[1]!);
+export const partsFailed = (html: string): string[] => [...html.matchAll(/data-testid="(salmon-pending|dfo-gap|lost-marks-[a-z]+|access-failed)"/g)].map((m) => m[1]!);
 
 const split = (html: string): string[] => html.split(/(<[^>]+>)/);
 

@@ -33,8 +33,13 @@ interface Answer { readonly fish: Fish; readonly kind: "none" | "whole" | "lower
 function answers(r: ReachRow | null): Answer[] {
   if (!r) return [];
   const out: Answer[] = [];
-  if (r.salmon) out.push({ fish: "salmon", kind: r.salmon, km: r.salmon === "lower" ? r.salmon_km : null });
-  if (r.steelhead) out.push({ fish: "steelhead", kind: r.steelhead, km: r.steelhead === "lower" ? r.steelhead_km : null });
+  const add = (fish: Fish, kind: Answer["kind"] | null, km: number | null) => {
+    if (!kind) return;
+    // (T1688, owner 2026-12-22) falls at the mouth (Falls River): a limit that rounds to 0 km is a creek the fish cannot swim up
+    out.push(kind === "lower" && km !== null && km1(km) === km1(0) ? { fish, kind: "none", km: null } : { fish, kind, km: kind === "lower" ? km : null });
+  };
+  add("salmon", r.salmon, r.salmon_km);
+  add("steelhead", r.steelhead, r.steelhead_km);
   return out;
 }
 

@@ -58,7 +58,7 @@ export interface ChangeChartVM {
 export function changeChart(lead: { model: string; change: RunChange }, parts: readonly { model: string; change: RunChange }[],
                             today: string, w: number, h: number): ChangeChartVM | null {
   const c = lead.change;
-  const dir = saidDir(c), fall = dir === "fall";       // the end the words say (T1824), never the feed's own
+  const dir = saidDir(c), fall = dir === "fall";      // (T1824) the way the words say it goes
   const days = c.days.map(([d]) => d);
   if (days.length < 2 || !(c.base > 0)) return null;
   const ratiosOf = (r: RunChange) => new Map(r.days.map(([d, lo, hi]) => [d, Math.max(1e-3, (fall ? lo : hi) / r.base)]));

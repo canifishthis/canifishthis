@@ -439,7 +439,8 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
                         backgroundColor: g.on ? palette.tint : palette.card }}>
       <View style={{ width: 10, height: 10, borderRadius: round(10), backgroundColor: donorTone(palette, g.row, g.quiet) }} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ ...TYPE.body, color: palette.ink, fontWeight: g.on ? "700" : "400" }}>{g.name ?? g.station}</Text>
+        {/* (T1687) whole, on as many lines as it takes: at a large text size one line cut the place that tells two gauges of a river apart */}
+        <Text style={{ ...TYPE.body, color: palette.ink, fontWeight: g.on ? "700" : "400" }}>{g.name ?? g.station}</Text>
         {g.name && <Text style={{ ...TYPE.meta, color: palette.faint }}>{g.station}</Text>}
       </View>
       <Text style={{ ...TYPE.metaBold, color: g.quiet ? palette.faint : palette.sub }}>{g.share}</Text>
@@ -480,7 +481,7 @@ export function GaugeTitle({ palette, title, gauges, groups, onPick, share }: {
  */
 function ChangeBlock({ palette, change, colour }: { palette: Palette; change: ChangeVM; colour: string }) {
   const c = change.chart;
-  const brief = change.runs.some((r) => r.brief !== undefined);
+  const brief = change.runs.some((r) => r.brief !== undefined), more = change.runs.flatMap((r) => r.more ?? []);
   const H = 120;
   // (T1509) each model's thin line wears its own colour and dash (as the gauge chart's); a model with no colour of its own stays quiet
   const look = (m: string) => ({ colour: isForecastModel(m) ? palette.forecast[m] : palette.sub, dash: forecastDash(m) });
@@ -549,9 +550,9 @@ function ChangeBlock({ palette, change, colour }: { palette: Palette; change: Ch
         </View>
       )}
       {/* (T1824, owner 2026-12-23) what the short line leaves out, in one fold: short whole sentences */}
-      {brief ? (
+      {brief ? more.length > 0 && (
         <About palette={palette} label={CHANGE_WORDS.more} testID="change-more">
-          {change.runs.flatMap((r) => r.more ?? []).map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
+          {more.map((t) => <Text key={t} style={{ ...TYPE.meta, color: palette.ink }}>{t}</Text>)}
         </About>
       ) : <>
         {change.models && <Text testID="change-models" style={{ ...TYPE.meta, color: palette.sub }}>{change.models}</Text>}

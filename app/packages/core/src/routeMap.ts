@@ -7,7 +7,7 @@
  * are `donorShare` — the panel's own words for the same number — so the map and the rows
  * under it cannot disagree about what a gauge contributed.
  */
-import { CONDITIONS_WORDS, DIVERSION_WORDS, donorShare, donorState, OTHER_QUANTITY_WORDS, type DonorAsk, type DonorFacts, type DonorReading }
+import { CONDITIONS_WORDS, DIVERSION_WORDS, donorShare, donorState, lateHours, OTHER_QUANTITY_WORDS, type DonorAsk, type DonorFacts, type DonorReading }
   from "./conditions";
 import { bandWord } from "./standing";
 import { standing as bandOf } from "./flow";
@@ -20,6 +20,8 @@ export const ROUTE_MAP_WORDS = {
   quiet: "not reporting",
   /** Beside a gauge that reports but whose reading cannot be ranked — the row says the same ("Reporting, but …"). */
   unranked: "reporting, no past years to compare",
+  /** (T1688) beside a gauge whose last reading is past the age a rank is given for: the row says "The last reading is 7 hours old." */
+  late: (hours: number) => `last reading ${hours} hours old`,
   /** Beside a gauge ECCC does not list as real-time (the feed index's `listed`) — it never reports live. */
   notRealtime: "no live readings",
   /**
@@ -51,7 +53,7 @@ export function donorMapLabel(r: MapFacts, o: DonorAsk = {}): string {
     case "forecast-unranked": return ROUTE_MAP_WORDS.noRecord;
     case "no-forecast": return ROUTE_MAP_WORDS.noForecast;
     case "other-quantity": return OTHER_QUANTITY_WORDS[s.has].map;
-    case "unranked": return ROUTE_MAP_WORDS.unranked;
+    case "unranked": { const h = lateHours(r.observedAt, o); return h === null ? ROUTE_MAP_WORDS.unranked : ROUTE_MAP_WORDS.late(h); }
     case "quiet": return ROUTE_MAP_WORDS.quiet;
     default: { const never: never = s; return never; }
   }

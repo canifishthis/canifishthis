@@ -151,4 +151,25 @@ describe("T1252 the GL 6 map", () => {
     mount((x) => { errors.push(x); }).fire("error", { type: "error", error: e });
     expect(errors).toEqual([e]);
   });
+
+  it("(T1825) a lost tile is told as one the map asks for again, and once it has come the map says it is whole; any other failure is not", () => {
+    vi.useFakeTimers();
+    const told: unknown[] = [];
+    renderHook(() => useMapInstance(refs(), { at, theme: "light", modes: undefined, gauges: undefined, bare: true, initial: { lon: -123, lat: 49, zoom: 6 },
+      onError: (e: Error, again?: boolean) => told.push([e.message, again]), onWhole: () => told.push("whole") } as never));
+    const m = gl! as unknown as Omit<FakeGl, "getSource"> & { getSource: () => unknown; refreshTiles: () => void };
+    m.getSource = () => ({ tiles: ["x"] });
+    m.refreshTiles = () => {};
+    m.fire("idle");
+    m.fire("error", { error: new Error("tile lost"), sourceId: "atlas", tile: { tileID: { canonical: { z: 9, x: 81, y: 175 } } } });
+    m.fire("idle");
+    expect(told).toEqual([["tile lost", true]]);
+    vi.advanceTimersByTime(1000);
+    m.fire("idle");
+    m.fire("idle");
+    m.fire("error", { error: new Error("bad paint") });
+    m.fire("idle");
+    expect(told).toEqual([["tile lost", true], "whole", ["bad paint", false]]);
+    vi.useRealTimers();
+  });
 });

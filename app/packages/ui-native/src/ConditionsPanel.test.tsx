@@ -97,7 +97,7 @@ describe("the conditions panel", () => {
     expect(screen.queryByText(standingLong(null))).toBeNull();
     expect(screen.queryByTestId("reading-dot")).toBeNull();              // no rank, no standing dot
     expect(screen.getByTestId("gauge-card-foot").textContent)
-      .toBe("Offline — reading saved on this phone · observed 2026-09-03 at 23:00 PT · checked 5 min ago");
+      .toBe("Reading saved on this device · observed 2026-09-03 at 23:00 PT · checked 5 min ago");
   });
 
   it("(T585 F12, F13; T920 owner 2026-11-19: \"we dont need the data release code just the last date\") the card's foot is the reading's date, never the data release", async () => {

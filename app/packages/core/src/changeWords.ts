@@ -68,13 +68,15 @@ export function changeMore(c: SourceChange, parts: readonly { model: string; cha
   const said = endsOf(c), last = said[said.length - 1], lastDay = c.days[c.days.length - 1]?.[0];
   if (last?.end.percentile !== undefined) out.push(`${standingHeadline(standing(last.end.percentile))}.`);
   if (last && changeKind(last.end.ratio) !== "steady") {
-    const { high, end } = last, level = high ? "high" : "low";
+    // compared with today, never "high" or "low": a very low river can double and still be low for the time of year
+    const { high, end } = last, still = `The river still has ${high ? "more" : "less"} water than today`;
     if (end.back) out.push(`The water is back ${high ? "down" : "up"} ${dayWords(end.back, today, "by")}.`);
-    else if (end.until) out.push(`The water is still ${level} when the ${c.models.filter((m) => c.reach[m] === end.until).join(" and ")} forecast ends.`);
+    else if (end.until) out.push(`${still} when the ${c.models.filter((m) => c.reach[m] === end.until).join(" and ")} forecast ends.`);
     else if (end.day === lastDay) out.push(`The water is still ${high ? "rising" : "falling"} on the last day shown.`);
-    else if (high) out.push("The water stays high after that.");
+    else if (high) out.push(`${still} after that.`);
   }
   if (parts.length > 1) for (const p of parts) { const b = changeBrief(p.change, today); out.push(`${p.model} forecast: ${b.charAt(0).toLowerCase()}${b.slice(1).replaceAll(": ", ", ")}`); }
+  if (c.models.length === 1) out.push(CHANGE_WORDS.model(c.models[0]!));
   const ends = c.models.length > 1 ? c.models.flatMap((m) => (c.reach[m] ? [{ m, day: c.reach[m]! }] : [])) : [];
   const far = Math.max(...ends.map((e) => isoDayNumber(e.day)));
   const stay = ends.filter((e) => isoDayNumber(e.day) === far).map((e) => e.m);

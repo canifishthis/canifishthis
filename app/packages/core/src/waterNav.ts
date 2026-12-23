@@ -127,6 +127,8 @@ export interface WaterGroup {
   readonly next: NavCross | null;
   /** The water this one goes on from, above its top (the Vedder's: the Chilliwack), or null. */
   readonly prev: NavCross | null;
+  /** (T1687) The tidal parts of the group's items, which are never listed (T278): `item/partIx`. A link can still name one. */
+  readonly tidal?: readonly string[];
 }
 
 /** One `water_continue` row as an item's rows carry it: the other water (its ord, id and name, from core), `part` this
@@ -259,7 +261,8 @@ export function waterGroup(all: readonly ItemNavRows[], ends: EndsTable, areas?:
   if (next && next.at !== 0) throw defect(low!, `goes on as ${next.item} at part ${parts[next.at]!.partIx}, not its lowest part`);
   if (prev && prev.at !== parts.length - 1)
     throw defect(top!, `goes on from ${prev.item} at part ${parts[prev.at]!.partIx}, not its top part`);
-  return { parts, ends, ...(areas ? { areas } : {}), marks, exit, next, prev };
+  const tidal = all.flatMap((i) => i.tidal.map((p) => `${i.item}/${p}`));
+  return { parts, ends, ...(areas ? { areas } : {}), marks, exit, next, prev, ...(tidal.length ? { tidal } : {}) };
 }
 
 /**
@@ -336,7 +339,8 @@ export function mergeNav(g: WaterGroup, salmonKey: ((sid: number) => string) | n
     marks.push({ ...m, down, up });
   }
   const at = (c: NavCross | null) => (c ? { ...c, at: newIx.get(c.at)! } : null);
-  return { parts, ends: g.ends, ...(g.areas ? { areas: g.areas } : {}), marks, exit: g.exit, next: at(g.next), prev: at(g.prev) };
+  return { parts, ends: g.ends, ...(g.areas ? { areas: g.areas } : {}), marks, exit: g.exit, next: at(g.next), prev: at(g.prev),
+           ...(g.tidal ? { tidal: g.tidal } : {}) };
 }
 
 /** An item's lowest part: its first in river order (`part_ix`, mouth first). */

@@ -31,6 +31,12 @@ describe("the F5 table", () => {
       "Chum salmon. Not in the water Sep 13–17. Run: Sep–Nov.",
     ]);
   });
+  it("(T1688) a fish of one brood line says its years under its name, in the water or not; the others say nothing", () => {
+    const vm = fraserHope();
+    draw({ ...vm, rows: vm.rows.map((r) => (/^Pink/.test(r.title) ? { ...r, brood: "odd" as const, now: false } : r)) });
+    expect(screen.getAllByTestId("runs-years").map((e) => e.textContent)).toEqual(["Odd years only"]);
+    expect(within(button("PK")).getByTestId("runs-years")).toBeTruthy();
+  });
   it("the key names every season in the table, and the day line is named", () => {
     draw();
     expect(screen.getByTestId("runs-key").textContent).toBe("earlyspringearly summersummerfalllatewinterno season givenThe line marks Sep 13–17");

@@ -20,8 +20,8 @@ import { accessNeedsWeights, buildRegsPage, imperialDeep, offlineAs, reported, h
          salmonCardLive, tapDay, type AccessNotice, type Day, type RegsInputs,
          type PartPlaces, type RegsPage, type RegsTarget, type SalmonCardLiveVM,
          type Weekday, type Who, bcNow, now as clockNow, pagePlaceChips, placeDrainIds, type PlaceChip,
-         mayCloseWithSalmon, START_COMING_MAX_MS, type RuleIndex } from "@app/core";
-import { downstreamWater, openProbe, type ItemId, type WaterSource, type SectionId } from "@app/data";
+         dfoGap, dfoReadAt, dfoRegionsOf, salmonFeedLine, type DfoGap, finfishDaysOn, finfishWordsOn, mayCloseWithSalmon, START_COMING_MAX_MS, type RuleIndex } from "@app/core";
+import { downstreamWater, openProbe, type SalmonOnDevice, type ItemId, type WaterSource, type SectionId } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
 /** a bundle region, as the loader names it */
 type Region = Awaited<ReturnType<ReleaseLoader["regionsOf"]>>[number];
@@ -29,6 +29,7 @@ import { itemsOfSections, loadRegsInputs, openRegsStore, RegsStoreError, sibling
          type RegsLoader, type RegsStore } from "@app/data/regs";
 import { answerFor, askedFor, useAsync, useAsyncQuiet, type Async } from "./async";
 import { askOnce, peekAnswer } from "./answers";
+import { useAskAgain, useRetried } from "./askAgain";
 
 /** (T286) The test bed's "before" build (`EXPO_PUBLIC_REGS_ONE_BY_ONE=1`): no page held, every open read afresh. */
 const oneByOne = (): boolean => (globalThis as { __regsOneByOne?: boolean }).__regsOneByOne === true;
@@ -324,7 +325,16 @@ export interface SalmonPage {
   readonly akey?: number | null;
 }
 
-type SalmonLoader = Pick<ReleaseLoader, "salmon"> & Partial<Pick<ReleaseLoader, "regionsOf" | "method">>;
+/** The salmon files of a page's own region (owner 2026-10-28; a page with no key reads them all) and its sections. Null: none shipped. */
+async function pageSalmon(loader: Pick<SalmonLoader, "salmon" | "regionsOf">, store: Pick<RegsStore, "navRows">, page: SalmonPage) {
+  const [f, sids] = await Promise.all([
+    (page.akey != null && loader.regionsOf ? loader.regionsOf(page.akey) : Promise.resolve([]))
+      .then((regions) => loader.salmon(regions.length ? regions : undefined)),
+    pageSections(store, page.subject)]);
+  return f && { f, sids };
+}
+
+type SalmonLoader = Pick<ReleaseLoader, "salmon"> & Partial<Pick<ReleaseLoader, "regionsOf" | "method"> & SalmonOnDevice>;
 
 /**
  * (T211) THE SALMON CARD a Regulations page draws under the provincial rules (option A): the release's DFO salmon for
@@ -332,18 +342,16 @@ type SalmonLoader = Pick<ReleaseLoader, "salmon"> & Partial<Pick<ReleaseLoader, 
  * core (`salmonCard`). Null where the release ships no salmon. A water DFO does not list reads "Salmon — closed".
  */
 export async function salmonCardFor(loader: SalmonLoader, store: Pick<RegsStore, "navRows">,
-                                    page: SalmonPage, on: Date): Promise<SalmonCardLiveVM | null> {
-  // only the page's own region's salmon slice (owner 2026-10-28); a page with no key reads them all
-  const regions = page.akey != null && loader.regionsOf ? await loader.regionsOf(page.akey) : [];
-  const f = await loader.salmon(regions.length ? regions : undefined);
-  if (!f) return null;
-  const sids = await pageSections(store, page.subject);
+                                    page: SalmonPage, on: Date, today: Date): Promise<SalmonCardLiveVM | null> {
+  const read = await pageSalmon(loader, store, page);
+  if (!read) return null;
+  const { f, sids } = read;
   // (owner 2026-10-28: "bait and fly rules also apply to salmon") the provincial gear marks on the page that day
   // (T368) offline: no gear marks; any other failure fails the card (said with Try again, reported) — never a card
   // silently missing its gear rules
   const m = loader.method ? await loader.method().catch(offlineAs(null)) : null;
   const gear = openProbe.work("salmon gear", () => (m ? [...new Set(sids.map((sid) => methodClassOn(m, sid, on)))] : []));
-  return openProbe.work("salmon card", () => salmonCardLive(f, { sids, item: page.subject.kind === "part" ? page.subject.item : null, gear }, on));
+  return openProbe.work("salmon card", () => salmonCardLive(f, { sids, item: page.subject.kind === "part" ? page.subject.item : null, gear }, on, today));
 }
 
 export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore, "navRows"> | null,
@@ -353,14 +361,120 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
   const asks = !!loader && !!store && !!page;
   const today = useBcToday();             // (T551) no day picked = today, which rolls over at midnight
   const on = mapDay ?? today;
-  const dayKey = `${on.getFullYear()}-${on.getMonth() + 1}-${on.getDate()}`;
+  // (T1670) a picked day the clock then reaches is "today" in the card's words: another card
+  const dayKey = `${on.getFullYear()}-${on.getMonth() + 1}-${on.getDate()}${sameDate(on, today) ? "" : ":picked"}`;
   // (owner 2026-10-29) a DFO feed the update service took redraws the open page's card in place: a refresh
   const dfo = useFeedVersion("dfo");
   const key = `salmon:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(page?.subject ?? null)}:`
     + `${page?.akey ?? ""}:${dayKey}` + (retry ? `:r${retry}` : "");
-  const card = useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on) : null), `${key}#${dfo}`, asks, key);
+  const card = useAsync(async () => (asks ? salmonCardFor(loader!, store!, page!, on, today) : null), `${key}#${dfo}`, asks, key);
   const units = useUnits();   // (T1458) the card's size limits, as the page's: "50 cm (19.7 in)" under Imperial
   return useMemo(() => (units === "metric" || !card.value ? card : { ...card, value: imperialDeep(card.value, units) } as typeof card), [card, units]);
+}
+
+/** The loader answering from this device's files (`salmonOnDevice`), never from the live feed; one with no feed is that already. */
+const onDevice = (l: SalmonLoader): Pick<SalmonLoader, "salmon" | "regionsOf"> => ({
+  salmon: (r) => (l.salmonOnDevice ? l.salmonOnDevice(r) : l.salmon(r)),
+  ...(l.regionsOf ? { regionsOf: (a: number) => l.regionsOf!(a) } : {}),
+});
+
+/** (T1747) How long a page waits for the live DFO feed before the files on the device answer in its place. */
+export const FINFISH_FEED_MS = 3_000;
+
+/** Whether DFO closes a page's water to all fishing that day: its words ([] no), or null while nobody knows. */
+export interface FinfishClosure {
+  readonly words: readonly string[] | null;
+  /** nothing is known yet, and the first answer is on its way */
+  readonly coming: boolean;
+  /** (T1748) the read failed and none has answered since; it is asked again by itself */
+  readonly missing: boolean;
+  /** (T1820) what to say about the answer: DFO's closures not checked, or checked too long ago; null: nothing */
+  readonly gap: DfoGap | null;
+  /** (T1820) "Checked with DFO …", the Salmon card's own line; null: no live feed */
+  readonly checked: string | null;
+  /** (T1820) the days of the year DFO closes the water, for the game-fish bar; null: not known */
+  readonly days: readonly boolean[] | null;
+  /** (T1820) the reader's Try again */
+  readonly again: () => void;
+}
+
+/**
+ * (T1747) DFO'S FINFISH CLOSURE, READ ON ITS OWN. The page took it from its Salmon card, and the card also waits for the gear file
+ * (383 KB), which says nothing about the closure: a river DFO closes said "Open, trout 2 a day" for seconds after DFO's answer was
+ * there. This reads the salmon files alone, once per page: another day is worked out from the same files, with no wait.
+ */
+export function useFinfishClosure(loader: SalmonLoader | null, store: Pick<RegsStore, "navRows"> | null,
+                                  page: SalmonPage | null, mapDay: Date | null): FinfishClosure {
+  const asks = !!loader && !!store && !!page;
+  const today = useBcToday(), on = mapDay ?? today;
+  const dfo = useFeedVersion("dfo");
+  const ask = useAskAgain();
+  const key = `finfish:${loader ? idOf(loader) : ""}:${store ? idOf(store) : ""}:${pageSubjectKey(page?.subject ?? null)}:${page?.akey ?? ""}`;
+  const read = answerFor(useAsync(askedFor(key, () => pageSalmon(loader!, store!, page!)), `${key}#${dfo}${ask.n ? `:r${ask.n}` : ""}`, asks, key), key);
+  const missing = useRetried(ask, read.state, key) && asks;
+  const dayKey = `${on.getFullYear()}-${on.getMonth() + 1}-${on.getDate()}`;
+  const coming = asks && read.state === "loading" && !missing;
+  // the feed is slow (a phone on a weak line waits up to a minute for it): the files on this device answer meanwhile
+  const slow = !useBoundedHold(coming, FINFISH_FEED_MS, key) && coming;
+  const device = answerFor(useAsync(askedFor(key, () => pageSalmon(onDevice(loader!), store!, page!)),
+    `device:${key}`, slow), key);
+  const got = read.state === "ready" ? read : slow && device.state === "ready" ? device : null;
+  const words = useMemo(() => (!asks || !got ? null : got.value ? finfishWordsOn(got.value.f, got.value.sids, on) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the day's identity is its date, not the Date object
+    [asks, got?.value, !got, dayKey]);
+  // (T1820) the wait for DFO used up with no answer at all: not checked either
+  const waited = !useBoundedHold(coming && words === null, FINFISH_HOLD_MAX_MS, key) && coming && words === null;
+  const v = got?.value ?? null;
+  const gap = !asks || got?.value === null ? null : dfoGap({ missing: missing || waited, readAt: v ? dfoReadAt(v.f, v.sids) : undefined, now: clockNow() });
+  const days = useMemo(() => (v ? finfishDaysOn(v.f, v.sids) : null), [v]);
+  return { words, coming: coming && words === null, missing, gap, days, again: ask.again, checked: v ? salmonFeedLine(v.f, dfoRegionsOf(v.f, v.sids)) : null };
+}
+
+/**
+ * (T1747, owner 2026-12-22: "we should optimise load order for this to be as minimal as possible") THE SALMON FILES OF THE WATER BEING
+ * OPENED, asked for as soon as its region is known: beside the region's rules (0.5 MB), not after them, so a page that waits for
+ * DFO's closure waits less. Nothing is drawn from here: the loader keeps the files, and `useFinfishClosure` reads and reports them.
+ */
+export function useSalmonAhead(loader: SalmonLoader | null, store: Pick<RegsStore, "itemOrd" | "parts" | "sectionAkey"> | null,
+                               target: RegsTarget | null): void {
+  const at = target ? regsTargetKey(target) : null;
+  useEffect(() => {
+    if (!loader?.regionsOf || !store || !target) return;
+    let live = true;
+    void (async () => {
+      const ord = target.kind === "part" ? await store.itemOrd(target.item) : null;
+      const akey = target.kind === "section" ? await store.sectionAkey(target.handle)
+        : ord === null ? null : (await store.parts(ord))[target.partIx]?.akey ?? null;
+      const regions = akey ? await loader.regionsOf!(akey) : [];
+      if (live && regions.length) await loader.salmon(regions);
+    })().catch(reported(undefined));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the target's identity is its key
+  }, [loader, store, at]);
+}
+
+/** (T1747) The longest a page open by the rule book waits for DFO's answer: past it a weak line would hold every page. */
+export const FINFISH_HOLD_MAX_MS = 10_000;
+
+/**
+ * (T1747, owner 2026-12-22: the page "waits until it knows") HOLD A PAGE THAT IS OPEN BY THE RULE BOOK while DFO's closure is on its
+ * way: it never says "Open" first and "Closed" after. A page closed by the book, tidal or outside B.C. never waits: DFO cannot
+ * change it (`closeForFinfish`).
+ */
+export function useFinfishHold(page: RegsPage | null, closure: Pick<FinfishClosure, "coming">): boolean {
+  return useBoundedHold(closure.coming && page?.status === "open", FINFISH_HOLD_MAX_MS, page ? regsTargetKey(page.target) : "");
+}
+
+/** True while `could`, for at most `maxMs`; `of`: what is waited for (another one starts a new wait). */
+function useBoundedHold(could: boolean, maxMs: number, of = ""): boolean {
+  const [over, setOver] = useState<string | null>(null);
+  useEffect(() => {
+    setOver(null);
+    if (!could) return;
+    const t = setTimeout(() => setOver(of), maxMs);
+    return () => clearTimeout(t);
+  }, [could, maxMs, of]);
+  return could && over !== of;
 }
 
 /**
@@ -373,15 +487,7 @@ export function useSalmonCard(loader: SalmonLoader | null, store: Pick<RegsStore
  * pending face, as without the hold.
  */
 export function useSalmonHold(page: RegsPage | null, rules: RuleIndex | null, coming: boolean): boolean {
-  const could = coming && !!page && !!rules && mayCloseWithSalmon(page, rules);
-  const [over, setOver] = useState(false);
-  useEffect(() => {
-    setOver(false);
-    if (!could) return;
-    const t = setTimeout(() => setOver(true), START_COMING_MAX_MS);
-    return () => clearTimeout(t);
-  }, [could]);
-  return could && !over;
+  return useBoundedHold(coming && !!page && !!rules && mayCloseWithSalmon(page, rules), START_COMING_MAX_MS);
 }
 
 /**

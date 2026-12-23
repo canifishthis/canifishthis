@@ -28,6 +28,8 @@ export interface SalmonFeedSource {
    * fetch). Throws when it is not a whole `dfo-feed/3`: nothing is changed.
    */
   offer?(text: string): void;
+  /** (T1747) The last feed captured on this device, read now with no network; null: none. */
+  captured?(): SalmonFeed | null;
   /** (T231) Bumped by every feed taken (`offer`): what holds an answer built from the feed asks again when it moves. */
   version?(): number;
 }
@@ -99,9 +101,13 @@ export function httpSalmonFeed(base: string, store?: SalmonFeedStore, fetchImpl:
       held = { at: now(), p: complete(f) };   // (T521) its unplaced places read beside it, as a fetch does
       version += 1;
     },
+    captured,
     version: () => version,
   };
 }
+
+/** (T1747) The salmon answer with no word from the network: the release's files under the last feed captured on this device. */
+export interface SalmonOnDevice { salmonOnDevice(regions?: readonly Region[]): Promise<SalmonFacts | null> }
 
 /**
  * The release loader with the feed laid over its salmon (`pickSalmon`), so the card (`loader.salmon()`) and the map
@@ -123,12 +129,14 @@ function picked(f: SalmonFacts, live: Parameters<typeof pickSalmon>[1]): SalmonF
 }
 
 export function withLiveSalmon<L extends { salmon(regions?: readonly Region[]): Promise<SalmonFacts | null> }>(
-  loader: L, feed?: SalmonFeedSource): L {
+  loader: L, feed?: SalmonFeedSource): L & Partial<SalmonOnDevice> {
   if (!feed) return loader;
   // per set of slices asked (a page's region; every one for the map): the feed is fetched once (`latest`) either way
   const live = new Map<string, Promise<SalmonFacts | null>>();
   let version = 0;
-  const out = Object.create(loader) as L;
+  const out = Object.create(loader) as L & SalmonOnDevice;
+  // not kept (`picked`): it stands in only while the feed is slow, and the live answer must stay one object
+  out.salmonOnDevice = async (regions) => { const f = await loader.salmon(regions); return f && pickSalmon(f, feed.captured?.() ?? null); };
   out.salmon = (regions?: readonly Region[]) => {
     // (T231) keyed by the feed's version too: a feed the update service took is read at the next ask
     const at = feed.version?.() ?? 0;

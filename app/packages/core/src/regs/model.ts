@@ -185,6 +185,8 @@ export interface BannerVM {
     about?: string }[];  // .closechain li
   readonly reopen: { text: string; day: Day } | null;  // (T1344) said as words only: no link, the day never moves by a tap in the card
   readonly merged: { label: string; items: readonly { text: string; level: string | null; rule: RuleKey | null; book: Line }[] } | null;   // page v36 mergedHtml
+  /** (T1820) DFO closes the water (a finfish closure): when the app last checked with DFO; the banner's Source line is DFO's page */
+  readonly dfo?: { readonly checked: string | null };
   /** (T1052) the closure(s) here close the salmon too, by the same rule, all year (`closedWithSalmon`): the banner says it
    *  for both and the Salmon row of the species list is not drawn. (T1126) Also for part of the year: then no `schedule`,
    *  both calendars stay. Absent: the banner speaks for game fish only. */
@@ -406,7 +408,9 @@ export interface GearVM {
 export interface GearLineVM { readonly k: "lines" | "hook" | "weight"; readonly label: string; readonly values: readonly string[]; readonly terms: readonly string[]; readonly changes: readonly ChangeVM[]; readonly src: SourceLineVM | null;
   /** (T30) the ⓘ after each value (`terms` is their union): one id an ⓘ, two or more one "What these words mean" */
   readonly valueTerms: readonly (readonly string[])[] }
-export interface ChangeVM { readonly chip: "Now" | "Next"; readonly when: string; readonly says: string; readonly inForce: boolean }
+export interface ChangeVM { readonly chip: "Now" | "Next"; readonly when: string; readonly says: string; readonly inForce: boolean;
+  /** (T1670) in force on the page's day, in words that name it ("· applies on May 15") */
+  readonly mark?: string }
 export interface SourceLineVM {
   readonly who: string;                     // includes the trailing " ›" exactly as golden
   readonly aria: string;

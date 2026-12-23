@@ -42,6 +42,12 @@ describe("the sea-run tile (R3)", () => {
     expect(t(reach({ steelhead: "lower", steelhead_km: 1375.2 }))).toEqual(["Steelhead go up", "Up to 1,375.2 km", "steelhead (no estimate for salmon)", true]);
     expect(t(reach({ salmon: "whole" }))).toEqual(["Salmon go up", "Whole river", "salmon (no estimate for steelhead)", true]);
     expect(t(reach({ salmon: "lower", salmon_km: null, steelhead: "whole" }))).toEqual(["Steelhead go up", "Whole river", "salmon reach only the lower part", true]);
+    // (T1688) falls at the mouth: never "Up to 0 km", the fish cannot swim up (owner 2026-12-22)
+    expect(t(reach({ salmon: "lower", salmon_km: 0, steelhead: "lower", steelhead_km: 0 }))).toEqual(["Salmon go up", "Cannot swim up", "salmon and steelhead", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: 0, steelhead: "lower", steelhead_km: 2.8 }))).toEqual(["Steelhead go up", "Up to 2.8 km", "salmon cannot swim up", true]);
+    expect(t(reach({ salmon: "lower", salmon_km: 0, steelhead: "none" }))).toEqual(["Salmon go up", "Cannot swim up", "salmon and steelhead", true]);
+    expect(reachWords(reach({ salmon: "lower", salmon_km: 0, steelhead: "lower", steelhead_km: 0.1 }), "river")!.rows)
+      .toEqual([{ fish: "Salmon", value: "Cannot swim up" }, { fish: "Steelhead", value: "Up to 0.1 km" }]);
     expect(reachTile(reach({}), "river")).toBeNull();
     expect(reachTile(null, "river")).toBeNull();
   });
