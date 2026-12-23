@@ -25,7 +25,7 @@ export function LandSwatch({ theme, kind }: { theme: string; kind: LandKind }) {
   return (
     <View testID={`swatch-land-${kind}`} aria-hidden style={{ width: SIDE, height: SIDE, backgroundColor: c.ground, borderWidth: 1, borderColor: c.edge, overflow: "hidden" }}>
       {c.hatch === "none" ? <View style={{ flex: 1, backgroundColor: c.colour, opacity: c.opacity }} /> : stripe("45deg")}
-      {c.hatch === "both ways" && stripe("-45deg")}
+      {c.hatch === "double" && stripe("-45deg")}
     </View>
   );
 }

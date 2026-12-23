@@ -10,8 +10,8 @@ describe("the land swatches of the map key", () => {
     for (const [layer, kind] of [["no_access", "closed"], ["eco_reserve", "closed"], ["park_closed", "closed"], ["no_access_permit", "permit"]] as const) {
       expect(look[kind].colour).toBe(colour(theme, STYLE_META.patterns[layer]!.token));
     }
-    expect(look.closed.hatch === "both ways").toBe(STYLE_META.patterns.no_access!.cross);
-    expect(look.permit.hatch === "both ways").toBe(STYLE_META.patterns.no_access_permit!.cross);
+    expect(look.closed.hatch === "double").toBe(STYLE_META.patterns.no_access!.cross);
+    expect(look.permit.hatch === "double").toBe(STYLE_META.patterns.no_access_permit!.cross);
     expect(look.park.opacity).toBe(amount(theme, STYLE_META.opacities.park!));
     expect(look.indigenous.opacity).toBe(amount(theme, STYLE_META.opacities.indigenous_land!));
   });

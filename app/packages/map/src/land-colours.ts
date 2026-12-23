@@ -14,20 +14,20 @@ export interface LandLook {
   readonly edge: string;
   /** the tint's strength (a hatch's stripes are drawn whole) */
   readonly opacity: number;
-  readonly hatch: "none" | "single" | "both ways";
+  readonly hatch: "none" | "single" | "double";
 }
 
 export function landKeyColours(theme: string): Readonly<Record<LandKind, LandLook>> {
   const ground = colour(theme, "color.ui.basemap.ground");
   const tint = (fill: string, edge: string, strength: string): LandLook =>
     ({ ground, colour: colour(theme, fill), edge: colour(theme, edge), opacity: amount(theme, strength), hatch: "none" });
-  const hatched = (token: string, hatch: "single" | "both ways"): LandLook =>
+  const hatched = (token: string, hatch: "single" | "double"): LandLook =>
     ({ ground, colour: colour(theme, token), edge: colour(theme, token), opacity: 1, hatch });
   return {
     park: tint("color.park.fill", "color.park.edge", "opacity.park"),
     indigenous: tint("color.indigenous.fill", "color.indigenous.fill", "opacity.admin.area"),
     // the red hatching is one meaning on three layers (`no_access`, `eco_reserve`, `park_closed`), drawn as no-access land is
-    closed: hatched("color.status.closed", "both ways"),
+    closed: hatched("color.status.closed", "double"),
     permit: hatched("color.status.restricted", "single"),
   };
 }
