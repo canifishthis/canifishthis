@@ -20,17 +20,22 @@ Affects: both apps
 - [x] 2026-12-23 — which list ships, and spots on reserve, private or closed land: "no they shouldnt be left out. these spot names are
   just refences even if someone walks the river itself. what are open names? we are allowed to use spots of site i sent so please
   compile them up"
+- [x] 2026-12-23 — the B.C. government's place names, shown the same way: "we should add the names in here into the map
+  (https://apps.gov.bc.ca/pub/bcgnws/names/53235.html) like spots?"
+- [ ] 2026-12-23 — that link is "Little Canyon" on the Zymoetz, a name the Province took back in 1991: leave it out, as proposed?
 
 ## The look (his pick A)
 A small dark diamond with a paper edge on the river, and the spot's name beside it in the place-name ink. In the test build the mark showed
 from zoom 11 and the name from zoom 12. No status colour: a colour on this map is an answer.
 
 ## What was found (2026-12-23)
-- **Open sources, 320 names on 165 rivers.** 60 from OpenStreetMap (ODbL), 44 of them on the Vedder and Chilliwack, and 260 from BC
-  Geographical Names (OGL-BC): falls, rapids, canyons, bars. The B.C. names hold almost no fishing pools.
+- **Open sources.** 60 names from OpenStreetMap (ODbL), 44 of them on the Vedder and Chilliwack. 338 from the BC Gazetteer (OGL-BC):
+  falls, canyons, rapids, bars, narrows, reaches on rivers; almost no fishing pools. Use the Gazetteer file, not the "BC Geographical Names"
+  map layer: the catalogue lists that one as Access Only.
+- Joined with the website's 174, repeats merged: 532 names on 191 rivers and creeks. The list is in the project's files, not in this repo.
 - **Our release already carries the OpenStreetMap spots** in `access_points`, as kind `dock` (`leisure=fishing` is read as a fishing
   platform, `pipeline/atlas/water_facts/access.py`). A fishing spot should be a kind of its own.
-- **BC Fishing Journal, 170 names on 6 rivers.** Its robots.txt allows reading; no terms page was found; its footer says
+- **BC Fishing Journal, 174 names, from 6 river guides and 3 blog posts.** Its robots.txt allows reading; no terms page was found; its footer says
   "© 2026 BC Fishing Journal". The owner says the app may use its spots (above). Names, positions and links only: no words or photos.
   A seventh river, the Capilano, has its spots in a Google map that is not collected yet.
 - 37 of that site's 50 Vedder and Chilliwack names are also in OpenStreetMap. Where OpenStreetMap's came from is not known.
