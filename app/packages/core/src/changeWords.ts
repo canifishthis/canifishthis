@@ -81,7 +81,6 @@ export function changeMore(c: SourceChange, parts: readonly { model: string; cha
   const far = Math.max(...ends.map((e) => isoDayNumber(e.day)));
   const stay = ends.filter((e) => isoDayNumber(e.day) === far).map((e) => e.m);
   for (const e of ends) if (isoDayNumber(e.day) < far) out.push(`The ${e.m} forecast ends ${dayWords(e.day, today, "on")}. After that, the line is ${stay.join(" and ")} alone.`);
-  if (c.models.length === 1) out.push(CHANGE_WORDS.model(c.models[0]!));
   return out;
 }
 
