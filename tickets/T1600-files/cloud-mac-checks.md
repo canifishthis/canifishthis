@@ -30,6 +30,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    year. Surrey Lake in Region 3 and Mahood Creek do not move. Search finds each new name. 21 Mile Creek closes above its new cut only,
    Chilliwack's four nature areas close inside their lines while the Vedder River and its side channel stay open (read this one in the diff),
    and Lake Maxwell is grey on the Rules map and its own map, says "No public access" and keeps its motor rule.
+   Docks and beaches (eight entries, table in T1723): the diff adds a standing rule to those lakes and moves no state or map colour (Stuart Lake
+   stays "Region rules only"). On a phone, Osoyoos Lake lists "at swimming beaches, May 1 to October 1" under "Where you can't fish", also in winter.
 
 4. #1087 (T1164, crash/3): deploy the staging and production feeds worker before any app build that sends crash/3
    reaches anyone. An old worker answers 400 and the report is dropped. Production is the owner's (A7).

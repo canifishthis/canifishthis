@@ -426,9 +426,9 @@ def test_the_mini_world_holds_the_plans_inventory(chain):
     # (T1720) and an area closed by one: the part of Stub Creek inside Mock Range, and no other part of it
     supply = ("r2:mock_range_water_supply_area_local@2-1", "mock_range_water_supply_area_local.r1")
     assert [in_set(p[1], *supply) for p in parts(stub)] == [False, True, False]
-    # 19 entries of the mini's own (two of them local closures) and 10 of the book's provincial rows the answers'
+    # 20 entries of the mini's own (two of them local closures, one a lake's places) and 10 of the book's provincial rows the answers'
     # glossary needs (copied)
-    assert q("SELECT COUNT(*) FROM entry")[0][0] == 31
+    assert q("SELECT COUNT(*) FROM entry")[0][0] == 32
 
 
 def test_under_test_mini_is_the_committed_release_and_ci_no_build_hides_none_of_it():

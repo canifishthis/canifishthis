@@ -9,6 +9,7 @@ from datetime import date
 
 import pytest
 
+from pipeline.deliver.answers.display.rule import cant_fish_words
 from pipeline.regs import local_closures as LC
 from pipeline.tests import under_test
 
@@ -79,6 +80,29 @@ CITY = {
 NATURE = {f"r2:{x}_local@2-4": f"area:city_nature_areas:{x}" for x in (
     "browne_creek_wetlands", "peach_creek_spawning_channels", "great_blue_heron_nature_reserve", "lexw_qw_m_park")}
 
+#: (T1723) the docks and beaches of waters that stay open: water, who, document, section, link, what the page says
+BEACHES = "No fishing at swimming beaches, May 1 to October 1."
+PLACES = {
+    "r3:mara_lake_beaches_local@3-26": ("wbk:329518146", "District of Sicamous", "Bylaw No. 393", "section 15(j)",
+        "https://sicamous.civicweb.net/document/108717", BEACHES),
+    "r3:shuswap_lake_beaches_local@3-26": ("wbk:329518145", "District of Sicamous", "Bylaw No. 393", "section 15(j)",
+        "https://sicamous.civicweb.net/document/108717", BEACHES),
+    "r4:hall_street_pier_local@4-7": ("wbk:-22", "City of Nelson", "Bylaw No. 3610, 2025", "section 3(d)",
+        "https://nelson.civicweb.net/document/128214", "No fishing from Hall Street Pier."),
+    "r4:koocanusa_boat_launch_local@4-2": ("wbk:328961702", "Regional District of East Kootenay", "Boat launch page", None,
+        "https://www.rdek.bc.ca/departments/environmentalservices/parksandrec/boatlaunch/",
+        "No fishing at the Koocanusa boat launch on Kikomun-Newgate Road."),
+    "r4:lakeside_park_wharf_local@4-7": ("wbk:-22", "City of Nelson", "Bylaw No. 3616, 2025", "section 3(d)",
+        "https://nelson.civicweb.net/document/126640", "No fishing from Lakeside Park Wharf."),
+    "r4:windermere_lake_beaches_local@4-25": ("wbk:329093898", "District of Invermere", "Bylaw No. 1559, 2019", "section 64(e)",
+        "https://invermere.civicweb.net/document/64311/", BEACHES),
+    "r7a:cottonwood_marina_docks_local@7-25": ("wbk:329537188", "District of Fort St. James", "Policy 3.7, Marina operations", "item 32",
+        "https://www.fortstjames.ca/sites/default/files/2026-10/3.7%20Marina%20operations.pdf",
+        "No fishing from the docks at Cottonwood Marina."),
+    "r8:osoyoos_lake_beaches_local@8-1": ("wbk:328961724", "Town of Osoyoos", "Bylaw No. 1278, 2011", "section 15(e)",
+        "https://osoyoos.civicweb.net/document/17844", BEACHES),
+}
+
 #: (T1722) the section of the Wildlife Area Regulations each unit cites
 RULED = "sections 3(1) and 3.1(3), and Schedule I.1, Part VIII"
 SECTIONS = {("r2:alaksen_nwa_local@2-4", "section 3(1)(b)"),
@@ -105,6 +129,19 @@ def _area_closure() -> dict:
     del e["matched"], e["extents"]
     e["rules"][0]["extents"] = [{"op": "within", "area_id": "area:restricted_land_access:test", "outside_items": ["gnis:1"]}]
     e["authority"]["place"] = "water_supply"
+    return e
+
+
+def _places(**over) -> dict:
+    """(T1723) two places of one open water, the second one dated."""
+    rule = {"type": "retention_limit", "species": ["ALL_GAME_FISH"], "take": 0, "may_target": False, "authority": "superior",
+            "extents": [{"op": "whole", "item_id": "wbk:1"}], "standing": True, "review_reason": "STANDING: on the shore"}
+    e = _closure(regs_verbatim="Fish from the Pier\nfish from any bathing beach", rules=[
+        {**rule, "rule_id": "test_pond_local.r1", "verbatim": "Fish from the Pier", "extent_text": "from Test Pier"},
+        {**rule, "rule_id": "test_pond_local.r2", "verbatim": "fish from any bathing beach", "extent_text": "at swimming beaches",
+         "when": {"dates": [{"from_month": 5, "from_day": 1, "to_month": 10, "to_day": 1}]}}])
+    e["authority"]["place"] = "shore_place"
+    e.update(over)
     return e
 
 
@@ -263,6 +300,54 @@ def test_stocking_lake_alone_may_stand_beside_its_book_row():
         LC.check_against_book({**merged, row: {**boats, "regs_verbatim": "No powered boats. Bait ban"}}, origin)
 
 
+def test_a_waters_places_leave_the_water_open_and_say_where():
+    """(T1723, owner 2026-12-22 "A: In 'Where you can't fish'") A wharf or the beaches of an open water: standing rules only."""
+    e = _places()
+    LC.check_entry(e, "2")
+    assert LC.is_places(e) and not LC.is_places(_closure()) and not LC.is_places(_area_closure())
+    assert [cant_fish_words(r) for r in e["rules"]] == ["No fishing from Test Pier.", "No fishing at swimming beaches, May 1 to October 1."]
+    # nor does it give the lake "its own rules" on the map and in search (Stuart Lake has no row but its docks), or a closure
+    from pipeline.deliver.tiles.calm import is_own_closure
+    from pipeline.deliver.verdicts.project import beyond_base
+    assert [beyond_base({**r, "entry": x["entry_id"]}, "reach") for x in (e, _closure()) for r in x["rules"]] == [False, False, True]
+    assert [is_own_closure(r) for x in (e, _closure()) for r in x["rules"]] == [False, False, True]
+    # it answers nothing about the water, so it stands beside the book's own row, where a closure is refused
+    book = {**_closure(entry_id="r2:test_pond@2-8")}
+    book.pop("authority")
+    origin = {"r2:test_pond_local@2-8": LC.SOURCE, "r2:test_pond@2-8": "synopsis"}
+    LC.check_against_book({"r2:test_pond_local@2-8": e, "r2:test_pond@2-8": book}, origin)
+    with pytest.raises(SystemExit, match="which the book.s r2:test_pond@2-8 already rules"):
+        LC.check_against_book({"r2:test_pond_local@2-8": _closure(), "r2:test_pond@2-8": book}, origin)
+
+
+@pytest.mark.parametrize("change", [
+    lambda e: e["authority"].update(place="city_park"),                       # places under a closure's own word
+    lambda e: e["rules"][0].pop("standing"),                                  # one rule that would close the water
+    lambda e: e["rules"][0].update(standing=False),
+    lambda e: e["rules"][0].update(take=2),
+    lambda e: e["rules"][0].pop("authority"),
+    lambda e: e["rules"][0].update(extents=[{"op": "whole"}]),
+    lambda e: e["rules"][0].update(extents=[{"op": "whole", "item_id": "wbk:2"}]),
+    lambda e: e["rules"][0].pop("extent_text"),
+    lambda e: e["rules"][0].update(extent_text="Test Pier"),
+    lambda e: e["rules"][0].update(extent_text="from Test Pier."),
+    lambda e: e["rules"][1]["when"].update(weekdays=["Monday"]),
+    lambda e: e.update(regs_verbatim="Fish from the Pier"),
+])
+def test_a_row_of_places_in_any_other_shape_is_refused(change):
+    e = _places()
+    change(e)
+    with pytest.raises(ValueError):
+        LC.check_entry(e, "2")
+
+
+def test_a_closure_may_not_call_itself_a_place():
+    e = _closure()
+    e["authority"]["place"] = "shore_place"
+    with pytest.raises(ValueError, match="a row of places"):
+        LC.check_entry(e, "2")
+
+
 def test_the_accepted_rows_are_the_ones_the_owner_said_yes_to():
     """The live source, and nothing else: Lost Lagoon (owner 2026-11-21) and the drinking-water supply areas (T1720, owner
     2026-12-22) and the National Wildlife Areas (T1722, the same day: "we want them in this release"). The city closures (T1723) are the
@@ -272,7 +357,7 @@ def test_the_accepted_rows_are_the_ones_the_owner_said_yes_to():
     areas = {"r1:greater_victoria_water_supply_area_local@1-2", "r2:capilano_water_supply_area_local@2-8",
              "r2:seymour_water_supply_area_local@2-8", "r2:coquitlam_water_supply_area_local@2-8", "r2:cornett_lakes_local@2-8"}
     wildlife = {k for k, _s in SECTIONS}
-    assert set(got) == {LOST_LAGOON} | areas | wildlife | set(CITY) | set(NATURE)
+    assert set(got) == {LOST_LAGOON} | areas | wildlife | set(CITY) | set(NATURE) | set(PLACES)
     assert {k: LC.closes(got[k]) for k in NATURE} == NATURE
     assert {tuple(got[k]["authority"].get(f) for f in ("short", "place", "instrument", "section", "url", "quote")) for k in NATURE} == {
         ("City of Chilliwack", "city_park", "Parks, Recreation and Culture Bylaw 2006, No. 3290", "section 26(2)",
@@ -280,6 +365,8 @@ def test_the_accepted_rows_are_the_ones_the_owner_said_yes_to():
          "No person shall: ... fish or attempt to catch fish in any Natural Area or Nature Reserve")}
     assert {k: (e["matched"][0], *(e["authority"].get(f) for f in ("short", "place", "instrument", "section", "url", "quote")))
             for k, e in got.items() if k in CITY} == CITY
+    assert {k: (e["matched"][0], *(e["authority"].get(f) for f in ("short", "instrument", "section", "url")),
+                *map(cant_fish_words, e["rules"])) for k, e in got.items() if LC.is_places(e)} == PLACES
     cited = {(a["short"], a["instrument"], a["section"], a["url"], a["quote"])
              for a in (got[k]["authority"] for k in areas)}
     assert cited == {
@@ -379,7 +466,8 @@ def test_the_mini_release_answers_bylaw_pond_closed_with_its_citation():
     cited = [f for f in _facts({k: v for k, v in wire.items() if k != "schemas"}) if f.get("cited")]
     supply = [f for f in cited if f["cited"]["place"] == "water_supply"]
     wild = [f for f in cited if f["cited"]["place"] == "wildlife_area"]
-    assert [f for f in cited if f not in supply and f not in wild] == [{"kind": "gate", "title": "No fishing", "closure": True, "plain": "No fishing.", "book": [],
+    places = [f for f in cited if f["cited"]["place"] == "shore_place"]
+    assert [f for f in cited if f not in supply + wild + places] == [{"kind": "gate", "title": "No fishing", "closure": True, "plain": "No fishing.", "book": [],
                       "applies": "Closed to fishing by the Mini East Parks Board: Parks Bylaw No. 1, as example.org "
                                  "gives it, s.4.",
                       "cited": {"link": "example.org", "url": "https://example.org/mini-east/parks-bylaw",
@@ -390,6 +478,25 @@ def test_the_mini_release_answers_bylaw_pond_closed_with_its_citation():
         {"link": "example.org", "url": "https://example.org/mini-east/water-bylaw#page=3",
          "quote": "No person shall fish in the water supply area.", "body": "Mini East Water District",
          "place": "water_supply"})]
+
+
+def test_the_mini_release_says_a_lakes_docks_and_beaches_and_keeps_it_open():
+    """(T1723) END TO END on the committed mini release: the invented village bans fishing from a wharf and, in summer, at the
+    beaches of Sample Lake. Both are lines under "Where you can't fish", and the lake is open on a day the beach ban runs.
+    MUTATION: a place read as a closure of its water turns the lake closed here."""
+    from pipeline.tools.water_map import model as M
+    from pipeline.tools.water_map.release import Release
+    rel = Release(under_test.mini())
+    try:
+        units, _ = M.units(M.Reader(rel, date(2026, 6, 15)), M.system(rel, M.resolve(rel, "Sample Lake")), "freshwater")
+        wire, _ = rel.answers()
+    finally:
+        rel.close()
+    assert [(u.title, u.today.state) for u in units] == [("Sample Lake", "open")]
+    assert [(f["kind"], f["where"], f["plain"], f["applies"], f["cited"]["body"], "closure" in f)
+            for f in _facts({k: v for k, v in wire.items() if k != "schemas"}) if (f.get("cited") or {}).get("place") == "shore_place"] == [
+        ("standing", "Where you can’t fish", said, "A rule of the Village of Mini East: Parks Bylaw No. 3, section 5.", "Village of Mini East", False)
+        for said in ("No fishing from Sample Wharf.", "No fishing at swimming beaches, May 1 to October 1.")]
 
 
 def test_a_wildlife_areas_own_rules_add_to_the_book_and_open_nothing():

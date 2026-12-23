@@ -161,7 +161,9 @@ function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
   put("Licence stamps", [...(k.trout?.kind === "table" ? k.trout.boxes.flatMap((b) => b.rows.flatMap((r) => r.stamps.map((l) => item(l)))) : []),
                          ...(k.salmonStamps ?? []).map((l) => item(l))]);
   put("Possession", [k.possession ? item([k.possession.label, k.possession.value].filter(Boolean).join(": ")) : null, item(k.possession?.says)]);
-  if (k.whereNot) put(k.whereNot.heading, [item(k.whereNot.scope), ...k.whereNot.items.map((w) => item(w.text))]);
+  // (T1723) a town's dock or beach names the town: the app says it on the link, which is no word here ("… (City of Nelson)")
+  if (k.whereNot) put(k.whereNot.heading, [item(k.whereNot.scope), ...k.whereNot.items.map((w) =>
+    item(w.text.map((r) => (r.t === "web" ? { t: "text" as const, s: `(${r.s})` } : r))))]);
   // (T670 G1) the page's boats line ("No angling (from a boat)"), drawn under the header whatever the tab
   put("Boats", (page.boats ?? []).map((b) => item(b.text)));
   const g = page.gear;

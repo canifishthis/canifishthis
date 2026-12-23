@@ -10,7 +10,7 @@ binds its entries and the bundle writes them with no other change. Only the owne
 `everything-added-is-a-proposal`); the inventory of the others is in the ticket and in
 `data/generated/review/t981_local_closures_proposals.json` (read by nothing; removed from git 2026-11-27, in history at 9337319f7).
 
-THREE SHAPES, held by `check_entry`. The first two are a water row (`r<n>:<slug>_local@<mu>`, see below) with no synopsis page, its
+FOUR SHAPES, held by `check_entry`. The first two are a water row (`r<n>:<slug>_local@<mu>`, see below) with no synopsis page, its
 `authority` cited (`LocalAuthority`), and ONE rule: "No Fishing" (`retention_limit`, every game fish, take 0, not to be
 fished for), `authority: superior`. A superior authority sits outside the ladder (`bundle.read.source`, rank -1): nothing
 in the book reopens what the city closed, the way a national park's closure stands (`zp:superior_closures`).
@@ -26,6 +26,10 @@ in the book reopens what the city closed, the way a national park's closure stan
     rules in place of the closure, each `authority: superior`, each quoting its own words, each on the one area, of the
     kinds `AREA_RULES` lists; never a closure of every hour of every day (that is the second shape). Conditions ADD to the
     book: a night closure or a boat rule opens nothing the book closes (`test_local_closures`, on the ladder itself).
+  - ONE WATER'S PLACES (T1723, owner 2026-12-22 "A: In 'Where you can't fish'"): a wharf, a dock or the swimming beaches where a
+    town bans fishing while the water stays open. The shape of the book's own fishway line (`zp:no_fishing_buffers`): every
+    rule `standing`, its place (and its dates, `when`) in our short words (`extent_text`) and the document's in `verbatim`. A standing rule never
+    competes (`bundle.read.ladder`): it closes no water and is one line under "Where you can't fish".
 
 THE ENTRY ID: a water row's (`r<n>:`), slug ending `_local`. The water kind is what every reader already treats as "this
 water's own row" (the reach binding, the ladder's scope, the export's kind) — a new kind would have every one of the ~70
@@ -35,13 +39,15 @@ same water (`r2:lost_lagoon@2-8`), which `check_against_book` then refuses.
 NEVER BESIDE A BOOK ROW (`check_against_book`): a ONE-WATER closure on a water the synopsis has a water row for is
 refused. The two would answer the angler from two documents with no ruling on which; such a water is an owner call, kept
 in the ticket. An AREA closure is not asked: it closes only the length inside the area, as a park's closure does, and the
-book's row keeps the rest of the river (the Seymour River's row above and below its watershed line). The owner's calls so
+book's row keeps the rest of the river (the Seymour River's row above and below its watershed line). Nor is a water's PLACES
+row: it answers nothing about the water itself. The owner's calls so
 far are `BESIDE`, one named pair each; every other pair is refused.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 from pipeline.common import entry_id as EID
@@ -57,6 +63,9 @@ VERBATIM = "No Fishing"
 WHOLE = [{"op": "whole"}]
 #: (T1723) the ends a one-water closure may hold in place of the whole water: one side of one curated cut
 SIDES = ("upstream_of", "downstream_of")
+#: (T1723) the `authority.place` of a row of places, and the keys each of its rules holds
+PLACE_KIND = "shore_place"
+PLACE_KEYS = {"rule_id", "verbatim", "extents", "standing", "extent_text", "review_reason", *CLOSURE}
 #: the keys an area closure's one extent may hold
 AREA_KEYS = {"op", "area_id", "outside_items"}
 #: (T1722) what a rule of an area's own rules may be: an hours closure, where an angler may stand, or a sentence as printed
@@ -113,6 +122,10 @@ def check_entry(e: dict, region: str) -> None:
             bad(f"closes the whole water (extents {list(ce.extents)})")
     if ce.licensing or ce.see or ce.includes_tributaries:
         bad("holds only its closure: no licensing, pointer or tributaries")
+    if (ce.authority.place == PLACE_KIND) != is_places(e):
+        bad(f"a row of places (every rule `standing`) is of place {PLACE_KIND!r}, and no other row is")
+    if is_places(e):
+        return _check_places(e, bad)
     if area and not _closes_whole(e):
         return _check_area_rules(e, bad)
     if len(e.get("rules") or []) != 1:
@@ -127,6 +140,29 @@ def check_entry(e: dict, region: str) -> None:
             f"({wrong or {'verbatim': r.get('verbatim'), 'extents': r.get('extents')}})")
     if e.get("regs_verbatim") != VERBATIM:
         bad(f"regs_verbatim must be {VERBATIM!r}")
+
+
+def is_places(e: dict) -> bool:
+    """(T1723) Is the entry one water's PLACES (a wharf, a beach), the water itself left open? Its rules are all standing."""
+    return bool(e.get("rules")) and any(r.get("standing") for r in e["rules"])
+
+
+def _check_places(e: dict, bad) -> None:
+    """(T1723) The fourth shape (the module note): every rule standing, a no-fishing place named in words, quoted."""
+    if _is_area(e):
+        bad("holds places of one water, not an area")
+    lines = (e.get("regs_verbatim") or "").split("\n")
+    for r in e["rules"]:
+        rid = r.get("rule_id")
+        if set(r) - {"when"} != PLACE_KEYS or {k: r.get(k) for k in CLOSURE} != CLOSURE or r["standing"] is not True \
+                or r["extents"] != [{"op": "whole", "item_id": e["matched"][0]}]:
+            bad(f"{rid}: a place is a standing 'no fishing' of a superior authority on its one water, by name, and nothing else ({r})")
+        if not re.match(r"(from|at) \S", r["extent_text"]) or r["extent_text"].endswith("."):
+            bad(f"{rid}: `extent_text` names the place after \"No fishing\" (\"from Hall Street Pier\"), not {r['extent_text']!r}")
+        if "when" in r and set(r["when"]) != {"dates"}:
+            bad(f"{rid}: a place's `when` holds dates alone ({r['when']})")
+    if [r.get("verbatim") for r in e["rules"]] != lines:
+        bad(f"its words are its rules' words, a line each ({lines})")
 
 
 def _is_area(e: dict) -> bool:
@@ -219,7 +255,7 @@ def load(d: Path | None = None) -> dict[str, dict]:
 def check_against_book(merged: dict[str, dict], origin: dict[str, str]) -> None:
     """THE GUARD: a water a local closure matches must have no water row from any other source (the synopsis). `merged`
     / `origin`: every entry of every source and the source each came from (`parsing.io.read_all_entries`)."""
-    local = {eid: e for eid, e in merged.items() if origin.get(eid) == SOURCE}
+    local = {eid: e for eid, e in merged.items() if origin.get(eid) == SOURCE and not is_places(e)}
     if not local:
         return
     rows: dict[str, list[str]] = {}
@@ -301,7 +337,7 @@ def main(argv=None) -> int:
         ap.error("--check or --outside")
     got = load()
     for eid, e in got.items():
-        print(f"  {eid}  {closes(e)}  {'ruled' if _is_area(e) and not _closes_whole(e) else 'closed'} by {e['authority']['body']} ({e['authority']['instrument']})")
+        print(f"  {eid}  {closes(e)}  {'a place ruled' if is_places(e) else 'ruled' if _is_area(e) and not _closes_whole(e) else 'closed'} by {e['authority']['body']} ({e['authority']['instrument']})")
     print(f"ok: {len(got)} local closure(s)")
     return 0
 

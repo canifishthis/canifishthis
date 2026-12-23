@@ -1,7 +1,8 @@
 # T1723 — City closures the owner says yes to, for 1.1.0
 
 Status: OPEN — the owner said yes to cards 11 to 19; those 13 closures are in the data source, and 21 Mile Creek
-(card 20) down to its drinking water line. Maxwell Lake is in as "No public access". Chilliwack's four nature areas are in too. Notes for docks and beaches come later.
+(card 20) down to its drinking water line. Maxwell Lake is in as "No public access". Chilliwack's four nature areas are in too. Docks and swimming beaches
+of seven waters are lines under "Where you can't fish". Sardis Pond's note (q-city-5) comes next.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -62,14 +63,31 @@ Lund) and Peach Creek (`blk:360830493`, near Malibu) are other creeks: never use
 4. A second agent reviews the rows against their sources (W69).
 Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape check, the corpus read and the guard against the book pass.
 
+## Docks and swimming beaches (cards q-city-22, 23, 24, 26): the water stays open
+Rows of a fourth shape in the same files, `authority.place` = `shore_place`: standing rules, so they close nothing, move no answer, and do not
+give a lake "its own rules" on the map or in search. Each is one line in "Where you can't fish", with the town's name as its link, on every open day.
+
+| entry | the line | source |
+|---|---|---|
+| Kootenay Lake, Lower West Arm | from Lakeside Park Wharf; from Hall Street Pier | Nelson Bylaws 3616 and 3610, s.3(d) |
+| Koocanusa Reservoir | at the Koocanusa boat launch on Kikomun-Newgate Road | RDEK boat launch page |
+| Stuart Lake | from the docks at Cottonwood Marina | Fort St. James Policy 3.7, item 32 |
+| Osoyoos Lake | at swimming beaches, May 1 to October 1 | Osoyoos Bylaw 1278, s.15(e) |
+| Shuswap Lake, Mara Lake | the same | Sicamous Bylaw 393, s.15(j); its beaches at Tecumseh and Cartier Roads (Schedule B) are on Mara Lake |
+| Windermere Lake | the same | Invermere Bylaw 1559, s.64(e) |
+
+A second agent opened every source and read the code (2026-12-22). From it: Mara Lake added, the map colour kept, the town's name on the website's page.
+
 ## Not in this ticket
-- Notes on docks and beaches (q-city-22 to 26) and Sardis Pond's ages (q-city-5): the app has no such note. New work with pictures first.
+- A note on Sardis Pond (q-city-5, "a"): the city's ages, no lead weights, only the marked areas. It needs its own look, with pictures first.
 
 ## Done when
 - On the Mac: an ATLAS build (new names and outlines join only there), then the bundle beside live. The binding diff moves only the
   accepted waters, each to closed all year. Surrey Lake in Region 3 (wbk 329316073) and Mahood Creek do not move.
 - Lake Maxwell is grey on the Rules map and on its own map, says "No public access", and keeps its electric motor rule; no other water's access moves.
 - Each accepted water is found by name in search and shows who closed it, the words and the link.
+
+- The docks and beaches lines show on the waters in the table above, each still open, and no other water's state, colour or answer moves for them.
 
 ## Owner
 - [x] 2026-12-22 — "we want them in this release. same with municipal ones once we go through them"
@@ -85,3 +103,5 @@ Tried in a throwaway copy on 2026-12-22 with cards 11 to 18 accepted: the shape 
 - [x] 2026-12-22 — q-city-22, 23, 24, a note for Nelson, Fort St. James and Koocanusa: yes, no note. He sees its look first.
 - [x] 2026-12-22 — q-city-25, Kelowna's swimming areas: "no", so the app says nothing.
 - [x] 2026-12-22 — q-city-26, Osoyoos, Sicamous, Invermere: "a", which is "No fishing at swimming beaches, May 1 to October 1".
+- [x] 2026-12-22 — Where do notes about docks and swimming beaches go on the page? Shown four built looks: "A: In 'Where you can't fish'".
+- [x] 2026-12-22 — q-city-5, Sardis Pond: "a", which is "A: Keep the province's rule and add a note about the city's ages", no note.
