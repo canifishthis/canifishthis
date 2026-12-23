@@ -235,6 +235,23 @@ part, the owner said No, 2026-12-22: "add to gotchas". He had ticked the row on 
 because the row's own old name is the lake's outlet. **The other reading:** the row names the whole creek and prints no limit, so the stricter app
 would close the 10.5 km above the lake too, on the same dates. Only the Province can settle it.
 
+## City bylaws we could not read one way (Latimer Lake, and eight more places)
+
+Found by the city rules research of 2026-12-22 (T981, T1723). The plan was to ask each city. The owner, 2026-12-23: "both of these should be marked
+in gotcha and left alone for now". **Built:** the app says nothing about any of them, so each reads by the B.C. rules, and nobody is asked.
+**The other reading** is stricter: the bylaw bans fishing there.
+
+- **Latimer Lake, Surrey:** By-law 13480, s. 34(a) bans to "fish or angle in any lake or stream" without permission "except in an area designated and
+  posted". The city's fishing page does not name this lake, but people do fish there, so an area may be posted.
+- **Central Park ponds, Burnaby:** Bylaw 7331, s. 4, "or fish in any lake or stream in any park without the special permission of the Administrator".
+- **Port Hardy:** Bylaw 19-2005, s. 3(e), "or fish in any river, pond, lake or stream in any park".
+- **Port Moody:** Bylaw 3321, s. 10.1(f), "fish from, or adjacent to, any Park", June 1 to October 1. It sits under the rules for beaches and pools.
+- **Langley Township:** Bylaw 6059, s. 5.43 bans it unless a place is designated or a federal or provincial permit allows it. We do not know if a
+  fishing licence is such a permit.
+- **Courtenay** (Bylaw 3121, s. 6.5(a)(ii)) and **Victoria** (Bylaw 07-059, s. 14(1)(h)): the words are "catch", never "fish". They may only protect wildlife.
+- **Holland Lake, Ladysmith:** only a water report of 2017 says that posted signs prohibit fishing.
+- **Lower Pitt River:** the port's rules (SOR/2000-55) allow fishing only "in a designated area", and no list of those areas was found.
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the
