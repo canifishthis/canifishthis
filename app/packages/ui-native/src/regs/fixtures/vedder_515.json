@@ -55,7 +55,7 @@
       "t": "text"
      },
      {
-      "s": " · applies today",
+      "s": " · applies on May 15",
       "t": "text"
      },
      {
@@ -1012,7 +1012,7 @@
        "tag": null
       },
       {
-       "a11y": "Steelhead. a rainbow over 50 cm (20 in). after keeping 2, stop fishing this river today. Steelhead are known to be in this water. counts toward the 2",
+       "a11y": "Steelhead. a rainbow over 50 cm (20 in). after keeping 2, stop fishing this river on May 15. Steelhead are known to be in this water. counts toward the 2",
        "coming": [
         "From Jun 1 the water is closed to all fishing."
        ],
@@ -1021,7 +1021,7 @@
        "key": "ST",
        "label": null,
        "lines": [
-        "after keeping 2, stop fishing this river today"
+        "after keeping 2, stop fishing this river on May 15"
        ],
        "name": "Steelhead",
        "origin": null,
@@ -1758,7 +1758,7 @@
     "Kept 1 at a lake? Keep 2 more here. Fish from lakes count toward the 4 a day, not toward the 2 from streams.",
     "Kept trout or char over 50 cm (20 in) elsewhere? It counts here too: at most 2 over 50 cm (20 in) a day in all — only 1 of them may be anything other than a hatchery steelhead."
    ],
-   "elsewhereLink": "Fished elsewhere today? ›",
+   "elsewhereLink": "Fished elsewhere on May 15? ›",
    "fold": {
     "date": null,
     "name": "Trout and char",
@@ -3458,10 +3458,10 @@
         {
          "a": "Keep 13 more here",
          "at": "elsewhere",
-         "q": "Kept 2 elsewhere today?"
+         "q": "Kept 2 elsewhere on May 15?"
         }
        ],
-       "says": "Your own limit, counted across every water in Region 2 you fish today, lakes and streams alike."
+       "says": "Your own limit, counted across every water in Region 2 you fish on May 15, lakes and streams alike."
       },
       "year": null
      },
@@ -3607,7 +3607,7 @@
      "line": [
       {
        "open": "multi:r2",
-       "s": "Fishing more than one water today? ›",
+       "s": "Fishing more than one water on May 15? ›",
        "t": "link"
       }
      ]
@@ -3798,10 +3798,10 @@
         {
          "a": "Keep 18 more here",
          "at": "elsewhere",
-         "q": "Kept 2 elsewhere today?"
+         "q": "Kept 2 elsewhere on May 15?"
         }
        ],
-       "says": "Your own limit, counted across every water in Region 2 you fish today, lakes and streams alike."
+       "says": "Your own limit, counted across every water in Region 2 you fish on May 15, lakes and streams alike."
       },
       "year": null
      },
@@ -3947,7 +3947,7 @@
      "line": [
       {
        "open": "multi:r3",
-       "s": "Fishing more than one water today? ›",
+       "s": "Fishing more than one water on May 15? ›",
        "t": "link"
       }
      ]
@@ -4074,7 +4074,7 @@
      "k": "para",
      "text": [
       {
-       "s": "Shared with all of Region 2 today.",
+       "s": "Shared with all of Region 2 on May 15.",
        "t": "text"
       }
      ]
@@ -4668,7 +4668,7 @@
      "k": "para",
      "text": [
       {
-       "s": "Shared with all of Region 2 today.",
+       "s": "Shared with all of Region 2 on May 15.",
        "t": "text"
       }
      ]

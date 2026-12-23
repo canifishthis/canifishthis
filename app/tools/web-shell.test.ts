@@ -120,6 +120,39 @@ describe("the web's opening is the coho (T844)", () => {
     });
   });
 
+  describe("(T1708) a browser that cannot read the app's script is told so", () => {
+    // the page's scripts stand still in this window ("outside-only"); the one plain script is run by hand
+    const open = () => new JSDOM(withBootCoho(BARE_APP, SHELL), { runScripts: "outside-only" }).window;
+    const plain = (w: ReturnType<typeof open>) => [...w.document.scripts].find((x) => x.attributes.length === 0)!.textContent!;
+    const page = () => {
+      const w = open();
+      w.eval(plain(w));
+      const said = () => { const p = w.document.getElementById("too-old")!; return [p.style.display, p.textContent]; };
+      const fail = (message: string) => w.dispatchEvent(new w.ErrorEvent("error", { message }));
+      return { w, said, fail };
+    };
+    const WORDS = "This browser is too old for this site. Update it, or open the site on a newer phone or computer.";
+    it("a script it cannot parse, in Safari's words and in Chrome's; nothing before that", () => {
+      for (const m of ["SyntaxError: Invalid regular expression: invalid group specifier name", "Uncaught SyntaxError: Unexpected token '?'"]) {
+        const p = page();
+        const before = p.said();
+        p.fail(m);
+        expect([before, p.said()]).toEqual([["", ""], ["block", WORDS]]);
+      }
+    });
+    it("no other error, and none once the app has drawn", () => {
+      const p = page();
+      p.fail("TypeError: Failed to fetch");
+      p.w.document.getElementById("root")!.innerHTML = '<div data-testid="map"></div>';
+      p.fail("SyntaxError: Unexpected token '<'");
+      expect(p.said()).toEqual(["", ""]);
+    });
+    it("a browser with no module scripts at once: the script is old syntax only", () => {
+      expect(SHELL.body).toContain("<script nomodule>tooOld()</script>");
+      expect(plain(open())).not.toMatch(/=>|`|\b(?:const|let)\b|\?\./);
+    });
+  });
+
   it("goes into the export's index.html: the style before </head>, the picture and its watcher after the root; a second run is the same page", () => {
     const once = withBootCoho(BARE_APP, SHELL);
     expect(once).toContain(`<div id="root"></div>${SHELL.body}`);

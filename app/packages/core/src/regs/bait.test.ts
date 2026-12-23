@@ -84,14 +84,14 @@ describe("datedBans (prototype dated(st, 16)) and allYearBan (UR4 fix 6)", () =>
     const bits = year((i) => (i < 59 ? 16 : i >= 120 && i < 151 ? 20 : i >= 151 && i < 160 ? 17 : 0));
     expect(datedBans(bits, 130, LABELS)).toEqual([
       { chip: "Next", when: "Jan 1–Feb 28", says: "bait ban", inForce: false },
-      { chip: "Now", when: "May 1–31", says: "bait ban", inForce: true },
+      { chip: "Now", when: "May 1–31", says: "bait ban", inForce: true, mark: "· applies {day}" },
     ]);
   });
   it("a ban all year is no change; the all-year line says it in the first banned item's words", () => {
     const bits = year(() => 16);
     expect(datedBans(bits, 0, LABELS)).toEqual([]);
     const items: BaitItem[] = [{ ok: true, name: "Worms", s: "", rix: null, element: "worms", excepted: false }, { ok: false, name: "Roe (fish eggs)", s: "bait ban", rix: 1, element: "roe", excepted: false }];
-    expect(allYearBan(bits, items)).toEqual({ chip: "Now", when: "All year", says: "bait ban", inForce: true });
+    expect(allYearBan(bits, items)).toEqual({ chip: "Now", when: "All year", says: "bait ban", inForce: true, mark: "· applies {day}" });
     expect(allYearBan(bits, [{ ok: false, name: "Roe (fish eggs)", s: "banned · bait ban", rix: 1, element: "roe", excepted: false }])?.says).toBe("bait ban");
   });
   it("no all-year line: a day without the ban, a day with no frame, nothing banned, or a banned item that does not say ban", () => {
@@ -107,22 +107,22 @@ describe("banHeading (T515): one line — what, when, status, ⓘ", () => {
   const line = (l: ReturnType<typeof banHeading>) => l.map((r) => r.map((x) => (x.t === "text" ? x.s : "ⓘ")).join(""));
   const none: BaitItem[] = ["Worms", "Roe (fish eggs)"].map((name) => ({ ok: false, name, s: "bait ban", rix: 1, element: name === "Worms" ? "worms" : "roe", excepted: false }));
   const some: BaitItem[] = [{ ok: true, name: "Roe (fish eggs)", s: "", rix: 1, element: "roe", excepted: false }, { ok: false, name: "Fish or fish parts", s: "bait ban", rix: 2, element: "fin_fish", excepted: false }];
-  const all = { chip: "Now", when: "All year", says: "bait ban", inForce: true } as const;
-  const now = { chip: "Now", when: "May 1–31", says: "bait ban", inForce: true } as const;
+  const all = { chip: "Now", when: "All year", says: "bait ban", inForce: true, mark: "· applies {day}" } as const;
+  const now = { chip: "Now", when: "May 1–31", says: "bait ban", inForce: true, mark: "· applies {day}" } as const;
   const next = { chip: "Next", when: "Sep 1–Dec 31", says: "bait ban", inForce: false } as const;
   it("all year: no 'in force today', no chip", () => expect(line(banHeading(true, none, all, [], true))).toEqual(["No natural bait — all year ⓘ"]));
   it("seasonal, in season: names the season once, says it is on", () =>
-    expect(line(banHeading(true, none, null, [now], true))).toEqual(["No natural bait May 1–31 · applies today ⓘ"]));
+    expect(line(banHeading(true, none, null, [now], true))).toEqual(["No natural bait May 1–31 · applies {day} ⓘ"]));
   it("seasonal, out of season: the dates, 'not today' (bait is allowed now)", () =>
-    expect(line(banHeading(false, some, null, [next, now].slice(0, 1), true))).toEqual(["Bait ban Sep 1–Dec 31 · not today ⓘ"]));
+    expect(line(banHeading(false, some, null, [next, now].slice(0, 1), true))).toEqual(["Bait ban Sep 1–Dec 31 · not {day} ⓘ"]));
   it("several runs join; any of them in force says today", () =>
-    expect(line(banHeading(true, none, null, [now, next], false))).toEqual(["No natural bait May 1–31, Sep 1–Dec 31 · applies today"]));
+    expect(line(banHeading(true, none, null, [now, next], false))).toEqual(["No natural bait May 1–31, Sep 1–Dec 31 · applies {day}"]));
   it("partial (an exception stays ✓): 'Bait ban', never 'No natural bait'", () =>
     expect(line(banHeading(true, some, all, [], true))).toEqual(["Bait ban — all year ⓘ"]));
   it("(T670 G2) salmon-only day: the day's frame bans bait, so a dated ban reads in force today", () => {
-    expect(line(banHeading(true, none, null, [next], true, true))).toEqual(["No natural bait Sep 1–Dec 31 · applies today ⓘ"]);
-    expect(line(banHeading(false, none, null, [next], true, true))).toEqual(["No natural bait Sep 1–Dec 31 · not today ⓘ"]);
-    expect(line(banHeading(true, none, null, [next], true))).toEqual(["No natural bait Sep 1–Dec 31 · not today ⓘ"]);
+    expect(line(banHeading(true, none, null, [next], true, true))).toEqual(["No natural bait Sep 1–Dec 31 · applies {day} ⓘ"]);
+    expect(line(banHeading(false, none, null, [next], true, true))).toEqual(["No natural bait Sep 1–Dec 31 · not {day} ⓘ"]);
+    expect(line(banHeading(true, none, null, [next], true))).toEqual(["No natural bait Sep 1–Dec 31 · not {day} ⓘ"]);
   });
   it("only some baits banned, no season: no heading line at all", () => expect(banHeading(false, some, null, [], true)).toEqual([]));
 });

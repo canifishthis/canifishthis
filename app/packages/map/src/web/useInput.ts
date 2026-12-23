@@ -112,9 +112,9 @@ export function usePressFeature({ map, renderer, longPress }: WebMapRefs, onPres
        *
        * A label, the under-lake route (the topology's path through a lake, not water anybody fishes: a person aiming
        * at it means the LAKE) and the area layers name no section, so they are not asked — every caller turns the id
-       * into a SECTION (`Number(id)`), and a park's `area_id` used to come back as NaN. The stream group comes
-       * first — a river and the polygons a stream flows through — then still water: tapping a creek inside a lake
-       * returns both, and a person aiming at a creek means the creek. The first argument is the group ("stream" or
+       * into a SECTION (`Number(id)`), and a park's `area_id` used to come back as NaN. Of a stream and
+       * still water in the box the nearer one wins, the stream at the same distance (T1821, `pickSection`): a person
+       * aiming at a creek inside a lake is on its line. The first argument is the group ("stream" or
        * "lake"), the same on both maps: a native feature does not say which style layer it came from.
        */
       const { lat, lng } = e.lngLat;

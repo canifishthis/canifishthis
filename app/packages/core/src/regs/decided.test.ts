@@ -99,7 +99,7 @@ describe("ladderOf, the Keep tab's form", () => {
       [7, "lifted", 3], [10, "moot", 4], [8, "replaced", 2], [9, "replaced", 2], [4, "agrees", 1], [3, "falls", null]] } }, { kind: "lake" });
     expect(ladderOf(row(), e).lost.map((x) => `${x.text} | ${x.status}`)).toEqual([
       "Sentence 5. | Replaced by this lake’s rule", "Sentence 6. | Replaced by the Region 4 rule", "Sentence 7. | Replaced by a B.C.-wide rule",
-      "Sentence 10. | Not used today", "Sentence 3. | Not needed here"]);
+      "Sentence 10. | Not used {day}", "Sentence 3. | Not needed here"]);
     const e2 = env([win, r5, area], { RB: { H: [[1, "governs", null], [5, "replaced", 4]] } });
     expect(ladderOf(row(), e2).lost.map((x) => x.status)).toEqual(["Replaced by a rule above"]);
   });

@@ -18,14 +18,16 @@ import { sectionIdOf, sectionOfFeature } from "./tile-keys";
 export const SECTION_LAYERS: readonly string[] = STYLE_META.highlightable.map((h) => h.id);
 
 /**
- * A tap's order: the stream group first — a river, and the lake or marsh polygons a stream flows through
- * (`lake_flowing`, `wetland_flowing`), which ARE the stream a finger aims at — then still water. A person aiming at a
- * creek inside a lake means the creek. One query per group (native queries cross the bridge, and a native feature
+ * A tap's order at the same distance: the stream group first — a river, and the lake or marsh polygons a stream flows through
+ * (`lake_flowing`, `wetland_flowing`), which ARE the stream a finger aims at — then still water. (T1821) Between a lake and a
+ * creek the nearer one wins (`pickSection`): a creek opens over a lake only when the finger is on its line. A marsh still yields to any stream in the box (`yields`): creeks run
+ * through marshes, and the finger there means the creek. One query per group (native queries cross the bridge, and a native feature
  * does not say which layer it came from), so the group names the hit: `as`.
  */
-export const TAP_GROUPS: readonly { as: string; layers: readonly string[] }[] = [
+export const TAP_GROUPS: readonly { as: string; layers: readonly string[]; /** asked only with no stream in the box */ yields?: true }[] = [
   { as: "stream", layers: ["stream", "lake_flowing", "wetland_flowing"] },
-  { as: "lake", layers: ["lake", "wetland"] },
+  { as: "lake", layers: ["lake"] },
+  { as: "lake", layers: ["wetland"], yields: true },
 ];
 
 /** Half the tap box. A river is a one-pixel line and a finger about forty-four: 12 px each way is a fingertip. */
@@ -45,25 +47,32 @@ export function tapRing(x: number, y: number, r: number): [[number, number], [nu
  * it holds MORE THAN ONE water are the narrower rings asked, innermost first, and the first ring holding a section
  * decides (still the stream group before still water). No geometry: the phone's bridge cannot project synchronously.
  * A ring that finds nothing (a hit only in the wide box) falls back to the wide box's own first hit.
+ *
+ * (T1821, owner 2026-12-22: "The lake: A creek opens only when the finger is right on its line.") With a stream AND still water in the
+ * box, each ring asks both before a wider one is tried: the middle of a lake opened the creek 10 px away, and that creek's rules.
  */
 export async function pickSection(
   query: (box: [[number, number], [number, number]], group: { as: string; layers: readonly string[] })
     => Promise<readonly { id?: unknown }[] | null>,
   x: number, y: number,
 ): Promise<{ layer: string; id: number } | null> {
+  const held: { g: (typeof TAP_GROUPS)[number]; first: number; waters: number }[] = [];
   for (const g of TAP_GROUPS) {
+    if (g.yields && held.some((h) => h.g.as === "stream")) continue;
     const wide = await query(tapBox(x, y), g);
     if (wide === null) return null;
     const first = firstSection(wide);
-    if (first === null) continue;
-    if (visibleSections(wide).length > 1)
-      for (const r of TAP_RINGS) {
-        const id = firstSection((await query(tapRing(x, y, r), g)) ?? []);
-        if (id !== null) return { layer: g.as, id };
-      }
-    return { layer: g.as, id: first };
+    if (first !== null) held.push({ g, first, waters: visibleSections(wide).length });
   }
-  return null;
+  if (!held.length) return null;
+  if (held.reduce((n, h) => n + h.waters, 0) > 1)
+    for (const r of TAP_RINGS)
+      // the groups of one ring are asked together (the phone's bridge answers each in turn), and read in order: a stream first
+      for (const [i, hits] of (await Promise.all(held.map(({ g }) => query(tapRing(x, y, r), g)))).entries()) {
+        const id = firstSection(hits ?? []);
+        if (id !== null) return { layer: held[i]!.g.as, id };
+      }
+  return { layer: held[0]!.g.as, id: held[0]!.first };
 }
 
 /**
