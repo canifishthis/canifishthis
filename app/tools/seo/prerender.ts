@@ -15,6 +15,7 @@ import type { LayoutClass } from "@app/ui";
 import { regionOfTile } from "@app/data/release";
 import { withIconLinks } from "../web-icons.mjs";
 import { DAYS_CSS, DAYS_SCRIPT } from "./daysScript";
+import { ASK_APP, NO_APP, SIGN_SCRIPT } from "./stillSign";
 
 const COLOUR = /rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}\b/g;
 /** SVG presentation attributes holding a colour: moved into `style`, where a CSS variable works. */
@@ -174,7 +175,7 @@ export const SETTLE_MAX_MS = 5000;
  * A start on another view (`?view=conditions|map`), or on a part or a
  * day the build did not draw (`?blk=&m=`, `?ix=`, `?date=`), has no prerendered twin: it goes at once. So does it when the app has moved off the page.
  */
-export const HANDOFF = `<script type="module">${DAYS_SCRIPT}` +
+export const HANDOFF = `<script type="module">${DAYS_SCRIPT}${SIGN_SCRIPT}` +
   `const p=document.getElementById("prerender"),r=document.getElementById("root"),q=new URLSearchParams(location.search),v=q.get("view"),w=location.pathname;` +
   // the drawn one of an id (a prerendered pane holds every layout's; only the window's is drawn)
   `const d=(e,i)=>[...e.querySelectorAll('[data-testid="'+i+'"]')].find(x=>x.offsetParent!==null);` +
@@ -205,7 +206,7 @@ export const HANDOFF = `<script type="module">${DAYS_SCRIPT}` +
  * background tab (no frames) asks at once. One script only: the export's index (its own chunks are loaded by it).
  */
 export const afterPaint = (src: string): string => `<script type="module">` +
-  `const g=()=>{if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";document.body.append(s)};` +
+  `const g=()=>{if(document.querySelector('script[src="${src}"]'))return;const s=document.createElement("script");s.src="${src}";s.onerror=()=>{s.remove();dispatchEvent(new Event("${NO_APP}"))};document.body.append(s)};addEventListener("${ASK_APP}",g);` +
   `document.visibilityState==="hidden"?g():requestAnimationFrame(()=>setTimeout(g))` +
   `</script>`;
 
