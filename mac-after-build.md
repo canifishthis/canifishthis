@@ -1,0 +1,11 @@
+# mac-after-build: fixes that merge without the data build and show after it (cloud, updated 2026-12-23 09:05Z; goes with mac-data-build.md)
+Look at each on the new build. #1175, #1177 and #1178 wait for Dawson's answers before they merge.
+
+- #1175 Edmond and Wilkie Creeks: no "Open" sentence. Grady Creek: no "all year". Iron River: still "Open Jul 15–Aug 31".
+- #1176 Stellako River between the two signs, Gear in summer: all four baits under "Not allowed".
+- #1177 (atlas and a new bundle: cut_place has a new column) the release step passes; it may stop on a searched place far from every part, and names it; searching "Cedarvale" opens the stretch at Cedarvale.
+- #1178 Littlejohn Creek, Licence, under 16, other province: permit, "Nothing else …", then the basic licence with its price. Compare the exemption lines before and after.
+- #1179 (atlas) Kitsumkalum River, Facts: about 110 km, its fish, drainage area, August temperature. Read in report.json the rivers whose main line changed, "main stem shorter than the item's longest section".
+- #1182 the first promote may refuse a cut it used to call made: read each one before any `--accept-unplaced`. "NOT COMPARED" for three lists, once, is expected. With it (T1717) brook trout on gnis:24390, Lower Arrow Lake's tributaries, lose "1 over 50 cm", as the book says. The wider card check
+  stopping on any other water is a real finding: keep the message.
+- #1187 Adsett Creek, July 15: the bull trout row says its possession limit of 1.
