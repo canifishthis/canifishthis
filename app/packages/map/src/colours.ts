@@ -11,3 +11,4 @@ export { colour, translucent } from "./chrome";
 // (T1332) the Info card's map key: the reach shades and the marks, as the map draws them
 export { reachKeyColours, infoMarkColours } from "./info-colours";
 export { accessKeyIcon } from "./access-pngs";
+export { landKeyColours, type LandKind } from "./land-colours";

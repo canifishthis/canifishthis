@@ -65,4 +65,29 @@ describe("a map that lost a request", () => {
     window.dispatchEvent(new Event("online"));
     expect(m.refreshTiles).not.toHaveBeenCalled();
   });
+
+  it("(T1825) is whole again once what failed has been asked for and has not failed again; not while a try is waiting or none is left", () => {
+    const { m } = map(["x"]);
+    const f = followFailures(m as never, () => now);
+    f.failed("atlas", T1);
+    expect(f.whole()).toBe(false);
+    vi.advanceTimersByTime(AGAIN_MS[0]);
+    expect(f.whole()).toBe(true);
+    for (const w of AGAIN_MS.slice(1)) { f.failed("atlas", T1); expect(f.whole()).toBe(false); vi.advanceTimersByTime(w); }
+    f.failed("atlas", T1);
+    vi.advanceTimersByTime(3_600_000);
+    expect(f.whole()).toBe(false);
+    f.stop();
+  });
+
+  it("(T1825) a source with no description yet is not whole", () => {
+    const { src, m } = map();
+    const f = followFailures(m as never, () => now);
+    f.failed("atlas");
+    vi.advanceTimersByTime(AGAIN_MS[0]);
+    expect(f.whole()).toBe(false);
+    src.tiles = ["x"];
+    expect(f.whole()).toBe(true);
+    f.stop();
+  });
 });

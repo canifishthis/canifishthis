@@ -1223,8 +1223,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
   const dayOf = (d: Date) => ({ month: d.getMonth() + 1, day: d.getDate(), year: d.getFullYear() });
   const when = dayPhrase(dayOf(on), dayOf(today), on.getFullYear());
   const P = f.payload, day = salmonDayIndex(on);
-  const chains = [...new Set(page.sids.map((s) => f.chainOf(s)))].sort((a, b) => a - b);
-  if (!chains.length) chains.push(P.default);
+  const chains = pageChains(f, page.sids);
   // (T668 fix 1) the water's undrawn places that the page's chains name (`u`): the pipeline keeps an undrawn place to
   // its own region's sections, so Prince George no longer lists Mission. (A release before T668 named every region's
   // undrawn places in `u`, so it reads as it did.)
@@ -1600,10 +1599,20 @@ function finfishYear(f: SalmonFacts, chains: readonly number[]): { finfishYear?:
 const finfishOf = (f: SalmonFacts, chains: readonly number[], day: number): Pick<SalmonCardVM, "finfish" | "finfishYear"> =>
   ({ finfish: finfishToday(f, chains, day), ...finfishYear(f, chains) });
 
-/** (T1780) DFO's finfish closure on a page's sections, the card's two fields without the card: what `closeForFinfish` reads,
- *  for a reader that draws no Salmon card (the website's text for search engines and its region year bar). */
+/**
+ * DFO's finfish closure on a page's sections, the card's two fields without the card: what `closeForFinfish` reads. For a page before
+ * its Salmon card is in (T1747: the closure needs the salmon files alone, the card also the gear file) and for a reader that draws no
+ * card (T1780: the website's text for search engines and its region year bar). The same chains as `salmonCard`'s, so the card never
+ * says another thing.
+ */
 export function finfishOfSections(f: SalmonFacts, sids: readonly number[], on: Date): Pick<SalmonCardVM, "finfish" | "finfishYear"> {
-  return finfishOf(f, [...new Set(sids.map((s) => f.chainOf(s)))], salmonDayIndex(on));
+  return finfishOf(f, pageChains(f, sids), salmonDayIndex(on));
+}
+
+/** The chains of a page's sections; a page with no section in the file reads the unlisted chain. */
+function pageChains(f: SalmonFacts, sids: readonly number[]): number[] {
+  const chains = [...new Set(sids.map((s) => f.chainOf(s)))].sort((a, b) => a - b);
+  return chains.length ? chains : [f.payload.default];
 }
 
 /** (T796) a chain's `a` value names a rule-book place (not DFO's, nobody, or both regions' words together) */

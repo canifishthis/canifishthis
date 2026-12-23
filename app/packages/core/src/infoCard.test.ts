@@ -167,6 +167,14 @@ describe("(T1397) depth in the reader's one unit, never both", () => {
       stream: streamRow({ size_word: "creek", length: 7.3, aug_temp_mouth: 14.6, aug_temp_warmest: 2.2 }) }) }, "imperial")!;
     expect(t.tiles.map((x) => [x.answer, x.sub])).toEqual([["Creek", "4.5 mi long"], ["59 °F", "at the mouth · warmest 63 °F"]]);
   });
+  it("(T1687) Imperial: a river's drainage area in square miles, its heights in metres and feet as a lake's", () => {
+    const river = { kind: "stream", areaHa: null, facts: facts({ stream: streamRow({ drainage: 1234, mouth_elev: 10, source_rise: 990 }) }) } as const;
+    const rows = (u?: "imperial") => moreAbout(river, u)!.rows.filter((r) => r.key === "drainage" || r.key === "elevation").map((r) => [r.value, r.sub]);
+    expect(rows("imperial")).toEqual([["480 sq mi", null], ["10 m · 33 ft at the mouth", "1,000 m · 3,281 ft at the source"]]);
+    expect(rows()).toEqual([["1,200 km²", null], ["10 m · 33 ft at the mouth", "1,000 m · 3,281 ft at the source"]]);
+    expect([moreAbout(river, "imperial")!.summary, moreAbout(river)!.summary]).toEqual([
+      "Drains 480 sq mi · 10 m to 1,000 m", "Drains 1,200 km² · 10 m to 1,000 m"]);
+  });
   it("no unit given reads as metres", () => {
     expect(infoTiles(BREWSTER)!.tiles[0]!.answer).toBe("56 m");
     expect(moreAbout(BREWSTER)!.rows[0]!.value).toBe("25 m");
@@ -196,7 +204,7 @@ describe("more about this water (rank 4)", () => {
     expect(m.summary).toBe("Drains 1,200 km² · 1 m to 164 m · 1 named rapids");
     expect(m.rows.map((r) => [r.label, r.value, r.sub])).toEqual([
       ["Drainage area", "1,200 km²", null],
-      ["Elevation", "1 m at the mouth", "164 m at the source"],
+      ["Elevation", "1 m · 3 ft at the mouth", "164 m · 538 ft at the source"],
       ["Rapids", "Holt Creek Rapids", "12.3 km from the mouth"],
     ]);
   });

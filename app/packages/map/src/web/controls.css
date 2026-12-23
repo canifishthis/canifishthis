@@ -37,10 +37,11 @@
 .maplibregl-ctrl-top-left { top: var(--map-scale-top, 60px); left: var(--map-inset-left, 0px); }
 .maplibregl-ctrl-top-left .maplibregl-ctrl.maplibregl-ctrl-scale { margin: 0 0 0 var(--map-scale-left, 16px); }
 
+/* (T1687) `:not(:empty)` as MapLibre's own rule has it: a plain class lost to it, and + / − wore its soft grey ring */
+.maplibregl-ctrl-group:not(:empty) { box-shadow: 3px 3px 0 var(--map-shadow); }
 .maplibregl-ctrl-group {
   border-radius: 0;
   border: 1px solid var(--map-line2);
-  box-shadow: 3px 3px 0 var(--map-shadow);
   background: var(--map-card);
   overflow: hidden;
 }

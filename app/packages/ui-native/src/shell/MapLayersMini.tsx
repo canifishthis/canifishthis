@@ -1,9 +1,10 @@
 /**
  * (T1378, owner 2026-12-07: "a button but much smaller then normal map") THE LAYERS BUTTON OF A SMALL MAP (the Facts view's Depth
  * map and stream map card): the same icon and the same sheet as the big maps' rail button (`MapRail`), drawn at 28 px (the rail's is
- * 44) inside the map, top right. The press stays finger-sized (`hitProps`: the slop grows it to 44). Under the map's + / − stack where it draws one (both engines draw it 10 px in: the web's 28 px buttons, the phone's 36 px ones 88 px down), its right edge on the stack's, else `MAP_EDGE` in. Absent where no Shell offers the ground.
+ * 44) inside the map, top right. The press stays finger-sized (`hitProps`: the slop grows it to 44). Under the map's + / − stack where it draws one (the phone's 36 px ones 88 px down; the web's 44 px ones, `WEB_STACK`), its right edge on the stack's, else `MAP_EDGE` in. Absent where no Shell offers the ground.
  */
 import { MAP_RAIL } from "@app/core";
+import { PHONE_ZOOM } from "@app/map";
 import { Platform } from "react-native";
 import { Pressable } from "../Pressable";
 import { Icon } from "../icons";
@@ -14,6 +15,12 @@ import { useMapGround } from "./MapGround";
 /** drawn size, px: about two thirds of the rail's 44 */
 export const MINI_LAYERS_SIZE = 28;
 const ON_WEB = Platform.select({ web: true, default: false });
+/** (T1687) the web's + / − stack (map `controls.css`): 8 px down, two 44 px buttons, a hairline between and a 1 px frame, `MAP_EDGE` in */
+const WEB_STACK = { foot: 8 + 2 * 44 + 1 + 2, edge: MAP_EDGE };
+const STACK = ON_WEB ? WEB_STACK : PHONE_ZOOM;
+/** where the button starts: under the stack, or alone in the map's corner */
+const UNDER_STACK = { top: STACK.foot + 8, right: STACK.edge };
+const ALONE = { top: MAP_EDGE, right: MAP_EDGE };
 
 export function MapLayersMini({ palette, testID = "map-layers-mini", belowZoom = true }: {
   palette: Palette; testID?: string;
@@ -25,7 +32,7 @@ export function MapLayersMini({ palette, testID = "map-layers-mini", belowZoom =
   return (
     <Pressable testID={testID} onPress={() => open("water")} accessibilityRole="button" accessibilityLabel={MAP_RAIL.layersLabel}
                {...hitProps({ w: MINI_LAYERS_SIZE, h: MINI_LAYERS_SIZE })}
-               style={({ pressed }) => ({ position: "absolute", right: belowZoom ? 10 : MAP_EDGE, top: belowZoom ? (ON_WEB ? 76 : 88) : MAP_EDGE, width: MINI_LAYERS_SIZE,
+               style={({ pressed }) => ({ position: "absolute", ...(belowZoom ? UNDER_STACK : ALONE), width: MINI_LAYERS_SIZE,
                                           height: MINI_LAYERS_SIZE, alignItems: "center", justifyContent: "center", borderWidth: 1,
                                           borderColor: palette.line2, borderRadius: palette.r.box, backgroundColor: pressed ? palette.tint : palette.card,
                                           ...palette.lift })}>
