@@ -764,7 +764,7 @@ export function Shell(p: ShellProps) {
                        // it consumes the search, so back lands on the map at the water (owner 2026-10-22 late)
                        onOpenWater={search.openSearched}
                        // (T927) a boundary place: its water, opened at the part holding the place
-                       onOpenPlace={search.openSearched}
+                       onOpenPlace={search.openAtPlace}
                        onClose={search.closeToField}
                        statusIndex={col.statusIndex} source={source} salmon={col.salmonFacts} day={mapDay} total={counts?.waters}
                        recents={search.recents.list} onRecent={search.pickRecent} onClearRecents={search.recents.clear}

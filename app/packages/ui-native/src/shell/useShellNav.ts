@@ -12,6 +12,7 @@ import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, regsGroupOf, regsPa
          useRoute, waterFrame, type BrowseTab, type Route } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { placePartOf, placeReads, plainLandsOnMap } from "@app/ui/place";
+import { searchPartOf } from "@app/ui/searchPart";
 import { TABS, type TabKey } from "../TabBar";
 import type { WaterViews } from "../ViewSwipe";
 import { isTouchDevice } from "../touchDevice";
@@ -85,6 +86,8 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   // (T927) a boundary place picked in search opens its water on the part holding it (the named link's own lookup)
   const placePart = useMemo(() => (loader ? placePartOf(async () => placeReads(await loadRegsStore(loader), loader)) : undefined),
                             [loader]);
+  // (T1810) a water of several parts picked in search: the main river's first part, or the part nearest the town it was picked from
+  const searchPart = useMemo(() => (loader ? searchPartOf(() => loadRegsStore(loader)) : undefined), [loader]);
   // (T1034) a link's part is checked against the water's parts in the open release
   const partCount = useMemo(() => (loader ? async (item: ItemId) => {
     const store = await loadRegsStore(loader);
@@ -96,7 +99,7 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
                            [loader]);
   // (T1683) a gauge opens its water at the section it stands on
   const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, partCount, plainMap, gaugeHome });
+  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, searchPart, partCount, plainMap, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water
