@@ -90,7 +90,7 @@ export function VisitStep({ palette, add, photoStore, saveLabel, onSave }: {
           </View>
         )}
         <View style={{ flex: 1 }}>
-          <Button palette={palette} label={saveLabel} onPress={onSave} busy={cap.busy} testID={`${ADD_SAVE_BAR}-save`} />
+          <Button palette={palette} label={saveLabel} onPress={onSave} busy={cap.busy || cap.photos.busy} testID={`${ADD_SAVE_BAR}-save`} />
         </View>
       </KeyboardBar>
     </View>

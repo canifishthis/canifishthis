@@ -62,6 +62,18 @@ export async function readGaugeClim(loader: ReleaseLoader): Promise<ReadonlyMap<
   return out;
 }
 
+/**
+ * (T1683) THE SECTION ONE STATION STANDS ON, with its water and its point; null: the release holds no such station, or matched
+ * it to no water. The point is null where the release has none.
+ */
+export async function readGaugeStand(loader: ReleaseLoader, station: string):
+    Promise<{ item: string; sid: number; at: { lat: number; lon: number } | null } | null> {
+  if (!loader.manifest.files.conditions) return null;
+  const r = (await (await loader.db("conditions")).all("SELECT item_id, sid, lat, lon FROM gauge WHERE station = ?", station))[0];
+  if (!r || r.item_id == null || r.item_id === "" || r.sid == null) return null;
+  return { item: String(r.item_id), sid: Number(r.sid), at: r.lat == null || r.lon == null ? null : { lat: Number(r.lat), lon: Number(r.lon) } };
+}
+
 /** (T1194) What the in-app gauge screen reads of one station from the release (offline: all of it is on the phone). */
 export interface GaugePageFacts {
   readonly station: string;

@@ -69,12 +69,22 @@ describe("route (P13): one value, one back rule", () => {
       { ...w, spot: "s1" }, w, HOME, HOME, { ...HOME, tab: "spots" }, { ...w, spot: "s2" }, 1, 2]);
   });
 
-  it("(T131) under a spot nothing of the water moves: a view, a part or a water opened is not taken", () => {
+  it("(T131) under a spot nothing of the water moves: a view, a part or a water crossed to is not taken", () => {
     const spot = run(HOME, { type: "openWater", item: VEDDER }, { type: "openSpot", id: "s1" });
     for (const a of [{ type: "view", view: "map" }, { type: "part", part: 3 }, { type: "flowInto", item: FRASER, part: 0 },
-                     { type: "openWater", item: HARRISON }, { type: "cross", item: FRASER, part: 0 },
+                     { type: "cross", item: FRASER, part: 0 },
                      { type: "search", open: true }, { type: "addSpot" }] as RouteAction[])
       expect(reduce(spot, a)).toBe(spot);
+  });
+
+  it("(T1709) a water opened by an alert or a link under a spot: the spot closes, back is the water it lay over, then the map", () => {
+    const vedder = reduce(HOME, { type: "openWater", item: VEDDER });
+    const spot = reduce(vedder, { type: "openSpot", id: "s1" });
+    const open: RouteAction = { type: "openWater", item: HARRISON, view: "conditions" };
+    const there = reduce(spot, open);
+    expect([there, reduce(there, { type: "back" }), run(there, { type: "back" }, { type: "back" })]).toEqual([reduce(vedder, open), vedder, HOME]);
+    // a water that cannot be opened leaves the spot as it is
+    expect(reduce(spot, { type: "openWater", item: null })).toBe(spot);
   });
 
   it("in browse mode back closes what is open, innermost first, then stays", () => {

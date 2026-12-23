@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { localDate } from "@app/core";
-import { openMeteo } from "./weather";
+import { openMeteo, windowHours } from "./weather";
 import { needsRefresh, refreshSpot } from "./refresh";
 import type { VisitSpot as Spot } from "./model";
 
@@ -184,6 +184,20 @@ describe("the cloud window", () => {
     // 17:20 PDT: its hour before is on the previous UTC day
     await openMeteo(fetchImpl as never).at(49, -121, new Date("2026-08-31T00:20:00Z"));
     expect(String(fetchImpl.mock.calls[1]![0])).toContain("&start_date=2026-08-30&end_date=2026-08-31&");
+  });
+
+  it("(T1701) every minute of a day asks for the days of all three hours its window holds", async () => {
+    const urls: string[] = [];
+    const src = openMeteo((async (u: string) => { urls.push(u); return { ok: false }; }) as never);
+    const from = Date.parse("2026-08-30T00:00:00Z");
+    for (let m = 0; m < 1440; m++) await src.at(49, -121, new Date(from + m * 60_000));
+    const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+    const missed = urls.flatMap((u, m) => {
+      const q = new URL(u).searchParams, [hb, , hn] = windowHours(from + m * 60_000);
+      return q.get("start_date") === day(hb) && q.get("end_date") === day(hn) ? [] : [m];
+    });
+    expect(missed).toEqual([]);
+    expect(new URL(urls[22 * 60 + 45]!).searchParams.get("end_date")).toBe("2026-08-31");      // 15:45 in B.C.: the hour after is 17:00
   });
 
   it("(T1317 review) a visit saved at the water keeps no forecast as a reading: an hour not yet over is empty", async () => {

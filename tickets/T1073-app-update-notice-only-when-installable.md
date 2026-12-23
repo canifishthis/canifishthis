@@ -1,10 +1,10 @@
 # T1073 — The "app update" notice shows only when this phone can actually install the update
 
-Status: PARTIAL — built, store-gated notice (the device check accepted as shipped, owner 2026-12-04, T1412); left (Claude): run-time TestFlight detection (follow-up from the planning chat).
+Status: PARTIAL — built, store-gated notice (the device check accepted as shipped, owner 2026-12-04, T1412); T1175's version check built 2026-12-22; left (Claude): run-time TestFlight detection (follow-up from the planning chat).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-|  T1073 | The "app update" notice shows only when this phone can actually install the update | PARTIAL | 0e10879e8, 3ab7492ec | TestFlight install cannot be told at run time (needs native + phone build; follow-up); plus T1175 (merged) |
+|  T1073 | The "app update" notice shows only when this phone can actually install the update | PARTIAL | 0e10879e8, 3ab7492ec | TestFlight install cannot be told at run time (needs native + phone build; follow-up) |
 
 Release: next release
 Affects: mobile app
@@ -85,5 +85,16 @@ Left:
 2. `stillNewer` drops any kept answer whose `installed` differs from the running app, whatever it says.
 3. Tests for both, each failing without its change.
 Acceptance: both tests pass and fail without the change; the words never promise an app that cannot read the data.
+Built 2026-12-22 (cloud), with the words already agreed, on the Play and App Store channels:
+- `appVersionNeeded` (core `feedGate.ts`): the highest version the refused release and the refused live feeds ask for.
+  The Shell and the first start's screen (`AppTooOldError`) pass it to `useAppUpdate`.
+- The store's build is below it: the "not available for your phone yet" words, no Update, no "What's new".
+- The store's build has no readable version (its version file failed, which is reported): "New data needs a newer
+  app.", no Update, no popup. It is asked again on each return to the app, on the first start's screen too.
+- Two needs at once (the release asks for one version, a live feed for a higher one): the higher one counts, so a
+  build that reads only the release is not offered. Rare; built to the letter of item 1.
+- An interrupted Play update keeps its Update button: Play names no version for it and asks the app to resume it.
+- The data names no version (a format this app cannot read), and the staging APK page: as before.
+- A kept answer from another app version is dropped, whatever it says.
 Owner line (answered):
 - [x] 2026-11-26 — The strong update prompt's version check (LOW-2, with LOW-3) → "Small fix in 0.10.1" (2026-11-26)

@@ -246,7 +246,8 @@ A_ONE_FISH_SIZE_CAP_SAYS_ONLY = True
 A_SIZE_CAP_ONCE_WITH_ITS_EXCEPTION = True
 #: Q3b follow-up (15:41, Tagish lake trout): a keep range with a slot says what goes back, the book's bounds exact
 A_SLOT_SAYS_WHAT_TO_RELEASE = True
-#: Q3b follow-up: a water's possession count equal to the fish's own day number is not said again on its row
+#: Q3b follow-up: a water's possession count equal to the fish's own day number is not said again on its row, where the
+#: page's own possession line comes to that number too (T1658, r3-gear-1: under "2 days' quota" the row says its 1)
 A_POSSESSION_EQUAL_TO_THE_DAY_UNSAID = True
 #: Q4: a possession every row of a box shares stands on its own line under the strip (`Box.possession`), "In your …"
 A_BOX_POSSESSION_OWN_LINE = True
@@ -639,6 +640,14 @@ class Body:
         count = tops[0].f.get("take") if tops else None
         return line, count, [r.key for r in per + caps]
 
+    def _page_says_one_day(self, S: str) -> bool:
+        """The page's possession line speaks for `S` and allows one day's limit: then a possession count equal to the
+        day's number is what the page says already. Under the province's "2 days' quota" it is not: the Liard River
+        watershed's bull trout (p.65, "daily and possession quotas = 1") read as 2 in possession (T1658, r3-gear-1)."""
+        from pipeline.deliver.answers import card as CD
+        lead = CD.page_possession(self.P, self.model)
+        return CD.lead_covers(lead, S) and float(lead.f["per_daily"]) == 1
+
     def possession_count(self, S: str) -> Optional[float]:
         """The fish's own possession as a number (E's `Answer.possession`): a water's count, else k daily quotas."""
         got = self.possession(S) if self.states.get(S) == "keep" else None
@@ -711,7 +720,10 @@ class Body:
             raise TableError(f"trout table: the group on row {home} mixes trout or char with {sorted(set(species) - TC)}")
         box_n = root["n"]
         if box_n is None:
-            raise TableError(f"trout table: the trout group on row {home} has no daily number")
+            # (T1716) named by its fish and its rule: a book row "daily quota = unlimited" for a trout or char lands here
+            raise TableError(f"trout table: rule {self.rules(row['pool']).key} gives no daily number for "
+                             f"{', '.join(common.sp_name(S) for S in species)} (row {home}; a quota printed as "
+                             f"\"unlimited\"?), and the table has no words for that")
         if A_RAISED_SHARE_IS_A_BAND:
             # T834: a stream share a water's own quota RAISED below the total, holding every kind of the group (the
             # group's count clause as that quota's: the Peace River's lake trout 3 over Zone 7's 2 from streams), IS
@@ -1019,9 +1031,9 @@ class Body:
                 own_said = count is not None and ((r.band[0] == "own" and r.band[1] == count) or
                                                   W.only_line(count) in lines_of.get(r.key, []))
                 if A_POSSESSION_EQUAL_TO_THE_DAY_UNSAID and count is not None and own_said \
-                        and not possession_says_more(line):
+                        and not possession_says_more(line) and self._page_says_one_day(r.fish):
                     # (only a number the ROW says for its own fish: a box's count stays, Bowron Lake's "2 in all")
-                    pass                               # Tagish's lake trout: "only 2" a day, 2 in possession
+                    pass                               # the page: "1 day's quota"; the row: "only 2"
                 else:
                     r.poss = (line, count)
             for d in r.duties:

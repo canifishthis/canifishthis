@@ -155,7 +155,7 @@ describe("buildLicence", () => {
       ["needs", "You need", "Basic angling licence Needed to fish at all $41.15 a year · $11.43 a day · $22.86 for 8 days", "Also, only if…",
         "Steelhead Conservation Surcharge Stamp ⓘ Only if you fish for steelhead, even to release them $28.57 a year",
         "Conservation Surcharge Stamp for salmon ⓘ Only if you keep salmon (not kokanee) $17.14 a year",
-        "Prices as printed for 2025–2027, before tax. Today’s prices: gov.bc.ca/fish-licence"],
+        "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"],
       ["paper", "Keep an adult chinook? Carry your paper licence (16 and over) and record it right away."],
       ["lostlist lopen", "If you are guiding other anglers", "For every angler:", "You need an angling guide licence to guide anglers.",
         "angling guide licence", "or", "assistant angling guide licence"]]);
@@ -186,7 +186,7 @@ describe("buildLicence", () => {
       ["classbox youth", "Under 16: no licence needed if you fish with a licensed adult ⓘ Fish with someone 16 or older who holds what this fishing needs (Basic angling licence). What you keep counts toward their limit. Or buy the Basic angling licence yourself to have your own limit."],
       ["needs", "You need", "Nothing, if you fish with a licensed adult (16 or older) What you keep counts toward their limit",
         "Basic angling licence Or, for your own limit: what a 16+ angler buys $62.87 a year · $22.86 a day · $41.15 for 8 days",
-        "Prices as printed for 2025–2027, before tax. Today’s prices: gov.bc.ca/fish-licence"]]);
+        "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]]);
   });
   it("(T789 G10, owner 2026-11-17 'Yes, each its own price.') several documents to buy: each says its own price", () => {
     const u = [{ ...U16[1]!, buy: [
@@ -197,7 +197,7 @@ describe("buildLicence", () => {
     const vm = buildLicence(INP({ licence: { ...frame(), under_16: u } }), WHO.u16_non!, { closed: false, glossary: GLOSS })!;
     expect(lines(vm)[1]).toEqual(["needs", "You need", "Nothing, if you fish with a licensed adult (16 or older) What you keep counts toward their limit",
       "Basic angling licence ($62.87 a year · $22.86 a day · $41.15 for 8 days) + Steelhead stamp ($68.57 a year) + Classified Waters Licence ($22.86 a day) + Unpriced thing Or, for your own limit: what a 16+ angler buys",
-      "Prices as printed for 2025–2027, before tax. Today’s prices: gov.bc.ca/fish-licence"]);
+      "Prices as printed in the B.C. Synopsis, before tax. Today’s prices: gov.bc.ca/fish-licence"]);
   });
   // MUTATION: draw the box only where the child buys no document -> a child near Creston is told a permit is all they need
   it("(T1658) under 16, non-resident, with a permit of their own to buy: the permit first, then both ways, the permit once", () => {
