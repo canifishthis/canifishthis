@@ -326,7 +326,7 @@ export async function runInSeason(deps: {
     at: (deps.now ?? new Date()).toISOString(), data: { duplicates: collapsed.dups, source: SOURCE_URL },
   }] : [];
   if (collapsed.dups.length) log(`in-season: ${collapsed.dups.length} row(s) printed twice, collapsed`);
-  dupEvents.push(...undatedEvent(rows, now.toISOString()), ...noSuchDayEvent(rows, now.toISOString()), ...halfDatedEvent(rows, now.toISOString()),
+  dupEvents.push(...undatedEvent(rows, now.toISOString()), ...noSuchDayEvent(rows, now.toISOString()),
                  ...unreadEvent(page.unread, now.toISOString()));
   // (T1353) a notice the owner already dated is in the published links with its curated from / to: not listed. Links that do
   // not read (bad format / not JSON) list every undatable row as before, logged — the publish step below fails that run on
@@ -342,7 +342,7 @@ export async function runInSeason(deps: {
       log(`in-season: the links do not read (${String(e)}): every undatable row listed; the publish below fails on them`);
     }
   }
-  dupEvents.push(...undatableEvent(rows, (deps.now ?? new Date()).toISOString(), dated));
+  dupEvents.push(...undatableEvent(rows, (deps.now ?? new Date()).toISOString(), dated), ...halfDatedEvent(rows, now.toISOString(), dated));
   const sha = contentHash(JSON.stringify(rows));
   // (T558) absent = the first run; a failed read fails the run (readStored): read as "no snapshot", the changes since the
   // last one would be taken for a baseline and never told
@@ -599,13 +599,14 @@ export function noSuchDayEvent(rows: readonly Row[], at: string): FeedEvent[] {
 
 /** (T1763) the rows that print two dates and read as one only ("November 15, 2026 to March 31", "... to March 31, 2027
  *  inclusive", "from November 15, 2026 to ..."): the app shows them by the side it reads, so one can stay in force after
- *  its end, or be in force before its start. Told ONCE per set. "until further notice" is a printed open end; a day that
- *  does not exist is `noSuchDayEvent`'s, a cell with no date left `undatedEvent`'s. */
-export function halfDatedEvent(rows: readonly Row[], at: string): FeedEvent[] {
-  const bad = rows.flatMap((r) => {
+ *  its end, or be in force before its start. Told ONCE per set, without the rows the owner dated by hand (`dated`). "until further
+ *  notice" is a printed open end and "immediately" a printed start; a day that does not exist is `noSuchDayEvent`'s, a cell with no date left `undatedEvent`'s. */
+export function halfDatedEvent(rows: readonly Row[], at: string, dated: ReadonlySet<string> = new Set()): FeedEvent[] {
+  const ids = rowIdsOf(rows);
+  const bad = rows.flatMap((r, i) => {
     const parts = r.effective.trim().split(/\s+(?:to|-|–|until)\s+/i), d = effectiveDates(r.effective);
-    if (parts.length !== 2 || !!d.from === !!d.to || noSuchDay(r.effective)) return [];
-    if (d.from && /^further notice\.?$/i.test(parts[1]!)) return [];
+    if (dated.has(ids[i]!) || parts.length !== 2 || !!d.from === !!d.to || noSuchDay(r.effective)) return [];
+    if (d.from ? /^further notice\b/i.test(parts[1]!) : /^(?:effective\s+)?immediately$/i.test(parts[0]!)) return [];
     return [{ ...r, unread: (d.from ? parts[1]! : parts[0]!).trim(), shown: d.from ? `from ${d.from} with no end` : `now, until ${d.to}` }];
   });
   if (!bad.length) return [];

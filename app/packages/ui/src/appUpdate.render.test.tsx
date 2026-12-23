@@ -111,6 +111,15 @@ describe("useAppUpdate", () => {
       render(<Probe p={port({ check: () => Promise.reject(says(-100, "An internal error occurred.")) }).p} store={mem()} out={{}} />);
       await flush();
       expect(got).toHaveLength(1);
+      // the same no to the button: said, and not reported
+      const out: { c?: AppUpdateControl | null } = {};
+      render(<Probe p={port({ check: () => Promise.resolve({ available: true, version: null }),
+        start: () => Promise.reject(says(-6, "The download/install is not allowed, due to the current device state")) }).p} store={mem()} out={out} />);
+      await flush();
+      act(() => out.c!.update());
+      await flush();
+      expect(out.c!.vm).toMatchObject({ said: "The update could not start.", failed: true });
+      expect(got).toHaveLength(1);
     } finally { undo(); }
   });
   it("the strong prompt: Update starts the immediate flow; a failed start is said and reported", async () => {

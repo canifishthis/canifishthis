@@ -252,7 +252,8 @@ export class UnreadableError extends BootError {}
  * installing `m` beside `held` holds at its peak (`roomBytes`: the downloads, T919 c the folder an assets pack unpacks
  * into, T1590 an older app's data files copied once, a tiles patch beside its rebuild, a chunk per claim) less what of
  * its big files is on disk
- * already (a `.part` or the finished file at its path, or on Android the bytes its system download holds), against the
+ * already (a `.part` or the finished file at its path, or on Android the bytes its system download holds) and the data
+ * files an update stopped part way finished (T1763: the start's sweep keeps them, so they are not asked for twice), against the
  * phone's free bytes. Too little: a `SpaceError` naming both, before anything is queued or downloaded (shown by the boot
  * screen or as the update's error, reported by both). A phone that will not say its free space is reported, and the
  * download goes on (a full disk then fails the write).
@@ -266,6 +267,9 @@ export async function checkRoom(m: Manifest, held: Held | null, space: DeviceSpa
     const on = Math.max(await space.size(b.path), await space.size(`${b.path}.part`), job?.bytes ?? 0);
     have += Math.min(b.e.bytes, Math.max(0, on));
   }
+  // an older app's set (no `shared`) also has its unchanged files copied into the store: all of the release's files count
+  for (const [path, bytes] of new Map(dataFiles(m, held?.shared ? held : null).map((d) => [d.path, d.e.bytes])))
+    if (await space.size(path) === bytes) have += bytes;
   const need = roomBytes(m, held) - have;     // (T919 c) with the folder a pack unpacks into
   const free = await space.free();
   if (typeof free !== "number" || !Number.isFinite(free) || free < 0) {

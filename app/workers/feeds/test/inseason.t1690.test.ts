@@ -60,9 +60,11 @@ describe("an effective date (T1690)", () => {
       + 'Region 3 - Thompson-Nicola · Salmon River — effective "from November 15, 2026 to March 31, 2027": "from November 15, 2026" cannot be read. The app shows it now, until 2027-03-31.'
       + CURATE + SOURCE]);
     // whole, open on purpose, or told by another event
-    expect(halfDatedEvent(["November 1 to March 31, 2027", "April 1, 2027 until further notice", "April 1, 2027", "July 1, 2026 to September 31, 2026",
+    expect(halfDatedEvent(["November 1 to March 31, 2027", "April 1, 2027 until further notice", "April 1, 2027 until further notice (river mouth only)", "Immediately to March 31, 2027", "April 1, 2027", "July 1, 2026 to September 31, 2026",
       "spring to fall", "November 1, 2027 to March 31, 2027", ""].map((d) => row(d)), "t")).toEqual([]);
     expect(halfDatedEvent(parseInSeason(PAGE), "t")).toEqual([]);
+    const half = row("November 15, 2026 to March 31");
+    expect(halfDatedEvent([half], "t", new Set([rowId("3", half.water, half.change)]))).toEqual([]);   // dated by hand
   });
   it("a run hands the half-read date over once per set", async () => {
     const html = `<html><body><div class="accordion-container"><div class="panel"><div class="panel-title">Region 6 - Skeena</div><table>

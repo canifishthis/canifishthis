@@ -26,7 +26,8 @@ Source: the bug hunt of 2026-12-22 and 23, and the crash reports.
 
 - A phone that fills up during the download still says "The download could not be read" until the app tries again (from 30
   seconds, while it is open). The new try measures the space first, and then says the right sentence.
-- "until further notice" is a printed open end, so it sends no email.
+- The files kept from a stopped update count as room already used, so the next try does not ask for that space again.
+- "until further notice" is a printed open end, and a row the owner dated by hand is settled: neither sends the email.
 - No new words on a screen.
 
 ## Test on the Mac
