@@ -41,7 +41,7 @@ import { SourceRow } from "../SourceRow";
 import { recallRegsScroll, regsScrollItem, rememberRegsScroll } from "./scrollMemory";
 import { useWindowClass, type LayoutClass, type RegsStart } from "@app/ui";
 import { AnchorContext, useAnchors } from "./useAnchors";
-import { InSeasonBanners } from "./InSeasonBanner";
+import { InSeasonBanners, InSeasonMissing } from "./InSeasonBanner";
 import { InSeasonKeepContext } from "./InSeasonYear";
 import { startLog } from "./startProbe";
 import type { FishImages } from "./types";
@@ -121,6 +121,9 @@ export interface RegsScreenProps {
   /** (T230) the provincial in-season changes on this water / part on the page's day (`useInSeasonBanners`), drawn
    *  as one collapsed line above the species table (T472); informational, they change no answer. */
   inSeason?: readonly InSeasonBannerVM[];
+  /** (T1658) the in-season changes could not be placed on any water (core `inSeasonUnplaced`): the page says so, with the
+   *  province's page (its address). Null: placed, or none to place. */
+  inSeasonMissing?: string | null;
   /**
    * (T236) how current this page's sources are (core `asOfLine`: "Regulations as of … · salmon feed … · in-season …"),
    * drawn at the page's foot under the "not legal advice" line (`LEGAL_WORDS.footer`, always drawn). Absent: that line only.
@@ -159,7 +162,7 @@ const NO_PLACE_CHIPS: readonly PlaceChip[] = [];
 
 export function RegsScreen({ page, palette, images, actions, onDate,
                              gear, methods, licence, referenceOpen = false, footer, salmon, store: injected, layout = "phone", start = null, onStarted,
-                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], glance = null, salmonStrip = null,
+                             lapsed = null, access = NO_ACCESS_DRAW, placeChips = NO_PLACE_CHIPS, inSeason = [], inSeasonMissing = null, glance = null, salmonStrip = null,
                              nameSource = null, asOf = null, scrollKey = null, sun = null, daylight = null, sources, troutSources, salmonCard = null,
                              coming = false, onParts }: RegsScreenProps) {
   // (T286) the open probe (test bed only): the page's first render, and its first layout (mounted, before paint)
@@ -372,6 +375,7 @@ export function RegsScreen({ page, palette, images, actions, onDate,
       {/* (T565, owner 2026-11-09) an in-season change is B.C. Fish and Wildlife's notice for the WATER, not a salmon or a
           species thing: first on the page, above the salmon card and every calendar and species block (T472: collapsed to one line) */}
       <InSeasonBanners banners={inSeason} palette={palette} />
+      {inSeasonMissing !== null && <InSeasonMissing url={inSeasonMissing} palette={palette} />}
       {/* (T395) the vessel restrictions are no longer here: their own section under Methods (`MethodsTab` boats) */}
       {/* (T387 review) the glance folds the card into its table only when it has the card's row: a card still coming, or
           failed, is drawn here in its place (its pending / failed face) — never a silent gap */}

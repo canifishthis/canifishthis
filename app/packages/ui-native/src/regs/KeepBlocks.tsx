@@ -166,7 +166,8 @@ export function CaveatBlock({ caveat, palette, actions, inset = true }: { caveat
     </View>
   );
   // (T623 F4) the part-closed warning: the closed colour and a body-weight heading, so it reads as a warning, not a note
-  const warn = caveat.kind === "partclosed";
+  // (T1750) so does the note of a water closed to adults (Youth/Disabled Accompanied Water)
+  const warn = caveat.kind === "partclosed" || (caveat.kind === "angler" && caveat.hot);
   return (
     <View testID="keep-caveat" style={{ marginTop: 8, marginHorizontal: gutter, paddingTop: 6, paddingBottom: 6, paddingLeft: 10,
                                         borderLeftWidth: 3, borderLeftColor: toneColour(palette, warnTone(warn, "restricted")) }}>

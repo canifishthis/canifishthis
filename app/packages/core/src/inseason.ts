@@ -370,7 +370,14 @@ export function inSeasonDates(from: string | null, to: string | null): string | 
   return null;
 }
 
+/** (T1658) The feed holds changes and the file that says which waters they are on did not come: no page can show its own. */
+export const inSeasonUnplaced = (d: { readonly feed: InSeasonFeed; readonly links: InSeasonLinks | null } | null): boolean =>
+  !!d && !d.links && d.feed.rows.length > 0;
+
 export const INSEASON_WORDS = {
+  /** (T1658, owner 2026-12-22, q-words-4 A) a water page's box while `inSeasonUnplaced`: its head and its line */
+  missing: "In-season changes did not load",
+  missingNote: "This page may miss a change or a closure. The app will try again soon.",
   /** (T1031 item 3) the notice's page, as its Source line names it (`tabSources.inSeasonSourcesOf`) */
   source: `${SOURCE_AUTHORITIES.inseason.name} ↗`,
   /** (T1513, owner 2026-12-10 "A: Hide/Show at right") the one notice box's open / close words, at its header's right */

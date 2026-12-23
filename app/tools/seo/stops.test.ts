@@ -98,6 +98,13 @@ describe("a build that must stop does not wait for the other pages", () => {
     } }))).rejects.toThrow(/^seo: the build stopped at the first page refused \(others may have the same\):\n\/water\/[a-z0-9-]+: the page has no rules on it$/);
     expect(path).toMatch(/^\/water\//);
   }, 60_000);
+  it("(T1811) the release's access tags reach the text each page gives to search engines", async () => {
+    const all = { tags: [{ tier: "no_access", tag: "No public access", warn: true, areas: [] }], text: "All of this water is on land the public may not enter. A fishing licence does not change this." };
+    let html = "";
+    await expect(buildSite(opts({ access: { part: () => all } as never, early: ({ files }) => [`${files.size} files`],
+      waterPage: (_m, h) => { html ||= h; return NEVER(); } }))).rejects.toThrow(/files$/);
+    expect(html).toMatch(/<meta name="description" content="[^"]*\): No public access[.;]/);
+  }, 60_000);
   it("every water is offered for drawing as it is read, in the order the pages are asked for", async () => {
     const ahead: string[] = [], asked: string[] = [];
     await expect(buildSite(opts({ drawAhead: (id) => { expect(asked).toEqual([]); ahead.push(id); }, early: () => ["stop here"],
