@@ -363,7 +363,8 @@ const FOLD_STACK_AT = 1.5;
  * (T810 O, owner about 17:15 "Salmon + trout folds": "Both folded entries (salmon and trout) show their words + an arrow
  * instead of 'Details'") THE ARROW FOLD: picture, name, the value words (and their small date, the
  * trout fold's `DateSet.fold`), then the expand / collapse arrow beside them. The whole row stays the one 44 px press,
- * open or folded by aria-expanded; its spoken name is exactly its visible words (WCAG 2.5.3), the arrow being a picture.
+ * open or folded by aria-expanded; its spoken name is its visible words (WCAG 2.5.3) and, (T1673) where the row wears
+ * DFO's mark, what the mark means, in its place; the arrow is a picture.
  * At large text the value goes under the name, so nothing scrolls sideways.
  */
 function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
@@ -380,7 +381,7 @@ function ArrowFold({ f, open, setOpen, ring, tone, palette, images }: {
   return (
     <View testID={`glance:${f.key}`}>
       <View ref={ring} collapsable={false} style={{ paddingHorizontal: GUTTER }}>
-        <RegsPress accessibilityRole="button" aria-expanded={open} accessibilityLabel={[f.row.name, f.row.from, f.row.value, f.row.date].filter(Boolean).join(" ")}
+        <RegsPress accessibilityRole="button" aria-expanded={open} accessibilityLabel={[f.row.name, f.row.from, f.row.issue ? SALMON_ISSUE_WORDS.title : null, f.row.value, f.row.date].filter(Boolean).join(" ")}
                    onPress={() => setOpen(!open)} box={ROW}
                    style={(st) => {
                      const lit = st.pressed || !!(st as { hovered?: boolean }).hovered || !!(st as { focused?: boolean }).focused;
