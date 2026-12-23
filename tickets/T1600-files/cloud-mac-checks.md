@@ -24,8 +24,8 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
 
 - T1653, T1660 to T1664, six fixes (branch `claude/project-thread-qmwpme`): a NEW ATLAS first (T1662: a reach run on the old one stops at
    `wbk:328991062`). The registry holds `seeley_creek__seeley_lake`, `south_atnarko_river__tenas_lake` and `wbk:328991062`.
-   Binding diff, only these: the South Atnarko below Tenas Lake (630 m) and its creeks gain `atnarko_bella_coola_rivers.r2` (nothing on the Atnarko above
-   58,205 m may gain it); Seeley Creek
+   Binding diff, only these: `360878501:0`, the South Atnarko below Tenas Lake (630 m), gains `atnarko_bella_coola_rivers.r2` and nothing
+   else does; Seeley Creek
    above the lake (2.6 km) loses its row; Weaver Lake and Kootenay Lake (Main Body) gain one note each, no creek does; four lakes swap
    the Morgan and Little Mitten rows; `wbk:329220512` is no longer a named water.
    Answers diff: those, plus no set lines and no dead fish bait on Kinbasket, Ross, Ahbau, Geese, Captain Harry and one unnamed lake
