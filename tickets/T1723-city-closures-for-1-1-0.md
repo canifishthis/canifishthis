@@ -2,7 +2,7 @@
 
 Status: OPEN — the owner said yes to cards 11 to 19; those 13 closures are in the data source, and 21 Mile Creek
 (card 20) down to its drinking water line. Maxwell Lake is in as "No public access". Chilliwack's four nature areas are in too. Docks and swimming beaches
-of seven waters are lines under "Where you can't fish". Sardis Pond's note (q-city-5) comes next.
+of seven waters are lines under "Where you can't fish". Sardis Pond (q-city-5) gets no city note.
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
@@ -79,7 +79,8 @@ give a lake "its own rules" on the map or in search. Each is one line in "Where 
 A second agent opened every source and read the code (2026-12-22). From it: Mara Lake added, the map colour kept, the town's name on the website's page.
 
 ## Not in this ticket
-- A note on Sardis Pond (q-city-5, "a"): the city's ages, no lead weights, only the marked areas. It needs its own look, with pictures first.
+- Sardis Pond (q-city-5): no city note (his words below). It already carries the same rule as the 12 other waters that are Youth/Disabled
+  Accompanied all year, so nothing changes.
 
 ## Done when
 - On the Mac: an ATLAS build (new names and outlines join only there), then the bundle beside live. The binding diff moves only the
@@ -105,3 +106,5 @@ A second agent opened every source and read the code (2026-12-22). From it: Mara
 - [x] 2026-12-22 — q-city-26, Osoyoos, Sicamous, Invermere: "a", which is "No fishing at swimming beaches, May 1 to October 1".
 - [x] 2026-12-22 — Where do notes about docks and swimming beaches go on the page? Shown four built looks: "A: In 'Where you can't fish'".
 - [x] 2026-12-22 — q-city-5, Sardis Pond: "a", which is "A: Keep the province's rule and add a note about the city's ages", no note.
+- [x] 2026-12-23 — How does Sardis Pond show the city's rules? Shown three built looks. He wrote: "it should close the same way yout accompanied does
+  we dont even need city one here i dont think"
