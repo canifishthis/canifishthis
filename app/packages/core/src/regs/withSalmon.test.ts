@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest";
 import type { SalmonCardVM } from "../salmon";
 import type { RuleIndex, RuleView } from "./inputs";
 import type { BannerVM, RegsPage } from "./model";
-import { closedWithSalmon, mayCloseWithSalmon, OneClosureError } from "./withSalmon";
+import { closedWithSalmon, mayCloseWithSalmon, OneClosureError, salmonBookHours } from "./withSalmon";
+import { timedLineText } from "./caveats";
+import type { RegsInputs } from "./inputs";
+import type { CaveatItemVM } from "./model";
 
 const NELSON = "r2:nelson_creek@2-8::nelson_creek.r1";
 const BOOK_LINE = [{ t: "book", printed: 25, pdf: 27, box: [] }];
@@ -193,5 +196,40 @@ describe("(T1126) closedWithSalmon: a part-year closure of every fish says it in
 
   it("a closure the part's rules do not hold: refused, never words made up", () => {
     expect(() => closedWithSalmon(page(bk()), bcard(), index())).toThrow(OneClosureError);
+  });
+});
+
+describe("(T1674, r6-combos-2) salmonBookHours: the book's closed hours hold for salmon too", () => {
+  const CAMPBELL = "r2:campbell_river@2-22::campbell_river.r4";
+  const DFO = "Salmon fishing in daylight only: one hour before sunrise to one hour after sunset";
+  const GAME = ["RB", "CT"];
+  const closure = (over: Partial<{ species: string[]; speciesExcept: string[]; kind: string; unless: string }> = {}): RuleView => ({
+    key: CAMPBELL, kind: over.kind ?? "gate", species: over.species ?? GAME, speciesExcept: over.speciesExcept ?? [],
+    facts: { closure: true, unless_opened: over.unless ?? null } }) as unknown as RuleView;
+  const inp = (r: RuleView) => ({ rules: index(r), statics: { exportSpecies: { groups: { ALL_GAME_FISH: { members: GAME } } } } }) as unknown as RegsInputs;
+  const night = (over: Partial<CaveatItemVM> = {}): CaveatItemVM => ({ what: [{ t: "text", s: "No fishing for any game fish, Aug 1–Dec 31" }],
+    where: "21:00–05:00", rule: CAMPBELL, fish: null, book: BOOK_LINE, ...over }) as unknown as CaveatItemVM;
+  const at = (...items: CaveatItemVM[]) => ({ keep: { banner: null, caveats: [{ kind: "timed", items, later: null }, { kind: "inpart", items: [night()], later: null }] } }) as unknown as RegsPage;
+  const open = (over: Partial<SalmonCardVM> = {}) => card({ closedOnly: false, hours: DFO, ...over });
+  const said_ = (p: RegsPage, c: SalmonCardVM, r: RuleView) => salmonBookHours(p, c, inp(r)).map((x) => [timedLineText(x), x.rule, x.book]);
+
+  // MUTATION: return no line -> the salmon part gives DFO's later evening hour alone, as it did
+  it("Campbell River (p.22): one line with the hours, its rule and its page", () => {
+    expect(said_(at(night()), open(), closure())).toEqual([["No fishing 21:00–05:00, salmon too", CAMPBELL, BOOK_LINE]]);
+  });
+  it("none where salmon is closed all day, or the book's hours are the ones DFO's line gives; said where the card has no DFO hours", () => {
+    const sun = night({ where: "60 min after sunset–60 min before sunrise", daylight: { after: 60, before: 60 } });
+    expect(said_(at(night()), open({ closedOnly: true }), closure())).toEqual([]);
+    expect(said_(at(sun), open(), closure())).toEqual([]);
+    expect(said_(at(sun), open({ hours: null }), closure())).toEqual([["Open in daylight only. Closed from 1 h after sunset to 1 h before sunrise.", CAMPBELL, BOOK_LINE]]);
+    expect(said_(at(night({ daylight: { after: 30, before: 60 } })), open(), closure())).toHaveLength(1);
+  });
+  it("only a closure of every game fish that nobody may lift: never one fish's, a rule for some anglers, or \"unless opened\"", () => {
+    for (const r of [closure({ species: ["RB"] }), closure({ speciesExcept: ["CT"] }), closure({ kind: "anglerclosure" }), closure({ unless: "the park" })])
+      expect(said_(at(night()), open(), r)).toEqual([]);
+    expect(said_(at(night({ rule: null })), open(), closure())).toEqual([]);
+  });
+  it("a rule the page names that its part does not hold is an error, never a silent gap", () => {
+    expect(() => salmonBookHours(at(night({ rule: "r2:other::x.r1" as CaveatItemVM["rule"] })), open(), inp(closure()))).toThrow(OneClosureError);
   });
 });

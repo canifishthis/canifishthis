@@ -52,6 +52,7 @@ import { backgroundDownloads, excludeFromBackup } from "./bgDownload";
 import { corridorService } from "./corridorService";
 import { clearMapCacheOnce } from "./mapCache";
 import { releaseSplash } from "./splash";
+import { addPrintStyle } from "./printStyle";
 // (T234) the phone's local notifications (gauge alerts, new data ready) and their background check; none on the web
 import { notifications, onTap, setWakeUpdates } from "./notify";
 
@@ -67,6 +68,7 @@ import { APP_ENV, APP_VERSION, MAP_GUARD_URL, ENDPOINTS, IMAGERY_TILES, MENU_INF
 teeConsoleErrors(console);
 import { FISH_IMAGES } from "./fishImages.generated";
 
+addPrintStyle();   // (T1674) the web only: a printed water prints whole
 // (T319) a store-shots web build (never deployed) draws the phone's Spots and Help lines
 if (STORE_SHOTS) drawPhoneScreensOnWeb(true);   // only the web reads it: the phone draws its own screens anyway
 
