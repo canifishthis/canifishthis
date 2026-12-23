@@ -186,6 +186,21 @@
       "ladder": "area",
       "flows": null
     },
+    "hazard_area": {
+      "geometry": "polygon",
+      "attrs": [
+        "area_id",
+        "name",
+        "lt"
+      ],
+      "featureId": "area_id",
+      "decorative": false,
+      "mvtId": false,
+      "minzoom": 8,
+      "maxzoom": 12,
+      "ladder": "area",
+      "flows": null
+    },
     "wma": {
       "geometry": "polygon",
       "attrs": [

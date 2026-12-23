@@ -329,6 +329,7 @@ TILE_INVENTORY = {
     "wetland": ("section_id", "name", "water", "lz"), "not_fishing_water": ("kind",), "depth_contour": ("item", "depth_m", "index", "banded"),
     "depth_band": ("colour_m", "fine"),   # (T1296) `fine`: a shallow lake's bands step every 0.5 m (`depth_fine`)
     "park": ("area_id", "name", "kind"), "eco_reserve": ("area_id", "name"), "sign_zone": ("area_id", "name", "cuts"),
+    "hazard_area": ("area_id", "name"),   # (T1802) an area the book warns about: its label
     "wma": ("area_id", "name"), "indigenous_land": ("area_id", "name", "name_indigenous", "group"),
     "no_access": ("area_id", "name", "kind"), "watershed": (), "parcel": (),
     "region": ("region_id",), "mu": ("mu_id",), "basin": ("basin_id",),

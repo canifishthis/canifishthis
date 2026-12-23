@@ -13,6 +13,16 @@ The area's name is the TILES' own (`place_names.area_display`, the name the map 
 those of the book's rows that close the area (a `within` extent naming the area or its family, with a full closure).
 A listed water this bundle does not hold, or an area with no name on its tile layer, STOPS the build (never a silent
 missing note).
+
+THE BOOK'S WARNING ABOUT AN AREA (T1802, owner 2026-12-23: "then the note in each waters page") is a note of the same
+kind: an area def with a `notice` names the book's own rule, and every water with a section in that area says its words:
+
+    "⚠ Notice to anglers: The area known as … at THEIR OWN RISK. (B.C. Synopsis p.21) This water is in the area or
+    runs through it. The area is on the map."
+
+A NAMED WATER SAYS IT ON EVERY SECTION, not only those inside: the note is the page's, and a note on half of a river
+would make a part of its own there (`derived`), when no rule changes. It opens with `WARNING`, by which the app draws
+it as a warning.
 """
 from __future__ import annotations
 
@@ -29,6 +39,47 @@ NOTE = "Mostly outside {area}: its closure ({pages}) does not apply here."
 #: reserve boundary — a part is a maximal run of one key and one paint, T517, so the pond cannot be a part of its own),
 #: so the note names the pond and never speaks for more water than it.
 NOTE_POND = "The pond on {water} here lies mostly outside {area}: its closure ({pages}) does not apply to the pond."
+
+#: A note that opens with this is a warning: the app draws it as one (core `regs/keep.ts` `sectionNotesOf`).
+WARNING = "⚠ "
+NOTE_HAZARD = (WARNING + "Notice to anglers: {says} ({pages}) This water is in the area or runs through it. "
+               "The area is on the map.")
+#: The heading the book prints over such a notice; the note says it in the app's own case.
+NOTICE_HEAD = "NOTICE TO ANGLERS "
+
+
+def hazard_sections(area_defs: Iterable[dict], registry_items: Iterable[dict],
+                    handle_by_id: Mapping[str, int]) -> List[Tuple[str, dict, List[int]]]:
+    """[(area key, the rule its notice names, the sections in it)] for every area a def's `notice` names (`{area slug:
+    {entry_id, rule_id}}`). An area no section lies in STOPS the build: its warning would show on no page."""
+    from pipeline.atlas.splits.area_catalog import area_id
+    named = [(area_id(ad.get("kind", ad["id"]), slug), rule)
+             for ad in area_defs for slug, rule in (ad.get("notice") or {}).items()]
+    held = {i["id"]: i.get("section_ids") or [] for i in registry_items if i["id"] in {k for k, _r in named}}
+    out = [(key, rule, sorted(handle_by_id[s] for s in held.get(key, ()))) for key, rule in named]
+    empty = [key for key, _r, sids in out if not sids]
+    if empty:
+        raise SystemExit(f"outside_note: areas with a notice hold no section of this build: {empty}")
+    return out
+
+
+def hazard_notes(db: sqlite3.Connection, hazards: Iterable[Tuple[str, dict, Sequence[int]]]) -> Dict[int, str]:
+    """{sid: note} for `hazard_sections`' areas: the sections in the area and, for each named water holding one of them,
+    all of that water's sections. A notice whose rule is not in the bundle STOPS the build."""
+    out: Dict[int, List[str]] = {}
+    for key, rule, sids in hazards:
+        row = db.execute("SELECT r.verbatim, e.pages FROM rule r JOIN entry e USING (entry_id) "
+                         "WHERE r.entry_id = ? AND r.rule_id = ? AND r.type = 'hazard'",
+                         (rule["entry_id"], rule["rule_id"])).fetchone()
+        if row is None:
+            raise SystemExit(f"outside_note: {key}: no hazard rule {rule['entry_id']}::{rule['rule_id']}")
+        says = NOTE_HAZARD.format(says=row[0].removeprefix(NOTICE_HEAD),
+                                  pages=f"{SYNOPSIS} p." + ", ".join(str(p) for p in json.loads(row[1])))
+        inside, held = set(sids), db.execute("SELECT ord, sid FROM item_section").fetchall()
+        waters = {o for o, s in held if s in inside}
+        for sid in inside | {s for o, s in held if o in waters}:
+            out.setdefault(sid, []).append(says)
+    return {sid: " ".join(v) for sid, v in out.items()}
 
 
 def outside_listed(area_defs: Iterable[dict]) -> List[tuple]:
@@ -111,8 +162,10 @@ def notes(listed: Sequence[tuple], names: Mapping[str, str], pages: Mapping[str,
 
 
 def write(db: sqlite3.Connection, area_defs: Sequence[dict], layers: Path, handle_by_id: Mapping[str, int],
-          cov=None, grades: Optional[Mapping[Tuple[str, str], Optional[str]]] = None) -> Dict[int, str]:
-    """Writes `section_note` from the area defs' `outside_items` (see the module doc). `handle_by_id`: the build's
+          cov=None, grades: Optional[Mapping[Tuple[str, str], Optional[str]]] = None,
+          hazards: Sequence[Tuple[str, dict, Sequence[int]]] = ()) -> Dict[int, str]:
+    """Writes `section_note` from the area defs' `outside_items` and `notice` (see the module doc; a section with both
+    says the warning first). `handle_by_id`: the build's
     section handles (a `lake:` id's section; one a stream's item holds is a pond on it: `NOTE_POND`). `grades`: the
     closure grades when the bundle has not stored them yet (written before the derived step)."""
     listed = outside_listed(area_defs)
@@ -134,6 +187,8 @@ def write(db: sqlite3.Connection, area_defs: Sequence[dict], layers: Path, handl
     names = tile_names(area_defs, layers, [k for _d, k, *_r in listed])
     pages = {k: closing_pages(db, d, k, grades) for d, k, *_r in listed}
     got = notes(listed, names, pages, sids_of, ponds)
+    for sid, says in hazard_notes(db, hazards).items():
+        got[sid] = f"{says} {got[sid]}" if sid in got else says
     db.executemany("INSERT INTO section_note VALUES (?, ?)", sorted(got.items()))
     if cov is not None:
         cov.filled("section_note", len(got))

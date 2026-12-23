@@ -76,6 +76,13 @@ describe("(T796) sectionNotesOf: the section's notes as caveats, Python's words 
     expect(sectionNotesOf({ notes: [] } as unknown as RegsInputs)).toEqual([]);
   });
 
+  it("(T1802) a note that opens with the warning mark is hot, its words untouched", () => {
+    const slide = "⚠ Notice to anglers: a high risk slide area.";
+    expect(sectionNotesOf({ notes: [slide, GLADYS] } as unknown as RegsInputs)).toEqual([
+      { kind: "note", hot: true, title: slide, calm: null, items: [], later: null },
+      { kind: "note", hot: false, title: GLADYS, calm: null, items: [], later: null }]);
+  });
+
   it("a DFO finfish closure closes the page and keeps the note (it is about the place, not the day)", () => {
     const note = sectionNotesOf({ notes: [GLADYS] } as unknown as RegsInputs)[0]!;
     const side: CaveatVM = { kind: "side", hot: false, title: "On one side", calm: null, items: [], later: null };

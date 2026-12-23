@@ -586,6 +586,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     _area_held, _area_follow = _cut_area_members(registry_items, _handle_table(build_dir)[1], build_dir,
                                                  _area_split_defs())
     _area_holds = _cut_area_holds(registry_items, _handle_table(build_dir)[1], build_dir)
+    # (T1802) the sections in each area the book warns about, for the warning on their waters' pages
+    from pipeline.deliver.bundle.outside_note import hazard_sections as _hazard_sections
+    _hazards = _hazard_sections(_area_split_defs(), registry_items, _handle_table(build_dir)[1])
     # THE BOOK'S RIVER PAIRINGS, READ FROM THE CATALOGUE NOW (T76): the donor panels below treat a continuation's gauges
     # as a section's own, and they are built while the graph is loaded — before `entry` exists. Read from the catalogue
     # the rules will be written from (the same sources, the same registry, `rules.read_entries`), against `item` alone,
@@ -830,8 +833,9 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
         from pipeline.deliver.bundle import outside_note as _outside_note
         from pipeline.deliver.bundle.read import rules_from as _rules_from
         from pipeline.deliver.bundle.rules import closure_grade as _closure_grade
+        # (T1802) and every water in an area the book warns about says the book's warning (`outside_note.hazard_notes`)
         _outside_note.write(db, _area_defs(), (Path(tiles) if tiles else GENERATED.tiles) / "layers",
-                            _read_handles(build_dir)[1], cov,
+                            _read_handles(build_dir)[1], cov, hazards=_hazards,
                             grades={(x["entry_id"], x["rule_id"]): _closure_grade(x) for x in _rules_from(db)})
         _lap("rules, salmon, labels, outside notes")
         _derived.write(db, cov, places=places)

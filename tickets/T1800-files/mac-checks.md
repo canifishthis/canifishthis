@@ -32,5 +32,8 @@ no other water.
    Lake's outlet is red on any day; Seton Lake's arm above the dam is red on Apr 1 and May 31, not on Mar 31 or Jun 1; Prudhomme Lake south of the
    bridge on Aug 1 and Oct 31, not on Jul 31. None shows on the
    Salmon map. Look on web, iPhone and Android, light and dark. A tap on the red opens the lake.
-   `answers_diff` does not compare `lp`: read the three shapes and their days in the salmon file.
+- T1802: the registry holds `area:hazard_area:rubble_creek_landslide_hazard_area`; the binding diff shows nothing for it. The tiles hold the layer
+   `hazard_area`. `section_note` gains one text, on every section of the Cheakamus River, Daisy, Shadow, Lucille and Deadmans lakes and the creeks
+   there. Look on web, iPhone and Android: the shape with its name on the map, the warning at the top of the Cheakamus River and Daisy Lake pages.
+- `answers_diff` does not compare `lp`: read the three shapes and their days in the salmon file.
 - The guide's cases: `lake_bound_by_a_steelhead_rows_other_line` names Morice Lake, because of `morice_river.r8`.

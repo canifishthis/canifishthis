@@ -11017,7 +11017,7 @@
       }
      ],
      "extent_text": "Rubble Creek Landslide Hazard Area",
-     "review_reason": "Placed on Rubble Creek: the Landslide Hazard Area has no polygon in the atlas. A notice, so it decides nothing about the water."
+     "review_reason": "Placed on Rubble Creek as the book's record. The area itself is a shape on the map (T1802, `added_areas.geojson`), and every water in it shows this notice on its page. A notice, so it decides nothing about the water."
     }
    ]
   },

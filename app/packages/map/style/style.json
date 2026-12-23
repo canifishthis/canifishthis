@@ -321,6 +321,24 @@
       }
     },
     {
+      "id": "hazard_area",
+      "type": "fill",
+      "source": "atlas",
+      "source-layer": "hazard_area",
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
+      "id": "hazard_area__edge",
+      "type": "line",
+      "source": "atlas",
+      "source-layer": "hazard_area",
+      "layout": {
+        "visibility": "visible"
+      }
+    },
+    {
       "id": "wetland",
       "type": "fill",
       "source": "atlas",
@@ -1437,6 +1455,58 @@
         "text-padding": 3
       },
       "minzoom": 8,
+      "filter": [
+        "all",
+        [
+          "has",
+          "name"
+        ],
+        [
+          "!=",
+          [
+            "get",
+            "name"
+          ],
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "hazard_area__label",
+      "type": "symbol",
+      "source": "atlas",
+      "source-layer": "hazard_area",
+      "layout": {
+        "visibility": "visible",
+        "symbol-placement": "point",
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "Noto Sans Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          9,
+          11,
+          12,
+          12,
+          15,
+          13
+        ],
+        "text-letter-spacing": 0.03,
+        "text-max-width": 9,
+        "text-allow-overlap": false,
+        "text-padding": 3
+      },
+      "minzoom": 9,
       "filter": [
         "all",
         [

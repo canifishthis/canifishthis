@@ -144,7 +144,8 @@ def load_area_attrs(area_def: dict) -> dict:
     fields = list(area_def.get("carry") or ())
     if not fields or not area_def.get("file"):
         return {}
-    g = gpd.read_file(_resolve_area_file(area_def["file"]), engine="pyogrio")
+    g = gpd.read_file(_resolve_area_file(area_def["file"]), engine="pyogrio",
+                      **({"where": area_def["where"]} if area_def.get("where") else {}))
     nf = area_def["name_field"]
     return {str(r[nf]): {f: r[f] for f in fields if f in g.columns}
             for _, r in g.iterrows() if r.get(nf)}
@@ -229,7 +230,7 @@ def load_area_polys(fwa, area_def: dict, bbox=None) -> dict:
         #
         # The bbox is applied AFTER reprojection: it arrives in BC Albers, while the file is
         # lon/lat, and handing a 3005 box to a 4326 read silently returns nothing.
-        g = gpd.read_file(_resolve_area_file(area_def["file"]), engine="pyogrio")
+        g = gpd.read_file(_resolve_area_file(area_def["file"]), **kw)
         if g.crs is not None and g.crs.to_epsg() != 3005:
             g = g.to_crs(3005)
         if bbox is not None:
