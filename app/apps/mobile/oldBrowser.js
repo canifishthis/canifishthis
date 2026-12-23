@@ -1,5 +1,5 @@
 /**
- * (T1819) WHAT A BROWSER OF ABOUT 2021 LACKS AND THE WEB MAP CALLS: Chrome 87 to 99, Firefox 91 to 96, Safari 15.0 to 15.3.
+ * (T1819) WHAT A BROWSER OF ABOUT 2021 LACKS AND THE WEB MAP CALLS: Chrome 87 to 99, Safari 15.0 to 15.3.
  * pmtiles calls `signal.throwIfAborted()` on every tile it reads, so a browser without it drew no river and no lake (one live
  * report: "t.signal.throwIfAborted is not a function"). maplibre-gl calls `Object.hasOwn` and `.at()`.
  *

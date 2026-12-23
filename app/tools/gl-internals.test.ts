@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import { dirname, join } from "node:path";
@@ -94,6 +95,10 @@ describe("the worker GL 6 starts (T1252)", () => {
     // `static {}` came with Safari 16.4; MUTATION: copy the file as it ships -> [true, true]
     expect([shipped, ours].map((s) => /\bstatic\s*\{/.test(s))).toEqual([true, false]);
     expect(ours.startsWith(readFileSync(new URL("../apps/mobile/oldBrowser.js", import.meta.url), "utf8"))).toBe(true);
+    // browsers keep the file for a year by its folder's name: other bytes (GL, esbuild, oldBrowser.js, OLDEST) need another
+    // name, so on a red line here move `-old1` on (gl-worker.js, glWorker.ts) and then this hash
+    expect([glWorkerDir(version), createHash("sha256").update(ours).digest("hex")]).toEqual(
+      ["maplibre-gl-6.19.0-old1", "fa9ebb77071ee2fadc96a2cc765d40e0a58615f69d78619a723b703925d1bf9a"]);
   });
 });
 

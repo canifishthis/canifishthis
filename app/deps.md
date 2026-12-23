@@ -25,7 +25,7 @@ two weeks old; the SDK is pinned as a set, never one module alone. Packages with
 - `@commitlint/is-ignored` — the same test's other half: commitlint's list of skipped messages (merges, reverts).
 - `pngjs` — `tools/build-play-graphics.mjs` writes the Play store graphics without a browser; never in a bundle.
 - `@types/pngjs` — types for it (the feeds worker's `test/cards.test.ts` decodes share cards with it).
-- `esbuild` — bundles the public gauge page's chart (`tools/seo/gauges.ts`); already present under vite, named at that version.
+- `esbuild` — bundles the public gauge page's chart (`tools/seo/gauges.ts`) and writes the map's worker for older browsers each time Metro starts (`apps/mobile/gl-worker.js`); already present under vite, named at that version.
 - `@resvg/resvg-js` — rasterises the favicon into app icons (`tools/build-icons.mjs`) and each water's share card
   (`tools/seo/share.ts`); a prebuilt binary, never in the app.
 - `@maplibre/maplibre-gl-style-spec` — test only: validates the generated style against the renderer's own schema.
