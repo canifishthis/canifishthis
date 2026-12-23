@@ -281,8 +281,28 @@ describe("More → Notifications (T234, T527)", () => {
     expect([screen.queryByTestId("notify-ask-on"), on("notify-alert-on-r1")]).toEqual([null, true]);
   });
 
-  it("(T1761) a phone that was never asked shows its own dialog, not two questions one after the other", async () => {
-    const { c, settings, platform } = controls({ on: false, rules: [{ ...RULE, on: false }] });
+  it("(T1761) each notice turned on while all are off is asked first too; a press on a question already answered does nothing", async () => {
+    const { c, settings } = controls({}, "granted", "granted");
+    render(<NotifyRoot controls={{ ...c, appVersion: true }}><Page /></NotifyRoot>);
+    await flush();
+    const now = () => { const s = settings.read(); return [s.on, s.updateReady, s.appVersion]; };
+    for (const [id, want] of [["notify-update-ready", [true, true, false]], ["notify-app-version", [true, false, true]]] as const) {
+      await press(id);
+      expect([screen.queryByTestId("notify-ask-on") !== null, now()]).toEqual([true, [false, false, false]]);
+      const yes = screen.getByTestId("notify-ask-yes");
+      await act(async () => { fireEvent.click(screen.getByTestId("notify-ask-no")); fireEvent.click(yes); });
+      await flush();
+      expect(now()).toEqual([false, false, false]);
+      await press(id);
+      await press("notify-ask-yes");
+      expect(now()).toEqual(want);
+      await press("notify-master");
+      await press("notify-ask-yes");
+    }
+  });
+
+  it.each(["undetermined", "denied"] as const)("(T1761) a phone that says %s shows its own dialog, never two questions in a row", async (now) => {
+    const { c, settings, platform } = controls({ on: false, rules: [{ ...RULE, on: false }] }, "granted", now);
     render(<NotifyRoot controls={c}><Page /></NotifyRoot>);
     await flush();
     await press("notify-alert-on-r1");

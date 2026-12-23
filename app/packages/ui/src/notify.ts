@@ -17,7 +17,7 @@
  * by the system dialog's answer. Without a token our server cannot wake the phone: the app still finds new data itself
  * (the update service on start, every 3 h while open and on a return to the front; the periodic background check).
  */
-import { createElement, useCallback, useContext, useEffect, useMemo, useState, createContext, type ReactNode } from "react";
+import { createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, createContext, type ReactNode } from "react";
 import { findGauges, hasRecord, now as coreNow, normalRangeOf, refreshAlertLines, reportFailure, reportOnce, type AlertNow, type AlertQuantity, type Band,
          type AlertReading, type GaugeAlertRule } from "@app/core";
 import {
@@ -176,7 +176,10 @@ export function useNotifications(): NotificationsVM | null {
   const [permission, setPermission] = useState<NotifyPermission | null>(() => ctx?.permission.get() ?? null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [asked, setAsked] = useState<{ readonly ask: NotifyAsk; readonly go: () => Promise<void> } | null>(null);
+  const [ask, setAsk] = useState<NotifyAsk | null>(null);
+  // what yes does, once: a sheet still sliding out after its answer has nothing left to press
+  const pending = useRef<(() => Promise<void>) | null>(null);
+  const question = (q: NotifyAsk, go: () => Promise<void>) => { pending.current = go; setAsk(q); };
   useEffect(() => {
     if (!c) return;
     setState(c.settings.read());
@@ -216,11 +219,12 @@ export function useNotifications(): NotificationsVM | null {
   }, [ctx]);
 
   if (!c || !state) return null;
-  /** One switch turned on. While all notifications are off it is asked first, unless the phone's own dialog is about to ask. */
+  /** One switch turned on. While all notifications are off it is asked first, but only on a phone that lets the app notify: else
+   *  the phone's own dialog is next (Android says "denied" before it was ever asked), or the page says the phone blocks them. */
   const turnOn = async (fn: (s: NotifyState) => NotifyState) => {
     const go = async () => { write((s) => fn(setNotifyOn(true)(s))); await allow(); };
-    if (c.settings.read().on || permission === "undetermined") await go();
-    else setAsked({ ask: "on", go });
+    if (c.settings.read().on || (await ctx!.permission.read()) !== "granted") await go();
+    else question("on", go);
   };
   return {
     state, permission, asking, error, canAppVersion: c.appVersion === true, push: hasPush(c), pushStatus,
@@ -228,7 +232,7 @@ export function useNotifications(): NotificationsVM | null {
     // phone's permission granted), else the unregister
     retryPush: () => { c.platform.push?.(pushWanted(state, permission)).catch(reportFailure); },
     setOn: async (on) => {
-      if (on) { write(setNotifyOn(true)); await allow(); } else setAsked({ ask: "off", go: async () => write(setNotifyOn(false)) });
+      if (on) { write(setNotifyOn(true)); await allow(); } else question("off", async () => write(setNotifyOn(false)));
     },
     setUpdateReady: async (on) => { if (on) await turnOn(setReady(true)); else write(setReady(false)); },
     setAppVersion: async (on) => { if (on) await turnOn(setAppVersionNotice(true)); else write(setAppVersionNotice(false)); },
@@ -237,8 +241,13 @@ export function useNotifications(): NotificationsVM | null {
     removeRule: (id) => write(drop(id)),
     dismissRefused: () => write(dismissRefused),
     openSettings: () => c.platform.openSettings(),
-    ask: asked?.ask ?? null,
-    answer: async (yes) => { setAsked(null); if (yes) await asked?.go(); },
+    ask,
+    answer: async (yes) => {
+      const go = pending.current;
+      pending.current = null;
+      setAsk(null);
+      if (yes) await go?.();
+    },
   };
 }
 

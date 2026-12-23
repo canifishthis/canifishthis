@@ -12,8 +12,8 @@ Affects: mobile app
 Source: r7-phoneui-6 of the bug hunt (an alert says On while all notifications are off). A line under the row was proposed; Dawson chose this.
 
 - The top switch, turned off, asks first. Yes turns off every alert and both notices; the alerts stay in the list.
-- One switch turned on while all are off asks first. Yes turns on notifications and only that one. A phone that was never asked
-  shows its own dialog and no question of ours, so there are never two in a row.
+- One switch turned on while all are off asks first. Yes turns on notifications and only that one. A phone that does not let the
+  app notify gets no question of ours: its own dialog comes, or the page says that the phone blocks them.
 - The top switch turned on again brings nothing back (the open point below).
 - A phone that already had alerts on under a top switch that is off shows them off after the update, as nothing could come.
 - "Turn every notification from this app on or off." under the top switch is no longer true, so: "Turn off to stop every
