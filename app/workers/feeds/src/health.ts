@@ -250,6 +250,8 @@ export interface SourceHealth {
   hours: Bucket[];
   /** runs in a row where this source answered nothing usable (ok 0, fail > 0) */
   consecutiveFailedRuns: number;
+  /** (T1699) the first of those runs; absent while it answers (and on a record older than this field) */
+  failingSince?: string;
   lastOk: string | null;
   lastError: { at: string; cls: ErrorClass; detail: string } | null;
 }
@@ -290,8 +292,9 @@ export function foldHealth(h: FeedHealth | undefined, run: RunHealth, at: string
     if (s.last) r.lastError = { at, cls: s.last.cls, detail: s.last.detail };
     if (s.ok === 0 && s.fail > 0) {
       r.consecutiveFailedRuns += 1;
+      if (r.consecutiveFailedRuns === 1) r.failingSince = at;
       if (r.consecutiveFailedRuns === 3) newlyDown.push(name);
-    } else if (s.ok > 0) r.consecutiveFailedRuns = 0;
+    } else if (s.ok > 0) { r.consecutiveFailedRuns = 0; delete r.failingSince; }
   }
   // sources not asked this run keep their record; expire the ones with nothing in 7 days
   for (const [name, r] of Object.entries(out.sources)) {
@@ -323,9 +326,9 @@ export function windowOf(r: SourceHealth, now: Date, hours: number): Window {
 
 /** what status.json shows per source: the windows, consecutive failures, last error (the hourly buckets stay inside) */
 export function summarize(h: FeedHealth | undefined, now: Date) {
-  const out: Record<string, { last24h: Window; last7d: Window; consecutiveFailedRuns: number; lastOk: string | null; lastError: SourceHealth["lastError"] }> = {};
+  const out: Record<string, { last24h: Window; last7d: Window; consecutiveFailedRuns: number; failingSince?: string; lastOk: string | null; lastError: SourceHealth["lastError"] }> = {};
   for (const [name, r] of Object.entries(h?.sources ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
-    out[name] = { last24h: windowOf(r, now, 24), last7d: windowOf(r, now, KEEP_HOURS), consecutiveFailedRuns: r.consecutiveFailedRuns, lastOk: r.lastOk, lastError: r.lastError };
+    out[name] = { last24h: windowOf(r, now, 24), last7d: windowOf(r, now, KEEP_HOURS), consecutiveFailedRuns: r.consecutiveFailedRuns, ...(r.failingSince ? { failingSince: r.failingSince } : {}), lastOk: r.lastOk, lastError: r.lastError };
   }
   return out;
 }

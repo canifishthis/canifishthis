@@ -23,7 +23,7 @@ async function schedule(item: string, partIx: number) {
   const day = { month: 11, day: 26 };
   const inputs = await loadRegsInputs(store, { kind: "part", item, partIx }, day, tapDay(day, 2026).weekday, 2026);
   const regs = buildRegsPage(inputs, { today: { ...day, year: 2026 }, who: DEFAULT_WHO, downstream: null, names: null, places: null });
-  const card0 = await salmonCardFor(loader, store, { subject: pageSubjectOf(inputs)!, akey: inputs.key?.akey ?? null }, new Date(2026, 10, 26, 12));
+  const card0 = await salmonCardFor(loader, store, { subject: pageSubjectOf(inputs)!, akey: inputs.key?.akey ?? null }, new Date(2026, 10, 26, 12), new Date(2026, 10, 26, 12));
   const card = card0 ? salmonWithPdf(card0, inputs.statics.pdfPages) : null;
   return closedWithSalmon(card0 ? closeForFinfish(regs, card0.finfish) : regs, card, inputs.rules).keep.banner?.schedule;
 }

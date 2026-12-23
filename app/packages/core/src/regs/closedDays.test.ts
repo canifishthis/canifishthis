@@ -40,6 +40,6 @@ describe("a dated bait ban", () => {
   const bits = BOOK_DAYS.map((_, i) => (i >= from && i <= to ? 16 : 0));
   it("is in force from its first day through its last", () => {
     expect([from - 1, from, to, to + 1].map((day) => datedBans(bits, day, LABELS))).toEqual([false, true, true, false].map((inForce) =>
-      [{ chip: inForce ? "Now" : "Next", when: "Jun 1–30", says: "bait ban", inForce }]));
+      [{ chip: inForce ? "Now" : "Next", when: "Jun 1–30", says: "bait ban", inForce, ...(inForce && { mark: "· applies {day}" }) }]));
   });
 });

@@ -34,7 +34,8 @@ import { RULE_BOOK } from "./sourceNames";
 import { METHOD_WORDS, type MethodClass } from "./method";
 import type { CaveatItemVM, CaveatVM, GearVM, MethodsVM } from "./regs/model";
 import { inPartBlock } from "./regs/caveats";
-import { BOOK_DAYS, fmtDay, legendText } from "./regs/strip";
+import { BOOK_DAYS, dayPhrase, fmtDay, legendText } from "./regs/strip";
+import { sayDay } from "./dayWords";
 import { WORDS, answerMark } from "./regs/words";
 import { kindWords, tierWords } from "./regs/tree";
 import { text, type Line } from "./regs/line";
@@ -668,7 +669,7 @@ export const SALMON_WORDS = {
   title: "Salmon",
   badge: "DFO",
   status: { open: "Open", release: "Release only", closed: "Closed", check: "Check DFO", varies: "Varies" } as const,
-  headline: { open: "Open today", release: "Release only today", closed: "Closed today", check: "Check DFO today",
+  headline: { open: "Open {day}", release: "Release only {day}", closed: "Closed {day}", check: "Check DFO",
               varies: "Changes along this water" } as const,
   all: "Salmon",
   allClosed: "Salmon — closed",
@@ -676,13 +677,13 @@ export const SALMON_WORDS = {
   varies: "The salmon rules change along this water. Tap a stretch on the map to see the rules there.",
   /** (T671 D5, owner 2026-11-12) the page reads closed while a DFO place on this water not drawn yet is open today: the
    *  page's answer stays, the headline and the in-part caveat say the part is open and point to DFO for where */
-  closedOpenInPart: "Closed today · open in part",
+  closedOpenInPart: "Closed {day} · open in part",
   openInPartCalm: "DFO opens salmon in a part of this water the map can’t draw yet: check DFO for where. Everywhere else, follow this page.",
   /** (T671 D5 extension, owner 2026-11-12) the same where the undrawn place is only catch and release today, or reads
    *  "check" (a row nobody could read); more than one kind on one page-day: open, then catch and release, then check */
-  closedReleaseInPart: "Closed today · catch and release in part",
+  closedReleaseInPart: "Closed {day} · catch and release in part",
   releaseInPartCalm: "DFO allows catch and release of salmon in a part of this water the map can’t draw yet: check DFO for where. Everywhere else, follow this page.",
-  closedCheckInPart: "Closed today · check DFO for part",
+  closedCheckInPart: "Closed {day} · check DFO for part",
   checkInPartCalm: "DFO’s salmon rules for a part of this water the map can’t draw yet could not be read here: check DFO for where and what. Everywhere else, follow this page.",
   /** (T882, owner 2026-11-18 ~21:18: "To be determined I think we could change to actually say to be determined") a
    *  "check" whose every row is DFO's own "To be determined" (`isTbd`) says so, never "Check DFO": the row, the headline,
@@ -693,7 +694,7 @@ export const SALMON_WORDS = {
     headline: "To be determined by DFO",
     day: "to be determined",
     key: "To be determined",
-    closedInPart: "Closed today · to be determined in part",
+    closedInPart: "Closed {day} · to be determined in part",
     inPartCalm: "DFO has not set its salmon rules yet (“To be determined”) for a part of this water the map can’t draw yet: check DFO for where. Everywhere else, follow this page.",
   },
   /** (T754, owner 2026-11-22) a DFO place for one bank of the river: its caveat item's place line ("West bank only") and
@@ -734,7 +735,7 @@ export const SALMON_WORDS = {
   /** (T796 A6, owner 2026-11-16: "Closes the whole page") DFO's "Finfish closure" closes ALL fishing on the stretch
    *  that day, trout included: the page's closed banner, DFO's words after the colon */
   finfishClosed: (dfo: readonly string[]) =>
-    `DFO closes this water to all fishing today (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
+    `DFO closes this water to all fishing {day} (a finfish closure), trout and other fish included: ${dfo.join("; ")}`,
   /** (T668) a straddler's answer that is both regions' words together */
   bothRegions: (regions: readonly string[]) => `${regions.map((r) => `Region ${r.toUpperCase()}`).join(" and ")} together`,
   /** between two places on one row */
@@ -813,7 +814,7 @@ export const SALMON_WORDS = {
   wordingNotes: "DFO's words for this water",
   wordingAllYear: "All year",
   /** (T318) the species table, the DFO words under it, and the places folded */
-  tableSpecies: "Species today",
+  tableSpecies: "Species {day}",
   tableDfoSays: "DFO says",
   placesHead: "Other places on this water (DFO)",
   placeClosed: "Closed to salmon fishing",
@@ -944,6 +945,8 @@ export interface SalmonCardVM extends SalmonBlockVM {
   readonly title: string;
   readonly badge: string;
   readonly headline: string;
+  /** (T1670) the day the card answers for, as the page's top line says it: "today", or "on Jul 20" */
+  readonly when: string;
   readonly headlineStatus: SalmonVerdictStatus | "varies";
   /** The unlisted water's one line, else null. */
   readonly notListed: string | null;
@@ -1179,10 +1182,13 @@ export function salmonBlock(f: SalmonFacts, chains: readonly number[], day: numb
 /**
  * THE SALMON CARD for a page: the chains of the page's sections (the tapped one, else its part's), the DFO places on
  * its water not drawn yet (by the water's item id), on day `on`. A page with no section in the file reads the unlisted
- * chain: "Salmon — closed".
+ * chain: "Salmon — closed". `today`: the reader's today, so a picked day is named ("Open on Jul 20", T1670); left out,
+ * `on` is today.
  */
 export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item: string | null; gear?: SalmonGearInput },
-                           on: Date): SalmonCardVM {
+                           on: Date, today: Date = on): SalmonCardVM {
+  const dayOf = (d: Date) => ({ month: d.getMonth() + 1, day: d.getDate(), year: d.getFullYear() });
+  const when = dayPhrase(dayOf(on), dayOf(today), on.getFullYear());
   const P = f.payload, day = salmonDayIndex(on);
   const chains = [...new Set(page.sids.map((s) => f.chainOf(s)))].sort((a, b) => a - b);
   if (!chains.length) chains.push(P.default);
@@ -1426,7 +1432,8 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     const w = regionClosed ? closedWho() : whoOf(sp), all = w.length ? w : unplacedWho(sp);
     return all.length ? [[sp, all]] : [];
   })) as Partial<Record<SalmonSpecies, readonly SalmonWhoVM[]>>;
-  return {
+  return sayDay({
+    when,
     ...block, rows, regionRules, gearProvincial, gearLines, sources, adultHere, whoBy,
     hours,
     bucket: buckets.length === 1 ? buckets[0]! : null,
@@ -1478,7 +1485,7 @@ export function salmonCard(f: SalmonFacts, page: { sids: readonly number[]; item
     // one closed-all-year statement: the region's closure, or every place of the page closed every day, nothing undrawn
     closedOnly: regionClosed || (!beside.some((c) => speaks(f, c))
       && chains.every((c) => runsOf((i) => salmonDayStatus(f, c, i)).every((r) => r.status === "closed"))),
-  };
+  }, when);
 }
 
 /** (T870 item 2) a DFO gear line that is a plain bait ban, its dates (or "all year", `deliver.salmon.gear_text`) */
