@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1706 | The website's slow-line, storage and old-browser bugs | IN PROGRESS | — | the pull request; the words for browsers still too old (T1707) |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22. Dawson confirmed each one on the All findings page (2026-12-22, "yes" to every row; no notes on them).
