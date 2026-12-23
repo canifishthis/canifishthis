@@ -206,8 +206,12 @@ function unionAll(parts: readonly Polygon[]): MultiPolygon {
  * GeoJSON MultiPolygon with its box. Nothing to widen: null. The clipping library can refuse a near-degenerate input: the
  * join is tried on a finer grid first, then a coarser one (T1593); when every grid fails it throws, named, for the caller
  * to report (W46); it is never called while drawing.
+ *
+ * (T1749) `filled`: a lake's lines are its shore (a closed ring for each map tile it lies in). Its outline is the outer
+ * edge of the shore's band and everything inside it, islands too; the band alone left the middle of a lake wider than
+ * twice `half` with no satellite.
  */
-export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORRIDOR_HALF_WIDTH_M):
+export function corridorShape(lines: readonly (readonly LonLat[])[], { half = CORRIDOR_HALF_WIDTH_M, filled = false } = {}):
     { shape: MultiPolygonCoords; box: Bbox } | null {
   const all = lines.flat();
   if (!all.length) return null;
@@ -230,6 +234,8 @@ export function corridorShape(lines: readonly (readonly LonLat[])[], half = CORR
     }
   }
   if (!joined) throw new Error("corridor: the outline could not be joined");
+  // joined again: an outer edge may lie inside another's hole
+  if (filled) joined = pc.union(joined.map(([outer]) => [outer!]));
   const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
   const shape = joined.map((poly) => poly.map((ring) =>
     ring.map(([x, y]) => [r6(lon0 + x / kx), r6(lat0 + y / M_LAT)] as const)));

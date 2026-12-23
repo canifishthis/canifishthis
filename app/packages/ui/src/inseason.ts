@@ -170,6 +170,34 @@ export interface InSeasonOnPage { readonly change: InSeasonChange; readonly cove
 type WaterLines = { readonly ord: number; readonly water: readonly InSeasonSection[];
                     readonly partOf: ReadonlyMap<number, number> };
 
+async function waterLines(store: Pick<RegsStore, "navRows">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
+                          ord: number): Promise<WaterLines> {
+  if (!(await lines.hasLines())) throw new Error("in-season: this release has no lines file");
+  const nav = await store.navRows(ord);
+  const water = await Promise.all(nav.sections.map(async (s) => {
+    const l = await lines.sectionLine(s.sid);
+    return { sid: s.sid, line: l ? { blk: l.blk, from: l.from, to: l.to } : null };
+  }));
+  return { ord, water, partOf: new Map(nav.sections.map((s) => [s.sid, s.partIx] as const)) };
+}
+
+/**
+ * (T1698) THE PARTS OF `item` THAT NOTICE `c` COVERS, so a notice pressed in the bell opens a page that has it (`openWater.ts`
+ * `covered`). Placed by the pages' own rule (`inSeasonCover`). Null: all of them, or it could not be placed (each page then
+ * shows it, and reports why).
+ */
+export async function noticeParts(store: Pick<RegsStore, "navRows" | "itemOrd">, lines: Pick<LineReads, "hasLines" | "sectionLine">,
+                                  c: InSeasonChange | undefined, item: string): Promise<readonly number[] | null> {
+  if (!c?.waters?.[item] || c.waters[item]!.all) return null;
+  const ord = await store.itemOrd(item);
+  if (ord === null) return null;
+  const w = await waterLines(store, lines, ord);
+  const on = inSeasonCover(c, item, w.water, null, null)?.sections ?? null;
+  if (on === null) return null;
+  const parts = [...new Set(on.map((sid) => w.partOf.get(sid)!))].sort((a, b) => a - b);
+  return parts.length === new Set(w.partOf.values()).size ? null : parts;
+}
+
 /** (no silent fallbacks) what was reported, once per app run: a change shown whole because it could not be placed. */
 const TOLD = new Set<string>();
 
@@ -202,13 +230,7 @@ function useCoversState(store: Pick<RegsStore, "navRows" | "statics"> | null,
   const needs = !!page && here.some((c) => !c.waters![page.item]!.all);
   const read = useAsync<WaterLines>(
     async () => {
-      if (!(await lines!.hasLines())) throw new Error("in-season: this release has no lines file");
-      const nav = await store!.navRows(page!.ord);
-      const water = await Promise.all(nav.sections.map(async (s) => {
-        const l = await lines!.sectionLine(s.sid);
-        return { sid: s.sid, line: l ? { blk: l.blk, from: l.from, to: l.to } : null };
-      }));
-      return { ord: page!.ord, water, partOf: new Map(nav.sections.map((s) => [s.sid, s.partIx] as const)) };
+      return waterLines(store!, lines!, page!.ord);
     },
     `inseason-lines:${page?.ord ?? ""}`, needs && !!store && !!lines);
   // (T517) the release's `display.ends`: the words "Where" says (the statics are read once per store, prewarmed). One
@@ -431,13 +453,16 @@ export function useInSeasonInbox(now: InSeasonNow, store: InSeasonSeenStore | nu
     setFresh(new Set(inboxUnreadIds(stateRef.current)));
     update(inboxReadAll);
   }, [update]);
+  const matchedNow = useRef<ReadonlySet<string>>(new Set());
+  matchedNow.current = new Set(now.matched.map((c) => c.id));
   const pick = useCallback((id: string) => {
     const s = stateRef.current;
     update((x) => inboxRead(x, [id]));
     const kind = inboxEventKind(s, id);
     if (kind) { close(); onOpenUpdate(kind); return; }
     const to = inboxTarget(s, id);
-    if (!to) { setDetail(id); return; }
+    // (T1698) the notices are not read (yet): no page can show it, nor its part be found, so the bell shows its text
+    if (!to || !matchedNow.current.has(id)) { setDetail(id); return; }
     focus.current = { id, mark: inboxMark(s, id) };
     close();
     onOpenWater(to.item, id);

@@ -1,12 +1,12 @@
 # T1643 — Reuse the website build when nothing changed
 
-Status: IN PROGRESS — the owner picked B (2026-12-22); the bug fix and the faster build first, then reuse
+Status: IN PROGRESS — the owner picked B (2026-12-22); built; a real staging deploy still has to show the reuse
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1643 | Reuse the website build when nothing changed | IN PROGRESS | — | reuse an identical build; Chrome before the build |
+| T1643 | Reuse the website build when nothing changed | IN PROGRESS | — | one staging deploy that stores its build, one run again that reuses it |
 
-Release: next release
+Release: this release
 Affects: repo only
 
 Source: the owner, 2026-12-21, verbatim: "could we make the build more effiencent. like it should know which pages need to be
@@ -41,11 +41,16 @@ machine and has no cache step, so a retry or a second deploy of the same thing r
 - [x] The render threads draw while the main thread reads the waters, and 4 job threads (not 2) pack on GitHub's 4 cores.
 - [x] Titles, region, gauge and other pages are checked before the wait for the water pages, and a bad water page stops the
   build when it is found.
-- [ ] Step 1 above (reuse), and Chrome started once before the build so a missing browser shows in seconds.
+- [x] Step 1 above: `deploy/staging/site-store.py`. The finished build is an artifact of the staging deploy's own run, kept
+  one day, stored before the upload to Cloudflare. It helps a deploy run again after a failed upload or smoke; a new commit
+  always needs a full build. Storing takes about 10 s, fetching, unpacking and checking every file about 1 min, for 1 GB.
+- [x] Chrome is started once before the build (`smoke-staging.mjs --chrome`), so a missing browser shows in seconds.
+- [ ] Seen on a real staging deploy: a full build that stores itself, then a run again that uses it.
 
 Profile, GitHub's 4-core runner, 2026-12-22 (its CPUs differ about 1.6x: compare runs on one `lscpu` model): of 76 min, 71 is
 drawing (314 ms a water) and packing (129 ms), 2 reading the waters, 3 the share pictures; the deploy's upload 1 min 46 s.
-Drawing once: 51 min on the same CPU. All of B, a trial on a faster CPU: 37 min.
+The same build before and after B, on one CPU model each: 74 to 51 min (AMD EPYC 7763), 47 to 33 min (Intel Xeon 6975P-C).
+All 60,208 files of the site came out the same as before B, compared twice (before and after merging main).
 
 The Mac's own page build in the release stays (it runs before the staging upload; GitHub can only build after). Removing it
 is the owner's call.
