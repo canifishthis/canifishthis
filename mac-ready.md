@@ -1,9 +1,11 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 07:20Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 08:05Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
 Arm a PR: `git fetch origin <branch> && git worktree add -B <branch> ../arm-N origin/<branch> && (cd ../arm-N &&
 pnpm -C app install && scripts/before_pr.sh --enqueue)`. "Lines" = tickets/T1600-files/cloud-mac-checks.md, on main or the PR's branch.
+BEFORE THE NEXT PULL OR MERGE OF MAIN (T1831 takes three saved pages out of git, so the pull deletes them here): copy data/source/psf/run_timing/*.html to a folder
+outside the repo, pull, copy them back. Git ignores them there: never add them with -f. Pulled already? Tell the cloud, nothing is lost. timing.json and fetched.json stay in git.
 ## A. The bigger 1.1.0 (Dawson picked "All fixes, stocking next"; plan: tickets/T1606-files/plan-1-1-0.md, #1215; its dates are a working plan, not deadlines: Dawson, "dont worry about dates it will work out". Fixed: only Dec 31 and Jan 1 in part F)
 1. The small 1.1.0 is STOPPED: no `release --final 1.1.0`, no new rc from release/1.1.0 as it is, nothing pushed onto that branch, build 63 to
    no store. Do not delete or move release/1.1.0, v1.1.0-rc.1 or its data tag. Ask Dawson before you start the part after the cutoff.
