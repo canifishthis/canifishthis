@@ -4,7 +4,7 @@
  * words — whole strings (AGENTS 33).
  */
 import { describe, expect, it } from "vitest";
-import { decodeSalmon, decodeSalmonHead, decodeSalmonShard, finfishDayLabels, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonLabel,
+import { decodeSalmon, decodeSalmonHead, decodeSalmonShard, finfishDayLabels, nextSalmonDate, salmonCard, salmonChainStatus, salmonDayIndex, salmonDayProfiles, salmonLabel,
          SALMON_WORDS, SalmonError, salmonTable, salmonTableTexts, salmonRowTexts, salmonDayStatus, gearTabsFor, salmonStripOf, salmonTimelineKey, quotaLine } from "./salmon";
 import { tierWords } from "./regs/tree";
 import { text } from "./regs/line";
@@ -676,5 +676,24 @@ describe("where a row's answer comes from (placeFrom)", () => {
     expect(SALMON_WORDS.placeFrom("6", undefined, "A")).toBe("Region 6 · A");
     expect(SALMON_WORDS.placeFrom("6", "Skeena River", "B(ii)")).toBe("Region 6 · Skeena River · B(ii)");
     expect(SALMON_WORDS.placeFrom("7a", undefined, undefined)).toBe("Region 7A");
+  });
+});
+
+describe("nextSalmonDate: the first later date the Salmon card may read differently (T1705)", () => {
+  const next = (sid: number, m: number, d: number, item = "none") => nextSalmonDate(facts(), { sids: [sid], item }, new Date(2026, m - 1, d));
+  it("DFO's next date on the sections, the year's turn after the last one; the unlisted water never changes", () => {
+    expect([next(200, 8, 31), next(200, 9, 1), next(200, 12, 22), next(999, 8, 31)]).toEqual(["2026-09-01", "2026-11-01", "2027-01-01", null]);
+  });
+  it("an undrawn place counts, by its water or by the chain that names it", () => {
+    expect([next(100, 8, 24), next(999, 8, 31, "gnis:4674")]).toEqual(["2026-09-01", "2026-09-01"]);
+  });
+  it("the card reads the same on every day before the date", () => {
+    for (const sid of [100, 200]) for (let d = 1; d <= 365; d++) {
+      const on = new Date(2026, 0, d), read = (x: Date) => JSON.stringify(salmonCard(facts(), { sids: [sid], item: "none" }, x));
+      const to = next(sid, on.getMonth() + 1, on.getDate())!;
+      const last = new Date(2026, on.getMonth(), on.getDate()); while (`${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, "0")}-${String(last.getDate()).padStart(2, "0")}` < to) last.setDate(last.getDate() + 1);
+      last.setDate(last.getDate() - 1);
+      expect(read(last), `${sid} from ${on.toDateString()}`).toBe(read(on));
+    }
   });
 });

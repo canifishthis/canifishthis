@@ -6,7 +6,7 @@ Status: IN PROGRESS — the pull request below
 |---|---|---|---|---|
 | T1693 | The bell: closures it never told, and old changes told as new | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: both apps
 
 Source: the bug hunt of 2026-12-22. Dawson answered yes ("this is a bug") to each on the All findings page, 2026-12-22, with no note.

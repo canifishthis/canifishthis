@@ -6,7 +6,7 @@ Status: OPEN — 0.11; scoped 2026-11-25, the owner picked the kinds, the filter
 |---|---|---|---|---|
 | T1119 | Boat launches, docks and the like on the basemap, always drawn, from OpenStreetMap, through every stage | OPEN — 0.11; scoped 2026-11-25, the owner picked the kinds, the filter, the coast and no tap; a spike first | | spike, then 4 lanes (2 Opus, 2 Sonnet); pictures to the owner |
 
-Release: future
+Release: next release
 Affects: data
 
 Source: owner 2026-11-25 (planning chat), verbatim: "add a ticket to add boat luanch and docks etc etc to the basemap

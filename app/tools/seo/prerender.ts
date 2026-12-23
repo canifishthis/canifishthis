@@ -14,6 +14,7 @@
 import type { LayoutClass } from "@app/ui";
 import { regionOfTile } from "@app/data/release";
 import { withIconLinks } from "../web-icons.mjs";
+import { DAYS_CSS, DAYS_SCRIPT } from "./daysScript";
 
 const COLOUR = /rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}\b/g;
 /** SVG presentation attributes holding a colour: moved into `style`, where a CSS variable works. */
@@ -146,7 +147,7 @@ export const LAYOUTS: readonly LayoutClass[] = ["phone", "tablet", "desktop"];
  * element first painted when it is shown counts then, at full size (measured, T405).
  */
 export const PRERENDER_CSS = "#prerender{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;z-index:1;background:var(--cift-bg)}" +
-  "#prerender~#root{transform:scale(.01);transform-origin:0 0}";
+  "#prerender~#root{transform:scale(.01);transform-origin:0 0}" + DAYS_CSS;
 
 /** (T405) Frames the app's pane must hold still (the same boxes) once it has every part the prerendered pane shows. */
 export const SETTLE_FRAMES = 3;
@@ -173,7 +174,7 @@ export const SETTLE_MAX_MS = 5000;
  * A start on another view (`?view=conditions|map`), or on a part or a
  * day the build did not draw (`?blk=&m=`, `?ix=`, `?date=`), has no prerendered twin: it goes at once. So does it when the app has moved off the page.
  */
-export const HANDOFF = `<script type="module">` +
+export const HANDOFF = `<script type="module">${DAYS_SCRIPT}` +
   `const p=document.getElementById("prerender"),r=document.getElementById("root"),q=new URLSearchParams(location.search),v=q.get("view"),w=location.pathname;` +
   // the drawn one of an id (a prerendered pane holds every layout's; only the window's is drawn)
   `const d=(e,i)=>[...e.querySelectorAll('[data-testid="'+i+'"]')].find(x=>x.offsetParent!==null);` +
