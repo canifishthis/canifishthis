@@ -6,7 +6,7 @@ Status: IN PROGRESS — built, in its pull request
 |---|---|---|---|---|
 | T1730 | Saved spots: a failed read keeps the file, deleted photos stay deleted | IN PROGRESS | — | the pull request |
 
-Release: next release
+Release: this release
 Affects: mobile app
 
 Source: the bug hunt of 2026-12-22. Dawson said yes to each one on the All findings page (2026-12-22; no notes on them).
