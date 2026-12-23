@@ -35,6 +35,10 @@ in 2025, July 24 in 2026.
 
 Order: the worker first, then the input (`sync-inputs.sh` refuses a format the deployed worker does not list).
 
+Seen on staging, 2026-12-22 (Salmon view, computer): the "Check rule" stripe is on Silver Salmon River and on the creeks beside Atlin Lake. **Lakes
+have none:** Kuthai Lake and Atlin Lake are plain "Keep salmon" green until their page is opened, where the banner is. The stripe was built for
+streams only (T759). 132 of the 290 waters are lakes. A mark for lakes is a new look: the owner picks from proposals first.
+
 ## Step 2: the closed answer (data release)
 - The B.C. part of the Yukon River drainage as a place of its own, over the region's rule.
 - Silver Salmon River and Kuthai Lake: needs a new boundary at Kuthai Lake's outlet, a proposal for the owner to approve.
