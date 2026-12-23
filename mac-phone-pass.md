@@ -1,10 +1,11 @@
-# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 02:05Z; section D of mac-ready.md)
-Blocks no merge. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
+# mac-phone-pass: looks on a real phone (cloud, updated 2026-12-23 03:20Z; section D of mac-ready.md)
+Blocks no merge, and nothing here is needed before the data build. Do them on the first build or staging deploy that holds the change. "Lines" = tickets/T1600-files/cloud-mac-checks.md.
 A failed line becomes a new ticket.
 
 1. The Lines, section 3: #1145 fresh install on iPhone and Android, and an update over 1.0.0; #1148 and #1150
    /water/chilliwack-river in a phone's browser; #1153 the date set to April 5, 2027; #1137 Update button; #1111 Esri words, slow bar.
 2. Once merged; the steps are in each PR's "Test on the Mac". #1163, #1164, #1177 and #1185 wait for Dawson's answers first.
+   - #1132 (not looked at on a phone yet): Salmon view of Kuthai and Atlin Lakes: the banner with the notice's number and dates, and the map stripe.
    - Rules and facts: #1147 Vedder link; #1163 the in-season box; #1164 Bugaboo Creek's headline; #1177 a search for "Revelstoke Dam";
      #1185 Kootenay Lake Main Body, Facts; #1197 words for the picked day; #1199 facts of the last water do not stay.
      #1204 on a day DFO closes a river to all fish, a fish opened from Facts shows its look and no "Keep"; #1206 a creek with no name that
@@ -21,13 +22,17 @@ A failed line becomes a new ticket.
    - Downloads and signal: #1171 Refresh after airplane mode; #1180 (T1681) Satellite on a slow line: a first open until rivers have colours
      (over about 3 s: a ticket), and "Zoom buttons" before the pictures are in; #1188 satellite Try again and Storage used;
      #1191 an update cut short; #1200 "Slow connection" goes away.
-   - Layout (T1687; T1684 is the gauge chart; no PR seen here yet): a sheet with a long title at the largest text on the smallest phone; the Stamp River
+   - Layout (#1226, T1687; #1219, T1684, the gauge chart): a sheet with a long title at the largest text on the smallest phone; the Stamp River
      mark card; a phone browser held sideways; a saved spot opened from the Spots tab, then Back.
    - T1740 a lake with no name (18 ha at 49.0565, -124.1323): it shows its map, Share gives a link, and a saved satellite area still says
      saved when the lake is tapped at its other end.
    - #1221 (T1749), iPhone and Android: save Cultus Lake (its Map tab, "Save satellite for offline"), turn on airplane mode, choose
      Corridors in Layers: the satellite fills the whole lake inside one outline, with no plain patch or line in the middle. The same on
      Harrison Lake. A lake saved in an older build must be removed and saved again first.
+   - #1223 (T1742), also in airplane mode: Chehalis River, Conditions then Facts: the line has no gap up to the lake; Brydges Creek from
+     search and from a link: its line shows at once and the map does not zoom by itself; one small lake.
+   - Website, after a staging deploy with them: #1222 a water page on a slow network says it checks for updates, then the box goes; #1216
+     date set to January 2, 2027: a lake that closes January 1 says "Today, Jan 2" and Closed from the start.
    - Settings: #1196 Colour-blind stays after a restart.
 3. Dawson's phone pass: tickets/T1600-phone-pass-checklist-0-12-0.md.
 4. 21 suspected bugs to try on a real phone, tab Bugs of Dawson's findings page: https://claude.ai/artifact/2cVBQabdgwAMJ2utwAP55N
