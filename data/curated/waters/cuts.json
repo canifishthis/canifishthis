@@ -167,7 +167,7 @@
    "splits": [
     {
      "id": "artlish_river__la1000_fsr_bridge",
-     "label": "LA1000 FSR bridge",
+     "label": "LA1000 Forest Service Road bridge",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -178,7 +178,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal M] signed bridge ~10 km from mouth (Artlish mainline area) on Artlish River. Candidate coord [-126.94515, 50.12006]. OSM: https://www.openstreetmap.org/?mlat=50.12006&mlon=-126.94515#map=15/50.12006/-126.94515. Verify: LA1000 FSR crosses Artlish R at ~11.5 km (also AR-15 at ~8.8 km); confirm which is the signed bridge ~10 km from the mouth.. Reg = 'boundary signs at the bridge crossing ~10 km from the mouth'. FWA FSR intersections bracket 10 km: AR-15 at 8.8 km and LA1000 at 11.5 km. Candidate is LA1000 (closest to 10 km); verify against the signed bridge on a map. [curated 2026-08-10 needs-pin batch1] [user pick: LA1000 @11.5km over the 9217 @8.8km]",
+     "_note": "[auto-proposal M] signed bridge ~10 km from mouth (Artlish mainline area) on Artlish River. Candidate coord [-126.94515, 50.12006]. OSM: https://www.openstreetmap.org/?mlat=50.12006&mlon=-126.94515#map=15/50.12006/-126.94515. Verify: LA1000 FSR crosses Artlish R at ~11.5 km (also AR-15 at ~8.8 km); confirm which is the signed bridge ~10 km from the mouth.. Reg = 'boundary signs at the bridge crossing ~10 km from the mouth'. FWA FSR intersections bracket 10 km: AR-15 at 8.8 km and LA1000 at 11.5 km. Candidate is LA1000 (closest to 10 km); verify against the signed bridge on a map. [curated 2026-08-10 needs-pin batch1] [user pick: LA1000 @11.5km over the 9217 @8.8km] [T1755 2026-12-23: named \"LA1000 FSR bridge\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -126.94515,
       50.12006
@@ -384,7 +384,7 @@
     },
     {
      "id": "campbell_river__power_line_200m_up_of_quinsam",
-     "label": "power line ~200m up of Quinsam",
+     "label": "power line about 200 m upstream of the Quinsam River",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -395,7 +395,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal H] John Hart Dam / Power Station (John Hart Lake outlet) on Campbell River (John Hart Dam -> power line ~200 m above Quinsam confl). Candidate coord [-125.33978, 50.04171]. OSM: https://www.openstreetmap.org/?mlat=50.04171&mlon=-125.33978#map=15/50.04171/-125.33978. Verify: Confirm point at John Hart Lake outlet; the reg means the generating-station tailrace which is ~1 km below the dam - decide dam-face vs tailrace.. John Hart Dam impounds John Hart Lake; the Campbell River flows out to the John Hart generating station. Coord = FWA Campbell River exit from John Hart Lake polygon (dam face). Downstream terminus is a power-line crossing ~200 m above the Quinsam confluence (~[-125.294,50.038]). [structural-split 2026-08-05 from \"From John Hart Dam Power Station to power line crossing appr\"] boundary=power line crossing approximately 200 m upstream of Quinsam River confluence [human-review 2026-08-06] power line ~200m up of Quinsam confluence.",
+     "_note": "[auto-proposal H] John Hart Dam / Power Station (John Hart Lake outlet) on Campbell River (John Hart Dam -> power line ~200 m above Quinsam confl). Candidate coord [-125.33978, 50.04171]. OSM: https://www.openstreetmap.org/?mlat=50.04171&mlon=-125.33978#map=15/50.04171/-125.33978. Verify: Confirm point at John Hart Lake outlet; the reg means the generating-station tailrace which is ~1 km below the dam - decide dam-face vs tailrace.. John Hart Dam impounds John Hart Lake; the Campbell River flows out to the John Hart generating station. Coord = FWA Campbell River exit from John Hart Lake polygon (dam face). Downstream terminus is a power-line crossing ~200 m above the Quinsam confluence (~[-125.294,50.038]). [structural-split 2026-08-05 from \"From John Hart Dam Power Station to power line crossing appr\"] boundary=power line crossing approximately 200 m upstream of Quinsam River confluence [human-review 2026-08-06] power line ~200m up of Quinsam confluence. [T1755 2026-12-23: named \"power line ~200m up of Quinsam\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -125.30918,
       50.04401
@@ -1099,7 +1099,7 @@
     },
     {
      "id": "kokish_river__log_boom_above_ipp_intake",
-     "label": "log boom ~100 m above the IPP intake",
+     "label": "log boom about 100 m above the power plant intake",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -1112,7 +1112,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[structural-split 2026-08-05 from \"from the log boom located approximately 100 m upstream of th\"] boundary=log boom located approximately 100 m upstream of the IPP intake [curated 2026-08-07 manual-review batch=kokish] [log boom] [split-name audit 2026-10-26] renamed from `kokish_river__log_boom_90_m_upstream` / \"log boom (90 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "[structural-split 2026-08-05 from \"from the log boom located approximately 100 m upstream of th\"] boundary=log boom located approximately 100 m upstream of the IPP intake [curated 2026-08-07 manual-review batch=kokish] [log boom] [split-name audit 2026-10-26] renamed from `kokish_river__log_boom_90_m_upstream` / \"log boom (90 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it. [T1755 2026-12-23: named \"log boom ~100 m above the IPP intake\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -126.81277,
       50.46393
@@ -1143,7 +1143,7 @@
     },
     {
      "id": "kokish_river__signs_at_the_ipp_tail_race",
-     "label": "signs at the IPP tail race",
+     "label": "signs at the power plant tail race",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -1154,7 +1154,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[deferred] 1_nonconfluence_boundary — [review · was:deferred] assume nothing — re-decide. — [human-review 2026-08-04 manual-find | Dawson to locate] BETWEEN-SIGNS reach (Kokish, MU 1-11): upper sign at the IPP tail-race confluence, lower sign ~500 m downstream. Tailrace = man-made powerhouse outfall (not in FWA). Locate both signs on satellite. [structural-split 2026-08-05 from \"between signs at the IPP tail race confluence downstream app\"] boundary=between signs at the IPP tail race confluence downstream approximately 500 m [hint-fix 2026-08-06 tributary->boundary_signs] [curated 2026-08-07 manual-review batch=kokish] [IPP tail race confluence]",
+     "_note": "[deferred] 1_nonconfluence_boundary — [review · was:deferred] assume nothing — re-decide. — [human-review 2026-08-04 manual-find | Dawson to locate] BETWEEN-SIGNS reach (Kokish, MU 1-11): upper sign at the IPP tail-race confluence, lower sign ~500 m downstream. Tailrace = man-made powerhouse outfall (not in FWA). Locate both signs on satellite. [structural-split 2026-08-05 from \"between signs at the IPP tail race confluence downstream app\"] boundary=between signs at the IPP tail race confluence downstream approximately 500 m [hint-fix 2026-08-06 tributary->boundary_signs] [curated 2026-08-07 manual-review batch=kokish] [IPP tail race confluence] [T1755 2026-12-23: named \"signs at the IPP tail race\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -126.87632,
       50.51996
@@ -1162,7 +1162,7 @@
     },
     {
      "id": "kokish_river__signs_500_m_downstream_of_ipp_tail_race",
-     "label": "signs 500 m downstream of IPP tail race",
+     "label": "signs 500 m downstream of the power plant tail race",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -1175,7 +1175,7 @@
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "[deferred] 1_nonconfluence_boundary — [review · was:deferred] assume nothing — re-decide. — [human-review 2026-08-04 manual-find | Dawson to locate] BETWEEN-SIGNS reach (Kokish, MU 1-11): upper sign at the IPP tail-race confluence, lower sign ~500 m downstream. Tailrace = man-made powerhouse outfall (not in FWA). Locate both signs on satellite. [structural-split 2026-08-05 from \"between signs at the IPP tail race confluence downstream app\"] boundary=signs [hint-fix 2026-08-06 tributary->boundary_signs] [curated 2026-08-07 manual-review batch=kokish] [signs ~500m d/s of tail race]",
+     "_note": "[deferred] 1_nonconfluence_boundary — [review · was:deferred] assume nothing — re-decide. — [human-review 2026-08-04 manual-find | Dawson to locate] BETWEEN-SIGNS reach (Kokish, MU 1-11): upper sign at the IPP tail-race confluence, lower sign ~500 m downstream. Tailrace = man-made powerhouse outfall (not in FWA). Locate both signs on satellite. [structural-split 2026-08-05 from \"between signs at the IPP tail race confluence downstream app\"] boundary=signs [hint-fix 2026-08-06 tributary->boundary_signs] [curated 2026-08-07 manual-review batch=kokish] [signs ~500m d/s of tail race] [T1755 2026-12-23: named \"signs 500 m downstream of IPP tail race\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -126.87632,
       50.51996
@@ -2014,7 +2014,7 @@
     },
     {
      "id": "quinsam_river__falls_d_s_of_middle_quinsam_lake",
-     "label": "Falls d/s of Middle Quinsam Lake",
+     "label": "falls downstream of Middle Quinsam Lake",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -2025,7 +2025,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[osm-candidate 2026-08-05] [-125.32212, 49.97615]; [-125.31588, 49.98038]; [-125.30282, 50.01388]; [-125.31202, 49.96781]; [-125.31142, 49.96712] (OSM Overpass ∩ MU-clipped FWA river; VERIFY). [structural-split 2026-08-05 from \"from the falls situated downstream of Middle Quinsam Lake to\"] boundary=falls situated downstream of Middle Quinsam Lake [hint-fix 2026-08-06 lake_reach->falls_obstacle] [curated 2026-08-08 manual-review batch=quinsam-1-6] [FISS obstacle 26660 / obj 71962932, Gazetted QUINSAM RIVER, WSC 920-627900-03600, height 15m; ~1km d/s of Middle Quinsam Lake outlet (m42513)]",
+     "_note": "[osm-candidate 2026-08-05] [-125.32212, 49.97615]; [-125.31588, 49.98038]; [-125.30282, 50.01388]; [-125.31202, 49.96781]; [-125.31142, 49.96712] (OSM Overpass ∩ MU-clipped FWA river; VERIFY). [structural-split 2026-08-05 from \"from the falls situated downstream of Middle Quinsam Lake to\"] boundary=falls situated downstream of Middle Quinsam Lake [hint-fix 2026-08-06 lake_reach->falls_obstacle] [curated 2026-08-08 manual-review batch=quinsam-1-6] [FISS obstacle 26660 / obj 71962932, Gazetted QUINSAM RIVER, WSC 920-627900-03600, height 15m; ~1km d/s of Middle Quinsam Lake outlet (m42513)] [T1755 2026-12-23: named \"Falls d/s of Middle Quinsam Lake\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -125.46664,
       49.93239
@@ -2152,7 +2152,7 @@
     },
     {
      "id": "somass_river__signs_1_km_above_papermill_dam",
-     "label": "fishing boundary signs ~1 km above Papermill Dam",
+     "label": "fishing boundary signs about 1 km above Papermill Dam",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -2163,7 +2163,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[manual anchor 2026-08-09] upstream end of the Somass No-Fishing reach; southern end of Collins Farm/Arrow Vale Campground on Hector Rd (user pin); ~1km u/s of Paper Mill Dam. [dfo-salmon 2026-09-02] THE POINT IS CORRECT — do not move it. DFO has reworded this same boundary three times and its stated distance disagrees with the pin; that is wording and measurement drift, not a different feature. Archived region-1 pages: 20230215 'white triangular fishing boundary signs approximately 0.5 km upstream (Falls Road Gravel Pit and the southernmost end of Collins Farm/Arrow Vale Campground-Hector Road)'; 20231003 and 20240124 a bare 'approximately 0.5 km upstream'; 20240624 onward including the live page 'approximately 0.5km to the northeast corner of Collins Farm'. The pin resolves 1,304 m above the Papermill Dam cut, so DFO's '0.5 km' is loose and its 'southernmost end' / 'northeast corner' name two corners of one farm. Recorded so the next reader does not re-open it. [split-name audit 2026-10-26] renamed from `somass_river__boundary_signs_1km_u_s` / \"boundary signs ~1km u/s\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "[manual anchor 2026-08-09] upstream end of the Somass No-Fishing reach; southern end of Collins Farm/Arrow Vale Campground on Hector Rd (user pin); ~1km u/s of Paper Mill Dam. [dfo-salmon 2026-09-02] THE POINT IS CORRECT — do not move it. DFO has reworded this same boundary three times and its stated distance disagrees with the pin; that is wording and measurement drift, not a different feature. Archived region-1 pages: 20230215 'white triangular fishing boundary signs approximately 0.5 km upstream (Falls Road Gravel Pit and the southernmost end of Collins Farm/Arrow Vale Campground-Hector Road)'; 20231003 and 20240124 a bare 'approximately 0.5 km upstream'; 20240624 onward including the live page 'approximately 0.5km to the northeast corner of Collins Farm'. The pin resolves 1,304 m above the Papermill Dam cut, so DFO's '0.5 km' is loose and its 'southernmost end' / 'northeast corner' name two corners of one farm. Recorded so the next reader does not re-open it. [split-name audit 2026-10-26] renamed from `somass_river__boundary_signs_1km_u_s` / \"boundary signs ~1km u/s\": the old name was a phrase fragment that named no place, so the parser could not match it. [T1755 2026-12-23: named \"fishing boundary signs ~1 km above Papermill Dam\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -124.86386,
       49.28193
@@ -2763,7 +2763,7 @@
    "splits": [
     {
      "id": "yakoun_river__signs_13_km_below_yakoun_lake",
-     "label": "fishing boundary signs ~13 km below Yakoun Lake",
+     "label": "fishing boundary signs about 13 km below Yakoun Lake",
      "kind": "lake",
      "anchor": {
       "type": "point",
@@ -2774,7 +2774,7 @@
       "is_lonlat": true
      },
      "note": "point at the surveyed sign position from the Yakoun Guardian Program 2021-22 report (53.43396,-132.27866); no offset — the coordinate IS the landmark.",
-     "_note": "[lake-class: lake_split] Yakoun Lake outlet + offset downstream. — [lake-bound-auto] OFFSET: Yakoun Lake outlet is auto; the downstream offset point needs authoring. [coord=temp reference; split via FWA target lake WBK] datum=wbk (lake edge); offset {m,dir} authoritative; anchor coord is a cache — resolver derives datum from wbk, dir-aware for multi-poly [2026-08-12 ground-truth: Yakoun Guardian Program 2021-22 https://a100.gov.bc.ca/pub/acat/documents/r59755/Yakoun_River_Guardian_Program_2021_to_2022_1658515143855_91B155D8B6.pdf places the boundary signs at 53.43396,-132.27866 = 14.53 km d/s of the lake outlet (snapped). Reg says \"~13 km\" but real is 14.5 km; the round-number 13 km offset landed 1.26 km short — m corrected 13000->14533.] [split-name audit 2026-10-26] renamed from `yakoun_river__yakoun_lake_14533_m_downstream` / \"fishing boundary signs (Yakoun Guardian Program survey)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "[lake-class: lake_split] Yakoun Lake outlet + offset downstream. — [lake-bound-auto] OFFSET: Yakoun Lake outlet is auto; the downstream offset point needs authoring. [coord=temp reference; split via FWA target lake WBK] datum=wbk (lake edge); offset {m,dir} authoritative; anchor coord is a cache — resolver derives datum from wbk, dir-aware for multi-poly [2026-08-12 ground-truth: Yakoun Guardian Program 2021-22 https://a100.gov.bc.ca/pub/acat/documents/r59755/Yakoun_River_Guardian_Program_2021_to_2022_1658515143855_91B155D8B6.pdf places the boundary signs at 53.43396,-132.27866 = 14.53 km d/s of the lake outlet (snapped). Reg says \"~13 km\" but real is 14.5 km; the round-number 13 km offset landed 1.26 km short — m corrected 13000->14533.] [split-name audit 2026-10-26] renamed from `yakoun_river__yakoun_lake_14533_m_downstream` / \"fishing boundary signs (Yakoun Guardian Program survey)\": the old name was a phrase fragment that named no place, so the parser could not match it. [T1755 2026-12-23: named \"fishing boundary signs ~13 km below Yakoun Lake\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -132.25451,
       53.34094
@@ -3178,7 +3178,7 @@
    "splits": [
     {
      "id": "chehalis_river__main_logging_road_bridge_2_4km_d_s_chehalis_lk",
-     "label": "main logging road bridge ~2.4km d/s Chehalis Lk",
+     "label": "main logging road bridge about 2.4 km below Chehalis Lake",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -3189,7 +3189,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal M] main logging road bridge ~2.4 km below Chehalis Lake outlet on Chehalis River. Candidate coord [-122.03017, 50.50767]. OSM: https://www.openstreetmap.org/?mlat=50.50767&mlon=-122.03017#map=15/50.50767/-122.03017. Verify: MYSTERY 8100 is the uppermost FSR crossing found (nearest the lake); confirm it is the bridge ~2.4 km below Chehalis Lake outlet.. Reach = 'boundary signs at Chehalis Lake outlet to the main logging road bridge ~2.4 km downstream'. Of the FWA FSR crossings, MYSTERY 8100 (6314 19) is the uppermost, closest to the lake outlet; candidate for the ~2.4 km bridge. Verify on map. [structural-split 2026-08-05 from “from boundary signs at outlet of Chehalis Lake to main logging road bridge approximately 2.4 km downstream of Chehalis L”] boundary=main logging road bridge approximately 2.4 km downstream of Chehalis L [curated 2026-08-09 bridge+confl batch] [same as curated pair]",
+     "_note": "[auto-proposal M] main logging road bridge ~2.4 km below Chehalis Lake outlet on Chehalis River. Candidate coord [-122.03017, 50.50767]. OSM: https://www.openstreetmap.org/?mlat=50.50767&mlon=-122.03017#map=15/50.50767/-122.03017. Verify: MYSTERY 8100 is the uppermost FSR crossing found (nearest the lake); confirm it is the bridge ~2.4 km below Chehalis Lake outlet.. Reach = 'boundary signs at Chehalis Lake outlet to the main logging road bridge ~2.4 km downstream'. Of the FWA FSR crossings, MYSTERY 8100 (6314 19) is the uppermost, closest to the lake outlet; candidate for the ~2.4 km bridge. Verify on map. [structural-split 2026-08-05 from “from boundary signs at outlet of Chehalis Lake to main logging road bridge approximately 2.4 km downstream of Chehalis L”] boundary=main logging road bridge approximately 2.4 km downstream of Chehalis L [curated 2026-08-09 bridge+confl batch] [same as curated pair] [T1755 2026-12-23: named \"main logging road bridge ~2.4km d/s Chehalis Lk\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -122.02688,
       49.38732
@@ -4545,7 +4545,7 @@
     },
     {
      "id": "fraser_river__cnr_bridge_1km_below_thompson",
-     "label": "CNR bridge ~1km below Thompson",
+     "label": "CNR bridge about 1 km below the Thompson River",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -4556,7 +4556,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] CNR Bridge ~1 km below Thompson confluence (Lytton) on Fraser River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the CNR bridge ~1 km below the Thompson-Fraser confluence at Lytton; railway bridge, map.. Reach = Thompson River confluence (Lytton) to the CNR bridge ~1 km downstream. Confluence + railway bridge -> map/OSM-confirmable. [structural-split 2026-08-05 from “From the confluence with Thompson River to the CNR Bridge approximately 1 km downstream”] boundary=CNR Bridge approximately 1 km downstream [human-review 2026-08-06] CNR bridge ~1km below Thompson confluence (user-located).",
+     "_note": "[auto-proposal L] CNR Bridge ~1 km below Thompson confluence (Lytton) on Fraser River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the CNR bridge ~1 km below the Thompson-Fraser confluence at Lytton; railway bridge, map.. Reach = Thompson River confluence (Lytton) to the CNR bridge ~1 km downstream. Confluence + railway bridge -> map/OSM-confirmable. [structural-split 2026-08-05 from “From the confluence with Thompson River to the CNR Bridge approximately 1 km downstream”] boundary=CNR Bridge approximately 1 km downstream [human-review 2026-08-06] CNR bridge ~1km below Thompson confluence (user-located). [T1755 2026-12-23: named \"CNR bridge ~1km below Thompson\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -121.58507,
       50.22424
@@ -4639,7 +4639,7 @@
     },
     {
      "id": "fraser_river__signs_4_km_below_lillooet",
-     "label": "signs ~4 km below Lillooet",
+     "label": "signs about 4 km below Lillooet",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -4651,7 +4651,7 @@
      },
      "note": "",
      "confidence": "medium",
-     "_note": "[T185 proposal 2026-11-15] proposed in review marks on 3:fraser-river:in-that-portion-of-the-fraser-rive",
+     "_note": "[T185 proposal 2026-11-15] proposed in review marks on 3:fraser-river:in-that-portion-of-the-fraser-rive [T1755 2026-12-23: named \"signs ~4 km below Lillooet\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -121.904312,
       50.655955
@@ -5252,7 +5252,7 @@
     },
     {
      "id": "columbia_river__old_robson_ferry_landing_south_bank_sign",
-     "label": "old Robson Ferry landing ↔ south-bank sign",
+     "label": "line from the old Robson Ferry landing to the sign on the south bank",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -5263,7 +5263,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[structural-split 2026-08-05 from \"from Keenleyside Dam to a line between the old Robson Ferry \"] boundary=old Robson Ferry landing [curated 2026-08-07 manual-review batch=fraser/columbia] line→point (cross-channel line = single mainstem cut)",
+     "_note": "[structural-split 2026-08-05 from \"from Keenleyside Dam to a line between the old Robson Ferry \"] boundary=old Robson Ferry landing [curated 2026-08-07 manual-review batch=fraser/columbia] line→point (cross-channel line = single mainstem cut) [T1755 2026-12-23: named \"old Robson Ferry landing ↔ south-bank sign\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -117.67578,
       49.33091
@@ -5655,7 +5655,7 @@
    "splits": [
     {
      "id": "elk_river_s_tributaries__old_mf_m_railway_bridge_coal_ck",
-     "label": "old MF&M Railway bridge, Coal Ck",
+     "label": "old MF&M Railway bridge, Coal Creek",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -5666,7 +5666,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] old MF&M Railway bridge on Coal Creek (~7 km up Elk R), Fernie on Coal Creek (Elk R tributary). No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Same landmark as the Coal Creek entry: old MF&M Railway bridge on Coal Creek at Fernie; VERIFY creek (FWA collision).. This is the EXCEPT member of 'Elk River's tributaries': Coal Creek downstream of the old MF&M Railway bridge. Same bridge/creek as coal-creek-...-347452 (Fernie). FWA 'Coal Creek' name collision applies. [curated 2026-08-11 needs-pin batch5] [= existing coal-creek-...-347452 (49.48818,-114.99378); same landmark: EXCEPT Coal Ck d/s of MF&M bridge]",
+     "_note": "[auto-proposal L] old MF&M Railway bridge on Coal Creek (~7 km up Elk R), Fernie on Coal Creek (Elk R tributary). No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Same landmark as the Coal Creek entry: old MF&M Railway bridge on Coal Creek at Fernie; VERIFY creek (FWA collision).. This is the EXCEPT member of 'Elk River's tributaries': Coal Creek downstream of the old MF&M Railway bridge. Same bridge/creek as coal-creek-...-347452 (Fernie). FWA 'Coal Creek' name collision applies. [curated 2026-08-11 needs-pin batch5] [= existing coal-creek-...-347452 (49.48818,-114.99378); same landmark: EXCEPT Coal Ck d/s of MF&M bridge] [T1755 2026-12-23: named \"old MF&M Railway bridge, Coal Ck\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -114.99378,
       49.48818
@@ -5685,7 +5685,7 @@
    "splits": [
     {
      "id": "findlay_creek__doctor_creek_fsr_bridge",
-     "label": "Doctor Creek FSR bridge",
+     "label": "Doctor Creek Forest Service Road bridge",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -5696,7 +5696,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal M] Lavington Creek Bridge (& Doctor Creek Bridge) on Findlay Creek. Candidate coord [-115.96801, 50.13214]. OSM: https://www.openstreetmap.org/?mlat=50.13214&mlon=-115.96801#map=15/50.13214/-115.96801. Verify: FINDLAY-LAVINGTON FSR crossing = Lavington Creek Bridge (name-confirmed) at ~18.5 km; Doctor Creek Bridge is the upstream endpoint.. Reach = 'Doctor Creek Bridge to Lavington Creek Bridge'. FWA FSR 'FINDLAY-LAVINGTON' crossing firmly matches the Lavington bridge; the nearby 'Skookumchuck Creek' road crossing at ~10.4 km may be the Doctor Creek bridge. Candidate is the Lavington endpoint. [structural-split 2026-08-05 from “from Doctor Creek Bridge to Lavington Creek Bridge”] boundary=Doctor Creek Bridge [human-review 2026-08-05 OSM-confirmed] [-116.04373, 50.12643].",
+     "_note": "[auto-proposal M] Lavington Creek Bridge (& Doctor Creek Bridge) on Findlay Creek. Candidate coord [-115.96801, 50.13214]. OSM: https://www.openstreetmap.org/?mlat=50.13214&mlon=-115.96801#map=15/50.13214/-115.96801. Verify: FINDLAY-LAVINGTON FSR crossing = Lavington Creek Bridge (name-confirmed) at ~18.5 km; Doctor Creek Bridge is the upstream endpoint.. Reach = 'Doctor Creek Bridge to Lavington Creek Bridge'. FWA FSR 'FINDLAY-LAVINGTON' crossing firmly matches the Lavington bridge; the nearby 'Skookumchuck Creek' road crossing at ~10.4 km may be the Doctor Creek bridge. Candidate is the Lavington endpoint. [structural-split 2026-08-05 from “from Doctor Creek Bridge to Lavington Creek Bridge”] boundary=Doctor Creek Bridge [human-review 2026-08-05 OSM-confirmed] [-116.04373, 50.12643]. [T1755 2026-12-23: named \"Doctor Creek FSR bridge\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -116.04373,
       50.12643
@@ -5999,7 +5999,7 @@
    "splits": [
     {
      "id": "kootenay_river__kootenay_koocanusa",
-     "label": "Koocanusa Reservoir u/s end",
+     "label": "upstream end of Koocanusa Reservoir",
      "kind": "lake",
      "anchor": {
       "type": "lake",
@@ -6007,7 +6007,7 @@
       "edge": "inlet"
      },
      "note": "",
-     "_note": "Split authored in splits.json: 'kootenay_koocanusa' (lake). — authored split: kootenay_koocanusa [curated 2026-08-10 signs/other batch] [reservoir u/s end = Montana border ~49.0,-115.18; matches burbot-boundary] [T179 2026-10-25 owner-accepted] re-anchored on Lake Koocanusa (wbk 328961702) outlet; the point stood 0.0 m from that edge.",
+     "_note": "Split authored in splits.json: 'kootenay_koocanusa' (lake). — authored split: kootenay_koocanusa [curated 2026-08-10 signs/other batch] [reservoir u/s end = Montana border ~49.0,-115.18; matches burbot-boundary] [T179 2026-10-25 owner-accepted] re-anchored on Lake Koocanusa (wbk 328961702) outlet; the point stood 0.0 m from that edge. [T1755 2026-12-23: named \"Koocanusa Reservoir u/s end\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -115.18181,
       49.00001
@@ -6439,7 +6439,7 @@
    "splits": [
     {
      "id": "skookumchuck_creek__point_on_skookumchuck_ck_closest_to_km38_fsr",
-     "label": "point on Skookumchuck Ck closest to km38 FSR",
+     "label": "point on Skookumchuck Creek closest to km 38 on the Skookumchuck Forest Service Road",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -6450,7 +6450,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[auto-proposal L] point closest to km 38 on Skookumchuck FSR (to Buhl Creek) on Skookumchuck Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: km-38 chainage on the Skookumchuck FSR is not in FWA; two FSR/creek crossings bracket it (MAIN ROAD 26.4 km, Skookumchuck-Buhl 36.6 km). Needs map for exact km.. Reach = 'point on the creek closest to km 38 on the Skookumchuck FSR to Buhl Creek'. FSR chainage isn't stored, but two crossings exist: MAIN ROAD (R03141) at m=26.4k [-115.92281,49.97387] and SKOOKUMCHUCK-BUHL (0268 03) at m=36.6k [-116.02831,49.96387] (near the Buhl Creek endpoint). Map-confirm the km-38 point. [structural-split 2026-08-05 from “from a point on the creek closest to km 38 on the Skookumchuck Forest Service Road to Buhl Creek”] boundary=point on the creek closest [curated 2026-08-09: km38 = 6km back (toward Findlay start) from the Buhl/Skookumchuck confluence (=km44, hot springs) along the Skookumchuck FSR OSM way 66787707; nearest creek point, user-confirmed pin]",
+     "_note": "[auto-proposal L] point closest to km 38 on Skookumchuck FSR (to Buhl Creek) on Skookumchuck Creek. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: km-38 chainage on the Skookumchuck FSR is not in FWA; two FSR/creek crossings bracket it (MAIN ROAD 26.4 km, Skookumchuck-Buhl 36.6 km). Needs map for exact km.. Reach = 'point on the creek closest to km 38 on the Skookumchuck FSR to Buhl Creek'. FSR chainage isn't stored, but two crossings exist: MAIN ROAD (R03141) at m=26.4k [-115.92281,49.97387] and SKOOKUMCHUCK-BUHL (0268 03) at m=36.6k [-116.02831,49.96387] (near the Buhl Creek endpoint). Map-confirm the km-38 point. [structural-split 2026-08-05 from “from a point on the creek closest to km 38 on the Skookumchuck Forest Service Road to Buhl Creek”] boundary=point on the creek closest [curated 2026-08-09: km38 = 6km back (toward Findlay start) from the Buhl/Skookumchuck confluence (=km44, hot springs) along the Skookumchuck FSR OSM way 66787707; nearest creek point, user-confirmed pin] [T1755 2026-12-23: named \"point on Skookumchuck Ck closest to km38 FSR\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -115.95518,
       49.9737
@@ -6651,7 +6651,7 @@
    "splits": [
     {
      "id": "wood_river__hamber_prov_park_boundary",
-     "label": "Hamber Prov. Park boundary",
+     "label": "Hamber Provincial Park boundary",
      "kind": "area_boundary",
      "anchor": {
       "type": "area_boundary",
@@ -6661,7 +6661,7 @@
       "wsc_descendants": true
      },
      "note": "",
-     "_note": "[reviewed 2026-08-09 park+warnings batch] [Wood R exits Hamber Prov Park; No-Fishing = reach inside park]",
+     "_note": "[reviewed 2026-08-09 park+warnings batch] [Wood R exits Hamber Prov Park; No-Fishing = reach inside park] [T1755 2026-12-23: named \"Hamber Prov. Park boundary\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -117.93263,
       52.36414
@@ -7125,7 +7125,7 @@
     },
     {
      "id": "dean_river__signs_0_5_km_above_the_canyon_500_m_upstream",
-     "label": "signs ~0.5 km above the canyon (500 m upstream)",
+     "label": "signs about 500 m upstream of the canyon",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -7138,7 +7138,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "500 m upstream (along channel) of the canyon TOP [-126.92376,52.81853]. Author as point offset: anchor = canyon top, offset_m 500, offset_dir upstream. OSM: https://www.openstreetmap.org/?mlat=52.81755&mlon=-126.91658#map=15/52.81755/-126.91658",
+     "_note": "500 m upstream (along channel) of the canyon TOP [-126.92376,52.81853]. Author as point offset: anchor = canyon top, offset_m 500, offset_dir upstream. OSM: https://www.openstreetmap.org/?mlat=52.81755&mlon=-126.91658#map=15/52.81755/-126.91658 [T1755 2026-12-23: named \"signs ~0.5 km above the canyon (500 m upstream)\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -126.923,
       52.8186
@@ -7147,7 +7147,7 @@
     },
     {
      "id": "dean_river__signs_100_m_below_the_canyon_100_m_downstream",
-     "label": "signs ~100 m below the canyon (100 m downstream)",
+     "label": "signs about 100 m downstream of the canyon",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -7160,7 +7160,7 @@
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "100 m downstream (along channel) of the canyon BOTTOM [-126.93595,52.81878]. Author as point offset: anchor = canyon bottom, offset_m 100, offset_dir downstream. OSM: https://www.openstreetmap.org/?mlat=52.81863&mlon=-126.93741#map=15/52.81863/-126.93741",
+     "_note": "100 m downstream (along channel) of the canyon BOTTOM [-126.93595,52.81878]. Author as point offset: anchor = canyon bottom, offset_m 100, offset_dir downstream. OSM: https://www.openstreetmap.org/?mlat=52.81863&mlon=-126.93741#map=15/52.81863/-126.93741 [T1755 2026-12-23: named \"signs ~100 m below the canyon (100 m downstream)\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -126.93579,
       52.81886
@@ -7169,7 +7169,7 @@
     },
     {
      "id": "dean_river__signs_3_5_km_above_the_canyon_3500_m_upstream",
-     "label": "signs ~3.5 km above the canyon (3500 m upstream)",
+     "label": "signs about 3.5 km upstream of the canyon",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -7182,7 +7182,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "3.5 km upstream (along channel) of the canyon TOP [-126.92376,52.81853]. Author as point offset: anchor = canyon top, offset_m 3500, offset_dir upstream. OSM: https://www.openstreetmap.org/?mlat=52.81548&mlon=-126.87557#map=15/52.81548/-126.87557",
+     "_note": "3.5 km upstream (along channel) of the canyon TOP [-126.92376,52.81853]. Author as point offset: anchor = canyon top, offset_m 3500, offset_dir upstream. OSM: https://www.openstreetmap.org/?mlat=52.81548&mlon=-126.87557#map=15/52.81548/-126.87557 [T1755 2026-12-23: named \"signs ~3.5 km above the canyon (3500 m upstream)\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -126.923,
       52.8186
@@ -7389,7 +7389,7 @@
    "splits": [
     {
      "id": "moffat_creek__falls_8_10_km_above_horsefly",
-     "label": "falls ~8-10 km above Horsefly",
+     "label": "Moffat Falls",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -7400,7 +7400,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": " [human-review 2026-08-06] falls (measures ~9.95 km along-channel; reg says ~8 km, approximate).",
+     "_note": " [human-review 2026-08-06] falls (measures ~9.95 km along-channel; reg says ~8 km, approximate). [T1755 2026-12-23: named \"falls ~8-10 km above Horsefly\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -121.46247,
       52.2807
@@ -8301,7 +8301,7 @@
     },
     {
      "id": "morice_river__gosnell_creek_into_morice_river_d100m",
-     "label": "fishing boundary signs ~100 m downstream of Gosnell Creek",
+     "label": "fishing boundary signs about 100 m downstream of Gosnell Creek",
      "kind": "confluence",
      "anchor": {
       "type": "confluence",
@@ -8311,11 +8311,11 @@
       "_name": "Gosnell Creek"
      },
      "note": "DFO r6: 'from fishing boundary signs located approximately 100 m downstream of Gosnell Creek to Lamprey Creek.' A distinct reach from 'from Gosnell Creek to Lamprey Creek'.",
-     "_note": "[authored 2026-09-29] Offset from the curated Gosnell point on the Morice (m 75,170), which sits 20 m above the Thautil mouth: Gosnell is a THAUTIL tributary, joining it 222 m above the Thautil's own mouth, so its water reaches the Morice at the Thautil confluence."
+     "_note": "[authored 2026-09-29] Offset from the curated Gosnell point on the Morice (m 75,170), which sits 20 m above the Thautil mouth: Gosnell is a THAUTIL tributary, joining it 222 m above the Thautil's own mouth, so its water reaches the Morice at the Thautil confluence. [T1755 2026-12-23: named \"fishing boundary signs ~100 m downstream of Gosnell Creek\" until now; written out for the reader, the place did not move.]"
     },
     {
      "id": "morice_river__bymac_bridge",
-     "label": "Bymac Bridge (Walcott FSR)",
+     "label": "Bymac Bridge (Walcott Forest Service Road)",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -8326,7 +8326,7 @@
       "is_lonlat": true
      },
      "note": "DFO r6: 'from the confluence of the Bulkley and Morice Rivers upstream to the Bymac Bridge on Walcott Road' / 'upstream of the Bymac Bridge on Walcott Road'.",
-     "_note": "[authored 2026-09-29] Where WALCOTT FSR (forest_service_roads) crosses the Morice: m 4,754, 4.75 km above the Forks. NOT Walcott locality on the Bulkley — that pin sat 18 km BELOW the Forks and contradicted 'upstream'. BYMAC FSR also exists but is a 1.2 km spur crossing no water."
+     "_note": "[authored 2026-09-29] Where WALCOTT FSR (forest_service_roads) crosses the Morice: m 4,754, 4.75 km above the Forks. NOT Walcott locality on the Bulkley — that pin sat 18 km BELOW the Forks and contradicted 'upstream'. BYMAC FSR also exists but is a 1.2 km spur crossing no water. [T1755 2026-12-23: named \"Bymac Bridge (Walcott FSR)\" until now; written out for the reader, the place did not move.]"
     },
     {
      "id": "morice_river__bulkley_confluence",
@@ -8951,7 +8951,7 @@
     },
     {
      "id": "tahltan_river__landslide_750_m_above_tahltan_bridge",
-     "label": "landslide ~750 m above Tahltan River Bridge",
+     "label": "landslide about 750 m above the Tahltan River Bridge",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -8964,7 +8964,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[auto-proposal L] Tahltan River Bridge on Telegraph Creek Road (signs ~400 m up) on Tahltan River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the Tahltan River Bridge on the Telegraph Creek Road and signs ~400 m upstream; map.. Road bridge on the Telegraph Creek Road; landmark = boundary signs ~400 m upstream of it. Not in FWA/FSR. Map/OSM-confirmable. [structural-split 2026-08-05 from “from boundary signs located approximately 400 m upstream from the Tahltan RIver Bridge on the Telegraph Creek Road to th”] boundary=th [curated 2026-08-09 manual-review batch=tahltan-nass-skook] [base=Tahltan River Bridge; +750m u/s -> 58.01745,-130.97143] [split-name audit 2026-10-26] renamed from `tahltan_river__th_750_m_upstream` / \"th (750 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "[auto-proposal L] Tahltan River Bridge on Telegraph Creek Road (signs ~400 m up) on Tahltan River. No FWA coord (public road/rail bridge — map/OSM-confirmable). Verify: Locate the Tahltan River Bridge on the Telegraph Creek Road and signs ~400 m upstream; map.. Road bridge on the Telegraph Creek Road; landmark = boundary signs ~400 m upstream of it. Not in FWA/FSR. Map/OSM-confirmable. [structural-split 2026-08-05 from “from boundary signs located approximately 400 m upstream from the Tahltan RIver Bridge on the Telegraph Creek Road to th”] boundary=th [curated 2026-08-09 manual-review batch=tahltan-nass-skook] [base=Tahltan River Bridge; +750m u/s -> 58.01745,-130.97143] [split-name audit 2026-10-26] renamed from `tahltan_river__th_750_m_upstream` / \"th (750 m upstream)\": the old name was a phrase fragment that named no place, so the parser could not match it. [T1755 2026-12-23: named \"landslide ~750 m above Tahltan River Bridge\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -130.97779,
       58.01341
@@ -9745,7 +9745,7 @@
    "splits": [
     {
      "id": "halfway_river__fishing_boundary_signs_5_km_above_peace_river",
-     "label": "fishing boundary signs approx. 5 km above the Peace River confluence",
+     "label": "fishing boundary signs about 5 km above the Peace River",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -9758,7 +9758,7 @@
       "offset_dir": "upstream"
      },
      "note": "",
-     "_note": "[2026-10-26 owner Halfway fix] 'No Fishing from confluence with Peace River to fishing boundary signs approximately 5 km upstream' (p.65). The mouth of the Halfway (OSM 56.21055,-121.44457) projected onto the Halfway itself, then 5000 m up the Halfway. The book's 'approximately 5 km' — same reading as the Peace's own 5 km cuts.",
+     "_note": "[2026-10-26 owner Halfway fix] 'No Fishing from confluence with Peace River to fishing boundary signs approximately 5 km upstream' (p.65). The mouth of the Halfway (OSM 56.21055,-121.44457) projected onto the Halfway itself, then 5000 m up the Halfway. The book's 'approximately 5 km' — same reading as the Peace's own 5 km cuts. [T1755 2026-12-23: named \"fishing boundary signs approx. 5 km above the Peace River confluence\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -121.44457,
       56.21055
@@ -9796,7 +9796,7 @@
     },
     {
      "id": "murray_river__signs_2_km_below_kinuseo_falls",
-     "label": "signs ~2 km below Kinuseo Falls",
+     "label": "signs about 2 km below Kinuseo Falls",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -9809,7 +9809,7 @@
       "offset_dir": "downstream"
      },
      "note": "",
-     "_note": "[structural-split 2026-08-05 from \"from Kinuseo Falls to signs about 2 km downstream\"] boundary=signs about 2 km downstream [hint-fix 2026-08-06 falls_obstacle->boundary_signs] [human-review 2026-08-06] anchor=Kinuseo Falls; offset_m=2000 offset_dir=downstream. [split-name audit 2026-10-26] renamed from `murray_river__signs_about_2000_m_downstream` / \"signs about (2000 m downstream)\": the old name was a phrase fragment that named no place, so the parser could not match it.",
+     "_note": "[structural-split 2026-08-05 from \"from Kinuseo Falls to signs about 2 km downstream\"] boundary=signs about 2 km downstream [hint-fix 2026-08-06 falls_obstacle->boundary_signs] [human-review 2026-08-06] anchor=Kinuseo Falls; offset_m=2000 offset_dir=downstream. [split-name audit 2026-10-26] renamed from `murray_river__signs_about_2000_m_downstream` / \"signs about (2000 m downstream)\": the old name was a phrase fragment that named no place, so the parser could not match it. [T1755 2026-12-23: named \"signs ~2 km below Kinuseo Falls\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -121.19108,
       54.78398
@@ -10485,7 +10485,7 @@
     },
     {
      "id": "bull_river__galbraith_creek_confl",
-     "label": "Galbraith Creek confl",
+     "label": "Galbraith Creek confluence",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -10496,7 +10496,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[manual anchor 2026-08-10] Bull River C&R reach boundary (reg: Galbraith->Van, Aberfeldie Dam->Tie Mill Dam, Quinn Ck); resolved FWA/OSM",
+     "_note": "[manual anchor 2026-08-10] Bull River C&R reach boundary (reg: Galbraith->Van, Aberfeldie Dam->Tie Mill Dam, Quinn Ck); resolved FWA/OSM [T1755 2026-12-23: named \"Galbraith Creek confl\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -115.22499,
       49.65577
@@ -10523,7 +10523,7 @@
     },
     {
      "id": "bull_river__van_creek_confl",
-     "label": "Van Creek confl",
+     "label": "Van Creek confluence",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -10534,7 +10534,7 @@
       "is_lonlat": true
      },
      "note": "",
-     "_note": "[manual anchor 2026-08-10] Bull River C&R reach boundary (reg: Galbraith->Van, Aberfeldie Dam->Tie Mill Dam, Quinn Ck); resolved FWA/OSM",
+     "_note": "[manual anchor 2026-08-10] Bull River C&R reach boundary (reg: Galbraith->Van, Aberfeldie Dam->Tie Mill Dam, Quinn Ck); resolved FWA/OSM [T1755 2026-12-23: named \"Van Creek confl\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -115.32129,
       49.58783
@@ -10905,7 +10905,7 @@
    "splits": [
     {
      "id": "deena_creek__second_bridge_5_km_above_tidal",
-     "label": "second bridge signs (~5 km above the tidal boundary)",
+     "label": "second bridge signs (about 5 km above the tidal boundary)",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -10917,7 +10917,7 @@
      },
      "confidence": "low",
      "note": "",
-     "_note": "[owner 2026-11-13, T708 Work 4: \"deena proposed is good\"; stays LOW confidence] Moved to road crossing 2 (loose resource road, BC Digital Road Atlas, 53.11879,-132.20619): 8.83 km on blk 360863736, 8.5 km above the FWA tidal crossing by stream, 5.3 km as the bird flies — counting bridges and reading the book's km as the bird flies, as Copper Creek's accepted cut does. Unconfirmed: no source says which crossings are bridges or culverts; an unmapped crossing would change the count. Before: [-132.16401, 53.1211] (a point at the book's 5 km along the line, no road). [owner 2026-10-27 decisions.md 'needs a split' list] Deena Creek r1 'upstream of fishing boundary signs at second bridge approximately 5 km upstream of the tidal boundary'. GUESSED, LOW confidence: no second bridge is mapped. The FWA tidal boundary crosses Deena Creek (blk 360863736) at route measure ~311 m; OSM has one bridge at ~1522 m (way 207719610, 53.1406,-132.1452 - the first bridge) and the FTEN road layer only a crossing at ~14 km (R13249 '121E-100 TO FORK05'). This point is the creek line 5.0 km above the tidal boundary (measure ~5311 m), the book's own distance, standing in for the unmapped second bridge.",
+     "_note": "[owner 2026-11-13, T708 Work 4: \"deena proposed is good\"; stays LOW confidence] Moved to road crossing 2 (loose resource road, BC Digital Road Atlas, 53.11879,-132.20619): 8.83 km on blk 360863736, 8.5 km above the FWA tidal crossing by stream, 5.3 km as the bird flies — counting bridges and reading the book's km as the bird flies, as Copper Creek's accepted cut does. Unconfirmed: no source says which crossings are bridges or culverts; an unmapped crossing would change the count. Before: [-132.16401, 53.1211] (a point at the book's 5 km along the line, no road). [owner 2026-10-27 decisions.md 'needs a split' list] Deena Creek r1 'upstream of fishing boundary signs at second bridge approximately 5 km upstream of the tidal boundary'. GUESSED, LOW confidence: no second bridge is mapped. The FWA tidal boundary crosses Deena Creek (blk 360863736) at route measure ~311 m; OSM has one bridge at ~1522 m (way 207719610, 53.1406,-132.1452 - the first bridge) and the FTEN road layer only a crossing at ~14 km (R13249 '121E-100 TO FORK05'). This point is the creek line 5.0 km above the tidal boundary (measure ~5311 m), the book's own distance, standing in for the unmapped second bridge. [T1755 2026-12-23: named \"second bridge signs (~5 km above the tidal boundary)\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -132.20619,
       53.11879
@@ -10933,7 +10933,7 @@
    "splits": [
     {
      "id": "mamin_river__third_bridge_mamin_main",
-     "label": "third bridge signs (~10 km above the tidal boundary)",
+     "label": "third bridge signs (about 10 km above the tidal boundary)",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -10945,7 +10945,7 @@
      },
      "confidence": "low",
      "note": "",
-     "_note": "[owner 2026-11-13, T708 Work 4: \"same with mamin crossing\"; stays LOW confidence] Moved to road crossing 3 (BC Digital Road Atlas 'unsigned' loose road, 53.53846,-132.32589): 16.71 km on blk 360873432, 14.6 km above the FWA tidal crossing by stream, 9.0 km as the bird flies. Crossings 1 (Datlamen Main, 4.58 km) and 2 (Mamin Main, 11.16 km, the cut before) lie below it. The id keeps its old name (`mamin_main`) so no reference moves; the label no longer names Mamin Main. Unconfirmed: bridges vs culverts not in any source. Before: [owner 2026-10-27 decisions.md 'needs a split' list] Mamin River r3 'upstream of fishing boundary signs on third bridge approximately 10 km upstream of the tidal boundary'. GUESSED, LOW confidence: the FTEN road layer (bc_fisheries_data.gpkg forest_service_roads) crosses the Mamin (blk 360873432) at Datlamen Main (R13350 s355, measure ~4576 m) and Mamin Main (R13350 s270, measure ~11162 m, 53.56814,-132.32625); the tidal boundary is at measure ~2076 m, so Mamin Main is ~9.1 km above it - the only mapped crossing near the book's 10 km. The book counts three bridges; only two are mapped below 28 km, so which bridge is 'third' is unconfirmed.",
+     "_note": "[owner 2026-11-13, T708 Work 4: \"same with mamin crossing\"; stays LOW confidence] Moved to road crossing 3 (BC Digital Road Atlas 'unsigned' loose road, 53.53846,-132.32589): 16.71 km on blk 360873432, 14.6 km above the FWA tidal crossing by stream, 9.0 km as the bird flies. Crossings 1 (Datlamen Main, 4.58 km) and 2 (Mamin Main, 11.16 km, the cut before) lie below it. The id keeps its old name (`mamin_main`) so no reference moves; the label no longer names Mamin Main. Unconfirmed: bridges vs culverts not in any source. Before: [owner 2026-10-27 decisions.md 'needs a split' list] Mamin River r3 'upstream of fishing boundary signs on third bridge approximately 10 km upstream of the tidal boundary'. GUESSED, LOW confidence: the FTEN road layer (bc_fisheries_data.gpkg forest_service_roads) crosses the Mamin (blk 360873432) at Datlamen Main (R13350 s355, measure ~4576 m) and Mamin Main (R13350 s270, measure ~11162 m, 53.56814,-132.32625); the tidal boundary is at measure ~2076 m, so Mamin Main is ~9.1 km above it - the only mapped crossing near the book's 10 km. The book counts three bridges; only two are mapped below 28 km, so which bridge is 'third' is unconfirmed. [T1755 2026-12-23: named \"third bridge signs (~10 km above the tidal boundary)\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -132.32589,
       53.53846
@@ -11735,7 +11735,7 @@
    "splits": [
     {
      "id": "lakelse_river__whitebottom_rd_bridge_lakelse_near_the_mouth",
-     "label": "Whitebottom Rd bridge (Lakelse, near the mouth)",
+     "label": "Whitebottom Road bridge (Lakelse, near the mouth)",
      "kind": "point",
      "anchor": {
       "type": "point",
@@ -11747,7 +11747,7 @@
      },
      "note": "",
      "confidence": "medium",
-     "_note": "[T185 proposal 2026-11-15] proposed in review marks on 6:lakelse-river:above-logging-road-bridge-near-the, 6:lakelse-river:below-logging-road-bridge-near-the",
+     "_note": "[T185 proposal 2026-11-15] proposed in review marks on 6:lakelse-river:above-logging-road-bridge-near-the, 6:lakelse-river:below-logging-road-bridge-near-the [T1755 2026-12-23: named \"Whitebottom Rd bridge (Lakelse, near the mouth)\" until now; written out for the reader, the place did not move.]",
      "_coord": [
       -128.762699,
       54.444371
