@@ -60,6 +60,8 @@ water's number at or below it sits inside it; one above it raises that cap for t
 - Region 6: is Squirrel Lake, MU 6-1 (p.53, also p.47), the MU 5-1 lake? May hatchery steelhead be kept on the Kitimat
   (p.51, "daily quota = 2", undated) Nov 1-Jun 30 under Region 6's release of "Trout of any size from streams" (p.49)?
   Built: no (GOTCHAS, the Kitimat).
+- Region 6, Zymoetz (Copper) River, p.54: at which power line crossing is the Jan 1-June 15 sign, 6.1 km up or 18.3 km up,
+  and where are the signs in Zymoetz Canyon? Built: both at 18.3 km, the LOOSER side for now (GOTCHAS, the Zymoetz).
 - **Classified Waters licence** (any region; T973): a river is Classified "[Includes Tributaries]" and a tributary's
   own row says nothing of it (Stellako, p.53, and its tributary the Endako). Does a non-resident need the river's
   licence on that tributary and above it? Built: no.

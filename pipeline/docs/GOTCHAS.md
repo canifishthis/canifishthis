@@ -191,6 +191,31 @@ SHEL100-103). The owner accepted it at low confidence; no map, gazetteer or DFO 
 `found_name_calls.json` accept stays. If a source names another stream "Sheldens Creek", recheck this first; never
 treat it as confirmed in audits or matching.
 
+## Zymoetz (Copper) River: which power line crossing, and where Zymoetz Canyon is (kept at 18.3 km)
+
+Owner, 2026-12-22, asked to move the Jan 1-June 15 line to the first crossing, answered no: "this is tricky could we add this
+with the evidence to the gotchas?  but i will keep as tehe doc has". So the pins stay where the 1978 report has the canyon.
+Region 6, printed p.54 (PDF 60):
+"No Fishing between fishing boundary signs in Zymoetz Canyon", and "No Fishing upstream of fishing boundary sign at the
+transmission line crossing (located downstream of Zymoetz Canyon), Jan 1-June 15". Nobody has seen a photo of either sign.
+
+**The app now:** both rules start at the owner's pin of 2026-08-09, 18.3 km up (`zymoetz__zymoetz_canyon_lower_entrance_transmission_line_sign`),
+and the canyon ends at 19.4 km. **Why it misleads:** BC Hydro's 500 kV line crosses the river at 6.1, 18.3, 21.3 and
+46.9 km (OpenStreetMap way 293843041), so a pin on "the crossing" can look right at the wrong one.
+
+- **For 6.1 km:** the Province's [1997 steelhead report](https://a100.gov.bc.ca/pub/acat/documents/r2599/sk102_1112142509052_3d5a88b121d64318853db6ea14720bad.pdf)
+  describes this rule: "restricting angling upstream of the transmission line crossing at 6 km" (PDF p.63), closed from
+  January 1, 1997. It puts the canyons at "6.4 and 9.6 km upstream of the Skeena confluence" (PDF p.17).
+- The federal map (Toporama) shows a narrow river with rapids at about 6 to 8 km, and a wide one with gravel islands at 18 km.
+- BC Geographical Names has a rescinded "Little Canyon" at 54.5220, -128.4100, 0.2 km above the first crossing (names/53235).
+- **For 18 km:** Fig. 2 of the [1978 report](https://a100.gov.bc.ca/pub/acat/documents/r1615/sk22_1097772513201_6573e4d093a1465b96bae1d77ec9120f.pdf),
+  a hand-drawn map, hatches the signed canyon between Eight Mile and McNeil creeks. It is older than the Jan 1-June 15 rule.
+- The river is narrow again just above the 21.3 km crossing. No source ties that place to either rule.
+
+**What is at stake:** if the sign is at 6.1 km, 12.2 km reads open Jan 1-June 15 and should not. If the canyon signs are in
+the lower gorge, about 2.3 km more reads open all year. An audit that finds the 6 km report again has found nothing new.
+Reopen it only with the Skeena office's answer (`BOOK-QUESTIONS.md`) or a photo of a sign.
+
 ## The Kasiks "Upper Pool" is a place we inferred
 
 DFO splits the Kasiks for coho at "fishing boundary signs located below the Upper Pool"; no source names or places the
