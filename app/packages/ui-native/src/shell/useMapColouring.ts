@@ -129,7 +129,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
    * the release's handles when decoded). Until it has loaded the water stays plain: "not asked" is
    * never drawn as "base".
    */
-  const { index: statusIndex, loading: statusLoading } = useStatusRead(status);
+  const { index: statusIndex, waiting: statusWaiting } = useStatusRead(status);
   const statusOk = statusIndex !== null && paired;
   // THE LAKE MODES' VALUES (Stocked, Depth): the release's lake facts, labelled per tile by the same engine
   const today = useBcToday();   // (T551) B.C.'s today, rolling over at midnight: every "no day picked" below keeps up
@@ -255,7 +255,7 @@ export function useMapColouring({ source, feed, status, pairing, tiles, layerSto
   // (T1501) only the Corridors layer draws them
   const corridors = useCorridors({ layer: layers.effective.corridors, front: frontMap });
   const mm = useMapModes({ tab: mapTab, flowParam, horizon, zoomedOut, paired, statusOk,
-                           waiting: !mixedPair && !unproven && (!paired || statusLoading),
+                           waiting: !mixedPair && !unproven && (!paired || statusWaiting),
                            water: layers.effective.water, groups: layers.effective.groups, infoDepth,
                            basemap: layers.effective.basemap, imageryUp: imagery.up, heldHere: corridors.heldHere, corridorsDrawn: corridors.draw !== null, satelliteOff: !satelliteOn,
                            salmon: regsShown === "salmon", runs: runsShown, runsField: runs.facts?.hasField === true });

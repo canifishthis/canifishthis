@@ -16,6 +16,7 @@ import {
   shortRecordNote, sizeApart, stageLine, TIDAL_NOTE, tidalNote, BACKWATER_NOTE, backwaterNote, DIVERSION_NOTE, diversionNote, unplacedNote, type DonorFacts,
 } from "./conditions";
 import { noGaugeSentence } from "./gaugeSide";
+import { donorMapLabel } from "./routeMap";
 import { figure as chartFigure, standingLong } from "./standing";
 import type { Estimate, NoEstimate } from "./trust";
 
@@ -396,6 +397,13 @@ describe("a quiet gauge: what it says and when it last spoke (owner 2026-10-21)"
     expect([said(5.9), said(6.5), said(7.9), said(8.1)]).toEqual([
       "This gauge reports today. The app cannot compare the gauge's reading with past years.", "The last reading is 6 hours old.",
       "The last reading is 7 hours old.", "Not reporting today."]);
+    // the gauge card, the map's dot and the row's name for a screen reader say the same
+    const card = (n: number) => readingStanding({ percentile: null, observedAt: at }, VAN, h(n));
+    expect([card(5.9), card(7.9)]).toEqual(["There is a reading, but no past years to compare it with.", "The last reading is 7 hours old."]);
+    const dot = (n: number) => donorMapLabel(row({ percentile: null, observedAt: at }), { ref: h(n), now: h(n) });
+    expect([dot(5.9), dot(7.9)]).toEqual(["reporting, no past years to compare", "last reading 7 hours old"]);
+    const name = (n: number) => donorRowLabel(row({ percentile: null, observedAt: at }), false, false, { ref: h(n), now: h(n) });
+    expect(name(7.9).endsWith(", the last reading is 7 hours old, so it counts for nothing")).toBe(true);
   });
   it("does not call a gauge that reported today silent", () => {
     expect(donorReads(row({ percentile: null, observedAt: "2026-10-20T20:30:00-08:00" }), { ref: REF }))

@@ -217,8 +217,11 @@ export const UNRANKED_WORDS = {
   none: "The app has not compared this reading with past years yet.",
 } as const;
 export function readingStanding(r: { percentile: number | null; standing?: Standing | null; rankedAt?: string | null;
-                                     observedAt?: string | null }, zone?: string): string {
-  if (readingRanked(r) || r.rankedAt === undefined) return standingLong(r.percentile, r.standing ?? null);
+                                     observedAt?: string | null }, zone?: string, now: number = clockNow()): string {
+  if (readingRanked(r)) return standingLong(r.percentile, r.standing ?? null);
+  // (T1688) the publisher takes the rank off a reading past its age limit: said as its age, never as a missing record
+  const late = r.rankedAt === undefined && readingCurrentNow(r.observedAt, now) ? lateReading(r.observedAt, { now }) : null;
+  if (r.rankedAt === undefined) return late ?? standingLong(r.percentile, r.standing ?? null);
   const stamp = (iso: string | null | undefined) => {
     const t = iso ? Date.parse(iso) : NaN;
     return Number.isFinite(t) ? localStamp(t, zone) : null;
@@ -597,11 +600,15 @@ export function donorWeightLine(r: DonorFacts): string {
   return donorCounted(r) ? `${donorShare(r)} of the estimate comes from this gauge` : "not counted today";
 }
 
-/** (T1688) "The last reading is 7 hours old." once it is past the age a rank is given for; null while it is not. */
-function lateReading(observedAt: string | null | undefined, o: DonorAsk): string | null {
+/** (T1688) how many whole hours old a reading is once it is past the age a rank is given for; null while it is not */
+export function lateHours(observedAt: string | null | undefined, o: DonorAsk): number | null {
   const ref = o.now ?? o.ref, t = observedAt ? Date.parse(observedAt) : NaN;
-  return ref !== undefined && Number.isFinite(t) && ref - t > READING_MAX_AGE_MS
-    ? `The last reading is ${Math.floor((ref - t) / 3_600_000)} hours old.` : null;
+  return ref !== undefined && Number.isFinite(t) && ref - t > READING_MAX_AGE_MS ? Math.floor((ref - t) / 3_600_000) : null;
+}
+/** "The last reading is 7 hours old." */
+function lateReading(observedAt: string | null | undefined, o: DonorAsk): string | null {
+  const h = lateHours(observedAt, o);
+  return h === null ? null : `The last reading is ${h} hours old.`;
 }
 
 /**
@@ -752,7 +759,7 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       case "forecast-unranked": return nothing("no past years to compare its forecast with");
       case "no-forecast": return nothing("no forecast for this gauge");
       case "other-quantity": return nothing(OTHER_QUANTITY_WORDS[s.has].label);
-      case "unranked": return nothing("reporting, but no past years to compare today");
+      case "unranked": { const h = lateHours(r.observedAt, o); return nothing(h === null ? "reporting, but no past years to compare today" : `the last reading is ${h} hours old`); }
       case "quiet": return nothing("not reporting today");
       default: return unreachable(s);
     }
