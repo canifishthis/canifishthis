@@ -4,7 +4,7 @@ Status: IN PROGRESS — built; its two new lines wait for Dawson's pick
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T1672 | A child's licence answer: stamps and own limit | IN PROGRESS | — | the word pick, review, merge after PR 1178 |
+| T1672 | A child's licence answer: stamps and own limit | IN PROGRESS | — | merge after PR 1178 |
 
 Release: this release
 Affects: both apps
@@ -31,4 +31,5 @@ licence or stamp needed, and you don't have to fish with a licence holder. You k
 - [ ] 2026-12-22 — A B.C. child holds no licence, yet the trout sheet says "record each on your licence right away" (the yearly
   limit stays). Is that wrong for a child, and what should it say? Found in review, not a confirmed bug: not changed here.
 - [x] 2026-12-22 — Are these two bugs? → yes to each on the findings page (2026-12-22)
-- [ ] 2026-12-22 — The two new lines: A as built, B only words the app has, C today's? Asked on the findings page.
+- [x] 2026-12-22 — The two new lines: A as built, B only words the app has, C today's? → "Yes, as in the pictures" (option a, picked on
+  the findings page, 2026-12-22, `q-words-17`)
