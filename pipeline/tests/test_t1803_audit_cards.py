@@ -86,3 +86,15 @@ def test_no_lake_name_carries_the_depth_maps_star():
     doc = json.loads(under_test.curated().waters.name_variants.read_text(encoding="utf-8"))
     names = [n["name"] for e in doc for n in e["names"]]
     assert "WENTWORTH LAKE" in names and [n for n in names if "*" in n] == []
+
+
+def test_chapman_creeks_closed_100_m_hangs_below_one_falls():
+    """Both ends are one spot, the falls above the footbridge, so a move of one end can never leave the other behind."""
+    cuts = _cuts()
+    falls, below = cuts["chapman_creek__lower_falls_below_power_line"], cuts["chapman_creek__100_m_below_lower_falls"]
+    assert falls["anchor"] == {"type": "point", "coord": [-123.72648, 49.46498], "is_lonlat": True}
+    assert below["anchor"] == {**falls["anchor"], "offset_m": 100, "offset_dir": "downstream"}
+    for cut in (falls, below):
+        assert cut["_coord"] == falls["anchor"]["coord"]
+        assert [w for w in ("OWNER", "BOOK", "FOR", "AGAINST", "MEASURED", "WHY THIS POINT", "ALTERNATIVES", "HOW SURE", "OLD PLACE")
+                if w not in cut["_note"]] == []

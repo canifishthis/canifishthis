@@ -17,6 +17,8 @@ Affects: data
 - [x] 2026-12-23 — "Jesperson's" spelled as in the book: "yes" (q-words-60).
 - [x] 2026-12-23 — "Start the Columbia's 10 km/h limit at the real Mud Lake?": he chose "Yes, start it at Mud Lake", not "Yes, and move the
   other two rules too" (no towing and 15 kW).
+- [x] 2026-12-23 — Chapman Creek (p.24 of the PDF), 1:40 AM Vancouver: a thumbs-up, no written words, on the project chat post "our pin is
+  about 58 m too low, so the closed part should move up by that much". The second check it waited for agrees.
 
 ## Built
 - **Fraser above Mission (p.23):** the Herrling, Seabird Island and small Jesperson side channels have the river's sturgeon bait line and boat
@@ -31,6 +33,9 @@ Affects: data
   Lake: B.C.'s official Mud Lake (Geographical Names record 8235) lies on the river, 7 km below Fairmont, and the federal rule prints a point
   there. The card's own move would have taken the limit off 9.6 km of river where it is in force. RULINGS E69, E70.
 - **"Jesperson's Side Channel"** (p.23) has the book's spelling; our name list had "Jeperson".
+- **Chapman Creek:** the closed 100 m sits right below the falls the owner chose on 2026-10-27: 3,962 to 4,062 m, was 3,905 to 4,004 m. The
+  footbridge is now inside it, and DFO's salmon water ends at the same lower point. Medium sure: the book prints "upstream" of the power
+  line, and this falls is below it. RULINGS E71; evidence and the other places in the two cuts' `_note`s.
 - **The star:** Wentworth Lake loses it, and so do the 30 other names from the same depth maps (11 of them are the name an angler reads).
 
 ## Not covered

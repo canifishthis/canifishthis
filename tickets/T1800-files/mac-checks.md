@@ -44,3 +44,5 @@ no other water.
    1,933,351 m) and ends at Columbia Lake as before; `columbia_river.r12` is on Columbia Lake to the Donald gauge only; the three side channels 355994562,
    355992187 and 355991777 gain `fraser_river_upstream_of_mission.r1` and `.r6`. No fish answer changes but bait for sturgeon in those channels. The two "Jeperson" channels read "Jesperson's". Twelve lakes
    lose the star in their name; eight cuts have new words, and no saved cut moves. The search for "Ten Mile Pool" still finds the Chuckwalla.
+- T1803, Chapman Creek: `chapman_creek.r2` and DFO's place `2:chapman-creek:upstream-of-tidal-water-fishing-bo` meet at 3,962 m (was 3,905 m), and
+   the closure ends at 4,062 m (was 4,004 m), each within 20 m. No other water changes.

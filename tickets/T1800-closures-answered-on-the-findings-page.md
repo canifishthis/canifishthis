@@ -62,7 +62,7 @@ point, the alternatives, the old place): the cuts in `_note`, the Bluey lakes in
 **Illecillewaet River** (Region 4, p.37): Albert Canyon is the barrier in the gorge, not the Tangier River mouth: 1,193 m more is closed
 all year, up to 39,674 m.
 **Campbell River at Strathcona Dam** (Region 1, p.14): the 100 m below the dam starts at the gates, where the lake ends (36,026 m), not
-beside the middle of the long dam (35,881 m). The other rules that start at the dam move with it: the tributaries' Dec 1-May 31 closure
+at its north-west end (35,881 m). The other rules that start at the dam move with it: the tributaries' Dec 1-May 31 closure
 and the Lower Campbell Lake tributaries' Feb 1-July 15 closure, both 145 m longer.
 **Puntledge River** (Region 1, p.18): the base of Stotan Falls is the lower falls, 6,801 m up, so 208 m more is closed all year. DFO's
 place "downstream from the base of Stotan Falls" starts at the same point.
