@@ -11,7 +11,7 @@ const it_ = (text: string, o: Partial<Item> = {}): Item => ({ text, book: [], ..
 type Run = { bits: number | null; days: number };
 /** a part with a year strip: runs of (bits, days); closed = bit 1 */
 const part = (sections: Section[], runs: Run[] | null = [{ bits: 0, days: 365 }], marks: PartModel["marks"] = []): PartModel => ({
-  partIx: 0, label: "x", status: "open", today: "", sections, marks, yearBits: runs,
+  partIx: 0, akey: 0, regions: [], label: "x", status: "open", today: "", sections, marks, yearBits: runs,
   year: runs ? runs.map((r) => ({ closed: r.bits === null ? null : (r.bits & 1) === 1, days: r.days })) : null });
 const boats = (t: string): Section => ({ title: "Boats", items: [it_(t)] });
 const licence: Section = { title: "Licence", items: [it_("If you are a resident of B.C. and disabled: You may qualify for a basic freshwater angling licence at the reduced fee of $1.14.")] };

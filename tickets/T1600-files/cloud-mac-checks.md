@@ -33,6 +33,9 @@ Each line: what to run or open, what should hold, (PR, ticket). Levels as in `do
    Line 4 ends with exit 0 when the live run was made from the same curated data and the same `main` code. If either
    moved since, run lines 2 and 3 on this branch's merge base into `side/t1455-base` and compare with that instead.
 
+- T1643 (reuse of a finished build): `deploy/staging/site-all.sh --dry-run` still ends in wrangler's dry run on the Mac, and
+   `node app/tools/smoke-staging.mjs --chrome` says "Chrome starts" there. Nothing is deployed.
+
 ## 2. At the next data or tile build (merged; check when the build runs)
 
 ### Shared

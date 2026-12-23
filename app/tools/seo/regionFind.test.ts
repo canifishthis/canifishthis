@@ -10,7 +10,7 @@ import { findScript } from "./gauges";
 import { regionLead } from "./regionMap";
 
 const CFG = { crash: "https://crash.test/crash", env: "test", release: "r-test" };
-type Names = [string, string, string[]?][];
+type Names = [string, string, string[]?, string?][];
 // the names file's order: alphabetical
 const NAMES: Names = [["Adams River", "/water/adams-river"], ["Akimukoo Creek", "/water/akimukoo-creek"], ["Akinkoom Creek", "/water/akinkoom-creek"],
   ["East Branch Kootenay River", "/water/east-branch-kootenay-river"], ["Koos Creek", "/water/koos-creek"], ["Kootenay Lake", "/water/kootenay-lake"],
@@ -75,6 +75,13 @@ describe("(T1010) the region page's water search", () => {
     expect(links()).toEqual([["Tŝilhqox Biny", "/water/tsilhqox-biny"]]);
     await type("Chilko Lake");
     expect(links()).toEqual([["Tŝilhqox Biny (formerly Chilko Lake)", "/water/tsilhqox-biny"]]);
+  });
+  it("(T1705) tells two waters of one name apart by where each is", async () => {
+    mount(ok([["Shuttleworth Creek", "/water/a", [], "near Okanagan Falls"], ["Shuttleworth Creek", "/water/b", ["Old Creek"], "near Hope"]]));
+    await type("shut");
+    expect(links()).toEqual([["Shuttleworth Creek (near Okanagan Falls)", "/water/a"], ["Shuttleworth Creek (near Hope)", "/water/b"]]);
+    await type("old");
+    expect(links()).toEqual([["Shuttleworth Creek (formerly Old Creek) (near Hope)", "/water/b"]]);
   });
   it("a stale names file (404 after a release) says to reload, is reported ONCE as its own expected message, and is asked for once", async () => {
     mount(async () => ({ ok: false, status: 404, json: async () => [] }));

@@ -168,7 +168,7 @@ export function placePartOf(reads: () => Promise<PlaceReads>): (item: ItemId, p:
 /** Where a link's place falls: on the link's own water through its `part_line` (T388), or — an unnamed reach's link —
  *  through `lines` (`resolvePlace`). A named link whose water this release does not hold: nowhere (its notice), never
  *  another water. */
-async function placeAt(store: PlaceReads, itemFor: ItemFor, item: ItemId | null, p: StreamPlace): Promise<PlaceAt | null> {
+export async function placeIn(store: PlaceReads, itemFor: ItemFor, item: ItemId | null, p: StreamPlace): Promise<PlaceAt | null> {
   if (item === null) return resolvePlace(store, itemFor, p);
   const ord = await store.itemOrd(item);
   if (ord === null) return null;
@@ -215,7 +215,7 @@ export async function resolveStartLink(link: StartLink, store: PlaceReads, itemF
         route: reduce(home.listed ? HOME : reduce(HOME, { type: "tab", tab: "conditions" }), openGaugeHome(home)) }) : null;
   if (!link.place) return atGauge ? atGauge() : ownPart(link, store);
   const view = link.place.view;
-  const at = await placeAt(store, itemFor, named?.item ?? null, link.place);
+  const at = await placeIn(store, itemFor, named?.item ?? null, link.place);
   if (atGauge && (!at || at.part === home!.part)) return atGauge();
   if (!at) {
     const f = waterFrame(link.route);

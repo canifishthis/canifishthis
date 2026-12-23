@@ -177,8 +177,9 @@ ALL_Y = {"T": "y", "R": "y", "P": "y", "A": "y"}
 
 
 def _mark(env, eid, **over):
-    body = {"scope": "entry", "target": eid, "verdict": "verified", "answers": ALL_Y,
-            "entry_before": entry_seen(env["client"], eid), "reviewer": "tester", **over}
+    if "entry_before" not in over:   # an entry that does not exist has no digest to read: its test names one
+        over["entry_before"] = entry_seen(env["client"], eid)
+    body = {"scope": "entry", "target": eid, "verdict": "verified", "answers": ALL_Y, "reviewer": "tester", **over}
     return env["client"].post("/api/marks", json=body)
 
 
@@ -309,7 +310,7 @@ def test_a_mark_is_refused_without_what_it_needs(env, fresh_marks, as_built):
     assert _mark(env, BULL, reviewer="").status_code == 422
     assert _mark(env, BULL, verdict="wrong", answers={**ALL_Y, "R": "n"}).status_code == 422
     assert _mark(env, BULL, surprise=1).status_code == 422
-    assert _mark(env, "r9:nope").status_code == 404
+    assert _mark(env, "r9:nope", entry_before="0" * 16).status_code == 404
     assert _mark(env, BULL, scope="rule", rule_id="no_such_rule").status_code == 404
     r = _mark(env, BULL, verdict="wrong", answers={**ALL_Y, "R": "n"}, problem="quota",
               note="Galbraith cut")
