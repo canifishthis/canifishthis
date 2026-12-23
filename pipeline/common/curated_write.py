@@ -93,12 +93,12 @@ def _validate(path: Path, text: str, old: bytes | None, validate: Callable[[str]
             doc = json.loads(text)
         except json.JSONDecodeError as e:
             raise CuratedWriteRefused(f"{name}: the new text is not valid JSON ({e}) — nothing written") from e
-        if old is not None and isinstance(doc, dict):
+        if old is not None:
             try:
                 had = json.loads(old.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 had = None
-            if isinstance(had, dict) and "_about" in had and "_about" not in doc:
+            if isinstance(had, dict) and "_about" in had and not (isinstance(doc, dict) and "_about" in doc):
                 raise CuratedWriteRefused(f"{name}: the new text drops the file's `_about` (AGENTS 36a) — nothing written")
     elif path.suffix == ".jsonl":
         for i, line in enumerate(text.splitlines(), 1):

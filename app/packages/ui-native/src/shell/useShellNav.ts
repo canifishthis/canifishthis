@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { ItemId, WaterSource } from "@app/data";
 import type { ReleaseLoader } from "@app/data/release";
-import { carryRoute, frameViews, loadRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
+import { carryRoute, frameViews, gaugeHomeOf, loadRegsStore, regsGroupOf, regsPartOf, reportFailure, useOpenWater, warmedFirst, warmUnnamedPage, warmWaterPage,
          useRoute, waterFrame, type BrowseTab, type Route } from "@app/ui";
 import { backDepth, edgeBackDepth, useBack, useEdgeBack, useViewSwipe, type SystemBack } from "@app/ui";
 import { placePartOf, placeReads, plainLandsOnMap } from "@app/ui/place";
@@ -107,7 +107,9 @@ export function useShellNav({ source, loader, systemBack, initialRoute, onRoute,
   const tellNote = useRef(onPlaceNote);
   tellNote.current = onPlaceNote;
   useEffect(() => { tellNote.current?.(placeNote); }, [placeNote]);
-  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap });
+  // (T1683) a gauge opens its water at the section it stands on
+  const gaugeHome = useMemo(() => (loader ? gaugeHomeOf(loader, source) : undefined), [loader, source]);
+  const opener = useOpenWater(source, go, { now, group: groupOf, partOf, unnamed, warm, placePart, placeMissed, partCount, plainMap, gaugeHome });
   /*
    * (T369 D8, owner 2026-11-04) A NEW RELEASE WITH A WATER OPEN is applied at once, and the open stack is CARRIED to the
    * same place on the water in it (`carryRoute`: by item and point, never by the old part index). Until it is, the water

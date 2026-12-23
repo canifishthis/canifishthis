@@ -3,22 +3,24 @@
 Made 2026-12-22. Nothing here was uploaded to OpenStreetMap.
 
 ## names-to-add.csv
-One row per official stream that has a line on OpenStreetMap (OSM) and no name on it.
+One row per line on OpenStreetMap (OSM) that has no name and lies on an official stream. A stream is often many lines.
 
 | Column | Source |
 |---|---|
 | `name`, `fwa_blue_line_key`, `gnis_id` | BC Freshwater Atlas, `WHSE_BASEMAPPING.FWA_STREAM_NETWORKS_SP`, read live from openmaps.gov.bc.ca. Licence: Open Government Licence, British Columbia |
 | `name_record`, `name_decided`, `older_names` | BC Geographical Names, apps.gov.bc.ca/pub/bcgnws: the Province's own record of the name, for checking |
-| `osm_line`, `osm_line_version`, `osm_line_source_tag`, `name_found_on` | OSM, read live from its API. © OpenStreetMap contributors, ODbL |
-| `lon`, `lat` | a point on our line about half way along the unnamed part |
+| `osm_line` (put https://www.openstreetmap.org/ in front), `osm_line_version`, `osm_line_km`, `osm_line_source_tag` | OSM, read live from its API. © OpenStreetMap contributors, ODbL |
+| `metres_from_atlas_line`, `share_on_named_stream`, `share_of_stream_covered` | measured: middle distance, share of the line within 60 m, share of the stream it covers |
 
 - `gnis_id` is a **feature** id. Its page is `/bcgnws/features/<id>`. The same number under `/names/` is another place.
-- `osm_line` is one line of the stream, not all of them. Follow the stream both ways before you name it.
-- "Name already near by": an OSM line, water area or river relation near the point has the name (`name_found_on`).
-- "No name record matched": the live Atlas layer or the name record did not give one clear match. Look it up first.
+- "Ready": 90% of the line or more is on the named stream, it runs along it, and its middle distance is 20 m or less.
+- Checked a second way: of 60 ready lines picked at random, 59 have the named stream as their nearest Atlas line for 90% or more.
 - `older_names` are names the Province has withdrawn. OSM may still have one.
 - The name itself comes from the Atlas. The licence of the BC Geographical Names web service was not checked, so use it
   to check a name, not as the source of one.
+
+## names-that-differ.csv
+Official streams with another name on OSM. The verdicts are proposals. Each row has the name record and the OSM objects.
 
 ## blank-squares.csv
 Federal 1:50,000 map squares with 20 km or more of our streams and over half of them more than 100 m from any OSM line and

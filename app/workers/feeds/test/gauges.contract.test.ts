@@ -42,6 +42,9 @@ describe("the gauge feed contract on the worker's own output", () => {
     expect(new Set(moved.map((d) => (d.move as number) > 1.1 ? "up" : (d.move as number) < 1 / 1.1 ? "down" : "same")).size).toBeGreaterThan(1);
     // the check bites: a renamed field, an untagged file, a move that is not a ratio
     const [first] = stations;
+    // (T1694) obs.json's list names only stations it carries
+    expect(gaugeFeedContract({ ...files, "obs.json": { ...(files["obs.json"] as object), offRecord: ["no-such"] } }))
+      .toEqual(["obs.json: offRecord is not a list of its own stations"]);
     const renamed = { ...idx, stations: { ...idx.stations, [first!]: { ...idx.stations[first!], pct: 0.5 } } };
     expect(gaugeFeedContract({ ...files, "index.json": renamed }))
       .toEqual([`index.json ${first}: 'pct' is not a key the app reads`]);

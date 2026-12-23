@@ -117,7 +117,8 @@ export async function weekGauge(source: WaterSource, station: string, days: read
     if (!params.includes(p)) return undefined;                          // not measured: nothing to ask
     try {
       const got = await source.gaugeSeries(id, "year", p);
-      return got && got.fetchedAt !== null ? got : null;                // no age = no observations = not read
+      // no age = no observations = not read; (T1701) nor is the phone's kept copy, which may hold only part of the days
+      return got && got.fetchedAt !== null && !got.kept ? got : null;
     } catch (e) { reportFailure(e); return null; }                    // (T368 Q7) not read; reported unless offline
   };
   const [q, lv] = await Promise.all([read("discharge"), read("level")]);
