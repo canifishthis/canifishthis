@@ -27,7 +27,7 @@ from pipeline.atlas.splits.splits import load_split_defs
 from pipeline.atlas.splits.anchors import resolve_split_defs
 from pipeline.atlas.graph.blk_chains import load_stream_fids, build_blk_chains
 from pipeline.atlas.graph.lake_lines import give_to_their_lake
-from pipeline.atlas.build import get_lake_wbk_kind, get_waterbody_polys
+from pipeline.atlas.fwa import get_lake_wbk_kind, get_waterbody_polys
 from pipeline.common.curated import CURATED, SOURCE
 
 ROOT = get_config().project_root

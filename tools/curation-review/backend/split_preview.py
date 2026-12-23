@@ -105,11 +105,10 @@ def _bbox(item_ids) -> Optional[tuple]:
 @lru_cache(maxsize=16)
 def _chains(where: str, bbox: Optional[tuple]):
     """The build's own blue-line chains for these FWA rows (`load_stream_fids` + `build_blk_chains`)."""
-    from pipeline.atlas.fwa import get_lake_wbk_kind
+    from pipeline.atlas.fwa import get_lake_wbk_kind, get_waterbody_polys
     from pipeline.atlas.graph.blk_chains import build_blk_chains, load_stream_fids
-    fwa = _fwa()
-    from pipeline.atlas.build import get_waterbody_polys
     from pipeline.atlas.graph.lake_lines import give_to_their_lake
+    fwa = _fwa()
     fids, lakes = load_stream_fids(fwa.tree, bbox=bbox, where=where or None), get_lake_wbk_kind(fwa, bbox)
     give_to_their_lake(fids, lakes, lambda wbks: get_waterbody_polys(fwa, wbks, bbox))      # (T1848) as the build does
     return tuple(build_blk_chains(fids, lakes))

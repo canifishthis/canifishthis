@@ -20,7 +20,7 @@ INSIDE_SHARE = 0.99
 
 def give_to_their_lake(fids: list, lake_kind: Mapping[str, str], polys: Callable[[set], Mapping[str, object]]) -> Counter:
     """Write the lake's key on each construction line that lies in a lake and names another water, or none. `polys(wbks)` answers {wbk: polygon}
-    (`build.get_waterbody_polys`). Mutates `fids`; returns {lake wbk: lines}, for the build's log."""
+    (`fwa.get_waterbody_polys`). Mutates `fids`; returns {lake wbk: lines}, for the build's log."""
     import numpy as np
     import shapely
 
