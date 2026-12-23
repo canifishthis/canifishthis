@@ -36,6 +36,7 @@ import { Icon } from "./icons";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Credits } from "./Credits";
 import { LoadingState } from "./LoadingState";
+import { OfflineWait } from "./regs/NetWaiting";
 import { usePaneReady } from "./shell/paneReveal";
 import { DonorPanel, donorTone, rampAt } from "./DonorPanel";
 import { MemberMap } from "./MemberMap";
@@ -209,6 +210,7 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
       <View style={{ paddingTop: SPACE.s3, gap: SPACE.s4 }}>
         {lead}
         <LoadingState palette={palette} size={110} label={W.readingWater} style={{ paddingVertical: 48, alignItems: "center" }} />
+        <OfflineWait palette={palette} />
       </View>
     );
 
