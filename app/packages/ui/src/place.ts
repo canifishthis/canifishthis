@@ -264,7 +264,7 @@ async function halvesOf(store: PlaceReads, item: ItemId): Promise<ItemId | null>
 }
 
 /** The parts of a water an angler picks from (its tidal parts are not the book's): the one reading of "how many parts". */
-async function liveParts(store: Pick<PlaceReads, "parts">, ord: number) {
+export async function liveParts(store: Pick<PlaceReads, "parts">, ord: number) {
   return (await store.parts(ord)).filter((p) => !p.tidal);
 }
 

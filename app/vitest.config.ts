@@ -91,6 +91,7 @@ const alias = [
   { find: "@app/data/regs/place", replacement: pkg("data", "src/regs/place.ts") },
   { find: "@app/data/regs", replacement: pkg("data", "src/regs/index.ts") },
   { find: "@app/data", replacement: pkg("data") },
+  { find: "@app/ui/searchPart", replacement: pkg("ui", "src/searchPart.ts") },
   { find: "@app/ui/place", replacement: pkg("ui", "src/place.ts") },
   { find: "@app/ui/reachMap", replacement: pkg("ui", "src/reachMap.ts") },
   { find: "@app/ui", replacement: pkg("ui") },
