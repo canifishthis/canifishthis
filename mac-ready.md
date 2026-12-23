@@ -1,4 +1,4 @@
-# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 08:45Z; replaces the 12-19 list)
+# mac-ready: every job that waits for the Mac, in order (cloud, updated 2026-12-23 08:50Z; replaces the 12-19 list)
 Dawson, 2026-12-22: "We need to make sure all the Mac items get compiled for the Mac to do later."
 Never the parser (A1). Production, CONFIRM_PROD and store steps are Dawson's (A7). Heavy jobs only by scripts/heavy.sh, and
 none while a release holds the checkout (rule 18). "The next release" on these pages now means the bigger 1.1.0. Before each step look at the PR again: it may have moved.
@@ -39,22 +39,22 @@ What is in it: `git show origin/notes:mac-data-build.md`. The steps, in order: `
 1. T1380: glossary row boxes, a data step. 2. T1645 step 3 comes as a PR later, with its own Mac test.
 3. Delete bench/t1643-profile and bench/t1643-threads once #1205 is merged. Look at the commits first. #916 (docs, T1573 done) is open. The dependency PRs are read once per release (AGENTS W70).
 4. After #1196 merges: the next production website build runs with `--production`; if it stops, run the command it prints, build again. After #1203 merges, on that build: a creek DFO closes to all fishing until August 31 no longer says "Open Jul 1–Nov 30" in its search text.
-5. New code in our own tools: T1713 and T1716 run in 1.1.0 for the first time if they are on main by then (T1716: a wider card check, about a
-   minute longer). #1209 (T1714, T1715: release and deploy tools) merges only AFTER v1.1.0 is tagged. T1713: before the next salmon
+5. New code in our own tools: T1713 and T1716 run in 1.1.0 for the first time if they are on main by then (T1716: a wider card check, about a minute longer). #1209 (T1714, T1715: release and deploy tools) merges only AFTER v1.1.0 is tagged. T1713: before the next salmon
    map refresh look in `cu_tiles/`, then empty it; the next FWA and parcel download fetches its zip files once more, as expected.
 
 ## F. Dates and Dawson's own steps
-- **January 1, 2027** (part 4 of the plan): about 1,700 waters close that day. If job W's website (date switches, T1739) or 1.1.0's is live by then, its
-  pages change by themselves: only look at a few of those waters. If not, the production website is built again and deployed: from
+- **January 1, 2027** (part 4 of the plan): about 1,700 waters close that day. If job W's website (date switches, T1739) or 1.1.0's is live by then, its pages change by themselves: only look at a few of those waters. If not, the production website is built again and deployed: from
   v1.1.0 if its website is live, else from v1.0.0 on the day itself (then A4). Claude builds and rehearses, Dawson deploys.
 - January 1: read December's forecast score, lay it beside November's in T178, and ask Dawson again about the weights. Until then they stay equal (Dawson, 12-23).
 - After #1209 merges, Dawson's: `deploy/staging/r2-lifecycle.sh` adds a rule that deletes pictures in `pr-shots/` after 14 days.
-- **Feeds worker, in production by December 31, 2026, with #1202 in it, also if 1.1.0 is late:** else the January 1 forecast score compares nothing
-  and says all is well. All merged: #1131, #1132, #1134, #1165, #1166, #1168, #1170, #1183, #1202, #1214. On STAGING since 12-23, checks passed (mac-1-1-0.md,
+- **By December 30, on staging: the new monthly score (#1261, claude/project-thread-an9lur) runs once for November;** the feed drops November's readings on January 1. Is #1261 on
+  staging by then (rc.2)? Then only the call. If not, and its `ci ok` is green: one `deploy/staging/feeds.sh` from that branch first (it also holds the unmerged #1219, #1225). The call, from the repo root:
+  `curl -s -X POST -H "Authorization: Bearer $(tr -d '\n' < app/workers/feeds/.run-token)" "https://bc-fishing-feeds-staging.horvath-dawson.workers.dev/run/skill?month=2026-11"`
+  Right: ok true, about 69,000 cases, months ["2026-11"], pooled rows 1, 2, 3, 4, 5 and 10. It sends Dawson one email. Write the answer into T178. #1261 need not be in production.
+- **Feeds worker, in production by December 31, 2026, with #1202 in it, also if 1.1.0 is late:** else the January 1 forecast score compares nothing and says all is well. All merged: #1131, #1132, #1134, #1165, #1166, #1168, #1170, #1183, #1202, #1214. On STAGING since 12-23, checks passed (mac-1-1-0.md,
   "job 5"): 0 of 275 salmon places changed, 69,460 scored cases. If more worker changes merge before December 31: staging once more, first
   `deploy/staging/feeds.sh`, then `deploy/staging/sync-inputs.sh`. REAL MESSAGES: feeds.sh runs gauges, dfo and inseason for real. News in them is emailed to Dawson or queued for his daily email, and a changed feed
-  wakes every iPhone on staging (#1132's test: 3 owner messages queued, 1 iPhone push). feeds.sh has no quiet way: run it once. A repeat by
-  hand is quiet with `POST /run/dfo?dryNotify=1` (gauges, inseason too). `/run/skill` has no quiet way. Report what was sent.
+  wakes every iPhone on staging. feeds.sh has no quiet way: run it once. A repeat by hand is quiet with `POST /run/dfo?dryNotify=1` (gauges, inseason too). Report what was sent.
   `offRecord` in obs.json names 1 to 3 gauges, not about 40: the 40 was a wrong count (38 of them send their level some minutes after their flow; two that are really off are missed, the cloud has it). Then production,
   the same two in deploy/prod/: Dawson runs them on December 31, not before: from v1.1.0, or from a green main if there is no final tag (then
   `deploy/staging/feeds.sh` from that same commit first). Store phones are on 1.0.0: check that they still read its feeds.
