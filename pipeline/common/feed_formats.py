@@ -35,6 +35,11 @@ FEEDS = {
                                            "worker and the app read (core inseason.ts)"),
     "gauge_feed": ("gauge-feed/1", "feeds/live/: the feeds worker writes index.json, the "
                                    "station files and obs.json; the app reads (core gaugeFeed.ts)"),
+    "stocking_lakes": ("stocking-lakes/1", "R2 private/feeds/stocking/lakes.json (T200): sync_inputs writes it from the "
+                                           "reviewed match file (stocking/matches.py), the feeds worker reads it "
+                                           "(stocking.ts); never served"),
+    "stocking_feed": ("stocking-feed/1", "feeds/stocking/index.json (T200): the feeds worker writes (stocking.ts), the app "
+                                         "reads (core stocking.ts)"),
     "runtiming_index": ("runtiming-index/1", "runtiming/index.json: runtiming/feed/build.py writes, the app reads "
                                              "(core runTiming.ts)"),
     "runtiming_runs": ("runtiming-runs/1", "runtiming/runs: runtiming/feed/build.py writes, the app reads"),
@@ -56,6 +61,7 @@ FEED_MIN_APP = {
     "dfo_feed": "0.0.0",
     "inseason_feed": "0.0.0",
     "gauge_feed": "0.0.0",
+    "stocking_feed": "0.0.0",
     "runtiming_index": "0.0.0",
 }
 

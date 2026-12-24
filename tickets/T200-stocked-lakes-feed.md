@@ -1,12 +1,12 @@
 # T200 — stocked lakes: feed the prepared Stocked mode
 
-Status: OPEN — NEXT AFTER CLOSED TESTING (first); in the next version, after a careful review of the stocking matching with the owner (owner 2026-11-27). Was POSTPONED (deferred, owner 2026-11-05).
+Status: OPEN, being built for 1.1.0 (owner 2026-12-24).
 
 | id | title | status | commits | what's left |
 |---|---|---|---|---|
-| T200 | stocked lakes: feed the prepared Stocked mode; NEXT AFTER CLOSED TESTING, first (plan: docs/research/stocking.md; matcher = lake code picks, FISS point + name confirm, frozen reviewed file) | OPEN | — | next version (owner 2026-11-27): the stocking matching reviewed with him first; pick 1 (card look) after the T1189 prototype; Credits and NOTICE name GoFishBC (his permission, 2026-11-26) |
+| T200 | stocked lakes: feed the prepared Stocked mode (plan: T200-files/plan-2026-12-22.md) | OPEN | — | after the match file: Facts part, map colour and squares, alerts, the worker's daily read; Credits and NOTICE name GoFishBC (his permission, 2026-11-26) |
 
-Release: next release
+Release: this release
 Affects: data, both apps
 
 Source: owner 2026-10-25 ("at the end, alongside the stocked and bathy maps"); decisions.md "OWNER 2026-10-21 — lake
@@ -68,6 +68,8 @@ Notes: `tickets/archive/night-notes-2026-11-25.tar.gz` `stocking-depth-plan.md`.
 
 ## Owner
 
+- [x] 2026-12-24 — When should depth charts and stocked lakes ship? He had written "Add into 1.1.0 with stocked" on the depth chart plan. →
+  "Both in 1.1.0" (card, 2026-12-24).
 - [x] 2026-12-23 — The four lake questions (findings page q-stocked-2 to 5): 15 group-name records → "Only on its own numbered lake"; 32 codes on
   the wrong lake → "On the proven lake"; Tacheeda → "South lake only"; 20 likely lakes → "Show them now with a note". The note's words are a proposal.
 - [x] 2026-12-23 — Before the 1.2.0 build: who at GoFishBC gave the permission, and does it cover a daily automatic read? Asked in the thread. → "dont worry about it. it is not to concern you" and "only me" (2026-12-23). The owner turns the live read on.

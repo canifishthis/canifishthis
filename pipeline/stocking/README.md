@@ -1,19 +1,13 @@
-# pipeline/stocking: PREPARED, NOT FED
+# pipeline/stocking: which lake a stocking record belongs to (T200)
 
-Owner 2026-10-22: kept on purpose; nothing feeds it and no build stage runs it yet (it comes back when FIDQ stocking data does). Do not delete it
-as dead code, tidy it. It matches a FIDQ waterbody identifier (`02322SAJR`, FWA's `WATERBODY_KEY_GROUP_CODE_50K`) to the lake it stocked: the
-identifier first, names only as the fallback.
+| file | does |
+|---|---|
+| `matches.py` | loads and checks the reviewed match file (`data/curated/stocking/matches.json`), checks it against a release, and makes the feeds worker's copy (`private/feeds/stocking/lakes.json`) |
+| `fetch_fidq.py`, `propose.py` | PROTOTYPES (T634) that read the Province's FIDQ lists and propose lakes by lake code, to `GENERATED.stocking/proposals.json`. Evidence for a lake that is still held; nothing accepts them |
 
-| file | does | state |
-|---|---|---|
-| `generate/identifiers.py` | group code to the lake nodes carrying it (a list: one code can cover several waters) | written; no caller outside `match.py` |
-| `generate/match.py` | which registry item each stocked waterbody is (identifier, then name + location) | written; NOT sound under the owner's rules (it picks by nearest and falls back to names): retire it when the feed is built |
+The rows themselves come from GoFishBC's stocking list, which the feeds worker reads; no build stage and no Python reads it.
+The matcher that stood here (`generate/match.py`) picked by nearest lake and by name, which the owner's rules forbid. It is
+retired: the match is a reviewed file, never a run.
 
-`fetch_fidq.py` and `propose.py` (PROTOTYPES, T634): FIDQ bulk preview per watershed group, lakes only, to `~/data-offgit/bc-stocking-fidq/`; code picks,
-name confirms, `wbk:` stored, to `GENERATED.stocking/proposals.json`, accepted with `python -m pipeline.bathymetry.accept --set stocking`.
-
-- Licence: the Province's stocking records are "Access Only", GoFishBC's pages "All Rights Reserved". Nothing ships until the owner decides (T634).
-- To be fed it needs a fetch (no `data/fetch_data.py` step yet), an accepted match into `data/curated/stocking/` (`config.yaml`
-  `curated.stocking.matches` is null), a bundle writer for `stock_water` / `stock_code` (`pipeline/deliver/bundle/schema.sql`; keep them: the app's
-  prepared query reads `stock_water`) and lake values in `lakes/2` (`deliver/lake_facts.py`).
-- Tests: `pipeline/tests/test_stocking_match.py` (synthetic rows); `test_doc_drift.py` keeps the `generate/` rows above real.
+- Licence: GoFishBC's list by the owner's permission (T200). The Province's FIDQ counts are "Access Only" and are not shipped.
+- Tests: `pipeline/tests/test_stocking_matches.py`.

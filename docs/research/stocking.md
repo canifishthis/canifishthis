@@ -9,19 +9,14 @@ build stage (`pipeline/stocking/README.md`). The old app scraped the Province's 
 lake by name nearest to a point with no distance limit; the owner's rule now is that the lake code picks the lake and
 names only confirm.
 
-## What is built
+**Superseded 2026-12-23**: the source is GoFishBC and the match is a reviewed file (`pipeline/stocking/README.md`,
+`tickets/T200-files/plan-2026-12-22.md`). Kept for its measurements.
 
-- `pipeline/stocking/fetch_fidq.py`: the FIDQ bulk preview per watershed group, lakes only, to
-  `~/data-offgit/bc-stocking-fidq/`.
-- `pipeline/stocking/propose.py`: code picks, name confirms, `wbk:` stored, proposals to
-  `GENERATED.stocking/proposals.json`; accepted with `python -m pipeline.bathymetry.accept --set stocking`.
-- `pipeline/stocking/generate/identifiers.py` (group code to lake nodes) and `match.py` (registry item per stocked
-  waterbody; not sound under the owner's rules, retire it when the feed is built).
-- Tests: `pipeline/tests/test_stocking_match.py` (synthetic rows); `test_doc_drift.py` keeps the README rows real.
+## What was built for FIDQ
+
+- `pipeline/stocking/fetch_fidq.py` and `propose.py`: the FIDQ preview per watershed group, and proposals by lake code.
 - The app has `stock_water` / `stock_code` in `pipeline/deliver/bundle/schema.sql` (the app's prepared query reads
-  `stock_water`) and `app/packages/core/src/lakeFacts.ts`; nothing writes them. To feed it: a fetch step in
-  `data/fetch_data.py`, accepted matches in `data/curated/stocking/` (`CURATED.stocking.matches`: declared, absent until the first accept),
-  a bundle writer, lake values in `lakes/1` (`pipeline/deliver/lake_facts.py`).
+  `stock_water`) and `app/packages/core/src/lakeFacts.ts`. Nothing writes the bundle's columns; the app reads the feed instead.
 
 ## Sources
 

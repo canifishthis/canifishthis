@@ -112,9 +112,10 @@ each an ArcGIS layer read in one request: CLEVER (freshet, hourly, 10 days), COF
 
 ## Stocking and bathymetry
 
-Both are prepared, not fed: `pipeline/stocking/README.md` and `pipeline/bathymetry/README.md` say what each needs.
-Their rules here: a match is an exact key join first (FIDQ's `WATERBODY_IDENTIFIER` and a survey sheet's code are the
+Stocking (T200) binds GoFishBC's list to lakes through a reviewed file, `data/curated/stocking/matches.json`
+(`pipeline/stocking/README.md`); it reaches the feeds worker as `private/feeds/stocking/lakes.json`. Bathymetry's survey
+sheets are prepared, not fed: `pipeline/bathymetry/README.md` says what they need. Their rules here: a match is an exact key join first (FIDQ's `WATERBODY_IDENTIFIER` and a survey sheet's code are the
 FWA `WATERBODY_KEY_GROUP_CODE_50K`), names only confirm; two differently named waters in range is `ambiguous`, never a
 coin toss; an identifier no name corroborates matches as `unconfirmed`; and **no match ever writes back into a name
 file**. The lake colour modes read the release's `lake-facts` file (`pipeline/deliver/lake_facts.py`, T1269; never `lakes`,
-which apps up to 0.9.0 read): Depth from the tiles' placed depth lines, no stocking feed yet, so Stocked stays grey.
+which apps up to 0.9.0 read): Depth from the tiles' placed depth lines; Stocked waits for the stocking feed (T200) and stays grey until then.
