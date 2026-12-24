@@ -10,11 +10,11 @@ import type { Settled } from "./settle";
 import type { RegsInputs, RuleView } from "./inputs";
 import { drawnRows, rowTitle } from "./grouphead";
 import { plain } from "./line";
-import { backOf, groupRows, listRows, looseRows, otherFishOf, shortValue, splitRows } from "./others";
+import { backOf, groupRows, listRows, looseRows, otherFishOf, shortValue, splitRows, untilOf } from "./others";
 import { cardOf, GROUP, INP, kind, rowOf, TROUT_ROW } from "./testing/keepFixtures";
 
 /** a day with nothing lifted (the rows' items come from the stored roles alone) */
-const NONE = { lifted: new Map() } as unknown as Settled;
+const NONE = { lifted: new Map(), day: { month: 7, day: 1 } } as unknown as Settled;
 const SEAMS = { rowTitle };
 const FISH: FishManifest = {
   KO: [{ file: "k.webp", caption: "Kokanee", credit: "", type: "", source: "", phase: null, standInFor: null, width: 2, height: 1 }],
@@ -195,5 +195,56 @@ describe("(T892) otherFishOf: a row from another water's row carried down to its
       ["BB", "release", "Kootenay River’s rule for its tributaries"],
       ["MW", "15 a day", null],
     ]);
+  });
+});
+
+describe("(T1877) the last day of a limit that ends while the water stays open", () => {
+  const D = (month: number, day: number) => ({ month, day });
+  /** Kootenay Lake, Upper West Arm: kokanee may be kept Apr 1-3 and Jul 1-2 */
+  const WEST_ARM = rowOf({ kind: "keep", pool: 3, daily: 5, members: ["KO"], all_members: ["KO"],
+    year: [["release", 90], ["keep", 3], ["release", 88], ["keep", 2], ["release", 182]] });
+  /** Moyie Lake's burbot: kept until Feb 13, and again from a later day */
+  const MOYIE = rowOf({ kind: "keep", pool: 3, daily: 2, members: ["BB"], all_members: ["BB"], year: [["keep", 44], ["release", 290], ["keep", 31]] });
+  const until = (r: Row, day: { month: number; day: number }, inp = INP()) => untilOf(cardOf([r]).rows[0]!, inp, day);
+  it("the trout lines' words, on each day of the run; 'next year' when the run crosses New Year", () => {
+    expect([until(WEST_ARM, D(4, 1)), until(WEST_ARM, D(7, 1)), until(WEST_ARM, D(7, 2))])
+      .toEqual(["until Apr 3, then release", "until Jul 2, then release", "until Jul 2, then release"]);
+    expect([until(MOYIE, D(2, 10)), until(MOYIE, D(12, 15))]).toEqual(["until Feb 13, then release", "until Feb 13 next year, then release"]);
+    expect(until(rowOf({ ...WEST_ARM, daily: 3, year: [["closed", 90], ["keep", 153], ["closed", 122]] }), D(8, 31))).toBe("until Aug 31, then closed");
+  });
+  it("nothing for a limit that runs all year, a fish that goes back today, and a weekday row (its own line tells it)", () => {
+    expect(until(rowOf({ ...WEST_ARM, year: [["keep", 365]] }), D(7, 1))).toBeNull();
+    expect(until(rowOf({ ...WEST_ARM, kind: "release", daily: null }), D(7, 5))).toBeNull();
+    expect(until(rowOf({ ...WEST_ARM, week: KO.week! }), D(7, 1))).toBeNull();
+  });
+  it("nothing where only the whole water closes: the bar at the top of the page says that day", () => {
+    const shut = (i: number) => i >= 243;                 // Sep 1 on (book days)
+    const displayByDay = Array.from({ length: 366 }, (_, k) => ({ status: shut(k < 60 ? k : k - 1) ? "closed" : "base" }));
+    const inp = { ...INP(), year: { displayByDay } } as unknown as RegsInputs;
+    const row = rowOf({ ...WEST_ARM, year: [["keep", 243], ["closed", 122]] });
+    expect([until(row, D(7, 1), inp), until(row, D(7, 1))]).toEqual([null, "until Aug 31, then closed"]);
+    // the fish's own change comes first: said, also on a water that closes later
+    expect(until(rowOf({ ...WEST_ARM, year: [["keep", 200], ["release", 43], ["closed", 122]] }), D(7, 1), inp)).toBe("until Jul 19, then release");
+  });
+  it("the list says it under the name", () => {
+    const o = otherFishOf(cardOf([TROUT_ROW, WEST_ARM, BASS]), INP(), FISH, [0], NONE, SEAMS)!;
+    expect(o.map((x) => [x.name, x.value, x.until])).toEqual([["Kokanee", "5 a day", "until Jul 2, then release"], ["Bass", "no limit", undefined]]);
+  });
+});
+
+describe("(T1875) a row whose group has a fish with a row of its own names only the fish left", () => {
+  const LEFT = rowOf({ kind: "no_limit", pool: 3, members: ["LMB"], all_members: ["LMB"] });
+  const SMALL = rowOf({ kind: "keep", pool: 4, daily: 4, members: ["SMB"], all_members: ["SMB"], parent: 1 });
+  const POOLED: RegsInputs = { ...INP(), rules: { ...INP().rules, get: (r: number) => ({ ...INP().rules.get(r), ...(r === 3 ? { f: { species: ["BASS"] } } : {}) }) } } as RegsInputs;
+  const names = (rows: readonly Row[]) => {
+    const card = cardOf(rows);
+    return card.rows.map((r) => rowTitle({ ...r, pool: r.raw.pool == null ? null : POOLED.rules.get(r.raw.pool) }, POOLED));
+  };
+  it("Elk Lake: 'Largemouth bass' beside 'Smallmouth bass'; the group's name where no other row holds a fish of it", () => {
+    expect(names([TROUT_ROW, LEFT, SMALL])).toEqual(["Trout and char", "Largemouth bass", "Smallmouth bass"]);
+    expect(names([TROUT_ROW, { ...LEFT, members: ["LMB", "SMB"] }])).toEqual(["Trout and char", "Bass"]);
+  });
+  it("trout and char keep the table's names, also when another row is part of theirs", () => {
+    expect(names([TROUT_ROW, { ...SMALL, parent: 0 }])).toEqual(["Trout and char", "Smallmouth bass"]);
   });
 });

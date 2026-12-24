@@ -18,11 +18,12 @@ import { downLine } from "./flow";
 import type { Settled } from "./settle";
 import type { FishManifest } from "./fish.generated";
 import { parentRow, rowTitle } from "./grouphead";
+import { bookIndex, closedOnBookDay, fmtDay, runOf } from "./strip";
 import { stampLine } from "./tree";
 import type { RegsInputs } from "./inputs";
-import type { OtherFishKeyVM, OtherFishRowVM } from "./model";
+import type { Day, OtherFishKeyVM, OtherFishRowVM } from "./model";
 import { cap, clean, lcNames, Names } from "./names";
-import { WORDS } from "./words";
+import { RUN_THEN, WORDS } from "./words";
 
 /** (T810 N) The rows-frame rows a trout table replaces (its `covers`, contract Q-D4). */
 export type TableCovers = readonly number[];
@@ -81,6 +82,22 @@ export function listRows(card: CardModel, covers: TableCovers): readonly number[
 /** page v36 rowsHtml.short: the row's stored answer in one word. */
 export function shortValue(kind: CardStatus, daily: number | null): string {
   return kind === "keep" ? `${daily}${WORDS.A_DAY}` : kind === "nolimit" ? WORDS.NO_LIMIT : kind === "closed" ? WORDS.CLOSED_LC : WORDS.RELEASE_LC;
+}
+
+/**
+ * (T1877, owner 2026-12-24: "a kokanee or burbot limit that ends soon says so") THE LAST DAY OF A LIMIT, in the trout
+ * lines' words: "until Jul 2, then release". Read from the row's stored year strip on day `d`. Null on a day the fish may
+ * not be kept, for a limit that runs all year, for a strip that only repeats the water's own closed days (the page's bar
+ * says that day; the same draw-or-not as plainrow.ts `yearWindowOf`), and for a weekday row, whose own line tells it.
+ */
+export function untilOf(row: HydRow, inp: RegsInputs, d: Day): string | null {
+  if (row.raw.week || (row.kind !== "keep" && row.kind !== "nolimit")) return null;
+  const run = runOf(row.year, d);
+  if (run.now !== "keep" || run.all) return null;
+  const days = row.year.flatMap(([st, n]) => Array<string>(n).fill(st));
+  if (days.every((st, i) => st === (closedOnBookDay(inp, i) ? "closed" : "keep"))) return null;
+  const then = run.then!, next = bookIndex(run.until!) < bookIndex(d) ? WORDS.NEXT_YEAR : "";
+  return WORDS.UNTIL_THEN(fmtDay(run.until!) + next, then === "release" ? WORDS.RELEASE_LC : RUN_THEN[then]!);
 }
 
 /** a stored tree or kind list that holds a size in its words */
@@ -181,11 +198,12 @@ export function otherFishOf(card: CardModel, inp: RegsInputs, fish: FishManifest
     const r = card.rows[ix]!;
     const from = downLine(rowDown(r, { card, settled, inp, seams }));
     const thumb = r.members.find((c) => (fish[c]?.length ?? 0) > 0) ?? null;
-    const sizes = r.kind === "keep" ? sizeLines(r, inp) : null;
+    const sizes = r.kind === "keep" ? sizeLines(r, inp) : null, until = untilOf(r, inp, settled.day);
     return {
       thumb,
       name: rowTitle(r, inp), value: shortValue(r.kind, r.daily), tone: r.kind,
       week: r.raw.week?.status ?? null,
+      ...(until ? { until } : {}),
       // (T797 E5, T1873) every stored size is said whole under the name; the hint stays while one is left unsaid
       sizeHint: sizes?.unsaid ? WORDS.SIZE_HINT : null,
       ...(sizes?.lines.length ? { sizes: sizes.lines } : {}),

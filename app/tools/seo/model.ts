@@ -159,6 +159,7 @@ export function sectionsOf(page: Omit<RegsPage, "sheet">): Section[] {
     // as the app draws them: without the line the row reads "Whitefish · 15 a day" for a fish that must go back
     put("Other fish", [...k.otherFish.flatMap((o) => [item(`${[o.name, o.value, o.week].filter(Boolean).join(" · ")}${o.sizeHint ? ` ${o.sizeHint}` : ""}`),
                                                       // (T1873) its sizes under it, as the app draws them
+                                                      ...(o.until ? [item(o.until)] : []),
                                                       ...(o.sizes ?? []).map((s) => item(s)),
                                                       ...o.back.map((b) => item(b.says)), ...o.stamps.map((s) => item(s))]),
                        ...k.otherFishKey.map((x) => item(x.says))]);

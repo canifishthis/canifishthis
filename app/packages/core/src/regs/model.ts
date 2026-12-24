@@ -379,6 +379,9 @@ export interface OtherFishKeyVM { readonly status: "release" | "closed"; readonl
 export interface OtherFishRowVM{ readonly thumb: string | null; readonly name: string; readonly value: string;
   readonly tone: "keep" | "release" | "closed" | "nolimit";   // decided in core, never the component
   readonly week: string | null; readonly sizeHint: string | null; readonly open: SheetKey;   // open = `other:o${i}`
+  /** (T1877) the last day of a limit that ends while the water stays open ("until Jul 2, then release"), under the name;
+   *  absent: it runs all year, or ends only when the whole water closes (the top of the page says that day) */
+  readonly until?: string;
   /** (T797 E5) the row's stored sizes, each a line under its name ("Only 1 over 90 cm."); (T1873) the lengths that must
    *  go back come first ("30 cm or longer. Only 1 over 45 cm."); absent: none */
   readonly sizes?: readonly string[];
