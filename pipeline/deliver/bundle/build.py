@@ -437,11 +437,11 @@ def _places(db: sqlite3.Connection, places_json: Path, boundary: Path,
 
 
 def _place_water(db: sqlite3.Connection, build_dir: Path, places: list[dict],
-                 registry_items: list[dict], geoms, tidal: frozenset[str], cov: Coverage,
+                 registry_items: list[dict], geoms, reaches: Path, cov: Coverage,
                  radius_km: float = 25.0) -> None:
     """What water is near each town.
 
-    (T1839) NOT TIDAL WATER (`tidal`, the reach run's section ids): the book does not answer for it, so a town gets the
+    (T1839) NOT TIDAL WATER (the reach run's `tidal` table, as `rules.write` reads it): the book does not answer for it, so a town gets the
     distance to a river's fresh water only, and a water that is all tidal is in no town's list (its name still finds it).
     A LAKE no line runs through has no geometry of its own; it is measured to its outline (`waterbody_polys.pkl`), as
     the parts are (`topology.keep_named`). A named water with neither stops the build.
@@ -491,6 +491,8 @@ def _place_water(db: sqlite3.Connection, build_dir: Path, places: list[dict],
     if lost:
         raise SystemExit(f"place_water: {len(lost)} named water(s) have no line and no outline in {build_dir}, so no "
                          f"town could list them: {', '.join(f'{name} ({i})' for i, name in lost[:10])}")
+    from pipeline.atlas.reach.io import TIDAL_TABLE, read_table
+    tidal = {x["section_id"] for x in read_table(reaches, TIDAL_TABLE)}
     keys = [s for s in shapes if s not in tidal]
     if not keys:
         raise SystemExit("place_water: every named section is tidal in this build")
@@ -694,9 +696,7 @@ def build(build_dir: Path, out: Path, *, data_dir: Path | None = None,
     with geom_path.open("rb") as fh:
         geoms = pickle.load(fh)
     _lap("geometries.pkl load")
-    from pipeline.atlas.reach.io import TIDAL_TABLE, read_table as _read_reach_table
-    _place_water(db, build_dir, places, registry_items, geoms,
-                 frozenset(x["section_id"] for x in _read_reach_table(_reaches, TIDAL_TABLE)), cov)
+    _place_water(db, build_dir, places, registry_items, geoms, _reaches, cov)
     _lap("place water")
     # (T1530 P2, the owner's one approved pool) THE GAUGE TABLES IN A FORKED CHILD beside access and the rules: they
     # read only the atlas objects held now and their own files, and write only their own tables, which nothing reads

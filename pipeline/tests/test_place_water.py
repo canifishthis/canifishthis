@@ -2,6 +2,7 @@
 through included. Two answers of the owner, 2026-12-24 (the ticket quotes them)."""
 from __future__ import annotations
 
+import json
 import pickle
 import sqlite3
 
@@ -9,7 +10,7 @@ import pytest
 from pyproj import Transformer
 from shapely.geometry import LineString, box
 
-from pipeline.deliver.bundle.build import _place_water
+from pipeline.deliver.bundle.build import _place_water, _reaches_for
 
 TOWN = {"name": "Tidetown", "lat": 49.1, "lon": -123.1}
 
@@ -25,12 +26,13 @@ def _run(tmp_path, items, geoms, polys, tidal=()):
     x, y = Transformer.from_crs(4326, 3005, always_xy=True).transform(TOWN["lon"], TOWN["lat"])
     at = lambda shapes: {k: translate(g, x, y) for k, g in shapes.items()}
     (tmp_path / "waterbody_polys.pkl").write_bytes(pickle.dumps(at(polys)))
+    (tmp_path / "tidal.jsonl").write_text("".join(json.dumps({"section_id": s, "entry_id": "split:x"}) + "\n" for s in tidal))
     db = sqlite3.connect(":memory:")
     db.executescript("CREATE TABLE item (ord INTEGER PRIMARY KEY, item_id TEXT, name TEXT);"
                      "CREATE TABLE place_water (place_id INTEGER, ckm INTEGER, ord INTEGER)")
     db.executemany("INSERT INTO item VALUES (?,?,?)", [(n, i["id"], i["name"]) for n, i in enumerate(items)])
     cov = _Cov()
-    _place_water(db, tmp_path, [TOWN], items, at(geoms), frozenset(tidal), cov)
+    _place_water(db, tmp_path, [TOWN], items, at(geoms), tmp_path, cov)
     got = {name: ckm / 100 for name, ckm in db.execute("SELECT name, ckm FROM place_water JOIN item USING (ord)")}
     assert (cov.table, cov.n) == ("place_water", len(got))
     return got
@@ -71,3 +73,23 @@ def test_a_named_water_with_no_shape_stops_the_build_and_a_piece_without_one_doe
         _run(tmp_path, [river, _water("Lost Lake", "lake:4", kind="lake")], {"a": _across(1000)}, {})
     assert str(stop.value) == (f"place_water: 1 named water(s) have no line and no outline in {tmp_path}, so no town could "
                                "list them: Lost Lake (w:Lost Lake)")
+
+
+def test_a_reach_run_that_does_not_say_what_is_tidal_stops_the_build(tmp_path):
+    (tmp_path / "waterbody_polys.pkl").write_bytes(pickle.dumps({}))
+    with pytest.raises(SystemExit, match="tidal.jsonl is missing"):
+        _place_water(sqlite3.connect(":memory:"), tmp_path, [TOWN], [_water("Long River", "a")], {"a": _across(1000)},
+                     tmp_path, _Cov())
+
+
+def test_a_named_reach_run_of_another_atlas_is_refused_and_this_atlas_own_is_taken(tmp_path, monkeypatch):
+    from pipeline.common import section_handles
+    monkeypatch.setattr(section_handles, "digest_for", lambda b: "this")
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "report.json").write_text(json.dumps({"handles": "other"}))
+    with pytest.raises(SystemExit) as stop:
+        _reaches_for(tmp_path / "atlas", run)
+    assert str(stop.value) == f"--reaches {run} was resolved against atlas handles 'other', not {tmp_path / 'atlas'}'s"
+    (run / "report.json").write_text(json.dumps({"handles": "this"}))
+    assert _reaches_for(tmp_path / "atlas", run) == run

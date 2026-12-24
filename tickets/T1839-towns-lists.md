@@ -18,10 +18,11 @@ Source: two bugs of the All findings page (bug hunt rounds 25 and 30).
 
 ## What changes for an angler
 - Vancouver's list gets Trout Lake, Kelowna's gets Frazer Lake, and so on: a lake no stream runs through was left out, because the
-  build measured only to lines. It is now measured to the lake's outline. "trout lake vancouver" finds it too.
+  build measured only to lines. Such a lake is now measured to its outline. "trout lake vancouver" finds it too.
 - A town measures a river to its fresh water only. Steveston and New Westminster no longer list the Fraser (its fresh water starts at
   Mission, more than 25 km away). A town within 25 km of Mission lists it at the true distance to that part.
-- A water that is all tidal (16 of them, such as Cannery Channel) is in no town's list. Its own name still finds it, with its tidal card.
+- A water that is all tidal (16 Fraser channels and sloughs, such as Cannery Channel, and Nitinat Lake, which the book marks tidal) is in no
+  town's list. Its own name still finds it, with its tidal card.
 
 ## How
 - `_place_water` (pipeline/deliver/bundle/build.py) takes the reach run's `tidal` sections, the ones the app calls tidal, and leaves
