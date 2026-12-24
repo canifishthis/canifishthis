@@ -107,9 +107,9 @@ export const WORDS = Object.freeze({
   /** (T1494, owner 2026-12-10 "C: plain day line") the page top's one day line, the day picker: "Today, Dec 10" */
   DAY_LINE: (dayWord: string, date: string) => `${dayWord}, ${date}`,
   SUB_CLOSED_ALL_YEAR: "closed all year",
-  /** (T53) an unnamed section's label slot: the named water it flows into (a stream is that water's tributary) */
   /** (T1882) after a river's rule on its side creek, before the river's place words (`river` in the possessive) */
   SIDE_CREEKS: (river: string, where: string) => `: ${river} side creeks, ${where}`,
+  /** (T53) an unnamed section's label slot: the named water it flows into (a stream is that water's tributary) */
   TRIBUTARY_OF: (name: string) => `Tributary of ${name}`,
   FLOWS_INTO: (name: string) => `Flows into ${name}`,
   // T15 standing.ts: page v36 inheritedHtml / whereHtml / possessionHtml; prototype buildKeep (.inh, section.nofish, .posrow)
