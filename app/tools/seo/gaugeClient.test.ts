@@ -29,6 +29,12 @@ describe("T487 the gauge page's live half", () => {
     const elf = { model: "ELF", issuedAt: "2026-11-04T19:22:00Z", issued: "x", dueBy: NOW - 86_400_000, points: [[NOW, 3]] as [number, number][], attribution: "ELF's credit" };
     // (T1039) an ELF-only gauge: the facts name ELF (old by the working-day line, offered by the app), so its credit is said
     expect(text(creditHtml(facts({ forecast: null, forecasts: [elf] })))).toContain("ELF's credit");
+    const run = (attribution: string) => creditHtml(facts({ forecast: null, forecasts: [{ ...elf, attribution }] }));
+    // (T1837) the Province's own words, whole; its long address is where the words lead, not text a phone must fit
+    expect(run("Used under the Province's copyright terms (https://www2.gov.bc.ca/gov/content/home/copyright). Use with care."))
+      .toBe(`<p class="small">Readings: Water Survey of Canada real-time data (Environment and Climate Change Canada), provisional. Used under the Province's ` +
+        `<a href="https://www2.gov.bc.ca/gov/content/home/copyright">copyright terms</a>. Use with care.</p>`);
+    expect(run("See https://example.org/a?b=1&c=2.")).toContain(`See <a href="https://example.org/a?b=1&amp;c=2">https://example.org/a?b=1&amp;c=2</a>.</p>`);
     expect(text(creditHtml(facts({ forecast: null, forecasts: [] })))).not.toContain("Forecast data");
   });
 
