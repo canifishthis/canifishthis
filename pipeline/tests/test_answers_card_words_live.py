@@ -28,7 +28,7 @@ from pipeline.tests.test_answers_card_words import (
     COUNTS_TOWARD_4, DV_LT_ONE_IN_ALL, HEADLINE_R2_LAKE, HEADLINE_R2_STREAM, KEEP2_RB, KEEP2_RB_SAYS, KEEP4_RB,
     KEPT1_LAKE_Q, KEPT2_STREAM_Q, LIFT_RB4, NONE_MORE_HERE, OVER50_ALL, OVER50_ELSEWHERE_A, OVER50_ELSEWHERE_Q,
     OVER50_NOT_RB, RB_ANY_LENGTH_50, REST_OF_4, SHARE_TITLE_R2, ST_DUTIES_VEDDER, STREAM_ELSEWHERE_R2, THIS_LAKES_RULE,
-    THIS_RIVERS_RULE, TOTAL_LINE_R2, VEDDER_LAKE_KEEP3, WILD_GO_BACK, YOUR_DAY)
+    THIS_RIVERS_RULE, TOTAL_LINE_R2, VEDDER_LAKE_KEEP2, WILD_GO_BACK, YOUR_DAY)
 
 BUNDLE = under_test.path("bundle")
 EXPORT_DIR = under_test.path("export_dir")
@@ -90,7 +90,7 @@ LIFT_RB5_R4 = ("On this river, rainbow trout: up to 5 a day — this river’s r
                "limit for them.")
 LIFT_RB5_DUNCAN_TRIB = ("On the Duncan River and its tributaries, rainbow trout: up to 5 a day — the Duncan River’s "
                         "rule replaces Region 4’s 2-from-streams limit for them.")
-LAKE_ONE_R2 = [KEPT1_LAKE_Q, VEDDER_LAKE_KEEP3]
+LAKE_ONE_R2 = [KEPT1_LAKE_Q, VEDDER_LAKE_KEEP2]
 
 # ---------------------------------------------------------------------------------------------- the fields
 FIELDS_LIVE = {

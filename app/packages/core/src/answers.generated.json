@@ -2098,6 +2098,22 @@
        "default": null,
        "title": "Not For"
       },
+      "not_here": {
+       "anyOf": [
+        {
+         "items": {
+          "type": "string"
+         },
+         "minItems": 1,
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Not Here"
+      },
       "while": {
        "anyOf": [
         {
