@@ -144,18 +144,18 @@ def test_a_garbled_text_of_every_form_is_refused(reader, text):
 
 
 def test_the_grammar_reads_the_numbers_back():
-    assert W.parse_row_line("only 1 over 50 cm (20 in), counting any brook or lake trout you keep") == \
+    assert W.parse_row_line("only 1 over 50 cm (19.7 in), counting any brook or lake trout you keep") == \
         ("size_count", 1, 50, ("EB", "LT"))
-    assert W.parse_row_line("up to 2 over 30 cm (12 in), and up to 1 over 50 cm (20 in)") == \
+    assert W.parse_row_line("up to 2 over 30 cm (11.8 in), and up to 1 over 50 cm (19.7 in)") == \
         ("also", ("size", 2, 30, None, (), ((1, 50),)))
-    assert W.parse_row_line("none over 50 cm (20 in) if you’ve already kept a cutthroat trout over 50 cm (20 in)") == \
+    assert W.parse_row_line("none over 50 cm (19.7 in) if you’ve already kept a cutthroat trout over 50 cm (19.7 in)") == \
         ("also", ("size", 1, 50, None, ("CT",), ()))
-    assert W.parse_size("60 cm (24 in) or less, or 90 cm (35 in) or longer") == ((0, 60), (90, W.INF))
-    assert W.parse_size("any length, 50 cm (20 in) or less") == ((0, 50),)
-    assert W.parse_possession("in your possession: no more than 2 lake trout, only 1 over 50 cm (20 in)") == \
+    assert W.parse_size("60 cm (23.6 in) or less, or 90 cm (35.4 in) or longer") == ((0, 60), (90, W.INF))
+    assert W.parse_size("any length, 50 cm (19.7 in) or less") == ((0, 50),)
+    assert W.parse_possession("in your possession: no more than 2 lake trout, only 1 over 50 cm (19.7 in)") == \
         ("count", 2, ("LT",), ((1, ((50, W.INF),)),))
     assert W.parse_possession("in your possession: 1 day’s limit, not 2") == ("days", 1, 2)
-    assert W.parse_top_full("Keep 2 trout and char {day}, or 4 if they’re hatchery rainbow trout 50 cm (20 in) or less") == \
+    assert W.parse_top_full("Keep 2 trout and char {day}, or 4 if they’re hatchery rainbow trout 50 cm (19.7 in) or less") == \
         ("up_to", 2, ((4, ("RB",), ((0, 50),), "hatchery"),), (), ())
     assert W.parse_top_full("Keep 2 trout and char {day}, plus 2 Dolly Varden/bull trout") == ("up_to", 2, (), (), ((2, ("DV",)),))
     assert W.parse_top_full("Keep 6 rainbow trout or steelhead and 4 other trout and char {day}") == \
@@ -234,11 +234,11 @@ def test_mutation_an_unparseable_sentence_fails(side):
 def test_mutation_a_size_edge_fails(side):
     def change(c):
         _bi, _ri, r = _row(c, "RB")
-        r["lines"] = tuple(W.size_line("40 cm (16 in) or less") if x == "50 cm (20 in) or less" else x
+        r["lines"] = tuple(W.size_line("40 cm (15.7 in) or less") if x == "50 cm (19.7 in) or less" else x
                            for x in r["lines"])
-        r["sheet"]["here"] = [{**h, "t": h["t"].replace("50 cm (20 in) or less", "40 cm (16 in) or less")}
+        r["sheet"]["here"] = [{**h, "t": h["t"].replace("50 cm (19.7 in) or less", "40 cm (15.7 in) or less")}
                               for h in r["sheet"]["here"]]
-    got = _mutated(side, lambda c: any(r["key"] == "RB" and "50 cm (20 in) or less" in r["lines"]
+    got = _mutated(side, lambda c: any(r["key"] == "RB" and "50 cm (19.7 in) or less" in r["lines"]
                                        for b in c["table"]["boxes"] for r in b["rows"]), change)
     assert any("RB" in p and "45 cm" in p for p in got), got
 
@@ -543,7 +543,7 @@ def test_a_kept_elsewhere_sentence_never_says_both_apart_and_counted():
 
 
 def test_the_size_band_is_read_as_a_limit_over_its_size(side):
-    """`Table.limits` reads a size band "counts toward the N · only 1 over 50 cm (20 in) between them" as "these rows,
+    """`Table.limits` reads a size band "counts toward the N · only 1 over 50 cm (19.7 in) between them" as "these rows,
     over 50 cm: at most 1": two fish of its rows over 50 cm are refused; the band said with 2, they are kept."""
     k, j = _first(side, lambda c: any(b["kind"] == "keep" and len(b["rows"]) > 1 and W.parse_head(b["head"])[1] >= 2
                                       and [x["kind"] for x in b["bands"][:2]] == ["upto", "upto"]
@@ -645,13 +645,13 @@ def test_the_most_specific_date_level_holds_a_row_without_data(side):
 
 
 def test_if_wild_sizes_only_the_wild_fish_without_data(side):
-    """`Row.wild_ranges` (no data): a merged row "50 cm (20 in) or less if wild" keeps a hatchery fish of any length and
+    """`Row.wild_ranges` (no data): a merged row "50 cm (19.7 in) or less if wild" keeps a hatchery fish of any length and
     a wild one only to 50 cm."""
     c = _keep_cell(side, 1)
     b = next(b for b in c["table"]["boxes"] if b["kind"] == "keep")
     r = b["rows"][0]
     r["origin"], r["label"], r["split"] = None, None, True
-    r["lines"] = (W.size_if_wild("50 cm (20 in) or less"),)
+    r["lines"] = (W.size_if_wild("50 cm (19.7 in) or less"),)
     b["label"] = None
     T_ = J.Table(c)
     S = r["fish"]

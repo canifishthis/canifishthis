@@ -3,7 +3,7 @@
 "What size rule does this quota carry: a minimum, a floor, a ceiling, or a slot?" is decided by
 `display.size_shape(lengths)` and nowhere else. Before it, `_plain` picked `mn`/`floor`/`ceil` with no open-end
 test and no slot, while `_title` had both — so a no-keep slot (Morley Lake's lake trout, none between 60 and
-90 cm) read as a floor AND a ceiling: "Keep up to 1 lake trout a day, 90 cm (35 in) or longer, none over 60 cm"
+90 cm) read as a floor AND a ceiling: "Keep up to 1 lake trout a day, 90 cm (35.4 in) or longer, none over 60 cm"
 beside the title "At most 1 lake trout over 90 cm". 24 plain strings carried a size rule nobody can meet.
 
   * whole strings on the real rules' fields (AGENTS 33);
@@ -65,13 +65,13 @@ def test_size_shape_names_each_range_by_its_open_ends():
 
 def test_a_no_keep_slot_is_said_as_a_slot_in_plain():
     # owner 2026-10-28 (Q62): the book's "between", in the must-be / release style
-    assert D.plain(LT_SLOT) == "Release any lake trout between 60 cm (24 in) and 90 cm (35 in)."
-    assert D.title(LT_SLOT) == "Release lake trout between 60 cm (24 in) and 90 cm (35 in)"
-    assert D.plain(PIKE_SLOT) == ("Only 1 northern pike over 100 cm (39 in) a day; release any between 70 cm (28 in) "
-                                  "and 100 cm (39 in).")
-    assert D.title(PIKE_SLOT) == "At most 1 northern pike over 100 cm (39 in) a day"
-    assert D.plain(GR_SLOT) == ("Only 1 Arctic grayling over 44 cm (17 in) a day; release any between 36 cm (14 in) "
-                                "and 44 cm (17 in).")
+    assert D.plain(LT_SLOT) == "Release any lake trout between 60 cm (23.6 in) and 90 cm (35.4 in)."
+    assert D.title(LT_SLOT) == "Release lake trout between 60 cm (23.6 in) and 90 cm (35.4 in)"
+    assert D.plain(PIKE_SLOT) == ("Only 1 northern pike over 100 cm (39.4 in) a day; release any between 70 cm (27.6 in) "
+                                  "and 100 cm (39.4 in).")
+    assert D.title(PIKE_SLOT) == "At most 1 northern pike over 100 cm (39.4 in) a day"
+    assert D.plain(GR_SLOT) == ("Only 1 Arctic grayling over 44 cm (17.3 in) a day; release any between 36 cm (14.2 in) "
+                                "and 44 cm (17.3 in).")
 
 
 def test_a_size_rule_with_no_count_says_the_fish_must_be_a_size():
@@ -80,24 +80,24 @@ def test_a_size_rule_with_no_count_says_the_fish_must_be_a_size():
     (RULINGS P37)."""
     def r(lengths, sp=("LT",), **kw):
         return _rule("x.r9", list(sp), lengths, **kw)
-    assert D.plain(r([{"min_cm": 50, "take": 0}])) == "Lake trout must be 50 cm (20 in) or less; release any longer."
+    assert D.plain(r([{"min_cm": 50, "take": 0}])) == "Lake trout must be 50 cm (19.7 in) or less; release any longer."
     assert D.plain(r([{"min_cm": 40, "take": 0, "closed": True}], ("CT",))) == \
-        "Cutthroat trout must be under 40 cm (16 in); release any longer."
+        "Cutthroat trout must be under 40 cm (15.7 in); release any longer."
     assert D.plain(r([{"max_cm": 25, "take": 0}], ("RB",))) == \
-        "Rainbow trout must be 25 cm (10 in) or longer; release any shorter."
+        "Rainbow trout must be 25 cm (9.8 in) or longer; release any shorter."
     assert D.plain(r([{"min_cm": 50, "take": 0}], ("RB",), origin="wild")) == \
-        "Wild rainbow trout must be 50 cm (20 in) or less; release any longer."
+        "Wild rainbow trout must be 50 cm (19.7 in) or less; release any longer."
     assert D.plain(r([{"min_cm": 20, "max_cm": 30}, {"max_cm": 20, "take": 0}, {"min_cm": 30, "take": 0}], ("RB",))) == \
-        "Rainbow trout must be 20–30 cm (8–12 in); release any other size."
+        "Rainbow trout must be 20–30 cm (7.9–11.8 in); release any other size."
 
 
 def test_the_other_shapes_keep_their_words():
-    assert D.plain(WINDOW) == "Keep up to 1 trout or char a day, 30 cm (12 in) or longer, none over 50 cm (20 in)."
-    assert D.title(WINDOW) == "Keep up to 1 trout or char a day (none under 30 cm (12 in), none over 50 cm (20 in))"
-    assert D.plain(FLOOR) == "Keep up to 1 rainbow trout a day, 50 cm (20 in) or longer."
-    assert D.plain(CEIL) == "Keep up to 2 cutthroat trout a day, none over 50 cm (20 in)."
-    assert D.plain(REL_UNDER) == "Release every hatchery rainbow trout 50 cm (20 in) or less."
-    assert D.title(REL_UNDER) == "Release hatchery rainbow trout 50 cm (20 in) or less"
+    assert D.plain(WINDOW) == "Keep up to 1 trout or char a day, 30 cm (11.8 in) or longer, none over 50 cm (19.7 in)."
+    assert D.title(WINDOW) == "Keep up to 1 trout or char a day (none under 30 cm (11.8 in), none over 50 cm (19.7 in))"
+    assert D.plain(FLOOR) == "Keep up to 1 rainbow trout a day, 50 cm (19.7 in) or longer."
+    assert D.plain(CEIL) == "Keep up to 2 cutthroat trout a day, none over 50 cm (19.7 in)."
+    assert D.plain(REL_UNDER) == "Release every hatchery rainbow trout 50 cm (19.7 in) or less."
+    assert D.title(REL_UNDER) == "Release hatchery rainbow trout 50 cm (19.7 in) or less"
 
 
 def test_a_top_size_with_no_other_range_is_said():
@@ -189,7 +189,7 @@ def test_the_gate_fails_on_the_old_plain_pick(monkeypatch):
 
 def test_the_gate_fails_on_a_bound_no_band_cuts_at(monkeypatch):
     real = D._plain
-    monkeypatch.setattr(D.rule, "_plain", lambda x, names=None: real(x, names).replace("50 cm (20 in)", "55 cm (22 in)"))
+    monkeypatch.setattr(D.rule, "_plain", lambda x, names=None: real(x, names).replace("50 cm (19.7 in)", "55 cm (21.7 in)"))
     with pytest.raises(AnswersError, match=r"trout.r3.*55 cm.*cut points"):
         _build(CEIL)
 

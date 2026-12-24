@@ -135,10 +135,10 @@ R2_TOTAL_SAYS = "4 a day per angler across Region 2, lakes included"
 HEADLINE_R2_STREAM = "2 hatchery trout/char a day from streams"
 HEADLINE_R2_LAKE = "4 a day per angler"
 TOTAL_LINE_R2 = "No more than 4 trout and char a day per angler across Region 2, lakes included."
-HEADLINE_ALSO_RB4 = "4 if they’re hatchery rainbow trout 50 cm (20 in) or less"
-LIFT_RB4 = ("On this river, hatchery rainbow trout 50 cm (20 in) or less: up to 4 a day — this river’s rule "
+HEADLINE_ALSO_RB4 = "4 if they’re hatchery rainbow trout 50 cm (19.7 in) or less"
+LIFT_RB4 = ("On this river, hatchery rainbow trout 50 cm (19.7 in) or less: up to 4 a day — this river’s rule "
             "replaces Region 2’s 2-from-streams limit for them.")
-RB_LIFT_FISH = "hatchery rainbow trout 50 cm (20 in) or less"
+RB_LIFT_FISH = "hatchery rainbow trout 50 cm (19.7 in) or less"
 SHARE_TITLE_R2 = "Up to 2 a day between them — all Region 2 streams combined"
 SHARE_OF_4 = "Up to 2 of the 4 from streams"
 OWN_RELATION_R2 = "Not part of the 2 from streams; part of the 4 a day across Region 2"
@@ -152,7 +152,7 @@ OVER50_NOT_RB = ("Cutthroat trout, brown trout, Dolly Varden/bull trout, lake tr
                  "between them")
 OVER50_ALL = ("Rainbow trout, cutthroat trout, brown trout, Dolly Varden/bull trout, lake trout or brook trout: only 1 "
               "over 50 cm between them")
-OVER50_ONE = "Only 1 of all your trout and char may be over 50 cm (20 in) — not 1 per species."
+OVER50_ONE = "Only 1 of all your trout and char may be over 50 cm (19.7 in) — not 1 per species."
 OVER50_ONE_ST = OVER50_ONE + " 2 if one of them is a hatchery steelhead."
 COUNT_CT_RB_OF_2 = "Up to 1 cutthroat or rainbow trout combined (part of the 2)"
 CT_RB_ST_ONE = "Cutthroat trout, rainbow trout or steelhead: 1 between them"
@@ -164,7 +164,7 @@ DV_LT_ONE_IN_ALL = "Only 1 Dolly Varden/bull trout or lake trout a day in all"
 ST_DUTIES_VEDDER = ["10 a year", "stop fishing this river after 2 a day", "record each on your licence right away"]
 DV_LT_COMBINED = "Up to 1 Dolly Varden/bull trout or lake trout combined"
 ST_HATCHERY_2 = "Up to 2 hatchery steelhead — wild steelhead go back"
-STEELHEAD_KNOWN = {"line": "known_with_rules", "says": "A rainbow trout over 50 cm (20 in) here counts as a steelhead."}
+STEELHEAD_KNOWN = {"line": "known_with_rules", "says": "A rainbow trout over 50 cm (19.7 in) here counts as a steelhead."}
 ST_CLOSED = "Steelhead: closed, no catch and release"
 CT_RELEASE = "Cutthroat trout: release every one"
 STREAM_ELSEWHERE_R2 = "Your own limit, counted across every Region 2 stream you fish today."
@@ -178,8 +178,8 @@ VEDDER_LAKE_KEEP2 = ("Keep 2 more here, or 3 if they’re hatchery rainbow trout
                      "the 2 from streams.")
 KEPT2_STREAM_Q, NONE_MORE_HERE = "Kept 2 on another stream?", "None more here"
 LAKE_KEEP2 = "Keep 2 more here. Fish from lakes count toward the 4 a day, not toward the 2 from streams."
-OVER50_ELSEWHERE_Q = "Kept trout or char over 50 cm (20 in) elsewhere today?"
-OVER50_ELSEWHERE_A = ("It counts here too: at most 2 over 50 cm (20 in) a day in all — only 1 of them may be anything "
+OVER50_ELSEWHERE_Q = "Kept trout or char over 50 cm (19.7 in) elsewhere today?"
+OVER50_ELSEWHERE_A = ("It counts here too: at most 2 over 50 cm (19.7 in) a day in all — only 1 of them may be anything "
                       "other than a hatchery steelhead.")
 # the gear sentences (`gear.summary.says`, the Lines row)
 GEAR_VEDDER = "1 line with a single barbless hook, no trebles (one hook, lure or fly). Weight on the line up to 1 kg (2.2 lb)."
@@ -346,30 +346,30 @@ CARDS = {
         "the share tier: origin": WILD_GO_BACK,
         "the own tier: tier, n, says": ("own", 4, "This river’s rule: up to 4 hatchery rainbow trout a day"),
         "the own tier: line": THIS_RIVERS_RULE,
-        "the own tier: replaces": ("Replaces Region 2’s 2-from-streams limit and 30 cm (12 in) minimum size for "
+        "the own tier: replaces": ("Replaces Region 2’s 2-from-streams limit and 30 cm (11.8 in) minimum size for "
                                    "hatchery rainbow trout"),
         "the own tier: relation": OWN_RELATION_R2,
         "the size tier: says": OVER50_ONE_ST,
-        "the tree kind RB: says, detail": ("Up to 4 hatchery rainbow trout", "any length, 50 cm (20 in) or less"),
-        "the tree kind RB: sentence": "Up to 4 hatchery rainbow trout, any length, 50 cm (20 in) or less",
-        "the tree kind EB,GB,CT: sentence": "Up to 2 brook, brown or cutthroat trout combined, 30 cm (12 in) or longer",
-        "the tree kind DV,LT: sentence": DV_LT_COMBINED + ", 60 cm (24 in) or longer",
-        "the tree kind ST: sentence": "Up to 2 hatchery steelhead, rainbow trout over 50 cm (20 in) — wild steelhead go back",
+        "the tree kind RB: says, detail": ("Up to 4 hatchery rainbow trout", "any length, 50 cm (19.7 in) or less"),
+        "the tree kind RB: sentence": "Up to 4 hatchery rainbow trout, any length, 50 cm (19.7 in) or less",
+        "the tree kind EB,GB,CT: sentence": "Up to 2 brook, brown or cutthroat trout combined, 30 cm (11.8 in) or longer",
+        "the tree kind DV,LT: sentence": DV_LT_COMBINED + ", 60 cm (23.6 in) or longer",
+        "the tree kind ST: sentence": "Up to 2 hatchery steelhead, rainbow trout over 50 cm (19.7 in) — wild steelhead go back",
         "the tree kind ST: duties": ST_DUTIES_VEDDER,
         "the tree kind ST: presence says": STEELHEAD_KNOWN["says"],
-        "the tree kind EB,GB,CT: size_rule": "must be 30 cm (12 in) or longer; release any shorter",
-        "the tree kind DV,LT: size_rule": "must be 60 cm (24 in) or longer; release any shorter",
+        "the tree kind EB,GB,CT: size_rule": "must be 30 cm (11.8 in) or longer; release any shorter",
+        "the tree kind DV,LT: size_rule": "must be 60 cm (23.6 in) or longer; release any shorter",
         "the tree kind holding DV: says": DV_LT_COMBINED,
         "the tree kind holding ST: says": ST_HATCHERY_2,
-        "table bands RB: says, from_in, to_in": [("50 cm (20 in) or less", True, True),
-                                                 ("over 50 cm (20 in)", False, False)],
-        "table bands CT: says": ["under 30 cm (12 in)", "30–50 cm (12–20 in)", "over 50 cm (20 in)"],
-        "table bands DV: says": ["under 60 cm (24 in)", "60 cm (24 in) or longer"],
+        "table bands RB: says, from_in, to_in": [("50 cm (19.7 in) or less", True, True),
+                                                 ("over 50 cm (19.7 in)", False, False)],
+        "table bands CT: says": ["under 30 cm (11.8 in)", "30–50 cm (11.8–19.7 in)", "over 50 cm (19.7 in)"],
+        "table bands DV: says": ["under 60 cm (23.6 in)", "60 cm (23.6 in) or longer"],
     },
     (F.TWO, OCT10): {
         "lifts: says": [
             "On this river, its own rule replaces Region 2’s 2-from-streams limit for hatchery rainbow "
-            "trout 50 cm (20 in) or less (up to 4 a day) and hatchery cutthroat trout (up to 3 a day)."],
+            "trout 50 cm (19.7 in) or less (up to 4 a day) and hatchery cutthroat trout (up to 3 a day)."],
         "lifts[0]: each": [{"kinds": ["RB"], "n": 4, "by": F.LIFT, "fish": RB_LIFT_FISH},
                            {"kinds": ["CT"], "n": 3, "by": F.LIFT2, "fish": "hatchery cutthroat trout"}],
         "headline: also": [{"n": 4, "says": HEADLINE_ALSO_RB4}, {"n": 3, "says": "3 if they’re hatchery cutthroat trout"}],
@@ -397,7 +397,7 @@ CARDS = {
         "the share tier: its kinds' says": ["Up to 2 rainbow trout"],
         "the size tier: children says": ["Up to 2 brook, brown or cutthroat trout combined", DV_LT_COMBINED,
                                          ST_HATCHERY_2],
-        "the tree kind RB: size_rule": "must be 30–50 cm (12–20 in); release any shorter",
+        "the tree kind RB: size_rule": "must be 30–50 cm (11.8–19.7 in); release any shorter",
     },
     (F.LAKE, OCT10): {
         "headline (no info)": {"n": 4, "unit": "a day per angler", "says": HEADLINE_R2_LAKE},
@@ -420,8 +420,8 @@ CARDS = {
         "buckets: title": [THIS_LAKES_RULE, REST_OF_4],
         "bucket notes and sizes: title, says": [(THIS_LAKES_RULE, "Rainbow trout: only 1 over 90 cm"),
                                                 (REST_OF_4, OVER50_NOT_RB)],
-        "table bands RB: says": ["60 cm (24 in) or less", "between 60 cm (24 in) and 90 cm (35 in)",
-                                 "90 cm (35 in) or longer"],
+        "table bands RB: says": ["60 cm (23.6 in) or less", "between 60 cm (23.6 in) and 90 cm (35.4 in)",
+                                 "90 cm (35.4 in) or longer"],
     },
     (F.COUNT, OCT10): {
         "bucket notes and sizes: title, says": [(None, OVER50_NOT_RB)],
@@ -474,20 +474,20 @@ CARDS = {
         "bucket by BELLA_R5: size (one) says": ("Brown trout, Dolly Varden/bull trout, lake trout or brook trout: "
                                                 "only 1 over 50 cm between them"),
         "bucket by BELLA_R5: between": "Up to 2 a day between them",
-        "cap by BELLA_R5 of 2: says": "Up to 2 trout and char 25 cm (10 in) or longer here, counting fish kept elsewhere today.",
-        "table cells CT": [("under 30 cm (12 in)", 0, "too small"), ("30–33 cm (12–13 in)", 1, "hatchery"),
+        "cap by BELLA_R5 of 2: says": "Up to 2 trout and char 25 cm (9.8 in) or longer here, counting fish kept elsewhere today.",
+        "table cells CT": [("under 30 cm (11.8 in)", 0, "too small"), ("30–33 cm (11.8–13 in)", 1, "hatchery"),
                            ("over 33 cm (13 in)", 0, "too big")],
-        "table cells DV": [("under 60 cm (24 in)", 0, "too small"), ("60 cm (24 in) or longer", 1, "hatchery")],
-        "table RB last band: says, n, as, why": ("over 50 cm (20 in)", 0, "ST", "closed"),
+        "table cells DV": [("under 60 cm (23.6 in)", 0, "too small"), ("60 cm (23.6 in) or longer", 1, "hatchery")],
+        "table RB last band: says, n, as, why": ("over 50 cm (19.7 in)", 0, "ST", "closed"),
         "the root's one child: children[0] says": OVER50_ONE,
         "the root's one child: children[1] says": COUNT_CT_RB_OF_2,
-        "the root's one child: children[1].children[0] sentence": "Up to 1 hatchery cutthroat trout, 30–33 cm (12–13 in)",
+        "the root's one child: children[1].children[0] sentence": "Up to 1 hatchery cutthroat trout, 30–33 cm (11.8–13 in)",
         "the own tier: says": "This river’s rule: up to 2 a day (part of the 4)",
         "the size tier: says": OVER50_ONE,
         "the count tier: says": COUNT_CT_RB_OF_2,
-        "the count tier: its kinds' sentences": ["Up to 1 hatchery cutthroat trout, 30–33 cm (12–13 in)",
-                                                 "Up to 1 hatchery rainbow trout, 30–50 cm (12–20 in)"],
-        "the tree kind CT: size_rule": "must be 30–33 cm (12–13 in); release any other size",
+        "the count tier: its kinds' sentences": ["Up to 1 hatchery cutthroat trout, 30–33 cm (11.8–13 in)",
+                                                 "Up to 1 hatchery rainbow trout, 30–50 cm (11.8–19.7 in)"],
+        "the tree kind CT: size_rule": "must be 30–33 cm (11.8–13 in); release any other size",
     },
     (F.VEDDER_MAY, MAY15): {
         "not_kept": [{"species": ["RB", "CT"], "status": "release",

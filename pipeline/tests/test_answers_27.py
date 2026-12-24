@@ -4,7 +4,7 @@
       "no more than 1 over 50 cm, not counting steelhead" is ONE item stating Q16: "Over 50 cm: at
       most 2 — only 1 of them may be anything other than a hatchery steelhead". A lift out of the
       stream share names WHOSE rule it is and WHAT it allows: "On this river: up to 4 hatchery
-      rainbow trout 50 cm (20 in) or less — the 2-from-streams limit doesn’t apply to them" (Vedder r9,
+      rainbow trout 50 cm (19.7 in) or less — the 2-from-streams limit doesn’t apply to them" (Vedder r9,
       p.22). Where a rainbow over 50 cm is a steelhead (p.80) the first "steelhead" is defined
       inline: "steelhead (rainbow trout over 50 cm)". Generic: pinned on the Vedder, a Region 4
       stream (the Duncan, its own ✱ row's lifts, and Lardeau Creek, which inherits them) and a lake.

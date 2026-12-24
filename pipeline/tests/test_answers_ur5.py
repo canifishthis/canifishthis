@@ -22,11 +22,11 @@ def _ask(of, members=("EB", "GB", "CT", "LT", "DV")):
 
 
 def test_the_question_names_the_fish_the_clause_holds_here():
-    assert _ask(["CT"]) == [("Kept cutthroat trout over 50 cm (20 in) elsewhere today?",
-                             "It counts here too: at most 1 over 50 cm (20 in) a day in all.")]
+    assert _ask(["CT"]) == [("Kept cutthroat trout over 50 cm (19.7 in) elsewhere today?",
+                             "It counts here too: at most 1 over 50 cm (19.7 in) a day in all.")]
 
 
 def test_the_rule_s_own_words_where_the_clause_holds_all_its_fish():
     assert _ask(["RB", "CT"], members=("RB", "CT", "EB")) == [
-        ("Kept rainbow trout or cutthroat trout over 50 cm (20 in) elsewhere today?",
-         "It counts here too: at most 1 over 50 cm (20 in) a day in all.")]
+        ("Kept rainbow trout or cutthroat trout over 50 cm (19.7 in) elsewhere today?",
+         "It counts here too: at most 1 over 50 cm (19.7 in) a day in all.")]

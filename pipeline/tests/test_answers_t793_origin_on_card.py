@@ -90,9 +90,9 @@ def test_comox_says_no_wild_rainbow_over_50_on_the_card():
     k = _kinds(_group(out))
     rb = next(n for sp, n in k.items() if "RB" in sp)
     assert rb["says"] == ("Up to 4 brook, brown, cutthroat or rainbow trout combined — "
-                          "no wild rainbow trout over 50 cm (20 in)")
+                          "no wild rainbow trout over 50 cm (19.7 in)")
     assert rb["sentence"] == ("Up to 4 brook, brown, cutthroat or rainbow trout combined, any size — "
-                              "no wild rainbow trout over 50 cm (20 in)")
+                              "no wild rainbow trout over 50 cm (19.7 in)")
     assert rb["folded"] is False
 
 
@@ -101,8 +101,8 @@ def test_dodd_says_the_wild_two_and_none_over_40_on_the_card():
     k = _kinds(_group(out))
     rb = next(n for sp, n in k.items() if "RB" in sp)
     assert rb["says"] == ("Up to 4 brook, brown, cutthroat or rainbow trout combined — "
-                          "up to 2 wild brook, brown, cutthroat or rainbow trout combined 40 cm (16 in) or less; "
-                          "no wild brook, brown, cutthroat or rainbow trout over 40 cm (16 in)")
+                          "up to 2 wild brook, brown, cutthroat or rainbow trout combined 40 cm (15.7 in) or less; "
+                          "no wild brook, brown, cutthroat or rainbow trout over 40 cm (15.7 in)")
 
 
 def test_a_plain_region_2_lake_says_no_origin():
@@ -136,13 +136,13 @@ def test_origin_clauses_read_the_table_by_the_boundary_standard():
 
     def cell(n, origin=None, by=None, as_=None):
         return {"n": n, "why": None, "origin": origin, "by_origin": by, "as": as_}
-    table = {"bands": {"RB": [band(0, 30, True, False, "under 30 cm (12 in)"),
-                              band(30, 50, True, True, "30–50 cm (12–20 in)"),
-                              band(50, None, False, False, "over 50 cm (20 in)")]},
+    table = {"bands": {"RB": [band(0, 30, True, False, "under 30 cm (11.8 in)"),
+                              band(30, 50, True, True, "30–50 cm (11.8–19.7 in)"),
+                              band(50, None, False, False, "over 50 cm (19.7 in)")]},
              "cells": {"RB": [cell(5, origin="hatchery"), cell(5, by={"hatchery": 5, "wild": 1}),
                               cell(2, origin="hatchery", as_="ST")]}}
     assert [c["says"] for c in origin_clauses(["RB"], table)] == [            # the Kitimat's rainbow, Jul 15
-        "no wild rainbow trout under 30 cm (12 in)", "up to 1 wild rainbow trout 30–50 cm (12–20 in)"]
+        "no wild rainbow trout under 30 cm (11.8 in)", "up to 1 wild rainbow trout 30–50 cm (11.8–19.7 in)"]
     assert origin_clauses(["RB"], None) == []
 
 

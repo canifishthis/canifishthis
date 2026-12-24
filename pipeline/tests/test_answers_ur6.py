@@ -1,7 +1,7 @@
 """ROUND UR6 (owner, the last prototype fixes before porting; rows 28, display 17).
 
   1  a size tier's words say no box ("this box" — but since the flat redesign the page draws no box): "Of these, only 1 may be
-     over 50 cm (20 in) — 2 if one is a hatchery steelhead" (picked by a fresh-reader single-frame test over naming every fish:
+     over 50 cm (19.7 in) — 2 if one is a hatchery steelhead" (picked by a fresh-reader single-frame test over naming every fish:
      right on every head frame either way, higher confidence mid-section with the shorter words; the page draws the section's
      extent as a left rule from its head to its last row)
   4  the carry-your-paper-licence line names only fish the water lets you keep: a record rule is listed for a part only where

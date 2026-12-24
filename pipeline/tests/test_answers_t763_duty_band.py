@@ -81,8 +81,8 @@ def _kinds():
 def test_a_banded_yearly_limit_and_record_duty_say_the_band():
     rb = _kinds()[("RB",)]
     assert rb["detail"] == "any size"
-    assert " · ".join(rb["duties"]) == ("20 over 50 cm (20 in) a year · "
-                                        "record each one over 50 cm (20 in) on your licence right away")
+    assert " · ".join(rb["duties"]) == ("20 over 50 cm (19.7 in) a year · "
+                                        "record each one over 50 cm (19.7 in) on your licence right away")
 
 
 def test_an_unbanded_steelhead_yearly_limit_reads_as_before():
@@ -126,12 +126,12 @@ def test_a_yearly_limit_two_fish_share_names_both(monkeypatch):
 
 
 def test_a_band_holding_the_whole_kind_keeps_the_short_form():
-    """Shuswap's shape: "5 a year" over 50 cm on a kind kept at 50 cm (20 in) or longer — the kind's detail says it."""
+    """Shuswap's shape: "5 a year" over 50 cm on a kind kept at 50 cm (19.7 in) or longer — the kind's detail says it."""
     assert C._duty_band(_rule([{"min_cm": 50}]), 50, C.INF) == ""
     assert C._duty_band(_rule([{"min_cm": 60}]), 60, C.INF) == ""
     assert C._duty_band(_rule(None), 0, C.INF) == ""
-    assert C._duty_band(_rule([{"min_cm": 50}]), 0, C.INF) == "over 50 cm (20 in)"
-    assert C._duty_band(_rule([{"min_cm": 50}], k="size"), 30, C.INF) == "over 50 cm (20 in)"
+    assert C._duty_band(_rule([{"min_cm": 50}]), 0, C.INF) == "over 50 cm (19.7 in)"
+    assert C._duty_band(_rule([{"min_cm": 50}], k="size"), 30, C.INF) == "over 50 cm (19.7 in)"
 
 
 def test_two_bands_on_a_duty_are_refused():
