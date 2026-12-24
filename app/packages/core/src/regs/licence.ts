@@ -18,6 +18,7 @@
  * An under-16's document is named with its stored alternatives (licence 7 `under_16[].buy[].or`), as the 16+ list names
  * its own.
  */
+import { classBadgeOf } from "./classBadge";
 import type { DocumentNeed, Path_, Prices, PrintedRequirement, When } from "../answers.generated";
 import type { Holds, LicenceValue, MayNeed, ProfileAnswer, RegsInputs } from "./inputs";
 import type { LicenceBlockVM, LicenceVM, NeedItemVM, Who } from "./model";
@@ -203,6 +204,9 @@ function answerBlocks(inp: RegsInputs, F: LicenceValue & { holds: Holds }, who: 
     // rows: the Elk's tributaries, the Stellako), are said once; a box that differs in any word is still drawn
     if (!out.some((o) => o.cls === "classbox" && o.head === box.head && o.body === box.body)) out.push(box);
   }
+  // (T1879) a licence the book does not ask for until steelhead fishing reopens: the page's top line, said here once
+  const badge = who.age === "u16" ? null : classBadgeOf(inp);
+  if (badge?.notNow) out.push({ cls: "scopenote", text: `${badge.line}.` });
   if (H.contested) out.push({ cls: "flag", text: LIC.CONTESTED });
   // page v36's unresolved-licensing flags ("Check: … couldn't be placed on the map") need the store's item.unresolved, which
   // T09 does not load yet (no item carries one in the current release) — not drawn

@@ -18,6 +18,7 @@
  */
 import type { RegsInputs } from "./inputs";
 import { isHolds, lx, type LicWords } from "./licence";
+import type { RuleKey } from "./line";
 import { rangeTxt, whenDates, type RuleWhen } from "./time";
 import { LIC } from "./words";
 
@@ -35,6 +36,9 @@ export interface ClassBadgeVM {
   readonly period: string | null;
   /** a designation of this class is in force on the page's day; false only in B, out of period (drawn muted) */
   readonly inForce: boolean;
+  /** (T1879, B only) the book does not ask for the licence while steelhead fishing is closed here: the line says so, and
+   *  the Licence tab says the line once. Absent: no such note, or steelhead fishing is open */
+  readonly notNow?: true;
   /** the glossary term a press opens (`classified_waters`), null when the release's glossary has none */
   readonly term: string | null;
   /** (T1004) the line drawn under the water's name: "Class II water · Classified Waters Licence · Jul 1–Dec 31" */
@@ -51,6 +55,22 @@ const highest = (cs: readonly Cls[]): Cls | null => cs.includes("I") ? "I" : cs.
 /** a designation's period in the book's dates (its stored `period.dates`), "" for a period with none */
 const datesOf = (w: LicWords): string => w.period && (w.period as { kind?: string }).kind === "dates"
   ? whenDates({ dates: w.period.dates } as RuleWhen).map(([a, b]) => rangeTxt(a, b)).join(LIC.SEP) : "";
+
+/**
+ * (T1879, r37-eyes-1) A designation the book puts to sleep: "Classified Waters Licence or Steelhead Stamp not required until reopened
+ * to steelhead fishing" (p.43, the Atnarko and Bella Coola; Burnt Bridge Creek). The pipeline stores the closure it sleeps
+ * under (`fields.suspended_while`, rules of its own row) and leaves it out of `holds.designations` while that closure binds
+ * (`read.designations_in_force`). So, not in force, it sleeps on a day inside its own dates, and on every other day while
+ * that closure is one that stands all year (the row's "No Fishing for steelhead", no dates).
+ */
+function asleep(inp: RegsInputs, w: LicWords): boolean {
+  const under = (w.fields.suspended_while ?? []) as readonly { readonly rule_id: string }[];
+  if (!under.length) return false;
+  const day = inp.day.month * 100 + inp.day.day;
+  if (whenDates({ dates: w.period?.dates } as RuleWhen).some(([a, b]) => (a <= b ? a <= day && day <= b : day >= a || day <= b))) return true;
+  const entry = w.key.slice(0, w.key.lastIndexOf("::"));      // the closure is a rule of the same row
+  return under.some((x) => { const key: RuleKey = `${entry}::${x.rule_id}`, r = inp.rules.byKey?.(key); return !!r && !r.missing && !r.wins.length; });
+}
 
 /** The badge for the page's part on its day; null: no badge (not classified, A out of period, no frame: outside B.C.,
  *  a tidal piece, a hand-built page). */
@@ -71,6 +91,7 @@ export function classBadgeOf(inp: RegsInputs, mode: ClassBadgeMode = CLASS_BADGE
     : null;
   const label = LIC.CLASS_BADGE(cls);
   const term = inp.statics.glossary?.terms.some((t) => t.id === LIC.CLASS_TERM) ? LIC.CLASS_TERM : null;
-  const line = LIC.CLASS_LINE(label, period);
-  return { cls, label, period, inForce, term, line, aria: line };
+  const said = all.filter((r) => r.c === cls), notNow = mode === "year_round" && !inForce && said.every((r) => asleep(inp, r.w));
+  const line = (notNow ? LIC.CLASS_LINE_NOT_NOW : LIC.CLASS_LINE)(label, period);
+  return { cls, label, period, inForce, ...(notNow ? { notNow: true as const } : {}), term, line, aria: line };
 }
