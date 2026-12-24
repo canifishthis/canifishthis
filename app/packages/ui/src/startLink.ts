@@ -297,12 +297,14 @@ export const startNeedsRelease = (l: StartLink | null): boolean => !!l && (l.pla
 
 /** (T369) A link's place and the view it asked for (a place-only link's route is the map until resolved). */
 export interface LinkPlace extends StreamPlace { readonly view: View }
-export type StartNotice = "place-gone" | "place-unread" | "day-past";
+export type StartNotice = "place-gone" | "place-unread" | "day-past" | "day-outside";
 export const START_NOTICE_WORDS: Readonly<Record<StartNotice, string>> = {
   "place-gone": "The place this link names is not on this version of the map, so the whole water is shown.",
   // (T369 D9) the place could not be READ (offline, a failed fetch): not the same claim as "not on this map"
   // (T620 G12) a kept or shared day that has gone by: the web address keeps the day, the phone never did; a past day opens as today
   "day-past": "The day this link names has passed, so today is shown.",
+  // (T1674) a day after the regulations end: they do not answer for it, so it is never shown as if they did
+  "day-outside": "The regulations here do not cover the day this link names, so today is shown.",
   "place-unread": "The place this link names could not be loaded (no connection?), so the whole water is shown. Reload to try again.",
 };
 /** (T369) The same, for a link to an unnamed reach (no water to show whole). */
@@ -314,7 +316,7 @@ export const placeMissLine = (notice: "place-gone" | "place-unread", named: bool
 /** (T369) The line a start says, or null. */
 export function startNoticeLine(l: Pick<StartLink, "notice" | "route"> | null): string | null {
   if (!l?.notice) return null;
-  if (l.notice === "day-past") return START_NOTICE_WORDS["day-past"];
+  if (l.notice === "day-past" || l.notice === "day-outside") return START_NOTICE_WORDS[l.notice];
   return placeMissLine(l.notice, waterFrame(l.route) !== null);
 }
 

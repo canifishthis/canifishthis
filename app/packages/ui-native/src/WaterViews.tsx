@@ -23,7 +23,7 @@ import { useWindowDimensions, View } from "react-native";
 import { PageScroll } from "./PageScroll";
 import { infoDepthSummary, conditionsOpening, fishSeen, fitCamera, factsMapFrame, INFO_CARD_WORDS, INFO_MAP_WORDS, infoMapAccess, infoMapLock, infoTiles, isEnvironment, lakeAccessMapLabel, LAKE_INFO_WORDS, lakeChartFacts, lakeDepthBlock, lakeGetsPinnedMap, LAKE_RUN_DAM_WORDS, moreAbout, NET_WORDS, RUN_WORDS, runSheet, runsTable, WATER_SCREEN_WORDS, waterReportWhere, type LakeFacts, type SectionKey, withoutDamSentence } from "@app/core";
 import { openProbe, type ItemId, type Parameter, type WaterSource, type SectionId, type StationId } from "@app/data";
-import { useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
+import { LayoutWidthContext, useDepthUnit, useUnits, type Horizon, type PanelFeed } from "@app/ui";
 import type { MapProps, TileEndpoints } from "@app/map";
 import { frameBasinAsk, useAskAgain, useBasinDays, useFrameView, useItemFacts, useMapEntries, useRegsStore, useReleaseLines, useSpeakerMeasures, useUnnamedName, useWater, useWaterBasin, useWaterBoxRead,
          useWaterLine, useWaterName, useWaterPlace, useWaterStreamMap } from "@app/ui";
@@ -111,7 +111,8 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   // `conditionsOpening`, the one decision). What those gauges measure is the bundle's (`useSpeakerMeasures`); the water's
   // last answer is kept while a part step reads the next (the body stays up, T584), and the card's first spinner waits
   // for the first (`holding`), so a level-only water never draws Flow first.
-  const measures = useSpeakerMeasures(source, section);
+  const askGauges = useAskAgain(), askDays = useAskAgain();   // (T1689) the panel tells the first whether its gauges could be read
+  const measures = useSpeakerMeasures(source, section, askGauges.n);
   const held = useRef<{ item: ItemId | null; value: readonly (readonly Parameter[])[] } | null>(null);
   if (measures.state === "ready") held.current = { item, value: measures.value };
   const measured = measures.state === "ready" ? measures.value : held.current?.item === item ? held.current.value : null;
@@ -147,9 +148,12 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
   const views = useContext(WaterViewsContext);
   // (T377) THE WATER'S OWN WATERSHED GROUP and its days — its tap, else its own point; never the map's centre. The
   // quantity is the card's (T728: this view's pick, opening on the map's Flow or Level); a tap on a day is the panel's horizon pick.
-  const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null);
+  const basin = useWaterBasin(source, frameBasinAsk({ item, tapSid, at: from ?? null }, here), section !== null, askDays.n);
   const days = useBasinDays({ source, feed, basin, for: "water", quantity: parameter ?? "discharge",
-                              horizon: horizon ?? 0, enabled: section !== null });
+                              horizon: horizon ?? 0, enabled: section !== null, epoch: askDays.n });
+  askDays.watch(days.state === "failed");
+  // one lost file can take both the gauges and the watershed's days: the page's Try again asks for both
+  const askBoth = { ...askGauges, again: () => { askGauges.again(); if (days.state === "failed") askDays.again(); } };
 
   // (T508) DRAWN WHOLE, this view's own part: the reach known (or why not), the place label and the access notices, the
   // watershed group's days — the panel says its own (`ConditionsPanel`), and its maps theirs (`MiniMap`)
@@ -198,8 +202,9 @@ function WaterConditionsBody({ source, item, tapSid, palette, tiles, theme, open
                            alertWater={name ? { item, name } : null}
                            note={start.note} offer={start.offer}
                            reportAbout={{ water: item, place: name, part: part ?? null, partLabel: where.place?.full ?? null }}
-                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon}
+                           footer={<BasinDays state={days} palette={palette} theme={theme ?? "light"} onPick={onHorizon} onRetry={askDays.again}
                                               testID="water-basin-days" />}
+                           askAgain={askBoth}
                            holding={measured === null && measures.state !== "failed"} />
         </>
       )}
@@ -285,7 +290,8 @@ function WaterInfoBody({ source, item, tapSid, part = null, from = null, palette
   // `factsMapFrame`: 160-320 px, with the name chip's and the expand button's room kept clear); in the wide split it is the pane
   const win = useWindowDimensions();
   const pane = splitPane(win);
-  const phoneWidth = Math.min(win.width, WATER_FRAME.maxWidth);
+  // (T1687) the width it is laid out in: a desktop's card is a 520 px column, and a frame for the window cut a long lake's ends off
+  const phoneWidth = Math.min(useContext(LayoutWidthContext) ?? win.width, WATER_FRAME.maxWidth);
   const frame = useMemo(() => (box && !split ? factsMapFrame(box, { width: phoneWidth, edge: MAP_EDGE, maxZoom: PIN_FIT.maxZoom }) : null), [box, split, phoneWidth]);
   const mapCamera = useMemo(() => (box ? frame?.camera ?? fitCamera(box, PIN_FIT.maxZoom, pane.width, pane.height, PIN_FIT.pad) : null), [box, frame, pane.width, pane.height]);
   // (owner 2026-11-30) the pinned map is held to the lake, framed as above: a pan or a zoom out stops around it

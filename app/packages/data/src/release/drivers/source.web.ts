@@ -38,7 +38,7 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
   const download = (name: FileName, url: string, spec: Expect, reader: boolean, signal?: AbortSignal) => {
     const init: RequestInit = { priority: reader ? "high" : "low" };
     return net
-      ? fetchVerifiedWeb(url, spec, { net, key: name, priority: reader ? priorityOf(name) : PRIORITY.ahead,
+      ? fetchVerifiedWeb(url, spec, { net, key: name, priority: !reader ? PRIORITY.ahead : asExtra.has(name) ? PRIORITY.extra : priorityOf(name),
                                       fetchImpl: at.fetch ?? fetch, init, signal })
       : fetchOnceWeb(url, spec, at.fetch ?? fetch, { ...init, ...(signal ? { signal } : {}) });
   };
@@ -64,6 +64,13 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
   const askedAhead = new Set<FileName>();
   /** files asked ahead that the reader asked for before they reached the lane (their cache read still under way) */
   const readerWants = new Set<FileName>();
+  /** (T1747) answer files the map asked for as extras (`bytes`' `extra`), until a page asks for them */
+  const asExtra = new Set<FileName>();
+  /** a download at the gate already takes the reader's turn (joins the same one; its first asker is told of a failure) */
+  const raise = (n: Net, name: FileName, p: Promise<Uint8Array>) => {
+    void n.gate.run(urlOf(name)!, priorityOf(name), () => p).catch(() => {});
+    n.activity.raise(name, priorityOf(name));
+  };
   const urlOf = (name: FileName) => { const spec = m.files[name]; return spec ? `${at.base}${spec.url}` : null; };
   return {
     // is a file here to be read whole with no download; and (T238, T1706) what the Offline page asks: is it kept between visits
@@ -80,7 +87,8 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
       let p = inflight.get(name);
       if (!p) {
         if (ahead) askedAhead.add(name);
-        p = read(name, ahead).finally(() => { inflight.delete(name); askedAhead.delete(name); readerWants.delete(name); });
+        if (o?.extra) asExtra.add(name);
+        p = read(name, ahead).finally(() => { inflight.delete(name); askedAhead.delete(name); asExtra.delete(name); readerWants.delete(name); });
         inflight.set(name, p);
       } else if (!ahead && askedAhead.has(name)) {
         askedAhead.delete(name);
@@ -91,8 +99,13 @@ export function releaseSource(m: Manifest, at: SourceAt): ReleaseSource {
         const was = lane.promote(name);
         if (was === null) readerWants.add(name);
         if (was === "running" && net) {
-          void net.gate.run(urlOf(name)!, priorityOf(name), () => p!).catch(() => {});
-          net.activity.raise(name, priorityOf(name));
+          raise(net, name, p);
+        }
+      } else if (!ahead && !o?.extra && asExtra.delete(name) && net) {
+        // already at the gate: raised there (joins the same download); its cache read still under way: it goes out as an answer
+        const url = urlOf(name)!, s = net.gate.state();
+        if ([...s.waiting, ...s.running].some((e) => e.key === url)) {
+          raise(net, name, p);
         }
       }
       return p;

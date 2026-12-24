@@ -146,6 +146,11 @@ describe("flowHoursIn: the hour before, at and after, only inside the feed's win
     expect([late.at?.at, late.after]).toEqual([stamp(VISITED - 10 * 60_000), null]);
   });
 
+  it("(T1684) a day's average before the readings is no hour's flow", () => {
+    const s = series(VISITED - 3 * HOUR, VISITED + 2 * HOUR), day = VISITED - 20 * HOUR;
+    expect(flowHoursIn({ ...s, at: [stamp(day), ...s.at], values: [9, ...s.values], fineFrom: 1 }, "S", day)).toBeNull();
+  });
+
   it("a backdated visit older than the window: nothing at all", () => {
     expect(flowHoursIn(series(VISITED - 72 * HOUR, VISITED), "S", VISITED - 80 * HOUR)).toBeNull();
     // its last hour inside: that hour alone

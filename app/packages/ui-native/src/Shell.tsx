@@ -24,9 +24,9 @@
  * The Shell holds only the state more than one of these needs (the camera, the day, which sheet is open) and hands it
  * down. Every answer on every screen comes from a hook (rule 25).
  */
-import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, type SharedSpot, bcNow, now as clockNow, regsLapsedMap, reportFailure, type ScreenName } from "@app/core";
+import { WATER_SCREEN_WORDS, appTooOld, appVersionNeeded, bellLabel, releaseNoticeVM, afterRange, dayRange, nextPlaceholder, placeholderFor, syncVM, type NotFishingKind, type SharedSpot, bcNow, now as clockNow, regsLapsedMap, reportFailure, type ScreenName } from "@app/core";
 import { openProbe, type ItemId, type SectionId, type StationId } from "@app/data";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { bottomBarShown, tabsAsRail, useLayoutClass, spotPins, useDayFlow, useLikeVisit, useMapRail, useFolderBook, useStationNames, useMyLocation, useOpenAtMe, opensAtMe, useShare, useGaugePageCheck, useMenu, useDataFacts, useSync, useAppUpdate,
          BackLayerContext, InSeasonContext, InSeasonInboxContext, useIdleOnce, useInSeason, loadRegsStore, placeMissLine, noticeParts, useInSeasonInbox, useDfoNotice, useDfoCheckedAt, useReleasePrefetch, useBackgroundPrefetch, useWaterRegionsAhead, useDataUpdatePopup, useNet, useNetQuiet, useRegsPrefetch, holdsMapStatus, openGauge, startForFrame, startSpent, pressCueStore, gaugeLitStore, tapAhead, useTapAwaiting, useHeldLookStore, type HeldLookStore, type RegsStart } from "@app/ui";
@@ -78,6 +78,7 @@ import { HOME, useMapColouring } from "./shell/useMapColouring";
 import { useShellNav } from "./shell/useShellNav";
 import { useResumed } from "./shell/useResumed";
 import { useEscapeBack } from "./escapeBack";
+import { useInert } from "./inert";
 import { useShellSearch } from "./shell/useShellSearch";
 import { FirstRunNotice, useFirstRun } from "./FirstRunNotice";
 import { AppUpdatePopup } from "./AppUpdatePopup";
@@ -131,6 +132,9 @@ export function Shell(p: ShellProps) {
   /** (T186) the map's region reports drive the web prefetch; undefined (a phone): the map is not asked. (T182) The
    *  Salmon / Bait & fly files wait for its idle start on the web (`settled`), so first paint fetches paint alone. */
   const [settled, setSettled] = useState(!(p.prefetch && loader));
+  /** (T1746) A water's own map has drawn. On a link straight to a water no browse map reports its region, so nothing settled while the reader
+   *  looked at it, and the map had no DFO closures to paint. It frees the closures' files only (`settled`), not the bait & fly marks this map does not draw. */
+  const [ownMapDrawn, setOwnMapDrawn] = useState(false);
   // (T253) and the background tier after it: every file an unnamed-stream tap reads, the region in view first
   // (T254) LOW-BANDWIDTH MODE: the background tier holds, the idle tier fetches only the region's file (no core), and the
   // map's bait & fly marks wait for a quiet line (15 s with nothing downloading). (T737) While the reader downloads (a
@@ -164,6 +168,13 @@ export function Shell(p: ShellProps) {
   const layered = (n: React.ReactNode) => <BackLayerContext.Provider value={backLayers}><MapGroundProvider value={ground}>{n}{layersSheet()}{linkedSpotSheet()}{pickSave.card}</MapGroundProvider></BackLayerContext.Provider>;
   /** The day the map's status colours answer for; null is today. */
   const [mapDay, setMapDay] = useState<Date | null>(p.initialDay ?? null);
+  // (T1674) the one day never leaves the days the picker offers: a link's later day opens as today, and the app says so
+  const validUntil = loader?.manifest?.regulations?.valid_until ?? null, onDayOutside = p.onDayOutside;
+  useLayoutEffect(() => {
+    if (!loader || !mapDay || !afterRange(dayRange(bcNow(), validUntil), mapDay)) return;
+    setMapDay(null);
+    onDayOutside?.();
+  }, [loader, mapDay, validUntil]);   // eslint-disable-line react-hooks/exhaustive-deps -- the callback only says it
   // (T286) the waters on screen, their regulations read while the map is still (the Map tab, zoomed in)
   const regsPrefetch = useRegsPrefetch(loader, source, mapDay);
   /** (T41) the start link's page start, until the page it opened has applied it (a later water never sees it) */
@@ -271,7 +282,7 @@ export function Shell(p: ShellProps) {
   useEffect(() => { if (statusHeld && !holdsMapStatus(route, start)) setStatusHeld(false); }, [statusHeld, start, route]);
   const col = useMapColouring({ source, feed, status: statusHeld ? null : p.status ?? null, pairing: p.pairing ?? null, tiles,
                                 layerStore: p.layerStore, attribution: p.attribution, mapTab: nav.mapTab, mapDay,
-                                searching, epoch: syncState.epoch, settled, gearSettled: settled && quietLine,
+                                searching, epoch: syncState.epoch, settled: settled || ownMapDrawn, gearSettled: settled && quietLine,
                                 salmonOnDemand: !!(p.prefetch && loader),
                                 runTiming: p.runTiming ?? null, runSpeciesStore: p.runSpeciesStore ?? null,
                                 initialHorizon: p.initialHorizon ?? 0,
@@ -587,10 +598,12 @@ export function Shell(p: ShellProps) {
   // `scaleFoot`; the rail) and MAP_EDGE under them; the open key's card is capped to fit under it (`keyCardMax`) and scrolls inside
   const [areaH, setAreaH] = useState(0);
   const [cornerH, setCornerH] = useState<number | undefined>(undefined);
-  const [overH, setOverH] = useState(0);
+  const [overH, setOverH] = useState<number | null>(null);
+  const [noticesH, setNoticesH] = useState(0);
   const { fontScale } = useWindowDimensions();
   const [railFoot, setRailFoot] = useState(0);
-  const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot));
+  const ceiling = creditsCeiling(areaH, topControlsFoot(scaleFoot(barBottom, cornerH, fontScale), railFoot,
+                                                          noticesH > 0 ? barBottom + NOTICES_BELOW_BAR + noticesH : 0));
   const keyRoom = useMemo(() => ({ max: keyCardMax(ceiling, footH, overH), onOver: setOverH }), [ceiling, footH, overH]);
   const onTop = useCallback((part: MapTopPart, px: number) => { if (pageOpen) return; if (part === "corner") setCornerH(px); else setRailFoot(px); }, [pageOpen]);
   if (!pageOpen) {
@@ -611,6 +624,9 @@ export function Shell(p: ShellProps) {
     stillOpen: (sid) => { const r = tapNav.current.route; return r.mode === "water" && r.stack.length === 1 && r.stack[0]!.tapSid === Number(sid); },
   }), [tapCue]);
   const tapAwaiting = useTapAwaiting(tapOpen);
+  // (T1687, web) the controls of the map kept under an open page are out of the keyboard's and a screen reader's way too: Tab
+  // went through seven unseen map buttons before "Back". Never while a tap or the Facts window still needs the map
+  useInert(browseRef, pageOpen && !pane.holding && !winOpen && !tapAwaiting);
   // (T1556) a gauge tap rings its dot; the ring goes out when the gauge page is not on top (Back / close)
   const gaugeLit = useMemo(() => gaugeLitStore(), []);
   useEffect(() => { if (route.mode !== "gauge") gaugeLit.drop(); }, [route.mode === "gauge", gaugeLit]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -654,7 +670,7 @@ export function Shell(p: ShellProps) {
   const layersSheet = () => screen("sheet", "layers", (
     // G1: an open sheet is a back layer — every platform's back closes it before it pops the route
       <LayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} palette={palette}
-                   vm={sheetKind === "picker" ? col.groundLayers : sheetKind === "water" ? col.infoLayers : col.sheetLayers}
+                   vm={sheetKind === "picker" ? col.groundLayers : sheetKind === "water" ? col.waterLayers : col.sheetLayers}
                    // (T1501, owner 2026-12-11) every tile is chosen, Corridors too: it never jumps to Offline maps
                    onChoose={col.onChooseLayer}
                    // (T293) while the sheet is up the walkthrough's card is drawn in its window (a Modal is on top)
@@ -714,8 +730,10 @@ export function Shell(p: ShellProps) {
                      mapDay={mapDay} onDay={setMapDay}
                      // (T1297) the Info tab's "Show on map": the browse map framed on a box, as a region page's "Open the map" does (line ~419)
                      onShowBox={(box) => { go({ type: "close" }); nav.toTab("runs"); nav.afterClose(() => search.landOnBox(box)); }}
-                     // (T1378) the water map's Layers button: the water's own sheet (the ground rows, Map / Satellite / Corridors, and the water's switches: Spots, Private, Obstacles)
+                     // (T1378) the water map's Layers button: the water's own sheet (the ground rows alone: Map / Satellite / Corridors, T1825)
                      onLayers={() => { setSheetKind("water"); setLayersOpen(true); }}
+                     // (T1266) a tap before the map is painted is not its first report
+                     onMapDrawn={settled ? undefined : (from) => { if (from !== "tap") setOwnMapDrawn(true); }}
                      start={startForFrame(start, startFor, frame.item)} onStarted={(spent) => setStart((held) => startSpent(held, spent))} />, back)
     : null;
   /*
@@ -865,7 +883,7 @@ export function Shell(p: ShellProps) {
       {/* (T1532) the map's area: its height under the credits' ceiling (`creditsCeiling`), measured on the browse screen only, as `footH` is */}
       <View style={{ flex: 1 }} onLayout={(e) => { if (!pageOpen) setAreaH(Math.round(e.nativeEvent.layout.height)); }}>
         {topBar && <MapNotices col={col} lapsed={regsLapsedMap(loader?.manifest?.regulations?.valid_until, clockNow())}
-                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onNet={() => nav.toTab("more")} />}
+                                palette={palette} top={barBottom + NOTICES_BELOW_BAR} left={railOver ? NAV_RAIL.width : 0} onHeight={setNoticesH} onNet={() => nav.toTab("more")} />}
         <EdgeBack drag={nav.edge}>
           <WaterViewsContext.Provider value={nav.waterViews && share ? { ...nav.waterViews, share } : nav.waterViews}>
             {/* Regulations and Conditions take the swipe anywhere on them (the Conditions maps and chart shielded),
@@ -913,7 +931,7 @@ export function Shell(p: ShellProps) {
         */}
       <DaySheet open={dayOpen && route.mode === "browse"} onClose={() => setDayOpen(false)} palette={palette}
                 day={mapDay} onDay={setMapDay} anchor="map-day-pick"
-                range={dayRange(bcNow(), loader?.manifest?.regulations?.valid_until ?? null)} />
+                range={dayRange(bcNow(), validUntil)} />
       {/* (T173) a tapped fish obstacle mark: what it is (Map tab, while browsing) */}
       <ObstacleSheet props={route.mode === "browse" ? obstacle : null} palette={palette} onClose={() => setObstacle(null)} />
       {/* (T166) a tap on tidal water: why the freshwater regulations stop here (Map tab, while browsing) */}

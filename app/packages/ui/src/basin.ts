@@ -80,9 +80,9 @@ export function frameBasinAsk(w: WaterBasinAsk, here: LatLon | null): WaterBasin
   return here ? { item: w.item, tapSid: null, at: here } : w;
 }
 
-/** `waterBasin` as a hook: ready with the group (or null: its place is in none), or failed with what went wrong. */
-export function useWaterBasin(source: WaterSource, w: WaterBasinAsk, enabled = true): Async<Basin | null> {
-  const key = `water-basin:${w.item ?? ""}:${w.tapSid ?? ""}:${w.at ? `${w.at.lon},${w.at.lat}` : ""}`;
+/** `waterBasin` as a hook: ready with the group (or null: its place is in none), or failed with what went wrong. `again` (T1689): asked anew. */
+export function useWaterBasin(source: WaterSource, w: WaterBasinAsk, enabled = true, again = 0): Async<Basin | null> {
+  const key = `water-basin:${w.item ?? ""}:${w.tapSid ?? ""}:${w.at ? `${w.at.lon},${w.at.lat}` : ""}${again ? `#${again}` : ""}`;
   return useAsync(() => waterBasin(source, w), key, enabled);
 }
 

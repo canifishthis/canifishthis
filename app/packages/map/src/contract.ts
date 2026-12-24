@@ -243,11 +243,12 @@ export function baseAdapter(): MapAdapter {
        * stream's width only where it can show (`markWidth`), and a mark this mode never shows is not drawn at all.
        */
       const sw = streamWidths(mode, tokens, values);
-      const split = splitStream(out, sw);
+      const dash = quiet({ "line-opacity": nobaselineOpacity(mode) })["line-opacity"];
+      const split = splitStream(out, sw, dash);
       for (const [prop, value] of Object.entries(onGround(split.stream, sw.base, tokens))) h.setPaint("stream", prop, value);
       for (const [prop, value] of Object.entries(onGround(split.heavy, sw.heavyWidth, tokens))) h.setPaint(STREAM_HEAVY, prop, value);
       h.setVisibility(NOBASELINE_LAYER, markShownIn("nobaseline", mode));
-      h.setPaint(NOBASELINE_LAYER, "line-opacity", quiet({ "line-opacity": nobaselineOpacity(mode) })["line-opacity"]);
+      h.setPaint(NOBASELINE_LAYER, "line-opacity", dash);
       h.setPaint(NOBASELINE_LAYER, "line-color", tokens["color.water.ungauged"]);
       // (T165) and so do the no-access dots: shown where this mode (and its day) paints a section no_access
       h.setVisibility(NOACCESS_LAYER, markShownIn("noaccess", mode));
