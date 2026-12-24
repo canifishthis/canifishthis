@@ -5,7 +5,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { speaks, speakerFit, leadOver, usualShares, smallWaterText, throughLakeStations, type DonorRow, type Horizon, type PanelAnswer, type PanelRoute, type Parameter, type Quantity,
          type WaterSource, type SectionId, type StationId } from "@app/data";
-import { aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
+import { ICE_LINE, aheadDays, CONDITIONS_WORDS, donorLastReport, FORECAST_DAY_WORDS, forecastDayMark, forecastDayName,
          forecastFigureLine, donorCounted, donorReads, donorSilent, donorState, leadGapLine, LEVEL_ONLY_LEAD, freshness, gaugeCountLine, noGaugeSentence,
          ownGaugeMap, readingAgeLine, readingHeading, readingIn, readingStanding, shownParameter, stageLine, stateAt,
          type ConditionsFit, type SectionKey, type Standing, bcMidnight, readingCurrentNow, shiftDay, wallIso, now } from "@app/core";
@@ -36,6 +36,8 @@ export interface ReadingVM {
   reports: readonly Parameter[] | null;
   /** (T1047) Quantities it carries live on another zero than its record (`Conditions.offRecord`); [] when none. */
   offRecord: readonly Parameter[];
+  /** (T1845) core `ICE_LINE` where ice can make the reading too high; null otherwise. */
+  ice: string | null;
   /** (T567) On a forecast day, whose this figure is: "Today's reading" (the day asked has its own line, `forecast`); else null. */
   scope: string | null;
   /** (T567) On a forecast day, the lead gauge's forecast for the day asked, finished; null on Now / Change or without a row. */
@@ -329,6 +331,7 @@ export function useConditionsView(
       figures: { ...(c.discharge != null ? { discharge: c.discharge } : {}), ...(c.level != null ? { level: c.level } : {}) },
       reports: c.reports ?? null,
       offRecord: c.offRecord ?? [],
+      ice: c.ice ? ICE_LINE : null,
       scope: dayName ? FORECAST_DAY_WORDS.today : null,
       forecast: dayName && cardRow
         ? (quantity === "level" && donorState(cardRow, ask).kind === "flow-only" ? leadGapLine(dayName)

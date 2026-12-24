@@ -66,6 +66,8 @@ export interface DonorRow {
   aheadWhy?: AheadWhy;
   /** Today, the other quantity is the only one it reports (`otherOnly`, T567): which; absent otherwise. */
   otherOnly?: Quantity;
+  /** (T1845) Today, ice can make its reading too high, so it is not ranked (the index's `ice`); absent otherwise. */
+  ice?: true;
   /**
    * `true` only, under Change: this member's expected change is the low-water model's alone (the feed's
    * `change.lowWater`, T144: ELF, no flood model reaches it), so the answer it counts in carries the caveat (T157).
@@ -177,6 +179,8 @@ type Index = { stations: Record<string, { percentile: number | null;
                                           parameter?: "discharge" | "level";
                                           /** (T830) The quantities the reading carries, ranked or not (publish `live_quantities`). */
                                           reports?: readonly ("discharge" | "level")[];
+                                          /** (T1845) Ice can make this reading too high: nothing of it is ranked (publish `iceLifts`). */
+                                          ice?: true;
                                           /** The station's last observation (ISO), from the feed. */
                                           observedAt?: string | null;
                                           /** Forecast percentiles, keyed by days ahead. */
@@ -306,6 +310,7 @@ export function answerFrom(panel: Panel | undefined, index: Index,
                ...(listed && !listed.has(m.station) ? { realtime: false as const } : {}),
                ...(why ? { aheadWhy: why } : {}),
                ...(other ? { otherOnly: other } : {}),
+               ...(horizon === 0 && row?.ice ? { ice: true as const } : {}),
                // (T157 review) only a member the answer counts: a reserve member that stood back is not part of "this change"
                ...(own !== null && !back && horizon === "change" && row?.change?.lowWater ? { lowWater: true as const } : {}),
                ...(own !== null && !back && farAhead(row, chosen, horizon) ? { far: true as const } : {}) });
@@ -407,8 +412,10 @@ export function throughLakeStations(routes: readonly PanelRoute[] | null): Reado
  *                        flow. Change is flow only (T52), so under Level it is no-forecast too.
  */
 export function silentWhy(panel: Panel, index: NonNullable<Index>, quantity: Quantity, horizon: Horizon):
-    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" {
+    "no-record" | "no-forecast" | "flow-forecast-only" | "forecast-unranked" | "level-only" | "flow-only" | "ice" {
   if (!isAhead(horizon)) {
+    // (T1845) none is ranked, and at one of them ice is why: the refusal says so before anything else
+    if (panel.members.some((m) => index.stations[m.station]?.ice)) return "ice";
     // (T567) today, and a member reports the other quantity: the refusal names it instead of "no reading"
     const has = new Set(panel.members.map((m) => otherOnly(index.stations[m.station], quantity, horizon)));
     return has.has("level") ? "level-only" : has.has("discharge") ? "flow-only" : "no-record";

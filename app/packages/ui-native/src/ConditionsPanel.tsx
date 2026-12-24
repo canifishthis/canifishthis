@@ -264,7 +264,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
               <Text style={{ ...TYPE.body, color: palette.sub }}>{`· ${reading.stage}`}</Text>
             )}
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
+          {/* (T1845) in ice water the rank is left out: the ice line says why */}
+          {reading.ice && !readingRanked(reading) ? null : <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.s2 }}>
             {reading.percentile != null && theme && !noRecord ? (
               <View testID="reading-dot" style={{ width: 10, height: 10, borderRadius: round(10),
                                                   backgroundColor: rampAt(flowRampStops(theme), reading.percentile) }} />
@@ -272,7 +273,8 @@ export function ConditionsPanel({ source, section, palette, tiles, theme, colour
             <Text testID={noRecord ? "reading-no-record" : undefined} style={{ ...TYPE.bodyStrong, color: palette.ink, flexShrink: 1 }}>
               {noRecord ?? (reading.quantity === shown || !readingRanked(reading) ? reading.standing : standingRankedIn(reading.standing, reading.quantity))}
             </Text>
-          </View>
+          </View>}
+          {reading.ice && <Text testID="reading-ice" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.ice}</Text>}
           {reading.forecast && <Text testID="reading-forecast" style={{ ...TYPE.bodyStrong, color: palette.ink }}>{reading.forecast}</Text>}
         </View>
   ) : vm.quiet ? (

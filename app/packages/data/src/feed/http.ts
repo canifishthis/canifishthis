@@ -109,6 +109,8 @@ interface IndexFile {
      * Canyon) is listed, a level on another datum (T550) is not. Absent on a feed from before it: nothing is known.
      */
     reports?: Parameter[];
+    /** (T1845) The water is at the freezing point and the flow reads high: ice can lift it (the publisher's `iceLifts`). Absent otherwise. */
+    ice?: true;
     /**
      * DEGREES, NOT A RANKING — and that asymmetry against every other value in this file
      * is deliberate. There is no historical water-temperature record anywhere to rank
@@ -709,6 +711,7 @@ export function httpFeed(base: string, fetchImpl: typeof fetch = fetch,
           ...(!same ? { rankedAt: row!.observedAt ?? null } : !idx && percentile === null ? { rankedAt: null } : {}),
           // (T830) the quantities the publisher says this station reports live (the index row's; none without an index)
           ...(row?.reports ? { reports: row.reports } : {}),
+          ...(row?.ice ? { ice: true as const } : {}),
         },
       };
     },

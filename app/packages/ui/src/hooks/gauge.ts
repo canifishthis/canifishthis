@@ -47,6 +47,8 @@ export interface Conditions {
    * same as cap"); a chart of one draws its line without the record.
    */
   offRecord?: readonly Parameter[];
+  /** (T1845) Ice can make this reading too high: the card says it (core `ICE_LINE`). */
+  ice?: true;
 }
 
 // NO `useConditions` (T105): it read the station `section_gauge` matched to a reach for the sheet's reading, a second
@@ -128,6 +130,7 @@ export async function stationReading(source: Pick<WaterSource, "gaugeNow">, stat
     ...(now.value.levelAt !== undefined ? { levelAt: now.value.levelAt } : {}),
     ...(now.value.rankedAt !== undefined ? { rankedAt: now.value.rankedAt } : {}),
     ...(now.value.reports ? { reports: now.value.reports } : {}),
+    ...(now.value.ice ? { ice: true as const } : {}),
     ...(offRecordOf(now.value) ? { offRecord: offRecordOf(now.value)! } : {}),
     ...(now.kept ? { kept: true as const } : {}),
   };

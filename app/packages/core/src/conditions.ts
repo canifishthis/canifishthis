@@ -202,6 +202,8 @@ export function rankedOnWords(declared: "discharge" | "level"): string {
   return `(compared by ${declared === "level" ? "water level" : "flow"})`;
 }
 
+/** (T1845) The line of a gauge in ice water: the ice lifts the water at the gauge, so its flow and level read too high (the feed's `ice`). */
+export const ICE_LINE = "Ice can make this reading too high.";
 /**
  * (T585 F8, F14) THE GAUGE CARD'S STANDING LINE, whichever reading it holds. The rank the rows, the dots and the map
  * show is the INDEX's, and it belongs to one reading. When the card's figure is that reading, the line is its standing
@@ -399,6 +401,8 @@ const WHY: Record<NoEstimate, (t: string) => string> = {
   // current readings (but the gauge page for it does)"). 08MH024 reports a level and no flow; under Flow the sheet said
   // "no reading today that can be ranked", which reads as a dead gauge. A level never stands in for a flow (one
   // quantity for the whole map); the words say which the gauge reports and where to see it.
+  // (T1845) TODAY, ICE CAN LIFT THE WATER AT A GAUGE HERE and none of the others answers: the rank is left out, never "high water".
+  "ice": (t) => `Ice can make the gauges here read too high. So the app does not say if the ${t} is high or low today.`,
   "level-only": () => "The app cannot show the flow here today. The gauges here report only water level today. "
                     + "Choose Level to see their readings.",
   "flow-only": () => "The app cannot show the water level here today. The gauges here report only flow today. "
@@ -410,7 +414,7 @@ const WHY: Record<NoEstimate, (t: string) => string> = {
  * step back with. The one list; the donor view asks it.
  */
 export function refusalIsAboutTheDay(why: NoEstimate): boolean {
-  return why === "no-forecast" || why === "flow-forecast-only" || why === "forecast-unranked";
+  return why === "no-forecast" || why === "flow-forecast-only" || why === "forecast-unranked" || why === "ice";
 }
 
 /**
@@ -471,6 +475,8 @@ export interface DonorFacts {
    * a day ahead.
    */
   otherOnly?: "discharge" | "level";
+  /** (T1845) TODAY, ICE CAN MAKE THIS MEMBER READ TOO HIGH, so the feed ranks nothing of it (the index's `ice`). */
+  ice?: true;
 }
 
 /** See `DonorFacts.aheadWhy`. */
@@ -488,7 +494,7 @@ export function sizeApart(ratio: number): string {
 /* ------------------------------------------------------------ a donor's state ---- */
 
 /** What a donor row must carry for its state to be known. `DonorFacts` (and `DonorRow`) satisfy it. */
-export type DonorReading = Pick<DonorFacts, "percentile" | "realtime" | "observedAt" | "aheadWhy" | "otherOnly">;
+export type DonorReading = Pick<DonorFacts, "percentile" | "realtime" | "observedAt" | "aheadWhy" | "otherOnly" | "ice">;
 
 /** The instant (`ref`) and horizon the answer is for. */
 /** `now`: the real instant (clock.ts) freshness is judged at (T1205); `ref` is the instant the answer is FOR (the picked day).
@@ -509,6 +515,7 @@ export interface DonorAsk { ref?: number; now?: number; horizon?: Horizon }
  *   no-forecast   a day ahead (or Change) and no forecast run reaches it — a missing FORECAST, not a quiet gauge.
  *   other-quantity  today, a reading of the OTHER quantity only (`has`; T567: a level gauge asked for flow): it
  *                 speaks, and its words say which quantity to show.
+ *   ice           today, it reports, and ice can make the reading too high (T1845): not ranked, not counted.
  *   unranked      today, a report within `READING_BY_CLOCK_MS` of `now` (T1205) that cannot be ranked against its record.
  *   quiet         today, and nothing that recent: not reporting (T550: an older reading is never ranked — data `reading`).
  *
@@ -522,6 +529,7 @@ export type DonorState =
   | { kind: "forecast-unranked" }
   | { kind: "no-forecast" }
   | { kind: "other-quantity"; has: "discharge" | "level" }
+  | { kind: "ice" }
   | { kind: "unranked" }
   | { kind: "quiet" };
 
@@ -530,6 +538,7 @@ export function donorState(r: DonorReading, o: DonorAsk = {}): DonorState {
   if (r.realtime === false) return { kind: "not-realtime" };
   if (o.horizon) return r.aheadWhy === "flow-only" ? { kind: "flow-only" }
     : r.aheadWhy === "no-record" ? { kind: "forecast-unranked" } : { kind: "no-forecast" };
+  if (r.ice) return { kind: "ice" };
   if (r.otherOnly) return { kind: "other-quantity", has: r.otherOnly };
   // (T550) "a report that cannot be ranked" only while it is still today's reading (`readingCurrentNow`); older, the gauge is quiet and says when it last reported — the same line that keeps an old reading unranked
   // (T1205) by the clock (`o.now`), not the picked day: freshness is about the real now
@@ -632,6 +641,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
       return o.horizon === "change" ? "There is no forecast for this gauge now."
         : "There is no forecast for this gauge for this day.";
     case "other-quantity": return OTHER_QUANTITY_WORDS[s.has].reads;
+    case "ice": return `${ICE_LINE} The app does not use it.`;
     // (T1688) the publisher takes the rank off a reading past `READING_MAX_AGE_MS`: that is its age, never a missing record
     case "unranked": return lateReading(r.observedAt, o) ?? "This gauge reports today. The app cannot compare the gauge's reading with past years.";
     case "quiet": return "Not reporting today.";
@@ -647,7 +657,7 @@ export function donorReads(r: DonorReading, o: DonorAsk = {}): string {
 export function donorSilent(r: DonorReading, o: DonorAsk = {}): boolean {
   const s = donorState(r, o);
   switch (s.kind) {
-    case "reads": case "unranked": case "other-quantity": return false;
+    case "reads": case "ice": case "unranked": case "other-quantity": return false;
     case "not-realtime": case "flow-only": case "forecast-unranked": case "no-forecast": case "quiet": return true;
     default: return unreachable(s);
   }
@@ -762,6 +772,7 @@ export function donorRowLabel(r: DonorFacts, pickable: boolean, on: boolean,
       case "forecast-unranked": return nothing("no past years to compare its forecast with");
       case "no-forecast": return nothing("no forecast for this gauge");
       case "other-quantity": return nothing(OTHER_QUANTITY_WORDS[s.has].label);
+      case "ice": return nothing("ice can make this reading too high");
       case "unranked": { const h = lateHours(r.observedAt, o); return nothing(h === null ? "reporting, but no past years to compare today" : `the last reading is ${h} hours old`); }
       case "quiet": return nothing("not reporting today");
       default: return unreachable(s);

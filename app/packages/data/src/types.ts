@@ -107,6 +107,8 @@ export interface Reading {
    * A level with no band is in it, so the card offers Level for it unranked. Absent: a feed from before it, or no index.
    */
   reports?: readonly Parameter[];
+  /** (T1845) Ice can make this reading too high (the index's `ice`); absent otherwise. */
+  ice?: true;
 }
 
 export interface GaugeLink {
